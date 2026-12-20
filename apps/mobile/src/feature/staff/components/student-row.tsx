@@ -1,7 +1,5 @@
-import { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
-
 import { Avatar } from '@/feature/common/components/avatar';
-import { Button, ButtonIcon } from '@/feature/common/components/button';
+import { Button, ButtonText } from '@/feature/common/components/button';
 import {
   Item,
   ItemActions,
@@ -22,10 +20,14 @@ export function memberName(member: CourseMember, fallback: string) {
   return member.profile?.fullname || member.profile?.username || member.profile?.email || member.email || fallback;
 }
 
-type StudentRowProps = { member: CourseMember; onActions: (member: CourseMember) => void };
+type StudentRowProps = {
+  member: CourseMember;
+  onPress?: (member: CourseMember) => void;
+  onRemove: (member: CourseMember) => void;
+};
 
-/** A student in a course with their progress and last sign-in, and a button for the row's actions. */
-export function StudentRow({ member, onActions }: StudentRowProps) {
+/** A student in a course with their progress, and a Remove button. */
+export function StudentRow({ member, onPress, onRemove }: StudentRowProps) {
   const t = useTranslations(staffCatalog);
   const format = useFormatters();
   const locale = useLocale();
@@ -36,28 +38,27 @@ export function StudentRow({ member, onActions }: StudentRowProps) {
   const active = member.lastLoginAt
     ? t('lastActive', { time: timeAgo(member.lastLoginAt, Date.now(), locale) })
     : t('neverActive');
-  const email = member.profile?.email || member.email;
 
   return (
-    <Item>
+    <Item
+      onPress={onPress ? () => onPress(member) : undefined}
+      accessibilityLabel={[name, progress, active].join(', ')}
+    >
       <ItemMedia>
-        <Avatar name={name} uri={member.profile?.avatarUrl ?? null} size={40} />
+        <Avatar name={name} uri={member.profile?.avatarUrl ?? null} size={36} />
       </ItemMedia>
       <ItemContent>
         <ItemTitle numberOfLines={1}>{name}</ItemTitle>
-        {email && email !== name ? <ItemDescription numberOfLines={1}>{email}</ItemDescription> : null}
-        <ItemDescription numberOfLines={1} tone="subtle">
-          {[progress, active].join(' · ')}
-        </ItemDescription>
+        <ItemDescription numberOfLines={1}>{progress}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Button
-          variant="secondary"
-          size="icon"
-          accessibilityLabel={t('studentActions', { name })}
-          onPress={() => onActions(member)}
+          variant="outline"
+          size="sm"
+          accessibilityLabel={t('removeFromCourseA11y', { name })}
+          onPress={() => onRemove(member)}
         >
-          <ButtonIcon icon={DotsThreeIcon} />
+          <ButtonText>{t('remove')}</ButtonText>
         </Button>
       </ItemActions>
     </Item>

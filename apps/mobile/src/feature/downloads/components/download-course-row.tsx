@@ -1,6 +1,5 @@
 import { PauseCircleIcon } from 'phosphor-react-native/src/icons/PauseCircle';
 import { PlayCircleIcon } from 'phosphor-react-native/src/icons/PlayCircle';
-import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -14,6 +13,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle
 } from '@/feature/common/components/alert-dialog';
+import { Button, ButtonText } from '@/feature/common/components/button';
 import { Icon, type AppIcon } from '@/feature/common/components/icon';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/feature/common/components/item';
 import { Progress } from '@/feature/common/components/progress';
@@ -71,7 +71,8 @@ export function DownloadCourseRow({ courseId }: { courseId: string }) {
 
   const active = course.status === 'downloading' || course.status === 'queued' || course.status === 'waiting';
   const resumable = course.status === 'paused' || course.status === 'failed';
-  const summary = courseDownloadSummary(course, t, locale);
+  const summary =
+    course.status === 'complete' ? formatBytes(course.bytes, locale) : courseDownloadSummary(course, t, locale);
   const status = downloadStatusIconOf(course);
 
   const remove = async () => {
@@ -98,22 +99,23 @@ export function DownloadCourseRow({ courseId }: { courseId: string }) {
         </ItemMedia>
         <ItemContent>
           <ItemTitle numberOfLines={2}>{course.title}</ItemTitle>
-          <View style={styles.status}>
-            <Icon
-              icon={status.icon}
-              size={14}
-              tone={status.tone}
-              weight={course.status === 'complete' ? 'fill' : 'regular'}
-            />
-            <Text
-              variant="caption"
-              tone={course.status === 'failed' ? 'danger' : 'muted'}
-              numberOfLines={1}
-              style={styles.numbers}
-            >
+          {course.status === 'complete' ? (
+            <Text variant="caption" tone="muted" numberOfLines={1} style={styles.numbers}>
               {summary}
             </Text>
-          </View>
+          ) : (
+            <View style={styles.status}>
+              <Icon icon={status.icon} size={14} tone={status.tone} />
+              <Text
+                variant="caption"
+                tone={course.status === 'failed' ? 'danger' : 'muted'}
+                numberOfLines={1}
+                style={styles.numbers}
+              >
+                {summary}
+              </Text>
+            </View>
+          )}
           {active || course.status === 'paused' ? (
             <View style={styles.progress}>
               <Progress value={courseDownloadPercent(course)} />
@@ -135,11 +137,14 @@ export function DownloadCourseRow({ courseId }: { courseId: string }) {
               onPress={() => void resumeCourseDownload(courseId)}
             />
           ) : null}
-          <RowIconButton
-            icon={TrashIcon}
-            label={t('removeItem', { title: course.title })}
+          <Button
+            size="sm"
+            variant="outline"
+            accessibilityLabel={t('removeItem', { title: course.title })}
             onPress={() => setConfirming(true)}
-          />
+          >
+            <ButtonText>{t('delete')}</ButtonText>
+          </Button>
         </ItemActions>
       </Item>
 

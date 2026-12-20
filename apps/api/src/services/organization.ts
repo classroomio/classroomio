@@ -1,5 +1,8 @@
 import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
 import { getPathLocksForProfile } from '@api/services/learning-path/learner';
+import { nextLessonsByCourse } from '@api/services/course/next-lesson';
+import { toEffectiveCertificateSettings } from '@api/services/course/certificate-settings';
+import { listCourseLessonCompletions } from '@cio/db/queries/lesson';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import type { OrgAudienceMember, OrgAudiencePagination, OrgAudienceQuery } from '@api/types/org';
 import type {
@@ -564,8 +567,15 @@ export async function getUserEnrolledCourses(orgId: string, userId: string) {
       getEnrolledCourses({ orgId, profileId: userId }),
       getPathLocksForProfile(orgId, userId)
     ]);
+    const courseIds = courses.map((course) => course.id);
+    const lessonCompletions = await listCourseLessonCompletions(courseIds, userId);
+    const nextLessons = nextLessonsByCourse(lessonCompletions);
 
-    return courses.map((course) => ({ ...course, pathLock: pathLocks.get(course.id) ?? null }));
+    return courses.map((course) => ({
+      ...course,
+      pathLock: pathLocks.get(course.id) ?? null,
+      nextLesson: nextLessons.get(course.id) ?? null
+    }));
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -594,7 +604,21 @@ export async function getRecommendedCourses(
   filters: Pick<TGetRecommendedCourses, 'search' | 'level' | 'duration'> = {}
 ) {
   try {
-    return await getExploreCourses({ orgId, profileId: userId, limit, page, sortKey: sort, order, ...filters });
+    const result = await getExploreCourses({
+      orgId,
+      profileId: userId,
+      limit,
+      page,
+      sortKey: sort,
+      order,
+      ...filters
+    });
+    const data = result.data.map((course) => ({
+      ...course,
+      hasCertificate: toEffectiveCertificateSettings(course).isDownloadable
+    }));
+
+    return { data, total: result.total };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(

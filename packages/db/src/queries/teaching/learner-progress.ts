@@ -37,6 +37,7 @@ export type LearnerProgressSummary = {
   enrollments: number;
   learners: number;
   activeLearners: number;
+  recentlyActiveLearners: number;
   averageProgress: number;
   completedEnrollments: number;
 };
@@ -147,7 +148,7 @@ function learnerProgressCte(courseIds: string[], now: Date): SQL {
     last_nudge AS (
       SELECT n.course_id, n.learner_profile_id, max(n.created_at) AS last_at
       FROM ${schema.learnerNudge} n
-      WHERE n.course_id IN (${ids})
+      WHERE n.course_id IN (${ids}) AND n.message IS NULL
       GROUP BY n.course_id, n.learner_profile_id
     ),
     progress AS (
@@ -301,9 +302,17 @@ export async function listLearnerProgress(
 export async function getLearnerProgressSummary(
   courseIds: string[],
   activeSince: Date,
-  now: Date = new Date()
+  now: Date = new Date(),
+  recentSince: Date = activeSince
 ): Promise<LearnerProgressSummary> {
-  const empty = { enrollments: 0, learners: 0, activeLearners: 0, averageProgress: 0, completedEnrollments: 0 };
+  const empty = {
+    enrollments: 0,
+    learners: 0,
+    activeLearners: 0,
+    recentlyActiveLearners: 0,
+    averageProgress: 0,
+    completedEnrollments: 0
+  };
   if (courseIds.length === 0) return empty;
 
   try {
@@ -311,6 +320,7 @@ export async function getLearnerProgressSummary(
       enrollments: number;
       learners: number;
       active_learners: number;
+      recently_active_learners: number;
       average_progress: number | string | null;
       completed_enrollments: number;
     }>(sql`
@@ -320,6 +330,8 @@ export async function getLearnerProgressSummary(
         count(DISTINCT profile_id)::int AS learners,
         count(DISTINCT profile_id) FILTER (WHERE last_activity_at >= ${activeSince.toISOString()}::timestamptz)::int
           AS active_learners,
+        count(DISTINCT profile_id) FILTER (WHERE last_activity_at >= ${recentSince.toISOString()}::timestamptz)::int
+          AS recently_active_learners,
         ROUND(AVG(progress_percent)) AS average_progress,
         count(*) FILTER (WHERE completed_at IS NOT NULL OR progress_percent >= 100)::int AS completed_enrollments
       FROM flagged
@@ -331,6 +343,7 @@ export async function getLearnerProgressSummary(
       enrollments: Number(row.enrollments ?? 0),
       learners: Number(row.learners ?? 0),
       activeLearners: Number(row.active_learners ?? 0),
+      recentlyActiveLearners: Number(row.recently_active_learners ?? 0),
       averageProgress: Number(row.average_progress ?? 0),
       completedEnrollments: Number(row.completed_enrollments ?? 0)
     };

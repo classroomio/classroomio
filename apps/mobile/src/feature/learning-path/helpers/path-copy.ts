@@ -13,6 +13,21 @@ export function pathProgressLabel(
   return t('coursesComplete', { completed: path.completedCourseCount, total: path.courseCount });
 }
 
+/** "40% complete · 3 courses", or the completed or not-started state with the course count. */
+export function enrolledPathMeta(
+  path: Pick<EnrolledPath, 'completedAt' | 'progressPercent' | 'courseCount'>,
+  t: PathTranslator,
+  formatPercent: (value: number) => string
+) {
+  const state = path.completedAt
+    ? t('pathCompleted')
+    : path.progressPercent > 0
+      ? t('percentComplete', { percent: formatPercent(path.progressPercent) })
+      : t('stateNotStarted');
+
+  return `${state} · ${t('courseCount', { count: path.courseCount })}`;
+}
+
 export function pathCourseStateLabel(course: LearnerPathCourse, t: PathTranslator) {
   if (course.state === 'locked') {
     return course.blockedBy ? t('finishToUnlock', { course: course.blockedBy.title }) : t('stateLocked');

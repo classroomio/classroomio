@@ -172,6 +172,7 @@ CREATE TABLE "learner_nudge" (
 	"course_id" uuid NOT NULL,
 	"learner_profile_id" uuid NOT NULL,
 	"nudged_by_profile_id" uuid,
+	"message" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -276,4 +277,7 @@ CREATE INDEX "idx_learning_path_member_path_id" ON "learning_path_member" USING 
 CREATE INDEX "idx_learning_path_member_profile_id" ON "learning_path_member" USING btree ("profile_id");
 --> statement-breakpoint
 CREATE INDEX "idx_lesson_session_registration_profile" ON "lesson_session_registration" USING btree ("profile_id");
-
+--> statement-breakpoint
+ALTER TABLE "submission" ADD COLUMN IF NOT EXISTS "returned_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "learner_nudge" ADD COLUMN IF NOT EXISTS "message" text;

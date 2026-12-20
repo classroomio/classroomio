@@ -29,3 +29,8 @@ export const ZLearnerAssistantChatBody = z.object({
   messages: z.array(z.any()).min(1).max(100)
 });
 export type TLearnerAssistantChatBody = z.infer<typeof ZLearnerAssistantChatBody>;
+
+export const ZStaffAssistantChatBody = z.object({
+  messages: z.array(z.any()).min(1).max(100)
+});
+export type TStaffAssistantChatBody = z.infer<typeof ZStaffAssistantChatBody>;

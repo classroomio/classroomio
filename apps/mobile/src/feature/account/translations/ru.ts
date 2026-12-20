@@ -36,18 +36,9 @@ export const ru: TranslatedMessages<typeof en> = {
   statCompleted: 'Завершены',
   statCertificates: 'Сертификаты',
   organization: 'Организация',
-  certificates: 'Сертификаты',
-  certificatesEarned: {
-    one: '{count} получен',
-    few: '{count} получено',
-    many: '{count} получено',
-    other: '{count} получено'
-  },
-  certificatesDescription: 'Ваши полученные сертификаты',
   downloads: 'Загрузки',
-  downloadsOnDevice: '{size} на этом устройстве',
-  downloadsDescription: 'Офлайн-уроки и синхронизация',
-  settingsDescription: 'Имя, язык, блокировка, тема',
+  downloadsDescription: 'Курсы, сохранённые для офлайн-доступа',
+  settingsDescription: 'Имя, язык, блокировка приложения, тема',
   signOutTitle: 'Выйти из ClassroomIO?',
   signOutDescription: 'Скачанные уроки и несинхронизированный прогресс будут удалены с этого устройства.',
   editName: 'Изменить имя',
@@ -64,5 +55,8 @@ export const ru: TranslatedMessages<typeof en> = {
   signUpInviteOrganization: 'Вас пригласили в организацию в ClassroomIO. Создайте аккаунт, чтобы принять приглашение.',
   signUpInviteLink: 'Создайте аккаунт, чтобы присоединиться к организации, которая поделилась этой ссылкой.',
   signUpInviteResource: 'Создайте аккаунт, чтобы присоединиться к курсу или группе, которыми с вами поделились.',
-  haveAccount: 'Уже есть аккаунт?'
+  haveAccount: 'Уже есть аккаунт?',
+  notificationsDescriptionStudent: 'Напоминания: push, в приложении и по эл. почте',
+  notificationsDescriptionTutor: 'Push, в приложении, email и тихие часы',
+  notificationsDescriptionAdmin: 'Лимиты тарифа, оплата, интеграции и тихие часы'
 };

@@ -8,5 +8,7 @@ export const en = {
   noOrgDescription:
     'This account is not a member of any organization. Ask your training admin to invite you, then sign in again.',
   chooseTitle: 'Choose an organization',
-  chooseDescription: 'You can switch organizations later from your profile.'
+  switchTitle: 'Switch organization',
+  switchedTo: 'Switched to {org}',
+  chooseDescription: 'You can switch organizations later in Settings.'
 };

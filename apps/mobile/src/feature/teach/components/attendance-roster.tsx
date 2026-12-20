@@ -1,48 +1,26 @@
 import { router } from 'expo-router';
-import { CalendarDotsIcon } from 'phosphor-react-native/src/icons/CalendarDots';
-import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { QrCodeIcon } from 'phosphor-react-native/src/icons/QrCode';
-import { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
-import { createContext, use, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { createContext, use, useRef, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle
-} from '@/feature/common/components/alert-dialog';
 import { Avatar } from '@/feature/common/components/avatar';
 import type { SheetRef } from '@/feature/common/components/bottom-sheet';
-import { Button, ButtonText } from '@/feature/common/components/button';
-import { Card } from '@/feature/common/components/card';
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/feature/common/components/button';
 import { Icon } from '@/feature/common/components/icon';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/feature/common/components/input';
-import {
-  Item,
-  ItemActions,
-  ItemChevron,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle
-} from '@/feature/common/components/item';
+import { ItemGroup } from '@/feature/common/components/item';
 import {
   OptionSheet,
   OptionSheetCancel,
   OptionSheetItem,
   OptionSheetTitle
 } from '@/feature/common/components/option-sheet';
-import { IconTile } from '@/feature/common/components/icon-tile';
-import { SwipeActionRow } from '@/feature/common/components/swipe-action-row';
 import { Text, type TextTone } from '@/feature/common/components/text';
-import { RADII, SPACING } from '@/feature/common/constants/layout';
+import { GUTTER, HIT_SLOP, RADII, SPACING } from '@/feature/common/constants/layout';
 import { DURATION, EASE_OUT } from '@/feature/common/constants/motion';
 import { parseTimestamp } from '@/feature/common/helpers/time-ago';
 import { useTheme } from '@/feature/common/helpers/use-theme';
@@ -54,9 +32,9 @@ import { useLocale } from '@/feature/i18n/helpers/use-locale';
 import type { Translator } from '@/feature/i18n/helpers/translate';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import type { Locale } from '@/feature/i18n/types/i18n';
-import type { AttendanceMark } from '@/feature/teach/api/attendance';
 import { useCheckInCodeQuery } from '@/feature/teach/api/check-in-code';
 import { ROSTER_POLL_MS, useTeachCourseQuery } from '@/feature/teach/api/teach-course';
+import { SessionArtworkCard } from '@/feature/teach/components/session-artwork-card';
 import { formatDateTime } from '@/feature/teach/helpers/relative-time';
 import {
   isSessionLive,
@@ -87,12 +65,12 @@ function useRoster() {
 type AttendanceRosterProps = {
   course: TeachCourse;
   session: AttendanceSession | null;
-  onSaveError: (error: unknown, marks: AttendanceMark[], retry: () => void) => void;
   children: ReactNode | ((roster: RosterContextValue) => ReactNode);
 };
 
-export function AttendanceRoster({ course, session, onSaveError, children }: AttendanceRosterProps) {
-  const roster = useAttendanceRoster(course, session?.id ?? null, { onSaveError });
+/** Holds the attendance draft for one session; mount with a `key` of the session id. */
+export function AttendanceRoster({ course, session, children }: AttendanceRosterProps) {
+  const roster = useAttendanceRoster(course, session?.id ?? null);
   const value = { ...roster, course, session };
 
   return <RosterContext value={value}>{typeof children === 'function' ? children(value) : children}</RosterContext>;
@@ -104,43 +82,60 @@ export function sessionLabel(session: AttendanceSession, t: Translator<typeof en
   return session.lessonAt ? formatDateTime(session.lessonAt, locale) : t('sessionNumber', { number: session.number });
 }
 
-type AttendanceSessionPickerProps = {
+type AttendanceSessionCardProps = {
   sessions: AttendanceSession[];
+  host?: string | null;
   onSelect: (session: AttendanceSession) => void;
 };
 
-export function AttendanceSessionPicker({ sessions, onSelect }: AttendanceSessionPickerProps) {
+/** The session being marked: its artwork, when it runs, host, length and roster size, with a way to switch session. */
+export function AttendanceSessionCard({ sessions, host, onSelect }: AttendanceSessionCardProps) {
   const t = useTranslations(teachCatalog);
   const locale = useLocale();
   const { colors } = useTheme();
-  const { session } = useRoster();
+  const { course, session, learners } = useRoster();
   const picker = useRef<SheetRef>(null);
   const live = session ? isSessionLive(session) : false;
+  const start = session?.lessonAt ? new Date(parseTimestamp(session.lessonAt)) : null;
+  const today = start ? start.toDateString() === new Date().toDateString() : false;
+  const when = start
+    ? formatDateTime(session!.lessonAt!, locale)
+    : session
+      ? t('sessionNumber', { number: session.number })
+      : '';
+  const status = live ? t('sessionLiveNow') : today ? t('sessionLiveToday') : null;
+  const detail = [
+    host,
+    session?.sessionDurationMinutes ? t('durationMinutes', { count: session.sessionDurationMinutes }) : null,
+    t('learnerCount', { count: learners.length })
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <>
-      <Item
-        onPress={() => picker.current?.present()}
-        accessibilityLabel={session ? t('sessionA11y', { title: session.title }) : t('noSessionA11y')}
+      <SessionArtworkCard
+        imageUri={course.bannerImage || course.logo}
+        recyclingKey={course.id}
+        when={when}
+        status={status}
+        title={session?.title ?? t('chooseSession')}
+        detail={detail}
       >
-        <ItemMedia>
-          <IconTile icon={CalendarDotsIcon} tone={live ? 'danger' : 'primary'} />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle numberOfLines={1}>{session?.title ?? t('chooseSession')}</ItemTitle>
-          {session ? (
-            <ItemDescription numberOfLines={1} tone={live ? 'danger' : 'muted'}>
-              {sessionLabel(session, t, locale)}
-            </ItemDescription>
-          ) : null}
-        </ItemContent>
-        <ItemActions>
-          <Text variant="captionStrong" tone="primary">
-            {t('change')}
-          </Text>
-          <ItemChevron />
-        </ItemActions>
-      </Item>
+        {sessions.length > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={session ? t('sessionA11y', { title: session.title }) : t('noSessionA11y')}
+            hitSlop={HIT_SLOP}
+            onPress={() => picker.current?.present()}
+            style={({ pressed }) => [styles.changeSession, pressed && styles.pressed]}
+          >
+            <Text variant="captionStrong" style={{ color: colors.primaryText }}>
+              {t('changeSession')}
+            </Text>
+          </Pressable>
+        ) : null}
+      </SessionArtworkCard>
 
       <OptionSheet ref={picker}>
         <OptionSheetTitle>{t('sessions')}</OptionSheetTitle>
@@ -159,7 +154,9 @@ export function AttendanceSessionPicker({ sessions, onSelect }: AttendanceSessio
   );
 }
 
-export function AttendanceCheckInItem() {
+/** Starts check-in for the session, or shows the open code and its time left. */
+export function AttendanceCheckInButton() {
+  const t = useTranslations(teachCatalog);
   const { course, session } = useRoster();
   const code = useCheckInCodeQuery(course.id, session?.id ?? null);
   if (!session) return null;
@@ -171,61 +168,32 @@ export function AttendanceCheckInItem() {
     });
 
   return code.data ? (
-    <OpenCheckInItem courseId={course.id} code={code.data.code} expiresAt={code.data.expiresAt} onPress={open} />
+    <OpenCheckInButton courseId={course.id} code={code.data.code} expiresAt={code.data.expiresAt} onPress={open} />
   ) : (
-    <StartCheckInItem onPress={open} />
+    <Button variant="outline" size="sm" onPress={open} style={styles.checkIn}>
+      <ButtonIcon icon={QrCodeIcon} />
+      <ButtonText>{t('startCheckIn')}</ButtonText>
+    </Button>
   );
 }
 
-function StartCheckInItem({ onPress }: { onPress: () => void }) {
+type OpenCheckInButtonProps = { courseId: string; code: string; expiresAt: string; onPress: () => void };
+
+function OpenCheckInButton({ courseId, code, expiresAt, onPress }: OpenCheckInButtonProps) {
   const t = useTranslations(teachCatalog);
-  const { colors } = useTheme();
-
-  return (
-    <Item onPress={onPress}>
-      <ItemMedia>
-        <IconTile icon={QrCodeIcon} tone="primary" />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle numberOfLines={1}>{t('startCheckIn')}</ItemTitle>
-        <ItemDescription numberOfLines={2}>{t('startCheckInDescription')}</ItemDescription>
-      </ItemContent>
-      <ItemActions>
-        <ItemChevron />
-      </ItemActions>
-    </Item>
-  );
-}
-
-type OpenCheckInItemProps = { courseId: string; code: string; expiresAt: string; onPress: () => void };
-
-function OpenCheckInItem({ courseId, code, expiresAt, onPress }: OpenCheckInItemProps) {
-  const t = useTranslations(teachCatalog);
-  const { colors } = useTheme();
   const now = useNow(1000);
   const countdown = countdownOf(expiresAt, now);
   useTeachCourseQuery(courseId, { pollMs: countdown ? ROSTER_POLL_MS : undefined });
 
   return (
-    <Item onPress={onPress}>
-      <ItemMedia>
-        <IconTile icon={QrCodeIcon} tone={countdown ? 'success' : 'neutral'} />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle numberOfLines={1}>{countdown ? t('checkInOpen') : t('codeExpired')}</ItemTitle>
-        <ItemDescription numberOfLines={1} style={styles.tabular}>
-          {countdown
-            ? t('checkInOpenDetail', { code: groupCheckInCode(code), time: countdown.label })
-            : t('startCheckInDescription')}
-        </ItemDescription>
-      </ItemContent>
-      <ItemActions>
-        <Text variant="captionStrong" tone="primary">
-          {t('showCode')}
-        </Text>
-        <ItemChevron />
-      </ItemActions>
-    </Item>
+    <Button variant="outline" size="sm" onPress={onPress} style={styles.checkIn}>
+      <ButtonIcon icon={QrCodeIcon} />
+      <ButtonText>
+        {countdown
+          ? t('checkInOpenDetail', { code: groupCheckInCode(code), time: countdown.label })
+          : t('startCheckIn')}
+      </ButtonText>
+    </Button>
   );
 }
 
@@ -243,11 +211,40 @@ const STATUS_TONES = {
   unmarked: 'muted'
 } as const satisfies Record<AttendanceStatus | 'unmarked', TextTone>;
 
+/** Present, late and absent counts as three tiles. */
 export function AttendanceSummary() {
   const t = useTranslations(teachCatalog);
   const format = useFormatters();
   const { colors } = useTheme();
-  const { counts, learners } = useRoster();
+  const { counts } = useRoster();
+
+  return (
+    <View style={styles.tiles}>
+      {(['present', 'late', 'absent'] as const).map((status) => (
+        <View
+          key={status}
+          accessible
+          accessibilityLabel={`${t(STATUS_KEYS[status])}: ${counts[status]}`}
+          style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {t(STATUS_KEYS[status])}
+          </Text>
+          <Text variant="title" tone={STATUS_TONES[status]} style={styles.tabular}>
+            {format.number(counts[status])}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** How many are marked, a bar of the marks so far, and Mark all present and Clear. */
+export function AttendanceProgress() {
+  const t = useTranslations(teachCatalog);
+  const format = useFormatters();
+  const { colors } = useTheme();
+  const { counts, learners, changes, markAllPresent, clear } = useRoster();
   const marked = learners.length - counts.unmarked;
   const segments = (['present', 'late', 'absent', 'unmarked'] as const).filter((status) => counts[status] > 0);
   const fill = {
@@ -256,107 +253,37 @@ export function AttendanceSummary() {
     absent: colors.danger,
     unmarked: colors.mutedStrong
   };
+  const caption = [
+    t('markedOf', { marked: format.number(marked), count: learners.length }),
+    counts.unmarked > 0 ? t('leftToMark', { count: counts.unmarked }) : null
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Card style={styles.summary}>
-      <View
-        accessible
-        accessibilityLabel={[
-          t('markedOf', { marked, count: learners.length }),
-          ...(['present', 'late', 'absent', 'unmarked'] as const).map(
-            (status) => `${t(STATUS_KEYS[status])} ${counts[status]}`
-          )
-        ].join(', ')}
-        style={styles.summaryBody}
-      >
-        <Text variant="heading" style={styles.tabular}>
-          {t('markedOf', { marked: format.number(marked), count: learners.length })}
+    <View style={styles.progress}>
+      <View style={styles.progressRow}>
+        <Text variant="caption" tone="muted" style={[styles.fill, styles.tabular]}>
+          {caption}
         </Text>
-        <View style={styles.bar}>
-          {segments.map((status) => (
-            <Animated.View
-              key={status}
-              layout={LinearTransition.duration(DURATION.base).easing(EASE_OUT)}
-              style={[styles.segment, { flex: counts[status], backgroundColor: fill[status] }]}
-            />
-          ))}
-        </View>
-        <View style={styles.legend}>
-          {(['present', 'late', 'absent', 'unmarked'] as const).map((status) => (
-            <View key={status} style={styles.legendItem}>
-              <Text variant="title" tone={counts[status] > 0 ? STATUS_TONES[status] : 'subtle'} style={styles.tabular}>
-                {format.number(counts[status])}
-              </Text>
-              <View style={styles.legendLabel}>
-                <View style={[styles.dot, { backgroundColor: fill[status] }]} />
-                <Text variant="micro" tone="muted" numberOfLines={1}>
-                  {t(STATUS_KEYS[status])}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-    </Card>
-  );
-}
-
-export function AttendanceBulkActions() {
-  const t = useTranslations(teachCatalog);
-  const { markAll, markUnmarked, overwrittenBy, counts, learners } = useRoster();
-  const [confirming, setConfirming] = useState<AttendanceStatus | null>(null);
-  if (learners.length === 0) return null;
-
-  const requestAll = (status: AttendanceStatus) => {
-    if (overwrittenBy(status) === 0) {
-      markAll(status);
-      return;
-    }
-
-    setConfirming(status);
-  };
-
-  const someMarked = counts.unmarked > 0 && counts.unmarked < learners.length;
-  const replaced = confirming ? overwrittenBy(confirming) : 0;
-
-  return (
-    <View style={styles.bulk}>
-      <View style={styles.bulkRow}>
-        <Button variant="outline" size="sm" onPress={() => requestAll('present')} style={styles.bulkButton}>
+        {changes.length > 0 ? (
+          <Button variant="ghost" size="sm" onPress={clear}>
+            <ButtonText>{t('clearMarks')}</ButtonText>
+          </Button>
+        ) : null}
+        <Button variant="outline" size="sm" disabled={counts.present === learners.length} onPress={markAllPresent}>
           <ButtonText>{t('markAllPresent')}</ButtonText>
         </Button>
-        <Button variant="outline" size="sm" onPress={() => requestAll('absent')} style={styles.bulkButton}>
-          <ButtonText>{t('markAllAbsent')}</ButtonText>
-        </Button>
       </View>
-      {someMarked ? (
-        <Button variant="secondary" size="sm" onPress={() => markUnmarked('absent')}>
-          <ButtonText>{t('markRestAbsent', { count: counts.unmarked })}</ButtonText>
-        </Button>
-      ) : null}
-
-      <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
-        <AlertDialogContent>
-          <AlertDialogTitle>
-            {confirming === 'absent'
-              ? t('confirmAllAbsentTitle', { count: learners.length })
-              : t('confirmAllPresentTitle', { count: learners.length })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{t('confirmReplaceMarks', { count: replaced })}</AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel />
-            <AlertDialogAction
-              variant={confirming === 'absent' ? 'destructive' : 'primary'}
-              onPress={() => {
-                if (confirming) markAll(confirming);
-                setConfirming(null);
-              }}
-            >
-              {confirming === 'absent' ? t('markAllAbsent') : t('markAllPresent')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <View style={[styles.bar, { backgroundColor: colors.muted }]}>
+        {segments.map((status) => (
+          <Animated.View
+            key={status}
+            layout={LinearTransition.duration(DURATION.base).easing(EASE_OUT)}
+            style={[styles.segment, { flex: counts[status], backgroundColor: fill[status] }]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
@@ -401,7 +328,6 @@ function AttendanceRow({ learner }: { learner: TeachCourseMember }) {
   const format = useFormatters();
   const { statusOf, recordOf, setStatus } = useRoster();
   const status = statusOf(learner.id);
-  const statusText = t(STATUS_KEYS[status ?? 'unmarked']);
   const name = learnerName(learner) ?? t('invitedLearner');
   const checkedInAt = recordOf(learner.id)?.checkedInAt;
   const checkedInTime = checkedInAt && status !== 'absent' ? parseTimestamp(checkedInAt) : Number.NaN;
@@ -410,59 +336,91 @@ function AttendanceRow({ learner }: { learner: TeachCourseMember }) {
     : null;
 
   return (
-    <SwipeActionRow
-      resetKey={learner.id}
-      leading={{
-        label: t('present'),
-        icon: CheckCircleIcon,
-        tone: 'success',
-        onCommit: () => setStatus(learner.id, 'present')
-      }}
-      trailing={{
-        label: t('absent'),
-        icon: XCircleIcon,
-        tone: 'danger',
-        onCommit: () => setStatus(learner.id, 'absent')
-      }}
-    >
-      <Item>
-        <ItemMedia>
-          <Avatar name={name} uri={learner.profile?.avatarUrl} size={36} />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle numberOfLines={1}>{name}</ItemTitle>
-          <Text variant="caption" numberOfLines={2}>
-            <Text variant="captionStrong" tone={STATUS_TONES[status ?? 'unmarked']}>
-              {statusText}
-            </Text>
-            {checkedIn ? <Text tone="muted">{` · ${checkedIn}`}</Text> : null}
+    <View style={styles.row}>
+      <View style={styles.rowHeader}>
+        <Avatar name={name} uri={learner.profile?.avatarUrl} size={36} />
+        <View style={styles.fill}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {name}
           </Text>
-        </ItemContent>
-        <AttendanceStatusControl value={status} learner={name} onChange={(next) => setStatus(learner.id, next)} />
-      </Item>
-    </SwipeActionRow>
+          {checkedIn ? (
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {checkedIn}
+            </Text>
+          ) : null}
+        </View>
+        {status ? null : (
+          <Text variant="caption" tone="muted">
+            {t('notMarked')}
+          </Text>
+        )}
+      </View>
+      <AttendanceStatusControl value={status} learner={name} onChange={(next) => setStatus(learner.id, next)} />
+    </View>
+  );
+}
+
+type AttendanceSaveBarProps = { onSave: () => void; onDone: () => void };
+
+/** Save pinned to the bottom: asks for the remaining marks first, and offers Done when nothing changed. */
+export function AttendanceSaveBar({ onSave, onDone }: AttendanceSaveBarProps) {
+  const t = useTranslations(teachCatalog);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { counts, changes, saving } = useRoster();
+  const label =
+    counts.unmarked > 0
+      ? t('markMoreToSave', { count: counts.unmarked })
+      : changes.length > 0
+        ? t('saveAttendance')
+        : t('done');
+
+  return (
+    <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
+      <View
+        style={[
+          styles.saveBar,
+          {
+            backgroundColor: colors.background,
+            borderTopColor: colors.border,
+            paddingBottom: insets.bottom + SPACING.sm
+          }
+        ]}
+      >
+        <Button size="lg" disabled={counts.unmarked > 0 || saving} onPress={changes.length > 0 ? onSave : onDone}>
+          {saving ? <ButtonSpinner /> : <ButtonText>{label}</ButtonText>}
+        </Button>
+      </View>
+    </KeyboardStickyView>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   tabular: { fontVariant: ['tabular-nums'] },
-  summary: { padding: SPACING.md },
-  summaryBody: { gap: SPACING.sm },
-  bar: {
-    flexDirection: 'row',
-    gap: 3,
-    height: 8,
-    borderRadius: RADII.pill,
-    overflow: 'hidden'
+  changeSession: { alignSelf: 'flex-start' },
+  pressed: { opacity: 0.6 },
+  checkIn: { alignSelf: 'flex-start' },
+  tiles: { flexDirection: 'row', gap: SPACING.xs },
+  tile: {
+    flex: 1,
+    gap: 2,
+    padding: SPACING.sm,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderRadius: RADII.xl,
+    borderCurve: 'continuous'
   },
+  progress: { gap: SPACING.xs },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  bar: { flexDirection: 'row', gap: 3, height: 6, borderRadius: RADII.pill, overflow: 'hidden' },
   segment: { height: '100%', borderRadius: RADII.xs },
-  legend: { flexDirection: 'row', gap: SPACING.xs, marginTop: SPACING.xxs },
-  legendItem: { flex: 1, gap: 2 },
-  legendLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 2 },
-  bulk: { gap: SPACING.xs },
-  bulkRow: { flexDirection: 'row', gap: SPACING.xs },
-  bulkButton: { flex: 1 },
+  row: { gap: SPACING.sm, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm },
+  rowHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   searchIcon: { paddingLeft: SPACING.sm },
-  searchInput: { paddingLeft: SPACING.xs }
+  searchInput: { paddingLeft: SPACING.xs },
+  saveBar: {
+    paddingHorizontal: GUTTER,
+    paddingTop: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth
+  }
 });

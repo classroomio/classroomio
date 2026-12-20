@@ -149,6 +149,20 @@ export const pl: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Najpierw ukończ {course}',
   pathLockedDescription: 'Kursy w ścieżce {path} odblokowują się po kolei.',
   openBlockingCourse: 'Otwórz {course}',
+  courseLabel: 'Kurs',
   durationMinutesShort: '{minutes} min',
-  durationHoursShort: '{hours} godz.'
+  durationHoursShort: '{hours} godz.',
+  durationHoursMinutesShort: '{hours} godz. {minutes} min',
+  continueLearning: 'Kontynuuj naukę',
+  resumeLessonPosition: 'Lekcja {position} z {total}',
+  resumePathPosition: '{path} · Kurs {position} z {total}',
+  statLearningProgress: 'Postęp ogółem',
+  statEnrolled: 'Zapisane',
+  homeOverallProgress: 'Masz za sobą {percent} swoich kursów.',
+  onlineOnly: 'Tylko online',
+  openPathHint: 'Otwiera ścieżkę nauki',
+  partOfPath: 'Część ścieżki {path}',
+  pathCoursePosition: 'Kurs {position} z {total}',
+  cohortGoalTitle: 'Cel kohorty: {title}',
+  cohortGoalDescription: 'Termin {date} · {cohort}'
 };

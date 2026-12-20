@@ -56,6 +56,7 @@ export async function listLearnerActivity(options: {
   courseIds: string[];
   limit: number;
   after?: LearnerActivityCursor;
+  profileId?: string;
 }): Promise<LearnerActivityRow[]> {
   if (options.courseIds.length === 0) return [];
 
@@ -65,6 +66,7 @@ export async function listLearnerActivity(options: {
       ? sql`AND (date_trunc('milliseconds', events.occurred_at), events.id)
           < (${options.after.occurredAt}::timestamptz, ${options.after.id})`
       : sql``;
+    const learner = options.profileId ? sql`AND events.profile_id = ${options.profileId}::uuid` : sql``;
 
     const rows = await db.execute<RawActivityRow>(sql`
       WITH taught AS (
@@ -104,7 +106,7 @@ export async function listLearnerActivity(options: {
         p.fullname, p.username, p.avatar_url, events.subject_id, events.subject_title
       FROM events
       JOIN ${schema.profile} p ON p.id = events.profile_id
-      WHERE events.occurred_at IS NOT NULL ${before}
+      WHERE events.occurred_at IS NOT NULL ${before} ${learner}
       ORDER BY date_trunc('milliseconds', events.occurred_at) DESC, events.id DESC
       LIMIT ${options.limit}
     `);

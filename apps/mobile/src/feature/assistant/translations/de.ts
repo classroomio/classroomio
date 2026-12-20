@@ -22,5 +22,29 @@ export const de: TranslatedMessages<typeof en> = {
   notConfiguredTitle: 'Der Assistent ist nicht verfügbar',
   notConfiguredDescription: 'Auf diesem Server ist kein KI-Anbieter eingerichtet.',
   noCoursesTitle: 'Treten Sie zuerst einem Kurs bei',
-  noCoursesDescription: 'Der Assistent beantwortet Fragen zu Ihren Kursen.'
+  noCoursesDescription: 'Der Assistent beantwortet Fragen zu Ihren Kursen.',
+  sheetTitle: 'ClassroomIO AI',
+  greeting: 'Hallo {name}, ich bin Ihr Lernassistent. Fragen Sie mich zu Ihren Kursen, Live-Sitzungen oder Zielen.',
+  greetingNoName: 'Hallo, ich bin Ihr Lernassistent. Fragen Sie mich zu Ihren Kursen, Live-Sitzungen oder Zielen.',
+  promptNext: 'Was sollte ich als Nächstes lernen?',
+  promptLiveClass: 'Wann ist meine nächste Live-Sitzung?',
+  promptStreak: 'Wie steht es um meine Serie?',
+  promptProgress: 'Fassen Sie meinen Fortschritt zusammen',
+  placeholderAnything: 'Fragen Sie etwas',
+  descriptionTutor: 'Zu Ihren Lernenden und Kursen',
+  descriptionAdmin: 'Zu Ihrer Akademie und Ihrem Team',
+  greetingTutor: 'Hallo {name}, ich bin Ihr Lehrassistent. Fragen Sie mich zu Ihren Lernenden, Kursen und Abgaben.',
+  greetingTutorNoName: 'Hallo, ich bin Ihr Lehrassistent. Fragen Sie mich zu Ihren Lernenden, Kursen und Abgaben.',
+  greetingAdmin:
+    'Hallo {name}, ich bin Ihr Akademie-Assistent. Fragen Sie mich zu Lernenden, Kursen, Ihrem Team oder diesem Monat.',
+  greetingAdminNoName:
+    'Hallo, ich bin Ihr Akademie-Assistent. Fragen Sie mich zu Lernenden, Kursen, Ihrem Team oder diesem Monat.',
+  promptNudge: 'Wer braucht diese Woche eine Erinnerung?',
+  promptLowestCompletion: 'Welcher Kurs hat den niedrigsten Abschluss?',
+  promptSubmissions: 'Fassen Sie die letzten Abgaben zusammen',
+  promptAnnouncement: 'Entwerfen Sie eine Ankündigung',
+  promptLearnersOverall: 'Wie kommen die Lernenden insgesamt voran?',
+  promptFastestGrowing: 'Welcher Kurs wächst am schnellsten?',
+  promptTeam: 'Wer ist in meinem Team?',
+  promptMonth: 'Fassen Sie diesen Monat zusammen'
 };

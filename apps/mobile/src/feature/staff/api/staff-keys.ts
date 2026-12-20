@@ -10,6 +10,14 @@ export const staffKeys = {
   learners: (userId: Scope, orgId: Scope, filter: string, search: string) =>
     ['staff', userId, orgId, 'learners', filter, search] as const,
   learnersAll: (userId: Scope, orgId: Scope) => ['staff', userId, orgId, 'learners'] as const,
+  learnerActivity: (userId: Scope, orgId: Scope, courseId: string, profileId: string) =>
+    ['staff', userId, orgId, 'activity', courseId, profileId] as const,
+  learnerAnalytics: (userId: Scope, orgId: Scope, courseId: string, profileId: string) =>
+    ['staff', userId, orgId, 'course', courseId, 'learner', profileId] as const,
+  paths: (userId: Scope, orgId: Scope) => ['staff', userId, orgId, 'paths'] as const,
+  path: (userId: Scope, orgId: Scope, pathId: string) => ['staff', userId, orgId, 'paths', pathId] as const,
+  upcomingSubmission: (userId: Scope, orgId: Scope, exerciseId: string) =>
+    ['staff', userId, orgId, 'submissions', 'upcoming', exerciseId] as const,
   health: (userId: Scope, orgId: Scope) => ['staff', userId, orgId, 'health'] as const,
   people: (userId: Scope, orgId: Scope, role: string, search: string) =>
     ['staff', userId, orgId, 'people', role, search] as const,

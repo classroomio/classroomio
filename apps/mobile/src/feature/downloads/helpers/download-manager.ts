@@ -558,10 +558,6 @@ export async function removeCourseDownload(courseId: string) {
   removeCourseFromStore(courseId);
 }
 
-export async function removeAllDownloads() {
-  for (const course of getAllCourseDownloads()) await removeCourseDownload(course.courseId);
-}
-
 export async function clearUserDownloads(userId: string) {
   if (context?.userId === userId) stopActive('cancel');
   deleteDirectory(userDownloadsDirectory(userId));

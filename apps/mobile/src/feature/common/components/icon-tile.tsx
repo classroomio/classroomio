@@ -6,10 +6,10 @@ import { useTheme } from '@/feature/common/helpers/use-theme';
 
 export type IconTileTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-type IconTileProps = { icon: AppIcon; tone?: IconTileTone; size?: number };
+type IconTileProps = { icon: AppIcon; tone?: IconTileTone; size?: number; shape?: 'rounded' | 'circle' };
 
-/** A glyph on a rounded tile. Neutral by default; a tone tints it only when the colour carries meaning. */
-export function IconTile({ icon, tone = 'neutral', size = 32 }: IconTileProps) {
+/** A glyph on a rounded or circular tile. Neutral by default; a tone tints it only when the colour carries meaning. */
+export function IconTile({ icon, tone = 'neutral', size = 32, shape = 'rounded' }: IconTileProps) {
   const { colors } = useTheme();
   const palette = {
     neutral: { background: colors.muted, glyph: colors.ink },
@@ -20,7 +20,13 @@ export function IconTile({ icon, tone = 'neutral', size = 32 }: IconTileProps) {
   }[tone];
 
   return (
-    <View style={[styles.tile, { width: size, height: size, backgroundColor: palette.background }]}>
+    <View
+      style={[
+        styles.tile,
+        { width: size, height: size, backgroundColor: palette.background },
+        shape === 'circle' && { borderRadius: size / 2 }
+      ]}
+    >
       <Icon icon={icon} size={Math.round(size * 0.56)} color={palette.glyph} />
     </View>
   );

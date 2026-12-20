@@ -1,6 +1,3 @@
-import { router } from 'expo-router';
-
-import { Button, ButtonText } from '@/feature/common/components/button';
 import { ItemGroup } from '@/feature/common/components/item';
 import { ScreenSection, ScreenSectionHeader } from '@/feature/common/components/screen';
 import { SkeletonList } from '@/feature/common/components/skeleton';
@@ -13,25 +10,15 @@ import { staffCatalog } from '@/feature/staff/translations/catalog';
 
 const PREVIEW = 5;
 
-/** The newest learner events across the viewer's courses, with a link to the full feed. */
-export function ActivityPreview() {
+/** The newest learner events across the viewer's courses. */
+export function ActivityPreview({ limit = PREVIEW }: { limit?: number }) {
   const t = useTranslations(staffCatalog);
-  const activity = useTeachingActivityQuery({ limit: PREVIEW });
+  const activity = useTeachingActivityQuery({ limit });
   const items = activity.data?.pages[0]?.items ?? [];
-  const hasMore = Boolean(activity.data?.pages[0]?.nextCursor);
 
   return (
     <ScreenSection>
-      <ScreenSectionHeader
-        title={t('recentActivity')}
-        action={
-          hasMore ? (
-            <Button variant="ghost" size="sm" onPress={() => router.push('/home/activity')}>
-              <ButtonText>{t('seeAll')}</ButtonText>
-            </Button>
-          ) : undefined
-        }
-      />
+      <ScreenSectionHeader title={t('recentActivity')} />
       {activity.isPending ? <SkeletonList count={3} /> : null}
       {activity.isError ? (
         <Text variant="caption" tone="danger">

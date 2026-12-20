@@ -120,5 +120,8 @@ export const pt: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Qualidade do vídeo, {quality}',
   sessionExpiredTitle: 'Sua sessão expirou',
   sessionExpiredDescription: 'Entre novamente para assistir a este vídeo.',
-  signInAgain: 'Entrar novamente'
+  signInAgain: 'Entrar novamente',
+  lessonOfTotal: 'Aula {position} de {total}',
+  offlineReady: 'Disponível off-line',
+  takeKnowledgeCheck: 'Fazer verificação de conhecimento'
 };

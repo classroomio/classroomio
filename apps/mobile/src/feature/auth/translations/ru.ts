@@ -69,5 +69,13 @@ export const ru: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'Ссылка-приглашение',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'На следующем экране можно создать аккаунт.',
-  inviteLinkInvalid: 'Это не ссылка-приглашение ClassroomIO. Скопируйте ссылку целиком и попробуйте снова.'
+  inviteLinkInvalid: 'Это не ссылка-приглашение ClassroomIO. Скопируйте ссылку целиком и попробуйте снова.',
+  welcomeTitle: 'Добро пожаловать в ClassroomIO',
+  welcomeSubtitle: 'Войдите, чтобы увидеть, что требует вашего внимания.',
+  orgCount: {
+    one: 'Ваш аккаунт состоит в {count} организации.',
+    few: 'Ваш аккаунт состоит в {count} организациях.',
+    many: 'Ваш аккаунт состоит в {count} организациях.',
+    other: 'Ваш аккаунт состоит в {count} организации.'
+  }
 };

@@ -68,8 +68,10 @@ export function CourseContentRow({
       ? null
       : syncPending
         ? t('syncsWhenOnline')
-        : isExercise && offline
-          ? t('needsConnection')
+        : isExercise
+          ? offline
+            ? t('needsConnection')
+            : t('onlineOnly')
           : downloadStatus === 'complete'
             ? t('downloaded')
             : downloadStatus === 'downloading'

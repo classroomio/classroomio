@@ -30,6 +30,27 @@ export type TeachingLearner = TeachingLearnersPage['items'][number];
 export type LearnerFilter = NonNullable<InferRequestType<Account['teaching-learners']['$get']>['query']['filter']>;
 
 export type NudgeResult = Success<InferResponseType<Account['teaching-learners']['nudge']['$post'], 200>>['data'];
+export type LearnerMessageInput = Required<InferRequestType<Account['teaching-learners']['nudge']['$post']>['json']>;
+
+export type NudgeAllResult = Success<
+  InferResponseType<Account['teaching-learners']['nudge-all']['$post'], 200>
+>['data'];
+
+export type TeachingPath = Success<InferResponseType<Account['teaching-paths']['$get'], 200>>['data'][number];
+
+export type UpcomingSubmissionDetail = Success<
+  InferResponseType<Account['teaching-submissions']['upcoming'][':exerciseId']['$get'], 200>
+>['data'];
+export type PendingStudent = UpcomingSubmissionDetail['pending'][number];
+
+export type LearnerCourseAnalytics = Success<
+  InferResponseType<CourseRoute['members'][':userId']['analytics']['$get'], 200>
+>['data'];
+export type LearnerExerciseStat = LearnerCourseAnalytics['userExercisesStats'][number];
+
+type PathRoute = ApiClient['learning-path'][':pathId'];
+export type StaffPathDetail = Success<InferResponseType<PathRoute['$get'], 200>>['data'];
+export type StaffPathCourse = StaffPathDetail['courses'][number];
 
 export type OrgHealth = Success<InferResponseType<Insights['health']['$get'], 200>>['data'];
 export type DraftCourse = OrgHealth['draftCourses'][number];

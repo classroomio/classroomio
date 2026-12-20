@@ -80,6 +80,7 @@ describe('read_my_submissions', () => {
         reviewerId: null,
         gradedBy: null,
         feedback: null,
+        returnedAt: null,
         groupmember: null,
         answers: []
       },
@@ -97,6 +98,7 @@ describe('read_my_submissions', () => {
         reviewerId: null,
         gradedBy: null,
         feedback: 'Review special return types.',
+        returnedAt: null,
         groupmember: null,
         answers: [
           {
@@ -161,6 +163,7 @@ describe('read_my_submissions', () => {
         reviewerId: null,
         gradedBy: null,
         feedback: 'Draft feedback',
+        returnedAt: null,
         groupmember: null,
         answers: []
       }
@@ -198,6 +201,7 @@ describe('read_my_submissions', () => {
         reviewerId: null,
         gradedBy: null,
         feedback: null,
+        returnedAt: null,
         groupmember: null,
         answers: [
           {

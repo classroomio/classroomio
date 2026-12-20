@@ -16,5 +16,19 @@ export const da: TranslatedMessages<typeof en> = {
   paidCourse: 'Tilmeld dig på hjemmesiden for at deltage.',
   registerFailed: 'Du blev ikke tilmeldt',
   unregisterFailed: 'Din tilmelding blev ikke annulleret',
-  calendarFailed: 'Kalenderen blev ikke åbnet'
+  calendarFailed: 'Kalenderen blev ikke åbnet',
+  liveToday: 'Live i dag',
+  registeredHint: 'Viser muligheder for at føje den til din kalender eller annullere',
+  openSchedule: 'Åbn kalender',
+  today: 'I dag',
+  tomorrow: 'I morgen',
+  nextWeekday: 'Næste {day}',
+  dayAtTime: '{day} · {time}',
+  detailWithLength: '{lead} · {minutes} min.',
+  cohortGoalDue: 'Kohortemål forfalder · {cohort}',
+  scheduleTitle: 'Kalender',
+  scheduleOffline: 'Viser din gemte kalender. Det kræver forbindelse at deltage i en live-session.',
+  scheduleLoadError: 'Din kalender blev ikke indlæst',
+  scheduleEmptyTitle: 'Intet planlagt',
+  scheduleEmptyDescription: 'Live-sessioner og kohortefrister i dine kurser vises med deres datoer.'
 };

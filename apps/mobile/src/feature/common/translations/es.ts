@@ -53,9 +53,11 @@ export const es: TranslatedMessages<typeof en> = {
   tabMyLearning: 'Mi aprendizaje',
   tabExplore: 'Explorar',
   tabGoals: 'Metas',
-  tabCourses: 'Cursos',
+  tabCourses: 'Aprendizaje',
   tabLearners: 'Estudiantes',
   tabSubmissions: 'Entregas',
   tabPeople: 'Personas',
-  titleLearningPath: 'Ruta de aprendizaje'
+  titleLearningPath: 'Ruta de aprendizaje',
+  staffGreeting: 'Hola, {name}',
+  staffGreetingNoName: 'Hola'
 };

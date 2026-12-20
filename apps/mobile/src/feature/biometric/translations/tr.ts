@@ -7,7 +7,6 @@ export const tr: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'yüz tanıma',
   methodBiometrics: 'biyometri',
   lockDuration: { other: '{count} dakika' },
-  settingDescription: 'Uygulamayı açtığınızda ve arka planda {duration} kaldıktan sonra sorar.',
   settingSetUp: 'Bu seçeneği kullanmak için cihaz ayarlarında {method} kurulumunu yapın.',
   settingUnsupported: 'Bu cihaz biyometrik kilit açmayı desteklemiyor.',
   turnOnPrompt: '{method} ile kilit açmayı etkinleştir',
@@ -27,5 +26,6 @@ export const tr: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: '{email} olarak oturum açıldı. Devam etmek için {method} kullanın.',
   errorLockout: 'Çok fazla {method} denemesi yapıldı. Cihazınızın parolasını kullanın.',
   errorNotSetUp: 'Bu cihazda {method} ayarlanmamış.',
-  errorNotRecognized: '{method} doğrulaması başarısız oldu. Tekrar deneyin.'
+  errorNotRecognized: '{method} doğrulaması başarısız oldu. Tekrar deneyin.',
+  appLock: 'Uygulama kilidi'
 };

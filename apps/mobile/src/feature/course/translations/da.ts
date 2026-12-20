@@ -121,6 +121,20 @@ export const da: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Gennemfør {course} først',
   pathLockedDescription: 'Kurserne i {path} låses op i rækkefølge.',
   openBlockingCourse: 'Åbn {course}',
+  courseLabel: 'Kursus',
   durationMinutesShort: '{minutes} min.',
-  durationHoursShort: '{hours} t'
+  durationHoursShort: '{hours} t',
+  durationHoursMinutesShort: '{hours} t {minutes} min.',
+  continueLearning: 'Fortsæt med at lære',
+  resumeLessonPosition: 'Lektion {position} af {total}',
+  resumePathPosition: '{path} · Kursus {position} af {total}',
+  statLearningProgress: 'Samlede fremskridt',
+  statEnrolled: 'Tilmeldt',
+  homeOverallProgress: 'Du er nået {percent} af vejen gennem dine kurser.',
+  onlineOnly: 'Kun online',
+  openPathHint: 'Åbner læringsforløbet',
+  partOfPath: 'En del af {path}',
+  pathCoursePosition: 'Kursus {position} af {total}',
+  cohortGoalTitle: 'Kohortemål: {title}',
+  cohortGoalDescription: 'Forfalder {date} · {cohort}'
 };

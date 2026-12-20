@@ -31,7 +31,6 @@ export const pl: TranslatedMessages<typeof en> = {
   emptyTitle: 'Brak certyfikatów',
   emptyDescription: 'Ukończ kurs, aby otrzymać pierwszy certyfikat.',
   offlineNotice: 'Wygląda na to, że nie masz połączenia. Te certyfikaty są zapisane na tym urządzeniu.',
-  sectionStillToEarn: 'Do zdobycia',
   issuedOn: 'Wydany {date}',
   savedOnThisDevice: 'Zapisany na tym urządzeniu',
   progressComplete: 'Ukończono {percent}',
@@ -64,5 +63,18 @@ export const pl: TranslatedMessages<typeof en> = {
   idCopied: 'Skopiowano identyfikator certyfikatu',
   recipientFallback: 'Odbiorca',
   copyId: 'Kopiuj ID',
-  openCourse: 'Otwórz kurs'
+  openCourse: 'Otwórz kurs',
+  statEarned: 'Zdobyte',
+  statInProgress: 'W toku',
+  statAvailable: 'Dostępne',
+  sectionOnYourWay: 'W drodze',
+  sectionAvailable: 'Do zdobycia',
+  availableDescription: 'Certyfikat po ukończeniu',
+  start: 'Rozpocznij',
+  lessonsToGo: {
+    one: 'Została {count} lekcja',
+    few: 'Zostały {count} lekcje',
+    many: 'Zostało {count} lekcji',
+    other: 'Zostało {count} lekcji'
+  }
 };

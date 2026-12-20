@@ -1,5 +1,6 @@
 import { fetch } from 'expo/fetch';
 
+import { ASSISTANT_CHAT_PATHS } from '@/feature/assistant/constants/assistant';
 import { useAuth } from '@/feature/auth/components/auth-provider';
 import { ApiError } from '@/feature/common/api/request';
 import { assistantCatalog } from '@/feature/assistant/translations/catalog';
@@ -7,6 +8,7 @@ import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { readUiMessageStream, type TutorStreamEvent } from '@/feature/lesson/helpers/tutor-stream';
 import type { TutorMessage } from '@/feature/lesson/types/tutor';
 import { getActiveOrgId } from '@/feature/org/helpers/active-org-store';
+import type { OrgRole } from '@/feature/org/helpers/use-active-org';
 import { useServer } from '@/feature/server/components/server-provider';
 
 type SendAssistantMessageOptions = {
@@ -15,8 +17,8 @@ type SendAssistantMessageOptions = {
   onEvent: (event: TutorStreamEvent) => void;
 };
 
-/** Posts the conversation to `/account/assistant/chat` and streams the reply back through `onEvent`. */
-export function useSendAssistantMessage() {
+/** Posts the conversation to the assistant for `role` and streams the reply back through `onEvent`. */
+export function useSendAssistantMessage(role: OrgRole) {
   const { serverUrl } = useServer();
   const { client } = useAuth();
   const t = useTranslations(assistantCatalog);
@@ -31,7 +33,7 @@ export function useSendAssistantMessage() {
     };
     if (orgId) headers['cio-org-id'] = orgId;
 
-    const response = await fetch(new URL('/account/assistant/chat', serverUrl).toString(), {
+    const response = await fetch(new URL(ASSISTANT_CHAT_PATHS[role], serverUrl).toString(), {
       method: 'POST',
       headers,
       body: JSON.stringify({

@@ -19,7 +19,6 @@ export const tr: TranslatedMessages<typeof en> = {
   emptyTitle: 'Henüz sertifika yok',
   emptyDescription: 'İlk sertifikanızı almak için bir kursu tamamlayın.',
   offlineNotice: 'Çevrimdışı görünüyorsunuz. Bu sertifikalar bu cihazda kayıtlı.',
-  sectionStillToEarn: 'Henüz alınmadı',
   issuedOn: '{date} tarihinde verildi',
   savedOnThisDevice: 'Bu cihaza kaydedildi',
   progressComplete: '{percent} tamamlandı',
@@ -52,5 +51,13 @@ export const tr: TranslatedMessages<typeof en> = {
   idCopied: 'Sertifika kimliği kopyalandı',
   recipientFallback: 'Alıcı',
   copyId: 'Kimliği kopyala',
-  openCourse: 'Kursu aç'
+  openCourse: 'Kursu aç',
+  statEarned: 'Kazanılan',
+  statInProgress: 'Devam eden',
+  statAvailable: 'Mevcut',
+  sectionOnYourWay: 'Yoldasınız',
+  sectionAvailable: 'Kazanılabilir',
+  availableDescription: 'Tamamlayınca sertifika',
+  start: 'Başla',
+  lessonsToGo: { one: '{count} ders kaldı', other: '{count} ders kaldı' }
 };

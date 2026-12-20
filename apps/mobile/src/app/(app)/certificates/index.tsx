@@ -20,14 +20,29 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/feature/common/components/empty';
-import { ItemGroup } from '@/feature/common/components/item';
+import { Card } from '@/feature/common/components/card';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle
+} from '@/feature/common/components/item';
 import { SkeletonList } from '@/feature/common/components/skeleton';
 import { ScreenScrollView, ScreenSection, ScreenSectionHeader } from '@/feature/common/components/screen';
 import { Skeleton } from '@/feature/common/components/skeleton';
 import { Text } from '@/feature/common/components/text';
 import { RADII, SPACING } from '@/feature/common/constants/layout';
 import { errorMessage } from '@/feature/common/helpers/error-message';
+import { useIsOffline } from '@/feature/common/helpers/network-status';
 import { commonCatalog } from '@/feature/common/translations/catalog';
+import { useEnrolledCoursesQuery } from '@/feature/course/api/enrolled-courses';
+import { CourseThumbnail } from '@/feature/course/components/course-thumbnail';
+import type { EnrolledCourse } from '@/feature/course/types/course';
+import { useExploreCoursesQuery } from '@/feature/explore/api/explore-courses';
+import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { useActiveOrg } from '@/feature/org/helpers/use-active-org';
 
@@ -39,12 +54,46 @@ function openCourse(pending: PendingCertificate) {
   router.push({ pathname: '/course/[courseId]', params: { courseId: pending.courseId } });
 }
 
+function openExploreCourse(courseId: string) {
+  router.push({ pathname: '/explore/[courseId]', params: { courseId } });
+}
+
+function lessonsLeftOf(course: EnrolledCourse | undefined) {
+  if (!course?.nextLesson) return null;
+
+  return course.lessonCount - course.nextLesson.position + 1;
+}
+
+const AVAILABLE_LIMIT = 5;
+
+function CertificateStat({ value, label }: { value: string; label: string }) {
+  return (
+    <Card style={styles.stat} accessible accessibilityLabel={`${value} ${label}`}>
+      <Text variant="title" style={styles.statValue}>
+        {value}
+      </Text>
+      <Text variant="caption" tone="muted" numberOfLines={1}>
+        {label}
+      </Text>
+    </Card>
+  );
+}
+
 export default function CertificatesScreen() {
   const { query: certificates, earned, pending, offline, savedCourseIds, refresh } = useCertificateWallet();
   const copy = useCertificateCopy();
   const tc = useTranslations(commonCatalog);
   const { org } = useActiveOrg();
   const { t } = copy;
+  const format = useFormatters();
+  const offlineNow = useIsOffline();
+  const enrolled = useEnrolledCoursesQuery();
+  const explore = useExploreCoursesQuery();
+  const enrolledById = new Map((enrolled.data ?? []).map((course) => [course.id, course]));
+  const available = (explore.data?.pages[0]?.data ?? [])
+    .filter((course) => course.hasCertificate)
+    .slice(0, AVAILABLE_LIMIT);
+  const showStats = certificates.isSuccess || earned.length > 0;
 
   return (
     <ScreenScrollView onRefresh={refresh}>
@@ -76,6 +125,14 @@ export default function CertificatesScreen() {
         </Empty>
       )}
 
+      {showStats && (
+        <View style={styles.stats}>
+          <CertificateStat value={format.number(earned.length)} label={t('statEarned')} />
+          <CertificateStat value={format.number(pending.length)} label={t('statInProgress')} />
+          <CertificateStat value={format.number(available.length)} label={t('statAvailable')} />
+        </View>
+      )}
+
       {earned.length > 0 && (
         <ScreenSection>
           <Text variant="caption" tone="muted">
@@ -94,10 +151,39 @@ export default function CertificatesScreen() {
 
       {pending.length > 0 && (
         <ScreenSection>
-          <ScreenSectionHeader title={t('sectionStillToEarn')} />
+          <ScreenSectionHeader title={t('sectionOnYourWay')} />
           <ItemGroup>
             {pending.map((item) => (
-              <PendingCertificateRow key={item.courseId} pending={item} onPress={openCourse} />
+              <PendingCertificateRow
+                key={item.courseId}
+                pending={item}
+                lessonsLeft={lessonsLeftOf(enrolledById.get(item.courseId))}
+                onPress={openCourse}
+              />
+            ))}
+          </ItemGroup>
+        </ScreenSection>
+      )}
+
+      {!offlineNow && available.length > 0 && (
+        <ScreenSection>
+          <ScreenSectionHeader title={t('sectionAvailable')} />
+          <ItemGroup>
+            {available.map((course) => (
+              <Item key={course.id} onPress={() => openExploreCourse(course.id)}>
+                <ItemMedia>
+                  <CourseThumbnail uri={course.bannerImage || course.logo} size={52} recyclingKey={course.id} />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{course.title}</ItemTitle>
+                  <ItemDescription>{t('availableDescription')}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button size="sm" variant="secondary" onPress={() => openExploreCourse(course.id)}>
+                    <ButtonText>{t('start')}</ButtonText>
+                  </Button>
+                </ItemActions>
+              </Item>
             ))}
           </ItemGroup>
         </ScreenSection>
@@ -107,5 +193,8 @@ export default function CertificatesScreen() {
 }
 
 const styles = StyleSheet.create({
-  wallet: { gap: SPACING.md }
+  wallet: { gap: SPACING.md },
+  stats: { flexDirection: 'row', gap: SPACING.sm },
+  stat: { flex: 1, gap: 2, padding: SPACING.md },
+  statValue: { fontVariant: ['tabular-nums'] }
 });

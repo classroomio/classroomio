@@ -12,7 +12,8 @@ import { retakeDueDays, retakeLabel } from '@/feature/course/helpers/compliance-
 import { learningStatusOf, progressPercentOf } from '@/feature/course/helpers/learning-status';
 import { courseCatalog } from '@/feature/course/translations/catalog';
 import type { EnrolledCourse, LearningStatus } from '@/feature/course/types/course';
-import { useCourseAvailableOffline } from '@/feature/downloads/helpers/download-store';
+import { useCourseAvailableOffline, useCourseDownload } from '@/feature/downloads/helpers/download-store';
+import { formatBytes } from '@/feature/downloads/helpers/format-bytes';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 
@@ -43,10 +44,17 @@ export function CourseRow({
   const typeKey = courseTypeKey(course.type);
   const type = typeKey ? t(typeKey) : null;
   const downloaded = useCourseAvailableOffline(course.id);
+  const download = useCourseDownload(course.id);
+  const downloadedLabel = !downloaded
+    ? null
+    : download && download.bytes > 0
+      ? `${t('downloaded')} · ${formatBytes(download.bytes, format.locale)}`
+      : t('downloaded');
   const retakeDays = course.type === 'COMPLIANCE' ? retakeDueDays(course) : null;
   const retake = retakeDays === null ? null : retakeLabel(retakeDays, t);
-  const statusLabel =
-    status === 'completed'
+  const statusLabel = course.pathLock
+    ? t('locked')
+    : status === 'completed'
       ? t('completed')
       : status === 'not-started'
         ? t('filterNotStarted')
@@ -55,7 +63,7 @@ export function CourseRow({
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={[course.title, retake, type, lessons, statusLabel, downloaded ? t('downloaded') : null]
+      accessibilityLabel={[course.title, retake, type, lessons, statusLabel, downloadedLabel]
         .filter(Boolean)
         .join(', ')}
       scaleTo={0.985}
@@ -84,7 +92,7 @@ export function CourseRow({
           </Text>
         ) : null}
         <Text variant="caption" tone="muted" numberOfLines={1}>
-          {[type, lessons, downloaded ? t('downloaded') : null].filter(Boolean).join(' · ')}
+          {[type, lessons, downloadedLabel].filter(Boolean).join(' · ')}
         </Text>
         <CourseRowProgress status={status} progress={progress} label={statusLabel} percent={percent} />
       </View>

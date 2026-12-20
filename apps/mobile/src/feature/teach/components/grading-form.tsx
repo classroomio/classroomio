@@ -153,6 +153,48 @@ export function GradingQuestionScore() {
   );
 }
 
+/** The saved score for the question, for a submission opened read-only. */
+export function GradingQuestionScoreView() {
+  const t = useTranslations(teachCatalog);
+  const { colors } = useTheme();
+  const { question } = useGradingQuestion();
+  const form = useGradingFormContext();
+
+  return (
+    <View style={[styles.scoreRow, styles.scoreView, { borderTopColor: colors.border }]}>
+      <Text variant="caption" tone="muted">
+        {t('score')}
+      </Text>
+      {isScorable(question) ? (
+        <Text variant="subheading" style={styles.totalValue}>
+          {t('scoreOfMax', { score: form.scores[question.id] || '0', max: maxPointsOf(question) })}
+        </Text>
+      ) : (
+        <Text variant="caption" tone="muted">
+          {t('notAnswered')}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/** The feedback sent with a graded submission, for a submission opened read-only. */
+export function GradingFeedbackView() {
+  const t = useTranslations(teachCatalog);
+  const form = useGradingFormContext();
+
+  return (
+    <Card style={styles.feedbackView}>
+      <Text variant="captionStrong" tone="muted">
+        {t('feedback')}
+      </Text>
+      <Text variant="body" tone={form.feedback ? undefined : 'muted'}>
+        {form.feedback || t('noFeedback')}
+      </Text>
+    </Card>
+  );
+}
+
 export function GradingFeedbackField() {
   const t = useTranslations(teachCatalog);
   const form = useGradingFormContext();
@@ -225,6 +267,8 @@ export function GradingSaveBar({ label, saving, onSave }: GradingSaveBarProps) {
 }
 
 const styles = StyleSheet.create({
+  scoreView: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  feedbackView: { gap: SPACING.xxs, padding: SPACING.md },
   question: { gap: 0 },
   header: { gap: SPACING.xs - 2, paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
   headerMeta: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.sm },

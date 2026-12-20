@@ -22,5 +22,9 @@ export const ru: TranslatedMessages<typeof en> = {
   originalPrice: 'Исходная цена {price}',
   pathsTitle: 'Учебные треки',
   coursesTitle: 'Курсы',
-  searchCatalog: 'Поиск треков и курсов'
+  searchCatalog: 'Поиск треков и курсов',
+  recommendedTitle: 'Рекомендуем вам',
+  noMatchesTitle: 'Ничего не найдено',
+  noMatchesDescription: 'Измените запрос или сбросьте фильтры.',
+  catalogNote: 'Здесь можно записаться на бесплатные курсы и пути. Платная запись доступна на сайте.'
 };

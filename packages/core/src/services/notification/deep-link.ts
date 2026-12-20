@@ -39,6 +39,7 @@ export function buildNotificationDeepLink({ type, entityId, courseId, subjectSlu
     case 'live_class_starting':
       return coursePath ? `${coursePath}/lesson/${entityId}` : '/home';
     case 'exercise_graded':
+    case 'submission_returned':
     case 'assignment_new':
     case 'assignment_due_soon':
       return coursePath ? `${coursePath}/exercise/${entityId}` : '/home';
@@ -54,6 +55,7 @@ export function buildNotificationDeepLink({ type, entityId, courseId, subjectSlu
     case 'cohort_goal_due':
       return '/home';
     case 'learner_nudged':
+    case 'learner_messaged':
       return coursePath ?? '/home';
     case 'submission_received':
       return `/submissions/${entityId}`;

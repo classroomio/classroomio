@@ -82,19 +82,15 @@ export function attendanceRecordOf(course: TeachCourse, sessionId: string | null
 
 export type AttendanceCounts = Record<AttendanceStatus | 'unmarked', number>;
 
-type Pending = Record<string, AttendanceStatus>;
-
-const pendingKey = (sessionId: string, memberId: string) => `${sessionId}:${memberId}`;
-
-type RosterOptions = { onSaveError: (error: unknown, marks: AttendanceMark[], retry: () => void) => void };
+type Draft = Record<string, AttendanceStatus>;
 
 /**
- * Attendance for one session. Marks save as soon as they are made and show at once; a mark that fails to save
- * reverts and is reported through `onSaveError`.
+ * Attendance for one session as a local draft over the saved marks. Nothing is sent until `save`, which writes the
+ * changed marks through the bulk endpoint. Mount it with a `key` of the session id so the draft resets per session.
  */
-export function useAttendanceRoster(course: TeachCourse, sessionId: string | null, { onSaveError }: RosterOptions) {
+export function useAttendanceRoster(course: TeachCourse, sessionId: string | null) {
   const save = useSaveAttendanceMutation();
-  const [pending, setPending] = useState<Pending>({});
+  const [draft, setDraft] = useState<Draft>({});
   const learners = learnersOf(course);
 
   const recordOf = (memberId: string) => attendanceRecordOf(course, sessionId, memberId);
@@ -102,36 +98,12 @@ export function useAttendanceRoster(course: TeachCourse, sessionId: string | nul
   const statusOf = (memberId: string): AttendanceStatus | null => {
     if (!sessionId) return null;
 
-    return pending[pendingKey(sessionId, memberId)] ?? recordOf(memberId)?.status ?? null;
+    return draft[memberId] ?? recordOf(memberId)?.status ?? null;
   };
 
-  const mark = (marks: AttendanceMark[]) => {
-    if (!sessionId) return;
-
-    const changed = marks.filter((item) => statusOf(item.studentId) !== item.status);
-    if (changed.length === 0) return;
-
-    const sent = Object.fromEntries(changed.map((item) => [pendingKey(sessionId, item.studentId), item.status]));
-    setPending((current) => ({ ...current, ...sent }));
-
-    const settle = () =>
-      setPending((current) => {
-        const next = { ...current };
-        for (const [key, status] of Object.entries(sent)) {
-          if (next[key] === status) delete next[key];
-        }
-
-        return next;
-      });
-
-    save
-      .mutateAsync({ courseId: course.id, lessonId: sessionId, records: changed })
-      .then(settle)
-      .catch((error: unknown) => {
-        settle();
-        onSaveError(error, changed, () => mark(changed));
-      });
-  };
+  const changes: AttendanceMark[] = learners
+    .filter((learner) => draft[learner.id] && draft[learner.id] !== recordOf(learner.id)?.status)
+    .map((learner) => ({ studentId: learner.id, status: draft[learner.id]! }));
 
   const counts: AttendanceCounts = { present: 0, late: 0, absent: 0, unmarked: 0 };
   for (const learner of learners) {
@@ -141,18 +113,19 @@ export function useAttendanceRoster(course: TeachCourse, sessionId: string | nul
   return {
     learners,
     counts,
+    changes,
+    saving: save.isPending,
     statusOf,
     recordOf,
-    setStatus: (memberId: string, status: AttendanceStatus) => mark([{ studentId: memberId, status }]),
-    markAll: (status: AttendanceStatus) => mark(learners.map((learner) => ({ studentId: learner.id, status }))),
-    markUnmarked: (status: AttendanceStatus) =>
-      mark(learners.filter((learner) => !statusOf(learner.id)).map((learner) => ({ studentId: learner.id, status }))),
-    /** Learners whose existing mark `markAll(status)` would replace. */
-    overwrittenBy: (status: AttendanceStatus) =>
-      learners.filter((learner) => {
-        const current = statusOf(learner.id);
+    setStatus: (memberId: string, status: AttendanceStatus) =>
+      setDraft((current) => ({ ...current, [memberId]: status })),
+    markAllPresent: () => setDraft(Object.fromEntries(learners.map((learner) => [learner.id, 'present' as const]))),
+    clear: () => setDraft({}),
+    save: async () => {
+      if (!sessionId || changes.length === 0) return;
 
-        return current !== null && current !== status;
-      }).length
+      await save.mutateAsync({ courseId: course.id, lessonId: sessionId, records: changes });
+      setDraft({});
+    }
   };
 }

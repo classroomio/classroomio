@@ -114,6 +114,20 @@ export const vi: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Hãy hoàn thành {course} trước',
   pathLockedDescription: 'Các khóa học trong {path} mở khóa theo thứ tự.',
   openBlockingCourse: 'Mở {course}',
+  courseLabel: 'Khóa học',
   durationMinutesShort: '{minutes} phút',
-  durationHoursShort: '{hours} giờ'
+  durationHoursShort: '{hours} giờ',
+  durationHoursMinutesShort: '{hours} giờ {minutes} phút',
+  continueLearning: 'Tiếp tục học',
+  resumeLessonPosition: 'Bài {position}/{total}',
+  resumePathPosition: '{path} · Khóa {position}/{total}',
+  statLearningProgress: 'Tiến độ chung',
+  statEnrolled: 'Đã đăng ký',
+  homeOverallProgress: 'Bạn đã hoàn thành {percent} các khóa học của mình.',
+  onlineOnly: 'Chỉ trực tuyến',
+  openPathHint: 'Mở lộ trình học',
+  partOfPath: 'Thuộc {path}',
+  pathCoursePosition: 'Khóa {position}/{total}',
+  cohortGoalTitle: 'Mục tiêu nhóm học: {title}',
+  cohortGoalDescription: 'Hạn {date} · {cohort}'
 };

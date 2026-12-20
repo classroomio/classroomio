@@ -117,6 +117,20 @@ export const fr: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Terminez d’abord {course}',
   pathLockedDescription: 'Les cours de {path} se déverrouillent dans l’ordre.',
   openBlockingCourse: 'Ouvrir {course}',
+  courseLabel: 'Cours',
   durationMinutesShort: '{minutes} min',
-  durationHoursShort: '{hours} h'
+  durationHoursShort: '{hours} h',
+  durationHoursMinutesShort: '{hours} h {minutes} min',
+  continueLearning: 'Continuer',
+  resumeLessonPosition: 'Leçon {position} sur {total}',
+  resumePathPosition: '{path} · Cours {position} sur {total}',
+  statLearningProgress: 'Progression globale',
+  statEnrolled: 'Inscrits',
+  homeOverallProgress: 'Vous avez parcouru {percent} de vos cours.',
+  onlineOnly: 'En ligne uniquement',
+  openPathHint: 'Ouvre le parcours',
+  partOfPath: 'Fait partie de {path}',
+  pathCoursePosition: 'Cours {position} sur {total}',
+  cohortGoalTitle: 'Objectif de cohorte : {title}',
+  cohortGoalDescription: 'Échéance le {date} · {cohort}'
 };

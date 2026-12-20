@@ -8,6 +8,9 @@ export const PROGRESS_FLUSH_MS = 250;
 /** Space kept free beyond the estimate so a download never fills the device. */
 export const FREE_SPACE_MARGIN_BYTES = 200 * 1024 * 1024;
 
+/** Scale for the storage meter when the device does not report its free space. */
+export const STORAGE_METER_FALLBACK_BYTES = 5 * 1024 * 1024 * 1024;
+
 /** Media links in a stored manifest are reused only while they have at least this long left. */
 export const LINK_MIN_REMAINING_MS = 60 * 1000;
 

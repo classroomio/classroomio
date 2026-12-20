@@ -122,5 +122,8 @@ export const ru: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Качество видео, {quality}',
   sessionExpiredTitle: 'Сеанс истёк',
   sessionExpiredDescription: 'Войдите снова, чтобы посмотреть видео.',
-  signInAgain: 'Войти снова'
+  signInAgain: 'Войти снова',
+  lessonOfTotal: 'Урок {position} из {total}',
+  offlineReady: 'Доступно офлайн',
+  takeKnowledgeCheck: 'Пройти проверку знаний'
 };

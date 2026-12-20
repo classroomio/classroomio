@@ -41,7 +41,7 @@ import crypto from 'node:crypto';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from './student-limit';
 import type { StudentMilestoneNotification } from './student-limit';
-import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
+import { getAppBaseUrl, getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { parseCourseIdsFromInviteMetadata, parseCohortIdsFromInviteMetadata } from '@api/utils/org';
 import { getProfileById, markUserAndProfileEmailVerified } from '@cio/db/queries/auth/profile';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -137,6 +137,16 @@ async function readInviteAfterOrganizationLock<T extends { invite: { organizatio
   return lockedInvite;
 }
 
+function assertNotStaffJoiningAsStudent(currentRoleId: number, inviteRoleId: number) {
+  if (inviteRoleId !== ROLE.STUDENT || currentRoleId === ROLE.STUDENT) return;
+
+  throw new AppError(
+    "You are already on this organization's team, so a student invite cannot change your role",
+    ErrorCodes.VALIDATION_ERROR,
+    409
+  );
+}
+
 async function syncOrgMemberForOrgInvite(
   tx: DbOrTxClient,
   params: { organizationId: string; roleId: number; normalizedEmail: string; userId: string }
@@ -151,6 +161,8 @@ async function syncOrgMemberForOrgInvite(
   );
 
   if (orgMemberByEmail) {
+    assertNotStaffJoiningAsStudent(orgMemberByEmail.roleId, params.roleId);
+
     if (orgMemberByEmail.profileId && orgMemberByEmail.profileId !== params.userId) {
       throw new AppError('This invite is linked to another account', ErrorCodes.UNAUTHORIZED, 403);
     }
@@ -168,6 +180,8 @@ async function syncOrgMemberForOrgInvite(
   const orgMemberByProfile = await selectOrganizationMemberByOrgAndProfile(tx, params.organizationId, params.userId);
 
   if (orgMemberByProfile) {
+    assertNotStaffJoiningAsStudent(orgMemberByProfile.roleId, params.roleId);
+
     await updateOrganizationMemberById(tx, orgMemberByProfile.id, {
       roleId: params.roleId,
       email: params.normalizedEmail,
@@ -683,11 +697,23 @@ export async function acceptOrganizationInvite(token: string, user: TAuthUser, c
 
 const LINK_INVITE_FAR_FUTURE_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 
+const LINK_INVITE_ROLES: number[] = [ROLE.ADMIN, ROLE.TUTOR, ROLE.STUDENT];
+
+/** Student links open on the org's own site; admin and tutor links open on the admin app. */
+async function buildLinkInviteUrl(orgId: string, roleId: number, token: string): Promise<string> {
+  const path = `/invite/link/${encodeURIComponent(token)}`;
+  if (roleId !== ROLE.STUDENT) return `${getAppBaseUrl()}${path}`;
+
+  const organization = await getOrganizationById(orgId);
+
+  return `${getDashboardBaseUrl(organization ?? undefined)}${path}`;
+}
+
 /**
- * Returns a reusable link for the requested organization role.
+ * Returns a reusable link for the requested organization role (admin, tutor or student), with its full URL.
  */
 export async function getOrCreateLinkInvite(orgId: string, roleId: number, profileId: string) {
-  if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) {
+  if (!LINK_INVITE_ROLES.includes(roleId)) {
     throw new AppError('Invalid organization role for link invite', ErrorCodes.VALIDATION_ERROR, 400, 'roleId');
   }
 
@@ -724,8 +750,10 @@ export async function getOrCreateLinkInvite(orgId: string, roleId: number, profi
     });
   }
 
-  const token = (invite.metadata as Record<string, unknown>)?.token as string | undefined;
-  return { id: invite.id, token: token ?? '', roleId: invite.roleId, isRevoked: invite.isRevoked };
+  const token = ((invite.metadata as Record<string, unknown>)?.token as string | undefined) ?? '';
+  const inviteLink = token ? await buildLinkInviteUrl(orgId, invite.roleId, token) : '';
+
+  return { id: invite.id, token, roleId: invite.roleId, isRevoked: invite.isRevoked, inviteLink };
 }
 
 /**

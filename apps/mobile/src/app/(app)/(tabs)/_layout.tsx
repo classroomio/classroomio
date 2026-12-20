@@ -10,7 +10,8 @@ import { commonCatalog } from '@/feature/common/translations/catalog';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { useSyncTimeZone } from '@/feature/goals/api/goals';
-import { StaffOfflineScreen } from '@/feature/offline/components/staff-offline-screen';
+import { useGoalsBadge } from '@/feature/goals/helpers/goals-badge-store';
+import { OrgSwitcherProvider } from '@/feature/org/components/org-switcher-provider';
 import { useActiveOrg } from '@/feature/org/helpers/use-active-org';
 import { useGradingQueueCount } from '@/feature/teach/api/grading-queue';
 
@@ -28,7 +29,7 @@ export default function TabsLayout() {
   const toGrade = useGradingQueueCount(role === 'tutor').data ?? 0;
   const toGradeBadge = toGrade > BADGE_CAP ? `${format.number(BADGE_CAP)}+` : format.number(toGrade);
   const student = role === 'student';
-  const studentOnline = student && !offline;
+  const goalsBadge = useGoalsBadge();
 
   const syncTimeZone = useEffectEvent(useSyncTimeZone());
   const orgId = org?.id ?? null;
@@ -43,47 +44,48 @@ export default function TabsLayout() {
     void syncTimeZone().catch(() => {});
   }, [student, offline, orgId]);
 
-  if (!student && offline) return <StaffOfflineScreen />;
-
   return (
-    <NativeTabs tintColor={colors.primary}>
-      <NativeTabs.Trigger name="home" hidden={student && offline}>
-        <NativeTabs.Trigger.Icon src={icons?.['house']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabHome')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="learning" hidden={!student}>
-        <NativeTabs.Trigger.Icon src={icons?.['book-open']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabMyLearning')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="explore" hidden={!studentOnline}>
-        <NativeTabs.Trigger.Icon src={icons?.['compass']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabExplore')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="goals" hidden={!studentOnline}>
-        <NativeTabs.Trigger.Icon src={icons?.['target']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabGoals')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="people" hidden={role !== 'admin'}>
-        <NativeTabs.Trigger.Icon src={icons?.['users-three']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabPeople')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="courses" hidden={student}>
-        <NativeTabs.Trigger.Icon src={icons?.['books']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabCourses')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="learners" hidden={role !== 'tutor'}>
-        <NativeTabs.Trigger.Icon src={icons?.['student']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabLearners')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="submissions" hidden={role !== 'tutor'}>
-        <NativeTabs.Trigger.Icon src={icons?.['tray']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabSubmissions')}</NativeTabs.Trigger.Label>
-        {toGrade > 0 ? <NativeTabs.Trigger.Badge>{toGradeBadge}</NativeTabs.Trigger.Badge> : null}
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile" hidden={student && offline}>
-        <NativeTabs.Trigger.Icon src={icons?.['user-circle']} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t('tabProfile')}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <OrgSwitcherProvider>
+      <NativeTabs tintColor={colors.primary}>
+        <NativeTabs.Trigger name="home" disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['house']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabHome')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="learning" hidden={!student}>
+          <NativeTabs.Trigger.Icon src={icons?.['book-open']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabMyLearning')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="explore" hidden={!student} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['compass']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabExplore')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="goals" hidden={!student} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['target']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabGoals')}</NativeTabs.Trigger.Label>
+          {goalsBadge ? <NativeTabs.Trigger.Badge>{goalsBadge}</NativeTabs.Trigger.Badge> : null}
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="people" hidden={role !== 'admin'} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['users-three']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabPeople')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="courses" hidden={student} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['books']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabCourses')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="learners" hidden={role !== 'tutor'} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['student']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabLearners')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="submissions" hidden={role !== 'tutor'} disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['tray']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabSubmissions')}</NativeTabs.Trigger.Label>
+          {toGrade > 0 ? <NativeTabs.Trigger.Badge>{toGradeBadge}</NativeTabs.Trigger.Badge> : null}
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="profile" disabled={offline}>
+          <NativeTabs.Trigger.Icon src={icons?.['user-circle']} renderingMode="template" />
+          <NativeTabs.Trigger.Label>{t('tabProfile')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    </OrgSwitcherProvider>
   );
 }

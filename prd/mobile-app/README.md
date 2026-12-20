@@ -11,12 +11,12 @@
 | Role | Tabs |
 | --- | --- |
 | Student | Home · My learning · Explore · Goals · Profile |
-| Tutor | Home · Courses · Learners · Submissions · Profile |
-| Admin | Home · People · Courses · Profile |
+| Tutor | Home · Learning · Students · Submissions · Profile |
+| Admin | Home · People · Learning · Profile |
 
-- **Student:** pick up where you left off, current learning and live class carousels, a daily streak greeting, Ask AI, learning paths, courses and assignments with search and filters, learning history, Explore with live classes, Goals (streak, weekly lesson goal, milestones), course and lesson screens, compliance retakes, and sign-up from an invite.
-- **Tutor:** key numbers, upcoming sessions and attendance, recent activity, course performance and settings, course people and invites, learners with a Needs a nudge filter and Nudge, and submissions (upcoming, review, history, grading).
-- **Admin:** organization health and draft courses, people filtered by role, and course performance and settings.
+- **Student:** pick up where you left off, current learning and live class carousels, a daily streak greeting, Ask AI on every tab, learning paths, courses and assignments with search and filters, learning history, Explore with live classes, Goals (streak, weekly learning goal, milestones), course and lesson screens, compliance retakes, and sign-up from an invite.
+- **Tutor:** key numbers, the next live session and attendance, recent activity, course performance and settings, course people and invites, learning paths that include a taught course, students with a Needs a nudge filter, reminders and one-way messages, submissions (upcoming with reminders, review, history, grading and resubmission requests), and Ask AI.
+- **Admin:** organization health, plan usage and draft courses, people filtered by role with invites by email or link, course performance and settings, and Ask AI.
 - **Not in the app:** course authoring, community and discussion boards, cohorts, billing and plans, landing pages, organization settings and integrations, deep analytics and bulk import, and join requests.
 - **Scoped out of V1 but built:** offline mode and the student Profile tab.
 - **Proposed, not committed:** ongoing calendar sync, home screen widgets, a lock-screen countdown for live classes, actions on push notifications, and a grading widget. Picture-in-picture, playback speed, deep links from notifications and the streak reminder are built because other sections of the specification require them.
@@ -63,7 +63,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 
 1. **One role-aware app, not two.** A single binary serves students, tutors and admins; the tab bar and course screens change by role. Canvas ships separate Student/Teacher apps, but ClassroomIO's tutor surface is far smaller (grade, attend, announce, moderate) and its orgs are smaller, so two store listings would be overhead without benefit. **(product call)**
 2. **All three roles ship in v1.** The approved scope gives students, tutors and admins their own tabs in the first release.
-3. **Authoring stays on the web.** No course/lesson/exercise creation, media manager, AI course builder, analytics configuration, billing, SSO setup, domains, or API keys on mobile. Admin-only surfaces are intentionally absent.
+3. **Authoring stays on the web.** No course/lesson/exercise creation, media manager, AI course builder, analytics configuration, billing, SSO setup, domains, or API keys on mobile. Admins can invite students and tutors by email or invite link from People. Roles, billing and other organization settings stay on the web.
 4. **Expo + React Native**, as a new `apps/mobile` workspace package. It shares `@cio/utils` validation and the Hono RPC types from `@cio/api/rpc-types`, so request/response shapes stay type-checked against the real API.
 5. **No new BFF.** Mobile calls the existing API. Where mobile needs something the web does not (a home digest, a device token, a token-authenticated HLS URL), we add narrow endpoints to the existing routers rather than forking business logic.
 6. **Auth is Better Auth via `@better-auth/expo`.** The repo already runs `better-auth@^1.4.18` (`packages/db/package.json`). The Expo client plugin stores the session cookie in `expo-secure-store` and handles OAuth deep links; the server adds the matching `expo()` plugin and the `classroomio://` scheme to `trustedOrigins` (`packages/db/src/auth.ts`). Email/password, Google, and enterprise SSO all work through it.
@@ -72,7 +72,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 9. **No purchasing in the app, in any storefront.** No course checkout, no plan upgrade, no AI token packs. Selling digital content in-app would trigger Apple's Guideline 3.1.1 in-app-purchase requirement outside the US storefront; ClassroomIO's B2B model (training is assigned, not bought by the learner) means we can sidestep IAP entirely. Paid self-serve enrollment stays on the web.
 10. **Push notifications are a hard dependency on `prd/notification-system`.** That PRD builds the `notification` table and the `notify()` service; mobile adds a **push transport** (device token registry + Expo Push delivery) and a per-category preference screen on top of it. Mobile must not build a parallel notification system.
 11. **Offline v1 is read-only content plus a queued write for completion.** Download lessons, video, audio, PDFs, and transcripts; completions and video watch progress queue locally and sync on reconnect. **Offline exercises and submissions are v2** — quiz integrity, grading, and conflict resolution need their own design (this is where Canvas and Blackboard also draw the line).
-12. **Compliance has no tab of its own.** Courses due for a retake lead the current learning carousel on Home and show a "Retake due in N days" status on Home and in My learning. The course screen shows when the certification expires, or how long it has been overdue, and a Retake course button. The certificate wallet is reached from Profile.
+12. **Compliance has no tab of its own.** Courses due for a retake lead the current learning carousel on Home and show a "Retake due in N days" status on Home and in My learning. The course screen shows when the certification expires, or how long it has been overdue, and a Retake course button. A course's certificate is reached from its course screen or from the certificate notification.
 13. **Branding is dynamic, white-label is later.** v1 themes the app with the org's name, logo, and primary color at runtime (multi-org accounts re-theme on switch). Dedicated per-customer App Store listings are an enterprise follow-up, as Thinkific and TalentLMS both sell them.
 14. **The app is cloud-first but self-host compatible.** The sign-in screen accepts a custom server URL so self-hosted deployments can point the same binary at their own API; single-org self-hosted installs skip the org picker.
 
@@ -114,11 +114,11 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 ## Non-Goals (v1)
 
 - Course, lesson, or exercise **authoring**; media manager; AI course builder.
-- Org administration: settings, team/roles, billing, SSO config, custom domains, API keys, widgets.
+- Org administration: settings, roles, billing, SSO config, custom domains, API keys, widgets. Admins can invite students and tutors by email or invite link from People.
 - **Any purchase flow** (see Decision 9) — no course checkout, plan upgrade, or AI token packs.
 - **Offline exercises, quizzes, and submissions** (v2) — offline is read-only content plus queued completion.
 - Live-class video conferencing inside the app (join links open the existing external provider).
-- Direct messaging between users (ClassroomIO has no DM system today).
+- Two-way messaging. A tutor can send a learner a one-way message, delivered as a notification; the learner cannot reply.
 - Community and discussion boards, and cohorts. Both stay on the web.
 - Join requests and approvals. People join by invite.
 - Deep analytics and bulk import.
@@ -130,7 +130,7 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 
 ## Functional Requirements
 
-**Information architecture.** Tabs depend on the role in the active organization (see Approved scope by role). Notifications live behind the bell on Home, and Certificates and Downloads are reached from Profile.
+**Information architecture.** Tabs depend on the role in the active organization (see Approved scope by role). Notifications open from the bell in the header of each tab's main screen except My learning and Profile, in a card that drops down over the dimmed screen. Notification settings and Downloads are reached from Profile. A course's certificate is reached from its course screen or from the certificate notification.
 
 ### 1. Onboarding and authentication — `auth.html`
 
@@ -147,8 +147,8 @@ These were locked from the mobile brainstorm that preceded this PRD. Items marke
 - **Current learning:** a carousel of learning paths and courses in progress, with See all. Compliance courses due for a retake come first, with a "Retake due in N days" status.
 - **Upcoming live classes:** a carousel with date, time, host, and Register, Add to calendar or Join now.
 - **Streak welcome:** on the first open of the day with a streak, a full-screen greeting offers to resume or explore.
-- **Ask AI:** a floating button that opens a chat about the learner's courses and goals.
-- States: no courses yet, and offline (only the My learning tab is shown).
+- **Ask AI:** a floating button on Home, My learning, Explore, Goals and Profile that opens a chat about the learner's courses and goals. It hides while the learner scrolls down, shows again on scrolling up, and is hidden offline.
+- States: no courses yet, and offline (the other tabs stay visible but are disabled, and the app moves to My learning).
 
 ### 3. My learning and Explore — `learn.html`, `course.html`
 
@@ -194,46 +194,46 @@ Not in the app. Community and discussion boards stay on the web.
 ### 9. Notifications — `notifications.html`
 
 - **Center**: grouped Today / Earlier, unread dots, deep-link on tap, mark-all-read.
-- **Student notifications:** live class starting soon (an hour before and at the start), exercise graded, new assignment, retake due, course recommended, streak at risk (weekday evenings), weekly goal reached, assignment due soon (a day before), a nudge from a tutor, course enrolled, new lesson or post, replies, certificate issued, and cohort goal due.
+- **Student notifications:** live class starting soon (an hour before and at the start), exercise graded, new assignment, retake due, course recommended, streak at risk (weekday evenings), weekly goal reached, assignment due soon (a day before, or when a tutor sends one with Remind learners), a nudge from a tutor, a personal message from a tutor, a submission sent back for resubmission, course enrolled, new lesson or post, replies, certificate issued, and cohort goal due.
 - **Tutor notifications:** new submission to grade, live session reminder (an hour before), learner needs a nudge (failed a quiz twice or inactive for several days), attendance reminder after a session, new student joined, and added to a course.
 - **Admin notifications:** student limit approaching, student limit reached, payment failed, webhook failing, and webhook disabled. These open the web dashboard.
-- Each category can be turned off for push and in-app separately, except Overdue, which stays on.
-- **Preferences**: per-category switches plus quiet hours; changes write through to the same preference store the web uses (`prd/email-notification-preferences`).
+- **Preferences** (Profile › Notifications): one switch per category, which turns push, in-app and email on or off together. Locked categories (Overdue) show a disabled switch that stays on. Tutors and admins see only the categories for their role. A Quiet hours card appears when push is set up on the server. Changes write through to the same preference store the web uses (`prd/email-notification-preferences`).
 - The first launch asks for the OS notification permission with an explanatory pre-prompt, not a cold system dialog.
 
 ### 10. Downloads and offline — `downloads.html`
 
 - Download a whole course or an individual lesson; per-item progress and cancel.
-- Storage manager: total used, per-course breakdown, delete individual or all.
+- Storage manager: total used, per-course breakdown, delete individual courses or lessons.
 - Settings: Wi-Fi-only downloads (default on), auto-download newly assigned required training (default off).
-- **Sync queue** panel: pending completion events with their state (queued / syncing / synced / failed-retry), and a manual "Sync now".
+- **Sync queue** panel, shown only while any event has not synced: pending completion events with their state (queued / syncing / synced / failed-retry), and a manual "Sync now".
 - A persistent offline banner appears app-wide when the device is offline.
 - Content that cannot work offline (exercises, live classes, AI tutor, community compose) is visibly marked rather than silently broken — the failure mode TalentLMS solved with an authoring-side compatibility check.
 
 ### 11. Profile and settings — `profile.html`
 
-- Profile summary, learning stats, and organization switcher (re-themes the app).
-- Links to Certificates, Downloads, Notification preferences.
-- App settings: language, theme (system/light/dark), video quality, biometric lock toggle.
-- Account: change password (web link), sign out, delete account (web link).
+- Profile shows the name, email, organization and role, with links to Notifications, Downloads (students) and Settings, and Sign out. When the user belongs to more than one organization, tapping the organization opens the switcher (re-themes the app).
+- Settings: name, language, app lock, theme (system/light/dark), video quality (students), switch organization (when the user belongs to more than one), change password (sends a reset email), delete account (opens the web).
 
 ### 12. Tutor and admin — `tutor-grading.html`, `tutor-attendance.html`, `tutor-course.html`
 
 Tutors and admins have no offline mode; every action needs a connection.
 
-- **Tutor Home:** key numbers (active learners, average completion, items to review, average quiz score), upcoming sessions with registered counts and attendance (present, absent, late, Mark all present or absent, and code or QR check-in), recent activity, and the notifications bell.
-- **Courses:** every course with its Published or Draft status and performance. Inside a course: open any lesson as a student sees it, people with progress, invite by email or link (not available at the student limit), remove a student after confirmation, and course settings (title, description, image, published status, access, certificate, level and duration), announcements, and moderating course posts.
-- **Learners:** each learner's course and progress, a Needs a nudge filter for learners who have stalled, and Nudge.
-- **Submissions:** upcoming submissions, the review queue, grading with score and feedback, and history.
-- **Admin Home:** organization health (active learners, completion rate, recent activity) and draft courses waiting.
-- **Admin People:** everyone in the organization, filtered by Students, Tutors or Admins.
-- **Admin Courses:** course overview, performance and course settings.
-- Explicitly absent: authoring, organization settings, billing and analytics configuration.
+- **Tutor tabs:** Home, Learning, Students, Submissions and Profile.
+- **Tutor Home:** key numbers (Enrolled, Completion rate, Average grade, Median days to finish), the next live session as a card with its artwork, Join while it is live and Take attendance, the full schedule through See all, course performance, recent activity, and the notifications bell.
+- **Attendance:** mark each learner present, late or absent, or use Mark all present. Attendance saves once everyone is marked, and the summary links to the full record on the web. Code or QR check-in is still available.
+- **Learning:** every course with its Published or Draft status and performance, and the learning paths that include a taught course (every path for an admin). Inside a course: open any lesson as a student sees it, people with progress, invite by email or link, remove a student after confirmation, Grade submissions, Attendance, course settings (thumbnail, title, description, Published, Access, Certificate), announcements, and moderating course posts. At the student limit the invite sheet shows a banner and only people who are already students can join. Level, duration and the sequential setting are edited on the web.
+- **Students:** each learner's course and progress, a Needs a nudge filter for learners who have stalled, and Nudge. Send a reminder to N learners nudges everyone in the filter, skipping learners nudged in the last 24 hours. Send a message posts an announcement to a chosen course. A learner's detail screen has Send a message (a one-way personal message), Send a reminder and their email address.
+- **Submissions:** upcoming submissions, the review queue, grading, and history, filtered by course or learning path. An upcoming exercise lists who has yet to submit, with Remind learners. Grading offers Approve & send feedback and Request resubmission; after a resubmission request the learner sees "Sent back for another try" and can submit again.
+- **Ask AI:** tutors and admins get the floating Ask AI button on Home, Learning, Students, People and Profile. It answers from the courses a tutor teaches, or from organization-wide data for an admin.
+- **Admin Home:** a learner summary (learners, new this month, a 30-day trend, active this week, completion and certificates), tiles for courses, tutors and seats left, weekly student logins, Needs your attention (draft courses), plan usage, top courses, tutor activity and recent activity.
+- **Admin People:** search, a role filter with counts for Students, Tutors and Admins, a list grouped by role, and Add, which invites students (several emails at once) or tutors by email and copies the student or tutor invite link.
+- **Admin Learning:** course overview, performance and course settings.
+- Explicitly absent: authoring, roles, organization settings, billing and analytics configuration.
 
 ### 13. Goals
 
 - **Daily streak:** the current streak, the best streak and the last seven days, counted in the learner's time zone. Weekends never break a streak.
-- **Weekly lesson goal:** lessons completed since Monday against a target the learner can raise or lower.
+- **Weekly learning goal:** lessons completed since Monday against a target the learner can raise or lower.
 - **Milestones:** streaks of 3, 7, 14, 30, 60 and 100 days, shown as achieved or with the days still to go.
 
 ### 14. Learning paths
@@ -356,6 +356,14 @@ All additions follow the repo layering (validation → queries → services → 
 | POST | `/course/:courseId/sync` | course member | Batch-replay queued completion and watch-progress intents idempotently |
 | GET | `/hls/:assetId/playback-token` | auth + asset org | Token-authenticated playback (above) |
 | GET | `/account/grading-queue` | org team member | Tutor: submissions awaiting grading across courses |
+| GET | `/account/grading-queue/:submissionId` | org team member | One submission with its questions and the learner's answers, for grading |
+| POST | `/account/grading-queue/:submissionId/return` | org team member | Return a submission to its learner for another attempt, with optional feedback (up to 5,000 characters), and notify them |
+| POST | `/account/staff-assistant/chat` | org team member | Ask AI for tutors (taught courses) and admins (organization-wide); 20 requests a minute per user |
+| GET | `/account/teaching-paths` | org team member | Learning paths that include a taught course (every path for an admin) |
+| GET | `/account/teaching-submissions/upcoming/:exerciseId` | org team member | One exercise with its submitted and enrolled counts and the students yet to submit |
+| POST | `/account/teaching-submissions/upcoming/:exerciseId/remind` | org team member | Remind the students yet to submit, once per learner per day |
+| POST | `/account/teaching-learners/nudge` | org team member | Nudge a learner for one course, once per learner per course every 24 hours; with `message` (up to 1,000 characters), send a personal message instead, which is not rate limited |
+| POST | `/account/teaching-learners/nudge-all` | org team member | Nudge every learner who needs one, in the taught courses or one `courseId`, skipping learners nudged in the last 24 hours |
 
 `/account/home-digest` exists to avoid the 6–8 round trips a cold mobile launch would otherwise need on a slow connection; it is a read-only composition of existing services, not new business logic.
 
@@ -404,7 +412,7 @@ Releases: 3–6 = Release 1 (learner core), 7–9 = Release 2 (push, offline, en
 5. Video plays via HLS with captions, background audio, lock-screen controls, and PiP; the playback token authorizes a native player, and the existing cookie and session paths still work on web (regression check).
 6. Push notifications arrive for every category in §9, respect per-category preferences and quiet hours, and deep-link to the right screen; disabling a category stops both push and in-app for that category.
 7. A learner downloads a course, airplane-mode completes its lesson content, and every completion appears on the web dashboard after reconnect, with no duplicates on retry.
-8. Offline, the student sees only My learning and their downloaded courses, with an offline banner; exercises and the AI tutor are not available.
+8. Offline, the student's other tabs are disabled and the app moves to My learning and their downloaded courses, with an offline banner; exercises and the AI tutor are not available. For tutors and admins every tab is disabled, and each shows "You are offline" with Try again.
 9. Compliance status, renewal dates, grace periods, and waivers match the web compliance view for the same learner.
 10. Students, tutors and admins each see only their own tabs. A tutor can grade a submission, take attendance, nudge a learner, invite and remove students, and change course settings. An admin can see organization health, people by role, and course performance.
 11. A student-role user has no path to authoring, org settings, billing, or admin data anywhere in the app; the API rejects such calls independently of the UI.

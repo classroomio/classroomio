@@ -22,5 +22,9 @@ export const pt: TranslatedMessages<typeof en> = {
   originalPrice: 'Preço original {price}',
   pathsTitle: 'Trilhas de aprendizagem',
   coursesTitle: 'Cursos',
-  searchCatalog: 'Pesquisar trilhas e cursos'
+  searchCatalog: 'Pesquisar trilhas e cursos',
+  recommendedTitle: 'Recomendado para você',
+  noMatchesTitle: 'Nada corresponde',
+  noMatchesDescription: 'Tente outra pesquisa ou limpe os filtros.',
+  catalogNote: 'Entre aqui em cursos e trilhas gratuitos. A inscrição paga é feita no site.'
 };

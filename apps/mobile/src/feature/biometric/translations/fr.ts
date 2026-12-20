@@ -7,7 +7,6 @@ export const fr: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'reconnaissance faciale',
   methodBiometrics: 'biométrie',
   lockDuration: { one: '{count} minute', other: '{count} minutes' },
-  settingDescription: "Demandé à l'ouverture de l'app et après {duration} en arrière-plan.",
   settingSetUp: "Pour utiliser cette option, configurez {method} dans les réglages de l'appareil.",
   settingUnsupported: 'Cet appareil ne prend pas en charge le déverrouillage biométrique.',
   turnOnPrompt: 'Activer le déverrouillage par {method}',
@@ -27,5 +26,6 @@ export const fr: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Connecté en tant que {email}. Utilisez {method} pour continuer.',
   errorLockout: 'Trop de tentatives avec {method}. Utilisez le code de votre appareil.',
   errorNotSetUp: "Configurez d'abord {method} sur cet appareil.",
-  errorNotRecognized: 'Échec de la reconnaissance par {method}. Réessayez.'
+  errorNotRecognized: 'Échec de la reconnaissance par {method}. Réessayez.',
+  appLock: "Verrouillage de l'app"
 };

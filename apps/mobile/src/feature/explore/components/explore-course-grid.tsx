@@ -2,6 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { assistantScrollHandlers } from '@/feature/assistant/helpers/assistant-scroll-store';
 import { PullRefreshControl, type RefreshHandler } from '@/feature/common/components/pull-refresh-control';
 import { Skeleton, SkeletonGroup, SkeletonText } from '@/feature/common/components/skeleton';
 import { Spinner } from '@/feature/common/components/spinner';
@@ -11,18 +12,11 @@ import type { ExploreCourseSummary } from '@/feature/explore/types/explore';
 
 import { ExploreCourseCard } from './explore-course-card';
 
-const COLUMNS = 2;
-const COLUMN_GAP = SPACING.sm;
-const ROW_GAP = SPACING.lg;
-const SKELETON_CARDS = 4;
+const SKELETON_CARDS = 3;
 
-function cellStyle(index: number) {
-  return index % COLUMNS === 0 ? styles.leftCell : styles.rightCell;
-}
-
-function renderCourse({ item, index }: { item: ExploreCourseSummary; index: number }) {
+function renderCourse({ item }: { item: ExploreCourseSummary }) {
   return (
-    <View style={cellStyle(index)}>
+    <View style={styles.cell}>
       <ExploreCourseCard course={item} />
     </View>
   );
@@ -36,16 +30,18 @@ type ExploreCourseGridProps = {
   courses: ExploreCourseSummary[];
   header?: ReactElement;
   empty?: ReactElement;
+  footer?: ReactElement;
   loadingMore: boolean;
   onEndReached: () => void;
   onRefresh: RefreshHandler;
 };
 
-/** The catalogue as a two-column grid of artwork cards, loading further pages as it nears the end. */
+/** The catalogue as a single column of full-width artwork cards, loading further pages as it nears the end. */
 export function ExploreCourseGrid({
   courses,
   header,
   empty,
+  footer,
   loadingMore,
   onEndReached,
   onRefresh
@@ -54,8 +50,8 @@ export function ExploreCourseGrid({
 
   return (
     <FlashList
+      {...assistantScrollHandlers}
       data={courses}
-      numColumns={COLUMNS}
       keyExtractor={keyOf}
       renderItem={renderCourse}
       ListHeaderComponent={header}
@@ -65,7 +61,9 @@ export function ExploreCourseGrid({
           <View style={styles.footer}>
             <Spinner />
           </View>
-        ) : null
+        ) : (
+          footer
+        )
       }
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
@@ -78,12 +76,12 @@ export function ExploreCourseGrid({
   );
 }
 
-/** Cards shaped like the Explore grid while the catalogue loads. */
+/** Cards shaped like the Explore catalogue while it loads. */
 export function ExploreCourseGridSkeleton() {
   return (
-    <SkeletonGroup style={styles.skeleton}>
+    <SkeletonGroup>
       {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-        <View key={index} style={[styles.skeletonCell, cellStyle(index)]}>
+        <View key={index} style={[styles.cell, styles.skeletonCell]}>
           <Skeleton height={0} radius={RADII.xl} style={styles.skeletonArtwork} />
           <View>
             <SkeletonText variant="subheading" lines={1} width="85%" />
@@ -96,11 +94,9 @@ export function ExploreCourseGridSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: GUTTER, paddingTop: SPACING.xs, paddingBottom: SPACING.xxxl },
-  leftCell: { paddingRight: COLUMN_GAP / 2, paddingBottom: ROW_GAP },
-  rightCell: { paddingLeft: COLUMN_GAP / 2, paddingBottom: ROW_GAP },
+  content: { paddingHorizontal: GUTTER, paddingTop: SPACING.xs, paddingBottom: SPACING.xxxl + 56 },
+  cell: { paddingBottom: SPACING.lg },
   footer: { paddingVertical: SPACING.lg, alignItems: 'center' },
-  skeleton: { flexDirection: 'row', flexWrap: 'wrap' },
-  skeletonCell: { width: '50%', gap: SPACING.sm },
-  skeletonArtwork: { height: undefined, aspectRatio: 16 / 10 }
+  skeletonCell: { gap: SPACING.sm },
+  skeletonArtwork: { height: undefined, aspectRatio: 16 / 9 }
 });

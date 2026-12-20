@@ -59,5 +59,8 @@ export const da: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'Invitationslink',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'Du kan oprette en konto på næste skærm.',
-  inviteLinkInvalid: 'Dette er ikke et ClassroomIO-invitationslink. Kopiér hele linket, og prøv igen.'
+  inviteLinkInvalid: 'Dette er ikke et ClassroomIO-invitationslink. Kopiér hele linket, og prøv igen.',
+  welcomeTitle: 'Velkommen til ClassroomIO',
+  welcomeSubtitle: 'Log ind for at se, hvad der kræver din opmærksomhed.',
+  orgCount: { one: 'Din konto tilhører {count} organisation.', other: 'Din konto tilhører {count} organisationer.' }
 };

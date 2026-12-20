@@ -22,5 +22,9 @@ export const vi: TranslatedMessages<typeof en> = {
   originalPrice: 'Giá gốc {price}',
   pathsTitle: 'Lộ trình học',
   coursesTitle: 'Khóa học',
-  searchCatalog: 'Tìm lộ trình và khóa học'
+  searchCatalog: 'Tìm lộ trình và khóa học',
+  recommendedTitle: 'Đề xuất cho bạn',
+  noMatchesTitle: 'Không có kết quả phù hợp',
+  noMatchesDescription: 'Thử tìm kiếm khác hoặc xóa bộ lọc.',
+  catalogNote: 'Tham gia các khóa học và lộ trình miễn phí tại đây. Đăng ký trả phí thực hiện trên trang web.'
 };

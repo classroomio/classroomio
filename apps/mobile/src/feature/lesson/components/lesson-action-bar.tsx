@@ -1,3 +1,4 @@
+import { ContentType } from '@cio/utils/constants/content';
 import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
 import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { CloudArrowUpIcon } from 'phosphor-react-native/src/icons/CloudArrowUp';
@@ -121,6 +122,7 @@ type LessonNextButtonProps = {
 export function LessonNextButton({ next, emphasized, lockReason, onNext }: LessonNextButtonProps) {
   const t = useTranslations(lessonCatalog);
   const open = isAccessible(next);
+  const knowledgeCheck = next.type === ContentType.Exercise;
 
   return (
     <Button
@@ -133,7 +135,7 @@ export function LessonNextButton({ next, emphasized, lockReason, onNext }: Lesso
       }}
     >
       {open ? null : <ButtonIcon icon={LockIcon} />}
-      <ButtonText>{t('next')}</ButtonText>
+      <ButtonText>{knowledgeCheck ? t('takeKnowledgeCheck') : t('next')}</ButtonText>
       {open ? <ButtonIcon icon={ArrowRightIcon} /> : null}
     </Button>
   );

@@ -7,7 +7,6 @@ export const hi: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'फ़ेस अनलॉक',
   methodBiometrics: 'बायोमेट्रिक्स',
   lockDuration: { other: '{count} मिनट' },
-  settingDescription: 'ऐप खोलने पर और बैकग्राउंड में {duration} के बाद पूछता है।',
   settingSetUp: 'इसे यहां इस्तेमाल करने के लिए डिवाइस की सेटिंग्स में {method} सेट अप करें।',
   settingUnsupported: 'यह डिवाइस बायोमेट्रिक अनलॉक सपोर्ट नहीं करता।',
   turnOnPrompt: '{method} से अनलॉक चालू करें',
@@ -27,5 +26,6 @@ export const hi: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: '{email} के रूप में साइन इन है। जारी रखने के लिए {method} इस्तेमाल करें।',
   errorLockout: 'बहुत ज़्यादा कोशिशों के बाद {method} लॉक हो गया है। अपने डिवाइस का पासकोड इस्तेमाल करें।',
   errorNotSetUp: 'इस डिवाइस पर {method} सेट अप नहीं है।',
-  errorNotRecognized: '{method} आपको पहचान नहीं सका। फिर से कोशिश करें।'
+  errorNotRecognized: '{method} आपको पहचान नहीं सका। फिर से कोशिश करें।',
+  appLock: 'ऐप लॉक'
 };

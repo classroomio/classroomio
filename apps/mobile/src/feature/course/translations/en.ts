@@ -110,6 +110,20 @@ export const en = {
   pathLockedTitle: 'Finish {course} first',
   pathLockedDescription: 'Courses in {path} unlock in order.',
   openBlockingCourse: 'Open {course}',
+  courseLabel: 'Course',
   durationMinutesShort: '{minutes} min',
-  durationHoursShort: '{hours} hr'
+  durationHoursShort: '{hours}h',
+  durationHoursMinutesShort: '{hours}h {minutes}m',
+  continueLearning: 'Continue learning',
+  resumeLessonPosition: 'Lesson {position} of {total}',
+  resumePathPosition: '{path} · Course {position} of {total}',
+  statLearningProgress: 'Overall progress',
+  statEnrolled: 'Enrolled',
+  homeOverallProgress: 'You are {percent} of the way through your courses.',
+  onlineOnly: 'Online only',
+  openPathHint: 'Opens the learning path',
+  partOfPath: 'Part of {path}',
+  pathCoursePosition: 'Course {position} of {total}',
+  cohortGoalTitle: 'Cohort goal: {title}',
+  cohortGoalDescription: 'Due {date} · {cohort}'
 };

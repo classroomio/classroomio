@@ -121,5 +121,8 @@ export const es: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Calidad de vídeo, {quality}',
   sessionExpiredTitle: 'Tu sesión ha caducado',
   sessionExpiredDescription: 'Vuelve a iniciar sesión para ver este vídeo.',
-  signInAgain: 'Iniciar sesión de nuevo'
+  signInAgain: 'Iniciar sesión de nuevo',
+  lessonOfTotal: 'Lección {position} de {total}',
+  offlineReady: 'Disponible sin conexión',
+  takeKnowledgeCheck: 'Hacer la prueba de conocimientos'
 };

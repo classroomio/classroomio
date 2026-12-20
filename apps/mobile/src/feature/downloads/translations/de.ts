@@ -40,8 +40,8 @@ export const de: TranslatedMessages<typeof en> = {
   lessonQueued: 'Lektions-Download in der Warteschlange',
   lessonPaused: 'Lektions-Download pausiert',
   downloadLesson: 'Lektion herunterladen',
-  wifiOnly: 'Nur über WLAN herunterladen',
-  wifiOnlyDescription: 'Spart Ihr mobiles Datenvolumen',
+  wifiOnly: 'Nur WLAN',
+  wifiOnlyDescription: 'Große Dateien über WLAN herunterladen',
   autoDownload: 'Pflichtschulungen automatisch herunterladen',
   autoDownloadDescription: 'Lädt Compliance-Kurse herunter, sobald sie Ihnen neu zugewiesen werden',
   connectionOffline: 'Offline',
@@ -90,26 +90,15 @@ export const de: TranslatedMessages<typeof en> = {
   downloadSize: '{size} herunterladen',
   download: 'Herunterladen',
   notNow: 'Nicht jetzt',
-  storageOnDevice: 'Speicher auf diesem Gerät',
-  usedSize: '{size} belegt',
   downloadsTitle: 'Downloads',
   noDownloadsTitle: 'Noch keine Downloads',
   noDownloadsDescription:
     'Laden Sie einen Kurs oder eine Lektion auf der jeweiligen Seite herunter, um die Inhalte ohne Verbindung zu öffnen.',
-  coursesSection: 'Kurse',
-  settingsSection: 'Einstellungen',
-  removeAllDownloads: 'Alle Downloads entfernen',
-  removeAllTitle: 'Alle Downloads entfernen?',
-  removeAllDescription: {
-    one: '{count} Lektion lässt sich dann nicht mehr offline öffnen. Fortschritt, der noch synchronisiert wird, bleibt erhalten.',
-    other:
-      '{count} Lektionen lassen sich dann nicht mehr offline öffnen. Fortschritt, der noch synchronisiert wird, bleibt erhalten.'
-  },
-  removeAll: 'Alle entfernen',
-  removeAllError: 'Die Downloads wurden nicht entfernt',
   notReady: 'Downloads sind noch nicht bereit. Versuchen Sie es erneut.',
-  usedByDownloads: 'Von Downloads belegt',
-  legendDownloads: 'Downloads',
-  legendOther: 'Andere Apps und Daten',
-  legendFree: 'Frei'
+  downloadWithSize: 'Offline herunterladen · {size}',
+  downloadedWithSize: 'Heruntergeladen · {size}',
+  needsConnectionNote:
+    'Zum Abschließen von Lektionen, für Übungen, den KI-Tutor und Live-Sitzungen brauchen Sie eine Verbindung.',
+  storageUsed: 'Belegter Speicher',
+  delete: 'Löschen'
 };

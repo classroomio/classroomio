@@ -31,12 +31,8 @@ export const vi: TranslatedMessages<typeof en> = {
   statCompleted: 'Hoàn thành',
   statCertificates: 'Chứng chỉ',
   organization: 'Tổ chức',
-  certificates: 'Chứng chỉ',
-  certificatesEarned: { other: 'Đã nhận {count}' },
-  certificatesDescription: 'Chứng chỉ bạn đã nhận',
   downloads: 'Bản tải xuống',
-  downloadsOnDevice: '{size} trên thiết bị này',
-  downloadsDescription: 'Bài học ngoại tuyến và đồng bộ',
+  downloadsDescription: 'Khóa học đã lưu để dùng ngoại tuyến',
   settingsDescription: 'Tên, ngôn ngữ, khóa ứng dụng, giao diện',
   signOutTitle: 'Đăng xuất khỏi ClassroomIO?',
   signOutDescription: 'Bài học đã tải và tiến độ chưa đồng bộ sẽ bị xóa khỏi thiết bị này.',
@@ -54,5 +50,8 @@ export const vi: TranslatedMessages<typeof en> = {
   signUpInviteOrganization: 'Bạn được mời tham gia một tổ chức trên ClassroomIO. Hãy tạo tài khoản để chấp nhận.',
   signUpInviteLink: 'Tạo tài khoản để tham gia tổ chức đã chia sẻ liên kết này.',
   signUpInviteResource: 'Tạo tài khoản để tham gia khóa học hoặc nhóm được chia sẻ với bạn.',
-  haveAccount: 'Bạn đã có tài khoản?'
+  haveAccount: 'Bạn đã có tài khoản?',
+  notificationsDescriptionStudent: 'Nhắc nhở qua thông báo đẩy, trong ứng dụng và email',
+  notificationsDescriptionTutor: 'Đẩy, trong ứng dụng, email và giờ yên lặng',
+  notificationsDescriptionAdmin: 'Giới hạn gói, thanh toán, tích hợp và giờ yên lặng'
 };

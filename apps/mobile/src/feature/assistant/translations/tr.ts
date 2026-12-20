@@ -22,5 +22,29 @@ export const tr: TranslatedMessages<typeof en> = {
   notConfiguredTitle: 'Asistan kullanılamıyor',
   notConfiguredDescription: 'Bu sunucuda yapay zekâ sağlayıcısı ayarlanmamış.',
   noCoursesTitle: 'Önce bir kursa katılın',
-  noCoursesDescription: 'Asistan kayıtlı olduğunuz kurslarla ilgili soruları yanıtlar.'
+  noCoursesDescription: 'Asistan kayıtlı olduğunuz kurslarla ilgili soruları yanıtlar.',
+  sheetTitle: 'ClassroomIO AI',
+  greeting:
+    'Merhaba {name}, ben öğrenme asistanınızım. Kurslarınız, canlı dersleriniz veya hedefleriniz hakkında soru sorun.',
+  greetingNoName:
+    'Merhaba, ben öğrenme asistanınızım. Kurslarınız, canlı dersleriniz veya hedefleriniz hakkında soru sorun.',
+  promptNext: 'Sırada ne öğrenmeliyim?',
+  promptLiveClass: 'Bir sonraki canlı dersim ne zaman?',
+  promptStreak: 'Serim nasıl gidiyor?',
+  promptProgress: 'İlerlememi özetle',
+  placeholderAnything: 'İstediğinizi sorun',
+  descriptionTutor: 'Öğrencileriniz ve kurslarınız hakkında',
+  descriptionAdmin: 'Akademiniz ve ekibiniz hakkında',
+  greetingTutor: 'Merhaba {name}, ben öğretim asistanınızım. Öğrencileriniz, kurslarınız ve teslimler hakkında sorun.',
+  greetingTutorNoName: 'Merhaba, ben öğretim asistanınızım. Öğrencileriniz, kurslarınız ve teslimler hakkında sorun.',
+  greetingAdmin: 'Merhaba {name}, ben akademi asistanınızım. Öğrenciler, kurslar, ekibiniz veya bu ay hakkında sorun.',
+  greetingAdminNoName: 'Merhaba, ben akademi asistanınızım. Öğrenciler, kurslar, ekibiniz veya bu ay hakkında sorun.',
+  promptNudge: 'Bu hafta kimin hatırlatmaya ihtiyacı var?',
+  promptLowestCompletion: 'Hangi kursun tamamlanma oranı en düşük?',
+  promptSubmissions: 'Son teslimleri özetle',
+  promptAnnouncement: 'Bir duyuru taslağı yaz',
+  promptLearnersOverall: 'Öğrenciler genel olarak nasıl gidiyor?',
+  promptFastestGrowing: 'Hangi kurs en hızlı büyüyor?',
+  promptTeam: 'Ekibimde kimler var?',
+  promptMonth: 'Bu ayı özetle'
 };

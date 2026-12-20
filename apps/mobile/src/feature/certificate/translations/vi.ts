@@ -16,7 +16,6 @@ export const vi: TranslatedMessages<typeof en> = {
   emptyTitle: 'Chưa có chứng chỉ nào',
   emptyDescription: 'Hoàn thành một khóa học để nhận chứng chỉ đầu tiên.',
   offlineNotice: 'Có vẻ bạn đang ngoại tuyến. Các chứng chỉ này được lưu trên thiết bị này.',
-  sectionStillToEarn: 'Chưa đạt được',
   issuedOn: 'Cấp ngày {date}',
   savedOnThisDevice: 'Đã lưu trên thiết bị này',
   progressComplete: 'Hoàn thành {percent}',
@@ -49,5 +48,13 @@ export const vi: TranslatedMessages<typeof en> = {
   idCopied: 'Đã sao chép mã chứng chỉ',
   recipientFallback: 'Người nhận',
   copyId: 'Sao chép ID',
-  openCourse: 'Mở khóa học'
+  openCourse: 'Mở khóa học',
+  statEarned: 'Đã nhận',
+  statInProgress: 'Đang học',
+  statAvailable: 'Có sẵn',
+  sectionOnYourWay: 'Đang trên đường',
+  sectionAvailable: 'Có thể nhận',
+  availableDescription: 'Có chứng chỉ khi hoàn thành',
+  start: 'Bắt đầu',
+  lessonsToGo: { other: 'Còn {count} bài' }
 };

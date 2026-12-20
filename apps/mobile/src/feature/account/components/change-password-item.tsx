@@ -1,4 +1,3 @@
-import { KeyIcon } from 'phosphor-react-native/src/icons/Key';
 import { useState } from 'react';
 
 import { requestPasswordReset } from '@/feature/auth/api/password-reset';
@@ -18,20 +17,16 @@ import {
   ItemChevron,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle
 } from '@/feature/common/components/item';
 import { errorMessage } from '@/feature/common/helpers/error-message';
-import { useTheme } from '@/feature/common/helpers/use-theme';
 import { showToast } from '@/feature/toast/helpers/toast-store';
-import { IconTile } from '@/feature/common/components/icon-tile';
 import { accountCatalog } from '@/feature/account/translations/catalog';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 
 export function ChangePasswordItem({ email }: { email: string }) {
   const { client } = useAuth();
   const t = useTranslations(accountCatalog);
-  const { colors } = useTheme();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -52,9 +47,6 @@ export function ChangePasswordItem({ email }: { email: string }) {
   return (
     <>
       <Item onPress={() => setConfirming(true)}>
-        <ItemMedia>
-          <IconTile icon={KeyIcon} />
-        </ItemMedia>
         <ItemContent>
           <ItemTitle>{t('changePassword')}</ItemTitle>
           <ItemDescription>{t('changePasswordDescription')}</ItemDescription>

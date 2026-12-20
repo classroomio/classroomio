@@ -24,8 +24,9 @@ import {
   useMarkNotificationRead,
   useMarkNotificationUnread
 } from '@/feature/notifications/api/notifications';
-import { canOpenDeepLink } from '@/feature/notifications/helpers/deep-link';
+import { canOpenDeepLink, isWebDeepLink } from '@/feature/notifications/helpers/deep-link';
 import { notificationCopy } from '@/feature/notifications/helpers/notification-display';
+import { closeNotificationsSheet } from '@/feature/notifications/helpers/notifications-sheet';
 import { openNotificationTarget } from '@/feature/notifications/helpers/open-notification';
 import { notificationsCatalog } from '@/feature/notifications/translations/catalog';
 import type { NotificationItem } from '@/feature/notifications/types/notifications';
@@ -76,6 +77,8 @@ export function NotificationActions({ children }: { children: ReactNode }) {
       if (!item.readAt && !offline) markRead.mutate(item.id);
       if (!canOpenDeepLink(item.deepLink)) return;
 
+      // A screen pushed while the native sheet is presented opens underneath it.
+      if (!isWebDeepLink(item.deepLink)) closeNotificationsSheet();
       openNotificationTarget({ deepLink: item.deepLink, memberOrgIds: organizations.map((org) => org.id) });
     },
     toggleRead: (item) => {

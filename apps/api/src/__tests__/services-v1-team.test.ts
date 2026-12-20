@@ -421,7 +421,13 @@ describe('services/v1/team', () => {
   });
 
   describe('team invite link', () => {
-    const link = { id: 'invite-1', token: 'tok/en', roleId: ROLE.TUTOR, isRevoked: false };
+    const link = {
+      id: 'invite-1',
+      token: 'tok/en',
+      roleId: ROLE.TUTOR,
+      isRevoked: false,
+      inviteLink: 'https://app.example.com/invite/link/tok%2Fen'
+    };
     const publicLink = {
       id: 'invite-1',
       roleId: ROLE.TUTOR,

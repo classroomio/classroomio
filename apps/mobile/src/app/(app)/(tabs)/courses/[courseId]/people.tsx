@@ -1,6 +1,6 @@
 import { ArrowsClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowsClockwise';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
-import { UserMinusIcon } from 'phosphor-react-native/src/icons/UserMinus';
+import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
 import { UsersThreeIcon } from 'phosphor-react-native/src/icons/UsersThree';
 import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
 import { FlashList } from '@shopify/flash-list';
@@ -21,11 +21,11 @@ import { Banner, BannerContent, BannerDescription, BannerIcon, BannerTitle } fro
 import type { SheetRef } from '@/feature/common/components/bottom-sheet';
 import { Button, ButtonIcon, ButtonText } from '@/feature/common/components/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from '@/feature/common/components/empty';
-import { ItemGroup } from '@/feature/common/components/item';
-import { OptionSheet, OptionSheetItem, OptionSheetTitle } from '@/feature/common/components/option-sheet';
+import { ItemGroupRow } from '@/feature/common/components/item-group-row';
 import { PullRefreshControl } from '@/feature/common/components/pull-refresh-control';
 import { SkeletonList } from '@/feature/common/components/skeleton';
 import { Spinner } from '@/feature/common/components/spinner';
+import { Text } from '@/feature/common/components/text';
 import { GUTTER, SPACING } from '@/feature/common/constants/layout';
 import { errorMessage } from '@/feature/common/helpers/error-message';
 import { useDebouncedValue } from '@/feature/common/helpers/use-debounced-value';
@@ -35,16 +35,12 @@ import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { useCourseStudentsQuery, useRemoveCourseMemberMutation } from '@/feature/staff/api/course-people';
 import { useStudentCapacityQuery } from '@/feature/staff/api/org-insights';
+import { InviteSheet } from '@/feature/staff/components/invite-sheet';
 import { memberName, StudentRow } from '@/feature/staff/components/student-row';
 import { staffCatalog } from '@/feature/staff/translations/catalog';
 import type { CourseMember } from '@/feature/staff/types/staff';
 import { useTeachingCoursesQuery } from '@/feature/teach/api/teaching-courses';
-import { HeaderTextButton } from '@/feature/teach/components/header-text-button';
 import { showToast } from '@/feature/toast/helpers/toast-store';
-
-function Separator() {
-  return <View style={styles.separator} />;
-}
 
 export default function CoursePeopleScreen() {
   const t = useTranslations(staffCatalog);
@@ -58,16 +54,27 @@ export default function CoursePeopleScreen() {
   const capacity = useStudentCapacityQuery();
   const course = useTeachingCoursesQuery().data?.find((candidate) => candidate.id === courseId);
   const remove = useRemoveCourseMemberMutation(courseId);
-  const actions = useRef<SheetRef>(null);
+  const inviteSheet = useRef<SheetRef>(null);
   const [selected, setSelected] = useState<CourseMember | null>(null);
   const [confirming, setConfirming] = useState(false);
   const members = students.data?.pages.flatMap((page) => page.data) ?? [];
   const limitReached = capacity.data?.reached === true;
   const selectedName = selected ? memberName(selected, t('learnerFallback')) : '';
 
-  const openActions = (member: CourseMember) => {
+  const total = students.data?.pages[0]?.pagination.total ?? null;
+
+  const openLearner = (member: CourseMember) => {
+    if (!member.profileId) return;
+
+    router.push({
+      pathname: '/courses/[courseId]/learner/[profileId]',
+      params: { courseId, profileId: member.profileId }
+    });
+  };
+
+  const askRemove = (member: CourseMember) => {
     setSelected(member);
-    actions.current?.present();
+    setConfirming(true);
   };
 
   const confirmRemove = () => {
@@ -86,22 +93,29 @@ export default function CoursePeopleScreen() {
     });
   };
 
-  const header = limitReached ? (
+  const header = (
     <View style={styles.header}>
-      <Banner tone="warning">
-        <BannerIcon icon={WarningCircleIcon} />
-        <BannerContent>
-          <BannerTitle>{t('studentLimitTitle')}</BannerTitle>
-          <BannerDescription>
-            {t('studentLimitDescription', {
-              used: format.number(capacity.data?.used ?? 0),
-              limit: format.number(capacity.data?.limit ?? 0)
-            })}
-          </BannerDescription>
-        </BannerContent>
-      </Banner>
+      {limitReached ? (
+        <Banner tone="warning">
+          <BannerIcon icon={WarningCircleIcon} />
+          <BannerContent>
+            <BannerTitle>{t('studentLimitTitle')}</BannerTitle>
+            <BannerDescription>
+              {t('studentLimitDescription', {
+                used: format.number(capacity.data?.used ?? 0),
+                limit: format.number(capacity.data?.limit ?? 0)
+              })}
+            </BannerDescription>
+          </BannerContent>
+        </Banner>
+      ) : null}
+      {total !== null && total > 0 ? (
+        <Text variant="caption" tone="muted">
+          {search ? t('studentMatches', { count: total }) : t('studentCount', { count: total })}
+        </Text>
+      ) : null}
     </View>
-  ) : null;
+  );
 
   const empty = students.isPending ? (
     <SkeletonList count={6} />
@@ -132,17 +146,6 @@ export default function CoursePeopleScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderTextButton
-              onPress={() => router.push({ pathname: '/courses/[courseId]/invite', params: { courseId } })}
-            >
-              {t('invite')}
-            </HeaderTextButton>
-          )
-        }}
-      />
       <Stack.SearchBar
         placeholder={t('searchStudents')}
         hideWhenScrolling={false}
@@ -154,20 +157,22 @@ export default function CoursePeopleScreen() {
       <FlashList
         data={members}
         keyExtractor={(member) => member.id}
-        renderItem={({ item }) => (
-          <ItemGroup>
-            <StudentRow member={item} onActions={openActions} />
-          </ItemGroup>
+        extraData={members.length}
+        renderItem={({ item, index }) => (
+          <ItemGroupRow index={index} count={members.length}>
+            <StudentRow member={item} onPress={openLearner} onRemove={askRemove} />
+          </ItemGroupRow>
         )}
-        ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
-          students.isFetchingNextPage ? (
-            <View style={styles.footer}>
-              <Spinner />
-            </View>
-          ) : null
+          <View style={styles.footer}>
+            {students.isFetchingNextPage ? <Spinner /> : null}
+            <Button onPress={() => inviteSheet.current?.present()}>
+              <ButtonIcon icon={PlusIcon} />
+              <ButtonText>{t('inviteStudent')}</ButtonText>
+            </Button>
+          </View>
         }
         onEndReached={() => {
           if (students.hasNextPage && !students.isFetchingNextPage) void students.fetchNextPage();
@@ -180,12 +185,7 @@ export default function CoursePeopleScreen() {
         contentContainerStyle={styles.content}
       />
 
-      <OptionSheet ref={actions}>
-        <OptionSheetTitle>{selectedName}</OptionSheetTitle>
-        <OptionSheetItem icon={UserMinusIcon} destructive onSelect={() => setConfirming(true)}>
-          {t('removeFromCourse')}
-        </OptionSheetItem>
-      </OptionSheet>
+      <InviteSheet ref={inviteSheet} courseId={courseId} courseTitle={course?.title ?? null} />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming} busy={remove.isPending}>
         <AlertDialogContent>
@@ -207,7 +207,6 @@ export default function CoursePeopleScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, paddingTop: SPACING.xs, paddingBottom: SPACING.xxxl },
-  header: { paddingBottom: SPACING.sm },
-  separator: { height: SPACING.xs },
-  footer: { paddingVertical: SPACING.lg }
+  header: { gap: SPACING.sm, paddingBottom: SPACING.sm },
+  footer: { gap: SPACING.md, paddingTop: SPACING.md }
 });

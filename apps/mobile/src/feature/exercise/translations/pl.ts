@@ -214,6 +214,7 @@ export const pl: TranslatedMessages<typeof en> = {
   outcomeGraded: 'Ocenione',
   outcomePassed: 'Zaliczone',
   outcomeFailed: 'Niezaliczone',
+  outcomeReturned: 'Odesłane do ponownej próby',
   failedRetakeHint: 'Sprawdź wyniki według pytań, a potem podejdź ponownie w dogodnym momencie.',
   failedReviewHint: 'Wyniki według pytań pokazują, gdzie stracono punkty.',
   scoreOfTotal: {
@@ -224,6 +225,7 @@ export const pl: TranslatedMessages<typeof en> = {
   },
   passMarkInline: 'próg zaliczenia {percent}',
   awaitingGradeDescription: 'Prowadzący nie ocenił jeszcze tej próby. Wynik pojawi się tutaj po wystawieniu oceny.',
+  returnedDescription: 'Prowadzący odesłał tę próbę. Przeczytaj jego uwagi, a potem prześlij ćwiczenie ponownie.',
   attemptSubmitted: 'Próba {number} · przesłano {date}',
   tutorFeedback: 'Opinia prowadzącego',
   questionBreakdown: 'Wyniki według pytań',

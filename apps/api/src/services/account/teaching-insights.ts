@@ -1,5 +1,7 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { notifyLearnerNudged } from '@cio/core/services/notification/staff-events';
+import { notifyExerciseReminder } from '@cio/core/services/notification/course-events';
+import { notifyLearnerMessaged, notifyLearnerNudged } from '@cio/core/services/notification/staff-events';
+import { listOrgLearningPaths } from '@cio/db/queries/learning-path/learning-path';
 import { getGradableCoursesInOrg } from '@cio/db/queries/submission/grading-queue';
 import { listLearnerActivity, type LearnerActivityCursor } from '@cio/db/queries/teaching/activity';
 import {
@@ -7,16 +9,22 @@ import {
   listLearnerProgress,
   type LearnerProgressRow
 } from '@cio/db/queries/teaching/learner-progress';
-import { isCourseStudent, recordLearnerNudge } from '@cio/db/queries/teaching/nudge';
+import { isCourseStudent, recordLearnerMessage, recordLearnerNudge } from '@cio/db/queries/teaching/nudge';
+import { listLearningPathCourseIds } from '@cio/db/queries/teaching/paths';
 import { listTeachingSessions } from '@cio/db/queries/teaching/sessions';
+import { getEnrollmentOutcomeStats } from '@cio/db/queries/teaching/stats';
 import {
+  countGradedSubmissions,
   countUngradedSubmissions,
   getAverageGradedScore,
+  getExerciseSubmissionStatus,
   listGradedSubmissions,
+  listStudentsWithoutSubmission,
   listUpcomingExercises
 } from '@cio/db/queries/teaching/submissions';
 import type {
   TLearnerNudge,
+  TLearnerNudgeAll,
   TTeachingActivityQuery,
   TTeachingLearnersQuery,
   TTeachingSessionsQuery,
@@ -85,10 +93,12 @@ export async function getTeachingStats(scope: TeachingScope) {
   try {
     const courseIds = await taughtCourseIds(scope);
     const activeSince = new Date(Date.now() - ACTIVE_LEARNER_WINDOW_DAYS * DAY_MS);
-    const [summary, itemsToReview, averageQuizScore] = await Promise.all([
+    const [summary, itemsToReview, averageQuizScore, gradedAttempts, outcomes] = await Promise.all([
       getLearnerProgressSummary(courseIds, activeSince),
       countUngradedSubmissions(courseIds),
-      getAverageGradedScore(courseIds)
+      getAverageGradedScore(courseIds),
+      countGradedSubmissions(courseIds),
+      getEnrollmentOutcomeStats(courseIds)
     ]);
 
     return {
@@ -97,7 +107,13 @@ export async function getTeachingStats(scope: TeachingScope) {
       activeLearners: summary.activeLearners,
       averageCompletion: summary.averageProgress,
       itemsToReview,
-      averageQuizScore
+      averageQuizScore,
+      newLearnersThisWeek: outcomes.newLearners,
+      completionRate: outcomes.completionRate,
+      completionRateLastWeek: outcomes.completionRateBefore,
+      gradedAttempts,
+      medianDaysToFinish: outcomes.medianDaysToFinish,
+      completions: outcomes.completions
     };
   } catch (error) {
     throw toAppError(error, 'Failed to load teaching stats');
@@ -149,7 +165,13 @@ export async function listTeachingActivity(scope: TeachingScope, query: TTeachin
     }
 
     const courseIds = await taughtCourseIds(scope);
-    const items = await listLearnerActivity({ courseIds, limit: query.limit + 1, after });
+    const scopedCourseIds = query.courseId ? courseIds.filter((id) => id === query.courseId) : courseIds;
+    const items = await listLearnerActivity({
+      courseIds: scopedCourseIds,
+      limit: query.limit + 1,
+      after,
+      profileId: query.profileId
+    });
     const page = items.slice(0, query.limit);
     const last = page.at(-1);
 
@@ -212,10 +234,33 @@ export async function listTeachingLearners(scope: TeachingScope, query: TTeachin
   }
 }
 
+async function sendLearnerMessage(scope: TeachingScope, input: TLearnerNudge, message: string) {
+  const nudge = await recordLearnerMessage({
+    organizationId: scope.orgId,
+    courseId: input.courseId,
+    learnerProfileId: input.profileId,
+    nudgedByProfileId: scope.profileId,
+    message
+  });
+
+  await notifyLearnerMessaged({
+    organizationId: scope.orgId,
+    courseId: input.courseId,
+    learnerProfileId: input.profileId,
+    actorProfileId: scope.profileId,
+    nudgeId: nudge.id
+  });
+
+  const nudgedAt = new Date(nudge.createdAt).toISOString();
+
+  return { courseId: input.courseId, profileId: input.profileId, nudgedAt, nextNudgeAt: null };
+}
+
 /**
- * Sends a learner a reminder from a tutor of the course: a push and an in-app notification. One nudge per learner per
- * course every {@link NUDGE_INTERVAL_HOURS} hours; a repeat inside that window throws `NUDGE_RATE_LIMITED` (429).
- * Throws 403 when the caller does not teach the course and 404 when the learner is not a student in it.
+ * Sends a learner a reminder, or with `message` a personal message, from a tutor of the course: a push and an in-app
+ * notification. One reminder per learner per course every {@link NUDGE_INTERVAL_HOURS} hours; a repeat inside that
+ * window throws `NUDGE_RATE_LIMITED` (429). Messages are not limited, do not start that window and return a null
+ * `nextNudgeAt`. Throws 403 when the caller does not teach the course and 404 when the learner is not a student in it.
  */
 export async function nudgeLearner(scope: TeachingScope, input: TLearnerNudge) {
   try {
@@ -228,6 +273,8 @@ export async function nudgeLearner(scope: TeachingScope, input: TLearnerNudge) {
     if (!enrolled) {
       throw new AppError('This learner is not a student in the course', ErrorCodes.LEARNER_NOT_IN_COURSE, 404);
     }
+
+    if (input.message) return await sendLearnerMessage(scope, input, input.message);
 
     const result = await recordLearnerNudge({
       organizationId: scope.orgId,
@@ -263,5 +310,141 @@ export async function nudgeLearner(scope: TeachingScope, input: TLearnerNudge) {
     };
   } catch (error) {
     throw toAppError(error, 'Failed to nudge learner');
+  }
+}
+
+/**
+ * Learning paths in the organization with at least one taught course (every path for an org admin), with their
+ * course ids in path order, enrollment, completions and completion rate.
+ */
+export async function listTeachingPaths(scope: TeachingScope) {
+  try {
+    const [courseIds, paths] = await Promise.all([taughtCourseIds(scope), listOrgLearningPaths(scope.orgId)]);
+    const pathIds = paths.map((path) => path.id);
+    const coursesByPath = await listLearningPathCourseIds(pathIds);
+    const taught = new Set(courseIds);
+
+    return paths
+      .map((path) => ({ path, pathCourseIds: coursesByPath.get(path.id) ?? [] }))
+      .filter(({ pathCourseIds }) => scope.isOrgAdmin || pathCourseIds.some((id) => taught.has(id)))
+      .map(({ path, pathCourseIds }) => {
+        const completionRate = path.learnerCount > 0 ? Math.round((path.completedCount / path.learnerCount) * 100) : 0;
+
+        return {
+          id: path.id,
+          name: path.name,
+          description: path.description,
+          coverImage: path.coverImage,
+          status: path.status,
+          courseCount: path.courseCount,
+          learnerCount: path.learnerCount,
+          completedCount: path.completedCount,
+          completionRate,
+          courseIds: pathCourseIds
+        };
+      });
+  } catch (error) {
+    throw toAppError(error, 'Failed to load learning paths');
+  }
+}
+
+/**
+ * Nudges every learner in the taught courses (or `courseId`) who needs one, skipping those nudged in the last
+ * {@link NUDGE_INTERVAL_HOURS} hours. Throws 403 when `courseId` is not taught.
+ */
+export async function nudgeAllLearners(scope: TeachingScope, input: TLearnerNudgeAll) {
+  try {
+    const courseIds = await taughtCourseIds(scope);
+    if (input.courseId && !courseIds.includes(input.courseId)) {
+      throw new AppError('You do not teach this course', ErrorCodes.FORBIDDEN, 403);
+    }
+
+    const scopedCourseIds = input.courseId ? [input.courseId] : courseIds;
+    const { rows } = await listLearnerProgress({ courseIds: scopedCourseIds, needsNudgeOnly: true });
+    const windowStart = new Date(Date.now() - NUDGE_INTERVAL_HOURS * 60 * 60 * 1000);
+    let sent = 0;
+    let skipped = 0;
+
+    for (const row of rows) {
+      const result = await recordLearnerNudge({
+        organizationId: scope.orgId,
+        courseId: row.courseId,
+        learnerProfileId: row.profileId,
+        nudgedByProfileId: scope.profileId,
+        windowStart
+      });
+
+      if (!result.created) {
+        skipped += 1;
+        continue;
+      }
+
+      sent += 1;
+      await notifyLearnerNudged({
+        organizationId: scope.orgId,
+        courseId: row.courseId,
+        learnerProfileId: row.profileId,
+        actorProfileId: scope.profileId,
+        nudgeId: result.nudge.id
+      });
+    }
+
+    return { sent, skipped };
+  } catch (error) {
+    throw toAppError(error, 'Failed to nudge learners');
+  }
+}
+
+async function taughtExerciseStatus(scope: TeachingScope, exerciseId: string) {
+  const status = await getExerciseSubmissionStatus(exerciseId);
+  if (!status) {
+    throw new AppError('Exercise not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  const courseIds = await taughtCourseIds(scope);
+  if (!courseIds.includes(status.courseId)) {
+    throw new AppError('You do not teach this course', ErrorCodes.FORBIDDEN, 403);
+  }
+
+  return status;
+}
+
+/**
+ * An exercise in a taught course with its submitted and enrolled counts and the students who have not submitted it.
+ * Throws 404 when the exercise does not exist and 403 when its course is not taught.
+ */
+export async function getUpcomingSubmission(scope: TeachingScope, exerciseId: string) {
+  try {
+    const status = await taughtExerciseStatus(scope, exerciseId);
+    const pending = await listStudentsWithoutSubmission(status.courseId, exerciseId);
+
+    return { ...status, pending };
+  } catch (error) {
+    throw toAppError(error, 'Failed to load the exercise');
+  }
+}
+
+/**
+ * Reminds every student who has not submitted the exercise, once per learner and exercise per UTC day, and returns how
+ * many were newly reminded. Throws like {@link getUpcomingSubmission}.
+ */
+export async function remindPendingLearners(scope: TeachingScope, exerciseId: string) {
+  try {
+    const status = await taughtExerciseStatus(scope, exerciseId);
+    const pending = await listStudentsWithoutSubmission(status.courseId, exerciseId);
+    const day = new Date().toISOString().slice(0, 10);
+    const profileIds = pending.map((student) => student.profileId);
+    const sent = await notifyExerciseReminder({
+      organizationId: scope.orgId,
+      courseId: status.courseId,
+      exerciseId,
+      profileIds,
+      actorProfileId: scope.profileId,
+      day
+    });
+
+    return { sent };
+  } catch (error) {
+    throw toAppError(error, 'Failed to remind learners');
   }
 }

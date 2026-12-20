@@ -32,6 +32,7 @@ export function summarizeLearnerActivity(params: {
   const today = localDayKey(params.now, timeZone);
   const weekStart = startOfIsoWeek(today);
   const activeDays = new Set<DayKey>();
+  const lessonsByDay = new Map<DayKey, number>();
   let lessonsThisWeek = 0;
 
   for (const row of params.activity) {
@@ -39,17 +40,24 @@ export function summarizeLearnerActivity(params: {
     if (day > today) continue;
 
     activeDays.add(day);
-    if (row.kind === 'lesson' && day >= weekStart) lessonsThisWeek += 1;
+    if (row.kind !== 'lesson') continue;
+
+    lessonsByDay.set(day, (lessonsByDay.get(day) ?? 0) + 1);
+    if (day >= weekStart) lessonsThisWeek += 1;
   }
 
   const streak = computeActivityStreak(activeDays, today);
+  const days = recentStreakDays(activeDays, today).map((day) => ({
+    ...day,
+    lessons: lessonsByDay.get(day.date) ?? 0
+  }));
 
   return {
     timezone: timeZone,
     today,
     streak: {
       ...streak,
-      days: recentStreakDays(activeDays, today)
+      days
     },
     weeklyGoal: {
       target: params.weeklyLessonTarget,

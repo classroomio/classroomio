@@ -9,35 +9,15 @@ export const es: TranslatedMessages<typeof en> = {
     'No eres tutor de ningún curso en esta organización. Un administrador puede añadirte al equipo de un curso desde el panel web.',
   queueLoadError: 'La cola de calificación no se cargó',
   seeAll: 'Ver las {count}',
-  queueHeader: { one: '{count} entrega, la más antigua primero.', other: '{count} entregas, la más antigua primero.' },
-  oldestWaitedDays: {
-    one: 'La más antigua lleva {count} día esperando.',
-    other: 'La más antigua lleva {count} días esperando.'
-  },
-  oldestWaitedHours: {
-    one: 'La más antigua lleva {count} hora esperando.',
-    other: 'La más antigua lleva {count} horas esperando.'
-  },
-  oldestWaitedMinutes: {
-    one: 'La más antigua lleva {count} minuto esperando.',
-    other: 'La más antigua lleva {count} minutos esperando.'
-  },
   allGradedTitle: 'Todas las entregas están calificadas',
   allGradedDescription: 'Ninguna entrega de tus cursos está pendiente de calificación.',
   allGradedCourseDescription: 'Ninguna entrega de {course} está pendiente de calificación.',
   waitingDays: { one: 'Esperando {count} día', other: 'Esperando {count} días' },
   waitingHours: { one: 'Esperando {count} hora', other: 'Esperando {count} horas' },
   waitingMinutes: { one: 'Esperando {count} minuto', other: 'Esperando {count} minutos' },
-  waiting: 'En espera',
   late: 'Tarde',
   submittedLate: 'entregada tarde',
   formerLearner: 'Antiguo participante',
-  answerKindWritten: 'texto',
-  answerKindVideo: 'vídeo',
-  answerKindFile: 'archivo',
-  answerKindLink: 'enlace',
-  answerKindImage: 'imagen',
-  answerKindChoices: 'opciones',
   scoreEveryQuestionTitle: 'Puntúa cada pregunta respondida',
   scoreEveryQuestionDescription: 'Cada puntuación debe ser un número entero dentro de los puntos de la pregunta.',
   gradeSaved: 'Calificación guardada',
@@ -47,8 +27,6 @@ export const es: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Entrega eliminada',
   submissionNotDeleted: 'La entrega no se eliminó',
   deleteSubmission: 'Eliminar entrega',
-  saveAndNext: 'Guardar y siguiente',
-  saveGrade: 'Guardar calificación',
   deleteSubmissionTitle: '¿Eliminar esta entrega?',
   deleteSubmissionDescription:
     'Se eliminan las respuestas y puntuaciones de {learner} en {exercise}, y podrá volver a entregar el ejercicio. Esta acción no se puede deshacer.',
@@ -168,7 +146,6 @@ export const es: TranslatedMessages<typeof en> = {
   absent: 'Ausente',
   notMarked: 'Sin registrar',
   markAllPresent: 'Todos presentes',
-  markAllAbsent: 'Todos ausentes',
   findLearner: 'Buscar participante',
   courseTeam: 'Equipo del curso',
   courseMember: 'Miembro del curso',
@@ -214,31 +191,11 @@ export const es: TranslatedMessages<typeof en> = {
   sessionLiveNow: 'En directo',
   statusLate: 'Con retraso',
   markedOf: { one: '{marked} de {count} registrado', other: '{marked} de {count} registrados' },
-  markRestAbsent: {
-    one: 'Marcar como ausente al {count} participante sin registrar',
-    other: 'Marcar como ausentes a los {count} participantes sin registrar'
-  },
-  confirmAllPresentTitle: {
-    one: '¿Marcar a {count} participante como presente?',
-    other: '¿Marcar a los {count} participantes como presentes?'
-  },
-  confirmAllAbsentTitle: {
-    one: '¿Marcar a {count} participante como ausente?',
-    other: '¿Marcar a los {count} participantes como ausentes?'
-  },
-  confirmReplaceMarks: {
-    one: 'Esto reemplaza {count} registro ya guardado para esta sesión, incluidos los registros de entrada.',
-    other: 'Esto reemplaza {count} registros ya guardados para esta sesión, incluidos los registros de entrada.'
-  },
   checkedInAt: 'entrada a las {time}',
   checkedInTime: 'Entrada a las {time}',
   markLearner: 'Asistencia de {name}',
-  attendanceHint:
-    'Desliza a la derecha sobre un participante para marcarlo presente, o a la izquierda para marcarlo ausente.',
   titleCheckIn: 'Registro de entrada',
   startCheckIn: 'Iniciar registro de entrada',
-  startCheckInDescription: 'Muestra un código que los participantes usan para marcarse como presentes',
-  checkInOpen: 'Registro de entrada abierto',
   checkInOpenDetail: 'Código {code} · quedan {time}',
   showCode: 'Mostrar código',
   startingCheckIn: 'Iniciando el registro de entrada',
@@ -262,5 +219,35 @@ export const es: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Calificar entregas',
   allGradedShort: 'Nada pendiente de calificar',
   attendanceDescription: 'Marca a los participantes como presentes, con retraso o ausentes en cada sesión',
-  announceDescription: 'Publicar en las novedades del curso'
+  announceDescription: 'Publicar en las novedades del curso',
+
+  scoreOfMax: '{score} de {max}',
+  noFeedback: 'No se escribió ningún comentario.',
+  requestResubmission: 'Pedir una nueva entrega',
+  requestResubmissionTitle: '¿Pedir una nueva entrega?',
+  requestResubmissionDescription:
+    '{learner} recibe un aviso y puede volver a entregar el ejercicio. Este intento sale de la cola de calificación.',
+  requestResubmissionWithFeedback:
+    '{learner} recibe un aviso y puede volver a entregar el ejercicio. Tu comentario se envía con la solicitud.',
+  resubmissionRequested: 'Nueva entrega solicitada',
+  resubmissionNotRequested: 'La solicitud de nueva entrega no se envió',
+  approveAndSendFeedback: 'Aprobar y enviar comentarios',
+  editGrade: 'Editar',
+  sessionLiveToday: 'En directo hoy',
+  durationMinutes: { one: '{count} min', other: '{count} min' },
+  learnerCount: { one: '{count} estudiante', other: '{count} estudiantes' },
+  changeSession: 'Cambiar sesión',
+  leftToMark: { one: 'falta {count}', other: 'faltan {count}' },
+  clearMarks: 'Borrar',
+  markMoreToSave: { one: 'Marca {count} más para guardar', other: 'Marca {count} más para guardar' },
+  saveAttendance: 'Guardar asistencia',
+  done: 'Listo',
+  attendanceSaved: 'Asistencia guardada',
+  viewOnWeb: 'Ver en la web',
+  markAnotherSession: 'Pasar lista de otra sesión',
+
+  fullRecordOnWeb: 'Consulta el registro completo en la web',
+  fullRecordOnWebDescription:
+    'El historial de cada estudiante y la asistencia por sesión están en la página Asistencia del curso, en el panel web de ClassroomIO.',
+  viewLearnerProfile: 'Ver perfil del estudiante'
 };

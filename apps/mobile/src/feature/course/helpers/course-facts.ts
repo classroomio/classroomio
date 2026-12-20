@@ -13,12 +13,17 @@ export function levelLabel(level: string | null | undefined, t: Translator<typeo
   return level && level in LEVEL_KEYS ? t(LEVEL_KEYS[level as TCourseLevel]) : null;
 }
 
-/** A course length as "45 min" or "2.5 hr" in the app language. */
+/** A course length as "45 min", "2h" or "2h 10m" in the app language. */
 export function durationLabel(minutes: number | null | undefined, t: Translator<typeof en>, locale: string) {
   if (!minutes || minutes <= 0) return null;
 
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  if (minutes < 60) return t('durationMinutesShort', { minutes: number.format(minutes) });
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return t('durationMinutesShort', { minutes: number.format(rounded) });
 
-  return t('durationHoursShort', { hours: number.format(Math.round((minutes / 60) * 2) / 2) });
+  const hours = number.format(Math.floor(rounded / 60));
+  const remainder = rounded % 60;
+  if (remainder === 0) return t('durationHoursShort', { hours });
+
+  return t('durationHoursMinutesShort', { hours, minutes: number.format(remainder) });
 }

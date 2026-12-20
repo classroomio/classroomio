@@ -147,7 +147,7 @@ export async function listGradedSubmissions(options: {
       LEFT JOIN ${schema.groupmember} gm ON gm.id = s.submitted_by
       LEFT JOIN ${schema.profile} student ON student.id = gm.profile_id
       LEFT JOIN ${schema.profile} grader ON grader.id = s.graded_by
-      WHERE s.course_id IN (${idList(options.courseIds)}) AND s.grading_state = 'completed'
+      WHERE s.course_id IN (${idList(options.courseIds)}) AND s.grading_state = 'completed' AND s.returned_at IS NULL
       ORDER BY s.updated_at DESC NULLS LAST, s.id DESC
       LIMIT ${options.limit} OFFSET ${options.offset}
     `);
@@ -214,12 +214,117 @@ export async function countUngradedSubmissions(courseIds: string[]): Promise<num
   try {
     const [row] = await db.execute<{ total: number }>(sql`
       SELECT count(*)::int AS total FROM ${schema.submission} s
-      WHERE s.course_id IN (${idList(courseIds)}) AND s.grading_state != 'completed'
+      WHERE s.course_id IN (${idList(courseIds)}) AND s.grading_state != 'completed' AND s.returned_at IS NULL
     `);
 
     return Number(row?.total ?? 0);
   } catch (error) {
     console.error('countUngradedSubmissions error:', error);
     throw new Error('Failed to count ungraded submissions');
+  }
+}
+
+/** Graded submissions in the given courses whose exercise is worth points, the set the average score covers. */
+export async function countGradedSubmissions(courseIds: string[]): Promise<number> {
+  if (courseIds.length === 0) return 0;
+
+  try {
+    const [row] = await db.execute<{ total: number }>(sql`
+      SELECT count(*)::int AS total FROM ${schema.submission} s
+      WHERE s.course_id IN (${idList(courseIds)}) AND s.grading_state = 'completed'
+        AND (SELECT SUM(q.points) FROM ${schema.question} q WHERE q.exercise_id = s.exercise_id) > 0
+    `);
+
+    return Number(row?.total ?? 0);
+  } catch (error) {
+    console.error('countGradedSubmissions error:', error);
+    throw new Error('Failed to count graded submissions');
+  }
+}
+
+export type ExerciseSubmissionStatusRow = Omit<UpcomingExerciseRow, 'dueBy'> & { dueBy: string | null };
+
+export type PendingStudentRow = {
+  profileId: string;
+  fullname: string;
+  email: string | null;
+  avatarUrl: string | null;
+};
+
+/** An exercise with its course and how many enrolled students have submitted it, or null when it does not exist. */
+export async function getExerciseSubmissionStatus(exerciseId: string): Promise<ExerciseSubmissionStatusRow | null> {
+  try {
+    const [row] = await db.execute<{
+      exercise_id: string;
+      title: string;
+      due_by: string | Date | null;
+      course_id: string;
+      course_title: string;
+      submitted_count: number;
+      student_count: number;
+    }>(sql`
+      SELECT e.id AS exercise_id, e.title, e.due_by, c.id AS course_id, c.title AS course_title,
+        (SELECT count(DISTINCT s.submitted_by) FROM ${schema.submission} s
+          JOIN ${schema.groupmember} sgm ON sgm.id = s.submitted_by AND sgm.role_id = ${ROLE.STUDENT}
+          WHERE s.exercise_id = e.id)::int AS submitted_count,
+        (SELECT count(*) FROM ${schema.groupmember} gm
+          WHERE gm.group_id = c.group_id AND gm.role_id = ${ROLE.STUDENT})::int AS student_count
+      FROM ${schema.exercise} e
+      LEFT JOIN ${schema.lesson} l ON l.id = e.lesson_id
+      JOIN ${schema.course} c ON c.id = COALESCE(e.course_id, l.course_id)
+      WHERE e.id = ${exerciseId}::uuid
+      LIMIT 1
+    `);
+
+    if (!row) return null;
+
+    return {
+      exerciseId: row.exercise_id,
+      title: row.title,
+      dueBy: row.due_by ? dueByIso(row.due_by) : null,
+      courseId: row.course_id,
+      courseTitle: row.course_title,
+      submittedCount: Number(row.submitted_count ?? 0),
+      studentCount: Number(row.student_count ?? 0)
+    };
+  } catch (error) {
+    console.error('getExerciseSubmissionStatus error:', error);
+    throw new Error('Failed to load exercise submission status');
+  }
+}
+
+/** Students enrolled in the course with no submission for the exercise, by name. */
+export async function listStudentsWithoutSubmission(
+  courseId: string,
+  exerciseId: string
+): Promise<PendingStudentRow[]> {
+  try {
+    const rows = await db.execute<{
+      profile_id: string;
+      fullname: string | null;
+      username: string | null;
+      email: string | null;
+      avatar_url: string | null;
+    }>(sql`
+      SELECT p.id AS profile_id, p.fullname, p.username, p.email, p.avatar_url
+      FROM ${schema.groupmember} gm
+      JOIN ${schema.course} c ON c.group_id = gm.group_id
+      JOIN ${schema.profile} p ON p.id = gm.profile_id
+      WHERE c.id = ${courseId}::uuid AND gm.role_id = ${ROLE.STUDENT}
+        AND NOT EXISTS (
+          SELECT 1 FROM ${schema.submission} s WHERE s.exercise_id = ${exerciseId}::uuid AND s.submitted_by = gm.id
+        )
+      ORDER BY COALESCE(NULLIF(p.fullname, ''), p.username, p.email) ASC NULLS LAST, p.id ASC
+    `);
+
+    return rows.map((row) => ({
+      profileId: row.profile_id,
+      fullname: row.fullname || row.username || row.email || '',
+      email: row.email,
+      avatarUrl: row.avatar_url
+    }));
+  } catch (error) {
+    console.error('listStudentsWithoutSubmission error:', error);
+    throw new Error('Failed to list students without a submission');
   }
 }

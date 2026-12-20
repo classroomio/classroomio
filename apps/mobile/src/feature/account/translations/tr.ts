@@ -31,12 +31,8 @@ export const tr: TranslatedMessages<typeof en> = {
   statCompleted: 'Tamamlanan',
   statCertificates: 'Sertifikalar',
   organization: 'Kuruluş',
-  certificates: 'Sertifikalar',
-  certificatesEarned: { other: '{count} kazanıldı' },
-  certificatesDescription: 'Kazandığınız sertifikalar',
   downloads: 'İndirilenler',
-  downloadsOnDevice: 'Bu cihazda {size}',
-  downloadsDescription: 'Çevrimdışı dersler ve eşitleme',
+  downloadsDescription: 'Çevrimdışı kullanım için kaydedilen kurslar',
   settingsDescription: 'Ad, dil, uygulama kilidi, tema',
   signOutTitle: 'ClassroomIO oturumu kapatılsın mı?',
   signOutDescription: 'İndirilen dersler ve eşitlenmemiş ilerleme bu cihazdan kaldırılır.',
@@ -54,5 +50,8 @@ export const tr: TranslatedMessages<typeof en> = {
   signUpInviteOrganization: "ClassroomIO'da bir kuruluşa davet edildiniz. Kabul etmek için bir hesap oluşturun.",
   signUpInviteLink: 'Bu bağlantıyı paylaşan kuruluşa katılmak için bir hesap oluşturun.',
   signUpInviteResource: 'Sizinle paylaşılan kursa veya gruba katılmak için bir hesap oluşturun.',
-  haveAccount: 'Zaten hesabınız var mı?'
+  haveAccount: 'Zaten hesabınız var mı?',
+  notificationsDescriptionStudent: 'Anlık bildirim, uygulama içi ve e-posta hatırlatmaları',
+  notificationsDescriptionTutor: 'Anlık, uygulama içi, e-posta ve sessiz saatler',
+  notificationsDescriptionAdmin: 'Plan sınırları, faturalandırma, entegrasyonlar ve sessiz saatler'
 };

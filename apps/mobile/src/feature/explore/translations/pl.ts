@@ -22,5 +22,9 @@ export const pl: TranslatedMessages<typeof en> = {
   originalPrice: 'Cena pierwotna {price}',
   pathsTitle: 'Ścieżki nauki',
   coursesTitle: 'Kursy',
-  searchCatalog: 'Szukaj ścieżek i kursów'
+  searchCatalog: 'Szukaj ścieżek i kursów',
+  recommendedTitle: 'Polecane dla Ciebie',
+  noMatchesTitle: 'Brak wyników',
+  noMatchesDescription: 'Spróbuj innego wyszukiwania lub wyczyść filtry.',
+  catalogNote: 'Tutaj dołączysz do bezpłatnych kursów i ścieżek. Płatne zapisy odbywają się na stronie internetowej.'
 };

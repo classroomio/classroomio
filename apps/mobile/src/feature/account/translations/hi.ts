@@ -31,12 +31,8 @@ export const hi: TranslatedMessages<typeof en> = {
   statCompleted: 'पूरे हुए',
   statCertificates: 'प्रमाणपत्र',
   organization: 'संगठन',
-  certificates: 'प्रमाणपत्र',
-  certificatesEarned: { other: '{count} मिले' },
-  certificatesDescription: 'आपके हासिल किए गए प्रमाणपत्र',
   downloads: 'डाउनलोड',
-  downloadsOnDevice: 'इस डिवाइस पर {size}',
-  downloadsDescription: 'ऑफ़लाइन पाठ और सिंक',
+  downloadsDescription: 'ऑफ़लाइन उपयोग के लिए सहेजे गए कोर्स',
   settingsDescription: 'नाम, भाषा, ऐप लॉक, थीम',
   signOutTitle: 'ClassroomIO से साइन आउट करें?',
   signOutDescription: 'डाउनलोड किए गए पाठ और सिंक न हुई प्रगति इस डिवाइस से हटा दी जाती है।',
@@ -55,5 +51,8 @@ export const hi: TranslatedMessages<typeof en> = {
     'आपको ClassroomIO पर एक संगठन में शामिल होने का निमंत्रण मिला है। स्वीकार करने के लिए खाता बनाएं।',
   signUpInviteLink: 'यह लिंक साझा करने वाले संगठन में शामिल होने के लिए खाता बनाएं।',
   signUpInviteResource: 'आपके साथ साझा किए गए कोर्स या समूह में शामिल होने के लिए खाता बनाएं।',
-  haveAccount: 'क्या आपके पास पहले से खाता है?'
+  haveAccount: 'क्या आपके पास पहले से खाता है?',
+  notificationsDescriptionStudent: 'पुश, ऐप में और ईमेल रिमाइंडर',
+  notificationsDescriptionTutor: 'पुश, ऐप में, ईमेल और शांत घंटे',
+  notificationsDescriptionAdmin: 'प्लान सीमाएँ, बिलिंग, इंटीग्रेशन और शांत समय'
 };

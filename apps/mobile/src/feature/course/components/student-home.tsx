@@ -1,31 +1,33 @@
 import { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
 import { router, Stack } from 'expo-router';
-import { useRef } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AskAiButton } from '@/feature/assistant/components/ask-ai-button';
-import { AssistantSheet } from '@/feature/assistant/components/assistant-sheet';
+import { TabAssistant } from '@/feature/assistant/components/tab-assistant';
+import { useAssistantScrollOffset } from '@/feature/assistant/helpers/assistant-scroll-store';
 import { useAuth } from '@/feature/auth/components/auth-provider';
-import type { SheetRef } from '@/feature/common/components/bottom-sheet';
 import { Empty, EmptyDescription, EmptyIllustration, EmptyMedia, EmptyTitle } from '@/feature/common/components/empty';
 import { PagedCarousel } from '@/feature/common/components/paged-carousel';
 import { ScreenSection, ScreenSectionHeader } from '@/feature/common/components/screen';
 import { Text } from '@/feature/common/components/text';
 import { GUTTER, HIT_SLOP, SPACING } from '@/feature/common/constants/layout';
 import { errorMessage } from '@/feature/common/helpers/error-message';
-import { useIsOffline } from '@/feature/common/helpers/network-status';
 import { commonCatalog } from '@/feature/common/translations/catalog';
 import { useEnrolledCoursesQuery } from '@/feature/course/api/enrolled-courses';
 import { useHomeDigestQuery } from '@/feature/course/api/home-digest';
 import { AnimatedScreenScrollView } from '@/feature/course/components/animated-screen-scroll-view';
-import { ContinueLearningCard } from '@/feature/course/components/continue-learning-card';
-import { COURSE_CARD_WIDTH, CourseCard } from '@/feature/course/components/course-card';
+import { CourseCard } from '@/feature/course/components/course-card';
 import { HomeSkeleton } from '@/feature/course/components/course-skeletons';
 import { HomeGreeting } from '@/feature/course/components/home-greeting';
+import { LearningStatTiles } from '@/feature/course/components/learning-stat-tiles';
+import { openCourseResume, ResumeCard } from '@/feature/course/components/resume-card';
 import { retakeDueDays, retakeLabel } from '@/feature/course/helpers/compliance-retake';
 import { homeStatusOf } from '@/feature/course/helpers/home-status';
-import { courseToResume, courseToStart, learningStatusOf } from '@/feature/course/helpers/learning-status';
+import {
+  courseToResume,
+  courseToStart,
+  learningStatusOf,
+  progressPercentOf
+} from '@/feature/course/helpers/learning-status';
 import { useScrollThreshold } from '@/feature/course/helpers/use-scroll-threshold';
 import { courseCatalog } from '@/feature/course/translations/catalog';
 import type { EnrolledCourse } from '@/feature/course/types/course';
@@ -33,7 +35,8 @@ import { useGoalsQuery } from '@/feature/goals/api/goals';
 import { StreakWelcome } from '@/feature/goals/components/streak-welcome';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { useEnrolledPathsQuery } from '@/feature/learning-path/api/learning-paths';
-import { PathCard } from '@/feature/learning-path/components/path-card';
+import { EnrolledPathCard } from '@/feature/learning-path/components/path-card';
+import { pathCourseIdsOf, pathMembershipOf } from '@/feature/learning-path/helpers/path-membership';
 import type { EnrolledPath } from '@/feature/learning-path/types/learning-path';
 import { useLiveClassesQuery } from '@/feature/live-class/api/live-classes';
 import { LiveClassCard } from '@/feature/live-class/components/live-class-card';
@@ -41,16 +44,18 @@ import { liveClassCatalog } from '@/feature/live-class/translations/catalog';
 import type { LiveClass } from '@/feature/live-class/types/live-class';
 
 const GREETING_HEIGHT = 44;
-const TAB_BAR_CLEARANCE = Platform.select({ ios: 64, default: 80 });
-const LIVE_CARD_PEEK = 40;
+
+const CARD_PEEK = 40;
+const CURRENT_LIMIT = 3;
 
 type CurrentItem =
   | { kind: 'path'; key: string; path: EnrolledPath }
   | { kind: 'course'; key: string; course: EnrolledCourse; retake: number | null };
 
-function currentLearningOf(courses: EnrolledCourse[], paths: EnrolledPath[], resumeId: string | null): CurrentItem[] {
+function currentLearningOf(courses: EnrolledCourse[], paths: EnrolledPath[]): CurrentItem[] {
+  const inPaths = pathCourseIdsOf(paths);
   const retakes: CurrentItem[] = [];
-  const active: CurrentItem[] = [];
+  const standalone: CurrentItem[] = [];
 
   for (const course of courses) {
     const retake = course.type === 'COMPLIANCE' ? retakeDueDays(course) : null;
@@ -59,9 +64,9 @@ function currentLearningOf(courses: EnrolledCourse[], paths: EnrolledPath[], res
       continue;
     }
 
-    if (course.id === resumeId || learningStatusOf(course) !== 'in-progress') continue;
+    if (inPaths.has(course.id) || learningStatusOf(course) === 'completed') continue;
 
-    active.push({ kind: 'course', key: `course-${course.id}`, course, retake: null });
+    standalone.push({ kind: 'course', key: `course-${course.id}`, course, retake: null });
   }
 
   const pathItems: CurrentItem[] = paths
@@ -71,8 +76,16 @@ function currentLearningOf(courses: EnrolledCourse[], paths: EnrolledPath[], res
   return [
     ...retakes.sort((a, b) => (a.kind === 'course' && b.kind === 'course' ? (a.retake ?? 0) - (b.retake ?? 0) : 0)),
     ...pathItems,
-    ...active
-  ];
+    ...standalone
+  ].slice(0, CURRENT_LIMIT);
+}
+
+function overallPercentOf(courses: EnrolledCourse[]) {
+  if (courses.length === 0) return 0;
+
+  const total = courses.reduce((sum, course) => sum + progressPercentOf(course), 0);
+
+  return Math.round(total / courses.length);
 }
 
 function liveClassKey(liveClass: LiveClass) {
@@ -85,29 +98,36 @@ export function StudentHome() {
   const tl = useTranslations(liveClassCatalog);
   const common = useTranslations(commonCatalog);
   const { userId } = useAuth();
-  const offline = useIsOffline();
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const assistant = useRef<SheetRef>(null);
   const courses = useEnrolledCoursesQuery();
   const paths = useEnrolledPathsQuery();
   const liveClasses = useLiveClassesQuery();
   const goals = useGoalsQuery();
   const digest = useHomeDigestQuery();
-  const { onScroll, past } = useScrollThreshold(GREETING_HEIGHT);
-  const resume = courseToResume(courses.data ?? []);
-  const start = resume ? null : courseToStart(courses.data ?? []);
-  const current = currentLearningOf(courses.data ?? [], paths.data ?? [], resume?.id ?? null);
+  const { onScroll, offset, past } = useScrollThreshold(GREETING_HEIGHT);
+
+  useAssistantScrollOffset(offset);
+
+  const enrolled = courses.data ?? [];
+  const enrolledPaths = paths.data ?? [];
+  const resume = courseToResume(enrolled);
+  const start = resume ? null : courseToStart(enrolled);
+  const featured = resume ?? start;
+  const membership = featured ? pathMembershipOf(featured.id, enrolledPaths) : null;
+  const current = currentLearningOf(enrolled, enrolledPaths);
   const upcoming = liveClasses.data ?? [];
   const status = courses.data ? homeStatusOf(courses.data, digest.data) : null;
-  const liveCardWidth = width - GUTTER * 2 - LIVE_CARD_PEEK;
+  const overallPercent = overallPercentOf(enrolled);
+  const completedCount = enrolled.filter((course) => learningStatusOf(course) === 'completed').length;
+  const fullWidth = width - GUTTER * 2;
+  const cardWidth = fullWidth - CARD_PEEK;
+  const currentWidth = current.length > 1 ? cardWidth : fullWidth;
+  const openSchedule = () => router.push('/home/schedule');
 
-  const openResume = resume
-    ? () => router.push({ pathname: '/course/[courseId]', params: { courseId: resume.id } })
-    : null;
+  const openResume = resume ? () => openCourseResume(resume) : null;
 
-  const seeAll = (
-    <Pressable accessibilityRole="link" hitSlop={HIT_SLOP} onPress={() => router.navigate('/learning')}>
+  const seeAll = (onPress: () => void) => (
+    <Pressable accessibilityRole="link" hitSlop={HIT_SLOP} onPress={onPress}>
       <Text variant="captionStrong" tone="primary">
         {t('seeAll')}
       </Text>
@@ -125,7 +145,7 @@ export function StudentHome() {
           Promise.all([courses.refetch(), paths.refetch(), liveClasses.refetch(), goals.refetch(), digest.refetch()])
         }
       >
-        <HomeGreeting status={status} />
+        <HomeGreeting status={status} overallPercent={overallPercent} />
 
         {courses.isPending ? <HomeSkeleton /> : null}
 
@@ -145,31 +165,26 @@ export function StudentHome() {
           </Empty>
         ) : null}
 
-        {resume ? (
-          <ScreenSection>
-            <ScreenSectionHeader title={t('pickUpTitle')} />
-            <ContinueLearningCard course={resume} />
-          </ScreenSection>
-        ) : start ? (
-          <ScreenSection>
-            <ScreenSectionHeader title={t('startTitle')} />
-            <ContinueLearningCard course={start} starting />
-          </ScreenSection>
+        {featured ? <ResumeCard course={featured} membership={membership} starting={!resume} /> : null}
+
+        {enrolled.length > 0 ? (
+          <LearningStatTiles overallPercent={overallPercent} enrolled={enrolled.length} completed={completedCount} />
         ) : null}
 
         {current.length > 0 ? (
           <ScreenSection>
-            <ScreenSectionHeader title={t('currentLearning')} action={seeAll} />
+            <ScreenSectionHeader title={t('currentLearning')} action={seeAll(() => router.navigate('/learning'))} />
             <PagedCarousel
               items={current}
-              itemWidth={COURSE_CARD_WIDTH}
+              itemWidth={currentWidth}
               keyOf={(item) => item.key}
               renderItem={(item) =>
                 item.kind === 'path' ? (
-                  <PathCard path={item.path} />
+                  <EnrolledPathCard path={item.path} width={currentWidth} />
                 ) : (
                   <CourseCard
                     course={item.course}
+                    width={currentWidth}
                     status={
                       item.retake === null ? undefined : { label: retakeLabel(item.retake, t), urgent: item.retake < 0 }
                     }
@@ -182,24 +197,18 @@ export function StudentHome() {
 
         {upcoming.length > 0 ? (
           <ScreenSection>
-            <ScreenSectionHeader title={tl('upcomingTitle')} />
+            <ScreenSectionHeader title={tl('upcomingTitle')} action={seeAll(openSchedule)} />
             <PagedCarousel
               items={upcoming}
-              itemWidth={upcoming.length > 1 ? liveCardWidth : width - GUTTER * 2}
+              itemWidth={upcoming.length > 1 ? cardWidth : fullWidth}
               keyOf={liveClassKey}
-              renderItem={(liveClass) => <LiveClassCard liveClass={liveClass} />}
+              renderItem={(liveClass) => <LiveClassCard liveClass={liveClass} onOpenSchedule={openSchedule} />}
             />
           </ScreenSection>
         ) : null}
       </AnimatedScreenScrollView>
 
-      {offline ? null : (
-        <AskAiButton
-          bottom={insets.bottom + TAB_BAR_CLEARANCE + SPACING.sm}
-          onPress={() => assistant.current?.present()}
-        />
-      )}
-      <AssistantSheet ref={assistant} />
+      <TabAssistant />
       <StreakWelcome userId={userId} goals={goals.data} onResume={openResume} />
     </View>
   );

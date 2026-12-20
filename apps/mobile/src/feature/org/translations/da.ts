@@ -12,5 +12,7 @@ export const da: TranslatedMessages<typeof en> = {
   noOrgDescription:
     'Denne konto er ikke medlem af nogen organisation. Bed din uddannelsesadministrator om at invitere dig, og log derefter ind igen.',
   chooseTitle: 'Vælg en organisation',
-  chooseDescription: 'Du kan skifte organisation senere fra din profil.'
+  switchTitle: 'Skift organisation',
+  switchedTo: 'Skiftet til {org}',
+  chooseDescription: 'Du kan skifte organisation senere under Indstillinger.'
 };

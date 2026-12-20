@@ -1,9 +1,11 @@
 import { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
 import { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
+import { FlagIcon } from 'phosphor-react-native/src/icons/Flag';
 import { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 import { MedalIcon } from 'phosphor-react-native/src/icons/Medal';
 import { MegaphoneIcon } from 'phosphor-react-native/src/icons/Megaphone';
+import { PathIcon } from 'phosphor-react-native/src/icons/Path';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -11,7 +13,14 @@ import { useCallback, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, BannerContent, BannerDescription, BannerIcon, BannerTitle } from '@/feature/common/components/banner';
+import {
+  Banner,
+  BannerChevron,
+  BannerContent,
+  BannerDescription,
+  BannerIcon,
+  BannerTitle
+} from '@/feature/common/components/banner';
 import { Button, ButtonIcon, ButtonText } from '@/feature/common/components/button';
 import {
   Empty,
@@ -27,6 +36,7 @@ import { commonCatalog } from '@/feature/common/translations/catalog';
 import { errorMessage } from '@/feature/common/helpers/error-message';
 import { useIsOffline } from '@/feature/common/helpers/network-status';
 import { useTheme } from '@/feature/common/helpers/use-theme';
+import { useCohortGoalsQuery } from '@/feature/course/api/cohort-goals';
 import { AnimatedScreenScrollView } from '@/feature/course/components/animated-screen-scroll-view';
 import { CourseActionBar } from '@/feature/course/components/course-action-bar';
 import { CourseComplianceBanner } from '@/feature/course/components/course-compliance-banner';
@@ -52,10 +62,13 @@ import { openContentItem } from '@/feature/course/helpers/open-content';
 import { useCourseOutline } from '@/feature/course/helpers/use-course-outline';
 import { useScrollThreshold } from '@/feature/course/helpers/use-scroll-threshold';
 import { courseCatalog } from '@/feature/course/translations/catalog';
-import { CourseDownloadStatus } from '@/feature/downloads/components/course-download-status';
+import { CourseDownloadButton } from '@/feature/downloads/components/course-download-button';
 import { CourseDownloadHeaderButton } from '@/feature/downloads/components/download-header-button';
 import { useLocale } from '@/feature/i18n/helpers/use-locale';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
+import { useEnrolledPathsQuery } from '@/feature/learning-path/api/learning-paths';
+import { pathMembershipOf } from '@/feature/learning-path/helpers/path-membership';
+import { useActiveOrg } from '@/feature/org/helpers/use-active-org';
 
 export default function CourseDetailScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
@@ -70,6 +83,10 @@ export default function CourseDetailScreen() {
   const collapseAt = heroHeight - headerHeight;
   const { onScroll, offset, past } = useScrollThreshold(collapseAt);
   const offline = useIsOffline();
+  const { role } = useActiveOrg();
+  const student = role === 'student';
+  const paths = useEnrolledPathsQuery(student && !offline);
+  const cohortGoals = useCohortGoalsQuery(student && !offline);
   const data = course.data;
   const title = data?.title ?? enrollment?.title;
   const bannerUri = data?.bannerImage || data?.logo || enrollment?.bannerImage || enrollment?.logo;
@@ -103,7 +120,7 @@ export default function CourseDetailScreen() {
         headerStyle: { backgroundColor: 'transparent' },
         headerLargeStyle: { backgroundColor: 'transparent' },
         title: past && title ? title : '',
-        headerRight: data ? () => <CourseDownloadHeaderButton courseId={courseId} /> : undefined
+        headerRight: data && student ? () => <CourseDownloadHeaderButton courseId={courseId} /> : undefined
       }}
     />
   );
@@ -192,6 +209,8 @@ export default function CourseDetailScreen() {
   const pathLock = data.pathLock ?? null;
   const retakeDays = data.type === 'COMPLIANCE' && enrollment ? retakeDueDays(enrollment) : null;
   const description = data.description || data.metadata?.description || null;
+  const membership = pathLock ? null : pathMembershipOf(courseId, paths.data ?? []);
+  const cohortGoal = (cohortGoals.data ?? []).find((goal) => goal.courseIds.includes(courseId)) ?? null;
 
   const primaryAction = pathLock ? (
     <Button
@@ -234,6 +253,38 @@ export default function CourseDetailScreen() {
         </Banner>
       ) : null}
 
+      {membership ? (
+        <Banner
+          tone="info"
+          accessibilityHint={t('openPathHint')}
+          onPress={() => router.push({ pathname: '/learning/path/[pathId]', params: { pathId: membership.pathId } })}
+        >
+          <BannerIcon icon={PathIcon} />
+          <BannerContent>
+            <BannerTitle>{t('partOfPath', { path: membership.pathName })}</BannerTitle>
+            <BannerDescription>
+              {t('pathCoursePosition', { position: membership.position, total: membership.total })}
+            </BannerDescription>
+          </BannerContent>
+          <BannerChevron />
+        </Banner>
+      ) : null}
+
+      {cohortGoal ? (
+        <Banner tone="info">
+          <BannerIcon icon={FlagIcon} />
+          <BannerContent>
+            <BannerTitle>{t('cohortGoalTitle', { title: cohortGoal.title })}</BannerTitle>
+            <BannerDescription>
+              {t('cohortGoalDescription', {
+                date: formatDay(cohortGoal.dueDate, locale),
+                cohort: cohortGoal.cohortName
+              })}
+            </BannerDescription>
+          </BannerContent>
+        </Banner>
+      ) : null}
+
       {data.type === 'COMPLIANCE' && enrollment ? <CourseComplianceBanner course={enrollment} /> : null}
 
       <CourseSummary>
@@ -243,7 +294,6 @@ export default function CourseDetailScreen() {
           detail={finished ? t('finishedEverything') : resume ? t('nextItem', { title: resume.title }) : undefined}
           finished={finished}
         />
-        <CourseDownloadStatus courseId={courseId} />
       </CourseSummary>
 
       <CourseFacts
@@ -253,6 +303,8 @@ export default function CourseDetailScreen() {
         lessonCount={outline.lessonCount}
         instructorName={data.facts?.instructorName ?? null}
       />
+
+      {student ? <CourseDownloadButton courseId={courseId} /> : null}
 
       <CourseLinks>
         <CourseLink

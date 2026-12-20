@@ -192,12 +192,15 @@ export const de: TranslatedMessages<typeof en> = {
   outcomeGraded: 'Bewertet',
   outcomePassed: 'Bestanden',
   outcomeFailed: 'Nicht bestanden',
+  outcomeReturned: 'Für einen neuen Versuch zurückgegeben',
   failedRetakeHint: 'Sehen Sie sich das Ergebnis nach Fragen an und wiederholen Sie die Übung, wenn Sie bereit sind.',
   failedReviewHint: 'Das Ergebnis nach Fragen zeigt, wo Sie Punkte verloren haben.',
   scoreOfTotal: { one: '{score} von {total} Punkt', other: '{score} von {total} Punkten' },
   passMarkInline: 'Bestehensgrenze {percent}',
   awaitingGradeDescription:
     'Ihr Tutor hat diesen Versuch noch nicht bewertet. Ihr Ergebnis wird angezeigt, sobald der Versuch bewertet ist.',
+  returnedDescription:
+    'Ihre Lehrkraft hat diesen Versuch zurückgegeben. Lesen Sie das Feedback und reichen Sie die Übung dann erneut ein.',
   attemptSubmitted: 'Versuch {number} · eingereicht am {date}',
   tutorFeedback: 'Feedback vom Tutor',
   questionBreakdown: 'Ergebnis nach Fragen',

@@ -3,56 +3,71 @@ import { StyleSheet, View } from 'react-native';
 import { PressableScale } from '@/feature/common/components/pressable-scale';
 import { Text } from '@/feature/common/components/text';
 import { RADII, SPACING } from '@/feature/common/constants/layout';
-import { withAlpha } from '@/feature/common/helpers/color';
 import { useTheme } from '@/feature/common/helpers/use-theme';
+import { durationLabel } from '@/feature/course/helpers/course-facts';
 import { learningStatusOf, progressPercentOf } from '@/feature/course/helpers/learning-status';
 import { courseCatalog } from '@/feature/course/translations/catalog';
 import type { EnrolledCourse } from '@/feature/course/types/course';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
+import { useLocale } from '@/feature/i18n/helpers/use-locale';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 
+import { ArtworkDuration } from './artwork-duration';
 import { CourseBanner } from './course-banner';
 import { CourseZoomLink } from './course-zoom-link';
 
 export const COURSE_CARD_WIDTH = 216;
 
-/** A shelf item for horizontal rows: the course artwork with its progress along the bottom, then title and status. */
+/** A course on a shelf or in a list: the artwork with its length, then title and status. */
 export function CourseCard({
   course,
-  status
+  status,
+  width = COURSE_CARD_WIDTH,
+  showKind = false,
+  onLongPress
 }: {
   course: EnrolledCourse;
   status?: { label: string; urgent: boolean };
+  width?: number;
+  /** Labels the artwork "Course", for lists that mix courses with learning paths. */
+  showKind?: boolean;
+  onLongPress?: () => void;
 }) {
   const t = useTranslations(courseCatalog);
   const format = useFormatters();
+  const locale = useLocale();
   const { colors } = useTheme();
   const progress = progressPercentOf(course);
-  const started = learningStatusOf(course) !== 'not-started';
+  const learning = learningStatusOf(course);
+  const started = learning !== 'not-started';
   const lessons = t('lessonCount', { count: course.lessonCount ?? 0 });
-  const meta = started
-    ? t('percentComplete', { percent: format.percent(progress) })
-    : `${t('filterNotStarted')} · ${lessons}`;
+  const duration = durationLabel(course.durationMinutes, t, locale);
+  const state = course.pathLock
+    ? t('locked')
+    : learning === 'completed'
+      ? t('completed')
+      : started
+        ? t('percentComplete', { percent: format.percent(progress) })
+        : t('filterNotStarted');
+  const meta = `${state} · ${lessons}`;
 
   return (
     <CourseZoomLink courseId={course.id}>
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={[course.title, status?.label, meta].filter(Boolean).join(', ')}
+        accessibilityLabel={[course.title, status?.label, meta, duration].filter(Boolean).join(', ')}
         scaleTo={0.96}
+        onLongPress={onLongPress}
       >
-        <View style={styles.card}>
+        <View style={[styles.card, { width }]}>
           <View style={[styles.artwork, { backgroundColor: colors.muted, borderColor: colors.border }]}>
             <CourseBanner
               uri={course.bannerImage || course.logo}
               recyclingKey={course.id}
               style={StyleSheet.absoluteFill}
             />
-            {started ? (
-              <View style={[styles.track, { backgroundColor: withAlpha(colors.artworkScrim, 0.35) }]}>
-                <View style={[styles.fill, { width: `${progress}%`, backgroundColor: colors.onSolid }]} />
-              </View>
-            ) : null}
+            {showKind ? <ArtworkDuration label={t('courseLabel')} corner="left" /> : null}
+            {duration ? <ArtworkDuration label={duration} /> : null}
           </View>
           <View style={styles.copy}>
             <Text variant="subheading" numberOfLines={2}>
@@ -74,24 +89,14 @@ export function CourseCard({
 }
 
 const styles = StyleSheet.create({
-  card: { width: COURSE_CARD_WIDTH, gap: SPACING.sm },
+  card: { gap: SPACING.sm },
   artwork: {
     width: '100%',
-    aspectRatio: 16 / 10,
+    aspectRatio: 16 / 9,
     borderRadius: RADII.xl,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden'
   },
-  track: {
-    position: 'absolute',
-    left: SPACING.sm,
-    right: SPACING.sm,
-    bottom: SPACING.sm,
-    height: 4,
-    borderRadius: RADII.pill,
-    overflow: 'hidden'
-  },
-  fill: { height: '100%', borderRadius: RADII.pill },
   copy: { gap: SPACING.xxs / 2 }
 });

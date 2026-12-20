@@ -17,22 +17,16 @@ const GREETING_KEYS = {
   evening: { named: 'greetingEvening', plain: 'greetingEveningNoName' }
 } as const;
 
-function statusText(status: HomeStatus, t: Translator<typeof en>) {
-  switch (status.kind) {
-    case 'overdue':
-      return t('homeStatusOverdue', { count: status.count });
-    case 'due':
-      return t('homeStatusDue', { title: status.title, relative: relativeDays(status.days, t) });
-    case 'in-progress':
-      return t('homeStatusInProgress', { count: status.count });
-    case 'not-started':
-      return t('homeStatusNotStarted', { count: status.count });
-    case 'all-done':
-      return t('homeStatusAllDone');
-  }
+function statusText(status: HomeStatus, overallPercent: string, t: Translator<typeof en>) {
+  if (status.kind === 'overdue') return t('homeStatusOverdue', { count: status.count });
+  if (status.kind === 'due') return t('homeStatusDue', { title: status.title, relative: relativeDays(status.days, t) });
+
+  return t('homeOverallProgress', { percent: overallPercent });
 }
 
-export function HomeGreeting({ status }: { status: HomeStatus | null }) {
+type HomeGreetingProps = { status: HomeStatus | null; overallPercent: number };
+
+export function HomeGreeting({ status, overallPercent }: HomeGreetingProps) {
   const t = useTranslations(courseCatalog);
   const account = useAccountQuery();
   const name = firstNameOf(account.data?.profile.fullname);
@@ -49,7 +43,7 @@ export function HomeGreeting({ status }: { status: HomeStatus | null }) {
       </Text>
       {status ? (
         <Text variant="body" tone="muted" numberOfLines={2}>
-          {statusText(status, t)}
+          {statusText(status, format.percent(overallPercent), t)}
         </Text>
       ) : null}
     </View>

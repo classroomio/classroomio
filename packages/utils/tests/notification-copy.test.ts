@@ -57,6 +57,15 @@ describe('renderNotificationCopy', () => {
     });
   });
 
+  it('shows a tutor message with its sender and text', () => {
+    const subjectTitle = 'Great work on the last quiz.';
+
+    expect(renderNotificationCopy({ ...base, type: 'learner_messaged', subjectTitle }, now)).toEqual({
+      title: 'Daniel Mensah sent you a message',
+      body: subjectTitle
+    });
+  });
+
   it('shows cohort goal progress', () => {
     const copy = renderNotificationCopy(
       { ...base, type: 'cohort_goal_due', dueAt: '2026-11-09T12:00:00Z', completedCount: 13, requiredCount: 18 },

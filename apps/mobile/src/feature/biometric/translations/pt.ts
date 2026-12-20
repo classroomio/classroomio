@@ -7,7 +7,6 @@ export const pt: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'desbloqueio facial',
   methodBiometrics: 'biometria',
   lockDuration: { one: '{count} minuto', other: '{count} minutos' },
-  settingDescription: 'Pedido ao abrir o app e depois de {duration} em segundo plano.',
   settingSetUp: 'Para usar esta opção, configure {method} nos ajustes do dispositivo.',
   settingUnsupported: 'Este dispositivo não é compatível com desbloqueio biométrico.',
   turnOnPrompt: 'Ativar desbloqueio com {method}',
@@ -27,5 +26,6 @@ export const pt: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Conectado como {email}. Use {method} para continuar.',
   errorLockout: 'Muitas tentativas com {method}. Use o código do dispositivo.',
   errorNotSetUp: 'Configure {method} neste dispositivo primeiro.',
-  errorNotRecognized: 'Não foi possível verificar com {method}. Tente novamente.'
+  errorNotRecognized: 'Não foi possível verificar com {method}. Tente novamente.',
+  appLock: 'Bloqueio do app'
 };

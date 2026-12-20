@@ -53,9 +53,11 @@ export const da: TranslatedMessages<typeof en> = {
   tabMyLearning: 'Min læring',
   tabExplore: 'Udforsk',
   tabGoals: 'Mål',
-  tabCourses: 'Kurser',
-  tabLearners: 'Elever',
+  tabCourses: 'Læring',
+  tabLearners: 'Studerende',
   tabSubmissions: 'Afleveringer',
   tabPeople: 'Personer',
-  titleLearningPath: 'Læringsforløb'
+  titleLearningPath: 'Læringsforløb',
+  staffGreeting: 'Hej, {name}',
+  staffGreetingNoName: 'Hej'
 };

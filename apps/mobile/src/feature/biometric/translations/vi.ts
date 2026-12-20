@@ -7,7 +7,6 @@ export const vi: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'khuôn mặt',
   methodBiometrics: 'sinh trắc học',
   lockDuration: { other: '{count} phút' },
-  settingDescription: 'Yêu cầu khi bạn mở ứng dụng và sau {duration} chạy nền.',
   settingSetUp: 'Để dùng tùy chọn này, hãy thiết lập {method} trong cài đặt thiết bị.',
   settingUnsupported: 'Thiết bị này không hỗ trợ mở khóa sinh trắc học.',
   turnOnPrompt: 'Bật mở khóa bằng {method}',
@@ -27,5 +26,6 @@ export const vi: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Đã đăng nhập bằng {email}. Dùng {method} để tiếp tục.',
   errorLockout: '{method} đã bị khóa do thử quá nhiều lần. Hãy dùng mật mã thiết bị.',
   errorNotSetUp: 'Chưa thiết lập {method} trên thiết bị này.',
-  errorNotRecognized: '{method} không nhận ra bạn. Hãy thử lại.'
+  errorNotRecognized: '{method} không nhận ra bạn. Hãy thử lại.',
+  appLock: 'Khóa ứng dụng'
 };

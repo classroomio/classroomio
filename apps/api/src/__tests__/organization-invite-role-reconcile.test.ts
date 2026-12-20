@@ -56,8 +56,16 @@ vi.mock('@cio/db/queries/cohort', () => ({
   getCourseIdsByCohortIds: vi.fn(),
   getExistingCohortMembers: vi.fn()
 }));
-vi.mock('@cio/core/config/dashboard-url', () => ({ getAppBaseUrl: vi.fn(() => 'https://app.test') }));
-vi.mock('@api/services/organization/student-limit', () => ({ assertStudentCapacityOrThrow: vi.fn() }));
+vi.mock('@cio/core/config/dashboard-url', () => ({
+  getAppBaseUrl: vi.fn(() => 'https://app.test'),
+  getDashboardBaseUrl: vi.fn((org?: { siteName?: string }) =>
+    org?.siteName ? `https://${org.siteName}.site.test` : 'https://app.test'
+  )
+}));
+vi.mock('@api/services/organization/student-limit', () => ({
+  assertStudentCapacityOrThrow: vi.fn(),
+  notifyStudentMilestone: vi.fn()
+}));
 vi.mock('@api/utils/org', () => ({
   parseCourseIdsFromInviteMetadata: vi.fn(() => []),
   parseCohortIdsFromInviteMetadata: vi.fn(() => [])
@@ -96,6 +104,7 @@ import {
   claimPendingOrganizationInvite,
   createLinkInvite,
   createOrganizationInvite,
+  createOrganizationMember,
   createOrganizationMembers,
   getOrganizationById,
   getOrganizationMembersByNormalizedEmails,
@@ -111,6 +120,7 @@ import {
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 
 const ORG_ID = 'org-1';
 const USER = { id: 'user-1', email: 'Admin@Example.com' };
@@ -420,5 +430,71 @@ describe('team invitations for existing members', () => {
 
     expect(result.queuedCount).toBe(0);
     expect(result.failedEmails).toEqual(['student@example.com']);
+  });
+});
+
+describe('student link invites', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getOrgLinkInvite).mockResolvedValue(null as never);
+    vi.mocked(createLinkInvite).mockImplementation(
+      async (data) => ({ ...data, id: 'student-link', isRevoked: false }) as never
+    );
+    vi.mocked(getOrganizationById).mockResolvedValue({ id: ORG_ID, name: 'Acme', siteName: 'acme' } as never);
+    vi.mocked(getOrgLinkInviteWithOrg).mockResolvedValue({
+      invite: { id: 'student-link', organizationId: ORG_ID, roleId: ROLE.STUDENT, isRevoked: false },
+      organization: { id: ORG_ID, siteName: 'acme' }
+    } as never);
+    vi.mocked(selectOrganizationMemberByOrgAndNormalizedEmail).mockResolvedValue(null as never);
+    vi.mocked(selectOrganizationMemberByOrgAndProfile).mockResolvedValue(null as never);
+    vi.mocked(createOrganizationMember).mockResolvedValue({ id: 20, roleId: ROLE.STUDENT } as never);
+  });
+
+  it('creates a student link that opens on the organization site', async () => {
+    const invite = await getOrCreateLinkInvite(ORG_ID, ROLE.STUDENT, USER.id);
+
+    expect(invite.roleId).toBe(ROLE.STUDENT);
+    expect(createLinkInvite).toHaveBeenCalledWith(expect.objectContaining({ roleId: ROLE.STUDENT }), expect.anything());
+    expect(invite.inviteLink).toBe(`https://acme.site.test/invite/link/${encodeURIComponent(invite.token)}`);
+  });
+
+  it('builds team links on the admin app', async () => {
+    const invite = await getOrCreateLinkInvite(ORG_ID, ROLE.TUTOR, USER.id);
+
+    expect(invite.inviteLink).toBe(`https://app.test/invite/link/${encodeURIComponent(invite.token)}`);
+    expect(getOrganizationById).not.toHaveBeenCalled();
+  });
+
+  it('rejects roles other than admin, tutor and student', async () => {
+    await expect(getOrCreateLinkInvite(ORG_ID, 99, USER.id)).rejects.toMatchObject({ statusCode: 400 });
+    expect(createLinkInvite).not.toHaveBeenCalled();
+  });
+
+  it('adds a new member as a student after checking capacity', async () => {
+    const result = await acceptLinkInvite('student-token', USER as never);
+
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG_ID, 1, expect.anything(), {
+      deferNotification: true
+    });
+    expect(createOrganizationMember).toHaveBeenCalledWith(
+      expect.objectContaining({ roleId: ROLE.STUDENT, profileId: USER.id }),
+      expect.anything()
+    );
+    expect(result.redirectTo).toBe('/lms');
+  });
+
+  it('does not let a full organization take a new student', async () => {
+    vi.mocked(assertStudentCapacityOrThrow).mockRejectedValueOnce(new Error('Student limit reached'));
+
+    await expect(acceptLinkInvite('student-token', USER as never)).rejects.toThrow('Student limit reached');
+    expect(createOrganizationMember).not.toHaveBeenCalled();
+  });
+
+  it.each([ROLE.ADMIN, ROLE.TUTOR])('keeps an existing role %s member off the student role', async (roleId) => {
+    vi.mocked(selectOrganizationMemberByOrgAndProfile).mockResolvedValue({ id: 10, roleId } as never);
+
+    await expect(acceptLinkInvite('student-token', USER as never)).rejects.toMatchObject({ statusCode: 409 });
+    expect(updateOrganizationMemberById).not.toHaveBeenCalled();
+    expect(scheduleCourseRoleReconcile).not.toHaveBeenCalled();
   });
 });

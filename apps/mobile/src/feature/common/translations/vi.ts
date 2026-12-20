@@ -52,9 +52,11 @@ export const vi: TranslatedMessages<typeof en> = {
   tabMyLearning: 'Việc học của tôi',
   tabExplore: 'Khám phá',
   tabGoals: 'Mục tiêu',
-  tabCourses: 'Khóa học',
+  tabCourses: 'Học tập',
   tabLearners: 'Học viên',
   tabSubmissions: 'Bài nộp',
   tabPeople: 'Mọi người',
-  titleLearningPath: 'Lộ trình học'
+  titleLearningPath: 'Lộ trình học',
+  staffGreeting: 'Xin chào, {name}',
+  staffGreetingNoName: 'Xin chào'
 };

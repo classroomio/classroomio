@@ -3,13 +3,9 @@ import type { TranslatedMessages } from '@/feature/i18n/types/i18n';
 import type { en } from './en';
 
 export const tr: TranslatedMessages<typeof en> = {
-  account: 'Hesap',
   name: 'Ad',
   notSet: 'Ayarlanmadı',
   email: 'E-posta',
-  notifications: 'Bildirimler',
-  notificationsDescription: 'Anlık, uygulama içi, e-posta ve sessiz saatler',
-  security: 'Güvenlik',
   theme: 'Tema',
   themeSystem: 'Sistem',
   themeLight: 'Açık',
@@ -18,14 +14,8 @@ export const tr: TranslatedMessages<typeof en> = {
   languageSystem: 'Sistem',
   languageSystemDescription: 'Cihazınızın diliyle aynı',
   languageNotSaved: 'Dil hesabınıza kaydedilmedi',
-  about: 'Hakkında',
-  version: 'Sürüm',
-  versionUnknown: 'Bilinmiyor',
   server: 'Sunucu',
   serverDescription: 'Başka bir sunucuya bağlanmak için oturumu kapatın.',
-  appearance: 'Görünüm',
-  general: 'Genel',
-  videoAndDownloads: 'Video ve indirmeler',
   videoQuality: 'Akış kalitesi',
   videoQualityAuto: 'Otomatik',
   videoQualityAutoDescription: 'Bağlantınızın izin verdiği en iyi kalite',
@@ -35,5 +25,6 @@ export const tr: TranslatedMessages<typeof en> = {
   videoQualityDataSaverDescription: "480p'ye kadar, en az mobil veriyi kullanır",
   videoQualityFooter:
     'Kuruluşunuzun yayınladığı videolar için en yüksek çözünürlüğü belirler. İndirilen dersler ile YouTube veya Vimeo videoları etkilenmez.',
-  downloads: 'İndirilenler'
+  deleteAccount: 'Hesabı sil',
+  deleteAccountDescription: 'Hesap ayarlarınızı web’de açar'
 };

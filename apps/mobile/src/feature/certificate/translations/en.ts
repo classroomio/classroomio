@@ -12,7 +12,6 @@ export const en = {
   emptyTitle: 'No certificates yet',
   emptyDescription: 'Finish a course to earn your first certificate.',
   offlineNotice: 'You appear to be offline. These certificates are saved on this device.',
-  sectionStillToEarn: 'Still to earn',
   issuedOn: 'Issued {date}',
   savedOnThisDevice: 'Saved on this device',
   progressComplete: '{percent} complete',
@@ -45,5 +44,13 @@ export const en = {
   idCopied: 'Certificate ID copied',
   recipientFallback: 'Recipient',
   copyId: 'Copy ID',
-  openCourse: 'Open course'
+  openCourse: 'Open course',
+  statEarned: 'Earned',
+  statInProgress: 'In progress',
+  statAvailable: 'Available',
+  sectionOnYourWay: 'On your way',
+  sectionAvailable: 'Available to earn',
+  availableDescription: 'Certificate on completion',
+  start: 'Start',
+  lessonsToGo: { one: '{count} lesson to go', other: '{count} lessons to go' }
 };

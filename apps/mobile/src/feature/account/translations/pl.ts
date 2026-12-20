@@ -36,18 +36,9 @@ export const pl: TranslatedMessages<typeof en> = {
   statCompleted: 'Ukończone',
   statCertificates: 'Certyfikaty',
   organization: 'Organizacja',
-  certificates: 'Certyfikaty',
-  certificatesEarned: {
-    one: '{count} zdobyty',
-    few: '{count} zdobyte',
-    many: '{count} zdobytych',
-    other: '{count} zdobytego'
-  },
-  certificatesDescription: 'Twoje zdobyte certyfikaty',
   downloads: 'Pobrane',
-  downloadsOnDevice: '{size} na tym urządzeniu',
-  downloadsDescription: 'Lekcje offline i synchronizacja',
-  settingsDescription: 'Imię, język, blokada, motyw',
+  downloadsDescription: 'Kursy zapisane do użytku offline',
+  settingsDescription: 'Imię i nazwisko, język, blokada aplikacji, motyw',
   signOutTitle: 'Wylogować się z ClassroomIO?',
   signOutDescription: 'Pobrane lekcje i niezsynchronizowane postępy zostaną usunięte z tego urządzenia.',
   editName: 'Edytuj imię',
@@ -64,5 +55,8 @@ export const pl: TranslatedMessages<typeof en> = {
   signUpInviteOrganization: 'Otrzymujesz zaproszenie do organizacji w ClassroomIO. Utwórz konto, aby je przyjąć.',
   signUpInviteLink: 'Utwórz konto, aby dołączyć do organizacji, która udostępniła ten link.',
   signUpInviteResource: 'Utwórz konto, aby dołączyć do kursu lub grupy udostępnionej Tobie.',
-  haveAccount: 'Masz już konto?'
+  haveAccount: 'Masz już konto?',
+  notificationsDescriptionStudent: 'Przypomnienia push, w aplikacji i e-mailem',
+  notificationsDescriptionTutor: 'Push, w aplikacji, e-mail i godziny ciszy',
+  notificationsDescriptionAdmin: 'Limity planu, rozliczenia, integracje i godziny ciszy'
 };

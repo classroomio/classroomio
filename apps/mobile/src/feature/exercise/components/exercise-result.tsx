@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 import { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
 import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
@@ -40,7 +41,8 @@ const OUTCOME_COPY: Record<AttemptOutcome, { title: ExerciseMessageKey; tone: Te
   awaiting_grade: { title: 'outcomeAwaitingGrade', tone: 'muted', icon: ClockIcon },
   graded: { title: 'outcomeGraded', tone: 'ink', icon: CheckCircleIcon },
   passed: { title: 'outcomePassed', tone: 'success', icon: CheckCircleIcon },
-  failed: { title: 'outcomeFailed', tone: 'ink', icon: TargetIcon }
+  failed: { title: 'outcomeFailed', tone: 'ink', icon: TargetIcon },
+  returned: { title: 'outcomeReturned', tone: 'warning', icon: ArrowCounterClockwiseIcon }
 };
 
 type ResultSummaryProps = { attempt: ExerciseAttempt; summary: ExerciseAttempts; isLatest: boolean };
@@ -82,7 +84,8 @@ export function ResultSummary({ attempt, summary, isLatest }: ResultSummaryProps
 
     outcomeY.set(withTiming(0, { duration: DURATION.base, easing: EASE_OUT }));
   };
-  const graded = attempt.outcome !== 'awaiting_grade';
+  const returned = attempt.outcome === 'returned';
+  const graded = attempt.outcome !== 'awaiting_grade' && !returned;
   const percent = attempt.scorePercent ?? 0;
   const details = [
     graded && attempt.score !== null
@@ -103,7 +106,7 @@ export function ResultSummary({ attempt, summary, isLatest }: ResultSummaryProps
         <ScoreRing percent={percent} reveal={reveal} onFilled={settle} size={136} strokeWidth={10} color={ringColor} />
       ) : (
         <View style={[styles.pending, { backgroundColor: colors.muted }]}>
-          <Icon icon={ClockIcon} size={36} tone="muted" />
+          <Icon icon={returned ? ArrowCounterClockwiseIcon : ClockIcon} size={36} tone="muted" />
         </View>
       )}
       <View style={styles.summaryText}>
@@ -114,7 +117,7 @@ export function ResultSummary({ attempt, summary, isLatest }: ResultSummaryProps
           </Text>
         </Animated.View>
         <Text variant="body" tone="muted" style={styles.center}>
-          {graded ? details.join(' · ') : t('awaitingGradeDescription')}
+          {graded ? details.join(' · ') : returned ? t('returnedDescription') : t('awaitingGradeDescription')}
         </Text>
         {attempt.outcome === 'failed' ? (
           <Text variant="body" tone="body" style={styles.center}>

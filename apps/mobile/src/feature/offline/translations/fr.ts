@@ -35,5 +35,9 @@ export const fr: TranslatedMessages<typeof en> = {
   signInToSave: 'Reconnectez-vous pour enregistrer votre progression.',
   staffOfflineTitle: 'Vous êtes hors ligne',
   staffOfflineDescription:
-    'La notation, les présences et les données des apprenants nécessitent une connexion. L’application se rouvre dès que vous êtes en ligne.'
+    'La notation, les présences et les données des apprenants nécessitent une connexion. L’application se rouvre dès que vous êtes en ligne.',
+  adminOfflineDescription:
+    "Les statistiques de l'organisation, les membres et les invitations nécessitent une connexion. L'app se rouvre dès que vous êtes de nouveau en ligne.",
+  stillOffline: 'Toujours hors ligne',
+  stillOfflineDescription: 'Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.'
 };

@@ -4,6 +4,8 @@ import { BottomSheetScrollView as SheetScrollView, type BottomSheetScrollViewMet
 import { useRef, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useAccountQuery } from '@/feature/account/api/account';
+import { ASSISTANT_COPY_KEYS } from '@/feature/assistant/constants/assistant';
 import { useAssistantChat } from '@/feature/assistant/helpers/use-assistant-chat';
 import { assistantCatalog } from '@/feature/assistant/translations/catalog';
 import type { en } from '@/feature/assistant/translations/en';
@@ -22,9 +24,13 @@ import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from '@/feature/commo
 import { Icon } from '@/feature/common/components/icon';
 import { Text } from '@/feature/common/components/text';
 import { GUTTER, HIT_SLOP, RADII, SPACING } from '@/feature/common/constants/layout';
+import { tapHaptic } from '@/feature/common/helpers/haptics';
 import { useTheme } from '@/feature/common/helpers/use-theme';
+import { firstNameOf } from '@/feature/course/helpers/home-status';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { KeyboardSpacer, TutorBubble } from '@/feature/lesson/components/tutor-sheet';
+import type { TutorMessage } from '@/feature/lesson/types/tutor';
+import type { OrgRole } from '@/feature/org/helpers/use-active-org';
 
 const UNAVAILABLE_KEYS = {
   cap_reached: { title: 'capReachedTitle', description: 'capReachedDescription' },
@@ -34,22 +40,27 @@ const UNAVAILABLE_KEYS = {
   no_courses: { title: 'noCoursesTitle', description: 'noCoursesDescription' }
 } as const satisfies Record<AssistantUnavailableReason, { title: keyof typeof en; description: keyof typeof en }>;
 
-/** The learner's assistant for questions about their courses, deadlines and goals. */
-export function AssistantSheet({ ref }: { ref: Ref<SheetRef> }) {
+/** The assistant for `role`: a learner asks about their own learning, a tutor or admin about the courses they run. */
+export function AssistantSheet({ ref, role }: { ref: Ref<SheetRef>; role: OrgRole }) {
   return (
     <Sheet ref={ref} size="tall">
-      <AssistantConversation />
+      <AssistantConversation role={role} />
     </Sheet>
   );
 }
 
-function AssistantConversation() {
+function AssistantConversation({ role }: { role: OrgRole }) {
   const { colors } = useTheme();
   const t = useTranslations(assistantCatalog);
-  const chat = useAssistantChat();
+  const chat = useAssistantChat(role);
+  const copy = ASSISTANT_COPY_KEYS[role];
   const [draft, setDraft] = useState('');
   const scroll = useRef<BottomSheetScrollViewMethods>(null);
   const unavailable = chat.unavailable;
+  const account = useAccountQuery();
+  const name = firstNameOf(account.data?.profile.fullname);
+  const greetingText = name ? t(copy.greeting, { name }) : t(copy.greetingNoName);
+  const greeting: TutorMessage = { id: 'greeting', role: 'assistant', text: greetingText };
 
   const submit = () => {
     const text = draft;
@@ -64,8 +75,8 @@ function AssistantConversation() {
           <Icon icon={SparkleIcon} size={17} tone="primary" />
         </View>
         <SheetHeading>
-          <SheetTitle>{t('title')}</SheetTitle>
-          <SheetDescription>{t('description')}</SheetDescription>
+          <SheetTitle>{t('sheetTitle')}</SheetTitle>
+          <SheetDescription>{t(copy.description)}</SheetDescription>
         </SheetHeading>
         <SheetClose />
       </SheetHeader>
@@ -78,12 +89,28 @@ function AssistantConversation() {
         keyboardDismissMode="interactive"
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
       >
+        {unavailable ? null : <TutorBubble message={greeting} pending={false} />}
         {chat.messages.length === 0 && !unavailable ? (
-          <Empty>
-            <EmptyMedia icon={SparkleIcon} />
-            <EmptyTitle>{t('emptyTitle')}</EmptyTitle>
-            <EmptyDescription>{t('emptyDescription')}</EmptyDescription>
-          </Empty>
+          <View style={styles.prompts} accessibilityRole="list">
+            {copy.prompts.map((key) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                onPress={() => {
+                  tapHaptic();
+                  void chat.ask(t(key));
+                }}
+                style={({ pressed }) => [
+                  styles.prompt,
+                  { borderColor: colors.border, backgroundColor: pressed ? colors.muted : colors.surface }
+                ]}
+              >
+                <Text variant="captionStrong" tone="primary">
+                  {t(key)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         ) : null}
         {chat.messages.map((message) => (
           <TutorBubble
@@ -111,7 +138,7 @@ function AssistantConversation() {
         <Composer value={draft} onChangeText={setDraft} onSubmit={submit} submitting={chat.streaming}>
           <ComposerRow>
             <ComposerInput
-              placeholder={t('placeholder')}
+              placeholder={t('placeholderAnything')}
               accessibilityLabel={t('inputLabel')}
               returnKeyType="send"
               submitBehavior="submit"
@@ -149,5 +176,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   error: { textAlign: 'center', paddingVertical: SPACING.xs },
+  prompts: { gap: SPACING.xs, paddingTop: SPACING.xs },
+  prompt: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADII.md,
+    borderCurve: 'continuous'
+  },
   stop: { width: 36, height: 36, marginBottom: 2, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }
 });

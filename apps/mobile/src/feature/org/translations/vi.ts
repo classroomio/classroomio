@@ -11,5 +11,7 @@ export const vi: TranslatedMessages<typeof en> = {
   noOrgTitle: 'Chưa có tổ chức',
   noOrgDescription: 'Tài khoản này chưa thuộc tổ chức nào. Hãy nhờ quản trị viên đào tạo mời bạn, rồi đăng nhập lại.',
   chooseTitle: 'Chọn tổ chức',
-  chooseDescription: 'Bạn có thể đổi tổ chức sau trong hồ sơ.'
+  switchTitle: 'Chuyển tổ chức',
+  switchedTo: 'Đã chuyển sang {org}',
+  chooseDescription: 'Bạn có thể chuyển tổ chức sau trong phần Cài đặt.'
 };

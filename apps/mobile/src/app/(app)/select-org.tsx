@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccountQuery } from '@/feature/account/api/account';
 import { useAuth } from '@/feature/auth/components/auth-provider';
+import { authCatalog } from '@/feature/auth/translations/catalog';
 import { Button, ButtonText } from '@/feature/common/components/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from '@/feature/common/components/empty';
 import { Text } from '@/feature/common/components/text';
@@ -22,6 +23,7 @@ export default function SelectOrgScreen() {
   const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
   const t = useTranslations(orgCatalog);
+  const ta = useTranslations(authCatalog);
   const tc = useTranslations(commonCatalog);
   const account = useAccountQuery();
   const organizations = account.data?.organizations ?? [];
@@ -66,9 +68,12 @@ export default function SelectOrgScreen() {
         <Text variant="display" accessibilityRole="header">
           {t('chooseTitle')}
         </Text>
-        <Text tone="muted">{t('chooseDescription')}</Text>
+        <Text tone="muted">{ta('orgCount', { count: organizations.length })}</Text>
       </View>
       <OrgList organizations={organizations} onSelect={(org) => setActiveOrg(org.id)} />
+      <Text variant="caption" tone="muted">
+        {t('chooseDescription')}
+      </Text>
       <Button variant="ghost" onPress={signOut}>
         <ButtonText>{tc('signOut')}</ButtonText>
       </Button>

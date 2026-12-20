@@ -27,12 +27,8 @@ export const en = {
   statCompleted: 'Completed',
   statCertificates: 'Certificates',
   organization: 'Organization',
-  certificates: 'Certificates',
-  certificatesEarned: { one: '{count} earned', other: '{count} earned' },
-  certificatesDescription: 'Your earned certificates',
   downloads: 'Downloads',
-  downloadsOnDevice: '{size} on this device',
-  downloadsDescription: 'Offline lessons and sync',
+  downloadsDescription: 'Courses saved for offline use',
   settingsDescription: 'Name, language, app lock, theme',
   signOutTitle: 'Sign out of ClassroomIO?',
   signOutDescription: 'Downloaded lessons and any progress that has not synced are removed from this device.',
@@ -50,5 +46,8 @@ export const en = {
   signUpInviteOrganization: 'You were invited to join an organization on ClassroomIO. Create an account to accept.',
   signUpInviteLink: 'Create an account to join the organization that shared this link.',
   signUpInviteResource: 'Create an account to join the course or group that was shared with you.',
-  haveAccount: 'Already have an account?'
+  haveAccount: 'Already have an account?',
+  notificationsDescriptionStudent: 'Push, in-app and email reminders',
+  notificationsDescriptionTutor: 'Push, in-app, email and quiet hours',
+  notificationsDescriptionAdmin: 'Plan limits, billing, integrations and quiet hours'
 };

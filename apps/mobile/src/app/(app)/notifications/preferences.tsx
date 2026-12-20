@@ -1,25 +1,23 @@
-import {
-  NotificationCategorySection,
-  NotificationChannelPicker,
-  NotificationPreferences,
-  NotificationPreferencesFootnote,
-  NotificationPreferencesStatus,
-  QuietHoursSection
-} from '@/feature/notifications/components/notification-preferences';
 import { ScreenScrollView } from '@/feature/common/components/screen';
-import { NOTIFICATION_PREFERENCE_SECTIONS } from '@/feature/notifications/constants/notifications';
+import {
+  NotificationCategoryGroup,
+  NotificationPreferences,
+  NotificationPreferencesStatus,
+  QuietHoursGroup
+} from '@/feature/notifications/components/notification-preferences';
+import { preferenceCategoriesForRole } from '@/feature/notifications/helpers/preference-sections';
+import { useActiveOrg } from '@/feature/org/helpers/use-active-org';
 
 export default function NotificationPreferencesScreen() {
+  const { role } = useActiveOrg();
+  const categories = preferenceCategoriesForRole(role);
+
   return (
     <NotificationPreferences>
       <ScreenScrollView>
         <NotificationPreferencesStatus />
-        <NotificationChannelPicker />
-        {NOTIFICATION_PREFERENCE_SECTIONS.map((section) => (
-          <NotificationCategorySection key={section.title} title={section.title} categories={section.categories} />
-        ))}
-        <QuietHoursSection />
-        <NotificationPreferencesFootnote />
+        <NotificationCategoryGroup categories={categories} />
+        <QuietHoursGroup />
       </ScreenScrollView>
     </NotificationPreferences>
   );

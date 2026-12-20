@@ -116,5 +116,8 @@ export const en = {
   videoQualityValue: 'Video quality, {quality}',
   sessionExpiredTitle: 'Your session has expired',
   sessionExpiredDescription: 'Sign in again to watch this video.',
-  signInAgain: 'Sign in again'
+  signInAgain: 'Sign in again',
+  lessonOfTotal: 'Lesson {position} of {total}',
+  offlineReady: 'Offline ready',
+  takeKnowledgeCheck: 'Take knowledge check'
 };

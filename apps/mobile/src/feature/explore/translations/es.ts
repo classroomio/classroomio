@@ -23,5 +23,9 @@ export const es: TranslatedMessages<typeof en> = {
   originalPrice: 'Precio original {price}',
   pathsTitle: 'Rutas de aprendizaje',
   coursesTitle: 'Cursos',
-  searchCatalog: 'Buscar rutas y cursos'
+  searchCatalog: 'Buscar rutas y cursos',
+  recommendedTitle: 'Recomendado para ti',
+  noMatchesTitle: 'No hay coincidencias',
+  noMatchesDescription: 'Prueba otra búsqueda o borra los filtros.',
+  catalogNote: 'Únete aquí a cursos y rutas gratuitos. La inscripción de pago se hace en el sitio web.'
 };

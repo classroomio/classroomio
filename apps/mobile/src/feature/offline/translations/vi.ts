@@ -25,5 +25,10 @@ export const vi: TranslatedMessages<typeof en> = {
   syncNow: 'Đồng bộ ngay',
   signInToSave: 'Hãy đăng nhập lại để lưu tiến độ của bạn.',
   staffOfflineTitle: 'Bạn đang ngoại tuyến',
-  staffOfflineDescription: 'Chấm bài, điểm danh và dữ liệu học viên cần có mạng. Ứng dụng sẽ mở lại khi bạn có kết nối.'
+  staffOfflineDescription:
+    'Chấm bài, điểm danh và dữ liệu học viên cần có mạng. Ứng dụng sẽ mở lại khi bạn có kết nối.',
+  adminOfflineDescription:
+    'Số liệu tổ chức, danh sách thành viên và lời mời cần có mạng. Ứng dụng sẽ mở lại khi bạn có kết nối.',
+  stillOffline: 'Vẫn đang ngoại tuyến',
+  stillOfflineDescription: 'Hãy kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại.'
 };

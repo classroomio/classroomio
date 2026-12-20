@@ -58,5 +58,8 @@ export const vi: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'Liên kết mời',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'Bạn có thể tạo tài khoản ở màn hình tiếp theo.',
-  inviteLinkInvalid: 'Đây không phải liên kết mời của ClassroomIO. Hãy sao chép toàn bộ liên kết và thử lại.'
+  inviteLinkInvalid: 'Đây không phải liên kết mời của ClassroomIO. Hãy sao chép toàn bộ liên kết và thử lại.',
+  welcomeTitle: 'Chào mừng bạn đến với ClassroomIO',
+  welcomeSubtitle: 'Đăng nhập để xem những việc cần bạn chú ý.',
+  orgCount: { one: 'Tài khoản của bạn thuộc {count} tổ chức.', other: 'Tài khoản của bạn thuộc {count} tổ chức.' }
 };

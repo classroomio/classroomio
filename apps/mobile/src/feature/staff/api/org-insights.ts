@@ -20,7 +20,11 @@ export function useOrgHealthQuery({ enabled: active = true }: { enabled?: boolea
   });
 }
 
-export function useOrgPeopleQuery(role: PeopleRoleFilter, search: string) {
+export function useOrgPeopleQuery(
+  role: PeopleRoleFilter,
+  search: string,
+  { enabled: active = true }: { enabled?: boolean } = {}
+) {
   const api = useApi();
   const { userId, orgId, enabled } = useTeachScope();
 
@@ -35,7 +39,7 @@ export function useOrgPeopleQuery(role: PeopleRoleFilter, search: string) {
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.pagination.page < lastPage.pagination.totalPages ? lastPage.pagination.page + 1 : undefined,
-    enabled
+    enabled: enabled && active
   });
 }
 

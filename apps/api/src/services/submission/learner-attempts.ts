@@ -6,7 +6,7 @@ import { listSubmissionsByExercise } from './submission';
 
 const GRADED_STATUS_ID = 3;
 
-export type LearnerAttemptOutcome = 'awaiting_grade' | 'graded' | 'passed' | 'failed';
+export type LearnerAttemptOutcome = 'awaiting_grade' | 'graded' | 'passed' | 'failed' | 'returned';
 
 export type LearnerAttemptAnswer = {
   questionId: number;
@@ -43,11 +43,13 @@ function toFiniteNumber(value: unknown): number | null {
 }
 
 function resolveOutcome(params: {
+  isReturned: boolean;
   isGraded: boolean;
   completionPolicy: 'submitted' | 'passed';
   scorePercent: number | null;
   passThreshold: number;
 }): LearnerAttemptOutcome {
+  if (params.isReturned) return 'returned';
   if (!params.isGraded) return 'awaiting_grade';
   if (params.completionPolicy !== 'passed' || params.scorePercent === null) return 'graded';
 
@@ -93,7 +95,8 @@ export async function listLearnerExerciseAttempts(
     const submissionTotal = toFiniteNumber(submission.total);
     const score = isGraded ? (answers.length > 0 ? answerPointTotal : (submissionTotal ?? 0)) : null;
     const scorePercent = score !== null && totalPoints > 0 ? (score / totalPoints) * 100 : null;
-    const outcome = resolveOutcome({ isGraded, completionPolicy, scorePercent, passThreshold });
+    const isReturned = Boolean(submission.returnedAt);
+    const outcome = resolveOutcome({ isReturned, isGraded, completionPolicy, scorePercent, passThreshold });
 
     return {
       id: submission.id,
@@ -109,7 +112,10 @@ export async function listLearnerExerciseAttempts(
 
   const latestAttempt = attempts.at(-1);
   const allowMultipleAttempts = Boolean(exercise.allowMultipleAttempts);
-  const canRetake = latestAttempt ? allowMultipleAttempts && latestAttempt.outcome !== 'passed' : true;
+  const latestReturned = latestAttempt?.outcome === 'returned';
+  const canRetake = latestAttempt
+    ? latestReturned || (allowMultipleAttempts && latestAttempt.outcome !== 'passed')
+    : true;
 
   return {
     exerciseId,

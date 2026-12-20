@@ -7,7 +7,6 @@ export const pl: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'rozpoznawania twarzy',
   methodBiometrics: 'biometrii',
   lockDuration: { one: '{count} minucie', few: '{count} minutach', many: '{count} minutach', other: '{count} minuty' },
-  settingDescription: 'Pyta przy otwieraniu aplikacji i po {duration} w tle.',
   settingSetUp: 'Aby korzystać z odblokowywania za pomocą {method}, skonfiguruj je w ustawieniach urządzenia.',
   settingUnsupported: 'To urządzenie nie obsługuje odblokowywania biometrycznego.',
   turnOnPrompt: 'Włącz odblokowywanie za pomocą {method}',
@@ -27,5 +26,6 @@ export const pl: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Zalogowano jako {email}. Aby kontynuować, potwierdź tożsamość za pomocą {method}.',
   errorLockout: 'Odblokowywanie za pomocą {method} jest zablokowane po zbyt wielu próbach. Użyj kodu urządzenia.',
   errorNotSetUp: 'Odblokowywanie za pomocą {method} nie jest skonfigurowane na tym urządzeniu.',
-  errorNotRecognized: 'Nie rozpoznano Cię za pomocą {method}. Spróbuj ponownie.'
+  errorNotRecognized: 'Nie rozpoznano Cię za pomocą {method}. Spróbuj ponownie.',
+  appLock: 'Blokada aplikacji'
 };

@@ -1,123 +1,48 @@
-import { createContext, use, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/feature/common/components/card';
+import { Progress } from '@/feature/common/components/progress';
 import { Text } from '@/feature/common/components/text';
-import { RADII, SPACING } from '@/feature/common/constants/layout';
-import { useTheme } from '@/feature/common/helpers/use-theme';
+import { SPACING } from '@/feature/common/constants/layout';
+import { STORAGE_METER_FALLBACK_BYTES } from '@/feature/downloads/constants/downloads';
 import { formatBytes } from '@/feature/downloads/helpers/format-bytes';
 import { downloadsCatalog } from '@/feature/downloads/translations/catalog';
 import { useLocale } from '@/feature/i18n/helpers/use-locale';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 
-const MIN_DOWNLOADS_SHARE = 0.015;
+const MIN_VISIBLE_PERCENT = 1.5;
 
-type StorageValue = { usedBytes: number; freeBytes: number | null; totalBytes: number | null };
+function usedPercent(usedBytes: number, freeBytes: number | null) {
+  if (usedBytes <= 0) return 0;
 
-const StorageSummaryContext = createContext<StorageValue>({ usedBytes: 0, freeBytes: null, totalBytes: null });
+  const capacity = freeBytes === null ? STORAGE_METER_FALLBACK_BYTES : usedBytes + freeBytes;
 
-type StorageSummaryProps = StorageValue & { children: ReactNode };
-
-/** Space used by downloads against the rest of the device, when the device reports its capacity. */
-export function StorageSummary({ usedBytes, freeBytes, totalBytes, children }: StorageSummaryProps) {
-  return (
-    <StorageSummaryContext value={{ usedBytes, freeBytes, totalBytes }}>
-      <Card style={styles.card}>{children}</Card>
-    </StorageSummaryContext>
-  );
+  return Math.max(MIN_VISIBLE_PERCENT, (usedBytes / capacity) * 100);
 }
 
-export function StorageSummaryHeader() {
-  const { usedBytes } = use(StorageSummaryContext);
+/** Space used by downloads, measured against the device's free space when the device reports it. */
+export function StorageSummary({ usedBytes, freeBytes }: { usedBytes: number; freeBytes: number | null }) {
   const t = useTranslations(downloadsCatalog);
   const locale = useLocale();
+  const size = formatBytes(usedBytes, locale);
 
   return (
-    <View style={styles.header}>
-      <Text variant="captionStrong" tone="muted">
-        {t('storageOnDevice')}
-      </Text>
-      <Text
-        variant="display"
-        style={styles.numbers}
-        accessibilityLabel={t('usedSize', { size: formatBytes(usedBytes, locale) })}
-      >
-        {formatBytes(usedBytes, locale)}
-      </Text>
-      <Text variant="caption" tone="muted">
-        {t('usedByDownloads')}
-      </Text>
-    </View>
-  );
-}
-
-function useBreakdown() {
-  const { usedBytes, freeBytes, totalBytes } = use(StorageSummaryContext);
-  if (freeBytes === null || totalBytes === null || totalBytes <= 0) return null;
-
-  const otherBytes = Math.max(0, totalBytes - freeBytes - usedBytes);
-  const downloadsShare = usedBytes > 0 ? Math.max(MIN_DOWNLOADS_SHARE, usedBytes / totalBytes) : 0;
-
-  return { usedBytes, otherBytes, freeBytes, downloadsShare, otherShare: otherBytes / totalBytes };
-}
-
-export function StorageMeter() {
-  const { colors } = useTheme();
-  const breakdown = useBreakdown();
-  if (!breakdown) return null;
-
-  return (
-    <View
-      style={[styles.meter, { backgroundColor: colors.mutedStrong }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={{ flex: breakdown.downloadsShare, backgroundColor: colors.primary }} />
-      <View style={{ flex: breakdown.otherShare, backgroundColor: colors.inkSubtle }} />
-      <View style={{ flex: Math.max(0, 1 - breakdown.downloadsShare - breakdown.otherShare) }} />
-    </View>
-  );
-}
-
-function LegendItem({ color, label, bytes }: { color: string; label: string; bytes: number }) {
-  const locale = useLocale();
-  const size = formatBytes(bytes, locale);
-
-  return (
-    <View style={styles.legendItem} accessible accessibilityLabel={`${label}, ${size}`}>
-      <View style={[styles.swatch, { backgroundColor: color }]} />
-      <Text variant="caption" tone="muted" numberOfLines={1} style={styles.legendLabel}>
-        {label}
-      </Text>
-      <Text variant="captionStrong" style={styles.numbers}>
-        {size}
-      </Text>
-    </View>
-  );
-}
-
-export function StorageLegend() {
-  const { colors } = useTheme();
-  const t = useTranslations(downloadsCatalog);
-  const breakdown = useBreakdown();
-  if (!breakdown) return null;
-
-  return (
-    <View style={styles.legend}>
-      <LegendItem color={colors.primary} label={t('legendDownloads')} bytes={breakdown.usedBytes} />
-      <LegendItem color={colors.inkSubtle} label={t('legendOther')} bytes={breakdown.otherBytes} />
-      <LegendItem color={colors.mutedStrong} label={t('legendFree')} bytes={breakdown.freeBytes} />
-    </View>
+    <Card style={styles.card}>
+      <View style={styles.header} accessible accessibilityLabel={`${t('storageUsed')}, ${size}`}>
+        <Text variant="caption" tone="body">
+          {t('storageUsed')}
+        </Text>
+        <Text variant="captionStrong" style={styles.size}>
+          {size}
+        </Text>
+      </View>
+      <Progress value={usedPercent(usedBytes, freeBytes)} />
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: SPACING.md, gap: SPACING.md },
-  header: { gap: 2 },
-  numbers: { fontVariant: ['tabular-nums'] },
-  meter: { flexDirection: 'row', height: 10, borderRadius: RADII.pill, overflow: 'hidden', gap: 2 },
-  legend: { gap: SPACING.xs },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
-  swatch: { width: 10, height: 10, borderRadius: 3 },
-  legendLabel: { flex: 1 }
+  card: { padding: SPACING.md, gap: SPACING.xs },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.sm },
+  size: { fontVariant: ['tabular-nums'] }
 });

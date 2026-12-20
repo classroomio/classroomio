@@ -7,7 +7,6 @@ export const it: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'sblocco con il volto',
   methodBiometrics: 'biometria',
   lockDuration: { one: '{count} minuto', other: '{count} minuti' },
-  settingDescription: "Viene richiesto all'apertura dell'app e dopo {duration} in background.",
   settingSetUp: 'Per usare questa opzione, configura {method} nelle impostazioni del dispositivo.',
   settingUnsupported: 'Questo dispositivo non supporta lo sblocco biometrico.',
   turnOnPrompt: 'Attiva lo sblocco con {method}',
@@ -27,5 +26,6 @@ export const it: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Accesso effettuato come {email}. Usa {method} per continuare.',
   errorLockout: 'Troppi tentativi con {method}. Usa il codice del dispositivo.',
   errorNotSetUp: 'Configura prima {method} su questo dispositivo.',
-  errorNotRecognized: 'Verifica con {method} non riuscita. Riprova.'
+  errorNotRecognized: 'Verifica con {method} non riuscita. Riprova.',
+  appLock: "Blocco dell'app"
 };

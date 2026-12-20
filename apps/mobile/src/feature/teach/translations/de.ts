@@ -9,32 +9,15 @@ export const de: TranslatedMessages<typeof en> = {
     'Sie sind in dieser Organisation in keinem Kurs als Tutor eingetragen. Ein Admin kann Sie im Web-Dashboard einem Kursteam hinzufügen.',
   queueLoadError: 'Die Bewertungsliste wurde nicht geladen',
   seeAll: 'Alle {count} anzeigen',
-  queueHeader: { one: '{count} Abgabe, älteste zuerst.', other: '{count} Abgaben, älteste zuerst.' },
-  oldestWaitedDays: { one: 'Die älteste wartet seit {count} Tag.', other: 'Die älteste wartet seit {count} Tagen.' },
-  oldestWaitedHours: {
-    one: 'Die älteste wartet seit {count} Stunde.',
-    other: 'Die älteste wartet seit {count} Stunden.'
-  },
-  oldestWaitedMinutes: {
-    one: 'Die älteste wartet seit {count} Minute.',
-    other: 'Die älteste wartet seit {count} Minuten.'
-  },
   allGradedTitle: 'Alle Abgaben sind bewertet',
   allGradedDescription: 'In Ihren Kursen wartet keine Abgabe auf eine Bewertung.',
   allGradedCourseDescription: 'In {course} wartet keine Abgabe auf eine Bewertung.',
   waitingDays: { one: 'Wartet seit {count} Tag', other: 'Wartet seit {count} Tagen' },
   waitingHours: { one: 'Wartet seit {count} Stunde', other: 'Wartet seit {count} Stunden' },
   waitingMinutes: { one: 'Wartet seit {count} Minute', other: 'Wartet seit {count} Minuten' },
-  waiting: 'Wartet',
   late: 'Verspätet',
   submittedLate: 'verspätet eingereicht',
   formerLearner: 'Ehemaliger Teilnehmer',
-  answerKindWritten: 'Text',
-  answerKindVideo: 'Video',
-  answerKindFile: 'Datei',
-  answerKindLink: 'Link',
-  answerKindImage: 'Bild',
-  answerKindChoices: 'Auswahl',
   scoreEveryQuestionTitle: 'Bewerten Sie jede beantwortete Frage',
   scoreEveryQuestionDescription: 'Jede Punktzahl muss eine ganze Zahl innerhalb der Punkte der Frage sein.',
   gradeSaved: 'Bewertung gespeichert',
@@ -44,8 +27,6 @@ export const de: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Abgabe gelöscht',
   submissionNotDeleted: 'Die Abgabe wurde nicht gelöscht',
   deleteSubmission: 'Abgabe löschen',
-  saveAndNext: 'Speichern und weiter',
-  saveGrade: 'Bewertung speichern',
   deleteSubmissionTitle: 'Diese Abgabe löschen?',
   deleteSubmissionDescription:
     'Die Antworten und Punkte von {learner} für {exercise} werden entfernt, und die Übung kann erneut eingereicht werden. Das lässt sich nicht rückgängig machen.',
@@ -167,7 +148,6 @@ export const de: TranslatedMessages<typeof en> = {
   absent: 'Abwesend',
   notMarked: 'Nicht erfasst',
   markAllPresent: 'Alle anwesend',
-  markAllAbsent: 'Alle abwesend',
   findLearner: 'Teilnehmer suchen',
   courseTeam: 'Kursteam',
   courseMember: 'Kursmitglied',
@@ -213,31 +193,11 @@ export const de: TranslatedMessages<typeof en> = {
   sessionLiveNow: 'Jetzt live',
   statusLate: 'Verspätet',
   markedOf: { one: '{marked} von {count} erfasst', other: '{marked} von {count} erfasst' },
-  markRestAbsent: {
-    one: 'Den {count} nicht erfassten Teilnehmer als abwesend erfassen',
-    other: 'Die {count} nicht erfassten Teilnehmer als abwesend erfassen'
-  },
-  confirmAllPresentTitle: {
-    one: '{count} Teilnehmer als anwesend erfassen?',
-    other: 'Alle {count} Teilnehmer als anwesend erfassen?'
-  },
-  confirmAllAbsentTitle: {
-    one: '{count} Teilnehmer als abwesend erfassen?',
-    other: 'Alle {count} Teilnehmer als abwesend erfassen?'
-  },
-  confirmReplaceMarks: {
-    one: 'Dadurch wird {count} bereits gespeicherter Eintrag für diesen Termin ersetzt, einschließlich Check-ins.',
-    other: 'Dadurch werden {count} bereits gespeicherte Einträge für diesen Termin ersetzt, einschließlich Check-ins.'
-  },
   checkedInAt: 'eingecheckt um {time}',
   checkedInTime: 'Eingecheckt um {time}',
   markLearner: 'Anwesenheit von {name}',
-  attendanceHint:
-    'Wischen Sie bei einem Teilnehmer nach rechts, um ihn als anwesend zu erfassen, oder nach links für abwesend.',
   titleCheckIn: 'Check-in',
   startCheckIn: 'Check-in starten',
-  startCheckInDescription: 'Einen Code anzeigen, mit dem sich Teilnehmer als anwesend erfassen',
-  checkInOpen: 'Check-in geöffnet',
   checkInOpenDetail: 'Code {code} · noch {time}',
   showCode: 'Code anzeigen',
   startingCheckIn: 'Check-in wird gestartet',
@@ -261,5 +221,35 @@ export const de: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Einreichungen bewerten',
   allGradedShort: 'Nichts wartet auf eine Bewertung',
   attendanceDescription: 'Teilnehmer pro Termin als anwesend, verspätet oder abwesend erfassen',
-  announceDescription: 'Im Newsfeed des Kurses veröffentlichen'
+  announceDescription: 'Im Newsfeed des Kurses veröffentlichen',
+
+  scoreOfMax: '{score} von {max}',
+  noFeedback: 'Es wurde kein Feedback geschrieben.',
+  requestResubmission: 'Erneute Abgabe anfordern',
+  requestResubmissionTitle: 'Erneute Abgabe anfordern?',
+  requestResubmissionDescription:
+    '{learner} wird benachrichtigt und kann die Übung erneut abgeben. Dieser Versuch verlässt die Bewertungsliste.',
+  requestResubmissionWithFeedback:
+    '{learner} wird benachrichtigt und kann die Übung erneut abgeben. Dein Feedback wird mitgeschickt.',
+  resubmissionRequested: 'Erneute Abgabe angefordert',
+  resubmissionNotRequested: 'Die Anforderung wurde nicht gesendet',
+  approveAndSendFeedback: 'Bestätigen und Feedback senden',
+  editGrade: 'Bearbeiten',
+  sessionLiveToday: 'Heute live',
+  durationMinutes: { one: '{count} Min.', other: '{count} Min.' },
+  learnerCount: { one: '{count} lernende Person', other: '{count} Lernende' },
+  changeSession: 'Sitzung wechseln',
+  leftToMark: { one: '{count} offen', other: '{count} offen' },
+  clearMarks: 'Leeren',
+  markMoreToSave: { one: 'Noch {count} markieren, um zu speichern', other: 'Noch {count} markieren, um zu speichern' },
+  saveAttendance: 'Anwesenheit speichern',
+  done: 'Fertig',
+  attendanceSaved: 'Anwesenheit gespeichert',
+  viewOnWeb: 'Im Web ansehen',
+  markAnotherSession: 'Andere Sitzung erfassen',
+
+  fullRecordOnWeb: 'Vollständige Übersicht im Web',
+  fullRecordOnWebDescription:
+    'Den Verlauf jeder lernenden Person und die Anwesenheit pro Sitzung finden Sie auf der Anwesenheitsseite des Kurses im ClassroomIO-Web-Dashboard.',
+  viewLearnerProfile: 'Profil der lernenden Person ansehen'
 };

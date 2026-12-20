@@ -36,8 +36,8 @@ export const fr: TranslatedMessages<typeof en> = {
   lessonQueued: 'Téléchargement de la leçon en attente',
   lessonPaused: 'Téléchargement de la leçon en pause',
   downloadLesson: 'Télécharger la leçon',
-  wifiOnly: 'Télécharger uniquement en Wi-Fi',
-  wifiOnlyDescription: 'Évite d’utiliser vos données mobiles',
+  wifiOnly: 'Wi-Fi uniquement',
+  wifiOnlyDescription: 'Télécharger les fichiers volumineux en Wi-Fi',
   autoDownload: 'Télécharger automatiquement les formations obligatoires',
   autoDownloadDescription: 'Télécharge les cours de conformité dès qu’ils vous sont attribués',
   connectionOffline: 'Hors ligne',
@@ -85,24 +85,14 @@ export const fr: TranslatedMessages<typeof en> = {
   downloadSize: 'Télécharger {size}',
   download: 'Télécharger',
   notNow: 'Plus tard',
-  storageOnDevice: 'Stockage sur cet appareil',
-  usedSize: '{size} utilisés',
   downloadsTitle: 'Téléchargements',
   noDownloadsTitle: 'Aucun téléchargement',
   noDownloadsDescription: 'Téléchargez un cours ou une leçon depuis sa page pour l’ouvrir sans connexion.',
-  coursesSection: 'Cours',
-  settingsSection: 'Réglages',
-  removeAllDownloads: 'Supprimer tous les téléchargements',
-  removeAllTitle: 'Supprimer tous les téléchargements ?',
-  removeAllDescription: {
-    one: '{count} leçon ne s’ouvrira plus hors ligne. La progression en attente de synchronisation est conservée.',
-    other: '{count} leçons ne s’ouvriront plus hors ligne. La progression en attente de synchronisation est conservée.'
-  },
-  removeAll: 'Tout supprimer',
-  removeAllError: 'Les téléchargements n’ont pas été supprimés',
   notReady: 'Les téléchargements ne sont pas encore prêts. Réessayez.',
-  usedByDownloads: 'Utilisé par les téléchargements',
-  legendDownloads: 'Téléchargements',
-  legendOther: 'Autres apps et données',
-  legendFree: 'Libre'
+  downloadWithSize: 'Télécharger hors ligne · {size}',
+  downloadedWithSize: 'Téléchargé · {size}',
+  needsConnectionNote:
+    'Terminer des leçons, faire des exercices, utiliser le tuteur IA et suivre des sessions en direct nécessitent une connexion.',
+  storageUsed: 'Stockage utilisé',
+  delete: 'Supprimer'
 };

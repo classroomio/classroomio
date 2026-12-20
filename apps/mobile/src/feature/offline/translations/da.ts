@@ -34,5 +34,9 @@ export const da: TranslatedMessages<typeof en> = {
   syncNow: 'Synkroniser nu',
   signInToSave: 'Log ind igen for at gemme dine fremskridt.',
   staffOfflineTitle: 'Du er offline',
-  staffOfflineDescription: 'Bedømmelse, fremmøde og elevdata kræver forbindelse. Appen åbner igen, når du er online.'
+  staffOfflineDescription: 'Bedømmelse, fremmøde og elevdata kræver forbindelse. Appen åbner igen, når du er online.',
+  adminOfflineDescription:
+    'Organisationens tal, personer og invitationer kræver forbindelse. Appen åbner igen, når du er online.',
+  stillOffline: 'Stadig offline',
+  stillOfflineDescription: 'Tjek wi-fi eller mobildata, og prøv igen.'
 };

@@ -35,5 +35,9 @@ export const es: TranslatedMessages<typeof en> = {
   signInToSave: 'Vuelve a iniciar sesión para guardar tu progreso.',
   staffOfflineTitle: 'No tienes conexión',
   staffOfflineDescription:
-    'La calificación, la asistencia y los datos de estudiantes necesitan conexión. La app se abre de nuevo cuando vuelvas a tener conexión.'
+    'La calificación, la asistencia y los datos de estudiantes necesitan conexión. La app se abre de nuevo cuando vuelvas a tener conexión.',
+  adminOfflineDescription:
+    'Las estadísticas de la organización, las personas y las invitaciones necesitan conexión. La app se abrirá de nuevo cuando vuelvas a estar en línea.',
+  stillOffline: 'Sigues sin conexión',
+  stillOfflineDescription: 'Revisa el wifi o los datos móviles e inténtalo de nuevo.'
 };

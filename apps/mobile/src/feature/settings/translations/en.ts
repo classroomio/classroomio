@@ -1,11 +1,7 @@
 export const en = {
-  account: 'Account',
   name: 'Name',
   notSet: 'Not set',
   email: 'Email',
-  notifications: 'Notifications',
-  notificationsDescription: 'Push, in-app, email and quiet hours',
-  security: 'Security',
   theme: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',
@@ -14,14 +10,8 @@ export const en = {
   languageSystem: 'System',
   languageSystemDescription: 'Matches your device language',
   languageNotSaved: 'Language not saved to your account',
-  about: 'About',
-  version: 'Version',
-  versionUnknown: 'Unknown',
   server: 'Server',
   serverDescription: 'Sign out to connect to a different server.',
-  appearance: 'Appearance',
-  general: 'General',
-  videoAndDownloads: 'Video and downloads',
   videoQuality: 'Streaming quality',
   videoQualityAuto: 'Automatic',
   videoQualityAutoDescription: 'The best quality your connection allows',
@@ -31,5 +21,6 @@ export const en = {
   videoQualityDataSaverDescription: 'Up to 480p, uses the least mobile data',
   videoQualityFooter:
     'Sets the highest resolution for videos your organization streams. Downloaded lessons and videos from YouTube or Vimeo are not affected.',
-  downloads: 'Downloads'
+  deleteAccount: 'Delete account',
+  deleteAccountDescription: 'Opens your account settings on the web'
 };

@@ -48,9 +48,11 @@ export const en = {
   tabMyLearning: 'My learning',
   tabExplore: 'Explore',
   tabGoals: 'Goals',
-  tabCourses: 'Courses',
-  tabLearners: 'Learners',
+  tabCourses: 'Learning',
+  tabLearners: 'Students',
   tabSubmissions: 'Submissions',
   tabPeople: 'People',
-  titleLearningPath: 'Learning path'
+  titleLearningPath: 'Learning path',
+  staffGreeting: 'Hi, {name}',
+  staffGreetingNoName: 'Hi'
 };

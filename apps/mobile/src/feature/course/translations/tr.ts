@@ -114,6 +114,20 @@ export const tr: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Önce {course} kursunu bitirin',
   pathLockedDescription: '{path} içindeki kursların kilidi sırayla açılır.',
   openBlockingCourse: '{course} kursunu aç',
+  courseLabel: 'Kurs',
   durationMinutesShort: '{minutes} dk',
-  durationHoursShort: '{hours} sa'
+  durationHoursShort: '{hours} sa',
+  durationHoursMinutesShort: '{hours} sa {minutes} dk',
+  continueLearning: 'Öğrenmeye devam et',
+  resumeLessonPosition: 'Ders {position}/{total}',
+  resumePathPosition: '{path} · Kurs {position}/{total}',
+  statLearningProgress: 'Genel ilerleme',
+  statEnrolled: 'Kayıtlı',
+  homeOverallProgress: 'Kurslarınızın {percent} kadarını tamamladınız.',
+  onlineOnly: 'Yalnızca çevrimiçi',
+  openPathHint: 'Öğrenme yolunu açar',
+  partOfPath: '{path} yolunun parçası',
+  pathCoursePosition: 'Kurs {position}/{total}',
+  cohortGoalTitle: 'Kohort hedefi: {title}',
+  cohortGoalDescription: 'Son tarih {date} · {cohort}'
 };

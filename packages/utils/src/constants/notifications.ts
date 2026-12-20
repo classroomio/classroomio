@@ -38,7 +38,8 @@ export const NOTIFICATION_ENTITY_TYPES = [
   'learner_goal',
   'submission',
   'organization',
-  'webhook'
+  'webhook',
+  'learner_nudge'
 ] as const;
 
 export type TNotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
@@ -51,6 +52,7 @@ export const NOTIFICATION_TYPE_CONFIG = {
   newsfeed_post: { category: 'new_content', entityType: 'newsfeed_post' },
   lesson_published: { category: 'new_content', entityType: 'lesson' },
   exercise_graded: { category: 'exercise_graded', entityType: 'exercise' },
+  submission_returned: { category: 'exercise_graded', entityType: 'exercise' },
   community_answer: { category: 'community_reply', entityType: 'community_question' },
   newsfeed_comment: { category: 'community_reply', entityType: 'newsfeed_post' },
   newsfeed_reply: { category: 'community_reply', entityType: 'newsfeed_post' },
@@ -64,6 +66,7 @@ export const NOTIFICATION_TYPE_CONFIG = {
   streak_at_risk: { category: 'goals', entityType: 'learner_goal' },
   weekly_goal_reached: { category: 'goals', entityType: 'learner_goal' },
   learner_nudged: { category: 'tutor_reminder', entityType: 'course' },
+  learner_messaged: { category: 'tutor_reminder', entityType: 'learner_nudge' },
   submission_received: { category: 'grading', entityType: 'submission' },
   live_session_host_reminder: { category: 'live_session', entityType: 'lesson' },
   learner_needs_nudge: { category: 'learner_attention', entityType: 'course' },

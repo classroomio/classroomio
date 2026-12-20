@@ -16,7 +16,6 @@ export const es: TranslatedMessages<typeof en> = {
   emptyTitle: 'Aún no tienes certificados',
   emptyDescription: 'Termina un curso para obtener tu primer certificado.',
   offlineNotice: 'Parece que no tienes conexión. Estos certificados están guardados en este dispositivo.',
-  sectionStillToEarn: 'Por obtener',
   issuedOn: 'Emitido el {date}',
   savedOnThisDevice: 'Guardado en este dispositivo',
   progressComplete: '{percent} completado',
@@ -49,5 +48,13 @@ export const es: TranslatedMessages<typeof en> = {
   idCopied: 'ID del certificado copiado',
   recipientFallback: 'Destinatario',
   copyId: 'Copiar ID',
-  openCourse: 'Abrir curso'
+  openCourse: 'Abrir curso',
+  statEarned: 'Obtenidos',
+  statInProgress: 'En curso',
+  statAvailable: 'Disponibles',
+  sectionOnYourWay: 'En camino',
+  sectionAvailable: 'Disponibles para obtener',
+  availableDescription: 'Certificado al completarlo',
+  start: 'Empezar',
+  lessonsToGo: { one: 'Falta {count} lección', other: 'Faltan {count} lecciones' }
 };

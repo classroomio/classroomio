@@ -36,8 +36,8 @@ export const es: TranslatedMessages<typeof en> = {
   lessonQueued: 'Descarga de la lección en cola',
   lessonPaused: 'Descarga de la lección en pausa',
   downloadLesson: 'Descargar lección',
-  wifiOnly: 'Descargar solo con Wi-Fi',
-  wifiOnlyDescription: 'Evita usar tus datos móviles',
+  wifiOnly: 'Solo Wi-Fi',
+  wifiOnlyDescription: 'Descarga archivos grandes con Wi-Fi',
   autoDownload: 'Descargar automáticamente la formación obligatoria',
   autoDownloadDescription: 'Descarga los cursos de cumplimiento cuando se te asignan',
   connectionOffline: 'Sin conexión',
@@ -85,24 +85,14 @@ export const es: TranslatedMessages<typeof en> = {
   downloadSize: 'Descargar {size}',
   download: 'Descargar',
   notNow: 'Ahora no',
-  storageOnDevice: 'Almacenamiento en este dispositivo',
-  usedSize: '{size} usados',
   downloadsTitle: 'Descargas',
   noDownloadsTitle: 'Aún no hay descargas',
   noDownloadsDescription: 'Descarga un curso o una lección desde su página para abrirlo sin conexión.',
-  coursesSection: 'Cursos',
-  settingsSection: 'Ajustes',
-  removeAllDownloads: 'Eliminar todas las descargas',
-  removeAllTitle: '¿Eliminar todas las descargas?',
-  removeAllDescription: {
-    one: '{count} lección ya no se abrirá sin conexión. El progreso pendiente de sincronizar se conserva.',
-    other: '{count} lecciones ya no se abrirán sin conexión. El progreso pendiente de sincronizar se conserva.'
-  },
-  removeAll: 'Eliminar todo',
-  removeAllError: 'Las descargas no se eliminaron',
   notReady: 'Las descargas aún no están listas. Inténtalo de nuevo.',
-  usedByDownloads: 'Usado por las descargas',
-  legendDownloads: 'Descargas',
-  legendOther: 'Otras apps y datos',
-  legendFree: 'Libre'
+  downloadWithSize: 'Descargar sin conexión · {size}',
+  downloadedWithSize: 'Descargado · {size}',
+  needsConnectionNote:
+    'Para completar lecciones, hacer ejercicios, usar el tutor de IA y unirte a sesiones en vivo necesitas conexión.',
+  storageUsed: 'Almacenamiento usado',
+  delete: 'Eliminar'
 };

@@ -12,5 +12,7 @@ export const de: TranslatedMessages<typeof en> = {
   noOrgDescription:
     'Dieses Konto gehört zu keiner Organisation. Bitten Sie Ihre Schulungsadministration um eine Einladung und melden Sie sich danach erneut an.',
   chooseTitle: 'Organisation auswählen',
-  chooseDescription: 'Sie können die Organisation später in Ihrem Profil wechseln.'
+  switchTitle: 'Organisation wechseln',
+  switchedTo: 'Zu {org} gewechselt',
+  chooseDescription: 'Sie können die Organisation später in den Einstellungen wechseln.'
 };

@@ -36,8 +36,8 @@ export const tr: TranslatedMessages<typeof en> = {
   lessonQueued: 'Ders indirmesi sırada',
   lessonPaused: 'Ders indirmesi duraklatıldı',
   downloadLesson: 'Dersi indir',
-  wifiOnly: 'Yalnızca Wi-Fi ile indir',
-  wifiOnlyDescription: 'Mobil verinizi kullanmaz',
+  wifiOnly: 'Yalnızca Wi-Fi',
+  wifiOnlyDescription: 'Büyük dosyaları Wi-Fi ile indir',
   autoDownload: 'Zorunlu eğitimleri otomatik indir',
   autoDownloadDescription: 'Size yeni atanan uyumluluk kurslarını indirir',
   connectionOffline: 'Çevrimdışı',
@@ -81,24 +81,14 @@ export const tr: TranslatedMessages<typeof en> = {
   downloadSize: '{size} indir',
   download: 'İndir',
   notNow: 'Şimdi değil',
-  storageOnDevice: 'Bu cihazdaki depolama',
-  usedSize: '{size} kullanılıyor',
   downloadsTitle: 'İndirilenler',
   noDownloadsTitle: 'Henüz indirme yok',
   noDownloadsDescription: 'Bağlantı olmadan açmak için bir kursu veya dersi kendi sayfasından indirin.',
-  coursesSection: 'Kurslar',
-  settingsSection: 'Ayarlar',
-  removeAllDownloads: 'Tüm indirmeleri kaldır',
-  removeAllTitle: 'Tüm indirmeler kaldırılsın mı?',
-  removeAllDescription: {
-    one: '{count} ders artık çevrimdışı açılmayacak. Eşitlenmeyi bekleyen ilerleme korunur.',
-    other: '{count} ders artık çevrimdışı açılmayacak. Eşitlenmeyi bekleyen ilerleme korunur.'
-  },
-  removeAll: 'Tümünü kaldır',
-  removeAllError: 'İndirmeler kaldırılamadı',
   notReady: 'İndirmeler henüz hazır değil. Yeniden deneyin.',
-  usedByDownloads: 'İndirmelerin kullandığı alan',
-  legendDownloads: 'İndirilenler',
-  legendOther: 'Diğer uygulamalar ve veriler',
-  legendFree: 'Boş'
+  downloadWithSize: 'Çevrimdışı için indir · {size}',
+  downloadedWithSize: 'İndirildi · {size}',
+  needsConnectionNote:
+    'Dersleri tamamlamak, alıştırmalar, yapay zekâ eğitmeni ve canlı oturumlar için bağlantı gerekir.',
+  storageUsed: 'Kullanılan depolama',
+  delete: 'Sil'
 };

@@ -58,5 +58,8 @@ export const tr: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'Davet bağlantısı',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'Sonraki ekranda hesap oluşturabilirsiniz.',
-  inviteLinkInvalid: 'Bu bir ClassroomIO davet bağlantısı değil. Bağlantının tamamını kopyalayıp tekrar deneyin.'
+  inviteLinkInvalid: 'Bu bir ClassroomIO davet bağlantısı değil. Bağlantının tamamını kopyalayıp tekrar deneyin.',
+  welcomeTitle: "ClassroomIO'ya hoş geldiniz",
+  welcomeSubtitle: 'İlginizi bekleyenleri görmek için giriş yapın.',
+  orgCount: { one: 'Hesabınız {count} kuruluşa bağlı.', other: 'Hesabınız {count} kuruluşa bağlı.' }
 };

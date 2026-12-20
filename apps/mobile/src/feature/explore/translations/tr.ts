@@ -22,5 +22,9 @@ export const tr: TranslatedMessages<typeof en> = {
   originalPrice: 'Orijinal fiyat {price}',
   pathsTitle: 'Öğrenme yolları',
   coursesTitle: 'Kurslar',
-  searchCatalog: 'Yol ve kurs arayın'
+  searchCatalog: 'Yol ve kurs arayın',
+  recommendedTitle: 'Size önerilenler',
+  noMatchesTitle: 'Eşleşen bir şey yok',
+  noMatchesDescription: 'Farklı bir arama yapın veya filtreleri temizleyin.',
+  catalogNote: 'Ücretsiz kurslara ve yollara buradan katılın. Ücretli kayıt web sitesinde yapılır.'
 };

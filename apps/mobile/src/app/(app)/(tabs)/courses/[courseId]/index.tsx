@@ -11,7 +11,7 @@ import { UsersThreeIcon } from 'phosphor-react-native/src/icons/UsersThree';
 import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
-import { View, type ScrollViewInstance } from 'react-native';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/feature/common/components/button';
 import { FlashHighlight } from '@/feature/common/components/flash-highlight';
@@ -30,9 +30,8 @@ import { ScreenScrollView, ScreenSection, ScreenSectionHeader } from '@/feature/
 import { Skeleton } from '@/feature/common/components/skeleton';
 import { IconTile } from '@/feature/common/components/icon-tile';
 import { Text } from '@/feature/common/components/text';
-import { RADII } from '@/feature/common/constants/layout';
+import { RADII, SPACING } from '@/feature/common/constants/layout';
 import { errorMessage } from '@/feature/common/helpers/error-message';
-import { useTheme } from '@/feature/common/helpers/use-theme';
 import { commonCatalog } from '@/feature/common/translations/catalog';
 import { COURSE_TYPE_KEYS } from '@/feature/course/constants/course-type';
 import { courseCatalog } from '@/feature/course/translations/catalog';
@@ -49,9 +48,9 @@ import { Stat, StatGrid } from '@/feature/teach/components/stat-grid';
 import { TeachCourseArtwork } from '@/feature/teach/components/teach-course-artwork';
 import { TeachSessionCard } from '@/feature/teach/components/teach-session-card';
 import { teachCatalog } from '@/feature/teach/translations/catalog';
-import type { NewsfeedPost } from '@/feature/teach/types/teach';
+import type { CourseAnalyticsLearner, NewsfeedPost } from '@/feature/teach/types/teach';
 
-const LEARNER_PREVIEW = 5;
+const LEARNER_PREVIEW = 3;
 
 export default function TeachCourseScreen() {
   const t = useTranslations(teachCatalog);
@@ -59,7 +58,6 @@ export default function TeachCourseScreen() {
   const common = useTranslations(commonCatalog);
   const courseCopy = useTranslations(courseCatalog);
   const format = useFormatters();
-  const { colors } = useTheme();
   const { courseId = '', title } = useLocalSearchParams<{ courseId: string; title?: string }>();
   const courses = useTeachingCoursesQuery();
   const analytics = useCourseAnalyticsQuery(courseId);
@@ -93,6 +91,22 @@ export default function TeachCourseScreen() {
     );
   }
 
+  const toGradeStat = course ? (
+    <Stat
+      iconShape="circle"
+      label={t('statToGrade')}
+      icon={ClipboardTextIcon}
+      tone={course.toGrade > 0 ? 'warning' : 'neutral'}
+      value={format.number(course.toGrade)}
+    />
+  ) : null;
+
+  const openLearner = (learner: CourseAnalyticsLearner) =>
+    router.push({
+      pathname: '/courses/[courseId]/learner/[profileId]',
+      params: { courseId, profileId: learner.id }
+    });
+
   const typeLabel = course?.type
     ? course.type in COURSE_TYPE_KEYS
       ? courseCopy(COURSE_TYPE_KEYS[course.type as keyof typeof COURSE_TYPE_KEYS])
@@ -113,32 +127,39 @@ export default function TeachCourseScreen() {
       {!course ? (
         <Skeleton height={124} radius={RADII.xl} />
       ) : (
-        <StatGrid>
-          <Stat label={t('statEnrolled')} icon={UsersIcon} tone="primary" value={format.number(course.enrolled)} />
-          <Stat
-            label={t('statCompleted')}
-            icon={CheckCircleIcon}
-            tone="success"
-            value={format.percent(course.completionRate)}
-            detail={t('statCompletedDetail', { completed: course.completed, enrolled: course.enrolled })}
-          />
+        <View style={styles.stats}>
+          <StatGrid>
+            <Stat
+              iconShape="circle"
+              label={t('statEnrolled')}
+              icon={UsersIcon}
+              tone="primary"
+              value={format.number(course.enrolled)}
+            />
+            <Stat
+              iconShape="circle"
+              label={t('statCompleted')}
+              icon={CheckCircleIcon}
+              tone="success"
+              value={format.percent(course.completionRate)}
+              detail={t('statCompletedDetail', { completed: course.completed, enrolled: course.enrolled })}
+            />
+            {course.overdue === null ? toGradeStat : null}
+          </StatGrid>
           {course.overdue !== null ? (
-            <Stat
-              label={t('statOverdue')}
-              icon={WarningCircleIcon}
-              tone={course.overdue > 0 ? 'danger' : 'neutral'}
-              value={format.number(course.overdue)}
-              detail={t('statOverdueDetail')}
-            />
-          ) : (
-            <Stat
-              label={t('statToGrade')}
-              icon={ClipboardTextIcon}
-              tone={course.toGrade > 0 ? 'warning' : 'neutral'}
-              value={format.number(course.toGrade)}
-            />
-          )}
-        </StatGrid>
+            <StatGrid>
+              {toGradeStat}
+              <Stat
+                iconShape="circle"
+                label={t('statOverdue')}
+                icon={WarningCircleIcon}
+                tone={course.overdue > 0 ? 'danger' : 'neutral'}
+                value={format.number(course.overdue)}
+                detail={t('statOverdueDetail')}
+              />
+            </StatGrid>
+          ) : null}
+        </View>
       )}
 
       {course?.type === 'LIVE_CLASS' && <TeachSessionCard courseId={courseId} />}
@@ -147,7 +168,7 @@ export default function TeachCourseScreen() {
         <ItemGroup>
           <Item onPress={() => router.push({ pathname: '/courses/[courseId]/people', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={UsersThreeIcon} />
+              <IconTile icon={UsersThreeIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{staff('coursePeople')}</ItemTitle>
@@ -159,7 +180,7 @@ export default function TeachCourseScreen() {
           </Item>
           <Item onPress={() => router.push({ pathname: '/courses/[courseId]/settings', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={GearSixIcon} />
+              <IconTile icon={GearSixIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{staff('courseSettings')}</ItemTitle>
@@ -171,7 +192,7 @@ export default function TeachCourseScreen() {
           </Item>
           <Item onPress={() => router.push({ pathname: '/course/[courseId]', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={BookOpenTextIcon} />
+              <IconTile icon={BookOpenTextIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{staff('viewAsStudent')}</ItemTitle>
@@ -186,11 +207,9 @@ export default function TeachCourseScreen() {
 
       {course && (
         <ItemGroup>
-          <Item
-            onPress={() => router.push({ pathname: '/submissions', params: { courseId, courseTitle: course.title } })}
-          >
+          <Item onPress={() => router.push({ pathname: '/courses/[courseId]/submissions', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={ClipboardTextIcon} />
+              <IconTile icon={ClipboardTextIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{t('gradeSubmissionsTitle')}</ItemTitle>
@@ -204,7 +223,7 @@ export default function TeachCourseScreen() {
           </Item>
           <Item onPress={() => router.push({ pathname: '/courses/[courseId]/attendance', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={CalendarCheckIcon} />
+              <IconTile icon={CalendarCheckIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{t('attendance')}</ItemTitle>
@@ -216,7 +235,7 @@ export default function TeachCourseScreen() {
           </Item>
           <Item onPress={() => router.push({ pathname: '/courses/[courseId]/announce', params: { courseId } })}>
             <ItemMedia>
-              <IconTile icon={MegaphoneIcon} />
+              <IconTile icon={MegaphoneIcon} tone="primary" shape="circle" size={36} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{t('announce')}</ItemTitle>
@@ -230,7 +249,20 @@ export default function TeachCourseScreen() {
       )}
 
       <ScreenSection>
-        <ScreenSectionHeader title={t('lowestProgress')} />
+        <ScreenSectionHeader
+          title={t('lowestProgress')}
+          action={
+            (analytics.data?.students.length ?? 0) > LEARNER_PREVIEW ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onPress={() => router.push({ pathname: '/courses/[courseId]/people', params: { courseId } })}
+              >
+                <ButtonText>{staff('seeAll')}</ButtonText>
+              </Button>
+            ) : undefined
+          }
+        />
         {analytics.isPending && <Skeleton height={180} radius={14} />}
         {analytics.isError && (
           <Text variant="caption" tone="muted">
@@ -245,7 +277,7 @@ export default function TeachCourseScreen() {
         {learners.length > 0 && (
           <ItemGroup>
             {learners.map((learner) => (
-              <LearnerProgressRow key={learner.id} learner={learner} />
+              <LearnerProgressRow key={learner.id} learner={learner} onPress={openLearner} />
             ))}
           </ItemGroup>
         )}
@@ -290,3 +322,7 @@ export default function TeachCourseScreen() {
     </ScreenScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  stats: { gap: SPACING.xs }
+});

@@ -48,7 +48,8 @@ function pathCourse(
     cost: 0,
     currency: 'USD',
     lessonCount: 2,
-    exerciseCount: 0
+    exerciseCount: 0,
+    videoSeconds: 0
   };
 }
 

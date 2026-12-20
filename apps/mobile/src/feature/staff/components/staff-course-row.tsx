@@ -1,7 +1,6 @@
 import {
   Item,
   ItemActions,
-  ItemChevron,
   ItemContent,
   ItemDescription,
   ItemMedia,
@@ -12,46 +11,39 @@ import { CourseThumbnail } from '@/feature/course/components/course-thumbnail';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { staffCatalog } from '@/feature/staff/translations/catalog';
-import { teachCatalog } from '@/feature/teach/translations/catalog';
 import type { TeachingCourse } from '@/feature/teach/types/teach';
 
 type StaffCourseRowProps = { course: TeachingCourse; onPress: (course: TeachingCourse) => void };
 
-/** A course the viewer teaches or manages: published state, learners, average completion and grading waiting. */
+/** A course the viewer teaches or manages: learners and average completion, with its published state on the right. */
 export function StaffCourseRow({ course, onPress }: StaffCourseRowProps) {
   const t = useTranslations(staffCatalog);
-  const teach = useTranslations(teachCatalog);
   const format = useFormatters();
   const status = course.isPublished ? t('published') : t('draft');
-  const learners = t('learnerCount', { count: course.enrolled });
-  const completion =
-    course.enrolled > 0 ? t('averageCompletionShort', { percent: format.percent(course.averageProgress) }) : null;
-  const toGrade = course.toGrade > 0 ? teach('toGradeCount', { count: course.toGrade }) : null;
+  const completion = t('averageCompletionShort', { percent: format.percent(course.averageProgress) });
+  const detail = course.isPublished
+    ? [t('learnerCount', { count: course.enrolled }), completion].join(' · ')
+    : t('notVisibleToLearners');
 
   return (
     <Item
       onPress={() => onPress(course)}
-      accessibilityLabel={[course.title, status, learners, completion, toGrade].filter(Boolean).join(', ')}
+      accessibilityLabel={[t('typeCourse'), course.title, detail, status].join(', ')}
     >
       <ItemMedia>
-        <CourseThumbnail uri={course.bannerImage || course.logo} size={44} recyclingKey={course.id} />
+        <CourseThumbnail uri={course.bannerImage || course.logo} size={52} recyclingKey={course.id} />
       </ItemMedia>
       <ItemContent>
+        <Text variant="micro" tone="muted" numberOfLines={1}>
+          {t('typeCourse')}
+        </Text>
         <ItemTitle numberOfLines={2}>{course.title}</ItemTitle>
-        <ItemDescription numberOfLines={1}>
-          <Text variant="captionStrong" tone={course.isPublished ? 'success' : 'muted'}>
-            {status}
-          </Text>
-          {` · ${learners}`}
-        </ItemDescription>
-        {completion || toGrade ? (
-          <Text variant="caption" tone="subtle" numberOfLines={1}>
-            {[completion, toGrade].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
+        <ItemDescription numberOfLines={2}>{detail}</ItemDescription>
       </ItemContent>
       <ItemActions>
-        <ItemChevron />
+        <Text variant="captionStrong" tone={course.isPublished ? 'success' : 'muted'}>
+          {status}
+        </Text>
       </ItemActions>
     </Item>
   );

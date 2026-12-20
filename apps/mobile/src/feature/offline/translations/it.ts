@@ -35,5 +35,9 @@ export const it: TranslatedMessages<typeof en> = {
   signInToSave: 'Accedi di nuovo per salvare i tuoi progressi.',
   staffOfflineTitle: 'Sei offline',
   staffOfflineDescription:
-    'Valutazioni, presenze e dati degli studenti richiedono una connessione. L’app si riapre quando torni online.'
+    'Valutazioni, presenze e dati degli studenti richiedono una connessione. L’app si riapre quando torni online.',
+  adminOfflineDescription:
+    "Statistiche dell'organizzazione, persone e inviti richiedono una connessione. L'app si riapre quando torni online.",
+  stillOffline: 'Ancora offline',
+  stillOfflineDescription: 'Controlla il Wi-Fi o i dati mobili e riprova.'
 };

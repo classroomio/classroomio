@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TCourse, TLearningPath, TLearningPathCourse, TLearningPathMember, TNewLearningPath } from '@db/types';
 import { submissionMeetsCompletionPolicySql } from '../course/progression';
+import { courseVideoSecondsSql } from '../course/course-facts';
 import { ROLE } from '@cio/utils/constants';
 
 export type TLearningPathCourseRow = {
@@ -26,6 +27,8 @@ export type TLearningPathCourseRow = {
   currency: string;
   lessonCount: number;
   exerciseCount: number;
+  /** Sum of known lesson video lengths, used when the course sets no duration. */
+  videoSeconds: number;
 };
 
 export type TLearningPathListRow = {
@@ -245,7 +248,8 @@ export async function listLearningPathCourses(
           SELECT count(*)::int FROM ${schema.exercise} AS pe
           LEFT JOIN ${schema.lesson} AS pel ON pel.id = pe.lesson_id
           WHERE pe.course_id = "course"."id" OR pel.course_id = "course"."id"
-        )`
+        )`,
+        videoSeconds: courseVideoSecondsSql(schema.course.id)
       })
       .from(schema.learningPathCourse)
       .innerJoin(schema.course, eq(schema.course.id, schema.learningPathCourse.courseId))

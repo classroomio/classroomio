@@ -22,5 +22,9 @@ export const it: TranslatedMessages<typeof en> = {
   originalPrice: 'Prezzo originale {price}',
   pathsTitle: 'Percorsi di apprendimento',
   coursesTitle: 'Corsi',
-  searchCatalog: 'Cerca percorsi e corsi'
+  searchCatalog: 'Cerca percorsi e corsi',
+  recommendedTitle: 'Consigliati per te',
+  noMatchesTitle: 'Nessun risultato',
+  noMatchesDescription: 'Prova un’altra ricerca o cancella i filtri.',
+  catalogNote: 'Iscriviti qui a corsi e percorsi gratuiti. L’iscrizione a pagamento avviene sul sito web.'
 };

@@ -3,7 +3,6 @@ export const en = {
   methodFaceUnlock: 'face unlock',
   methodBiometrics: 'biometrics',
   lockDuration: { one: '{count} minute', other: '{count} minutes' },
-  settingDescription: 'Asks when you open the app and after {duration} in the background.',
   settingSetUp: 'Set up {method} in your device settings to use it here.',
   settingUnsupported: 'This device does not support biometric unlock.',
   turnOnPrompt: 'Turn on {method}',
@@ -23,5 +22,6 @@ export const en = {
   lockedDescriptionWithEmail: 'Signed in as {email}. Use {method} to continue.',
   errorLockout: '{method} is locked after too many attempts. Use your device passcode.',
   errorNotSetUp: '{method} is not set up on this device.',
-  errorNotRecognized: '{method} did not recognize you. Try again.'
+  errorNotRecognized: '{method} did not recognize you. Try again.',
+  appLock: 'App lock'
 };

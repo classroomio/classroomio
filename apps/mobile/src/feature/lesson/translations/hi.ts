@@ -120,5 +120,8 @@ export const hi: TranslatedMessages<typeof en> = {
   videoQualityValue: 'वीडियो क्वालिटी, {quality}',
   sessionExpiredTitle: 'आपका सेशन समाप्त हो गया है',
   sessionExpiredDescription: 'यह वीडियो देखने के लिए फिर से साइन इन करें।',
-  signInAgain: 'फिर से साइन इन करें'
+  signInAgain: 'फिर से साइन इन करें',
+  lessonOfTotal: 'पाठ {position} / {total}',
+  offlineReady: 'ऑफ़लाइन उपलब्ध',
+  takeKnowledgeCheck: 'ज्ञान जाँच दें'
 };

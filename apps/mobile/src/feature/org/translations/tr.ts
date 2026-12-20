@@ -12,5 +12,7 @@ export const tr: TranslatedMessages<typeof en> = {
   noOrgDescription:
     'Bu hesap hiçbir kuruluşa üye değil. Eğitim yöneticinizden sizi davet etmesini isteyin, ardından yeniden giriş yapın.',
   chooseTitle: 'Bir kuruluş seçin',
-  chooseDescription: 'Kuruluşunuzu daha sonra profilinizden değiştirebilirsiniz.'
+  switchTitle: 'Kuruluş değiştir',
+  switchedTo: '{org} kuruluşuna geçildi',
+  chooseDescription: 'Kuruluşu daha sonra Ayarlar’dan değiştirebilirsiniz.'
 };

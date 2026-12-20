@@ -126,5 +126,8 @@ export const pl: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Jakość wideo, {quality}',
   sessionExpiredTitle: 'Sesja wygasła',
   sessionExpiredDescription: 'Zaloguj się ponownie, aby obejrzeć wideo.',
-  signInAgain: 'Zaloguj się ponownie'
+  signInAgain: 'Zaloguj się ponownie',
+  lessonOfTotal: 'Lekcja {position} z {total}',
+  offlineReady: 'Dostępne offline',
+  takeKnowledgeCheck: 'Rozwiąż test wiedzy'
 };

@@ -5,15 +5,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon, type AppIcon } from '@/feature/common/components/icon';
 import { PressableScale } from '@/feature/common/components/pressable-scale';
-import { RADII } from '@/feature/common/constants/layout';
+import { Text } from '@/feature/common/components/text';
+import { RADII, SPACING } from '@/feature/common/constants/layout';
 import { selectionHaptic } from '@/feature/common/helpers/haptics';
 import { useTheme } from '@/feature/common/helpers/use-theme';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { teachCatalog } from '@/feature/teach/translations/catalog';
 import type { AttendanceStatus } from '@/feature/teach/types/teach';
-
-const SIZE = 36;
-const HIT_SLOP = { top: 4, bottom: 4, left: 2, right: 2 } as const;
 
 const OPTIONS: Array<{ status: AttendanceStatus; icon: AppIcon; label: 'present' | 'statusLate' | 'absent' }> = [
   { status: 'present', icon: CheckIcon, label: 'present' },
@@ -27,20 +25,21 @@ type AttendanceStatusControlProps = {
   onChange: (status: AttendanceStatus) => void;
 };
 
-/** Present, late and absent as three square toggles; the chosen one fills with its status colour. */
+/** Present, late and absent as three labelled buttons; the chosen one is tinted with its status colour. */
 export function AttendanceStatusControl({ value, learner, onChange }: AttendanceStatusControlProps) {
   const t = useTranslations(teachCatalog);
   const { colors } = useTheme();
-  const fill: Record<AttendanceStatus, string> = {
-    present: colors.success,
-    late: colors.warning,
-    absent: colors.danger
+  const accent: Record<AttendanceStatus, { color: string; tint: string }> = {
+    present: { color: colors.success, tint: colors.successTint },
+    late: { color: colors.warning, tint: colors.warningTint },
+    absent: { color: colors.danger, tint: colors.dangerTint }
   };
 
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('markLearner', { name: learner })} style={styles.row}>
       {OPTIONS.map((option) => {
         const selected = value === option.status;
+        const color = selected ? accent[option.status].color : colors.inkMuted;
 
         return (
           <PressableScale
@@ -48,17 +47,24 @@ export function AttendanceStatusControl({ value, learner, onChange }: Attendance
             accessibilityRole="radio"
             accessibilityLabel={t(option.label)}
             accessibilityState={{ selected }}
-            hitSlop={HIT_SLOP}
-            scaleTo={0.9}
+            scaleTo={0.96}
             onPress={() => {
               if (selected) return;
 
               selectionHaptic();
               onChange(option.status);
             }}
-            style={[styles.option, { backgroundColor: selected ? fill[option.status] : colors.muted }]}
+            style={[
+              styles.option,
+              selected
+                ? { backgroundColor: accent[option.status].tint, borderColor: accent[option.status].color }
+                : { backgroundColor: colors.surface, borderColor: colors.border }
+            ]}
           >
-            <Icon icon={option.icon} size={18} weight="bold" color={selected ? colors.onSolid : colors.inkSubtle} />
+            <Icon icon={option.icon} size={15} weight="bold" color={color} />
+            <Text variant="captionStrong" numberOfLines={1} style={{ color }}>
+              {t(option.label)}
+            </Text>
           </PressableScale>
         );
       })}
@@ -67,12 +73,16 @@ export function AttendanceStatusControl({ value, learner, onChange }: Attendance
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 6 },
+  row: { flexDirection: 'row', gap: SPACING.xs },
   option: {
-    width: SIZE,
-    height: SIZE,
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: SPACING.xxs,
+    paddingHorizontal: SPACING.xs,
+    borderWidth: 1,
     borderRadius: RADII.md,
     borderCurve: 'continuous'
   }

@@ -7,7 +7,6 @@ export const de: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'Gesichtsentsperrung',
   methodBiometrics: 'Biometrie',
   lockDuration: { one: '{count} Minute', other: '{count} Minuten' },
-  settingDescription: 'Fragt beim Öffnen der App und nach {duration} im Hintergrund.',
   settingSetUp: 'Richten Sie {method} in den Einstellungen Ihres Geräts ein, um die Entsperrung hier zu nutzen.',
   settingUnsupported: 'Dieses Gerät unterstützt keine biometrische Entsperrung.',
   turnOnPrompt: 'Entsperren mit {method} aktivieren',
@@ -27,5 +26,6 @@ export const de: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Angemeldet als {email}. Verwenden Sie {method}, um fortzufahren.',
   errorLockout: '{method} ist nach zu vielen Versuchen gesperrt. Verwenden Sie den Code Ihres Geräts.',
   errorNotSetUp: '{method} ist auf diesem Gerät nicht eingerichtet.',
-  errorNotRecognized: '{method} hat Sie nicht erkannt. Versuchen Sie es erneut.'
+  errorNotRecognized: '{method} hat Sie nicht erkannt. Versuchen Sie es erneut.',
+  appLock: 'App-Sperre'
 };

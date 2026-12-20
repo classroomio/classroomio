@@ -22,5 +22,29 @@ export const es: TranslatedMessages<typeof en> = {
   notConfiguredTitle: 'El asistente no está disponible',
   notConfiguredDescription: 'Este servidor no tiene un proveedor de IA configurado.',
   noCoursesTitle: 'Únete primero a un curso',
-  noCoursesDescription: 'El asistente responde preguntas sobre los cursos en los que estás inscrito.'
+  noCoursesDescription: 'El asistente responde preguntas sobre los cursos en los que estás inscrito.',
+  sheetTitle: 'ClassroomIO AI',
+  greeting: 'Hola, {name}. Soy tu asistente de aprendizaje. Pregúntame sobre tus cursos, clases en vivo u objetivos.',
+  greetingNoName: 'Hola, soy tu asistente de aprendizaje. Pregúntame sobre tus cursos, clases en vivo u objetivos.',
+  promptNext: '¿Qué debería aprender ahora?',
+  promptLiveClass: '¿Cuándo es mi próxima clase en vivo?',
+  promptStreak: '¿Cómo va mi racha?',
+  promptProgress: 'Resume mi progreso',
+  placeholderAnything: 'Pregunta lo que quieras',
+  descriptionTutor: 'Sobre tus estudiantes y cursos',
+  descriptionAdmin: 'Sobre tu academia y tu equipo',
+  greetingTutor: 'Hola {name}, soy tu asistente docente. Pregúntame sobre tus estudiantes, cursos y entregas.',
+  greetingTutorNoName: 'Hola, soy tu asistente docente. Pregúntame sobre tus estudiantes, cursos y entregas.',
+  greetingAdmin:
+    'Hola {name}, soy el asistente de tu academia. Pregúntame sobre estudiantes, cursos, tu equipo o este mes.',
+  greetingAdminNoName:
+    'Hola, soy el asistente de tu academia. Pregúntame sobre estudiantes, cursos, tu equipo o este mes.',
+  promptNudge: '¿Quién necesita un recordatorio esta semana?',
+  promptLowestCompletion: '¿Qué curso tiene la finalización más baja?',
+  promptSubmissions: 'Resume las entregas recientes',
+  promptAnnouncement: 'Redacta un anuncio',
+  promptLearnersOverall: '¿Cómo van los estudiantes en general?',
+  promptFastestGrowing: '¿Qué curso crece más rápido?',
+  promptTeam: '¿Quién está en mi equipo?',
+  promptMonth: 'Resume este mes'
 };

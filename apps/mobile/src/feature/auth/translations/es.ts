@@ -59,5 +59,12 @@ export const es: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'Enlace de invitación',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'Puedes crear una cuenta en la siguiente pantalla.',
-  inviteLinkInvalid: 'Este no es un enlace de invitación de ClassroomIO. Copia el enlace completo e inténtalo de nuevo.'
+  inviteLinkInvalid:
+    'Este no es un enlace de invitación de ClassroomIO. Copia el enlace completo e inténtalo de nuevo.',
+  welcomeTitle: 'Te damos la bienvenida a ClassroomIO',
+  welcomeSubtitle: 'Inicia sesión para ver lo que requiere tu atención.',
+  orgCount: {
+    one: 'Tu cuenta pertenece a {count} organización.',
+    other: 'Tu cuenta pertenece a {count} organizaciones.'
+  }
 };

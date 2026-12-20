@@ -9,29 +9,15 @@ export const da: TranslatedMessages<typeof en> = {
     'Du er ikke underviser på noget kursus i denne organisation. En administrator kan tilføje dig til et kursusteam fra webdashboardet.',
   queueLoadError: 'Bedømmelseskøen blev ikke indlæst',
   seeAll: 'Se alle {count}',
-  queueHeader: { one: '{count} aflevering, ældste først.', other: '{count} afleveringer, ældste først.' },
-  oldestWaitedDays: { one: 'Den ældste har ventet {count} dag.', other: 'Den ældste har ventet {count} dage.' },
-  oldestWaitedHours: { one: 'Den ældste har ventet {count} time.', other: 'Den ældste har ventet {count} timer.' },
-  oldestWaitedMinutes: {
-    one: 'Den ældste har ventet {count} minut.',
-    other: 'Den ældste har ventet {count} minutter.'
-  },
   allGradedTitle: 'Alle afleveringer er bedømt',
   allGradedDescription: 'Ingen afleveringer i dine kurser venter på en bedømmelse.',
   allGradedCourseDescription: 'Ingen afleveringer i {course} venter på en bedømmelse.',
   waitingDays: { one: 'Venter {count} dag', other: 'Venter {count} dage' },
   waitingHours: { one: 'Venter {count} time', other: 'Venter {count} timer' },
   waitingMinutes: { one: 'Venter {count} minut', other: 'Venter {count} minutter' },
-  waiting: 'Venter',
   late: 'For sent',
   submittedLate: 'afleveret for sent',
   formerLearner: 'Tidligere deltager',
-  answerKindWritten: 'tekst',
-  answerKindVideo: 'video',
-  answerKindFile: 'fil',
-  answerKindLink: 'link',
-  answerKindImage: 'billede',
-  answerKindChoices: 'valg',
   scoreEveryQuestionTitle: 'Giv point for hvert besvaret spørgsmål',
   scoreEveryQuestionDescription: 'Hver score skal være et helt tal inden for spørgsmålets point.',
   gradeSaved: 'Bedømmelse gemt',
@@ -41,8 +27,6 @@ export const da: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Aflevering slettet',
   submissionNotDeleted: 'Afleveringen blev ikke slettet',
   deleteSubmission: 'Slet aflevering',
-  saveAndNext: 'Gem og næste',
-  saveGrade: 'Gem bedømmelse',
   deleteSubmissionTitle: 'Slet denne aflevering?',
   deleteSubmissionDescription:
     'Svar og point fra {learner} til {exercise} fjernes, og opgaven kan afleveres igen. Det kan ikke fortrydes.',
@@ -160,7 +144,6 @@ export const da: TranslatedMessages<typeof en> = {
   absent: 'Fraværende',
   notMarked: 'Ikke registreret',
   markAllPresent: 'Alle til stede',
-  markAllAbsent: 'Alle fraværende',
   findLearner: 'Find en deltager',
   courseTeam: 'Kursusteam',
   courseMember: 'Kursusmedlem',
@@ -205,30 +188,11 @@ export const da: TranslatedMessages<typeof en> = {
   sessionLiveNow: 'Live nu',
   statusLate: 'For sent',
   markedOf: { one: '{marked} af {count} registreret', other: '{marked} af {count} registreret' },
-  markRestAbsent: {
-    one: 'Registrér den {count} uregistrerede deltager som fraværende',
-    other: 'Registrér de {count} uregistrerede deltagere som fraværende'
-  },
-  confirmAllPresentTitle: {
-    one: 'Registrér {count} deltager som til stede?',
-    other: 'Registrér alle {count} deltagere som til stede?'
-  },
-  confirmAllAbsentTitle: {
-    one: 'Registrér {count} deltager som fraværende?',
-    other: 'Registrér alle {count} deltagere som fraværende?'
-  },
-  confirmReplaceMarks: {
-    one: 'Det erstatter {count} registrering, der allerede er gemt for denne session, inklusive check-ins.',
-    other: 'Det erstatter {count} registreringer, der allerede er gemt for denne session, inklusive check-ins.'
-  },
   checkedInAt: 'tjekket ind {time}',
   checkedInTime: 'Tjekket ind {time}',
   markLearner: 'Fremmøde for {name}',
-  attendanceHint: 'Stryg til højre på en deltager for at registrere til stede, eller til venstre for fraværende.',
   titleCheckIn: 'Check-in',
   startCheckIn: 'Start check-in',
-  startCheckInDescription: 'Vis en kode, som deltagerne bruger til at registrere sig som til stede',
-  checkInOpen: 'Check-in er åben',
   checkInOpenDetail: 'Kode {code} · {time} tilbage',
   showCode: 'Vis kode',
   startingCheckIn: 'Starter check-in',
@@ -252,5 +216,34 @@ export const da: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Bedøm afleveringer',
   allGradedShort: 'Intet venter på bedømmelse',
   attendanceDescription: 'Registrér deltagere som til stede, for sent eller fraværende pr. session',
-  announceDescription: 'Opslå i kursets nyhedsfeed'
+  announceDescription: 'Opslå i kursets nyhedsfeed',
+
+  scoreOfMax: '{score} af {max}',
+  noFeedback: 'Der blev ikke skrevet feedback.',
+  requestResubmission: 'Bed om ny aflevering',
+  requestResubmissionTitle: 'Bed om en ny aflevering?',
+  requestResubmissionDescription:
+    '{learner} får besked og kan aflevere øvelsen igen. Dette forsøg forsvinder fra bedømmelseskøen.',
+  requestResubmissionWithFeedback: '{learner} får besked og kan aflevere øvelsen igen. Din feedback sendes med.',
+  resubmissionRequested: 'Der er bedt om en ny aflevering',
+  resubmissionNotRequested: 'Anmodningen om ny aflevering blev ikke sendt',
+  approveAndSendFeedback: 'Godkend og send feedback',
+  editGrade: 'Rediger',
+  sessionLiveToday: 'Live i dag',
+  durationMinutes: { one: '{count} min', other: '{count} min' },
+  learnerCount: { one: '{count} kursist', other: '{count} kursister' },
+  changeSession: 'Skift session',
+  leftToMark: { one: '{count} tilbage', other: '{count} tilbage' },
+  clearMarks: 'Ryd',
+  markMoreToSave: { one: 'Markér {count} mere for at gemme', other: 'Markér {count} mere for at gemme' },
+  saveAttendance: 'Gem fremmøde',
+  done: 'Færdig',
+  attendanceSaved: 'Fremmøde gemt',
+  viewOnWeb: 'Se på web',
+  markAnotherSession: 'Registrér en anden session',
+
+  fullRecordOnWeb: 'Se hele oversigten på nettet',
+  fullRecordOnWebDescription:
+    'Hver kursists historik og fremmøde pr. session findes på kursets Fremmøde-side i ClassroomIO-webdashboardet.',
+  viewLearnerProfile: 'Se kursistens profil'
 };

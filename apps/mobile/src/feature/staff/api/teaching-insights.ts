@@ -2,13 +2,14 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 
 import { request } from '@/feature/common/api/request';
 import { useApi } from '@/feature/common/components/api-provider';
-import type { LearnerFilter, NudgeResult, TeachingLearner } from '@/feature/staff/types/staff';
+import type { LearnerFilter, LearnerMessageInput, NudgeResult, TeachingLearner } from '@/feature/staff/types/staff';
+import { teachKeys } from '@/feature/teach/api/teach-scope';
 import { useTeachScope } from '@/feature/teach/api/teach-scope';
 
 import { staffKeys } from './staff-keys';
 
 const PAGE_SIZE = 20;
-const SESSION_LIMIT = 10;
+const SESSION_LIMIT = 50;
 
 export function useTeachingStatsQuery() {
   const api = useApi();
@@ -130,4 +131,119 @@ export function useNudgeLearnerMutation() {
       );
     }
   });
+}
+
+/** Sends a learner a personal message about one course. */
+export function useMessageLearnerMutation() {
+  const api = useApi();
+
+  return useMutation({
+    mutationFn: async (input: LearnerMessageInput) =>
+      (await request(api.account['teaching-learners'].nudge.$post({ json: input }))).data
+  });
+}
+
+/** One learner's events in one course, newest first. */
+export function useLearnerActivityQuery(courseId: string, profileId: string, limit = 5) {
+  const api = useApi();
+  const { userId, orgId, enabled } = useTeachScope();
+
+  return useQuery({
+    queryKey: [...staffKeys.learnerActivity(userId, orgId, courseId, profileId), limit],
+    queryFn: async () =>
+      (await request(api.account['teaching-activity'].$get({ query: { limit: String(limit), courseId, profileId } })))
+        .data,
+    enabled: enabled && Boolean(courseId && profileId)
+  });
+}
+
+/** Learning paths with a course the viewer teaches; every path for an org admin. */
+export function useTeachingPathsQuery() {
+  const api = useApi();
+  const { userId, orgId, enabled } = useTeachScope();
+
+  return useQuery({
+    queryKey: staffKeys.paths(userId, orgId),
+    queryFn: async () => (await request(api.account['teaching-paths'].$get())).data,
+    enabled
+  });
+}
+
+/** Nudges every learner who needs one and refreshes the learner lists. */
+export function useNudgeAllMutation() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const { userId, orgId } = useTeachScope();
+
+  return useMutation({
+    mutationFn: async (courseId?: string) => {
+      const json = courseId ? { courseId } : {};
+
+      return (await request(api.account['teaching-learners']['nudge-all'].$post({ json }))).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: staffKeys.learnersAll(userId, orgId) })
+  });
+}
+
+export function useUpcomingSubmissionQuery(exerciseId: string) {
+  const api = useApi();
+  const { userId, orgId, enabled } = useTeachScope();
+
+  return useQuery({
+    queryKey: staffKeys.upcomingSubmission(userId, orgId, exerciseId),
+    queryFn: async () =>
+      (await request(api.account['teaching-submissions'].upcoming[':exerciseId'].$get({ param: { exerciseId } }))).data,
+    enabled: enabled && Boolean(exerciseId)
+  });
+}
+
+export function useRemindPendingMutation(exerciseId: string) {
+  const api = useApi();
+
+  return useMutation({
+    mutationFn: async () =>
+      (
+        await request(
+          api.account['teaching-submissions'].upcoming[':exerciseId'].remind.$post({ param: { exerciseId } })
+        )
+      ).data
+  });
+}
+
+/** One learner's progress, grades and exercise attempts in a course. */
+export function useLearnerAnalyticsQuery(courseId: string, profileId: string) {
+  const api = useApi();
+  const { userId, orgId, enabled } = useTeachScope();
+
+  return useQuery({
+    queryKey: staffKeys.learnerAnalytics(userId, orgId, courseId, profileId),
+    queryFn: async () =>
+      (
+        await request(
+          api.course[':courseId'].members[':userId'].analytics.$get({
+            param: { courseId, userId: profileId },
+            query: {}
+          })
+        )
+      ).data,
+    enabled: enabled && Boolean(courseId && profileId)
+  });
+}
+
+export function useStaffPathQuery(pathId: string) {
+  const api = useApi();
+  const { userId, orgId, enabled } = useTeachScope();
+
+  return useQuery({
+    queryKey: staffKeys.path(userId, orgId, pathId),
+    queryFn: async () => (await request(api['learning-path'][':pathId'].$get({ param: { pathId } }))).data,
+    enabled: enabled && Boolean(pathId)
+  });
+}
+
+export function useInvalidateTeachingCourses() {
+  const queryClient = useQueryClient();
+  const { userId, orgId } = useTeachScope();
+
+  return () => queryClient.invalidateQueries({ queryKey: teachKeys.courses(userId, orgId) });
 }

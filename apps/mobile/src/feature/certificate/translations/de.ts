@@ -16,7 +16,6 @@ export const de: TranslatedMessages<typeof en> = {
   emptyTitle: 'Noch keine Zertifikate',
   emptyDescription: 'Schließen Sie einen Kurs ab, um Ihr erstes Zertifikat zu erhalten.',
   offlineNotice: 'Sie sind offenbar offline. Diese Zertifikate sind auf diesem Gerät gespeichert.',
-  sectionStillToEarn: 'Noch zu erwerben',
   issuedOn: 'Ausgestellt am {date}',
   savedOnThisDevice: 'Auf diesem Gerät gespeichert',
   progressComplete: '{percent} abgeschlossen',
@@ -49,5 +48,13 @@ export const de: TranslatedMessages<typeof en> = {
   idCopied: 'Zertifikat-ID kopiert',
   recipientFallback: 'Empfänger',
   copyId: 'ID kopieren',
-  openCourse: 'Kurs öffnen'
+  openCourse: 'Kurs öffnen',
+  statEarned: 'Erhalten',
+  statInProgress: 'In Arbeit',
+  statAvailable: 'Verfügbar',
+  sectionOnYourWay: 'Auf dem Weg',
+  sectionAvailable: 'Noch zu erwerben',
+  availableDescription: 'Zertifikat bei Abschluss',
+  start: 'Starten',
+  lessonsToGo: { one: 'Noch {count} Lektion', other: 'Noch {count} Lektionen' }
 };

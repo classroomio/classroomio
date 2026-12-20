@@ -120,5 +120,8 @@ export const da: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Videokvalitet, {quality}',
   sessionExpiredTitle: 'Din session er udløbet',
   sessionExpiredDescription: 'Log ind igen for at se videoen.',
-  signInAgain: 'Log ind igen'
+  signInAgain: 'Log ind igen',
+  lessonOfTotal: 'Lektion {position} af {total}',
+  offlineReady: 'Klar offline',
+  takeKnowledgeCheck: 'Tag videnstjek'
 };

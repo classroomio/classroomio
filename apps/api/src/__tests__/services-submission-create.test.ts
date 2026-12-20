@@ -13,6 +13,7 @@ vi.mock('@cio/db/queries/submission', () => ({
   getSubmissionsByCourseIdWithDetails: vi.fn(),
   getSubmissionsForGrading: vi.fn(),
   hasSubmission: vi.fn(),
+  hasUnreturnedSubmission: vi.fn(),
   insertQuestionAnswersBatch: vi.fn(),
   lockSubmissionAttempt: vi.fn(),
   updateQuestionAnswer: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock('@api/services/course/completion', () => ({ evaluateCourseCertification:
 import {
   createSubmission,
   hasSubmission,
+  hasUnreturnedSubmission,
   insertQuestionAnswersBatch,
   lockSubmissionAttempt
 } from '@cio/db/queries/submission';
@@ -87,6 +89,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getCourseById).mockResolvedValue([{ id: COURSE_ID }] as never);
   vi.mocked(hasSubmission).mockResolvedValue(false);
+  vi.mocked(hasUnreturnedSubmission).mockResolvedValue(false);
   vi.mocked(createSubmission).mockResolvedValue({ id: 'submission-1', submittedBy: MEMBER_ID } as never);
   vi.mocked(insertQuestionAnswersBatch).mockResolvedValue([]);
   mockExercise(false, { id: 7, questionTypeId: 1, optionIds: [70, 71] });
@@ -97,7 +100,7 @@ describe('createSubmissionService one-attempt exercises', () => {
     await submitAnswers([{ questionId: 7, optionId: 70 }]);
 
     expect(lockSubmissionAttempt).toHaveBeenCalledWith(EXERCISE_ID, MEMBER_ID, TX);
-    expect(hasSubmission).toHaveBeenCalledWith(EXERCISE_ID, MEMBER_ID, TX);
+    expect(hasUnreturnedSubmission).toHaveBeenCalledWith(EXERCISE_ID, MEMBER_ID, TX);
     expect(createSubmission).toHaveBeenCalledWith(expect.objectContaining({ exerciseId: EXERCISE_ID }), TX);
     expect(insertQuestionAnswersBatch).toHaveBeenCalledWith(
       [expect.objectContaining({ submissionId: 'submission-1', questionId: 7 })],
@@ -106,7 +109,7 @@ describe('createSubmissionService one-attempt exercises', () => {
   });
 
   it('returns 409 for a second attempt and saves nothing', async () => {
-    vi.mocked(hasSubmission).mockResolvedValue(true);
+    vi.mocked(hasUnreturnedSubmission).mockResolvedValue(true);
 
     await expect(submitAnswers([{ questionId: 7, optionId: 70 }])).rejects.toMatchObject({ statusCode: 409 });
     expectNothingSaved();
@@ -114,7 +117,7 @@ describe('createSubmissionService one-attempt exercises', () => {
 
   it('skips the lock and the check when the exercise allows multiple attempts', async () => {
     mockExercise(true, { id: 7, questionTypeId: 1, optionIds: [70] });
-    vi.mocked(hasSubmission).mockResolvedValue(true);
+    vi.mocked(hasUnreturnedSubmission).mockResolvedValue(true);
 
     await expect(submitAnswers([{ questionId: 7, optionId: 70 }])).resolves.toMatchObject({ id: 'submission-1' });
     expect(lockSubmissionAttempt).not.toHaveBeenCalled();
@@ -167,7 +170,7 @@ describe('createSubmissionService answer checks', () => {
     mockExercise(false, question);
 
     await expect(submitAnswers([{ questionId: 7, ...answer }])).rejects.toMatchObject({ statusCode: 400 });
-    expect(hasSubmission).not.toHaveBeenCalled();
+    expect(hasUnreturnedSubmission).not.toHaveBeenCalled();
     expectNothingSaved();
   });
 

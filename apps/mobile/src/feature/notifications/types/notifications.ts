@@ -30,8 +30,6 @@ export type NotificationPreferencesUpdate = InferRequestType<
   ApiClient['account']['notification-preferences']['$put']
 >['json'];
 
-export type NotificationChannel = 'push' | 'inApp' | 'email';
-
 export type DeviceTokenInput = InferRequestType<ApiClient['account']['device-tokens']['$post']>['json'];
 
 /** Data a ClassroomIO push carries so a tap can route without a fetch. */

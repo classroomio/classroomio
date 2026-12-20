@@ -54,5 +54,11 @@ export const en = {
   inviteLinkLabel: 'Invite link',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'You can create an account on the next screen.',
-  inviteLinkInvalid: 'This is not a ClassroomIO invite link. Copy the whole link and try again.'
+  inviteLinkInvalid: 'This is not a ClassroomIO invite link. Copy the whole link and try again.',
+  welcomeTitle: 'Welcome to ClassroomIO',
+  welcomeSubtitle: 'Sign in to see what needs your attention.',
+  orgCount: {
+    one: 'Your account belongs to {count} organization.',
+    other: 'Your account belongs to {count} organizations.'
+  }
 };

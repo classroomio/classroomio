@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/feature/common/components/avatar';
 import { Banner, BannerContent, BannerDescription, BannerIcon, BannerTitle } from '@/feature/common/components/banner';
+import { Card } from '@/feature/common/components/card';
 import { Icon } from '@/feature/common/components/icon';
+import { Progress } from '@/feature/common/components/progress';
 import { Text } from '@/feature/common/components/text';
 import { SPACING } from '@/feature/common/constants/layout';
 import { useLocale } from '@/feature/i18n/helpers/use-locale';
@@ -14,7 +16,9 @@ import { elapsedCopy, formatDateTime, WAITING_KEYS } from '@/feature/teach/helpe
 import { teachCatalog } from '@/feature/teach/translations/catalog';
 import type { GradingSubmission } from '@/feature/teach/types/teach';
 
-export function SubmissionHeader({ submission }: { submission: GradingSubmission }) {
+type SubmissionHeaderProps = { submission: GradingSubmission; editing: boolean };
+
+export function SubmissionHeader({ submission, editing }: SubmissionHeaderProps) {
   const t = useTranslations(teachCatalog);
   const locale = useLocale();
   const learner = submission.student?.fullname || t('formerLearner');
@@ -60,7 +64,19 @@ export function SubmissionHeader({ submission }: { submission: GradingSubmission
         </Banner>
       )}
 
-      {graded && (
+      {graded && !editing ? (
+        <Card style={styles.score}>
+          <View style={styles.scoreRow}>
+            <Text variant="bodyStrong">{t('score')}</Text>
+            <Text variant="subheading" style={styles.tabular}>
+              {t('scoreOfMax', { score: submission.total, max: Math.floor(submission.maxPoints) })}
+            </Text>
+          </View>
+          <Progress value={submission.maxPoints > 0 ? (submission.total / submission.maxPoints) * 100 : 0} />
+        </Card>
+      ) : null}
+
+      {graded && editing && (
         <Banner tone="info">
           <BannerIcon icon={CheckCircleIcon} />
           <BannerContent>
@@ -80,5 +96,8 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   copy: { flex: 1, gap: 2 },
   meta: { gap: SPACING.xxs },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 }
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  score: { gap: SPACING.sm, padding: SPACING.md },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
+  tabular: { fontVariant: ['tabular-nums'] }
 });

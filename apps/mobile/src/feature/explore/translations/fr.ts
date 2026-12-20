@@ -23,5 +23,9 @@ export const fr: TranslatedMessages<typeof en> = {
   originalPrice: 'Prix d’origine {price}',
   pathsTitle: 'Parcours',
   coursesTitle: 'Cours',
-  searchCatalog: 'Rechercher des parcours et des cours'
+  searchCatalog: 'Rechercher des parcours et des cours',
+  recommendedTitle: 'Recommandé pour vous',
+  noMatchesTitle: 'Aucun résultat',
+  noMatchesDescription: 'Essayez une autre recherche ou effacez les filtres.',
+  catalogNote: 'Rejoignez ici les cours et parcours gratuits. L’inscription payante se fait sur le site web.'
 };

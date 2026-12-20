@@ -9,30 +9,6 @@ export const pl: TranslatedMessages<typeof en> = {
     'Nie jesteś tutorem żadnego kursu w tej organizacji. Administrator może dodać Cię do zespołu kursu w panelu internetowym.',
   queueLoadError: 'Nie udało się wczytać kolejki ocen',
   seeAll: 'Pokaż wszystkie ({count})',
-  queueHeader: {
-    one: '{count} praca, od najstarszej.',
-    few: '{count} prace, od najstarszej.',
-    many: '{count} prac, od najstarszej.',
-    other: '{count} pracy, od najstarszej.'
-  },
-  oldestWaitedDays: {
-    one: 'Najstarsza czeka od {count} dnia.',
-    few: 'Najstarsza czeka od {count} dni.',
-    many: 'Najstarsza czeka od {count} dni.',
-    other: 'Najstarsza czeka od {count} dnia.'
-  },
-  oldestWaitedHours: {
-    one: 'Najstarsza czeka od {count} godziny.',
-    few: 'Najstarsza czeka od {count} godzin.',
-    many: 'Najstarsza czeka od {count} godzin.',
-    other: 'Najstarsza czeka od {count} godziny.'
-  },
-  oldestWaitedMinutes: {
-    one: 'Najstarsza czeka od {count} minuty.',
-    few: 'Najstarsza czeka od {count} minut.',
-    many: 'Najstarsza czeka od {count} minut.',
-    other: 'Najstarsza czeka od {count} minuty.'
-  },
   allGradedTitle: 'Wszystkie prace są ocenione',
   allGradedDescription: 'Żadna praca w Twoich kursach nie czeka na ocenę.',
   allGradedCourseDescription: 'Żadna praca w kursie {course} nie czeka na ocenę.',
@@ -54,16 +30,9 @@ export const pl: TranslatedMessages<typeof en> = {
     many: 'Czeka od {count} minut',
     other: 'Czeka od {count} minuty'
   },
-  waiting: 'Czeka',
   late: 'Po terminie',
   submittedLate: 'przesłana po terminie',
   formerLearner: 'Były uczestnik',
-  answerKindWritten: 'tekst',
-  answerKindVideo: 'wideo',
-  answerKindFile: 'plik',
-  answerKindLink: 'link',
-  answerKindImage: 'obraz',
-  answerKindChoices: 'wybór',
   scoreEveryQuestionTitle: 'Oceń każde pytanie z odpowiedzią',
   scoreEveryQuestionDescription: 'Każdy wynik musi być liczbą całkowitą w zakresie punktów pytania.',
   gradeSaved: 'Ocena zapisana',
@@ -73,8 +42,6 @@ export const pl: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Praca usunięta',
   submissionNotDeleted: 'Nie udało się usunąć pracy',
   deleteSubmission: 'Usuń pracę',
-  saveAndNext: 'Zapisz i dalej',
-  saveGrade: 'Zapisz ocenę',
   deleteSubmissionTitle: 'Usunąć tę pracę?',
   deleteSubmissionDescription:
     'Odpowiedzi i wyniki użytkownika {learner} w ćwiczeniu {exercise} zostaną usunięte, a ćwiczenie będzie można przesłać ponownie. Tej operacji nie można cofnąć.',
@@ -224,7 +191,6 @@ export const pl: TranslatedMessages<typeof en> = {
   absent: 'Nieobecny',
   notMarked: 'Nieoznaczony',
   markAllPresent: 'Wszyscy obecni',
-  markAllAbsent: 'Wszyscy nieobecni',
   findLearner: 'Znajdź uczestnika',
   courseTeam: 'Zespół kursu',
   courseMember: 'Członek kursu',
@@ -286,39 +252,11 @@ export const pl: TranslatedMessages<typeof en> = {
     many: 'Oznaczono {marked} z {count}',
     other: 'Oznaczono {marked} z {count}'
   },
-  markRestAbsent: {
-    one: 'Oznacz {count} nieoznaczonego uczestnika jako nieobecnego',
-    few: 'Oznacz {count} nieoznaczonych uczestników jako nieobecnych',
-    many: 'Oznacz {count} nieoznaczonych uczestników jako nieobecnych',
-    other: 'Oznacz {count} nieoznaczonego uczestnika jako nieobecnego'
-  },
-  confirmAllPresentTitle: {
-    one: 'Oznaczyć {count} uczestnika jako obecnego?',
-    few: 'Oznaczyć wszystkich {count} uczestników jako obecnych?',
-    many: 'Oznaczyć wszystkich {count} uczestników jako obecnych?',
-    other: 'Oznaczyć wszystkich {count} uczestnika jako obecnych?'
-  },
-  confirmAllAbsentTitle: {
-    one: 'Oznaczyć {count} uczestnika jako nieobecnego?',
-    few: 'Oznaczyć wszystkich {count} uczestników jako nieobecnych?',
-    many: 'Oznaczyć wszystkich {count} uczestników jako nieobecnych?',
-    other: 'Oznaczyć wszystkich {count} uczestnika jako nieobecnych?'
-  },
-  confirmReplaceMarks: {
-    one: 'To zastąpi {count} wpis już zapisany dla tych zajęć, w tym zameldowania.',
-    few: 'To zastąpi {count} wpisy już zapisane dla tych zajęć, w tym zameldowania.',
-    many: 'To zastąpi {count} wpisów już zapisanych dla tych zajęć, w tym zameldowania.',
-    other: 'To zastąpi {count} wpisu już zapisanego dla tych zajęć, w tym zameldowania.'
-  },
   checkedInAt: 'zameldowano o {time}',
   checkedInTime: 'Zameldowano o {time}',
   markLearner: 'Obecność: {name}',
-  attendanceHint:
-    'Przesuń uczestnika w prawo, aby oznaczyć go jako obecnego, lub w lewo, aby oznaczyć jako nieobecnego.',
   titleCheckIn: 'Zameldowanie',
   startCheckIn: 'Rozpocznij zameldowanie',
-  startCheckInDescription: 'Pokaż kod, którym uczestnicy oznaczają swoją obecność',
-  checkInOpen: 'Zameldowanie otwarte',
   checkInOpenDetail: 'Kod {code} · zostało {time}',
   showCode: 'Pokaż kod',
   startingCheckIn: 'Rozpoczynanie zameldowania',
@@ -344,5 +282,45 @@ export const pl: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Oceń prace',
   allGradedShort: 'Nic nie czeka na ocenę',
   attendanceDescription: 'Oznaczaj uczestników jako obecnych, spóźnionych lub nieobecnych na każdych zajęciach',
-  announceDescription: 'Opublikuj w aktualnościach kursu'
+  announceDescription: 'Opublikuj w aktualnościach kursu',
+
+  scoreOfMax: '{score} z {max}',
+  noFeedback: 'Nie napisano informacji zwrotnej.',
+  requestResubmission: 'Poproś o ponowne oddanie',
+  requestResubmissionTitle: 'Poprosić o ponowne oddanie?',
+  requestResubmissionDescription:
+    '{learner} otrzyma powiadomienie i będzie mógł ponownie oddać ćwiczenie. Ta próba zniknie z kolejki oceniania.',
+  requestResubmissionWithFeedback:
+    '{learner} otrzyma powiadomienie i będzie mógł ponownie oddać ćwiczenie. Twoja informacja zwrotna zostanie dołączona.',
+  resubmissionRequested: 'Poproszono o ponowne oddanie',
+  resubmissionNotRequested: 'Nie wysłano prośby o ponowne oddanie',
+  approveAndSendFeedback: 'Zatwierdź i wyślij informację zwrotną',
+  editGrade: 'Edytuj',
+  sessionLiveToday: 'Na żywo dziś',
+  durationMinutes: { one: '{count} min', few: '{count} min', many: '{count} min', other: '{count} min' },
+  learnerCount: {
+    one: '{count} kursant',
+    few: '{count} kursantów',
+    many: '{count} kursantów',
+    other: '{count} kursanta'
+  },
+  changeSession: 'Zmień sesję',
+  leftToMark: { one: 'został {count}', few: 'zostały {count}', many: 'zostało {count}', other: 'zostało {count}' },
+  clearMarks: 'Wyczyść',
+  markMoreToSave: {
+    one: 'Oznacz jeszcze {count}, aby zapisać',
+    few: 'Oznacz jeszcze {count}, aby zapisać',
+    many: 'Oznacz jeszcze {count}, aby zapisać',
+    other: 'Oznacz jeszcze {count}, aby zapisać'
+  },
+  saveAttendance: 'Zapisz obecność',
+  done: 'Gotowe',
+  attendanceSaved: 'Obecność zapisana',
+  viewOnWeb: 'Zobacz w przeglądarce',
+  markAnotherSession: 'Sprawdź obecność na innej sesji',
+
+  fullRecordOnWeb: 'Pełny rejestr w wersji webowej',
+  fullRecordOnWebDescription:
+    'Historia każdego kursanta i obecność na poszczególnych sesjach są na stronie Obecność kursu w panelu webowym ClassroomIO.',
+  viewLearnerProfile: 'Zobacz profil kursanta'
 };

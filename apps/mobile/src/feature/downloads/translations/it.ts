@@ -36,8 +36,8 @@ export const it: TranslatedMessages<typeof en> = {
   lessonQueued: 'Download della lezione in coda',
   lessonPaused: 'Download della lezione in pausa',
   downloadLesson: 'Scarica la lezione',
-  wifiOnly: 'Scarica solo con Wi-Fi',
-  wifiOnlyDescription: 'Evita di usare i dati mobili',
+  wifiOnly: 'Solo Wi-Fi',
+  wifiOnlyDescription: 'Scarica i file di grandi dimensioni con il Wi-Fi',
   autoDownload: 'Scarica automaticamente la formazione obbligatoria',
   autoDownloadDescription: 'Scarica i corsi di conformità quando ti vengono assegnati',
   connectionOffline: 'Offline',
@@ -84,24 +84,14 @@ export const it: TranslatedMessages<typeof en> = {
   downloadSize: 'Scarica {size}',
   download: 'Scarica',
   notNow: 'Non ora',
-  storageOnDevice: 'Spazio su questo dispositivo',
-  usedSize: '{size} usati',
   downloadsTitle: 'Download',
   noDownloadsTitle: 'Nessun download',
   noDownloadsDescription: 'Scarica un corso o una lezione dalla relativa pagina per aprirli senza connessione.',
-  coursesSection: 'Corsi',
-  settingsSection: 'Impostazioni',
-  removeAllDownloads: 'Rimuovi tutti i download',
-  removeAllTitle: 'Rimuovere tutti i download?',
-  removeAllDescription: {
-    one: '{count} lezione non si aprirà più offline. I progressi in attesa di sincronizzazione vengono mantenuti.',
-    other: '{count} lezioni non si apriranno più offline. I progressi in attesa di sincronizzazione vengono mantenuti.'
-  },
-  removeAll: 'Rimuovi tutto',
-  removeAllError: 'I download non sono stati rimossi',
   notReady: 'I download non sono ancora pronti. Riprova.',
-  usedByDownloads: 'Usato dai download',
-  legendDownloads: 'Download',
-  legendOther: 'Altre app e dati',
-  legendFree: 'Libero'
+  downloadWithSize: 'Scarica offline · {size}',
+  downloadedWithSize: 'Scaricato · {size}',
+  needsConnectionNote:
+    'Per completare le lezioni, gli esercizi, il tutor IA e le sessioni dal vivo serve una connessione.',
+  storageUsed: 'Spazio utilizzato',
+  delete: 'Elimina'
 };

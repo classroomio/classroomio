@@ -118,5 +118,8 @@ export const tr: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Video kalitesi, {quality}',
   sessionExpiredTitle: 'Oturumunuzun süresi doldu',
   sessionExpiredDescription: 'Bu videoyu izlemek için yeniden oturum açın.',
-  signInAgain: 'Yeniden oturum aç'
+  signInAgain: 'Yeniden oturum aç',
+  lessonOfTotal: 'Ders {position}/{total}',
+  offlineReady: 'Çevrimdışı hazır',
+  takeKnowledgeCheck: 'Bilgi kontrolünü yap'
 };

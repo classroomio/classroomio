@@ -1,5 +1,7 @@
+import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
 import { ScrollIcon } from 'phosphor-react-native/src/icons/Scroll';
 import { SparkleIcon } from 'phosphor-react-native/src/icons/Sparkle';
+import { ContentType } from '@cio/utils/constants/content';
 import { offlineMediaKey } from '@cio/utils/functions/offline-media';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEventListener } from 'expo';
@@ -8,6 +10,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { SheetRef } from '@/feature/common/components/bottom-sheet';
+import { Icon } from '@/feature/common/components/icon';
 import { OfflineNotice } from '@/feature/common/components/offline-notice';
 import { Progress } from '@/feature/common/components/progress';
 import { ScreenScrollView, ScreenSection, ScreenSectionHeader } from '@/feature/common/components/screen';
@@ -163,6 +166,10 @@ export default function LessonScreen() {
 
   const complete = Boolean(view.item?.isComplete || lesson.watchProgress?.isComplete || completionPending);
   const items = view.outline?.items ?? [];
+  const lessonItems = (view.outline?.items ?? []).filter((item) => item.type !== ContentType.Exercise);
+  const lessonIndex = lessonItems.findIndex((item) => item.id === lessonId);
+  const lessonPosition =
+    lessonIndex >= 0 ? t('lessonOfTotal', { position: lessonIndex + 1, total: lessonItems.length }) : null;
   const meta = [view.item ? lessonKindLabel(view.item, courseT) : null, languageName(view.body?.locale ?? null)]
     .filter(Boolean)
     .join(' · ');
@@ -317,6 +324,23 @@ export default function LessonScreen() {
         ) : null}
 
         <View style={styles.heading}>
+          {lessonPosition || local.downloaded ? (
+            <View style={styles.eyebrow}>
+              {lessonPosition ? (
+                <Text variant="captionStrong" tone="primary">
+                  {lessonPosition}
+                </Text>
+              ) : null}
+              {local.downloaded ? (
+                <View style={styles.offlineReady}>
+                  <Icon icon={CheckCircleIcon} size={14} tone="success" />
+                  <Text variant="caption" tone="success">
+                    {t('offlineReady')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <Text variant="title" accessibilityRole="header">
             {title}
           </Text>
@@ -452,6 +476,8 @@ function AutoComplete({ onComplete }: { onComplete: () => void }) {
 const styles = StyleSheet.create({
   media: { marginHorizontal: -GUTTER, marginTop: -SPACING.xs, gap: SPACING.md },
   heading: { gap: SPACING.xxs },
+  eyebrow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: SPACING.sm },
+  offlineReady: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xxs },
   progress: { gap: SPACING.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginTop: SPACING.sm }
 });

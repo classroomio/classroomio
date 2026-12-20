@@ -5,13 +5,15 @@ import { Link } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type AccessibilityActionEvent, type PressableProps } from 'react-native';
 
+import { IconTile, type IconTileTone } from '@/feature/common/components/icon-tile';
 import { PressableScale } from '@/feature/common/components/pressable-scale';
 import { SwipeActionRow } from '@/feature/common/components/swipe-action-row';
 import { Text } from '@/feature/common/components/text';
 import { RADII, SPACING } from '@/feature/common/constants/layout';
+import { TEXT_VARIANTS } from '@/feature/common/constants/typography';
 import { tapHaptic } from '@/feature/common/helpers/haptics';
 import { useScreenReaderEnabled } from '@/feature/common/helpers/use-screen-reader-enabled';
-import { spokenDateTime, timeAgo } from '@/feature/common/helpers/time-ago';
+import { spokenDateTime } from '@/feature/common/helpers/time-ago';
 import { useTheme } from '@/feature/common/helpers/use-theme';
 import { commonCatalog } from '@/feature/common/translations/catalog';
 import { useLocale } from '@/feature/i18n/helpers/use-locale';
@@ -27,9 +29,10 @@ import { notificationsCatalog } from '@/feature/notifications/translations/catal
 import type { NotificationItem } from '@/feature/notifications/types/notifications';
 
 import { useNotificationActions } from './notification-actions';
-import { NotificationMedia } from './notification-media';
 
-const TILE_SIZE = 42;
+const ICON_SIZE = 38;
+const DOT_SIZE = 8;
+const TITLE_LINE_HEIGHT = TEXT_VARIANTS.bodyStrong.lineHeight ?? 0;
 const BORDER_WIDTH = StyleSheet.hairlineWidth * 2;
 
 type NotificationRowProps = { item: NotificationItem; position: NotificationRowPosition };
@@ -162,30 +165,24 @@ function NotificationRowContent({ item, onPress, onLongPress }: NotificationRowC
       onLongPress={onLongPress}
       style={styles.row}
     >
-      {unread ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
-      <NotificationMedia item={item} display={display} size={TILE_SIZE} />
+      <IconTile icon={display.icon} tone={rowIconTone(display.tone)} size={ICON_SIZE} shape="circle" />
       <View style={styles.content}>
-        <View style={styles.titleLine}>
-          <Text
-            variant={unread ? 'bodyStrong' : 'body'}
-            tone={unread ? 'ink' : 'body'}
-            numberOfLines={2}
-            style={styles.title}
-          >
-            {copy.title}
-          </Text>
-          <Text variant="caption" tone={unread ? 'primary' : 'subtle'} style={styles.time}>
-            {timeAgo(createdAt, Date.now(), locale)}
-          </Text>
-        </View>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {copy.title}
+        </Text>
         {copy.body ? (
-          <Text variant="caption" tone="muted" numberOfLines={2}>
+          <Text variant="caption" tone="muted" numberOfLines={item.type === 'learner_messaged' ? undefined : 2}>
             {copy.body}
           </Text>
         ) : null}
       </View>
+      {unread ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
     </PressableScale>
   );
+}
+
+function rowIconTone(tone: IconTileTone): IconTileTone {
+  return tone === 'neutral' ? 'primary' : tone;
 }
 
 /** One slice of a rounded, bordered card, so list rows can form a card without a shared container. */
@@ -233,30 +230,14 @@ const styles = StyleSheet.create({
   },
   frameOpenTop: { top: -RADII.xl * 2 },
   frameOpenBottom: { bottom: -RADII.xl * 2 },
-  separator: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    left: SPACING.md + TILE_SIZE + SPACING.sm,
-    height: BORDER_WIDTH
-  },
+  separator: { position: 'absolute', top: 0, right: 0, left: 0, height: BORDER_WIDTH },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.sm + 2,
     paddingVertical: SPACING.sm + 2
   },
-  dot: {
-    position: 'absolute',
-    left: (SPACING.md - 8) / 2,
-    top: SPACING.sm + 2 + TILE_SIZE / 2 - 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4
-  },
   content: { flex: 1, gap: 2 },
-  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.xs },
-  title: { flex: 1 },
-  time: { marginTop: 3 }
+  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2, marginTop: (TITLE_LINE_HEIGHT - DOT_SIZE) / 2 }
 });

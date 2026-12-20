@@ -36,9 +36,9 @@ export default function SignInScreen() {
 
       <View style={styles.heading}>
         <Text variant="display" accessibilityRole="header">
-          {t('signInTitle')}
+          {t('welcomeTitle')}
         </Text>
-        <Text tone="muted">{t('signInSubtitle')}</Text>
+        <Text tone="muted">{t('welcomeSubtitle')}</Text>
       </View>
 
       <SignInForm />

@@ -39,7 +39,7 @@ export function TeachSessionCard({ courseId }: { courseId: string }) {
   return (
     <Card style={styles.card}>
       <View style={styles.row}>
-        <IconTile icon={VideoCameraIcon} tone={live ? 'danger' : 'primary'} size={40} />
+        <IconTile icon={VideoCameraIcon} tone={live ? 'danger' : 'primary'} shape="circle" size={40} />
         <View style={styles.copy}>
           <Text variant="captionStrong" tone={live ? 'danger' : 'muted'}>
             {live ? t('sessionLiveNow') : t('nextSession')}

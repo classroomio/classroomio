@@ -11,20 +11,28 @@ export const ru: TranslatedMessages<typeof en> = {
   },
   noStreak: 'Серии пока нет',
   noStreakDescription: 'Пройдите урок, отправьте задание или посетите онлайн-занятие, чтобы начать серию.',
-  activeToday: 'Сегодня вы уже учились.',
-  notActiveToday: 'Позанимайтесь сегодня, чтобы сохранить серию.',
+  activeToday: 'Сегодня вы уже учились, так что серия в безопасности.',
+  notActiveToday: 'Пройдите сегодня урок, чтобы продолжить серию.',
   bestStreak: {
-    one: 'Рекорд: {count} день',
-    few: 'Рекорд: {count} дня',
-    many: 'Рекорд: {count} дней',
-    other: 'Рекорд: {count} дня'
+    one: 'Самая длинная серия: {count} день',
+    few: 'Самая длинная серия: {count} дня',
+    many: 'Самая длинная серия: {count} дней',
+    other: 'Самая длинная серия: {count} дня'
   },
-  weekendNote: 'Выходные не прерывают серию.',
   dayActive: '{day}, есть занятия',
   dayInactive: '{day}, без занятий',
-  weeklyTitle: 'Цель уроков на неделю',
+  weeklyTitle: 'Цель обучения на неделю',
   weeklyProgress: '{completed} из {target} уроков на этой неделе',
   weeklyReached: 'Вы достигли цели на этой неделе.',
+  weeklyCount: '{completed} из {target} уроков',
+  weeklyOverTarget: {
+    one: '{count} урок на этой неделе',
+    few: '{count} урока на этой неделе',
+    many: '{count} уроков на этой неделе',
+    other: '{count} урока на этой неделе'
+  },
+  targetTitle: 'Уроков в неделю',
+  targetDescription: 'Поставьте цель, которая подходит вашему графику',
   targetLabel: {
     one: '{count} урок в неделю',
     few: '{count} урока в неделю',
@@ -50,20 +58,11 @@ export const ru: TranslatedMessages<typeof en> = {
   },
   streakUnit: { one: 'день подряд', few: 'дня подряд', many: 'дней подряд', other: 'дня подряд' },
   weeklyRemaining: {
-    one: 'До цели остался {count} урок.',
-    few: 'До цели осталось {count} урока.',
-    many: 'До цели осталось {count} уроков.',
-    other: 'До цели осталось {count} урока.'
+    one: 'До цели на этой неделе остался {count}',
+    few: 'До цели на этой неделе осталось {count}',
+    many: 'До цели на этой неделе осталось {count}',
+    other: 'До цели на этой неделе осталось {count}'
   },
-  ofTarget: 'из {target}',
-  nextMilestoneTitle: 'Следующее достижение',
-  milestoneProgress: {
-    one: '{current} из {count} дня',
-    few: '{current} из {count} дней',
-    many: '{current} из {count} дней',
-    other: '{current} из {count} дня'
-  },
-  allMilestonesEarned: 'Вы получили все достижения.',
   loadError: 'Цели не загрузились',
   welcomeTitle: {
     one: 'Серия: {count} день',
@@ -71,9 +70,29 @@ export const ru: TranslatedMessages<typeof en> = {
     many: 'Серия: {count} дней',
     other: 'Серия: {count} дня'
   },
+  welcomeBack: 'С возвращением, {name}.',
+  streakToday: 'Сегодня',
   welcomeDescription: 'Позанимайтесь сегодня, чтобы продолжить её.',
   welcomeDescriptionActive: 'Сегодня вы уже занимались.',
   welcomeResume: 'Продолжить с того же места',
   welcomeExplore: 'Найти новые курсы',
-  welcomeDismiss: 'Закрыть'
+  learnNow: 'Учиться сейчас',
+  lastSevenDays: 'Последние 7 дней',
+  lessonsTotal: {
+    one: 'Завершён {count} урок',
+    few: 'Завершено {count} урока',
+    many: 'Завершено {count} уроков',
+    other: 'Завершено {count} урока'
+  },
+  dayLessons: {
+    one: '{day}, {count} урок',
+    few: '{day}, {count} урока',
+    many: '{day}, {count} уроков',
+    other: '{day}, {count} урока'
+  },
+  dailyReminder: 'Ежедневное напоминание',
+  dailyReminderDescription: '{time} · только если вы ещё не учились',
+  reminderNotSaved: 'Настройка напоминания не сохранена',
+  welcomeMovedTitle: 'Ваша серия теперь в разделе «Цели»',
+  welcomeMovedDescription: 'Откройте вкладку «Цели», чтобы увидеть свою неделю и недельную цель.'
 };

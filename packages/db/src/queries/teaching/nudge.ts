@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants/roles';
 import type { TLearnerNudge } from '@db/types';
@@ -11,8 +11,9 @@ export type RecordLearnerNudgeResult =
   | { created: false; lastNudgedAt: string };
 
 /**
- * Records a nudge unless the learner was already nudged in this course after `windowStart`. Serialized per course and
- * learner with a transaction-scoped advisory lock, so two tutors pressing Nudge at once record one nudge.
+ * Records a nudge unless the learner was already nudged in this course after `windowStart`; personal messages do not
+ * count. Serialized per course and learner with a transaction-scoped advisory lock, so two tutors pressing Nudge at
+ * once record one nudge.
  */
 export async function recordLearnerNudge(input: {
   organizationId: string;
@@ -34,6 +35,7 @@ export async function recordLearnerNudge(input: {
           and(
             eq(schema.learnerNudge.courseId, input.courseId),
             eq(schema.learnerNudge.learnerProfileId, input.learnerProfileId),
+            isNull(schema.learnerNudge.message),
             gt(schema.learnerNudge.createdAt, input.windowStart.toISOString())
           )
         )
@@ -57,6 +59,24 @@ export async function recordLearnerNudge(input: {
   } catch (error) {
     console.error('recordLearnerNudge error:', error);
     throw new Error('Failed to record learner nudge');
+  }
+}
+
+/** Records a tutor's personal message to a learner. Messages are not rate limited. */
+export async function recordLearnerMessage(input: {
+  organizationId: string;
+  courseId: string;
+  learnerProfileId: string;
+  nudgedByProfileId: string;
+  message: string;
+}): Promise<TLearnerNudge> {
+  try {
+    const [nudge] = await db.insert(schema.learnerNudge).values(input).returning();
+
+    return nudge!;
+  } catch (error) {
+    console.error('recordLearnerMessage error:', error);
+    throw new Error('Failed to record learner message');
   }
 }
 

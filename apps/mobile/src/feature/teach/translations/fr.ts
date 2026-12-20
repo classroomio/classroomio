@@ -9,38 +9,15 @@ export const fr: TranslatedMessages<typeof en> = {
     'Vous n’êtes tuteur d’aucun cours dans cette organisation. Un administrateur peut vous ajouter à l’équipe d’un cours depuis le tableau de bord web.',
   queueLoadError: 'La file de notation n’a pas pu être chargée',
   seeAll: 'Tout voir ({count})',
-  queueHeader: {
-    one: '{count} soumission, de la plus ancienne à la plus récente.',
-    other: '{count} soumissions, de la plus ancienne à la plus récente.'
-  },
-  oldestWaitedDays: {
-    one: 'La plus ancienne attend depuis {count} jour.',
-    other: 'La plus ancienne attend depuis {count} jours.'
-  },
-  oldestWaitedHours: {
-    one: 'La plus ancienne attend depuis {count} heure.',
-    other: 'La plus ancienne attend depuis {count} heures.'
-  },
-  oldestWaitedMinutes: {
-    one: 'La plus ancienne attend depuis {count} minute.',
-    other: 'La plus ancienne attend depuis {count} minutes.'
-  },
   allGradedTitle: 'Toutes les soumissions sont notées',
   allGradedDescription: 'Aucune soumission de vos cours n’attend de note.',
   allGradedCourseDescription: 'Aucune soumission de {course} n’attend de note.',
   waitingDays: { one: 'En attente depuis {count} jour', other: 'En attente depuis {count} jours' },
   waitingHours: { one: 'En attente depuis {count} heure', other: 'En attente depuis {count} heures' },
   waitingMinutes: { one: 'En attente depuis {count} minute', other: 'En attente depuis {count} minutes' },
-  waiting: 'En attente',
   late: 'En retard',
   submittedLate: 'rendue en retard',
   formerLearner: 'Ancien apprenant',
-  answerKindWritten: 'texte',
-  answerKindVideo: 'vidéo',
-  answerKindFile: 'fichier',
-  answerKindLink: 'lien',
-  answerKindImage: 'image',
-  answerKindChoices: 'choix',
   scoreEveryQuestionTitle: 'Notez chaque question répondue',
   scoreEveryQuestionDescription: 'Chaque note doit être un nombre entier compris dans les points de la question.',
   gradeSaved: 'Note enregistrée',
@@ -50,8 +27,6 @@ export const fr: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Soumission supprimée',
   submissionNotDeleted: 'La soumission n’a pas été supprimée',
   deleteSubmission: 'Supprimer la soumission',
-  saveAndNext: 'Enregistrer et suivant',
-  saveGrade: 'Enregistrer la note',
   deleteSubmissionTitle: 'Supprimer cette soumission ?',
   deleteSubmissionDescription:
     'Les réponses et les notes de {learner} pour {exercise} sont supprimées, et l’exercice pourra être soumis à nouveau. Cette action est irréversible.',
@@ -174,7 +149,6 @@ export const fr: TranslatedMessages<typeof en> = {
   absent: 'Absent',
   notMarked: 'Non pointé',
   markAllPresent: 'Tous présents',
-  markAllAbsent: 'Tous absents',
   findLearner: 'Rechercher un apprenant',
   courseTeam: 'Équipe du cours',
   courseMember: 'Membre du cours',
@@ -220,31 +194,11 @@ export const fr: TranslatedMessages<typeof en> = {
   sessionLiveNow: 'En direct',
   statusLate: 'En retard',
   markedOf: { one: '{marked} sur {count} pointé', other: '{marked} sur {count} pointés' },
-  markRestAbsent: {
-    one: 'Pointer absent l’apprenant non pointé ({count})',
-    other: 'Pointer absents les {count} apprenants non pointés'
-  },
-  confirmAllPresentTitle: {
-    one: 'Pointer {count} apprenant présent ?',
-    other: 'Pointer les {count} apprenants présents ?'
-  },
-  confirmAllAbsentTitle: {
-    one: 'Pointer {count} apprenant absent ?',
-    other: 'Pointer les {count} apprenants absents ?'
-  },
-  confirmReplaceMarks: {
-    one: 'Cela remplace {count} pointage déjà enregistré pour cette séance, enregistrements d’arrivée compris.',
-    other: 'Cela remplace {count} pointages déjà enregistrés pour cette séance, enregistrements d’arrivée compris.'
-  },
   checkedInAt: 'arrivé à {time}',
   checkedInTime: 'Arrivé à {time}',
   markLearner: 'Présence de {name}',
-  attendanceHint:
-    'Balayez un apprenant vers la droite pour le pointer présent, ou vers la gauche pour le pointer absent.',
   titleCheckIn: 'Enregistrement',
   startCheckIn: 'Lancer l’enregistrement',
-  startCheckInDescription: 'Afficher un code que les apprenants utilisent pour se pointer présents',
-  checkInOpen: 'Enregistrement ouvert',
   checkInOpenDetail: 'Code {code} · {time} restantes',
   showCode: 'Afficher le code',
   startingCheckIn: 'Lancement de l’enregistrement',
@@ -268,5 +222,38 @@ export const fr: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Noter les travaux',
   allGradedShort: 'Rien en attente de note',
   attendanceDescription: 'Pointer les apprenants présents, en retard ou absents à chaque séance',
-  announceDescription: 'Publier dans le fil d’actualité du cours'
+  announceDescription: 'Publier dans le fil d’actualité du cours',
+
+  scoreOfMax: '{score} sur {max}',
+  noFeedback: 'Aucun commentaire n’a été rédigé.',
+  requestResubmission: 'Demander une nouvelle remise',
+  requestResubmissionTitle: 'Demander une nouvelle remise ?',
+  requestResubmissionDescription:
+    '{learner} est notifié et peut rendre l’exercice à nouveau. Cette tentative quitte la file de correction.',
+  requestResubmissionWithFeedback:
+    '{learner} est notifié et peut rendre l’exercice à nouveau. Votre commentaire est envoyé avec la demande.',
+  resubmissionRequested: 'Nouvelle remise demandée',
+  resubmissionNotRequested: 'La demande de nouvelle remise n’a pas été envoyée',
+  approveAndSendFeedback: 'Valider et envoyer le commentaire',
+  editGrade: 'Modifier',
+  sessionLiveToday: 'En direct aujourd’hui',
+  durationMinutes: { one: '{count} min', other: '{count} min' },
+  learnerCount: { one: '{count} apprenant', other: '{count} apprenants' },
+  changeSession: 'Changer de séance',
+  leftToMark: { one: '{count} restant', other: '{count} restants' },
+  clearMarks: 'Effacer',
+  markMoreToSave: {
+    one: 'Marquez-en encore {count} pour enregistrer',
+    other: 'Marquez-en encore {count} pour enregistrer'
+  },
+  saveAttendance: 'Enregistrer les présences',
+  done: 'Terminé',
+  attendanceSaved: 'Présences enregistrées',
+  viewOnWeb: 'Voir sur le web',
+  markAnotherSession: 'Faire l’appel d’une autre séance',
+
+  fullRecordOnWeb: 'Voir le relevé complet sur le web',
+  fullRecordOnWebDescription:
+    'L’historique de chaque apprenant et la présence par session se trouvent sur la page Présence du cours, dans le tableau de bord web ClassroomIO.',
+  viewLearnerProfile: 'Voir le profil de l’apprenant'
 };

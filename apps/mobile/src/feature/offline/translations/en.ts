@@ -25,5 +25,9 @@ export const en = {
   signInToSave: 'Sign in again to save your progress.',
   staffOfflineTitle: 'You are offline',
   staffOfflineDescription:
-    'Grading, attendance and learner data need a connection. The app opens again when you are back online.'
+    'Grading, attendance and learner data need a connection. The app opens again when you are back online.',
+  adminOfflineDescription:
+    'Organization stats, people and invites need a connection. The app opens again when you are back online.',
+  stillOffline: 'Still offline',
+  stillOfflineDescription: 'Check Wi-Fi or mobile data and try again.'
 };

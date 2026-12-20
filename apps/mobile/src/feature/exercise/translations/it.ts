@@ -184,12 +184,15 @@ export const it: TranslatedMessages<typeof en> = {
   outcomeGraded: 'Valutato',
   outcomePassed: 'Superato',
   outcomeFailed: 'Non superato',
+  outcomeReturned: 'Restituito per un nuovo tentativo',
   failedRetakeHint: 'Controlla il dettaglio per domanda, poi ripeti l’esercizio quando vuoi.',
   failedReviewHint: 'Il dettaglio per domanda mostra dove hai perso punti.',
   scoreOfTotal: { one: '{score} su {total} punto', other: '{score} su {total} punti' },
   passMarkInline: 'soglia di superamento {percent}',
   awaitingGradeDescription:
     'Il tuo tutor non ha ancora valutato questo tentativo. Il punteggio comparirà qui dopo la valutazione.',
+  returnedDescription:
+    'Il tuo tutor ha restituito questo tentativo. Leggi il suo feedback, poi invia di nuovo l’esercizio.',
   attemptSubmitted: 'Tentativo {number} · inviato il {date}',
   tutorFeedback: 'Feedback del tutor',
   questionBreakdown: 'Dettaglio per domanda',

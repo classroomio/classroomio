@@ -31,7 +31,6 @@ export const ru: TranslatedMessages<typeof en> = {
   emptyTitle: 'Пока нет сертификатов',
   emptyDescription: 'Завершите курс, чтобы получить первый сертификат.',
   offlineNotice: 'Похоже, вы не в сети. Эти сертификаты сохранены на этом устройстве.',
-  sectionStillToEarn: 'Ещё предстоит получить',
   issuedOn: 'Выдан {date}',
   savedOnThisDevice: 'Сохранён на этом устройстве',
   progressComplete: 'Пройдено {percent}',
@@ -64,5 +63,18 @@ export const ru: TranslatedMessages<typeof en> = {
   idCopied: 'ID сертификата скопирован',
   recipientFallback: 'Получатель',
   copyId: 'Копировать ID',
-  openCourse: 'Открыть курс'
+  openCourse: 'Открыть курс',
+  statEarned: 'Получено',
+  statInProgress: 'В процессе',
+  statAvailable: 'Доступно',
+  sectionOnYourWay: 'На пути',
+  sectionAvailable: 'Можно получить',
+  availableDescription: 'Сертификат по завершении',
+  start: 'Начать',
+  lessonsToGo: {
+    one: 'Остался {count} урок',
+    few: 'Осталось {count} урока',
+    many: 'Осталось {count} уроков',
+    other: 'Осталось {count} урока'
+  }
 };

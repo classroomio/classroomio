@@ -11,20 +11,28 @@ export const pl: TranslatedMessages<typeof en> = {
   },
   noStreak: 'Brak serii',
   noStreakDescription: 'Ukończ lekcję, prześlij ćwiczenie lub weź udział w zajęciach na żywo, aby ją rozpocząć.',
-  activeToday: 'Dziś już się uczyłeś.',
-  notActiveToday: 'Ucz się dziś, aby utrzymać serię.',
+  activeToday: 'Dziś już się uczyłeś, więc Twoja seria jest bezpieczna.',
+  notActiveToday: 'Ukończ dziś lekcję, aby utrzymać serię.',
   bestStreak: {
-    one: 'Rekord: {count} dzień',
-    few: 'Rekord: {count} dni',
-    many: 'Rekord: {count} dni',
-    other: 'Rekord: {count} dnia'
+    one: 'Najdłuższa seria: {count} dzień',
+    few: 'Najdłuższa seria: {count} dni',
+    many: 'Najdłuższa seria: {count} dni',
+    other: 'Najdłuższa seria: {count} dnia'
   },
-  weekendNote: 'Weekendy nie przerywają serii.',
   dayActive: '{day}, nauka',
   dayInactive: '{day}, bez nauki',
-  weeklyTitle: 'Tygodniowy cel lekcji',
+  weeklyTitle: 'Tygodniowy cel nauki',
   weeklyProgress: '{completed} z {target} lekcji w tym tygodniu',
   weeklyReached: 'W tym tygodniu cel został osiągnięty.',
+  weeklyCount: '{completed} z {target} lekcji',
+  weeklyOverTarget: {
+    one: '{count} lekcja w tym tygodniu',
+    few: '{count} lekcje w tym tygodniu',
+    many: '{count} lekcji w tym tygodniu',
+    other: '{count} lekcji w tym tygodniu'
+  },
+  targetTitle: 'Lekcje w tygodniu',
+  targetDescription: 'Ustaw cel dopasowany do Twojego planu',
   targetLabel: {
     one: '{count} lekcja w tygodniu',
     few: '{count} lekcje w tygodniu',
@@ -50,20 +58,11 @@ export const pl: TranslatedMessages<typeof en> = {
   },
   streakUnit: { one: 'dzień z rzędu', few: 'dni z rzędu', many: 'dni z rzędu', other: 'dnia z rzędu' },
   weeklyRemaining: {
-    one: 'Jeszcze {count} lekcja do celu.',
-    few: 'Jeszcze {count} lekcje do celu.',
-    many: 'Jeszcze {count} lekcji do celu.',
-    other: 'Jeszcze {count} lekcji do celu.'
+    one: 'Jeszcze {count} do celu w tym tygodniu',
+    few: 'Jeszcze {count} do celu w tym tygodniu',
+    many: 'Jeszcze {count} do celu w tym tygodniu',
+    other: 'Jeszcze {count} do celu w tym tygodniu'
   },
-  ofTarget: 'z {target}',
-  nextMilestoneTitle: 'Następny kamień milowy',
-  milestoneProgress: {
-    one: '{current} z {count} dnia',
-    few: '{current} z {count} dni',
-    many: '{current} z {count} dni',
-    other: '{current} z {count} dni'
-  },
-  allMilestonesEarned: 'Masz już wszystkie kamienie milowe.',
   loadError: 'Nie wczytano celów',
   welcomeTitle: {
     one: 'Seria: {count} dzień',
@@ -71,9 +70,29 @@ export const pl: TranslatedMessages<typeof en> = {
     many: 'Seria: {count} dni',
     other: 'Seria: {count} dnia'
   },
+  welcomeBack: 'Witaj ponownie, {name}.',
+  streakToday: 'Dziś',
   welcomeDescription: 'Naucz się dziś czegoś, aby ją kontynuować.',
   welcomeDescriptionActive: 'Dziś już się uczyłeś.',
   welcomeResume: 'Kontynuuj od miejsca, w którym skończyłeś',
   welcomeExplore: 'Odkryj nowe kursy',
-  welcomeDismiss: 'Zamknij'
+  learnNow: 'Ucz się teraz',
+  lastSevenDays: 'Ostatnie 7 dni',
+  lessonsTotal: {
+    one: 'Ukończono {count} lekcję',
+    few: 'Ukończono {count} lekcje',
+    many: 'Ukończono {count} lekcji',
+    other: 'Ukończono {count} lekcji'
+  },
+  dayLessons: {
+    one: '{day}, {count} lekcja',
+    few: '{day}, {count} lekcje',
+    many: '{day}, {count} lekcji',
+    other: '{day}, {count} lekcji'
+  },
+  dailyReminder: 'Codzienne przypomnienie',
+  dailyReminderDescription: '{time} · tylko jeśli jeszcze się nie uczyłeś',
+  reminderNotSaved: 'Nie zapisano ustawienia przypomnień',
+  welcomeMovedTitle: 'Twoja seria jest teraz w zakładce Cele',
+  welcomeMovedDescription: 'Otwórz kartę Cele, aby zobaczyć swój tydzień i cel tygodniowy.'
 };

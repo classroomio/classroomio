@@ -31,13 +31,9 @@ export const da: TranslatedMessages<typeof en> = {
   statCompleted: 'Gennemført',
   statCertificates: 'Certifikater',
   organization: 'Organisation',
-  certificates: 'Certifikater',
-  certificatesEarned: { other: '{count} opnået' },
-  certificatesDescription: 'Dine opnåede certifikater',
   downloads: 'Downloads',
-  downloadsOnDevice: '{size} på denne enhed',
-  downloadsDescription: 'Offline-lektioner og synkronisering',
-  settingsDescription: 'Navn, sprog, app-lås, tema',
+  downloadsDescription: 'Kurser gemt til offlinebrug',
+  settingsDescription: 'Navn, sprog, applås, tema',
   signOutTitle: 'Vil du logge ud af ClassroomIO?',
   signOutDescription: 'Downloadede lektioner og fremskridt, der ikke er synkroniseret, fjernes fra denne enhed.',
   editName: 'Rediger navn',
@@ -54,5 +50,8 @@ export const da: TranslatedMessages<typeof en> = {
   signUpInviteOrganization: 'Du er inviteret til en organisation på ClassroomIO. Opret en konto for at acceptere.',
   signUpInviteLink: 'Opret en konto for at blive medlem af organisationen, der delte dette link.',
   signUpInviteResource: 'Opret en konto for at deltage i kurset eller gruppen, der blev delt med dig.',
-  haveAccount: 'Har du allerede en konto?'
+  haveAccount: 'Har du allerede en konto?',
+  notificationsDescriptionStudent: 'Påmindelser via push, i appen og e-mail',
+  notificationsDescriptionTutor: 'Push, i appen, e-mail og stilletid',
+  notificationsDescriptionAdmin: 'Abonnementsgrænser, fakturering, integrationer og stille timer'
 };

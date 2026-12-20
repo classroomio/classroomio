@@ -16,7 +16,6 @@ export const da: TranslatedMessages<typeof en> = {
   emptyTitle: 'Ingen certifikater endnu',
   emptyDescription: 'Gennemfør et kursus for at få dit første certifikat.',
   offlineNotice: 'Du ser ud til at være offline. Disse certifikater er gemt på denne enhed.',
-  sectionStillToEarn: 'Mangler at blive opnået',
   issuedOn: 'Udstedt {date}',
   savedOnThisDevice: 'Gemt på denne enhed',
   progressComplete: '{percent} gennemført',
@@ -49,5 +48,13 @@ export const da: TranslatedMessages<typeof en> = {
   idCopied: 'Certifikat-id kopieret',
   recipientFallback: 'Modtager',
   copyId: 'Kopiér ID',
-  openCourse: 'Åbn kursus'
+  openCourse: 'Åbn kursus',
+  statEarned: 'Optjent',
+  statInProgress: 'I gang',
+  statAvailable: 'Tilgængelige',
+  sectionOnYourWay: 'På vej',
+  sectionAvailable: 'Kan optjenes',
+  availableDescription: 'Certifikat ved gennemførelse',
+  start: 'Start',
+  lessonsToGo: { one: '{count} lektion tilbage', other: '{count} lektioner tilbage' }
 };

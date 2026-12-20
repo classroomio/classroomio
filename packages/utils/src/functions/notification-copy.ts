@@ -187,6 +187,13 @@ export function renderNotificationCopy(
           : t('exerciseGradedTitleNoExercise'),
         body: input.courseTitle
       };
+    case 'submission_returned':
+      return {
+        title: input.subjectTitle
+          ? t('submissionReturnedTitle', { exercise: input.subjectTitle })
+          : t('submissionReturnedTitleNoExercise'),
+        body: input.courseTitle
+      };
     case 'community_answer':
       return { title: t('communityAnswerTitle', { actor }), body: input.subjectTitle };
     case 'newsfeed_comment':
@@ -241,6 +248,8 @@ export function renderNotificationCopy(
         title: t('nudgeTitle', { actor }),
         body: course ? t('nudgeBody', { course }) : t('nudgeBodyNoCourse')
       };
+    case 'learner_messaged':
+      return { title: t('messageTitle', { actor }), body: input.subjectTitle ?? input.courseTitle };
     case 'submission_received':
       return {
         title: input.subjectTitle

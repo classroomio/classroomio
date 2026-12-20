@@ -1,6 +1,11 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getStudentCapacity } from '@api/services/organization/student-limit';
-import { listOrganizationPeople } from '@cio/db/queries/organization/insights';
+import {
+  countCertificatesEarned,
+  countOrganizationPeopleByRole,
+  getLearnerGrowth,
+  listOrganizationPeople
+} from '@cio/db/queries/organization/insights';
 import { getGradableCoursesInOrg } from '@cio/db/queries/submission/grading-queue';
 import { countLearnerActivitySince } from '@cio/db/queries/teaching/activity';
 import { getLearnerProgressSummary } from '@cio/db/queries/teaching/learner-progress';
@@ -12,6 +17,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ACTIVE_LEARNER_WINDOW_DAYS = 30;
 
 const RECENT_ACTIVITY_WINDOW_DAYS = 7;
+
+const LEARNER_SERIES_DAYS = 30;
 
 const DRAFT_COURSES_LIMIT = 10;
 
@@ -35,17 +42,25 @@ function toAppError(error: unknown, fallback: string): AppError {
 }
 
 /**
- * Organization health for the admin home: learners active in the last 30 days, the share of enrollments finished,
- * average progress, student events in the last 7 days, course counts, and the draft courses most recently edited.
+ * Organization health for the admin home: learners active in the last 30 and 7 days, the share of enrollments
+ * finished, average progress, student events in the last 7 days, certificates earned, learners new this calendar month
+ * (UTC), the running learner total for each of the last 30 days, course counts, and the draft courses most recently
+ * edited.
  */
 export async function getOrganizationHealth(orgId: string, adminProfileId: string) {
   try {
     const courses = await getGradableCoursesInOrg(orgId, adminProfileId, true);
     const courseIds = courses.map((course) => course.id);
-    const now = Date.now();
-    const [summary, recentActivity] = await Promise.all([
-      getLearnerProgressSummary(courseIds, new Date(now - ACTIVE_LEARNER_WINDOW_DAYS * DAY_MS)),
-      countLearnerActivitySince(courseIds, new Date(now - RECENT_ACTIVITY_WINDOW_DAYS * DAY_MS))
+    const now = new Date();
+    const activeSince = new Date(now.getTime() - ACTIVE_LEARNER_WINDOW_DAYS * DAY_MS);
+    const recentSince = new Date(now.getTime() - RECENT_ACTIVITY_WINDOW_DAYS * DAY_MS);
+    const seriesStart = new Date(now.getTime() - (LEARNER_SERIES_DAYS - 1) * DAY_MS);
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const [summary, recentActivity, growth, certificates] = await Promise.all([
+      getLearnerProgressSummary(courseIds, activeSince, now, recentSince),
+      countLearnerActivitySince(courseIds, recentSince),
+      getLearnerGrowth(courseIds, { newSince: monthStart, seriesStart, now }),
+      countCertificatesEarned(courseIds)
     ]);
     const drafts = courses
       .filter((course) => !course.isPublished)
@@ -54,6 +69,10 @@ export async function getOrganizationHealth(orgId: string, adminProfileId: strin
     return {
       learners: summary.learners,
       activeLearners: summary.activeLearners,
+      activeLearnersThisWeek: summary.recentlyActiveLearners,
+      newLearnersThisMonth: growth.newLearners,
+      learnerSeries: growth.dailyLearners,
+      certificates,
       completionRate:
         summary.enrollments > 0 ? Math.round((summary.completedEnrollments / summary.enrollments) * 100) : 0,
       averageProgress: summary.averageProgress,
@@ -73,16 +92,29 @@ export async function getOrganizationHealth(orgId: string, adminProfileId: strin
   }
 }
 
-/** Organization members filtered by role and search, newest first, with each one's course count. */
+/**
+ * Organization members filtered by role and search, newest first, with each one's course count, and how many members
+ * match the search in each role filter.
+ */
 export async function listOrganizationPeopleService(orgId: string, query: TOrgPeopleQuery) {
   try {
-    const { rows, total } = await listOrganizationPeople({
-      organizationId: orgId,
-      roleIds: ROLE_IDS_BY_FILTER[query.role],
-      search: query.search || undefined,
-      limit: query.limit,
-      offset: (query.page - 1) * query.limit
-    });
+    const search = query.search || undefined;
+    const [{ rows, total }, countsByRoleId] = await Promise.all([
+      listOrganizationPeople({
+        organizationId: orgId,
+        roleIds: ROLE_IDS_BY_FILTER[query.role],
+        search,
+        limit: query.limit,
+        offset: (query.page - 1) * query.limit
+      }),
+      countOrganizationPeopleByRole({ organizationId: orgId, search })
+    ]);
+    const countFor = (filter: TOrgPeopleRoleFilter) =>
+      ROLE_IDS_BY_FILTER[filter].reduce((sum, roleId) => sum + (countsByRoleId.get(roleId) ?? 0), 0);
+    const students = countFor('students');
+    const tutors = countFor('tutors');
+    const admins = countFor('admins');
+    const all = countFor('all');
 
     return {
       items: rows.map((row) => ({
@@ -98,6 +130,7 @@ export async function listOrganizationPeopleService(orgId: string, query: TOrgPe
         lastActiveAt: row.lastActiveAt,
         courseCount: row.courseCount
       })),
+      counts: { all, students, tutors, admins },
       pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }
     };
   } catch (error) {

@@ -186,12 +186,15 @@ export const fr: TranslatedMessages<typeof en> = {
   outcomeGraded: 'Noté',
   outcomePassed: 'Réussi',
   outcomeFailed: 'Non réussi',
+  outcomeReturned: 'Renvoyé pour une nouvelle tentative',
   failedRetakeHint: 'Consultez le détail par question, puis refaites l’exercice quand vous le souhaitez.',
   failedReviewHint: 'Le détail par question indique où vous avez perdu des points.',
   scoreOfTotal: { one: '{score} sur {total} point', other: '{score} sur {total} points' },
   passMarkInline: 'seuil de réussite {percent}',
   awaitingGradeDescription:
     'Votre tuteur n’a pas encore noté cette tentative. Votre score s’affichera ici une fois la note attribuée.',
+  returnedDescription:
+    'Votre formateur a renvoyé cette tentative. Lisez ses commentaires, puis soumettez à nouveau l’exercice.',
   attemptSubmitted: 'Tentative {number} · envoyée le {date}',
   tutorFeedback: 'Commentaires du tuteur',
   questionBreakdown: 'Détail par question',

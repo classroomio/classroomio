@@ -65,6 +65,51 @@ export async function getPaginatedLessonsByCourseId(
   }
 }
 
+export interface CourseLessonCompletionRow {
+  courseId: string;
+  lessonId: string;
+  isComplete: boolean;
+}
+
+/**
+ * Every lesson in the given courses in outline order (section position, then lesson order), with whether the
+ * profile has completed it.
+ */
+export async function listCourseLessonCompletions(
+  courseIds: string[],
+  profileId: string
+): Promise<CourseLessonCompletionRow[]> {
+  if (courseIds.length === 0) return [];
+
+  try {
+    const rows = await db
+      .select({
+        courseId: schema.lesson.courseId,
+        lessonId: schema.lesson.id,
+        isComplete: schema.lessonCompletion.isComplete
+      })
+      .from(schema.lesson)
+      .leftJoin(schema.courseSection, eq(schema.courseSection.id, schema.lesson.sectionId))
+      .leftJoin(
+        schema.lessonCompletion,
+        and(eq(schema.lessonCompletion.lessonId, schema.lesson.id), eq(schema.lessonCompletion.profileId, profileId))
+      )
+      .where(inArray(schema.lesson.courseId, courseIds))
+      .orderBy(
+        asc(schema.lesson.courseId),
+        asc(sql`coalesce(${schema.courseSection.order}, ${schema.lesson.order})`),
+        asc(schema.lesson.sectionId),
+        asc(schema.lesson.order),
+        asc(schema.lesson.id)
+      );
+
+    return rows.map((row) => ({ courseId: row.courseId, lessonId: row.lessonId, isComplete: row.isComplete === true }));
+  } catch (error) {
+    console.error('listCourseLessonCompletions error:', error);
+    throw new Error(`Failed to list lesson completions: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export interface LessonById extends TLesson {
   lessonLanguages: TLessonLanguage[];
 }

@@ -1,4 +1,4 @@
-import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+import { MAX_WEEKLY_LESSON_TARGET, MIN_WEEKLY_LESSON_TARGET } from '@cio/utils/constants/learner-goals';
 import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
 import { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
 import { useEffect, useRef, useState } from 'react';
@@ -8,7 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Button, ButtonIcon } from '@/feature/common/components/button';
 import { Card } from '@/feature/common/components/card';
-import { Icon } from '@/feature/common/components/icon';
+import { Progress } from '@/feature/common/components/progress';
 import { Text } from '@/feature/common/components/text';
 import { RADII, SPACING } from '@/feature/common/constants/layout';
 import { EASE_OUT } from '@/feature/common/constants/motion';
@@ -23,19 +23,19 @@ import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { showToast } from '@/feature/toast/helpers/toast-store';
 
-const MIN_TARGET = 1;
-const MAX_TARGET = 50;
 const SAVE_DELAY_MS = 600;
 
-const RING = 116;
-const STROKE = 12;
+const RING = 68;
+const STROKE = 6;
 const RADIUS = (RING - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const FILL_MS = 700;
 
+const STEP_BUTTON = 40;
+
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Lessons completed this week as a filling ring against the learner's target, which they can raise or lower. */
+/** Lessons completed this week against the learner's target, which they can raise or lower. */
 export function WeeklyGoalCard({ goal }: { goal: GoalsSummary['weeklyGoal'] }) {
   const t = useTranslations(goalsCatalog);
   const format = useFormatters();
@@ -45,7 +45,12 @@ export function WeeklyGoalCard({ goal }: { goal: GoalsSummary['weeklyGoal'] }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const target = draft ?? goal.target;
   const reached = goal.completed >= target;
-  const remaining = Math.max(0, target - goal.completed);
+  const percent = target > 0 ? Math.min(100, Math.round((goal.completed / target) * 100)) : 0;
+  const completed = format.number(goal.completed);
+  const summary =
+    goal.completed > target
+      ? t('weeklyOverTarget', { count: goal.completed })
+      : t('weeklyCount', { completed, target: format.number(target) });
 
   useEffect(
     () => () => {
@@ -55,7 +60,7 @@ export function WeeklyGoalCard({ goal }: { goal: GoalsSummary['weeklyGoal'] }) {
   );
 
   const step = (delta: number) => {
-    const next = Math.min(MAX_TARGET, Math.max(MIN_TARGET, target + delta));
+    const next = Math.min(MAX_WEEKLY_LESSON_TARGET, Math.max(MIN_WEEKLY_LESSON_TARGET, target + delta));
     if (next === target) return;
 
     selectionHaptic();
@@ -69,64 +74,75 @@ export function WeeklyGoalCard({ goal }: { goal: GoalsSummary['weeklyGoal'] }) {
     }, SAVE_DELAY_MS);
   };
 
+  const stepButtonStyle = [styles.stepButton, { borderColor: colors.border }];
+
   return (
     <Card style={styles.card}>
       <View style={styles.summary}>
-        <GoalRing completed={goal.completed} target={target} reached={reached} />
+        <GoalRing percent={percent} label={t('weeklyProgress', { completed, target: format.number(target) })} />
         <View style={styles.copy}>
-          <Text variant="heading">{t('weeklyTitle')}</Text>
-          <Text variant="caption" tone={reached ? 'success' : 'muted'}>
-            {reached ? t('weeklyReached') : t('weeklyRemaining', { count: remaining })}
+          <Text variant="bodyStrong" style={styles.tabular}>
+            {summary}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {reached ? t('weeklyReached') : t('weeklyRemaining', { count: target - goal.completed })}
           </Text>
         </View>
       </View>
+      <Progress value={percent} />
 
-      <View style={[styles.stepper, { backgroundColor: colors.muted }]}>
-        <Button
-          variant="ghost"
-          size="icon"
-          haptic={false}
-          accessibilityLabel={t('lowerTarget')}
-          disabled={target <= MIN_TARGET}
-          onPress={() => step(-1)}
-        >
-          <ButtonIcon icon={MinusIcon} />
-        </Button>
-        <Text
-          variant="label"
-          style={styles.target}
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={t('targetLabel', { count: target })}
-        >
-          {t('targetLabel', { count: target })}
-        </Text>
-        <Button
-          variant="ghost"
-          size="icon"
-          haptic={false}
-          accessibilityLabel={t('raiseTarget')}
-          disabled={target >= MAX_TARGET}
-          onPress={() => step(1)}
-        >
-          <ButtonIcon icon={PlusIcon} />
-        </Button>
+      <View style={[styles.targetRow, { borderTopColor: colors.border }]}>
+        <View style={styles.copy}>
+          <Text variant="bodyStrong">{t('targetTitle')}</Text>
+          <Text variant="caption" tone="muted">
+            {t('targetDescription')}
+          </Text>
+        </View>
+        <View style={styles.stepper}>
+          <Button
+            variant="secondary"
+            size="icon"
+            haptic={false}
+            accessibilityLabel={t('lowerTarget')}
+            disabled={target <= MIN_WEEKLY_LESSON_TARGET}
+            onPress={() => step(-1)}
+            style={stepButtonStyle}
+          >
+            <ButtonIcon icon={MinusIcon} />
+          </Button>
+          <View
+            style={[styles.targetBox, { borderColor: colors.border }]}
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={t('targetLabel', { count: target })}
+          >
+            <Text style={[styles.targetValue, { color: colors.ink }]}>{format.number(target)}</Text>
+          </View>
+          <Button
+            variant="secondary"
+            size="icon"
+            haptic={false}
+            accessibilityLabel={t('raiseTarget')}
+            disabled={target >= MAX_WEEKLY_LESSON_TARGET}
+            onPress={() => step(1)}
+            style={stepButtonStyle}
+          >
+            <ButtonIcon icon={PlusIcon} />
+          </Button>
+        </View>
       </View>
     </Card>
   );
 }
 
-type GoalRingProps = { completed: number; target: number; reached: boolean };
-
-function GoalRing({ completed, target, reached }: GoalRingProps) {
-  const t = useTranslations(goalsCatalog);
+function GoalRing({ percent, label }: { percent: number; label: string }) {
   const format = useFormatters();
   const { colors } = useTheme();
-  const fraction = target > 0 ? Math.min(1, completed / target) : 0;
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.set(withTiming(fraction, { duration: FILL_MS, easing: EASE_OUT, reduceMotion: ReduceMotion.System }));
-  }, [fraction, progress]);
+    progress.set(withTiming(percent / 100, { duration: FILL_MS, easing: EASE_OUT, reduceMotion: ReduceMotion.System }));
+  }, [percent, progress]);
 
   const arc = useAnimatedProps(() => ({ strokeDashoffset: CIRCUMFERENCE * (1 - progress.get()) }));
 
@@ -135,45 +151,50 @@ function GoalRing({ completed, target, reached }: GoalRingProps) {
       style={styles.ring}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={t('weeklyProgress', { completed: format.number(completed), target: format.number(target) })}
-      accessibilityValue={{ min: 0, max: target, now: Math.min(completed, target) }}
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
     >
       <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-        <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={colors.mutedStrong} strokeWidth={STROKE} fill="none" />
+        <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={colors.muted} strokeWidth={STROKE} fill="none" />
         <AnimatedCircle
           cx={RING / 2}
           cy={RING / 2}
           r={RADIUS}
-          stroke={reached ? colors.success : colors.primary}
+          stroke={colors.primary}
           strokeWidth={STROKE}
           strokeDasharray={CIRCUMFERENCE}
-          strokeLinecap="round"
           fill="none"
           transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
           animatedProps={arc}
         />
       </Svg>
-      {reached ? <Icon icon={CheckIcon} size={16} tone="success" weight="bold" /> : null}
-      <Text style={[styles.ringCount, { color: colors.ink }]}>{format.number(completed)}</Text>
-      <Text variant="micro" tone="muted">
-        {t('ofTarget', { target: format.number(target) })}
-      </Text>
+      <Text style={[styles.ringValue, { color: colors.ink }]}>{format.percent(percent)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: SPACING.md, padding: SPACING.md },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  tabular: { fontVariant: ['tabular-nums'] },
+  card: { gap: SPACING.sm, padding: SPACING.md },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
-  ringCount: {
-    fontFamily: FONT_FAMILY.extrabold,
-    fontSize: 34,
-    lineHeight: 38,
-    letterSpacing: -1,
-    fontVariant: ['tabular-nums']
-  },
+  ringValue: { fontFamily: FONT_FAMILY.semibold, fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
   copy: { flex: 1, gap: 2 },
-  stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: RADII.lg, padding: SPACING.xxs },
-  target: { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] }
+  targetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    paddingTop: SPACING.sm
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepButton: { width: STEP_BUTTON, height: STEP_BUTTON, borderRadius: STEP_BUTTON / 2, borderWidth: 1 },
+  targetBox: {
+    width: 52,
+    paddingVertical: SPACING.xs,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    alignItems: 'center'
+  },
+  targetValue: { fontFamily: FONT_FAMILY.bold, fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'] }
 });

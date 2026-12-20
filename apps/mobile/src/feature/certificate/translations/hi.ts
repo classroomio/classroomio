@@ -16,7 +16,6 @@ export const hi: TranslatedMessages<typeof en> = {
   emptyTitle: 'अभी तक कोई प्रमाणपत्र नहीं',
   emptyDescription: 'अपना पहला प्रमाणपत्र पाने के लिए कोई कोर्स पूरा करें।',
   offlineNotice: 'लगता है आप ऑफ़लाइन हैं। ये प्रमाणपत्र इस डिवाइस पर सहेजे गए हैं।',
-  sectionStillToEarn: 'अभी पाने बाकी',
   issuedOn: '{date} को जारी',
   savedOnThisDevice: 'इस डिवाइस पर सहेजा गया',
   progressComplete: '{percent} पूरा',
@@ -49,5 +48,13 @@ export const hi: TranslatedMessages<typeof en> = {
   idCopied: 'प्रमाणपत्र आईडी कॉपी हुई',
   recipientFallback: 'प्राप्तकर्ता',
   copyId: 'ID कॉपी करें',
-  openCourse: 'कोर्स खोलें'
+  openCourse: 'कोर्स खोलें',
+  statEarned: 'अर्जित',
+  statInProgress: 'प्रगति में',
+  statAvailable: 'उपलब्ध',
+  sectionOnYourWay: 'रास्ते में',
+  sectionAvailable: 'अर्जित करने के लिए उपलब्ध',
+  availableDescription: 'पूरा करने पर प्रमाणपत्र',
+  start: 'शुरू करें',
+  lessonsToGo: { one: '{count} पाठ बाकी', other: '{count} पाठ बाकी' }
 };

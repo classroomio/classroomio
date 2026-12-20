@@ -23,5 +23,10 @@ export const de: TranslatedMessages<typeof en> = {
   originalPrice: 'Ursprünglicher Preis {price}',
   pathsTitle: 'Lernpfade',
   coursesTitle: 'Kurse',
-  searchCatalog: 'Lernpfade und Kurse durchsuchen'
+  searchCatalog: 'Lernpfade und Kurse durchsuchen',
+  recommendedTitle: 'Für Sie empfohlen',
+  noMatchesTitle: 'Keine Treffer',
+  noMatchesDescription: 'Versuchen Sie eine andere Suche oder setzen Sie die Filter zurück.',
+  catalogNote:
+    'Kostenlosen Kursen und Lernpfaden treten Sie hier bei. Kostenpflichtige Einschreibungen erfolgen auf der Website.'
 };

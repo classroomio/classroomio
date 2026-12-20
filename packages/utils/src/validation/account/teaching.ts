@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { LEARNER_MESSAGE_MAX_LENGTH } from '../../constants/learner-message';
+
 export const TEACHING_LEARNER_FILTERS = ['all', 'needs-nudge'] as const;
 
 export type TTeachingLearnerFilter = (typeof TEACHING_LEARNER_FILTERS)[number];
@@ -11,7 +13,9 @@ export type TTeachingSessionsQuery = z.infer<typeof ZTeachingSessionsQuery>;
 
 export const ZTeachingActivityQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
-  cursor: z.string().min(1).max(200).optional()
+  cursor: z.string().min(1).max(200).optional(),
+  courseId: z.uuid().optional(),
+  profileId: z.uuid().optional()
 });
 export type TTeachingActivityQuery = z.infer<typeof ZTeachingActivityQuery>;
 
@@ -33,6 +37,22 @@ export type TTeachingLearnersQuery = z.infer<typeof ZTeachingLearnersQuery>;
 
 export const ZLearnerNudge = z.object({
   courseId: z.uuid(),
-  profileId: z.uuid()
+  profileId: z.uuid(),
+  message: z.string().trim().min(1).max(LEARNER_MESSAGE_MAX_LENGTH).optional()
 });
 export type TLearnerNudge = z.infer<typeof ZLearnerNudge>;
+
+export const ZLearnerNudgeAll = z.object({
+  courseId: z.uuid().optional()
+});
+export type TLearnerNudgeAll = z.infer<typeof ZLearnerNudgeAll>;
+
+export const ZTeachingExerciseParam = z.object({
+  exerciseId: z.uuid()
+});
+export type TTeachingExerciseParam = z.infer<typeof ZTeachingExerciseParam>;
+
+export const ZSubmissionReturn = z.object({
+  feedback: z.string().trim().max(5000).optional()
+});
+export type TSubmissionReturn = z.infer<typeof ZSubmissionReturn>;

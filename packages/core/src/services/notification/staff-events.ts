@@ -108,6 +108,27 @@ export function notifyLearnerNudged(params: {
   );
 }
 
+/** Sends a learner a tutor's personal message. The notification refers to the nudge row that stores the text. */
+export function notifyLearnerMessaged(params: {
+  organizationId: string;
+  courseId: string;
+  learnerProfileId: string;
+  actorProfileId: string;
+  nudgeId: string;
+}) {
+  return safely('learner_messaged', () =>
+    notify({
+      organizationId: params.organizationId,
+      recipientProfileIds: [params.learnerProfileId],
+      type: 'learner_messaged',
+      entityId: params.nudgeId,
+      courseId: params.courseId,
+      actorProfileId: params.actorProfileId,
+      dedupeKey: `learner_messaged:${params.nudgeId}`
+    })
+  );
+}
+
 /** Tells the organization's admins it crossed half of, or reached, its plan's student limit. Once per milestone. */
 export function notifyStudentLimitMilestone(params: { organizationId: string; milestone: 'half' | 'reached' }) {
   return safely('student_limit', async () => {

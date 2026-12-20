@@ -4,7 +4,6 @@ export type IllustrationName =
   | 'certificate'
   | 'questions'
   | 'notifications'
-  | 'downloads'
   | 'grading'
   | 'offline';
 
@@ -251,38 +250,6 @@ function notificationsScene(): Scene {
   };
 }
 
-function downloadsScene(): Scene {
-  const o: Point = [90, 56];
-  const base = [
-    ...box(o, [-10, -10, -26], [68, 60, 18]),
-    polygon('lo', o, [
-      [2, 2, -8],
-      [46, 2, -8],
-      [46, 38, -8],
-      [2, 38, -8]
-    ]),
-    line('lt', o, [2, 2, -8], [2, 2, -16]),
-    line('lt', o, [2, 2, -16], [46, 2, -16]),
-    line('lt', o, [2, 2, -16], [2, 38, -16]),
-    onLeft(o, -10, 50, -14, [{ kind: 'path', cls: 'lo', d: 'M28 2 H42' }])
-  ];
-  const [ax, ay] = project(o, 24, 20, 30);
-  const arrow: Shape[] = [
-    {
-      kind: 'path',
-      cls: 'ink',
-      d: `M${round(ax - 5)} ${round(ay - 16)} H${round(ax + 5)} V${round(ay - 2)} H${round(ax + 11)} L${ax} ${round(ay + 10)} L${round(ax - 11)} ${round(ay - 2)} H${round(ax - 5)} Z`
-    }
-  ];
-  const { dy } = offset(0, 30);
-
-  return {
-    width: WIDTH,
-    height: HEIGHT,
-    layers: [{ shapes: base }, { shapes: arrow, motion: { kind: 'travel', dx: 0, dy, duration: 6000 } }]
-  };
-}
-
 function gradingScene(): Scene {
   const o: Point = [88, 58];
   const base = [
@@ -348,7 +315,6 @@ export const ILLUSTRATION_SCENES: Record<IllustrationName, Scene> = {
   certificate: certificateScene(),
   questions: questionsScene(),
   notifications: notificationsScene(),
-  downloads: downloadsScene(),
   grading: gradingScene(),
   offline: offlineScene()
 };

@@ -35,5 +35,9 @@ export const pt: TranslatedMessages<typeof en> = {
   signInToSave: 'Entre novamente para salvar seu progresso.',
   staffOfflineTitle: 'Você está off-line',
   staffOfflineDescription:
-    'Correção, presença e dados de alunos precisam de conexão. O app abre novamente quando você voltar a ficar on-line.'
+    'Correção, presença e dados de alunos precisam de conexão. O app abre novamente quando você voltar a ficar on-line.',
+  adminOfflineDescription:
+    'As estatísticas da organização, as pessoas e os convites precisam de conexão. O app abre de novo quando você voltar a ficar on-line.',
+  stillOffline: 'Ainda off-line',
+  stillOfflineDescription: 'Verifique o Wi-Fi ou os dados móveis e tente de novo.'
 };

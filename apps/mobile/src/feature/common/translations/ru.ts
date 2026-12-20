@@ -53,9 +53,11 @@ export const ru: TranslatedMessages<typeof en> = {
   tabMyLearning: 'Моё обучение',
   tabExplore: 'Обзор',
   tabGoals: 'Цели',
-  tabCourses: 'Курсы',
-  tabLearners: 'Учащиеся',
+  tabCourses: 'Обучение',
+  tabLearners: 'Студенты',
   tabSubmissions: 'Работы',
   tabPeople: 'Люди',
-  titleLearningPath: 'Учебный трек'
+  titleLearningPath: 'Учебный трек',
+  staffGreeting: 'Привет, {name}',
+  staffGreetingNoName: 'Привет'
 };

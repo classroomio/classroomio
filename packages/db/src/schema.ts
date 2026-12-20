@@ -812,7 +812,8 @@ export const submission = pgTable(
     submittedBy: uuid('submitted_by'),
     gradedBy: uuid('graded_by'),
     courseId: uuid('course_id'),
-    feedback: text()
+    feedback: text(),
+    returnedAt: timestamp('returned_at', { withTimezone: true, mode: 'string' })
   },
   (table) => [
     foreignKey({
@@ -4917,7 +4918,7 @@ export const deviceToken = pgTable(
   ]
 );
 
-/** One row per reminder a tutor sends a learner; the latest row per course and learner enforces the send limit. */
+/** One row per reminder or personal message a tutor sends a learner; the latest reminder enforces the send limit. */
 export const learnerNudge = pgTable(
   'learner_nudge',
   {
@@ -4935,6 +4936,8 @@ export const learnerNudge = pgTable(
       .notNull()
       .references(() => profile.id, { onDelete: 'cascade' }),
     nudgedByProfileId: uuid('nudged_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    /** A personal message from the tutor; null for a plain reminder. */
+    message: text('message'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [

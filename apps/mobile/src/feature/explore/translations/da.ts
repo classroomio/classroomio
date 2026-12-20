@@ -22,5 +22,9 @@ export const da: TranslatedMessages<typeof en> = {
   originalPrice: 'Oprindelig pris {price}',
   pathsTitle: 'Læringsforløb',
   coursesTitle: 'Kurser',
-  searchCatalog: 'Søg i forløb og kurser'
+  searchCatalog: 'Søg i forløb og kurser',
+  recommendedTitle: 'Anbefalet til dig',
+  noMatchesTitle: 'Intet matcher',
+  noMatchesDescription: 'Prøv en anden søgning, eller ryd filtrene.',
+  catalogNote: 'Tilmeld dig gratis kurser og forløb her. Betalt tilmelding foregår på hjemmesiden.'
 };

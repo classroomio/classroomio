@@ -32,6 +32,24 @@ describe('getRecommendedCourses', () => {
 
     expect(getExploreCourses).toHaveBeenCalledWith(expect.objectContaining({ sortKey: undefined, order: undefined }));
   });
+
+  it('marks the courses that issue a downloadable certificate', async () => {
+    vi.mocked(getExploreCourses).mockResolvedValueOnce({
+      data: [
+        { id: 'with', certificate: { isDownloadable: true } },
+        { id: 'without', certificate: {} }
+      ] as Awaited<ReturnType<typeof getExploreCourses>>['data'],
+      total: 2
+    });
+
+    const result = await getRecommendedCourses('org-1', 'user-1', 12, 1);
+
+    expect(result.data.map((course) => [course.id, course.hasCertificate])).toEqual([
+      ['with', true],
+      ['without', false]
+    ]);
+    expect(result.total).toBe(2);
+  });
 });
 
 describe('ZGetRecommendedCourses', () => {

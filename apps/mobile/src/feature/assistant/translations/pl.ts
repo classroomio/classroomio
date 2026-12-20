@@ -22,5 +22,29 @@ export const pl: TranslatedMessages<typeof en> = {
   notConfiguredTitle: 'Asystent jest niedostępny',
   notConfiguredDescription: 'Na tym serwerze nie skonfigurowano dostawcy AI.',
   noCoursesTitle: 'Najpierw dołącz do kursu',
-  noCoursesDescription: 'Asystent odpowiada na pytania o kursy, na które jesteś zapisany.'
+  noCoursesDescription: 'Asystent odpowiada na pytania o kursy, na które jesteś zapisany.',
+  sheetTitle: 'ClassroomIO AI',
+  greeting: 'Cześć {name}, jestem Twoim asystentem nauki. Zapytaj mnie o kursy, zajęcia na żywo lub cele.',
+  greetingNoName: 'Cześć, jestem Twoim asystentem nauki. Zapytaj mnie o kursy, zajęcia na żywo lub cele.',
+  promptNext: 'Czego powinienem uczyć się dalej?',
+  promptLiveClass: 'Kiedy są moje następne zajęcia na żywo?',
+  promptStreak: 'Jak idzie moja seria?',
+  promptProgress: 'Podsumuj moje postępy',
+  placeholderAnything: 'Zapytaj o cokolwiek',
+  descriptionTutor: 'O Twoich kursantach i kursach',
+  descriptionAdmin: 'O Twojej akademii i zespole',
+  greetingTutor: 'Cześć {name}, jestem Twoim asystentem nauczania. Zapytaj mnie o kursantów, kursy i zgłoszenia.',
+  greetingTutorNoName: 'Cześć, jestem Twoim asystentem nauczania. Zapytaj mnie o kursantów, kursy i zgłoszenia.',
+  greetingAdmin:
+    'Cześć {name}, jestem asystentem Twojej akademii. Zapytaj mnie o kursantów, kursy, Twój zespół lub ten miesiąc.',
+  greetingAdminNoName:
+    'Cześć, jestem asystentem Twojej akademii. Zapytaj mnie o kursantów, kursy, Twój zespół lub ten miesiąc.',
+  promptNudge: 'Kto potrzebuje przypomnienia w tym tygodniu?',
+  promptLowestCompletion: 'Który kurs ma najniższy wskaźnik ukończenia?',
+  promptSubmissions: 'Podsumuj ostatnie zgłoszenia',
+  promptAnnouncement: 'Napisz szkic ogłoszenia',
+  promptLearnersOverall: 'Jak ogólnie radzą sobie kursanci?',
+  promptFastestGrowing: 'Który kurs rośnie najszybciej?',
+  promptTeam: 'Kto jest w moim zespole?',
+  promptMonth: 'Podsumuj ten miesiąc'
 };

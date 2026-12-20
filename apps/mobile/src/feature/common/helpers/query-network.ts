@@ -3,7 +3,7 @@ import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from
 import { AppState } from 'react-native';
 
 /** Unknown states count as online. */
-const isOnline = (state: NetworkState) => state.isConnected !== false && state.isInternetReachable !== false;
+export const isOnline = (state: NetworkState) => state.isConnected !== false && state.isInternetReachable !== false;
 
 /**
  * Pauses React Query fetches while the device is offline and resumes them on reconnect. The state is re-read on

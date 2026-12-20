@@ -117,6 +117,20 @@ export const hi: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'पहले {course} पूरा करें',
   pathLockedDescription: '{path} के कोर्स क्रम से अनलॉक होते हैं।',
   openBlockingCourse: '{course} खोलें',
+  courseLabel: 'कोर्स',
   durationMinutesShort: '{minutes} मिनट',
-  durationHoursShort: '{hours} घंटे'
+  durationHoursShort: '{hours} घंटे',
+  durationHoursMinutesShort: '{hours} घंटे {minutes} मिनट',
+  continueLearning: 'सीखना जारी रखें',
+  resumeLessonPosition: 'पाठ {position} / {total}',
+  resumePathPosition: '{path} · कोर्स {position} / {total}',
+  statLearningProgress: 'कुल प्रगति',
+  statEnrolled: 'नामांकित',
+  homeOverallProgress: 'आपने अपने कोर्स का {percent} पूरा कर लिया है।',
+  onlineOnly: 'केवल ऑनलाइन',
+  openPathHint: 'लर्निंग पाथ खोलता है',
+  partOfPath: '{path} का हिस्सा',
+  pathCoursePosition: 'कोर्स {position} / {total}',
+  cohortGoalTitle: 'कोहोर्ट लक्ष्य: {title}',
+  cohortGoalDescription: 'अंतिम तिथि {date} · {cohort}'
 };

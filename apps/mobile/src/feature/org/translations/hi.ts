@@ -12,5 +12,7 @@ export const hi: TranslatedMessages<typeof en> = {
   noOrgDescription:
     'यह खाता किसी संगठन का सदस्य नहीं है। अपने ट्रेनिंग एडमिन से आमंत्रण भेजने को कहें, फिर दोबारा साइन इन करें।',
   chooseTitle: 'संगठन चुनें',
-  chooseDescription: 'आप बाद में अपनी प्रोफ़ाइल से संगठन बदल सकते हैं।'
+  switchTitle: 'संगठन बदलें',
+  switchedTo: '{org} पर स्विच किया गया',
+  chooseDescription: 'आप बाद में सेटिंग में जाकर संगठन बदल सकते हैं।'
 };

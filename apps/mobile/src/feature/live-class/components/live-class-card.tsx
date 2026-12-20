@@ -1,140 +1,154 @@
+import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
 import { CalendarPlusIcon } from 'phosphor-react-native/src/icons/CalendarPlus';
-import { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
+import { CheckIcon } from 'phosphor-react-native/src/icons/Check';
 import { VideoCameraIcon } from 'phosphor-react-native/src/icons/VideoCamera';
-import { StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { SheetRef } from '@/feature/common/components/bottom-sheet';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/feature/common/components/button';
 import { Card } from '@/feature/common/components/card';
 import { Icon } from '@/feature/common/components/icon';
 import { Text } from '@/feature/common/components/text';
-import { RADII, SPACING } from '@/feature/common/constants/layout';
-import { errorMessage } from '@/feature/common/helpers/error-message';
-import { successHaptic } from '@/feature/common/helpers/haptics';
+import { HIT_SLOP, RADII, SPACING } from '@/feature/common/constants/layout';
+import { withAlpha } from '@/feature/common/helpers/color';
 import { parseTimestamp } from '@/feature/common/helpers/time-ago';
 import { useTheme } from '@/feature/common/helpers/use-theme';
+import { CourseBanner } from '@/feature/course/components/course-banner';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
 import { useTranslations } from '@/feature/i18n/helpers/use-translations';
-import { useOpenLink } from '@/feature/lesson/helpers/open-external';
-import { useLiveClassRegistrationMutation } from '@/feature/live-class/api/live-classes';
-import { addLiveClassToCalendar } from '@/feature/live-class/helpers/add-to-calendar';
+import { LiveClassRegisteredSheet } from '@/feature/live-class/components/live-class-registered-sheet';
+import { liveClassDetail, liveClassWhen } from '@/feature/live-class/helpers/live-class-copy';
+import { useLiveClassActions } from '@/feature/live-class/helpers/use-live-class-actions';
 import { liveClassCatalog } from '@/feature/live-class/translations/catalog';
 import type { LiveClass } from '@/feature/live-class/types/live-class';
-import { showToast } from '@/feature/toast/helpers/toast-store';
 
-/** A live class: when it is, who hosts it, and Register, Join now or Add to calendar. */
-export function LiveClassCard({ liveClass }: { liveClass: LiveClass }) {
+type LiveClassCardProps = {
+  liveClass: LiveClass;
+  /** Opens the full schedule from the date and the calendar button; without it the button adds the class to the calendar. */
+  onOpenSchedule?: () => void;
+};
+
+/** A live class: its course artwork with the date, then title, host and length, then Register, Join now or Registered. */
+export function LiveClassCard({ liveClass, onOpenSchedule }: LiveClassCardProps) {
   const t = useTranslations(liveClassCatalog);
   const format = useFormatters();
   const { colors } = useTheme();
-  const { openInSystem } = useOpenLink();
-  const registration = useLiveClassRegistrationMutation();
+  const actions = useLiveClassActions(liveClass);
+  const registeredSheet = useRef<SheetRef>(null);
   const startsAt = new Date(parseTimestamp(liveClass.startsAt));
-  const endTime = liveClass.endsAt ? parseTimestamp(liveClass.endsAt) : Number.NaN;
-  const when = Number.isFinite(endTime)
-    ? t('timeRange', {
-        day: format.shortDate(startsAt),
-        start: format.time(startsAt),
-        end: format.time(new Date(endTime))
-      })
-    : t('timeAt', { day: format.shortDate(startsAt), start: format.time(startsAt) });
-  const pending = registration.isPending && registration.variables?.lessonId === liveClass.lessonId;
-  const callUrl = liveClass.canJoin ? liveClass.callUrl : null;
+  const when = liveClassWhen(startsAt, t, format);
+  const today = new Date().toDateString() === startsAt.toDateString();
+  const status = liveClass.isLive ? t('liveNow') : today ? t('liveToday') : null;
 
-  const register = (next: boolean) =>
-    registration.mutate(
-      { lessonId: liveClass.lessonId, register: next },
-      {
-        onSuccess: () => {
-          if (!next) return;
-
-          successHaptic();
-          showToast({ tone: 'success', title: t('registered'), description: liveClass.title });
-        },
-        onError: (error) =>
-          showToast({
-            tone: 'danger',
-            title: next ? t('registerFailed') : t('unregisterFailed'),
-            description: errorMessage(error)
-          })
-      }
-    );
-
-  const addToCalendar = () =>
-    addLiveClassToCalendar(liveClass).catch((error: unknown) =>
-      showToast({ tone: 'danger', title: t('calendarFailed'), description: errorMessage(error) })
-    );
+  const main = actions.join ? (
+    <Button size="sm" style={styles.main} onPress={actions.join}>
+      <ButtonIcon icon={VideoCameraIcon} />
+      <ButtonText>{t('joinNow')}</ButtonText>
+    </Button>
+  ) : liveClass.isRegistered ? (
+    <Button
+      size="sm"
+      variant="outline"
+      style={styles.main}
+      disabled={actions.pending}
+      accessibilityHint={t('registeredHint')}
+      onPress={() => registeredSheet.current?.present()}
+    >
+      {actions.pending ? <ButtonSpinner /> : <ButtonIcon icon={CheckIcon} />}
+      <ButtonText>{t('registered')}</ButtonText>
+    </Button>
+  ) : liveClass.canRegister ? (
+    <Button size="sm" style={styles.main} disabled={actions.pending} onPress={actions.register}>
+      {actions.pending ? <ButtonSpinner /> : <ButtonText>{t('register')}</ButtonText>}
+    </Button>
+  ) : liveClass.requiresPayment ? (
+    <Text variant="caption" tone="muted" style={styles.main}>
+      {t('paidCourse')}
+    </Text>
+  ) : (
+    <View style={styles.main} />
+  );
 
   return (
     <Card style={styles.card}>
-      <View style={styles.header}>
-        <View style={[styles.date, { backgroundColor: liveClass.isLive ? colors.primary : colors.primaryTint }]}>
-          <Text variant="micro" tone={liveClass.isLive ? 'onPrimary' : 'primary'}>
-            {format.monthShort(startsAt)}
+      <View style={styles.cover}>
+        <CourseBanner uri={liveClass.course.image} recyclingKey={liveClass.lessonId} style={StyleSheet.absoluteFill} />
+        <Pressable
+          accessibilityRole={onOpenSchedule ? 'button' : undefined}
+          accessibilityHint={onOpenSchedule ? t('openSchedule') : undefined}
+          disabled={!onOpenSchedule}
+          hitSlop={HIT_SLOP}
+          onPress={onOpenSchedule}
+          style={[styles.when, { backgroundColor: withAlpha(colors.artworkScrim, 0.6) }]}
+        >
+          <Icon icon={CalendarBlankIcon} size={14} color={colors.onSolid} />
+          <Text variant="captionStrong" style={{ color: colors.onSolid }} numberOfLines={1}>
+            {when}
           </Text>
-          <Text variant="title" tone={liveClass.isLive ? 'onPrimary' : 'primary'}>
-            {format.dayOfMonth(startsAt)}
-          </Text>
-        </View>
-        <View style={styles.copy}>
-          <Text variant="captionStrong" tone={liveClass.isLive ? 'primary' : 'muted'} numberOfLines={1}>
-            {liveClass.isLive ? t('liveNow') : when}
-          </Text>
-          <Text variant="bodyStrong" numberOfLines={2}>
-            {liveClass.title}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {liveClass.hostName
-              ? t('courseWithHost', { course: liveClass.course.title, host: liveClass.hostName })
-              : liveClass.course.title}
-          </Text>
-        </View>
-      </View>
-
-      {liveClass.isRegistered && !callUrl ? (
-        <View style={styles.status}>
-          <Icon icon={CheckCircleIcon} size={15} tone="success" weight="fill" />
-          <Text variant="captionStrong" tone="success">
-            {t('registered')}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={styles.actions}>
-        {callUrl ? (
-          <Button size="sm" onPress={() => openInSystem(callUrl)}>
-            <ButtonIcon icon={VideoCameraIcon} />
-            <ButtonText>{t('joinNow')}</ButtonText>
-          </Button>
-        ) : liveClass.isRegistered ? (
-          <Button size="sm" variant="ghost" disabled={pending} onPress={() => register(false)}>
-            {pending ? <ButtonSpinner /> : <ButtonText>{t('cancelRegistration')}</ButtonText>}
-          </Button>
-        ) : liveClass.canRegister ? (
-          <Button size="sm" disabled={pending} onPress={() => register(true)}>
-            {pending ? <ButtonSpinner /> : <ButtonText>{t('register')}</ButtonText>}
-          </Button>
-        ) : liveClass.requiresPayment ? (
-          <Text variant="caption" tone="muted" style={styles.note}>
-            {t('paidCourse')}
-          </Text>
+        </Pressable>
+        {status ? (
+          <View style={[styles.status, { backgroundColor: withAlpha(colors.artworkScrim, 0.6) }]}>
+            <Text variant="captionStrong" style={{ color: colors.onSolid }}>
+              {status}
+            </Text>
+          </View>
         ) : null}
-        {liveClass.isLive ? null : (
-          <Button size="sm" variant="outline" onPress={addToCalendar}>
-            <ButtonIcon icon={CalendarPlusIcon} />
-            <ButtonText>{t('addToCalendar')}</ButtonText>
+      </View>
+      <View style={styles.body}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {liveClass.title}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {liveClassDetail(liveClass, t)}
+        </Text>
+      </View>
+      <View style={styles.footer}>
+        {main}
+        {liveClass.isLive && !onOpenSchedule ? null : (
+          <Button
+            size="icon"
+            variant="secondary"
+            accessibilityLabel={onOpenSchedule ? t('openSchedule') : t('addToCalendar')}
+            onPress={onOpenSchedule ?? actions.addToCalendar}
+          >
+            <ButtonIcon icon={onOpenSchedule ? CalendarBlankIcon : CalendarPlusIcon} />
           </Button>
         )}
       </View>
+      <LiveClassRegisteredSheet
+        ref={registeredSheet}
+        title={liveClass.title}
+        onAddToCalendar={actions.addToCalendar}
+        onCancelRegistration={actions.unregister}
+      />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: SPACING.sm, padding: SPACING.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  date: { width: 52, height: 56, borderRadius: RADII.lg, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, gap: 2 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xxs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
-  note: { alignSelf: 'center' }
+  card: { padding: 0, gap: 0, overflow: 'hidden' },
+  cover: { width: '100%', aspectRatio: 16 / 8 },
+  when: {
+    position: 'absolute',
+    top: SPACING.sm,
+    left: SPACING.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xxs,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: SPACING.xxs,
+    borderRadius: RADII.sm
+  },
+  status: {
+    position: 'absolute',
+    bottom: SPACING.sm,
+    left: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: 2,
+    borderRadius: RADII.xs
+  },
+  body: { gap: 2, paddingHorizontal: SPACING.md, paddingTop: SPACING.md },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, padding: SPACING.md },
+  main: { flex: 1 }
 });

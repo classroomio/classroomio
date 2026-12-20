@@ -117,5 +117,8 @@ export const vi: TranslatedMessages<typeof en> = {
   videoQualityValue: 'Chất lượng video, {quality}',
   sessionExpiredTitle: 'Phiên đăng nhập đã hết hạn',
   sessionExpiredDescription: 'Đăng nhập lại để xem video này.',
-  signInAgain: 'Đăng nhập lại'
+  signInAgain: 'Đăng nhập lại',
+  lessonOfTotal: 'Bài {position}/{total}',
+  offlineReady: 'Dùng được ngoại tuyến',
+  takeKnowledgeCheck: 'Làm bài kiểm tra kiến thức'
 };

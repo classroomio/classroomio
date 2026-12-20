@@ -62,5 +62,8 @@ export const hi: TranslatedMessages<typeof en> = {
   inviteLinkLabel: 'आमंत्रण लिंक',
   inviteLinkPlaceholder: 'https://…/invite/…',
   inviteLinkHint: 'अगली स्क्रीन पर आप खाता बना सकते हैं।',
-  inviteLinkInvalid: 'यह ClassroomIO आमंत्रण लिंक नहीं है। पूरा लिंक कॉपी करके फिर से कोशिश करें।'
+  inviteLinkInvalid: 'यह ClassroomIO आमंत्रण लिंक नहीं है। पूरा लिंक कॉपी करके फिर से कोशिश करें।',
+  welcomeTitle: 'ClassroomIO में आपका स्वागत है',
+  welcomeSubtitle: 'साइन इन करके देखें कि किन चीज़ों पर आपका ध्यान चाहिए।',
+  orgCount: { one: 'आपका खाता {count} संगठन से जुड़ा है।', other: 'आपका खाता {count} संगठनों से जुड़ा है।' }
 };

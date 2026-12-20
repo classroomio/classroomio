@@ -1,8 +1,14 @@
-import { getGradingQueueSubmission, listGradingQueue, listTeachingCourses } from '@api/services/account/teaching';
+import {
+  getGradingQueueSubmission,
+  listGradingQueue,
+  listTeachingCourses,
+  returnGradingQueueSubmission
+} from '@api/services/account/teaching';
 
 import { Hono } from '@api/utils/hono';
 import { ROLE } from '@cio/utils/constants';
 import { ZSubmissionGetParam } from '@cio/utils/validation/submission';
+import { ZSubmissionReturn } from '@cio/utils/validation/account';
 import { authMiddleware } from '@api/middlewares/auth';
 import { handleError } from '@api/utils/errors';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
@@ -52,6 +58,29 @@ export const accountTeachingRouter = new Hono()
         return c.json({ success: true, data: submission }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to load the submission');
+      }
+    }
+  )
+  /**
+   * POST /account/grading-queue/:submissionId/return
+   * Returns a submission to its learner for another attempt, with optional feedback, and notifies them.
+   */
+  .post(
+    '/grading-queue/:submissionId/return',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZSubmissionGetParam),
+    zValidator('json', ZSubmissionReturn),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
+        const { submissionId } = c.req.valid('param');
+        const data = await returnGradingQueueSubmission(orgId, user.id, submissionId, c.req.valid('json'));
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to return the submission');
       }
     }
   )

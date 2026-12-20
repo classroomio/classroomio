@@ -149,6 +149,66 @@ export function notifyExerciseGraded(params: {
   });
 }
 
+/** Tells a learner their tutor returned a submission so they can submit the exercise again. */
+export function notifySubmissionReturned(params: {
+  submissionId: string;
+  exerciseId: string;
+  courseId: string;
+  submittedByGroupMemberId: string;
+  returnedAt: string;
+  actorProfileId?: string | null;
+}) {
+  return safely('submission_returned', async () => {
+    const organizationId = await getCourseOrganization(params.courseId);
+    if (!organizationId) return;
+
+    const profileByMember = await getGroupMemberProfileIds([params.submittedByGroupMemberId]);
+    const studentProfileId = profileByMember.get(params.submittedByGroupMemberId);
+    if (!studentProfileId) return;
+
+    await notify({
+      organizationId,
+      recipientProfileIds: [studentProfileId],
+      type: 'submission_returned',
+      entityId: params.exerciseId,
+      courseId: params.courseId,
+      actorProfileId: params.actorProfileId,
+      dedupeKey: `submission_returned:${params.submissionId}:${params.returnedAt}`
+    });
+  });
+}
+
+/**
+ * Reminds learners to submit an exercise that is due. One reminder per learner, exercise and UTC day; returns how many
+ * learners got a new notification, or 0 when sending fails.
+ */
+export async function notifyExerciseReminder(params: {
+  organizationId: string;
+  courseId: string;
+  exerciseId: string;
+  profileIds: string[];
+  actorProfileId: string;
+  day: string;
+}): Promise<number> {
+  try {
+    const result = await notify({
+      organizationId: params.organizationId,
+      recipientProfileIds: params.profileIds,
+      type: 'assignment_due_soon',
+      entityId: params.exerciseId,
+      courseId: params.courseId,
+      actorProfileId: params.actorProfileId,
+      dedupeKey: `exercise_reminder:${params.exerciseId}:${params.day}`
+    });
+
+    return result.notificationIds.length;
+  } catch (error) {
+    console.error('notification event exercise_reminder failed:', error);
+
+    return 0;
+  }
+}
+
 export function notifyCommunityAnswer(params: { questionId: number; answerId: string; authorProfileId: string }) {
   return safely('community_answer', async () => {
     const question = await getQuestionAuthorAndCourse(params.questionId);

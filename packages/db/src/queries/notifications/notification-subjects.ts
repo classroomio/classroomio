@@ -55,6 +55,7 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
     const submissionIds = uuidsOnly(idsOf(refs, 'submission'));
     const organizationIds = uuidsOnly(idsOf(refs, 'organization'));
     const webhookIds = uuidsOnly(idsOf(refs, 'webhook'));
+    const nudgeIds = uuidsOnly(idsOf(refs, 'learner_nudge'));
     const questionIds = idsOf(refs, 'community_question')
       .map(Number)
       .filter((id) => Number.isSafeInteger(id));
@@ -70,7 +71,8 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
       submissions,
       organizations,
       webhooks,
-      learnerGoals
+      learnerGoals,
+      nudges
     ] = await Promise.all([
       courseIds.length
         ? db
@@ -163,6 +165,12 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
             .select({ id: schema.learnerGoal.id, weeklyLessonTarget: schema.learnerGoal.weeklyLessonTarget })
             .from(schema.learnerGoal)
             .where(inArray(schema.learnerGoal.id, learnerGoalIds))
+        : [],
+      nudgeIds.length
+        ? db
+            .select({ id: schema.learnerNudge.id, message: schema.learnerNudge.message })
+            .from(schema.learnerNudge)
+            .where(inArray(schema.learnerNudge.id, nudgeIds))
         : []
     ]);
 
@@ -177,6 +185,7 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
     const submissionById = new Map(submissions.map((row) => [row.id, row]));
     const organizationById = new Map(organizations.map((row) => [row.id, row]));
     const webhookById = new Map(webhooks.map((row) => [row.id, row]));
+    const nudgeById = new Map(nudges.map((row) => [row.id, row]));
 
     return new Map(
       refs.map((ref) => {
@@ -191,6 +200,7 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
         const submission = ref.entityType === 'submission' ? submissionById.get(ref.entityId) : undefined;
         const organization = ref.entityType === 'organization' ? organizationById.get(ref.entityId) : undefined;
         const webhook = ref.entityType === 'webhook' ? webhookById.get(ref.entityId) : undefined;
+        const nudge = ref.entityType === 'learner_nudge' ? nudgeById.get(ref.entityId) : undefined;
 
         const subject: NotificationSubject = {
           courseTitle: course?.title ?? null,
@@ -205,6 +215,7 @@ export async function loadNotificationSubjects(refs: SubjectRef[]): Promise<Map<
             submission?.exerciseTitle ??
             organization?.name ??
             webhook?.name ??
+            nudge?.message ??
             null,
           subjectSlug: question?.slug ?? organization?.siteName ?? webhook?.siteName ?? null,
           dueAt: record?.dueDate ?? assignment?.dueDate ?? exerciseDueAt(exercise?.dueBy) ?? null,

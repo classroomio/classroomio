@@ -22,5 +22,9 @@ export const hi: TranslatedMessages<typeof en> = {
   originalPrice: 'मूल कीमत {price}',
   pathsTitle: 'लर्निंग पाथ',
   coursesTitle: 'कोर्स',
-  searchCatalog: 'पाथ और कोर्स खोजें'
+  searchCatalog: 'पाथ और कोर्स खोजें',
+  recommendedTitle: 'आपके लिए सुझाए गए',
+  noMatchesTitle: 'कुछ भी मेल नहीं खाता',
+  noMatchesDescription: 'कोई दूसरी खोज करें या फ़िल्टर हटाएँ।',
+  catalogNote: 'मुफ़्त कोर्स और पाथ में यहाँ शामिल हों। सशुल्क नामांकन वेबसाइट पर होता है।'
 };

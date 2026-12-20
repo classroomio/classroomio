@@ -154,6 +154,20 @@ export const ru: TranslatedMessages<typeof en> = {
   pathLockedTitle: 'Сначала пройдите «{course}»',
   pathLockedDescription: 'Курсы трека «{path}» открываются по порядку.',
   openBlockingCourse: 'Открыть «{course}»',
+  courseLabel: 'Курс',
   durationMinutesShort: '{minutes} мин',
-  durationHoursShort: '{hours} ч'
+  durationHoursShort: '{hours} ч',
+  durationHoursMinutesShort: '{hours} ч {minutes} мин',
+  continueLearning: 'Продолжить обучение',
+  resumeLessonPosition: 'Урок {position} из {total}',
+  resumePathPosition: '{path} · Курс {position} из {total}',
+  statLearningProgress: 'Общий прогресс',
+  statEnrolled: 'Записан',
+  homeOverallProgress: 'Вы прошли {percent} своих курсов.',
+  onlineOnly: 'Только онлайн',
+  openPathHint: 'Открывает учебный путь',
+  partOfPath: 'Часть пути «{path}»',
+  pathCoursePosition: 'Курс {position} из {total}',
+  cohortGoalTitle: 'Цель когорты: {title}',
+  cohortGoalDescription: 'Срок {date} · {cohort}'
 };

@@ -31,6 +31,7 @@ import {
   getSubmissionsByCourseIdWithDetails,
   getSubmissionsForGrading,
   hasSubmission,
+  hasUnreturnedSubmission,
   insertQuestionAnswersBatch,
   lockSubmissionAttempt,
   updateQuestionAnswer,
@@ -839,7 +840,7 @@ export async function createSubmissionService(
       if (!exerciseWithRelations.exercise.allowMultipleAttempts) {
         await lockSubmissionAttempt(exerciseId, submittedBy, tx);
 
-        if (await hasSubmission(exerciseId, submittedBy, tx)) {
+        if (await hasUnreturnedSubmission(exerciseId, submittedBy, tx)) {
           throw new AppError('This exercise allows only one submission', ErrorCodes.CONFLICT, 409);
         }
       }

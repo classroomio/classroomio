@@ -7,7 +7,6 @@ export const ru: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'распознавания лица',
   methodBiometrics: 'биометрии',
   lockDuration: { one: '{count} минуты', few: '{count} минут', many: '{count} минут', other: '{count} минуты' },
-  settingDescription: 'Запрашивается при открытии приложения и после {duration} в фоне.',
   settingSetUp: 'Чтобы использовать эту функцию, настройте разблокировку с помощью {method} в настройках устройства.',
   settingUnsupported: 'Это устройство не поддерживает биометрическую разблокировку.',
   turnOnPrompt: 'Включить разблокировку с помощью {method}',
@@ -27,5 +26,6 @@ export const ru: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Вы вошли как {email}. Чтобы продолжить, подтвердите вход с помощью {method}.',
   errorLockout: 'Слишком много попыток входа с помощью {method}. Введите код-пароль устройства.',
   errorNotSetUp: 'Разблокировка с помощью {method} не настроена на этом устройстве.',
-  errorNotRecognized: 'Не удалось подтвердить вход с помощью {method}. Попробуйте ещё раз.'
+  errorNotRecognized: 'Не удалось подтвердить вход с помощью {method}. Попробуйте ещё раз.',
+  appLock: 'Блокировка приложения'
 };

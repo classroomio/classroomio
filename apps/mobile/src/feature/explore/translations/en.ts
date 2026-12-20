@@ -18,5 +18,9 @@ export const en = {
   originalPrice: 'Original price {price}',
   pathsTitle: 'Learning paths',
   coursesTitle: 'Courses',
-  searchCatalog: 'Search paths and courses'
+  searchCatalog: 'Search paths and courses',
+  recommendedTitle: 'Recommended for you',
+  noMatchesTitle: 'Nothing matches',
+  noMatchesDescription: 'Try a different search or clear the filters.',
+  catalogNote: 'Join free courses and paths here. Paid enrollment is on the website.'
 };

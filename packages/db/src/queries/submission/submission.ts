@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TNewQuestionAnswer, TNewSubmission, TQuestionAnswer, TSubmission } from '@db/types';
-import { and, count, db, desc, eq, inArray, sql, type DbOrTxClient } from '@db/drizzle';
+import { and, count, db, desc, eq, inArray, isNull, sql, type DbOrTxClient } from '@db/drizzle';
 
 /**
  * Gets a submission by ID
@@ -265,6 +265,53 @@ export async function getAnsweredQuestionIds(questionIds: number[], dbClient: Db
   } catch (error) {
     console.error('getAnsweredQuestionIds error:', error);
     throw new Error(`Failed to check question answers: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Whether the member has a submission for the exercise that their tutor has not returned for another attempt. */
+export async function hasUnreturnedSubmission(
+  exerciseId: string,
+  submittedBy: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [result] = await dbClient
+      .select({ total: count() })
+      .from(schema.submission)
+      .where(
+        and(
+          eq(schema.submission.exerciseId, exerciseId),
+          eq(schema.submission.submittedBy, submittedBy),
+          isNull(schema.submission.returnedAt)
+        )
+      )
+      .limit(1);
+
+    return (result?.total ?? 0) > 0;
+  } catch (error) {
+    console.error('hasUnreturnedSubmission error:', error);
+    throw new Error('Failed to check for an unreturned submission');
+  }
+}
+
+/** Marks a submission as returned for another attempt, storing the tutor's feedback when given. */
+export async function returnSubmission(
+  submissionId: string,
+  input: { feedback?: string; returnedAt: string },
+  dbClient: DbOrTxClient = db
+): Promise<TSubmission | null> {
+  try {
+    const feedback = input.feedback === undefined ? {} : { feedback: input.feedback };
+    const [updated] = await dbClient
+      .update(schema.submission)
+      .set({ ...feedback, returnedAt: input.returnedAt, updatedAt: input.returnedAt })
+      .where(eq(schema.submission.id, submissionId))
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('returnSubmission error:', error);
+    throw new Error('Failed to return submission');
   }
 }
 

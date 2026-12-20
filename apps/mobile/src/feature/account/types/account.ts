@@ -10,8 +10,4 @@ export type AccountOrganization = AccountResponse['organizations'][number];
 
 export type UpdateProfileInput = InferRequestType<ApiClient['account']['profile']['$put']>['json'];
 
-export type LearningStats = { inProgress: number; completed: number; certificates: number };
-
-export type LearningStatKind = 'in-progress' | 'completed' | 'certificates';
-
 export type InviteKind = 'organization' | 'link' | 'resource';

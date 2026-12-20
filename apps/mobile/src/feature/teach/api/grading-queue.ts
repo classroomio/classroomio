@@ -130,3 +130,32 @@ export function useDeleteSubmissionMutation() {
     }
   });
 }
+
+/** Sends a submission back to its learner for another attempt, with the feedback typed so far. */
+export function useReturnSubmissionMutation() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const { userId, orgId } = useTeachScope();
+  const forget = useForgetQueuedSubmission();
+
+  return useMutation({
+    mutationFn: async ({
+      submission,
+      feedback
+    }: {
+      submission: Pick<GradingSubmission, 'id' | 'courseId'>;
+      feedback?: string;
+    }) => {
+      const json = feedback ? { feedback } : {};
+      const response = await request(
+        api.account['grading-queue'][':submissionId'].return.$post({ param: { submissionId: submission.id }, json })
+      );
+
+      return response.data;
+    },
+    onSuccess: (_data, { submission }) => {
+      forget(submission);
+      queryClient.removeQueries({ queryKey: teachKeys.submission(userId, orgId, submission.id) });
+    }
+  });
+}

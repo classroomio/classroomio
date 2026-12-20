@@ -1,11 +1,15 @@
 import {
   getTeachingStats,
+  getUpcomingSubmission,
   listTeachingActivity,
   listTeachingLearners,
+  listTeachingPaths,
   listSubmissionHistory,
   listUpcomingSubmissions,
   listUpcomingTeachingSessions,
+  nudgeAllLearners,
   nudgeLearner,
+  remindPendingLearners,
   type TeachingScope
 } from '@api/services/account/teaching-insights';
 import type { Context } from 'hono';
@@ -14,7 +18,9 @@ import { Hono } from '@api/utils/hono';
 import { ROLE } from '@cio/utils/constants';
 import {
   ZLearnerNudge,
+  ZLearnerNudgeAll,
   ZTeachingActivityQuery,
+  ZTeachingExerciseParam,
   ZTeachingLearnersQuery,
   ZTeachingSessionsQuery,
   ZTeachingSubmissionHistoryQuery
@@ -106,6 +112,48 @@ export const accountTeachingInsightsRouter = new Hono()
     }
   })
   /**
+   * GET /account/teaching-submissions/upcoming/:exerciseId
+   * One exercise in a taught course with its submitted and enrolled counts and the students yet to submit.
+   */
+  .get(
+    '/teaching-submissions/upcoming/:exerciseId',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZTeachingExerciseParam),
+    async (c) => {
+      try {
+        const { exerciseId } = c.req.valid('param');
+        const data = await getUpcomingSubmission(teachingScope(c), exerciseId);
+
+        c.header('Cache-Control', 'no-store');
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load the exercise');
+      }
+    }
+  )
+  /**
+   * POST /account/teaching-submissions/upcoming/:exerciseId/remind
+   * Reminds the students yet to submit the exercise, once per learner per day.
+   */
+  .post(
+    '/teaching-submissions/upcoming/:exerciseId/remind',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZTeachingExerciseParam),
+    async (c) => {
+      try {
+        const { exerciseId } = c.req.valid('param');
+        const data = await remindPendingLearners(teachingScope(c), exerciseId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to remind learners');
+      }
+    }
+  )
+  /**
    * GET /account/teaching-submissions/history
    * Graded submissions, most recently graded first.
    */
@@ -126,6 +174,21 @@ export const accountTeachingInsightsRouter = new Hono()
       }
     }
   )
+  /**
+   * GET /account/teaching-paths
+   * Learning paths with a taught course (every path for an org admin), with course ids and completion.
+   */
+  .get('/teaching-paths', authMiddleware, orgTeamMemberMiddleware, async (c) => {
+    try {
+      const data = await listTeachingPaths(teachingScope(c));
+
+      c.header('Cache-Control', 'no-store');
+
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to load learning paths');
+    }
+  })
   /**
    * GET /account/teaching-learners
    * Student enrollments in the taught courses with progress, last activity and nudge state. `filter=needs-nudge`
@@ -151,6 +214,7 @@ export const accountTeachingInsightsRouter = new Hono()
   /**
    * POST /account/teaching-learners/nudge
    * Sends a learner a reminder for one course. One per learner per course every 24 hours (429 NUDGE_RATE_LIMITED).
+   * With `message`, sends a personal message instead; messages are not rate limited.
    */
   .post(
     '/teaching-learners/nudge',
@@ -164,6 +228,25 @@ export const accountTeachingInsightsRouter = new Hono()
         return c.json({ success: true, data }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to nudge learner');
+      }
+    }
+  )
+  /**
+   * POST /account/teaching-learners/nudge-all
+   * Nudges every learner who needs one in the taught courses (or one course), skipping those nudged in the last 24h.
+   */
+  .post(
+    '/teaching-learners/nudge-all',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('json', ZLearnerNudgeAll),
+    async (c) => {
+      try {
+        const data = await nudgeAllLearners(teachingScope(c), c.req.valid('json'));
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to nudge learners');
       }
     }
   );

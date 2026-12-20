@@ -12,5 +12,19 @@ export const en = {
   paidCourse: 'Enroll on the website to attend.',
   registerFailed: 'You were not registered',
   unregisterFailed: 'Your registration was not cancelled',
-  calendarFailed: 'The calendar did not open'
+  calendarFailed: 'The calendar did not open',
+  liveToday: 'Live today',
+  registeredHint: 'Shows options to add it to your calendar or cancel',
+  openSchedule: 'Open schedule',
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  nextWeekday: 'Next {day}',
+  dayAtTime: '{day} · {time}',
+  detailWithLength: '{lead} · {minutes} min',
+  cohortGoalDue: 'Cohort goal due · {cohort}',
+  scheduleTitle: 'Schedule',
+  scheduleOffline: 'Showing your saved schedule. Joining a live session needs a connection.',
+  scheduleLoadError: 'Your schedule did not load',
+  scheduleEmptyTitle: 'Nothing scheduled',
+  scheduleEmptyDescription: 'Live classes and cohort deadlines in your courses are listed with their dates.'
 };

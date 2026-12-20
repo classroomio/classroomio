@@ -24,6 +24,10 @@
       "types": "./dist/prompt/index.d.ts",
       "default": "./dist/prompt/index.js"
     },
+    "./prompt/staff": {
+      "types": "./dist/prompt/staff.d.ts",
+      "default": "./dist/prompt/staff.js"
+    },
     "./tutor-config": {
       "types": "./dist/tutor-config/index.d.ts",
       "default": "./dist/tutor-config/index.js"

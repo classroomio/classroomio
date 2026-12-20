@@ -52,9 +52,11 @@ export const hi: TranslatedMessages<typeof en> = {
   tabMyLearning: 'मेरी पढ़ाई',
   tabExplore: 'खोजें',
   tabGoals: 'लक्ष्य',
-  tabCourses: 'कोर्स',
-  tabLearners: 'शिक्षार्थी',
+  tabCourses: 'लर्निंग',
+  tabLearners: 'छात्र',
   tabSubmissions: 'सबमिशन',
   tabPeople: 'लोग',
-  titleLearningPath: 'लर्निंग पाथ'
+  titleLearningPath: 'लर्निंग पाथ',
+  staffGreeting: 'नमस्ते, {name}',
+  staffGreetingNoName: 'नमस्ते'
 };

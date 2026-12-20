@@ -25,12 +25,6 @@ export const AGO_KEYS = {
   minutes: 'agoMinutes'
 } as const satisfies Record<ElapsedUnit, TeachKey>;
 
-export const OLDEST_WAITED_KEYS = {
-  days: 'oldestWaitedDays',
-  hours: 'oldestWaitedHours',
-  minutes: 'oldestWaitedMinutes'
-} as const satisfies Record<ElapsedUnit, TeachKey>;
-
 /** Elapsed time in the largest whole unit: 4 days, 6 hours or 12 minutes. */
 export function elapsedSince(iso: string | null | undefined, now = Date.now()): Elapsed | null {
   if (!iso) return null;

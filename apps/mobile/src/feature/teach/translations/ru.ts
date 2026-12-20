@@ -9,30 +9,6 @@ export const ru: TranslatedMessages<typeof en> = {
     'Вы не преподаёте ни на одном курсе в этой организации. Администратор может добавить вас в команду курса в веб-панели.',
   queueLoadError: 'Не удалось загрузить очередь проверки',
   seeAll: 'Показать все ({count})',
-  queueHeader: {
-    one: '{count} работа, сначала самые старые.',
-    few: '{count} работы, сначала самые старые.',
-    many: '{count} работ, сначала самые старые.',
-    other: '{count} работы, сначала самые старые.'
-  },
-  oldestWaitedDays: {
-    one: 'Самая старая ждёт {count} день.',
-    few: 'Самая старая ждёт {count} дня.',
-    many: 'Самая старая ждёт {count} дней.',
-    other: 'Самая старая ждёт {count} дня.'
-  },
-  oldestWaitedHours: {
-    one: 'Самая старая ждёт {count} час.',
-    few: 'Самая старая ждёт {count} часа.',
-    many: 'Самая старая ждёт {count} часов.',
-    other: 'Самая старая ждёт {count} часа.'
-  },
-  oldestWaitedMinutes: {
-    one: 'Самая старая ждёт {count} минуту.',
-    few: 'Самая старая ждёт {count} минуты.',
-    many: 'Самая старая ждёт {count} минут.',
-    other: 'Самая старая ждёт {count} минуты.'
-  },
   allGradedTitle: 'Все работы проверены',
   allGradedDescription: 'В ваших курсах нет работ, ожидающих оценки.',
   allGradedCourseDescription: 'В курсе {course} нет работ, ожидающих оценки.',
@@ -54,16 +30,9 @@ export const ru: TranslatedMessages<typeof en> = {
     many: 'Ждёт {count} минут',
     other: 'Ждёт {count} минуты'
   },
-  waiting: 'Ждёт',
   late: 'С опозданием',
   submittedLate: 'сдана с опозданием',
   formerLearner: 'Бывший участник',
-  answerKindWritten: 'текст',
-  answerKindVideo: 'видео',
-  answerKindFile: 'файл',
-  answerKindLink: 'ссылка',
-  answerKindImage: 'изображение',
-  answerKindChoices: 'выбор',
   scoreEveryQuestionTitle: 'Оцените каждый вопрос с ответом',
   scoreEveryQuestionDescription: 'Каждая оценка должна быть целым числом в пределах баллов за вопрос.',
   gradeSaved: 'Оценка сохранена',
@@ -73,8 +42,6 @@ export const ru: TranslatedMessages<typeof en> = {
   submissionDeleted: 'Работа удалена',
   submissionNotDeleted: 'Не удалось удалить работу',
   deleteSubmission: 'Удалить работу',
-  saveAndNext: 'Сохранить и далее',
-  saveGrade: 'Сохранить оценку',
   deleteSubmissionTitle: 'Удалить эту работу?',
   deleteSubmissionDescription:
     'Ответы и баллы участника {learner} по заданию {exercise} будут удалены, и задание можно будет сдать снова. Это действие нельзя отменить.',
@@ -229,7 +196,6 @@ export const ru: TranslatedMessages<typeof en> = {
   absent: 'Отсутствует',
   notMarked: 'Не отмечен',
   markAllPresent: 'Все присутствуют',
-  markAllAbsent: 'Все отсутствуют',
   findLearner: 'Найти участника',
   courseTeam: 'Команда курса',
   courseMember: 'Участник курса',
@@ -290,38 +256,11 @@ export const ru: TranslatedMessages<typeof en> = {
     many: 'Отмечено {marked} из {count}',
     other: 'Отмечено {marked} из {count}'
   },
-  markRestAbsent: {
-    one: 'Отметить {count} неотмеченного участника как отсутствующего',
-    few: 'Отметить {count} неотмеченных участников как отсутствующих',
-    many: 'Отметить {count} неотмеченных участников как отсутствующих',
-    other: 'Отметить {count} неотмеченного участника как отсутствующих'
-  },
-  confirmAllPresentTitle: {
-    one: 'Отметить {count} участника как присутствующего?',
-    few: 'Отметить всех {count} участников как присутствующих?',
-    many: 'Отметить всех {count} участников как присутствующих?',
-    other: 'Отметить всех {count} участника как присутствующих?'
-  },
-  confirmAllAbsentTitle: {
-    one: 'Отметить {count} участника как отсутствующего?',
-    few: 'Отметить всех {count} участников как отсутствующих?',
-    many: 'Отметить всех {count} участников как отсутствующих?',
-    other: 'Отметить всех {count} участника как отсутствующих?'
-  },
-  confirmReplaceMarks: {
-    one: 'Это заменит {count} отметку, уже сохранённую для этого занятия, включая отметки о прибытии.',
-    few: 'Это заменит {count} отметки, уже сохранённые для этого занятия, включая отметки о прибытии.',
-    many: 'Это заменит {count} отметок, уже сохранённых для этого занятия, включая отметки о прибытии.',
-    other: 'Это заменит {count} отметки, уже сохранённые для этого занятия, включая отметки о прибытии.'
-  },
   checkedInAt: 'отметился в {time}',
   checkedInTime: 'Отметился в {time}',
   markLearner: 'Посещаемость: {name}',
-  attendanceHint: 'Проведите по участнику вправо, чтобы отметить его присутствующим, или влево — отсутствующим.',
   titleCheckIn: 'Отметка о прибытии',
   startCheckIn: 'Начать отметку',
-  startCheckInDescription: 'Показать код, которым участники отмечают своё присутствие',
-  checkInOpen: 'Отметка открыта',
   checkInOpenDetail: 'Код {code} · осталось {time}',
   showCode: 'Показать код',
   startingCheckIn: 'Запуск отметки',
@@ -347,5 +286,45 @@ export const ru: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'Проверить работы',
   allGradedShort: 'Нет работ на проверку',
   attendanceDescription: 'Отмечайте участников присутствующими, опоздавшими или отсутствующими на каждом занятии',
-  announceDescription: 'Опубликовать в ленте курса'
+  announceDescription: 'Опубликовать в ленте курса',
+
+  scoreOfMax: '{score} из {max}',
+  noFeedback: 'Отзыв не написан.',
+  requestResubmission: 'Запросить повторную сдачу',
+  requestResubmissionTitle: 'Запросить повторную сдачу?',
+  requestResubmissionDescription:
+    '{learner} получит уведомление и сможет сдать упражнение повторно. Эта попытка уйдёт из очереди на проверку.',
+  requestResubmissionWithFeedback:
+    '{learner} получит уведомление и сможет сдать упражнение повторно. Ваш отзыв будет отправлен вместе с запросом.',
+  resubmissionRequested: 'Повторная сдача запрошена',
+  resubmissionNotRequested: 'Запрос на повторную сдачу не отправлен',
+  approveAndSendFeedback: 'Принять и отправить отзыв',
+  editGrade: 'Изменить',
+  sessionLiveToday: 'В эфире сегодня',
+  durationMinutes: { one: '{count} мин', few: '{count} мин', many: '{count} мин', other: '{count} мин' },
+  learnerCount: {
+    one: '{count} учащийся',
+    few: '{count} учащихся',
+    many: '{count} учащихся',
+    other: '{count} учащегося'
+  },
+  changeSession: 'Сменить занятие',
+  leftToMark: { one: 'остался {count}', few: 'осталось {count}', many: 'осталось {count}', other: 'осталось {count}' },
+  clearMarks: 'Очистить',
+  markMoreToSave: {
+    one: 'Отметьте ещё {count}, чтобы сохранить',
+    few: 'Отметьте ещё {count}, чтобы сохранить',
+    many: 'Отметьте ещё {count}, чтобы сохранить',
+    other: 'Отметьте ещё {count}, чтобы сохранить'
+  },
+  saveAttendance: 'Сохранить посещаемость',
+  done: 'Готово',
+  attendanceSaved: 'Посещаемость сохранена',
+  viewOnWeb: 'Открыть в веб-версии',
+  markAnotherSession: 'Отметить другое занятие',
+
+  fullRecordOnWeb: 'Полный журнал в веб-версии',
+  fullRecordOnWebDescription:
+    'История каждого учащегося и посещаемость по занятиям — на странице «Посещаемость» курса в веб-панели ClassroomIO.',
+  viewLearnerProfile: 'Открыть профиль учащегося'
 };

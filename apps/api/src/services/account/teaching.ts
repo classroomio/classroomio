@@ -22,6 +22,9 @@ import { getCourseWithOrgData } from '@cio/db/queries/course';
 import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getCourseProgressAverages } from '@cio/db/queries/teaching/learner-progress';
 import { getProfileByGroupMemberId } from '@cio/db/queries/course/people';
+import { notifySubmissionReturned } from '@cio/core/services/notification/course-events';
+import { returnSubmission } from '@cio/db/queries/submission/submission';
+import type { TSubmissionReturn } from '@cio/utils/validation/account';
 
 type GradingState = ReturnType<typeof resolveSubmissionGradingState>;
 
@@ -88,19 +91,7 @@ export async function listGradingQueue(orgId: string, profileId: string, isOrgAd
  */
 export async function getGradingQueueSubmission(orgId: string, profileId: string, submissionId: string) {
   try {
-    const submission = await getSubmission(submissionId);
-    const courseId = submission.courseId;
-    const courseWithOrg = courseId ? await getCourseWithOrgData(courseId) : null;
-
-    if (!courseId || !courseWithOrg || courseWithOrg.orgId !== orgId) {
-      throw new AppError('Submission not found', ErrorCodes.SUBMISSION_NOT_FOUND, 404);
-    }
-
-    const canGrade = await canAccessCourseSubmissions(courseId, profileId);
-    if (!canGrade) {
-      throw new AppError('You cannot grade submissions in this course', ErrorCodes.UNAUTHORIZED, 403);
-    }
-
+    const { submission, courseId, courseWithOrg } = await loadGradableSubmission(orgId, profileId, submissionId);
     const [exerciseWithRelations, student] = await Promise.all([
       getExerciseWithRelationsOptimized(submission.exerciseId),
       submission.submittedBy ? getProfileByGroupMemberId(submission.submittedBy) : Promise.resolve(null)
@@ -172,6 +163,7 @@ export async function getGradingQueueSubmission(orgId: string, profileId: string
       isLate: isSubmittedLate(submission.createdAt, exercise.dueBy ?? null),
       gradingState: resolveSubmissionGradingState(submission) as GradingState,
       feedback: submission.feedback,
+      returnedAt: submission.returnedAt ?? null,
       total: submission.total ?? 0,
       maxPoints,
       student: student
@@ -184,6 +176,65 @@ export async function getGradingQueueSubmission(orgId: string, profileId: string
 
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to load the submission',
+      ErrorCodes.INTERNAL_ERROR,
+      500
+    );
+  }
+}
+
+async function loadGradableSubmission(orgId: string, profileId: string, submissionId: string) {
+  const submission = await getSubmission(submissionId);
+  const courseId = submission.courseId;
+  const courseWithOrg = courseId ? await getCourseWithOrgData(courseId) : null;
+
+  if (!courseId || !courseWithOrg || courseWithOrg.orgId !== orgId) {
+    throw new AppError('Submission not found', ErrorCodes.SUBMISSION_NOT_FOUND, 404);
+  }
+
+  const canGrade = await canAccessCourseSubmissions(courseId, profileId);
+  if (!canGrade) {
+    throw new AppError('You cannot grade submissions in this course', ErrorCodes.UNAUTHORIZED, 403);
+  }
+
+  return { submission, courseId, courseWithOrg };
+}
+
+/**
+ * Returns a submission to its learner for another attempt: records the time and optional feedback, takes it out of the
+ * grading queue and notifies the learner. Throws 404/403 like {@link getGradingQueueSubmission}.
+ */
+export async function returnGradingQueueSubmission(
+  orgId: string,
+  profileId: string,
+  submissionId: string,
+  input: TSubmissionReturn
+) {
+  try {
+    const { submission, courseId } = await loadGradableSubmission(orgId, profileId, submissionId);
+    const returnedAt = new Date().toISOString();
+    const feedback = input.feedback || undefined;
+    const updated = await returnSubmission(submissionId, { feedback, returnedAt });
+    if (!updated) {
+      throw new AppError('Submission not found', ErrorCodes.SUBMISSION_NOT_FOUND, 404);
+    }
+
+    if (submission.submittedBy) {
+      await notifySubmissionReturned({
+        submissionId,
+        exerciseId: submission.exerciseId,
+        courseId,
+        submittedByGroupMemberId: submission.submittedBy,
+        returnedAt,
+        actorProfileId: profileId
+      });
+    }
+
+    return { id: submissionId, returnedAt };
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to return the submission',
       ErrorCodes.INTERNAL_ERROR,
       500
     );

@@ -9,35 +9,15 @@ export const hi: TranslatedMessages<typeof en> = {
     'आप इस संगठन के किसी भी कोर्स में ट्यूटर नहीं हैं। एडमिन वेब डैशबोर्ड से आपको किसी कोर्स टीम में जोड़ सकते हैं।',
   queueLoadError: 'ग्रेडिंग सूची लोड नहीं हुई',
   seeAll: 'सभी {count} देखें',
-  queueHeader: { one: '{count} सबमिशन, सबसे पुराना पहले।', other: '{count} सबमिशन, सबसे पुराने पहले।' },
-  oldestWaitedDays: {
-    one: 'सबसे पुराना सबमिशन {count} दिन से इंतज़ार में है।',
-    other: 'सबसे पुराना सबमिशन {count} दिन से इंतज़ार में है।'
-  },
-  oldestWaitedHours: {
-    one: 'सबसे पुराना सबमिशन {count} घंटे से इंतज़ार में है।',
-    other: 'सबसे पुराना सबमिशन {count} घंटे से इंतज़ार में है।'
-  },
-  oldestWaitedMinutes: {
-    one: 'सबसे पुराना सबमिशन {count} मिनट से इंतज़ार में है।',
-    other: 'सबसे पुराना सबमिशन {count} मिनट से इंतज़ार में है।'
-  },
   allGradedTitle: 'सभी सबमिशन ग्रेड हो चुके हैं',
   allGradedDescription: 'आपके कोर्स में कोई भी सबमिशन स्कोर का इंतज़ार नहीं कर रहा है।',
   allGradedCourseDescription: '{course} में कोई भी सबमिशन स्कोर का इंतज़ार नहीं कर रहा है।',
   waitingDays: { one: '{count} दिन से इंतज़ार में', other: '{count} दिन से इंतज़ार में' },
   waitingHours: { one: '{count} घंटे से इंतज़ार में', other: '{count} घंटे से इंतज़ार में' },
   waitingMinutes: { one: '{count} मिनट से इंतज़ार में', other: '{count} मिनट से इंतज़ार में' },
-  waiting: 'इंतज़ार में',
   late: 'देर से',
   submittedLate: 'देर से सबमिट हुआ',
   formerLearner: 'पूर्व शिक्षार्थी',
-  answerKindWritten: 'लिखित',
-  answerKindVideo: 'वीडियो',
-  answerKindFile: 'फ़ाइल',
-  answerKindLink: 'लिंक',
-  answerKindImage: 'इमेज',
-  answerKindChoices: 'विकल्प',
   scoreEveryQuestionTitle: 'हर उत्तर दिए गए प्रश्न को स्कोर दें',
   scoreEveryQuestionDescription: 'हर स्कोर प्रश्न के अंकों के भीतर एक पूर्ण संख्या होना चाहिए।',
   gradeSaved: 'ग्रेड सेव हो गया',
@@ -47,8 +27,6 @@ export const hi: TranslatedMessages<typeof en> = {
   submissionDeleted: 'सबमिशन हटा दिया गया',
   submissionNotDeleted: 'सबमिशन नहीं हटा',
   deleteSubmission: 'सबमिशन हटाएं',
-  saveAndNext: 'सेव करें और अगला',
-  saveGrade: 'ग्रेड सेव करें',
   deleteSubmissionTitle: 'यह सबमिशन हटाएं?',
   deleteSubmissionDescription:
     '{exercise} के लिए {learner} के उत्तर और स्कोर हटा दिए जाते हैं, और वे यह अभ्यास दोबारा सबमिट कर सकते हैं। इसे पहले जैसा नहीं किया जा सकता।',
@@ -166,7 +144,6 @@ export const hi: TranslatedMessages<typeof en> = {
   absent: 'अनुपस्थित',
   notMarked: 'दर्ज नहीं',
   markAllPresent: 'सभी उपस्थित',
-  markAllAbsent: 'सभी अनुपस्थित',
   findLearner: 'शिक्षार्थी खोजें',
   courseTeam: 'कोर्स टीम',
   courseMember: 'कोर्स सदस्य',
@@ -212,30 +189,11 @@ export const hi: TranslatedMessages<typeof en> = {
   sessionLiveNow: 'अभी लाइव',
   statusLate: 'देर से',
   markedOf: { one: '{count} में से {marked} दर्ज', other: '{count} में से {marked} दर्ज' },
-  markRestAbsent: {
-    one: 'बिना दर्ज {count} शिक्षार्थी को अनुपस्थित दर्ज करें',
-    other: 'बिना दर्ज {count} शिक्षार्थियों को अनुपस्थित दर्ज करें'
-  },
-  confirmAllPresentTitle: {
-    one: '{count} शिक्षार्थी को उपस्थित दर्ज करें?',
-    other: 'सभी {count} शिक्षार्थियों को उपस्थित दर्ज करें?'
-  },
-  confirmAllAbsentTitle: {
-    one: '{count} शिक्षार्थी को अनुपस्थित दर्ज करें?',
-    other: 'सभी {count} शिक्षार्थियों को अनुपस्थित दर्ज करें?'
-  },
-  confirmReplaceMarks: {
-    one: 'इससे इस सत्र के लिए पहले से दर्ज {count} उपस्थिति बदल जाएगी, चेक-इन सहित।',
-    other: 'इससे इस सत्र के लिए पहले से दर्ज {count} उपस्थितियां बदल जाएंगी, चेक-इन सहित।'
-  },
   checkedInAt: '{time} पर चेक-इन',
   checkedInTime: '{time} पर चेक-इन किया',
   markLearner: '{name} की उपस्थिति',
-  attendanceHint: 'किसी शिक्षार्थी को उपस्थित दर्ज करने के लिए दाईं ओर स्वाइप करें, या अनुपस्थित के लिए बाईं ओर।',
   titleCheckIn: 'चेक-इन',
   startCheckIn: 'चेक-इन शुरू करें',
-  startCheckInDescription: 'एक कोड दिखाएं जिससे शिक्षार्थी खुद को उपस्थित दर्ज करते हैं',
-  checkInOpen: 'चेक-इन खुला है',
   checkInOpenDetail: 'कोड {code} · {time} बाकी',
   showCode: 'कोड दिखाएं',
   startingCheckIn: 'चेक-इन शुरू हो रहा है',
@@ -259,5 +217,35 @@ export const hi: TranslatedMessages<typeof en> = {
   gradeSubmissionsTitle: 'सबमिशन ग्रेड करें',
   allGradedShort: 'कुछ भी ग्रेड के लिए बाकी नहीं',
   attendanceDescription: 'हर सत्र में शिक्षार्थियों को उपस्थित, देर से या अनुपस्थित दर्ज करें',
-  announceDescription: 'कोर्स न्यूज़फ़ीड में पोस्ट करें'
+  announceDescription: 'कोर्स न्यूज़फ़ीड में पोस्ट करें',
+
+  scoreOfMax: '{max} में से {score}',
+  noFeedback: 'कोई फ़ीडबैक नहीं लिखा गया।',
+  requestResubmission: 'दोबारा जमा करने का अनुरोध करें',
+  requestResubmissionTitle: 'दोबारा जमा करने का अनुरोध करें?',
+  requestResubmissionDescription:
+    '{learner} को सूचना मिलेगी और वे यह अभ्यास फिर से जमा कर सकेंगे। यह प्रयास ग्रेडिंग कतार से हट जाएगा।',
+  requestResubmissionWithFeedback:
+    '{learner} को सूचना मिलेगी और वे यह अभ्यास फिर से जमा कर सकेंगे। आपका फ़ीडबैक अनुरोध के साथ भेजा जाएगा।',
+  resubmissionRequested: 'दोबारा जमा करने का अनुरोध भेजा गया',
+  resubmissionNotRequested: 'दोबारा जमा करने का अनुरोध नहीं भेजा गया',
+  approveAndSendFeedback: 'स्वीकृत करें और फ़ीडबैक भेजें',
+  editGrade: 'संपादित करें',
+  sessionLiveToday: 'आज लाइव',
+  durationMinutes: { one: '{count} मिनट', other: '{count} मिनट' },
+  learnerCount: { one: '{count} शिक्षार्थी', other: '{count} शिक्षार्थी' },
+  changeSession: 'सत्र बदलें',
+  leftToMark: { one: '{count} बाकी', other: '{count} बाकी' },
+  clearMarks: 'साफ़ करें',
+  markMoreToSave: { one: 'सहेजने के लिए {count} और चिह्नित करें', other: 'सहेजने के लिए {count} और चिह्नित करें' },
+  saveAttendance: 'उपस्थिति सहेजें',
+  done: 'हो गया',
+  attendanceSaved: 'उपस्थिति सहेजी गई',
+  viewOnWeb: 'वेब पर देखें',
+  markAnotherSession: 'दूसरे सत्र की उपस्थिति लें',
+
+  fullRecordOnWeb: 'पूरा रिकॉर्ड वेब पर देखें',
+  fullRecordOnWebDescription:
+    'हर शिक्षार्थी का इतिहास और सत्र के अनुसार उपस्थिति ClassroomIO वेब डैशबोर्ड में कोर्स के उपस्थिति पेज पर है।',
+  viewLearnerProfile: 'शिक्षार्थी की प्रोफ़ाइल देखें'
 };

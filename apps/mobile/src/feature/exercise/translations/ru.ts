@@ -220,6 +220,7 @@ export const ru: TranslatedMessages<typeof en> = {
   outcomeGraded: 'Оценено',
   outcomePassed: 'Пройдено',
   outcomeFailed: 'Не пройдено',
+  outcomeReturned: 'Возвращено на повторную попытку',
   failedRetakeHint: 'Посмотрите результаты по вопросам и пройдите упражнение заново, когда будете готовы.',
   failedReviewHint: 'Результаты по вопросам показывают, где вы потеряли баллы.',
   scoreOfTotal: {
@@ -230,6 +231,7 @@ export const ru: TranslatedMessages<typeof en> = {
   },
   passMarkInline: 'проходной балл {percent}',
   awaitingGradeDescription: 'Преподаватель ещё не оценил эту попытку. Результат появится здесь после оценки.',
+  returnedDescription: 'Преподаватель вернул эту попытку. Прочитайте отзыв и отправьте упражнение ещё раз.',
   attemptSubmitted: 'Попытка {number} · отправлено {date}',
   tutorFeedback: 'Отзыв преподавателя',
   questionBreakdown: 'Результаты по вопросам',

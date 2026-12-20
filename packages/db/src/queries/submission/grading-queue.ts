@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, count, eq, exists, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
 import { db } from '@db/drizzle';
@@ -106,7 +106,13 @@ export async function getUngradedSubmissionsForCourses(courseIds: string[]) {
       .innerJoin(schema.exercise, eq(schema.submission.exerciseId, schema.exercise.id))
       .leftJoin(schema.groupmember, eq(schema.submission.submittedBy, schema.groupmember.id))
       .leftJoin(schema.profile, eq(schema.groupmember.profileId, schema.profile.id))
-      .where(and(inArray(schema.submission.courseId, courseIds), ne(schema.submission.gradingState, 'completed')))
+      .where(
+        and(
+          inArray(schema.submission.courseId, courseIds),
+          ne(schema.submission.gradingState, 'completed'),
+          isNull(schema.submission.returnedAt)
+        )
+      )
       .orderBy(asc(schema.submission.createdAt), asc(schema.submission.id));
   } catch (error) {
     console.error('getUngradedSubmissionsForCourses error:', error);

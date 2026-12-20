@@ -1,0 +1,1 @@
+export const LEARNER_MESSAGE_MAX_LENGTH = 1000;

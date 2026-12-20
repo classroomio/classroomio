@@ -52,9 +52,11 @@ export const tr: TranslatedMessages<typeof en> = {
   tabMyLearning: 'Öğrenimim',
   tabExplore: 'Keşfet',
   tabGoals: 'Hedefler',
-  tabCourses: 'Kurslar',
+  tabCourses: 'Öğrenim',
   tabLearners: 'Öğrenciler',
   tabSubmissions: 'Teslimler',
   tabPeople: 'Kişiler',
-  titleLearningPath: 'Öğrenme yolu'
+  titleLearningPath: 'Öğrenme yolu',
+  staffGreeting: 'Merhaba, {name}',
+  staffGreetingNoName: 'Merhaba'
 };

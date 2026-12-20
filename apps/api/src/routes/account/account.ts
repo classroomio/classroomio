@@ -19,6 +19,7 @@ import { accountHomeDigestRouter } from '@api/routes/account/home-digest';
 import { accountCheckInRouter } from '@api/routes/account/check-in';
 import { accountCohortsRouter } from '@api/routes/account/cohorts';
 import { accountLearnerRouter } from '@api/routes/account/learner';
+import { accountStaffAssistantRouter } from '@api/routes/account/staff-assistant';
 import { authMiddleware } from '@api/middlewares/auth';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { extractClientIp } from '@api/utils/redis/key-generators';
@@ -49,6 +50,7 @@ export const accountRouter = new Hono()
   .route('/', accountCheckInRouter)
   .route('/', accountCohortsRouter)
   .route('/', accountLearnerRouter)
+  .route('/', accountStaffAssistantRouter)
   .get('/', authMiddleware, async (c) => {
     const user = c.get('user')!;
 

@@ -11,6 +11,7 @@ import type { TLearningPath } from '@cio/db/types';
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { arePathCoursesSelfEnrollable, enrollStudentsInPath, pathCourseGroups } from './enrollment';
+import { learningPathFacts } from './facts';
 import { getOrgLearningPathOrThrow } from './learning-path';
 import { buildLearnerPathProgress, collectPathLocks, type PathLock } from './progress';
 
@@ -54,9 +55,11 @@ export async function listEnrolledLearningPathsService(organizationId: string, p
   return rows.map((row) => {
     const courses = coursesByPath.get(row.path.id) ?? [];
     const progress = buildLearnerPathProgress(courses, progressRows, row.path.sequentialUnlock);
+    const facts = learningPathFacts(courses);
 
     return {
       ...pathSummary(row.path),
+      ...facts,
       enrolledAt: row.enrolledAt,
       completedAt: row.completedAt,
       courseCount: progress.courses.length,
@@ -110,8 +113,10 @@ export async function listExploreLearningPathsService(organizationId: string, pr
     const pathCourses = coursesByPath.get(row.id) ?? [];
     const courses = pathCourses.filter((course) => course.isPublished);
     const access = enrollability({ ...row, status: 'ACTIVE', selfEnrollment: true }, pathCourses);
+    const facts = learningPathFacts(courses);
 
     return {
+      ...facts,
       id: row.id,
       name: row.name,
       slug: row.slug,
@@ -147,9 +152,11 @@ export async function getLearnerLearningPathService(organizationId: string, path
     : [];
   const progress = buildLearnerPathProgress(courses, progressRows, path.sequentialUnlock);
   const access = enrollability(path, courses);
+  const facts = learningPathFacts(courses);
 
   return {
     ...pathSummary(path),
+    ...facts,
     isMember: member !== null,
     enrolledAt: member?.enrolledAt ?? null,
     completedAt: member?.completedAt ?? null,

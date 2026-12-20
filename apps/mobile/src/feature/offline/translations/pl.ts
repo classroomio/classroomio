@@ -46,5 +46,9 @@ export const pl: TranslatedMessages<typeof en> = {
   signInToSave: 'Zaloguj się ponownie, aby zapisać postępy.',
   staffOfflineTitle: 'Jesteś offline',
   staffOfflineDescription:
-    'Ocenianie, obecność i dane uczniów wymagają połączenia. Aplikacja otworzy się ponownie, gdy wrócisz do sieci.'
+    'Ocenianie, obecność i dane uczniów wymagają połączenia. Aplikacja otworzy się ponownie, gdy wrócisz do sieci.',
+  adminOfflineDescription:
+    'Statystyki organizacji, osoby i zaproszenia wymagają połączenia. Aplikacja otworzy się ponownie, gdy wrócisz do sieci.',
+  stillOffline: 'Nadal offline',
+  stillOfflineDescription: 'Sprawdź Wi-Fi lub dane komórkowe i spróbuj ponownie.'
 };

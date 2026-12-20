@@ -7,7 +7,6 @@ export const da: TranslatedMessages<typeof en> = {
   methodFaceUnlock: 'ansigtsoplåsning',
   methodBiometrics: 'biometri',
   lockDuration: { one: '{count} minut', other: '{count} minutter' },
-  settingDescription: 'Spørger, når du åbner appen, og efter {duration} i baggrunden.',
   settingSetUp: 'Konfigurer {method} i enhedens indstillinger for at bruge det her.',
   settingUnsupported: 'Denne enhed understøtter ikke biometrisk oplåsning.',
   turnOnPrompt: 'Slå oplåsning med {method} til',
@@ -27,5 +26,6 @@ export const da: TranslatedMessages<typeof en> = {
   lockedDescriptionWithEmail: 'Logget ind som {email}. Brug {method} for at fortsætte.',
   errorLockout: '{method} er låst efter for mange forsøg. Brug din enheds adgangskode.',
   errorNotSetUp: '{method} er ikke konfigureret på denne enhed.',
-  errorNotRecognized: '{method} genkendte dig ikke. Prøv igen.'
+  errorNotRecognized: '{method} genkendte dig ikke. Prøv igen.',
+  appLock: 'Applås'
 };

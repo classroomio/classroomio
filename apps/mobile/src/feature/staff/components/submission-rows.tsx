@@ -1,4 +1,4 @@
-import { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank';
+import { ClipboardTextIcon } from 'phosphor-react-native/src/icons/ClipboardText';
 
 import { Avatar } from '@/feature/common/components/avatar';
 import { IconTile } from '@/feature/common/components/icon-tile';
@@ -11,7 +11,6 @@ import {
   ItemMedia,
   ItemTitle
 } from '@/feature/common/components/item';
-import { Progress } from '@/feature/common/components/progress';
 import { Text } from '@/feature/common/components/text';
 import { parseTimestamp } from '@/feature/common/helpers/time-ago';
 import { useFormatters } from '@/feature/i18n/helpers/use-formatters';
@@ -19,49 +18,46 @@ import { useTranslations } from '@/feature/i18n/helpers/use-translations';
 import { staffCatalog } from '@/feature/staff/translations/catalog';
 import type { GradedSubmission, UpcomingSubmission } from '@/feature/staff/types/staff';
 
-const DUE_SOON_MS = 2 * 24 * 60 * 60 * 1000;
+const PASSING_PERCENT = 70;
 
-/** An exercise with a due date ahead and how many of its students have submitted. */
-export function UpcomingSubmissionRow({ item }: { item: UpcomingSubmission }) {
+type UpcomingSubmissionRowProps = { item: UpcomingSubmission; onPress: (item: UpcomingSubmission) => void };
+
+/** An exercise with a due date ahead and how many of its students have yet to submit. */
+export function UpcomingSubmissionRow({ item, onPress }: UpcomingSubmissionRowProps) {
   const t = useTranslations(staffCatalog);
   const format = useFormatters();
   const due = new Date(parseTimestamp(item.dueBy));
-  const dueSoon = due.getTime() - Date.now() < DUE_SOON_MS;
+  const title = [item.title, item.courseTitle].filter(Boolean).join(' · ');
   const dueLabel = t('dueOn', { date: `${format.shortDate(due)}, ${format.time(due)}` });
-  const submitted = t('upcomingSubmitted', {
-    submitted: format.number(item.submittedCount),
-    total: format.number(item.studentCount)
-  });
-  const share = item.studentCount > 0 ? (item.submittedCount / item.studentCount) * 100 : 0;
+  const pendingCount = Math.max(0, item.studentCount - item.submittedCount);
+  const pending = t('yetToSubmitCount', { count: pendingCount });
 
   return (
-    <Item>
+    <Item onPress={() => onPress(item)} accessibilityLabel={[title, dueLabel, pending].join(', ')}>
       <ItemMedia>
-        <IconTile icon={CalendarBlankIcon} tone={dueSoon ? 'warning' : 'neutral'} size={36} />
+        <IconTile icon={ClipboardTextIcon} tone="primary" shape="circle" size={36} />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle numberOfLines={2}>{item.title}</ItemTitle>
-        <ItemDescription numberOfLines={1}>{item.courseTitle}</ItemDescription>
-        <Text variant="caption" tone={dueSoon ? 'warning' : 'subtle'} numberOfLines={1}>
-          {[dueLabel, submitted].join(' · ')}
-        </Text>
-        <Progress value={share} />
+        <ItemTitle numberOfLines={2}>{title}</ItemTitle>
+        <ItemDescription numberOfLines={1}>{[dueLabel, pending].join(' · ')}</ItemDescription>
       </ItemContent>
+      <ItemActions>
+        <ItemChevron />
+      </ItemActions>
     </Item>
   );
 }
 
 type GradedSubmissionRowProps = { item: GradedSubmission; onPress: (item: GradedSubmission) => void };
 
-/** A graded submission with its score and when it was graded. */
+/** A graded submission with when it was graded and its score on the right. */
 export function GradedSubmissionRow({ item, onPress }: GradedSubmissionRowProps) {
   const t = useTranslations(staffCatalog);
   const format = useFormatters();
   const student = item.student?.fullname || t('learnerFallback');
-  const score = t('historyScore', { score: format.number(item.total ?? 0), max: format.number(item.maxPoints) });
-  const graded = item.gradedAt
-    ? t('gradedOn', { date: format.shortDate(new Date(parseTimestamp(item.gradedAt))) })
-    : null;
+  const percent = item.maxPoints > 0 ? Math.round(((item.total ?? 0) / item.maxPoints) * 100) : 0;
+  const score = format.percent(percent);
+  const graded = item.gradedAt ? format.shortDate(new Date(parseTimestamp(item.gradedAt))) : null;
 
   return (
     <Item
@@ -73,12 +69,12 @@ export function GradedSubmissionRow({ item, onPress }: GradedSubmissionRowProps)
       </ItemMedia>
       <ItemContent>
         <ItemTitle numberOfLines={1}>{student}</ItemTitle>
-        <ItemDescription numberOfLines={1}>{[item.exerciseTitle, item.courseTitle].join(' · ')}</ItemDescription>
-        <Text variant="caption" tone="subtle" numberOfLines={1}>
-          {[score, graded].filter(Boolean).join(' · ')}
-        </Text>
+        <ItemDescription numberOfLines={1}>{[item.exerciseTitle, graded].filter(Boolean).join(' · ')}</ItemDescription>
       </ItemContent>
       <ItemActions>
+        <Text variant="captionStrong" tone={percent >= PASSING_PERCENT ? 'success' : 'muted'}>
+          {score}
+        </Text>
         <ItemChevron />
       </ItemActions>
     </Item>

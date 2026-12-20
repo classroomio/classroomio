@@ -16,5 +16,19 @@ export const tr: TranslatedMessages<typeof en> = {
   paidCourse: 'Katılmak için web sitesinden kaydolun.',
   registerFailed: 'Kaydınız yapılmadı',
   unregisterFailed: 'Kaydınız iptal edilmedi',
-  calendarFailed: 'Takvim açılmadı'
+  calendarFailed: 'Takvim açılmadı',
+  liveToday: 'Bugün canlı',
+  registeredHint: 'Takviminize ekleme veya iptal seçeneklerini gösterir',
+  openSchedule: 'Takvimi aç',
+  today: 'Bugün',
+  tomorrow: 'Yarın',
+  nextWeekday: 'Gelecek {day}',
+  dayAtTime: '{day} · {time}',
+  detailWithLength: '{lead} · {minutes} dk',
+  cohortGoalDue: 'Kohort hedefinin son günü · {cohort}',
+  scheduleTitle: 'Takvim',
+  scheduleOffline: 'Kaydedilmiş takviminiz gösteriliyor. Canlı oturuma katılmak için bağlantı gerekir.',
+  scheduleLoadError: 'Takviminiz yüklenemedi',
+  scheduleEmptyTitle: 'Planlanmış bir şey yok',
+  scheduleEmptyDescription: 'Kurslarınızdaki canlı dersler ve kohort son tarihleri tarihleriyle listelenir.'
 };

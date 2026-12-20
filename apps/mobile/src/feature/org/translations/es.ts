@@ -12,5 +12,7 @@ export const es: TranslatedMessages<typeof en> = {
   noOrgDescription:
     'Esta cuenta no pertenece a ninguna organización. Pide a tu administrador de formación que te invite y vuelve a iniciar sesión.',
   chooseTitle: 'Elige una organización',
-  chooseDescription: 'Puedes cambiar de organización más tarde desde tu perfil.'
+  switchTitle: 'Cambiar de organización',
+  switchedTo: 'Cambiaste a {org}',
+  chooseDescription: 'Puedes cambiar de organización más adelante en Configuración.'
 };
