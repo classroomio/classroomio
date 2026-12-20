@@ -107,8 +107,7 @@ const worker = new Worker(
                 organizationId: data.organizationId,
                 assetId: data.assetId,
                 storageKey: data.storageKey,
-                triggeredByProfileId: data.triggeredByProfileId,
-                withTranscription: data.withTranscription
+                triggeredByProfileId: data.triggeredByProfileId
               });
         log.info('admit-media-job-done', {
           assetId: data.assetId,

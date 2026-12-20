@@ -477,7 +477,9 @@
       "added_to_lesson": "Vídeo añadido a la lección.",
       "document_added_to_lesson": "Documento añadido a la lección",
       "documents_added_to_lesson": "Documentos añadidos a la lección",
-      "transcript_unavailable": "Transcripción no disponible"
+      "transcript_unavailable": "Transcripción no disponible",
+      "transcription_disabled": "La transcripción está desactivada para esta organización",
+      "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video"
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -613,7 +615,13 @@
       "courses_created": "Se han creado borradores de cursos SCORM",
       "courses_create_failed": "No se pudieron crear cursos a partir de los paquetes"
     },
-    "course_fetch_failed": "No se pudo obtener el curso"
+    "course_fetch_failed": "No se pudo obtener el curso",
+    "transcription": {
+      "enabled": "Transcripción de video activada",
+      "disabled": "Transcripción de video desactivada",
+      "update_failed": "No se pudo actualizar la transcripción de video",
+      "purchase_success": "¡Gracias! Tus minutos aparecerán en un momento."
+    }
   },
   "explore": {
     "heading": "Explorar",
@@ -721,7 +729,8 @@
     "zapier_required": "Actualice para conectar Zapier.",
     "storage_full": "Este archivo no cabe en sus {limit} de almacenamiento. Actualice su plan o elimine contenido multimedia para liberar espacio.",
     "learning_paths": "Las rutas de aprendizaje están incluidas en Growth y planes superiores. Actualice para crear y editar rutas.",
-    "unlock_with_plan": "Actualice a {plan} para desbloquear esto"
+    "unlock_with_plan": "Actualice a {plan} para desbloquear esto",
+    "video": "Actualiza tu plan para subir vídeos de lecciones y generar transcripciones"
   },
   "student_progress": {
     "courses": "Cursos",
@@ -2781,6 +2790,30 @@
                 "skipped": "No se ha codificado",
                 "failed_hint": "La codificación falló. El vídeo se reproduce con su calidad original.",
                 "skipped_hint": "La codificación adaptativa está desactivada, por lo que se reproduce con su calidad original."
+              },
+              "transcription": {
+                "generate": "Generar transcripción",
+                "generate_minutes": "Generar transcripción · ~{minutes} min",
+                "retranscribe": "Volver a transcribir",
+                "retranscribe_minutes": "Volver a transcribir · ~{minutes} min",
+                "transcribe": "Transcribir",
+                "cancel": "Cancelar",
+                "turn_on": "Activar en Configuración › Video",
+                "ask_admin_turn_on": "Pide a un administrador que active la transcripción",
+                "needs_minutes": "Generar transcripción · necesita {minutes} min",
+                "buy_minutes": "Comprar minutos",
+                "ask_admin_buy": "Pide a un administrador que compre minutos de transcripción",
+                "chip_off": "Transcripción desactivada",
+                "chip_off_tooltip": "La transcripción está desactivada para esta organización.",
+                "chip_exhausted": "Sin minutos",
+                "chip_exhausted_tooltip": "Este video necesita {minutes} min; quedan {left} min.",
+                "confirm_title": "¿Transcribir este video?",
+                "confirm_retranscribe_title": "¿Volver a transcribir este video?",
+                "confirm_uses": "Esto usa unos {minutes} minutos de transcripción.",
+                "confirm_uses_left": "Esto usa unos {minutes} minutos de transcripción. Te quedarán {left} min.",
+                "confirm_unknown_length": "Los minutos se cobran según la duración del video una vez transcrito.",
+                "confirm_retranscribe_warning": "Esto reemplaza la transcripción actual y vuelve a usar minutos.",
+                "off_tooltip": "La transcripción está desactivada por defecto. Actívala en Configuración › Vídeo. Después, cada transcripción usa los minutos de la cuenta."
               }
             },
             "slide": {
@@ -5402,7 +5435,8 @@
       "ai_credits_tab": "Créditos de IA",
       "ai_tutor_tab": "Tutor de IA",
       "notifications_tab": "Notificaciones",
-      "emails_tab": "Correos electrónicos"
+      "emails_tab": "Correos electrónicos",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Tu academia"
@@ -5796,6 +5830,53 @@
         "recipients": "Enviar a",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Ingrese hasta 5 direcciones de correo electrónico válidas, separadas por comas."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Activa la transcripción de videos y gestiona tus minutos de transcripción.",
+      "transcription": {
+        "heading": "Configuración",
+        "label": "Transcripción automática",
+        "description": "Los vídeos que se suben a tu organización se transcriben automáticamente si esta opción está activada, usando los minutos de la cuenta. Los vídeos existentes no se transcriben."
+      },
+      "minutes": {
+        "title": "Minutos de transcripción",
+        "shared": "Compartidos por todas las organizaciones de tu cuenta.",
+        "buy": "Comprar minutos",
+        "unlimited": "Ilimitado",
+        "used_this_month": "{minutes} min transcritos este mes",
+        "available": "{minutes} min disponibles",
+        "included": "Incluidos este mes",
+        "included_used": "{used} de {total} min usados",
+        "resets_on": "Se restablece el {date}",
+        "no_included": "Tu plan no incluye minutos mensuales. Compra minutos para transcribir videos.",
+        "purchased": "Minutos comprados",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Se usan después de tus minutos incluidos. Nunca caducan.",
+        "pending": "{minutes} min están reservados por transcripciones en curso.",
+        "upgrade_to_buy": "Cambia a un plan de pago para comprar minutos de transcripción.",
+        "left_unit": "min restantes",
+        "unlimited_hint": "Tu plan no tiene límite mensual de transcripción."
+      },
+      "buy": {
+        "title": "Comprar minutos de transcripción",
+        "description": "Los minutos se comparten entre todas las organizaciones de tu cuenta y nunca caducan.",
+        "hours": "{hours} horas",
+        "popular": "Más popular",
+        "cancel": "Cancelar",
+        "continue": "Continuar al pago"
+      },
+      "history": {
+        "title": "Historial",
+        "description": "Videos transcritos y minutos comprados en tu cuenta.",
+        "untitled_video": "Video sin título",
+        "purchase": "{hours} horas compradas",
+        "empty": "Aún no hay transcripciones ni compras.",
+        "date": "Fecha",
+        "item": "Elemento",
+        "minutes": "Minutos",
+        "refunded": "Reembolsado"
       }
     }
   },

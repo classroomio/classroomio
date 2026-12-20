@@ -3,7 +3,6 @@ import { ErrorCodes } from '@cio/utils/errors';
 
 const mocks = vi.hoisted(() => ({
   startMediaJob: vi.fn(),
-  startTranscriptionOnlyMediaJob: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
   isRedisConfigured: vi.fn(),
   recordDeadLetterJob: vi.fn()
@@ -14,8 +13,7 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => {
 
   return {
     ...actual,
-    startMediaJob: mocks.startMediaJob,
-    startTranscriptionOnlyMediaJob: mocks.startTranscriptionOnlyMediaJob
+    startMediaJob: mocks.startMediaJob
   };
 });
 
@@ -31,10 +29,7 @@ vi.mock('@cio/db/queries', async (importOriginal) => {
   return { ...actual, recordDeadLetterJob: mocks.recordDeadLetterJob };
 });
 
-import {
-  enqueueAudioTranscriptionForAsset,
-  enqueueMediaPostProcessingForAsset
-} from '@cio/core/services/assets/assets';
+import { enqueueMediaPostProcessingForAsset } from '@cio/core/services/assets/assets';
 
 const organizationId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
 const assetId = 'd7efc006-e133-4aee-9944-0bce676407bc';
@@ -46,9 +41,6 @@ const input = { organizationId, assetId, storageKey, triggeredByProfileId };
 describe('enqueueMediaPostProcessingForAsset', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Pin an absent-key baseline so a developer's local ASSEMBLYAI_API_KEY can't
-    // flip `withTranscription` to true on the tests that expect false.
-    vi.stubEnv('ASSEMBLYAI_API_KEY', '');
     mocks.startMediaJob.mockResolvedValue({ id: 'job-1' });
     mocks.enqueueAdmitMediaJob.mockResolvedValue('bullmq-job-1');
     mocks.recordDeadLetterJob.mockResolvedValue({ id: 'dlq-1' });
@@ -63,18 +55,18 @@ describe('enqueueMediaPostProcessingForAsset', () => {
 
     await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
-    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: false });
+    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(input);
     expect(mocks.startMediaJob).not.toHaveBeenCalled();
     expect(mocks.recordDeadLetterJob).not.toHaveBeenCalled();
   });
 
-  it('plans transcription when an AssemblyAI key is configured', async () => {
+  it('never plans transcription, even when an AssemblyAI key is configured', async () => {
     mocks.isRedisConfigured.mockReturnValue(true);
     vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 
     await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
-    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: true });
+    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(input);
   });
 
   it('falls back to starting the job directly when Redis is not configured', async () => {
@@ -82,7 +74,7 @@ describe('enqueueMediaPostProcessingForAsset', () => {
 
     await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(true);
 
-    expect(mocks.startMediaJob).toHaveBeenCalledWith({ ...input, withTranscription: false });
+    expect(mocks.startMediaJob).toHaveBeenCalledWith(input);
     expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalled();
     expect(mocks.recordDeadLetterJob).not.toHaveBeenCalled();
   });
@@ -109,51 +101,5 @@ describe('enqueueMediaPostProcessingForAsset', () => {
     await expect(enqueueMediaPostProcessingForAsset(input)).resolves.toBe(false);
 
     expect(mocks.recordDeadLetterJob).toHaveBeenCalledOnce();
-  });
-});
-
-describe('enqueueAudioTranscriptionForAsset', () => {
-  const audioInput = { organizationId, assetId, audioKey: `${assetId}/audio/stream.m3u8`, triggeredByProfileId };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.enqueueAdmitMediaJob.mockResolvedValue('bullmq-job-1');
-    mocks.startTranscriptionOnlyMediaJob.mockResolvedValue({ id: 'job-1' });
-    mocks.recordDeadLetterJob.mockResolvedValue({ id: 'dlq-1' });
-  });
-
-  it('goes through the admission retry queue instead of starting the job once and dropping a capacity rejection', async () => {
-    mocks.isRedisConfigured.mockReturnValue(true);
-
-    await enqueueAudioTranscriptionForAsset(audioInput);
-
-    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(
-      expect.objectContaining({ assetId, kind: 'transcription' })
-    );
-    expect(mocks.startTranscriptionOnlyMediaJob).not.toHaveBeenCalled();
-  });
-
-  it('dead-letters the admission when it cannot even be enqueued', async () => {
-    mocks.isRedisConfigured.mockReturnValue(true);
-    mocks.enqueueAdmitMediaJob.mockRejectedValue(new Error('redis down'));
-
-    await enqueueAudioTranscriptionForAsset(audioInput);
-
-    expect(mocks.recordDeadLetterJob).toHaveBeenCalledWith(
-      expect.objectContaining({
-        organizationId,
-        jobName: 'admit-media-job',
-        payload: expect.objectContaining({ assetId, kind: 'transcription' })
-      })
-    );
-  });
-
-  it('starts the job directly when Redis is not configured', async () => {
-    mocks.isRedisConfigured.mockReturnValue(false);
-
-    await enqueueAudioTranscriptionForAsset(audioInput);
-
-    expect(mocks.startTranscriptionOnlyMediaJob).toHaveBeenCalledOnce();
-    expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalled();
   });
 });

@@ -12,7 +12,8 @@ export const PLAN_LIMIT_RESOURCES = [
   'templates',
   'courses',
   'aiTokens',
-  'storageBytes'
+  'storageBytes',
+  'transcriptionMinutes'
 ] as const;
 export type PlanLimitResource = (typeof PLAN_LIMIT_RESOURCES)[number];
 

@@ -19,6 +19,9 @@ Let users sign in with Google.
 
 Powers uploaded-video transcription. Set the key on both the **API** and **jobs** services; the API
 queues transcription and the jobs worker runs it. Redeploy both services after setting the key.
+Nothing is transcribed on upload: an admin turns transcription on for each organization in
+**Settings → Video**, then admins and tutors start it per video from the lesson's video menu.
+Self-hosted instances don't count transcription minutes.
 The jobs worker uploads the extracted audio to AssemblyAI, so your object storage does not need to
 be reachable from the internet. AssemblyAI accepts audio up to 10 hours, and the worker allows 15 minutes
 for the upload, so very long videos need a reasonable uplink from the worker. The language is detected automatically.

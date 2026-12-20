@@ -26,7 +26,7 @@ docker ps                      # anything restarting or exited?
 | Pull fails on `minio/minio` or `minio/mc` | Install predates the switch to SeaweedFS | [Migrating from MinIO](/self-hosted/migrating-from-minio) |
 | API container exits immediately at boot | Database migration failed | [details](#api-container-exits-at-boot) |
 | No signup / invite / reset emails, logs show `ECONNREFUSED` | SMTP not configured or wrong host/port | Check [Email settings](/self-hosted/configuration/email) |
-| Uploaded videos never get captions; no transcription | `ASSEMBLYAI_API_KEY` not set | [details](#transcription-never-happens) |
+| Uploaded videos never get captions; no transcription | Transcription turned off in Settings → Video, or `ASSEMBLYAI_API_KEY` not set | [details](#transcription-never-happens) |
 | Crash loops with `read ECONNABORTED` during managed-Redis maintenance | A bug fixed upstream | Upgrade — [details](#crash-loops-during-redis-maintenance) |
 
 ## Sign-in fails with 57P03 right after startup
@@ -106,9 +106,10 @@ healthy. Fix the cause and `./classroomio.sh start` again. Migrations are safe t
 
 ## Transcription never happens
 
-Uploaded-video transcription requires `ASSEMBLYAI_API_KEY` on both the **API** and **jobs** services.
-When the API has no key, uploaded videos still get their duration and thumbnails, but transcription
-is not queued. If the API has a key and the jobs worker does not, the worker skips transcription
+Transcription is off for every organization until an admin turns it on in **Settings → Video**,
+and it never starts on upload: start it from the video's **⋮** menu in the lesson.
+Uploaded-video transcription also requires `ASSEMBLYAI_API_KEY` on both the **API** and **jobs** services.
+When the API has no key, starting a transcription fails with `503`. If the API has a key and the jobs worker does not, the worker skips transcription
 and records a warning on the media job. Set the key on both services, redeploy them, and re-trigger
 transcription; see
 [Integrations](/self-hosted/configuration/integrations).

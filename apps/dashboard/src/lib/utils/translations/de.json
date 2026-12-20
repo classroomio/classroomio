@@ -477,7 +477,9 @@
       "added_to_lesson": "Video zur Lektion hinzugefügt",
       "document_added_to_lesson": "Dokument zur Lektion hinzugefügt",
       "documents_added_to_lesson": "Dokumente zur Lektion hinzugefügt",
-      "transcript_unavailable": "Transkript nicht verfügbar"
+      "transcript_unavailable": "Transkript nicht verfügbar",
+      "transcription_disabled": "Die Transkription ist für diese Organisation deaktiviert",
+      "transcription_minutes_exhausted": "Nicht genug Transkriptionsminuten für dieses Video übrig"
     },
     "tags": {
       "group_created": "Tag-Gruppe erstellt",
@@ -613,7 +615,13 @@
       "courses_created": "SCORM-Kursentwürfe erstellt",
       "courses_create_failed": "Kurse konnten nicht aus den Paketen erstellt werden"
     },
-    "course_fetch_failed": "Kurs konnte nicht abgerufen werden"
+    "course_fetch_failed": "Kurs konnte nicht abgerufen werden",
+    "transcription": {
+      "enabled": "Videotranskription aktiviert",
+      "disabled": "Videotranskription deaktiviert",
+      "update_failed": "Videotranskription konnte nicht aktualisiert werden",
+      "purchase_success": "Danke! Deine Minuten erscheinen in Kürze."
+    }
   },
   "explore": {
     "heading": "Entdecken",
@@ -721,7 +729,8 @@
     "zapier_required": "Führen Sie ein Upgrade durch, um Zapier zu verbinden.",
     "storage_full": "Diese Datei passt nicht in Ihren Speicher von {limit}. Aktualisieren Sie Ihren Plan oder löschen Sie Medien, um Platz zu schaffen.",
     "learning_paths": "Lernpfade sind ab dem Growth-Plan enthalten. Führen Sie ein Upgrade durch, um Pfade zu erstellen und zu bearbeiten.",
-    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten"
+    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten",
+    "video": "Upgrade deinen Plan, um Lektionsvideos hochzuladen und Transkripte zu erstellen"
   },
   "student_progress": {
     "courses": "Kurse",
@@ -2781,6 +2790,30 @@
                 "skipped": "Nicht kodiert",
                 "failed_hint": "Kodierung fehlgeschlagen. Das Video wird weiterhin in Originalqualität abgespielt.",
                 "skipped_hint": "Adaptive Kodierung ist deaktiviert, daher wird das Video in Originalqualität wiedergegeben."
+              },
+              "transcription": {
+                "generate": "Transkription erstellen",
+                "generate_minutes": "Transkription erstellen · ~{minutes} Min.",
+                "retranscribe": "Erneut transkribieren",
+                "retranscribe_minutes": "Erneut transkribieren · ~{minutes} Min.",
+                "transcribe": "Transkribieren",
+                "cancel": "Abbrechen",
+                "turn_on": "In Einstellungen › Video aktivieren",
+                "ask_admin_turn_on": "Bitte einen Admin, die Transkription zu aktivieren",
+                "needs_minutes": "Transkription erstellen · benötigt {minutes} Min.",
+                "buy_minutes": "Minuten kaufen",
+                "ask_admin_buy": "Bitte einen Admin, Transkriptionsminuten zu kaufen",
+                "chip_off": "Transkription aus",
+                "chip_off_tooltip": "Die Transkription ist für diese Organisation deaktiviert.",
+                "chip_exhausted": "Keine Minuten mehr",
+                "chip_exhausted_tooltip": "Dieses Video benötigt {minutes} Min.; {left} Min. übrig.",
+                "confirm_title": "Dieses Video transkribieren?",
+                "confirm_retranscribe_title": "Dieses Video erneut transkribieren?",
+                "confirm_uses": "Das verbraucht etwa {minutes} Transkriptionsminuten.",
+                "confirm_uses_left": "Das verbraucht etwa {minutes} Transkriptionsminuten. Danach hast du noch {left} Min.",
+                "confirm_unknown_length": "Nach der Transkription werden Minuten für die Länge des Videos berechnet.",
+                "confirm_retranscribe_warning": "Das ersetzt das aktuelle Transkript und verbraucht erneut Minuten.",
+                "off_tooltip": "Die Transkription ist standardmäßig deaktiviert. Aktiviere sie in Einstellungen › Video. Jede Transkription verbraucht dann die Minuten des Kontos."
               }
             },
             "slide": {
@@ -5402,7 +5435,8 @@
       "ai_credits_tab": "KI-Credits",
       "ai_tutor_tab": "KI-Tutor",
       "notifications_tab": "Benachrichtigungen",
-      "emails_tab": "E-Mails"
+      "emails_tab": "E-Mails",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Deine Akademie"
@@ -5796,6 +5830,53 @@
         "recipients": "Senden an",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Geben Sie bis zu 5 gültige E-Mail-Adressen ein, getrennt durch Kommas."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Aktiviere die Videotranskription und verwalte deine Transkriptionsminuten.",
+      "transcription": {
+        "heading": "Einstellungen",
+        "label": "Automatische Transkription",
+        "description": "In deine Organisation hochgeladene Videos werden automatisch transkribiert, wenn dieser Schalter aktiv ist, und verbrauchen die Minuten des Kontos. Bereits vorhandene Videos werden nicht transkribiert."
+      },
+      "minutes": {
+        "title": "Transkriptionsminuten",
+        "shared": "Wird von allen Organisationen in deinem Konto geteilt.",
+        "buy": "Minuten kaufen",
+        "unlimited": "Unbegrenzt",
+        "used_this_month": "{minutes} Min. diesen Monat transkribiert",
+        "available": "{minutes} Min. verfügbar",
+        "included": "Diesen Monat enthalten",
+        "included_used": "{used} von {total} Min. verbraucht",
+        "resets_on": "Wird am {date} zurückgesetzt",
+        "no_included": "Dein Tarif enthält keine monatlichen Minuten. Kaufe Minuten, um Videos zu transkribieren.",
+        "purchased": "Gekaufte Minuten",
+        "minutes": "{minutes} Min.",
+        "purchased_hint": "Werden nach deinen enthaltenen Minuten verbraucht. Sie verfallen nie.",
+        "pending": "{minutes} Min. sind für laufende Transkriptionen reserviert.",
+        "upgrade_to_buy": "Wechsle zu einem kostenpflichtigen Tarif, um Transkriptionsminuten zu kaufen.",
+        "left_unit": "Min. übrig",
+        "unlimited_hint": "Dein Tarif hat kein monatliches Transkriptionslimit."
+      },
+      "buy": {
+        "title": "Transkriptionsminuten kaufen",
+        "description": "Minuten werden von allen Organisationen in deinem Konto geteilt und verfallen nie.",
+        "hours": "{hours} Stunden",
+        "popular": "Am beliebtesten",
+        "cancel": "Abbrechen",
+        "continue": "Weiter zur Zahlung"
+      },
+      "history": {
+        "title": "Verlauf",
+        "description": "Transkribierte Videos und gekaufte Minuten in deinem Konto.",
+        "untitled_video": "Unbenanntes Video",
+        "purchase": "{hours} Stunden gekauft",
+        "empty": "Noch keine Transkriptionen oder Käufe.",
+        "date": "Datum",
+        "item": "Eintrag",
+        "minutes": "Minuten",
+        "refunded": "Erstattet"
       }
     }
   },

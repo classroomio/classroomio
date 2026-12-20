@@ -92,6 +92,10 @@ import type {
   TPublicApiUpdateAsset,
   TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiTranscribeAssetResponse,
+  TPublicApiTranscriptionHistoryResponse,
+  TPublicApiTranscriptionResponse,
+  TPublicApiUpdateTranscription,
   TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
@@ -1854,6 +1858,31 @@ export class ClassroomIoApiClient {
       `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
       { method: 'POST' }
     );
+  }
+  async transcribeVideo(assetId: string) {
+    return this.request<TPublicApiTranscribeAssetResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/transcribe`,
+      { method: 'POST' }
+    );
+  }
+
+  async getTranscriptionSettings() {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'GET'
+    });
+  }
+
+  async getTranscriptionHistory() {
+    return this.request<TPublicApiTranscriptionHistoryResponse>('/public-api/v1/organization/transcription/history', {
+      method: 'GET'
+    });
+  }
+
+  async updateTranscriptionSettings(payload: TPublicApiUpdateTranscription) {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'PATCH',
+      body: payload
+    });
   }
 
   async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {

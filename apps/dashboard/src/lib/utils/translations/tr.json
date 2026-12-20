@@ -689,7 +689,8 @@
       "customize_lms_tab": "Customize LMS",
       "domains_tab": "Domains",
       "teams_tab": "Teams",
-      "emails_tab": "E-postalar"
+      "emails_tab": "E-postalar",
+      "video_tab": "Video"
     },
     "profile": {
       "page_subtitle": "Adınız, e-posta adresiniz ve Classroom'da çalıştığınız her yerde nasıl göründüğünüzIO.",
@@ -1564,6 +1565,53 @@
         "recipients": "Gönder",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Virgülle ayırarak en fazla 5 geçerli e-posta adresi girin."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Video transkripsiyonunu açın ve transkripsiyon dakikalarınızı yönetin.",
+      "transcription": {
+        "heading": "Ayarlar",
+        "label": "Otomatik transkript",
+        "description": "Kuruluşunuza yüklenen videolar bu anahtar açıksa hesabın dakikaları kullanılarak otomatik olarak transkript edilir. Mevcut videolar transkript edilmez."
+      },
+      "minutes": {
+        "title": "Transkripsiyon dakikaları",
+        "shared": "Hesabınızdaki tüm organizasyonlar tarafından paylaşılır.",
+        "buy": "Dakika satın al",
+        "unlimited": "Sınırsız",
+        "used_this_month": "Bu ay {minutes} dk yazıya döküldü",
+        "available": "{minutes} dk kullanılabilir",
+        "included": "Bu ay dahil",
+        "included_used": "{total} dk'nın {used} dk'sı kullanıldı",
+        "resets_on": "{date} tarihinde sıfırlanır",
+        "no_included": "Planınız aylık dakika içermiyor. Videoları yazıya dökmek için dakika satın alın.",
+        "purchased": "Satın alınan dakikalar",
+        "minutes": "{minutes} dk",
+        "purchased_hint": "Dahil dakikalarınızdan sonra kullanılır. Süresi dolmaz.",
+        "pending": "{minutes} dk devam eden transkripsiyonlar için ayrıldı.",
+        "upgrade_to_buy": "Transkripsiyon dakikası satın almak için ücretli bir plana geçin.",
+        "left_unit": "dk kaldı",
+        "unlimited_hint": "Planınızda aylık transkripsiyon sınırı yok."
+      },
+      "buy": {
+        "title": "Transkripsiyon dakikası satın al",
+        "description": "Dakikalar hesabınızdaki tüm organizasyonlar tarafından paylaşılır ve süresi dolmaz.",
+        "hours": "{hours} saat",
+        "popular": "En popüler",
+        "cancel": "İptal",
+        "continue": "Ödemeye devam et"
+      },
+      "history": {
+        "title": "Geçmiş",
+        "description": "Hesabınızdaki yazıya dökülen videolar ve satın alınan dakikalar.",
+        "untitled_video": "Başlıksız video",
+        "purchase": "{hours} saat satın alındı",
+        "empty": "Henüz transkripsiyon veya satın alma yok.",
+        "date": "Tarih",
+        "item": "Öğe",
+        "minutes": "Dakika",
+        "refunded": "İade edildi"
       }
     }
   },
@@ -3444,6 +3492,30 @@
                 "skipped": "Kodlanmadı",
                 "failed_hint": "Kodlama başarısız oldu. Video yine de orijinal kalitesinde oynatılıyor.",
                 "skipped_hint": "Uyarlanabilir kodlama kapalı, bu nedenle orijinal kalitesinde oynatılıyor."
+              },
+              "transcription": {
+                "generate": "Transkripsiyon oluştur",
+                "generate_minutes": "Transkripsiyon oluştur · ~{minutes} dk",
+                "retranscribe": "Yeniden yazıya dök",
+                "retranscribe_minutes": "Yeniden yazıya dök · ~{minutes} dk",
+                "transcribe": "Yazıya dök",
+                "cancel": "İptal",
+                "turn_on": "Ayarlar › Video'dan açın",
+                "ask_admin_turn_on": "Bir yöneticiden transkripsiyonu açmasını isteyin",
+                "needs_minutes": "Transkripsiyon oluştur · {minutes} dk gerekli",
+                "buy_minutes": "Dakika satın al",
+                "ask_admin_buy": "Bir yöneticiden transkripsiyon dakikası satın almasını isteyin",
+                "chip_off": "Transkripsiyon kapalı",
+                "chip_off_tooltip": "Bu organizasyon için transkripsiyon kapalı.",
+                "chip_exhausted": "Dakika kalmadı",
+                "chip_exhausted_tooltip": "Bu video {minutes} dk gerektiriyor; {left} dk kaldı.",
+                "confirm_title": "Bu video yazıya dökülsün mü?",
+                "confirm_retranscribe_title": "Bu video yeniden yazıya dökülsün mü?",
+                "confirm_uses": "Bu işlem yaklaşık {minutes} transkripsiyon dakikası kullanır.",
+                "confirm_uses_left": "Bu işlem yaklaşık {minutes} transkripsiyon dakikası kullanır. {left} dk kalacak.",
+                "confirm_unknown_length": "Dakikalar, video yazıya döküldükten sonra uzunluğuna göre düşülür.",
+                "confirm_retranscribe_warning": "Bu, mevcut transkripti değiştirir ve yeniden dakika kullanır.",
+                "off_tooltip": "Transkripsiyon varsayılan olarak kapalıdır. Ayarlar › Video'dan açın. Her transkripsiyon hesabın dakikalarını kullanır."
               }
             },
             "document": {
@@ -6112,7 +6184,8 @@
     "zapier_required": "Zapier'i bağlamak için yükseltin.",
     "storage_full": "Bu dosya {limit} depolama alanınıza sığmıyor. Yer açmak için planınızı yükseltin veya medya silin.",
     "learning_paths": "Öğrenme yolları Growth ve üzeri planlara dahildir. Yol oluşturmak ve düzenlemek için yükseltin.",
-    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin"
+    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin",
+    "video": "Ders videoları yüklemek ve transkript oluşturmak için planınızı yükseltin"
   },
   "automation": {
     "title": "Automation",
@@ -6565,7 +6638,9 @@
       "transcript_fetch_failed": "Transkript yüklenemedi",
       "transcript_saved": "Transkript güncellendi",
       "transcript_save_failed": "Transkript kaydedilemedi",
-      "transcript_unavailable": "Transkript kullanılamıyor"
+      "transcript_unavailable": "Transkript kullanılamıyor",
+      "transcription_disabled": "Bu organizasyon için transkripsiyon kapalı",
+      "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p yorumlama eklendi",
@@ -6868,7 +6943,13 @@
       "courses_created": "Taslak SCORM kursları oluşturuldu",
       "courses_create_failed": "Paketlerden kurs oluşturulamadı"
     },
-    "course_fetch_failed": "Kurs alınamadı"
+    "course_fetch_failed": "Kurs alınamadı",
+    "transcription": {
+      "enabled": "Video transkripsiyonu açıldı",
+      "disabled": "Video transkripsiyonu kapatıldı",
+      "update_failed": "Video transkripsiyonu güncellenemedi",
+      "purchase_success": "Teşekkürler! Dakikalarınız birazdan görünecek."
+    }
   },
   "specialization": {
     "course_tag": "Uzmanlık"

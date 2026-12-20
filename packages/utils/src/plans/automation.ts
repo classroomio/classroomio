@@ -160,6 +160,10 @@ export const MCP_TOOL_CREDIT_COST = {
   complete_video_upload: 0,
   get_asset_thumbnails: 0,
   regenerate_asset_thumbnails: 1,
+  transcribe_video: 1,
+  get_transcription_settings: 0,
+  get_transcription_history: 0,
+  update_transcription_settings: 1,
   set_asset_thumbnail: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
@@ -353,6 +357,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_academies' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'get_transcription_settings' ||
+    toolName === 'get_transcription_history' ||
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
     toolName === 'list_learning_path_available_courses' ||

@@ -28,6 +28,7 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
 vi.mock('@cio/db/queries/assets', () => ({ getAssetById: mocks.getAssetById }));
 vi.mock('@cio/jobs', () => ({ isRedisConfigured: mocks.isRedisConfigured }));
 vi.mock('@cio/core/utils/redis/redis', () => ({ logRedisUnavailableOnce: vi.fn() }));
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({ assertCanStartTranscription: vi.fn() }));
 
 import { PLAN } from '@cio/utils/plans';
 import {
