@@ -159,6 +159,10 @@ function validateTemplateVariables(emailId: StudentEmailId, content: string) {
 
 async function assertStudentEmailCustomizationEntitlement(organizationId: string) {
   if (!(await canCustomizeStudentEmails(organizationId))) {
-    throw new AppError('Student email customization requires a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+    throw new AppError(
+      'Student email customization requires the Growth plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403
+    );
   }
 }
