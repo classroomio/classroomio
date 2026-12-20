@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { syncOrganizationAddon } from '@api/services/organization/addon';
 import {
-  createWorkspaceForAccount,
-  deleteWorkspaceFromAccount,
-  getWorkspaceLimits
-} from '@api/services/account/workspaces';
+  createOrganizationForAccount,
+  deleteOrganizationFromAccount,
+  getAccountOrganizationLimits
+} from '@api/services/account/organizations';
 import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import { getOrganizationUsageLimits } from '@api/services/organization/usage-limits';
@@ -15,7 +15,7 @@ import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { checkStudentCapacity, findCountedStudentCandidates } from '@cio/core/services/organization/student-capacity';
 import { db } from '@cio/db/drizzle';
-import { deleteSecondaryWorkspace } from '@cio/db/queries/account';
+import { deleteSecondaryOrganization } from '@cio/db/queries/account';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -333,21 +333,21 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       parentOrganizationId: parentId
     });
 
-    expect((await getWorkspaceLimits(parentId)).canCreate).toBe(false);
+    expect((await getAccountOrganizationLimits(parentId)).canCreate).toBe(false);
 
     await syncOrganizationAddon(addonEvent('active', 2));
 
-    const withAddon = await getWorkspaceLimits(parentId);
+    const withAddon = await getAccountOrganizationLimits(parentId);
     expect(withAddon.allowance).toBe(5);
     expect(withAddon.canCreate).toBe(true);
 
     await syncOrganizationAddon(addonEvent('canceled', 2));
 
-    const afterEnd = await getWorkspaceLimits(parentId);
+    const afterEnd = await getAccountOrganizationLimits(parentId);
     expect(afterEnd.allowance).toBe(3);
     expect(afterEnd.canCreate).toBe(false);
     await expect(
-      createWorkspaceForAccount(parentId, ownerId, { name: 'Fourth', siteName: `fourth-${parentId.slice(0, 8)}` })
+      createOrganizationForAccount(parentId, ownerId, { name: 'Fourth', siteName: `fourth-${parentId.slice(0, 8)}` })
     ).rejects.toMatchObject({ statusCode: 409 });
 
     await db.delete(schema.organization).where(eq(schema.organization.siteName, `third-${parentId.slice(0, 8)}`));
@@ -359,11 +359,11 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await syncOrganizationAddon(addonEvent('active', 1));
     await syncOrganizationAddon({ ...addonEvent('active', 1), subscriptionId: `sub-second-${parentId}` });
 
-    expect((await getWorkspaceLimits(parentId)).allowance).toBe(5);
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(5);
 
     await syncOrganizationAddon({ ...addonEvent('canceled', 1), subscriptionId: `sub-second-${parentId}` });
 
-    expect((await getWorkspaceLimits(parentId)).allowance).toBe(4);
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(4);
   });
 
   it('adds every active 1 TB storage add-on to the pooled storage limit and drops it when it ends', async () => {
@@ -534,7 +534,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       expiresAt: new Date(Date.now() + 60_000).toISOString()
     });
 
-    await expect(deleteWorkspaceFromAccount(parentId, childId)).resolves.toBeUndefined();
+    await expect(deleteOrganizationFromAccount(parentId, childId)).resolves.toBeUndefined();
 
     const remainingOrgs = await db
       .select({ id: schema.organization.id })
@@ -575,7 +575,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
       .values({ title: 'Course', description: 'Course', groupId: group!.id })
       .returning({ id: schema.course.id });
 
-    await expect(deleteWorkspaceFromAccount(parentId, childId)).rejects.toMatchObject({
+    await expect(deleteOrganizationFromAccount(parentId, childId)).rejects.toMatchObject({
       statusCode: 409,
       code: 'ORGANIZATION_HAS_COURSES'
     });
@@ -599,14 +599,14 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
 
     await db.update(schema.course).set({ status: 'DELETED' }).where(eq(schema.course.id, course!.id));
 
-    await expect(deleteWorkspaceFromAccount(parentId, childId)).resolves.toBeUndefined();
+    await expect(deleteOrganizationFromAccount(parentId, childId)).resolves.toBeUndefined();
   });
 
   it('refuses to delete the primary organization', async () => {
-    await expect(deleteWorkspaceFromAccount(parentId, parentId)).rejects.toMatchObject({
+    await expect(deleteOrganizationFromAccount(parentId, parentId)).rejects.toMatchObject({
       statusCode: 400,
-      code: 'WORKSPACE_IS_PRIMARY'
+      code: 'ORGANIZATION_IS_PRIMARY'
     });
-    await expect(deleteSecondaryWorkspace(parentId)).resolves.toEqual({ deleted: false, reason: 'IS_PRIMARY' });
+    await expect(deleteSecondaryOrganization(parentId)).resolves.toEqual({ deleted: false, reason: 'IS_PRIMARY' });
   });
 });

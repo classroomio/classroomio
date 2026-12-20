@@ -8,6 +8,7 @@ import {
 } from './entitlements';
 import { formatStorageBytes } from './limits';
 import { EXTRA_ORGANIZATION_ADDON, EXTRA_STORAGE_ADDON } from './polar-products';
+import { TRANSCRIPTION_PACKS, formatTranscriptionMinutes } from './transcription';
 
 export type PricingFeature = {
   text: string;
@@ -76,6 +77,10 @@ export function getYearlyPricePerMonth(plan: Pick<CloudPricingPlan, 'yearlyPrice
 
 const EXTRA_ORGANIZATION_NOTE = `then ${formatUsd(EXTRA_ORGANIZATION_ADDON.MONTHLY_PRICE_USD)}/month per extra organization`;
 
+const TRANSCRIPTION_HOUR_PRICE = `${formatUsd(TRANSCRIPTION_PACKS[0].priceUsdCents / 100 / (TRANSCRIPTION_PACKS[0].minutes / 60))}/hour`;
+
+const TRANSCRIPTION_NOTE = `then from ${TRANSCRIPTION_HOUR_PRICE} for extra hours`;
+
 const EXTRA_STORAGE_NOTE = `then ${formatUsd(EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD)}/month per extra ${formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT)}`;
 
 /** A plan's features, with its learner limit after the plan it builds on. */
@@ -106,7 +111,10 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Verifiable certificates with a public verification code' },
       { text: 'All quiz question types' },
       { text: 'Multi-language courses' },
-      { text: 'Video transcription' },
+      {
+        text: `${formatTranscriptionMinutes(STARTER.transcriptionMinutes)} of video transcription a month`,
+        note: TRANSCRIPTION_NOTE
+      },
       { text: 'Student AI assistant' },
       { text: `MCP server with ${formatTokens(STARTER.aiTokens)} AI tokens a month` },
       { text: 'CSV bulk import' },
@@ -127,6 +135,10 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Custom domain with SSL' },
       { text: 'Remove ClassroomIO branding' },
       { text: `${formatStorageBytes(GROWTH.storageBytes)} video storage`, note: EXTRA_STORAGE_NOTE },
+      {
+        text: `${formatTranscriptionMinutes(GROWTH.transcriptionMinutes)} of video transcription a month`,
+        note: TRANSCRIPTION_NOTE
+      },
       { text: `API at ${formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE)}` },
       { text: 'Webhooks with a delivery log' },
       { text: 'Zapier integration' },
@@ -152,6 +164,10 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: `${formatTokens(SCALE.aiTokens)} AI tokens a month` },
       { text: 'Advanced certification programmes' },
       { text: `${formatStorageBytes(SCALE.storageBytes)} video storage`, note: EXTRA_STORAGE_NOTE },
+      {
+        text: `${formatTranscriptionMinutes(SCALE.transcriptionMinutes)} of video transcription a month`,
+        note: TRANSCRIPTION_NOTE
+      },
       { text: `API at ${formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)}` },
       { text: `Up to ${formatCount(SCALE.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'Sandbox environment (coming soon)' },
@@ -267,7 +283,13 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
         (plan) => (plan.storageBytes > 0 ? formatStorageBytes(plan.storageBytes) : 'Embeds only'),
         'Custom'
       ),
-      compareLimitRow('AI tokens a month', (plan) => formatTokens(plan.aiTokens), 'Custom')
+      compareLimitRow('AI tokens a month', (plan) => formatTokens(plan.aiTokens), 'Custom'),
+      compareLimitRow(
+        'Video transcription a month',
+        (plan) =>
+          plan.transcriptionMinutes > 0 ? formatTranscriptionMinutes(plan.transcriptionMinutes) : 'Not included',
+        'Unlimited'
+      )
     ]
   },
   {
@@ -278,8 +300,11 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
         values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PREMIUM_QUESTION_TYPES), true, true, true, true]
       },
       {
-        feature: 'Video transcription',
-        values: [...COMPARED_PLANS.map((plan) => plan.features.videoUpload), true]
+        feature: 'Extra transcription hours',
+        values: [
+          ...COMPARED_PLANS.map((plan) => (plan.features.videoUpload ? `From ${TRANSCRIPTION_HOUR_PRICE}` : false)),
+          true
+        ]
       },
       { feature: 'Student AI assistant', values: [true, true, true, true, true] },
       { feature: 'Multi-language', values: [true, true, true, true, true] },

@@ -6,7 +6,7 @@ import {
   ADD_ORGANIZATION_PARAM,
   buildAddOrganizationPath,
   findPrimaryManagedOrg,
-  getListWorkspacesErrorMessage,
+  getListOrganizationsErrorMessage,
   hasAddOrganizationRequest,
   stripAddOrganizationParam
 } from './add-organization-utils';
@@ -61,23 +61,23 @@ describe('stripAddOrganizationParam', () => {
   });
 });
 
-describe('getListWorkspacesErrorMessage', () => {
+describe('getListOrganizationsErrorMessage', () => {
   const error = (fields: Partial<NormalizedApiError>): NormalizedApiError => ({ message: '', raw: null, ...fields });
 
   it('uses the translated message for a secondary organization', () => {
-    expect(getListWorkspacesErrorMessage(error({ code: 'NOT_PRIMARY_WORKSPACE', message: 'Forbidden' }))).toBe(
-      'snackbar.account.not_primary_workspace'
+    expect(getListOrganizationsErrorMessage(error({ code: 'NOT_PRIMARY_ORGANIZATION', message: 'Forbidden' }))).toBe(
+      'snackbar.account.not_primary_organization'
     );
   });
 
   it('shows the API message for other errors', () => {
-    expect(getListWorkspacesErrorMessage(error({ code: 'UNAUTHORIZED', message: 'Session expired' }))).toBe(
+    expect(getListOrganizationsErrorMessage(error({ code: 'UNAUTHORIZED', message: 'Session expired' }))).toBe(
       'Session expired'
     );
   });
 
   it('falls back to the generic message', () => {
-    expect(getListWorkspacesErrorMessage(null)).toBe('snackbar.something');
-    expect(getListWorkspacesErrorMessage(error({}))).toBe('snackbar.something');
+    expect(getListOrganizationsErrorMessage(null)).toBe('snackbar.something');
+    expect(getListOrganizationsErrorMessage(error({}))).toBe('snackbar.something');
   });
 });

@@ -3,7 +3,6 @@ import { getAssetById, markAssetUploadComplete, removeAssetMetadataKey } from '@
 import { listLatestMediaJobsByAsset } from '@cio/db/queries';
 import { enqueueHlsEncode, isMediaJobAdmissionPending, isRedisConfigured } from '@cio/jobs';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import { isTranscriptionConfigured } from '@cio/utils/functions';
 
 import { getUploadLimits } from '../../config/upload-limits';
 import { deleteVideoObject, headVideoObject } from '../../utils/s3';
@@ -299,13 +298,9 @@ async function queueHlsEncode(
   }
 }
 
-async function startMediaJobNow(
-  mediaJob: Omit<Parameters<typeof startMediaJob>[0], 'withTranscription'>
-): Promise<boolean> {
-  const withTranscription = isTranscriptionConfigured(process.env);
-
+async function startMediaJobNow(mediaJob: Parameters<typeof startMediaJob>[0]): Promise<boolean> {
   try {
-    await startMediaJob({ ...mediaJob, withTranscription });
+    await startMediaJob(mediaJob);
 
     return true;
   } catch (error) {

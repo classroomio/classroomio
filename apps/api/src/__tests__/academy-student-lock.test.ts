@@ -43,7 +43,7 @@ describe('isStudentLockActive', () => {
 describe('assertStudentLockAllows', () => {
   it('rejects a student and an anonymous visitor once the lock date has passed', () => {
     expect(() => assertStudentLockAllows({ id: CHILD_ID, studentLockAt: PAST }, ROLE.STUDENT)).toThrow(
-      expect.objectContaining({ code: 'WORKSPACE_STUDENT_LOCKED', statusCode: 403 })
+      expect.objectContaining({ code: 'ORGANIZATION_STUDENT_LOCKED', statusCode: 403 })
     );
     expect(() => assertStudentLockAllows({ id: CHILD_ID, studentLockAt: PAST }, undefined)).toThrow();
   });
@@ -66,7 +66,7 @@ describe('studentLockGate', () => {
     vi.mocked(getStudentLockTargetBySiteName).mockReset();
   });
 
-  it('answers 403 WORKSPACE_STUDENT_LOCKED to a student of a locked academy', async () => {
+  it('answers 403 ORGANIZATION_STUDENT_LOCKED to a student of a locked academy', async () => {
     vi.mocked(getStudentLockTargetById).mockResolvedValue({ id: CHILD_ID, studentLockAt: PAST });
 
     const response = await buildApp({ [CHILD_ID]: ROLE.STUDENT }).request('/ping', {
@@ -74,7 +74,7 @@ describe('studentLockGate', () => {
     });
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: 'WORKSPACE_STUDENT_LOCKED' });
+    expect(await response.json()).toMatchObject({ code: 'ORGANIZATION_STUDENT_LOCKED' });
   });
 
   it('blocks a learner who omits the academy header on a course route of a locked academy', async () => {
@@ -83,7 +83,7 @@ describe('studentLockGate', () => {
     const response = await buildApp({ [CHILD_ID]: ROLE.STUDENT }).request(`/course/${CHILD_ID}/lesson`);
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: 'WORKSPACE_STUDENT_LOCKED' });
+    expect(await response.json()).toMatchObject({ code: 'ORGANIZATION_STUDENT_LOCKED' });
   });
 
   it('lets an admin of the locked academy through', async () => {

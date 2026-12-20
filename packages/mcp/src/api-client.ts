@@ -29,6 +29,7 @@ import type {
   TPublicApiCourseTemplatesQuery,
   TPublicApiCreateCourseFromTemplate,
   TPublicApiSaveCourseTemplate,
+  TPublicApiSetCourseTemplateSharing,
   TPublicApiGradeCourseSubmission,
   TPublicApiUpdateCourseExercise,
   TPublicApiUpdateCourseSubmission,
@@ -91,6 +92,10 @@ import type {
   TPublicApiUpdateAsset,
   TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiTranscribeAssetResponse,
+  TPublicApiTranscriptionHistoryResponse,
+  TPublicApiTranscriptionResponse,
+  TPublicApiUpdateTranscription,
   TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
@@ -430,6 +435,14 @@ export class ClassroomIoApiClient {
 
   async saveCourseAsTemplate(courseId: string, payload: TPublicApiSaveCourseTemplate) {
     return this.request(`/public-api/v1/courses/${courseId}/template`, { method: 'POST', body: payload });
+  }
+
+  async setCourseTemplateSharing(templateId: string, payload: TPublicApiSetCourseTemplateSharing) {
+    return this.request(`/public-api/v1/course-templates/${templateId}/sharing`, { method: 'PUT', body: payload });
+  }
+
+  async pushCourseTemplateUpdates(templateId: string) {
+    return this.request(`/public-api/v1/course-templates/${templateId}/push-updates`, { method: 'POST' });
   }
 
   async listCourseSubmissions(courseId: string, query: Partial<TPublicApiCourseSubmissionsQuery> = {}) {
@@ -1845,6 +1858,31 @@ export class ClassroomIoApiClient {
       `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
       { method: 'POST' }
     );
+  }
+  async transcribeVideo(assetId: string) {
+    return this.request<TPublicApiTranscribeAssetResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/transcribe`,
+      { method: 'POST' }
+    );
+  }
+
+  async getTranscriptionSettings() {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'GET'
+    });
+  }
+
+  async getTranscriptionHistory() {
+    return this.request<TPublicApiTranscriptionHistoryResponse>('/public-api/v1/organization/transcription/history', {
+      method: 'GET'
+    });
+  }
+
+  async updateTranscriptionSettings(payload: TPublicApiUpdateTranscription) {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'PATCH',
+      body: payload
+    });
   }
 
   async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {

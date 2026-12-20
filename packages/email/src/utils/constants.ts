@@ -18,6 +18,7 @@ export const EMAIL_IDS = [
   'studentLimitReached',
   'studentLimitApproaching',
   'certificateRequested',
+  'templateShared',
   'paymentFailed',
   'contentReportAlert',
   'webhookFailing',

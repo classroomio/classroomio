@@ -1,6 +1,12 @@
 import { ROLE } from '@cio/utils/constants';
 import { canBuyExtraStorage, getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
-import type { AddonCheckoutAccess, AddonCheckoutKey, BillingPortalAccess, PlanChangeAccess } from './types';
+import type {
+  AddonCheckoutAccess,
+  AddonCheckoutKey,
+  BillingPortalAccess,
+  PlanChangeAccess,
+  TranscriptionCheckoutAccess
+} from './types';
 
 type BillingPortalOrganization = {
   id: string;
@@ -109,6 +115,38 @@ export function resolveExtraStorageCheckoutAccess(
   }
 
   return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
+}
+
+/**
+ * Decides whether the signed-in user may buy transcription minutes for `orgId`: only org admins, and only when the
+ * account's plan sells minutes. `canBuyMinutes` comes from the API, which knows the account's effective plan.
+ */
+export function resolveTranscriptionCheckoutAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null,
+  canBuyMinutes: boolean
+): TranscriptionCheckoutAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization?.siteName) {
+    return { status: 'forbidden' };
+  }
+
+  if (!canBuyMinutes) {
+    return { status: 'not-eligible' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName };
+}
+
+/** Checkout URL for a transcription minute pack, returning the buyer to `returnTo` once Polar is done. */
+export function buildTranscriptionCheckoutUrl(packId: string, orgId: string, returnTo: string, origin: string): string {
+  const checkoutUrl = new URL('/api/polar/buy-transcription-minutes', origin);
+
+  checkoutUrl.searchParams.set('orgId', orgId);
+  checkoutUrl.searchParams.set('pack', packId);
+  checkoutUrl.searchParams.set('returnTo', returnTo);
+
+  return checkoutUrl.toString();
 }
 
 /** Checkout URL for an add-on, returning the buyer to `returnTo` once Polar is done. */

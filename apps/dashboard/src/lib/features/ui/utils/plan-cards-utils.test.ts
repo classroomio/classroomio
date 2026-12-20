@@ -14,13 +14,23 @@ describe('getFreePlanCard', () => {
   });
 
   it('can never be bought', () => {
-    const org = { currentPlanName: 'STARTER', hasPolarSubscription: true, isAdmin: true, isSecondaryWorkspace: false };
+    const org = {
+      currentPlanName: 'STARTER',
+      hasPolarSubscription: true,
+      isAdmin: true,
+      isSecondaryOrganization: false
+    };
 
     expect(getUpgradePlanAction('BASIC', getFreePlanCard(), 'monthly', org)).toEqual({ kind: 'unavailable' });
   });
 
   it('is the current plan for a free org', () => {
-    const org = { currentPlanName: 'BASIC', hasPolarSubscription: false, isAdmin: true, isSecondaryWorkspace: false };
+    const org = {
+      currentPlanName: 'BASIC',
+      hasPolarSubscription: false,
+      isAdmin: true,
+      isSecondaryOrganization: false
+    };
 
     expect(getUpgradePlanAction('BASIC', getFreePlanCard(), 'monthly', org)).toEqual({ kind: 'current' });
   });

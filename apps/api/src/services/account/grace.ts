@@ -107,7 +107,7 @@ export async function reconcileAccountAcademyLocks(rootId: string, now: Date = n
  * Daily check: every account with child academies is reconciled against its effective academy limit, so downgrades
  * start the student lock countdown and upgrades clear it.
  */
-export async function runWorkspaceGraceCheck(): Promise<GraceCheckResult> {
+export async function runOrganizationGraceCheck(): Promise<GraceCheckResult> {
   const rootIds = await listAccountRootIdsWithChildren();
   const marked: AccountLockResult[] = [];
 

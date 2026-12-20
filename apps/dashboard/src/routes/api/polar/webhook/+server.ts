@@ -3,10 +3,12 @@ import { OrgPlanApiServer } from '$features/org/api/org-plan.server';
 import { summarizePlanForLog } from '$features/org/utils/org-plan-utils';
 import { Polar } from '@polar-sh/sdk';
 import { CreditPurchaseApiServer } from '$features/agent/api/credit-purchase.server';
+import { TranscriptionPurchaseApiServer } from '$features/settings/api/transcription-purchase.server';
 import {
   EARLY_ADOPTER_CLAIM_CHECKOUT_KIND,
   TOKEN_PACK,
   getPlanForPolarProductId,
+  getTranscriptionPackForProductId,
   readAddonProductGrant
 } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
@@ -205,6 +207,42 @@ function readOrderProductId(order: PolarOrderWebhookData): string | null {
   return typeof value === 'string' && value ? value : null;
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Adds a paid transcription pack's minutes. The API reads the minutes from the ordered product; only the org and the
+ * buyer come from the checkout metadata, which our own checkout route filled from the session.
+ */
+async function recordTranscriptionPackOrder(order: PolarOrderWebhookData) {
+  const orgId = readMetadataText(order.metadata?.orgId);
+  const productId = readOrderProductId(order);
+
+  if (!orgId || !productId) {
+    console.error('transcription pack order missing org or product', order.id);
+
+    return;
+  }
+
+  const triggeredByRaw = readMetadataText(order.metadata?.triggeredBy);
+  const triggeredBy = triggeredByRaw && UUID_PATTERN.test(triggeredByRaw) ? triggeredByRaw : null;
+  const amountCents = order.totalAmount ?? order.amount ?? 0;
+  const result = await TranscriptionPurchaseApiServer.recordPurchase({
+    orgId,
+    triggeredBy,
+    providerOrderId: order.id,
+    productId,
+    amountCents,
+    currency: order.currency ?? 'USD',
+    payload: order as unknown as Record<string, unknown>
+  });
+
+  if (!result) {
+    throw new Error('Transcription purchase record request failed');
+  }
+
+  console.log('Transcription pack recorded', { orgId, orderId: order.id, ...result });
+}
+
 /**
  * A refunded plan order ends the subscription it paid for: the local plan is deactivated through the same path a
  * revocation uses, and Polar is told to revoke, so the two systems cannot disagree. Token packs are not touched here,
@@ -251,6 +289,20 @@ async function onPayload(payload: PolarWebhookPayload) {
     if (payload.type === 'order.refunded') {
       const refundedOrder = payload.data;
 
+      if (getTranscriptionPackForProductId(readOrderProductId(refundedOrder))) {
+        if (isFullyRefunded(refundedOrder)) {
+          const refundResult = await TranscriptionPurchaseApiServer.refundPurchase({
+            providerOrderId: refundedOrder.id
+          });
+
+          if (!refundResult) {
+            throw new Error('Transcription purchase refund request failed');
+          }
+        }
+
+        return;
+      }
+
       if (refundedOrder.metadata?.kind === 'token_pack') {
         if (isFullyRefunded(refundedOrder)) {
           const refundResult = await CreditPurchaseApiServer.refundPurchase({ providerOrderId: refundedOrder.id });
@@ -276,6 +328,12 @@ async function onPayload(payload: PolarWebhookPayload) {
 
     const order = payload.data;
     const md = order.metadata ?? {};
+
+    if (getTranscriptionPackForProductId(readOrderProductId(order))) {
+      await recordTranscriptionPackOrder(order);
+
+      return;
+    }
 
     if (md.kind !== 'token_pack' || !md.orgId) {
       return;

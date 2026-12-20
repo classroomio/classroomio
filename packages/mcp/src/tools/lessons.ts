@@ -88,7 +88,7 @@ const updateLessonShape = ZUpdateLessonToolInput.shape as unknown as ZodRawShape
 export function registerLessonTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'create_lesson',
-    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding, plus transcription when configured.',
+    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding; transcribe it with transcribe_video.',
     createLessonShape,
     CREATE,
     async (args) => {

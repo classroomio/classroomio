@@ -46,8 +46,10 @@ import {
   upsertActivityScorm,
   upsertTemplateSettingSync,
   canReadLinkedTemplate,
+  listTemplateLinkedCopies,
   lockCourseForUpdate
 } from '@db/queries';
+import { getOrganizationFamilyRootId } from '@cio/db/queries/account';
 import { env } from '@cio/core/config/env';
 import { pullLessonBlocksFromSource } from '@cio/core/services/block/copy';
 import { ACTIVITY_PROVIDERS } from '@cio/core/services/activity/providers';
@@ -66,6 +68,7 @@ import {
   preparePullSelection,
   type DetectedSettingChange,
   type DetectedTemplateUnit,
+  selectTemplatePushUnits,
   type SettingCarrier,
   type SettingCertificate,
   type SettingMetadata,
@@ -79,6 +82,7 @@ import {
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { invalidateAnalyticsCourseStructure } from '@cio/core/utils/redis/analytics-cache';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { notifyTemplateShared } from '@api/services/course/template-sharing-notify';
 import { listLessonAssetRefs, syncLessonAssetUsages, remapContentAssets } from '@api/services/course/clone';
 import { runSettingsCompletionSideEffects } from '@api/services/activity/activity-settings';
 
@@ -357,6 +361,24 @@ function snapshotExercises(graph: SyncGraph): SyncExercise[] {
   });
 }
 
+async function requireOwnedTemplate(templateId: string, orgId: string) {
+  const [template] = await getCourseById(templateId);
+  if (!template || template.status === 'DELETED') {
+    throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  const templateOrgId = await getCourseOrganizationId(templateId);
+  if (templateOrgId !== orgId) {
+    throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  if (!template.isTemplate) {
+    throw new AppError('Course is not a template', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  return template;
+}
+
 async function requireLinkedCourse(courseId: string, orgId: string, client: DbOrTxClient = db) {
   const [course] = await getCourseById(courseId, client);
   if (!course || course.status === 'DELETED' || !course.templateId) {
@@ -371,7 +393,14 @@ async function requireLinkedCourse(courseId: string, orgId: string, client: DbOr
   const [template] = await getCourseById(course.templateId, client);
   const templateOrgId = template ? await getCourseOrganizationId(template.id, client) : null;
   if (template && templateOrgId) {
-    const allowed = canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID);
+    const [courseFamilyRootId, requesterFamilyRootId] = await Promise.all([
+      getOrganizationFamilyRootId(templateOrgId, client),
+      getOrganizationFamilyRootId(orgId, client)
+    ]);
+    const allowed = canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID, {
+      courseFamilyRootId,
+      requesterFamilyRootId
+    });
     if (!allowed) {
       throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
@@ -1053,4 +1082,99 @@ export async function pullCourseTemplateUpdates(
     await runSettingsCompletionSideEffects(activityId, profileIds);
   }
   return pulled;
+}
+
+export type TemplatePushPlanning = {
+  copies: Array<{
+    courseId: string;
+    courseTitle: string;
+    organizationId: string;
+    organizationName: string;
+    unitCount: number;
+    settingCount: number;
+    skippedTitles: string[];
+  }>;
+};
+
+async function planTemplatePush(templateId: string, orgId: string): Promise<TemplatePushPlanning> {
+  await requireOwnedTemplate(templateId, orgId);
+  const copies = await listTemplateLinkedCopies(templateId);
+  const planned: TemplatePushPlanning['copies'] = [];
+
+  for (const copy of copies) {
+    const updates = await getCourseTemplateUpdates(copy.courseId, copy.organizationId);
+    const selection = selectTemplatePushUnits(updates);
+
+    planned.push({
+      courseId: copy.courseId,
+      courseTitle: copy.courseTitle,
+      organizationId: copy.organizationId,
+      organizationName: copy.organizationName,
+      unitCount: selection.unitIds.length,
+      settingCount: selection.settingKeys.length,
+      skippedTitles: selection.skippedTitles
+    });
+  }
+
+  return { copies: planned };
+}
+
+/** What a push would change in every linked copy, for the confirmation dialog before it runs. */
+export async function previewTemplatePush(templateId: string, orgId: string) {
+  return await planTemplatePush(templateId, orgId);
+}
+
+/**
+ * Applies a template's changes to every linked copy. Locked units (those with
+ * submissions) are skipped and reported rather than failing the whole push, so
+ * an owner's edit reaches every copy that can still take it.
+ */
+export async function pushTemplateUpdates(templateId: string, orgId: string, actor: { userId: string; name: string }) {
+  const plan = await planTemplatePush(templateId, orgId);
+  const updated: TemplatePushPlanning['copies'] = [];
+  const skipped: TemplatePushPlanning['copies'] = [];
+  let failed = 0;
+
+  for (const copy of plan.copies) {
+    if (copy.unitCount === 0 && copy.settingCount === 0) {
+      if (copy.skippedTitles.length > 0) {
+        skipped.push(copy);
+      }
+
+      continue;
+    }
+
+    try {
+      const updates = await getCourseTemplateUpdates(copy.courseId, copy.organizationId);
+      const { unitIds, settingKeys } = selectTemplatePushUnits(updates);
+
+      if (unitIds.length === 0 && settingKeys.length === 0) {
+        skipped.push(copy);
+        continue;
+      }
+
+      await pullCourseTemplateUpdates(copy.courseId, copy.organizationId, actor.userId, unitIds, settingKeys);
+
+      if (copy.skippedTitles.length > 0) {
+        skipped.push(copy);
+      } else {
+        updated.push(copy);
+      }
+    } catch {
+      failed += 1;
+      skipped.push(copy);
+    }
+  }
+
+  const template = await requireOwnedTemplate(templateId, orgId);
+  await notifyTemplateShared({
+    templateId,
+    templateTitle: template.title,
+    templateUpdatedAt: template.updatedAt,
+    sourceOrgId: orgId,
+    actorName: actor.name,
+    action: 'updated'
+  });
+
+  return { updated, skipped, failed };
 }

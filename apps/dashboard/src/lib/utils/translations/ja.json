@@ -144,7 +144,7 @@
       },
       "new_badge": "新機能"
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "組織",
       "page_description": "アカウント内の組織を管理します。1つのサブスクリプションと利用量を共有します。",
       "create_cta": "組織を作成",
@@ -162,7 +162,7 @@
       "create_modal_submit": "組織を作成",
       "cancel": "キャンセル",
       "read_only_badge": "読み取り専用",
-      "usage_banner": "今月{workspaces}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
+      "usage_banner": "今月{organizations}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
       "secondary_billing_notice": "請求はプライマリ組織({primaryName})が管理します。",
       "go_to_primary": "プライマリ組織へ移動"
     }
@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "プランを見る",
     "scorm_license_notice": "SCORMコースを使うには、このサーバーにエンタープライズライセンスが必要です。",
     "track_compliance_label": "コンプライアンス研修として追跡",
-    "track_compliance_hint": "期限、更新、リマインダーを追加します"
+    "track_compliance_hint": "期限、更新、リマインダーを追加します",
+    "from_library": "ライブラリから始める",
+    "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+    "from_library_select": "テンプレート",
+    "from_library_search": "テンプレートを検索",
+    "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+    "from_library_no_matches": "検索に一致するテンプレートはありません。",
+    "from_library_error": "テンプレートを読み込めませんでした。",
+    "from_library_retry": "再試行",
+    "from_library_create": "{count} 件のコースを作成",
+    "from_library_fallback_title": "無題のコース",
+    "library": {
+      "created": "テンプレートから {count} 件のコースを作成しました"
+    }
   },
   "public_course": {
     "header": {
@@ -725,7 +738,7 @@
   "settings": {
     "heading": "設定",
     "sidebar": {
-      "workspace": "組織",
+      "organization": "組織",
       "personal": "個人的な",
       "product": "製品",
       "extensions": "拡張機能",
@@ -755,7 +768,8 @@
       "customize_lms_tab": "LMSのカスタマイズ",
       "emails_tab": "メール",
       "domains_tab": "ドメイン",
-      "teams_tab": "チーム"
+      "teams_tab": "チーム",
+      "video_tab": "動画"
     },
     "emails": {
       "page_title": "電子メールテンプレート",
@@ -947,6 +961,10 @@
         "courseCompletion": {
           "label": "コースの修了と証明書",
           "description": "コースを完了して証明書を取得したときに学生にメールを送信します。"
+        },
+        "templateShared": {
+          "label": "共有テンプレート",
+          "description": "アカウント内の組織がテンプレートを共有・取り下げ・更新したときに管理者へメールします。"
         }
       }
     },
@@ -1627,6 +1645,53 @@
         "preview": "{quantity} パック · {tokens} クレジット · ${dollars}",
         "buy_button": "${dollars}で購入"
       }
+    },
+    "video": {
+      "sub_title": "動画",
+      "page_subtitle": "動画の文字起こしをオンにして、文字起こし時間（分）を管理します。",
+      "transcription": {
+        "heading": "設定",
+        "label": "自動文字起こし",
+        "description": "このトグルをオンにすると、組織にアップロードされた動画がアカウントの分数を使って自動的に文字起こしされます。既存の動画は文字起こしされません。"
+      },
+      "minutes": {
+        "title": "文字起こしの分数",
+        "shared": "アカウント内のすべての組織で共有されます。",
+        "buy": "分数を購入",
+        "unlimited": "無制限",
+        "used_this_month": "今月 {minutes} 分を文字起こし",
+        "available": "{minutes} 分利用可能",
+        "included": "今月の付与分",
+        "included_used": "{total} 分中 {used} 分使用",
+        "resets_on": "{date} にリセット",
+        "no_included": "ご利用のプランには毎月の分数が含まれていません。動画を文字起こしするには分数を購入してください。",
+        "purchased": "購入済みの分数",
+        "minutes": "{minutes} 分",
+        "purchased_hint": "付与分の後に使われます。有効期限はありません。",
+        "pending": "{minutes} 分が処理中の文字起こしで確保されています。",
+        "upgrade_to_buy": "文字起こしの分数を購入するには有料プランにアップグレードしてください。",
+        "left_unit": "分残り",
+        "unlimited_hint": "ご利用のプランに毎月の文字起こし上限はありません。"
+      },
+      "buy": {
+        "title": "文字起こしの分数を購入",
+        "description": "分数はアカウント内のすべての組織で共有され、有効期限はありません。",
+        "hours": "{hours} 時間",
+        "popular": "一番人気",
+        "cancel": "キャンセル",
+        "continue": "支払いに進む"
+      },
+      "history": {
+        "title": "履歴",
+        "description": "アカウントで文字起こしした動画と購入した分数。",
+        "untitled_video": "無題の動画",
+        "purchase": "{hours} 時間を購入",
+        "empty": "まだ文字起こしや購入はありません。",
+        "date": "日付",
+        "item": "項目",
+        "minutes": "分",
+        "refunded": "返金済み"
+      }
     }
   },
   "hls_upload": {
@@ -1823,7 +1888,6 @@
       "save_selection": "サムネイルの保存",
       "generating_title": "サムネイルを生成中",
       "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
-      "save_selection": "サムネイルの保存",
       "thumbnail_heading": "サムネイル",
       "upload_file": "ファイルをアップロード",
       "select_from_video": "動画から選択",
@@ -2867,7 +2931,20 @@
       "button": "終了",
       "back": "戻る",
       "next": "次へ",
-      "path_selector_title": "このコースをどのように作成しますか？"
+      "path_selector_title": "このコースをどのように作成しますか？",
+      "from_library": "ライブラリから始める",
+      "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+      "from_library_select": "テンプレート",
+      "from_library_search": "テンプレートを検索",
+      "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+      "from_library_no_matches": "検索に一致するテンプレートはありません。",
+      "from_library_error": "テンプレートを読み込めませんでした。",
+      "from_library_retry": "再試行",
+      "from_library_create": "{count} 件のコースを作成",
+      "from_library_fallback_title": "無題のコース",
+      "library": {
+        "created": "テンプレートから {count} 件のコースを作成しました"
+      }
     },
     "copy_course": {
       "title": "コースを作成する",
@@ -3571,6 +3648,30 @@
                 "skipped": "エンコードされていない",
                 "failed_hint": "エンコードに失敗しました。ビデオは元の品質で引き続き再生されます。",
                 "skipped_hint": "アダプティブ エンコーディングがオフになっているため、元の品質で再生されます。"
+              },
+              "transcription": {
+                "generate": "文字起こしを生成",
+                "generate_minutes": "文字起こしを生成 · 約 {minutes} 分",
+                "retranscribe": "再度文字起こし",
+                "retranscribe_minutes": "再度文字起こし · 約 {minutes} 分",
+                "transcribe": "文字起こし",
+                "cancel": "キャンセル",
+                "turn_on": "設定 › 動画でオンにする",
+                "ask_admin_turn_on": "管理者に文字起こしをオンにするよう依頼してください",
+                "needs_minutes": "文字起こしを生成 · {minutes} 分必要",
+                "buy_minutes": "分数を購入",
+                "ask_admin_buy": "管理者に文字起こしの分数を購入するよう依頼してください",
+                "chip_off": "文字起こしオフ",
+                "chip_off_tooltip": "この組織では文字起こしがオフになっています。",
+                "chip_exhausted": "分数不足",
+                "chip_exhausted_tooltip": "この動画には {minutes} 分必要です。残りは {left} 分です。",
+                "confirm_title": "この動画を文字起こししますか？",
+                "confirm_retranscribe_title": "この動画を再度文字起こししますか？",
+                "confirm_uses": "約 {minutes} 分の文字起こし時間を使います。",
+                "confirm_uses_left": "約 {minutes} 分の文字起こし時間を使います。残りは {left} 分になります。",
+                "confirm_unknown_length": "文字起こし後、動画の長さに応じて分数が差し引かれます。",
+                "confirm_retranscribe_warning": "現在の文字起こしが置き換えられ、再度分数を消費します。",
+                "off_tooltip": "文字起こしは既定でオフです。設定 › 動画でオンにしてください。その後、文字起こしのたびにアカウントの分数を使います。"
               }
             },
             "document": {
@@ -6296,7 +6397,8 @@
     "zapier_required": "Zapier と連携するにはアップグレードしてください。",
     "storage_full": "このファイルは {limit} のストレージに収まりません。プランをアップグレードするか、メディアを削除して空き容量を確保してください。",
     "learning_paths": "学習パスは Growth 以上のプランに含まれています。パスを作成・編集するにはアップグレードしてください。",
-    "unlock_with_plan": "{plan} にアップグレードしてロックを解除"
+    "unlock_with_plan": "{plan} にアップグレードしてロックを解除",
+    "video": "プランをアップグレードすると、レッスン動画をアップロードして文字起こしを生成できます"
   },
   "automation": {
     "title": "自動化",
@@ -6702,14 +6804,14 @@
       "checkout_failed": "チェックアウトを開始できませんでした。もう一度試してください。"
     },
     "account": {
-      "workspaceCreated": "組織を作成しました",
-      "workspaceDeleted": "組織を削除しました",
-      "workspace_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
+      "organizationCreated": "組織を作成しました",
+      "organizationDeleted": "組織を削除しました",
+      "organization_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
       "plan_upgrade_required": "現在のプランに含まれる組織は 1 つです。組織を追加するにはアップグレードしてください。",
-      "workspace_is_primary": "プライマリ組織は削除できません。",
+      "organization_is_primary": "プライマリ組織は削除できません。",
       "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
-      "workspace_not_found": "組織が見つかりません。",
-      "not_primary_workspace": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
+      "organization_not_found": "組織が見つかりません。",
+      "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。"
     },
     "report": {
       "success": "ありがとう。このレポートを確認します。",
@@ -6760,7 +6862,9 @@
       "transcript_fetch_failed": "トランスクリプトをロードできませんでした",
       "transcript_saved": "トランスクリプトが更新されました",
       "transcript_save_failed": "トランスクリプトを保存できませんでした",
-      "transcript_unavailable": "トランスクリプトは利用できません"
+      "transcript_unavailable": "トランスクリプトは利用できません",
+      "transcription_disabled": "この組織では文字起こしがオフになっています",
+      "transcription_minutes_exhausted": "この動画に必要な文字起こしの分数が足りません"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p レンディションが追加されました",
@@ -7052,7 +7156,13 @@
       "courses_created": "下書きのSCORMコースを作成しました",
       "courses_create_failed": "パッケージからコースを作成できませんでした"
     },
-    "course_fetch_failed": "コースの取得に失敗しました"
+    "course_fetch_failed": "コースの取得に失敗しました",
+    "transcription": {
+      "enabled": "動画の文字起こしをオンにしました",
+      "disabled": "動画の文字起こしをオフにしました",
+      "update_failed": "動画の文字起こしを更新できませんでした",
+      "purchase_success": "ありがとうございます。分数はまもなく反映されます。"
+    }
   },
   "specialization": {
     "course_tag": "専門分野"
@@ -8640,7 +8750,9 @@
     "card": {
       "curated": "厳選されたテンプレート",
       "yours": "あなたのテンプレート",
-      "used": "あなたのテンプレート · 使用された {date}"
+      "used": "あなたのテンプレート · 使用された {date}",
+      "shared_by": "{org} が共有",
+      "shared_suffix": " · 共有中"
     },
     "gallery": {
       "back": "全コース",
@@ -8652,7 +8764,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "まだテンプレートを作成していません。 ⋯ メニューからコースをテンプレートとして保存します。",
       "no_match": "「{query}」に一致するテンプレートはありません。",
-      "empty_global": "ClassroomIO テンプレートはまだありません。"
+      "empty_global": "ClassroomIO テンプレートはまだありません。",
+      "scope_account": "共有"
     },
     "preview": {
       "course_name": "コース名",
@@ -8684,7 +8797,10 @@
       "save": "テンプレートとして保存…",
       "create_course": "テンプレートからコースを作成する",
       "duplicated": "テンプレートが複製されました",
-      "deleted": "テンプレートが削除されました"
+      "deleted": "テンプレートが削除されました",
+      "share": "組織と共有",
+      "unshare": "共有を停止",
+      "push_updates": "リンクされたコースを更新…"
     },
     "save": {
       "title": "テンプレートとして保存",
@@ -8796,6 +8912,23 @@
       "heading": "またはテンプレートから開始する",
       "description": "レッスン、演習、設定を含む完全なコース。それをコピーして、自分のものにしましょう。",
       "browse": "すべてのテンプレートを参照する"
+    },
+    "sharing": {
+      "shared": "テンプレートを組織と共有しました",
+      "unshared": "テンプレートは共有されていません"
+    },
+    "push": {
+      "title": "リンクされたコースを更新",
+      "description": "このテンプレートから作成されたすべてのコースの内容を置き換えます。提出済みのユニットは変更しません。",
+      "loading": "リンクされたコースを確認中…",
+      "empty": "このテンプレートから作成されたコースはまだありません。",
+      "will_update": "{units} 件のユニットと {settings} 件の設定が置き換えられます。",
+      "will_skip": "変更しない項目: {units}。",
+      "blocked_title": "{count} 件のコースはこの変更を反映できません",
+      "blocked_description": "すでにテンプレートと一致しているか、すべてのユニットに提出があります。",
+      "cancel": "キャンセル",
+      "confirm": "{count} 件のコースを更新",
+      "pushed": "{updated} 件のコースを更新し、{skipped} 件をスキップしました"
     }
   },
   "early_adopter_claim": {
@@ -9529,9 +9662,9 @@
       "page_title": "アプリを ClassroomIO に接続する",
       "title": "{client} を ClassroomIO に接続します",
       "subtitle": "{client} がアクセスできる組織を選択してください。",
-      "workspace_label": "組織",
-      "no_workspaces_title": "利用できる組織がありません",
-      "no_workspaces_description": "アプリを接続できるのは組織の管理者だけです。管理者に依頼するか、管理者アカウントでサインインしてください。",
+      "organization_label": "組織",
+      "no_organizations_title": "利用できる組織がありません",
+      "no_organizations_description": "アプリを接続できるのは組織の管理者だけです。管理者に依頼するか、管理者アカウントでサインインしてください。",
       "permissions_heading": "{client} は次のことができるようになります:",
       "stay_connected": "アクセスを削除するまで接続を維持する",
       "admin_note": "アプリを接続できるのは組織の管理者だけです。アクセスは管理者権限に従い、権限を失うと終了します。",

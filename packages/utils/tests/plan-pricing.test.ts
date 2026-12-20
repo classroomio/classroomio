@@ -126,7 +126,20 @@ describe('PRICING_COMPARE_TABLE', () => {
   });
 
   it('lists video transcription and the student AI assistant as separate rows', () => {
-    expect(findCompareRow('Video transcription').values).toEqual([false, true, true, true, true]);
+    expect(findCompareRow('Video transcription a month').values).toEqual([
+      'Not included',
+      '1 h',
+      '5 h',
+      '20 h',
+      'Unlimited'
+    ]);
+    expect(findCompareRow('Extra transcription hours').values).toEqual([
+      false,
+      'From $1/hour',
+      'From $1/hour',
+      'From $1/hour',
+      true
+    ]);
     expect(findCompareRow('Student AI assistant').values).toEqual(Array(5).fill(true));
     expect(PRICING_COMPARE_TABLE.flatMap((section) => section.rows).map((row) => row.feature)).not.toContain(
       'Video transcription and AI assistant'
@@ -148,11 +161,11 @@ describe('CLOUD_PLANS dashboard cards', () => {
 
   it('lists video transcription and the student AI assistant as separate Starter lines', () => {
     expect(CLOUD_PLANS.STARTER.FEATURES).toEqual(
-      expect.arrayContaining(['Video transcription', 'Student AI assistant'])
+      expect.arrayContaining(['1 h of video transcription a month', 'Student AI assistant'])
     );
     expect(CLOUD_PLANS.STARTER.FEATURES).not.toContain('Video transcription and AI assistant');
     expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).toContain('Student AI assistant');
-    expect(FREE_PRICING_PLAN.features.map((feature) => feature.text)).not.toContain('Video transcription');
+    expect(FREE_PRICING_PLAN.features.some((feature) => feature.text.includes('transcription'))).toBe(false);
   });
 
   it('lists video thumbnail regeneration on the Growth card and not on Starter', () => {
@@ -175,7 +188,8 @@ describe('CLOUD_PLANS dashboard cards', () => {
     const extraStorageNote = `then $${EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD}/month per extra 1 TB`;
 
     expect(CLOUD_PLANS.STARTER.FEATURE_NOTES).toEqual({
-      '100 GB video storage and unlimited video bandwidth': extraStorageNote
+      '100 GB video storage and unlimited video bandwidth': extraStorageNote,
+      '1 h of video transcription a month': 'then from $1/hour for extra hours'
     });
     expect(CLOUD_PLANS.GROWTH.FEATURE_NOTES['500 GB video storage']).toBe(extraStorageNote);
     expect(CLOUD_PLANS.SCALE.FEATURE_NOTES['2 TB video storage']).toBe(extraStorageNote);

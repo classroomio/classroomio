@@ -16,6 +16,10 @@ import { t } from '$lib/utils/functions/translations';
 import { saveTemplateModal, saveTemplateModalInitialState } from '../utils/store';
 import type {
   ConvertCourseTemplateRequest,
+  GetTemplatePushPreviewRequest,
+  PushTemplateUpdatesCopy,
+  PushTemplateUpdatesRequest,
+  SetCourseTemplateSharingRequest,
   CourseTemplateCards,
   CourseTemplatePreview,
   CourseTemplateUpdates,
@@ -67,12 +71,17 @@ export class CourseTemplateApi extends BaseApiWithErrors {
   updatesCourseId = $state<string | null>(null);
   listing = $state(true);
   previewLoading = $state(false);
+  pushPreview = $state<PushTemplateUpdatesCopy[] | null>(null);
+  pushPreviewTemplateId = $state<string | null>(null);
+  pushPreviewLoading = $state(false);
+  pushing = $state(false);
   creating = $state(false);
   saving = $state(false);
   deleting = $state(false);
   pulling = $state(false);
   updatesLoading = $state(false);
   private updatesRequest = 0;
+  private pushPreviewRequest = 0;
   private listRequest = 0;
   private cardsOrgId: string | null = null;
 
@@ -158,6 +167,132 @@ export class CourseTemplateApi extends BaseApiWithErrors {
       });
     } finally {
       this.creating = false;
+    }
+  }
+
+  /**
+   * Creates one course per selected library template, in the order the admin
+   * picked them, and returns the template ids that succeeded so a retry only
+   * sends the ones that did not.
+   */
+  async createCoursesFromTemplates(templates: Array<{ id: string; title: string }>): Promise<string[]> {
+    const organizationId = get(currentOrg).id;
+    const createdTemplateIds: string[] = [];
+    this.creating = true;
+    this.success = false;
+
+    try {
+      for (const template of templates) {
+        const parsed = ZCreateCourseFromTemplate.safeParse({ title: template.title, organizationId });
+        if (!parsed.success) {
+          this.errors = mapZodErrorsToTranslations(parsed.error);
+          return createdTemplateIds;
+        }
+
+        await this.execute<CreateCourseFromTemplateRequest>({
+          requestFn: () =>
+            classroomio.course.template[':templateId'].course.$post({
+              param: { templateId: template.id },
+              json: parsed.data
+            }),
+          logContext: 'creating course from template',
+          onSuccess: () => {
+            orgNavCountsApi.adjustCount('courses', 1);
+            adjustOrgLimitUsage('courses', 1);
+          },
+          onError: (result) => {
+            this.reportError(result);
+          }
+        });
+
+        if (this.lastError) return createdTemplateIds;
+
+        createdTemplateIds.push(template.id);
+      }
+
+      this.success = true;
+      snackbar.success(t.get('new_course_modal.library.created', { count: createdTemplateIds.length }));
+      await this.list();
+
+      try {
+        await goto(`${get(currentOrgPath)}/courses`);
+      } catch (error) {
+        console.error('navigating to courses after library create failed:', error);
+      }
+
+      return createdTemplateIds;
+    } finally {
+      this.creating = false;
+    }
+  }
+
+  async setSharing(courseId: string, scope: 'ORGANIZATION' | 'ACCOUNT') {
+    this.saving = true;
+    try {
+      await this.execute<SetCourseTemplateSharingRequest>({
+        requestFn: () =>
+          classroomio.course.template[':courseId'].sharing.$put({
+            param: { courseId },
+            json: { scope }
+          }),
+        logContext: 'updating template sharing',
+        onSuccess: async (response) => {
+          const shared = response.data.shareScope === 'ACCOUNT';
+          snackbar.success(shared ? 'course_templates.sharing.shared' : 'course_templates.sharing.unshared');
+          await this.list();
+        },
+        onError: (result) => {
+          this.reportError(result);
+        }
+      });
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  async loadPushPreview(templateId: string) {
+    const organizationId = get(currentOrg).id;
+    if (!organizationId) return;
+
+    const requestId = ++this.pushPreviewRequest;
+    this.pushPreview = null;
+    this.pushPreviewTemplateId = templateId;
+    this.pushPreviewLoading = true;
+    try {
+      await this.execute<GetTemplatePushPreviewRequest>({
+        requestFn: () => classroomio.course.template[':templateId']['push-preview'].$get({ param: { templateId } }),
+        logContext: 'loading template push preview',
+        onSuccess: (response) => {
+          if (requestId !== this.pushPreviewRequest || this.pushPreviewTemplateId !== templateId) return;
+
+          this.pushPreview = response.data.copies;
+        }
+      });
+    } finally {
+      if (requestId === this.pushPreviewRequest) this.pushPreviewLoading = false;
+    }
+  }
+
+  async pushUpdates(templateId: string) {
+    this.pushing = true;
+    try {
+      await this.execute<PushTemplateUpdatesRequest>({
+        requestFn: () => classroomio.course.template[':templateId']['push-updates'].$post({ param: { templateId } }),
+        logContext: 'pushing template updates',
+        onSuccess: async (response) => {
+          const updated = response.data.updated.length;
+          const skipped = response.data.skipped.length;
+          snackbar.success(t.get('course_templates.push.pushed', { updated, skipped }));
+          this.pushPreview = null;
+          this.pushPreviewTemplateId = null;
+          await this.list();
+        },
+        onError: (result) => {
+          this.reportError(result);
+        }
+      });
+    } finally {
+      this.pushing = false;
     }
   }
 

@@ -199,6 +199,35 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
           ],
           "type": "object",
         },
+        "transcriptionMinutes": {
+          "additionalProperties": false,
+          "description": "Included transcription minutes used this month, pooled across the account. Bought minutes are in GET /organization/transcription",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
       },
       "required": [
         "students",
@@ -207,6 +236,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
         "templates",
         "courses",
         "storageBytes",
+        "transcriptionMinutes",
       ],
       "type": "object",
     },

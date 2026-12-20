@@ -17,7 +17,7 @@ vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationByProfileId: vi.fn(),
   getUserOrgRolesMap: vi.fn()
 }));
-vi.mock('@cio/db/queries/account', () => ({ countWorkspacesForAccount: vi.fn() }));
+vi.mock('@cio/db/queries/account', () => ({ countOrganizationsForAccount: vi.fn() }));
 vi.mock('@api/services/organization/usage-limits', () => ({ getOrganizationUsageLimits: vi.fn(async () => ({})) }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: {} }));
@@ -37,7 +37,7 @@ import {
   getActiveOrganizationPlan,
   getOrganizationByProfileId
 } from '@cio/db/queries/organization';
-import { countWorkspacesForAccount } from '@cio/db/queries/account';
+import { countOrganizationsForAccount } from '@cio/db/queries/account';
 import { countOrgTemplates } from '@cio/db/queries/course';
 import { getAccountData } from '@api/services/account/profile';
 
@@ -65,7 +65,7 @@ describe('getAccountData billing ids', () => {
     vi.mocked(countActiveStudents).mockResolvedValue(0 as never);
     vi.mocked(countActiveTeamMembers).mockResolvedValue(0 as never);
     vi.mocked(countPendingTeamMemberInvites).mockResolvedValue(0 as never);
-    vi.mocked(countWorkspacesForAccount).mockResolvedValue(1 as never);
+    vi.mocked(countOrganizationsForAccount).mockResolvedValue(1 as never);
     vi.mocked(countOrgTemplates).mockResolvedValue(0 as never);
     vi.mocked(getActiveOrganizationPlan).mockResolvedValue(null as never);
     vi.mocked(getOrganizationByProfileId).mockResolvedValue([

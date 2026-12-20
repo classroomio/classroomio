@@ -15,7 +15,7 @@ export type UpgradeOrgContext = {
   currentPlanName: string | null;
   hasPolarSubscription: boolean;
   isAdmin: boolean;
-  isSecondaryWorkspace: boolean;
+  isSecondaryOrganization: boolean;
 };
 
 export type UpgradePlanAction =
@@ -61,7 +61,7 @@ export function getUpgradePlanAction(
   if (planName === org.currentPlanName) return { kind: 'current' };
 
   if (planName !== PLAN.BASIC && isPlanDowngrade(org.currentPlanName, planName)) {
-    if (org.isSecondaryWorkspace) return { kind: 'unavailable' };
+    if (org.isSecondaryOrganization) return { kind: 'unavailable' };
     if (!org.isAdmin) return { kind: 'admin_only' };
 
     return { kind: 'downgrade' };
@@ -73,7 +73,7 @@ export function getUpgradePlanAction(
 
   const productId = getPlanProductId(plan, interval);
 
-  if (plan.CTA.IS_DISABLED || !productId || org.isSecondaryWorkspace) return { kind: 'unavailable' };
+  if (plan.CTA.IS_DISABLED || !productId || org.isSecondaryOrganization) return { kind: 'unavailable' };
 
   if (!org.hasPolarSubscription) return { kind: 'checkout', productId };
 

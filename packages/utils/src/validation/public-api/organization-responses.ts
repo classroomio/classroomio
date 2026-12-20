@@ -40,6 +40,9 @@ export const ZPublicApiOrganizationResponse = z.object({
       courses: ZPublicApiResourceUsage.describe('Courses across the account, excluding templates'),
       storageBytes: ZPublicApiResourceUsage.describe(
         'Media library bytes pooled across the account: uploaded videos and documents. Embeds and student recordings do not count'
+      ),
+      transcriptionMinutes: ZPublicApiResourceUsage.describe(
+        'Included transcription minutes used this month, pooled across the account. Bought minutes are in GET /organization/transcription'
       )
     })
     .describe('Current usage against the plan limits. Read-only.')

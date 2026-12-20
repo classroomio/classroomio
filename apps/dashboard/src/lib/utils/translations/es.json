@@ -477,7 +477,9 @@
       "added_to_lesson": "Vídeo añadido a la lección.",
       "document_added_to_lesson": "Documento añadido a la lección",
       "documents_added_to_lesson": "Documentos añadidos a la lección",
-      "transcript_unavailable": "Transcripción no disponible"
+      "transcript_unavailable": "Transcripción no disponible",
+      "transcription_disabled": "La transcripción está desactivada para esta organización",
+      "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video"
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -510,14 +512,14 @@
       "url_copy_failed": "No se pudo copiar la URL"
     },
     "account": {
-      "workspaceCreated": "Organización creada",
-      "workspaceDeleted": "Organización eliminada",
-      "workspace_limit_reached": "Has alcanzado tu límite de organizaciones. Contáctanos para ampliarlo.",
+      "organizationCreated": "Organización creada",
+      "organizationDeleted": "Organización eliminada",
+      "organization_limit_reached": "Has alcanzado tu límite de organizaciones. Contáctanos para ampliarlo.",
       "plan_upgrade_required": "Tu plan incluye una organización. Mejora tu plan para añadir más organizaciones.",
-      "workspace_is_primary": "No puedes eliminar la organización principal.",
+      "organization_is_primary": "No puedes eliminar la organización principal.",
       "organization_has_courses": "Elimina todos los cursos de esta organización antes de eliminarla.",
-      "workspace_not_found": "Organización no encontrada.",
-      "not_primary_workspace": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta."
+      "organization_not_found": "Organización no encontrada.",
+      "not_primary_organization": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta."
     },
     "link_invite": {
       "generated": "Invitación de enlace generada",
@@ -613,7 +615,13 @@
       "courses_created": "Se han creado borradores de cursos SCORM",
       "courses_create_failed": "No se pudieron crear cursos a partir de los paquetes"
     },
-    "course_fetch_failed": "No se pudo obtener el curso"
+    "course_fetch_failed": "No se pudo obtener el curso",
+    "transcription": {
+      "enabled": "Transcripción de video activada",
+      "disabled": "Transcripción de video desactivada",
+      "update_failed": "No se pudo actualizar la transcripción de video",
+      "purchase_success": "¡Gracias! Tus minutos aparecerán en un momento."
+    }
   },
   "explore": {
     "heading": "Explorar",
@@ -721,7 +729,8 @@
     "zapier_required": "Actualice para conectar Zapier.",
     "storage_full": "Este archivo no cabe en sus {limit} de almacenamiento. Actualice su plan o elimine contenido multimedia para liberar espacio.",
     "learning_paths": "Las rutas de aprendizaje están incluidas en Growth y planes superiores. Actualice para crear y editar rutas.",
-    "unlock_with_plan": "Actualice a {plan} para desbloquear esto"
+    "unlock_with_plan": "Actualice a {plan} para desbloquear esto",
+    "video": "Actualiza tu plan para subir vídeos de lecciones y generar transcripciones"
   },
   "student_progress": {
     "courses": "Cursos",
@@ -2781,6 +2790,30 @@
                 "skipped": "No se ha codificado",
                 "failed_hint": "La codificación falló. El vídeo se reproduce con su calidad original.",
                 "skipped_hint": "La codificación adaptativa está desactivada, por lo que se reproduce con su calidad original."
+              },
+              "transcription": {
+                "generate": "Generar transcripción",
+                "generate_minutes": "Generar transcripción · ~{minutes} min",
+                "retranscribe": "Volver a transcribir",
+                "retranscribe_minutes": "Volver a transcribir · ~{minutes} min",
+                "transcribe": "Transcribir",
+                "cancel": "Cancelar",
+                "turn_on": "Activar en Configuración › Video",
+                "ask_admin_turn_on": "Pide a un administrador que active la transcripción",
+                "needs_minutes": "Generar transcripción · necesita {minutes} min",
+                "buy_minutes": "Comprar minutos",
+                "ask_admin_buy": "Pide a un administrador que compre minutos de transcripción",
+                "chip_off": "Transcripción desactivada",
+                "chip_off_tooltip": "La transcripción está desactivada para esta organización.",
+                "chip_exhausted": "Sin minutos",
+                "chip_exhausted_tooltip": "Este video necesita {minutes} min; quedan {left} min.",
+                "confirm_title": "¿Transcribir este video?",
+                "confirm_retranscribe_title": "¿Volver a transcribir este video?",
+                "confirm_uses": "Esto usa unos {minutes} minutos de transcripción.",
+                "confirm_uses_left": "Esto usa unos {minutes} minutos de transcripción. Te quedarán {left} min.",
+                "confirm_unknown_length": "Los minutos se cobran según la duración del video una vez transcrito.",
+                "confirm_retranscribe_warning": "Esto reemplaza la transcripción actual y vuelve a usar minutos.",
+                "off_tooltip": "La transcripción está desactivada por defecto. Actívala en Configuración › Vídeo. Después, cada transcripción usa los minutos de la cuenta."
               }
             },
             "slide": {
@@ -4083,7 +4116,20 @@
       "button": "terminar",
       "back": "Atrás",
       "next": "Siguiente",
-      "path_selector_title": "¿Cómo te gustaría crear este curso?"
+      "path_selector_title": "¿Cómo te gustaría crear este curso?",
+      "from_library": "Empezar desde la biblioteca",
+      "from_library_description": "Elige una o más plantillas de tu organización y su cuenta. Cada una se convierte en su propio curso.",
+      "from_library_select": "Plantillas",
+      "from_library_search": "Buscar una plantilla",
+      "from_library_empty": "Aún no hay plantillas. Guarda un curso como plantilla para reutilizarlo.",
+      "from_library_no_matches": "Ninguna plantilla coincide con tu búsqueda.",
+      "from_library_error": "No se pudieron cargar las plantillas.",
+      "from_library_retry": "Reintentar",
+      "from_library_create": "Crear {count} curso(s)",
+      "from_library_fallback_title": "Curso sin título",
+      "library": {
+        "created": "Se crearon {count} curso(s) a partir de plantillas"
+      }
     },
     "course_card": {
       "empty_title": "No hay cursos creados",
@@ -4837,7 +4883,6 @@
       "save_selection": "Guardar miniatura",
       "generating_title": "Generando miniaturas",
       "job_failed": "Error al generar las miniaturas. Inténtalo de nuevo.",
-      "save_selection": "Guardar miniatura",
       "thumbnail_heading": "Miniatura",
       "upload_file": "Subir archivo",
       "select_from_video": "Seleccionar del video",
@@ -4878,7 +4923,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organización",
+      "organization": "Organización",
       "personal": "Personal",
       "product": "Producto",
       "security": "Seguridad",
@@ -5390,7 +5435,8 @@
       "ai_credits_tab": "Créditos de IA",
       "ai_tutor_tab": "Tutor de IA",
       "notifications_tab": "Notificaciones",
-      "emails_tab": "Correos electrónicos"
+      "emails_tab": "Correos electrónicos",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Tu academia"
@@ -5652,6 +5698,10 @@
         "newStudent": {
           "label": "Nuevo estudiante se inscribe",
           "description": "Enviar correo a tutores cuando un estudiante se inscribe en un curso."
+        },
+        "templateShared": {
+          "label": "Plantillas compartidas",
+          "description": "Avisar a los administradores cuando una organización de tu cuenta comparte, retira o actualiza una plantilla."
         }
       },
       "org": {
@@ -5780,6 +5830,53 @@
         "recipients": "Enviar a",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Ingrese hasta 5 direcciones de correo electrónico válidas, separadas por comas."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Activa la transcripción de videos y gestiona tus minutos de transcripción.",
+      "transcription": {
+        "heading": "Configuración",
+        "label": "Transcripción automática",
+        "description": "Los vídeos que se suben a tu organización se transcriben automáticamente si esta opción está activada, usando los minutos de la cuenta. Los vídeos existentes no se transcriben."
+      },
+      "minutes": {
+        "title": "Minutos de transcripción",
+        "shared": "Compartidos por todas las organizaciones de tu cuenta.",
+        "buy": "Comprar minutos",
+        "unlimited": "Ilimitado",
+        "used_this_month": "{minutes} min transcritos este mes",
+        "available": "{minutes} min disponibles",
+        "included": "Incluidos este mes",
+        "included_used": "{used} de {total} min usados",
+        "resets_on": "Se restablece el {date}",
+        "no_included": "Tu plan no incluye minutos mensuales. Compra minutos para transcribir videos.",
+        "purchased": "Minutos comprados",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Se usan después de tus minutos incluidos. Nunca caducan.",
+        "pending": "{minutes} min están reservados por transcripciones en curso.",
+        "upgrade_to_buy": "Cambia a un plan de pago para comprar minutos de transcripción.",
+        "left_unit": "min restantes",
+        "unlimited_hint": "Tu plan no tiene límite mensual de transcripción."
+      },
+      "buy": {
+        "title": "Comprar minutos de transcripción",
+        "description": "Los minutos se comparten entre todas las organizaciones de tu cuenta y nunca caducan.",
+        "hours": "{hours} horas",
+        "popular": "Más popular",
+        "cancel": "Cancelar",
+        "continue": "Continuar al pago"
+      },
+      "history": {
+        "title": "Historial",
+        "description": "Videos transcritos y minutos comprados en tu cuenta.",
+        "untitled_video": "Video sin título",
+        "purchase": "{hours} horas compradas",
+        "empty": "Aún no hay transcripciones ni compras.",
+        "date": "Fecha",
+        "item": "Elemento",
+        "minutes": "Minutos",
+        "refunded": "Reembolsado"
       }
     }
   },
@@ -6011,7 +6108,20 @@
     "scorm_upgrade_cta": "Ver planes",
     "scorm_license_notice": "Los cursos SCORM requieren una licencia empresarial en este servidor.",
     "track_compliance_label": "Registrar como capacitación de cumplimiento",
-    "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios"
+    "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios",
+    "from_library": "Empezar desde la biblioteca",
+    "from_library_description": "Elige una o más plantillas de tu organización y su cuenta. Cada una se convierte en su propio curso.",
+    "from_library_select": "Plantillas",
+    "from_library_search": "Buscar una plantilla",
+    "from_library_empty": "Aún no hay plantillas. Guarda un curso como plantilla para reutilizarlo.",
+    "from_library_no_matches": "Ninguna plantilla coincide con tu búsqueda.",
+    "from_library_error": "No se pudieron cargar las plantillas.",
+    "from_library_retry": "Reintentar",
+    "from_library_create": "Crear {count} curso(s)",
+    "from_library_fallback_title": "Curso sin título",
+    "library": {
+      "created": "Se crearon {count} curso(s) a partir de plantillas"
+    }
   },
   "delete_modal": {
     "label": "Eliminar",
@@ -7133,7 +7243,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizaciones",
       "page_description": "Gestiona las organizaciones de tu cuenta. Comparten una sola suscripción y un uso agrupado.",
       "create_cta": "Crear organización",
@@ -7151,7 +7261,7 @@
       "create_modal_submit": "Crear organización",
       "cancel": "Cancelar",
       "read_only_badge": "Solo lectura",
-      "usage_banner": "{students} estudiantes y {tokens} tokens de IA usados en {workspaces} organizaciones este mes",
+      "usage_banner": "{students} estudiantes y {tokens} tokens de IA usados en {organizations} organizaciones este mes",
       "secondary_billing_notice": "La facturación la gestiona tu organización principal ({primaryName}).",
       "go_to_primary": "Ir a la organización principal"
     },
@@ -7682,7 +7792,9 @@
     "card": {
       "yours": "Tu plantilla",
       "used": "Tu plantilla · Usada {date}",
-      "curated": "Plantilla curada"
+      "curated": "Plantilla curada",
+      "shared_by": "Compartida por {org}",
+      "shared_suffix": " · Compartida"
     },
     "gallery": {
       "title": "Galería de plantillas",
@@ -7694,7 +7806,8 @@
       "empty_org": "Aún no has creado ninguna plantilla. Guarda cualquier curso como plantilla desde su menú ⋯.",
       "no_match": "Ninguna plantilla coincide con \"{query}\".",
       "empty_global": "Aún no hay plantillas de ClassroomIO.",
-      "back": "Todos los cursos"
+      "back": "Todos los cursos",
+      "scope_account": "Compartidas"
     },
     "preview": {
       "course_name": "Nombre del curso",
@@ -7726,7 +7839,10 @@
       "save": "Guardar como plantilla…",
       "create_course": "Crear curso a partir de plantilla",
       "duplicated": "Plantilla duplicada",
-      "deleted": "Plantilla eliminada"
+      "deleted": "Plantilla eliminada",
+      "share": "Compartir con mis organizaciones",
+      "unshare": "Dejar de compartir",
+      "push_updates": "Actualizar cursos vinculados…"
     },
     "save": {
       "title": "Guardar como plantilla",
@@ -7838,6 +7954,23 @@
       "heading": "O empezar desde una plantilla",
       "description": "Un curso completo con lecciones, ejercicios y configuración. Cópialo y hazlo tuyo.",
       "browse": "Explorar todas las plantillas"
+    },
+    "sharing": {
+      "shared": "Plantilla compartida con tus organizaciones",
+      "unshared": "La plantilla ya no está compartida"
+    },
+    "push": {
+      "title": "Actualizar cursos vinculados",
+      "description": "Esto reemplaza el contenido de cada curso creado a partir de esta plantilla. Las unidades con entregas no se tocan.",
+      "loading": "Comprobando cursos vinculados…",
+      "empty": "Todavía no se ha creado ningún curso a partir de esta plantilla.",
+      "will_update": "Se reemplazarán {units} unidad(es) y {settings} ajuste(s).",
+      "will_skip": "Sin cambios: {units}.",
+      "blocked_title": "{count} curso(s) no pueden recibir estos cambios",
+      "blocked_description": "Ya coinciden con la plantilla o todas las unidades tienen entregas.",
+      "cancel": "Cancelar",
+      "confirm": "Actualizar {count} curso(s)",
+      "pushed": "{updated} curso(s) actualizados, {skipped} omitidos"
     }
   },
   "early_adopter_claim": {
@@ -8620,9 +8753,9 @@
       "page_title": "Conecta una app con ClassroomIO",
       "title": "Conectar {client} con ClassroomIO",
       "subtitle": "Elige la organización a la que {client} puede acceder.",
-      "workspace_label": "Organización",
-      "no_workspaces_title": "No hay ninguna organización disponible",
-      "no_workspaces_description": "Solo los administradores de la organización pueden conectar aplicaciones. Pide ayuda a un administrador o inicia sesión con una cuenta de administrador.",
+      "organization_label": "Organización",
+      "no_organizations_title": "No hay ninguna organización disponible",
+      "no_organizations_description": "Solo los administradores de la organización pueden conectar aplicaciones. Pide ayuda a un administrador o inicia sesión con una cuenta de administrador.",
       "permissions_heading": "{client} podrá:",
       "stay_connected": "Mantener la conexión hasta que quites el acceso",
       "admin_note": "Solo los administradores de la organización pueden conectar aplicaciones. El acceso sigue tus permisos de administrador y termina si los pierdes.",

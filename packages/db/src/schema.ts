@@ -72,6 +72,7 @@ export const earlyAdopterClaimStatus = pgEnum('EARLY_ADOPTER_CLAIM_STATUS', ['pe
 export const courseImportSourceType = pgEnum('COURSE_IMPORT_SOURCE_TYPE', ['prompt', 'pdf', 'course']);
 export const courseImportDraftStatus = pgEnum('COURSE_IMPORT_DRAFT_STATUS', ['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 export const organizationApiKeyType = pgEnum('ORGANIZATION_API_KEY_TYPE', ['mcp', 'api', 'zapier']);
+export const templateShareScope = pgEnum('TEMPLATE_SHARE_SCOPE', ['ORGANIZATION', 'ACCOUNT']);
 export const automationUsageCategory = pgEnum('AUTOMATION_USAGE_CATEGORY', ['read', 'write', 'publish']);
 export const aiAgentRunStatus = pgEnum('AI_AGENT_RUN_STATUS', [
   'queued',
@@ -902,6 +903,7 @@ export const course = pgTable(
     isTemplate: boolean('is_template').default(false).notNull(),
     templateId: uuid('template_id').references((): AnyPgColumn => course.id, { onDelete: 'set null' }),
     publicForAll: boolean('public_for_all').default(false).notNull(),
+    templateShareScope: templateShareScope('template_share_scope').default('ORGANIZATION').notNull(),
     seedKey: varchar('seed_key'),
     createdVia: varchar('created_via').$type<TCreatedVia>(),
     logo: text().default('').notNull(),
@@ -2912,6 +2914,7 @@ export const organizationmemberEmailNotifications = pgTable(
     cohortReminder: boolean('cohort_reminder').default(true).notNull(),
     session: boolean('session').default(true).notNull(),
     courseCompletion: boolean('course_completion').default(true).notNull(),
+    templateShared: boolean('template_shared').default(true).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },

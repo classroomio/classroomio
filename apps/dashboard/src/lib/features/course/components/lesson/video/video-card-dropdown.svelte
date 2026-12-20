@@ -3,11 +3,17 @@
   import CaptionsIcon from '@lucide/svelte/icons/captions';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
   import EyeIcon from '@lucide/svelte/icons/eye';
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import LockIcon from '@lucide/svelte/icons/lock';
+  import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
   import ImageIcon from '@lucide/svelte/icons/image';
   import PencilIcon from '@lucide/svelte/icons/pencil';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import { IconButton } from '@cio/ui/custom/icon-button';
+  import * as Tooltip from '@cio/ui/base/tooltip';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import type { TAssetUpdate } from '@cio/utils/validation/assets';
   import { libraryAssetCache, mediaApi } from '$features/media/api';
   import { EditAssetDialog, ManageThumbnailsDialog } from '$features/media/components';
@@ -16,10 +22,15 @@
   import { sidePanel } from '$features/side-panel';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { transcriptionApi } from '$features/settings/api/transcription.svelte';
+  import { BuyTranscriptionMinutesDialog } from '$features/settings/components/video';
   import { onDestroy, onMount } from 'svelte';
   import {
     canGenerateHls1080,
     getHls1080Status,
+    getVideoDisplayTitle,
+    getVideoDurationSeconds,
     getVideoMetadata,
     isHlsUploadVideo,
     hasHls1080Rendition,
@@ -28,6 +39,8 @@
   import { encodeAndUploadHls1080 } from './hls-encoder';
   import { lessonVideoBus } from './lesson-video-bus.svelte';
   import { TRANSCRIPT_PANEL_ID } from './transcript-panel-definition';
+  import { getTranscriptionMenuState } from './transcription-state';
+  import TranscribeConfirmDialog from './transcribe-confirm-dialog.svelte';
 
   interface Props {
     video: LessonVideo;
@@ -58,6 +71,8 @@
     isTranscribing = value;
     onTranscribingChange?.(value);
   }
+  let confirmTranscribeOpen = $state(false);
+  let buyMinutesOpen = $state(false);
   let isGenerating1080 = $state(false);
   let sourceFileInput: HTMLInputElement | undefined = $state();
 
@@ -65,6 +80,23 @@
 
   const canGenerateTranscript = $derived((video.type === 'upload' || video.type === 'youtube') && !!assetId);
   const canViewTranscript = $derived((video.type === 'upload' || video.type === 'youtube') && !!assetId);
+  const isLinkedVideo = $derived(video.type === 'youtube');
+  const transcriptionState = $derived(
+    getTranscriptionMenuState({
+      canTranscribe: canGenerateTranscript,
+      isLinkedVideo,
+      isTranscribing,
+      hasTranscript,
+      durationSeconds: getVideoDurationSeconds(video),
+      summary: transcriptionApi.summaryOrgId === $currentOrg.id ? transcriptionApi.summary : null
+    })
+  );
+  const confirmMinutes = $derived(
+    transcriptionState.kind === 'ready' || transcriptionState.kind === 'transcribed'
+      ? { needed: transcriptionState.neededMinutes, left: transcriptionState.minutesLeft }
+      : { needed: null, left: null }
+  );
+  const videoSettingsPath = $derived(`${$currentOrgPath}/settings/video`);
   const canManageThumbnails = $derived(video.type === 'upload' && !!assetId);
   const canEditAsset = $derived(!!assetId);
   const hls1080Status = $derived(getHls1080Status(video));
@@ -87,6 +119,10 @@
   onMount(() => {
     if (canGenerateTranscript) {
       void ensureTranscriptChecked();
+    }
+
+    if (canGenerateTranscript && !isLinkedVideo && $currentOrg.id) {
+      void transcriptionApi.ensureSummary($currentOrg.id);
     }
   });
 
@@ -167,6 +203,7 @@
 
     if (latest.job.status === 'completed') {
       setIsTranscribing(false);
+      refreshSummaryAfterJob();
       await confirmTranscriptAfterJob(afterAssetId);
 
       return;
@@ -174,6 +211,7 @@
 
     if (latest.job.status === 'failed' || latest.job.status === 'canceled') {
       setIsTranscribing(false);
+      refreshSummaryAfterJob();
 
       return;
     }
@@ -185,6 +223,7 @@
           activePoller?.stop();
           activePoller = null;
           setIsTranscribing(false);
+          refreshSummaryAfterJob();
           void confirmTranscriptAfterJob(afterAssetId);
         }
 
@@ -192,16 +231,28 @@
           activePoller?.stop();
           activePoller = null;
           setIsTranscribing(false);
+          refreshSummaryAfterJob();
         }
       }
     });
     activePoller.start();
   }
 
+  /** A finished run releases the minutes it was holding, so the menu must read the balance again. */
+  function refreshSummaryAfterJob() {
+    if (isLinkedVideo || !$currentOrg.id) return;
+
+    void transcriptionApi.fetchSummary($currentOrg.id);
+  }
+
   async function handleGenerateTranscript() {
     if (!assetId) return;
 
     const ok = await mediaApi.generateTranscript(assetId);
+
+    if (!isLinkedVideo && $currentOrg.id) {
+      void transcriptionApi.fetchSummary($currentOrg.id);
+    }
 
     if (ok) {
       setIsTranscribing(true);
@@ -345,7 +396,38 @@
     }
   }
 
-  const generateLabel = t.get('course.navItem.lessons.materials.tabs.video.generate_transcript');
+  function openVideoSettings() {
+    dropdownOpen = false;
+    void goto(resolve(videoSettingsPath));
+  }
+
+  function openBuyMinutes() {
+    dropdownOpen = false;
+    buyMinutesOpen = true;
+  }
+
+  function openTranscribeConfirm() {
+    dropdownOpen = false;
+
+    if (isLinkedVideo) {
+      void handleGenerateTranscript();
+      return;
+    }
+
+    confirmTranscribeOpen = true;
+  }
+
+  function transcriptionItemLabel(neededMinutes: number | null, isRetranscribe: boolean) {
+    const key = isRetranscribe ? 'retranscribe' : 'generate';
+
+    if (neededMinutes === null) {
+      return t.get(`course.navItem.lessons.materials.tabs.video.transcription.${key}`);
+    }
+
+    return t.get(`course.navItem.lessons.materials.tabs.video.transcription.${key}_minutes`, {
+      minutes: neededMinutes
+    });
+  }
 
   const generate1080Label = $derived(
     isGenerating1080
@@ -363,6 +445,27 @@
     void handleSourceFileSelected(event);
   }}
 />
+
+{#if menuPlacement === 'inline' && (transcriptionState.kind === 'off' || transcriptionState.kind === 'exhausted')}
+  <Tooltip.Root>
+    <Tooltip.Trigger
+      class="ui:bg-muted ui:text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-xs whitespace-nowrap"
+      data-testid="lesson-video-transcription-chip"
+    >
+      {transcriptionState.kind === 'off'
+        ? $t('course.navItem.lessons.materials.tabs.video.transcription.chip_off')
+        : $t('course.navItem.lessons.materials.tabs.video.transcription.chip_exhausted')}
+    </Tooltip.Trigger>
+    <Tooltip.Content side="top" sideOffset={4}>
+      {transcriptionState.kind === 'off'
+        ? $t('course.navItem.lessons.materials.tabs.video.transcription.chip_off_tooltip')
+        : $t('course.navItem.lessons.materials.tabs.video.transcription.chip_exhausted_tooltip', {
+            minutes: transcriptionState.neededMinutes,
+            left: transcriptionState.minutesLeft
+          })}
+    </Tooltip.Content>
+  </Tooltip.Root>
+{/if}
 
 {#if hasMenuItems}
   <DropdownMenu.Root
@@ -450,23 +553,71 @@
           </span>
         </DropdownMenu.Item>
       {/if}
-      {#if canGenerateTranscript && !hasTranscript && isTranscribing}
+      {#if transcriptionState.kind === 'transcribing'}
         <DropdownMenu.Item disabled>
           <span class="flex items-center gap-2">
             <CaptionsIcon size={14} />
             {$t('course.navItem.lessons.materials.tabs.video.transcript_in_progress')}
           </span>
         </DropdownMenu.Item>
-      {/if}
-      {#if canGenerateTranscript && !hasTranscript && !isTranscribing}
+      {:else if transcriptionState.kind === 'off'}
         <DropdownMenu.Item
-          onclick={() => {
-            void handleGenerateTranscript();
-          }}
+          disabled={!$isOrgAdmin}
+          data-testid="lesson-video-transcription-off"
+          onclick={openVideoSettings}
         >
+          <Tooltip.Root>
+            <Tooltip.Trigger class="flex w-full items-center gap-3 text-left">
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="flex items-center gap-2">
+                  <LockIcon size={14} />
+                  {$t('course.navItem.lessons.materials.tabs.video.transcription.generate')}
+                </span>
+                <span class="ui:text-muted-foreground pl-6 text-xs">
+                  {$isOrgAdmin
+                    ? $t('course.navItem.lessons.materials.tabs.video.transcription.turn_on')
+                    : $t('course.navItem.lessons.materials.tabs.video.transcription.ask_admin_turn_on')}
+                </span>
+              </span>
+              <InfoIcon size={14} class="ui:text-muted-foreground shrink-0" />
+            </Tooltip.Trigger>
+            <Tooltip.Content side="right" sideOffset={8} class="max-w-64">
+              {$t('course.navItem.lessons.materials.tabs.video.transcription.off_tooltip')}
+            </Tooltip.Content>
+          </Tooltip.Root>
+        </DropdownMenu.Item>
+      {:else if transcriptionState.kind === 'exhausted'}
+        <DropdownMenu.Item
+          disabled={!$isOrgAdmin}
+          data-testid="lesson-video-transcription-exhausted"
+          onclick={openBuyMinutes}
+        >
+          <span class="flex flex-col gap-0.5">
+            <span class="flex items-center gap-2">
+              <CaptionsIcon size={14} />
+              {$t('course.navItem.lessons.materials.tabs.video.transcription.needs_minutes', {
+                minutes: transcriptionState.neededMinutes
+              })}
+            </span>
+            <span class="ui:text-muted-foreground pl-6 text-xs">
+              {$isOrgAdmin
+                ? $t('course.navItem.lessons.materials.tabs.video.transcription.buy_minutes')
+                : $t('course.navItem.lessons.materials.tabs.video.transcription.ask_admin_buy')}
+            </span>
+          </span>
+        </DropdownMenu.Item>
+      {:else if transcriptionState.kind === 'ready'}
+        <DropdownMenu.Item data-testid="lesson-video-transcribe" onclick={openTranscribeConfirm}>
           <span class="flex items-center gap-2">
             <CaptionsIcon size={14} />
-            {generateLabel}
+            {transcriptionItemLabel(transcriptionState.neededMinutes, false)}
+          </span>
+        </DropdownMenu.Item>
+      {:else if transcriptionState.kind === 'transcribed' && !isLinkedVideo}
+        <DropdownMenu.Item data-testid="lesson-video-retranscribe" onclick={openTranscribeConfirm}>
+          <span class="flex items-center gap-2">
+            <RefreshCwIcon size={14} />
+            {transcriptionItemLabel(transcriptionState.neededMinutes, true)}
           </span>
         </DropdownMenu.Item>
       {/if}
@@ -493,6 +644,17 @@
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 {/if}
+
+<TranscribeConfirmDialog
+  bind:open={confirmTranscribeOpen}
+  videoTitle={getVideoDisplayTitle(video, 0)}
+  neededMinutes={confirmMinutes.needed}
+  minutesLeft={confirmMinutes.left}
+  isRetranscribe={transcriptionState.kind === 'transcribed'}
+  onConfirm={() => void handleGenerateTranscript()}
+/>
+
+<BuyTranscriptionMinutesDialog bind:open={buyMinutesOpen} />
 
 <EditAssetDialog
   bind:open={editOpen}
