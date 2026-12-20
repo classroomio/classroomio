@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import * as Sentry from '@sentry/node';
 import { consumeHandoffPayload, storeHandoffPayload } from '@api/utils/redis/oauth-handoff';
+import { studentLockGate } from '@api/middlewares/student-lock';
 import {
   isHlsPathTokenPath,
   isMcpPath,
@@ -200,6 +201,7 @@ export const app = new Hono()
   })
   .use('*', rateLimiter)
   .use('*', orgLoginActivity)
+  .use('*', studentLockGate)
   .use('*', upgradeRequiredEvent)
   .use('*', automationChangeLogMiddleware)
 

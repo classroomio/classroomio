@@ -7,7 +7,7 @@ last_reviewed: '2026-10-23'
 Every request to the ClassroomIO API is authenticated with a credential that belongs to one organization: an API key you generate, or an OAuth access token granted through an OAuth connection.
 
 :::info[Plan requirement]
-On ClassroomIO Cloud, API keys are available on the **Early Adopter** and **Enterprise** plans. Self-hosted instances need **Enterprise**.
+On ClassroomIO Cloud, API keys are available on the **Growth**, **Scale** and **Enterprise** plans. Early Adopter orgs keep their API access. Self-hosted instances need **Enterprise**. If an organization moves to a plan without API access, its existing keys stop working and return `403 UPGRADE_REQUIRED` until it upgrades again.
 :::
 
 ## How it works
@@ -59,7 +59,7 @@ To try a request from these docs, open any endpoint page, open **Try it**, and p
 
 ## Authenticate with OAuth instead
 
-Instead of pasting an API key, an integration can sign the workspace admin in through OAuth and call the API with the resulting access token. Send it the same way, as a Bearer token:
+Instead of pasting an API key, an integration can sign the organization admin in through OAuth and call the API with the resulting access token. Send it the same way, as a Bearer token:
 
 ```http
 Authorization: Bearer <access_token>

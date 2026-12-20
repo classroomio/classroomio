@@ -235,6 +235,17 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
       ],
       "description": "Subdomain of the organization site. Read-only.",
     },
+    "studentLockAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "ISO timestamp from which learners lose access after a downgrade; null when they keep access. Admins and tutors are unaffected. Read-only.",
+    },
     "theme": {
       "anyOf": [
         {
@@ -254,6 +265,7 @@ exports[`public API organization response contract > ZPublicApiOrganizationRespo
     "avatarUrl",
     "theme",
     "planName",
+    "studentLockAt",
     "limits",
   ],
   "type": "object",

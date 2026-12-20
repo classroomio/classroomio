@@ -49,6 +49,7 @@ const ORGANIZATION = {
   avatarUrl: 'https://cdn.example.com/logo.png',
   theme: 'blue',
   planName: 'STARTER' as const,
+  studentLockAt: null,
   limits: {
     students: { used: 120, limit: 200 },
     teamMembers: { used: 2, limit: 2 },

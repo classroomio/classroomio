@@ -29,7 +29,7 @@ const updateCustomizationShape = ZPublicApiUpdateOrganizationCustomization.shape
 export function registerOrganizationTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'get_organization',
-    `Get the organization's name, logo, theme, active plan and usage against its plan limits (learners, team members, organizations in the account (field academies), templates, courses, storage in bytes; learners, team seats, courses and storage are pooled across the primary organization and the account's other organizations; a null limit is unlimited); ${ORG_ADMIN_RULE}.`,
+    `Get the organization's name, logo, theme, active plan and usage against its plan limits (learners, team members, organizations in the account (field academies), templates, courses, storage in bytes; learners, team seats, courses and storage are pooled across the primary organization and the account's other organizations; a null limit is unlimited) and studentLockAt, the date learners lose access when the account has more organizations than its plan allows (null when open); ${ORG_ADMIN_RULE}.`,
     {},
     READ_ONLY,
     async () => jsonContent(await apiClient.getOrganization())

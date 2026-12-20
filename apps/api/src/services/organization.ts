@@ -982,17 +982,36 @@ function hasBasicAuthChange(existing: TOrganization, data: Partial<TOrganization
 
   const current = (existing.settings ?? {}) as OrgAuthSettings;
 
-  const inviteOnlyChanged =
-    incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
-  const internalEnrollmentChanged =
-    incoming.internalEnrollmentOnly !== undefined &&
-    Boolean(incoming.internalEnrollmentOnly) !== Boolean(current.internalEnrollmentOnly);
+  return incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
+}
 
-  return inviteOnlyChanged || internalEnrollmentChanged;
+function hasInternalEnrollmentEnabled(existing: TOrganization, data: Partial<TOrganization>) {
+  const incoming = data.settings as OrgAuthSettings | null | undefined;
+  if (!incoming?.internalEnrollmentOnly) return false;
+
+  const current = (existing.settings ?? {}) as OrgAuthSettings;
+
+  return !current.internalEnrollmentOnly;
+}
+
+function toBackgroundImage(customization: unknown): string {
+  const auth = (customization as { auth?: { backgroundImage?: unknown } } | null | undefined)?.auth;
+
+  return typeof auth?.backgroundImage === 'string' ? auth.backgroundImage : '';
+}
+
+function hasCustomBrandingChange(existing: TOrganization, data: Partial<TOrganization>) {
+  const nextFavicon = data.favicon ?? '';
+  const faviconChanged = nextFavicon !== '' && nextFavicon !== (existing.favicon ?? '');
+
+  const nextBackground = toBackgroundImage(data.customization);
+  const backgroundChanged = nextBackground !== '' && nextBackground !== toBackgroundImage(existing.customization);
+
+  return faviconChanged || backgroundChanged;
 }
 
 /**
- * Plan gate for the Settings > Authentication > General controls. The dashboard
+ * Plan gate for the Settings > Authentication > General controls, organization-level enrollment and custom branding (favicon, login background). The dashboard
  * disables the switches an org cannot use, but the same fields are writable
  * through `PUT /organization`, so the entitlement is enforced here too.
  *
@@ -1006,7 +1025,10 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
   const enterpriseChanged = hasEnterpriseAuthChange(existing, data);
   const basicChanged = hasBasicAuthChange(existing, data);
 
-  if (!enterpriseChanged && !basicChanged) return;
+  const internalEnrollmentEnabled = hasInternalEnrollmentEnabled(existing, data);
+  const brandingChanged = hasCustomBrandingChange(existing, data);
+
+  if (!enterpriseChanged && !basicChanged && !internalEnrollmentEnabled && !brandingChanged) return;
 
   const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
   const activePlan = await getActiveOrganizationPlan(orgId);
@@ -1018,6 +1040,24 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
 
   if (basicChanged && !canUseBasicAuthSettings(planName, isSelfHosted)) {
     throw new AppError('These authentication settings require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  }
+
+  if (internalEnrollmentEnabled && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.ORG_ENROLLMENT)) {
+    throw new AppError(
+      'Organization-level enrollment requires the Growth plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.ORG_ENROLLMENT
+    );
+  }
+
+  if (brandingChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_BRANDING)) {
+    throw new AppError(
+      'Custom branding requires the Starter plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.CUSTOM_BRANDING
+    );
   }
 }
 

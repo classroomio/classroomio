@@ -4,6 +4,7 @@ import {
   getPublicCourseTreeService,
   issuePublicHlsCookieService
 } from '@api/services/course/public-course';
+import { assertCourseSlugOpenToViewer } from '@api/services/account/student-lock';
 import { lessonMarkdownRouter } from './lesson-markdown';
 
 import { Hono } from '@api/utils/hono';
@@ -21,6 +22,7 @@ export const publicCourseRouter = new Hono()
   .get('/:courseSlug', zValidator('param', ZPublicCourseBySlugParam), async (c) => {
     try {
       const { courseSlug } = c.req.valid('param');
+      await assertCourseSlugOpenToViewer(courseSlug, c.get('orgRoles'));
       const tree = await getPublicCourseTreeService(courseSlug);
 
       if (!tree) {
@@ -42,6 +44,7 @@ export const publicCourseRouter = new Hono()
   .get('/:courseSlug/item/:itemSlug', zValidator('param', ZPublicCourseItemParam), async (c) => {
     try {
       const { courseSlug, itemSlug } = c.req.valid('param');
+      await assertCourseSlugOpenToViewer(courseSlug, c.get('orgRoles'));
       const item = await getPublicCourseItemService(courseSlug, itemSlug);
 
       if (!item) {
@@ -76,6 +79,7 @@ export const publicCourseRouter = new Hono()
       try {
         const { courseSlug, itemSlug } = c.req.valid('param');
         const { assetId } = c.req.valid('query');
+        await assertCourseSlugOpenToViewer(courseSlug, c.get('orgRoles'));
         const result = await issuePublicHlsCookieService(courseSlug, itemSlug, assetId);
 
         setCookie(c, result.cookieName, result.token, {

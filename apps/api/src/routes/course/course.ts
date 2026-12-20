@@ -1,3 +1,4 @@
+import { assertCourseSlugOpenToViewer } from '@api/services/account/student-lock';
 import type { TCertificateDownloadRequest } from '@cio/utils/validation/course';
 import { assertCourseHeroVideoInOrg, resolveCourseLandingPageHeroVideo } from '@api/services/assets/hero-video';
 import {
@@ -128,6 +129,7 @@ export const courseRouter = new Hono()
   .get('/slug/:slug', zValidator('param', ZCourseGetBySlugParam), async (c) => {
     try {
       const { slug } = c.req.valid('param');
+      await assertCourseSlugOpenToViewer(slug, c.get('orgRoles'));
       const course = await getCourseLandingPage(slug);
 
       return c.json(

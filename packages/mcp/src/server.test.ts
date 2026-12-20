@@ -436,6 +436,51 @@ describe('createMcpServer', () => {
   );
 });
 
+describe('academy tools', () => {
+  it('registers list, create and delete, and marks delete as destructive', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const byName = (name: string) => tools.find((candidate) => candidate.name === name);
+
+    expect(byName('list_academies')?.annotations).toMatchObject({ readOnlyHint: true });
+    expect(byName('create_academy')?.inputSchema.required).toEqual(expect.arrayContaining(['name', 'siteName']));
+    expect(byName('delete_academy')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+  });
+
+  it('calls the academies endpoints and returns a limit error with its code', async () => {
+    const calls: { method?: string; url: string; body?: string }[] = [];
+    const respond = async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ method: init?.method, url: String(url), body: init?.body as string | undefined });
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ success: false, error: 'Limit', code: 'WORKSPACE_LIMIT_REACHED' }), {
+          status: 409
+        });
+      }
+      return new Response(JSON.stringify({ success: true, data: {} }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+    const academyId = '2f1d0b8e-1c1c-4b6e-9a0a-5d0f6f0f6f0f';
+
+    await client.callTool({ name: 'list_academies', arguments: {} });
+    await client.callTool({ name: 'delete_academy', arguments: { academyId } });
+    const created = await client.callTool({
+      name: 'create_academy',
+      arguments: { name: 'Second Academy', siteName: 'second' }
+    });
+
+    expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
+      'GET /public-api/v1/organization/academies',
+      `DELETE /public-api/v1/organization/academies/${academyId}`,
+      'POST /public-api/v1/organization/academies'
+    ]);
+    expect(JSON.parse(calls[2]!.body!)).toEqual({ name: 'Second Academy', siteName: 'second' });
+    expect(created.isError).toBe(true);
+    expect(JSON.parse((created.content as { text: string }[])[0]!.text)).toMatchObject({
+      code: 'WORKSPACE_LIMIT_REACHED',
+      status: 409
+    });
+  });
+});
+
 describe('course tools', () => {
   it('has no draft tools and only publish_course publishes', async () => {
     const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();

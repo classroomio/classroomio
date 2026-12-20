@@ -13,9 +13,9 @@ import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 import { AppError } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
-import { getPlanEntitlements } from '@cio/utils/plans';
 
 import { capturePlanLimitReached } from '../posthog';
+import { getEffectiveOrgLimits } from '../organization/effective-limits';
 
 // ─── Model Cost Multipliers ───────────────────────────────────────────────────
 
@@ -38,42 +38,65 @@ function computeCostUnits(promptTokens: number, completionTokens: number, model:
   return Math.round((promptTokens + completionTokens) * multiplier);
 }
 
-async function getPlanAllowance(orgId: string): Promise<{ planName: string; allowance: number }> {
-  const activePlan = await getActiveOrganizationPlan(orgId);
+type AccountAiPool = {
+  planName: string;
+  allowance: number;
+  accountRootId: string;
+  accountOrgIds: string[];
+};
 
-  if (!activePlan || !activePlan.planName) {
-    return { planName: 'BASIC', allowance: getPlanEntitlements('BASIC').aiTokens };
-  }
-
-  const planName = activePlan.planName;
-  const payload = activePlan.payload as Record<string, unknown> | null;
+/**
+ * The AI pool an organization draws from: the account root's plan allowance plus its 'aiTokens' add-ons and
+ * overrides, shared by the root and every child academy.
+ */
+async function getAccountAiPool(orgId: string): Promise<AccountAiPool> {
+  const effective = await getEffectiveOrgLimits(orgId);
+  const activePlan = await getActiveOrganizationPlan(effective.accountRootId);
+  const planName = activePlan?.planName ?? 'BASIC';
+  const payload = activePlan?.payload as Record<string, unknown> | null | undefined;
   const customAllowance = payload?.aiTokenAllowance as number | undefined;
-  const allowance = customAllowance ?? getPlanEntitlements(planName).aiTokens;
+  const { addonAmount, overrideAmount, limit } = effective.limits.aiTokens;
+  const allowance = customAllowance === undefined ? limit : customAllowance + addonAmount + overrideAmount;
+
+  return {
+    planName,
+    allowance,
+    accountRootId: effective.accountRootId,
+    accountOrgIds: effective.accountOrgIds
+  };
+}
+
+async function getPlanAllowance(orgId: string): Promise<{ planName: string; allowance: number }> {
+  const { planName, allowance } = await getAccountAiPool(orgId);
 
   return { planName, allowance };
 }
 
 export async function getMonthlyUsage(orgId: string): Promise<number> {
-  return getMonthlyTokenUsage(orgId, startOfCurrentMonth());
+  const pool = await getAccountAiPool(orgId);
+
+  return getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth());
 }
 
 export async function getCreditBalance(orgId: string): Promise<number> {
-  return getOrgCreditBalance(orgId);
+  const pool = await getAccountAiPool(orgId);
+
+  return getOrgCreditBalance(pool.accountOrgIds);
 }
 
 export async function getTokenBalance(orgId: string): Promise<TokenBalance> {
-  const [{ allowance }, monthlyUsage, creditBalance] = await Promise.all([
-    getPlanAllowance(orgId),
-    getMonthlyUsage(orgId),
-    getCreditBalance(orgId)
+  const pool = await getAccountAiPool(orgId);
+  const [monthlyUsage, creditBalance] = await Promise.all([
+    getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth()),
+    getOrgCreditBalance(pool.accountOrgIds)
   ]);
 
-  const remainingAllowance = Math.max(0, allowance - monthlyUsage);
+  const remainingAllowance = Math.max(0, pool.allowance - monthlyUsage);
   const remaining = remainingAllowance + creditBalance;
 
   return {
     used: monthlyUsage,
-    allowance,
+    allowance: pool.allowance,
     creditBalance,
     remaining
   };
@@ -119,17 +142,19 @@ export async function recordTokenUsage(
   model: string
 ): Promise<void> {
   const costUnits = computeCostUnits(usage.promptTokens, usage.completionTokens, model);
-  const { allowance } = await getPlanAllowance(orgId);
+  const pool = await getAccountAiPool(orgId);
 
   await insertTokenUsageAndDrainCredits({
     orgId,
+    accountOrgIds: pool.accountOrgIds,
+    creditOrgId: pool.accountRootId,
     userId,
     courseId,
     promptTokens: usage.promptTokens,
     completionTokens: usage.completionTokens,
     costUnits,
     model,
-    planAllowance: allowance,
+    planAllowance: pool.allowance,
     since: startOfCurrentMonth()
   });
 }
@@ -155,17 +180,19 @@ export async function recordFlatCostUnits(
     return;
   }
 
-  const { allowance } = await getPlanAllowance(orgId);
+  const pool = await getAccountAiPool(orgId);
 
   await insertTokenUsageAndDrainCredits({
     orgId,
+    accountOrgIds: pool.accountOrgIds,
+    creditOrgId: pool.accountRootId,
     userId,
     courseId,
     promptTokens: 0,
     completionTokens: 0,
     costUnits,
     model,
-    planAllowance: allowance,
+    planAllowance: pool.allowance,
     since: startOfCurrentMonth()
   });
 }
@@ -202,7 +229,11 @@ export interface PurchasedSummary {
 }
 
 export async function getPurchasedSummary(orgId: string): Promise<PurchasedSummary> {
-  const [summary, currentBalance] = await Promise.all([summarizePurchases(orgId), getCreditBalance(orgId)]);
+  const pool = await getAccountAiPool(orgId);
+  const [summary, currentBalance] = await Promise.all([
+    summarizePurchases(pool.accountOrgIds),
+    getOrgCreditBalance(pool.accountOrgIds)
+  ]);
 
   return {
     totalPurchasedTokens: summary.totalPurchasedTokens,

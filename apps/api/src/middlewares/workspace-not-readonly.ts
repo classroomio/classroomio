@@ -34,7 +34,7 @@ export const workspaceNotReadOnlyMiddleware = async (c: Context, next: Next): Pr
       return c.json(
         {
           success: false,
-          error: 'Workspace is read-only while account is over plan limits',
+          error: 'Organization is read-only while account is over plan limits',
           code: ErrorCodes.WORKSPACE_READ_ONLY
         },
         403

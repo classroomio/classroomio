@@ -25,6 +25,7 @@ export type TSendLearningPathWelcomeEmailInput = {
   profileId: string;
   email: string;
   idempotencyKey?: string;
+  canRemoveBranding: boolean;
 };
 
 /**
@@ -42,10 +43,11 @@ export function buildLearningPathUrl(
 /** Shared login URL, branding and from-name for path emails. */
 function buildPathEmailContext(
   organization: TLearningPathWelcomeEmailOrg,
-  learningPath: TLearningPathWelcomeEmailPath
+  learningPath: TLearningPathWelcomeEmailPath,
+  canRemoveBranding: boolean
 ): { loginUrl: string; branding: ReturnType<typeof buildEmailBranding>; from: string } {
   const loginUrl = buildLearningPathUrl(organization, learningPath);
-  const branding = buildEmailBranding(organization);
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
 
   return { loginUrl, branding, from };
@@ -59,8 +61,8 @@ function buildPathEmailContext(
  * can count actual deliveries instead of attempts.
  */
 export async function sendLearningPathWelcomeEmail(input: TSendLearningPathWelcomeEmailInput): Promise<boolean> {
-  const { organization, learningPath, profileId, email } = input;
-  const { loginUrl, branding, from } = buildPathEmailContext(organization, learningPath);
+  const { organization, learningPath, profileId, email, canRemoveBranding } = input;
+  const { loginUrl, branding, from } = buildPathEmailContext(organization, learningPath, canRemoveBranding);
   const idempotencyKey = input.idempotencyKey ?? `learning-path-welcome:${learningPath.id}:${profileId}`;
 
   try {
@@ -93,6 +95,7 @@ export type TSendLearningPathInviteEmailInput = {
   inviteLink: string;
   expiresAt: string;
   idempotencyKey: string;
+  canRemoveBranding: boolean;
 };
 
 /**
@@ -101,8 +104,8 @@ export type TSendLearningPathInviteEmailInput = {
  * invite metadata), framed around the learning path being offered.
  */
 export async function sendLearningPathInviteEmail(input: TSendLearningPathInviteEmailInput): Promise<boolean> {
-  const { organization, learningPath, email, inviteLink, expiresAt, idempotencyKey } = input;
-  const branding = buildEmailBranding(organization);
+  const { organization, learningPath, email, inviteLink, expiresAt, idempotencyKey, canRemoveBranding } = input;
+  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
   const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
 
   try {
