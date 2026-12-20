@@ -32,7 +32,7 @@ Everything below serves that sentence. If a lesson does not help, cut it.
 ## Week 2: outline and draft
 
 1. Group the 10 questions into 4 to 6 lessons, ordered by what the customer needs first.
-2. Fill in the course outline below.
+2. Fill in the course outline below. If your customers range from beginners to power users, [decide which lessons are required and which are optional](/blog/customer-academy-beginners-power-users) as you outline.
 3. Draft each lesson from the material you collected. AI drafting can speed up the first pass, but someone who knows the product should review every lesson before it is published.
 4. Write one exercise for the end of the course that checks the outcome from your sentence.
 
