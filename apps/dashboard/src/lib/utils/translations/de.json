@@ -5837,8 +5837,8 @@
       "page_subtitle": "Aktiviere die Videotranskription und verwalte deine Transkriptionsminuten.",
       "transcription": {
         "heading": "Einstellungen",
-        "label": "Hochgeladene Videos transkribieren",
-        "description": "Ermöglicht Admins und Tutor:innen, Transkripte für einzelne Videos zu erstellen, die Untertitel und den KI-Assistenten versorgen. Wenn du dies einschaltest, wird nichts automatisch transkribiert: Du startest jede Transkription beim Video in seiner Lektion, und jede verbraucht Minuten."
+        "label": "Automatische Transkription",
+        "description": "In deine Organisation hochgeladene Videos werden automatisch transkribiert, wenn dieser Schalter aktiv ist, und verbrauchen die Minuten des Kontos. Bereits vorhandene Videos werden nicht transkribiert."
       },
       "minutes": {
         "title": "Transkriptionsminuten",

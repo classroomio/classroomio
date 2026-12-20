@@ -1651,8 +1651,8 @@
       "page_subtitle": "Turn on video transcription and manage your transcription minutes.",
       "transcription": {
         "heading": "Settings",
-        "label": "Transcribe uploaded videos",
-        "description": "Lets admins and tutors generate transcripts for individual videos, which power captions and the AI assistant. Turning this on doesn't transcribe anything by itself: you start each transcription from the video in its lesson, and each one uses minutes."
+        "label": "Automatic transcription",
+        "description": "Videos uploaded into your organization are automatically transcribed if this toggle is enabled, using the account's minutes. Turning this on doesn't transcribe existing videos."
       },
       "minutes": {
         "title": "Transcription minutes",

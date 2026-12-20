@@ -1,6 +1,6 @@
 import { openAsBlob } from 'node:fs';
 
-import { chargeTranscriptionRun } from '@cio/core/services/transcription/transcription-minutes';
+import { canAffordTranscription, chargeTranscriptionRun } from '@cio/core/services/transcription/transcription-minutes';
 import { getJobStep, getMediaJobById, updateMediaJob, upsertJobStep, upsertMediaTranscript } from '@cio/db/queries';
 import { ZTranscribeAudioPayload, type TTranscribeAudioPayload } from '@cio/jobs/payloads/media';
 import { isTranscriptionConfigured, normalizeWhisperLanguage } from '@cio/utils/functions';
@@ -27,6 +27,7 @@ const STEP_KEY = 'transcribe-audio';
 const ASSEMBLYAI_SUBMIT_STEP_KEY = 'assemblyai-submit';
 const DOMAIN = 'media';
 const EXTRACT_STEP_KEY = 'extract-audio';
+const PROBE_STEP_KEY = 'probe-metadata';
 const UPLOAD_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 
 interface TranscribeResult {
@@ -248,6 +249,16 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     }
 
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
+    const probeStep = await getJobStep(DOMAIN, mediaJobId, PROBE_STEP_KEY);
+    const probeResult = probeStep?.result as { durationSeconds?: number } | null;
+    const affordable = await canAffordTranscription(actorContext.organizationId, probeResult?.durationSeconds);
+
+    if (!affordable) {
+      await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');
+      log.info('transcribe-audio-skipped', { mediaJobId, reason: 'no-minutes' });
+
+      return { provider: 'skipped', text: '' };
+    }
 
     const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
 

@@ -5837,8 +5837,8 @@
       "page_subtitle": "Activez la transcription vidéo et gérez vos minutes de transcription.",
       "transcription": {
         "heading": "Paramètres",
-        "label": "Transcrire les vidéos importées",
-        "description": "Permet aux admins et aux tuteurs de générer des transcriptions pour des vidéos individuelles, qui alimentent les sous-titres et l'assistant IA. Activer cette option ne transcrit rien automatiquement : vous lancez chaque transcription depuis la vidéo dans sa leçon, et chacune consomme des minutes."
+        "label": "Transcription automatique",
+        "description": "Les vidéos importées dans votre organisation sont transcrites automatiquement si cette option est activée, en utilisant les minutes du compte. Les vidéos existantes ne sont pas transcrites."
       },
       "minutes": {
         "title": "Minutes de transcription",

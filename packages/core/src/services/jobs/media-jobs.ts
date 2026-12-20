@@ -10,6 +10,7 @@ import {
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
+  getOrganizationTranscriptionEnabled,
   lockAssetMediaJobs
 } from '@cio/db/queries';
 import { db } from '@cio/db/drizzle';
@@ -317,6 +318,9 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
   }
 
   try {
+    const transcriptionEnabled =
+      isTranscriptionConfigured(process.env) && (await getOrganizationTranscriptionEnabled(input.organizationId));
+
     const enqueueResult = await enqueueLessonVideoPipeline({
       mediaJobId: job.id,
       assetId: input.assetId,
@@ -325,7 +329,7 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
         userId: input.triggeredByProfileId,
         organizationId: input.organizationId
       },
-      withTranscription: false
+      withTranscription: transcriptionEnabled
     });
 
     const updated = await updateMediaJob(job.id, {

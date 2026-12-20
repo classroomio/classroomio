@@ -168,6 +168,23 @@ export async function assertCanStartTranscription(
   );
 }
 
+/**
+ * Whether the account can pay for transcribing a video of this length right now. Used before an automatic run reaches
+ * the provider, since a run nobody asked for must not spend minutes the account doesn't have.
+ */
+export async function canAffordTranscription(
+  orgId: string,
+  durationSeconds: number | null | undefined,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  if (!isMetered()) return true;
+
+  const pool = await readMinutePool(orgId, dbClient, false);
+  const needed = transcriptionMinutesForDuration(durationSeconds);
+
+  return needed <= availableMinutes(pool);
+}
+
 export type ChargeTranscriptionRunInput = {
   mediaJobId: string;
   orgId: string;

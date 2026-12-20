@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 export const ZPublicApiUpdateTranscription = z.object({
-  enabled: z.boolean().describe('Turn video transcription on or off for the organization.')
+  enabled: z.boolean().describe('Transcribe uploaded videos automatically for the organization. Off by default.')
 });
 export type TPublicApiUpdateTranscription = z.infer<typeof ZPublicApiUpdateTranscription>;
 

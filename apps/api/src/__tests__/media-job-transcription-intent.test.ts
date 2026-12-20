@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
   logRedisUnavailableOnce: vi.fn(),
-  assertCanStartTranscription: vi.fn()
+  assertCanStartTranscription: vi.fn(),
+  getOrganizationTranscriptionEnabled: vi.fn(),
+  enqueueLessonVideoPipeline: vi.fn(),
+  updateMediaJob: vi.fn()
 }));
 
 vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
@@ -20,7 +23,9 @@ vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   getMediaJobById: mocks.getMediaJobById,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
-  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+  getOrganizationTranscriptionEnabled: mocks.getOrganizationTranscriptionEnabled,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
+  updateMediaJob: mocks.updateMediaJob
 }));
 
 vi.mock('@cio/db/drizzle', () => ({
@@ -32,7 +37,8 @@ vi.mock('@cio/db/queries/assets', () => ({
 }));
 
 vi.mock('@cio/jobs', () => ({
-  isRedisConfigured: mocks.isRedisConfigured
+  isRedisConfigured: mocks.isRedisConfigured,
+  enqueueLessonVideoPipeline: mocks.enqueueLessonVideoPipeline
 }));
 
 vi.mock('@cio/core/utils/redis/redis', () => ({
@@ -79,13 +85,28 @@ describe.each([
       storageKey: 'video.mp4'
     });
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
+    mocks.isRedisConfigured.mockReturnValue(false);
+    mocks.getOrganizationTranscriptionEnabled.mockResolvedValue(false);
+    mocks.updateMediaJob.mockImplementation(async (_id: string, patch: Record<string, unknown>) => ({
+      id: 'job-1',
+      jobIds: {},
+      ...patch
+    }));
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('never plans transcription for an upload pipeline', async () => {
+  it('never plans transcription for an upload pipeline while transcription is off for the organization', async () => {
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
+    mocks.isRedisConfigured.mockReturnValue(true);
+    mocks.getOrganizationTranscriptionEnabled.mockResolvedValue(false);
+    mocks.enqueueLessonVideoPipeline.mockResolvedValue({
+      rootJobId: 'root',
+      jobIds: { 'generate-thumbnail': 'thumb' }
+    });
+
     const job = await start({
       organizationId,
       assetId,
@@ -93,12 +114,43 @@ describe.each([
       triggeredByProfileId: null
     });
 
-    mocks.getMediaJobById.mockResolvedValue(job);
-
-    const envelope = await getEnvelope(job.id, organizationId);
-
-    expect(envelope.job.transcriptionPlanned).toBe(false);
+    expect(mocks.enqueueLessonVideoPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({ withTranscription: false })
+    );
     expect(job.jobIds?.['transcribe-audio']).toBeUndefined();
+  });
+
+  it('plans transcription for an upload pipeline once the organization turns it on', async () => {
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
+    mocks.isRedisConfigured.mockReturnValue(true);
+    mocks.getOrganizationTranscriptionEnabled.mockResolvedValue(true);
+    mocks.enqueueLessonVideoPipeline.mockResolvedValue({
+      rootJobId: 'root',
+      jobIds: { 'transcribe-audio': 'transcribe', 'extract-audio': 'extract' }
+    });
+
+    const job = await start({
+      organizationId,
+      assetId,
+      storageKey: 'video.mp4',
+      triggeredByProfileId: null
+    });
+
+    expect(mocks.enqueueLessonVideoPipeline).toHaveBeenCalledWith(expect.objectContaining({ withTranscription: true }));
+    expect(job.jobIds?.['transcribe-audio']).toBe('transcribe');
+  });
+
+  it('never plans transcription when the transcription provider is not configured', async () => {
+    vi.stubEnv('ASSEMBLYAI_API_KEY', '');
+    mocks.isRedisConfigured.mockReturnValue(true);
+    mocks.getOrganizationTranscriptionEnabled.mockResolvedValue(true);
+    mocks.enqueueLessonVideoPipeline.mockResolvedValue({ rootJobId: 'root', jobIds: {} });
+
+    await start({ organizationId, assetId, storageKey: 'video.mp4', triggeredByProfileId: null });
+
+    expect(mocks.enqueueLessonVideoPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({ withTranscription: false })
+    );
   });
 
   it('reports manual transcription intent before queue ids are assigned', async () => {

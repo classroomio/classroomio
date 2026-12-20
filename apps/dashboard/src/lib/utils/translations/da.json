@@ -5837,8 +5837,8 @@
       "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
       "transcription": {
         "heading": "Indstillinger",
-        "label": "Transskriber uploadede videoer",
-        "description": "Lader administratorer og undervisere generere transskriptioner til enkelte videoer, som bruges til undertekster og AI-assistenten. Når du slår dette til, transskriberes intet af sig selv: du starter hver transskription fra videoen i dens lektion, og hver gang bruges minutter."
+        "label": "Automatisk transskription",
+        "description": "Videoer, der uploades til din organisation, transskriberes automatisk, hvis denne indstilling er slået til, og det bruger kontoens minutter. Eksisterende videoer transskriberes ikke."
       },
       "minutes": {
         "title": "Transskriptionsminutter",

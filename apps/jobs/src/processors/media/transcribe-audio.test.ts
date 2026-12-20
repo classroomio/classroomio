@@ -13,10 +13,12 @@ const state = vi.hoisted(() => ({
   cancelRequested: false,
   failUpload: false,
   charges: [] as Record<string, unknown>[],
+  affordable: true,
   env: {} as Record<string, string | undefined>
 }));
 
 vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
+  canAffordTranscription: async () => state.affordable,
   chargeTranscriptionRun: async (input: Record<string, unknown>) => {
     state.charges.push(input);
   }
@@ -124,6 +126,7 @@ beforeEach(() => {
   state.cancelRequested = false;
   state.failUpload = false;
   state.charges.length = 0;
+  state.affordable = true;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -134,6 +137,20 @@ beforeEach(() => {
 });
 
 describe('processTranscribeAudio with AssemblyAI', () => {
+  it('skips the provider and charges nothing when the account has no minutes left', async () => {
+    state.affordable = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await processTranscribeAudio(payload);
+
+    expect(result.provider).toBe('skipped');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.charges).toEqual([]);
+    expect(state.transcripts).toEqual([]);
+    expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
+  });
+
   it('transcribes audio past the Whisper size cap and stores the transcript', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
     vi.stubGlobal('fetch', fetchMock);

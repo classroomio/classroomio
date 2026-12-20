@@ -1572,8 +1572,8 @@
       "page_subtitle": "Video transkripsiyonunu açın ve transkripsiyon dakikalarınızı yönetin.",
       "transcription": {
         "heading": "Ayarlar",
-        "label": "Yüklenen videoları yazıya dök",
-        "description": "Yöneticilerin ve eğitmenlerin tek tek videolar için altyazıları ve yapay zeka asistanını besleyen transkriptler oluşturmasını sağlar. Bunu açmak hiçbir şeyi kendiliğinden transkriptlemez: her transkripti videonun bulunduğu dersten başlatırsınız ve her biri dakika harcar."
+        "label": "Otomatik transkript",
+        "description": "Kuruluşunuza yüklenen videolar bu anahtar açıksa hesabın dakikaları kullanılarak otomatik olarak transkript edilir. Mevcut videolar transkript edilmez."
       },
       "minutes": {
         "title": "Transkripsiyon dakikaları",

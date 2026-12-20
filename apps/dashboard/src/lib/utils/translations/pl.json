@@ -5837,8 +5837,8 @@
       "page_subtitle": "Włącz transkrypcję wideo i zarządzaj minutami transkrypcji.",
       "transcription": {
         "heading": "Ustawienia",
-        "label": "Transkrybuj przesłane filmy",
-        "description": "Pozwala administratorom i tutorom tworzyć transkrypcje poszczególnych filmów, które zasilają napisy i asystenta AI. Włączenie tej opcji nie transkrybuje niczego automatycznie: każdą transkrypcję uruchamiasz z poziomu filmu w jego lekcji, a każda zużywa minuty."
+        "label": "Automatyczna transkrypcja",
+        "description": "Filmy przesyłane do Twojej organizacji są automatycznie transkrybowane, jeśli ta opcja jest włączona, zużywając minuty konta. Istniejące filmy nie są transkrybowane."
       },
       "minutes": {
         "title": "Minuty transkrypcji",

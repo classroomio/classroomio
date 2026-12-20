@@ -88,7 +88,7 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'update_transcription_settings',
-    `Turn video transcription on or off for the organization; ${ORG_ADMIN_RULE}. It is off by default. Turning it on lets admins and tutors transcribe videos, which uses the account's transcription minutes.`,
+    `Turn automatic video transcription on or off for the organization; ${ORG_ADMIN_RULE}. It is off by default. While it is on, every uploaded video is transcribed once its processing finishes and each transcript uses the account's transcription minutes; videos uploaded earlier are not transcribed.`,
     updateTranscriptionShape,
     UPDATE,
     async (args) => {

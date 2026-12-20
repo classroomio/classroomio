@@ -1572,8 +1572,8 @@
       "page_subtitle": "Attiva la trascrizione dei video e gestisci i tuoi minuti di trascrizione.",
       "transcription": {
         "heading": "Impostazioni",
-        "label": "Trascrivi i video caricati",
-        "description": "Consente ad amministratori e tutor di generare trascrizioni per singoli video, che alimentano i sottotitoli e l'assistente AI. Attivandolo non viene trascritto nulla da solo: avvii ogni trascrizione dal video nella sua lezione e ognuna consuma minuti."
+        "label": "Trascrizione automatica",
+        "description": "I video caricati nella tua organizzazione vengono trascritti automaticamente se questa opzione è attiva, usando i minuti dell'account. I video esistenti non vengono trascritti."
       },
       "minutes": {
         "title": "Minuti di trascrizione",

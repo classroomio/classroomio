@@ -52,8 +52,8 @@
   <Field.Group>
     <Field.Set>
       <Field.Legend>{$t('settings.video.transcription.heading')}</Field.Legend>
-      <Field.Field orientation="horizontal">
-        <div class="max-w-md min-w-0 flex-1 space-y-0.5">
+      <Field.Field orientation="horizontal" class="justify-between">
+        <div class="max-w-md min-w-0 space-y-0.5">
           <Field.Label class="flex items-center gap-2">
             {$t('settings.video.transcription.label')}
             <UpgradeLock locked={!$canUploadLessonMedia} feature={PLAN_FEATURE.VIDEO_UPLOAD} />

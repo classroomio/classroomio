@@ -5837,8 +5837,8 @@
       "page_subtitle": "Bật phiên âm video và quản lý số phút phiên âm của bạn.",
       "transcription": {
         "heading": "Cài đặt",
-        "label": "Phiên âm video đã tải lên",
-        "description": "Cho phép quản trị viên và trợ giảng tạo bản ghi cho từng video, bản ghi này cung cấp phụ đề và trợ lý AI. Bật mục này không tự động ghi bất kỳ video nào: bạn bắt đầu từng bản ghi từ video trong bài học và mỗi lần đều dùng phút."
+        "label": "Tự động tạo bản ghi",
+        "description": "Video tải lên tổ chức của bạn sẽ tự động được tạo bản ghi nếu bật tùy chọn này, dùng số phút của tài khoản. Các video hiện có không được tạo bản ghi."
       },
       "minutes": {
         "title": "Phút phiên âm",

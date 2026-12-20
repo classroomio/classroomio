@@ -5837,8 +5837,8 @@
       "page_subtitle": "Ative a transcrição de vídeos e gerencie seus minutos de transcrição.",
       "transcription": {
         "heading": "Configurações",
-        "label": "Transcrever vídeos enviados",
-        "description": "Permite que administradores e tutores gerem transcrições de vídeos individuais, que alimentam as legendas e o assistente de IA. Ativar isto não transcreve nada automaticamente: você inicia cada transcrição a partir do vídeo na lição dele, e cada uma consome minutos."
+        "label": "Transcrição automática",
+        "description": "Os vídeos enviados para a sua organização são transcritos automaticamente se esta opção estiver ativa, usando os minutos da conta. Os vídeos existentes não são transcritos."
       },
       "minutes": {
         "title": "Minutos de transcrição",
