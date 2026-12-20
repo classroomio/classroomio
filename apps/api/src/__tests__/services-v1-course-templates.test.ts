@@ -178,6 +178,16 @@ describe('services/v1/courses/templates', () => {
   });
 
   describe('listCourseTemplatesService', () => {
+    it('publishes the share scope as shareScope without the internal field', async () => {
+      mocks.listOrgTemplateCards.mockResolvedValue([{ ...card('org-a'), templateShareScope: 'ACCOUNT' as const }]);
+
+      const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
+      const item = result.items[0] as Record<string, unknown>;
+
+      expect(item.shareScope).toBe('ACCOUNT');
+      expect(item).not.toHaveProperty('templateShareScope');
+    });
+
     it('lists org templates first, then global ones, each with its source', async () => {
       const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
 

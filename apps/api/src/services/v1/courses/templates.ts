@@ -16,6 +16,31 @@ import {
 import { pushTemplateUpdates } from '@api/services/course/template-sync';
 import { assertAutomationActor, assertOrgAdmin, assertOrgTeamMember, paginateInMemory } from '../shared';
 
+type PublicTemplateSource = 'org' | 'account' | 'global';
+
+type InternalTemplateCard = {
+  id: string;
+  title: string;
+  description: string | null;
+  type: string | null;
+  bannerImage: string | null;
+  createdAt: string | null;
+  templateShareScope: 'ORGANIZATION' | 'ACCOUNT';
+  lastUsedAt: string | null;
+  sourceOrg?: { id: string; name: string; avatarUrl: string | null };
+};
+
+function toPublicTemplateCard(card: InternalTemplateCard, source: PublicTemplateSource) {
+  const { templateShareScope, sourceOrg, ...rest } = card;
+
+  return {
+    ...rest,
+    source,
+    shareScope: templateShareScope,
+    ...(source === 'account' ? {} : { sourceOrg: sourceOrg ?? null })
+  };
+}
+
 /** Mirrors `GET /course/template`: org admins and tutors. Org templates come first, then global ones. */
 export async function listCourseTemplatesService(
   orgId: string,
@@ -29,9 +54,9 @@ export async function listCourseTemplatesService(
   const wantAccount = query.source === 'all' || query.source === 'account';
   const wantGlobal = query.source === 'all' || query.source === 'global';
   const templates = [
-    ...(wantOrg ? org.map((card) => ({ ...card, source: 'org' as const, sourceOrg: null })) : []),
-    ...(wantAccount ? account.map((card) => ({ ...card, source: 'account' as const })) : []),
-    ...(wantGlobal ? global.map((card) => ({ ...card, source: 'global' as const, sourceOrg: null })) : [])
+    ...(wantOrg ? org.map((card) => toPublicTemplateCard(card, 'org')) : []),
+    ...(wantAccount ? account.map((card) => toPublicTemplateCard(card, 'account')) : []),
+    ...(wantGlobal ? global.map((card) => toPublicTemplateCard(card, 'global')) : [])
   ];
 
   return paginateInMemory(templates, query);

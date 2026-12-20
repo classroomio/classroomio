@@ -6,7 +6,15 @@ import { escapeHtml } from '../utils/functions/email-helpers';
 
 export const templateSharedEmail = defineEmail({
   id: 'templateShared',
-  subject: (fields) => `${fields.sharedByName} shared "${fields.templateTitle}" with ${fields.orgName} — ClassroomIO`,
+  subject: (fields) => {
+    const subject = {
+      shared: `${fields.sharedByName} shared "${fields.templateTitle}" with ${fields.orgName}`,
+      unshared: `${fields.sharedByName} withdrew "${fields.templateTitle}" from your shared library`,
+      updated: `${fields.sharedByName} updated "${fields.templateTitle}" in your shared library`
+    }[fields.action];
+
+    return `${subject} — ClassroomIO`;
+  },
   schema: z.object({
     orgName: z.string().min(1),
     templateTitle: z.string().min(1),

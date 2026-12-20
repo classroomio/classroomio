@@ -1137,6 +1137,10 @@ export async function pushTemplateUpdates(templateId: string, orgId: string, act
 
   for (const copy of plan.copies) {
     if (copy.unitCount === 0 && copy.settingCount === 0) {
+      if (copy.skippedTitles.length > 0) {
+        skipped.push(copy);
+      }
+
       continue;
     }
 
