@@ -477,7 +477,9 @@
       "added_to_lesson": "Video tilføjet til lektion",
       "document_added_to_lesson": "Dokument føjet til lektionen",
       "documents_added_to_lesson": "Dokumenter føjet til lektionen",
-      "transcript_unavailable": "Transskription utilgængelig"
+      "transcript_unavailable": "Transskription utilgængelig",
+      "transcription_disabled": "Transskription er slået fra for denne organisation",
+      "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video"
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -510,14 +512,14 @@
       "url_copy_failed": "Kunne ikke kopiere URL"
     },
     "account": {
-      "workspaceCreated": "Organisation oprettet",
-      "workspaceDeleted": "Organisation slettet",
-      "workspace_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
+      "organizationCreated": "Organisation oprettet",
+      "organizationDeleted": "Organisation slettet",
+      "organization_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
       "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
-      "workspace_is_primary": "Du kan ikke slette den primære organisation.",
+      "organization_is_primary": "Du kan ikke slette den primære organisation.",
       "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
-      "workspace_not_found": "Organisationen blev ikke fundet.",
-      "not_primary_workspace": "Skift til din primære organisation for at administrere kontoens organisationer."
+      "organization_not_found": "Organisationen blev ikke fundet.",
+      "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer."
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -613,7 +615,13 @@
       "courses_created": "SCORM-kursuskladder oprettet",
       "courses_create_failed": "Kunne ikke oprette kurser ud fra pakker"
     },
-    "course_fetch_failed": "Kunne ikke hente kursus"
+    "course_fetch_failed": "Kunne ikke hente kursus",
+    "transcription": {
+      "enabled": "Videotransskription slået til",
+      "disabled": "Videotransskription slået fra",
+      "update_failed": "Kunne ikke opdatere videotransskription",
+      "purchase_success": "Tak! Dine minutter vises om et øjeblik."
+    }
   },
   "explore": {
     "heading": "Udforsk",
@@ -721,7 +729,8 @@
     "zapier_required": "Opgrader for at forbinde Zapier.",
     "storage_full": "Denne fil kan ikke være i din lagerplads på {limit}. Opgrader din plan, eller slet medier for at frigøre plads.",
     "learning_paths": "Læringsstier er inkluderet i Growth og højere planer. Opgrader for at oprette og redigere stier.",
-    "unlock_with_plan": "Opgrader til {plan} for at låse dette op"
+    "unlock_with_plan": "Opgrader til {plan} for at låse dette op",
+    "video": "Opgrader din plan for at uploade lektionsvideoer og generere transskriptioner"
   },
   "student_progress": {
     "courses": "Kurser",
@@ -2781,6 +2790,30 @@
                 "skipped": "Ikke kodet",
                 "failed_hint": "Kodning mislykkedes. Videoen afspilles stadig i original kvalitet.",
                 "skipped_hint": "Adaptiv kodning er slået fra, så dette afspilles i original kvalitet."
+              },
+              "transcription": {
+                "generate": "Generér transskription",
+                "generate_minutes": "Generér transskription · ~{minutes} min",
+                "retranscribe": "Transskribér igen",
+                "retranscribe_minutes": "Transskribér igen · ~{minutes} min",
+                "transcribe": "Transskribér",
+                "cancel": "Annuller",
+                "turn_on": "Slå til i Indstillinger › Video",
+                "ask_admin_turn_on": "Bed en administrator om at slå transskription til",
+                "needs_minutes": "Generér transskription · kræver {minutes} min",
+                "buy_minutes": "Køb minutter",
+                "ask_admin_buy": "Bed en administrator om at købe transskriptionsminutter",
+                "chip_off": "Transskription fra",
+                "chip_off_tooltip": "Transskription er slået fra for denne organisation.",
+                "chip_exhausted": "Ingen minutter",
+                "chip_exhausted_tooltip": "Denne video kræver {minutes} min; {left} min tilbage.",
+                "confirm_title": "Transskribér denne video?",
+                "confirm_retranscribe_title": "Transskribér denne video igen?",
+                "confirm_uses": "Det bruger omkring {minutes} transskriptionsminutter.",
+                "confirm_uses_left": "Det bruger omkring {minutes} transskriptionsminutter. Du har {left} min tilbage.",
+                "confirm_unknown_length": "Minutter trækkes efter videoens længde, når den er transskriberet.",
+                "confirm_retranscribe_warning": "Det erstatter den nuværende transskription og bruger minutter igen.",
+                "off_tooltip": "Transskription er slået fra som standard. Slå den til i Indstillinger › Video. Hver transskription bruger derefter kontoens minutter."
               }
             },
             "slide": {
@@ -4083,7 +4116,20 @@
       "button": "Afslut",
       "back": "Tilbage",
       "next": "Næste",
-      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?"
+      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?",
+      "from_library": "Start fra biblioteket",
+      "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+      "from_library_select": "Skabeloner",
+      "from_library_search": "Find en skabelon",
+      "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+      "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+      "from_library_error": "Skabelonerne kunne ikke indlæses.",
+      "from_library_retry": "Prøv igen",
+      "from_library_create": "Opret {count} kursus(er)",
+      "from_library_fallback_title": "Kursus uden titel",
+      "library": {
+        "created": "{count} kursus(er) oprettet ud fra skabeloner"
+      }
     },
     "course_card": {
       "empty_title": "Ingen kurser oprettet",
@@ -4837,7 +4883,6 @@
       "save_selection": "Gem thumbnail",
       "generating_title": "Genererer miniaturebilleder",
       "job_failed": "Generering af miniaturebilleder mislykkedes. Prøv at generere igen.",
-      "save_selection": "Gem thumbnail",
       "thumbnail_heading": "Miniaturebillede",
       "upload_file": "Upload fil",
       "select_from_video": "Vælg fra video",
@@ -4878,7 +4923,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organisation",
+      "organization": "Organisation",
       "personal": "Personlig",
       "product": "Produkt",
       "security": "Sikkerhed",
@@ -5390,7 +5435,8 @@
       "ai_credits_tab": "AI-credits",
       "ai_tutor_tab": "AI underviser",
       "notifications_tab": "Notifikationer",
-      "emails_tab": "E-mails"
+      "emails_tab": "E-mails",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Din akademi"
@@ -5652,6 +5698,10 @@
         "newStudent": {
           "label": "Ny studerende tilmelder sig",
           "description": "Send e-mail til undervisere, når en studerende tilmelder sig et kursus."
+        },
+        "templateShared": {
+          "label": "Delte skabeloner",
+          "description": "Giv administratorer besked, når en organisation i din konto deler, trækker tilbage eller opdaterer en skabelon."
         }
       },
       "org": {
@@ -5780,6 +5830,53 @@
         "recipients": "Send til",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Indtast op til 5 gyldige e-mailadresser, adskilt af kommaer."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
+      "transcription": {
+        "heading": "Indstillinger",
+        "label": "Automatisk transskription",
+        "description": "Videoer, der uploades til din organisation, transskriberes automatisk, hvis denne indstilling er slået til, og det bruger kontoens minutter. Eksisterende videoer transskriberes ikke."
+      },
+      "minutes": {
+        "title": "Transskriptionsminutter",
+        "shared": "Deles af alle organisationer på din konto.",
+        "buy": "Køb minutter",
+        "unlimited": "Ubegrænset",
+        "used_this_month": "{minutes} min transskriberet denne måned",
+        "available": "{minutes} min tilgængelige",
+        "included": "Inkluderet denne måned",
+        "included_used": "{used} af {total} min brugt",
+        "resets_on": "Nulstilles {date}",
+        "no_included": "Din plan inkluderer ikke månedlige minutter. Køb minutter for at transskribere videoer.",
+        "purchased": "Købte minutter",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Bruges efter dine inkluderede minutter. De udløber aldrig.",
+        "pending": "{minutes} min er reserveret af igangværende transskriptioner.",
+        "upgrade_to_buy": "Opgrader til en betalt plan for at købe transskriptionsminutter.",
+        "left_unit": "min tilbage",
+        "unlimited_hint": "Din plan har ingen månedlig transskriptionsgrænse."
+      },
+      "buy": {
+        "title": "Køb transskriptionsminutter",
+        "description": "Minutter deles af alle organisationer på din konto og udløber aldrig.",
+        "hours": "{hours} timer",
+        "popular": "Mest populær",
+        "cancel": "Annuller",
+        "continue": "Fortsæt til betaling"
+      },
+      "history": {
+        "title": "Historik",
+        "description": "Transskriberede videoer og købte minutter på din konto.",
+        "untitled_video": "Video uden titel",
+        "purchase": "Købte {hours} timer",
+        "empty": "Ingen transskriptioner eller køb endnu.",
+        "date": "Dato",
+        "item": "Post",
+        "minutes": "Minutter",
+        "refunded": "Refunderet"
       }
     }
   },
@@ -6011,7 +6108,20 @@
     "scorm_upgrade_cta": "Se planer",
     "scorm_license_notice": "SCORM-kurser kræver en virksomhedslicens på denne server.",
     "track_compliance_label": "Spor som compliance-træning",
-    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser"
+    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser",
+    "from_library": "Start fra biblioteket",
+    "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+    "from_library_select": "Skabeloner",
+    "from_library_search": "Find en skabelon",
+    "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+    "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+    "from_library_error": "Skabelonerne kunne ikke indlæses.",
+    "from_library_retry": "Prøv igen",
+    "from_library_create": "Opret {count} kursus(er)",
+    "from_library_fallback_title": "Kursus uden titel",
+    "library": {
+      "created": "{count} kursus(er) oprettet ud fra skabeloner"
+    }
   },
   "delete_modal": {
     "label": "Slet",
@@ -7133,7 +7243,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organisationer",
       "page_description": "Administrer organisationerne under din konto. De deler et enkelt abonnement og forbrug.",
       "create_cta": "Opret organisation",
@@ -7151,7 +7261,7 @@
       "create_modal_submit": "Opret organisation",
       "cancel": "Annuller",
       "read_only_badge": "Skrivebeskyttet",
-      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {workspaces} organisationer denne måned",
+      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {organizations} organisationer denne måned",
       "secondary_billing_notice": "Fakturering administreres af din primære organisation ({primaryName}).",
       "go_to_primary": "Gå til primær organisation"
     },
@@ -7682,7 +7792,9 @@
     "card": {
       "yours": "Din skabelon",
       "used": "Din skabelon · Brugt {date}",
-      "curated": "Kurateret skabelon"
+      "curated": "Kurateret skabelon",
+      "shared_by": "Delt af {org}",
+      "shared_suffix": " · Delt"
     },
     "gallery": {
       "title": "Skabelongalleri",
@@ -7694,7 +7806,8 @@
       "empty_org": "Du har ikke lavet nogen skabeloner endnu. Gem ethvert kursus som en skabelon fra dets ⋯-menu.",
       "no_match": "Ingen skabeloner matcher \"{query}\".",
       "empty_global": "Ingen ClassroomIO-skabeloner endnu.",
-      "back": "Alle kurser"
+      "back": "Alle kurser",
+      "scope_account": "Delt"
     },
     "preview": {
       "course_name": "Kursusnavn",
@@ -7726,7 +7839,10 @@
       "save": "Gem som skabelon...",
       "create_course": "Opret kursus fra skabelon",
       "duplicated": "Skabelon duplikeret",
-      "deleted": "Skabelonen er slettet"
+      "deleted": "Skabelonen er slettet",
+      "share": "Del med mine organisationer",
+      "unshare": "Stop med at dele",
+      "push_updates": "Opdater tilknyttede kurser…"
     },
     "save": {
       "title": "Gem som skabelon",
@@ -7838,6 +7954,23 @@
       "heading": "Eller start fra en skabelon",
       "description": "Et komplet kursus med lektioner, øvelser og indstillinger. Kopier det, og gør det derefter til dit.",
       "browse": "Gennemse alle skabeloner"
+    },
+    "sharing": {
+      "shared": "Skabelon delt med dine organisationer",
+      "unshared": "Skabelonen deles ikke længere"
+    },
+    "push": {
+      "title": "Opdater tilknyttede kurser",
+      "description": "Dette erstatter indholdet i hvert kursus, der er oprettet ud fra denne skabelon. Enheder med afleveringer ændres ikke.",
+      "loading": "Tjekker tilknyttede kurser…",
+      "empty": "Der er endnu ikke oprettet noget kursus ud fra denne skabelon.",
+      "will_update": "{units} enhed(er) og {settings} indstilling(er) erstattes.",
+      "will_skip": "Uændret: {units}.",
+      "blocked_title": "{count} kursus(er) kan ikke modtage disse ændringer",
+      "blocked_description": "De svarer allerede til skabelonen, eller også har alle enheder afleveringer.",
+      "cancel": "Annuller",
+      "confirm": "Opdater {count} kursus(er)",
+      "pushed": "{updated} kursus(er) opdateret, {skipped} sprunget over"
     }
   },
   "early_adopter_claim": {
@@ -8620,9 +8753,9 @@
       "page_title": "Forbind en app til ClassroomIO",
       "title": "Forbind {client} til ClassroomIO",
       "subtitle": "Vælg den organisation, {client} må få adgang til.",
-      "workspace_label": "Organisation",
-      "no_workspaces_title": "Ingen organisation tilgængelig",
-      "no_workspaces_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
+      "organization_label": "Organisation",
+      "no_organizations_title": "Ingen organisation tilgængelig",
+      "no_organizations_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
       "permissions_heading": "{client} vil kunne:",
       "stay_connected": "Forbliv forbundet, indtil du fjerner adgangen",
       "admin_note": "Kun organisationsadministratorer kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",

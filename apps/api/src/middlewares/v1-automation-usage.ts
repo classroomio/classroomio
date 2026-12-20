@@ -43,6 +43,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/assets/:assetId/thumbnails': { GET: 'get_asset_thumbnails' },
   '/public-api/v1/assets/:assetId/thumbnails/regenerate': { POST: 'regenerate_asset_thumbnails' },
   '/public-api/v1/assets/:assetId/thumbnail': { PUT: 'set_asset_thumbnail' },
+  '/public-api/v1/assets/:assetId/transcribe': { POST: 'transcribe_video' },
   '/public-api/v1/team': { GET: 'list_team_members' },
   '/public-api/v1/team/invites': { POST: 'invite_team_members' },
   '/public-api/v1/team/invite-link': {
@@ -56,6 +57,11 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     DELETE: 'remove_team_member'
   },
   '/public-api/v1/organization': { GET: 'get_organization', PATCH: 'update_organization' },
+  '/public-api/v1/organization/transcription': {
+    GET: 'get_transcription_settings',
+    PATCH: 'update_transcription_settings'
+  },
+  '/public-api/v1/organization/transcription/history': { GET: 'get_transcription_history' },
   '/public-api/v1/organization/customization': {
     GET: 'get_organization_customization',
     PATCH: 'update_organization_customization'
@@ -202,6 +208,8 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/course-templates': { GET: 'list_course_templates' },
   '/public-api/v1/course-templates/:templateId': { GET: 'get_course_template' },
   '/public-api/v1/course-templates/:templateId/courses': { POST: 'create_course_from_template' },
+  '/public-api/v1/course-templates/:templateId/sharing': { PUT: 'set_course_template_sharing' },
+  '/public-api/v1/course-templates/:templateId/push-updates': { POST: 'push_course_template_updates' },
   '/public-api/v1/courses/:courseId/template': { POST: 'save_course_as_template' },
   '/public-api/v1/courses/:courseId/submissions': { GET: 'list_course_submissions' },
   '/public-api/v1/courses/:courseId/submissions/:submissionId': {

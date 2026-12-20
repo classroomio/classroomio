@@ -44,13 +44,60 @@ exports[`public API course template contract > ZPublicApiCourseTemplateListItemR
       ],
       "description": "When the organization last created a course from this template; always null for global templates",
     },
+    "shareScope": {
+      "description": "ORGANIZATION when only its own organization can use it, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "source": {
-      "description": "org = one of the organization's own templates, global = a curated template shared with every organization",
+      "description": "org = own template, account = shared by another organization in the account, global = curated",
       "enum": [
         "org",
+        "account",
         "global",
       ],
       "type": "string",
+    },
+    "sourceOrg": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "avatarUrl": {
+              "anyOf": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Logo of the organization that published the template",
+            },
+            "id": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "id",
+            "name",
+            "avatarUrl",
+          ],
+          "type": "object",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Present only for templates shared by another organization",
     },
     "title": {
       "type": "string",
@@ -79,6 +126,8 @@ exports[`public API course template contract > ZPublicApiCourseTemplateListItemR
     "type",
     "bannerImage",
     "source",
+    "shareScope",
+    "sourceOrg",
     "createdAt",
     "lastUsedAt",
   ],
@@ -326,10 +375,19 @@ exports[`public API course template contract > ZPublicApiCourseTemplateResponse 
       ],
       "type": "object",
     },
+    "shareScope": {
+      "description": "ORGANIZATION when only its own organization can use it, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "source": {
-      "description": "org = one of the organization's own templates, global = a curated template shared with every organization",
+      "description": "org = own template, account = shared by another organization in the account, global = curated",
       "enum": [
         "org",
+        "account",
         "global",
       ],
       "type": "string",
@@ -361,6 +419,7 @@ exports[`public API course template contract > ZPublicApiCourseTemplateResponse 
     "type",
     "bannerImage",
     "source",
+    "shareScope",
     "curated",
     "counts",
     "highlights",
@@ -391,10 +450,11 @@ exports[`public API course template contract > ZPublicApiCourseTemplatesQuery ke
     },
     "source": {
       "default": "all",
-      "description": "org = the organization's own templates, global = curated templates shared with every organization",
+      "description": "org = own templates, account = shared by another organization in the account, global = curated",
       "enum": [
         "all",
         "org",
+        "account",
         "global",
       ],
       "type": "string",

@@ -705,6 +705,16 @@ export class MediaApi extends BaseApiWithErrors {
         snackbar.success('snackbar.media_manager.transcription_started');
       },
       onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_DISABLED)) {
+          snackbar.error('snackbar.media_manager.transcription_disabled');
+          return;
+        }
+
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_MINUTES_EXHAUSTED)) {
+          snackbar.error('snackbar.media_manager.transcription_minutes_exhausted');
+          return;
+        }
+
         snackbar.error(
           hasErrorCode(error, ErrorCodes.CONFLICT)
             ? 'snackbar.media_manager.transcription_already_running'

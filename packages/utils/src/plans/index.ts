@@ -11,5 +11,6 @@ export * from './utils';
 export * from './token-packs';
 export * from './early-adopter-offer';
 export * from './polar-products';
+export * from './transcription';
 export * from './pricing';
 export * from './data';

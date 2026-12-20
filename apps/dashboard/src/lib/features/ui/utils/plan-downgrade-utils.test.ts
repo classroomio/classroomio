@@ -76,7 +76,7 @@ describe('getPlanDowngradeImpact', () => {
 });
 
 describe('getDowngradePath', () => {
-  const admin = { isAdmin: true, isSecondaryWorkspace: false };
+  const admin = { isAdmin: true, isSecondaryOrganization: false };
 
   it('sends a Polar subscription to the billing portal', () => {
     expect(getDowngradePath({ ...admin, currentPlanName: PLAN.SCALE, provider: 'polar', customerId: 'cus_1' })).toBe(
@@ -107,7 +107,7 @@ describe('getDowngradePath', () => {
 
     expect(getDowngradePath({ ...admin, ...paid, currentPlanName: PLAN.BASIC })).toBe('none');
     expect(getDowngradePath({ ...admin, ...paid, currentPlanName: null })).toBe('none');
-    expect(getDowngradePath({ ...paid, isAdmin: false, isSecondaryWorkspace: false })).toBe('none');
-    expect(getDowngradePath({ ...paid, isAdmin: true, isSecondaryWorkspace: true })).toBe('none');
+    expect(getDowngradePath({ ...paid, isAdmin: false, isSecondaryOrganization: false })).toBe('none');
+    expect(getDowngradePath({ ...paid, isAdmin: true, isSecondaryOrganization: true })).toBe('none');
   });
 });

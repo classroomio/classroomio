@@ -11,6 +11,7 @@ import {
   ZPublicApiImportVideoResponse,
   ZPublicApiRegenerateThumbnailsResponse,
   ZPublicApiSelectAssetThumbnail,
+  ZPublicApiTranscribeAssetResponse,
   ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
 
@@ -28,6 +29,7 @@ import {
   regeneratePublicApiAssetThumbnailsService,
   selectPublicApiAssetThumbnailService
 } from '@api/services/v1/media/thumbnails';
+import { transcribePublicApiAssetService } from '@api/services/v1/media/transcription';
 import { importPublicApiVideoService } from '@api/services/v1/media/import';
 
 import { Hono } from '@api/utils/hono';
@@ -39,6 +41,7 @@ import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@
 const AssetUploadResponse = itemResponse(ZPublicApiAssetUploadResponse);
 const CompleteAssetUploadResponse = itemResponse(ZPublicApiCompleteAssetUploadResponse);
 const AssetThumbnailsResponse = itemResponse(ZPublicApiAssetThumbnails);
+const TranscribeAssetResponse = itemResponse(ZPublicApiTranscribeAssetResponse);
 const RegenerateThumbnailsResponse = itemResponse(ZPublicApiRegenerateThumbnailsResponse);
 const AssetResponse = itemResponse(ZPublicApiAsset);
 const ASSET_NOT_FOUND = { description: 'No asset with this id in the organization' };
@@ -258,6 +261,44 @@ export const v1AssetsRouter = new Hono()
         return c.json({ success: true, data: result }, 202);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to regenerate the video thumbnails');
+      }
+    }
+  )
+  .post(
+    '/:assetId/transcribe',
+    describeRoute({
+      description:
+        'Transcribe a video in the background, using transcription minutes each time; the key creator must be an org admin or tutor.',
+      tags: ['Public API Assets'],
+      responses: {
+        202: jsonResponse('Transcription queued: read the asset again once the job is done', TranscribeAssetResponse),
+        400: { description: 'The asset is not a video that can be transcribed' },
+        401: errorResponses.unauthorized,
+        402: {
+          description:
+            'TRANSCRIPTION_MINUTES_EXHAUSTED: the account has fewer minutes left than the video needs. Buy more in the dashboard'
+        },
+        403: {
+          description:
+            'Missing the media:write scope, the key creator is not an org admin or tutor, or TRANSCRIPTION_DISABLED: transcription is off'
+        },
+        404: { description: 'No video with this id in the organization' },
+        409: { description: 'A media job is already running for this video' },
+        503: { description: 'Transcription is not configured on this server' }
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await transcribePublicApiAssetService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param').assetId
+        );
+
+        return c.json({ success: true, data: result }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to start the transcription');
       }
     }
   )

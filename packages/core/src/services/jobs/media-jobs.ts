@@ -10,12 +10,12 @@ import {
   requestMediaJobCancel,
   updateMediaJob,
   hasActiveMediaJobForAsset,
+  getOrganizationTranscriptionEnabled,
   lockAssetMediaJobs
 } from '@cio/db/queries';
 import { db } from '@cio/db/drizzle';
 import { getAssetById } from '@cio/db/queries/assets';
 import {
-  JOB_NAMES,
   enqueueGenerateThumbnailOnly,
   enqueueLessonVideoPipeline,
   enqueueTranscriptionOnly,
@@ -25,6 +25,7 @@ import {
 
 import { logRedisUnavailableOnce } from '../../utils/redis/redis';
 import { assertOrgThumbnailRegenerationEnabled } from '../organization/plan-features';
+import { assertCanStartTranscription } from '../transcription/transcription-minutes';
 import type { TMediaJob } from '@cio/db/types';
 
 export interface StartTranscriptionOnlyMediaJobInput {
@@ -34,10 +35,13 @@ export interface StartTranscriptionOnlyMediaJobInput {
 }
 
 /**
- * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires a transcription provider key, upload video asset, and no other active media_job for
- * the asset. Transcription never spins up a Fly machine, so it isn't gated by
- * an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
+ * Manual transcription: new `media_job` + extract-audio → transcribe-audio only. The only way a video gets
+ * transcribed: uploads are never transcribed on their own.
+ * Requires a transcription provider key, an upload video asset, no other active media_job for the asset, transcription
+ * turned on for the organization and enough transcription minutes for the video. Each run is charged when the provider
+ * returns the transcript, so transcribing a video again charges again. Transcription never spins up a Fly machine, so
+ * it isn't gated by an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
+ * @throws AppError 403 TRANSCRIPTION_DISABLED, 402 TRANSCRIPTION_MINUTES_EXHAUSTED, 409 when a job is running
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
   if (!isTranscriptionConfigured(process.env)) {
@@ -65,6 +69,8 @@ export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOn
     if (hasActive) {
       throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
     }
+
+    await assertCanStartTranscription(input.organizationId, asset.durationSeconds, tx);
 
     return createMediaJob(
       {
@@ -226,8 +232,6 @@ export interface StartMediaJobInput {
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string | null;
-  /** Set to false for assets without a transcription key (skip transcribe leg). */
-  withTranscription?: boolean;
 }
 
 /**
@@ -262,7 +266,10 @@ export function isStaleUnsubmittedPipelineJob(job: {
  * can pick it up later. The enqueue itself fails loudly (the DB row stays
  * around so an operator can replay it).
  *
- * The pipeline's probe/thumbnail/audio-extract/transcribe legs start
+ * The pipeline never transcribes: transcription is a separate run someone starts and pays for
+ * (`startTranscriptionOnlyMediaJob`).
+ *
+ * The pipeline's probe/thumbnail legs start
  * immediately regardless of what else is running in the organization; only
  * its HLS encode leg is capped, and that cap is enforced inside the
  * `media-hls` dispatcher worker right before it starts a Fly machine.
@@ -272,8 +279,6 @@ export function isStaleUnsubmittedPipelineJob(job: {
  * both create a pipeline row and run probe/thumbnail/audio-extract twice.
  */
 export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJob> {
-  const plannedJobIds: Record<string, string> = input.withTranscription === false ? {} : { 'transcribe-audio': '' };
-
   const job = await db.transaction(async (tx) => {
     await lockAssetMediaJobs(input.assetId, tx);
 
@@ -298,7 +303,7 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
         status: 'queued',
         stage: 'queued',
         progressPercent: 0,
-        jobIds: plannedJobIds
+        jobIds: {}
       },
       tx
     );
@@ -313,6 +318,9 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
   }
 
   try {
+    const transcriptionEnabled =
+      isTranscriptionConfigured(process.env) && (await getOrganizationTranscriptionEnabled(input.organizationId));
+
     const enqueueResult = await enqueueLessonVideoPipeline({
       mediaJobId: job.id,
       assetId: input.assetId,
@@ -321,7 +329,7 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
         userId: input.triggeredByProfileId,
         organizationId: input.organizationId
       },
-      withTranscription: input.withTranscription
+      withTranscription: transcriptionEnabled
     });
 
     const updated = await updateMediaJob(job.id, {
@@ -378,9 +386,7 @@ export async function restartMediaJob(input: RestartMediaJobInput): Promise<TMed
     throw new AppError('Asset has no uploaded source to process', ErrorCodes.NOT_FOUND, 404);
   }
 
-  const withTranscription = Object.hasOwn(input.jobIds ?? {}, JOB_NAMES.mediaTranscribe.transcribeAudio);
-
-  return startMediaJob({ ...base, storageKey: sourceKey, withTranscription });
+  return startMediaJob({ ...base, storageKey: sourceKey });
 }
 
 export interface GetMediaJobEnvelopeOptions {

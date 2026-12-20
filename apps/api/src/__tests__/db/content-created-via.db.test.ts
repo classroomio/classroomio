@@ -17,12 +17,12 @@ import { cloneCourse } from '@api/services/course/clone';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
-type Workspace = { organizationId: string; userId: string };
+type TestOrganization = { organizationId: string; userId: string };
 
 describe.skipIf(!shouldRun)('content created_via (database)', () => {
-  const workspaces: Workspace[] = [];
+  const testOrganizations: TestOrganization[] = [];
 
-  async function createWorkspace() {
+  async function createTestOrganization() {
     const label = `created-via-${randomUUID()}`;
     const [organization] = await db.insert(schema.organization).values({ name: label }).returning();
     const [user] = await db
@@ -33,13 +33,13 @@ describe.skipIf(!shouldRun)('content created_via (database)', () => {
       .insert(schema.profile)
       .values({ id: user.id, fullname: label, username: label })
       .returning();
-    workspaces.push({ organizationId: organization.id, userId: user.id });
+    testOrganizations.push({ organizationId: organization.id, userId: user.id });
 
     return { organization, profile };
   }
 
   async function createSeededCourse(channel: 'dashboard' | 'mcp') {
-    const { organization, profile } = await createWorkspace();
+    const { organization, profile } = await createTestOrganization();
     const { course } = await createCourse(
       profile.id,
       { title: 'Original', description: 'Original', organizationId: organization.id, type: 'SELF_PACED' },
@@ -75,7 +75,7 @@ describe.skipIf(!shouldRun)('content created_via (database)', () => {
     return [courseRow, ...sections, ...lessons, ...exercises, ...exerciseSections].map((row) => row.createdVia);
   }
 
-  async function removeWorkspace({ organizationId, userId }: Workspace) {
+  async function removeTestOrganization({ organizationId, userId }: TestOrganization) {
     const groups = await db
       .select({ id: schema.group.id })
       .from(schema.group)
@@ -116,8 +116,8 @@ describe.skipIf(!shouldRun)('content created_via (database)', () => {
   }
 
   afterEach(async () => {
-    while (workspaces.length > 0) {
-      await removeWorkspace(workspaces.pop()!);
+    while (testOrganizations.length > 0) {
+      await removeTestOrganization(testOrganizations.pop()!);
     }
   });
 
@@ -199,7 +199,7 @@ describe.skipIf(!shouldRun)('content created_via (database)', () => {
   });
 
   it('leaves created_via null for rows inserted without a channel', async () => {
-    const { organization } = await createWorkspace();
+    const { organization } = await createTestOrganization();
     const [group] = await db
       .insert(schema.group)
       .values({ name: 'Legacy', organizationId: organization.id })

@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   getPlanForPolarProductId: vi.fn(),
   cancelOrgPlan: vi.fn(),
   revoke: vi.fn(),
+  recordTranscriptionPurchase: vi.fn(),
+  refundTranscriptionPurchase: vi.fn(),
   env: { POLAR_WEBHOOK_SECRET: 'whsec_test', POLAR_ACCESS_TOKEN: undefined as string | undefined }
 }));
 
@@ -33,6 +35,12 @@ vi.mock('$features/org/api/org-addon.server', () => ({ OrgAddonApiServer: { sync
 vi.mock('$features/agent/api/credit-purchase.server', () => ({
   CreditPurchaseApiServer: { recordPurchase: vi.fn() }
 }));
+vi.mock('$features/settings/api/transcription-purchase.server', () => ({
+  TranscriptionPurchaseApiServer: {
+    recordPurchase: mocks.recordTranscriptionPurchase,
+    refundPurchase: mocks.refundTranscriptionPurchase
+  }
+}));
 vi.mock('$lib/utils/functions/polar-webhook.server', async () => {
   const actual = await vi.importActual<typeof import('$lib/utils/functions/polar-webhook.server')>(
     '$lib/utils/functions/polar-webhook.server'
@@ -49,7 +57,7 @@ vi.mock('@cio/utils/plans', async () => {
   return { ...actual, getPlanForPolarProductId: mocks.getPlanForPolarProductId };
 });
 
-import { LEGACY_POLAR_PRODUCT_IDS, buildPolarProductPlanMap } from '@cio/utils/plans';
+import { LEGACY_POLAR_PRODUCT_IDS, TRANSCRIPTION_PACKS, buildPolarProductPlanMap } from '@cio/utils/plans';
 import { POST } from './+server';
 
 const EA_MONTHLY_PRODUCT_ID = LEGACY_POLAR_PRODUCT_IDS.EARLY_ADOPTER.monthly;
@@ -347,5 +355,68 @@ describe('POST /api/polar/webhook order.refunded', () => {
 
     expect(mocks.cancelOrgPlan).not.toHaveBeenCalled();
     expect(mocks.revoke).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/polar/webhook transcription packs', () => {
+  const PACK = TRANSCRIPTION_PACKS[1];
+  const BUYER = '0b5f4c2e-6a0e-4c47-9a49-0e6f1f3f2a11';
+
+  function packOrder(type: string, overrides: Record<string, unknown> = {}) {
+    return {
+      type,
+      data: {
+        id: 'order_pack_1',
+        status: type === 'order.refunded' ? 'refunded' : 'paid',
+        productId: PACK.productId,
+        totalAmount: 1_000,
+        currency: 'usd',
+        metadata: { kind: 'transcription_pack', orgId: 'org_1', triggeredBy: BUYER, minutes: '99999' },
+        ...overrides
+      }
+    };
+  }
+
+  beforeEach(() => {
+    mocks.recordTranscriptionPurchase.mockReset();
+    mocks.recordTranscriptionPurchase.mockResolvedValue({ recorded: true, minutes: PACK.minutes });
+    mocks.refundTranscriptionPurchase.mockReset();
+    mocks.refundTranscriptionPurchase.mockResolvedValue({ refunded: true });
+  });
+
+  it('records a paid pack by product id and ignores any minute count in the metadata', async () => {
+    const response = await deliver(packOrder('order.paid'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.recordTranscriptionPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orgId: 'org_1',
+        triggeredBy: BUYER,
+        providerOrderId: 'order_pack_1',
+        productId: PACK.productId,
+        amountCents: 1_000
+      })
+    );
+    expect(mocks.recordTranscriptionPurchase.mock.calls[0][0]).not.toHaveProperty('minutes');
+  });
+
+  it('does not treat an order for another product as a pack, whatever its metadata says', async () => {
+    await deliver(packOrder('order.paid', { productId: 'some-other-product' }));
+
+    expect(mocks.recordTranscriptionPurchase).not.toHaveBeenCalled();
+  });
+
+  it('fails the delivery so Polar retries when the API does not record the pack', async () => {
+    mocks.recordTranscriptionPurchase.mockResolvedValue(null);
+
+    await expect(deliver(packOrder('order.paid'))).rejects.toThrow('Transcription purchase record request failed');
+  });
+
+  it('takes the minutes back on a full refund only', async () => {
+    await deliver(packOrder('order.refunded', { status: 'partially_refunded' }));
+    expect(mocks.refundTranscriptionPurchase).not.toHaveBeenCalled();
+
+    await deliver(packOrder('order.refunded'));
+    expect(mocks.refundTranscriptionPurchase).toHaveBeenCalledWith({ providerOrderId: 'order_pack_1' });
   });
 });

@@ -10,7 +10,7 @@
   } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryWorkspace } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryOrganization } from '$lib/utils/store/org';
   import { closeLimitReachedPrompt, limitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
@@ -30,7 +30,7 @@
     canOfferExtraStorage(resource, $currentOrgPlan?.planName) &&
       Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID) &&
       $isOrgAdmin === true &&
-      !$isSecondaryWorkspace
+      !$isSecondaryOrganization
   );
   const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
 

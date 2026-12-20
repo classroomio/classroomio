@@ -4,7 +4,7 @@ import { env } from '../../config/env';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import { lockAccountRoot } from '@cio/db/queries/limits';
 import { assertStorageCapacityOrThrow } from './storage-limit';
-import { startMediaJob, startTranscriptionOnlyMediaJob } from '../jobs/media-jobs';
+import { startMediaJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
   TAssetCreateAndAttach,
@@ -23,7 +23,6 @@ import type {
   TYouTubeMetadataQuery,
   TVimeoMetadataQuery
 } from '@cio/utils/validation/assets';
-import { isTranscriptionConfigured } from '@cio/utils/functions';
 import { ACTIVITY_PACKAGE_SLOT } from '@cio/utils/validation/assets';
 import type { TTranscriptResponse, TUpdateTranscript } from '@cio/utils/validation/media';
 import {
@@ -613,18 +612,16 @@ export async function enqueueMediaPostProcessingForAsset(input: {
   storageKey: string;
   triggeredByProfileId: string | null;
 }): Promise<boolean> {
-  const withTranscription = isTranscriptionConfigured(process.env);
-
   try {
     if (!isRedisConfigured()) {
       // No queue to retry admission through without Redis — fall back to the
       // direct call, same as before. startMediaJob still creates the
       // media_job row and just skips the BullMQ enqueue in that case.
-      await startMediaJob({ ...input, withTranscription });
+      await startMediaJob(input);
       return true;
     }
 
-    await enqueueAdmitMediaJob({ ...input, withTranscription });
+    await enqueueAdmitMediaJob(input);
     return true;
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
@@ -636,7 +633,7 @@ export async function enqueueMediaPostProcessingForAsset(input: {
       queueName: 'org-media-job-cap',
       jobName: 'enqueue-media-post-processing',
       bullmqJobId: null,
-      payload: { ...input, withTranscription } as unknown as Record<string, unknown>,
+      payload: input as unknown as Record<string, unknown>,
       error: {
         code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
         message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'
@@ -1621,15 +1618,6 @@ export async function finalizeHlsAssetService(
 
     const finalized = assertAssetExists(updated);
 
-    if (data.audioKey && isTranscriptionConfigured(process.env)) {
-      void enqueueAudioTranscriptionForAsset({
-        organizationId: orgId,
-        assetId,
-        audioKey: data.audioKey,
-        triggeredByProfileId: profileId
-      });
-    }
-
     return finalized;
   } catch (error) {
     if (error instanceof AppError) throw error;
@@ -1794,57 +1782,6 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
       ErrorCodes.ASSET_UPDATE_FAILED,
       500
     );
-  }
-}
-
-/**
- * HLS assets ship audio as HLS segments (dedicated `audio/` playlist or muxed
- * into a video rendition). The transcription pipeline demuxes those segments
- * server-side before transcription.
- */
-export async function enqueueAudioTranscriptionForAsset(input: {
-  organizationId: string;
-  assetId: string;
-  audioKey: string;
-  triggeredByProfileId: string;
-}): Promise<void> {
-  const admission = {
-    organizationId: input.organizationId,
-    assetId: input.assetId,
-    storageKey: input.audioKey,
-    triggeredByProfileId: input.triggeredByProfileId,
-    kind: 'transcription' as const
-  };
-
-  try {
-    if (!isRedisConfigured()) {
-      await startTranscriptionOnlyMediaJob({
-        organizationId: input.organizationId,
-        assetId: input.assetId,
-        triggeredByProfileId: input.triggeredByProfileId
-      });
-      return;
-    }
-
-    await enqueueAdmitMediaJob(admission);
-  } catch (error) {
-    console.error('enqueueAudioTranscriptionForAsset failed:', error);
-
-    await recordDeadLetterJob({
-      organizationId: input.organizationId,
-      domain: 'media',
-      runId: null,
-      queueName: QUEUE_NAMES.maintenance,
-      jobName: JOB_NAMES.maintenance.admitMediaJob,
-      bullmqJobId: null,
-      payload: admission,
-      error: {
-        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
-        message: error instanceof Error ? error.message : 'Failed to enqueue audio transcription'
-      }
-    }).catch((dlqError) => {
-      console.error('enqueueAudioTranscriptionForAsset dead-letter write failed:', dlqError);
-    });
   }
 }
 

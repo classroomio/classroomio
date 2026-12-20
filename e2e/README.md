@@ -21,7 +21,7 @@ These ship in the app shell or shared UI and do not require call-site props.
 | `auth-login-password` | Login password input |
 | `auth-login-submit` | Login submit button |
 | `org-nav-{path}` | Org sidebar links (derived from route path, e.g. `org-nav-courses`) |
-| `org-switcher-trigger` | Org / workspace switcher |
+| `org-switcher-trigger` | Organization switcher |
 | `app-sidebar-trigger` | Toggle sidebar: collapse or expand it on desktop, open or close the sheet below 768px (Cmd/Ctrl+B does the same outside text fields) |
 | `app-notifications-trigger` | Header notifications |
 | `app-user-menu-trigger` | Footer profile menu |

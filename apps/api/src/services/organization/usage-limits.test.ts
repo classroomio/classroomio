@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   teamSeats: vi.fn(),
   courses: vi.fn(),
   storageBytes: vi.fn(),
+  transcriptionMinutes: vi.fn(),
   effective: vi.fn()
 }));
 
@@ -16,6 +17,7 @@ vi.mock('@cio/db/queries/limits', () => ({
   sumAccountStorageBytes: mocks.storageBytes
 }));
 vi.mock('@cio/db/queries/course', () => ({ countOrgTemplates: mocks.templates }));
+vi.mock('@cio/db/queries/transcription', () => ({ sumTranscriptionAllowanceMinutes: mocks.transcriptionMinutes }));
 vi.mock('@cio/core/services/organization/effective-limits', () => ({
   getEffectiveOrgLimits: mocks.effective
 }));
@@ -42,6 +44,7 @@ describe('getOrganizationUsageLimits', () => {
     mocks.teamSeats.mockReset().mockResolvedValue(3);
     mocks.courses.mockReset().mockResolvedValue(7);
     mocks.storageBytes.mockReset().mockResolvedValue(3 * GIGABYTE);
+    mocks.transcriptionMinutes.mockReset().mockResolvedValue(45);
     mocks.effective.mockReset().mockResolvedValue(effectiveFor('STARTER'));
   });
 
@@ -54,7 +57,8 @@ describe('getOrganizationUsageLimits', () => {
       academies: { used: 2, limit: 1 },
       templates: { used: 4, limit: null },
       courses: { used: 7, limit: null },
-      storageBytes: { used: 3 * GIGABYTE, limit: 100 * GIGABYTE }
+      storageBytes: { used: 3 * GIGABYTE, limit: 100 * GIGABYTE },
+      transcriptionMinutes: { used: 45, limit: 60 }
     });
   });
 
@@ -65,6 +69,7 @@ describe('getOrganizationUsageLimits', () => {
     expect(mocks.teamSeats).toHaveBeenCalledWith([PRIMARY.id, 'child-1']);
     expect(mocks.courses).toHaveBeenCalledWith([PRIMARY.id, 'child-1']);
     expect(mocks.storageBytes).toHaveBeenCalledWith([PRIMARY.id, 'child-1']);
+    expect(mocks.transcriptionMinutes).toHaveBeenCalledWith(PRIMARY.id, expect.any(Date));
   });
 
   it('reports the Free limits, five courses included', async () => {
@@ -75,6 +80,7 @@ describe('getOrganizationUsageLimits', () => {
     expect(limits.students.limit).toBe(20);
     expect(limits.courses.limit).toBe(5);
     expect(limits.storageBytes.limit).toBe(0);
+    expect(limits.transcriptionMinutes.limit).toBe(0);
   });
 
   it('adds active add-ons and overrides to the reported limit', async () => {
@@ -92,5 +98,6 @@ describe('getOrganizationUsageLimits', () => {
 
     expect(limits.students.limit).toBeNull();
     expect(limits.storageBytes.limit).toBeNull();
+    expect(limits.transcriptionMinutes.limit).toBeNull();
   });
 });

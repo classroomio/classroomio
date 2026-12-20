@@ -477,7 +477,9 @@
       "added_to_lesson": "Film dodany do lekcji",
       "document_added_to_lesson": "Dokument dodany do lekcji",
       "documents_added_to_lesson": "Dokumenty dodane do lekcji",
-      "transcript_unavailable": "Transkrypcja niedostępna"
+      "transcript_unavailable": "Transkrypcja niedostępna",
+      "transcription_disabled": "Transkrypcja jest wyłączona dla tej organizacji",
+      "transcription_minutes_exhausted": "Za mało minut transkrypcji dla tego filmu"
     },
     "tags": {
       "group_created": "Utworzono grupę tagów",
@@ -510,14 +512,14 @@
       "url_copy_failed": "Nie można skopiować adresu URL"
     },
     "account": {
-      "workspaceCreated": "Organizacja utworzona",
-      "workspaceDeleted": "Organizacja usunięta",
-      "workspace_limit_reached": "Osiągnięto limit organizacji. Skontaktuj się z nami, aby go zwiększyć.",
+      "organizationCreated": "Organizacja utworzona",
+      "organizationDeleted": "Organizacja usunięta",
+      "organization_limit_reached": "Osiągnięto limit organizacji. Skontaktuj się z nami, aby go zwiększyć.",
       "plan_upgrade_required": "Twój plan obejmuje jedną organizację. Przejdź na wyższy plan, aby dodać więcej organizacji.",
-      "workspace_is_primary": "Nie możesz usunąć głównej organizacji.",
+      "organization_is_primary": "Nie możesz usunąć głównej organizacji.",
       "organization_has_courses": "Usuń wszystkie kursy w tej organizacji, zanim ją usuniesz.",
-      "workspace_not_found": "Nie znaleziono organizacji.",
-      "not_primary_workspace": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
+      "organization_not_found": "Nie znaleziono organizacji.",
+      "not_primary_organization": "Przełącz się na swoją główną organizację, aby zarządzać organizacjami konta."
     },
     "link_invite": {
       "generated": "Wygenerowano zaproszenie do linku",
@@ -613,7 +615,13 @@
       "courses_created": "Utworzono wersje robocze kursów SCORM",
       "courses_create_failed": "Nie udało się utworzyć kursów z pakietów"
     },
-    "course_fetch_failed": "Nie udało się pobrać kursu"
+    "course_fetch_failed": "Nie udało się pobrać kursu",
+    "transcription": {
+      "enabled": "Transkrypcja wideo włączona",
+      "disabled": "Transkrypcja wideo wyłączona",
+      "update_failed": "Nie udało się zaktualizować transkrypcji wideo",
+      "purchase_success": "Dziękujemy! Minuty pojawią się za chwilę."
+    }
   },
   "explore": {
     "heading": "Eksploruj",
@@ -721,7 +729,8 @@
     "zapier_required": "Uaktualnij, aby połączyć Zapier.",
     "storage_full": "Ten plik nie mieści się w Twoim limicie miejsca na dane ({limit}). Uaktualnij plan lub usuń multimedia, aby zwolnić miejsce.",
     "learning_paths": "Ścieżki edukacyjne są dostępne w planie Growth i wyższych. Uaktualnij, aby tworzyć i edytować ścieżki.",
-    "unlock_with_plan": "Przejdź na {plan}, aby to odblokować"
+    "unlock_with_plan": "Przejdź na {plan}, aby to odblokować",
+    "video": "Ulepsz plan, aby przesyłać filmy lekcji i tworzyć transkrypcje"
   },
   "student_progress": {
     "courses": "Kursy",
@@ -2781,6 +2790,30 @@
                 "skipped": "Niezakodowano",
                 "failed_hint": "Kodowanie nie powiodło się. Film nadal odtwarza się w oryginalnej jakości.",
                 "skipped_hint": "Kodowanie adaptacyjne jest wyłączone, więc film odtwarza się w oryginalnej jakości."
+              },
+              "transcription": {
+                "generate": "Wygeneruj transkrypcję",
+                "generate_minutes": "Wygeneruj transkrypcję · ~{minutes} min",
+                "retranscribe": "Transkrybuj ponownie",
+                "retranscribe_minutes": "Transkrybuj ponownie · ~{minutes} min",
+                "transcribe": "Transkrybuj",
+                "cancel": "Anuluj",
+                "turn_on": "Włącz w Ustawieniach › Wideo",
+                "ask_admin_turn_on": "Poproś administratora o włączenie transkrypcji",
+                "needs_minutes": "Wygeneruj transkrypcję · potrzeba {minutes} min",
+                "buy_minutes": "Kup minuty",
+                "ask_admin_buy": "Poproś administratora o zakup minut transkrypcji",
+                "chip_off": "Transkrypcja wyłączona",
+                "chip_off_tooltip": "Transkrypcja jest wyłączona dla tej organizacji.",
+                "chip_exhausted": "Brak minut",
+                "chip_exhausted_tooltip": "Ten film potrzebuje {minutes} min; pozostało {left} min.",
+                "confirm_title": "Transkrybować ten film?",
+                "confirm_retranscribe_title": "Transkrybować ten film ponownie?",
+                "confirm_uses": "To zużyje około {minutes} minut transkrypcji.",
+                "confirm_uses_left": "To zużyje około {minutes} minut transkrypcji. Pozostanie {left} min.",
+                "confirm_unknown_length": "Minuty są naliczane według długości filmu po transkrypcji.",
+                "confirm_retranscribe_warning": "To zastąpi obecną transkrypcję i ponownie zużyje minuty.",
+                "off_tooltip": "Transkrypcja jest domyślnie wyłączona. Włącz ją w Ustawieniach › Wideo. Każda transkrypcja zużywa wtedy minuty konta."
               }
             },
             "slide": {
@@ -4083,7 +4116,20 @@
       "button": "Zakończ",
       "back": "Powrót",
       "next": "Następny",
-      "path_selector_title": "W jaki sposób chcesz utworzyć ten kurs?"
+      "path_selector_title": "W jaki sposób chcesz utworzyć ten kurs?",
+      "from_library": "Zacznij z biblioteki",
+      "from_library_description": "Wybierz jeden lub więcej szablonów swojej organizacji i jej konta. Każdy stanie się osobnym kursem.",
+      "from_library_select": "Szablony",
+      "from_library_search": "Znajdź szablon",
+      "from_library_empty": "Brak szablonów. Zapisz kurs jako szablon, aby go użyć ponownie.",
+      "from_library_no_matches": "Żaden szablon nie pasuje do wyszukiwania.",
+      "from_library_error": "Nie udało się wczytać szablonów.",
+      "from_library_retry": "Spróbuj ponownie",
+      "from_library_create": "Utwórz {count} kursów",
+      "from_library_fallback_title": "Kurs bez tytułu",
+      "library": {
+        "created": "Utworzono {count} kursów z szablonów"
+      }
     },
     "course_card": {
       "empty_title": "Nie utworzono żadnych kursów",
@@ -4837,7 +4883,6 @@
       "save_selection": "Zapisz miniaturę",
       "generating_title": "Generowanie miniatur",
       "job_failed": "Generowanie miniatur nie powiodło się. Spróbuj ponownie.",
-      "save_selection": "Zapisz miniaturę",
       "thumbnail_heading": "Miniatura",
       "upload_file": "Prześlij plik",
       "select_from_video": "Wybierz z filmu",
@@ -4878,7 +4923,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organizacja",
+      "organization": "Organizacja",
       "personal": "Osobiste",
       "product": "Produkt",
       "security": "Bezpieczeństwo",
@@ -5390,7 +5435,8 @@
       "ai_credits_tab": "Kredyty AI",
       "ai_tutor_tab": "Nauczyciel AI",
       "notifications_tab": "Powiadomienia",
-      "emails_tab": "E-maile"
+      "emails_tab": "E-maile",
+      "video_tab": "Wideo"
     },
     "subheadings": {
       "view_site": "Twoja akademia"
@@ -5652,6 +5698,10 @@
         "newStudent": {
           "label": "Nowy student dołącza",
           "description": "Wyślij e-mail do tutorów, gdy student zapisze się na kurs."
+        },
+        "templateShared": {
+          "label": "Udostępnione szablony",
+          "description": "Powiadamiaj administratorów, gdy organizacja na Twoim koncie udostępnia, wycofuje lub aktualizuje szablon."
         }
       },
       "org": {
@@ -5780,6 +5830,53 @@
         "recipients": "Wyślij do",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Wpisz maksymalnie 5 prawidłowych adresów e-mail, oddzielonych przecinkami."
+      }
+    },
+    "video": {
+      "sub_title": "Wideo",
+      "page_subtitle": "Włącz transkrypcję wideo i zarządzaj minutami transkrypcji.",
+      "transcription": {
+        "heading": "Ustawienia",
+        "label": "Automatyczna transkrypcja",
+        "description": "Filmy przesyłane do Twojej organizacji są automatycznie transkrybowane, jeśli ta opcja jest włączona, zużywając minuty konta. Istniejące filmy nie są transkrybowane."
+      },
+      "minutes": {
+        "title": "Minuty transkrypcji",
+        "shared": "Wspólne dla wszystkich organizacji na Twoim koncie.",
+        "buy": "Kup minuty",
+        "unlimited": "Bez limitu",
+        "used_this_month": "{minutes} min przetranskrybowano w tym miesiącu",
+        "available": "{minutes} min dostępnych",
+        "included": "W pakiecie w tym miesiącu",
+        "included_used": "Wykorzystano {used} z {total} min",
+        "resets_on": "Odnawia się {date}",
+        "no_included": "Twój plan nie zawiera miesięcznych minut. Kup minuty, aby transkrybować filmy.",
+        "purchased": "Kupione minuty",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Zużywane po minutach z pakietu. Nigdy nie wygasają.",
+        "pending": "{minutes} min jest zarezerwowanych przez trwające transkrypcje.",
+        "upgrade_to_buy": "Przejdź na płatny plan, aby kupić minuty transkrypcji.",
+        "left_unit": "min zostało",
+        "unlimited_hint": "Twój plan nie ma miesięcznego limitu transkrypcji."
+      },
+      "buy": {
+        "title": "Kup minuty transkrypcji",
+        "description": "Minuty są wspólne dla wszystkich organizacji na Twoim koncie i nigdy nie wygasają.",
+        "hours": "{hours} godz.",
+        "popular": "Najpopularniejszy",
+        "cancel": "Anuluj",
+        "continue": "Przejdź do płatności"
+      },
+      "history": {
+        "title": "Historia",
+        "description": "Przetranskrybowane filmy i kupione minuty na Twoim koncie.",
+        "untitled_video": "Film bez tytułu",
+        "purchase": "Kupiono {hours} godz.",
+        "empty": "Brak transkrypcji i zakupów.",
+        "date": "Data",
+        "item": "Pozycja",
+        "minutes": "Minuty",
+        "refunded": "Zwrócono"
       }
     }
   },
@@ -6011,7 +6108,20 @@
     "scorm_upgrade_cta": "Zobacz plany",
     "scorm_license_notice": "Kursy SCORM wymagają licencji Enterprise na tym serwerze.",
     "track_compliance_label": "Śledź jako szkolenie z zakresu zgodności",
-    "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia"
+    "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia",
+    "from_library": "Zacznij z biblioteki",
+    "from_library_description": "Wybierz jeden lub więcej szablonów swojej organizacji i jej konta. Każdy stanie się osobnym kursem.",
+    "from_library_select": "Szablony",
+    "from_library_search": "Znajdź szablon",
+    "from_library_empty": "Brak szablonów. Zapisz kurs jako szablon, aby go użyć ponownie.",
+    "from_library_no_matches": "Żaden szablon nie pasuje do wyszukiwania.",
+    "from_library_error": "Nie udało się wczytać szablonów.",
+    "from_library_retry": "Spróbuj ponownie",
+    "from_library_create": "Utwórz {count} kursów",
+    "from_library_fallback_title": "Kurs bez tytułu",
+    "library": {
+      "created": "Utworzono {count} kursów z szablonów"
+    }
   },
   "delete_modal": {
     "label": "Usuń",
@@ -7133,7 +7243,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizacje",
       "page_description": "Zarządzaj organizacjami na swoim koncie. Dzielą one jedną subskrypcję i wspólne limity.",
       "create_cta": "Utwórz organizację",
@@ -7151,7 +7261,7 @@
       "create_modal_submit": "Utwórz organizację",
       "cancel": "Anuluj",
       "read_only_badge": "Tylko do odczytu",
-      "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {workspaces} organizacjach w tym miesiącu",
+      "usage_banner": "{students} uczących się i {tokens} tokenów AI wykorzystanych w {organizations} organizacjach w tym miesiącu",
       "secondary_billing_notice": "Rozliczeniami zarządza Twoja główna organizacja ({primaryName}).",
       "go_to_primary": "Przejdź do głównej organizacji"
     },
@@ -7682,7 +7792,9 @@
     "card": {
       "yours": "Twój szablon",
       "used": "Twój szablon · Używany {date}",
-      "curated": "Wyselekcjonowany szablon"
+      "curated": "Wyselekcjonowany szablon",
+      "shared_by": "Udostępnione przez {org}",
+      "shared_suffix": " · Udostępnione"
     },
     "gallery": {
       "title": "Galeria szablonów",
@@ -7694,7 +7806,8 @@
       "empty_org": "Nie masz jeszcze żadnych szablonów. Zapisz dowolny kurs jako szablon z menu ⋯.",
       "no_match": "Żaden szablon nie pasuje do „{query}”.",
       "empty_global": "Nie ma jeszcze szablonów ClassroomIO.",
-      "back": "Wszystkie kursy"
+      "back": "Wszystkie kursy",
+      "scope_account": "Udostępnione"
     },
     "preview": {
       "course_name": "Nazwa kursu",
@@ -7726,7 +7839,10 @@
       "save": "Zapisz jako szablon…",
       "create_course": "Utwórz kurs z szablonu",
       "duplicated": "Szablon zduplikowany",
-      "deleted": "Szablon usunięty"
+      "deleted": "Szablon usunięty",
+      "share": "Udostępnij moim organizacjom",
+      "unshare": "Przestań udostępniać",
+      "push_updates": "Zaktualizuj powiązane kursy…"
     },
     "save": {
       "title": "Zapisz jako szablon",
@@ -7838,6 +7954,23 @@
       "heading": "Lub zacznij od szablonu",
       "description": "Kompletny kurs z lekcjami, ćwiczeniami i ustawieniami. Skopiuj go, a następnie uczyń go swoim.",
       "browse": "Przeglądaj wszystkie szablony"
+    },
+    "sharing": {
+      "shared": "Szablon udostępniony Twoim organizacjom",
+      "unshared": "Szablon nie jest już udostępniany"
+    },
+    "push": {
+      "title": "Zaktualizuj powiązane kursy",
+      "description": "To zastępuje treść każdego kursu utworzonego z tego szablonu. Jednostki z przesłanymi pracami pozostają bez zmian.",
+      "loading": "Sprawdzanie powiązanych kursów…",
+      "empty": "Z tego szablonu nie utworzono jeszcze żadnego kursu.",
+      "will_update": "Zostanie zastąpionych {units} jednostek i {settings} ustawień.",
+      "will_skip": "Bez zmian: {units}.",
+      "blocked_title": "{count} kursów nie może przyjąć tych zmian",
+      "blocked_description": "Już odpowiadają szablonowi albo wszystkie jednostki mają przesłane prace.",
+      "cancel": "Anuluj",
+      "confirm": "Zaktualizuj {count} kursów",
+      "pushed": "Zaktualizowano {updated} kursów, pominięto {skipped}"
     }
   },
   "early_adopter_claim": {
@@ -8620,9 +8753,9 @@
       "page_title": "Połącz aplikację z ClassroomIO",
       "title": "Połącz {client} z ClassroomIO",
       "subtitle": "Wybierz organizację, do której {client} może mieć dostęp.",
-      "workspace_label": "Organizacja",
-      "no_workspaces_title": "Brak dostępnej organizacji",
-      "no_workspaces_description": "Tylko administratorzy organizacji mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
+      "organization_label": "Organizacja",
+      "no_organizations_title": "Brak dostępnej organizacji",
+      "no_organizations_description": "Tylko administratorzy organizacji mogą łączyć aplikacje. Poproś administratora lub zaloguj się na konto administratora.",
       "permissions_heading": "{client} będzie mógł:",
       "stay_connected": "Pozostań połączony, dopóki nie usuniesz dostępu",
       "admin_note": "Tylko administratorzy organizacji mogą łączyć aplikacje. Dostęp zależy od Twoich uprawnień administratora i wygasa, jeśli je utracisz.",

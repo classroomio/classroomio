@@ -144,7 +144,7 @@
       },
       "new_badge": "New"
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizations",
       "page_description": "Manage the organizations under your account. They share a single subscription and pooled usage.",
       "create_cta": "Create organization",
@@ -162,7 +162,7 @@
       "create_modal_submit": "Create organization",
       "cancel": "Cancel",
       "read_only_badge": "Read-only",
-      "usage_banner": "{students} learners and {tokens} AI tokens used across {workspaces} organizations this month",
+      "usage_banner": "{students} learners and {tokens} AI tokens used across {organizations} organizations this month",
       "secondary_billing_notice": "Billing is managed by your primary organization ({primaryName}).",
       "go_to_primary": "Go to primary organization"
     }
@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "View plans",
     "scorm_license_notice": "SCORM courses need an enterprise license on this server.",
     "track_compliance_label": "Track as compliance training",
-    "track_compliance_hint": "Add due dates, renewals and reminders"
+    "track_compliance_hint": "Add due dates, renewals and reminders",
+    "from_library": "Start from the library",
+    "from_library_description": "Pick one or more templates from your organization and its account. Each one becomes its own course.",
+    "from_library_select": "Templates",
+    "from_library_search": "Find a template",
+    "from_library_empty": "No templates yet. Save a course as a template to reuse it.",
+    "from_library_no_matches": "No templates match your search.",
+    "from_library_error": "Could not load templates.",
+    "from_library_retry": "Try again",
+    "from_library_create": "Create {count} course(s)",
+    "from_library_fallback_title": "Untitled course",
+    "library": {
+      "created": "Created {count} course(s) from templates"
+    }
   },
   "public_course": {
     "header": {
@@ -725,7 +738,7 @@
   "settings": {
     "heading": "Settings",
     "sidebar": {
-      "workspace": "Organization",
+      "organization": "Organization",
       "personal": "Personal",
       "product": "Product",
       "extensions": "Extensions",
@@ -755,7 +768,8 @@
       "customize_lms_tab": "Customize LMS",
       "emails_tab": "Emails",
       "domains_tab": "Domains",
-      "teams_tab": "Teams"
+      "teams_tab": "Teams",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "Email templates",
@@ -947,6 +961,10 @@
         "courseCompletion": {
           "label": "Course completion and certificates",
           "description": "Email students when they complete a course and earn a certificate."
+        },
+        "templateShared": {
+          "label": "Shared templates",
+          "description": "Email admins when an organization in your account shares, withdraws or updates a template."
         }
       }
     },
@@ -1626,6 +1644,53 @@
         "quantity_hint": "packs",
         "preview": "{quantity} pack(s) · {tokens} credits · ${dollars}",
         "buy_button": "Buy for ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Turn on video transcription and manage your transcription minutes.",
+      "transcription": {
+        "heading": "Settings",
+        "label": "Automatic transcription",
+        "description": "Videos uploaded into your organization are automatically transcribed if this toggle is enabled, using the account's minutes. Turning this on doesn't transcribe existing videos."
+      },
+      "minutes": {
+        "title": "Transcription minutes",
+        "shared": "Shared by every organization on your account.",
+        "buy": "Buy minutes",
+        "unlimited": "Unlimited",
+        "used_this_month": "{minutes} min transcribed this month",
+        "available": "{minutes} min available",
+        "included": "Included this month",
+        "included_used": "{used} of {total} min used",
+        "resets_on": "Resets {date}",
+        "no_included": "Your plan doesn't include monthly minutes. Buy minutes to transcribe videos.",
+        "purchased": "Bought minutes",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Used after your included minutes. They never expire.",
+        "pending": "{minutes} min are held by transcriptions in progress.",
+        "upgrade_to_buy": "Upgrade to a paid plan to buy transcription minutes.",
+        "left_unit": "min left",
+        "unlimited_hint": "Your plan has no monthly transcription limit."
+      },
+      "buy": {
+        "title": "Buy transcription minutes",
+        "description": "Minutes are shared by every organization on your account and never expire.",
+        "hours": "{hours} hours",
+        "popular": "Most popular",
+        "cancel": "Cancel",
+        "continue": "Continue to payment"
+      },
+      "history": {
+        "title": "History",
+        "description": "Transcribed videos and bought minutes across your account.",
+        "untitled_video": "Untitled video",
+        "purchase": "Bought {hours} hours",
+        "empty": "No transcriptions or purchases yet.",
+        "date": "Date",
+        "item": "Item",
+        "minutes": "Minutes",
+        "refunded": "Refunded"
       }
     }
   },
@@ -2866,7 +2931,20 @@
       "button": "Finish",
       "back": "Back",
       "next": "Next",
-      "path_selector_title": "How would you like to create this course?"
+      "path_selector_title": "How would you like to create this course?",
+      "from_library": "Start from the library",
+      "from_library_description": "Pick one or more templates from your organization and its account. Each one becomes its own course.",
+      "from_library_select": "Templates",
+      "from_library_search": "Find a template",
+      "from_library_empty": "No templates yet. Save a course as a template to reuse it.",
+      "from_library_no_matches": "No templates match your search.",
+      "from_library_error": "Could not load templates.",
+      "from_library_retry": "Try again",
+      "from_library_create": "Create {count} course(s)",
+      "from_library_fallback_title": "Untitled course",
+      "library": {
+        "created": "Created {count} course(s) from templates"
+      }
     },
     "copy_course": {
       "title": "Create a Course",
@@ -3570,6 +3648,30 @@
                 "skipped": "Not encoded",
                 "failed_hint": "Encoding failed. The video still plays, at its original quality.",
                 "skipped_hint": "Adaptive encoding is off, so this plays at its original quality."
+              },
+              "transcription": {
+                "generate": "Generate transcription",
+                "generate_minutes": "Generate transcription · ~{minutes} min",
+                "retranscribe": "Re-transcribe",
+                "retranscribe_minutes": "Re-transcribe · ~{minutes} min",
+                "transcribe": "Transcribe",
+                "cancel": "Cancel",
+                "turn_on": "Turn on in Settings › Video",
+                "ask_admin_turn_on": "Ask an admin to turn on transcription",
+                "needs_minutes": "Generate transcription · needs {minutes} min",
+                "buy_minutes": "Buy minutes",
+                "ask_admin_buy": "Ask an admin to buy transcription minutes",
+                "chip_off": "Transcription off",
+                "chip_off_tooltip": "Transcription is turned off for this organization.",
+                "chip_exhausted": "Out of minutes",
+                "chip_exhausted_tooltip": "This video needs {minutes} min; {left} min left.",
+                "confirm_title": "Transcribe this video?",
+                "confirm_retranscribe_title": "Re-transcribe this video?",
+                "confirm_uses": "This uses about {minutes} transcription minutes.",
+                "confirm_uses_left": "This uses about {minutes} transcription minutes. You'll have {left} min left.",
+                "confirm_unknown_length": "Minutes are charged for the video's length once it's transcribed.",
+                "confirm_retranscribe_warning": "This replaces the current transcript and uses minutes again.",
+                "off_tooltip": "Transcription is off by default. Turn it on in Settings › Video. Every transcription then uses the account's minutes."
               }
             },
             "document": {
@@ -6295,7 +6397,8 @@
     "zapier_required": "Upgrade to connect Zapier.",
     "storage_full": "This file doesn’t fit in your {limit} of storage. Upgrade your plan or delete media to free up space.",
     "learning_paths": "Learning paths are included in Growth and higher plans. Upgrade to create and edit paths.",
-    "unlock_with_plan": "Upgrade to {plan} to unlock this"
+    "unlock_with_plan": "Upgrade to {plan} to unlock this",
+    "video": "Upgrade your plan to upload lesson videos and generate transcripts"
   },
   "automation": {
     "title": "Automation",
@@ -6701,14 +6804,14 @@
       "checkout_failed": "Could not start checkout. Please try again."
     },
     "account": {
-      "workspaceCreated": "Organization created",
-      "workspaceDeleted": "Organization deleted",
-      "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
+      "organizationCreated": "Organization created",
+      "organizationDeleted": "Organization deleted",
+      "organization_limit_reached": "You've reached your organization limit. Contact us to expand.",
       "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
-      "workspace_is_primary": "You can't delete the primary organization.",
+      "organization_is_primary": "You can't delete the primary organization.",
       "organization_has_courses": "Delete every course in this organization before deleting it.",
-      "workspace_not_found": "Organization not found.",
-      "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
+      "organization_not_found": "Organization not found.",
+      "not_primary_organization": "Switch to your primary organization to manage your account's organizations."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -6759,7 +6862,9 @@
       "transcript_fetch_failed": "Could not load transcript",
       "transcript_saved": "Transcript updated",
       "transcript_save_failed": "Could not save transcript",
-      "transcript_unavailable": "Transcript unavailable"
+      "transcript_unavailable": "Transcript unavailable",
+      "transcription_disabled": "Transcription is turned off for this organization",
+      "transcription_minutes_exhausted": "Not enough transcription minutes left for this video"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",
@@ -7051,7 +7156,13 @@
       "courses_created": "Draft SCORM courses created",
       "courses_create_failed": "Could not create courses from packages"
     },
-    "course_fetch_failed": "Failed to fetch course"
+    "course_fetch_failed": "Failed to fetch course",
+    "transcription": {
+      "enabled": "Video transcription turned on",
+      "disabled": "Video transcription turned off",
+      "update_failed": "Could not update video transcription",
+      "purchase_success": "Thanks! Your minutes will appear in a moment."
+    }
   },
   "specialization": {
     "course_tag": "Specialization"
@@ -8639,7 +8750,9 @@
     "card": {
       "curated": "Curated template",
       "yours": "Your template",
-      "used": "Your template · Used {date}"
+      "used": "Your template · Used {date}",
+      "shared_by": "Shared by {org}",
+      "shared_suffix": " · Shared"
     },
     "gallery": {
       "back": "All courses",
@@ -8651,7 +8764,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "You haven’t made any templates yet. Save any course as a template from its ⋯ menu.",
       "no_match": "No templates match “{query}”.",
-      "empty_global": "No ClassroomIO templates yet."
+      "empty_global": "No ClassroomIO templates yet.",
+      "scope_account": "Shared"
     },
     "preview": {
       "course_name": "Course name",
@@ -8683,7 +8797,10 @@
       "save": "Save as template…",
       "create_course": "Create course from template",
       "duplicated": "Template duplicated",
-      "deleted": "Template deleted"
+      "deleted": "Template deleted",
+      "share": "Share with my organizations",
+      "unshare": "Stop sharing",
+      "push_updates": "Update linked courses…"
     },
     "save": {
       "title": "Save as template",
@@ -8795,6 +8912,23 @@
       "heading": "Or start from a template",
       "description": "A complete course with lessons, exercises and settings. Copy it, then make it yours.",
       "browse": "Browse all templates"
+    },
+    "sharing": {
+      "shared": "Template shared with your organizations",
+      "unshared": "Template no longer shared"
+    },
+    "push": {
+      "title": "Update linked courses",
+      "description": "This replaces the content of every course created from this template. Units that already have submissions are left alone.",
+      "loading": "Checking linked courses…",
+      "empty": "No course has been created from this template yet.",
+      "will_update": "{units} unit(s) and {settings} setting(s) will be replaced.",
+      "will_skip": "Left alone: {units}.",
+      "blocked_title": "{count} course(s) cannot take these changes",
+      "blocked_description": "They already match the template, or every unit has submissions.",
+      "cancel": "Cancel",
+      "confirm": "Update {count} course(s)",
+      "pushed": "Updated {updated} course(s), skipped {skipped}"
     }
   },
   "early_adopter_claim": {
@@ -9528,9 +9662,9 @@
       "page_title": "Connect an app to ClassroomIO",
       "title": "Connect {client} to ClassroomIO",
       "subtitle": "Pick the organization {client} can access.",
-      "workspace_label": "Organization",
-      "no_workspaces_title": "No organization available",
-      "no_workspaces_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
+      "organization_label": "Organization",
+      "no_organizations_title": "No organization available",
+      "no_organizations_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
       "permissions_heading": "{client} will be able to:",
       "stay_connected": "Stay connected until you remove access",
       "admin_note": "Only organization admins can connect apps. Access follows your admin permissions and ends if you lose them.",

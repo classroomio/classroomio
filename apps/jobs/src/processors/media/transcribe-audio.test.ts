@@ -12,7 +12,22 @@ const state = vi.hoisted(() => ({
   downloads: [] as string[],
   cancelRequested: false,
   failUpload: false,
+  charges: [] as Record<string, unknown>[],
+  affordable: true,
+  probeSeconds: 7_200 as number | null,
+  affordabilityChecks: [] as unknown[],
   env: {} as Record<string, string | undefined>
+}));
+
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
+  canAffordTranscription: async (orgId: string, durationSeconds: number) => {
+    state.affordabilityChecks.push({ orgId, durationSeconds });
+
+    return state.affordable;
+  },
+  chargeTranscriptionRun: async (input: Record<string, unknown>) => {
+    state.charges.push(input);
+  }
 }));
 
 vi.mock('../../config/env', () => ({ env: state.env }));
@@ -43,6 +58,7 @@ vi.mock('../../utils/storage', () => ({
 
     return localPath;
   },
+  presignObjectUrl: async (_bucket: string, key: string) => `https://media.test/${key}`,
   safeUnlink: async (filePath?: string) => {
     const { rm } = await import('node:fs/promises');
     if (filePath) await rm(filePath, { force: true });
@@ -52,6 +68,10 @@ vi.mock('../../utils/storage', () => ({
 
     state.uploads.push(key);
   }
+}));
+
+vi.mock('../../utils/ffmpeg', () => ({
+  ffprobeJson: async () => ({ streams: [], format: { duration: String(state.probeSeconds ?? '') } })
 }));
 
 vi.mock('../../utils/cancel', () => ({
@@ -116,6 +136,10 @@ beforeEach(() => {
   state.downloads.length = 0;
   state.cancelRequested = false;
   state.failUpload = false;
+  state.charges.length = 0;
+  state.affordable = true;
+  state.probeSeconds = 7_200;
+  state.affordabilityChecks.length = 0;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -126,6 +150,45 @@ beforeEach(() => {
 });
 
 describe('processTranscribeAudio with AssemblyAI', () => {
+  it('checks the minutes the measured audio needs, not the duration the uploader claimed', async () => {
+    state.steps.set('probe-metadata', { status: 'completed', result: { durationSeconds: 1 } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 7_200 }]);
+  });
+
+  it('falls back to the stored duration when the audio cannot be probed', async () => {
+    state.probeSeconds = null;
+    state.steps.set('probe-metadata', { status: 'completed', result: { durationSeconds: 600 } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 600 }]);
+  });
+
+  it('skips the provider and charges nothing when the account has no minutes left', async () => {
+    state.affordable = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await processTranscribeAudio(payload);
+
+    expect(result.provider).toBe('skipped');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.charges).toEqual([]);
+    expect(state.transcripts).toEqual([]);
+    expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
+  });
+
   it('transcribes audio past the Whisper size cap and stores the transcript', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
     vi.stubGlobal('fetch', fetchMock);
@@ -154,6 +217,15 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     });
     expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
     expect(state.jobUpdates.at(-1)).toMatchObject({ status: 'completed', stage: 'done', costCents: 42 });
+    expect(state.charges).toEqual([
+      {
+        mediaJobId: payload.mediaJobId,
+        orgId: payload.actorContext.organizationId,
+        assetId: payload.assetId,
+        triggeredBy: payload.actorContext.userId,
+        durationSeconds: 7_200
+      }
+    ]);
   });
 
   it('stores the speech model AssemblyAI reports having used', async () => {
@@ -254,6 +326,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(result.provider).toBe('assemblyai');
     expect(methods(fetchMock)).toEqual(['DELETE']);
     expect(state.transcripts).toHaveLength(0);
+    expect(state.charges).toHaveLength(0);
   });
 
   it('keeps the transcript at AssemblyAI when saving the captions fails', async () => {
@@ -264,6 +337,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     await expect(processTranscribeAudio(payload)).rejects.toThrow('storage down');
 
     expect(methods(fetchMock)).not.toContain('DELETE');
+    expect(state.charges).toHaveLength(1);
   });
 
   it('forgets a transcript AssemblyAI failed so the retry submits afresh', async () => {
@@ -278,6 +352,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(state.steps.get('transcribe-audio')?.status).toBe('failed');
     expect(methods(failedFetch)).toContain('DELETE');
     expect(state.transcripts).toHaveLength(0);
+    expect(state.charges).toHaveLength(0);
   });
 
   it('keeps the stored transcript id when polling fails for another reason', async () => {

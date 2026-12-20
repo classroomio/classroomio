@@ -1,5 +1,6 @@
 import { openAsBlob } from 'node:fs';
 
+import { canAffordTranscription, chargeTranscriptionRun } from '@cio/core/services/transcription/transcription-minutes';
 import { getJobStep, getMediaJobById, updateMediaJob, upsertJobStep, upsertMediaTranscript } from '@cio/db/queries';
 import { ZTranscribeAudioPayload, type TTranscribeAudioPayload } from '@cio/jobs/payloads/media';
 import { isTranscriptionConfigured, normalizeWhisperLanguage } from '@cio/utils/functions';
@@ -17,7 +18,14 @@ import {
   type TranscriptionSegment
 } from '../../services/transcription/assemblyai';
 import { segmentsToWebVtt } from '../../services/transcription/vtt';
-import { downloadObjectToTempFile, mediaBucket, safeUnlink, uploadBufferToBucket } from '../../utils/storage';
+import { ffprobeJson } from '../../utils/ffmpeg';
+import {
+  downloadObjectToTempFile,
+  mediaBucket,
+  presignObjectUrl,
+  safeUnlink,
+  uploadBufferToBucket
+} from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { withHeartbeat } from '../../utils/heartbeat';
 import { log } from '../../utils/logger';
@@ -26,6 +34,7 @@ const STEP_KEY = 'transcribe-audio';
 const ASSEMBLYAI_SUBMIT_STEP_KEY = 'assemblyai-submit';
 const DOMAIN = 'media';
 const EXTRACT_STEP_KEY = 'extract-audio';
+const PROBE_STEP_KEY = 'probe-metadata';
 const UPLOAD_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 
 interface TranscribeResult {
@@ -174,6 +183,32 @@ async function transcribeWithAssemblyAi(
   }
 }
 
+async function storedDurationSeconds(mediaJobId: string): Promise<number | undefined> {
+  const probeStep = await getJobStep(DOMAIN, mediaJobId, PROBE_STEP_KEY);
+  const probeResult = probeStep?.result as { durationSeconds?: number } | null;
+
+  return probeResult?.durationSeconds;
+}
+
+/**
+ * Audio length as the file itself reports it, not as the uploader claimed. The minutes an upload will cost are checked
+ * against this, so a client that finalizes a long video with a short duration cannot transcribe it for free.
+ * @returns the measured seconds, or null when the file cannot be probed
+ */
+async function measureAudioSeconds(audio: ExtractedAudio): Promise<number | null> {
+  try {
+    const audioUrl = await presignObjectUrl(audio.bucket, audio.key);
+    const probe = await ffprobeJson(audioUrl);
+    const duration = Number(probe.format?.duration ?? 0);
+
+    return Number.isFinite(duration) && duration > 0 ? duration : null;
+  } catch (error) {
+    log.warn('transcribe-audio-probe-failed', { error: errorMessage(error) });
+
+    return null;
+  }
+}
+
 async function skipTranscription(mediaJobId: string, warning: string): Promise<void> {
   await upsertJobStep({
     domain: DOMAIN,
@@ -193,6 +228,8 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
  * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI; a retry of a step that already
  * completed repeats the delete.
+ * Charges the organization's transcription minutes once the provider returns the transcript, before anything that can
+ * still fail or be canceled, since the provider has billed by then. A retry charges nothing more.
  * Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
@@ -245,8 +282,26 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     }
 
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
+    const measuredSeconds = await measureAudioSeconds(audio);
+    const affordabilitySeconds = measuredSeconds ?? (await storedDurationSeconds(mediaJobId));
+    const affordable = await canAffordTranscription(actorContext.organizationId, affordabilitySeconds);
+
+    if (!affordable) {
+      await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');
+      log.info('transcribe-audio-skipped', { mediaJobId, reason: 'no-minutes' });
+
+      return { provider: 'skipped', text: '' };
+    }
 
     const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
+
+    await chargeTranscriptionRun({
+      mediaJobId,
+      orgId: actorContext.organizationId,
+      assetId,
+      triggeredBy: actorContext.userId,
+      durationSeconds: transcript.durationSeconds
+    });
 
     await throwIfCancelRequested(mediaJobId);
 

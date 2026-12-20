@@ -66,7 +66,7 @@ export const ZUploadDocumentToolInput = z.object({
 export function registerMediaUploadTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'upload_video',
-    'Upload a local video file (mp4, mov, avi, mkv) to the ClassroomIO media library and start processing it: thumbnails, adaptive-bitrate encoding, plus transcription when the server has it configured. Returns its assetId. To show it in a lesson, attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[].',
+    'Upload a local video file (mp4, mov, avi, mkv) to the ClassroomIO media library and start processing it: thumbnails and adaptive-bitrate encoding (transcribe it with transcribe_video). Returns its assetId. To show it in a lesson, attach it with create_lesson or update_lesson as { "type": "upload", "assetId": "..." } in videos[].',
     uploadVideoShape,
     async (args) => {
       const { filePath } = ZUploadVideoToolInput.parse(args);
