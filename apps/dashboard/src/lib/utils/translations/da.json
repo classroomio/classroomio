@@ -477,7 +477,9 @@
       "added_to_lesson": "Video tilføjet til lektion",
       "document_added_to_lesson": "Dokument føjet til lektionen",
       "documents_added_to_lesson": "Dokumenter føjet til lektionen",
-      "transcript_unavailable": "Transskription utilgængelig"
+      "transcript_unavailable": "Transskription utilgængelig",
+      "transcription_disabled": "Transskription er slået fra for denne organisation",
+      "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video"
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -613,7 +615,13 @@
       "courses_created": "SCORM-kursuskladder oprettet",
       "courses_create_failed": "Kunne ikke oprette kurser ud fra pakker"
     },
-    "course_fetch_failed": "Kunne ikke hente kursus"
+    "course_fetch_failed": "Kunne ikke hente kursus",
+    "transcription": {
+      "enabled": "Videotransskription slået til",
+      "disabled": "Videotransskription slået fra",
+      "update_failed": "Kunne ikke opdatere videotransskription",
+      "purchase_success": "Tak! Dine minutter vises om et øjeblik."
+    }
   },
   "explore": {
     "heading": "Udforsk",
@@ -2781,6 +2789,30 @@
                 "skipped": "Ikke kodet",
                 "failed_hint": "Kodning mislykkedes. Videoen afspilles stadig i original kvalitet.",
                 "skipped_hint": "Adaptiv kodning er slået fra, så dette afspilles i original kvalitet."
+              },
+              "transcription": {
+                "generate": "Generér transskription",
+                "generate_minutes": "Generér transskription · ~{minutes} min",
+                "retranscribe": "Transskribér igen",
+                "retranscribe_minutes": "Transskribér igen · ~{minutes} min",
+                "transcribe": "Transskribér",
+                "cancel": "Annuller",
+                "turn_on": "Slå til i Indstillinger › Video",
+                "ask_admin_turn_on": "Bed en administrator om at slå transskription til",
+                "needs_minutes": "Generér transskription · kræver {minutes} min",
+                "buy_minutes": "Køb minutter",
+                "ask_admin_buy": "Bed en administrator om at købe transskriptionsminutter",
+                "chip_off": "Transskription fra",
+                "chip_off_tooltip": "Transskription er slået fra for denne organisation.",
+                "chip_exhausted": "Ingen minutter",
+                "chip_exhausted_tooltip": "Denne video kræver {minutes} min; {left} min tilbage.",
+                "confirm_title": "Transskribér denne video?",
+                "confirm_retranscribe_title": "Transskribér denne video igen?",
+                "confirm_uses": "Det bruger omkring {minutes} transskriptionsminutter.",
+                "confirm_uses_left": "Det bruger omkring {minutes} transskriptionsminutter. Du har {left} min tilbage.",
+                "confirm_unknown_length": "Minutter trækkes efter videoens længde, når den er transskriberet.",
+                "confirm_retranscribe_warning": "Det erstatter den nuværende transskription og bruger minutter igen.",
+                "off_tooltip": "Transskription er slået fra som standard. Slå den til i Indstillinger › Video. Hver transskription bruger derefter kontoens minutter."
               }
             },
             "slide": {
@@ -5402,7 +5434,8 @@
       "ai_credits_tab": "AI-credits",
       "ai_tutor_tab": "AI underviser",
       "notifications_tab": "Notifikationer",
-      "emails_tab": "E-mails"
+      "emails_tab": "E-mails",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Din akademi"
@@ -5796,6 +5829,51 @@
         "recipients": "Send til",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Indtast op til 5 gyldige e-mailadresser, adskilt af kommaer."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
+      "transcription": {
+        "heading": "Videotransskription",
+        "label": "Transskriber uploadede videoer",
+        "description": "Transskriptioner driver undertekster og AI-assistenten. Intet transskriberes automatisk: Du vælger hver video fra dens lektion, og den bruger transskriptionsminutter."
+      },
+      "minutes": {
+        "title": "Transskriptionsminutter",
+        "shared": "Deles af alle organisationer på din konto.",
+        "buy": "Køb minutter",
+        "unlimited": "Ubegrænset",
+        "used_this_month": "{minutes} min transskriberet denne måned",
+        "available": "{minutes} min tilbage",
+        "included": "Inkluderet denne måned",
+        "included_used": "{used} af {total} min brugt",
+        "resets_on": "Nulstilles {date}",
+        "no_included": "Din plan inkluderer ikke månedlige minutter. Køb minutter for at transskribere videoer.",
+        "purchased": "Købte minutter",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Bruges efter dine inkluderede minutter. De udløber aldrig.",
+        "pending": "{minutes} min er reserveret af igangværende transskriptioner.",
+        "upgrade_to_buy": "Opgrader til en betalt plan for at købe transskriptionsminutter."
+      },
+      "buy": {
+        "title": "Køb transskriptionsminutter",
+        "description": "Minutter deles af alle organisationer på din konto og udløber aldrig.",
+        "hours": "{hours} timer",
+        "popular": "Mest populær",
+        "cancel": "Annuller",
+        "continue": "Fortsæt til betaling"
+      },
+      "history": {
+        "title": "Historik",
+        "description": "Transskriberede videoer og købte minutter på din konto.",
+        "untitled_video": "Video uden titel",
+        "purchase": "Købte {hours} timer",
+        "empty": "Ingen transskriptioner eller køb endnu.",
+        "date": "Dato",
+        "item": "Post",
+        "minutes": "Minutter",
+        "refunded": "Refunderet"
       }
     }
   },

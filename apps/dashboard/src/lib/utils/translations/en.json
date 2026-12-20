@@ -768,7 +768,8 @@
       "customize_lms_tab": "Customize LMS",
       "emails_tab": "Emails",
       "domains_tab": "Domains",
-      "teams_tab": "Teams"
+      "teams_tab": "Teams",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "Email templates",
@@ -1643,6 +1644,51 @@
         "quantity_hint": "packs",
         "preview": "{quantity} pack(s) · {tokens} credits · ${dollars}",
         "buy_button": "Buy for ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Turn on video transcription and manage your transcription minutes.",
+      "transcription": {
+        "heading": "Video transcription",
+        "label": "Transcribe uploaded videos",
+        "description": "Transcripts power captions and the AI assistant. Nothing is transcribed automatically: you choose each video from its lesson, and it uses transcription minutes."
+      },
+      "minutes": {
+        "title": "Transcription minutes",
+        "shared": "Shared by every organization on your account.",
+        "buy": "Buy minutes",
+        "unlimited": "Unlimited",
+        "used_this_month": "{minutes} min transcribed this month",
+        "available": "{minutes} min left",
+        "included": "Included this month",
+        "included_used": "{used} of {total} min used",
+        "resets_on": "Resets {date}",
+        "no_included": "Your plan doesn't include monthly minutes. Buy minutes to transcribe videos.",
+        "purchased": "Bought minutes",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Used after your included minutes. They never expire.",
+        "pending": "{minutes} min are held by transcriptions in progress.",
+        "upgrade_to_buy": "Upgrade to a paid plan to buy transcription minutes."
+      },
+      "buy": {
+        "title": "Buy transcription minutes",
+        "description": "Minutes are shared by every organization on your account and never expire.",
+        "hours": "{hours} hours",
+        "popular": "Most popular",
+        "cancel": "Cancel",
+        "continue": "Continue to payment"
+      },
+      "history": {
+        "title": "History",
+        "description": "Transcribed videos and bought minutes across your account.",
+        "untitled_video": "Untitled video",
+        "purchase": "Bought {hours} hours",
+        "empty": "No transcriptions or purchases yet.",
+        "date": "Date",
+        "item": "Item",
+        "minutes": "Minutes",
+        "refunded": "Refunded"
       }
     }
   },
@@ -3600,6 +3646,30 @@
                 "skipped": "Not encoded",
                 "failed_hint": "Encoding failed. The video still plays, at its original quality.",
                 "skipped_hint": "Adaptive encoding is off, so this plays at its original quality."
+              },
+              "transcription": {
+                "generate": "Generate transcription",
+                "generate_minutes": "Generate transcription · ~{minutes} min",
+                "retranscribe": "Re-transcribe",
+                "retranscribe_minutes": "Re-transcribe · ~{minutes} min",
+                "transcribe": "Transcribe",
+                "cancel": "Cancel",
+                "turn_on": "Turn on in Settings › Video",
+                "ask_admin_turn_on": "Ask an admin to turn on transcription",
+                "needs_minutes": "Generate transcription · needs {minutes} min",
+                "buy_minutes": "Buy minutes",
+                "ask_admin_buy": "Ask an admin to buy transcription minutes",
+                "chip_off": "Transcription off",
+                "chip_off_tooltip": "Transcription is turned off for this organization.",
+                "chip_exhausted": "Out of minutes",
+                "chip_exhausted_tooltip": "This video needs {minutes} min; {left} min left.",
+                "confirm_title": "Transcribe this video?",
+                "confirm_retranscribe_title": "Re-transcribe this video?",
+                "confirm_uses": "This uses about {minutes} transcription minutes.",
+                "confirm_uses_left": "This uses about {minutes} transcription minutes. You'll have {left} min left.",
+                "confirm_unknown_length": "Minutes are charged for the video's length once it's transcribed.",
+                "confirm_retranscribe_warning": "This replaces the current transcript and uses minutes again.",
+                "off_tooltip": "Transcription is off by default. Turn it on in Settings › Video. Every transcription then uses the account's minutes."
               }
             },
             "document": {
@@ -6789,7 +6859,9 @@
       "transcript_fetch_failed": "Could not load transcript",
       "transcript_saved": "Transcript updated",
       "transcript_save_failed": "Could not save transcript",
-      "transcript_unavailable": "Transcript unavailable"
+      "transcript_unavailable": "Transcript unavailable",
+      "transcription_disabled": "Transcription is turned off for this organization",
+      "transcription_minutes_exhausted": "Not enough transcription minutes left for this video"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",
@@ -7081,7 +7153,13 @@
       "courses_created": "Draft SCORM courses created",
       "courses_create_failed": "Could not create courses from packages"
     },
-    "course_fetch_failed": "Failed to fetch course"
+    "course_fetch_failed": "Failed to fetch course",
+    "transcription": {
+      "enabled": "Video transcription turned on",
+      "disabled": "Video transcription turned off",
+      "update_failed": "Could not update video transcription",
+      "purchase_success": "Thanks! Your minutes will appear in a moment."
+    }
   },
   "specialization": {
     "course_tag": "Specialization"

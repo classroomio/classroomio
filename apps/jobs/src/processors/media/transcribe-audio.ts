@@ -1,5 +1,6 @@
 import { openAsBlob } from 'node:fs';
 
+import { chargeTranscriptionRun } from '@cio/core/services/transcription/transcription-minutes';
 import { getJobStep, getMediaJobById, updateMediaJob, upsertJobStep, upsertMediaTranscript } from '@cio/db/queries';
 import { ZTranscribeAudioPayload, type TTranscribeAudioPayload } from '@cio/jobs/payloads/media';
 import { isTranscriptionConfigured, normalizeWhisperLanguage } from '@cio/utils/functions';
@@ -193,6 +194,8 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
  * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI; a retry of a step that already
  * completed repeats the delete.
+ * Charges the organization's transcription minutes once the provider returns the transcript, before anything that can
+ * still fail or be canceled, since the provider has billed by then. A retry charges nothing more.
  * Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
@@ -247,6 +250,14 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
 
     const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
+
+    await chargeTranscriptionRun({
+      mediaJobId,
+      orgId: actorContext.organizationId,
+      assetId,
+      triggeredBy: actorContext.userId,
+      durationSeconds: transcript.durationSeconds
+    });
 
     await throwIfCancelRequested(mediaJobId);
 

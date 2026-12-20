@@ -58,6 +58,8 @@ export type PlanEntitlements = {
   aiTokens: number;
   /** Media library storage in bytes: uploaded videos and documents. External embeds such as YouTube do not count. */
   storageBytes: number;
+  /** Transcription minutes included each month, shared by the account. Bought minutes come on top. */
+  transcriptionMinutes: number;
   api: PlanApiEntitlements;
   features: Record<PlanFeature, boolean>;
 };
@@ -170,6 +172,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: 5,
     aiTokens: 500_000,
     storageBytes: 0,
+    transcriptionMinutes: 0,
     api: {
       enabled: false,
       maxActiveKeys: 1,
@@ -185,6 +188,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: Infinity,
     aiTokens: 3_000_000,
     storageBytes: 50 * GIGABYTE,
+    transcriptionMinutes: 0,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -200,6 +204,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: Infinity,
     aiTokens: 3_000_000,
     storageBytes: 100 * GIGABYTE,
+    transcriptionMinutes: 60,
     api: {
       enabled: false,
       maxActiveKeys: 0,
@@ -215,6 +220,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: Infinity,
     aiTokens: 5_000_000,
     storageBytes: 500 * GIGABYTE,
+    transcriptionMinutes: 300,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -230,6 +236,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: Infinity,
     aiTokens: 10_000_000,
     storageBytes: 2048 * GIGABYTE,
+    transcriptionMinutes: 1_200,
     api: {
       enabled: true,
       maxActiveKeys: 25,
@@ -245,6 +252,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     courses: Infinity,
     aiTokens: 15_000_000,
     storageBytes: Infinity,
+    transcriptionMinutes: Infinity,
     api: {
       enabled: true,
       maxActiveKeys: 25,

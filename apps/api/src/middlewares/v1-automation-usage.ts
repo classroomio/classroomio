@@ -43,6 +43,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/assets/:assetId/thumbnails': { GET: 'get_asset_thumbnails' },
   '/public-api/v1/assets/:assetId/thumbnails/regenerate': { POST: 'regenerate_asset_thumbnails' },
   '/public-api/v1/assets/:assetId/thumbnail': { PUT: 'set_asset_thumbnail' },
+  '/public-api/v1/assets/:assetId/transcribe': { POST: 'transcribe_video' },
   '/public-api/v1/team': { GET: 'list_team_members' },
   '/public-api/v1/team/invites': { POST: 'invite_team_members' },
   '/public-api/v1/team/invite-link': {
@@ -56,6 +57,10 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     DELETE: 'remove_team_member'
   },
   '/public-api/v1/organization': { GET: 'get_organization', PATCH: 'update_organization' },
+  '/public-api/v1/organization/transcription': {
+    GET: 'get_transcription_settings',
+    PATCH: 'update_transcription_settings'
+  },
   '/public-api/v1/organization/customization': {
     GET: 'get_organization_customization',
     PATCH: 'update_organization_customization'

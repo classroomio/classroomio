@@ -56,7 +56,8 @@ const ORGANIZATION = {
     academies: { used: 1, limit: 1 },
     templates: { used: 4, limit: null },
     courses: { used: 3, limit: null },
-    storageBytes: { used: 3 * 1024 ** 3, limit: 25 * 1024 ** 3 }
+    storageBytes: { used: 3 * 1024 ** 3, limit: 25 * 1024 ** 3 },
+    transcriptionMinutes: { used: 12, limit: 60 }
   }
 };
 

@@ -1,9 +1,9 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
-import { listMediaTranscriptsByAssetIds } from '@cio/db/queries/media-transcript';
+import { hasActiveMediaJobForAsset, listMediaTranscriptsByAssetIds } from '@cio/db/queries/media-transcript';
 import { getActiveNegativeYoutubeCaption } from '@cio/db/queries/youtube-caption';
 
-import { startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
+import { startYoutubeCaptionsJob } from '../jobs/media-jobs';
 import { getLesson } from '../lesson/lesson';
 import { VIDEO_LEVEL_LANGUAGE_KEY, resolveRequestLanguage } from '../youtube-captions/language';
 import {
@@ -159,8 +159,7 @@ export async function getLessonVideoTranscript(
 
   // An upload still being transcribed leaves the lesson just as ungrounded as a
   // missing caption track, so it also blocks `ready`.
-  const uploadReason =
-    missingUploadAssetIds.length > 0 ? await warmMissingUploads(orgId, missingUploadAssetIds, options) : null;
+  const uploadReason = missingUploadAssetIds.length > 0 ? await warmMissingUploads(orgId, missingUploadAssetIds) : null;
   const partialReason: PendingCaptionReason | null = pendingReason ?? uploadReason;
 
   const transcript = allAssetIds
@@ -206,7 +205,7 @@ export async function getLessonVideoTranscript(
 
 function buildPartialUploadMessage(reason: PendingCaptionReason): string {
   if (reason === 'unavailable') {
-    return 'Only part of this lesson has a transcript — an uploaded video cannot be transcribed. Do not fill the gap from the video title.';
+    return 'Only part of this lesson has a transcript — an uploaded video has not been transcribed. An admin or tutor can transcribe it from the video block menu. Do not fill the gap from the video title.';
   }
 
   return 'Only part of this lesson has a transcript — an uploaded video is still being transcribed. Ask again shortly.';
@@ -284,44 +283,13 @@ async function filterOutKnownUnavailable(videos: LessonYoutubeVideo[]): Promise<
 }
 
 /**
- * Upload post-processing is fire-and-forget at asset creation, so an upload can
- * reach here with no transcript and no job. Reporting `fetching` without
- * queueing one would leave the agent retrying something nothing is working on.
+ * Uploads are transcribed only when an admin or tutor asks for it and pays in transcription minutes, so the assistant
+ * never starts one. An upload with a run queued or running is `fetching`; any other is `unavailable`.
  */
-async function warmMissingUploads(
-  orgId: string,
-  assetIds: string[],
-  options: GetLessonVideoTranscriptOptions
-): Promise<PendingCaptionReason> {
-  const outcomes = await Promise.all(
-    assetIds.map(async (assetId) => {
-      try {
-        await startTranscriptionOnlyMediaJob({
-          organizationId: orgId,
-          assetId,
-          triggeredByProfileId: options.userId ?? null
-        });
+async function warmMissingUploads(orgId: string, assetIds: string[]): Promise<PendingCaptionReason> {
+  const outcomes = await Promise.all(assetIds.map((assetId) => hasActiveMediaJobForAsset(assetId, orgId)));
 
-        return 'fetching' as const;
-      } catch (error) {
-        const code = error instanceof AppError ? error.code : null;
-
-        if (code === ErrorCodes.CONFLICT || code === ErrorCodes.ORG_MEDIA_JOB_LIMIT_REACHED) {
-          return 'fetching' as const;
-        }
-
-        if (code === ErrorCodes.OPENAI_KEY_MISSING || code === ErrorCodes.ASSET_NOT_TRANSCRIBABLE) {
-          return 'unavailable' as const;
-        }
-
-        console.error('warmMissingUploads failed:', error);
-
-        return 'unavailable' as const;
-      }
-    })
-  );
-
-  return outcomes.includes('fetching') ? 'fetching' : 'unavailable';
+  return outcomes.includes(true) ? 'fetching' : 'unavailable';
 }
 
 async function enqueueCaptionFetches(
@@ -373,7 +341,7 @@ function buildEmptyTranscriptMessage(input: {
   }
 
   if (hasUploadVideos) {
-    return 'This lesson has an uploaded video, but no transcript is available yet — transcription may still be processing.';
+    return 'This lesson has an uploaded video, but no transcript is available yet. It may still be transcribing, or nobody has transcribed it: an admin or tutor can transcribe it from the video block menu.';
   }
 
   return 'No transcript is available for this lesson.';

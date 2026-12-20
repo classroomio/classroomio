@@ -24,6 +24,7 @@
         { key: 'settings.tabs.teams_tab', path: '/settings/teams' },
         { key: 'settings.tabs.customize_lms_tab', path: '/settings/customize-lms', isNew: true },
         { key: 'settings.tabs.emails_tab', path: '/settings/emails' },
+        { key: 'settings.tabs.video_tab', path: '/settings/video' },
         { key: 'settings.tabs.billing_tab', path: '/settings/billing' }
       ]
     },

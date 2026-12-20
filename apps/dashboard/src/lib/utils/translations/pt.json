@@ -477,7 +477,9 @@
       "added_to_lesson": "Vídeo adicionado à aula",
       "document_added_to_lesson": "Documento adicionado à lição",
       "documents_added_to_lesson": "Documentos adicionados à lição",
-      "transcript_unavailable": "Transcrição indisponível"
+      "transcript_unavailable": "Transcrição indisponível",
+      "transcription_disabled": "A transcrição está desativada para esta organização",
+      "transcription_minutes_exhausted": "Não há minutos de transcrição suficientes para este vídeo"
     },
     "tags": {
       "group_created": "Grupo de tags criado",
@@ -613,7 +615,13 @@
       "courses_created": "Cursos SCORM em rascunho criados",
       "courses_create_failed": "Não foi possível criar cursos a partir dos pacotes"
     },
-    "course_fetch_failed": "Falha ao buscar o curso"
+    "course_fetch_failed": "Falha ao buscar o curso",
+    "transcription": {
+      "enabled": "Transcrição de vídeo ativada",
+      "disabled": "Transcrição de vídeo desativada",
+      "update_failed": "Não foi possível atualizar a transcrição de vídeo",
+      "purchase_success": "Obrigado! Seus minutos aparecerão em instantes."
+    }
   },
   "explore": {
     "heading": "Explorar",
@@ -2781,6 +2789,30 @@
                 "skipped": "Não codificado",
                 "failed_hint": "Falha na codificação. O vídeo continua sendo reproduzido em sua qualidade original.",
                 "skipped_hint": "A codificação adaptativa está desativada, portanto, o vídeo é reproduzido em sua qualidade original."
+              },
+              "transcription": {
+                "generate": "Gerar transcrição",
+                "generate_minutes": "Gerar transcrição · ~{minutes} min",
+                "retranscribe": "Transcrever novamente",
+                "retranscribe_minutes": "Transcrever novamente · ~{minutes} min",
+                "transcribe": "Transcrever",
+                "cancel": "Cancelar",
+                "turn_on": "Ativar em Configurações › Vídeo",
+                "ask_admin_turn_on": "Peça a um administrador para ativar a transcrição",
+                "needs_minutes": "Gerar transcrição · precisa de {minutes} min",
+                "buy_minutes": "Comprar minutos",
+                "ask_admin_buy": "Peça a um administrador para comprar minutos de transcrição",
+                "chip_off": "Transcrição desativada",
+                "chip_off_tooltip": "A transcrição está desativada para esta organização.",
+                "chip_exhausted": "Sem minutos",
+                "chip_exhausted_tooltip": "Este vídeo precisa de {minutes} min; restam {left} min.",
+                "confirm_title": "Transcrever este vídeo?",
+                "confirm_retranscribe_title": "Transcrever este vídeo novamente?",
+                "confirm_uses": "Isso usa cerca de {minutes} minutos de transcrição.",
+                "confirm_uses_left": "Isso usa cerca de {minutes} minutos de transcrição. Restarão {left} min.",
+                "confirm_unknown_length": "Os minutos são cobrados pela duração do vídeo depois de transcrito.",
+                "confirm_retranscribe_warning": "Isso substitui a transcrição atual e usa minutos novamente.",
+                "off_tooltip": "A transcrição vem desativada por padrão. Ative em Configurações › Vídeo. Cada transcrição passa a usar os minutos da conta."
               }
             },
             "slide": {
@@ -5402,7 +5434,8 @@
       "ai_credits_tab": "Créditos de IA",
       "ai_tutor_tab": "Tutor de IA",
       "notifications_tab": "Notificações",
-      "emails_tab": "E-mails"
+      "emails_tab": "E-mails",
+      "video_tab": "Vídeo"
     },
     "subheadings": {
       "view_site": "Sua academia"
@@ -5796,6 +5829,51 @@
         "recipients": "Enviar para",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Insira até 5 endereços de e-mail válidos, separados por vírgulas."
+      }
+    },
+    "video": {
+      "sub_title": "Vídeo",
+      "page_subtitle": "Ative a transcrição de vídeos e gerencie seus minutos de transcrição.",
+      "transcription": {
+        "heading": "Transcrição de vídeo",
+        "label": "Transcrever vídeos enviados",
+        "description": "As transcrições alimentam as legendas e o assistente de IA. Nada é transcrito automaticamente: você escolhe cada vídeo na sua lição, e ele usa minutos de transcrição."
+      },
+      "minutes": {
+        "title": "Minutos de transcrição",
+        "shared": "Compartilhados por todas as organizações da sua conta.",
+        "buy": "Comprar minutos",
+        "unlimited": "Ilimitado",
+        "used_this_month": "{minutes} min transcritos este mês",
+        "available": "{minutes} min restantes",
+        "included": "Incluídos este mês",
+        "included_used": "{used} de {total} min usados",
+        "resets_on": "Reinicia em {date}",
+        "no_included": "Seu plano não inclui minutos mensais. Compre minutos para transcrever vídeos.",
+        "purchased": "Minutos comprados",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Usados depois dos minutos incluídos. Nunca expiram.",
+        "pending": "{minutes} min estão reservados por transcrições em andamento.",
+        "upgrade_to_buy": "Mude para um plano pago para comprar minutos de transcrição."
+      },
+      "buy": {
+        "title": "Comprar minutos de transcrição",
+        "description": "Os minutos são compartilhados por todas as organizações da sua conta e nunca expiram.",
+        "hours": "{hours} horas",
+        "popular": "Mais popular",
+        "cancel": "Cancelar",
+        "continue": "Continuar para o pagamento"
+      },
+      "history": {
+        "title": "Histórico",
+        "description": "Vídeos transcritos e minutos comprados na sua conta.",
+        "untitled_video": "Vídeo sem título",
+        "purchase": "{hours} horas compradas",
+        "empty": "Nenhuma transcrição ou compra ainda.",
+        "date": "Data",
+        "item": "Item",
+        "minutes": "Minutos",
+        "refunded": "Reembolsado"
       }
     }
   },

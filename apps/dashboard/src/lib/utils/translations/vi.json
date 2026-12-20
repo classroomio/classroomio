@@ -477,7 +477,9 @@
       "added_to_lesson": "Video đã được thêm vào bài học",
       "document_added_to_lesson": "Đã thêm tài liệu vào bài học",
       "documents_added_to_lesson": "Đã thêm các tài liệu vào bài học",
-      "transcript_unavailable": "Không có bản ghi"
+      "transcript_unavailable": "Không có bản ghi",
+      "transcription_disabled": "Phiên âm đang tắt cho tổ chức này",
+      "transcription_minutes_exhausted": "Không còn đủ phút phiên âm cho video này"
     },
     "tags": {
       "group_created": "Đã tạo nhóm thẻ",
@@ -613,7 +615,13 @@
       "courses_created": "Đã tạo các khóa học SCORM nháp",
       "courses_create_failed": "Không thể tạo khóa học từ các gói"
     },
-    "course_fetch_failed": "Không thể tải khóa học"
+    "course_fetch_failed": "Không thể tải khóa học",
+    "transcription": {
+      "enabled": "Đã bật phiên âm video",
+      "disabled": "Đã tắt phiên âm video",
+      "update_failed": "Không thể cập nhật phiên âm video",
+      "purchase_success": "Cảm ơn bạn! Số phút sẽ xuất hiện trong giây lát."
+    }
   },
   "explore": {
     "heading": "Khám phá",
@@ -2781,6 +2789,30 @@
                 "skipped": "Chưa được mã hóa",
                 "failed_hint": "Mã hóa thất bại. Video vẫn phát ở chất lượng gốc.",
                 "skipped_hint": "Mã hóa thích ứng đã tắt, vì vậy video phát ở chất lượng gốc."
+              },
+              "transcription": {
+                "generate": "Tạo bản phiên âm",
+                "generate_minutes": "Tạo bản phiên âm · ~{minutes} phút",
+                "retranscribe": "Phiên âm lại",
+                "retranscribe_minutes": "Phiên âm lại · ~{minutes} phút",
+                "transcribe": "Phiên âm",
+                "cancel": "Hủy",
+                "turn_on": "Bật trong Cài đặt › Video",
+                "ask_admin_turn_on": "Hãy nhờ quản trị viên bật phiên âm",
+                "needs_minutes": "Tạo bản phiên âm · cần {minutes} phút",
+                "buy_minutes": "Mua phút",
+                "ask_admin_buy": "Hãy nhờ quản trị viên mua phút phiên âm",
+                "chip_off": "Phiên âm đang tắt",
+                "chip_off_tooltip": "Phiên âm đang tắt cho tổ chức này.",
+                "chip_exhausted": "Hết phút",
+                "chip_exhausted_tooltip": "Video này cần {minutes} phút; còn {left} phút.",
+                "confirm_title": "Phiên âm video này?",
+                "confirm_retranscribe_title": "Phiên âm lại video này?",
+                "confirm_uses": "Việc này dùng khoảng {minutes} phút phiên âm.",
+                "confirm_uses_left": "Việc này dùng khoảng {minutes} phút phiên âm. Bạn sẽ còn {left} phút.",
+                "confirm_unknown_length": "Số phút được tính theo độ dài video sau khi phiên âm.",
+                "confirm_retranscribe_warning": "Việc này thay thế bản phiên âm hiện tại và dùng thêm phút.",
+                "off_tooltip": "Phiên âm mặc định đang tắt. Bật trong Cài đặt › Video. Sau đó mỗi lần phiên âm sẽ dùng số phút của tài khoản."
               }
             },
             "slide": {
@@ -5402,7 +5434,8 @@
       "ai_credits_tab": "Tín dụng AI",
       "ai_tutor_tab": "Gia sư AI",
       "notifications_tab": "Thông báo",
-      "emails_tab": "Email"
+      "emails_tab": "Email",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Học viện của bạn"
@@ -5796,6 +5829,51 @@
         "recipients": "Gửi tới",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Nhập tối đa 5 địa chỉ email hợp lệ, phân tách bằng dấu phẩy."
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Bật phiên âm video và quản lý số phút phiên âm của bạn.",
+      "transcription": {
+        "heading": "Phiên âm video",
+        "label": "Phiên âm video đã tải lên",
+        "description": "Bản phiên âm hỗ trợ phụ đề và trợ lý AI. Không có gì được phiên âm tự động: bạn chọn từng video trong bài học của nó, và việc này dùng phút phiên âm."
+      },
+      "minutes": {
+        "title": "Phút phiên âm",
+        "shared": "Dùng chung cho mọi tổ chức trong tài khoản của bạn.",
+        "buy": "Mua phút",
+        "unlimited": "Không giới hạn",
+        "used_this_month": "Đã phiên âm {minutes} phút trong tháng này",
+        "available": "Còn {minutes} phút",
+        "included": "Bao gồm trong tháng này",
+        "included_used": "Đã dùng {used}/{total} phút",
+        "resets_on": "Đặt lại vào {date}",
+        "no_included": "Gói của bạn không bao gồm phút hằng tháng. Hãy mua phút để phiên âm video.",
+        "purchased": "Phút đã mua",
+        "minutes": "{minutes} phút",
+        "purchased_hint": "Được dùng sau số phút đi kèm gói. Không bao giờ hết hạn.",
+        "pending": "{minutes} phút đang được giữ cho các bản phiên âm đang chạy.",
+        "upgrade_to_buy": "Nâng cấp lên gói trả phí để mua phút phiên âm."
+      },
+      "buy": {
+        "title": "Mua phút phiên âm",
+        "description": "Số phút được dùng chung cho mọi tổ chức trong tài khoản và không bao giờ hết hạn.",
+        "hours": "{hours} giờ",
+        "popular": "Phổ biến nhất",
+        "cancel": "Hủy",
+        "continue": "Tiếp tục thanh toán"
+      },
+      "history": {
+        "title": "Lịch sử",
+        "description": "Các video đã phiên âm và số phút đã mua trong tài khoản của bạn.",
+        "untitled_video": "Video không có tiêu đề",
+        "purchase": "Đã mua {hours} giờ",
+        "empty": "Chưa có bản phiên âm hoặc giao dịch mua nào.",
+        "date": "Ngày",
+        "item": "Mục",
+        "minutes": "Phút",
+        "refunded": "Đã hoàn tiền"
       }
     }
   },

@@ -477,7 +477,9 @@
       "added_to_lesson": "Vidéo ajoutée à la leçon",
       "document_added_to_lesson": "Document ajouté à la leçon",
       "documents_added_to_lesson": "Documents ajoutés à la leçon",
-      "transcript_unavailable": "Transcription indisponible"
+      "transcript_unavailable": "Transcription indisponible",
+      "transcription_disabled": "La transcription est désactivée pour cette organisation",
+      "transcription_minutes_exhausted": "Pas assez de minutes de transcription pour cette vidéo"
     },
     "tags": {
       "group_created": "Groupe de balises créé",
@@ -613,7 +615,13 @@
       "courses_created": "Cours SCORM à l'état de brouillon créés",
       "courses_create_failed": "Impossible de créer des cours à partir des packages"
     },
-    "course_fetch_failed": "Impossible de récupérer le cours"
+    "course_fetch_failed": "Impossible de récupérer le cours",
+    "transcription": {
+      "enabled": "Transcription vidéo activée",
+      "disabled": "Transcription vidéo désactivée",
+      "update_failed": "Impossible de mettre à jour la transcription vidéo",
+      "purchase_success": "Merci ! Vos minutes apparaîtront dans un instant."
+    }
   },
   "explore": {
     "heading": "Explorer",
@@ -2781,6 +2789,30 @@
                 "skipped": "Non encodé",
                 "failed_hint": "Échec de l'encodage. La vidéo est lue en qualité originale.",
                 "skipped_hint": "L'encodage adaptatif est désactivé ; la vidéo est donc lue en qualité originale."
+              },
+              "transcription": {
+                "generate": "Générer la transcription",
+                "generate_minutes": "Générer la transcription · ~{minutes} min",
+                "retranscribe": "Retranscrire",
+                "retranscribe_minutes": "Retranscrire · ~{minutes} min",
+                "transcribe": "Transcrire",
+                "cancel": "Annuler",
+                "turn_on": "Activer dans Paramètres › Vidéo",
+                "ask_admin_turn_on": "Demandez à un administrateur d'activer la transcription",
+                "needs_minutes": "Générer la transcription · {minutes} min nécessaires",
+                "buy_minutes": "Acheter des minutes",
+                "ask_admin_buy": "Demandez à un administrateur d'acheter des minutes de transcription",
+                "chip_off": "Transcription désactivée",
+                "chip_off_tooltip": "La transcription est désactivée pour cette organisation.",
+                "chip_exhausted": "Plus de minutes",
+                "chip_exhausted_tooltip": "Cette vidéo nécessite {minutes} min ; il en reste {left}.",
+                "confirm_title": "Transcrire cette vidéo ?",
+                "confirm_retranscribe_title": "Retranscrire cette vidéo ?",
+                "confirm_uses": "Cela utilise environ {minutes} minutes de transcription.",
+                "confirm_uses_left": "Cela utilise environ {minutes} minutes de transcription. Il vous restera {left} min.",
+                "confirm_unknown_length": "Les minutes sont décomptées selon la durée de la vidéo une fois transcrite.",
+                "confirm_retranscribe_warning": "Cela remplace la transcription actuelle et utilise de nouveau des minutes.",
+                "off_tooltip": "La transcription est désactivée par défaut. Activez-la dans Paramètres › Vidéo. Chaque transcription utilise ensuite les minutes du compte."
               }
             },
             "slide": {
@@ -5402,7 +5434,8 @@
       "ai_credits_tab": "Crédits IA",
       "ai_tutor_tab": "Tuteur IA",
       "notifications_tab": "Notifications",
-      "emails_tab": "E-mails"
+      "emails_tab": "E-mails",
+      "video_tab": "Vidéo"
     },
     "subheadings": {
       "view_site": "Votre académie"
@@ -5796,6 +5829,51 @@
         "recipients": "Envoyer à",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Saisissez jusqu'à 5 adresses e-mail valides, séparées par des virgules."
+      }
+    },
+    "video": {
+      "sub_title": "Vidéo",
+      "page_subtitle": "Activez la transcription vidéo et gérez vos minutes de transcription.",
+      "transcription": {
+        "heading": "Transcription vidéo",
+        "label": "Transcrire les vidéos importées",
+        "description": "Les transcriptions alimentent les sous-titres et l'assistant IA. Rien n'est transcrit automatiquement : vous choisissez chaque vidéo depuis sa leçon, et elle utilise des minutes de transcription."
+      },
+      "minutes": {
+        "title": "Minutes de transcription",
+        "shared": "Partagées par toutes les organisations de votre compte.",
+        "buy": "Acheter des minutes",
+        "unlimited": "Illimité",
+        "used_this_month": "{minutes} min transcrites ce mois-ci",
+        "available": "{minutes} min restantes",
+        "included": "Inclus ce mois-ci",
+        "included_used": "{used} sur {total} min utilisées",
+        "resets_on": "Réinitialisation le {date}",
+        "no_included": "Votre forfait n'inclut pas de minutes mensuelles. Achetez des minutes pour transcrire des vidéos.",
+        "purchased": "Minutes achetées",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Utilisées après vos minutes incluses. Elles n'expirent jamais.",
+        "pending": "{minutes} min sont réservées par des transcriptions en cours.",
+        "upgrade_to_buy": "Passez à un forfait payant pour acheter des minutes de transcription."
+      },
+      "buy": {
+        "title": "Acheter des minutes de transcription",
+        "description": "Les minutes sont partagées par toutes les organisations de votre compte et n'expirent jamais.",
+        "hours": "{hours} heures",
+        "popular": "Le plus populaire",
+        "cancel": "Annuler",
+        "continue": "Continuer vers le paiement"
+      },
+      "history": {
+        "title": "Historique",
+        "description": "Vidéos transcrites et minutes achetées sur votre compte.",
+        "untitled_video": "Vidéo sans titre",
+        "purchase": "{hours} heures achetées",
+        "empty": "Aucune transcription ni aucun achat pour l'instant.",
+        "date": "Date",
+        "item": "Élément",
+        "minutes": "Minutes",
+        "refunded": "Remboursé"
       }
     }
   },

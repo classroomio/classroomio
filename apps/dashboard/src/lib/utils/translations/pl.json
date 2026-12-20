@@ -477,7 +477,9 @@
       "added_to_lesson": "Film dodany do lekcji",
       "document_added_to_lesson": "Dokument dodany do lekcji",
       "documents_added_to_lesson": "Dokumenty dodane do lekcji",
-      "transcript_unavailable": "Transkrypcja niedostępna"
+      "transcript_unavailable": "Transkrypcja niedostępna",
+      "transcription_disabled": "Transkrypcja jest wyłączona dla tej organizacji",
+      "transcription_minutes_exhausted": "Za mało minut transkrypcji dla tego filmu"
     },
     "tags": {
       "group_created": "Utworzono grupę tagów",
@@ -613,7 +615,13 @@
       "courses_created": "Utworzono wersje robocze kursów SCORM",
       "courses_create_failed": "Nie udało się utworzyć kursów z pakietów"
     },
-    "course_fetch_failed": "Nie udało się pobrać kursu"
+    "course_fetch_failed": "Nie udało się pobrać kursu",
+    "transcription": {
+      "enabled": "Transkrypcja wideo włączona",
+      "disabled": "Transkrypcja wideo wyłączona",
+      "update_failed": "Nie udało się zaktualizować transkrypcji wideo",
+      "purchase_success": "Dziękujemy! Minuty pojawią się za chwilę."
+    }
   },
   "explore": {
     "heading": "Eksploruj",
@@ -2781,6 +2789,30 @@
                 "skipped": "Niezakodowano",
                 "failed_hint": "Kodowanie nie powiodło się. Film nadal odtwarza się w oryginalnej jakości.",
                 "skipped_hint": "Kodowanie adaptacyjne jest wyłączone, więc film odtwarza się w oryginalnej jakości."
+              },
+              "transcription": {
+                "generate": "Wygeneruj transkrypcję",
+                "generate_minutes": "Wygeneruj transkrypcję · ~{minutes} min",
+                "retranscribe": "Transkrybuj ponownie",
+                "retranscribe_minutes": "Transkrybuj ponownie · ~{minutes} min",
+                "transcribe": "Transkrybuj",
+                "cancel": "Anuluj",
+                "turn_on": "Włącz w Ustawieniach › Wideo",
+                "ask_admin_turn_on": "Poproś administratora o włączenie transkrypcji",
+                "needs_minutes": "Wygeneruj transkrypcję · potrzeba {minutes} min",
+                "buy_minutes": "Kup minuty",
+                "ask_admin_buy": "Poproś administratora o zakup minut transkrypcji",
+                "chip_off": "Transkrypcja wyłączona",
+                "chip_off_tooltip": "Transkrypcja jest wyłączona dla tej organizacji.",
+                "chip_exhausted": "Brak minut",
+                "chip_exhausted_tooltip": "Ten film potrzebuje {minutes} min; pozostało {left} min.",
+                "confirm_title": "Transkrybować ten film?",
+                "confirm_retranscribe_title": "Transkrybować ten film ponownie?",
+                "confirm_uses": "To zużyje około {minutes} minut transkrypcji.",
+                "confirm_uses_left": "To zużyje około {minutes} minut transkrypcji. Pozostanie {left} min.",
+                "confirm_unknown_length": "Minuty są naliczane według długości filmu po transkrypcji.",
+                "confirm_retranscribe_warning": "To zastąpi obecną transkrypcję i ponownie zużyje minuty.",
+                "off_tooltip": "Transkrypcja jest domyślnie wyłączona. Włącz ją w Ustawieniach › Wideo. Każda transkrypcja zużywa wtedy minuty konta."
               }
             },
             "slide": {
@@ -5402,7 +5434,8 @@
       "ai_credits_tab": "Kredyty AI",
       "ai_tutor_tab": "Nauczyciel AI",
       "notifications_tab": "Powiadomienia",
-      "emails_tab": "E-maile"
+      "emails_tab": "E-maile",
+      "video_tab": "Wideo"
     },
     "subheadings": {
       "view_site": "Twoja akademia"
@@ -5796,6 +5829,51 @@
         "recipients": "Wyślij do",
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Wpisz maksymalnie 5 prawidłowych adresów e-mail, oddzielonych przecinkami."
+      }
+    },
+    "video": {
+      "sub_title": "Wideo",
+      "page_subtitle": "Włącz transkrypcję wideo i zarządzaj minutami transkrypcji.",
+      "transcription": {
+        "heading": "Transkrypcja wideo",
+        "label": "Transkrybuj przesłane filmy",
+        "description": "Transkrypcje zasilają napisy i asystenta AI. Nic nie jest transkrybowane automatycznie: wybierasz każdy film z jego lekcji, a to zużywa minuty transkrypcji."
+      },
+      "minutes": {
+        "title": "Minuty transkrypcji",
+        "shared": "Wspólne dla wszystkich organizacji na Twoim koncie.",
+        "buy": "Kup minuty",
+        "unlimited": "Bez limitu",
+        "used_this_month": "{minutes} min przetranskrybowano w tym miesiącu",
+        "available": "Pozostało {minutes} min",
+        "included": "W pakiecie w tym miesiącu",
+        "included_used": "Wykorzystano {used} z {total} min",
+        "resets_on": "Odnawia się {date}",
+        "no_included": "Twój plan nie zawiera miesięcznych minut. Kup minuty, aby transkrybować filmy.",
+        "purchased": "Kupione minuty",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Zużywane po minutach z pakietu. Nigdy nie wygasają.",
+        "pending": "{minutes} min jest zarezerwowanych przez trwające transkrypcje.",
+        "upgrade_to_buy": "Przejdź na płatny plan, aby kupić minuty transkrypcji."
+      },
+      "buy": {
+        "title": "Kup minuty transkrypcji",
+        "description": "Minuty są wspólne dla wszystkich organizacji na Twoim koncie i nigdy nie wygasają.",
+        "hours": "{hours} godz.",
+        "popular": "Najpopularniejszy",
+        "cancel": "Anuluj",
+        "continue": "Przejdź do płatności"
+      },
+      "history": {
+        "title": "Historia",
+        "description": "Przetranskrybowane filmy i kupione minuty na Twoim koncie.",
+        "untitled_video": "Film bez tytułu",
+        "purchase": "Kupiono {hours} godz.",
+        "empty": "Brak transkrypcji i zakupów.",
+        "date": "Data",
+        "item": "Pozycja",
+        "minutes": "Minuty",
+        "refunded": "Zwrócono"
       }
     }
   },

@@ -12,7 +12,14 @@ const state = vi.hoisted(() => ({
   downloads: [] as string[],
   cancelRequested: false,
   failUpload: false,
+  charges: [] as Record<string, unknown>[],
   env: {} as Record<string, string | undefined>
+}));
+
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
+  chargeTranscriptionRun: async (input: Record<string, unknown>) => {
+    state.charges.push(input);
+  }
 }));
 
 vi.mock('../../config/env', () => ({ env: state.env }));
@@ -116,6 +123,7 @@ beforeEach(() => {
   state.downloads.length = 0;
   state.cancelRequested = false;
   state.failUpload = false;
+  state.charges.length = 0;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -154,6 +162,15 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     });
     expect(state.steps.get('transcribe-audio')?.status).toBe('completed');
     expect(state.jobUpdates.at(-1)).toMatchObject({ status: 'completed', stage: 'done', costCents: 42 });
+    expect(state.charges).toEqual([
+      {
+        mediaJobId: payload.mediaJobId,
+        orgId: payload.actorContext.organizationId,
+        assetId: payload.assetId,
+        triggeredBy: payload.actorContext.userId,
+        durationSeconds: 7_200
+      }
+    ]);
   });
 
   it('stores the speech model AssemblyAI reports having used', async () => {
@@ -254,6 +271,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(result.provider).toBe('assemblyai');
     expect(methods(fetchMock)).toEqual(['DELETE']);
     expect(state.transcripts).toHaveLength(0);
+    expect(state.charges).toHaveLength(0);
   });
 
   it('keeps the transcript at AssemblyAI when saving the captions fails', async () => {
@@ -264,6 +282,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     await expect(processTranscribeAudio(payload)).rejects.toThrow('storage down');
 
     expect(methods(fetchMock)).not.toContain('DELETE');
+    expect(state.charges).toHaveLength(1);
   });
 
   it('forgets a transcript AssemblyAI failed so the retry submits afresh', async () => {
@@ -278,6 +297,7 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(state.steps.get('transcribe-audio')?.status).toBe('failed');
     expect(methods(failedFetch)).toContain('DELETE');
     expect(state.transcripts).toHaveLength(0);
+    expect(state.charges).toHaveLength(0);
   });
 
   it('keeps the stored transcript id when polling fails for another reason', async () => {

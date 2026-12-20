@@ -689,7 +689,8 @@
       "customize_lms_tab": "Personalizza l'LMS",
       "emails_tab": "E-mail",
       "domains_tab": "Domini",
-      "teams_tab": "Squadre"
+      "teams_tab": "Squadre",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "Modelli di posta elettronica",
@@ -1564,6 +1565,51 @@
         "quantity_hint": "pacchi",
         "preview": "{quantity} pacchetto/i · {tokens} crediti · ${dollars}",
         "buy_button": "Acquista per ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Attiva la trascrizione dei video e gestisci i tuoi minuti di trascrizione.",
+      "transcription": {
+        "heading": "Trascrizione video",
+        "label": "Trascrivi i video caricati",
+        "description": "Le trascrizioni alimentano i sottotitoli e l'assistente IA. Nulla viene trascritto automaticamente: scegli ogni video dalla sua lezione e utilizza minuti di trascrizione."
+      },
+      "minutes": {
+        "title": "Minuti di trascrizione",
+        "shared": "Condivisi da tutte le organizzazioni del tuo account.",
+        "buy": "Acquista minuti",
+        "unlimited": "Illimitati",
+        "used_this_month": "{minutes} min trascritti questo mese",
+        "available": "{minutes} min rimanenti",
+        "included": "Inclusi questo mese",
+        "included_used": "{used} di {total} min usati",
+        "resets_on": "Si azzera il {date}",
+        "no_included": "Il tuo piano non include minuti mensili. Acquista minuti per trascrivere i video.",
+        "purchased": "Minuti acquistati",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Usati dopo i minuti inclusi. Non scadono mai.",
+        "pending": "{minutes} min sono riservati da trascrizioni in corso.",
+        "upgrade_to_buy": "Passa a un piano a pagamento per acquistare minuti di trascrizione."
+      },
+      "buy": {
+        "title": "Acquista minuti di trascrizione",
+        "description": "I minuti sono condivisi da tutte le organizzazioni del tuo account e non scadono mai.",
+        "hours": "{hours} ore",
+        "popular": "Il più popolare",
+        "cancel": "Annulla",
+        "continue": "Continua al pagamento"
+      },
+      "history": {
+        "title": "Cronologia",
+        "description": "Video trascritti e minuti acquistati nel tuo account.",
+        "untitled_video": "Video senza titolo",
+        "purchase": "{hours} ore acquistate",
+        "empty": "Ancora nessuna trascrizione o acquisto.",
+        "date": "Data",
+        "item": "Voce",
+        "minutes": "Minuti",
+        "refunded": "Rimborsato"
       }
     }
   },
@@ -3446,6 +3492,30 @@
                 "skipped": "Non codificato",
                 "failed_hint": "Codifica non riuscita. Il video viene comunque riprodotto alla sua qualità originale.",
                 "skipped_hint": "La codifica adattiva è disattivata, quindi il video viene riprodotto alla sua qualità originale."
+              },
+              "transcription": {
+                "generate": "Genera trascrizione",
+                "generate_minutes": "Genera trascrizione · ~{minutes} min",
+                "retranscribe": "Trascrivi di nuovo",
+                "retranscribe_minutes": "Trascrivi di nuovo · ~{minutes} min",
+                "transcribe": "Trascrivi",
+                "cancel": "Annulla",
+                "turn_on": "Attiva in Impostazioni › Video",
+                "ask_admin_turn_on": "Chiedi a un amministratore di attivare la trascrizione",
+                "needs_minutes": "Genera trascrizione · servono {minutes} min",
+                "buy_minutes": "Acquista minuti",
+                "ask_admin_buy": "Chiedi a un amministratore di acquistare minuti di trascrizione",
+                "chip_off": "Trascrizione disattivata",
+                "chip_off_tooltip": "La trascrizione è disattivata per questa organizzazione.",
+                "chip_exhausted": "Minuti esauriti",
+                "chip_exhausted_tooltip": "Questo video richiede {minutes} min; ne restano {left}.",
+                "confirm_title": "Trascrivere questo video?",
+                "confirm_retranscribe_title": "Trascrivere di nuovo questo video?",
+                "confirm_uses": "Utilizza circa {minutes} minuti di trascrizione.",
+                "confirm_uses_left": "Utilizza circa {minutes} minuti di trascrizione. Ti resteranno {left} min.",
+                "confirm_unknown_length": "I minuti vengono addebitati in base alla durata del video una volta trascritto.",
+                "confirm_retranscribe_warning": "Sostituisce la trascrizione attuale e utilizza di nuovo minuti.",
+                "off_tooltip": "La trascrizione è disattivata per impostazione predefinita. Attivala in Impostazioni › Video. Ogni trascrizione usa poi i minuti dell'account."
               }
             },
             "document": {
@@ -6565,7 +6635,9 @@
       "transcript_fetch_failed": "Impossibile caricare la trascrizione",
       "transcript_saved": "Trascrizione aggiornata",
       "transcript_save_failed": "Impossibile salvare la trascrizione",
-      "transcript_unavailable": "Trascrizione non disponibile"
+      "transcript_unavailable": "Trascrizione non disponibile",
+      "transcription_disabled": "La trascrizione è disattivata per questa organizzazione",
+      "transcription_minutes_exhausted": "Minuti di trascrizione insufficienti per questo video"
     },
     "lesson_video": {
       "generate_1080_completed": "Aggiunta la resa 1080p",
@@ -6868,7 +6940,13 @@
       "courses_created": "Corsi SCORM in bozza creati",
       "courses_create_failed": "Impossibile creare corsi dai pacchetti"
     },
-    "course_fetch_failed": "Impossibile recuperare il corso"
+    "course_fetch_failed": "Impossibile recuperare il corso",
+    "transcription": {
+      "enabled": "Trascrizione video attivata",
+      "disabled": "Trascrizione video disattivata",
+      "update_failed": "Impossibile aggiornare la trascrizione video",
+      "purchase_success": "Grazie! I tuoi minuti appariranno tra un attimo."
+    }
   },
   "specialization": {
     "course_tag": "Specializzazione"

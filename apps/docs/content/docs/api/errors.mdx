@@ -29,6 +29,7 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
 | `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked, or an API or MCP key's creator is no longer an org admin                  |
 | `403`         | The credential can't call this endpoint — missing scope, read-only connection, a plan without API access (`UPGRADE_REQUIRED`, checked on every request), or a full plan limit such as storage |
+| `402`         | The account has run out of transcription minutes (`TRANSCRIPTION_MINUTES_EXHAUSTED`), or the plan doesn't allow the action, such as another organization (`PLAN_UPGRADE_REQUIRED`) |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
 | `413`         | The declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
@@ -181,6 +182,18 @@ HLS encoding (the ladder a lesson video upload triggers) is the only concurrency
 
 **Fix:** On `409`, wait for the asset's own active job to finish and call the endpoint again. The HLS cap itself needs no client action while it's draining normally. If an encode is dead-lettered after exhausting its wait budget, it needs an operator replay (re-enqueue the `hls-encode` job for that asset) — it does not resume on its own.
 
+### Transcription is turned off
+
+Status `403`, with `code` `TRANSCRIPTION_DISABLED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the organization has video transcription turned off. Transcription is off for every organization until an admin turns it on. A linked YouTube video is not affected: it fetches the platform's captions, which use no minutes.
+
+**Fix:** An admin turns it on in **Settings → Video**, or with `PATCH /organization/transcription` and `{ "enabled": true }`.
+
+### Not enough transcription minutes
+
+Status `402`, with `code` `TRANSCRIPTION_MINUTES_EXHAUSTED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the account doesn't have enough minutes left for it. A video uses one minute per started minute of audio, and minutes held by transcriptions already queued or running count as used. A linked YouTube video uses no minutes.
+
+**Fix:** Check the balance with `GET /organization/transcription`. Included minutes reset on the first of each month (UTC). An admin can buy more minutes in **Settings → Video**; buying minutes isn't available through the API.
+
 ### Student seat limit reached
 
 Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` with `activate: true` when activating the student needs a seat and your plan has none left. This is not the plan-without-API-access error: the same key keeps working for other calls. Activating with a key whose creator is not an org admin returns `403` with `code` `ORG_TEAM_NOT_AUTHORIZED`.
@@ -251,7 +264,7 @@ A link that doesn't declare its size is accepted with `202`; the limit is enforc
 
 ### Video processing could not be queued
 
-Status `503`, with `code` `MEDIA_PROCESSING_NOT_QUEUED`, from `POST /assets/{assetId}/complete` when the upload was recorded but its media processing (thumbnails and transcription) or adaptive-bitrate encoding could not be queued. The error message names the stage that was not accepted.
+Status `503`, with `code` `MEDIA_PROCESSING_NOT_QUEUED`, from `POST /assets/{assetId}/complete` when the upload was recorded but its media processing (thumbnails) or adaptive-bitrate encoding could not be queued. The error message names the stage that was not accepted.
 
 **Fix:** Call `POST /assets/{assetId}/complete` again with the same `assetId`. The upload stays recorded, so do not upload the file again. A video imported from a link is also kept. If nothing has updated it for about 3 hours, ClassroomIO starts trying to queue its processing again by itself. Call `complete` if you don't want to wait for that.
 

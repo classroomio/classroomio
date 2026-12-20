@@ -8,7 +8,12 @@ const mocks = vi.hoisted(() => ({
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
   isRedisConfigured: vi.fn(() => false),
-  logRedisUnavailableOnce: vi.fn()
+  logRedisUnavailableOnce: vi.fn(),
+  assertCanStartTranscription: vi.fn()
+}));
+
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
+  assertCanStartTranscription: mocks.assertCanStartTranscription
 }));
 
 vi.mock('@cio/db/queries', () => ({
@@ -80,28 +85,21 @@ describe.each([
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    { withTranscription: true, transcriptionPlanned: true },
-    { withTranscription: false, transcriptionPlanned: false }
-  ])(
-    'reports $transcriptionPlanned before queue ids are assigned',
-    async ({ withTranscription, transcriptionPlanned }) => {
-      const job = await start({
-        organizationId,
-        assetId,
-        storageKey: 'video.mp4',
-        triggeredByProfileId: null,
-        withTranscription
-      });
+  it('never plans transcription for an upload pipeline', async () => {
+    const job = await start({
+      organizationId,
+      assetId,
+      storageKey: 'video.mp4',
+      triggeredByProfileId: null
+    });
 
-      mocks.getMediaJobById.mockResolvedValue(job);
+    mocks.getMediaJobById.mockResolvedValue(job);
 
-      const envelope = await getEnvelope(job.id, organizationId);
+    const envelope = await getEnvelope(job.id, organizationId);
 
-      expect(envelope.job.transcriptionPlanned).toBe(transcriptionPlanned);
-      expect(job.jobIds?.['transcribe-audio']).toBe(transcriptionPlanned ? '' : undefined);
-    }
-  );
+    expect(envelope.job.transcriptionPlanned).toBe(false);
+    expect(job.jobIds?.['transcribe-audio']).toBeUndefined();
+  });
 
   it('reports manual transcription intent before queue ids are assigned', async () => {
     vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
@@ -113,5 +111,16 @@ describe.each([
 
     expect(envelope.job.transcriptionPlanned).toBe(true);
     expect(job.jobIds?.['transcribe-audio']).toBe('');
+    expect(mocks.assertCanStartTranscription).toHaveBeenCalledWith(organizationId, undefined, { id: 'tx' });
+  });
+
+  it('creates no job when the organization cannot transcribe', async () => {
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
+    mocks.assertCanStartTranscription.mockRejectedValueOnce(new Error('TRANSCRIPTION_DISABLED'));
+
+    await expect(startTranscriptionOnly({ organizationId, assetId, triggeredByProfileId: null })).rejects.toThrow(
+      'TRANSCRIPTION_DISABLED'
+    );
+    expect(mocks.createMediaJob).not.toHaveBeenCalled();
   });
 });
