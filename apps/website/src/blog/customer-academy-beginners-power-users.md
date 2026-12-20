@@ -3,9 +3,9 @@ title: 'How to Build a Customer Academy for Beginners and Power Users (7 Tips)'
 description: 'Teach new customers and power users in one customer academy. Seven tips to map learners, define terms once, add optional deep dives and use learning paths.'
 imageUrl: 'https://classroomio.com/blog/customer-academy-beginners-power-users.png'
 date: '2026-12-20'
-author: Rotimi Best
-avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
-role: Founder
+author: Rotimi-Ibitoye Faith
+avatar: https://assets.cdn.clsrio.com/www/team/faith/faith-192x192.png
+role: Growth Marketer
 tags: ['Customer Education', 'Guides']
 published: true
 ---
