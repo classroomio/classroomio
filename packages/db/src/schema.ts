@@ -2439,12 +2439,6 @@ export const transcriptionMinutePurchase = pgTable(
  * One row per transcription run that reached the provider, charged once from the month's included minutes and then
  * from bought minutes. `unpaidMinutes` is what neither covered when the run finished.
  */
-/** A refund that arrived before the purchase it undoes was recorded, matched by order id when the purchase lands. */
-export const transcriptionMinuteRefund = pgTable('transcription_minute_refund', {
-  providerOrderId: text('provider_order_id').primaryKey(),
-  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
-});
-
 export const transcriptionUsage = pgTable(
   'transcription_usage',
   {

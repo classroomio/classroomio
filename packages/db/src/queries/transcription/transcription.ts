@@ -223,6 +223,15 @@ export async function insertTranscriptionPurchase(values: TTranscriptionPurchase
   return row ?? null;
 }
 
+export async function findTranscriptionPurchaseByOrderId(providerOrderId: string, tx: DbOrTxClient) {
+  const [row] = await tx
+    .select()
+    .from(schema.transcriptionMinutePurchase)
+    .where(eq(schema.transcriptionMinutePurchase.providerOrderId, providerOrderId));
+
+  return row ?? null;
+}
+
 /** Marks a purchase refunded. Returns null when the order is unknown or was already refunded. */
 export async function markTranscriptionPurchaseRefunded(providerOrderId: string, tx: DbOrTxClient) {
   const [row] = await tx
@@ -237,27 +246,6 @@ export async function markTranscriptionPurchaseRefunded(providerOrderId: string,
     .returning();
 
   return row ?? null;
-}
-
-/** Keeps a refund whose purchase has not been recorded yet, so the purchase can be refunded when it lands. */
-export async function recordTranscriptionRefundMarker(providerOrderId: string, tx: DbOrTxClient) {
-  const [row] = await tx
-    .insert(schema.transcriptionMinuteRefund)
-    .values({ providerOrderId })
-    .onConflictDoNothing({ target: schema.transcriptionMinuteRefund.providerOrderId })
-    .returning();
-
-  return row ?? null;
-}
-
-/** Removes and reports the refund kept for an order. */
-export async function takeTranscriptionRefundMarker(providerOrderId: string, tx: DbOrTxClient): Promise<boolean> {
-  const [row] = await tx
-    .delete(schema.transcriptionMinuteRefund)
-    .where(eq(schema.transcriptionMinuteRefund.providerOrderId, providerOrderId))
-    .returning();
-
-  return Boolean(row);
 }
 
 export async function listTranscriptionUsage(accountOrgId: string, limit = 50, dbClient: DbOrTxClient = db) {

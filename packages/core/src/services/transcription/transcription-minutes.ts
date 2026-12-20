@@ -2,6 +2,7 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { listAccountOrgIdsFor } from '@cio/db/queries/limits';
 import {
   addPurchasedTranscriptionMinutes,
+  findTranscriptionPurchaseByOrderId,
   findTranscriptionUsageByMediaJob,
   getOrganizationTranscriptionEnabled,
   getTranscriptionBalance,
@@ -12,10 +13,8 @@ import {
   listTranscriptionUsage,
   lockTranscriptionBalance,
   markTranscriptionPurchaseRefunded,
-  recordTranscriptionRefundMarker,
   removePurchasedTranscriptionMinutes,
   setOrganizationTranscriptionEnabled,
-  takeTranscriptionRefundMarker,
   sumPendingTranscriptionMinutes,
   sumTranscriptionAllowanceMinutes,
   sumTranscriptionMinutesUsed
@@ -307,13 +306,6 @@ export async function recordTranscriptionPurchase(
 
     if (!purchase) return { recorded: false, minutes: pack.minutes };
 
-    const refundedBeforePurchase = await takeTranscriptionRefundMarker(input.providerOrderId, tx);
-    if (refundedBeforePurchase) {
-      await markTranscriptionPurchaseRefunded(input.providerOrderId, tx);
-
-      return { recorded: false, minutes: pack.minutes };
-    }
-
     await addPurchasedTranscriptionMinutes(rootId, pack.minutes, tx);
 
     return { recorded: true, minutes: pack.minutes };
@@ -321,18 +313,23 @@ export async function recordTranscriptionPurchase(
 }
 
 /**
- * Removes a refunded pack's minutes from the account, as far as they are still unspent. A refund can reach us before the
- * purchase it undoes when that event failed and is retried, so an unknown order is remembered and applied when the
- * purchase lands instead of being dropped.
+ * Removes a refunded pack's minutes from the account, as far as they are still unspent.
+ * @throws AppError 409 when the order has not been recorded yet, so a refund that overtook its purchase is retried
+ * instead of dropped and then credited by the purchase retry
  */
 export async function refundTranscriptionPurchase(providerOrderId: string): Promise<{ refunded: boolean }> {
   return db.transaction(async (tx) => {
     const purchase = await markTranscriptionPurchaseRefunded(providerOrderId, tx);
 
     if (!purchase) {
-      await recordTranscriptionRefundMarker(providerOrderId, tx);
+      const existing = await findTranscriptionPurchaseByOrderId(providerOrderId, tx);
+      if (existing?.refundedAt) return { refunded: false };
 
-      return { refunded: false };
+      throw new AppError(
+        'This order has no recorded purchase yet; retry once the paid event lands',
+        ErrorCodes.TRANSCRIPTION_REFUND_BEFORE_PURCHASE,
+        409
+      );
     }
 
     await removePurchasedTranscriptionMinutes(purchase.orgId, purchase.minutes, tx);

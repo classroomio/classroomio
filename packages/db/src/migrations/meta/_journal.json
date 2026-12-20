@@ -526,13 +526,6 @@
       "when": 1797766853155,
       "tag": "0074_course_template_share_scope",
       "breakpoints": true
-    },
-    {
-      "idx": 75,
-      "version": "7",
-      "when": 1797777173535,
-      "tag": "0075_transcription_refund_marker",
-      "breakpoints": true
     }
   ]
 }
