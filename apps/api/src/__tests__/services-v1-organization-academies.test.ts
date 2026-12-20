@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/account', () => ({
-  countWorkspacesForAccount: vi.fn(),
-  createSecondaryWorkspace: vi.fn(),
-  deleteSecondaryWorkspace: vi.fn(),
+  countOrganizationsForAccount: vi.fn(),
+  createSecondaryOrganization: vi.fn(),
+  deleteSecondaryOrganization: vi.fn(),
   getAccountPrimary: vi.fn(),
   getActivePlanForPrimary: vi.fn(),
-  listWorkspacesForAccount: vi.fn()
+  listOrganizationsForAccount: vi.fn()
 }));
 vi.mock('@cio/db/queries/organization', () => ({
   checkSiteNameExists: vi.fn(),
@@ -23,12 +23,12 @@ vi.mock('@api/services/product-events', () => ({ captureOrganizationCreated: vi.
 import { db } from '@cio/db/drizzle';
 import { ROLE } from '@cio/utils/constants';
 import {
-  countWorkspacesForAccount,
-  createSecondaryWorkspace,
-  deleteSecondaryWorkspace,
+  countOrganizationsForAccount,
+  createSecondaryOrganization,
+  deleteSecondaryOrganization,
   getAccountPrimary,
   getActivePlanForPrimary,
-  listWorkspacesForAccount
+  listOrganizationsForAccount
 } from '@cio/db/queries/account';
 import { checkSiteNameExists, getOrganizationMemberRoleId } from '@cio/db/queries/organization';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
@@ -56,11 +56,11 @@ beforeEach(() => {
   vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
   vi.mocked(getAccountPrimary).mockResolvedValue(primary as never);
   vi.mocked(getActivePlanForPrimary).mockResolvedValue('GROWTH');
-  vi.mocked(listWorkspacesForAccount).mockResolvedValue([primary, child] as never);
-  vi.mocked(countWorkspacesForAccount).mockResolvedValue(1);
+  vi.mocked(listOrganizationsForAccount).mockResolvedValue([primary, child] as never);
+  vi.mocked(countOrganizationsForAccount).mockResolvedValue(1);
   vi.mocked(checkSiteNameExists).mockResolvedValue(false);
-  vi.mocked(createSecondaryWorkspace).mockResolvedValue(child as never);
-  vi.mocked(deleteSecondaryWorkspace).mockResolvedValue({ deleted: true } as never);
+  vi.mocked(createSecondaryOrganization).mockResolvedValue(child as never);
+  vi.mocked(deleteSecondaryOrganization).mockResolvedValue({ deleted: true } as never);
   useAllowance(3);
 });
 
@@ -79,8 +79,8 @@ describe('who may call it', () => {
     vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.TUTOR);
 
     await expect(call(ACTOR_ID)).rejects.toMatchObject({ statusCode: 403 });
-    expect(createSecondaryWorkspace).not.toHaveBeenCalled();
-    expect(deleteSecondaryWorkspace).not.toHaveBeenCalled();
+    expect(createSecondaryOrganization).not.toHaveBeenCalled();
+    expect(deleteSecondaryOrganization).not.toHaveBeenCalled();
   });
 });
 
@@ -91,10 +91,10 @@ describe("a child academy's key", () => {
     delete: () => deleteAcademyService(CHILD_ID, ACTOR_ID, ACADEMY_ID)
   };
 
-  it.each(Object.entries(childCalls))('%s is rejected with NOT_PRIMARY_WORKSPACE', async (_name, call) => {
-    await expect(call()).rejects.toMatchObject({ statusCode: 403, code: 'NOT_PRIMARY_WORKSPACE' });
-    expect(createSecondaryWorkspace).not.toHaveBeenCalled();
-    expect(deleteSecondaryWorkspace).not.toHaveBeenCalled();
+  it.each(Object.entries(childCalls))('%s is rejected with NOT_PRIMARY_ORGANIZATION', async (_name, call) => {
+    await expect(call()).rejects.toMatchObject({ statusCode: 403, code: 'NOT_PRIMARY_ORGANIZATION' });
+    expect(createSecondaryOrganization).not.toHaveBeenCalled();
+    expect(deleteSecondaryOrganization).not.toHaveBeenCalled();
   });
 });
 
@@ -129,21 +129,21 @@ describe('createAcademyService', () => {
   it('creates the academy for the key creator, never a body-supplied owner', async () => {
     const result = await createAcademyService(PRIMARY_ID, ACTOR_ID, input);
 
-    expect(createSecondaryWorkspace).toHaveBeenCalledWith(
+    expect(createSecondaryOrganization).toHaveBeenCalledWith(
       expect.objectContaining({ parentOrganizationId: PRIMARY_ID, ownerProfileId: ACTOR_ID, ownerRoleId: ROLE.ADMIN }),
       expect.anything()
     );
     expect(result).toMatchObject({ id: ACADEMY_ID, isPrimary: false });
   });
 
-  it('returns WORKSPACE_LIMIT_REACHED 409 when the account is at its allowance', async () => {
-    vi.mocked(countWorkspacesForAccount).mockResolvedValue(3);
+  it('returns ORGANIZATION_LIMIT_REACHED 409 when the account is at its allowance', async () => {
+    vi.mocked(countOrganizationsForAccount).mockResolvedValue(3);
 
     await expect(createAcademyService(PRIMARY_ID, ACTOR_ID, input)).rejects.toMatchObject({
       statusCode: 409,
-      code: 'WORKSPACE_LIMIT_REACHED'
+      code: 'ORGANIZATION_LIMIT_REACHED'
     });
-    expect(createSecondaryWorkspace).not.toHaveBeenCalled();
+    expect(createSecondaryOrganization).not.toHaveBeenCalled();
   });
 
   it('returns PLAN_UPGRADE_REQUIRED 402 when the plan allows one academy', async () => {
@@ -168,18 +168,18 @@ describe('createAcademyService', () => {
 describe('deleteAcademyService', () => {
   it('deletes a child academy', async () => {
     await expect(deleteAcademyService(PRIMARY_ID, ACTOR_ID, ACADEMY_ID)).resolves.toEqual({ id: ACADEMY_ID });
-    expect(deleteSecondaryWorkspace).toHaveBeenCalledWith(ACADEMY_ID);
+    expect(deleteSecondaryOrganization).toHaveBeenCalledWith(ACADEMY_ID);
   });
 
   it('refuses to delete the primary', async () => {
     await expect(deleteAcademyService(PRIMARY_ID, ACTOR_ID, PRIMARY_ID)).rejects.toMatchObject({
       statusCode: 400,
-      code: 'WORKSPACE_IS_PRIMARY'
+      code: 'ORGANIZATION_IS_PRIMARY'
     });
   });
 
   it('returns ORGANIZATION_HAS_COURSES 409 while the academy still has courses', async () => {
-    vi.mocked(deleteSecondaryWorkspace).mockResolvedValue({ deleted: false, reason: 'HAS_COURSES' });
+    vi.mocked(deleteSecondaryOrganization).mockResolvedValue({ deleted: false, reason: 'HAS_COURSES' });
 
     await expect(deleteAcademyService(PRIMARY_ID, ACTOR_ID, ACADEMY_ID)).rejects.toMatchObject({
       statusCode: 409,
@@ -190,6 +190,6 @@ describe('deleteAcademyService', () => {
   it('returns 404 for an academy outside the account', async () => {
     await expect(
       deleteAcademyService(PRIMARY_ID, ACTOR_ID, '9f1d0b8e-1c1c-4b6e-9a0a-5d0f6f0f6f0f')
-    ).rejects.toMatchObject({ statusCode: 404, code: 'WORKSPACE_NOT_FOUND' });
+    ).rejects.toMatchObject({ statusCode: 404, code: 'ORGANIZATION_NOT_FOUND' });
   });
 });

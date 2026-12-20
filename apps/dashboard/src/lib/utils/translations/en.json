@@ -144,7 +144,7 @@
       },
       "new_badge": "New"
     },
-    "workspaces": {
+    "organizations": {
       "page_title": "Organizations",
       "page_description": "Manage the organizations under your account. They share a single subscription and pooled usage.",
       "create_cta": "Create organization",
@@ -162,7 +162,7 @@
       "create_modal_submit": "Create organization",
       "cancel": "Cancel",
       "read_only_badge": "Read-only",
-      "usage_banner": "{students} learners and {tokens} AI tokens used across {workspaces} organizations this month",
+      "usage_banner": "{students} learners and {tokens} AI tokens used across {organizations} organizations this month",
       "secondary_billing_notice": "Billing is managed by your primary organization ({primaryName}).",
       "go_to_primary": "Go to primary organization"
     }
@@ -725,7 +725,7 @@
   "settings": {
     "heading": "Settings",
     "sidebar": {
-      "workspace": "Organization",
+      "organization": "Organization",
       "personal": "Personal",
       "product": "Product",
       "extensions": "Extensions",
@@ -6701,14 +6701,14 @@
       "checkout_failed": "Could not start checkout. Please try again."
     },
     "account": {
-      "workspaceCreated": "Organization created",
-      "workspaceDeleted": "Organization deleted",
-      "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
+      "organizationCreated": "Organization created",
+      "organizationDeleted": "Organization deleted",
+      "organization_limit_reached": "You've reached your organization limit. Contact us to expand.",
       "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
-      "workspace_is_primary": "You can't delete the primary organization.",
+      "organization_is_primary": "You can't delete the primary organization.",
       "organization_has_courses": "Delete every course in this organization before deleting it.",
-      "workspace_not_found": "Organization not found.",
-      "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
+      "organization_not_found": "Organization not found.",
+      "not_primary_organization": "Switch to your primary organization to manage your account's organizations."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -9528,9 +9528,9 @@
       "page_title": "Connect an app to ClassroomIO",
       "title": "Connect {client} to ClassroomIO",
       "subtitle": "Pick the organization {client} can access.",
-      "workspace_label": "Organization",
-      "no_workspaces_title": "No organization available",
-      "no_workspaces_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
+      "organization_label": "Organization",
+      "no_organizations_title": "No organization available",
+      "no_organizations_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
       "permissions_heading": "{client} will be able to:",
       "stay_connected": "Stay connected until you remove access",
       "admin_note": "Only organization admins can connect apps. Access follows your admin permissions and ends if you lose them.",

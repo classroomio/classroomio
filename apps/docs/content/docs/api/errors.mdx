@@ -102,7 +102,7 @@ Status `403`
 }
 ```
 
-Uploaded videos and documents count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, `POST /assets/import` checks the size the link declares, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
+Uploaded videos, documents, HTML pages and images used in image blocks count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, `POST /assets/import` checks the size the link declares, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. Creating an HTML page, or saving an image block with an uploaded image the media library doesn't hold yet, fails with this error when the file doesn't fit. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
 
 **Fix:** Delete media the organization no longer uses, upgrade the plan, or, on Starter, Growth and Scale, have an admin of the primary organization buy the extra storage add-on in the dashboard (1 TB for $50 a month each). `GET /organization` returns the bytes used and the limit, which includes active add-ons, in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
 
@@ -231,7 +231,7 @@ Status `409`, with `code` `ORGANIZATION_HAS_COURSES`, from `DELETE /organization
 
 ### Academy closed to learners
 
-Status `403`, with `code` `WORKSPACE_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
+Status `403`, with `code` `ORGANIZATION_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
 
 **Fix:** Upgrade the plan or add an extra organization. Learners get access back within a day.
 

@@ -431,7 +431,7 @@ const agentCoreRouter = new Hono()
         throw new AppError('Upgrade required to use this AI model', 'UPGRADE_REQUIRED', 403);
       }
 
-      // Students go through tutor policy (workspace toggle, pool, per-learner cap).
+      // Students go through tutor policy (organization toggle, pool, per-learner cap).
       // Teachers continue to use the existing pool-only check.
       const studentPolicy =
         role === AgentRole.STUDENT ? await enforceStudentTutorPolicy(orgId, courseId, user.id) : null;

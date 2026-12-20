@@ -510,14 +510,14 @@
       "url_copy_failed": "Kunne ikke kopiere URL"
     },
     "account": {
-      "workspaceCreated": "Organisation oprettet",
-      "workspaceDeleted": "Organisation slettet",
-      "workspace_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
+      "organizationCreated": "Organisation oprettet",
+      "organizationDeleted": "Organisation slettet",
+      "organization_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
       "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
-      "workspace_is_primary": "Du kan ikke slette den primære organisation.",
+      "organization_is_primary": "Du kan ikke slette den primære organisation.",
       "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
-      "workspace_not_found": "Organisationen blev ikke fundet.",
-      "not_primary_workspace": "Skift til din primære organisation for at administrere kontoens organisationer."
+      "organization_not_found": "Organisationen blev ikke fundet.",
+      "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer."
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -4878,7 +4878,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Organisation",
+      "organization": "Organisation",
       "personal": "Personlig",
       "product": "Produkt",
       "security": "Sikkerhed",
@@ -7133,7 +7133,7 @@
     }
   },
   "account": {
-    "workspaces": {
+    "organizations": {
       "page_title": "Organisationer",
       "page_description": "Administrer organisationerne under din konto. De deler et enkelt abonnement og forbrug.",
       "create_cta": "Opret organisation",
@@ -7151,7 +7151,7 @@
       "create_modal_submit": "Opret organisation",
       "cancel": "Annuller",
       "read_only_badge": "Skrivebeskyttet",
-      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {workspaces} organisationer denne måned",
+      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {organizations} organisationer denne måned",
       "secondary_billing_notice": "Fakturering administreres af din primære organisation ({primaryName}).",
       "go_to_primary": "Gå til primær organisation"
     },
@@ -8620,9 +8620,9 @@
       "page_title": "Forbind en app til ClassroomIO",
       "title": "Forbind {client} til ClassroomIO",
       "subtitle": "Vælg den organisation, {client} må få adgang til.",
-      "workspace_label": "Organisation",
-      "no_workspaces_title": "Ingen organisation tilgængelig",
-      "no_workspaces_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
+      "organization_label": "Organisation",
+      "no_organizations_title": "Ingen organisation tilgængelig",
+      "no_organizations_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
       "permissions_heading": "{client} vil kunne:",
       "stay_connected": "Forbliv forbundet, indtil du fjerner adgangen",
       "admin_note": "Kun organisationsadministratorer kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",

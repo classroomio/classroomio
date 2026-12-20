@@ -90,7 +90,7 @@ export function clearAddOrganizationParam(): void {
 }
 
 /** Reloads into the dashboard of an academy that was just created, so the account's org list includes it. */
-export function openCreatedWorkspace(siteName: string): boolean {
+export function openCreatedOrganization(siteName: string): boolean {
   if (!confirmLeavingUploads()) {
     return false;
   }

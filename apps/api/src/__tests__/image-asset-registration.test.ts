@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 const mocks = vi.hoisted(() => ({
   storageConfigured: true,
   createOrGetAssetByStorageKey: vi.fn(),
   getActiveAssetBySourceUrl: vi.fn(),
   headS3Object: vi.fn(),
-  getAssetOrganizationIdsByStorageKeys: vi.fn()
+  getAssetOrganizationIdsByStorageKeys: vi.fn(),
+  getMeteredBytesByStorageKey: vi.fn(),
+  lockAccountRoot: vi.fn(),
+  assertStorageCapacityOrThrow: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/assets', async (importOriginal) => {
@@ -14,9 +18,19 @@ vi.mock('@cio/db/queries/assets', async (importOriginal) => {
     ...actual,
     createOrGetAssetByStorageKey: mocks.createOrGetAssetByStorageKey,
     getActiveAssetBySourceUrl: mocks.getActiveAssetBySourceUrl,
-    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys
+    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys,
+    getMeteredBytesByStorageKey: mocks.getMeteredBytesByStorageKey
   };
 });
+
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, lockAccountRoot: mocks.lockAccountRoot };
+});
+
+vi.mock('@cio/core/services/assets/storage-limit', () => ({
+  assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
+}));
 
 vi.mock('@cio/core/utils/s3', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -51,6 +65,34 @@ describe('registerImageAsset', () => {
     mocks.headS3Object.mockResolvedValue({ size: 2048, contentType: 'image/png' });
     mocks.getAssetOrganizationIdsByStorageKeys.mockResolvedValue(new Map());
     mocks.createOrGetAssetByStorageKey.mockImplementation(async (values) => ({ id: 'asset-1', ...values }));
+    mocks.getMeteredBytesByStorageKey.mockResolvedValue(0);
+    mocks.assertStorageCapacityOrThrow.mockResolvedValue(undefined);
+  });
+
+  it('counts a newly registered image toward the account storage limit under the account lock', async () => {
+    await registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl });
+
+    expect(mocks.lockAccountRoot).toHaveBeenCalledWith(orgId, undefined);
+    expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(orgId, 2048, undefined);
+  });
+
+  it('refuses to register an image past the storage limit', async () => {
+    mocks.assertStorageCapacityOrThrow.mockRejectedValue(
+      new AppError('Storage limit reached', ErrorCodes.STORAGE_LIMIT_REACHED, 403, 'storageBytes')
+    );
+
+    await expect(registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl })).rejects.toMatchObject({
+      code: ErrorCodes.STORAGE_LIMIT_REACHED
+    });
+    expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+  });
+
+  it('does not check storage for an image the library already holds', async () => {
+    mocks.getActiveAssetBySourceUrl.mockResolvedValue({ id: 'existing' });
+
+    await registerImageAsset({ organizationId: orgId, profileId: null, url: ownUrl });
+
+    expect(mocks.assertStorageCapacityOrThrow).not.toHaveBeenCalled();
   });
 
   it('records a stored image as an active image asset titled by its file name', async () => {

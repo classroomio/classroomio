@@ -8,7 +8,7 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { ZUpdateProfile } from '@cio/utils/validation/account';
-import { accountWorkspacesRouter } from '@api/routes/account/workspaces';
+import { accountOrganizationsRouter } from '@api/routes/account/organizations';
 import { authMiddleware } from '@api/middlewares/auth';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { extractClientIp } from '@api/utils/redis/key-generators';
@@ -29,7 +29,7 @@ const pendingInvitesRateLimit = createRateLimiter({
 });
 
 export const accountRouter = new Hono()
-  .route('/', accountWorkspacesRouter)
+  .route('/', accountOrganizationsRouter)
   .get('/', authMiddleware, async (c) => {
     const user = c.get('user')!;
 

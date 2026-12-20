@@ -1,3 +1,3 @@
 export * from './account';
 export * from './profile';
-export * from './workspaces';
+export * from './organizations';

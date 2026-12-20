@@ -1951,7 +1951,7 @@ export const getActiveOrganizationPlan = async (orgId: string, dbClient: DbOrTxC
 
   if (plan) return plan;
 
-  // Secondary workspaces inherit their primary's plan.
+  // Secondary organizations inherit their primary's plan.
   const [org] = await dbClient
     .select({ parentOrganizationId: schema.organization.parentOrganizationId })
     .from(schema.organization)

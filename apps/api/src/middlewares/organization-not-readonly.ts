@@ -7,10 +7,10 @@ import { db } from '@cio/db/drizzle';
 import { eq } from 'drizzle-orm';
 
 /**
- * Blocks mutating requests on workspaces flagged read-only by the
- * multi-workspace downgrade grace job. Read methods always pass through.
+ * Blocks mutating requests on organizations flagged read-only by the
+ * multi-organization downgrade grace job. Read methods always pass through.
  */
-export const workspaceNotReadOnlyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
+export const organizationNotReadOnlyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const method = c.req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
     await next();
@@ -35,13 +35,13 @@ export const workspaceNotReadOnlyMiddleware = async (c: Context, next: Next): Pr
         {
           success: false,
           error: 'Organization is read-only while account is over plan limits',
-          code: ErrorCodes.WORKSPACE_READ_ONLY
+          code: ErrorCodes.ORGANIZATION_READ_ONLY
         },
         403
       );
     }
   } catch (error) {
-    console.error('workspaceNotReadOnlyMiddleware error:', error);
+    console.error('organizationNotReadOnlyMiddleware error:', error);
   }
 
   await next();

@@ -20,7 +20,7 @@ function isTeamRole(roleId: number | undefined): boolean {
 }
 
 /**
- * The single student-lock check. Throws a 403 `WORKSPACE_STUDENT_LOCKED` when the academy's student lock date has
+ * The single student-lock check. Throws a 403 `ORGANIZATION_STUDENT_LOCKED` when the academy's student lock date has
  * passed and the viewer is not an admin or tutor of it. A viewer with no role (an anonymous visitor) is treated as a
  * learner. The parent academy never has a lock date, so it always passes.
  */
@@ -29,7 +29,7 @@ export function assertStudentLockAllows(target: StudentLockTarget | null, roleId
 
   throw new AppError(
     'This academy is closed to students while the account is over its plan limits',
-    ErrorCodes.WORKSPACE_STUDENT_LOCKED,
+    ErrorCodes.ORGANIZATION_STUDENT_LOCKED,
     403
   );
 }
