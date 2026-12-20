@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Switch } from '@cio/ui/base/switch';
 
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, canCustomizeBranding } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { orgApi } from '$features/org/api/org.svelte';
   import { handleOpenWidget } from '$features/ui/course-landing-page/store';
@@ -45,7 +45,7 @@
   }
 
   function authBackgroundWidgetControl() {
-    if ($isFreePlan) {
+    if (!$canCustomizeBranding) {
       return;
     }
 
@@ -250,7 +250,7 @@
   <Field.Set>
     <Field.Legend>{$t('components.settings.customize_lms.auth_background.title')}</Field.Legend>
     <Field.Description>{$t('components.settings.customize_lms.auth_background.description')}</Field.Description>
-    {#if $isFreePlan}
+    {#if !$canCustomizeBranding}
       <Field.Description class="ui:text-muted-foreground">
         {$t('components.settings.customize_lms.auth_background.paid_plan_note')}
       </Field.Description>
@@ -258,10 +258,10 @@
     <Field.Group>
       <Field.Field>
         <div class="flex items-center gap-2">
-          <Button onclick={authBackgroundWidgetControl} disabled={$isFreePlan}>
+          <Button onclick={authBackgroundWidgetControl} disabled={!$canCustomizeBranding}>
             {$t('course.navItem.settings.replace')}
           </Button>
-          <Button variant="outline" onclick={deleteAuthBackgroundImage} disabled={$isFreePlan}>
+          <Button variant="outline" onclick={deleteAuthBackgroundImage} disabled={!$canCustomizeBranding}>
             {$t('ai.reset')}
           </Button>
         </div>

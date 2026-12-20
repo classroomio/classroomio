@@ -1,12 +1,28 @@
 import { ROLE } from '@cio/utils/constants';
-import { getActiveOrgPlan, type OrgPlanLike } from '@cio/utils/plans';
-import type { BillingPortalAccess } from './types';
+import { canBuyExtraStorage, getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
+import type { AddonCheckoutAccess, AddonCheckoutKey, BillingPortalAccess, PlanChangeAccess } from './types';
 
 type BillingPortalOrganization = {
   id: string;
+  siteName?: string | null;
+  parentOrganizationId?: string | null;
+  memberId?: number | null;
   roleId?: number | null;
-  plans?: Array<OrgPlanLike & { customerId?: string | null; customer_id?: string | null }> | null;
+  plans?: Array<
+    OrgPlanLike & {
+      customerId?: string | null;
+      customer_id?: string | null;
+      provider?: string | null;
+      subscriptionId?: string | null;
+    }
+  > | null;
 };
+
+function findAdminOrganization(organizations: BillingPortalOrganization[], orgId: string | null) {
+  const organization = orgId ? organizations.find((candidate) => candidate.id === orgId) : undefined;
+
+  return organization?.roleId === ROLE.ADMIN ? organization : null;
+}
 
 /**
  * Decides whether the signed-in user may open the billing portal for `orgId`,
@@ -16,8 +32,8 @@ export function resolveBillingPortalAccess(
   organizations: BillingPortalOrganization[],
   orgId: string | null
 ): BillingPortalAccess {
-  const organization = orgId ? organizations.find((candidate) => candidate.id === orgId) : undefined;
-  if (!organization || organization.roleId !== ROLE.ADMIN) {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
     return { status: 'forbidden' };
   }
 
@@ -28,4 +44,85 @@ export function resolveBillingPortalAccess(
   }
 
   return { status: 'allowed', customerId };
+}
+
+/**
+ * Decides whether the signed-in user may move `orgId`'s Polar subscription to another product, using their own
+ * memberships. Only org admins of an org whose active plan is a Polar subscription are allowed.
+ */
+export function resolvePlanChangeAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): PlanChangeAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
+    return { status: 'forbidden' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  if (activePlan?.provider !== 'polar' || !activePlan.subscriptionId) {
+    return { status: 'no-subscription' };
+  }
+
+  return { status: 'allowed', subscriptionId: activePlan.subscriptionId, planName: activePlan.planName ?? null };
+}
+
+/**
+ * Decides whether the signed-in user may buy the extra-organization add-on for `orgId`: only org admins, and only
+ * on a paid plan that already allows several academies, because a plan limited to one academy cannot host the add-on.
+ */
+export function resolveAddonCheckoutAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): AddonCheckoutAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
+    return { status: 'forbidden' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  const allowsSeveralAcademies = getPlanLimit('academies', activePlan?.planName) > 1;
+  if (!allowsSeveralAcademies || !organization.siteName || !organization.memberId) {
+    return { status: 'not-eligible' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
+}
+
+/**
+ * Decides whether the signed-in user may buy the extra-storage add-on for `orgId`: only admins of a primary
+ * organization whose active plan is Starter, Growth or Scale, because storage is pooled on the account's primary.
+ */
+export function resolveExtraStorageCheckoutAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): AddonCheckoutAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization) {
+    return { status: 'forbidden' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  const isPrimary = !organization.parentOrganizationId;
+  if (!isPrimary || !canBuyExtraStorage(activePlan?.planName) || !organization.siteName || !organization.memberId) {
+    return { status: 'not-eligible' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
+}
+
+/** Checkout URL for an add-on, returning the buyer to `returnTo` once Polar is done. */
+export function buildAddonCheckoutUrl(
+  addon: AddonCheckoutKey,
+  orgId: string,
+  returnTo: string,
+  origin: string
+): string {
+  const checkoutUrl = new URL('/api/polar/addon', origin);
+
+  checkoutUrl.searchParams.set('orgId', orgId);
+  checkoutUrl.searchParams.set('addon', addon);
+  checkoutUrl.searchParams.set('returnTo', returnTo);
+
+  return checkoutUrl.toString();
 }

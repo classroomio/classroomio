@@ -18,11 +18,11 @@
     "page": {
       "org": {
         "title": "AI Tutor settings",
-        "description": "Defaults for every course in this workspace. Courses can inherit these or override them."
+        "description": "Defaults for every course in this organization. Courses can inherit these or override them."
       },
       "course": {
         "title": "AI Tutor for this course",
-        "description": "Inherit your workspace AI Tutor defaults, or override how the tutor behaves in this course."
+        "description": "Inherit your organization AI Tutor defaults, or override how the tutor behaves in this course."
       }
     },
     "action": {
@@ -37,7 +37,7 @@
     },
     "section": {
       "availability": "Availability",
-      "availability_description": "Turn the AI tutor on or off for students in this workspace.",
+      "availability_description": "Turn the AI tutor on or off for students in this organization.",
       "personality": "Personality",
       "personality_description": "How the tutor introduces itself and how long its replies are.",
       "guidance": "Things to say · things not to say",
@@ -49,7 +49,7 @@
       "escalation": "Escalation",
       "escalation_description": "Where to point students when they need a real human.",
       "inheritance": "Course inheritance",
-      "inheritance_description": "Inherit workspace defaults or set per-course overrides."
+      "inheritance_description": "Inherit organization defaults or set per-course overrides."
     },
     "field": {
       "enabled": "AI tutor enabled",
@@ -78,7 +78,7 @@
       "requireCitations": "Require citations to course material",
       "escalationEnabled": "Offer human escalation",
       "escalationEmail": "Instructor contact email",
-      "inheritFromOrg": "Use workspace defaults"
+      "inheritFromOrg": "Use organization defaults"
     },
     "persona": {
       "encouraging": "Encouraging",
@@ -105,13 +105,13 @@
     "groundingScope": {
       "course": "Whole course",
       "lesson": "Current lesson only",
-      "workspace": "Whole workspace"
+      "workspace": "Whole organization"
     },
     "takeABreak": {
       "title": "Your AI tutor is taking a break",
       "learnerCap": "You've hit this month's tutor message limit. Your messages reset on the 1st of next month.",
-      "poolExhausted": "Your workspace has run out of AI tutor capacity for this month. Please check back later or contact your instructor.",
-      "disabled": "AI tutor isn't enabled for this workspace."
+      "poolExhausted": "This academy has run out of AI tutor capacity for this month. Please check back later or contact your instructor.",
+      "disabled": "AI tutor isn't enabled for this academy."
     },
     "creditsPage": {
       "tutorSummaryTitle": "AI tutor fair-use",
@@ -134,29 +134,37 @@
       "other_organizations": "Other organizations",
       "learning": "Learning",
       "add_organization": "Add organization",
-      "current": "Current organization"
+      "current": "Current organization",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Switch to {primaryName}?",
+        "body": "Organizations are added from your primary organization. We'll switch you to {primaryName} and open the new-organization form there.",
+        "cancel": "Cancel",
+        "confirm": "Switch and continue"
+      },
+      "new_badge": "New"
     },
     "workspaces": {
-      "page_title": "Workspaces",
-      "page_description": "Manage the workspaces under your account. Workspaces share a single subscription and pooled usage.",
-      "create_cta": "Create workspace",
+      "page_title": "Organizations",
+      "page_description": "Manage the organizations under your account. They share a single subscription and pooled usage.",
+      "create_cta": "Create organization",
       "create_cta_used": "{used} of {allowance} used",
-      "create_cta_disabled_limit": "You've reached the {allowance}-workspace limit. Contact us to expand.",
-      "create_cta_disabled_upgrade": "Multi-workspace is an Enterprise feature.",
+      "create_cta_disabled_limit": "You've used all {allowance} organizations on your plan.",
+      "create_cta_disabled_upgrade": "Upgrade your plan to add more organizations.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primary",
       "delete_action": "Delete",
-      "delete_confirm_title": "Delete this workspace?",
-      "delete_confirm_body": "This permanently removes the workspace, its members, and its courses. This cannot be undone.",
-      "name_label": "Workspace name",
+      "delete_confirm_title": "Delete this organization?",
+      "delete_confirm_body": "This permanently removes the organization, its members, its learners and its courses. This cannot be undone.",
+      "name_label": "Organization name",
       "site_name_label": "Academy subdomain",
-      "create_modal_title": "Create a new workspace",
-      "create_modal_submit": "Create workspace",
+      "create_modal_title": "Create a new organization",
+      "create_modal_submit": "Create organization",
       "cancel": "Cancel",
       "read_only_badge": "Read-only",
-      "usage_banner": "{students} students and {tokens} AI tokens used across {workspaces} workspaces this month",
-      "secondary_billing_notice": "Billing is managed by your primary workspace ({primaryName}).",
-      "go_to_primary": "Go to primary workspace"
+      "usage_banner": "{students} learners and {tokens} AI tokens used across {workspaces} organizations this month",
+      "secondary_billing_notice": "Billing is managed by your primary organization ({primaryName}).",
+      "go_to_primary": "Go to primary organization"
     }
   },
   "verify_email_modal": {
@@ -235,7 +243,7 @@
     "scorm_course_label": "Upload a SCORM package",
     "scorm_course_subtitle": "One interactive package as the whole course",
     "scorm_gated": "Paid plans",
-    "scorm_upgrade_notice": "SCORM courses are included in every paid plan. Upgrade to create one.",
+    "scorm_upgrade_notice": "SCORM courses are available from the Growth plan. Upgrade to create one.",
     "scorm_upgrade_cta": "View plans",
     "scorm_license_notice": "SCORM courses need an enterprise license on this server.",
     "track_compliance_label": "Track as compliance training",
@@ -421,7 +429,7 @@
         "placeholder": "Search courses, cohorts, learning paths, widgets, students, tags, settings...",
         "org_placeholder": "Search courses, cohorts, learning paths, widgets, students, tags, settings...",
         "lms_placeholder": "Search your courses, cohorts, learning paths, and learning pages...",
-        "lms_description": "Search and navigate your learning workspace",
+        "lms_description": "Search and navigate your academy",
         "empty": "No results found",
         "loading": "Searching...",
         "clear_recents": "Clear recents",
@@ -518,6 +526,10 @@
     "rate_limited": {
       "title": "Too many requests",
       "description": "Please wait {seconds} seconds, then try again."
+    },
+    "student_locked_page": {
+      "title": "This academy is temporarily unavailable",
+      "description": "Learners can't open this academy right now. Please check back later or contact the academy's team."
     }
   },
   "certificate": {
@@ -710,7 +722,7 @@
   "settings": {
     "heading": "Settings",
     "sidebar": {
-      "workspace": "Workspace",
+      "workspace": "Organization",
       "personal": "Personal",
       "product": "Product",
       "extensions": "Extensions",
@@ -1034,7 +1046,9 @@
           "description": "{count, plural, =1 {{email} loses} other {These # members lose}} access to this organization immediately. You can invite them again later.",
           "confirm": "Remove"
         }
-      }
+      },
+      "seats": "({used} of {limit} members)",
+      "seats_left": "{count, plural, =0 {No seats left} one {# seat left} other {# seats left}}"
     },
     "auth": {
       "page_subtitle": "Control sign-up, login, SSO, and token-based access for this org.",
@@ -1530,15 +1544,45 @@
       "page_subtitle": "Your plan, billing portal, and how you pay for ClassroomIO.",
       "sub_title": "Billing details",
       "manage": "Manage your billing",
-      "active": "You don't have any active billing",
-      "provider": "We use Polar to help manage your billing",
-      "open_billing": "Open billing",
       "admin_only": "Only organization admins can manage billing.",
       "error": "An error occurred while opening billing",
       "payment_failed": {
         "warning": "Your last payment failed. Update your payment method before {date} to keep enrolling new students.",
         "blocked": "Your last payment failed, so new students can't enrol. Update your payment method to resume enrollment.",
         "action": "Update payment method"
+      },
+      "change_plan": "Change plan",
+      "upgrade": "Upgrade",
+      "usage": {
+        "students": "Students",
+        "team_members": "Team members",
+        "academies": "Organizations",
+        "storage": "Storage",
+        "of_limit": "{used} of {limit}"
+      },
+      "plans_heading": "Plans",
+      "banner": {
+        "label": "Your plan",
+        "upgrade": "Upgrade plan",
+        "change_plan": "Change plan",
+        "open_portal": "Open billing portal",
+        "contact": "Contact us",
+        "unlimited": "Unlimited",
+        "footer_free": "Upgrade any time. Billing is handled by Polar.",
+        "footer_paid": "Payments and invoices are handled by Polar.",
+        "footer_contract": "Your contract and invoices are handled by our team.",
+        "price": {
+          "free": "Free, per organization",
+          "monthly": "{price} per month, billed monthly",
+          "yearly": "{price} per year, billed yearly",
+          "per_month": "{price} per month",
+          "legacy": "Legacy pricing",
+          "legacy_monthly": "Legacy pricing, billed monthly",
+          "legacy_yearly": "Legacy pricing, billed yearly",
+          "custom": "Custom pricing under your contract"
+        },
+        "add_storage": "Add {amount} storage — ${price}/month",
+        "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription."
       }
     },
     "ai_credits": {
@@ -1656,7 +1700,15 @@
       "internal_bytes": "Internal Storage",
       "external_assets": "External Assets",
       "bytes_by_kind": "Storage by Asset Type",
-      "scorm_bytes": "SCORM packages"
+      "scorm_bytes": "SCORM packages",
+      "limit_title": "Storage limit",
+      "limit_used": "{used} of {limit} used",
+      "limit_hint": "Your organization can store up to {limit} of videos and files. New uploads stop at the limit.",
+      "limit_not_included": "Your plan doesn't include media storage. Upgrade to upload videos and files.",
+      "limit_unlimited": "{used} used",
+      "limit_unlimited_hint": "Your plan has unlimited storage.",
+      "limit_see_plans": "See plans",
+      "add_storage": "Add {amount} for ${price}/month"
     },
     "filters": {
       "search_placeholder": "Search assets",
@@ -1769,6 +1821,8 @@
       "none_generated_upload_only": "Thumbnails are only generated for uploaded videos. Upload a custom image instead.",
       "custom_preview_alt": "Custom thumbnail preview",
       "regenerate": "Regenerate",
+      "regenerate_locked": "Regenerating thumbnails is available on the Growth plan and above. You can still pick a generated frame or upload your own.",
+      "regenerate_upgrade": "Upgrade",
       "generating_title": "Generating thumbnails",
       "job_failed": "Thumbnail generation failed. Try regenerating.",
       "save_selection": "Save thumbnail"
@@ -2006,13 +2060,15 @@
     "unlock": "Unlock unlimited features and invest in our future",
     "upgrade": "Upgrade Now",
     "upgrade_now": "Upgrade now",
-    "upgrade_label": "Upgrade",
+    "upgrade_to_plan": "Upgrade to {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} of {studentLimit} students",
+    "upgrade_students": "{studentCount} of {studentLimit} learners",
     "upgrade_left": "{count} left",
     "cohorts": "Cohorts",
     "learning_paths": "Learning Paths",
-    "org_analytics": "Academy"
+    "org_analytics": "Academy",
+    "unlimited_students": "{studentCount} learners · Unlimited",
+    "plan_usage": "Plan usage"
   },
   "pricing": {
     "plan_names": {
@@ -2024,14 +2080,15 @@
       "heading": "Upgrade Plan",
       "thanks": "Thank you for your support",
       "plan": "Your plan comes with cool perks and benefits including access to all future features we release.",
-      "save": "Save 2 months",
+      "save": "Save 50%",
       "close": "Close",
       "learn": "Learn more",
       "month": "month",
       "monthly": "Monthly",
       "annually": "Annually",
       "popular": "Popular",
-      "per_org": "Per Organization",
+      "per_org": "Per organization",
+      "per_year": "per year",
       "priced_low": {
         "eyebrow_open": "Early Adopter rate · {days, plural, one {# day left} other {# days left}}",
         "eyebrow_closing": "Early Adopter rate · Last {days} days",
@@ -2040,6 +2097,34 @@
         "title_closing": "Priced low on purpose. Closing soon.",
         "body": "We keep ClassroomIO affordable because we build it with our customers, not for them. Lock in today’s rate before {date}. After that, the Early Adopter plan closes and new pricing applies.",
         "link": "Read why we do it"
+      },
+      "cta": {
+        "upgrade": "Upgrade",
+        "switch": "Switch to {plan}",
+        "current": "Current plan",
+        "unavailable": "Available soon",
+        "admin_only": "Only admins can change the plan",
+        "contact": "Contact us",
+        "free": "Free"
+      },
+      "early_adopter_switch": {
+        "title": "Leave the Early Adopter plan?",
+        "body": "Switching to {plan} ends your Early Adopter plan for good. Any Early Adopter benefit that {plan} doesn't include stops when you switch, and you can't switch back.",
+        "billing_change": "Your current subscription moves to {plan}, so you are only billed once.",
+        "billing_checkout": "After you subscribe, cancel your Early Adopter subscription in billing so you are not billed twice.",
+        "cancel": "Keep Early Adopter",
+        "confirm": "Switch to {plan}",
+        "card_warning": "You are on Early Adopter. Switching to any plan below ends Early Adopter for good, and some benefits do not carry over."
+      },
+      "per_month_billed": "per month, billed monthly",
+      "per_month_note": "≈ {currency}{price}/mo billed yearly",
+      "complete": {
+        "label": "Upgrade complete",
+        "title": "You're on {plan}. And you've got all of us.",
+        "body": "Thank you for trusting us with your customer training. We built this for teams like yours, and we're not slowing down.",
+        "start": "Start building",
+        "see_included": "See what's included",
+        "photo_alt": "The ClassroomIO team at DevFest"
       }
     }
   },
@@ -2348,8 +2433,8 @@
   },
   "org_chooser": {
     "page_title": "Your organizations",
-    "title": "Pick an academy to continue",
-    "subtitle": "You have access to {count, plural, one {# academy} other {# academies}}. Choose where you want to land.",
+    "title": "Pick an organization to continue",
+    "subtitle": "You have access to {count, plural, one {# organization} other {# organizations}}. Choose where you want to land.",
     "managed_heading": "Organizations you manage",
     "learning_heading": "Learning in",
     "invites_heading": "Pending invitations",
@@ -2363,7 +2448,7 @@
     "create_description": "Create an organization, publish courses and invite your own learners.",
     "create_cta": "Create organization",
     "for_teams": "For teams",
-    "different_account": "Not seeing your academy?",
+    "different_account": "Not seeing your organization?",
     "different_account_cta": "Try a different email"
   },
   "navigation": {
@@ -2431,6 +2516,7 @@
         "save": "Save",
         "your_domain": "Your Domain",
         "custom_domain_error": "You can't add a top level domain as custom domain. Instead, use a subdomain like 'courses.[yourwebsite].com' or 'www.[yourwebsite].com'.",
+        "plan_required": "Custom domains require the Growth plan or higher.",
         "custom_domain_not_classroomio": "Domain cannot contain 'classroomio'",
         "custom_domain_success": "Custom domain added successfully",
         "dns_description": "Set the following record on your DNS provider to continue:",
@@ -2751,10 +2837,10 @@
       "placeholder": "Ask ClassroomIO to create a course for you...",
       "drafting": {
         "heading": "Drafting your course idea",
-        "subtext": "We're turning your prompt into a course title and workspace.",
+        "subtext": "We're turning your prompt into a course title and outline.",
         "step_reading": "Reading your prompt",
         "step_naming": "Naming your course",
-        "step_building": "Creating your workspace"
+        "step_building": "Creating your course"
       },
       "untitled_course": "Untitled course",
       "untitled_course_description": "Course details will be filled in by the assistant after setup.",
@@ -3186,7 +3272,7 @@
           "activity_scorm_title_label": "Package title",
           "activity_scorm_title_placeholder": "e.g., Workplace safety induction",
           "activity_scorm_gated": "Paid plans",
-          "activity_scorm_upgrade_notice": "SCORM packages are included in every paid plan. Upgrade to add packages to your courses.",
+          "activity_scorm_upgrade_notice": "SCORM packages are available from the Growth plan. Upgrade to add packages to your courses.",
           "activity_scorm_upgrade_cta": "View plans",
           "activity_scorm_license_notice": "SCORM packages need an enterprise license on this server. Learners keep access to existing packages.",
           "activity_scorm_default_title": "SCORM package"
@@ -4660,8 +4746,8 @@
               "external_launch": "This package opens content from another website, which cannot save progress here.",
               "assets_only": "Nothing in this package reports progress.",
               "not_a_zip": "This file is not a valid ZIP file.",
-              "file_too_large": "This file is larger than the workspace limit.",
-              "total_too_large": "The unpacked package is larger than the workspace limit.",
+              "file_too_large": "This file is larger than the upload limit.",
+              "total_too_large": "The unpacked package is larger than the upload limit.",
               "too_many_entries": "This package holds too many files.",
               "compression_bomb": "This package failed a safety check.",
               "unsafe_path": "This package holds unsafe file paths.",
@@ -6148,9 +6234,13 @@
     "download_course": "Upgrade to download course",
     "required": "Upgrade Required",
     "enterprise_required": "This feature requires an Enterprise plan.",
-    "public_api_required": "Upgrade to Early Adopter or Enterprise to access the public API.",
-    "webhooks_required": "Upgrade to Early Adopter or Enterprise to use webhooks.",
-    "unlock_field": "Upgrade to unlock this setting"
+    "public_api_required": "Upgrade to access the public API.",
+    "webhooks_required": "Upgrade to use webhooks.",
+    "unlock_field": "Upgrade to unlock this setting",
+    "zapier_required": "Upgrade to connect Zapier.",
+    "storage_full": "This file doesn’t fit in your {limit} of storage. Upgrade your plan or delete media to free up space.",
+    "learning_paths": "Learning paths are included in Growth and higher plans. Upgrade to create and edit paths.",
+    "unlock_with_plan": "Upgrade to {plan} to unlock this"
   },
   "automation": {
     "title": "Automation",
@@ -6378,7 +6468,7 @@
       "create_zap": "Create a Zap",
       "upgrade": {
         "title": "Upgrade to connect Zapier",
-        "description": "Connecting ClassroomIO to Zapier requires the Early Adopter or Enterprise plan.",
+        "description": "Your current plan doesn’t include Zapier. Upgrade to connect ClassroomIO to thousands of apps.",
         "cta": "Upgrade plan"
       },
       "error": {
@@ -6556,13 +6646,13 @@
       "checkout_failed": "Could not start checkout. Please try again."
     },
     "account": {
-      "workspaceCreated": "Workspace created",
-      "workspaceDeleted": "Workspace deleted",
-      "workspace_limit_reached": "You've reached your workspace limit. Contact us to expand.",
-      "plan_upgrade_required": "Multi-workspace is an Enterprise feature. Upgrade to add more workspaces.",
-      "workspace_is_primary": "You can't delete the primary workspace.",
-      "workspace_not_found": "Workspace not found.",
-      "not_primary_workspace": "Switch to your primary workspace to manage account workspaces."
+      "workspaceCreated": "Organization created",
+      "workspaceDeleted": "Organization deleted",
+      "workspace_limit_reached": "You've reached your organization limit. Contact us to expand.",
+      "plan_upgrade_required": "Your plan includes one organization. Upgrade to add more organizations.",
+      "workspace_is_primary": "You can't delete the primary organization.",
+      "workspace_not_found": "Organization not found.",
+      "not_primary_workspace": "Switch to your primary organization to manage your account's organizations."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -8274,7 +8364,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Coming Soon",
-        "description": "This workspace tab will be available in Phase 3. Course management and setup are fully functional in this release."
+        "description": "This tab will be available in Phase 3. Course management and setup are fully functional in this release."
       },
       "private_no_site": "Private paths have no public page.",
       "refresh_failed_title": "Couldn't refresh this learning path",
@@ -8654,21 +8744,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Payment received. One step left.",
-      "body": "Create your account, or log in, and we connect your Early Adopter plan to your academy automatically.",
+      "body": "Create your account, or log in, and we connect your Early Adopter plan to your organization automatically.",
       "sign_up": "Create my account",
       "log_in": "Log in",
-      "continue": "Continue to my academy"
+      "continue": "Continue to my organization"
     },
     "success": {
       "title": "Your Early Adopter plan is active",
-      "body": "Your rate is locked in and every Early Adopter feature is now unlocked for your academy.",
+      "body": "Your rate is locked in and every Early Adopter feature is now unlocked for your organization.",
       "continue": "Start building"
     },
     "errors": {
       "invalid": "This link is not valid. Check the email we sent you, or contact support.",
       "expired": "This link has expired. Contact support and we will help you connect your plan.",
       "unavailable": "This plan link has already been used or is no longer active. Contact support if this is a mistake.",
-      "conflict": "This academy already has a paid plan, so we could not connect this one. Contact support and we will help."
+      "conflict": "This organization already has a paid plan, so we could not connect this one. Contact support and we will help."
     }
   },
   "video_guide": {
@@ -8708,7 +8798,7 @@
         "cohort": "Analytics fill in as students open lessons and submit exercises.",
         "cohort_no_courses": "Add courses, then invite students. Analytics fill in as they open lessons and submit exercises.",
         "course": "Analytics fill in as students open lessons and submit exercises.",
-        "org": "Add students to your academy, then enrol them in courses or cohorts.",
+        "org": "Add students to your organization, then enrol them in courses or cohorts.",
         "path": "Analytics fill in as students open lessons and submit exercises."
       },
       "pending": "{count, plural, one {# invitation is} other {# invitations are}} waiting to be accepted. Analytics fill in once students join.",
@@ -9313,7 +9403,8 @@
       "dashboard_failed": "Analytics couldn't load",
       "not_permitted": "You don't have access to these analytics",
       "no_exercises": "No exercises in this course",
-      "no_exercises_description": "Scores appear once exercises are added and students submit attempts."
+      "no_exercises_description": "Scores appear once exercises are added and students submit attempts.",
+      "no_growth_yet": "No learner growth recorded in this period yet."
     },
     "export": {
       "students_capped": "Student list limited to the first {limit} rows.",
@@ -9380,13 +9471,13 @@
     "consent": {
       "page_title": "Connect an app to ClassroomIO",
       "title": "Connect {client} to ClassroomIO",
-      "subtitle": "Pick the workspace {client} can access.",
-      "workspace_label": "Workspace",
-      "no_workspaces_title": "No workspace available",
-      "no_workspaces_description": "Only workspace admins can connect apps. Ask an admin or sign in with an admin account.",
+      "subtitle": "Pick the organization {client} can access.",
+      "workspace_label": "Organization",
+      "no_workspaces_title": "No organization available",
+      "no_workspaces_description": "Only organization admins can connect apps. Ask an admin or sign in with an admin account.",
       "permissions_heading": "{client} will be able to:",
       "stay_connected": "Stay connected until you remove access",
-      "admin_note": "Only workspace admins can connect apps. Access follows your admin permissions and ends if you lose them.",
+      "admin_note": "Only organization admins can connect apps. Access follows your admin permissions and ends if you lose them.",
       "redirect_note": "After you approve, you will be sent to {host}.",
       "allow": "Allow access",
       "deny": "Deny",
@@ -9398,9 +9489,9 @@
         "label": "Allow {client} to make changes",
         "description": "Turn this off for read-only access. {client} can still read data and run triggers, but can't add, change or remove anything."
       },
-      "plan_required": "Upgrade to Early Adopter to connect this app",
-      "no_eligible_title": "No eligible workspace",
-      "no_eligible_description": "None of your workspaces has a plan that includes this app. Upgrade to Early Adopter or Enterprise and try again."
+      "plan_required": "Upgrade to connect this app",
+      "no_eligible_title": "No eligible organization",
+      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again."
     },
     "error": {
       "generic": "Something went wrong. Please try again.",
@@ -9444,8 +9535,8 @@
         "write": "Manage team members"
       },
       "organization": {
-        "read": "View workspace settings",
-        "write": "Edit workspace settings, landing page and email templates"
+        "read": "View organization settings",
+        "write": "Edit organization settings, landing page and email templates"
       },
       "analytics": {
         "read": "View analytics",
@@ -9456,8 +9547,8 @@
         "write": "Upload media"
       },
       "webhooks": {
-        "read": "See recent events in your workspace",
-        "write": "Receive events as they happen in your workspace"
+        "read": "See recent events in your organization",
+        "write": "Receive events as they happen in your organization"
       }
     },
     "connect": {
@@ -9465,11 +9556,11 @@
       "description": "Add ClassroomIO as a custom connector in your AI app using this URL, then sign in and approve access.",
       "step_1": "In your AI app, open the connectors or integrations settings and add a custom connector.",
       "step_2": "Paste the URL above and start the connection.",
-      "step_3": "Sign in to ClassroomIO, choose this workspace and approve the permissions."
+      "step_3": "Sign in to ClassroomIO, choose this organization and approve the permissions."
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "Apps you approved to act on this workspace. Remove an app to cut off its access immediately.",
+      "description": "Apps you approved to act on this organization. Remove an app to cut off its access immediately.",
       "table_app": "App",
       "table_authorized_by": "Authorized by",
       "table_permissions": "Permissions",
@@ -9525,5 +9616,37 @@
     "remove": "Remove",
     "play": "Play video",
     "untitled": "Untitled video"
+  },
+  "limit_reached": {
+    "dismiss": "Not now",
+    "admin_only": "Ask an organization admin to make this change.",
+    "extra_organization_price": "An extra organization is ${price} a month, billed monthly.",
+    "cta": {
+      "upgrade": "Upgrade plan",
+      "buy_extra_organization": "Add an extra organization",
+      "contact_sales": "Talk to sales"
+    },
+    "title": {
+      "students": "Learner limit reached",
+      "teamMembers": "Team member limit reached",
+      "academies": "Organization limit reached",
+      "templates": "Template limit reached",
+      "courses": "Course limit reached",
+      "aiTokens": "AI credits used up",
+      "storageBytes": "Storage is full",
+      "feature": "Upgrade required"
+    },
+    "body": {
+      "students": "Your plan has no room for more learners. Remove or archive a learner to free a seat, or move to a plan with more learners.",
+      "teamMembers": "Every team member seat on your plan is taken, including pending invitations. Remove a member or invitation, or move to a plan with more seats.",
+      "academies": "You have reached the number of organizations your plan allows.",
+      "templates": "You have saved the most templates your plan allows.",
+      "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
+      "aiTokens": "This month's AI credits are used up on your plan.",
+      "storageBytes": "This file doesn't fit in the storage on your plan. Delete media to free up space, or move to a plan with more storage.",
+      "feature": "This is not included in your current plan."
+    },
+    "extra_storage_cta": "Add {amount} storage",
+    "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
   }
 }

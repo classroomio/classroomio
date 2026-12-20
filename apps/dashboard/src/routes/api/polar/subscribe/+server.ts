@@ -1,30 +1,11 @@
 import { ROLE } from '@cio/utils/constants';
 import { Polar } from '@polar-sh/sdk';
-import { CLOUD_PLANS as PLANS } from '@cio/utils/plans';
+import { getPlanForPolarProductId, isPurchasableProductId } from '@cio/utils/plans';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
-
-const SUBSCRIPTION_PRODUCT_IDS = new Set(
-  Object.values(PLANS)
-    .flatMap((plan) => {
-      const cta = plan.CTA as { PRODUCT_ID?: string; PRODUCT_ID_YEARLY?: string };
-      return [cta.PRODUCT_ID, cta.PRODUCT_ID_YEARLY];
-    })
-    .filter((id): id is string => Boolean(id))
-);
-
-/**
- * Sends the customer back to the page they upgraded from. Only in-app paths are accepted:
- * `//host` and `/\host` are protocol-relative URLs that would redirect off-site.
- */
-function getReturnPath(returnTo: string | null, fallbackPath: string) {
-  if (!returnTo || !returnTo.startsWith('/')) return fallbackPath;
-  if (returnTo.startsWith('//') || returnTo.startsWith('/\\')) return fallbackPath;
-
-  return returnTo;
-}
+import { getReturnPath } from '$lib/utils/functions/return-path';
 
 export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   const { user } = locals;
@@ -63,7 +44,7 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
 
   const productId = url.searchParams.get('products');
 
-  if (!productId || !SUBSCRIPTION_PRODUCT_IDS.has(productId)) {
+  if (!isPurchasableProductId(productId)) {
     return new Response('Unknown product', { status: 400 });
   }
 
@@ -81,6 +62,7 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
 
   successUrl.searchParams.set('upgrade', 'true');
   successUrl.searchParams.set('confirmation', 'true');
+  successUrl.searchParams.set('upgradedPlan', getPlanForPolarProductId(productId)?.plan ?? '');
 
   const checkout = await polar.checkouts.create({
     products: [productId],
