@@ -4083,7 +4083,20 @@
       "button": "Terminer",
       "back": "Retour",
       "next": "Suivant",
-      "path_selector_title": "Comment souhaitez-vous créer ce cours ?"
+      "path_selector_title": "Comment souhaitez-vous créer ce cours ?",
+      "from_library": "Partir de la bibliothèque",
+      "from_library_description": "Choisissez un ou plusieurs modèles de votre organisation et de son compte. Chacun devient son propre cours.",
+      "from_library_select": "Modèles",
+      "from_library_search": "Trouver un modèle",
+      "from_library_empty": "Aucun modèle pour l’instant. Enregistrez un cours comme modèle pour le réutiliser.",
+      "from_library_no_matches": "Aucun modèle ne correspond à votre recherche.",
+      "from_library_error": "Impossible de charger les modèles.",
+      "from_library_retry": "Réessayer",
+      "from_library_create": "Créer {count} cours",
+      "from_library_fallback_title": "Cours sans titre",
+      "library": {
+        "created": "{count} cours créés à partir de modèles"
+      }
     },
     "course_card": {
       "empty_title": "Aucun cours créé",
@@ -4837,7 +4850,6 @@
       "save_selection": "Enregistrer la vignette",
       "generating_title": "Génération des miniatures",
       "job_failed": "La génération des miniatures a échoué. Réessayez.",
-      "save_selection": "Enregistrer la vignette",
       "thumbnail_heading": "Miniature",
       "upload_file": "Téléverser un fichier",
       "select_from_video": "Choisir dans la vidéo",
@@ -6011,7 +6023,20 @@
     "scorm_upgrade_cta": "Consulter les plans",
     "scorm_license_notice": "Les cours SCORM nécessitent une licence entreprise sur ce serveur.",
     "track_compliance_label": "Suivre comme formation de conformité",
-    "track_compliance_hint": "Ajouter des échéances, des renouvellements et des rappels"
+    "track_compliance_hint": "Ajouter des échéances, des renouvellements et des rappels",
+    "from_library": "Partir de la bibliothèque",
+    "from_library_description": "Choisissez un ou plusieurs modèles de votre organisation et de son compte. Chacun devient son propre cours.",
+    "from_library_select": "Modèles",
+    "from_library_search": "Trouver un modèle",
+    "from_library_empty": "Aucun modèle pour l’instant. Enregistrez un cours comme modèle pour le réutiliser.",
+    "from_library_no_matches": "Aucun modèle ne correspond à votre recherche.",
+    "from_library_error": "Impossible de charger les modèles.",
+    "from_library_retry": "Réessayer",
+    "from_library_create": "Créer {count} cours",
+    "from_library_fallback_title": "Cours sans titre",
+    "library": {
+      "created": "{count} cours créés à partir de modèles"
+    }
   },
   "delete_modal": {
     "label": "Supprimer",
@@ -7682,7 +7707,9 @@
     "card": {
       "yours": "Votre modèle",
       "used": "Votre modèle · Utilisé le {date}",
-      "curated": "Modèle organisé"
+      "curated": "Modèle organisé",
+      "shared_by": "Partagé par {org}",
+      "shared_suffix": " · Partagé"
     },
     "gallery": {
       "title": "Galerie de modèles",
@@ -7694,7 +7721,8 @@
       "empty_org": "Vous n'avez pas encore créé de modèles. Enregistrez n'importe quel cours comme modèle à partir de son menu ⋯.",
       "no_match": "Aucun modèle ne correspond à « {query} ».",
       "empty_global": "Aucun modèle ClassroomIO pour le moment.",
-      "back": "Tous les cours"
+      "back": "Tous les cours",
+      "scope_account": "Partagés"
     },
     "preview": {
       "course_name": "Nom du cours",
@@ -7726,7 +7754,10 @@
       "save": "Enregistrer comme modèle…",
       "create_course": "Créer un cours à partir d'un modèle",
       "duplicated": "Modèle dupliqué",
-      "deleted": "Modèle supprimé"
+      "deleted": "Modèle supprimé",
+      "share": "Partager avec mes organisations",
+      "unshare": "Ne plus partager",
+      "push_updates": "Mettre à jour les cours liés…"
     },
     "save": {
       "title": "Enregistrer comme modèle",
@@ -7838,6 +7869,23 @@
       "heading": "Ou partir d'un modèle",
       "description": "Un cours complet avec leçons, exercices et paramètres. Copiez-le, puis personnalisez-le.",
       "browse": "Parcourez tous les modèles"
+    },
+    "sharing": {
+      "shared": "Modèle partagé avec vos organisations",
+      "unshared": "Le modèle n’est plus partagé"
+    },
+    "push": {
+      "title": "Mettre à jour les cours liés",
+      "description": "Cela remplace le contenu de chaque cours créé à partir de ce modèle. Les unités qui ont déjà des rendus ne sont pas modifiées.",
+      "loading": "Vérification des cours liés…",
+      "empty": "Aucun cours n’a encore été créé à partir de ce modèle.",
+      "will_update": "{units} unité(s) et {settings} réglage(s) seront remplacés.",
+      "will_skip": "Laissé tel quel : {units}.",
+      "blocked_title": "{count} cours ne peuvent pas recevoir ces changements",
+      "blocked_description": "Ils correspondent déjà au modèle, ou toutes les unités ont des rendus.",
+      "cancel": "Annuler",
+      "confirm": "Mettre à jour {count} cours",
+      "pushed": "{updated} cours mis à jour, {skipped} ignorés"
     }
   },
   "early_adopter_claim": {

@@ -17,8 +17,10 @@
   import { t } from '$lib/utils/functions/translations';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { licenseApi } from '$features/license/api/license.svelte';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import type { TCourseType } from '@cio/db/types';
-  import { courseApi } from '../api';
+  import { courseApi, courseTemplateApi } from '../api';
+  import CoursePickerList from './course-picker-list.svelte';
 
   type CoursePath = 'build' | 'scorm';
 
@@ -83,6 +85,10 @@
   );
 
   let type = $state(typeOptions[0].type);
+  let showLibrary = $state(false);
+  const selectedTemplateIds = new SvelteSet<string>();
+  const selectedTemplateTitles = new SvelteMap<string, string>();
+  const selectedTemplateCount = $derived(selectedTemplateIds.size);
 
   const canCreateScorm = $derived(path !== 'scorm' || hasScormAccess);
 
@@ -90,6 +96,22 @@
     step = 0;
     path = 'build';
     type = typeOptions[0].type;
+    showLibrary = false;
+    selectedTemplateIds.clear();
+    selectedTemplateTitles.clear();
+  }
+
+  async function createFromLibrary() {
+    if (selectedTemplateIds.size === 0) return;
+
+    const templates = [...selectedTemplateIds].map((id) => ({
+      id,
+      title: selectedTemplateTitles.get(id) ?? $t('courses.new_course_modal.from_library_fallback_title')
+    }));
+    await courseTemplateApi.createCoursesFromTemplates(templates);
+    if (courseTemplateApi.success) {
+      resetFlow();
+    }
   }
 
   function onClose(redirectTo) {
@@ -162,11 +184,53 @@
     <Dialog.Header>
       <Dialog.Title>{$t('courses.new_course_modal.heading')}</Dialog.Title>
     </Dialog.Header>
-    {#if hasScormAccess && step === 0}
+    {#if showLibrary}
+      <div class="my-4 space-y-4">
+        <Field.Description>{$t('courses.new_course_modal.from_library_description')}</Field.Description>
+
+        <CoursePickerList
+          source={{ kind: 'template-library' }}
+          selectedCourseIds={selectedTemplateIds}
+          onToggleItem={(item, selected) => {
+            if (selected)
+              selectedTemplateTitles.set(
+                item.id,
+                item.title ?? $t('courses.new_course_modal.from_library_fallback_title')
+              );
+            else selectedTemplateTitles.delete(item.id);
+          }}
+          namePrefix="library-template"
+          selectCoursesLabel={$t('courses.new_course_modal.from_library_select')}
+          searchPlaceholder={$t('courses.new_course_modal.from_library_search')}
+          emptyMessage={$t('courses.new_course_modal.from_library_empty')}
+          noMatchesMessage={$t('courses.new_course_modal.from_library_no_matches')}
+          errorMessage={$t('courses.new_course_modal.from_library_error')}
+          retryLabel={$t('courses.new_course_modal.from_library_retry')}
+          paginationStatus={(page, totalPages) =>
+            $t('learningPath.modals.add_courses.pagination_status', { page, totalPages })}
+        />
+
+        <Dialog.Footer class="flex justify-between">
+          <Button variant="outline" onclick={() => (showLibrary = false)}>
+            {$t('courses.new_course_modal.back')}
+          </Button>
+          <Button
+            onclick={createFromLibrary}
+            disabled={selectedTemplateCount === 0 || courseTemplateApi.creating}
+            loading={courseTemplateApi.creating}
+          >
+            {$t('courses.new_course_modal.from_library_create', { count: selectedTemplateCount })}
+          </Button>
+        </Dialog.Footer>
+      </div>
+    {:else if hasScormAccess && step === 0}
       <div class="my-4 space-y-4">
         {@render course_path_selector()}
 
-        <Dialog.Footer>
+        <Dialog.Footer class="flex justify-between">
+          <Button variant="outline" onclick={() => (showLibrary = true)}>
+            {$t('courses.new_course_modal.from_library')}
+          </Button>
           <Button onclick={() => (step = path === 'scorm' ? 2 : 1)} disabled={!path}>
             {$t('courses.new_course_modal.next')}
           </Button>
@@ -177,9 +241,14 @@
         {@render course_type_selector()}
 
         <Dialog.Footer class="flex justify-between">
-          {#if hasScormAccess}
-            <Button variant="outline" onclick={() => (step = 0)}>{$t('courses.new_course_modal.back')}</Button>
-          {/if}
+          <div class="flex items-center gap-2">
+            {#if hasScormAccess}
+              <Button variant="outline" onclick={() => (step = 0)}>{$t('courses.new_course_modal.back')}</Button>
+            {/if}
+            <Button variant="outline" onclick={() => (showLibrary = true)}>
+              {$t('courses.new_course_modal.from_library')}
+            </Button>
+          </div>
           <Button onclick={() => (step = 2)} disabled={!type}>{$t('courses.new_course_modal.next')}</Button>
         </Dialog.Footer>
       </div>

@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "プランを見る",
     "scorm_license_notice": "SCORMコースを使うには、このサーバーにエンタープライズライセンスが必要です。",
     "track_compliance_label": "コンプライアンス研修として追跡",
-    "track_compliance_hint": "期限、更新、リマインダーを追加します"
+    "track_compliance_hint": "期限、更新、リマインダーを追加します",
+    "from_library": "ライブラリから始める",
+    "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+    "from_library_select": "テンプレート",
+    "from_library_search": "テンプレートを検索",
+    "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+    "from_library_no_matches": "検索に一致するテンプレートはありません。",
+    "from_library_error": "テンプレートを読み込めませんでした。",
+    "from_library_retry": "再試行",
+    "from_library_create": "{count} 件のコースを作成",
+    "from_library_fallback_title": "無題のコース",
+    "library": {
+      "created": "テンプレートから {count} 件のコースを作成しました"
+    }
   },
   "public_course": {
     "header": {
@@ -1823,7 +1836,6 @@
       "save_selection": "サムネイルの保存",
       "generating_title": "サムネイルを生成中",
       "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
-      "save_selection": "サムネイルの保存",
       "thumbnail_heading": "サムネイル",
       "upload_file": "ファイルをアップロード",
       "select_from_video": "動画から選択",
@@ -2867,7 +2879,20 @@
       "button": "終了",
       "back": "戻る",
       "next": "次へ",
-      "path_selector_title": "このコースをどのように作成しますか？"
+      "path_selector_title": "このコースをどのように作成しますか？",
+      "from_library": "ライブラリから始める",
+      "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+      "from_library_select": "テンプレート",
+      "from_library_search": "テンプレートを検索",
+      "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+      "from_library_no_matches": "検索に一致するテンプレートはありません。",
+      "from_library_error": "テンプレートを読み込めませんでした。",
+      "from_library_retry": "再試行",
+      "from_library_create": "{count} 件のコースを作成",
+      "from_library_fallback_title": "無題のコース",
+      "library": {
+        "created": "テンプレートから {count} 件のコースを作成しました"
+      }
     },
     "copy_course": {
       "title": "コースを作成する",
@@ -8640,7 +8665,9 @@
     "card": {
       "curated": "厳選されたテンプレート",
       "yours": "あなたのテンプレート",
-      "used": "あなたのテンプレート · 使用された {date}"
+      "used": "あなたのテンプレート · 使用された {date}",
+      "shared_by": "{org} が共有",
+      "shared_suffix": " · 共有中"
     },
     "gallery": {
       "back": "全コース",
@@ -8652,7 +8679,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "まだテンプレートを作成していません。 ⋯ メニューからコースをテンプレートとして保存します。",
       "no_match": "「{query}」に一致するテンプレートはありません。",
-      "empty_global": "ClassroomIO テンプレートはまだありません。"
+      "empty_global": "ClassroomIO テンプレートはまだありません。",
+      "scope_account": "共有"
     },
     "preview": {
       "course_name": "コース名",
@@ -8684,7 +8712,10 @@
       "save": "テンプレートとして保存…",
       "create_course": "テンプレートからコースを作成する",
       "duplicated": "テンプレートが複製されました",
-      "deleted": "テンプレートが削除されました"
+      "deleted": "テンプレートが削除されました",
+      "share": "組織と共有",
+      "unshare": "共有を停止",
+      "push_updates": "リンクされたコースを更新…"
     },
     "save": {
       "title": "テンプレートとして保存",
@@ -8796,6 +8827,23 @@
       "heading": "またはテンプレートから開始する",
       "description": "レッスン、演習、設定を含む完全なコース。それをコピーして、自分のものにしましょう。",
       "browse": "すべてのテンプレートを参照する"
+    },
+    "sharing": {
+      "shared": "テンプレートを組織と共有しました",
+      "unshared": "テンプレートは共有されていません"
+    },
+    "push": {
+      "title": "リンクされたコースを更新",
+      "description": "このテンプレートから作成されたすべてのコースの内容を置き換えます。提出済みのユニットは変更しません。",
+      "loading": "リンクされたコースを確認中…",
+      "empty": "このテンプレートから作成されたコースはまだありません。",
+      "will_update": "{units} 件のユニットと {settings} 件の設定が置き換えられます。",
+      "will_skip": "変更しない項目: {units}。",
+      "blocked_title": "{count} 件のコースはこの変更を反映できません",
+      "blocked_description": "すでにテンプレートと一致しているか、すべてのユニットに提出があります。",
+      "cancel": "キャンセル",
+      "confirm": "{count} 件のコースを更新",
+      "pushed": "{updated} 件のコースを更新し、{skipped} 件をスキップしました"
     }
   },
   "early_adopter_claim": {

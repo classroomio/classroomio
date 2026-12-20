@@ -4083,7 +4083,20 @@
       "button": "terminar",
       "back": "Atrás",
       "next": "Siguiente",
-      "path_selector_title": "¿Cómo te gustaría crear este curso?"
+      "path_selector_title": "¿Cómo te gustaría crear este curso?",
+      "from_library": "Empezar desde la biblioteca",
+      "from_library_description": "Elige una o más plantillas de tu organización y su cuenta. Cada una se convierte en su propio curso.",
+      "from_library_select": "Plantillas",
+      "from_library_search": "Buscar una plantilla",
+      "from_library_empty": "Aún no hay plantillas. Guarda un curso como plantilla para reutilizarlo.",
+      "from_library_no_matches": "Ninguna plantilla coincide con tu búsqueda.",
+      "from_library_error": "No se pudieron cargar las plantillas.",
+      "from_library_retry": "Reintentar",
+      "from_library_create": "Crear {count} curso(s)",
+      "from_library_fallback_title": "Curso sin título",
+      "library": {
+        "created": "Se crearon {count} curso(s) a partir de plantillas"
+      }
     },
     "course_card": {
       "empty_title": "No hay cursos creados",
@@ -4837,7 +4850,6 @@
       "save_selection": "Guardar miniatura",
       "generating_title": "Generando miniaturas",
       "job_failed": "Error al generar las miniaturas. Inténtalo de nuevo.",
-      "save_selection": "Guardar miniatura",
       "thumbnail_heading": "Miniatura",
       "upload_file": "Subir archivo",
       "select_from_video": "Seleccionar del video",
@@ -6011,7 +6023,20 @@
     "scorm_upgrade_cta": "Ver planes",
     "scorm_license_notice": "Los cursos SCORM requieren una licencia empresarial en este servidor.",
     "track_compliance_label": "Registrar como capacitación de cumplimiento",
-    "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios"
+    "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios",
+    "from_library": "Empezar desde la biblioteca",
+    "from_library_description": "Elige una o más plantillas de tu organización y su cuenta. Cada una se convierte en su propio curso.",
+    "from_library_select": "Plantillas",
+    "from_library_search": "Buscar una plantilla",
+    "from_library_empty": "Aún no hay plantillas. Guarda un curso como plantilla para reutilizarlo.",
+    "from_library_no_matches": "Ninguna plantilla coincide con tu búsqueda.",
+    "from_library_error": "No se pudieron cargar las plantillas.",
+    "from_library_retry": "Reintentar",
+    "from_library_create": "Crear {count} curso(s)",
+    "from_library_fallback_title": "Curso sin título",
+    "library": {
+      "created": "Se crearon {count} curso(s) a partir de plantillas"
+    }
   },
   "delete_modal": {
     "label": "Eliminar",
@@ -7682,7 +7707,9 @@
     "card": {
       "yours": "Tu plantilla",
       "used": "Tu plantilla · Usada {date}",
-      "curated": "Plantilla curada"
+      "curated": "Plantilla curada",
+      "shared_by": "Compartida por {org}",
+      "shared_suffix": " · Compartida"
     },
     "gallery": {
       "title": "Galería de plantillas",
@@ -7694,7 +7721,8 @@
       "empty_org": "Aún no has creado ninguna plantilla. Guarda cualquier curso como plantilla desde su menú ⋯.",
       "no_match": "Ninguna plantilla coincide con \"{query}\".",
       "empty_global": "Aún no hay plantillas de ClassroomIO.",
-      "back": "Todos los cursos"
+      "back": "Todos los cursos",
+      "scope_account": "Compartidas"
     },
     "preview": {
       "course_name": "Nombre del curso",
@@ -7726,7 +7754,10 @@
       "save": "Guardar como plantilla…",
       "create_course": "Crear curso a partir de plantilla",
       "duplicated": "Plantilla duplicada",
-      "deleted": "Plantilla eliminada"
+      "deleted": "Plantilla eliminada",
+      "share": "Compartir con mis organizaciones",
+      "unshare": "Dejar de compartir",
+      "push_updates": "Actualizar cursos vinculados…"
     },
     "save": {
       "title": "Guardar como plantilla",
@@ -7838,6 +7869,23 @@
       "heading": "O empezar desde una plantilla",
       "description": "Un curso completo con lecciones, ejercicios y configuración. Cópialo y hazlo tuyo.",
       "browse": "Explorar todas las plantillas"
+    },
+    "sharing": {
+      "shared": "Plantilla compartida con tus organizaciones",
+      "unshared": "La plantilla ya no está compartida"
+    },
+    "push": {
+      "title": "Actualizar cursos vinculados",
+      "description": "Esto reemplaza el contenido de cada curso creado a partir de esta plantilla. Las unidades con entregas no se tocan.",
+      "loading": "Comprobando cursos vinculados…",
+      "empty": "Todavía no se ha creado ningún curso a partir de esta plantilla.",
+      "will_update": "Se reemplazarán {units} unidad(es) y {settings} ajuste(s).",
+      "will_skip": "Sin cambios: {units}.",
+      "blocked_title": "{count} curso(s) no pueden recibir estos cambios",
+      "blocked_description": "Ya coinciden con la plantilla o todas las unidades tienen entregas.",
+      "cancel": "Cancelar",
+      "confirm": "Actualizar {count} curso(s)",
+      "pushed": "{updated} curso(s) actualizados, {skipped} omitidos"
     }
   },
   "early_adopter_claim": {

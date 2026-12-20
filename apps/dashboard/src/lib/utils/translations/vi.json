@@ -4083,7 +4083,20 @@
       "button": "Kết thúc",
       "back": "Quay lại",
       "next": "Tiếp theo",
-      "path_selector_title": "Bạn muốn tạo khóa học này như thế nào?"
+      "path_selector_title": "Bạn muốn tạo khóa học này như thế nào?",
+      "from_library": "Bắt đầu từ thư viện",
+      "from_library_description": "Chọn một hoặc nhiều mẫu từ tổ chức của bạn và tài khoản của tổ chức đó. Mỗi mẫu trở thành một khóa học riêng.",
+      "from_library_select": "Mẫu",
+      "from_library_search": "Tìm mẫu",
+      "from_library_empty": "Chưa có mẫu nào. Lưu một khóa học thành mẫu để dùng lại.",
+      "from_library_no_matches": "Không có mẫu nào khớp với tìm kiếm.",
+      "from_library_error": "Không thể tải các mẫu.",
+      "from_library_retry": "Thử lại",
+      "from_library_create": "Tạo {count} khóa học",
+      "from_library_fallback_title": "Khóa học chưa có tiêu đề",
+      "library": {
+        "created": "Đã tạo {count} khóa học từ mẫu"
+      }
     },
     "course_card": {
       "empty_title": "Không có khóa học nào được tạo",
@@ -4837,7 +4850,6 @@
       "save_selection": "Lưu hình thu nhỏ",
       "generating_title": "Đang tạo ảnh thu nhỏ",
       "job_failed": "Tạo ảnh thu nhỏ không thành công. Hãy thử tạo lại.",
-      "save_selection": "Lưu hình thu nhỏ",
       "thumbnail_heading": "Ảnh thu nhỏ",
       "upload_file": "Tải tệp lên",
       "select_from_video": "Chọn từ video",
@@ -6011,7 +6023,20 @@
     "scorm_upgrade_cta": "Xem các gói dịch vụ",
     "scorm_license_notice": "Các khóa học SCORM cần giấy phép doanh nghiệp trên máy chủ này.",
     "track_compliance_label": "Theo dõi như đào tạo tuân thủ",
-    "track_compliance_hint": "Thêm ngày đến hạn, gia hạn và nhắc nhở"
+    "track_compliance_hint": "Thêm ngày đến hạn, gia hạn và nhắc nhở",
+    "from_library": "Bắt đầu từ thư viện",
+    "from_library_description": "Chọn một hoặc nhiều mẫu từ tổ chức của bạn và tài khoản của tổ chức đó. Mỗi mẫu trở thành một khóa học riêng.",
+    "from_library_select": "Mẫu",
+    "from_library_search": "Tìm mẫu",
+    "from_library_empty": "Chưa có mẫu nào. Lưu một khóa học thành mẫu để dùng lại.",
+    "from_library_no_matches": "Không có mẫu nào khớp với tìm kiếm.",
+    "from_library_error": "Không thể tải các mẫu.",
+    "from_library_retry": "Thử lại",
+    "from_library_create": "Tạo {count} khóa học",
+    "from_library_fallback_title": "Khóa học chưa có tiêu đề",
+    "library": {
+      "created": "Đã tạo {count} khóa học từ mẫu"
+    }
   },
   "delete_modal": {
     "label": "Xóa",
@@ -7682,7 +7707,9 @@
     "card": {
       "yours": "Mẫu của bạn",
       "used": "Mẫu của bạn · Đã sử dụng {date}",
-      "curated": "Mẫu tuyển chọn"
+      "curated": "Mẫu tuyển chọn",
+      "shared_by": "Được chia sẻ bởi {org}",
+      "shared_suffix": " · Đã chia sẻ"
     },
     "gallery": {
       "title": "Thư viện mẫu",
@@ -7694,7 +7721,8 @@
       "empty_org": "Bạn chưa tạo bất kỳ mẫu nào. Lưu bất kỳ khóa học nào dưới dạng mẫu từ menu ⋯ của nó.",
       "no_match": "Không có mẫu nào khớp với “{query}”.",
       "empty_global": "Chưa có mẫu của ClassroomIO.",
-      "back": "Tất cả các khóa học"
+      "back": "Tất cả các khóa học",
+      "scope_account": "Đã chia sẻ"
     },
     "preview": {
       "course_name": "Tên khóa học",
@@ -7726,7 +7754,10 @@
       "save": "Lưu dưới dạng mẫu…",
       "create_course": "Tạo khóa học từ mẫu",
       "duplicated": "Mẫu bị trùng lặp",
-      "deleted": "Đã xóa mẫu"
+      "deleted": "Đã xóa mẫu",
+      "share": "Chia sẻ với các tổ chức của tôi",
+      "unshare": "Ngừng chia sẻ",
+      "push_updates": "Cập nhật các khóa học được liên kết…"
     },
     "save": {
       "title": "Lưu dưới dạng mẫu",
@@ -7838,6 +7869,23 @@
       "heading": "Hoặc bắt đầu từ một mẫu",
       "description": "Một khóa học hoàn chỉnh với các bài học, bài tập và cài đặt. Sao chép nó, sau đó biến nó thành của bạn.",
       "browse": "Duyệt qua tất cả các mẫu"
+    },
+    "sharing": {
+      "shared": "Mẫu đã được chia sẻ với các tổ chức của bạn",
+      "unshared": "Mẫu không còn được chia sẻ"
+    },
+    "push": {
+      "title": "Cập nhật các khóa học được liên kết",
+      "description": "Thao tác này thay thế nội dung của mọi khóa học được tạo từ mẫu này. Các đơn vị đã có bài nộp sẽ được giữ nguyên.",
+      "loading": "Đang kiểm tra các khóa học được liên kết…",
+      "empty": "Chưa có khóa học nào được tạo từ mẫu này.",
+      "will_update": "{units} đơn vị và {settings} cài đặt sẽ bị thay thế.",
+      "will_skip": "Giữ nguyên: {units}.",
+      "blocked_title": "{count} khóa học không thể nhận các thay đổi này",
+      "blocked_description": "Chúng đã khớp với mẫu hoặc mọi đơn vị đều có bài nộp.",
+      "cancel": "Hủy",
+      "confirm": "Cập nhật {count} khóa học",
+      "pushed": "Đã cập nhật {updated} khóa học, bỏ qua {skipped}"
     }
   },
   "early_adopter_claim": {
