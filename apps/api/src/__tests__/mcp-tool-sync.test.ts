@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { ClassroomIoApiClient, createMcpServer } from '@classroomio/mcp/server';
-import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-mcp-usage';
+import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-automation-usage';
 import { MCP_TOOL_CREDIT_COST } from '@cio/utils/plans';
 
 const README_PATH = path.resolve(__dirname, '../../../../packages/mcp/README.md');

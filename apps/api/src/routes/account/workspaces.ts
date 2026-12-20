@@ -21,7 +21,7 @@ export const accountWorkspacesRouter = new Hono()
 
       return c.json({ success: true, data: { workspaces, limits } }, 200);
     } catch (error) {
-      return handleError(c, error, 'Failed to fetch account workspaces');
+      return handleError(c, error, 'Failed to fetch account organizations');
     }
   })
   .post('/workspaces', authMiddleware, orgAdminMiddleware, zValidator('json', ZCreateWorkspace), async (c) => {
@@ -34,7 +34,7 @@ export const accountWorkspacesRouter = new Hono()
 
       return c.json({ success: true, data: workspace }, 201);
     } catch (error) {
-      return handleError(c, error, 'Failed to create workspace');
+      return handleError(c, error, 'Failed to create organization');
     }
   })
   .delete(
@@ -51,7 +51,7 @@ export const accountWorkspacesRouter = new Hono()
 
         return c.json({ success: true, data: { id: workspaceId } }, 200);
       } catch (error) {
-        return handleError(c, error, 'Failed to delete workspace');
+        return handleError(c, error, 'Failed to delete organization');
       }
     }
   )

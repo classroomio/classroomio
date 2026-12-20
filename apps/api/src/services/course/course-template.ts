@@ -49,7 +49,8 @@ async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db
     throw new AppError(
       `Your plan includes ${limit} template${limit === 1 ? '' : 's'}`,
       ErrorCodes.UPGRADE_REQUIRED,
-      403
+      403,
+      'templates'
     );
   }
 }

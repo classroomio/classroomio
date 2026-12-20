@@ -9,6 +9,7 @@ import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { getProfileByEmail } from '@cio/db/queries/auth';
 import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 
 export interface PaymentRequestData {
   courseId: string;
@@ -56,10 +57,12 @@ export async function createPaymentRequest(data: PaymentRequestData) {
 
     const courseName = course.courseTitle || '';
     const orgName = course.orgName || 'ClassroomIO';
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(course.orgId);
     const branding = buildEmailBranding({
       name: course.orgName,
       avatarUrl: course.orgAvatarUrl,
-      theme: course.orgTheme
+      theme: course.orgTheme,
+      canRemoveBranding
     });
     const groupId = course.groupId;
 

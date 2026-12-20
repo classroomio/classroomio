@@ -3,6 +3,7 @@ import { buildEmailBranding, buildEmailFromName, sendEmail } from '@cio/email';
 import { enqueueEmailSend } from '@cio/jobs';
 
 import { clearWelcomeEmailPending, getProfileById, markWelcomeEmailSent } from '../queries/auth/profile';
+import { getOrganizationCanRemoveBranding } from '../queries/organization/branding';
 import { resolveVerificationOrg } from './resolve-verification-org';
 
 type EmailVerificationOptions = Parameters<
@@ -60,7 +61,10 @@ async function sendOrgAwareVerifyEmail(options: {
   });
 
   const orgName = org?.name?.trim() || 'ClassroomIO';
-  const branding = buildEmailBranding(org ? { name: org.name, avatarUrl: org.avatarUrl, theme: org.theme } : undefined);
+  const canRemoveBranding = org ? await getOrganizationCanRemoveBranding(org.id) : undefined;
+  const branding = buildEmailBranding(
+    org ? { name: org.name, avatarUrl: org.avatarUrl, theme: org.theme, canRemoveBranding } : undefined
+  );
 
   await sendEmail('verifyEmail', {
     to: options.to,

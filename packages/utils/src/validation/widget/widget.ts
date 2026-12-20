@@ -581,6 +581,7 @@ export function resolveWidgetPlanGatedFields(
   selectedTheme?: TWidgetThemePreset
 ): TWidgetPlanGatedFields {
   const isPaidPlan = isPaidWidgetPlan(planName);
+  const canRemoveBranding = hasPlanFeature(planName, PLAN_FEATURE.REMOVE_BRANDING);
   const availableThemes: TWidgetThemePreset[] = isPaidPlan ? [...WIDGET_THEME_PRESET_VALUES] : ['classroomio'];
   const themeCandidate = selectedTheme ?? 'classroomio';
   const selectedResolvedTheme = availableThemes.includes(themeCandidate) ? themeCandidate : 'classroomio';
@@ -589,8 +590,8 @@ export function resolveWidgetPlanGatedFields(
     isPaidPlan,
     canUseCustomColors: isPaidPlan,
     canUseCustomCss: isPaidPlan,
-    canToggleBranding: isPaidPlan,
-    isBrandingForced: !isPaidPlan,
+    canToggleBranding: canRemoveBranding,
+    isBrandingForced: !canRemoveBranding,
     availableThemes,
     selectedTheme: selectedResolvedTheme
   };
@@ -607,7 +608,7 @@ export function normalizeWidgetConfig(config?: Partial<TWidgetConfig> | null, pl
     themePreset: planGatedFields.selectedTheme,
     branding: {
       ...parsedConfig.branding,
-      showPoweredBy: isPaidPlan ? parsedConfig.branding.showPoweredBy : true
+      showPoweredBy: planGatedFields.canToggleBranding ? parsedConfig.branding.showPoweredBy : true
     },
     advanced: {
       ...parsedConfig.advanced,

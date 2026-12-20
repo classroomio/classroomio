@@ -18,17 +18,35 @@ vi.mock('@api/services/organization/automation-usage', () => ({
   releaseMcpAutomationUsage: mocks.release
 }));
 
-import { MCP_V1_ROUTE_TOOL_MAP, resolveMcpToolNameForRequest, v1McpUsageMiddleware } from './v1-mcp-usage';
+import {
+  MCP_V1_ROUTE_TOOL_MAP,
+  resolveMcpToolNameForRequest,
+  v1AutomationUsageMiddleware
+} from './v1-automation-usage';
 
 const injectAutomationKey = async (c: Context, next: Next) => {
   c.set('automationKey', { id: 'key-id', organizationId: 'org-id', type: 'mcp' } as never);
   await next();
 };
 
+const injectApiKey = async (c: Context, next: Next) => {
+  c.set('automationKey', { id: 'api-key-id', organizationId: 'org-id', type: 'api' } as never);
+  await next();
+};
+
+const injectZapierKey = async (c: Context, next: Next) => {
+  c.set('automationKey', { id: 'zapier-key-id', organizationId: 'org-id', type: 'zapier' } as never);
+  await next();
+};
+
 function buildApp() {
+  return buildAppWith(injectAutomationKey);
+}
+
+function buildAppWith(injectKey: (c: Context, next: Next) => Promise<void>) {
   return new Hono()
-    .use('*', injectAutomationKey)
-    .use('*', v1McpUsageMiddleware)
+    .use('*', injectKey)
+    .use('*', v1AutomationUsageMiddleware)
     .post('/public-api/v1/cohorts/:cohortId/goals', (c) => {
       mocks.handler();
       return c.json({ success: true }, 201);
@@ -39,7 +57,7 @@ function buildApp() {
     .post(`/public-api/v1/analytics/${ORG_ANALYTICS_PAGE.slug}/query`, (c) => c.json({ success: true }, 200));
 }
 
-describe('v1McpUsageMiddleware', () => {
+describe('v1AutomationUsageMiddleware', () => {
   beforeEach(() => {
     mocks.reserve.mockReset().mockResolvedValue('reservation-id');
     mocks.complete.mockReset().mockResolvedValue(undefined);
@@ -101,7 +119,7 @@ describe('v1McpUsageMiddleware', () => {
     const cohortsRouter = new Hono().route('/:cohortId/goals', goalsRouter);
     const v1Router = new Hono()
       .use('*', injectAutomationKey)
-      .use('*', v1McpUsageMiddleware)
+      .use('*', v1AutomationUsageMiddleware)
       .route('/cohorts', cohortsRouter);
     const app = new Hono().route('/public-api/v1', v1Router);
 
@@ -180,5 +198,59 @@ describe('v1McpUsageMiddleware', () => {
 
     expect(response.status).toBe(200);
     expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-id' }), 'read', 'pending POST');
+  });
+});
+
+describe('v1AutomationUsageMiddleware with public API keys', () => {
+  beforeEach(() => {
+    mocks.reserve.mockReset().mockResolvedValue('reservation-id');
+    mocks.complete.mockReset().mockResolvedValue(undefined);
+    mocks.release.mockReset().mockResolvedValue(undefined);
+    mocks.handler.mockReset();
+  });
+
+  it('meters an API key read against the plan', async () => {
+    const response = await buildAppWith(injectApiKey).request('/public-api/v1/courses/c1', { method: 'GET' });
+
+    expect(response.status).toBe(200);
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'api-key-id' }), 'read', 'pending GET');
+    expect(mocks.complete).toHaveBeenCalledWith('reservation-id', 'GET /public-api/v1/courses/:courseId', 0);
+  });
+
+  it('bills an API key write as a write with no credits, on a mapped MCP route', async () => {
+    const response = await buildAppWith(injectApiKey).request('/public-api/v1/cohorts/cohort-id/goals', {
+      method: 'POST'
+    });
+
+    expect(response.status).toBe(201);
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'api-key-id' }), 'write', 'pending POST');
+    expect(mocks.complete).toHaveBeenCalledWith('reservation-id', 'POST /public-api/v1/cohorts/:cohortId/goals', 0);
+  });
+
+  it('meters a Zapier connection like any other public API key', async () => {
+    await buildAppWith(injectZapierKey).request('/public-api/v1/courses/c1', { method: 'GET' });
+
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ id: 'zapier-key-id' }), 'read', 'pending GET');
+  });
+
+  it('returns 429 for an API key over the plan limit', async () => {
+    mocks.reserve.mockRejectedValue(
+      new AppError('Automation rate limit exceeded', 'AUTOMATION_RATE_LIMIT_EXCEEDED', 429)
+    );
+
+    const response = await buildAppWith(injectApiKey).request('/public-api/v1/courses/c1', { method: 'GET' });
+
+    expect(response.status).toBe(429);
+    expect(mocks.handler).not.toHaveBeenCalled();
+  });
+
+  it('releases the API key reservation when the request fails', async () => {
+    const response = await buildAppWith(injectApiKey).request('/public-api/v1/cohorts/cohort-id/members', {
+      method: 'POST'
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.release).toHaveBeenCalledWith('reservation-id');
+    expect(mocks.complete).not.toHaveBeenCalled();
   });
 });
