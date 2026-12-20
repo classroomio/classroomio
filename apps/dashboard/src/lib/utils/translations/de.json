@@ -729,7 +729,8 @@
     "zapier_required": "Führen Sie ein Upgrade durch, um Zapier zu verbinden.",
     "storage_full": "Diese Datei passt nicht in Ihren Speicher von {limit}. Aktualisieren Sie Ihren Plan oder löschen Sie Medien, um Platz zu schaffen.",
     "learning_paths": "Lernpfade sind ab dem Growth-Plan enthalten. Führen Sie ein Upgrade durch, um Pfade zu erstellen und zu bearbeiten.",
-    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten"
+    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten",
+    "video": "Upgrade deinen Plan, um Lektionsvideos hochzuladen und Transkripte zu erstellen"
   },
   "student_progress": {
     "courses": "Kurse",

@@ -6397,7 +6397,8 @@
     "zapier_required": "Upgrade to connect Zapier.",
     "storage_full": "This file doesn’t fit in your {limit} of storage. Upgrade your plan or delete media to free up space.",
     "learning_paths": "Learning paths are included in Growth and higher plans. Upgrade to create and edit paths.",
-    "unlock_with_plan": "Upgrade to {plan} to unlock this"
+    "unlock_with_plan": "Upgrade to {plan} to unlock this",
+    "video": "Upgrade your plan to upload lesson videos and generate transcripts"
   },
   "automation": {
     "title": "Automation",

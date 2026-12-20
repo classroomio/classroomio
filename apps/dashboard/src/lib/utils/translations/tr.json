@@ -6184,7 +6184,8 @@
     "zapier_required": "Zapier'i bağlamak için yükseltin.",
     "storage_full": "Bu dosya {limit} depolama alanınıza sığmıyor. Yer açmak için planınızı yükseltin veya medya silin.",
     "learning_paths": "Öğrenme yolları Growth ve üzeri planlara dahildir. Yol oluşturmak ve düzenlemek için yükseltin.",
-    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin"
+    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin",
+    "video": "Ders videoları yüklemek ve transkript oluşturmak için planınızı yükseltin"
   },
   "automation": {
     "title": "Automation",

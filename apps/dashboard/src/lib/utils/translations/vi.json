@@ -729,7 +729,8 @@
     "zapier_required": "Nâng cấp để kết nối Zapier.",
     "storage_full": "Tệp này không vừa với {limit} dung lượng lưu trữ của bạn. Hãy nâng cấp gói hoặc xóa bớt nội dung đa phương tiện để giải phóng dung lượng.",
     "learning_paths": "Lộ trình học tập có trong gói Growth trở lên. Nâng cấp để tạo và chỉnh sửa lộ trình.",
-    "unlock_with_plan": "Nâng cấp lên {plan} để mở khóa"
+    "unlock_with_plan": "Nâng cấp lên {plan} để mở khóa",
+    "video": "Nâng cấp gói của bạn để tải video bài học lên và tạo bản ghi"
   },
   "student_progress": {
     "courses": "Khóa học",

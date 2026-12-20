@@ -729,7 +729,8 @@
     "zapier_required": "Opgrader for at forbinde Zapier.",
     "storage_full": "Denne fil kan ikke være i din lagerplads på {limit}. Opgrader din plan, eller slet medier for at frigøre plads.",
     "learning_paths": "Læringsstier er inkluderet i Growth og højere planer. Opgrader for at oprette og redigere stier.",
-    "unlock_with_plan": "Opgrader til {plan} for at låse dette op"
+    "unlock_with_plan": "Opgrader til {plan} for at låse dette op",
+    "video": "Opgrader din plan for at uploade lektionsvideoer og generere transskriptioner"
   },
   "student_progress": {
     "courses": "Kurser",

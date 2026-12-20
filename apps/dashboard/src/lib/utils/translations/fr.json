@@ -729,7 +729,8 @@
     "zapier_required": "Mettez à niveau pour connecter Zapier.",
     "storage_full": "Ce fichier ne tient pas dans vos {limit} de stockage. Mettez à niveau votre forfait ou supprimez des médias pour libérer de l'espace.",
     "learning_paths": "Les parcours d'apprentissage sont inclus dans Growth et les forfaits supérieurs. Mettez à niveau pour créer et modifier des parcours.",
-    "unlock_with_plan": "Passez à {plan} pour débloquer cette fonctionnalité"
+    "unlock_with_plan": "Passez à {plan} pour débloquer cette fonctionnalité",
+    "video": "Passez à une offre supérieure pour importer des vidéos de leçons et générer des transcriptions"
   },
   "student_progress": {
     "courses": "Cours",

@@ -11,7 +11,7 @@
   } from '$features/settings/components/video';
   import { snackbar } from '$features/ui/snackbar/store';
   import { canUploadLessonMedia, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
-  import { UpgradeLock } from '$features/ui';
+  import { UpgradeBanner, UpgradeLock } from '$features/ui';
   import { PLAN_FEATURE } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
 
@@ -47,6 +47,8 @@
 </script>
 
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-2 pb-12">
+  <UpgradeBanner visible={!$canUploadLessonMedia}>{$t('upgrade.video')}</UpgradeBanner>
+
   <Field.Group>
     <Field.Set>
       <Field.Legend>{$t('settings.video.transcription.heading')}</Field.Legend>

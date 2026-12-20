@@ -729,7 +729,8 @@
     "zapier_required": "Atualize para conectar o Zapier.",
     "storage_full": "Este arquivo não cabe nos seus {limit} de armazenamento. Atualize seu plano ou exclua mídias para liberar espaço.",
     "learning_paths": "Os caminhos de aprendizagem estão incluídos no Growth e em planos superiores. Atualize para criar e editar caminhos.",
-    "unlock_with_plan": "Faça upgrade para {plan} para desbloquear isto"
+    "unlock_with_plan": "Faça upgrade para {plan} para desbloquear isto",
+    "video": "Faça upgrade do seu plano para enviar vídeos das lições e gerar transcrições"
   },
   "student_progress": {
     "courses": "Cursos",

@@ -729,7 +729,8 @@
     "zapier_required": "Uaktualnij, aby połączyć Zapier.",
     "storage_full": "Ten plik nie mieści się w Twoim limicie miejsca na dane ({limit}). Uaktualnij plan lub usuń multimedia, aby zwolnić miejsce.",
     "learning_paths": "Ścieżki edukacyjne są dostępne w planie Growth i wyższych. Uaktualnij, aby tworzyć i edytować ścieżki.",
-    "unlock_with_plan": "Przejdź na {plan}, aby to odblokować"
+    "unlock_with_plan": "Przejdź na {plan}, aby to odblokować",
+    "video": "Ulepsz plan, aby przesyłać filmy lekcji i tworzyć transkrypcje"
   },
   "student_progress": {
     "courses": "Kursy",

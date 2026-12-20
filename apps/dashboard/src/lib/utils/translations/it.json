@@ -6184,7 +6184,8 @@
     "zapier_required": "Esegui l'upgrade per collegare Zapier.",
     "storage_full": "Questo file non entra nei tuoi {limit} di spazio di archiviazione. Aggiorna il tuo piano o elimina dei contenuti multimediali per liberare spazio.",
     "learning_paths": "I Learning Path sono inclusi in Growth e nei piani superiori. Esegui l'upgrade per creare e modificare i percorsi.",
-    "unlock_with_plan": "Passa a {plan} per sbloccare questa funzione"
+    "unlock_with_plan": "Passa a {plan} per sbloccare questa funzione",
+    "video": "Aggiorna il tuo piano per caricare video delle lezioni e generare trascrizioni"
   },
   "automation": {
     "title": "Automazione",
