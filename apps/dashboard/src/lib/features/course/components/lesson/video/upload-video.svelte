@@ -4,7 +4,10 @@
   import { lessonVideoUpload, cancelVideoUpload } from '$features/course/components/lesson/store';
   import { lessonApi } from '$features/course/api';
   import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
+  import { splitFilesByStorage } from '$features/media/utils';
+  import { formatStorageBytes } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
@@ -51,7 +54,7 @@
   let processingJob: MediaJobEnvelope['job'] | null = $state(null);
   let activePoller: JobPoller<MediaJobEnvelope> | null = null;
 
-  const isDisabled = $derived($lessonVideoUpload.isUploading || $isFreePlan);
+  const isDisabled = $derived($lessonVideoUpload.isUploading || !$canUploadLessonMedia);
 
   const uploadLimits = getResolvedUploadLimits();
   const maxVideoSize = uploadLimits.videoBytes;
@@ -92,13 +95,30 @@
     const videoFile = files[0];
     if (!videoFile) return;
 
-    if ($isFreePlan) {
+    if (!$canUploadLessonMedia) {
       formRes = {
         type: 'AUTHORIZATION_ERROR',
         status: 403,
         message: t.get('upgrade.required')
       };
       isLoaded = true;
+      openLimitReachedPrompt(null);
+      return;
+    }
+
+    const storageUsage = $currentOrgLimits.storageBytes;
+    const { overLimit } = splitFilesByStorage([videoFile], storageUsage, 0);
+    if (overLimit.length > 0 && storageUsage?.limit != null) {
+      const storageLimitLabel = formatStorageBytes(storageUsage.limit);
+      const storageFullMessage = t.get('upgrade.storage_full', { limit: storageLimitLabel });
+
+      formRes = {
+        type: 'AUTHORIZATION_ERROR',
+        status: 403,
+        message: storageFullMessage
+      };
+      isLoaded = true;
+      openLimitReachedPrompt('storageBytes');
       return;
     }
 
@@ -407,8 +427,12 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-        {$t(`${ADD_VIDEO}.format`)}
+        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
+          {formRes.message}
+        {:else}
+          {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
+          {$t(`${ADD_VIDEO}.format`)}
+        {/if}
       </p>
     </span>
     <Button onclick={tryAgain}>

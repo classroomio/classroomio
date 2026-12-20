@@ -32,11 +32,16 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { PLAN } from '@cio/utils/plans';
+import { PLAN, type BillingInterval } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { OrganizationMemberStatus } from './member-lifecycle';
 import type { TAudienceSortBy, TAudienceSortOrder } from '@cio/utils/validation/organization';
+
+const planBillingIntervalSql =
+  sql<BillingInterval | null>`CASE COALESCE(organization_plan.payload->>'recurringInterval', organization_plan.payload->>'recurring_interval') WHEN 'year' THEN 'yearly' WHEN 'month' THEN 'monthly' END`.as(
+    'billingInterval'
+  );
 
 export function getOrgIdBySiteName(siteName: string) {
   return db.select().from(schema.organization).where(eq(schema.organization.siteName, siteName)).limit(1);
@@ -100,7 +105,8 @@ export const getOrganizationByProfileId = async (
         customerId:
           sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
             'customerId'
-          )
+          ),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -146,7 +152,8 @@ export const getOrganizationByProfileId = async (
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }
@@ -1357,7 +1364,8 @@ export const getOrganizations = async (filters?: {
         customerId:
           sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
             'customerId'
-          )
+          ),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -1398,7 +1406,8 @@ export const getOrganizations = async (filters?: {
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }
@@ -1483,7 +1492,8 @@ export const getFirstOrganizationWithPlans = async (): Promise<
         customerId:
           sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
             'customerId'
-          )
+          ),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -1519,7 +1529,8 @@ export const getFirstOrganizationWithPlans = async (): Promise<
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }

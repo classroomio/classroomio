@@ -1,3 +1,4 @@
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
 import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
@@ -229,7 +230,9 @@ export class MediaApi extends BaseApiWithErrors {
         asset = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });
@@ -266,7 +269,9 @@ export class MediaApi extends BaseApiWithErrors {
         createdData = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });

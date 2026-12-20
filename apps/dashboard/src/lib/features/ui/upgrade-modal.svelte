@@ -1,52 +1,65 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { Progress } from '@cio/ui/base/progress';
-  import RocketIcon from '@lucide/svelte/icons/rocket';
+  import XIcon from '@lucide/svelte/icons/x';
+  import { resolve } from '$app/paths';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
-  import { PricingCard } from '@cio/ui/custom/pricing-card';
-  import { PricingToggle } from '@cio/ui/custom/pricing-toggle';
 
-  import { CLOUD_PLANS as PLANS, EARLY_ADOPTER_OFFER } from '@cio/utils/plans';
-  import { profile } from '$lib/utils/store/user';
+  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
-  import { snackbar } from '$features/ui/snackbar/store';
   import { toggleConfetti } from './confetti/store';
-  import EarlyAdopterCallout from './early-adopter-callout.svelte';
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPlan } from '$lib/utils/store/org';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
-    UPGRADE_CONFIRMATION_PARAM,
     UPGRADE_PARAM,
     clearUpgradeSearchParams,
     closeUpgradeModal,
     isUpgradeModalOpen,
     openUpgradeModal,
-    runUpgradeCheckoutHandoffs
+    readUpgradeEntry
   } from '$lib/utils/store/upgrade-modal';
+  import PlanCards from './plan-cards.svelte';
   import Confetti from './confetti/confetti.svelte';
 
-  const planNames = Object.keys(PLANS);
+  const PURCHASABLE_PLAN_NAMES: string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
 
-  let isLoadingPlan: string | null = $state(null);
   let upgraded = $state(false);
-  let isYearlyPlan = $state(false);
   let isConfirming = $state(false);
+  let requestedPlan = $state<string | null>(null);
   let handledUpgradeParamFor: string | null = null;
   let wasModalOpen = false;
   let openedFromLink = false;
 
+  const currentPlanName = $derived($currentOrgPlan?.planName ?? null);
+  const completedPlanLabel = $derived(PLAN_NAMES[currentPlanName ?? ''] ?? '');
+  const orgDashboardPath = $derived(resolve('/org/[slug]', { slug: $currentOrg.siteName ?? '' }));
+  const billingPlansPath = $derived(
+    `${resolve('/org/[slug]/settings/billing', { slug: $currentOrg.siteName ?? '' })}#plans`
+  );
+
+  let isMounted = $state(false);
+
+  onMount(() => {
+    isMounted = true;
+  });
+
   // Billing emails and the post-checkout return URL open the modal with `?upgrade=true`.
-  // The params are consumed once here so that closing the modal never has to navigate.
+  // The params are consumed once here so that closing the modal never has to navigate, and only after mount:
+  // rewriting the URL during the first render runs before the router exists.
   $effect(() => {
+    if (!isMounted) return;
+
     const currentHref = page.url.href;
     if (page.url.searchParams.get(UPGRADE_PARAM) !== 'true') return;
     if (handledUpgradeParamFor === currentHref) return;
 
     untrack(() => {
       handledUpgradeParamFor = currentHref;
-      isConfirming = page.url.searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true';
+      const entry = readUpgradeEntry(page.url.searchParams);
+      isConfirming = entry.isConfirming;
+      requestedPlan = entry.requestedPlan;
       openedFromLink = true;
       clearUpgradeSearchParams();
       openUpgradeModal();
@@ -69,56 +82,6 @@
     });
   });
 
-  async function handleClick(plan, planName: string) {
-    if (plan.CTA.IS_DISABLED || !$profile.id || !$profile.email || !$currentOrg.memberId) {
-      return;
-    }
-
-    const billingPeriod = isYearlyPlan ? 'yearly' : 'monthly';
-
-    if (!plan.CTA.PRODUCT_ID && plan.CTA.DASHBOARD_LINK) {
-      capturePosthogEvent('upgrade_checkout_started', {
-        plan: planName,
-        billing_period: billingPeriod,
-        checkout_type: 'contact_sales'
-      });
-      window.open(plan.CTA.DASHBOARD_LINK, '_blank');
-      return;
-    }
-
-    capturePosthogEvent(
-      'upgrade_checkout_started',
-      { plan: planName, billing_period: billingPeriod, checkout_type: 'polar' },
-      { send_instantly: true, transport: 'sendBeacon' }
-    );
-
-    isLoadingPlan = planName;
-
-    try {
-      // Checkout unloads the page, so editors holding unsaved work stash it first.
-      runUpgradeCheckoutHandoffs();
-
-      // Read the address bar rather than `page.url`: shallow routing leaves `page.url`
-      // holding upgrade params that were already stripped from the URL.
-      const returnTo = `${window.location.pathname}${window.location.search}`;
-      const productId = isYearlyPlan ? plan.CTA.PRODUCT_ID_YEARLY : plan.CTA.PRODUCT_ID;
-      const checkoutURL = new URL('/api/polar/subscribe', window.location.origin);
-
-      checkoutURL.searchParams.set('products', productId);
-      checkoutURL.searchParams.set('orgId', $currentOrg.id);
-      checkoutURL.searchParams.set('returnTo', returnTo);
-
-      requestAnimationFrame(() => {
-        window.location.href = checkoutURL.toString();
-      });
-    } catch (error) {
-      isLoadingPlan = null;
-      console.error('Error subscribing', error);
-
-      snackbar.error('snackbar.upgrade.failed');
-    }
-  }
-
   function onUpgrade() {
     untrack(() => {
       upgraded = true;
@@ -133,7 +96,6 @@
   function handleClose() {
     isConfirming = false;
     upgraded = false;
-    isLoadingPlan = null;
     closeUpgradeModal();
   }
 
@@ -143,10 +105,6 @@
     handleClose();
   }
 
-  function onLearnMore() {
-    window.open(`https://classroomio.com${EARLY_ADOPTER_OFFER.postPath}`, '_blank');
-  }
-
   function handleUpgradeSuccess(upgradeSuccessful: boolean) {
     if (upgradeSuccessful) {
       onUpgrade();
@@ -154,7 +112,15 @@
   }
 
   $effect(() => {
-    handleUpgradeSuccess(Boolean($currentOrg.id && !$isFreePlan && $isUpgradeModalOpen));
+    handleUpgradeSuccess(
+      Boolean(
+        $currentOrg.id &&
+          isConfirming &&
+          $isUpgradeModalOpen &&
+          PURCHASABLE_PLAN_NAMES.includes(currentPlanName ?? '') &&
+          (requestedPlan === null || requestedPlan === currentPlanName)
+      )
+    );
   });
 </script>
 
@@ -163,66 +129,81 @@
 {/if}
 
 <Dialog.Root open={$isUpgradeModalOpen} onOpenChange={handleOpenChange}>
-  <Dialog.Content
-    class="top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {upgraded ||
-    isConfirming
-      ? 'max-w-[min(600px,96vw)]!'
-      : 'max-w-5xl!'}"
-  >
-    <Dialog.Header>
-      <Dialog.Title>{$t('pricing.modal.heading')}</Dialog.Title>
-    </Dialog.Header>
-    {#if upgraded}
-      <div class="animate-icon flex w-full flex-col items-center justify-center gap-4 px-1">
-        <RocketIcon class="rocket-launch my-3 size-6" color="var(--primary)" />
-        <p class="text-center text-lg">{$t('pricing.modal.thanks')}</p>
-        <p class="mb-4 text-center">
-          {$t('pricing.modal.plan')}
-        </p>
-        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <Button class="w-full sm:w-auto" variant="outline" onclick={handleClose}>
-            {$t('pricing.modal.close')}
+  {#if upgraded}
+    <Dialog.Content
+      overlayClass="ui:z-dialog-elevated!"
+      showCloseButton={false}
+      class="ui:z-dialog-elevated! flex! max-h-[96dvh] w-[min(520px,96vw)]! max-w-[520px]! min-w-0! flex-col gap-0! overflow-hidden overflow-y-auto rounded-2xl! border-0! bg-[#0233BD]! p-0! text-white sm:min-h-[600px]"
+      data-testid="upgrade-complete"
+    >
+      <div class="relative h-[200px] w-full shrink-0 sm:h-[260px]">
+        <img
+          src="/images/upgrade-team-devfest.webp"
+          alt={$t('pricing.modal.complete.photo_alt')}
+          class="block size-full object-cover object-[center_42%]"
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          class="absolute top-3.5 right-3.5 size-9 rounded-[10px] bg-[#FDFBF7] text-[#17140F] hover:bg-[#F1EEE7] hover:text-[#17140F]"
+          aria-label={$t('pricing.modal.close')}
+          onclick={handleClose}
+        >
+          <XIcon class="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <div class="flex grow flex-col gap-6 px-6 pt-7 pb-8 sm:px-9">
+        <div class="flex flex-col gap-3">
+          <p class="font-mono text-xs font-medium tracking-[0.12em] text-[#ADC3FF] uppercase">
+            {$t('pricing.modal.complete.label')}
+          </p>
+          <Dialog.Title class="text-[30px] leading-[1.12] font-bold tracking-[-0.03em] text-white">
+            {$t('pricing.modal.complete.title', { plan: completedPlanLabel })}
+          </Dialog.Title>
+          <Dialog.Description class="text-[15px] leading-[1.55] text-[#D6DEFF]">
+            {$t('pricing.modal.complete.body')}
+          </Dialog.Description>
+        </div>
+        <div class="mt-auto flex flex-wrap items-center gap-5">
+          <Button
+            size="lg"
+            variant="secondary"
+            class="bg-[#F4F4F5] text-[#17140F] hover:bg-[#E4E4E7]"
+            href={orgDashboardPath}
+            onclick={handleClose}
+          >
+            {$t('pricing.modal.complete.start')}
           </Button>
-          <Button class="w-full sm:w-auto" variant="default" onclick={onLearnMore}>
-            {$t('pricing.modal.learn')}
+          <Button
+            variant="link"
+            class="h-auto p-0 text-sm font-medium text-white no-underline! transition-colors hover:text-[#ADC3FF]"
+            href={billingPlansPath}
+            onclick={handleClose}
+          >
+            {$t('pricing.modal.complete.see_included')}
           </Button>
         </div>
       </div>
-    {:else if isConfirming}
-      <div class="items-center">
-        <div class="flex w-full flex-col items-center justify-center py-8">
-          <Progress />
+    </Dialog.Content>
+  {:else}
+    <Dialog.Content
+      overlayClass="ui:z-dialog-elevated!"
+      class="ui:z-dialog-elevated! top-[4dvh]! max-h-[92dvh] w-[96vw] translate-y-0! overflow-y-auto p-4 sm:top-[50%]! sm:max-h-[92dvh] sm:translate-y-[-50%]! sm:p-6 {isConfirming
+        ? 'max-w-[min(600px,96vw)]!'
+        : 'max-w-6xl!'}"
+    >
+      <Dialog.Header>
+        <Dialog.Title>{$t('pricing.modal.heading')}</Dialog.Title>
+      </Dialog.Header>
+      {#if isConfirming}
+        <div class="items-center">
+          <div class="flex w-full flex-col items-center justify-center py-8">
+            <Progress />
+          </div>
         </div>
-      </div>
-    {:else}
-      <div class="flex flex-col items-center">
-        <div class="mb-4 w-full max-w-sm px-2 sm:mb-6 sm:max-w-none sm:px-4">
-          <PricingToggle
-            bind:isYearly={isYearlyPlan}
-            monthlyLabel={$t('pricing.modal.monthly')}
-            yearlyLabel={$t('pricing.modal.annually')}
-            saveLabel={$t('pricing.modal.save')}
-          />
-        </div>
-        <EarlyAdopterCallout class="mb-4 sm:mb-6" />
-        <div class="grid w-full grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-          {#each planNames as planName}
-            {@const plan = PLANS[planName]}
-            {@const isPopular = planName === 'GROWTH'}
-            <PricingCard
-              {plan}
-              {planName}
-              {isPopular}
-              {isYearlyPlan}
-              {isLoadingPlan}
-              {handleClick}
-              className="w-full max-w-none!"
-              popularLabel={$t('pricing.modal.popular')}
-              perOrgLabel={$t('pricing.modal.per_org')}
-            />
-          {/each}
-        </div>
-      </div>
-    {/if}
-  </Dialog.Content>
+      {:else}
+        <PlanCards />
+      {/if}
+    </Dialog.Content>
+  {/if}
 </Dialog.Root>

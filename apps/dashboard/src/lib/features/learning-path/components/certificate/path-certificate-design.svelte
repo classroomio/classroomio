@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { CertificateDesignView } from '$features/ui/certificate';
   import { learningPathApi } from '$features/learning-path/api';
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { currentOrg, canUseCertificates } from '$lib/utils/store/org';
   import { resolveCertificateDesign, type CertificateDesign } from '@cio/certificates';
   import { CERTIFICATE_ISSUED_SEQ_LENGTH, CERTIFICATE_PREVIEW_SEQ, formatCertificateId } from '@cio/utils/functions';
   const path = $derived(learningPathApi.currentPath);
@@ -27,4 +27,4 @@
   const editorHref = $derived(publicId ? resolve('/paths/[publicId]/certificates/editor', { publicId }) : '#');
 </script>
 
-<CertificateDesignView {design} {previewData} {editorHref} disabled={$isFreePlan || !publicId} />
+<CertificateDesignView {design} {previewData} {editorHref} disabled={!$canUseCertificates || !publicId} />

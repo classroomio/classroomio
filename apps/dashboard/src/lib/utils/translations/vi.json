@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Quá nhiều yêu cầu",
       "description": "Vui lòng đợi {seconds} giây rồi thử lại."
+    },
+    "student_locked_page": {
+      "title": "Học viện này tạm thời không khả dụng",
+      "description": "Học viên hiện không thể mở học viện này. Vui lòng quay lại sau hoặc liên hệ nhóm của học viện."
     }
   },
   "validations": {
@@ -506,13 +510,13 @@
       "url_copy_failed": "Không thể sao chép URL"
     },
     "account": {
-      "workspaceCreated": "Đã tạo không gian làm việc",
-      "workspaceDeleted": "Đã xóa không gian làm việc",
-      "workspace_limit_reached": "Bạn đã đạt đến giới hạn không gian làm việc của mình. Liên hệ với chúng tôi để mở rộng.",
-      "plan_upgrade_required": "Đa không gian làm việc là một tính năng của Doanh nghiệp. Nâng cấp để thêm nhiều không gian làm việc hơn.",
-      "workspace_is_primary": "Bạn không thể xóa không gian làm việc chính.",
-      "workspace_not_found": "Không tìm thấy không gian làm việc.",
-      "not_primary_workspace": "Chuyển sang không gian làm việc chính của bạn để quản lý không gian làm việc của tài khoản."
+      "workspaceCreated": "Đã tạo tổ chức",
+      "workspaceDeleted": "Đã xóa tổ chức",
+      "workspace_limit_reached": "Bạn đã đạt giới hạn tổ chức. Hãy liên hệ với chúng tôi để mở rộng.",
+      "plan_upgrade_required": "Gói của bạn bao gồm một tổ chức. Nâng cấp để thêm tổ chức.",
+      "workspace_is_primary": "Bạn không thể xóa tổ chức chính.",
+      "workspace_not_found": "Không tìm thấy tổ chức.",
+      "not_primary_workspace": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản."
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -710,9 +714,13 @@
     "download_course": "Nâng cấp để tải xuống khóa học",
     "required": "Yêu cầu nâng cấp",
     "enterprise_required": "Tính năng này yêu cầu gói Enterprise.",
-    "public_api_required": "Nâng cấp lên Early Adopter hoặc Enterprise để truy cập API công khai.",
+    "public_api_required": "Hãy nâng cấp để truy cập API công khai.",
     "unlock_field": "Nâng cấp để mở khóa cài đặt này",
-    "webhooks_required": "Nâng cấp lên Early Adopter hoặc Enterprise để sử dụng webhook."
+    "webhooks_required": "Hãy nâng cấp để sử dụng webhook.",
+    "zapier_required": "Nâng cấp để kết nối Zapier.",
+    "storage_full": "Tệp này không vừa với {limit} dung lượng lưu trữ của bạn. Hãy nâng cấp gói hoặc xóa bớt nội dung đa phương tiện để giải phóng dung lượng.",
+    "learning_paths": "Lộ trình học tập có trong gói Growth trở lên. Nâng cấp để tạo và chỉnh sửa lộ trình.",
+    "unlock_with_plan": "Nâng cấp lên {plan} để mở khóa"
   },
   "student_progress": {
     "courses": "Khóa học",
@@ -3216,7 +3224,7 @@
           "activity_scorm_title_label": "Tiêu đề gói",
           "activity_scorm_title_placeholder": "Ví dụ: Giới thiệu về an toàn lao động",
           "activity_scorm_gated": "Gói trả phí",
-          "activity_scorm_upgrade_notice": "Gói SCORM được bao gồm trong mọi gói trả phí. Nâng cấp để thêm gói vào khóa học của bạn.",
+          "activity_scorm_upgrade_notice": "Gói SCORM được bao gồm từ gói Growth trở lên. Hãy nâng cấp để thêm gói vào khóa học.",
           "activity_scorm_upgrade_cta": "Xem các gói",
           "activity_scorm_license_notice": "Gói SCORM cần giấy phép doanh nghiệp trên máy chủ này. Người học vẫn có quyền truy cập vào các gói hiện có.",
           "activity_scorm_default_title": "Gói SCORM"
@@ -3421,8 +3429,6 @@
             "completion_modules_graded_only": "Chỉ các mô-đun có chấm điểm",
             "completion_modules_helper": "Tùy chọn \"Chỉ các mô-đun có chấm điểm\" cho phép người học bỏ qua các bài khảo sát và bảng thuật ngữ không bắt buộc. Chỉ những mô-đun có yêu cầu điểm đạt hoặc điểm số mới quyết định việc hoàn thành khóa học.",
             "completion_modules_single_note": "Gói này chỉ có một mô-đun duy nhất, do đó phạm vi hoàn thành không áp dụng.",
-            "no_package_hint": "Đính kèm gói hàng để xem điểm đạt và theo dõi tiến độ hoàn thành.",
-            "no_package_score_hint": "Người học sẽ hoàn thành hoạt động này bằng cách đạt được ít nhất {score}%.",
             "completion_modules_no_package_note": "Chưa có gói nào được đính kèm. Các quy tắc đa mô-đun sẽ được áp dụng sau khi gói được tải lên.",
             "rule_auto_no_package_hint": "Sử dụng điểm đạt yêu cầu của gói phần mềm nếu có, hoặc đánh dấu là hoàn thành khi kết thúc.",
             "rule_completed_hint": "Học sinh hoàn thành hoạt động này chỉ bằng cách đọc hết nội dung, bất kể điểm số.",
@@ -3467,8 +3473,8 @@
               "external_launch": "Gói này mở nội dung từ một trang web khác, nơi không thể lưu lại tiến trình học tập tại đây.",
               "assets_only": "Không có thành phần nào trong gói này báo cáo tiến trình học tập.",
               "not_a_zip": "Tệp này không phải là tệp ZIP hợp lệ.",
-              "file_too_large": "Tệp này vượt quá giới hạn dung lượng của không gian làm việc.",
-              "total_too_large": "Gói dữ liệu sau khi giải nén vượt quá giới hạn dung lượng của không gian làm việc.",
+              "file_too_large": "Tệp này vượt quá giới hạn tải lên.",
+              "total_too_large": "Gói sau khi giải nén vượt quá giới hạn tải lên.",
               "too_many_entries": "Gói này chứa quá nhiều tệp.",
               "compression_bomb": "Gói này không vượt qua được bước kiểm tra an toàn.",
               "unsafe_path": "Gói này chứa các đường dẫn tệp không an toàn.",
@@ -3983,10 +3989,10 @@
       },
       "drafting": {
         "heading": "Soạn thảo ý tưởng khóa học của bạn",
-        "subtext": "Chúng tôi đang biến lời nhắc của bạn thành tiêu đề khóa học và không gian làm việc.",
+        "subtext": "Chúng tôi đang biến lời nhắc của bạn thành tiêu đề và dàn ý khóa học.",
         "step_reading": "Đọc lời nhắc của bạn",
         "step_naming": "Đặt tên cho khóa học của bạn",
-        "step_building": "Tạo không gian làm việc của bạn"
+        "step_building": "Đang tạo khóa học của bạn"
       },
       "untitled_course": "Khóa học không có tiêu đề",
       "untitled_course_description": "Chi tiết khóa học sẽ được trợ lý điền vào sau khi thiết lập.",
@@ -4327,6 +4333,7 @@
         "save": "Lưu",
         "your_domain": "Tên miền của bạn",
         "custom_domain_error": "Bạn không thể thêm miền cấp cao nhất làm miền tùy chỉnh. Thay vào đó, hãy sử dụng tên miền phụ như 'courses.[yourwebsite].com' hoặc 'www.[yourwebsite].com'.",
+        "plan_required": "Tên miền tùy chỉnh yêu cầu gói Growth trở lên.",
         "custom_domain_not_classroomio": "Tên miền không thể chứa 'classroomio'",
         "custom_domain_success": "Đã thêm miền tùy chỉnh thành công",
         "dns_description": "Đặt bản ghi sau trên nhà cung cấp DNS của bạn để tiếp tục:",
@@ -4433,8 +4440,8 @@
   },
   "org_chooser": {
     "page_title": "Các tổ chức của bạn",
-    "title": "Chọn một học viện để tiếp tục",
-    "subtitle": "Bạn có quyền truy cập vào {count, plural, other {# học viện}}. Chọn nơi bạn muốn đến.",
+    "title": "Chọn một tổ chức để tiếp tục",
+    "subtitle": "Bạn có quyền truy cập {count, plural, one {# tổ chức} other {# tổ chức}}. Chọn nơi bạn muốn đến.",
     "managed_heading": "Tổ chức bạn quản lý",
     "learning_heading": "Nơi bạn học",
     "invites_heading": "Lời mời đang chờ",
@@ -4448,7 +4455,7 @@
     "create_description": "Tạo tổ chức, xuất bản khóa học và mời học viên của riêng bạn.",
     "create_cta": "Tạo tổ chức",
     "for_teams": "Dành cho nhóm",
-    "different_account": "Không thấy học viện của bạn?",
+    "different_account": "Không thấy tổ chức của bạn?",
     "different_account_cta": "Thử email khác"
   },
   "setup": {
@@ -4495,7 +4502,7 @@
       "heading": "Kế hoạch nâng cấp",
       "thanks": "Cảm ơn sự hỗ trợ của bạn",
       "plan": "Gói của bạn đi kèm với các đặc quyền và lợi ích thú vị, bao gồm quyền truy cập vào tất cả các tính năng trong tương lai mà chúng tôi sẽ phát hành.",
-      "save": "Tiết kiệm 2 tháng",
+      "save": "Tiết kiệm 50%",
       "close": "Đóng",
       "learn": "Tìm hiểu thêm",
       "month": "tháng",
@@ -4503,6 +4510,7 @@
       "annually": "Hàng năm",
       "popular": "phổ biến",
       "per_org": "Mỗi tổ chức",
+      "per_year": "mỗi năm",
       "priced_low": {
         "eyebrow_open": "Giá Early Adopter · Còn {days, plural, other {# ngày}}",
         "eyebrow_closing": "Giá Early Adopter · {days} ngày cuối",
@@ -4511,6 +4519,34 @@
         "title_closing": "Giá thấp có chủ đích. Sắp đóng.",
         "body": "Chúng tôi giữ ClassroomIO ở mức giá phải chăng vì chúng tôi xây dựng nó cùng khách hàng, không chỉ dành cho họ. Hãy chốt mức giá hôm nay trước {date}. Sau đó, gói Early Adopter sẽ đóng và giá mới sẽ được áp dụng.",
         "link": "Đọc lý do chúng tôi làm vậy"
+      },
+      "cta": {
+        "upgrade": "Nâng cấp",
+        "switch": "Chuyển sang {plan}",
+        "current": "Gói hiện tại",
+        "unavailable": "Sắp ra mắt",
+        "admin_only": "Chỉ quản trị viên mới có thể đổi gói",
+        "contact": "Liên hệ với chúng tôi",
+        "free": "Miễn phí"
+      },
+      "early_adopter_switch": {
+        "title": "Rời gói Early Adopter?",
+        "body": "Chuyển sang {plan} sẽ kết thúc vĩnh viễn gói Early Adopter của bạn. Mọi quyền lợi Early Adopter mà {plan} không có sẽ dừng khi bạn chuyển, và bạn không thể chuyển lại.",
+        "billing_change": "Gói đăng ký hiện tại của bạn chuyển sang {plan}, nên bạn chỉ bị tính phí một lần.",
+        "billing_checkout": "Sau khi đăng ký, hãy hủy gói đăng ký Early Adopter trong phần thanh toán để không bị tính phí hai lần.",
+        "cancel": "Giữ Early Adopter",
+        "confirm": "Chuyển sang {plan}",
+        "card_warning": "Bạn đang dùng Early Adopter. Chuyển sang bất kỳ gói nào bên dưới sẽ kết thúc Early Adopter vĩnh viễn và một số quyền lợi không được giữ lại."
+      },
+      "per_month_billed": "mỗi tháng, thanh toán hằng tháng",
+      "per_month_note": "≈ {currency}{price}/tháng khi trả theo năm",
+      "complete": {
+        "label": "Nâng cấp hoàn tất",
+        "title": "Bạn đang dùng gói {plan}. Và bạn có tất cả chúng tôi đồng hành.",
+        "body": "Cảm ơn bạn đã tin tưởng giao việc đào tạo khách hàng cho chúng tôi. Chúng tôi xây dựng sản phẩm này cho những đội như của bạn, và chúng tôi không chậm lại.",
+        "start": "Bắt đầu xây dựng",
+        "see_included": "Xem những gì được bao gồm",
+        "photo_alt": "Đội ngũ ClassroomIO tại DevFest"
       }
     },
     "plan_names": {
@@ -4542,9 +4578,9 @@
     "compliance": "Tuân thủ",
     "cohorts": "Nhóm học tập",
     "upgrade_now": "Nâng cấp ngay bây giờ",
-    "upgrade_label": "Nâng cấp",
+    "upgrade_to_plan": "Nâng cấp lên {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} trong số {studentLimit} sinh viên",
+    "upgrade_students": "{studentCount} trên {studentLimit} học viên",
     "upgrade_left": "còn {count}",
     "back_to_app": "Quay lại ứng dụng",
     "create": "Tạo",
@@ -4552,7 +4588,9 @@
     "tools": "Công cụ",
     "marketing": "Tiếp thị",
     "org_analytics": "Học viện",
-    "learning_paths": "Lộ trình học tập"
+    "learning_paths": "Lộ trình học tập",
+    "unlimited_students": "{studentCount} học viên · Không giới hạn",
+    "plan_usage": "Mức sử dụng gói"
   },
   "media_manager": {
     "page_title": "Trình quản lý phương tiện - ClassroomIO",
@@ -4716,7 +4754,15 @@
       "internal_bytes": "Bộ nhớ trong",
       "external_assets": "Tài sản bên ngoài",
       "bytes_by_kind": "Lưu trữ theo loại nội dung",
-      "scorm_bytes": "Các gói SCORM"
+      "scorm_bytes": "Các gói SCORM",
+      "limit_title": "Giới hạn lưu trữ",
+      "limit_used": "Đã dùng {used} / {limit}",
+      "limit_hint": "Tổ chức của bạn có thể lưu tối đa {limit} video và tệp. Việc tải lên mới sẽ dừng khi đạt giới hạn.",
+      "limit_not_included": "Gói của bạn không bao gồm lưu trữ media. Hãy nâng cấp để tải lên video và tệp.",
+      "limit_unlimited": "Đã dùng {used}",
+      "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
+      "limit_see_plans": "Xem các gói",
+      "add_storage": "Thêm {amount} với ${price}/tháng"
     },
     "common": {
       "not_available": "N/A"
@@ -4734,6 +4780,9 @@
       "none_generated_upload_only": "Ảnh thu nhỏ chỉ được tạo cho video đã tải lên. Hãy tải lên ảnh tùy chỉnh thay thế.",
       "custom_preview_alt": "Xem trước hình thu nhỏ tùy chỉnh",
       "regenerate": "tái sinh",
+      "regenerate_locked": "Tạo lại ảnh thu nhỏ có trên gói Growth trở lên. Bạn vẫn có thể chọn một khung hình đã tạo hoặc tải ảnh của riêng mình lên.",
+      "regenerate_upgrade": "Nâng cấp",
+      "save_selection": "Lưu hình thu nhỏ",
       "generating_title": "Đang tạo ảnh thu nhỏ",
       "job_failed": "Tạo ảnh thu nhỏ không thành công. Hãy thử tạo lại.",
       "save_selection": "Lưu hình thu nhỏ",
@@ -4777,7 +4826,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Không gian làm việc",
+      "workspace": "Tổ chức",
       "personal": "Cá nhân",
       "product": "Sản phẩm",
       "security": "Bảo mật",
@@ -4792,9 +4841,6 @@
     "billing": {
       "sub_title": "Chi tiết thanh toán",
       "manage": "Quản lý thanh toán của bạn",
-      "active": "Bạn không có bất kỳ thanh toán nào đang hoạt động",
-      "provider": "Chúng tôi sử dụng Polar để giúp quản lý việc thanh toán của bạn",
-      "open_billing": "Thanh toán mở",
       "admin_only": "Chỉ quản trị viên của tổ chức mới có thể quản lý việc thanh toán.",
       "error": "Đã xảy ra lỗi khi mở thanh toán",
       "payment_failed": {
@@ -4802,7 +4848,40 @@
         "blocked": "Thanh toán gần nhất của bạn đã thất bại nên học viên mới không thể ghi danh. Hãy cập nhật phương thức thanh toán để tiếp tục ghi danh.",
         "action": "Cập nhật phương thức thanh toán"
       },
-      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO."
+      "change_plan": "Đổi gói",
+      "upgrade": "Nâng cấp",
+      "usage": {
+        "students": "Học viên",
+        "team_members": "Thành viên nhóm",
+        "academies": "Tổ chức",
+        "storage": "Dung lượng lưu trữ",
+        "of_limit": "{used} / {limit}"
+      },
+      "plans_heading": "Gói",
+      "page_subtitle": "Gói của bạn, cổng thanh toán và cách bạn thanh toán cho ClassroomIO.",
+      "banner": {
+        "label": "Gói của bạn",
+        "upgrade": "Nâng cấp gói",
+        "change_plan": "Đổi gói",
+        "open_portal": "Mở cổng thanh toán",
+        "contact": "Liên hệ với chúng tôi",
+        "unlimited": "Không giới hạn",
+        "footer_free": "Nâng cấp bất cứ lúc nào. Polar xử lý việc thanh toán.",
+        "footer_paid": "Polar xử lý thanh toán và hóa đơn.",
+        "footer_contract": "Đội ngũ của chúng tôi xử lý hợp đồng và hóa đơn của bạn.",
+        "price": {
+          "free": "Miễn phí, mỗi tổ chức",
+          "monthly": "{price} mỗi tháng, thanh toán hằng tháng",
+          "yearly": "{price} mỗi năm, thanh toán hằng năm",
+          "per_month": "{price} mỗi tháng",
+          "legacy": "Giá cũ",
+          "legacy_monthly": "Giá cũ, thanh toán hằng tháng",
+          "legacy_yearly": "Giá cũ, thanh toán hằng năm",
+          "custom": "Giá tùy chỉnh theo hợp đồng của bạn"
+        },
+        "add_storage": "Thêm {amount} dung lượng — ${price}/tháng",
+        "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng."
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -5437,7 +5516,9 @@
           "description": "{count, plural, =1 {{email} sẽ mất} other {# thành viên này sẽ mất}} quyền truy cập tổ chức này ngay lập tức. Bạn có thể mời lại sau.",
           "confirm": "Xóa"
         }
-      }
+      },
+      "seats": "({used} trên {limit} thành viên)",
+      "seats_left": "{count, plural, =0 {Không còn chỗ trống} other {Còn # chỗ}}"
     },
     "ai_credits": {
       "sub_title": "Tín dụng AI",
@@ -5715,7 +5796,7 @@
         "placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập, tiện ích, sinh viên, thẻ, cài đặt...",
         "org_placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập, tiện ích, sinh viên, thẻ, cài đặt...",
         "lms_placeholder": "Tìm kiếm các khóa học, nhóm thuần tập, lộ trình học tập và trang học tập của bạn...",
-        "lms_description": "Tìm kiếm và điều hướng không gian học tập của bạn",
+        "lms_description": "Tìm kiếm và điều hướng trong học viện của bạn",
         "empty": "Không tìm thấy kết quả nào",
         "loading": "Đang tìm kiếm...",
         "clear_recents": "Xóa gần đây",
@@ -5870,7 +5951,7 @@
     "scorm_course_label": "Tải lên gói SCORM",
     "scorm_course_subtitle": "Một gói tương tác duy nhất làm toàn bộ khóa học",
     "scorm_gated": "Gói trả phí",
-    "scorm_upgrade_notice": "Các khóa học SCORM được bao gồm trong mọi gói trả phí. Nâng cấp để tạo một khóa học.",
+    "scorm_upgrade_notice": "Khóa học SCORM được bao gồm từ gói Growth trở lên. Hãy nâng cấp để tạo một khóa học.",
     "scorm_upgrade_cta": "Xem các gói dịch vụ",
     "scorm_license_notice": "Các khóa học SCORM cần giấy phép doanh nghiệp trên máy chủ này.",
     "track_compliance_label": "Theo dõi như đào tạo tuân thủ",
@@ -6194,7 +6275,7 @@
       "create_zap": "Tạo một Zap",
       "upgrade": {
         "title": "Nâng cấp để kết nối Zapier",
-        "description": "Kết nối ClassroomIO với Zapier yêu cầu gói Early Adopter hoặc Enterprise.",
+        "description": "Gói hiện tại của bạn không bao gồm Zapier. Hãy nâng cấp để kết nối ClassroomIO với hàng nghìn ứng dụng.",
         "cta": "Nâng cấp gói"
       },
       "error": {
@@ -6997,33 +7078,41 @@
   },
   "account": {
     "workspaces": {
-      "page_title": "Không gian làm việc",
-      "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
-      "create_cta": "Tạo không gian làm việc",
-      "create_cta_used": "{used} trong số {allowance} đã sử dụng",
-      "create_cta_disabled_limit": "Bạn đã đạt đến giới hạn {allowance}-không gian làm việc. Liên hệ với chúng tôi để mở rộng.",
-      "create_cta_disabled_upgrade": "Đa không gian làm việc là một tính năng của Doanh nghiệp.",
+      "page_title": "Tổ chức",
+      "page_description": "Quản lý các tổ chức trong tài khoản của bạn. Chúng dùng chung một gói đăng ký và mức sử dụng.",
+      "create_cta": "Tạo tổ chức",
+      "create_cta_used": "Đã dùng {used} trên {allowance}",
+      "create_cta_disabled_limit": "Bạn đã dùng hết {allowance} tổ chức trong gói của mình.",
+      "create_cta_disabled_upgrade": "Hãy nâng cấp gói để thêm tổ chức.",
       "upgrade_link": "Nâng cấp",
       "primary_badge": "Chính",
       "delete_action": "Xóa",
-      "delete_confirm_title": "Xóa không gian làm việc này?",
-      "delete_confirm_body": "Thao tác này sẽ xóa vĩnh viễn không gian làm việc, các thành viên và khóa học của không gian làm việc đó. Điều này không thể hoàn tác được.",
-      "name_label": "Tên không gian làm việc",
+      "delete_confirm_title": "Xóa tổ chức này?",
+      "delete_confirm_body": "Thao tác này xóa vĩnh viễn tổ chức, thành viên, học viên và khóa học của tổ chức. Không thể hoàn tác.",
+      "name_label": "Tên tổ chức",
       "site_name_label": "Tên miền phụ của học viện",
-      "create_modal_title": "Tạo không gian làm việc mới",
-      "create_modal_submit": "Tạo không gian làm việc",
-      "cancel": "Hủy bỏ",
+      "create_modal_title": "Tạo tổ chức mới",
+      "create_modal_submit": "Tạo tổ chức",
+      "cancel": "Hủy",
       "read_only_badge": "Chỉ đọc",
-      "usage_banner": "{students} sinh viên và {tokens} Mã thông báo AI được sử dụng trên các không gian làm việc của {workspaces} trong tháng này",
-      "secondary_billing_notice": "Việc thanh toán được quản lý bởi không gian làm việc chính của bạn ({primaryName}).",
-      "go_to_primary": "Chuyển đến không gian làm việc chính"
+      "usage_banner": "Đã dùng {students} học viên và {tokens} token AI trên {workspaces} tổ chức trong tháng này",
+      "secondary_billing_notice": "Thanh toán do tổ chức chính của bạn ({primaryName}) quản lý.",
+      "go_to_primary": "Đến tổ chức chính"
     },
     "switcher": {
       "your_account": "Tài khoản của bạn",
       "other_organizations": "Các tổ chức khác",
       "learning": "Học tập",
       "add_organization": "Thêm tổ chức",
-      "current": "Tổ chức hiện tại"
+      "current": "Tổ chức hiện tại",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Chuyển sang {primaryName}?",
+        "body": "Tổ chức được thêm từ tổ chức chính của bạn. Chúng tôi sẽ chuyển bạn sang {primaryName} và mở biểu mẫu tổ chức mới ở đó.",
+        "cancel": "Hủy",
+        "confirm": "Chuyển và tiếp tục"
+      },
+      "new_badge": "Mới"
     }
   },
   "aiTutor": {
@@ -7044,13 +7133,13 @@
     "takeABreak": {
       "title": "Gia sư AI của bạn đang nghỉ ngơi",
       "learnerCap": "Bạn đã đạt đến giới hạn tin nhắn của gia sư trong tháng này. Tin nhắn của bạn sẽ được đặt lại vào ngày 1 tháng sau.",
-      "poolExhausted": "Không gian làm việc của bạn đã hết chỗ làm gia sư AI cho tháng này. Vui lòng kiểm tra lại sau hoặc liên hệ với người hướng dẫn của bạn.",
-      "disabled": "Gia sư AI chưa được bật cho không gian làm việc này."
+      "poolExhausted": "Học viện này đã hết dung lượng gia sư AI trong tháng này. Vui lòng quay lại sau hoặc liên hệ với giảng viên của bạn.",
+      "disabled": "Gia sư AI chưa được bật cho học viện này."
     },
     "groundingScope": {
       "course": "Toàn bộ khóa học",
       "lesson": "Chỉ bài học hiện tại",
-      "workspace": "Toàn bộ không gian làm việc"
+      "workspace": "Toàn bộ tổ chức"
     },
     "codePolicy": {
       "hints_only": "Chỉ gợi ý",
@@ -7101,11 +7190,11 @@
       "requireCitations": "Yêu cầu trích dẫn tài liệu khóa học",
       "escalationEnabled": "Cung cấp sự leo thang của con người",
       "escalationEmail": "Email liên hệ của giảng viên",
-      "inheritFromOrg": "Sử dụng mặc định của không gian làm việc"
+      "inheritFromOrg": "Dùng mặc định của tổ chức"
     },
     "section": {
       "availability": "sẵn có",
-      "availability_description": "Bật hoặc tắt gia sư AI cho học sinh trong không gian làm việc này.",
+      "availability_description": "Bật hoặc tắt gia sư AI cho học viên trong tổ chức này.",
       "personality": "Tính cách",
       "personality_description": "Gia sư giới thiệu bản thân như thế nào và trả lời trong bao lâu.",
       "guidance": "Điều nên nói · điều không nên nói",
@@ -7117,7 +7206,7 @@
       "escalation": "Leo thang",
       "escalation_description": "Nơi chỉ điểm cho học sinh khi họ cần một con người thực sự.",
       "inheritance": "Kế thừa khóa học",
-      "inheritance_description": "Kế thừa các giá trị mặc định của không gian làm việc hoặc đặt phần ghi đè cho mỗi khóa học."
+      "inheritance_description": "Kế thừa mặc định của tổ chức hoặc đặt ghi đè cho từng khóa học."
     },
     "snackbar": {
       "saved": "Đã lưu cài đặt gia sư AI",
@@ -7132,11 +7221,11 @@
     "page": {
       "course": {
         "title": "Gia sư AI cho khóa học này",
-        "description": "Kế thừa các giá trị mặc định của AI Tutor trong không gian làm việc của bạn hoặc ghi đè cách hành xử của gia sư trong khóa học này."
+        "description": "Kế thừa mặc định AI Tutor của tổ chức hoặc ghi đè cách gia sư hoạt động trong khóa học này."
       },
       "org": {
         "title": "Cài đặt AI Tutor",
-        "description": "Mặc định cho mọi khóa học trong không gian làm việc này. Các khóa học có thể kế thừa hoặc ghi đè chúng."
+        "description": "Mặc định cho mọi khóa học trong tổ chức này. Các khóa học có thể kế thừa hoặc ghi đè các thiết lập này."
       }
     }
   },
@@ -7698,21 +7787,21 @@
   "early_adopter_claim": {
     "page": {
       "title": "Đã nhận thanh toán. Còn một bước nữa.",
-      "body": "Tạo tài khoản hoặc đăng nhập, và chúng tôi sẽ tự động kết nối gói Early Adopter với học viện của bạn.",
+      "body": "Tạo tài khoản hoặc đăng nhập, và chúng tôi sẽ tự động kết nối gói Early Adopter với tổ chức của bạn.",
       "sign_up": "Tạo tài khoản",
       "log_in": "Đăng nhập",
-      "continue": "Tiếp tục đến học viện của tôi"
+      "continue": "Tiếp tục đến tổ chức của tôi"
     },
     "success": {
       "title": "Gói Early Adopter của bạn đã được kích hoạt",
-      "body": "Mức giá của bạn đã được giữ cố định và mọi tính năng Early Adopter đã được mở cho học viện của bạn.",
+      "body": "Mức giá của bạn đã được giữ và mọi tính năng Early Adopter giờ đã được mở cho tổ chức của bạn.",
       "continue": "Bắt đầu xây dựng"
     },
     "errors": {
       "invalid": "Liên kết này không hợp lệ. Hãy kiểm tra email chúng tôi đã gửi hoặc liên hệ hỗ trợ.",
       "expired": "Liên kết này đã hết hạn. Hãy liên hệ hỗ trợ và chúng tôi sẽ giúp bạn kết nối gói.",
       "unavailable": "Liên kết gói này đã được dùng hoặc không còn hiệu lực. Hãy liên hệ hỗ trợ nếu đây là nhầm lẫn.",
-      "conflict": "Học viện này đã có gói trả phí nên chúng tôi không thể kết nối gói này. Hãy liên hệ hỗ trợ và chúng tôi sẽ giúp."
+      "conflict": "Tổ chức này đã có gói trả phí nên chúng tôi không thể kết nối gói này. Hãy liên hệ bộ phận hỗ trợ và chúng tôi sẽ giúp bạn."
     }
   },
   "whats_new": {
@@ -8265,7 +8354,8 @@
       "dashboard_failed": "Phân tích không thể tải",
       "not_permitted": "Bạn không có quyền truy cập vào những phân tích này",
       "no_exercises": "Không có bài tập nào trong khóa học này",
-      "no_exercises_description": "Điểm sẽ xuất hiện khi bài tập được thêm vào và học sinh nộp bài."
+      "no_exercises_description": "Điểm sẽ xuất hiện khi bài tập được thêm vào và học sinh nộp bài.",
+      "no_growth_yet": "Chưa ghi nhận tăng trưởng học viên trong kỳ này."
     },
     "scope_empty": {
       "title": {
@@ -8278,7 +8368,7 @@
         "cohort": "Phân tích sẽ được điền khi học viên mở bài học và nộp bài tập.",
         "cohort_no_courses": "Thêm khóa học, sau đó mời học viên. Phân tích sẽ được điền khi họ mở bài học và nộp bài tập.",
         "course": "Phân tích sẽ được điền khi học viên mở bài học và nộp bài tập.",
-        "org": "Thêm học viên vào học viện của bạn, sau đó ghi danh họ vào khóa học hoặc nhóm.",
+        "org": "Thêm học viên vào tổ chức của bạn, sau đó ghi danh họ vào khóa học hoặc nhóm.",
         "path": "Số liệu sẽ được cập nhật khi học viên mở bài học và nộp bài tập."
       },
       "pending": "{count, plural, one {# lời mời đang} other {# lời mời đang}} chờ được chấp nhận. Phân tích sẽ được điền khi học viên tham gia.",
@@ -8473,13 +8563,13 @@
     "consent": {
       "page_title": "Kết nối ứng dụng với ClassroomIO",
       "title": "Kết nối {client} với ClassroomIO",
-      "subtitle": "Chọn không gian làm việc mà {client} có thể truy cập.",
-      "workspace_label": "Không gian làm việc",
-      "no_workspaces_title": "Không có không gian làm việc nào",
-      "no_workspaces_description": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Hãy nhờ quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
+      "subtitle": "Chọn tổ chức mà {client} có thể truy cập.",
+      "workspace_label": "Tổ chức",
+      "no_workspaces_title": "Không có tổ chức nào",
+      "no_workspaces_description": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Hãy hỏi quản trị viên hoặc đăng nhập bằng tài khoản quản trị.",
       "permissions_heading": "{client} sẽ có thể:",
       "stay_connected": "Giữ kết nối cho đến khi bạn gỡ quyền truy cập",
-      "admin_note": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Quyền truy cập theo quyền quản trị của bạn và sẽ kết thúc nếu bạn mất quyền đó.",
+      "admin_note": "Chỉ quản trị viên tổ chức mới có thể kết nối ứng dụng. Quyền truy cập theo quyền quản trị của bạn và kết thúc nếu bạn mất quyền đó.",
       "redirect_note": "Sau khi phê duyệt, bạn sẽ được chuyển đến {host}.",
       "allow": "Cho phép truy cập",
       "deny": "Từ chối",
@@ -8491,9 +8581,9 @@
         "label": "Cho phép {client} thực hiện thay đổi",
         "description": "Tắt tính năng này để truy cập chỉ đọc. {client} vẫn có thể đọc dữ liệu và chạy trình kích hoạt nhưng không thể thêm, thay đổi hoặc xóa bất kỳ nội dung nào."
       },
-      "plan_required": "Nâng cấp lên gói Early Adopter để kết nối ứng dụng này",
-      "no_eligible_title": "Không có không gian làm việc đủ điều kiện",
-      "no_eligible_description": "Không không gian làm việc nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một không gian làm việc lên Early Adopter hoặc Enterprise rồi thử lại."
+      "plan_required": "Cần nâng cấp để kết nối ứng dụng này",
+      "no_eligible_title": "Không có tổ chức đủ điều kiện",
+      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -8529,8 +8619,8 @@
         "write": "Quản lý thành viên nhóm"
       },
       "organization": {
-        "read": "Xem cài đặt không gian làm việc",
-        "write": "Chỉnh sửa cài đặt, trang đích và mẫu email"
+        "read": "Xem cài đặt tổ chức",
+        "write": "Chỉnh sửa cài đặt tổ chức, trang đích và mẫu email"
       },
       "analytics": {
         "read": "Xem phân tích",
@@ -8541,8 +8631,8 @@
         "write": "Tải lên phương tiện"
       },
       "webhooks": {
-        "read": "Xem các sự kiện gần đây trong không gian làm việc của bạn",
-        "write": "Nhận các sự kiện theo thời gian thực trong không gian làm việc của bạn"
+        "read": "Xem các sự kiện gần đây trong tổ chức của bạn",
+        "write": "Nhận sự kiện ngay khi chúng xảy ra trong tổ chức của bạn"
       },
       "learning_paths": {
         "read": "Xem lộ trình học tập và các thành viên của họ",
@@ -8558,11 +8648,11 @@
       "description": "Thêm ClassroomIO làm trình kết nối tùy chỉnh trong ứng dụng AI của bạn bằng URL này, sau đó đăng nhập và phê duyệt quyền truy cập.",
       "step_1": "Trong ứng dụng AI, mở cài đặt trình kết nối hoặc tích hợp và thêm một trình kết nối tùy chỉnh.",
       "step_2": "Dán URL ở trên và bắt đầu kết nối.",
-      "step_3": "Đăng nhập ClassroomIO, chọn không gian làm việc này và phê duyệt các quyền."
+      "step_3": "Đăng nhập vào ClassroomIO, chọn tổ chức này và phê duyệt các quyền."
     },
     "connected_apps": {
       "title": "Ứng dụng đã kết nối",
-      "description": "Các ứng dụng bạn đã cho phép hoạt động trong không gian làm việc này. Gỡ một ứng dụng để cắt quyền truy cập ngay lập tức.",
+      "description": "Các ứng dụng bạn đã cho phép hoạt động trên tổ chức này. Xóa một ứng dụng để chặn quyền truy cập ngay lập tức.",
       "table_app": "Ứng dụng",
       "table_authorized_by": "Được ủy quyền bởi",
       "table_permissions": "Quyền",
@@ -9281,7 +9371,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Sắp ra mắt",
-        "description": "Tab không gian làm việc này sẽ có sẵn trong Giai đoạn 3. Quản lý và thiết lập khóa học hoạt động đầy đủ trong bản phát hành này."
+        "description": "Tab này sẽ có trong Giai đoạn 3. Tính năng quản lý và thiết lập khóa học đã hoạt động đầy đủ trong bản phát hành này."
       },
       "private_no_site": "Lộ trình riêng tư không có trang công khai.",
       "refresh_failed_title": "Không thể làm mới lộ trình học tập này",
@@ -9527,5 +9617,37 @@
     "remove": "Xóa",
     "play": "Phát video",
     "untitled": "Video chưa có tiêu đề"
+  },
+  "limit_reached": {
+    "dismiss": "Để sau",
+    "admin_only": "Hãy nhờ quản trị viên tổ chức thực hiện thay đổi này.",
+    "extra_organization_price": "Một tổ chức bổ sung có giá ${price} mỗi tháng, thanh toán hằng tháng.",
+    "cta": {
+      "upgrade": "Nâng cấp gói",
+      "buy_extra_organization": "Thêm tổ chức bổ sung",
+      "contact_sales": "Liên hệ bộ phận kinh doanh"
+    },
+    "title": {
+      "students": "Đã đạt giới hạn học viên",
+      "teamMembers": "Đã đạt giới hạn thành viên nhóm",
+      "academies": "Đã đạt giới hạn tổ chức",
+      "templates": "Đã đạt giới hạn mẫu",
+      "courses": "Đã đạt giới hạn khóa học",
+      "aiTokens": "Đã hết tín dụng AI",
+      "storageBytes": "Dung lượng lưu trữ đã đầy",
+      "feature": "Cần nâng cấp"
+    },
+    "body": {
+      "students": "Gói của bạn không còn chỗ cho thêm học viên. Hãy xóa hoặc lưu trữ một học viên để giải phóng chỗ, hoặc chuyển sang gói có nhiều học viên hơn.",
+      "teamMembers": "Tất cả chỗ cho thành viên nhóm trong gói của bạn đã được dùng, bao gồm cả lời mời đang chờ. Hãy xóa một thành viên hoặc lời mời, hoặc chuyển sang gói có nhiều chỗ hơn.",
+      "academies": "Bạn đã đạt số tổ chức mà gói của bạn cho phép.",
+      "templates": "Bạn đã lưu số mẫu tối đa mà gói của bạn cho phép.",
+      "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
+      "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
+      "storageBytes": "Tệp này không vừa với dung lượng lưu trữ của gói. Hãy xóa phương tiện để giải phóng dung lượng, hoặc chuyển sang gói có nhiều dung lượng hơn.",
+      "feature": "Mục này không có trong gói hiện tại của bạn."
+    },
+    "extra_storage_cta": "Thêm {amount} dung lượng",
+    "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
   }
 }

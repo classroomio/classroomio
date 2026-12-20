@@ -35,4 +35,13 @@
   {/if}
   <StudentTargetEditor value={studentTarget} />
 </div>
-<LineChart {points} valueKey={VALUE_KEY} label={$t('analytics.legend.enrolled_students')} {target} {yMax} />
+{#if points.length === 0}
+  <div class="ui:text-muted-foreground flex h-[240px] flex-col items-center justify-center gap-1 text-sm">
+    <p>{$t('analytics.empty.no_growth_yet')}</p>
+    <p class="tabular-nums">
+      {$t('analytics.chips.seats', { used: formatCount(seats?.used ?? 0), limit: formatCount(seats?.limit ?? 0) })}
+    </p>
+  </div>
+{:else}
+  <LineChart {points} valueKey={VALUE_KEY} label={$t('analytics.legend.enrolled_students')} {target} {yMax} />
+{/if}

@@ -5,13 +5,42 @@
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { useSidebar } from '@cio/ui/base/sidebar';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import { Button } from '@cio/ui/base/button';
   import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import { shortenName } from '$lib/utils/functions/string';
+  import { t } from '$lib/utils/functions/translations';
 
-  import { currentOrg, currentOrgPath, currentOrgPlan } from '$lib/utils/store/org';
+  import { onMount, untrack } from 'svelte';
+  import { page } from '$app/state';
+  import {
+    currentOrg,
+    currentOrgPath,
+    currentOrgPlan,
+    isOrgAdmin,
+    isPrimaryWorkspace,
+    isSecondaryWorkspace,
+    managedOrgs
+  } from '$lib/utils/store/org';
 
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
+  import { accountApi } from '$features/account/api/account.svelte';
+  import CreateWorkspaceDialog from '$features/account/components/create-workspace-dialog.svelte';
+  import type { AccountWorkspace } from '$features/account/utils/types';
+  import type { AccountOrg } from '$features/app/types';
+  import {
+    findPrimaryManagedOrg,
+    getListWorkspacesErrorMessage,
+    hasAddOrganizationRequest
+  } from '$features/org/utils/add-organization-utils';
+  import {
+    clearAddOrganizationParam,
+    openCreatedWorkspace,
+    switchToPrimaryOrgToAddOrganization
+  } from '$features/org/utils/org-navigation';
+  import { snackbar } from '$features/ui/snackbar/store';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import OrgSwitcherMenu from './org-switcher-menu.svelte';
 
   const sidebar = useSidebar();
@@ -26,6 +55,82 @@
   let { variant = 'sidebar' }: Props = $props();
 
   const currentPlanName = $derived($currentOrgPlan?.planName || 'Free');
+
+  let isCreateWorkspaceOpen = $state(false);
+  let pendingPrimaryOrg = $state<AccountOrg | null>(null);
+  let isMounted = $state(false);
+  let hasHandledAddOrganizationRequest = false;
+
+  onMount(() => {
+    isMounted = true;
+  });
+
+  $effect(() => {
+    if (isSelfHosted || !isMounted || !$currentOrg.id || $currentOrg.siteName !== page.params.slug) return;
+    if (!hasAddOrganizationRequest(page.url.searchParams)) return;
+
+    untrack(() => {
+      if (hasHandledAddOrganizationRequest) return;
+
+      hasHandledAddOrganizationRequest = true;
+      clearAddOrganizationParam();
+
+      if ($isPrimaryWorkspace) {
+        void openCreateWorkspaceOrLimitPrompt();
+      }
+    });
+  });
+
+  async function openCreateWorkspaceOrLimitPrompt() {
+    const result = await accountApi.listWorkspaces();
+    if (!result) {
+      snackbar.error(getListWorkspacesErrorMessage(accountApi.lastError));
+      return;
+    }
+
+    if (result.data.limits.canCreate) {
+      isCreateWorkspaceOpen = true;
+      return;
+    }
+
+    openLimitReachedPrompt('academies');
+  }
+
+  async function handleAddOrganization() {
+    if (!$isSecondaryWorkspace) {
+      await openCreateWorkspaceOrLimitPrompt();
+      return;
+    }
+
+    const primaryOrg = findPrimaryManagedOrg($currentOrg, $managedOrgs);
+    if (!primaryOrg) {
+      snackbar.error('snackbar.account.not_primary_workspace');
+      return;
+    }
+
+    pendingPrimaryOrg = primaryOrg;
+  }
+
+  function cancelSwitchToPrimary() {
+    pendingPrimaryOrg = null;
+  }
+
+  function handleSwitchDialogOpenChange(isOpen: boolean) {
+    if (!isOpen) cancelSwitchToPrimary();
+  }
+
+  function confirmSwitchToPrimary() {
+    if (!pendingPrimaryOrg) return;
+
+    const primaryOrg = pendingPrimaryOrg;
+
+    pendingPrimaryOrg = null;
+    switchToPrimaryOrgToAddOrganization(primaryOrg);
+  }
+
+  function handleWorkspaceCreated(workspace: AccountWorkspace) {
+    openCreatedWorkspace(workspace.siteName);
+  }
 </script>
 
 {#if isSelfHosted}
@@ -74,6 +179,13 @@
               <Avatar.Fallback class="rounded-md! text-xs">{shortenName($currentOrg.name)}</Avatar.Fallback>
             </Avatar.Root>
             <span class="hidden truncate text-sm font-medium md:block">{$currentOrg.name}</span>
+            {#if $isOrgAdmin}
+              <span
+                class="ui:bg-primary/10 ui:text-primary hidden rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium md:inline"
+              >
+                {$t('account.switcher.new_badge')}
+              </span>
+            {/if}
             <ChevronDownIcon class="ml-auto hidden size-4 md:block" />
           {:else}
             <Skeleton class="h-4 w-24" />
@@ -87,7 +199,7 @@
       side={sidebar.isMobile ? 'bottom' : 'right'}
       sideOffset={4}
     >
-      <OrgSwitcherMenu />
+      <OrgSwitcherMenu onAddOrganization={handleAddOrganization} />
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 {:else}
@@ -132,9 +244,34 @@
           side={sidebar.isMobile ? 'bottom' : 'right'}
           sideOffset={4}
         >
-          <OrgSwitcherMenu />
+          <OrgSwitcherMenu onAddOrganization={handleAddOrganization} />
         </DropdownMenu.Content>
       </DropdownMenu.Root>
     </Sidebar.MenuItem>
   </Sidebar.Menu>
+{/if}
+
+{#if !isSelfHosted}
+  <CreateWorkspaceDialog bind:open={isCreateWorkspaceOpen} onCreated={handleWorkspaceCreated} />
+
+  <Dialog.Root open={pendingPrimaryOrg !== null} onOpenChange={handleSwitchDialogOpenChange}>
+    <Dialog.Content class="max-w-[min(480px,96vw)]!" data-testid="switch-to-primary-dialog">
+      <Dialog.Header>
+        <Dialog.Title>
+          {$t('account.switcher.switch_to_primary.title', { primaryName: pendingPrimaryOrg?.name ?? '' })}
+        </Dialog.Title>
+        <Dialog.Description>
+          {$t('account.switcher.switch_to_primary.body', { primaryName: pendingPrimaryOrg?.name ?? '' })}
+        </Dialog.Description>
+      </Dialog.Header>
+      <Dialog.Footer>
+        <Button size="sm" variant="outline" onclick={cancelSwitchToPrimary}>
+          {$t('account.switcher.switch_to_primary.cancel')}
+        </Button>
+        <Button size="sm" onclick={confirmSwitchToPrimary}>
+          {$t('account.switcher.switch_to_primary.confirm')}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
 {/if}
