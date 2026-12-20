@@ -411,10 +411,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Biz",
-    "small_team": "olarak eğitimcileri insanların yaşamlarında etki yaratmalarına yardımcı olacak harika yazılımlarla güçlendirmek gibi büyük bir misyona sahip küçük bir ekibiz. Eğitim, herkese verebileceğiniz en güçlü hediyedir ve bu HEDİYEYİ daha fazla kişiye vermek için ihtiyacınız olan tüm araçları size sağlamak son derece mantıklıdır.",
-    "thank_you": "Bizi seçtiğiniz için teşekkür ederiz",
-    "deeply_appreciate": "Bunu çok takdir ediyoruz ve hizmetinizdeyiz."
+    "label": "Aramızdasınız",
+    "title": "Hoş geldiniz. Burada olmanıza sevindik.",
+    "body": "Biz ClassroomIO'yu geliştiren ekibiz. Müşterileriniz ürününüzü bir görüşmeye gerek kalmadan öğrenebilsin diye yaptık. Haydi akademinizi kuralım.",
+    "create_course": "Kurs oluştur",
+    "crash_course_link": "Hızlandırılmış kursa katılın",
+    "photo_alt": "ClassroomIO genel merkezinin önünde ClassroomIO ekibi",
+    "close": "Kapat"
   },
   "app": {
     "cancel": "İptal",
@@ -1408,7 +1411,8 @@
           "custom": "Sözleşmenize göre özel fiyat"
         },
         "add_storage": "{amount} depolama ekle — ${price}/ay",
-        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir."
+        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir.",
+        "downgrade_free": "Free'ye düşür"
       }
     },
     "ai_credits": {
@@ -1978,6 +1982,55 @@
         "start": "Oluşturmaya başla",
         "see_included": "Neler dahil, görün",
         "photo_alt": "DevFest'te ClassroomIO ekibi"
+      },
+      "downgrade": {
+        "cta_free": "Free'ye düşür",
+        "title": "{plan} planına geçilsin mi?",
+        "intro": "{plan}, {current} planından daha azını içerir. Devam etmeden önce nelerin değişeceğini inceleyin.",
+        "overages_heading": "{plan} sınırlarının üzerinde",
+        "overage": "{used} kullanımda, {plan} {limit} izin verir",
+        "no_overages": "Mevcut kullanımınız {plan} sınırları içinde.",
+        "resource": {
+          "students": "Öğrenciler",
+          "team_members": "Ekip üyeleri",
+          "courses": "Kurslar",
+          "templates": "Kurs şablonları",
+          "organizations": "Organizasyonlar",
+          "storage": "Depolama"
+        },
+        "features_heading": "Kaybedeceğiniz özellikler",
+        "feature": {
+          "customDomain": "Özel alan adı",
+          "removeBranding": "ClassroomIO markasını kaldırma",
+          "customBranding": "Özel marka",
+          "certificates": "Sertifikalar",
+          "verifiableCertificates": "Sertifika geçerlilik tarihleri",
+          "advancedCertification": "Gelişmiş sertifika programları",
+          "scorm": "SCORM paketleri",
+          "learningPaths": "Öğrenme yolları",
+          "publicApi": "API erişimi",
+          "advancedAnalytics": "Gelişmiş analizler",
+          "videoUpload": "Video yükleme",
+          "customStudentEmails": "Öğrencilere özel e-postalar",
+          "paidAiModels": "Premium yapay zekâ modelleri",
+          "crmIntegration": "CRM entegrasyonu",
+          "sso": "Çoklu oturum açma (SSO)",
+          "auditLogs": "Denetim kayıtları",
+          "scim": "SCIM ile kullanıcı sağlama"
+        },
+        "what_happens_heading": "Bundan sonra ne olur",
+        "keep_data": "Hiçbir şey silinmez. Yeni sınırların üzerindeki öğrenciler, ekip üyeleri, kurslar ve dosyalar kalır, ancak kullanım tekrar sınırın içine dönene kadar yenilerini eklemek engellenir. Hesabın başka bir yerinde zaten bir koltuğu olan öğrenciler yine de eklenebilir.",
+        "organization_lock": "Eklentiler ve tanımlanan ek haklar sayıldıktan sonra da hesapta {plan} planının izin verdiğinden fazla organizasyon varsa, günlük bir kontrol en yeni ek organizasyonlara 14 gün sonrası için bir tarih verir; zaten tarihi olan bir organizasyon bu tarihi korur. O tarihte öğrencileri erişimini kaybeder; yöneticiler ve eğitmenler erişimini korur. Tarihi kaldıran bir sonraki günlük kontrol olduğundan, tarihten en az bir gün önce sınırın içine dönün.",
+        "features_off": "{plan} planının içermediği özellikler plan değiştiğinde kilitlenir; bunları açamaz veya ayarlarını değiştiremezsiniz.",
+        "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunları artırabilir, ancak bitiş tarihi olmayan ek haklar yalnızca ücretli bir planda geçerlidir.",
+        "portal_note": "Aboneliğinizi yeni sekmede açılan faturalandırma portalında iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free planına geçer. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir: Onu da portalda iptal edin, aksi halde faturalandırılmaya devam eder.",
+        "portal_note_plan": "{plan} planına geçişi yeni sekmede açılan faturalandırma portalında yapın. Değişiklik geçerli olana kadar {current} planınız devam eder. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir ve portalda iptal edene kadar faturalandırılmaya devam eder.",
+        "portal_note_manual": "Fatura portalı, eklentiler gibi Polar aboneliklerinizi yönetir. {current} planınız ClassroomIO tarafından verildi, bu yüzden onu {plan} planına ClassroomIO değiştirir.",
+        "portal_support_link": "Planı değiştirmek için ClassroomIO desteğine e-posta gönderin",
+        "support_note": "Planınız ClassroomIO tarafından yönetildiği için faturalandırma portalı yoktur. {plan} planına geçmek için ClassroomIO desteğine e-posta gönderin.",
+        "cancel": "{current} planında kal",
+        "confirm_portal": "Fatura portalını aç",
+        "confirm_support": "Destekle iletişime geç"
       }
     }
   },
@@ -4915,6 +4968,7 @@
           "go_to": "go organizasyon ayarlarına gidin",
           "invite_students": "Öğrenci Ekle",
           "student_limit_reached": "Planınızın öğrenci sınırına ulaştınız. Daha fazla öğrenci davet etmek için yükseltme yapın.",
+          "student_limit_existing_seats_only": "Planınızın öğrenci sınırına ulaştınız. Bu hesapta zaten öğrenci koltuğu olan kişileri yine de ekleyebilirsiniz.",
           "via_link": "Öğrencileri bir davet bağlantısı aracılığıyla davet edebilirsiniz",
           "via_qr": "You can invite students via QR",
           "download_qr": "QR kodunu indirin",
@@ -5001,6 +5055,7 @@
           "outcomes": {
             "title": "Sonuçlar",
             "enrolled": "Kursa eklendi",
+            "added": "Eklendi",
             "already_enrolled": "Zaten bu kursta",
             "invited": "Davetli",
             "archived": "Arşivlenmiş üye",
@@ -6428,6 +6483,7 @@
       "workspace_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
       "plan_upgrade_required": "Planınız bir kuruluş içerir. Daha fazla kuruluş eklemek için planınızı yükseltin.",
       "workspace_is_primary": "Birincil kuruluşu silemezsiniz.",
+      "organization_has_courses": "Bu kuruluşu silmeden önce içindeki tüm kursları silin.",
       "workspace_not_found": "Kuruluş bulunamadı.",
       "not_primary_workspace": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin."
     },

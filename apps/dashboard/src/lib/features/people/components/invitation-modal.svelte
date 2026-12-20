@@ -36,6 +36,8 @@
     COURSE_INVITE_OUTCOME_LABEL_KEYS,
     getCourseInviteOutcomeLabelKey,
     getFailedDeliveryEmails,
+    getImportOutcomeLabelKey,
+    hasAcceptedImportRow,
     type InviteOutcomeRow
   } from '$features/course/components/people/invite-utils';
   import { UpgradeBanner } from '$features/ui';
@@ -335,18 +337,27 @@
 
   async function inviteNewStudents(recipientCsv: string, sendEmail: boolean) {
     if (isLearningPath) {
+      inviteOutcomes = [];
       const response = await orgApi.importAudienceMembers({
         recipientCsv,
         pathIds: [resourceName],
         sendEmail
       });
 
-      if (!response) {
-        return;
+      if (!response?.data) {
+        return false;
       }
 
+      const failedEmails = new Set((response.data.emailFailures ?? []).map((failure) => failure.email.toLowerCase()));
+      inviteOutcomes = response.data.rows.map((row) => ({
+        email: row.email,
+        labelKey: failedEmails.has(row.email.toLowerCase())
+          ? 'course.navItem.people.invite_modal.email_failed'
+          : getImportOutcomeLabelKey(row)
+      }));
       onMembersChanged?.();
-      return;
+
+      return hasAcceptedImportRow(response.data.rows);
     }
 
     inviteOutcomes = [];
@@ -558,12 +569,13 @@
           {/if}
 
           {#if $isStudentLimitReached}
-            <UpgradeBanner removeParams={['add']}>{$t(`${INVITE_MODAL}.student_limit_reached`)}</UpgradeBanner>
+            <UpgradeBanner removeParams={['add']}
+              >{$t(`${INVITE_MODAL}.student_limit_existing_seats_only`)}</UpgradeBanner
+            >
           {/if}
 
           <BulkEmailSection
             onInvite={inviteNewStudents}
-            disabled={$isStudentLimitReached}
             titleKey={bulkTitleKey}
             descriptionKey={bulkDescriptionKey}
             submitKey={bulkSubmitKey}

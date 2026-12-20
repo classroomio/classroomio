@@ -1,5 +1,6 @@
 import type { DbOrTxClient } from '../drizzle';
 import type { TCourseCompletionRecord } from '../types';
+import type { StudentSeatCandidate } from '../queries/limits';
 
 export interface TInviteEnrollmentParams {
   courseIds: string[];
@@ -29,8 +30,12 @@ export interface TInviteEnrollmentResult {
 export interface InviteEnrollmentHandler {
   /** Enrolls the accepter into the invite's courses, cohorts and paths. */
   enroll: (tx: DbOrTxClient, params: TInviteEnrollmentParams) => Promise<TInviteEnrollmentResult>;
-  /** Throws when the org has no room for `additional` more students. */
-  assertStudentCapacity: (organizationId: string, additional: number, tx: DbOrTxClient) => Promise<unknown>;
+  /** Throws when the org has no room for the people in `request` who are new to the account's learners. */
+  assertStudentCapacity: (
+    organizationId: string,
+    request: number | StudentSeatCandidate[],
+    tx: DbOrTxClient
+  ) => Promise<unknown>;
   /** Announces compliance records `enroll` created, once the transaction that created them has committed. */
   announceComplianceRecords: (records: TCourseCompletionRecord[]) => Promise<void>;
 }

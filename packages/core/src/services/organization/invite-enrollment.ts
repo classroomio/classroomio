@@ -21,7 +21,7 @@ import {
 import { ROLE } from '@cio/utils/constants';
 import { membershipKey } from '@cio/utils/functions';
 
-import { enrollProfileCore } from '../learning-path/enroll-profile-core';
+import { type AssertStudentCapacity, enrollProfileCore } from '../learning-path/enroll-profile-core';
 
 export interface TInviteEnrollmentParams {
   courseIds: string[];
@@ -32,7 +32,7 @@ export interface TInviteEnrollmentParams {
   email: string;
   roleId: number;
   grantedByProfileId?: string;
-  assertCapacity?: (organizationId: string, additional: number, tx: DbOrTxClient) => Promise<unknown>;
+  assertCapacity?: AssertStudentCapacity;
   ensureCompliance?: (
     courseIds: string[],
     profileIds: string[],

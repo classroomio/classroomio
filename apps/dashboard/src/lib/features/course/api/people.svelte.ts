@@ -24,6 +24,7 @@ import { toPeopleRequestQuery } from '$features/course/utils/people-utils';
 import type { TAddCourseMembers } from '@cio/utils/validation/course/people';
 import { t } from '$lib/utils/functions/translations';
 import { snackbar } from '$features/ui/snackbar/store';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 
 /**
  * API class for course members operations
@@ -108,6 +109,8 @@ export class PeopleApi extends BaseApiWithErrors {
         this.errors = {};
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
         } else {

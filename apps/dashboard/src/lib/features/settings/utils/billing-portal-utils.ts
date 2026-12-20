@@ -126,3 +126,12 @@ export function buildAddonCheckoutUrl(
 
   return checkoutUrl.toString();
 }
+
+/** URL of the Polar billing portal route for `orgId`, which signs the admin into Polar's customer portal. */
+export function buildPolarPortalUrl(orgId: string, origin: string): string {
+  const portalUrl = new URL('/api/polar/portal', origin);
+
+  portalUrl.searchParams.set('orgId', orgId);
+
+  return portalUrl.toString();
+}

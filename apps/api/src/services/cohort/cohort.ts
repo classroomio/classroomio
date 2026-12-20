@@ -209,7 +209,8 @@ async function enrollCohortStudentsInGroups(
   let enrolledMembers: TGroupmember[] = [];
 
   const run = async (tx: DbOrTxClient) => {
-    studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, newStudentProfileIds.size, tx, {
+    const seatCandidates = [...newStudentProfileIds].map((profileId) => ({ profileId }));
+    studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, seatCandidates, tx, {
       deferNotification: true
     });
     createdOrganizationMembers = await insertOrganizationMembersOnConflictDoNothing(organizationMemberRows, tx);
@@ -282,15 +283,17 @@ async function ensureCohortStudentOrgMembership(
       );
     }
 
+    const seatCandidates = [{ profileId: student.profileId, email }];
     const studentMilestoneNotification = (await hasLapsedStudentInvite(organizationId, rowForEmail.id, tx))
-      ? await assertStudentCapacityOrThrow(organizationId, 1, tx, { deferNotification: true })
+      ? await assertStudentCapacityOrThrow(organizationId, seatCandidates, tx, { deferNotification: true })
       : null;
     await updateOrganizationMemberById(tx, rowForEmail.id, { profileId: student.profileId, verified: true });
 
     return { studentMilestoneNotification, createdOrgMember: null };
   }
 
-  const studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, 1, tx, {
+  const seatCandidates = [{ profileId: student.profileId, email }];
+  const studentMilestoneNotification = await assertStudentCapacityOrThrow(organizationId, seatCandidates, tx, {
     deferNotification: true
   });
   const [createdOrgMember] = await insertOrganizationMembersOnConflictDoNothing(

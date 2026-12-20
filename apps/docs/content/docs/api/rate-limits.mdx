@@ -8,9 +8,13 @@ The API limits how many requests each API key or OAuth connection can make, so o
 
 ## The limit
 
-Each API key or OAuth connection can make **100 requests per minute**. Every key and connection has its own budget, so traffic on one doesn't use up another's.
+Each API key or OAuth connection can make **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. Early Adopter keys make **60 reads** and **20 writes** per minute. For API keys and Zapier connections, `GET` and `HEAD` requests count as reads, and every other method counts as a write, including publishing a course. MCP keys (`cio_mcp_...`) count each request by the category of the MCP tool it serves instead, so a read-only tool that sends `POST`, such as an Academy analytics query, uses the read budget; a request that matches no MCP tool falls back to the method rule.
 
-Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of that baseline: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**.
+Keys and connections also share an organization budget per kind: API keys, Zapier connections and other connected apps share one, and MCP keys and MCP connections share another. Each budget is **100 reads and 100 writes per minute** on Growth, **1,000** of each on Scale and Enterprise, and **120 reads and 40 writes** on Early Adopter. A key can receive a `429` before it reaches its own budget when other keys or connections of its kind have used the shared one; for example, API key reads on Growth count against the same 100 reads as Zapier.
+
+Remote MCP requests to `/mcp` also count toward ClassroomIO Cloud's app-wide limit of **100 HTTP requests per minute** per source IP address, whatever the plan, before the plan limits are checked. That budget is shared by every non-exempt ClassroomIO request from the same IP, so several MCP clients behind one IP share it, even when they are signed in to the dashboard: `/mcp` requests skip the session lookup, so a session cookie does not give them a separate budget. That is why an MCP client can't reach the 1,000-per-minute Scale and Enterprise budgets. Going over it returns `429` with `Retry-After` and `X-RateLimit-Scope: global`. Requests to `/public-api/v1` are not part of that limit.
+
+Analytics snapshot, Academy query, and reminder endpoints have stricter per-minute budgets on top of the plan limit: **60 Academy analytics queries per minute**, **20 analytics snapshots per minute**, and **20 overdue-goal reminders per minute**. Going over an analytics or reminder budget returns a `429` until capacity frees up again, at most a minute later. Sending a test email is capped separately at **5 per organization per 15 minutes**, and refused attempts count toward that cap, so wait the full `Retry-After` before trying again.
 
 ## Rate limit headers
 
@@ -18,21 +22,21 @@ Every response tells you where you stand:
 
 | Header                  | Meaning                                                    |
 | ----------------------- | ---------------------------------------------------------- |
-| `X-RateLimit-Limit`     | Requests allowed per minute                                |
+| `X-RateLimit-Limit`     | The per-key ceiling for requests per minute                |
 | `X-RateLimit-Remaining` | Requests left in the current minute                        |
-| `X-RateLimit-Reset`     | Sixty seconds after this request, as an ISO 8601 timestamp |
+| `X-RateLimit-Reset`     | When this budget's window ends: sixty seconds after this request, or fifteen minutes for test emails |
 
-On the Academy query, analytics snapshot and overdue-goal reminder endpoints, the headers report that endpoint's stricter per-key budget, not the 100-request baseline.
+These headers describe the per-key ceiling the API applies before it checks the plan allowance, which is why the limit they report is higher than the plan's separate read and write budgets. When a request reaches the stricter limiter of the Academy query, analytics snapshot, overdue-goal reminder or test-email endpoint, the headers report that endpoint's budget instead; for test email that is the organization's 5 per 15 minutes. A request the plan allowance refuses first still reports the per-key ceiling.
 
 ```http
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 87
+X-RateLimit-Limit: 2000
+X-RateLimit-Remaining: 1987
 X-RateLimit-Reset: 2026-10-23T14:05:00.000Z
 ```
 
 ## Exceeding the limit
 
-Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later. The `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound. The response also carries `X-RateLimit-Scope: route`.
+Once you go over the limit, requests fail with `429 Too Many Requests` until capacity frees up again, at most a minute later (up to 15 minutes for test emails). For this per-route limit, the `Retry-After` header and the `retryAfter` field both give the number of seconds to wait, as an upper bound, and the response carries `X-RateLimit-Scope: route`. A `429` from the [plan limits](#plan-limits) below has neither header, so don't rely on them being present.
 
 ```json
 {
@@ -44,9 +48,9 @@ Once you go over the limit, requests fail with `429 Too Many Requests` until cap
 
 This body is shaped differently from [other errors](/api/errors): it has no `success` or `code` field.
 
-### MCP keys
+### Plan limits
 
-MCP usage also has per-minute limits for each connected app or MCP key (`cio_mcp_...`) and for the whole organization. Going over them returns a `429` in the [standard error format](/api/errors#error-format), with no `Retry-After` header and no `retryAfter` field:
+The plan's per-minute allowance is enforced separately, for each API key or OAuth connection and for the whole organization, and covers API keys and Zapier connections as well as MCP keys (`cio_mcp_...`). Going over it returns a `429` in the [standard error format](/api/errors#error-format), with no `Retry-After` header and no `retryAfter` field:
 
 ```json
 {
@@ -60,7 +64,7 @@ Wait up to a minute, because the limit counts the last 60 seconds, then retry.
 
 ### Zapier connections
 
-Requests from the ClassroomIO Zapier app use the same limit as every other public API client: **100 requests per minute for each connection**. Over the limit, the API returns `429` with `Retry-After`, and Zapier retries the step.
+Requests from the ClassroomIO Zapier app use the same limits as every other public API client, with separate read and write budgets for each connection: **100 reads and 100 writes per minute** on Growth and **1,000 reads and 1,000 writes per minute** on Scale and Enterprise. Zapier connections also share the organization's API budget with API keys and other connected apps, as described above. Over that plan limit the API returns the plan-limit `429` shown above, and over the per-key ceiling it returns `429` with `Retry-After`, which Zapier retries.
 
 ### Course invites
 

@@ -515,6 +515,7 @@
       "workspace_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
       "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
       "workspace_is_primary": "Du kan ikke slette den primære organisation.",
+      "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
       "workspace_not_found": "Organisationen blev ikke fundet.",
       "not_primary_workspace": "Skift til din primære organisation for at administrere kontoens organisationer."
     },
@@ -1724,10 +1725,12 @@
             "custom": "Brugerdefineret"
           },
           "student_limit_reached": "Du har nået din plans elevgrænse. Opgrader for at invitere flere elever.",
+          "student_limit_existing_seats_only": "Du har nået din plans grænse for elever. Du kan stadig tilføje personer, der allerede har en elevplads på denne konto.",
           "revoke_course_access": "Fjern adgang til dette kursus",
           "outcomes": {
             "title": "Resultater",
             "enrolled": "Tilføjet til kurset",
+            "added": "Tilføjet",
             "already_enrolled": "Er allerede på dette kursus",
             "invited": "Inviteret",
             "archived": "Arkiveret medlem",
@@ -4547,6 +4550,55 @@
         "start": "Kom i gang",
         "see_included": "Se hvad der er inkluderet",
         "photo_alt": "ClassroomIO-teamet til DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Nedgrader til Free",
+        "title": "Skift til {plan}?",
+        "intro": "{plan} indeholder mindre end {current}. Gennemgå, hvad der ændres, før du fortsætter.",
+        "overages_heading": "Over grænserne for {plan}",
+        "overage": "{used} i brug, {plan} tillader {limit}",
+        "no_overages": "Dit nuværende forbrug ligger inden for grænserne for {plan}.",
+        "resource": {
+          "students": "Kursister",
+          "team_members": "Teammedlemmer",
+          "courses": "Kurser",
+          "templates": "Kursusskabeloner",
+          "organizations": "Organisationer",
+          "storage": "Lagerplads"
+        },
+        "features_heading": "Funktioner, du mister",
+        "feature": {
+          "customDomain": "Eget domæne",
+          "removeBranding": "Fjernelse af ClassroomIO-branding",
+          "customBranding": "Eget branding",
+          "certificates": "Certifikater",
+          "verifiableCertificates": "Udløbsdatoer for certifikater",
+          "advancedCertification": "Avancerede certificeringsprogrammer",
+          "scorm": "SCORM-pakker",
+          "learningPaths": "Læringsforløb",
+          "publicApi": "API-adgang",
+          "advancedAnalytics": "Avancerede analyser",
+          "videoUpload": "Upload af video",
+          "customStudentEmails": "Egne e-mails til kursister",
+          "paidAiModels": "Premium AI-modeller",
+          "crmIntegration": "CRM-integration",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Revisionslogge",
+          "scim": "SCIM-provisionering"
+        },
+        "what_happens_heading": "Hvad der sker nu",
+        "keep_data": "Intet bliver slettet. Kursister, teammedlemmer, kurser og filer over de nye grænser bliver, men det er blokeret at tilføje flere, indtil forbruget igen er inden for grænsen. Elever, der allerede har en plads et andet sted på kontoen, kan stadig tilføjes.",
+        "organization_lock": "Hvis kontoen stadig har flere organisationer, end {plan} tillader, når tilføjelser og tildelte ekstra er talt med, giver en daglig kontrol de nyeste ekstra organisationer en dato 14 dage frem; en organisation, der allerede har en dato, beholder den. På den dato mister deres kursister adgangen; administratorer og undervisere beholder den. Kom inden for grænsen mindst en dag før datoen, for det er den næste daglige kontrol, der fjerner den.",
+        "features_off": "Funktioner, som {plan} ikke indeholder, bliver låst, når planen skifter, så du ikke kan slå dem til eller ændre deres indstillinger.",
+        "addons_note": "De viste grænser er det, {plan} indeholder. Aktive tilføjelser og tildelte ekstra kan øge dem, men tildelte ekstra uden slutdato gælder kun på en betalt plan.",
+        "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement: Opsig det også i portalen, ellers bliver det ved med at blive faktureret.",
+        "portal_note_plan": "Foretag skiftet til {plan} i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil ændringen træder i kraft. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement og bliver faktureret, indtil du opsiger det i portalen.",
+        "portal_note_manual": "Faktureringsportalen administrerer dine Polar-abonnementer, f.eks. tilføjelser. Din {current}-plan er tildelt af ClassroomIO, så ClassroomIO ændrer den til {plan}.",
+        "portal_support_link": "Skriv til ClassroomIO-support for at ændre planen",
+        "support_note": "Din plan administreres af ClassroomIO, så den har ingen faktureringsportal. Skriv til ClassroomIO-support for at skifte til {plan}.",
+        "cancel": "Behold {current}",
+        "confirm_portal": "Åbn faktureringsportal",
+        "confirm_support": "Kontakt support"
       }
     },
     "plan_names": {
@@ -4880,7 +4932,8 @@
           "custom": "Tilpasset pris i henhold til din kontrakt"
         },
         "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
-        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement."
+        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement.",
+        "downgrade_free": "Nedgrader til Free"
       }
     },
     "integrations": {
@@ -5822,10 +5875,13 @@
     "previous": "Forrige"
   },
   "welcome_modal": {
-    "we_at": "Vi kl",
-    "small_team": "er et lille team med en stor mission om at styrke undervisere med fantastisk software til at hjælpe dem med at få indflydelse i folks liv. Uddannelse er den mest kraftfulde gave, du kan give nogen, og det giver perfekt mening at give dig alle de værktøjer, du har brug for, for at give denne GAVE til flere mennesker.",
-    "thank_you": "Tak fordi du valgte os",
-    "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
+    "label": "Du er med",
+    "title": "Velkommen om bord. Vi er glade for, at du er her.",
+    "body": "Vi er teamet bag ClassroomIO. Vi har bygget det, så dine kunder kan lære dit produkt at kende uden et opkald. Lad os få dit akademi sat op.",
+    "create_course": "Opret et kursus",
+    "crash_course_link": "Tag lynkurset",
+    "photo_alt": "ClassroomIO-teamet foran ClassroomIO's hovedkontor",
+    "close": "Luk"
   },
   "onboarding": {
     "ai_select": "Vælg en AI-assistent",

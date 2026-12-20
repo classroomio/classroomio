@@ -1627,9 +1627,32 @@ describe('learning-path services', () => {
         transactionClient as never
       );
 
-      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-11' }],
+        transactionClient
+      );
       expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
         expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-11', roleId: ROLE.STUDENT }),
+        transactionClient
+      );
+    });
+
+    it('checks the quota for the profile it stores, not a submitted email', async () => {
+      mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);
+      mocks.getUserOrgRolesMap.mockResolvedValue({});
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.enrollMember.mockResolvedValue({ id: 'm-15', roleId: ROLE.STUDENT });
+
+      await enrollProfileInLearningPath(
+        alwaysGrantPath,
+        { profileId: 'profile-15', email: 'pending-seat@example.com', roleId: ROLE.STUDENT },
+        transactionClient as never
+      );
+
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-15' }],
         transactionClient
       );
     });
@@ -1671,7 +1694,11 @@ describe('learning-path services', () => {
           transactionClient as never
         );
 
-        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+          'org-1',
+          [{ profileId: 'profile-14' }],
+          transactionClient
+        );
         expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
           expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-14', roleId: ROLE.STUDENT }),
           transactionClient

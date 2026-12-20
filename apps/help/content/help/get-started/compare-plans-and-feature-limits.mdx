@@ -1,93 +1,107 @@
 ---
 title: 'Compare plans and feature limits'
-description: 'Compare ClassroomIO plans by student capacity, AI credits, organizations, publishing features, and administration controls.'
-last_reviewed: '2026-11-09'
+description: 'Compare ClassroomIO plans by learners, team members, organizations, storage, AI credits, and publishing and administration features.'
+last_reviewed: '2026-12-18'
 ---
 
-ClassroomIO offers a no-cost plan, Early Adopter, and Enterprise. Choose based on the number of students you need, the features required to publish and administer your academy, and whether you need multiple organizations or enterprise identity controls.
-
-:::note[Free and Basic name the same plan]
-The dashboard calls the no-cost plan **Free**. The public pricing page currently calls it **Basic**.
-:::
-
-![Upgrade Plan dialog comparing the Basic, Early Adopters, and Enterprise plans](./images/compare-plans-and-feature-limits/overview.webp)
-
-## Plans at a glance
-
-| Plan              | Current price                   | Best for                                                                                                                                  |
-| ----------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Free / Basic**  | $0                              | Trying ClassroomIO or running a small academy without paid publishing features                                                            |
-| **Early Adopter** | $35 monthly or $350 annually    | Growing academies that need more students, video uploads, certificates, custom branding, and a custom domain                              |
-| **Enterprise**    | Contact ClassroomIO for pricing | Accounts that need unlimited students and API requests, multiple organizations, Single Sign-On (SSO), or deployment and licensing options |
+ClassroomIO Cloud has five plans: Free, Starter, Growth, Scale, and Enterprise. Choose based on how many learners you serve, how many people help you run the academy, whether you upload video, and whether you need your own domain, the API, several organizations, or enterprise identity controls.
 
 Prices and packaging can change. Check the [ClassroomIO pricing page](https://classroomio.com/pricing) before purchasing.
 
+:::note[Early Adopter]
+Early Adopter is a legacy plan that is no longer offered to new customers. Existing Early Adopter customers keep their plan, with 10,000 learners and unlimited team members, and can upgrade to any paid plan. The plan banner has no **Open billing portal** button for Early Adopter. When the subscription is billed through Polar, **Downgrade to Free** on **Settings → Billing** opens the confirmation, whose **Open billing portal** button reaches the billing portal, where you can cancel and see invoices and payment details. Otherwise, contact [ClassroomIO support](mailto:help@classroomio.com) for invoices, payment details, or cancellation.
+:::
+
+![ClassroomIO pricing page comparing Free, Starter, Growth, Scale, and Enterprise by learners, team members, organizations, courses, and video storage](./images/compare-plans-and-feature-limits/overview.webp)
+
+## Plans at a glance
+
+| Plan           | Price                                 | Best for                                                                      |
+| -------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+| **Free**       | $0                                    | Building and testing a first academy                                          |
+| **Starter**    | $78 monthly, or $468 billed yearly    | Teams launching their first academy, with uploads, branding, and certificates |
+| **Growth**     | $158 monthly, or $948 billed yearly   | The main plan: your own domain, the API, SCORM, and up to three organizations |
+| **Scale**      | $380 monthly, or $2,280 billed yearly | Larger programs running several organizations                                 |
+| **Enterprise** | Custom, annual contract               | More than 5,000 learners, SSO, an SLA, and custom contracts                   |
+
 ## Capacity and usage comparison
 
-| Limit                                                               | Free / Basic | Early Adopter | Enterprise |
-| ------------------------------------------------------------------- | -----------: | ------------: | ---------: |
-| Students                                                            |           20 |        10,000 |  Unlimited |
-| Included AI credits each month                                      |      500,000 |     3,000,000 | 15,000,000 |
-| Organizations under one account, including the primary organization |            1 |             1 |          4 |
+| Limit                                    |        Free |   Starter |    Growth |      Scale | Enterprise |
+| ---------------------------------------- | ----------: | --------: | --------: | ---------: | ---------: |
+| Learners                                 |          20 |       200 |     1,000 |      5,000 |  Unlimited |
+| Team members                             |           1 |         2 |         5 |         15 |  Unlimited |
+| Organizations, including the primary one |           1 |         1 |         3 |          5 |  Unlimited |
+| Courses                                  |           5 | Unlimited | Unlimited |  Unlimited |  Unlimited |
+| Video storage                            | Embeds only |    100 GB |    500 GB |       2 TB |     Custom |
+| Video bandwidth                          |   Unlimited | Unlimited | Unlimited |  Unlimited |  Unlimited |
+| Included AI credits each month           |     500,000 | 3,000,000 | 5,000,000 | 10,000,000 | 15,000,000 |
 
-Student and organization allowances are hard limits. ClassroomIO blocks an action that would exceed the applicable limit. Included AI credits are metered usage: they reset at the start of each calendar month, and purchased credits can extend the available balance.
+Learner, team member, course, storage, and organization allowances are hard limits. ClassroomIO blocks an action that would exceed the applicable limit; existing learners and content stay in place. Included AI credits reset at the start of each calendar month, and purchased credits can extend the available balance.
+
+Learners, storage, courses, and AI credits are pooled across your primary organization and any additional organizations. Learners and team members are each counted once per person across the account, so someone in two organizations uses one seat.
+
+Two add-ons raise an allowance without changing plan. Both are billed monthly, and each purchase is its own subscription:
+
+- **Extra organization**, $29 a month, raises your organization allowance by one. Growth and Scale only.
+- **Extra storage**, $50 a month, adds 1 TB to your account's pooled storage. Starter, Growth, and Scale only.
 
 See [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) for counting rules and what happens at each limit.
 
 ## Feature comparison
 
-| Feature                                         | Free / Basic         | Early Adopter           | Enterprise                     |
-| ----------------------------------------------- | -------------------- | ----------------------- | ------------------------------ |
-| Courses                                         | Unlimited            | Unlimited               | Unlimited                      |
-| ClassroomIO Model Context Protocol (MCP) access | Included             | Included                | Included                       |
-| Additional administrators and tutors            | Not included         | Unlimited collaborators | Included                       |
-| Direct video uploads                            | Not included         | Included                | Included                       |
-| Course certificates                             | Not included         | Included                | Included                       |
-| Custom branding                                 | ClassroomIO branding | Included                | Included                       |
-| Custom domain                                   | Not included         | Included                | Included                       |
-| Public API                                      | Not included         | Included with limits    | Unlimited requests             |
-| Zapier (Cloud only)                             | Not included         | Included                | Included                       |
-| Multiple organizations                          | Not included         | Not included            | Up to four total organizations |
-| Single Sign-On (SSO)                            | Not included         | Not included            | Included                       |
+| Feature                                  | Free         | Starter      | Growth       | Scale        | Enterprise |
+| ---------------------------------------- | ------------ | ------------ | ------------ | ------------ | ---------- |
+| Model Context Protocol (MCP) access      | Included     | Included     | Included     | Included     | Included   |
+| Student AI assistant                     | Included     | Included     | Included     | Included     | Included   |
+| Direct video uploads                     | Not included | Included     | Included     | Included     | Included   |
+| Video transcription                      | Not included | Included     | Included     | Included     | Included   |
+| Course certificates                      | Not included | Included     | Included     | Included     | Included   |
+| Learning path certificates               | Not included | Not included | Included     | Included     | Included   |
+| Custom branding                          | Not included | Included     | Included     | Included     | Included   |
+| Remove ClassroomIO branding              | Not included | Not included | Included     | Included     | Included   |
+| Custom domain                            | Not included | Not included | Included     | Included     | Included   |
+| SCORM 1.2 and 2004 import                | Not included | Not included | Included     | Included     | Included   |
+| Video thumbnail regeneration             | Not included | Not included | Included     | Included     | Included   |
+| Certificate verification codes           | Not included | Included     | Included     | Included     | Included   |
+| Certificate expiry dates                 | Not included | Not included | Included     | Included     | Included   |
+| Organization-level enrollment            | Not included | Not included | Included     | Included     | Included   |
+| API, reads and writes per minute         | Not included | Not included | 100 each     | 1,000 each   | 1,000 each |
+| Webhooks with a delivery log, and Zapier | Not included | Not included | Included     | Included     | Included   |
+| Single Sign-On (SSO)                     | Not included | Not included | Not included | Not included | Included   |
 
-Some features also have their own configuration or operational limits. A feature marked as included does not remove file-size rules, API rate limits, course access rules, or other safeguards shown in the product.
+SCIM, audit logs, and a sandbox environment are planned and not available yet. Some features also have their own configuration or operational limits. A feature marked as included does not remove file-size rules, API rate limits, course access rules, or other safeguards shown in the product.
 
-## Choose Free / Basic when
+## Choose Free when
 
-Use the no-cost plan when you want to create unlimited courses for a small student audience and do not need paid publishing or administration features. It includes 20 students, 500,000 monthly AI credits, MCP access, and the course builder without direct video uploads.
+Use Free to build and test a first academy: up to 5 courses, 20 learners, one team member, video embeds instead of uploads, the student AI assistant, and MCP access.
 
-The Free plan is also the fallback when a paid subscription ends. ClassroomIO does not delete your organization because its plan changes, but Free limits and feature gates apply.
+Free is also the fallback when a paid subscription ends. ClassroomIO does not delete your organization or your media because its plan changes, but Free limits and feature gates apply, and you cannot upload new files.
 
-## Choose Early Adopter when
+## Choose Starter, Growth, or Scale when
 
-Use Early Adopter when one organization is enough and you need to serve more students or publish with your own brand. It raises student capacity to 10,000 and monthly AI credits to 3 million, and it adds direct video uploads, certificates, custom branding, a custom domain, and public API and Zapier access.
+- **Starter** adds uploads with 100 GB of storage, video transcription, custom branding, course certificates with verification codes, and more learners and team members.
+- **Growth** adds your own domain, removing ClassroomIO branding, SCORM, video thumbnail regeneration, certificate expiry dates, learning paths, organization-level enrollment, the API, webhooks, Zapier, and up to three organizations.
+- **Scale** raises the learner, team member, storage, and AI-credit allowances, allows up to five organizations, and raises API limits to 1,000 reads and 1,000 writes per minute.
 
-Early Adopter subscriptions are available monthly or annually from the in-app upgrade flow.
+Starter, Growth, and Scale are offered monthly or yearly; a plan that cannot be bought yet shows **Available soon** in the upgrade flow. Yearly billing costs 50% less than twelve monthly payments.
 
 ## Choose Enterprise when
 
-Use Enterprise when you need any of these requirements:
-
-- unlimited students;
-- up to four organizations under one account subscription;
-- 15 million included AI credits each month;
-- unlimited public API requests;
-- Single Sign-On (SSO);
-- on-premises deployment or a commercial license;
-- enterprise support arrangements.
-
-Enterprise pricing is handled through ClassroomIO's contact flow rather than the self-service Early Adopter checkout.
+Use Enterprise when you need more than 5,000 learners, Single Sign-On (SSO), an SLA, custom data residency, a security review, or a custom contract. Enterprise pricing is handled through ClassroomIO's contact flow rather than self-serve checkout.
 
 ## What happens when you reach a limit
 
-- **Student limit:** existing students remain in the organization, but ClassroomIO blocks additions that would exceed the plan capacity. Archiving a student, or revoking a pending invitation, frees a seat. A pending invitation holds a seat until it is revoked or expires, 7 days after it was created or last renewed.
+- **Learner limit:** existing learners remain in the organization, but ClassroomIO blocks additions that would exceed the plan capacity. Archiving or removing a learner, or revoking a pending invitation, frees the seat immediately, unless the same person still holds a learner seat through another organization of the account. A pending invitation holds a seat until it is revoked or expires, 7 days after it was created or last renewed.
+- **Team member limit:** new invitations that would exceed the allowance are blocked.
+- **Course limit:** on Free, creating a sixth course is blocked until you delete one or upgrade.
+- **Storage limit:** uploads stop when the account's pooled storage is full. Existing media stays available. On Starter, Growth, and Scale, add 1 TB for $50 a month, upgrade, or delete media.
 - **AI-credit limit:** ClassroomIO uses purchased credits after the included monthly allowance is exhausted. AI actions stop when no included or purchased credits remain.
-- **Organization limit:** the primary organization counts toward the allowance. New organization creation stops when the account reaches its total.
+- **Organization limit:** the primary organization counts toward the allowance. New organization creation stops when the account reaches its total. On Growth and Scale, buy an extra organization at $29 a month, or upgrade your plan. Free, Starter, and Early Adopter customers have to upgrade first, because the add-on only raises an allowance that already allows more than one organization.
 - **Feature limit:** the relevant control is unavailable or shows an upgrade requirement. Changing plans does not automatically configure the newly available feature.
 
 ## Related guides
 
-- [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — see exactly how students, AI credits, and organizations are counted
+- [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — see exactly how learners, AI credits, and organizations are counted
 - [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) — upgrade, open the billing portal, or review a cancellation
 - [Create and manage organizations](/get-started/create-and-manage-organizations) — understand primary and additional organizations
 - [What is ClassroomIO?](/get-started/what-is-classroomio) — see how plans apply to your organization and academy

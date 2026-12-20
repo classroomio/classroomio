@@ -16,7 +16,9 @@
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { findPrimaryManagedOrg } from '$features/org/utils/add-organization-utils';
-  import { buildAddonCheckoutUrl } from '../utils/billing-portal-utils';
+  import PlanDowngradeDialog from '$features/ui/plan-downgrade-dialog.svelte';
+  import { getDowngradePath } from '$features/ui/utils/plan-downgrade-utils';
+  import { buildAddonCheckoutUrl, buildPolarPortalUrl } from '../utils/billing-portal-utils';
   import {
     currentOrg,
     currentOrgLimits,
@@ -49,6 +51,7 @@
   const ENTERPRISE_SALES_LINK = CLOUD_PLANS.ENTERPRISE.CTA.DASHBOARD_LINK;
 
   let isRedirecting = $state(false);
+  let isDowngradeOpen = $state(false);
 
   const planName = $derived($currentOrgPlan?.planName ?? PLAN.BASIC);
   const planLabel = $derived(PLAN_NAMES[planName] ?? planName);
@@ -61,6 +64,15 @@
       provider: $currentOrgPlan?.provider,
       subscriptionId: $currentOrgPlan?.subscriptionId,
       canPurchase: $isOrgAdmin === true && !$isSecondaryWorkspace
+    })
+  );
+  const freeDowngradePath = $derived(
+    getDowngradePath({
+      currentPlanName: planName,
+      provider: $currentOrgPlan?.provider,
+      customerId: $currentOrgPlan?.customerId,
+      isAdmin: $isOrgAdmin === true,
+      isSecondaryWorkspace: $isSecondaryWorkspace
     })
   );
   const canBuyStorage = $derived(
@@ -98,13 +110,26 @@
     window.location.href = buildAddonCheckoutUrl('extra-storage', $currentOrg.id, returnTo, window.location.origin);
   }
 
+  function openDowngrade() {
+    isDowngradeOpen = true;
+  }
+
+  function closeDowngrade() {
+    isDowngradeOpen = false;
+  }
+
+  function confirmDowngrade() {
+    isDowngradeOpen = false;
+
+    if (freeDowngradePath === 'portal') {
+      window.open(buildPolarPortalUrl($currentOrg.id, window.location.origin), '_blank');
+    }
+  }
+
   async function openBillingPortal() {
     try {
       if ($currentOrgPlan?.provider === 'polar') {
-        const url = new URL('/api/polar/portal', window.location.origin);
-        url.searchParams.set('orgId', $currentOrg.id);
-
-        window.open(url.toString(), '_blank');
+        window.open(buildPolarPortalUrl($currentOrg.id, window.location.origin), '_blank');
       }
 
       if ($currentOrgPlan?.provider === 'lmz') {
@@ -169,6 +194,16 @@
             {$t('settings.billing.banner.contact')}
           </Button>
         {/if}
+        {#if freeDowngradePath !== 'none'}
+          <button
+            type="button"
+            class="cursor-pointer text-sm font-medium text-(--banner-fg)! underline underline-offset-4"
+            data-testid="billing-downgrade-free"
+            onclick={openDowngrade}
+          >
+            {$t('settings.billing.banner.downgrade_free')}
+          </button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -222,6 +257,18 @@
     <span>{footnote}</span>
   </div>
 </section>
+
+{#if isDowngradeOpen && freeDowngradePath !== 'none'}
+  <PlanDowngradeDialog
+    open
+    currentPlanName={planName}
+    targetPlanName={PLAN.BASIC}
+    confirmKind={freeDowngradePath}
+    isPlanBilledByPolar={$currentOrgPlan?.provider === 'polar'}
+    onConfirm={confirmDowngrade}
+    onCancel={closeDowngrade}
+  />
+{/if}
 
 <style>
   .plan-banner {

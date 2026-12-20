@@ -5,12 +5,19 @@
   import { Progress } from '@cio/ui/base/progress';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import RefreshCcwIcon from '@lucide/svelte/icons/refresh-ccw';
+  import ZapIcon from '@lucide/svelte/icons/zap';
 
   import ThumbnailCandidateImage from './thumbnail-candidate-image.svelte';
   import { processingLabel } from '$features/jobs';
   import type { ThumbnailJobWatcher } from '$features/media/api';
-  import type { OrganizationAsset } from '$features/media/utils';
+  import {
+    THUMBNAIL_REGENERATE_ACCESS,
+    getThumbnailRegenerateAccess,
+    type OrganizationAsset
+  } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
+  import { canRegenerateVideoThumbnails } from '$lib/utils/store/org';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
 
   interface Props {
     open?: boolean;
@@ -28,7 +35,10 @@
   let draftUrl = $state<string | null>(null);
 
   const candidates = $derived((asset.thumbnailCandidates ?? []) as string[]);
-  const canRegenerate = $derived(getThumbnailSourceKey(asset) !== null);
+  const hasSourceFile = $derived(getThumbnailSourceKey(asset) !== null);
+  const regenerateAccess = $derived(getThumbnailRegenerateAccess(hasSourceFile, $canRegenerateVideoThumbnails));
+  const canRegenerate = $derived(regenerateAccess === THUMBNAIL_REGENERATE_ACCESS.AVAILABLE);
+  const isRegenerateLocked = $derived(regenerateAccess === THUMBNAIL_REGENERATE_ACCESS.LOCKED);
   const activeDraft = $derived(draftUrl !== null && candidates.includes(draftUrl) ? draftUrl : null);
   const hasDraft = $derived(activeDraft !== null);
   const isRegenerating = $derived(jobWatcher.isProcessing);
@@ -50,6 +60,8 @@
   }
 
   async function regenerate() {
+    if (!canRegenerate) return;
+
     await jobWatcher.regenerate(asset.id);
   }
 
@@ -108,7 +120,9 @@
         <p role="alert" class="ui:text-destructive text-xs">{jobWatcher.failureMessage}</p>
       {/if}
 
-      {#if candidates.length === 0 && !isRegenerating}
+      {#if isRegenerateLocked}
+        <p class="ui:text-muted-foreground text-xs">{$t('media_manager.thumbnails.regenerate_locked')}</p>
+      {:else if candidates.length === 0 && !isRegenerating}
         <p class="ui:text-muted-foreground text-xs">
           {canRegenerate
             ? $t('media_manager.thumbnails.none_generated_warning')
@@ -123,6 +137,17 @@
           <RefreshCcwIcon class="size-4" />
           {$t('media_manager.thumbnails.regenerate')}
         </Button>
+      {:else if isRegenerateLocked}
+        <div class="flex items-center gap-2">
+          <Button variant="secondary" size="sm" disabled>
+            <RefreshCcwIcon class="size-4" />
+            {$t('media_manager.thumbnails.regenerate')}
+          </Button>
+          <Button variant="outline" size="sm" onclick={openUpgradeModal}>
+            <ZapIcon class="size-4" />
+            {$t('media_manager.thumbnails.regenerate_upgrade')}
+          </Button>
+        </div>
       {:else}
         <span></span>
       {/if}
