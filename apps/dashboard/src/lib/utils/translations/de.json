@@ -4083,7 +4083,20 @@
       "button": "Fertig",
       "back": "Zurück",
       "next": "Als nächstes",
-      "path_selector_title": "Wie möchten Sie diesen Kurs gestalten?"
+      "path_selector_title": "Wie möchten Sie diesen Kurs gestalten?",
+      "from_library": "Aus der Bibliothek starten",
+      "from_library_description": "Wähle eine oder mehrere Vorlagen aus deiner Organisation und ihrem Konto. Jede wird ein eigener Kurs.",
+      "from_library_select": "Vorlagen",
+      "from_library_search": "Vorlage finden",
+      "from_library_empty": "Noch keine Vorlagen. Speichere einen Kurs als Vorlage, um ihn wiederzuverwenden.",
+      "from_library_no_matches": "Keine Vorlagen passen zu deiner Suche.",
+      "from_library_error": "Vorlagen konnten nicht geladen werden.",
+      "from_library_retry": "Erneut versuchen",
+      "from_library_create": "{count} Kurs(e) erstellen",
+      "from_library_fallback_title": "Unbenannter Kurs",
+      "library": {
+        "created": "{count} Kurs(e) aus Vorlagen erstellt"
+      }
     },
     "course_card": {
       "empty_title": "Keine Kurse erstellt",
@@ -4837,7 +4850,6 @@
       "save_selection": "Miniaturansicht speichern",
       "generating_title": "Vorschaubilder werden erstellt",
       "job_failed": "Die Erstellung der Vorschaubilder ist fehlgeschlagen. Versuche es erneut.",
-      "save_selection": "Miniaturansicht speichern",
       "thumbnail_heading": "Vorschaubild",
       "upload_file": "Datei hochladen",
       "select_from_video": "Aus Video auswählen",
@@ -5652,6 +5664,10 @@
         "newStudent": {
           "label": "Neuer Student meldet sich an",
           "description": "E-Mail an Tutoren senden, wenn sich ein Student für einen Kurs anmeldet."
+        },
+        "templateShared": {
+          "label": "Geteilte Vorlagen",
+          "description": "Admins benachrichtigen, wenn eine Organisation in deinem Konto eine Vorlage teilt, zurückzieht oder aktualisiert."
         }
       },
       "org": {
@@ -6011,7 +6027,20 @@
     "scorm_upgrade_cta": "Pläne ansehen",
     "scorm_license_notice": "SCORM-Kurse benötigen auf diesem Server eine Enterprise-Lizenz.",
     "track_compliance_label": "Als Compliance-Schulung erfassen",
-    "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen"
+    "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen",
+    "from_library": "Aus der Bibliothek starten",
+    "from_library_description": "Wähle eine oder mehrere Vorlagen aus deiner Organisation und ihrem Konto. Jede wird ein eigener Kurs.",
+    "from_library_select": "Vorlagen",
+    "from_library_search": "Vorlage finden",
+    "from_library_empty": "Noch keine Vorlagen. Speichere einen Kurs als Vorlage, um ihn wiederzuverwenden.",
+    "from_library_no_matches": "Keine Vorlagen passen zu deiner Suche.",
+    "from_library_error": "Vorlagen konnten nicht geladen werden.",
+    "from_library_retry": "Erneut versuchen",
+    "from_library_create": "{count} Kurs(e) erstellen",
+    "from_library_fallback_title": "Unbenannter Kurs",
+    "library": {
+      "created": "{count} Kurs(e) aus Vorlagen erstellt"
+    }
   },
   "delete_modal": {
     "label": "Löschen",
@@ -7682,7 +7711,9 @@
     "card": {
       "yours": "Ihre Vorlage",
       "used": "Ihre Vorlage · Verwendet am {date}",
-      "curated": "Kuratierte Vorlage"
+      "curated": "Kuratierte Vorlage",
+      "shared_by": "Geteilt von {org}",
+      "shared_suffix": " · Geteilt"
     },
     "gallery": {
       "title": "Vorlagengalerie",
@@ -7694,7 +7725,8 @@
       "empty_org": "Sie haben noch keine Vorlagen erstellt. Speichern Sie jeden Kurs als Vorlage aus dem ⋯-Menü.",
       "no_match": "Keine Vorlage entspricht „{query}“.",
       "empty_global": "Noch keine ClassroomIO-Vorlagen.",
-      "back": "Alle Kurse"
+      "back": "Alle Kurse",
+      "scope_account": "Geteilt"
     },
     "preview": {
       "course_name": "Kursname",
@@ -7726,7 +7758,10 @@
       "save": "Als Vorlage speichern…",
       "create_course": "Kurs aus Vorlage erstellen",
       "duplicated": "Vorlage dupliziert",
-      "deleted": "Vorlage gelöscht"
+      "deleted": "Vorlage gelöscht",
+      "share": "Mit meinen Organisationen teilen",
+      "unshare": "Nicht mehr teilen",
+      "push_updates": "Verknüpfte Kurse aktualisieren…"
     },
     "save": {
       "title": "Als Vorlage speichern",
@@ -7838,6 +7873,23 @@
       "heading": "Oder beginnen Sie mit einer Vorlage",
       "description": "Ein kompletter Kurs mit Lektionen, Übungen und Einstellungen. Kopieren Sie es und machen Sie es dann zu Ihrem.",
       "browse": "Durchsuchen Sie alle Vorlagen"
+    },
+    "sharing": {
+      "shared": "Vorlage mit deinen Organisationen geteilt",
+      "unshared": "Vorlage wird nicht mehr geteilt"
+    },
+    "push": {
+      "title": "Verknüpfte Kurse aktualisieren",
+      "description": "Dies ersetzt den Inhalt jedes Kurses, der aus dieser Vorlage erstellt wurde. Einheiten mit Abgaben bleiben unverändert.",
+      "loading": "Verknüpfte Kurse werden geprüft…",
+      "empty": "Aus dieser Vorlage wurde noch kein Kurs erstellt.",
+      "will_update": "{units} Einheit(en) und {settings} Einstellung(en) werden ersetzt.",
+      "will_skip": "Unverändert: {units}.",
+      "blocked_title": "{count} Kurs(e) können diese Änderungen nicht übernehmen",
+      "blocked_description": "Sie entsprechen bereits der Vorlage oder alle Einheiten haben Abgaben.",
+      "cancel": "Abbrechen",
+      "confirm": "{count} Kurs(e) aktualisieren",
+      "pushed": "{updated} Kurs(e) aktualisiert, {skipped} übersprungen"
     }
   },
   "early_adopter_claim": {

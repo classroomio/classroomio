@@ -762,7 +762,11 @@ export type AddableCoursesSuccess = Extract<InferResponseType<GetCohortAddableCo
 export type AddableCourses = AddableCoursesSuccess['data'];
 export type AddableCoursesQuery = { page: number; limit: number; search?: string };
 /** Which resource the picker adds courses to; decides the endpoint and its exclusions. */
-export type CoursePickerSource = { kind: 'cohort'; cohortId: string } | { kind: 'learning-path'; pathId: string };
+export type CoursePickerSource =
+  | { kind: 'cohort'; cohortId: string }
+  | { kind: 'learning-path'; pathId: string }
+  | { kind: 'template-library' };
+export type AvailableTemplatePickerItem = AvailableTemplates[number];
 
 // Public course conversion flow types
 export interface ExerciseConversionGroup {
@@ -798,6 +802,24 @@ export type ListCourseTemplatesRequest = (typeof classroomio.course)['template']
 export type ListCourseTemplatesSuccess = Extract<InferResponseType<ListCourseTemplatesRequest>, { success: true }>;
 export type CourseTemplateCards = ListCourseTemplatesSuccess['data'];
 export type CourseTemplateCard = CourseTemplateCards['org'][number];
+export type AccountCourseTemplateCard = CourseTemplateCards['account'][number];
+
+export type SetCourseTemplateSharingRequest = (typeof classroomio.course)['template'][':courseId']['sharing']['$put'];
+export type GetTemplatePushPreviewRequest =
+  (typeof classroomio.course)['template'][':templateId']['push-preview']['$get'];
+export type PushTemplateUpdatesSuccess = Extract<
+  InferResponseType<(typeof classroomio.course)['template'][':templateId']['push-updates']['$post']>,
+  { success: true }
+>['data'];
+export type PushTemplateUpdatesRequest =
+  (typeof classroomio.course)['template'][':templateId']['push-updates']['$post'];
+export type PushTemplateUpdatesCopy = Extract<
+  InferResponseType<GetTemplatePushPreviewRequest>,
+  { success: true }
+>['data']['copies'][number];
+export type ListAvailableTemplatesRequest = (typeof classroomio.course)['template']['available']['$get'];
+export type AvailableTemplateSuccess = Extract<InferResponseType<ListAvailableTemplatesRequest>, { success: true }>;
+export type AvailableTemplates = AvailableTemplateSuccess['data'];
 
 export type PreviewCourseTemplateRequest = (typeof classroomio.course)['template'][':templateId']['preview']['$get'];
 export type PreviewCourseTemplateSuccess = Extract<InferResponseType<PreviewCourseTemplateRequest>, { success: true }>;

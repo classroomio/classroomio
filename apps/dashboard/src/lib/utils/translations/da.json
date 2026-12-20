@@ -4083,7 +4083,20 @@
       "button": "Afslut",
       "back": "Tilbage",
       "next": "Næste",
-      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?"
+      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?",
+      "from_library": "Start fra biblioteket",
+      "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+      "from_library_select": "Skabeloner",
+      "from_library_search": "Find en skabelon",
+      "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+      "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+      "from_library_error": "Skabelonerne kunne ikke indlæses.",
+      "from_library_retry": "Prøv igen",
+      "from_library_create": "Opret {count} kursus(er)",
+      "from_library_fallback_title": "Kursus uden titel",
+      "library": {
+        "created": "{count} kursus(er) oprettet ud fra skabeloner"
+      }
     },
     "course_card": {
       "empty_title": "Ingen kurser oprettet",
@@ -4837,7 +4850,6 @@
       "save_selection": "Gem thumbnail",
       "generating_title": "Genererer miniaturebilleder",
       "job_failed": "Generering af miniaturebilleder mislykkedes. Prøv at generere igen.",
-      "save_selection": "Gem thumbnail",
       "thumbnail_heading": "Miniaturebillede",
       "upload_file": "Upload fil",
       "select_from_video": "Vælg fra video",
@@ -5652,6 +5664,10 @@
         "newStudent": {
           "label": "Ny studerende tilmelder sig",
           "description": "Send e-mail til undervisere, når en studerende tilmelder sig et kursus."
+        },
+        "templateShared": {
+          "label": "Delte skabeloner",
+          "description": "Giv administratorer besked, når en organisation i din konto deler, trækker tilbage eller opdaterer en skabelon."
         }
       },
       "org": {
@@ -6011,7 +6027,20 @@
     "scorm_upgrade_cta": "Se planer",
     "scorm_license_notice": "SCORM-kurser kræver en virksomhedslicens på denne server.",
     "track_compliance_label": "Spor som compliance-træning",
-    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser"
+    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser",
+    "from_library": "Start fra biblioteket",
+    "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+    "from_library_select": "Skabeloner",
+    "from_library_search": "Find en skabelon",
+    "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+    "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+    "from_library_error": "Skabelonerne kunne ikke indlæses.",
+    "from_library_retry": "Prøv igen",
+    "from_library_create": "Opret {count} kursus(er)",
+    "from_library_fallback_title": "Kursus uden titel",
+    "library": {
+      "created": "{count} kursus(er) oprettet ud fra skabeloner"
+    }
   },
   "delete_modal": {
     "label": "Slet",
@@ -7682,7 +7711,9 @@
     "card": {
       "yours": "Din skabelon",
       "used": "Din skabelon · Brugt {date}",
-      "curated": "Kurateret skabelon"
+      "curated": "Kurateret skabelon",
+      "shared_by": "Delt af {org}",
+      "shared_suffix": " · Delt"
     },
     "gallery": {
       "title": "Skabelongalleri",
@@ -7694,7 +7725,8 @@
       "empty_org": "Du har ikke lavet nogen skabeloner endnu. Gem ethvert kursus som en skabelon fra dets ⋯-menu.",
       "no_match": "Ingen skabeloner matcher \"{query}\".",
       "empty_global": "Ingen ClassroomIO-skabeloner endnu.",
-      "back": "Alle kurser"
+      "back": "Alle kurser",
+      "scope_account": "Delt"
     },
     "preview": {
       "course_name": "Kursusnavn",
@@ -7726,7 +7758,10 @@
       "save": "Gem som skabelon...",
       "create_course": "Opret kursus fra skabelon",
       "duplicated": "Skabelon duplikeret",
-      "deleted": "Skabelonen er slettet"
+      "deleted": "Skabelonen er slettet",
+      "share": "Del med mine organisationer",
+      "unshare": "Stop med at dele",
+      "push_updates": "Opdater tilknyttede kurser…"
     },
     "save": {
       "title": "Gem som skabelon",
@@ -7838,6 +7873,23 @@
       "heading": "Eller start fra en skabelon",
       "description": "Et komplet kursus med lektioner, øvelser og indstillinger. Kopier det, og gør det derefter til dit.",
       "browse": "Gennemse alle skabeloner"
+    },
+    "sharing": {
+      "shared": "Skabelon delt med dine organisationer",
+      "unshared": "Skabelonen deles ikke længere"
+    },
+    "push": {
+      "title": "Opdater tilknyttede kurser",
+      "description": "Dette erstatter indholdet i hvert kursus, der er oprettet ud fra denne skabelon. Enheder med afleveringer ændres ikke.",
+      "loading": "Tjekker tilknyttede kurser…",
+      "empty": "Der er endnu ikke oprettet noget kursus ud fra denne skabelon.",
+      "will_update": "{units} enhed(er) og {settings} indstilling(er) erstattes.",
+      "will_skip": "Uændret: {units}.",
+      "blocked_title": "{count} kursus(er) kan ikke modtage disse ændringer",
+      "blocked_description": "De svarer allerede til skabelonen, eller også har alle enheder afleveringer.",
+      "cancel": "Annuller",
+      "confirm": "Opdater {count} kursus(er)",
+      "pushed": "{updated} kursus(er) opdateret, {skipped} sprunget over"
     }
   },
   "early_adopter_claim": {

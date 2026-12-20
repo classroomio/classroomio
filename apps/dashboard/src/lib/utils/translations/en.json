@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "View plans",
     "scorm_license_notice": "SCORM courses need an enterprise license on this server.",
     "track_compliance_label": "Track as compliance training",
-    "track_compliance_hint": "Add due dates, renewals and reminders"
+    "track_compliance_hint": "Add due dates, renewals and reminders",
+    "from_library": "Start from the library",
+    "from_library_description": "Pick one or more templates from your organization and its account. Each one becomes its own course.",
+    "from_library_select": "Templates",
+    "from_library_search": "Find a template",
+    "from_library_empty": "No templates yet. Save a course as a template to reuse it.",
+    "from_library_no_matches": "No templates match your search.",
+    "from_library_error": "Could not load templates.",
+    "from_library_retry": "Try again",
+    "from_library_create": "Create {count} course(s)",
+    "from_library_fallback_title": "Untitled course",
+    "library": {
+      "created": "Created {count} course(s) from templates"
+    }
   },
   "public_course": {
     "header": {
@@ -947,6 +960,10 @@
         "courseCompletion": {
           "label": "Course completion and certificates",
           "description": "Email students when they complete a course and earn a certificate."
+        },
+        "templateShared": {
+          "label": "Shared templates",
+          "description": "Email admins when an organization in your account shares, withdraws or updates a template."
         }
       }
     },
@@ -2866,7 +2883,20 @@
       "button": "Finish",
       "back": "Back",
       "next": "Next",
-      "path_selector_title": "How would you like to create this course?"
+      "path_selector_title": "How would you like to create this course?",
+      "from_library": "Start from the library",
+      "from_library_description": "Pick one or more templates from your organization and its account. Each one becomes its own course.",
+      "from_library_select": "Templates",
+      "from_library_search": "Find a template",
+      "from_library_empty": "No templates yet. Save a course as a template to reuse it.",
+      "from_library_no_matches": "No templates match your search.",
+      "from_library_error": "Could not load templates.",
+      "from_library_retry": "Try again",
+      "from_library_create": "Create {count} course(s)",
+      "from_library_fallback_title": "Untitled course",
+      "library": {
+        "created": "Created {count} course(s) from templates"
+      }
     },
     "copy_course": {
       "title": "Create a Course",
@@ -8639,7 +8669,9 @@
     "card": {
       "curated": "Curated template",
       "yours": "Your template",
-      "used": "Your template · Used {date}"
+      "used": "Your template · Used {date}",
+      "shared_by": "Shared by {org}",
+      "shared_suffix": " · Shared"
     },
     "gallery": {
       "back": "All courses",
@@ -8651,7 +8683,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "You haven’t made any templates yet. Save any course as a template from its ⋯ menu.",
       "no_match": "No templates match “{query}”.",
-      "empty_global": "No ClassroomIO templates yet."
+      "empty_global": "No ClassroomIO templates yet.",
+      "scope_account": "Shared"
     },
     "preview": {
       "course_name": "Course name",
@@ -8683,7 +8716,10 @@
       "save": "Save as template…",
       "create_course": "Create course from template",
       "duplicated": "Template duplicated",
-      "deleted": "Template deleted"
+      "deleted": "Template deleted",
+      "share": "Share with my organizations",
+      "unshare": "Stop sharing",
+      "push_updates": "Update linked courses…"
     },
     "save": {
       "title": "Save as template",
@@ -8795,6 +8831,23 @@
       "heading": "Or start from a template",
       "description": "A complete course with lessons, exercises and settings. Copy it, then make it yours.",
       "browse": "Browse all templates"
+    },
+    "sharing": {
+      "shared": "Template shared with your organizations",
+      "unshared": "Template no longer shared"
+    },
+    "push": {
+      "title": "Update linked courses",
+      "description": "This replaces the content of every course created from this template. Units that already have submissions are left alone.",
+      "loading": "Checking linked courses…",
+      "empty": "No course has been created from this template yet.",
+      "will_update": "{units} unit(s) and {settings} setting(s) will be replaced.",
+      "will_skip": "Left alone: {units}.",
+      "blocked_title": "{count} course(s) cannot take these changes",
+      "blocked_description": "They already match the template, or every unit has submissions.",
+      "cancel": "Cancel",
+      "confirm": "Update {count} course(s)",
+      "pushed": "Updated {updated} course(s), skipped {skipped}"
     }
   },
   "early_adopter_claim": {

@@ -4083,7 +4083,20 @@
       "button": "Zakończ",
       "back": "Powrót",
       "next": "Następny",
-      "path_selector_title": "W jaki sposób chcesz utworzyć ten kurs?"
+      "path_selector_title": "W jaki sposób chcesz utworzyć ten kurs?",
+      "from_library": "Zacznij z biblioteki",
+      "from_library_description": "Wybierz jeden lub więcej szablonów swojej organizacji i jej konta. Każdy stanie się osobnym kursem.",
+      "from_library_select": "Szablony",
+      "from_library_search": "Znajdź szablon",
+      "from_library_empty": "Brak szablonów. Zapisz kurs jako szablon, aby go użyć ponownie.",
+      "from_library_no_matches": "Żaden szablon nie pasuje do wyszukiwania.",
+      "from_library_error": "Nie udało się wczytać szablonów.",
+      "from_library_retry": "Spróbuj ponownie",
+      "from_library_create": "Utwórz {count} kursów",
+      "from_library_fallback_title": "Kurs bez tytułu",
+      "library": {
+        "created": "Utworzono {count} kursów z szablonów"
+      }
     },
     "course_card": {
       "empty_title": "Nie utworzono żadnych kursów",
@@ -4837,7 +4850,6 @@
       "save_selection": "Zapisz miniaturę",
       "generating_title": "Generowanie miniatur",
       "job_failed": "Generowanie miniatur nie powiodło się. Spróbuj ponownie.",
-      "save_selection": "Zapisz miniaturę",
       "thumbnail_heading": "Miniatura",
       "upload_file": "Prześlij plik",
       "select_from_video": "Wybierz z filmu",
@@ -5652,6 +5664,10 @@
         "newStudent": {
           "label": "Nowy student dołącza",
           "description": "Wyślij e-mail do tutorów, gdy student zapisze się na kurs."
+        },
+        "templateShared": {
+          "label": "Udostępnione szablony",
+          "description": "Powiadamiaj administratorów, gdy organizacja na Twoim koncie udostępnia, wycofuje lub aktualizuje szablon."
         }
       },
       "org": {
@@ -6011,7 +6027,20 @@
     "scorm_upgrade_cta": "Zobacz plany",
     "scorm_license_notice": "Kursy SCORM wymagają licencji Enterprise na tym serwerze.",
     "track_compliance_label": "Śledź jako szkolenie z zakresu zgodności",
-    "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia"
+    "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia",
+    "from_library": "Zacznij z biblioteki",
+    "from_library_description": "Wybierz jeden lub więcej szablonów swojej organizacji i jej konta. Każdy stanie się osobnym kursem.",
+    "from_library_select": "Szablony",
+    "from_library_search": "Znajdź szablon",
+    "from_library_empty": "Brak szablonów. Zapisz kurs jako szablon, aby go użyć ponownie.",
+    "from_library_no_matches": "Żaden szablon nie pasuje do wyszukiwania.",
+    "from_library_error": "Nie udało się wczytać szablonów.",
+    "from_library_retry": "Spróbuj ponownie",
+    "from_library_create": "Utwórz {count} kursów",
+    "from_library_fallback_title": "Kurs bez tytułu",
+    "library": {
+      "created": "Utworzono {count} kursów z szablonów"
+    }
   },
   "delete_modal": {
     "label": "Usuń",
@@ -7682,7 +7711,9 @@
     "card": {
       "yours": "Twój szablon",
       "used": "Twój szablon · Używany {date}",
-      "curated": "Wyselekcjonowany szablon"
+      "curated": "Wyselekcjonowany szablon",
+      "shared_by": "Udostępnione przez {org}",
+      "shared_suffix": " · Udostępnione"
     },
     "gallery": {
       "title": "Galeria szablonów",
@@ -7694,7 +7725,8 @@
       "empty_org": "Nie masz jeszcze żadnych szablonów. Zapisz dowolny kurs jako szablon z menu ⋯.",
       "no_match": "Żaden szablon nie pasuje do „{query}”.",
       "empty_global": "Nie ma jeszcze szablonów ClassroomIO.",
-      "back": "Wszystkie kursy"
+      "back": "Wszystkie kursy",
+      "scope_account": "Udostępnione"
     },
     "preview": {
       "course_name": "Nazwa kursu",
@@ -7726,7 +7758,10 @@
       "save": "Zapisz jako szablon…",
       "create_course": "Utwórz kurs z szablonu",
       "duplicated": "Szablon zduplikowany",
-      "deleted": "Szablon usunięty"
+      "deleted": "Szablon usunięty",
+      "share": "Udostępnij moim organizacjom",
+      "unshare": "Przestań udostępniać",
+      "push_updates": "Zaktualizuj powiązane kursy…"
     },
     "save": {
       "title": "Zapisz jako szablon",
@@ -7838,6 +7873,23 @@
       "heading": "Lub zacznij od szablonu",
       "description": "Kompletny kurs z lekcjami, ćwiczeniami i ustawieniami. Skopiuj go, a następnie uczyń go swoim.",
       "browse": "Przeglądaj wszystkie szablony"
+    },
+    "sharing": {
+      "shared": "Szablon udostępniony Twoim organizacjom",
+      "unshared": "Szablon nie jest już udostępniany"
+    },
+    "push": {
+      "title": "Zaktualizuj powiązane kursy",
+      "description": "To zastępuje treść każdego kursu utworzonego z tego szablonu. Jednostki z przesłanymi pracami pozostają bez zmian.",
+      "loading": "Sprawdzanie powiązanych kursów…",
+      "empty": "Z tego szablonu nie utworzono jeszcze żadnego kursu.",
+      "will_update": "Zostanie zastąpionych {units} jednostek i {settings} ustawień.",
+      "will_skip": "Bez zmian: {units}.",
+      "blocked_title": "{count} kursów nie może przyjąć tych zmian",
+      "blocked_description": "Już odpowiadają szablonowi albo wszystkie jednostki mają przesłane prace.",
+      "cancel": "Anuluj",
+      "confirm": "Zaktualizuj {count} kursów",
+      "pushed": "Zaktualizowano {updated} kursów, pominięto {skipped}"
     }
   },
   "early_adopter_claim": {

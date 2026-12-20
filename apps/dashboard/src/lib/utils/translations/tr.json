@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "Planları görüntüle",
     "scorm_license_notice": "SCORM kursları için bu sunucuda kurumsal lisans gereklidir.",
     "track_compliance_label": "Uyumluluk eğitimi olarak izle",
-    "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
+    "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle",
+    "from_library": "Kitaplıktan başla",
+    "from_library_description": "Organizasyonunuzdan ve hesabından bir veya daha fazla şablon seçin. Her biri ayrı bir kurs olur.",
+    "from_library_select": "Şablonlar",
+    "from_library_search": "Şablon bul",
+    "from_library_empty": "Henüz şablon yok. Yeniden kullanmak için bir kursu şablon olarak kaydedin.",
+    "from_library_no_matches": "Aramanızla eşleşen şablon yok.",
+    "from_library_error": "Şablonlar yüklenemedi.",
+    "from_library_retry": "Tekrar dene",
+    "from_library_create": "{count} kurs oluştur",
+    "from_library_fallback_title": "Başlıksız kurs",
+    "library": {
+      "created": "Şablonlardan {count} kurs oluşturuldu"
+    }
   },
   "public_course": {
     "header": {
@@ -773,6 +786,10 @@
         "courseCompletion": {
           "label": "Kurs tamamlama ve sertifikalar",
           "description": "Bir kursu tamamlayıp sertifika kazandıklarında öğrencilere e-posta gönderin."
+        },
+        "templateShared": {
+          "label": "Paylaşılan şablonlar",
+          "description": "Hesabınızdaki bir organizasyon şablon paylaştığında, geri çektiğinde veya güncellediğinde yöneticilere e-posta gönder."
         }
       }
     },
@@ -1744,7 +1761,6 @@
       "save_selection": "Küçük resmi kaydet",
       "generating_title": "Küçük resimler oluşturuluyor",
       "job_failed": "Küçük resim oluşturma başarısız oldu. Yeniden oluşturmayı deneyin.",
-      "save_selection": "Küçük resmi kaydet",
       "thumbnail_heading": "Küçük resim",
       "upload_file": "Dosya yükle",
       "select_from_video": "Videodan seç",
@@ -2718,7 +2734,20 @@
       "button": "Finish",
       "back": "Geri",
       "next": "Sonraki",
-      "path_selector_title": "Bu kursu nasıl oluşturmak istersiniz?"
+      "path_selector_title": "Bu kursu nasıl oluşturmak istersiniz?",
+      "from_library": "Kitaplıktan başla",
+      "from_library_description": "Organizasyonunuzdan ve hesabından bir veya daha fazla şablon seçin. Her biri ayrı bir kurs olur.",
+      "from_library_select": "Şablonlar",
+      "from_library_search": "Şablon bul",
+      "from_library_empty": "Henüz şablon yok. Yeniden kullanmak için bir kursu şablon olarak kaydedin.",
+      "from_library_no_matches": "Aramanızla eşleşen şablon yok.",
+      "from_library_error": "Şablonlar yüklenemedi.",
+      "from_library_retry": "Tekrar dene",
+      "from_library_create": "{count} kurs oluştur",
+      "from_library_fallback_title": "Başlıksız kurs",
+      "library": {
+        "created": "Şablonlardan {count} kurs oluşturuldu"
+      }
     },
     "copy_course": {
       "title": "Kurs Oluştur",
@@ -7682,7 +7711,9 @@
     "card": {
       "curated": "Önceden hazırlanmış şablon",
       "yours": "Şablonunuz",
-      "used": "Şablonunuz · Kullanılan {date}"
+      "used": "Şablonunuz · Kullanılan {date}",
+      "shared_by": "{org} tarafından paylaşıldı",
+      "shared_suffix": " · Paylaşıldı"
     },
     "gallery": {
       "back": "Tüm kurslar",
@@ -7694,7 +7725,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Henüz herhangi bir şablon oluşturmadınız. ⋯ menüsünden herhangi bir kursu şablon olarak kaydedin.",
       "no_match": "“{query}” ile eşleşen şablon yok.",
-      "empty_global": "Henüz ClassroomIO şablonu yok."
+      "empty_global": "Henüz ClassroomIO şablonu yok.",
+      "scope_account": "Paylaşılan"
     },
     "preview": {
       "course_name": "Ders adı",
@@ -7726,7 +7758,10 @@
       "save": "Şablon olarak kaydet…",
       "create_course": "Şablondan ders oluştur",
       "duplicated": "Çoğaltılmış şablon",
-      "deleted": "Şablon silindi"
+      "deleted": "Şablon silindi",
+      "share": "Organizasyonlarımla paylaş",
+      "unshare": "Paylaşımı durdur",
+      "push_updates": "Bağlı kursları güncelle…"
     },
     "save": {
       "title": "Şablon olarak kaydet",
@@ -7838,6 +7873,23 @@
       "heading": "Veya bir şablondan başlayın",
       "description": "Dersler, alıştırmalar ve ayarlarla eksiksiz bir kurs. Kopyalayın ve kendinize ait yapın.",
       "browse": "Tüm şablonlara göz atın"
+    },
+    "sharing": {
+      "shared": "Şablon organizasyonlarınızla paylaşıldı",
+      "unshared": "Şablon artık paylaşılmıyor"
+    },
+    "push": {
+      "title": "Bağlı kursları güncelle",
+      "description": "Bu, şablondan oluşturulmuş her kursun içeriğini değiştirir. Teslimi olan birimler olduğu gibi kalır.",
+      "loading": "Bağlı kurslar denetleniyor…",
+      "empty": "Bu şablondan henüz kurs oluşturulmadı.",
+      "will_update": "{units} birim ve {settings} ayar değiştirilecek.",
+      "will_skip": "Değişmeyecek: {units}.",
+      "blocked_title": "{count} kurs bu değişiklikleri alamaz",
+      "blocked_description": "Zaten şablonla aynılar veya tüm birimlerde teslim var.",
+      "cancel": "İptal",
+      "confirm": "{count} kursu güncelle",
+      "pushed": "{updated} kurs güncellendi, {skipped} atlandı"
     }
   },
   "early_adopter_claim": {

@@ -247,7 +247,20 @@
     "scorm_upgrade_cta": "Visualizza i piani",
     "scorm_license_notice": "I corsi SCORM richiedono una licenza enterprise su questo server.",
     "track_compliance_label": "Traccia come formazione di conformità",
-    "track_compliance_hint": "Aggiungi date di scadenza, rinnovi e promemoria"
+    "track_compliance_hint": "Aggiungi date di scadenza, rinnovi e promemoria",
+    "from_library": "Inizia dalla libreria",
+    "from_library_description": "Scegli uno o più modelli della tua organizzazione e del suo account. Ognuno diventa un corso separato.",
+    "from_library_select": "Modelli",
+    "from_library_search": "Trova un modello",
+    "from_library_empty": "Nessun modello. Salva un corso come modello per riutilizzarlo.",
+    "from_library_no_matches": "Nessun modello corrisponde alla ricerca.",
+    "from_library_error": "Impossibile caricare i modelli.",
+    "from_library_retry": "Riprova",
+    "from_library_create": "Crea {count} corsi",
+    "from_library_fallback_title": "Corso senza titolo",
+    "library": {
+      "created": "{count} corsi creati dai modelli"
+    }
   },
   "public_course": {
     "header": {
@@ -868,6 +881,10 @@
         "courseCompletion": {
           "label": "Completamento del corso e certificati",
           "description": "Invia un'e-mail agli studenti quando completano un corso e ottengono un certificato."
+        },
+        "templateShared": {
+          "label": "Modelli condivisi",
+          "description": "Avvisa gli amministratori quando un’organizzazione del tuo account condivide, ritira o aggiorna un modello."
         }
       }
     },
@@ -1744,7 +1761,6 @@
       "save_selection": "Salva miniatura",
       "generating_title": "Generazione delle miniature",
       "job_failed": "Generazione delle miniature non riuscita. Riprova.",
-      "save_selection": "Salva miniatura",
       "thumbnail_heading": "Miniatura",
       "upload_file": "Carica file",
       "select_from_video": "Scegli dal video",
@@ -2718,7 +2734,20 @@
       "button": "Fine",
       "back": "Indietro",
       "next": "Prossimo",
-      "path_selector_title": "Come vorresti creare questo corso?"
+      "path_selector_title": "Come vorresti creare questo corso?",
+      "from_library": "Inizia dalla libreria",
+      "from_library_description": "Scegli uno o più modelli della tua organizzazione e del suo account. Ognuno diventa un corso separato.",
+      "from_library_select": "Modelli",
+      "from_library_search": "Trova un modello",
+      "from_library_empty": "Nessun modello. Salva un corso come modello per riutilizzarlo.",
+      "from_library_no_matches": "Nessun modello corrisponde alla ricerca.",
+      "from_library_error": "Impossibile caricare i modelli.",
+      "from_library_retry": "Riprova",
+      "from_library_create": "Crea {count} corsi",
+      "from_library_fallback_title": "Corso senza titolo",
+      "library": {
+        "created": "{count} corsi creati dai modelli"
+      }
     },
     "copy_course": {
       "title": "Crea un corso",
@@ -7682,7 +7711,9 @@
     "card": {
       "curated": "Modello curato",
       "yours": "Il tuo modello",
-      "used": "Il tuo modello · Usato {date}"
+      "used": "Il tuo modello · Usato {date}",
+      "shared_by": "Condiviso da {org}",
+      "shared_suffix": " · Condiviso"
     },
     "gallery": {
       "back": "Tutti i corsi",
@@ -7694,7 +7725,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Non hai ancora creato alcun modello. Salva qualsiasi corso come modello dal suo menu ⋯.",
       "no_match": "Nessun modello corrisponde a \"{query}”.",
-      "empty_global": "Nessun modello ClassroomIO ancora."
+      "empty_global": "Nessun modello ClassroomIO ancora.",
+      "scope_account": "Condivisi"
     },
     "preview": {
       "course_name": "Nome del corso",
@@ -7726,7 +7758,10 @@
       "save": "Salva come modello...",
       "create_course": "Crea corso da modello",
       "duplicated": "Modello duplicato",
-      "deleted": "Modello eliminato"
+      "deleted": "Modello eliminato",
+      "share": "Condividi con le mie organizzazioni",
+      "unshare": "Interrompi condivisione",
+      "push_updates": "Aggiorna i corsi collegati…"
     },
     "save": {
       "title": "Salva come modello",
@@ -7838,6 +7873,23 @@
       "heading": "Oppure inizia da un modello",
       "description": "Un corso completo con lezioni, esercizi e impostazioni. Copialo e poi fallo tuo.",
       "browse": "Sfoglia tutti i modelli"
+    },
+    "sharing": {
+      "shared": "Modello condiviso con le tue organizzazioni",
+      "unshared": "Il modello non è più condiviso"
+    },
+    "push": {
+      "title": "Aggiorna i corsi collegati",
+      "description": "Questo sostituisce il contenuto di ogni corso creato da questo modello. Le unità che hanno già consegne restano invariate.",
+      "loading": "Verifica dei corsi collegati…",
+      "empty": "Nessun corso è ancora stato creato da questo modello.",
+      "will_update": "Verranno sostituite {units} unità e {settings} impostazioni.",
+      "will_skip": "Lasciato invariato: {units}.",
+      "blocked_title": "{count} corsi non possono ricevere queste modifiche",
+      "blocked_description": "Corrispondono già al modello oppure tutte le unità hanno consegne.",
+      "cancel": "Annulla",
+      "confirm": "Aggiorna {count} corsi",
+      "pushed": "{updated} corsi aggiornati, {skipped} ignorati"
     }
   },
   "early_adopter_claim": {
