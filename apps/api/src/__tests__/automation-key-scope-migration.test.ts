@@ -28,6 +28,8 @@ const RETIRED_SCOPES = [
 
 const LEARNING_PATH_SCOPES = ['learning_path:read', 'learning_path:write'];
 
+const MIGRATION_SCOPES = ['migration:read', 'migration:write'];
+
 // In migration order. A new backfill goes at the end.
 const SCOPE_BACKFILLS = [
   {
@@ -61,6 +63,11 @@ const SCOPE_BACKFILLS = [
   {
     tag: '0065_learning_path_scope_access',
     added: LEARNING_PATH_SCOPES,
+    retiredInPredicate: []
+  },
+  {
+    tag: '0073_data_migration',
+    added: MIGRATION_SCOPES,
     retiredInPredicate: []
   }
 ];
@@ -134,6 +141,14 @@ describe('0065_learning_path_scope_access retired scopes', () => {
 
   it('skips keys already holding either learning path scope, so read-only stays read-only', () => {
     expect(textArrayScopesAfter(backfill, 'AND NOT "scopes" ?|')).toEqual(LEARNING_PATH_SCOPES);
+  });
+});
+
+describe('0073_data_migration', () => {
+  it('skips keys already holding either migration scope, so a read-only choice stays read-only', () => {
+    expect(textArrayScopesAfter(readMcpKeyBackfill('0073_data_migration'), 'AND NOT "scopes" ?|')).toEqual(
+      MIGRATION_SCOPES
+    );
   });
 });
 

@@ -107,10 +107,11 @@ and CORS setup, see the [Cloudflare Setup](/contributing/cloudflare-setup) guide
 ## Upload file size limits
 
 Set these to raise or lower upload caps (values are in **megabytes**). Compose passes them through to
-the `api` and `dashboard` containers, and `UPLOAD_MAX_SCORM_MB` and `UPLOAD_MAX_VIDEO_MB` to the `jobs`
-container too. Unset = built-in defaults. On [Railway](/self-hosted/railway) or
-[Coolify](/self-hosted/coolify), set the **same** values on both the API and dashboard services, and the
-SCORM and video values on the jobs service.
+the `api` and `dashboard` containers, and the document, image, video and SCORM limits to the `jobs` container
+too. Unset = built-in defaults. On [Railway](/self-hosted/railway) or [Coolify](/self-hosted/coolify), set the
+**same** values on the API and dashboard services, and those four on the jobs service. The jobs worker uses
+them for SCORM packages, videos imported from a link, and files copied during a data migration. The
+`UPLOAD_MAX_MIGRATION_*` limits are read by the API only, and Compose passes them to `api` alone.
 
 | Variable | Default | Applies to |
 |----------|---------|------------|
@@ -121,6 +122,9 @@ SCORM and video values on the jobs service.
 | `UPLOAD_MAX_AGENT_DOCUMENT_MB` | 5 | AI assistant document uploads |
 | `UPLOAD_MAX_LANDING_IMAGE_MB` | 0.5 | Course and dashboard banners, login background, favicon, org landing page cover images, and public API `cover` image uploads |
 | `UPLOAD_MAX_THUMBNAIL_MB` | 5 | Media thumbnail uploads |
+| `UPLOAD_MAX_MIGRATION_MB` | 500 | Each data migration file uploaded through the public API (package JSON, Moodle backup or Common Cartridge); API only |
+| `UPLOAD_MAX_MIGRATION_RUN_MB` | 10240 | All the files of one data migration together; API only |
+| `UPLOAD_MAX_MIGRATION_FILES` | 50 | Files in one data migration (a count, not megabytes); API only |
 
 :::warning[Reverse proxy limits]
 The default video limit is 1 GB. Make sure your reverse proxy body-size limit (e.g. nginx

@@ -3729,6 +3729,7 @@ export const courseImportDraft = pgTable(
     title: varchar().notNull(),
     locale: locale().default('en').notNull(),
     idempotencyKey: varchar('idempotency_key'),
+    requestHash: text('request_hash'),
     summary: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
     draft: jsonb().notNull().$type<Record<string, unknown>>(),
     warnings: jsonb().default([]).notNull().$type<Array<Record<string, unknown>>>(),
@@ -3747,6 +3748,172 @@ export const courseImportDraft = pgTable(
     uniqueIndex('course_import_draft_org_idempotency_key')
       .on(table.organizationId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} IS NOT NULL`)
+  ]
+);
+
+// ─── Data migration ──────────────────────────────────────────────────────────
+
+export const migrationChannel = pgEnum('MIGRATION_CHANNEL', ['dashboard', 'public_api', 'mcp']);
+export const migrationInputKind = pgEnum('MIGRATION_INPUT_KIND', [
+  'package_json',
+  'package_file',
+  'moodle',
+  'common_cartridge'
+]);
+export const migrationRunStatus = pgEnum('MIGRATION_RUN_STATUS', [
+  'ANALYZING',
+  'ANALYZED',
+  'QUEUED',
+  'RUNNING',
+  'SUCCEEDED',
+  'PARTIAL',
+  'FAILED',
+  'CANCELLED'
+]);
+export const migrationUploadStatus = pgEnum('MIGRATION_UPLOAD_STATUS', ['RESERVED', 'PENDING', 'ANALYZED', 'FAILED']);
+export const migrationLaunchStatus = pgEnum('MIGRATION_LAUNCH_STATUS', [
+  'NOT_LAUNCHED',
+  'QUEUED',
+  'RUNNING',
+  'SUCCEEDED',
+  'PARTIAL',
+  'FAILED'
+]);
+/** What a source map row points at: the target table, stored as text so new kinds need no enum change. */
+export const MIGRATION_TARGET_KINDS = [
+  'course',
+  'course_section',
+  'lesson',
+  'block',
+  'exercise',
+  'question',
+  'organizationmember',
+  'asset'
+] as const;
+
+export const migrationSourceKind = pgEnum('MIGRATION_SOURCE_KIND', [
+  'course',
+  'section',
+  'lesson',
+  'block',
+  'exercise',
+  'question',
+  'student',
+  'media'
+]);
+
+/** Uploaded and converted packages live in object storage; the row keeps only their keys and hash. */
+export const migrationRun = pgTable(
+  'migration_run',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    createdByProfileId: uuid('created_by_profile_id').references(() => profile.id, { onDelete: 'set null' }),
+    channel: migrationChannel('channel').notNull(),
+    sourceSystem: varchar('source_system', { length: 64 }).notNull(),
+    inputKind: migrationInputKind('input_kind').notNull(),
+    status: migrationRunStatus('status').default('ANALYZING').notNull(),
+    launchStatus: migrationLaunchStatus('launch_status').default('NOT_LAUNCHED').notNull(),
+    launchOptions: jsonb('launch_options').$type<Record<string, unknown> | null>(),
+    idempotencyKey: varchar('idempotency_key'),
+    packageHash: text('package_hash'),
+    packageStorageKey: text('package_storage_key'),
+    plan: jsonb().$type<Record<string, unknown> | null>(),
+    options: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
+    counts: jsonb().default({}).notNull().$type<Record<string, unknown>>(),
+    report: jsonb().$type<Record<string, unknown> | null>(),
+    error: jsonb().$type<{ code: string; message: string; details?: unknown } | null>(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' }),
+    launchedAt: timestamp('launched_at', { withTimezone: true, mode: 'string' }),
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_migration_run_org_created_at').on(table.organizationId, table.createdAt),
+    uniqueIndex('migration_run_org_idempotency_key')
+      .on(table.organizationId, table.idempotencyKey)
+      .where(sql`${table.idempotencyKey} IS NOT NULL`),
+    uniqueIndex('migration_run_org_source_active')
+      .on(table.organizationId, table.sourceSystem)
+      .where(sql`${table.status} IN ('ANALYZING', 'QUEUED', 'RUNNING')`)
+  ]
+);
+
+/**
+ * One uploaded file. It is reserved when its upload link is made, then claimed by one run, which keeps a copy of the
+ * analyzed bytes and their sha256 that the upload link cannot overwrite. The row id is the uploadId.
+ */
+export const migrationUpload = pgTable(
+  'migration_upload',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    runId: uuid('run_id').references(() => migrationRun.id, { onDelete: 'cascade' }),
+    position: integer(),
+    fileName: varchar('file_name', { length: 255 }).notNull(),
+    byteSize: bigint('byte_size', { mode: 'number' }).notNull(),
+    status: migrationUploadStatus('status').default('RESERVED').notNull(),
+    format: varchar({ length: 16 }).$type<'json' | 'zip' | 'tar_gz'>(),
+    storageKey: text('storage_key'),
+    sha256: text(),
+    sourceSystem: varchar('source_system', { length: 64 }),
+    courseCount: integer('course_count'),
+    error: jsonb().$type<{ code: string; message: string; issues?: Array<{ path: string; message: string }> } | null>(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_migration_upload_org').on(table.organizationId),
+    uniqueIndex('migration_upload_run_position')
+      .on(table.runId, table.position)
+      .where(sql`${table.runId} IS NOT NULL`)
+  ]
+);
+
+export const migrationSourceMap = pgTable(
+  'migration_source_map',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    sourceSystem: varchar('source_system', { length: 64 }).notNull(),
+    sourceKind: migrationSourceKind('source_kind').notNull(),
+    sourceId: text('source_id').notNull(),
+    targetKind: varchar('target_kind', { length: 32 }).notNull().$type<(typeof MIGRATION_TARGET_KINDS)[number]>(),
+    targetId: text('target_id').notNull(),
+    contentHash: text('content_hash'),
+    lastRunId: uuid('last_run_id').references(() => migrationRun.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex('migration_source_map_source_key').on(
+      table.organizationId,
+      table.sourceSystem,
+      table.sourceKind,
+      table.sourceId
+    ),
+    index('idx_migration_source_map_target').on(table.organizationId, table.targetKind, table.targetId),
+    check(
+      'migration_source_map_target_kind_check',
+      sql`${table.targetKind} IN (${sql.raw(MIGRATION_TARGET_KINDS.map((kind) => `'${kind}'`).join(', '))})`
+    )
   ]
 );
 
@@ -4666,7 +4833,8 @@ export const courseEnrollmentSource = pgEnum('COURSE_ENROLLMENT_SOURCE', [
   'COHORT',
   'LEARNING_PATH',
   'PROGRAM',
-  'IMPORT'
+  'IMPORT',
+  'MIGRATION'
 ]);
 
 export const courseEnrollmentGrant = pgTable(

@@ -31,11 +31,11 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 | `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access (`UPGRADE_REQUIRED`, checked on every request)    |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
-| `413`         | The declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
+| `413`         | The request body, the declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
 | `422`         | A video link can't be imported: it isn't allowed, can't be downloaded without signing in, or isn't a video                                                  |
 | `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or the organization's video import limit (`IMPORT_LIMIT_REACHED`) — not a rate limit, so wait rather than retry faster |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, a video import can't be queued, or a video upload's processing or encode can't be queued (`MEDIA_PROCESSING_NOT_QUEUED`) |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, a video import can't be queued, or a video upload's processing or encode can't be queued (`MEDIA_PROCESSING_NOT_QUEUED`). Also returned when a migration run can't be started (post a package again with a new idempotency key; a migration from uploaded files ends `FAILED`, so upload the files again for a new migration), or a migration launch can't be queued (retry the launch) |
 
 ## Common errors
 

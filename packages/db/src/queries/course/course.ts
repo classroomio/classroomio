@@ -1889,9 +1889,12 @@ export async function getCourseSectionsByCourseId(courseId: string, dbClient: Db
   }
 }
 
-export async function getCourseSectionById(sectionId: string): Promise<TCourseSection | null> {
+export async function getCourseSectionById(
+  sectionId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TCourseSection | null> {
   try {
-    const [section] = await db
+    const [section] = await dbClient
       .select()
       .from(schema.courseSection)
       .where(eq(schema.courseSection.id, sectionId))
@@ -2106,9 +2109,9 @@ export async function getCourseByOrgSlug(orgId: string, slug: string, dbClient: 
 }
 
 /** Course `type` only; `undefined` when the course does not exist. */
-export async function getCourseTypeById(courseId: string): Promise<string | undefined> {
+export async function getCourseTypeById(courseId: string, dbClient: DbOrTxClient = db): Promise<string | undefined> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({ type: schema.course.type })
       .from(schema.course)
       .where(eq(schema.course.id, courseId))

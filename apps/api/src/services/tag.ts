@@ -1,6 +1,5 @@
 import type {
   TAutomationCourseTagAssignment,
-  TAutomationTagAssignment,
   TCourseTagAssignment,
   TTagCreate,
   TTagGroupCreate,
@@ -10,8 +9,6 @@ import type {
 import {
   createTag,
   createTagGroup,
-  findTagBySlug,
-  findTagGroupBySlug,
   generateUniqueTagGroupSlug,
   generateUniqueTagSlug,
   getCourseOrganizationId,
@@ -25,8 +22,8 @@ import {
   updateTagGroup
 } from '@cio/db/queries/tag';
 import { getOrgIdBySiteName, isUserOrgAdmin } from '@cio/db/queries/organization';
-import { pickTagColor, slugifyTagValue } from '@cio/utils/validation/tag';
 import type { DbOrTxClient } from '@cio/db/drizzle';
+import { assignCourseTagsByName } from '@cio/core/services/tag/assign-by-name';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
@@ -38,46 +35,6 @@ function normalizeOptionalText(value: string | undefined): string | null | undef
   const normalized = value.trim();
 
   return normalized.length > 0 ? normalized : null;
-}
-
-function normalizeAutomationTagNames(tagNames: string[]) {
-  return Array.from(new Map(tagNames.map((name) => [name.trim().toLowerCase(), name.trim()])).values()).filter(Boolean);
-}
-
-async function ensureAutomationTagGroup(orgId: string, groupName: string) {
-  const slug = slugifyTagValue(groupName);
-  const existing = await findTagGroupBySlug(orgId, slug);
-
-  if (existing) {
-    return existing;
-  }
-
-  return createOrganizationTagGroup(orgId, { name: groupName });
-}
-
-async function ensureAutomationTags(orgId: string, tagNames: string[], groupName: string) {
-  const normalizedTagNames = normalizeAutomationTagNames(tagNames);
-  const group = await ensureAutomationTagGroup(orgId, groupName);
-  const tags = [];
-
-  for (const tagName of normalizedTagNames) {
-    const slug = slugifyTagValue(tagName);
-    const existing = await findTagBySlug(orgId, slug);
-
-    if (existing) {
-      tags.push(existing);
-      continue;
-    }
-
-    const created = await createOrganizationTag(orgId, {
-      groupId: group.id,
-      name: tagName,
-      color: pickTagColor(tagName)
-    });
-    tags.push(created);
-  }
-
-  return tags;
 }
 
 export async function getOrganizationTagGroups(orgId: string) {
@@ -379,14 +336,6 @@ export async function replaceCourseTags(
       500
     );
   }
-}
-
-export async function assignCourseTagsByName(orgId: string, courseId: string, data: TAutomationTagAssignment) {
-  const ensuredTags = await ensureAutomationTags(orgId, data.tagNames, data.groupName?.trim() || 'Automation');
-  const existingTags = data.mode === 'merge' ? await getCourseTags(orgId, courseId) : [];
-  const tagIds = Array.from(new Set([...existingTags.map((tag) => tag.id), ...ensuredTags.map((tag) => tag.id)]));
-
-  return replaceCourseTags(orgId, courseId, { tagIds });
 }
 
 export async function assignTagsToCoursesByName(orgId: string, data: TAutomationCourseTagAssignment) {

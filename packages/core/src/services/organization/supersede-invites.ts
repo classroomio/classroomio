@@ -11,13 +11,15 @@ import {
   lockOrganizationForUpdate,
   lockOrganizationMemberEmail,
   markOrganizationInvitesSuperseded,
-  revokeOpenStudentOrgInvitesForEmail
+  revokeOpenStudentOrgInvitesForEmail,
+  updateLiveOrganizationInviteMetadata
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
 import {
   mergeInviteIdLists,
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
 
@@ -111,14 +113,21 @@ export type TSupersedeStudentOrgInvitesParams = {
   invitedByProfileId: string;
   fullnamesByEmail?: Map<string, string>;
   source?: string;
-  /** `always` issues a fresh token (an explicit send); `when-changed` keeps a live invite that already covers everything. */
-  reissue?: 'always' | 'when-changed';
+  /** Courses to label as migrated; labels already on the email's invites are kept while their course stays on it. */
+  migrationCourseIds?: string[];
+  /**
+   * `always` issues a fresh token (an explicit send); `when-changed` keeps a live invite that already covers everything;
+   * `expand` also adds to a single live invite in place, keeping its token and moving its expiry to the later of the
+   * current one and a fresh default; it is not emailed or audited.
+   */
+  reissue?: 'always' | 'when-changed' | 'expand';
 };
 
 export type TSupersedeStudentOrgInvitesResult = {
   revoked: TOrganizationInvite[];
   created: TOrganizationInvite[];
   unchanged: TOrganizationInvite[];
+  expanded: TOrganizationInvite[];
   inviteByEmail: Map<string, TOrganizationInvite>;
   tokenByEmail: Map<string, string>;
   addedCourseIdsByEmail: Map<string, string[]>;
@@ -129,10 +138,10 @@ export type TSupersedeStudentOrgInvitesResult = {
 /**
  * Keeps one live student invite per (org, email) on `dbClient`, which must be a transaction so the locks hold until
  * commit. Adds and removes resources against the live invite (renewing an expired one), replaces it with a fresh
- * token, and records the successor on the replaced rows so their links still resolve. Removing the last resource
- * revokes the invite without a replacement, and only removing from an expired invite keeps its expiry, so the
- * access left on it isn't renewed. Staff emails are skipped. Locks the organization, then each email in
- * sorted order, the same order as identity binding.
+ * token, and records the successor on the replaced rows so their links still resolve; `reissue` can keep the live
+ * invite instead. Removing the last resource revokes the invite without a replacement, and only removing from an
+ * expired invite keeps its expiry, so the access left on it isn't renewed. Staff emails are skipped. Locks the
+ * organization, then each email in sorted order, the same order as identity binding.
  */
 export async function supersedeStudentOrgInvites(
   dbClient: DbOrTxClient,
@@ -142,6 +151,7 @@ export async function supersedeStudentOrgInvites(
     revoked: [],
     created: [],
     unchanged: [],
+    expanded: [],
     inviteByEmail: new Map(),
     tokenByEmail: new Map(),
     addedCourseIdsByEmail: new Map(),
@@ -188,6 +198,11 @@ export async function supersedeStudentOrgInvites(
         cohortIds: withAdded.cohortIds.filter((id) => !removeCohortIds.has(id)),
         pathIds: withAdded.pathIds
       };
+      const migrationCourseIds = mergeInviteIdLists(
+        ...live.map((invite) => parseMigrationCourseIdsFromInviteMetadata(invite.metadata)),
+        isExpiredRenewalSource(latest) ? parseMigrationCourseIdsFromInviteMetadata(latest?.metadata) : [],
+        uniqueIds(params.migrationCourseIds)
+      ).filter((id) => merged.courseIds.includes(id));
 
       result.addedCourseIdsByEmail.set(
         email,
@@ -200,10 +215,32 @@ export async function supersedeStudentOrgInvites(
 
       const liveInvite = live[0];
       const liveInviteCoversAll = liveInvite ? sameResources(readResources(liveInvite.metadata), merged) : false;
-      if (liveInvite && live.length === 1 && params.reissue === 'when-changed' && liveInviteCoversAll) {
+      const keepsLive = params.reissue === 'when-changed' || params.reissue === 'expand';
+      if (liveInvite && live.length === 1 && keepsLive && liveInviteCoversAll) {
         result.unchanged.push(liveInvite);
         result.inviteByEmail.set(email, liveInvite);
         continue;
+      }
+
+      if (liveInvite && live.length === 1 && params.reissue === 'expand' && !isRemoval) {
+        const expanded = await updateLiveOrganizationInviteMetadata(
+          dbClient,
+          params.orgId,
+          liveInvite.id,
+          {
+            ...((liveInvite.metadata as Record<string, unknown> | null) ?? {}),
+            courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
+            cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
+            pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
+            migrationCourseIds: migrationCourseIds.length > 0 ? migrationCourseIds : undefined
+          },
+          expiresAt
+        );
+        if (expanded) {
+          result.expanded.push(expanded);
+          result.inviteByEmail.set(email, expanded);
+          continue;
+        }
       }
 
       const revoked = await revokeOpenStudentOrgInvitesForEmail(
@@ -236,6 +273,7 @@ export async function supersedeStudentOrgInvites(
             courseIds: merged.courseIds.length > 0 ? merged.courseIds : undefined,
             cohortIds: merged.cohortIds.length > 0 ? merged.cohortIds : undefined,
             pathIds: merged.pathIds.length > 0 ? merged.pathIds : undefined,
+            migrationCourseIds: migrationCourseIds.length > 0 ? migrationCourseIds : undefined,
             fullname: params.fullnamesByEmail?.get(email) ?? readFullname(latest?.metadata)
           }
         }

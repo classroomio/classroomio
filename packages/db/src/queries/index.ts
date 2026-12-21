@@ -24,6 +24,7 @@ export * from './course-import';
 export * from './cohort';
 export * from './widget';
 export * from './jobs';
+export * from './migration';
 export * from './media-transcript';
 export * from './invite-link';
 export * from './youtube-caption';
