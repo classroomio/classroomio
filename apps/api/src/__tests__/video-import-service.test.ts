@@ -54,6 +54,7 @@ vi.mock('@cio/jobs', async () => {
 
 import {
   buildVideoImportMetadata,
+  describeVideoImportRejection,
   discardFailedVideoImport,
   discardVideoImport,
   getVideoImportUrlPolicy,
@@ -156,6 +157,10 @@ beforeAll(async () => {
     response.setHeader('content-length', '0');
     response.end();
   });
+  routes.set('/notes.pdf', (_request, response) => {
+    response.setHeader('content-type', 'application/pdf');
+    response.end('%PDF-1.7');
+  });
   routes.set('/page.mp4', (_request, response) => {
     response.setHeader('content-type', 'text/html');
     response.end('<html>Preview</html>');
@@ -236,6 +241,63 @@ describe('resolveVideoImportSource', () => {
   });
 });
 
+describe('describeVideoImportRejection', () => {
+  const DRIVE_LINK = 'https://drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOp&export=download&confirm=t';
+  const ZOOM_LINK = 'https://zoom.us/rec/download/abc?access_token=t';
+  const OTHER_LINK = 'https://cdn.example.com/class.mp4';
+
+  it('says Google asked to sign in and names folder and Workspace sharing', () => {
+    const message = describeVideoImportRejection(DRIVE_LINK, {
+      kind: 'web_page',
+      finalUrl: 'https://accounts.google.com/v3/signin/identifier?continue=x'
+    });
+
+    expect(message).toContain('Google asked to sign in');
+    expect(message).toContain('or the folder it is in');
+    expect(message).toContain('Google Workspace');
+  });
+
+  it('says Google returned a page when it did not ask to sign in', () => {
+    const message = describeVideoImportRejection(DRIVE_LINK, { kind: 'web_page', finalUrl: DRIVE_LINK });
+
+    expect(message).toContain('Google returned a page instead of the file');
+    expect(message).toContain('Anyone with the link');
+  });
+
+  it('says Google could not find the file on a 404', () => {
+    const message = describeVideoImportRejection(DRIVE_LINK, { kind: 'status', status: 404 });
+
+    expect(message).toContain('Google could not find the file');
+    expect(message).toContain('Anyone with the link');
+  });
+
+  it('asks to try again later when the source is busy, whatever the host', () => {
+    expect(describeVideoImportRejection(DRIVE_LINK, { kind: 'status', status: 503 })).toBe(
+      'The link returned HTTP 503. Try again later.'
+    );
+  });
+
+  it('gives the same not-a-video message for every host', () => {
+    const expected = 'The file is not a video. Use an MP4, MOV, AVI or MKV file.';
+
+    expect(describeVideoImportRejection(DRIVE_LINK, { kind: 'not_video' })).toBe(expected);
+    expect(describeVideoImportRejection(ZOOM_LINK, { kind: 'not_video' })).toBe(expected);
+    expect(describeVideoImportRejection(OTHER_LINK, { kind: 'not_video' })).toBe(expected);
+  });
+
+  it("points Zoom links at Zoom's recording settings", () => {
+    const message = describeVideoImportRejection(ZOOM_LINK, { kind: 'web_page', finalUrl: ZOOM_LINK });
+
+    expect(message).toContain('Allow cloud recording sharing');
+  });
+
+  it('asks other links for a direct download', () => {
+    expect(describeVideoImportRejection(OTHER_LINK, { kind: 'status', status: 403 })).toBe(
+      'The link returned HTTP 403. Use a link that downloads an MP4, MOV, AVI or MKV file without signing in.'
+    );
+  });
+});
+
 describe('getVideoImportUrlPolicy', () => {
   it('allows private networks only on a self-hosted install that opts in', () => {
     expect(getVideoImportUrlPolicy()).toEqual({ allowPrivateNetworks: true });
@@ -298,6 +360,23 @@ describe('probeVideoImportSource', () => {
     await expect(probeVideoImportSource(`${origin}/page.mp4`)).rejects.toMatchObject({
       code: 'IMPORT_SOURCE_NOT_VIDEO',
       message: expect.stringContaining('returned a web page instead of the video')
+    });
+  });
+
+  it('says a file that is not a video is not one, without a sharing hint', async () => {
+    await expect(probeVideoImportSource(`${origin}/notes.pdf`)).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      retryable: false,
+      message: 'The file is not a video. Use an MP4, MOV, AVI or MKV file.'
+    });
+  });
+
+  it('refuses a Google Drive link that names no file before downloading anything', async () => {
+    await expect(probeVideoImportSource('https://drive.google.com/?id/export=download')).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      statusCode: 422,
+      retryable: false,
+      message: expect.stringContaining('not a link to a Google Drive file')
     });
   });
 

@@ -74,7 +74,7 @@ export const ZPublicApiImportVideo = z.object({
     .url()
     .refine((value) => /^https?:\/\//i.test(value), 'Use an http or https link')
     .describe(
-      'A link that downloads the video without signing in, such as a Zoom download link or a Google Drive file shared with Anyone with the link.'
+      'A link that downloads the video without signing in, such as a Zoom download link or a Google Drive file shared with Anyone with the link, directly or through its folder.'
     ),
   title: z
     .string()

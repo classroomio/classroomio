@@ -15,6 +15,7 @@ import { isVideoImportJobLive, withQueueDeadline } from '@cio/jobs';
 import { AppError, ErrorCodes, type AppErrorStatusCode } from '@cio/utils/errors';
 import {
   buildGoogleDriveDownloadUrl,
+  isGoogleDriveHostLink,
   parseGoogleDriveFileLink,
   readContentDispositionFileName,
   readUrlFileName,
@@ -138,18 +139,89 @@ function isHostOrSubdomain(host: string, domain: string): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-function describeSourceProblem(sourceUrl: string, problem: string): string {
+const VIDEO_FORMATS = 'MP4, MOV, AVI or MKV';
+const DRIVE_SHARING_HINT =
+  'Share the file, or the folder it is in, with "Anyone with the link". In a Google Workspace account, sharing with people in your organization is not enough.';
+const ZOOM_SETTINGS_HINT =
+  'In Zoom\'s recording settings, turn on "Allow cloud recording sharing" and turn off "Require users to authenticate before viewing cloud recordings" and "Require passcode to access shared cloud recordings".';
+const LINK_HINT = `Use a link that downloads an ${VIDEO_FORMATS} file without signing in.`;
+
+/** Why a link did not answer with a usable video. */
+export type TVideoImportRejection =
+  | { kind: 'not_drive_file' }
+  | { kind: 'status'; status: number }
+  | { kind: 'web_page'; finalUrl: string }
+  | { kind: 'not_video' }
+  | { kind: 'empty' };
+
+type TVideoImportProvider = 'google' | 'zoom' | 'other';
+
+function readVideoImportProvider(sourceUrl: string): TVideoImportProvider {
   const host = readVideoImportHost(sourceUrl);
 
-  if (parseGoogleDriveFileLink(sourceUrl) || isHostOrSubdomain(host, 'google.com')) {
-    return `${problem} Share the Google Drive file with "Anyone with the link" and try again.`;
+  if (isGoogleDriveHostLink(sourceUrl) || isHostOrSubdomain(host, 'google.com')) return 'google';
+  if (isHostOrSubdomain(host, 'zoom.us')) return 'zoom';
+
+  return 'other';
+}
+
+function describeStatus(provider: TVideoImportProvider, status: number): string {
+  if (status === 429 || status >= 500) return `The link returned HTTP ${status}. Try again later.`;
+
+  if (provider === 'google') {
+    return status === 404
+      ? `Google could not find the file, or it is not shared publicly. ${DRIVE_SHARING_HINT}`
+      : `Google returned HTTP ${status}. ${DRIVE_SHARING_HINT}`;
   }
 
-  if (isHostOrSubdomain(host, 'zoom.us')) {
-    return `${problem} In Zoom's recording settings, turn on "Allow cloud recording sharing" and turn off "Require users to authenticate before viewing cloud recordings" and "Require passcode to access shared cloud recordings".`;
+  if (provider === 'zoom') return `The link returned HTTP ${status}. ${ZOOM_SETTINGS_HINT}`;
+
+  return `The link returned HTTP ${status}. ${LINK_HINT}`;
+}
+
+function describeWebPage(provider: TVideoImportProvider, finalUrl: string): string {
+  if (provider === 'google') {
+    const finalHost = readVideoImportHost(finalUrl);
+
+    if (isHostOrSubdomain(finalHost, 'accounts.google.com')) {
+      return `Google asked to sign in, so the file is not shared publicly. ${DRIVE_SHARING_HINT}`;
+    }
+
+    return `Google returned a page instead of the file. Check that the file is an ${VIDEO_FORMATS} video. ${DRIVE_SHARING_HINT}`;
   }
 
-  return `${problem} Use a link that downloads an MP4, MOV, AVI or MKV file without signing in.`;
+  if (provider === 'zoom') return `Zoom returned a web page instead of the recording. ${ZOOM_SETTINGS_HINT}`;
+
+  return `The link returned a web page instead of the video. ${LINK_HINT}`;
+}
+
+/** The message for a link that did not answer with a usable video, naming the likely cause for its host. */
+export function describeVideoImportRejection(sourceUrl: string, rejection: TVideoImportRejection): string {
+  const provider = readVideoImportProvider(sourceUrl);
+
+  switch (rejection.kind) {
+    case 'not_drive_file':
+      return "This is not a link to a Google Drive file. Use the file's Web Content Link. When testing a Zap, test with a real file: Zapier's sample data has no real file behind it.";
+    case 'status':
+      return describeStatus(provider, rejection.status);
+    case 'web_page':
+      return describeWebPage(provider, rejection.finalUrl);
+    case 'not_video':
+      return `The file is not a video. Use an ${VIDEO_FORMATS} file.`;
+    case 'empty':
+      return 'The link returned an empty file. Check that the recording has finished uploading, then try again.';
+  }
+}
+
+function createRejectionError(
+  sourceUrl: string,
+  rejection: TVideoImportRejection,
+  code: string,
+  retryable: boolean
+): VideoImportError {
+  const message = describeVideoImportRejection(sourceUrl, rejection);
+
+  return new VideoImportError(message, code, 422, retryable);
 }
 
 function toVideoImportError(error: unknown): VideoImportError {
@@ -180,12 +252,7 @@ function toVideoImportError(error: unknown): VideoImportError {
 }
 
 function createEmptyFileError(sourceUrl: string): VideoImportError {
-  return new VideoImportError(
-    describeSourceProblem(sourceUrl, 'The link returned an empty file.'),
-    ErrorCodes.IMPORT_SOURCE_NOT_VIDEO,
-    422,
-    false
-  );
+  return createRejectionError(sourceUrl, { kind: 'empty' }, ErrorCodes.IMPORT_SOURCE_NOT_VIDEO, false);
 }
 
 function describeTooLarge(): string {
@@ -216,6 +283,10 @@ async function openVideoImportSource(
   sourceUrl: string,
   timeouts: Pick<TGuardedDownloadOptions, 'openTimeoutMs' | 'idleTimeoutMs'>
 ): Promise<{ download: TGuardedDownload; source: TVideoImportSource }> {
+  if (isGoogleDriveHostLink(sourceUrl) && !parseGoogleDriveFileLink(sourceUrl)) {
+    throw createRejectionError(sourceUrl, { kind: 'not_drive_file' }, ErrorCodes.IMPORT_SOURCE_NOT_VIDEO, false);
+  }
+
   let download: TGuardedDownload;
 
   try {
@@ -232,9 +303,9 @@ async function openVideoImportSource(
   try {
     if (download.status !== 200) {
       const retryable = download.status === 429 || download.status >= 500;
-      const message = describeSourceProblem(sourceUrl, `The link returned HTTP ${download.status}.`);
+      const rejection = { kind: 'status', status: download.status } as const;
 
-      throw new VideoImportError(message, ErrorCodes.IMPORT_SOURCE_UNAVAILABLE, 422, retryable);
+      throw createRejectionError(sourceUrl, rejection, ErrorCodes.IMPORT_SOURCE_UNAVAILABLE, retryable);
     }
 
     const contentType = readHeader(download, 'content-type');
@@ -243,16 +314,12 @@ async function openVideoImportSource(
     const mimeType = resolveVideoFileType(contentType, dispositionName, urlName);
 
     if (!mimeType) {
-      const problem = contentType?.toLowerCase().startsWith('text/html')
-        ? 'The link returned a web page instead of the video.'
-        : 'The link did not return a supported video.';
+      const isWebPage = contentType?.toLowerCase().startsWith('text/html') ?? false;
+      const rejection: TVideoImportRejection = isWebPage
+        ? { kind: 'web_page', finalUrl: download.finalUrl }
+        : { kind: 'not_video' };
 
-      throw new VideoImportError(
-        describeSourceProblem(sourceUrl, problem),
-        ErrorCodes.IMPORT_SOURCE_NOT_VIDEO,
-        422,
-        false
-      );
+      throw createRejectionError(sourceUrl, rejection, ErrorCodes.IMPORT_SOURCE_NOT_VIDEO, false);
     }
 
     const byteSize = readDeclaredByteSize(download);

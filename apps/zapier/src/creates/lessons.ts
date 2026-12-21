@@ -4,10 +4,14 @@ import type { TPublicApiLessonResponse } from '@cio/utils/validation/public-api'
 import { apiRoute } from '../lib/api';
 import { readErrorReason } from '../lib/errors';
 import { courseField } from '../lib/fields';
-import { readString } from '../lib/records';
-import { uploadVideoFromFile, videoFileHelpText } from '../lib/video-upload';
+import { toHtmlContent } from '../lib/html';
+import { readBoolean, readString } from '../lib/records';
+import { uploadVideoFromFile } from '../lib/video-upload';
 
 type PaginatedBody<T> = { data: T[]; pagination: { total: number } };
+
+const LESSON_VIDEO_HELP_TEXT =
+  'An MP4, MOV, AVI or MKV file, or a link to one. Zapier gives each step 30 seconds, so a long recording may time out before it finishes uploading. For those, add an Upload Video to Media Library step with Video URL, then add the video to the lesson in ClassroomIO.';
 
 const LESSON_SAMPLE = {
   id: '000000f1-0000-4000-8000-0000000000f1',
@@ -15,7 +19,7 @@ const LESSON_SAMPLE = {
   slug: 'week-1-getting-started',
   order: 4,
   sectionId: '000000f3-0000-4000-8000-0000000000f3',
-  isUnlocked: false,
+  isUnlocked: true,
   public: false,
   videos: [{ type: 'upload', assetId: '000000a1-0000-4000-8000-0000000000a1' }]
 };
@@ -37,7 +41,8 @@ async function findLastSectionId(z: ZObject, courseId: string): Promise<string |
 
 async function addLessonNote(z: ZObject, courseId: string, lesson: TPublicApiLessonResponse, content: string) {
   const route = apiRoute('addLessonBlock', { courseId, lessonId: lesson.id });
-  const body = { type: 'note', content };
+  const html = toHtmlContent(content);
+  const body = { type: 'note', content: html };
 
   try {
     await z.request({ ...route, body });
@@ -73,16 +78,17 @@ export const createLesson = defineCreate({
         label: 'Content',
         type: 'text',
         required: false,
-        helpText: 'The lesson note, as HTML or plain text. Unsafe HTML is removed when it is saved.'
+        helpText:
+          'The lesson note, as HTML or plain text. It appears below the video. Line breaks you type are kept. Unsafe HTML is removed when it is saved.'
       },
-      { key: 'videoFile', label: 'Video', type: 'file', required: false, helpText: videoFileHelpText },
+      { key: 'videoFile', label: 'Video', type: 'file', required: false, helpText: LESSON_VIDEO_HELP_TEXT },
       {
         key: 'isUnlocked',
         label: 'Release to Students',
         type: 'boolean',
-        default: 'false',
+        default: 'true',
         required: false,
-        helpText: 'Leave off to hold the lesson back until a tutor releases it in ClassroomIO.'
+        helpText: 'Turn off to hold the lesson back until a tutor releases it in ClassroomIO.'
       }
     ]),
     perform: async (z, bundle) => {
@@ -92,7 +98,7 @@ export const createLesson = defineCreate({
       const video = videoFile ? await uploadVideoFromFile(z, videoFile) : undefined;
       const route = apiRoute('createLesson', { courseId });
       const title = String(bundle.inputData.title).trim();
-      const isUnlocked = bundle.inputData.isUnlocked === true;
+      const isUnlocked = readBoolean(bundle.inputData.isUnlocked, true);
       const videos = video ? [{ type: 'upload', assetId: video.assetId }] : undefined;
       const body = { title, sectionId, isUnlocked, videos };
 

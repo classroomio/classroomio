@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildGoogleDriveDownloadUrl, parseGoogleDriveFileLink } from '@cio/utils/functions/google-drive-link';
+import {
+  buildGoogleDriveDownloadUrl,
+  isGoogleDriveHostLink,
+  parseGoogleDriveFileLink
+} from '@cio/utils/functions/google-drive-link';
 import {
   readContentDispositionFileName,
   readUrlFileName,
@@ -36,6 +40,20 @@ describe('parseGoogleDriveFileLink', () => {
     'not a link'
   ])('ignores %s', (link) => {
     expect(parseGoogleDriveFileLink(link)).toBeNull();
+  });
+});
+
+describe('isGoogleDriveHostLink', () => {
+  it('accepts a Drive host link that names no file', () => {
+    expect(isGoogleDriveHostLink('https://drive.google.com/?id/export=download')).toBe(true);
+    expect(parseGoogleDriveFileLink('https://drive.google.com/?id/export=download')).toBeNull();
+  });
+
+  it('rejects other hosts and non-web links', () => {
+    expect(isGoogleDriveHostLink('https://accounts.google.com/signin')).toBe(false);
+    expect(isGoogleDriveHostLink('https://zoom.us/rec/download/abc')).toBe(false);
+    expect(isGoogleDriveHostLink('ftp://drive.google.com/uc?id=1')).toBe(false);
+    expect(isGoogleDriveHostLink('not a link')).toBe(false);
   });
 });
 

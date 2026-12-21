@@ -530,6 +530,28 @@ describe('creates and actions', () => {
     });
   });
 
+  describe('post_cohort_announcement', () => {
+    it('keeps the line breaks of a plain-text message and leaves HTML as it is', async () => {
+      const scope = nock(API_ORIGIN)
+        .post('/public-api/v1/cohorts/cohort-1/newsfeed', {
+          content: '<p>Class moved<br>Now at 5pm</p><p>See you there</p>',
+          isPinned: false
+        })
+        .reply(201, { success: true, data: { id: 'post-1' } })
+        .post('/public-api/v1/cohorts/cohort-1/newsfeed', { content: '<p>Already HTML</p>', isPinned: true })
+        .reply(201, { success: true, data: { id: 'post-2' } });
+
+      await appTester((App.creates.post_cohort_announcement.operation as any).perform, {
+        inputData: { cohortId: 'cohort-1', content: 'Class moved\nNow at 5pm\n\nSee you there' }
+      });
+      await appTester((App.creates.post_cohort_announcement.operation as any).perform, {
+        inputData: { cohortId: 'cohort-1', content: '<p>Already HTML</p>', isPinned: true }
+      });
+
+      expect(scope.isDone()).toBe(true);
+    });
+  });
+
   describe('add_student', () => {
     it('returns the created student record, not the import summary', async () => {
       nock(API_ORIGIN)
