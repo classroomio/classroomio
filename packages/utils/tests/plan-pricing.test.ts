@@ -8,10 +8,12 @@ import {
   FREE_MIGRATION_PROMISE,
   FREE_PRICING_PLAN,
   PLAN,
+  PLAN_FEATURE,
   PRICING_COMPARE_TABLE,
   formatStorageBytes,
   getPlanEntitlements,
-  getYearlyPricePerMonth
+  getYearlyPricePerMonth,
+  hasPlanFeature
 } from '../src/plans';
 
 const SELF_SERVE_PLANS = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
@@ -123,6 +125,27 @@ describe('PRICING_COMPARE_TABLE', () => {
       expect(findCompareRow(feature).values[4]).toBe('Coming soon');
     }
     expect(findCompareRow('AI tokens a month').values).toEqual(['0.5M', '3M', '5M', '10M', 'Custom']);
+  });
+
+  it('computes every feature column from the plan entitlements', () => {
+    const rowFeatures: Record<string, (typeof PLAN_FEATURE)[keyof typeof PLAN_FEATURE]> = {
+      'All quiz question types': PLAN_FEATURE.PREMIUM_QUESTION_TYPES,
+      'Branded certificates': PLAN_FEATURE.CERTIFICATES,
+      'Learning path certificates': PLAN_FEATURE.LEARNING_PATHS,
+      'Certificate expiry dates': PLAN_FEATURE.VERIFIABLE_CERTIFICATES,
+      'Advanced certification programmes': PLAN_FEATURE.ADVANCED_CERTIFICATION,
+      'Custom branding': PLAN_FEATURE.CUSTOM_BRANDING,
+      'Customisable student emails': PLAN_FEATURE.CUSTOM_STUDENT_EMAILS,
+      'Custom domain with SSL': PLAN_FEATURE.CUSTOM_DOMAIN,
+      'Remove ClassroomIO branding': PLAN_FEATURE.REMOVE_BRANDING,
+      'Webhooks with a delivery log': PLAN_FEATURE.PUBLIC_API,
+      'SSO (OIDC)': PLAN_FEATURE.SSO
+    };
+    const columns = [PLAN.BASIC, PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE];
+
+    for (const [feature, planFeature] of Object.entries(rowFeatures)) {
+      expect(findCompareRow(feature).values).toEqual(columns.map((planName) => hasPlanFeature(planName, planFeature)));
+    }
   });
 
   it('lists video transcription and the student AI assistant as separate rows', () => {

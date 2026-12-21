@@ -1,4 +1,5 @@
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
+import type { TOrganizationPlan } from '@cio/db/types';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { countAccountStudents, listActiveLimitGrants, listAccountOrgIdsFor } from '@cio/db/queries/limits';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@cio/utils/plans';
 
 export type EffectiveOrgLimits = {
+  plan: TOrganizationPlan | null;
   planName: string | null;
   accountRootId: string;
   accountOrgIds: string[];
@@ -21,13 +23,13 @@ export type EffectiveOrgLimits = {
  * checks call to learn a limit.
  */
 export async function getEffectiveOrgLimits(orgId: string, dbClient: DbOrTxClient = db): Promise<EffectiveOrgLimits> {
-  const [activePlan, accountOrgIds] = await Promise.all([
-    getActiveOrganizationPlan(orgId, dbClient),
-    listAccountOrgIdsFor(orgId, dbClient)
-  ]);
+  const accountOrgIds = await listAccountOrgIdsFor(orgId, dbClient);
   const accountRootId = accountOrgIds[0] ?? orgId;
-  const grants = await listActiveLimitGrants(accountRootId, dbClient);
-  const planName = activePlan?.planName ?? null;
+  const [plan, grants] = await Promise.all([
+    getActiveOrganizationPlan(accountRootId, dbClient),
+    listActiveLimitGrants(accountRootId, dbClient)
+  ]);
+  const planName = plan?.planName ?? null;
 
   const limits = Object.fromEntries(
     PLAN_LIMIT_RESOURCES.map((resource) => [
@@ -36,20 +38,11 @@ export async function getEffectiveOrgLimits(orgId: string, dbClient: DbOrTxClien
     ])
   ) as Record<PlanLimitResource, EffectiveLimitBreakdown>;
 
-  return { planName, accountRootId, accountOrgIds, limits };
-}
-
-export async function getEffectiveOrgLimit(
-  orgId: string,
-  resource: PlanLimitResource,
-  dbClient: DbOrTxClient = db
-): Promise<number> {
-  const effective = await getEffectiveOrgLimits(orgId, dbClient);
-
-  return effective.limits[resource].limit;
+  return { plan, planName, accountRootId, accountOrgIds, limits };
 }
 
 export type StudentSeatState = {
+  plan: TOrganizationPlan | null;
   planName: string | null;
   limit: number;
   used: number;
@@ -60,5 +53,5 @@ export async function getStudentSeatState(orgId: string, dbClient: DbOrTxClient 
   const effective = await getEffectiveOrgLimits(orgId, dbClient);
   const used = await countAccountStudents(effective.accountOrgIds, dbClient);
 
-  return { planName: effective.planName, limit: effective.limits.students.limit, used };
+  return { plan: effective.plan, planName: effective.planName, limit: effective.limits.students.limit, used };
 }

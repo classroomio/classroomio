@@ -19,8 +19,8 @@ import type {
   TSubmissionGradesUpdate,
   TSubmissionUpdate
 } from '@cio/utils/validation/submission';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import {
   createSubmission,
@@ -1264,13 +1264,11 @@ async function sendSubmissionUpdateEmail(submissionId: string, newStatusId: numb
   const orgResult = await getCourseWithOrgData(fullSubmission.courseId || '');
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
-  const canRemoveBranding = orgResult ? await getOrganizationCanRemoveBranding(orgResult.orgId) : undefined;
-  const branding = buildEmailBranding({
-    name: orgResult?.orgName,
-    avatarUrl: orgResult?.orgAvatarUrl,
-    theme: orgResult?.orgTheme,
-    canRemoveBranding
-  });
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,
@@ -1347,13 +1345,11 @@ async function sendExerciseSubmissionUpdateEmail(courseId: string, exerciseId: s
   const orgResult = await getCourseWithOrgData(courseId);
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
-  const canRemoveBranding = orgResult ? await getOrganizationCanRemoveBranding(orgResult.orgId) : undefined;
-  const branding = buildEmailBranding({
-    name: orgResult?.orgName,
-    avatarUrl: orgResult?.orgAvatarUrl,
-    theme: orgResult?.orgTheme,
-    canRemoveBranding
-  });
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,

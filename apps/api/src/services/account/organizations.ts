@@ -4,7 +4,6 @@ import {
   createSecondaryOrganization,
   deleteSecondaryOrganization,
   getAccountPrimary,
-  getActivePlanForPrimary,
   listOrganizationsForAccount
 } from '@cio/db/queries/account';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
@@ -69,8 +68,8 @@ export async function createOrganizationForAccount(
     outcome = await db.transaction(async (tx): Promise<CreateOrganizationOutcome> => {
       await lockOrganizationForUpdate(primary.id, tx);
 
-      const planName = await getActivePlanForPrimary(primary.id, tx);
       const effective = await getEffectiveOrgLimits(primary.id, tx);
+      const planName = effective.planName;
       const allowance = effective.limits.academies.limit;
 
       if (allowance <= 1) {
@@ -163,9 +162,9 @@ export async function deleteOrganizationFromAccount(activeOrgId: string, targetO
 
 export async function getAccountOrganizationLimits(activeOrgId: string) {
   const primary = await resolvePrimaryOrThrow(activeOrgId);
-  const planName = await getActivePlanForPrimary(primary.id);
-  const used = await countOrganizationsForAccount(primary.id);
   const effective = await getEffectiveOrgLimits(primary.id);
+  const planName = effective.planName;
+  const used = await countOrganizationsForAccount(primary.id);
   const allowance = effective.limits.academies.limit;
 
   return {

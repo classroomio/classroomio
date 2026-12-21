@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
-import { countActiveTeamMembers } from '@cio/db/queries/organization';
+import { countAccountTeamSeats } from '@cio/db/queries/limits';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -88,7 +88,7 @@ describe.skipIf(!shouldRun)('team member limit (database)', () => {
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({ statusCode: 403 });
-    expect(await countActiveTeamMembers(orgId)).toBe(2);
+    expect(await countAccountTeamSeats([orgId], {})).toBe(2);
   });
 
   it('counts admins and tutors together, in any mix', async () => {
@@ -130,7 +130,7 @@ describe.skipIf(!shouldRun)('team member limit (database)', () => {
     await addMember(ROLE.TUTOR);
 
     await expect(assertTeamMemberCapacityOrThrow(orgId, 1)).rejects.toMatchObject({ statusCode: 403 });
-    expect(await countActiveTeamMembers(orgId)).toBe(3);
+    expect(await countAccountTeamSeats([orgId], {})).toBe(3);
   });
 
   it('blocks team invites on the free plan', async () => {

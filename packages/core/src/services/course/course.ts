@@ -53,14 +53,14 @@ import { skipRemovedOffsetReminderDeliveries } from '@cio/db/queries/course/live
 import { updateExercise } from '@cio/db/queries/exercise/exercise';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
-  getActiveOrganizationPlan,
   getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing
 } from '@cio/db/queries/organization';
 import { isPaymentBlocked } from '@cio/utils/plans';
 import { assertCourseCapacityOrThrow } from './course-limit';
-import { getStudentSeatState } from '../organization/effective-limits';
-import { type StudentSeatCandidate, findCountedStudentCandidates } from '../organization/student-capacity';
+import { countAccountStudents, countNewAccountStudents } from '@cio/db/queries/limits';
+import { getEffectiveOrgLimits } from '../organization/effective-limits';
+import type { StudentSeatCandidate } from '../organization/student-capacity';
 import { createActivities } from '@cio/db/queries/activity';
 import { ACTIVITY_PROVIDERS } from '../activity/providers';
 import { resolveItemSlug } from './slug';
@@ -106,16 +106,20 @@ export interface TUpdateCourseOptions {
 async function isStudentLimitReached(orgId: string, candidate?: StudentSeatCandidate): Promise<boolean> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return false;
 
+  const effective = await getEffectiveOrgLimits(orgId);
+  const limit = effective.limits.students.limit;
+  let used: number | undefined;
+
   if (candidate) {
-    const [alreadyCounted] = await findCountedStudentCandidates(orgId, [candidate]);
-    if (alreadyCounted) return false;
+    const seats = await countNewAccountStudents(effective.accountOrgIds, [candidate]);
+    if (seats.newStudents <= 0) return false;
+    used = seats.currentCount;
   }
 
-  const activePlan = await getActiveOrganizationPlan(orgId);
-  if (isPaymentBlocked(activePlan)) return true;
-
-  const { limit, used } = await getStudentSeatState(orgId);
+  if (isPaymentBlocked(effective.plan)) return true;
   if (!Number.isFinite(limit)) return false;
+
+  used ??= await countAccountStudents(effective.accountOrgIds);
 
   return used + 1 > limit;
 }

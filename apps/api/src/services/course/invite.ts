@@ -22,7 +22,7 @@ import {
   listOpenStudentOrgInvitesForEmail,
   selectOrganizationInviteWithOrgByInviteId
 } from '@cio/db/queries/organization';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { getCourseIdsByCohortIds } from '@cio/db/queries/cohort/cohort';
 import {
   parseCohortIdsFromInviteMetadata,
@@ -63,7 +63,7 @@ import {
 } from '@cio/core/services/webhook/emit';
 import { getCourseTeachers } from '@cio/db/queries/course/people';
 import { getProfileById } from '@cio/db/queries/auth';
-import { buildEmailFromName, buildEmailBranding, type EmailBranding } from '@cio/email';
+import { buildEmailFromName, type EmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail, enqueueTransactionalEmails } from '@api/services/jobs';
 import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { generateSlug } from '@cio/utils/functions';
@@ -587,12 +587,11 @@ export async function resolveCourseInviteContext(courseId: string): Promise<TCou
 
   const courseTitle = course[0].title;
   const courseSlug = course[0].slug ?? (await ensureCourseSlug(course[0].id, courseTitle));
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(courseOrgData.orgId);
-  const branding = buildEmailBranding({
+  const branding = await buildOrgEmailBranding({
+    id: courseOrgData.orgId,
     name: courseOrgData.orgName,
     avatarUrl: courseOrgData.orgAvatarUrl,
-    theme: courseOrgData.orgTheme,
-    canRemoveBranding
+    theme: courseOrgData.orgTheme
   });
 
   return {
@@ -1056,12 +1055,11 @@ export async function enrollInCourse(
 
   const fulfilled = await buildFulfilledSummary(org.id, bindResult, [courseId]);
 
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(org.id);
-  const branding = buildEmailBranding({
+  const branding = await buildOrgEmailBranding({
+    id: org.id,
     name: org.name,
     avatarUrl: org.avatarUrl,
-    theme: org.theme,
-    canRemoveBranding
+    theme: org.theme
   });
 
   await sendStudentJoinEmails({
@@ -1597,12 +1595,11 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
   await ensureComplianceEnrollmentRecordsForProfiles([result.courseId], [user.id]);
 
   if (!result.alreadyJoined) {
-    const canRemoveBranding = await getOrganizationCanRemoveBranding(result.organizationId);
-    const branding = buildEmailBranding({
+    const branding = await buildOrgEmailBranding({
+      id: result.organizationId,
       name: result.orgName,
       avatarUrl: result.orgAvatarUrl,
-      theme: result.orgTheme,
-      canRemoveBranding
+      theme: result.orgTheme
     });
 
     await sendStudentJoinEmails({

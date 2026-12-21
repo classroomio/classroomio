@@ -4,7 +4,7 @@ import {
   listOrganizationStudentEmailTemplates,
   upsertOrganizationStudentEmailTemplate
 } from '@cio/db/queries/organization';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import {
   STUDENT_EMAIL_LINKS,
   getStudentEmailSampleValues,
@@ -18,13 +18,7 @@ import {
 } from '@cio/utils/email';
 import { canCustomizeStudentEmails } from '@cio/core/services/email/localization';
 import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
-import {
-  buildEmailBranding,
-  buildEmailFromName,
-  renderStudentEmail,
-  renderStudentEmailSubject,
-  sanitizeEmailSubject
-} from '@cio/email';
+import { buildEmailFromName, renderStudentEmail, renderStudentEmailSubject, sanitizeEmailSubject } from '@cio/email';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { enqueueRawEmail } from '@api/services/jobs/email-jobs';
 
@@ -110,8 +104,7 @@ export async function sendStudentEmailTemplateTest(input: {
 
   const sampleValues = getStudentEmailSampleValues(input.locale, organization.name);
   const context = { locale: input.locale, contentOverride: draftContent, subjectOverride: input.subject };
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
-  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+  const branding = await buildOrgEmailBranding(organization);
   const content = renderStudentEmail({
     id: input.emailId,
     values: sampleValues,

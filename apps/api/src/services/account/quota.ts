@@ -4,8 +4,8 @@ import { and, gte, inArray, sql } from 'drizzle-orm';
 
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
 import { db } from '@cio/db/drizzle';
-import { listAccountOrgIds, listOrganizationActivity } from '@cio/db/queries/account';
-import { countStudentsByOrganization } from '@cio/db/queries/limits';
+import { listOrganizationActivity } from '@cio/db/queries/account';
+import { countStudentsByOrganization, listAccountOrgIdsFor } from '@cio/db/queries/limits';
 import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 
 export type AccountUsage = {
@@ -23,7 +23,7 @@ export type AccountUsage = {
 };
 
 export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsage> {
-  const orgIds = await listAccountOrgIds(primaryOrgId);
+  const orgIds = await listAccountOrgIdsFor(primaryOrgId);
   if (orgIds.length === 0) {
     return { organizationCount: 0, learnerCount: 0, learnerLimit: null, tokensUsedThisMonth: 0, perOrganization: [] };
   }

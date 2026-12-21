@@ -16,7 +16,6 @@ import {
   findCountedStudentCandidates
 } from '@cio/core/services/organization/student-capacity';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 export { findCountedStudentCandidates, notifyStudentMilestone };
 export type { StudentMilestoneNotification, StudentSeatRequest };
@@ -31,11 +30,9 @@ export type { StudentMilestoneNotification, StudentSeatRequest };
 export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
+  const { plan, limit, used } = await getStudentSeatState(orgId, dbClient);
 
-  if (isPaymentBlocked(activePlan)) return 0;
-
-  const { limit, used } = await getStudentSeatState(orgId, dbClient);
+  if (isPaymentBlocked(plan)) return 0;
 
   if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
 

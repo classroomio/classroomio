@@ -70,9 +70,7 @@ export function getPolarProductId(plan: string, interval: BillingInterval): stri
 export const EXTRA_ORGANIZATION_ADDON = {
   FEATURE: 'academies',
   AMOUNT: 1,
-  MONTHLY_PRICE_USD: 29,
-  METADATA_FEATURE_KEY: 'feature',
-  METADATA_AMOUNT_KEY: 'amount'
+  MONTHLY_PRICE_USD: 29
 } as const;
 
 /** Polar product for the extra-organization add-on. Monthly only, fixed price: each purchase is its own subscription. */
@@ -108,16 +106,20 @@ export type AddonProductGrant = {
   amountPerUnit: number;
 };
 
-/**
- * Reads the limit an add-on product grants from its Polar metadata: `feature` names the limit and `amount` how much
- * one unit adds. Returns null for a product that carries neither, so unknown products never grant anything.
- */
-export function readAddonProductGrant(metadata: Record<string, unknown> | null | undefined): AddonProductGrant | null {
-  const limitKey = metadata?.[EXTRA_ORGANIZATION_ADDON.METADATA_FEATURE_KEY];
-  const amount = Number(metadata?.[EXTRA_ORGANIZATION_ADDON.METADATA_AMOUNT_KEY]);
+const ADDON_PRODUCT_GRANTS: Record<string, AddonProductGrant> = {
+  [EXTRA_ORGANIZATION_ADDON_PRODUCT_ID]: {
+    limitKey: EXTRA_ORGANIZATION_ADDON.FEATURE,
+    amountPerUnit: EXTRA_ORGANIZATION_ADDON.AMOUNT
+  },
+  [EXTRA_STORAGE_ADDON_PRODUCT_ID]: {
+    limitKey: EXTRA_STORAGE_ADDON.FEATURE,
+    amountPerUnit: EXTRA_STORAGE_ADDON.AMOUNT
+  }
+};
 
-  if (typeof limitKey !== 'string' || !limitKey) return null;
-  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+/** The limit one unit of an add-on product grants, or null for any other product so it never grants anything. */
+export function getAddonProductGrant(productId: string | null | undefined): AddonProductGrant | null {
+  if (!productId) return null;
 
-  return { limitKey, amountPerUnit: amount };
+  return ADDON_PRODUCT_GRANTS[productId] ?? null;
 }

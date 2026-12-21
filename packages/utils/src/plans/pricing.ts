@@ -2,6 +2,7 @@ import { PLAN } from './constants';
 import {
   GROWTH_API_REQUESTS_PER_MINUTE,
   PLAN_FEATURE,
+  type PlanFeature,
   SCALE_API_REQUESTS_PER_MINUTE,
   getPlanEntitlements,
   hasPlanFeature
@@ -258,7 +259,13 @@ export const SELF_HOSTED_PRICING_PLANS: SelfHostedPricingPlan[] = [
   }
 ];
 
-const COMPARED_PLANS = [FREE, STARTER, GROWTH, SCALE];
+const COMPARED_PLAN_NAMES = [PLAN.BASIC, PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE];
+
+const COMPARED_PLANS = COMPARED_PLAN_NAMES.slice(0, 4).map((planName) => getPlanEntitlements(planName));
+
+function compareFeatureRow(feature: string, planFeature: PlanFeature) {
+  return { feature, values: COMPARED_PLAN_NAMES.map((planName) => hasPlanFeature(planName, planFeature)) };
+}
 
 function compareLimitRow(
   feature: string,
@@ -296,107 +303,52 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
   {
     title: 'Courses and certificates',
     rows: [
-      {
-        feature: 'All quiz question types',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PREMIUM_QUESTION_TYPES), true, true, true, true]
-      },
+      compareFeatureRow('All quiz question types', PLAN_FEATURE.PREMIUM_QUESTION_TYPES),
       {
         feature: 'Extra transcription hours',
-        values: [
-          ...COMPARED_PLANS.map((plan) => (plan.features.videoUpload ? `From ${TRANSCRIPTION_HOUR_PRICE}` : false)),
-          true
-        ]
+        values: COMPARED_PLAN_NAMES.map((planName) => {
+          if (planName === PLAN.ENTERPRISE) return hasPlanFeature(planName, PLAN_FEATURE.VIDEO_UPLOAD);
+
+          return hasPlanFeature(planName, PLAN_FEATURE.VIDEO_UPLOAD) ? `From ${TRANSCRIPTION_HOUR_PRICE}` : false;
+        })
       },
       { feature: 'Student AI assistant', values: [true, true, true, true, true] },
       { feature: 'Multi-language', values: [true, true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true, true] },
-      {
-        feature: 'SCORM 1.2 and 2004 import',
-        values: [...COMPARED_PLANS.map((plan) => plan.features.scorm), true]
-      },
-      {
-        feature: 'Video thumbnail regeneration',
-        values: [...COMPARED_PLANS.map((plan) => plan.features.videoThumbnailRegeneration), true]
-      },
-      {
-        feature: 'Branded certificates',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
-      },
-      {
-        feature: 'Learning path certificates',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.LEARNING_PATHS), false, true, true, true]
-      },
-      {
-        feature: 'Certificate verification codes',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CERTIFICATES), true, true, true, true]
-      },
-      {
-        feature: 'Certificate expiry dates',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.VERIFIABLE_CERTIFICATES), false, true, true, true]
-      },
-      {
-        feature: 'Learning paths with prerequisites',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.LEARNING_PATHS), false, true, true, true]
-      },
-      {
-        feature: 'Advanced certification programmes',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.ADVANCED_CERTIFICATION), false, false, true, true]
-      }
+      compareFeatureRow('SCORM 1.2 and 2004 import', PLAN_FEATURE.SCORM),
+      compareFeatureRow('Video thumbnail regeneration', PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION),
+      compareFeatureRow('Branded certificates', PLAN_FEATURE.CERTIFICATES),
+      compareFeatureRow('Learning path certificates', PLAN_FEATURE.LEARNING_PATHS),
+      compareFeatureRow('Certificate verification codes', PLAN_FEATURE.CERTIFICATES),
+      compareFeatureRow('Certificate expiry dates', PLAN_FEATURE.VERIFIABLE_CERTIFICATES),
+      compareFeatureRow('Learning paths with prerequisites', PLAN_FEATURE.LEARNING_PATHS),
+      compareFeatureRow('Advanced certification programmes', PLAN_FEATURE.ADVANCED_CERTIFICATION)
     ]
   },
   {
     title: 'Brand and integrations',
     rows: [
-      {
-        feature: 'Custom branding',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CUSTOM_BRANDING), true, true, true, true]
-      },
-      {
-        feature: 'Customisable student emails',
-        values: [
-          hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CUSTOM_STUDENT_EMAILS),
-          hasPlanFeature(PLAN.STARTER, PLAN_FEATURE.CUSTOM_STUDENT_EMAILS),
-          true,
-          true,
-          true
-        ]
-      },
-      {
-        feature: 'Custom domain with SSL',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.CUSTOM_DOMAIN), false, true, true, true]
-      },
-      {
-        feature: 'Remove ClassroomIO branding',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.REMOVE_BRANDING), false, true, true, true]
-      },
+      compareFeatureRow('Custom branding', PLAN_FEATURE.CUSTOM_BRANDING),
+      compareFeatureRow('Customisable student emails', PLAN_FEATURE.CUSTOM_STUDENT_EMAILS),
+      compareFeatureRow('Custom domain with SSL', PLAN_FEATURE.CUSTOM_DOMAIN),
+      compareFeatureRow('Remove ClassroomIO branding', PLAN_FEATURE.REMOVE_BRANDING),
       {
         feature: 'API',
-        values: [
-          false,
-          false,
-          formatRequestsPerMinute(GROWTH_API_REQUESTS_PER_MINUTE),
-          formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE),
-          formatRequestsPerMinute(SCALE_API_REQUESTS_PER_MINUTE)
-        ]
+        values: COMPARED_PLAN_NAMES.map((planName) => {
+          const { api } = getPlanEntitlements(planName);
+
+          return api.enabled ? formatRequestsPerMinute(api.rateLimits.perOrg.readPerMinute) : false;
+        })
       },
-      {
-        feature: 'Webhooks with a delivery log',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PUBLIC_API), false, true, true, true]
-      },
-      {
-        feature: 'Zapier',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.PUBLIC_API), false, true, true, true]
-      },
+      compareFeatureRow('Webhooks with a delivery log', PLAN_FEATURE.PUBLIC_API),
+      compareFeatureRow('Zapier', PLAN_FEATURE.PUBLIC_API),
       { feature: 'Sandbox environment', values: [false, false, false, 'Coming soon', 'Coming soon'] }
     ]
   },
   {
     title: 'Security and support',
     rows: [
-      {
-        feature: 'SSO (OIDC)',
-        values: [hasPlanFeature(PLAN.BASIC, PLAN_FEATURE.SSO), false, false, false, true]
-      },
+      compareFeatureRow('SSO (OIDC)', PLAN_FEATURE.SSO),
       { feature: 'SCIM', values: [false, false, false, false, 'Coming soon'] },
       { feature: 'Audit logs', values: [false, false, false, false, 'Coming soon'] },
       { feature: 'SLA', values: [false, false, false, false, true] },

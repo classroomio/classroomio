@@ -308,38 +308,10 @@ export function getNextUpgradePlan(planName: string | null | undefined): string 
   return SELF_SERVE_UPGRADE_PATH[planName || PLAN.BASIC] ?? null;
 }
 
-export const STUDENT_LIMITS: Record<string, number> = Object.fromEntries(
-  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.students])
-);
-
-export const TEAM_MEMBER_LIMITS: Record<string, number> = Object.fromEntries(
-  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.teamMembers])
-);
-
-export const ORGANIZATIONS_INCLUDED: Record<string, number> = Object.fromEntries(
-  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.academies])
-);
-
-export const TEMPLATE_LIMITS: Record<string, number> = Object.fromEntries(
-  Object.entries(PLAN_ENTITLEMENTS).map(([planName, entitlements]) => [planName, entitlements.templates])
-);
-
 export function getStudentLimit(planName: string | null | undefined): number {
   return getPlanEntitlements(planName).students;
 }
 
-export function getTemplateLimit(planName: string | null | undefined): number {
-  return getPlanEntitlements(planName).templates;
-}
-
 export function getTeamMemberLimit(planName: string | null | undefined): number {
   return getPlanEntitlements(planName).teamMembers;
-}
-
-export function getOrganizationAllowance(planName: string | null | undefined): number {
-  return getPlanEntitlements(planName).academies;
-}
-
-export function canCreateOrganizations(planName: string | null | undefined): boolean {
-  return getOrganizationAllowance(planName) > 1;
 }

@@ -1,3 +1,4 @@
+import { buildEmailBranding, type EmailBranding } from '@cio/email';
 import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -44,4 +45,26 @@ export function createOrganizationCanRemoveBrandingResolver(
 
     return lookup;
   };
+}
+
+/**
+ * Builds the email branding for an organization, including whether it may hide ClassroomIO branding.
+ * Returns undefined when no organization is given.
+ */
+export async function buildOrgEmailBranding(
+  org: { id: string; name?: string | null; avatarUrl?: string | null; theme?: string | null } | null | undefined,
+  dbClient: DbOrTxClient = db
+): Promise<EmailBranding> {
+  if (!org) {
+    return undefined;
+  }
+
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(org.id, dbClient);
+
+  return buildEmailBranding({
+    name: org.name,
+    avatarUrl: org.avatarUrl,
+    theme: org.theme,
+    canRemoveBranding
+  });
 }

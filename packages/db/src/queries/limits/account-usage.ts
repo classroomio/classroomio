@@ -4,19 +4,12 @@ import { and, count, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import { getOrganizationFamilyRootId } from '../account/account';
 import { inviteHoldsSeatSql } from '../organization/invite-status';
 
 /** Account root, then every child academy, for any organization id in the account. */
 export async function listAccountOrgIdsFor(orgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
-  const [org] = await dbClient
-    .select({ id: schema.organization.id, parentOrganizationId: schema.organization.parentOrganizationId })
-    .from(schema.organization)
-    .where(eq(schema.organization.id, orgId))
-    .limit(1);
-
-  if (!org) return [orgId];
-
-  const rootId = org.parentOrganizationId ?? org.id;
+  const rootId = await getOrganizationFamilyRootId(orgId, dbClient);
   const rows = await dbClient
     .select({ id: schema.organization.id })
     .from(schema.organization)
@@ -342,13 +335,7 @@ export async function countAccountCourses(orgIds: string[], dbClient: DbOrTxClie
 
 /** Locks the account root row so concurrent additions across the account queue behind one another. */
 export async function lockAccountRoot(orgId: string, dbClient: DbOrTxClient = db): Promise<string> {
-  const [org] = await dbClient
-    .select({ id: schema.organization.id, parentOrganizationId: schema.organization.parentOrganizationId })
-    .from(schema.organization)
-    .where(eq(schema.organization.id, orgId))
-    .limit(1);
-
-  const rootId = org?.parentOrganizationId ?? orgId;
+  const rootId = await getOrganizationFamilyRootId(orgId, dbClient);
 
   await dbClient
     .select({ id: schema.organization.id })

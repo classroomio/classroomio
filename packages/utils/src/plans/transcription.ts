@@ -20,8 +20,6 @@ export const TRANSCRIPTION_PACKS: readonly TranscriptionPack[] = [
   { id: '50h', minutes: 3_000, priceUsdCents: 4_500, productId: 'ae8cde80-4e94-4049-9875-05f1f01ebf8c' }
 ];
 
-export const TRANSCRIPTION_PACK_CHECKOUT_KIND = 'transcription_pack';
-
 export function getTranscriptionPack(packId: string | null | undefined): TranscriptionPack | null {
   return TRANSCRIPTION_PACKS.find((pack) => pack.id === packId) ?? null;
 }

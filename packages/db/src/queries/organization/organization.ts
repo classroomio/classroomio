@@ -1130,64 +1130,6 @@ export async function countActiveStudents(orgId: string, dbClient: DbOrTxClient 
 }
 
 /**
- * Admin and tutor memberships that occupy a plan's team-member seats.
- * Archived members do not count.
- */
-export async function countActiveTeamMembers(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
-  try {
-    const [row] = await dbClient
-      .select({ count: count(schema.organizationmember.id) })
-      .from(schema.organizationmember)
-      .where(
-        and(
-          eq(schema.organizationmember.organizationId, orgId),
-          inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
-          ne(schema.organizationmember.status, 'ARCHIVED')
-        )
-      );
-
-    return Number(row?.count ?? 0);
-  } catch (error) {
-    console.error('countActiveTeamMembers error:', error);
-    throw new Error('Failed to count active team members');
-  }
-}
-
-/**
- * Pending admin/tutor invites that occupy a team-member seat but have no
- * matching team membership yet. An invite for an email that already holds a
- * team seat is not counted twice.
- */
-export async function countPendingTeamMemberInvites(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
-  try {
-    const rows = await dbClient.execute(sql`
-      SELECT COUNT(DISTINCT lower(i.email))::int AS count
-      FROM organization_invite i
-      WHERE i.organization_id = ${orgId}
-        AND i.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
-        AND i.accepted_at IS NULL
-        AND i.is_revoked = false
-        AND i.expires_at > now()
-        AND i.email IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1
-          FROM organizationmember m
-          WHERE m.organization_id = i.organization_id
-            AND m.role_id IN (${ROLE.ADMIN}, ${ROLE.TUTOR})
-            AND m.status <> 'ARCHIVED'
-            AND lower(m.email) = lower(i.email)
-        )
-    `);
-    const [row] = rows as unknown as Array<{ count: number | string }>;
-
-    return Number(row?.count ?? 0);
-  } catch (error) {
-    console.error('countPendingTeamMemberInvites error:', error);
-    throw new Error('Failed to count pending team member invites');
-  }
-}
-
-/**
  * Pending admin/tutor invite emails for an organization, lower-cased. Used to
  * avoid counting a re-invite as an extra seat.
  */

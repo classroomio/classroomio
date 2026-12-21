@@ -1,7 +1,7 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getAccountPrimary } from '@cio/db/queries/account';
 import { upsertOrganizationAddon } from '@cio/db/queries/limits';
-import { isAddonProductId, isPlanLimitResource, readAddonProductGrant } from '@cio/utils/plans';
+import { isAddonProductId, isPlanLimitResource, getAddonProductGrant } from '@cio/utils/plans';
 import type { TSyncOrgAddon } from '@cio/utils/validation/organization';
 
 export type SyncedOrganizationAddon = {
@@ -12,15 +12,16 @@ export type SyncedOrganizationAddon = {
 
 /**
  * Records the state of an add-on Polar subscription from a verified provider event. The limit it grants comes from the
- * product's metadata (`feature` and `amount`) and the subscription's seat count multiplies it; only an active or
- * past-due subscription grants anything, as with plans, and only the configured add-on products are accepted. The grant sits on the account root, so a child academy's event lands on its parent.
+ * product id and the subscription's seat count multiplies it; only an active or past-due subscription grants anything,
+ * as with plans, and only the configured add-on products are accepted. The grant sits on the account root, so a child
+ * academy's event lands on its parent.
  */
 export async function syncOrganizationAddon(input: TSyncOrgAddon): Promise<SyncedOrganizationAddon> {
   if (!isAddonProductId(input.productId)) {
     throw new AppError('Product is not an add-on', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  const grant = readAddonProductGrant(input.productMetadata);
+  const grant = getAddonProductGrant(input.productId);
 
   if (!grant || !isPlanLimitResource(grant.limitKey)) {
     throw new AppError('Product does not grant a known limit', ErrorCodes.VALIDATION_ERROR, 400);

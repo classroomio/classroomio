@@ -192,13 +192,7 @@ describe('POST /api/polar/webhook plan resolution', () => {
 });
 
 describe('POST /api/polar/webhook add-on subscriptions', () => {
-  const ADDON_PRODUCT_METADATA = { feature: 'academies', amount: '1' };
-
-  function addonEvent(
-    type: string,
-    overrides: Record<string, unknown> = {},
-    productMetadata: object = ADDON_PRODUCT_METADATA
-  ) {
+  function addonEvent(type: string, overrides: Record<string, unknown> = {}) {
     return {
       type,
       data: {
@@ -208,7 +202,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
         seats: 2,
         current_period_end: '2027-01-13T00:00:00.000Z',
         metadata: { orgId: 'org_1', triggeredBy: '2519', kind: 'addon' },
-        product: { id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, metadata: productMetadata },
+        product: { id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, metadata: {} },
         ...overrides
       }
     };
@@ -231,7 +225,6 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
         orgId: 'org_1',
         subscriptionId: 'sub_addon',
         productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
-        productMetadata: ADDON_PRODUCT_METADATA,
         seats: 2,
         status: 'active',
         currentPeriodEnd: '2027-01-13T00:00:00.000Z'
@@ -242,19 +235,13 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     expect(mocks.updateOrgPlan).not.toHaveBeenCalled();
   });
 
-  it('syncs a 1 TB storage add-on subscription with the storage product metadata', async () => {
-    const storageMetadata = { feature: 'storageBytes', amount: '1099511627776' };
-
+  it('syncs a 1 TB storage add-on subscription by its product id', async () => {
     const response = await deliver(
-      addonEvent(
-        'subscription.created',
-        {
-          product_id: EXTRA_STORAGE_ADDON_PRODUCT_ID,
-          product: { id: EXTRA_STORAGE_ADDON_PRODUCT_ID, metadata: storageMetadata },
-          seats: 1
-        },
-        storageMetadata
-      )
+      addonEvent('subscription.created', {
+        product_id: EXTRA_STORAGE_ADDON_PRODUCT_ID,
+        product: { id: EXTRA_STORAGE_ADDON_PRODUCT_ID, metadata: {} },
+        seats: 1
+      })
     );
 
     expect(response.status).toBe(200);
@@ -262,7 +249,6 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
       expect.objectContaining({
         orgId: 'org_1',
         productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
-        productMetadata: storageMetadata,
         seats: 1,
         status: 'active'
       })
@@ -291,7 +277,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     const response = await deliver(
       addonEvent('subscription.created', {
         product_id: 'rogue-product',
-        product: { id: 'rogue-product', metadata: ADDON_PRODUCT_METADATA }
+        product: { id: 'rogue-product', metadata: { feature: 'academies', amount: '1' } }
       })
     );
 

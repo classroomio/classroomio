@@ -9,7 +9,6 @@ import {
   summarizePurchases
 } from '@cio/db/queries/agent';
 import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 import { AppError } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
@@ -51,7 +50,7 @@ type AccountAiPool = {
  */
 async function getAccountAiPool(orgId: string): Promise<AccountAiPool> {
   const effective = await getEffectiveOrgLimits(orgId);
-  const activePlan = await getActiveOrganizationPlan(effective.accountRootId);
+  const activePlan = effective.plan;
   const planName = activePlan?.planName ?? 'BASIC';
   const payload = activePlan?.payload as Record<string, unknown> | null | undefined;
   const customAllowance = payload?.aiTokenAllowance as number | undefined;

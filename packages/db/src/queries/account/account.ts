@@ -5,29 +5,6 @@ import { and, count, eq, inArray, max, ne, or, type SQLWrapper } from 'drizzle-o
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
-export async function getAccountPrimary(orgId: string, dbClient: DbOrTxClient = db): Promise<TOrganization | null> {
-  try {
-    const [row] = await dbClient.select().from(schema.organization).where(eq(schema.organization.id, orgId)).limit(1);
-
-    if (!row) return null;
-
-    if (!row.parentOrganizationId) {
-      return row as TOrganization;
-    }
-
-    const [parent] = await dbClient
-      .select()
-      .from(schema.organization)
-      .where(eq(schema.organization.id, row.parentOrganizationId))
-      .limit(1);
-
-    return (parent ?? null) as TOrganization | null;
-  } catch (error) {
-    console.error('getAccountPrimary error:', error);
-    throw new Error(`Failed to resolve account primary: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
 /** The account an organization belongs to: its own id when it is the primary, its parent's id otherwise. */
 export async function getOrganizationFamilyRootId(orgId: string, dbClient: DbOrTxClient = db): Promise<string> {
   const [row] = await dbClient
@@ -39,15 +16,28 @@ export async function getOrganizationFamilyRootId(orgId: string, dbClient: DbOrT
   return row?.parentOrganizationId ?? orgId;
 }
 
+function accountFamilyFilter(rootId: string) {
+  return or(eq(schema.organization.id, rootId), eq(schema.organization.parentOrganizationId, rootId));
+}
+
+export async function getAccountPrimary(orgId: string, dbClient: DbOrTxClient = db): Promise<TOrganization | null> {
+  try {
+    const rootId = await getOrganizationFamilyRootId(orgId, dbClient);
+    const [root] = await dbClient.select().from(schema.organization).where(eq(schema.organization.id, rootId)).limit(1);
+
+    return (root ?? null) as TOrganization | null;
+  } catch (error) {
+    console.error('getAccountPrimary error:', error);
+    throw new Error(`Failed to resolve account primary: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function listOrganizationsForAccount(
   primaryOrgId: string,
   dbClient: DbOrTxClient = db
 ): Promise<TOrganization[]> {
   try {
-    const rows = await dbClient
-      .select()
-      .from(schema.organization)
-      .where(or(eq(schema.organization.id, primaryOrgId), eq(schema.organization.parentOrganizationId, primaryOrgId)));
+    const rows = await dbClient.select().from(schema.organization).where(accountFamilyFilter(primaryOrgId));
 
     return rows as TOrganization[];
   } catch (error) {
@@ -63,7 +53,7 @@ export async function countOrganizationsForAccount(primaryOrgId: string, dbClien
     const [row] = await dbClient
       .select({ count: count() })
       .from(schema.organization)
-      .where(or(eq(schema.organization.id, primaryOrgId), eq(schema.organization.parentOrganizationId, primaryOrgId)));
+      .where(accountFamilyFilter(primaryOrgId));
 
     return row?.count ?? 0;
   } catch (error) {
@@ -71,29 +61,6 @@ export async function countOrganizationsForAccount(primaryOrgId: string, dbClien
     throw new Error(
       `Failed to count account organizations: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
-  }
-}
-
-export async function listAccountOrgIds(primaryOrgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
-  const rows = await listOrganizationsForAccount(primaryOrgId, dbClient);
-  return rows.map((row) => row.id);
-}
-
-export async function getActivePlanForPrimary(
-  primaryOrgId: string,
-  dbClient: DbOrTxClient = db
-): Promise<string | null> {
-  try {
-    const [row] = await dbClient
-      .select({ planName: schema.organizationPlan.planName })
-      .from(schema.organizationPlan)
-      .where(and(eq(schema.organizationPlan.orgId, primaryOrgId), eq(schema.organizationPlan.isActive, true)))
-      .limit(1);
-
-    return row?.planName ?? null;
-  } catch (error) {
-    console.error('getActivePlanForPrimary error:', error);
-    throw new Error(`Failed to fetch active plan: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

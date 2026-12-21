@@ -35,8 +35,8 @@ import {
 } from '@api/services/course/path-gate';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildEmailFromName } from '@cio/email';
+import { getOrganizationCanRemoveBranding, buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -134,8 +134,7 @@ async function sendCohortWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, cohortId, cohortName, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
-  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCohortWelcome', {
@@ -163,8 +162,7 @@ async function sendCourseWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, course, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
-  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCourseWelcome', {
