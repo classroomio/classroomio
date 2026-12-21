@@ -6,7 +6,7 @@
   import { resolve } from '$app/paths';
   import { Progress } from '@cio/ui/base/progress';
   import { Button } from '@cio/ui/base/button';
-  import { EXTRA_STORAGE_ADDON, formatStorageBytes, isResourceLimitReached, usagePercent } from '@cio/utils/plans';
+  import { EXTRA_STORAGE_ADDON, formatStorageBytes, usagePercent } from '@cio/utils/plans';
 
   import { ActivityCard } from '$features/ui';
   import { canPurchaseExtraStorage, startAddonCheckout } from '$features/settings/utils/billing-portal-utils';
@@ -16,7 +16,8 @@
     currentOrgPath,
     currentOrgPlan,
     isOrgAdmin,
-    isSecondaryOrganization
+    isSecondaryOrganization,
+    isStorageLimitReached
   } from '$lib/utils/store/org';
   import { formatBytes, formatBytesSecondary } from '$features/media/utils';
   import type { AssetStorageSummary } from '$features/media/utils';
@@ -36,7 +37,7 @@
   const storageUsedLabel = $derived(formatStorageBytes(storageUsage?.used ?? 0));
   const storageLimitLabel = $derived(storageUsage?.limit == null ? null : formatStorageBytes(storageUsage.limit));
   const storagePercent = $derived(usagePercent(storageUsage?.used ?? 0, storageUsage?.limit));
-  const isStorageFull = $derived(isResourceLimitReached(storageUsage) && storageUsage?.limit !== 0);
+  const isStorageFull = $derived($isStorageLimitReached);
 
   const canBuyStorage = $derived(
     canPurchaseExtraStorage({
