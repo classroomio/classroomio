@@ -1,8 +1,10 @@
 import {
   PUBLIC_API_ORGANIZATION_OVERVIEW_SECTION_NOTES,
   ZPublicApiOrganizationOverviewQuery,
+  ZPublicApiTranscriptionHistoryQuery,
   ZPublicApiUpdateOrganization,
-  ZPublicApiUpdateOrganizationCustomization
+  ZPublicApiUpdateOrganizationCustomization,
+  ZPublicApiUpdateTranscription
 } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
@@ -25,11 +27,13 @@ const UPDATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, id
 
 const updateOrganizationShape = ZPublicApiUpdateOrganization.shape as unknown as ZodRawShapeCompat;
 const updateCustomizationShape = ZPublicApiUpdateOrganizationCustomization.shape as unknown as ZodRawShapeCompat;
+const transcriptionHistoryShape = ZPublicApiTranscriptionHistoryQuery.shape as unknown as ZodRawShapeCompat;
+const updateTranscriptionShape = ZPublicApiUpdateTranscription.shape as unknown as ZodRawShapeCompat;
 
 export function registerOrganizationTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'get_organization',
-    `Get the organization's name, logo and theme; ${ORG_ADMIN_RULE}.`,
+    `Get the organization's name, logo, theme, active plan and usage against its plan limits (learners, team members, organizations in the account (field academies), templates, courses, storage in bytes, included transcription minutes used this month; learners, team seats, courses and storage are pooled across the primary organization and the account's other organizations; a null limit is unlimited) and studentLockAt, the date learners lose access when the account has more organizations than its plan allows (null when open); ${ORG_ADMIN_RULE}.`,
     {},
     READ_ONLY,
     async () => jsonContent(await apiClient.getOrganization())
@@ -73,6 +77,34 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
     async (args) => {
       const payload = ZPublicApiUpdateOrganizationCustomization.parse(args);
       return jsonContent(await apiClient.updateOrganizationCustomization(payload));
+    }
+  );
+
+  server.tool(
+    'get_transcription_settings',
+    `Get whether video transcription is on for the organization and the account's transcription minutes: the month's included minutes, bought minutes left, minutes held by running transcriptions and minutes available now (null when unlimited); ${ORG_TEAM_RULE}.`,
+    {},
+    READ_ONLY,
+    async () => jsonContent(await apiClient.getTranscriptionSettings())
+  );
+
+  server.tool(
+    'get_transcription_history',
+    `List a page of the transcriptions and the bought minute packs, newest first: each transcription's video, organization, minutes used and when, and each pack's minutes, amount and refund; ${ORG_ADMIN_RULE}. The primary organization sees the whole account; any other organization sees only its own transcriptions and no packs. Pass page and limit to read older rows; hasMoreUsage and hasMorePurchases say whether another page exists.`,
+    transcriptionHistoryShape,
+    READ_ONLY,
+    async (args) =>
+      jsonContent(await apiClient.getTranscriptionHistory(ZPublicApiTranscriptionHistoryQuery.parse(args)))
+  );
+
+  server.tool(
+    'update_transcription_settings',
+    `Turn automatic video transcription on or off for the organization; ${ORG_ADMIN_RULE}. It is off by default. While it is on, every uploaded video is transcribed once its processing finishes and each transcript uses the account's transcription minutes; videos uploaded earlier are not transcribed.`,
+    updateTranscriptionShape,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiUpdateTranscription.parse(args);
+      return jsonContent(await apiClient.updateTranscriptionSettings(payload));
     }
   );
 }

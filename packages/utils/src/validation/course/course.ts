@@ -644,3 +644,12 @@ export const ZAddableCoursesQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20)
 });
 export type TAddableCoursesQuery = z.infer<typeof ZAddableCoursesQuery>;
+
+/** Share scope of a course template: its own organization, or every organization in the account. */
+export const ZTemplateShareScope = z.enum(['ORGANIZATION', 'ACCOUNT']);
+export type TTemplateShareScope = z.infer<typeof ZTemplateShareScope>;
+
+export const ZSetCourseTemplateSharing = z.object({
+  scope: ZTemplateShareScope
+});
+export type TSetCourseTemplateSharing = z.infer<typeof ZSetCourseTemplateSharing>;

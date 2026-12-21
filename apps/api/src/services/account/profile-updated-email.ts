@@ -1,6 +1,7 @@
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
 import { getAppBaseUrl, getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { getOrganizationById, getOrganizationByProfileId } from '@cio/db/queries/organization';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { ROLE } from '@cio/utils/constants';
 import { isEmailLocale } from '@cio/utils/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
@@ -28,6 +29,7 @@ export async function sendProfileUpdatedEmail(
     const org = membership ?? (actor.kind === 'org_admin' ? await getOrganizationById(actor.orgId) : null) ?? undefined;
     const isStudent = membership?.roleId === ROLE.STUDENT;
     const changedBy = actor.kind === 'org_admin' && actor.actorId !== previous.id ? 'admin' : 'self';
+    const branding = await buildOrgEmailBranding(org);
 
     await enqueueTransactionalEmail('profileUpdated', {
       to: previous.email,
@@ -39,7 +41,7 @@ export async function sendProfileUpdatedEmail(
         changedAt: new Date().toISOString(),
         locale: isEmailLocale(previous.locale) ? previous.locale : 'en',
         loginUrl: isStudent && org ? getDashboardBaseUrl(org) : getAppBaseUrl(),
-        branding: buildEmailBranding(org)
+        branding
       },
       from: org?.name ? buildEmailFromName(`${org.name} (via ClassroomIO.com)`) : undefined
     });

@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorCodes } from '@cio/utils/errors';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 const mocks = vi.hoisted(() => ({
   createOrGetAssetByStorageKey: vi.fn(),
   createAssetAndUsage: vi.fn(),
   getAssetOrganizationIdsByAssetIds: vi.fn(),
   getAssetOrganizationIdsByStorageKeys: vi.fn(),
+  getMeteredBytesByStorageKey: vi.fn(),
+  getAssetById: vi.fn(),
+  updateAsset: vi.fn(),
+  assertStorageCapacityOrThrow: vi.fn(),
   isRedisConfigured: vi.fn(),
   enqueueMediaPostProcessingSpy: vi.fn()
 }));
@@ -17,7 +21,40 @@ vi.mock('@cio/db/queries/assets', async (importOriginal) => {
     createOrGetAssetByStorageKey: mocks.createOrGetAssetByStorageKey,
     createAssetAndUsage: mocks.createAssetAndUsage,
     getAssetOrganizationIdsByAssetIds: mocks.getAssetOrganizationIdsByAssetIds,
-    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys
+    getAssetOrganizationIdsByStorageKeys: mocks.getAssetOrganizationIdsByStorageKeys,
+    getMeteredBytesByStorageKey: mocks.getMeteredBytesByStorageKey,
+    getAssetById: mocks.getAssetById,
+    updateAsset: mocks.updateAsset
+  };
+});
+
+vi.mock('@cio/db/drizzle', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    db: { transaction: async (run: (tx: unknown) => unknown) => run({ __tx: true }) }
+  };
+});
+
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, lockAccountRoot: vi.fn() };
+});
+
+vi.mock('@cio/core/services/assets/storage-limit', () => ({
+  assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
+}));
+
+vi.mock('@cio/core/services/organization/plan-features', () => ({
+  assertVideoUploadPlan: async () => undefined
+}));
+
+vi.mock('@cio/core/utils/s3', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    headVideoObject: async () => ({ exists: false, byteSize: 0 }),
+    headDocumentObject: async () => ({ exists: false, byteSize: 0 })
   };
 });
 
@@ -31,7 +68,11 @@ vi.mock('@cio/core/services/jobs/media-jobs', async (importOriginal) => {
   return { ...actual, startMediaJob: vi.fn().mockResolvedValue({ id: 'media-job-1' }) };
 });
 
-import { createAndAttachAssetService, createAssetFromUploadService } from '@cio/core/services/assets/assets';
+import {
+  createAndAttachAssetService,
+  createAssetFromUploadService,
+  updateAssetService
+} from '@cio/core/services/assets/assets';
 import type { TAssetCreateAndAttach, TAssetCreateUpload } from '@cio/utils/validation/assets';
 
 const callerOrgId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
@@ -56,6 +97,8 @@ describe('asset storage key ownership', () => {
     mocks.isRedisConfigured.mockReturnValue(false);
     mocks.getAssetOrganizationIdsByAssetIds.mockResolvedValue(new Map());
     mocks.getAssetOrganizationIdsByStorageKeys.mockResolvedValue(new Map());
+    mocks.getMeteredBytesByStorageKey.mockResolvedValue(0);
+    mocks.assertStorageCapacityOrThrow.mockResolvedValue(undefined);
     mocks.createOrGetAssetByStorageKey.mockResolvedValue({
       id: 'asset-1',
       organizationId: callerOrgId,
@@ -88,6 +131,7 @@ describe('asset storage key ownership', () => {
       ).rejects.toMatchObject({ code: ErrorCodes.FORBIDDEN });
 
       expect(mocks.createOrGetAssetByStorageKey).not.toHaveBeenCalled();
+      expect(mocks.assertStorageCapacityOrThrow).not.toHaveBeenCalled();
     });
 
     it('rejects a storage key scoped to another organization asset id', async () => {
@@ -119,6 +163,7 @@ describe('asset storage key ownership', () => {
         createAssetFromUploadService(callerOrgId, profileId, uploadAsset({ storageKey }))
       ).resolves.toBeDefined();
 
+      expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(callerOrgId, 1000, { __tx: true });
       expect(mocks.createOrGetAssetByStorageKey).toHaveBeenCalledOnce();
     });
 
@@ -185,6 +230,60 @@ describe('asset storage key ownership', () => {
       ).resolves.toBeDefined();
 
       expect(mocks.createAssetAndUsage).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('updateAssetService', () => {
+    const assetId = 'e4d3c2b1-0000-4000-8000-000000000000';
+
+    function storedAsset(overrides: Record<string, unknown> = {}) {
+      return {
+        id: assetId,
+        organizationId: callerOrgId,
+        kind: 'image',
+        provider: 'upload',
+        status: 'archived',
+        isExternal: false,
+        byteSize: 5000,
+        metadata: {},
+        ...overrides
+      };
+    }
+
+    beforeEach(() => {
+      mocks.updateAsset.mockImplementation(async (_id, _orgId, data) => storedAsset(data));
+    });
+
+    it('checks storage for the bytes an archived upload brings back when it is restored', async () => {
+      mocks.getAssetById.mockResolvedValue(storedAsset());
+
+      await expect(updateAssetService(callerOrgId, assetId, { status: 'active' })).resolves.toMatchObject({
+        status: 'active'
+      });
+
+      expect(mocks.assertStorageCapacityOrThrow).toHaveBeenCalledWith(callerOrgId, 5000, { __tx: true });
+    });
+
+    it('refuses to restore an archived upload past the storage limit', async () => {
+      mocks.getAssetById.mockResolvedValue(storedAsset());
+      mocks.assertStorageCapacityOrThrow.mockRejectedValue(
+        new AppError('Storage limit reached', ErrorCodes.STORAGE_LIMIT_REACHED, 403, 'storageBytes')
+      );
+
+      await expect(updateAssetService(callerOrgId, assetId, { status: 'active' })).rejects.toMatchObject({
+        code: ErrorCodes.STORAGE_LIMIT_REACHED
+      });
+
+      expect(mocks.updateAsset).not.toHaveBeenCalled();
+    });
+
+    it('does not check storage when an asset is renamed or is already active', async () => {
+      mocks.getAssetById.mockResolvedValue(storedAsset({ status: 'active' }));
+
+      await updateAssetService(callerOrgId, assetId, { title: 'Renamed' });
+      await updateAssetService(callerOrgId, assetId, { status: 'active' });
+
+      expect(mocks.assertStorageCapacityOrThrow).not.toHaveBeenCalled();
     });
   });
 });

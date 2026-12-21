@@ -10,7 +10,9 @@
   import { courseTemplateApi } from '$features/course/api';
   import { templateCardSubtitle, templateTypeBadge } from '$features/course/utils/template-display';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgLimits, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
+  import { isResourceLimitReached } from '@cio/utils/plans';
   import { onMount } from 'svelte';
 
   const GALLERY_HIDDEN_STORAGE_KEY = 'classroomio_hide_template_gallery';
@@ -42,6 +44,16 @@
     } catch {
       return;
     }
+  }
+
+  function onBlankCourse() {
+    if (isResourceLimitReached($currentOrgLimits.courses)) {
+      openLimitReachedPrompt('courses');
+
+      return;
+    }
+
+    goto(`${$currentOrgPath}/courses?create=true`);
   }
 
   onMount(() => {
@@ -125,7 +137,7 @@
               blank
               title={$t('course_templates.row.blank')}
               subtitle={$t('course_templates.row.blank_subtitle')}
-              onclick={() => goto(`${$currentOrgPath}/courses?create=true`)}
+              onclick={onBlankCourse}
             />
           </div>
         {/if}

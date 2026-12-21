@@ -8,7 +8,7 @@ export interface EnqueueLessonVideoPipelineInput {
   assetId: string;
   storageKey: string;
   actorContext: TActorContext;
-  /** Skip transcription (e.g. when no AssemblyAI key is configured). */
+  /** Adds the transcription steps. Off unless a caller has already checked the organization can be charged. */
   withTranscription?: boolean;
 }
 
@@ -62,7 +62,7 @@ function pipelineJobId(mediaJobId: string, jobName: string): string {
 export async function enqueueLessonVideoPipeline(
   input: EnqueueLessonVideoPipelineInput
 ): Promise<EnqueueLessonVideoPipelineResult> {
-  const { mediaJobId, assetId, storageKey, actorContext, withTranscription = true } = input;
+  const { mediaJobId, assetId, storageKey, actorContext, withTranscription = false } = input;
 
   const sharedData = { mediaJobId, assetId, storageKey, actorContext };
   const flow = getFlowProducer();

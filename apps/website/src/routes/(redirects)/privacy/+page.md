@@ -51,7 +51,7 @@ This Policy applies when you interact with us by doing any of the following:
 When you create an account, use ClassroomIO, or contact us, we collect the Personal Data needed to provide the service. This may include:
 
 - Account information such as your name, email address, password or authentication method, organization membership, and role
-- Course and workspace content that you or your organization create, upload, submit, or manage in ClassroomIO
+- Course and organization content that you or your organization create, upload, submit, or manage in ClassroomIO
 - AI feature inputs and outputs, such as prompts, chat messages, generated content, selected course context, documents you choose to reference, video audio sent for transcription, transcripts, and AI usage records
 - Communications, support requests, feedback, and preferences that you choose to share with us
 - Billing, subscription, and transaction records where you or your organization purchase paid services. Payment card details are processed by our payment providers and are not stored by ClassroomIO.
@@ -143,7 +143,7 @@ This list may change as we update our vendors; material changes will be reflecte
 
 ClassroomIO includes AI-assisted features that can help create and edit course content, generate titles and text, summarize conversations, provide tutoring support, and transcribe uploaded videos. When you use these features, we process the information needed to provide the requested output. This may include your prompts, chat messages, selected model, course, lesson, exercise, document or media context, uploaded audio or video-derived audio for transcription, AI outputs, transcripts, token usage, and related diagnostic information.
 
-We may send the minimum information needed for an AI request to third-party AI model or transcription providers, including providers such as OpenAI, Anthropic, Google, and Moonshot where those providers are configured for the service. Those providers process the information to return the requested AI output and operate their services under their own applicable terms, policies, and data-processing commitments.
+We may send the minimum information needed for an AI request to third-party AI model or transcription providers, including providers such as OpenAI, Anthropic, Google, Moonshot, and AssemblyAI where those providers are configured for the service. Those providers process the information to return the requested AI output and operate their services under their own applicable terms, policies, and data-processing commitments.
 
 ClassroomIO does not use your organization's course content, prompts, uploaded files, or AI outputs to train a general-purpose AI model unless we tell you and obtain any consent required by applicable law. AI outputs may be inaccurate or incomplete, so you should review generated content before relying on it or publishing it to learners.
 

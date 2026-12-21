@@ -1,20 +1,20 @@
 ---
 title: OAuth for integrations
-description: Let a third-party platform act on a ClassroomIO workspace on behalf of an admin, without sharing an API key.
+description: Let a third-party platform act on a ClassroomIO organization on behalf of an admin, without sharing an API key.
 last_reviewed: '2026-10-31'
 ---
 
-ClassroomIO is an OAuth 2.1 authorization server. A platform that cannot hold a long-lived secret registers itself, sends a workspace admin through a consent screen, and receives short-lived tokens it can use with the public API and the remote MCP endpoint.
+ClassroomIO is an OAuth 2.1 authorization server. A platform that cannot hold a long-lived secret registers itself, sends an organization admin through a consent screen, and receives short-lived tokens it can use with the public API and the remote MCP endpoint.
 
 Use [Connect an MCP client](/developers/mcp/setup) when you run the client yourself; it signs in the same way. To connect Claude or ChatGPT you do not need this page: see [Connect from Claude or ChatGPT](/developers/mcp/remote).
 
 ## What the admin sees
 
 1. The platform sends the admin to ClassroomIO to sign in.
-2. The consent screen names the platform, lists the permissions in plain language, lets the admin pick the workspace the platform may act on, and shows where approval will send the browser. The ClassroomIO Zapier app sends `prompt=consent`, so reconnecting always shows this screen. What the admin approves replaces the platform's earlier grant in that workspace. Access tokens issued earlier that carry a scope the new grant no longer covers are rejected from then on; the first such token presented to the API also deletes the grant's stale access and refresh tokens, so refresh tokens stop working at that point too. A request with `prompt=none` fails instead of showing UI (`login_required` when signed out, `consent_required` when approval is still needed, `interaction_required` while workspace selection is pending). Read the `scope` field of the token response to see what was granted.
+2. The consent screen names the platform, lists the permissions in plain language, lets the admin pick the organization the platform may act on, and shows where approval will send the browser. The ClassroomIO Zapier app sends `prompt=consent`, so reconnecting always shows this screen. What the admin approves replaces the platform's earlier grant in that organization. Access tokens issued earlier that carry a scope the new grant no longer covers are rejected from then on; the first such token presented to the API also deletes the grant's stale access and refresh tokens, so refresh tokens stop working at that point too. A request with `prompt=none` fails instead of showing UI (`login_required` when signed out, `consent_required` when approval is still needed, `interaction_required` while organization selection is pending). Read the `scope` field of the token response to see what was granted.
 3. After approval the platform receives an authorization code and exchanges it for tokens.
 
-Only workspace admins can connect a platform. Access follows the admin's role: if they stop being an admin of that workspace, the platform loses access and its grant is deleted.
+Only organization admins can connect a platform. Access follows the admin's role: if they stop being an admin of that organization, the platform loses access and its grant is deleted.
 
 ## Discovery
 
@@ -87,7 +87,7 @@ curl https://api.classroomio.com/public-api/v1/team \
   -H "Authorization: Bearer <access_token>"
 ```
 
-OAuth tokens use the same public API routes and the same scopes as automation keys, and they require the same plan access. They are subject to the same rate limit — one 100-requests-per-minute budget per OAuth connection. The ClassroomIO Zapier integration follows the same rule; it has no separate per-plan quotas. A request fails with `401` when the token is expired or revoked, and with `403` and code `INSUFFICIENT_SCOPE` when the token does not carry the scope the route needs; `requiredScope` names the missing scope. Tokens issued to the ClassroomIO Zapier app are also limited to the routes the app calls: any other route returns `403` with code `FORBIDDEN`, whatever the token's scopes allow.
+OAuth tokens use the same public API routes and the same scopes as automation keys, and they require the same plan access. They are subject to the same rate limit as API keys, with one budget per OAuth connection: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes per minute on Early Adopter, plus the shared organization budget described in [Rate limits](/api/rate-limits). The ClassroomIO Zapier integration follows the same rule, so each of its connections gets the limit of the plan it acts on. A request fails with `401` when the token is expired or revoked, and with `403` and code `INSUFFICIENT_SCOPE` when the token does not carry the scope the route needs; `requiredScope` names the missing scope. Tokens issued to the ClassroomIO Zapier app are also limited to the routes the app calls: any other route returns `403` with code `FORBIDDEN`, whatever the token's scopes allow.
 
 ## Token lifetime
 
@@ -112,13 +112,13 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 | Learning paths        | `learning_path:read`, `learning_path:write`                            |
 | Audience              | `audience:read`, `audience:write`                                      |
 | Team                  | `team:read`, `team:write`                                              |
-| Workspace             | `organization:read`, `organization:write`, `organization:domain:write` |
+| Organization          | `organization:read`, `organization:write`, `organization:domain:write` |
 | Analytics and media   | `analytics:read`, `media:write`                                        |
 | Webhook subscriptions | `webhook:subscription:read`, `webhook:subscription:write`              |
 
-`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the workspace.
+`analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the organization.
 
-`course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the workspace.
+`course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the organization.
 
 ### New permissions
 
@@ -183,7 +183,7 @@ curl "https://api.classroomio.com/public-api/v1/webhooks/samples?eventType=cours
   -H "Authorization: Bearer <access_token>"
 ```
 
-This returns up to three recent real event payloads from the workspace, or the documented event example if no events of that type have occurred yet.
+This returns up to three recent real event payloads from the organization, or the documented event example if no events of that type have occurred yet.
 
 ### Unsubscribing
 
@@ -198,7 +198,7 @@ curl -X DELETE https://api.classroomio.com/public-api/v1/webhooks/subscriptions/
 
 - Subscriptions are managed per OAuth grant: if the admin revokes access or loses their admin role, all subscriptions created by that app are deleted immediately.
 - A subscription is also deleted when its target URL answers `410 Gone`, or when a delivery finds that its grant no longer belongs to an active admin. ClassroomIO doesn't email admins about failing managed subscriptions.
-- Managed subscriptions do not count toward the workspace's manual 20-endpoint webhook cap.
+- Managed subscriptions do not count toward the organization's manual 20-endpoint webhook cap.
 - A subscription that ClassroomIO auto-disabled after repeated delivery failures is reactivated, with its failure count reset, the next time the app subscribes the same event on the same target URL. Subscribing the same URL to a different event fails with `409 WEBHOOK_SUBSCRIPTION_CONFLICT`.
 
 ## Manage connected apps

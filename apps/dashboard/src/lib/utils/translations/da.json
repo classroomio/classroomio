@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "For mange anmodninger",
       "description": "Vent {seconds} sekunder, og prøv derefter igen."
+    },
+    "student_locked_page": {
+      "title": "Denne akademi er midlertidigt utilgængeligt",
+      "description": "Kursister kan ikke åbne dette akademi lige nu. Prøv igen senere, eller kontakt akademiets team."
     }
   },
   "validations": {
@@ -473,7 +477,10 @@
       "added_to_lesson": "Video tilføjet til lektion",
       "document_added_to_lesson": "Dokument føjet til lektionen",
       "documents_added_to_lesson": "Dokumenter føjet til lektionen",
-      "transcript_unavailable": "Transskription utilgængelig"
+      "transcript_unavailable": "Transskription utilgængelig",
+      "transcription_disabled": "Transskription er slået fra for denne organisation",
+      "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video",
+      "transcription_failed": "Transskription mislykkedes"
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -506,13 +513,15 @@
       "url_copy_failed": "Kunne ikke kopiere URL"
     },
     "account": {
-      "workspaceCreated": "Arbejdsrum oprettet",
-      "workspaceDeleted": "Arbejdsområdet er slettet",
-      "workspace_limit_reached": "Du har nået grænsen for dit arbejdsområde. Kontakt os for at udvide.",
-      "plan_upgrade_required": "Multi-arbejdsområde er en Enterprise-funktion. Opgrader for at tilføje flere arbejdsområder.",
-      "workspace_is_primary": "Du kan ikke slette det primære arbejdsområde.",
-      "workspace_not_found": "Arbejdsområdet blev ikke fundet.",
-      "not_primary_workspace": "Skift til dit primære arbejdsområde for at administrere kontoarbejdsområder."
+      "organizationCreated": "Organisation oprettet",
+      "organizationDeleted": "Organisation slettet",
+      "organization_limit_reached": "Du har nået din grænse for organisationer. Kontakt os for at udvide den.",
+      "plan_upgrade_required": "Din plan omfatter én organisation. Opgrader for at tilføje flere organisationer.",
+      "organization_is_primary": "Du kan ikke slette den primære organisation.",
+      "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
+      "organization_not_found": "Organisationen blev ikke fundet.",
+      "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer.",
+      "siteAddressCopied": "Webstedsadresse kopieret"
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -608,7 +617,13 @@
       "courses_created": "SCORM-kursuskladder oprettet",
       "courses_create_failed": "Kunne ikke oprette kurser ud fra pakker"
     },
-    "course_fetch_failed": "Kunne ikke hente kursus"
+    "course_fetch_failed": "Kunne ikke hente kursus",
+    "transcription": {
+      "enabled": "Videotransskription slået til",
+      "disabled": "Videotransskription slået fra",
+      "update_failed": "Kunne ikke opdatere videotransskription",
+      "purchase_success": "Tak! Dine minutter vises om et øjeblik."
+    }
   },
   "explore": {
     "heading": "Udforsk",
@@ -710,9 +725,14 @@
     "download_course": "Opgrader for at downloade kursus",
     "required": "Opgradering påkrævet",
     "enterprise_required": "Denne funktion kræver en Enterprise-plan.",
-    "public_api_required": "Opgrader til Early Adopter eller Enterprise for at få adgang til det offentlige API.",
+    "public_api_required": "Opgrader for at få adgang til den offentlige API.",
     "unlock_field": "Opgrader for at låse denne indstilling op",
-    "webhooks_required": "Opgrader til Early Adopter eller Enterprise for at bruge webhooks."
+    "webhooks_required": "Opgrader for at bruge webhooks.",
+    "zapier_required": "Opgrader for at forbinde Zapier.",
+    "storage_full": "Denne fil kan ikke være i din lagerplads på {limit}. Opgrader din plan, eller slet medier for at frigøre plads.",
+    "learning_paths": "Læringsstier er inkluderet i Growth og højere planer. Opgrader for at oprette og redigere stier.",
+    "unlock_with_plan": "Opgrader til {plan} for at låse dette op",
+    "video": "Opgrader din plan for at uploade lektionsvideoer og generere transskriptioner"
   },
   "student_progress": {
     "courses": "Kurser",
@@ -1716,10 +1736,12 @@
             "custom": "Brugerdefineret"
           },
           "student_limit_reached": "Du har nået din plans elevgrænse. Opgrader for at invitere flere elever.",
+          "student_limit_existing_seats_only": "Du har nået din plans grænse for elever. Du kan stadig tilføje personer, der allerede har en elevplads på denne konto.",
           "revoke_course_access": "Fjern adgang til dette kursus",
           "outcomes": {
             "title": "Resultater",
             "enrolled": "Tilføjet til kurset",
+            "added": "Tilføjet",
             "already_enrolled": "Er allerede på dette kursus",
             "invited": "Inviteret",
             "archived": "Arkiveret medlem",
@@ -2770,6 +2792,30 @@
                 "skipped": "Ikke kodet",
                 "failed_hint": "Kodning mislykkedes. Videoen afspilles stadig i original kvalitet.",
                 "skipped_hint": "Adaptiv kodning er slået fra, så dette afspilles i original kvalitet."
+              },
+              "transcription": {
+                "generate": "Generér transskription",
+                "generate_minutes": "Generér transskription · ~{minutes} min",
+                "retranscribe": "Transskribér igen",
+                "retranscribe_minutes": "Transskribér igen · ~{minutes} min",
+                "transcribe": "Transskribér",
+                "cancel": "Annuller",
+                "turn_on": "Slå til i Indstillinger › Video",
+                "ask_admin_turn_on": "Bed en administrator om at slå transskription til",
+                "needs_minutes": "Generér transskription · kræver {minutes} min",
+                "buy_minutes": "Køb minutter",
+                "ask_admin_buy": "Bed en administrator om at købe transskriptionsminutter",
+                "chip_off": "Transskription fra",
+                "chip_off_tooltip": "Transskription er slået fra for denne organisation.",
+                "chip_exhausted": "Ingen minutter",
+                "chip_exhausted_tooltip": "Denne video kræver {minutes} min; {left} min tilbage.",
+                "confirm_title": "Transskribér denne video?",
+                "confirm_retranscribe_title": "Transskribér denne video igen?",
+                "confirm_uses": "Det bruger omkring {minutes} transskriptionsminutter.",
+                "confirm_uses_left": "Det bruger omkring {minutes} transskriptionsminutter. Du har {left} min tilbage.",
+                "confirm_unknown_length": "Minutter trækkes efter videoens længde, når den er transskriberet.",
+                "confirm_retranscribe_warning": "Det erstatter den nuværende transskription og bruger minutter igen.",
+                "off_tooltip": "Transskription er slået fra som standard. Slå den til i Indstillinger › Video. Hver transskription bruger derefter kontoens minutter."
               }
             },
             "slide": {
@@ -3216,7 +3262,7 @@
           "activity_scorm_title_label": "Pakketitel",
           "activity_scorm_title_placeholder": "f.eks. introduktion til arbejdspladssikkerhed",
           "activity_scorm_gated": "Betalte abonnementer",
-          "activity_scorm_upgrade_notice": "SCORM-pakker er inkluderet i alle betalte abonnementer. Opgrader for at tilføje pakker til dine kurser.",
+          "activity_scorm_upgrade_notice": "SCORM-pakker er inkluderet fra Growth-abonnementet. Opgrader for at tilføje pakker til dine kurser.",
           "activity_scorm_upgrade_cta": "Se abonnementer",
           "activity_scorm_license_notice": "SCORM-pakker kræver en virksomhedslicens på denne server. Eleverne beholder adgang til eksisterende pakker.",
           "activity_scorm_default_title": "SCORM-pakke"
@@ -3421,8 +3467,6 @@
             "completion_modules_graded_only": "Kun moduler med bedømmelse",
             "completion_modules_helper": "\"Kun moduler med bedømmelse\" giver kursister mulighed for at springe valgfrie spørgeskemaer og ordlister over. Kun moduler, der kræver beståelse eller en registreret score, er afgørende for gennemførelsen.",
             "completion_modules_single_note": "Denne pakke indeholder kun ét modul, så indstillingen for omfang af gennemførelse er ikke relevant.",
-            "no_package_hint": "Vedhæft en pakke for at se dens beståelseskrav og spore færdiggørelse.",
-            "no_package_score_hint": "Eleverne vil gennemføre denne aktivitet ved at opnå mindst {score}%.",
             "completion_modules_no_package_note": "Der er endnu ikke tilknyttet nogen pakke. Regler for flere moduler gælder, når en pakke er uploadet.",
             "rule_auto_no_package_hint": "Bruger pakkens beståelsesmærke, hvis den har et, eller markerer som fuldført, når det er færdigt.",
             "rule_completed_hint": "Eleverne gennemfører denne aktivitet ved blot at færdiggøre indholdet, uanset resultatet.",
@@ -3467,8 +3511,8 @@
               "external_launch": "Denne pakke åbner indhold fra et andet websted, som ikke kan gemme fremskridt her.",
               "assets_only": "Intet i denne pakke rapporterer fremskridt.",
               "not_a_zip": "Denne fil er ikke en gyldig ZIP-fil.",
-              "file_too_large": "Denne fil er større end grænsen for arbejdsområdet.",
-              "total_too_large": "Den udpakkede pakke er større end grænsen for arbejdsområdet.",
+              "file_too_large": "Denne fil overskrider uploadgrænsen.",
+              "total_too_large": "Den udpakkede pakke overskrider uploadgrænsen.",
               "too_many_entries": "Denne pakke indeholder for mange filer.",
               "compression_bomb": "Denne pakke bestod ikke sikkerhedstjekket.",
               "unsafe_path": "Denne pakke indeholder usikre filstier.",
@@ -3983,10 +4027,10 @@
       },
       "drafting": {
         "heading": "Udarbejdelse af din kursusidé",
-        "subtext": "Vi forvandler din prompt til en kursustitel og et arbejdsområde.",
+        "subtext": "Vi gør din prompt til en kursustitel og en disposition.",
         "step_reading": "Læser din prompt",
         "step_naming": "Navngiv dit kursus",
-        "step_building": "Oprettelse af dit arbejdsområde"
+        "step_building": "Opretter dit kursus"
       },
       "untitled_course": "Unavngivet kursus",
       "untitled_course_description": "Kursusdetaljer vil blive udfyldt af assistenten efter opsætning.",
@@ -4074,7 +4118,20 @@
       "button": "Afslut",
       "back": "Tilbage",
       "next": "Næste",
-      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?"
+      "path_selector_title": "Hvordan vil du gerne oprette dette kursus?",
+      "from_library": "Start fra biblioteket",
+      "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+      "from_library_select": "Skabeloner",
+      "from_library_search": "Find en skabelon",
+      "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+      "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+      "from_library_error": "Skabelonerne kunne ikke indlæses.",
+      "from_library_retry": "Prøv igen",
+      "from_library_create": "Opret {count} kursus(er)",
+      "from_library_fallback_title": "Kursus uden titel",
+      "library": {
+        "created": "{count} kursus(er) oprettet ud fra skabeloner"
+      }
     },
     "course_card": {
       "empty_title": "Ingen kurser oprettet",
@@ -4327,6 +4384,7 @@
         "save": "Gem",
         "your_domain": "Dit domæne",
         "custom_domain_error": "Du kan ikke tilføje et topniveaudomæne som brugerdefineret domæne. Brug i stedet et underdomæne som 'kurser.[dit websted].com' eller 'www.[dit websted].com'.",
+        "plan_required": "Brugerdefinerede domæner kræver Growth-planen eller højere.",
         "custom_domain_not_classroomio": "Domæne må ikke indeholde \"classroomio\"",
         "custom_domain_success": "Tilpasset domæne blev tilføjet",
         "dns_description": "Indstil følgende registrering på din DNS-udbyder for at fortsætte:",
@@ -4433,8 +4491,8 @@
   },
   "org_chooser": {
     "page_title": "Dine organisationer",
-    "title": "Vælg et akademi for at fortsætte",
-    "subtitle": "Du har adgang til {count, plural, one {# akademi} other {# akademier}}. Vælg, hvor du vil lande.",
+    "title": "Vælg en organisation for at fortsætte",
+    "subtitle": "Du har adgang til {count, plural, one {# organisation} other {# organisationer}}. Vælg, hvor du vil hen.",
     "managed_heading": "Organisationer, du administrerer",
     "learning_heading": "Lærer i",
     "invites_heading": "Ventende invitationer",
@@ -4448,7 +4506,7 @@
     "create_description": "Opret en organisation, udgiv kurser og inviter dine egne elever.",
     "create_cta": "Opret organisation",
     "for_teams": "For teams",
-    "different_account": "Kan du ikke finde dit akademi?",
+    "different_account": "Kan du ikke se din organisation?",
     "different_account_cta": "Prøv en anden e-mailadresse"
   },
   "setup": {
@@ -4495,7 +4553,7 @@
       "heading": "Opgraderingsplan",
       "thanks": "Tak for din støtte",
       "plan": "Din plan kommer med fede frynsegoder og fordele, herunder adgang til alle fremtidige funktioner, vi frigiver.",
-      "save": "Spar 2 måneder",
+      "save": "Spar 50 %",
       "close": "Luk",
       "learn": "Få flere oplysninger",
       "month": "måned",
@@ -4503,6 +4561,7 @@
       "annually": "Årligt",
       "popular": "Populært",
       "per_org": "Per organisation",
+      "per_year": "om året",
       "priced_low": {
         "eyebrow_open": "Early Adopter-pris · {days, plural, one {# dag tilbage} other {# dage tilbage}}",
         "eyebrow_closing": "Early Adopter-pris · Sidste {days} dage",
@@ -4511,6 +4570,83 @@
         "title_closing": "Lav pris med vilje. Lukker snart.",
         "body": "Vi holder ClassroomIO billig, fordi vi bygger det sammen med vores kunder, ikke kun til dem. Lås dagens pris inden {date}. Derefter lukker Early Adopter-planen, og nye priser træder i kraft.",
         "link": "Læs hvorfor vi gør det"
+      },
+      "cta": {
+        "upgrade": "Opgrader",
+        "switch": "Skift til {plan}",
+        "current": "Nuværende plan",
+        "unavailable": "Kommer snart",
+        "admin_only": "Kun administratorer kan ændre planen",
+        "contact": "Kontakt os",
+        "free": "Gratis"
+      },
+      "early_adopter_switch": {
+        "title": "Forlad Early Adopter-planen?",
+        "body": "Når du skifter til {plan}, ophører din Early Adopter-plan permanent. Early Adopter-fordele, som {plan} ikke indeholder, stopper, når du skifter, og du kan ikke skifte tilbage.",
+        "billing_change": "Dit nuværende abonnement flyttes til {plan}, så du kun bliver faktureret én gang.",
+        "billing_checkout": "Når du har tilmeldt dig, skal du opsige dit Early Adopter-abonnement under fakturering, så du ikke bliver faktureret to gange.",
+        "cancel": "Behold Early Adopter",
+        "confirm": "Skift til {plan}",
+        "card_warning": "Du er på Early Adopter. Skift til et af abonnementerne nedenfor afslutter Early Adopter for altid, og nogle fordele følger ikke med."
+      },
+      "per_month_billed": "om måneden, faktureret månedligt",
+      "per_month_note": "≈ {currency}{price}/md. ved årlig betaling",
+      "complete": {
+        "label": "Opgradering gennemført",
+        "title": "Du er på {plan}. Og du har os alle sammen i ryggen.",
+        "body": "Tak fordi du stoler på os med din kundetræning. Vi har bygget det her til teams som dit, og vi sætter ikke farten ned.",
+        "start": "Kom i gang",
+        "see_included": "Se hvad der er inkluderet",
+        "photo_alt": "ClassroomIO-teamet til DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Nedgrader til Free",
+        "title": "Skift til {plan}?",
+        "intro": "{plan} indeholder mindre end {current}. Gennemgå, hvad der ændres, før du fortsætter.",
+        "overages_heading": "Over grænserne for {plan}",
+        "overage": "{used} i brug, {plan} tillader {limit}",
+        "no_overages": "Dit nuværende forbrug ligger inden for grænserne for {plan}.",
+        "resource": {
+          "students": "Kursister",
+          "team_members": "Teammedlemmer",
+          "courses": "Kurser",
+          "templates": "Kursusskabeloner",
+          "organizations": "Organisationer",
+          "storage": "Lagerplads"
+        },
+        "features_heading": "Funktioner, du mister",
+        "feature": {
+          "customDomain": "Eget domæne",
+          "removeBranding": "Fjernelse af ClassroomIO-branding",
+          "customBranding": "Eget branding",
+          "certificates": "Certifikater",
+          "verifiableCertificates": "Udløbsdatoer for certifikater",
+          "advancedCertification": "Avancerede certificeringsprogrammer",
+          "scorm": "SCORM-pakker",
+          "learningPaths": "Læringsforløb",
+          "publicApi": "API-adgang",
+          "advancedAnalytics": "Avancerede analyser",
+          "videoUpload": "Upload af video",
+          "customStudentEmails": "Egne e-mails til kursister",
+          "paidAiModels": "Premium AI-modeller",
+          "crmIntegration": "CRM-integration",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Revisionslogge",
+          "scim": "SCIM-provisionering"
+        },
+        "what_happens_heading": "Hvad der sker nu",
+        "keep_data": "Intet bliver slettet. Kursister, teammedlemmer, kurser og filer over de nye grænser bliver, men det er blokeret at tilføje flere, indtil forbruget igen er inden for grænsen. Elever, der allerede har en plads et andet sted på kontoen, kan stadig tilføjes.",
+        "organization_lock": "Hvis kontoen stadig har flere organisationer, end {plan} tillader, når tilføjelser og tildelte ekstra er talt med, giver en daglig kontrol de nyeste ekstra organisationer en dato 14 dage frem; en organisation, der allerede har en dato, beholder den. På den dato mister deres kursister adgangen; administratorer og undervisere beholder den. Kom inden for grænsen mindst en dag før datoen, for det er den næste daglige kontrol, der fjerner den.",
+        "features_off": "Funktioner, som {plan} ikke indeholder, bliver låst, når planen skifter, så du ikke kan slå dem til eller ændre deres indstillinger.",
+        "addons_note": "De viste grænser er det, {plan} indeholder. Aktive tilføjelser og tildelte ekstra kan øge dem, men tildelte ekstra uden slutdato gælder kun på en betalt plan.",
+        "portal_note": "Opsig dit abonnement i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil opsigelsen træder i kraft, og derefter skifter kontoen til Free. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement: Opsig det også i portalen, ellers bliver det ved med at blive faktureret.",
+        "portal_note_plan": "Foretag skiftet til {plan} i faktureringsportalen, som åbner i en ny fane. Du beholder {current}, indtil ændringen træder i kraft. Hvert tilføjelsesprodukt, fx ekstra lagerplads eller en ekstra organisation, er et separat abonnement og bliver faktureret, indtil du opsiger det i portalen.",
+        "portal_note_manual": "Faktureringsportalen administrerer dine Polar-abonnementer, f.eks. tilføjelser. Din {current}-plan er tildelt af ClassroomIO, så ClassroomIO ændrer den til {plan}.",
+        "portal_support_link": "Skriv til ClassroomIO-support for at ændre planen",
+        "support_note": "Din plan administreres af ClassroomIO, så den har ingen faktureringsportal. Skriv til ClassroomIO-support for at skifte til {plan}.",
+        "cancel": "Behold {current}",
+        "confirm_portal": "Åbn faktureringsportal",
+        "confirm_support": "Kontakt support"
       }
     },
     "plan_names": {
@@ -4542,9 +4678,9 @@
     "compliance": "Overholdelse",
     "cohorts": "Kohorter",
     "upgrade_now": "Opgrader nu",
-    "upgrade_label": "Opgrader",
+    "upgrade_to_plan": "Opgrader til {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} af {studentLimit} elever",
+    "upgrade_students": "{studentCount} af {studentLimit} kursister",
     "upgrade_left": "{count} tilbage",
     "back_to_app": "Tilbage til app",
     "create": "Opret",
@@ -4552,7 +4688,9 @@
     "tools": "Værktøjer",
     "marketing": "Markedsføring",
     "org_analytics": "Akademi",
-    "learning_paths": "Læringsforløb"
+    "learning_paths": "Læringsforløb",
+    "unlimited_students": "{studentCount} kursister · Ubegrænset",
+    "plan_usage": "Abonnementsforbrug"
   },
   "media_manager": {
     "page_title": "Medieadministrator - ClassroomIO",
@@ -4716,7 +4854,15 @@
       "internal_bytes": "Intern opbevaring",
       "external_assets": "Eksterne aktiver",
       "bytes_by_kind": "Opbevaring efter aktivtype",
-      "scorm_bytes": "SCORM-pakker"
+      "scorm_bytes": "SCORM-pakker",
+      "limit_title": "Lagergrænse",
+      "limit_used": "{used} af {limit} brugt",
+      "limit_hint": "Din organisation kan gemme op til {limit} videoer og filer. Nye uploads stopper ved grænsen.",
+      "limit_not_included": "Din plan inkluderer ikke medielager. Opgrader for at uploade videoer og filer.",
+      "limit_unlimited": "{used} brugt",
+      "limit_unlimited_hint": "Din plan har ubegrænset lagerplads.",
+      "limit_see_plans": "Se planer",
+      "add_storage": "Tilføj {amount} for ${price}/måned"
     },
     "common": {
       "not_available": "N/A"
@@ -4734,9 +4880,11 @@
       "none_generated_upload_only": "Miniaturer genereres kun for uploadede videoer. Upload i stedet et brugerdefineret billede.",
       "custom_preview_alt": "Forhåndsvisning af tilpasset miniaturebillede",
       "regenerate": "Regenerer",
+      "regenerate_locked": "Regenerering af miniaturer er tilgængelig på Growth-planen og opefter. Du kan stadig vælge et genereret billede eller uploade dit eget.",
+      "regenerate_upgrade": "Opgrader",
+      "save_selection": "Gem thumbnail",
       "generating_title": "Genererer miniaturebilleder",
       "job_failed": "Generering af miniaturebilleder mislykkedes. Prøv at generere igen.",
-      "save_selection": "Gem thumbnail",
       "thumbnail_heading": "Miniaturebillede",
       "upload_file": "Upload fil",
       "select_from_video": "Vælg fra video",
@@ -4777,7 +4925,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Arbejdsområde",
+      "organization": "Organisation",
       "personal": "Personlig",
       "product": "Produkt",
       "security": "Sikkerhed",
@@ -4792,9 +4940,6 @@
     "billing": {
       "sub_title": "Faktureringsoplysninger",
       "manage": "Administrer din fakturering",
-      "active": "Du har ingen aktiv fakturering",
-      "provider": "Vi bruger Polar til at hjælpe med at administrere din fakturering",
-      "open_billing": "Åben fakturering",
       "admin_only": "Kun organisationsadministratorer kan administrere fakturering.",
       "error": "Der opstod en fejl under åbning af fakturering",
       "payment_failed": {
@@ -4802,7 +4947,41 @@
         "blocked": "Din seneste betaling mislykkedes, så nye elever kan ikke tilmelde sig. Opdater din betalingsmetode for at genoptage tilmeldingen.",
         "action": "Opdater betalingsmetode"
       },
-      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO."
+      "change_plan": "Skift plan",
+      "upgrade": "Opgrader",
+      "usage": {
+        "students": "Studerende",
+        "team_members": "Teammedlemmer",
+        "academies": "Organisationer",
+        "storage": "Lagerplads",
+        "of_limit": "{used} af {limit}"
+      },
+      "plans_heading": "Abonnementer",
+      "page_subtitle": "Din plan, faktureringsportal og hvordan du betaler for ClassroomIO.",
+      "banner": {
+        "label": "Din plan",
+        "upgrade": "Opgrader plan",
+        "change_plan": "Skift plan",
+        "open_portal": "Åbn betalingsportal",
+        "contact": "Kontakt os",
+        "unlimited": "Ubegrænset",
+        "footer_free": "Opgrader når som helst. Betaling håndteres af Polar.",
+        "footer_paid": "Betalinger og fakturaer håndteres af Polar.",
+        "footer_contract": "Din kontrakt og dine fakturaer håndteres af vores team.",
+        "price": {
+          "free": "Gratis, pr. organisation",
+          "monthly": "{price} pr. måned, faktureres månedligt",
+          "yearly": "{price} pr. år, faktureres årligt",
+          "per_month": "{price} pr. måned",
+          "legacy": "Ældre prisaftale",
+          "legacy_monthly": "Ældre prisaftale, faktureres månedligt",
+          "legacy_yearly": "Ældre prisaftale, faktureres årligt",
+          "custom": "Tilpasset pris i henhold til din kontrakt"
+        },
+        "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
+        "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement.",
+        "downgrade_free": "Nedgrader til Free"
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -5258,7 +5437,8 @@
       "ai_credits_tab": "AI-credits",
       "ai_tutor_tab": "AI underviser",
       "notifications_tab": "Notifikationer",
-      "emails_tab": "E-mails"
+      "emails_tab": "E-mails",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Din akademi"
@@ -5437,7 +5617,9 @@
           "description": "{count, plural, =1 {{email} mister} other {Disse # medlemmer mister}} straks adgangen til denne organisation. Du kan invitere dem igen senere.",
           "confirm": "Fjern"
         }
-      }
+      },
+      "seats": "({used} af {limit} medlemmer)",
+      "seats_left": "{count, plural, =0 {Ingen pladser tilbage} one {# plads tilbage} other {# pladser tilbage}}"
     },
     "ai_credits": {
       "sub_title": "AI-credits",
@@ -5518,6 +5700,10 @@
         "newStudent": {
           "label": "Ny studerende tilmelder sig",
           "description": "Send e-mail til undervisere, når en studerende tilmelder sig et kursus."
+        },
+        "templateShared": {
+          "label": "Delte skabeloner",
+          "description": "Giv administratorer besked, når en organisation i din konto deler, trækker tilbage eller opdaterer en skabelon."
         }
       },
       "org": {
@@ -5647,6 +5833,54 @@
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Indtast op til 5 gyldige e-mailadresser, adskilt af kommaer."
       }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Slå videotransskription til, og administrer dine transskriptionsminutter.",
+      "transcription": {
+        "heading": "Indstillinger",
+        "label": "Automatisk transskription",
+        "description": "Videoer, der uploades til din organisation, transskriberes automatisk, hvis denne indstilling er slået til, og det bruger kontoens minutter. Eksisterende videoer transskriberes ikke."
+      },
+      "minutes": {
+        "title": "Transskriptionsminutter",
+        "shared": "Deles af alle organisationer på din konto.",
+        "buy": "Køb minutter",
+        "unlimited": "Ubegrænset",
+        "used_this_month": "{minutes} min transskriberet denne måned",
+        "available": "{minutes} min tilgængelige",
+        "included": "Inkluderet denne måned",
+        "included_used": "{used} af {total} min brugt",
+        "resets_on": "Nulstilles {date}",
+        "no_included": "Din plan inkluderer ikke månedlige minutter. Køb minutter for at transskribere videoer.",
+        "purchased": "Købte minutter",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Bruges efter dine inkluderede minutter. De udløber aldrig.",
+        "pending": "{minutes} min er reserveret af igangværende transskriptioner.",
+        "upgrade_to_buy": "Opgrader til en betalt plan for at købe transskriptionsminutter.",
+        "left_unit": "min tilbage",
+        "unlimited_hint": "Din plan har ingen månedlig transskriptionsgrænse."
+      },
+      "buy": {
+        "title": "Køb transskriptionsminutter",
+        "description": "Minutter deles af alle organisationer på din konto og udløber aldrig.",
+        "hours": "{hours} timer",
+        "popular": "Mest populær",
+        "cancel": "Annuller",
+        "continue": "Fortsæt til betaling"
+      },
+      "history": {
+        "title": "Historik",
+        "description": "Transskriberede videoer og købte minutter på din konto.",
+        "untitled_video": "Video uden titel",
+        "purchase": "Købte {hours} timer",
+        "empty": "Ingen transskriptioner eller køb endnu.",
+        "date": "Dato",
+        "item": "Post",
+        "minutes": "Minutter",
+        "refunded": "Refunderet",
+        "load_more": "Indlæs flere"
+      }
     }
   },
   "profileMenu": {
@@ -5715,7 +5949,7 @@
         "placeholder": "Søg i kurser, kohorter, læringsstier, widgets, studerende, tags, indstillinger...",
         "org_placeholder": "Søg i kurser, kohorter, læringsstier, widgets, studerende, tags, indstillinger...",
         "lms_placeholder": "Søg i dine kurser, kohorter, læringsstier og læringssider...",
-        "lms_description": "Søg og naviger dit læringsarbejdsområde",
+        "lms_description": "Søg og naviger i dit akademi",
         "empty": "Ingen resultater fundet",
         "loading": "Søger...",
         "clear_recents": "Ryd seneste",
@@ -5741,10 +5975,13 @@
     "previous": "Forrige"
   },
   "welcome_modal": {
-    "we_at": "Vi kl",
-    "small_team": "er et lille team med en stor mission om at styrke undervisere med fantastisk software til at hjælpe dem med at få indflydelse i folks liv. Uddannelse er den mest kraftfulde gave, du kan give nogen, og det giver perfekt mening at give dig alle de værktøjer, du har brug for, for at give denne GAVE til flere mennesker.",
-    "thank_you": "Tak fordi du valgte os",
-    "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
+    "label": "Du er med",
+    "title": "Velkommen om bord. Vi er glade for, at du er her.",
+    "body": "Vi er teamet bag ClassroomIO. Vi har bygget det, så dine kunder kan lære dit produkt at kende uden et opkald. Lad os få dit akademi sat op.",
+    "create_course": "Opret et kursus",
+    "crash_course_link": "Tag lynkurset",
+    "photo_alt": "ClassroomIO-teamet foran ClassroomIO's hovedkontor",
+    "close": "Luk"
   },
   "onboarding": {
     "ai_select": "Vælg en AI-assistent",
@@ -5870,11 +6107,24 @@
     "scorm_course_label": "Upload en SCORM-pakke",
     "scorm_course_subtitle": "Én interaktiv pakke som hele kurset",
     "scorm_gated": "Betalte abonnementer",
-    "scorm_upgrade_notice": "SCORM-kurser er inkluderet i alle betalte abonnementer. Opgrader for at oprette et.",
+    "scorm_upgrade_notice": "SCORM-kurser er inkluderet fra Growth-abonnementet. Opgrader for at oprette et.",
     "scorm_upgrade_cta": "Se planer",
     "scorm_license_notice": "SCORM-kurser kræver en virksomhedslicens på denne server.",
     "track_compliance_label": "Spor som compliance-træning",
-    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser"
+    "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser",
+    "from_library": "Start fra biblioteket",
+    "from_library_description": "Vælg en eller flere skabeloner fra din organisation og dens konto. Hver bliver sit eget kursus.",
+    "from_library_select": "Skabeloner",
+    "from_library_search": "Find en skabelon",
+    "from_library_empty": "Ingen skabeloner endnu. Gem et kursus som skabelon for at genbruge det.",
+    "from_library_no_matches": "Ingen skabeloner matcher din søgning.",
+    "from_library_error": "Skabelonerne kunne ikke indlæses.",
+    "from_library_retry": "Prøv igen",
+    "from_library_create": "Opret {count} kursus(er)",
+    "from_library_fallback_title": "Kursus uden titel",
+    "library": {
+      "created": "{count} kursus(er) oprettet ud fra skabeloner"
+    }
   },
   "delete_modal": {
     "label": "Slet",
@@ -6194,7 +6444,7 @@
       "create_zap": "Opret en Zap",
       "upgrade": {
         "title": "Opgrader for at forbinde Zapier",
-        "description": "Det kræver planen Early Adopter eller Enterprise at forbinde ClassroomIO med Zapier.",
+        "description": "Dit nuværende abonnement inkluderer ikke Zapier. Opgrader for at forbinde ClassroomIO med tusindvis af apps.",
         "cta": "Opgrader plan"
       },
       "error": {
@@ -6996,34 +7246,54 @@
     }
   },
   "account": {
-    "workspaces": {
-      "page_title": "Arbejdsrum",
-      "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
-      "create_cta": "Skab arbejdsrum",
+    "organizations": {
+      "page_title": "Organisationer",
+      "page_description": "Administrer organisationerne under din konto. De deler et enkelt abonnement og forbrug.",
+      "create_cta": "Opret organisation",
       "create_cta_used": "{used} af {allowance} brugt",
-      "create_cta_disabled_limit": "Du har nået grænsen for {allowance}-arbejdspladser. Kontakt os for at udvide.",
-      "create_cta_disabled_upgrade": "Multi-arbejdsområde er en Enterprise-funktion.",
+      "create_cta_disabled_limit": "Du har brugt alle {allowance} organisationer i dit abonnement.",
+      "create_cta_disabled_upgrade": "Opgrader dit abonnement for at tilføje flere organisationer.",
       "upgrade_link": "Opgrader",
       "primary_badge": "Primær",
       "delete_action": "Slet",
-      "delete_confirm_title": "Vil du slette dette arbejdsområde?",
-      "delete_confirm_body": "Dette fjerner permanent arbejdsområdet, dets medlemmer og dets kurser. Dette kan ikke fortrydes.",
-      "name_label": "Arbejdsområdets navn",
+      "delete_confirm_title": "Slet denne organisation?",
+      "delete_confirm_body": "Dette fjerner organisationen, dens medlemmer, dens kursister og dens kurser permanent. Det kan ikke fortrydes.",
+      "name_label": "Organisationens navn",
       "site_name_label": "Akademiets underdomæne",
-      "create_modal_title": "Opret et nyt arbejdsområde",
-      "create_modal_submit": "Skab arbejdsrum",
+      "create_modal_title": "Opret en ny organisation",
+      "create_modal_submit": "Opret organisation",
       "cancel": "Annuller",
       "read_only_badge": "Skrivebeskyttet",
-      "usage_banner": "{students} studerende og {tokens} AI-tokens brugt på tværs af {workspaces}-arbejdsområder denne måned",
-      "secondary_billing_notice": "Fakturering administreres af dit primære arbejdsområde ({primaryName}).",
-      "go_to_primary": "Gå til det primære arbejdsområde"
+      "usage_banner": "{students} kursister og {tokens} AI-tokens brugt på {organizations} organisationer denne måned",
+      "secondary_billing_notice": "Fakturering administreres af din primære organisation ({primaryName}).",
+      "search_placeholder": "Søg i organisationer",
+      "no_results": "Ingen organisationer matcher din søgning.",
+      "go_to_primary": "Gå til primær organisation",
+      "learners_across_account": "Kursister på tværs af kontoen",
+      "learners_of_limit": "{used} af {allowance}",
+      "column_organization": "Organisation",
+      "column_learners": "Kursister",
+      "column_courses": "Kurser",
+      "column_last_active": "Sidst aktiv",
+      "never_active": "Aldrig",
+      "actions_label": "Handlinger for {name}",
+      "open_organization": "Åbn organisation",
+      "copy_site_address": "Kopiér webstedsadresse"
     },
     "switcher": {
       "your_account": "Din konto",
       "other_organizations": "Andre organisationer",
       "learning": "Læring",
       "add_organization": "Tilføj organisation",
-      "current": "Nuværende organisation"
+      "current": "Nuværende organisation",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Skift til {primaryName}?",
+        "body": "Organisationer tilføjes fra din primære organisation. Vi skifter dig til {primaryName} og åbner formularen til ny organisation der.",
+        "cancel": "Annuller",
+        "confirm": "Skift og fortsæt"
+      },
+      "new_badge": "Ny"
     }
   },
   "aiTutor": {
@@ -7044,13 +7314,13 @@
     "takeABreak": {
       "title": "Din AI-vejleder holder en pause",
       "learnerCap": "Du har nået denne måneds grænse for vejlederbeskeder. Dine beskeder nulstilles den 1. i næste måned.",
-      "poolExhausted": "Dit arbejdsområde er løbet tør for AI-vejlederkapacitet for denne måned. Kom venligst tilbage senere eller kontakt din instruktør.",
-      "disabled": "AI-vejleder er ikke aktiveret for dette arbejdsområde."
+      "poolExhausted": "Dette akademi har brugt sin AI-vejlederkapacitet for denne måned. Prøv igen senere, eller kontakt din underviser.",
+      "disabled": "AI-vejleder er ikke aktiveret for dette akademi."
     },
     "groundingScope": {
       "course": "Hele forløbet",
       "lesson": "Kun nuværende lektion",
-      "workspace": "Hele arbejdsområdet"
+      "workspace": "Hele organisationen"
     },
     "codePolicy": {
       "hints_only": "Kun tip",
@@ -7101,11 +7371,11 @@
       "requireCitations": "Kræv citater til kursusmateriale",
       "escalationEnabled": "Tilbyd menneskelig eskalering",
       "escalationEmail": "E-mail til underviserens kontakt",
-      "inheritFromOrg": "Brug standardindstillinger for arbejdsområde"
+      "inheritFromOrg": "Brug organisationens standarder"
     },
     "section": {
       "availability": "Tilgængelighed",
-      "availability_description": "Slå AI-vejlederen til eller fra for elever i dette arbejdsområde.",
+      "availability_description": "Slå AI-vejlederen til eller fra for studerende i denne organisation.",
       "personality": "Personlighed",
       "personality_description": "Hvordan vejlederen præsenterer sig selv, og hvor lange dens svar er.",
       "guidance": "Ting at sige · ting man ikke skal sige",
@@ -7117,7 +7387,7 @@
       "escalation": "Eskalering",
       "escalation_description": "Hvor de skal pege eleverne, når de har brug for et rigtigt menneske.",
       "inheritance": "Kursus arv",
-      "inheritance_description": "Nedarv arbejdsområdestandarder eller sæt tilsidesættelser pr. kursus."
+      "inheritance_description": "Arv organisationens standarder, eller angiv tilsidesættelser pr. kursus."
     },
     "snackbar": {
       "saved": "AI-vejlederindstillinger gemt",
@@ -7132,11 +7402,11 @@
     "page": {
       "course": {
         "title": "AI Tutor for dette kursus",
-        "description": "Nedarv dine arbejdsområde AI Tutor standarder, eller tilsidesæt hvordan vejlederen opfører sig i dette kursus."
+        "description": "Arv din organisations AI Tutor-standarder, eller tilsidesæt vejlederens adfærd i dette kursus."
       },
       "org": {
         "title": "AI Tutor-indstillinger",
-        "description": "Standarder for hvert kursus i dette arbejdsområde. Kurser kan arve disse eller tilsidesætte dem."
+        "description": "Standarder for alle kurser i denne organisation. Kurser kan arve dem eller tilsidesætte dem."
       }
     }
   },
@@ -7537,7 +7807,9 @@
     "card": {
       "yours": "Din skabelon",
       "used": "Din skabelon · Brugt {date}",
-      "curated": "Kurateret skabelon"
+      "curated": "Kurateret skabelon",
+      "shared_by": "Delt af {org}",
+      "shared_suffix": " · Delt"
     },
     "gallery": {
       "title": "Skabelongalleri",
@@ -7549,7 +7821,8 @@
       "empty_org": "Du har ikke lavet nogen skabeloner endnu. Gem ethvert kursus som en skabelon fra dets ⋯-menu.",
       "no_match": "Ingen skabeloner matcher \"{query}\".",
       "empty_global": "Ingen ClassroomIO-skabeloner endnu.",
-      "back": "Alle kurser"
+      "back": "Alle kurser",
+      "scope_account": "Delt"
     },
     "preview": {
       "course_name": "Kursusnavn",
@@ -7581,7 +7854,10 @@
       "save": "Gem som skabelon...",
       "create_course": "Opret kursus fra skabelon",
       "duplicated": "Skabelon duplikeret",
-      "deleted": "Skabelonen er slettet"
+      "deleted": "Skabelonen er slettet",
+      "share": "Del med mine organisationer",
+      "unshare": "Stop med at dele",
+      "push_updates": "Opdater tilknyttede kurser…"
     },
     "save": {
       "title": "Gem som skabelon",
@@ -7693,26 +7969,43 @@
       "heading": "Eller start fra en skabelon",
       "description": "Et komplet kursus med lektioner, øvelser og indstillinger. Kopier det, og gør det derefter til dit.",
       "browse": "Gennemse alle skabeloner"
+    },
+    "sharing": {
+      "shared": "Skabelon delt med dine organisationer",
+      "unshared": "Skabelonen deles ikke længere"
+    },
+    "push": {
+      "title": "Opdater tilknyttede kurser",
+      "description": "Dette erstatter indholdet i hvert kursus, der er oprettet ud fra denne skabelon. Enheder med afleveringer ændres ikke.",
+      "loading": "Tjekker tilknyttede kurser…",
+      "empty": "Der er endnu ikke oprettet noget kursus ud fra denne skabelon.",
+      "will_update": "{units} enhed(er) og {settings} indstilling(er) erstattes.",
+      "will_skip": "Uændret: {units}.",
+      "blocked_title": "{count} kursus(er) kan ikke modtage disse ændringer",
+      "blocked_description": "De svarer allerede til skabelonen, eller også har alle enheder afleveringer.",
+      "cancel": "Annuller",
+      "confirm": "Opdater {count} kursus(er)",
+      "pushed": "{updated} kursus(er) opdateret, {skipped} sprunget over"
     }
   },
   "early_adopter_claim": {
     "page": {
       "title": "Betaling modtaget. Ét trin tilbage.",
-      "body": "Opret din konto eller log ind, så forbinder vi automatisk din Early Adopter-plan med dit akademi.",
+      "body": "Opret din konto, eller log ind, så forbinder vi automatisk din Early Adopter-plan med din organisation.",
       "sign_up": "Opret min konto",
       "log_in": "Log ind",
-      "continue": "Fortsæt til mit akademi"
+      "continue": "Fortsæt til min organisation"
     },
     "success": {
       "title": "Din Early Adopter-plan er aktiv",
-      "body": "Din pris er låst, og alle Early Adopter-funktioner er nu låst op for dit akademi.",
+      "body": "Din pris er låst, og alle Early Adopter-funktioner er nu låst op for din organisation.",
       "continue": "Kom i gang"
     },
     "errors": {
       "invalid": "Dette link er ikke gyldigt. Tjek den e-mail, vi sendte dig, eller kontakt support.",
       "expired": "Dette link er udløbet. Kontakt support, så hjælper vi dig med at forbinde din plan.",
       "unavailable": "Dette planlink er allerede brugt eller er ikke længere aktivt. Kontakt support, hvis det er en fejl.",
-      "conflict": "Dette akademi har allerede en betalt plan, så vi kunne ikke forbinde denne. Kontakt support, så hjælper vi dig."
+      "conflict": "Denne organisation har allerede en betalt plan, så vi kunne ikke forbinde denne. Kontakt support, så hjælper vi."
     }
   },
   "whats_new": {
@@ -8265,7 +8558,8 @@
       "dashboard_failed": "Analytics kunne ikke indlæses",
       "not_permitted": "Du har ikke adgang til disse analyser",
       "no_exercises": "Ingen øvelser i dette kursus",
-      "no_exercises_description": "Resultater vises, når der tilføjes øvelser, og eleverne afleverer forsøg."
+      "no_exercises_description": "Resultater vises, når der tilføjes øvelser, og eleverne afleverer forsøg.",
+      "no_growth_yet": "Der er endnu ikke registreret vækst i kursister i denne periode."
     },
     "scope_empty": {
       "title": {
@@ -8278,7 +8572,7 @@
         "cohort": "Analyserne udfyldes, når eleverne åbner lektioner og indsender øvelser.",
         "cohort_no_courses": "Tilføj kurser, og invitér derefter elever. Analyserne udfyldes, når de åbner lektioner og indsender øvelser.",
         "course": "Analyserne udfyldes, når eleverne åbner lektioner og indsender øvelser.",
-        "org": "Tilføj elever til din academy, og tilmeld dem derefter til kurser eller kohorter.",
+        "org": "Tilføj studerende til din organisation, og tilmeld dem derefter kurser eller kohorter.",
         "path": "Analysen fyldes ud, når de studerende åbner lektioner og afleverer øvelser."
       },
       "pending": "{count, plural, one {# invitation venter} other {# invitationer venter}} på at blive accepteret. Analyserne udfyldes, når eleverne tilmelder sig.",
@@ -8473,13 +8767,13 @@
     "consent": {
       "page_title": "Forbind en app til ClassroomIO",
       "title": "Forbind {client} til ClassroomIO",
-      "subtitle": "Vælg det arbejdsområde, {client} må have adgang til.",
-      "workspace_label": "Arbejdsområde",
-      "no_workspaces_title": "Intet arbejdsområde tilgængeligt",
-      "no_workspaces_description": "Kun administratorer af arbejdsområdet kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
+      "subtitle": "Vælg den organisation, {client} må få adgang til.",
+      "organization_label": "Organisation",
+      "no_organizations_title": "Ingen organisation tilgængelig",
+      "no_organizations_description": "Kun organisationsadministratorer kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto.",
       "permissions_heading": "{client} vil kunne:",
       "stay_connected": "Forbliv forbundet, indtil du fjerner adgangen",
-      "admin_note": "Kun administratorer af arbejdsområdet kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",
+      "admin_note": "Kun organisationsadministratorer kan forbinde apps. Adgangen følger dine administratorrettigheder og ophører, hvis du mister dem.",
       "redirect_note": "Når du godkender, bliver du sendt til {host}.",
       "allow": "Tillad adgang",
       "deny": "Afvis",
@@ -8491,9 +8785,9 @@
         "label": "Tillad {client} at foretage ændringer",
         "description": "Slå dette fra for skrivebeskyttet adgang. {client} kan stadig læse data og køre triggere, men kan ikke tilføje, ændre eller fjerne noget."
       },
-      "plan_required": "Opgrader til Early Adopter for at forbinde denne app",
-      "no_eligible_title": "Ingen egnet arbejdsplads",
-      "no_eligible_description": "Ingen af dine arbejdspladser har en plan, der inkluderer denne app. Opgrader en til Early Adopter eller Enterprise, og prøv igen."
+      "plan_required": "Opgradering påkrævet for at forbinde denne app",
+      "no_eligible_title": "Ingen kvalificeret organisation",
+      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",
@@ -8529,8 +8823,8 @@
         "write": "Administrere teammedlemmer"
       },
       "organization": {
-        "read": "Se indstillinger for arbejdsområdet",
-        "write": "Redigere indstillinger, landingsside og e-mailskabeloner"
+        "read": "Se organisationsindstillinger",
+        "write": "Rediger organisationsindstillinger, landingsside og e-mailskabeloner"
       },
       "analytics": {
         "read": "Se analyser",
@@ -8541,8 +8835,8 @@
         "write": "Uploade medier"
       },
       "webhooks": {
-        "read": "Se seneste hændelser i dit arbejdsområde",
-        "write": "Modtag hændelser i realtid i dit arbejdsområde"
+        "read": "Se seneste hændelser i din organisation",
+        "write": "Modtag hændelser i din organisation, efterhånden som de sker"
       },
       "learning_paths": {
         "read": "Se læringsforløb og deres medlemmer",
@@ -8558,11 +8852,11 @@
       "description": "Tilføj ClassroomIO som en brugerdefineret connector i din AI-app med denne URL, log derefter ind og godkend adgangen.",
       "step_1": "Åbn indstillingerne for connectors eller integrationer i din AI-app, og tilføj en brugerdefineret connector.",
       "step_2": "Indsæt URL'en ovenfor, og start forbindelsen.",
-      "step_3": "Log ind på ClassroomIO, vælg dette arbejdsområde, og godkend tilladelserne."
+      "step_3": "Log ind på ClassroomIO, vælg denne organisation, og godkend tilladelserne."
     },
     "connected_apps": {
       "title": "Forbundne apps",
-      "description": "Apps, du har godkendt til at handle i dette arbejdsområde. Fjern en app for at afbryde dens adgang med det samme.",
+      "description": "Apps, du har godkendt til at handle på denne organisation. Fjern en app for at afskære dens adgang med det samme.",
       "table_app": "App",
       "table_authorized_by": "Godkendt af",
       "table_permissions": "Tilladelser",
@@ -9281,7 +9575,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Kommer snart",
-        "description": "Denne arbejdsområdefane vil være tilgængelig i fase 3. Kursusadministration og opsætning er fuldt funktionel i denne udgivelse."
+        "description": "Denne fane bliver tilgængelig i fase 3. Kursusadministration og opsætning fungerer fuldt ud i denne version."
       },
       "private_no_site": "Private stier har ingen offentlig side.",
       "refresh_failed_title": "Læringsforløbet kunne ikke opdateres",
@@ -9527,5 +9821,38 @@
     "remove": "Fjern",
     "play": "Afspil video",
     "untitled": "Video uden titel"
+  },
+  "limit_reached": {
+    "dismiss": "Ikke nu",
+    "admin_only": "Bed en organisationsadministrator om at foretage denne ændring.",
+    "addon_unavailable": "Dette tilkøb er ikke tilgængeligt lige nu. Kontakt support for at foretage denne ændring.",
+    "extra_organization_price": "En ekstra organisation koster ${price} om måneden, faktureret månedligt.",
+    "cta": {
+      "upgrade": "Opgrader abonnement",
+      "buy_extra_organization": "Tilføj en ekstra organisation",
+      "contact_sales": "Tal med salg"
+    },
+    "title": {
+      "students": "Grænsen for kursister er nået",
+      "teamMembers": "Grænsen for teammedlemmer er nået",
+      "academies": "Grænsen for organisationer er nået",
+      "templates": "Grænsen for skabeloner er nået",
+      "courses": "Grænsen for kurser er nået",
+      "aiTokens": "AI-kreditter opbrugt",
+      "storageBytes": "Lageret er fuldt",
+      "feature": "Opgradering påkrævet"
+    },
+    "body": {
+      "students": "Dit abonnement har ikke plads til flere kursister. Fjern eller arkivér en kursist for at frigøre en plads, eller skift til et abonnement med flere kursister.",
+      "teamMembers": "Alle pladser til teammedlemmer i dit abonnement er optaget, inklusive afventende invitationer. Fjern et medlem eller en invitation, eller skift til et abonnement med flere pladser.",
+      "academies": "Du har nået det antal organisationer, dit abonnement tillader.",
+      "templates": "Du har gemt det maksimale antal skabeloner, dit abonnement tillader.",
+      "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
+      "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
+      "storageBytes": "Denne fil kan ikke være i dit abonnements lager. Slet medier for at frigøre plads, eller skift til et abonnement med mere lager.",
+      "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
+    },
+    "extra_storage_cta": "Tilføj {amount} lagerplads",
+    "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
   }
 }

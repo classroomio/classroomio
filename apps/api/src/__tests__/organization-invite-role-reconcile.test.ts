@@ -45,7 +45,8 @@ vi.mock('@cio/db/queries/organization', () => ({
   selectOrganizationMemberByOrgAndNormalizedEmail: vi.fn(),
   selectOrganizationMemberByOrgAndProfile: vi.fn(),
   setLinkInviteRevoked: vi.fn(),
-  updateOrganizationMemberById: vi.fn()
+  updateOrganizationMemberById: vi.fn(),
+  listPendingTeamMemberInviteEmails: vi.fn(async () => [])
 }));
 
 vi.mock('@cio/db/queries/course', () => ({ getCourseGroupIds: vi.fn() }));
@@ -69,6 +70,11 @@ vi.mock('@cio/core/config/dashboard-url', () => ({
   getAppBaseUrl: vi.fn(() => 'https://app.test'),
   buildTeamInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`),
   buildOrgInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`)
+}));
+vi.mock('@cio/db/queries/limits', () => ({ listAccountTeamSeatEmails: vi.fn(async () => []) }));
+vi.mock('@api/services/organization/team-limit', () => ({
+  assertTeamMemberCapacityOrThrow: vi.fn(),
+  accountAlreadyHoldsTeamSeat: vi.fn(async () => false)
 }));
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn(),
@@ -505,9 +511,10 @@ describe('team invitations for existing members', () => {
     ]);
 
     expect(result.queuedCount).toBe(2);
-    expect(createOrganizationMembers).toHaveBeenCalledWith([
-      { organizationId: ORG_ID, email: 'new@example.com', roleId: ROLE.ADMIN, verified: false }
-    ]);
+    expect(createOrganizationMembers).toHaveBeenCalledWith(
+      [{ organizationId: ORG_ID, email: 'new@example.com', roleId: ROLE.ADMIN, verified: false }],
+      expect.anything()
+    );
     expect(updateOrganizationMemberById).not.toHaveBeenCalled();
   });
 

@@ -1,13 +1,13 @@
 ---
 title: 'Create and manage organizations'
 description: 'Understand primary and additional ClassroomIO organizations, shared billing, data separation, switching, and current management availability.'
-last_reviewed: '2026-11-12'
+last_reviewed: '2026-12-15'
 ---
 
-A ClassroomIO account can include one or more organizations. Enterprise accounts can have up to four organizations under one subscription; Free / Basic and Early Adopter accounts have one.
+A ClassroomIO account can include one or more organizations. Growth accounts can have up to 3 organizations under one subscription, Scale up to 5, and Enterprise has no limit. Free / Basic, Starter, and Early Adopter accounts have one.
 
-:::info[Current organization-management availability]
-The organization switcher can switch between organizations you already belong to, but the current Settings navigation does not expose the screen for creating or deleting additional organizations. **Add organization** in the switcher is also marked **Coming soon**. Contact [ClassroomIO support](mailto:help@classroomio.com) if you need to add or remove an organization from an Enterprise account.
+:::info[Adding an organization]
+Select **Add organization** in the organization switcher to create an organization when your plan has a free slot. It shows how many you've used, for example **1/3**. Organizations are added from the primary organization: if an additional organization is active, ClassroomIO asks you to switch to the primary one and opens the form there. If your plan has no slot left, Free and Starter open the upgrade dialog, and Growth and Scale offer the extra organization add-on. An additional organization can be deleted once its courses are deleted.
 :::
 
 ![Organization switcher open with the active organization checked under Your account](./images/create-and-manage-organizations/overview.webp)
@@ -20,7 +20,7 @@ The first organization in the account is the **primary organization**. Every org
 | ----------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 | Subscription                  | Owns the account subscription                   | Inherits the primary organization's plan        |
 | Billing management            | Available from **Settings → Billing**           | Directs you to the primary organization         |
-| Deletion                      | Cannot be deleted as an additional organization | Can be permanently deleted                      |
+| Deletion                      | Cannot be deleted as an additional organization | Can be deleted after its courses are deleted    |
 | Courses, people, and settings | Separate from every other organization          | Separate from every other organization          |
 | Academy address               | Has its own site name or verified custom domain | Has its own site name or verified custom domain |
 
@@ -28,13 +28,16 @@ The account can summarize usage across its organizations, but content and member
 
 ## Organization allowances
 
-| Plan          | Total organizations allowed | Can create an additional organization?    |
-| ------------- | --------------------------: | ----------------------------------------- |
-| Free / Basic  |                           1 | No                                        |
-| Early Adopter |                           1 | No                                        |
-| Enterprise    |                           4 | Yes, until the account reaches four total |
+| Plan                   | Total organizations allowed | Can create an additional organization?     |
+| ---------------------- | --------------------------: | ------------------------------------------ |
+| Free / Basic           |                           1 | No                                         |
+| Starter                |                           1 | No                                         |
+| Early Adopter (legacy) |                           1 | No                                         |
+| Growth                 |                           3 | Yes, until the account reaches three total |
+| Scale                  |                           5 | Yes, until the account reaches five total  |
+| Enterprise             |                   Unlimited | Yes                                        |
 
-The primary organization counts as the first organization. An Enterprise account can therefore have the primary organization and up to three additional organizations.
+The primary organization counts as the first organization. A Growth account can therefore have the primary organization and up to two additional organizations. The table shows the allowance before any extra organizations you bought. A student lock date already given to an organization stays in place only while that organization is still above the allowance.
 
 ## Switch between organizations
 
@@ -60,28 +63,28 @@ To manage the subscription:
 
 1. Switch to the primary organization.
 2. Open **Settings → Billing**.
-3. Select **Open billing** for an active provider-billed paid plan (organization admins only), or **Upgrade** for a Free plan (only organization admins can start checkout).
+3. Select **Open billing portal** for an active provider-billed paid plan (organization admins only), or the action on the target card under **Plans** (only organization admins can use them): **Switch to** a higher plan when the account already has a Polar subscription, **Upgrade** to start checkout for a higher plan when it does not, and **Switch to** on a lower plan to open the downgrade confirmation, which sends you to the billing portal or, without a Polar billing account, to ClassroomIO support. Early Adopter shows **Upgrade plan** instead of **Open billing portal**. When that plan is billed through Polar, **Downgrade to Free** opens a confirmation whose **Open billing portal** button reaches the portal; otherwise contact [ClassroomIO support](mailto:help@classroomio.com) for invoices or cancellation on that plan.
 
 See [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) for the complete billing flow.
 
-## Read-only additional organizations
+## When a plan change leaves too many organizations
 
-If a plan change leaves the account above its organization allowance, ClassroomIO can mark additional organizations **Read-only**. You can still view a read-only organization, but actions that change its data are blocked. The primary organization remains writable.
+If a plan change leaves the account above its organization allowance, ClassroomIO's daily check gives the newest extra organizations a date 14 days out and emails the account owner the names of the organizations that just got one. Until that date everything works as before. After it, learners in those organizations cannot open them. Admins and tutors keep full access, and nothing is deleted.
 
-Switch to the primary organization and review the account plan if you see the **Read-only** badge. Restoring an eligible plan or reducing the number of organizations resolves the allowance problem.
+Upgrade, buy an extra-organization add-on, or delete an organization to bring the account back within its allowance. The date is cleared the next time the account is checked.
 
 ## Before removing an organization
 
 :::danger[Organization deletion is permanent]
-Deleting an additional organization permanently removes that organization, its members, and its courses. It cannot be undone. The primary organization cannot be deleted through additional-organization management.
+Deleting an additional organization permanently removes that organization, its members, and the courses already deleted in it. Delete its courses first: an organization that still has courses cannot be deleted. It cannot be undone. The primary organization cannot be deleted through additional-organization management.
 :::
 
-Before requesting removal, confirm the organization name and academy site name, export any records you must retain, and tell affected administrators and students. Deleting one organization does not delete the primary organization or its other additional organizations.
+Before deleting it, confirm the organization name and academy site name, export any records you must retain, and tell affected administrators and students. Deleting one organization does not delete the primary organization or its other additional organizations.
 
 ## Related guides
 
 - [What is ClassroomIO?](/get-started/what-is-classroomio) — understand organizations, academies, courses, and the LMS
 - [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) — compare organization allowances and Enterprise features
-- [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — see how organization counts and read-only states work
+- [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — see how organization counts and student closing dates work
 - [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) — manage the shared subscription from the primary organization
 - [Roles and permissions](/organization-and-team/roles-and-permissions) — decide who should administer each organization

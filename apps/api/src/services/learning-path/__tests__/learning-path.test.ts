@@ -169,6 +169,10 @@ vi.mock('../progress-sync-jobs', () => ({
   scheduleLearningPathProgressSync: vi.fn()
 }));
 
+const planGate = vi.hoisted(() => ({ assertLearningPathsEnabled: vi.fn() }));
+
+vi.mock('../plan', () => planGate);
+
 vi.mock('../publish-courses', () => ({
   publishPathCourses: mocks.publishPathCourses
 }));
@@ -585,6 +589,20 @@ describe('learning-path services', () => {
       expect(data.slug).toBeUndefined();
     });
 
+    it('refuses to edit a path when the plan does not include learning paths', async () => {
+      mocks.getLearningPathById.mockResolvedValue({ id: mockUuid, organizationId: 'org-1', name: 'AI', slug: 'ai' });
+      planGate.assertLearningPathsEnabled.mockRejectedValueOnce(
+        new AppError('Learning paths require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        updateLearningPathService(mockUuid, 'user-admin', { isPublished: true }, adminRoles)
+      ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED, statusCode: 403 });
+
+      expect(planGate.assertLearningPathsEnabled).toHaveBeenCalledWith('org-1');
+      expect(mocks.updateLearningPath).not.toHaveBeenCalled();
+    });
+
     it('publishes the courses in the path when an unpublished path is published', async () => {
       mocks.getLearningPathById.mockResolvedValue({
         id: mockUuid,
@@ -906,6 +924,24 @@ describe('learning-path services', () => {
         transactionClient
       );
       expect(result).toEqual(createdPath);
+    });
+
+    it('refuses to create a path when the plan does not include learning paths', async () => {
+      planGate.assertLearningPathsEnabled.mockRejectedValueOnce(
+        new AppError('Learning paths require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
+      );
+
+      await expect(
+        createLearningPathService(
+          'org-1',
+          'admin-1',
+          { name: 'New Path', description: 'Desc' },
+          { 'org-1': ROLE.ADMIN }
+        )
+      ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED, statusCode: 403 });
+
+      expect(planGate.assertLearningPathsEnabled).toHaveBeenCalledWith('org-1');
+      expect(mocks.createLearningPath).not.toHaveBeenCalled();
     });
   });
 
@@ -1591,9 +1627,32 @@ describe('learning-path services', () => {
         transactionClient as never
       );
 
-      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-11' }],
+        transactionClient
+      );
       expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
         expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-11', roleId: ROLE.STUDENT }),
+        transactionClient
+      );
+    });
+
+    it('checks the quota for the profile it stores, not a submitted email', async () => {
+      mocks.getOrganizationMemberIdByOrgAndProfile.mockResolvedValue(null);
+      mocks.getUserOrgRolesMap.mockResolvedValue({});
+      mocks.listLearningPathCourses.mockResolvedValue([]);
+      mocks.enrollMember.mockResolvedValue({ id: 'm-15', roleId: ROLE.STUDENT });
+
+      await enrollProfileInLearningPath(
+        alwaysGrantPath,
+        { profileId: 'profile-15', email: 'pending-seat@example.com', roleId: ROLE.STUDENT },
+        transactionClient as never
+      );
+
+      expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+        'org-1',
+        [{ profileId: 'profile-15' }],
         transactionClient
       );
     });
@@ -1635,7 +1694,11 @@ describe('learning-path services', () => {
           transactionClient as never
         );
 
-        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith('org-1', 1, transactionClient);
+        expect(mocks.assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+          'org-1',
+          [{ profileId: 'profile-14' }],
+          transactionClient
+        );
         expect(mocks.createOrganizationMember).toHaveBeenCalledWith(
           expect.objectContaining({ organizationId: 'org-1', profileId: 'profile-14', roleId: ROLE.STUDENT }),
           transactionClient

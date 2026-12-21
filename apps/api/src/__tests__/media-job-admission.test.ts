@@ -9,8 +9,12 @@ const mocks = vi.hoisted(() => ({
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
   updateMediaJob: vi.fn(),
-  isRedisConfigured: vi.fn(() => false)
+  isRedisConfigured: vi.fn(() => false),
+  getActiveOrganizationPlan: vi.fn()
 }));
+
+vi.mock('@cio/core/config/env', () => ({ env: { PUBLIC_IS_SELFHOSTED: 'false' } }));
+vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mocks.getActiveOrganizationPlan }));
 
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
@@ -24,7 +28,9 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
 vi.mock('@cio/db/queries/assets', () => ({ getAssetById: mocks.getAssetById }));
 vi.mock('@cio/jobs', () => ({ isRedisConfigured: mocks.isRedisConfigured }));
 vi.mock('@cio/core/utils/redis/redis', () => ({ logRedisUnavailableOnce: vi.fn() }));
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({ assertCanStartTranscription: vi.fn() }));
 
+import { PLAN } from '@cio/utils/plans';
 import {
   startMediaJob,
   startThumbnailRegenJob,
@@ -39,6 +45,7 @@ describe('media job admission', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.GROWTH });
     mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.getAssetById.mockResolvedValue({
       organizationId,

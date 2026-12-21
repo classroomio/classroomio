@@ -52,7 +52,7 @@ export function buildOAuthPlugins(): BetterAuthPlugin[] {
           if (!(await isActiveOrganizationAdmin(user.id, organizationId))) {
             throw new APIError('FORBIDDEN', {
               error: 'access_denied',
-              error_description: 'Only workspace admins can connect apps'
+              error_description: 'Only organization admins can connect apps'
             });
           }
 

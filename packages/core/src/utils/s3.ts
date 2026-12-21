@@ -515,9 +515,13 @@ export async function deleteVideoObject(key: string): Promise<void> {
  * @param contentType MIME type of the document file
  * @returns Presigned URL for upload
  */
-export async function generateDocumentUploadPresignedUrl(fileKey: string, contentType: string): Promise<string> {
+export async function generateDocumentUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength?: number
+): Promise<string> {
   const config = getStorageConfig();
-  return generateUploadPresignedUrl(fileKey, config.bucketDocuments, contentType);
+  return generateUploadPresignedUrl(fileKey, config.bucketDocuments, contentType, contentLength);
 }
 
 export const SCORM_UPLOAD_CONTENT_TYPE = 'application/zip';

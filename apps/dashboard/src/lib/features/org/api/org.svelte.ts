@@ -57,7 +57,8 @@ import type {
 } from '@cio/utils/validation/organization';
 import type { TLearningPathReorder } from '@cio/utils/validation/learning-path';
 import { ZBulkAudienceAction, ZCreateOrganization, ZUpdateOrganization } from '@cio/utils/validation/organization';
-import { currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
+import { adjustOrgLimitUsage, currentOrg, mergeAccountOrgFromServer, orgs } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 
 import type { AccountOrg } from '$features/app/types';
 import type { GetTeamRequest } from '../utils/types';
@@ -768,9 +769,14 @@ class OrgApi extends BaseApiWithErrors {
         }),
       logContext: 'inviting team members',
       onSuccess: (response) => {
-        if (response.data.queuedCount > 0) void this.getOrgTeam();
+        if (response.data.queuedCount > 0) {
+          adjustOrgLimitUsage('teamMembers', response.data.queuedCount);
+          void this.getOrgTeam();
+        }
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
         } else {
@@ -825,6 +831,7 @@ class OrgApi extends BaseApiWithErrors {
         }),
       logContext: 'removing team member',
       onSuccess: async () => {
+        adjustOrgLimitUsage('teamMembers', -1);
         if (refresh) await this.getOrgTeam();
       },
       onError: (result) => {
@@ -883,6 +890,8 @@ class OrgApi extends BaseApiWithErrors {
         void orgNavCountsApi.refresh();
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
         } else {

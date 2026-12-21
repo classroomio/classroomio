@@ -23,6 +23,7 @@ import {
   getOrganizationMembersByNormalizedEmails,
   getOrgMembersByProfileIds
 } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TAddLearningPathMembersInput, TPathMembersQuery } from '@cio/utils/validation/learning-path';
 import { LEARNING_PATH_BULK_SYNC_MAX } from '@cio/utils/validation/learning-path';
@@ -51,6 +52,7 @@ import { sendLearningPathInviteEmail, sendLearningPathWelcomeEmail } from './ema
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
 import { throwAsInternal } from '@api/utils/errors';
 import { assertStudentCapacityOrThrow, notifyStudentMilestone } from '@api/services/organization/student-limit';
+import type { StudentSeatCandidate } from '@cio/core/services/organization/student-capacity';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 
 /** Rejects tutor-role assigns from anyone but an org admin. */
@@ -168,7 +170,8 @@ async function inviteEmailsWithoutProfilesToPath(
     const newEmails = emailsToInvite.filter((email) => !existingEmails.has(email) && !staffInvitedEmails.has(email));
 
     if (newEmails.length > 0) {
-      milestone = await assertStudentCapacityOrThrow(organizationId, newEmails.length, tx, {
+      const seatCandidates = newEmails.map((email) => ({ email }));
+      milestone = await assertStudentCapacityOrThrow(organizationId, seatCandidates, tx, {
         deferNotification: true
       });
 
@@ -206,6 +209,7 @@ async function inviteEmailsWithoutProfilesToPath(
   const inviteByEmail = new Map(createdInvites.map((invite) => [invite.email, invite]));
 
   const sendEmail = options.sendEmail ?? true;
+  const canRemoveBranding = await getOrganizationCanRemoveBranding(organizationId);
 
   await mapWithConcurrency(emailsToInvite, EMAIL_FANOUT_CONCURRENCY, async (email) => {
     const invite = inviteByEmail.get(email);
@@ -228,7 +232,8 @@ async function inviteEmailsWithoutProfilesToPath(
         email,
         inviteLink: buildPathInviteLink(invite.token, organization),
         expiresAt: getInviteExpiryLabel(invite.expiresAt),
-        idempotencyKey: `learning-path-manual-invite:${invite.inviteId}`
+        idempotencyKey: `learning-path-manual-invite:${invite.inviteId}`,
+        canRemoveBranding
       });
 
       await createOrganizationInviteAudits([
@@ -255,14 +260,14 @@ async function inviteEmailsWithoutProfilesToPath(
 }
 
 /**
- * Counts the STUDENT entries in a batch that would take a new seat: profiles
- * that are not yet org members, and emails with no org member row and no
- * active staff invite.
+ * The STUDENT entries in a batch that would join the org: profiles that are not
+ * yet org members, and emails with no org member row and no active staff
+ * invite. The seat check then counts only the people new to the account.
  */
-async function countNewStudentsInBatch(
+async function listJoiningStudentsInBatch(
   organizationId: string,
   members: TAddLearningPathMembersInput['members']
-): Promise<number> {
+): Promise<StudentSeatCandidate[]> {
   const students = members.filter((member) => member.roleId === ROLE.STUDENT);
   const profileIds = [...new Set(students.map((member) => member.profileId).filter((id): id is string => !!id))];
   const emails = normalizeInviteEmails(
@@ -277,11 +282,15 @@ async function countNewStudentsInBatch(
   const existingProfileIds = new Set(profileMembers.map((member) => member.profileId));
   const existingEmails = new Set(emailMembers.map((member) => member.normalizedEmail));
 
-  const newProfiles = profileIds.filter((profileId) => !existingProfileIds.has(profileId)).length;
+  const joiningProfiles = profileIds
+    .filter((profileId) => !existingProfileIds.has(profileId))
+    .map((profileId) => ({ profileId }));
   // Staff-invited emails are skipped by the add, so they never take a seat.
-  const newEmails = emails.filter((email) => !existingEmails.has(email) && !staffInvitedEmails.has(email)).length;
+  const joiningEmails = emails
+    .filter((email) => !existingEmails.has(email) && !staffInvitedEmails.has(email))
+    .map((email) => ({ email }));
 
-  return newProfiles + newEmails;
+  return [...joiningProfiles, ...joiningEmails];
 }
 
 export type TAddPathMembersResult =
@@ -339,8 +348,8 @@ export async function addPathMembersService(
     // Check room for the whole batch before queueing or running inline, so an
     // over-limit add fails up front. The milestone email is left to the run,
     // which sends it once students have actually joined.
-    const newStudentCount = await countNewStudentsInBatch(path.organizationId, payload.members);
-    await assertStudentCapacityOrThrow(path.organizationId, newStudentCount, db, { deferNotification: true });
+    const joiningStudents = await listJoiningStudentsInBatch(path.organizationId, payload.members);
+    await assertStudentCapacityOrThrow(path.organizationId, joiningStudents, db, { deferNotification: true });
 
     const redisConfigured = isRedisConfigured();
     let redisReady = false;
@@ -519,6 +528,8 @@ export async function addPathMembersService(
     const organization = await getOrganizationById(path.organizationId);
 
     if (organization) {
+      const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+
       await mapWithConcurrency(welcomeCandidates, EMAIL_FANOUT_CONCURRENCY, async (candidate) => {
         try {
           let recipientEmail = candidate.email;
@@ -537,7 +548,8 @@ export async function addPathMembersService(
             learningPath: path,
             profileId: candidate.profileId,
             email: recipientEmail,
-            idempotencyKey: `learning-path-members-welcome:${path.id}:${candidate.profileId}`
+            idempotencyKey: `learning-path-members-welcome:${path.id}:${candidate.profileId}`,
+            canRemoveBranding
           });
         } catch (error) {
           console.error('addPathMembersService welcome email error', {

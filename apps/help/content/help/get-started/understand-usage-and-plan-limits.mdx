@@ -4,23 +4,31 @@ description: 'See how ClassroomIO counts students, AI credits, and organizations
 last_reviewed: '2026-11-09'
 ---
 
-ClassroomIO limits three account resources: students, included monthly AI credits, and organizations. Student and organization limits do not reset; included AI credits reset on the first day of each calendar month.
+ClassroomIO limits learners, team members, organizations, courses, storage, included monthly AI credits, and included monthly transcription minutes. Allowances other than AI credits and transcription minutes do not reset; those two reset on the first day of each calendar month.
 
 ![AI credits settings with the included and purchased usage cards and the monthly usage panel](./images/understand-usage-and-plan-limits/ai-credits.webp)
 
 ## Current limits
 
-| Resource                                                            | Free / Basic | Early Adopter | Enterprise |
-| ------------------------------------------------------------------- | -----------: | ------------: | ---------: |
-| Students                                                            |           20 |        10,000 |  Unlimited |
-| Included AI credits each month                                      |      500,000 |     3,000,000 | 15,000,000 |
-| Organizations under one account, including the primary organization |            1 |             1 |          4 |
+| Resource                                                            | Free / Basic |   Starter |    Growth |      Scale | Enterprise |
+| ------------------------------------------------------------------- | -----------: | --------: | --------: | ---------: | ---------: |
+| Learners                                                            |           20 |       200 |     1,000 |      5,000 |  Unlimited |
+| Team members                                                        |            1 |         2 |         5 |         15 |  Unlimited |
+| Organizations under one account, including the primary organization |            1 |         1 |         3 |          5 |  Unlimited |
+| Courses                                                             |            5 | Unlimited | Unlimited |  Unlimited |  Unlimited |
+| Video storage                                                       |  Embeds only |    100 GB |    500 GB |       2 TB |     Custom |
+| Included AI credits each month                                      |      500,000 | 3,000,000 | 5,000,000 | 10,000,000 | 15,000,000 |
+| Included video transcription each month                             |         None |       1 h |       5 h |       20 h |  Unlimited |
+
+Unused transcription minutes don't roll over. Minutes bought on **Settings → Video** come after the included ones and never expire, and the whole account shares one balance. See [Turn on video transcription and buy minutes](/build-courses/turn-on-video-transcription-and-buy-minutes).
+
+Starter, Growth, and Scale can add storage with the **extra storage** add-on: each one adds 1 TB for $50 a month, billed monthly, to the storage the whole account shares. Early Adopter subscriptions keep their existing allowances, including 50 GB of storage. Billing shows a storage meter when the plan includes upload storage or the account still holds media; a Free account with no upload storage and nothing stored has none.
 
 For plan features and current prices, see [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits).
 
 ## How the student limit works
 
-ClassroomIO counts every non-archived organization member whose role is **Student**, except people who never joined and whose latest invitation was revoked or has expired. The count is organization-wide rather than the sum of course enrollments, so the same student in several courses occupies one plan seat.
+ClassroomIO counts every non-archived organization member whose role is **Student**, except people who never joined and whose latest invitation was revoked or has expired. The count covers the whole account rather than summing course enrollments or organizations: each person is counted once, so the same student in several courses, or in the primary organization and an additional organization, occupies one plan seat. A pending invitation to an email address that already belongs to a counted student in any organization of the account does not take a second seat.
 
 Pending invitations count too. Anyone invited by email, from **Audience → Import Users**, a course's **People** page, a cohort, the API, or MCP, holds a seat from the moment the invitation is created. The seat is freed when the invitation is revoked or expires, 7 days after it was created or last renewed. One exception: a reusable course invite link takes a seat only when someone outside the organization joins through it, and joining is blocked if no seat is free. Email invitations sent through the API or MCP hold a seat from the moment they are sent, like every other email invitation. An org admin's API or MCP enrollment with `activate: true` needs no invitation to be accepted: a student who doesn't already hold a seat takes one at once, and the call fails if none is free. Once activated, the student keeps their seat until archived, even if their invitation later expires.
 
@@ -36,7 +44,9 @@ Member and invitation changes affect seats differently:
 | Invitation expires                                                                                    | The invitation link stops working                               | The seat is freed        |
 | **Resend invite** (expired or revoked)                                                                | A new invitation link is sent                                   | A seat is required again |
 
-ClassroomIO checks capacity before direct additions, invitations that create a student, self-enrollment, course joins, cohort assignments, changing a cohort tutor or admin who isn't in the organization to a student, imports, moving archived students out of **Archived** (unarchive or undoing an archive), and resending, re-importing, or correcting the email of an invitation that was revoked or has expired. An action can fill the final available seat, but an action that would exceed the limit is blocked. An import adds students up to the limit and marks the rows that don't fit **No seats left**. Invalid emails and existing members keep their own statuses.
+Because each person is counted once across the account, an action above frees a seat only when the person holds no other learner seat, through a membership or pending invitation, in any organization of the account. Likewise, an action that requires a seat again takes one only when the person holds no other learner seat in the account.
+
+ClassroomIO checks capacity before direct additions, invitations that create a student, self-enrollment, course joins, cohort assignments, changing a cohort tutor or admin who isn't in the organization to a student, imports, moving archived students out of **Archived** (unarchive or undoing an archive), and resending, re-importing, or correcting the email of an invitation that was revoked or has expired. An action can fill the final available seat, but an action that would exceed the limit is blocked. The capacity check counts only people who are new to the account: when the account is full, you can still add someone who already holds a learner seat in any of its organizations, through a membership or a pending invitation, to another organization, course, cohort, or learning path, and a new invitation to an email address that is already counted goes through. A bulk action or import needs a free seat only for each new person in it, so the learners it contains who are already counted never use up seats. An import adds students up to the limit and marks the rows that don't fit **No seats left**. Invalid emails and existing members keep their own statuses.
 
 If a failed payment isn't fixed within 2 days, imports add no new students and mark new addresses and lapsed invitations **No seats left**, even below the limit. Fix the payment in [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing).
 
@@ -68,14 +78,15 @@ The **AI credits** page shows the current model-cost weighting. A request made w
 
 The allowance includes the primary organization:
 
-- Free / Basic and Early Adopter accounts have one organization.
-- Enterprise accounts can have up to four total organizations.
+- Free and Starter accounts have one organization. Early Adopter accounts also have one.
+- Growth accounts can have up to three organizations in total, and Scale accounts up to five.
+- Each **extra organization** add-on ($29 a month, billed monthly) adds one more.
 
-Only Enterprise can create additional organizations. The limit does not reset, and deleting an additional organization permanently frees one organization slot.
+The limit does not reset, and deleting an additional organization frees one organization slot. Learners, storage, courses, and AI credits are pooled across the account, and learners and team members are counted once per person: a pending invitation to someone who already holds a learner or team seat in any organization of the account does not take another seat of that kind.
 
 Primary and additional organizations share the account's subscription, but keep separate courses, people, academy settings, and addresses. The organization switcher groups organizations that belong to the same account.
 
-If a plan change leaves the account above its organization allowance, additional organizations can be marked **Read-only**. A read-only organization remains viewable, but changes are blocked. The primary organization is not locked by this overage rule.
+If a plan change leaves the account above its organization allowance, every organization keeps working and new ones cannot be created. ClassroomIO checks each account once a day. The most recently created organizations, as many as the excess, get a date 14 days out when they don't already have one, and learners lose access on that date. The owner is emailed the names of the organizations that just got a date, so a later email lists only newly dated organizations, not every one in the excess. An organization keeps its existing date while it stays in the excess; the date is cleared at the next daily check once it falls outside it. The primary organization is never locked by this overage rule.
 
 See [Create and manage organizations](/get-started/create-and-manage-organizations) before adding or removing an organization.
 
@@ -88,7 +99,7 @@ When a paid subscription ends, Free plan limits apply:
 - existing students are not automatically deleted, but new additions above the limit are blocked;
 - the included monthly AI-credit allowance uses the Free amount;
 - paid feature controls become unavailable;
-- accounts above the one-organization allowance can have additional organizations placed in read-only mode.
+- accounts above their organization allowance keep every organization working but cannot create new ones, and the newest organizations in the excess that don't already have a date get one 14 days out, after which their learners lose access. The owner is emailed the names of the newly dated organizations.
 
 Review usage before canceling or changing a subscription. See [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) for the billing flow.
 
@@ -98,11 +109,11 @@ Review usage before canceling or changing a subscription. See [Manage your subsc
 - **A student appears in several courses:** course enrollments do not create extra organization seats for the same person.
 - **AI usage is higher than raw token counts:** model-cost weighting is included in the credit total.
 - **AI credits did not roll over:** only purchased credits roll over. The plan's included allowance resets monthly.
-- **An organization is read-only:** switch to the primary organization and review the account plan and organization allowance.
+- **Students cannot open an organization:** review the account plan and organization allowance, and the email that names the organizations given a lock date.
 
 ## Related guides
 
 - [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) — compare capacity and feature access
 - [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) — upgrade or review when a cancellation takes effect
-- [Create and manage organizations](/get-started/create-and-manage-organizations) — understand primary, additional, and read-only organizations
+- [Create and manage organizations](/get-started/create-and-manage-organizations) — understand primary and additional organizations
 - [Find and remove inactive students](/manage-students/find-and-remove-inactive-students) — review student activity before freeing seats

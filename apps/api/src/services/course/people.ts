@@ -38,6 +38,7 @@ import { revokeGrantsForGroupmember } from '@cio/db/queries/learning-path';
 import { getProfilesByIds } from '@cio/db/queries/auth';
 import { getLatestCertificatesByCourseProfiles } from '@cio/db/queries/certificate/certificate';
 import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmails } from '@api/services/jobs';
 import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
 import { emitComplianceEnrollmentEvents, ensureComplianceEnrollmentRecordsForProfiles } from './compliance';
@@ -458,7 +459,8 @@ export async function addMembers(
     }
 
     const orgSiteName = courseOrgData.orgSiteName || '';
-    const branding = buildEmailBranding({
+    const branding = await buildOrgEmailBranding({
+      id: courseOrgData.orgId,
       name: courseOrgData.orgName,
       avatarUrl: courseOrgData.orgAvatarUrl,
       theme: courseOrgData.orgTheme

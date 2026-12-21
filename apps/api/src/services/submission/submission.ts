@@ -19,7 +19,8 @@ import type {
   TSubmissionGradesUpdate,
   TSubmissionUpdate
 } from '@cio/utils/validation/submission';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import {
   createSubmission,
@@ -1263,6 +1264,11 @@ async function sendSubmissionUpdateEmail(submissionId: string, newStatusId: numb
   const orgResult = await getCourseWithOrgData(fullSubmission.courseId || '');
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,
@@ -1291,11 +1297,7 @@ async function sendSubmissionUpdateEmail(submissionId: string, newStatusId: numb
         exerciseLink,
         score,
         lessonTitle: fullSubmission.lesson?.title,
-        branding: buildEmailBranding({
-          name: orgResult?.orgName,
-          avatarUrl: orgResult?.orgAvatarUrl,
-          theme: orgResult?.orgTheme
-        })
+        branding
       },
       from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
       idempotencyKey: `submission-update:${submissionId}:${newStatusId}`,
@@ -1343,6 +1345,11 @@ async function sendExerciseSubmissionUpdateEmail(courseId: string, exerciseId: s
   const orgResult = await getCourseWithOrgData(courseId);
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,
@@ -1366,11 +1373,7 @@ async function sendExerciseSubmissionUpdateEmail(courseId: string, exerciseId: s
         exerciseTitle: exercise.title,
         exerciseLink,
         submissionLink,
-        branding: buildEmailBranding({
-          name: orgResult?.orgName,
-          avatarUrl: orgResult?.orgAvatarUrl,
-          theme: orgResult?.orgTheme
-        })
+        branding
       },
       from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
       idempotencyKey: `exercise-submitted:${courseId}:${exerciseId}:${submittedBy}`,

@@ -1,55 +1,74 @@
 import { and, db, eq, organizationPlan } from '@db/drizzle';
 
-export async function seedEnterpriseOrganizationPlan({ enterpriseOrgId }: { enterpriseOrgId: string }) {
+type SeedOrganizationPlanInput = {
+  orgId: string;
+  planName: 'EARLY_ADOPTER' | 'ENTERPRISE' | 'STARTER' | 'GROWTH' | 'SCALE';
+  subscriptionId: string;
+};
+
+async function seedOrganizationPlan({ orgId, planName, subscriptionId }: SeedOrganizationPlanInput) {
   const existing = await db
     .select()
     .from(organizationPlan)
     .where(
       and(
-        eq(organizationPlan.orgId, enterpriseOrgId),
-        eq(organizationPlan.planName, 'ENTERPRISE'),
+        eq(organizationPlan.orgId, orgId),
+        eq(organizationPlan.planName, planName),
         eq(organizationPlan.isActive, true)
       )
     );
 
   if (existing.length > 0) {
-    console.log('   ✓ Enterprise organization plan already exists, skipping');
+    console.log(`   ✓ ${planName} organization plan already exists, skipping`);
     return;
   }
 
   await db.insert(organizationPlan).values({
-    orgId: enterpriseOrgId,
-    planName: 'ENTERPRISE',
+    orgId,
+    planName,
     isActive: true,
-    subscriptionId: 'seed-coursera-test-enterprise',
+    subscriptionId,
     provider: 'seed'
   });
-  console.log('   ✓ Inserted enterprise organization plan');
+  console.log(`   ✓ Inserted ${planName} organization plan`);
+}
+
+export async function seedEnterpriseOrganizationPlan({ enterpriseOrgId }: { enterpriseOrgId: string }) {
+  await seedOrganizationPlan({
+    orgId: enterpriseOrgId,
+    planName: 'ENTERPRISE',
+    subscriptionId: 'seed-coursera-test-enterprise'
+  });
 }
 
 export async function seedEarlyAdopterOrganizationPlan({ earlyAdopterOrgId }: { earlyAdopterOrgId: string }) {
-  const existing = await db
-    .select()
-    .from(organizationPlan)
-    .where(
-      and(
-        eq(organizationPlan.orgId, earlyAdopterOrgId),
-        eq(organizationPlan.planName, 'EARLY_ADOPTER'),
-        eq(organizationPlan.isActive, true)
-      )
-    );
-
-  if (existing.length > 0) {
-    console.log('   ✓ Early adopter organization plan already exists, skipping');
-    return;
-  }
-
-  await db.insert(organizationPlan).values({
+  await seedOrganizationPlan({
     orgId: earlyAdopterOrgId,
     planName: 'EARLY_ADOPTER',
-    isActive: true,
-    subscriptionId: 'seed-skillshare-test-early-adopter',
-    provider: 'seed'
+    subscriptionId: 'seed-skillshare-test-early-adopter'
   });
-  console.log('   ✓ Inserted early adopter organization plan');
+}
+
+export async function seedStarterOrganizationPlan({ starterOrgId }: { starterOrgId: string }) {
+  await seedOrganizationPlan({
+    orgId: starterOrgId,
+    planName: 'STARTER',
+    subscriptionId: 'seed-starter-test-starter'
+  });
+}
+
+export async function seedGrowthOrganizationPlan({ growthOrgId }: { growthOrgId: string }) {
+  await seedOrganizationPlan({
+    orgId: growthOrgId,
+    planName: 'GROWTH',
+    subscriptionId: 'seed-growth-test-growth'
+  });
+}
+
+export async function seedScaleOrganizationPlan({ scaleOrgId }: { scaleOrgId: string }) {
+  await seedOrganizationPlan({
+    orgId: scaleOrgId,
+    planName: 'SCALE',
+    subscriptionId: 'seed-scale-test-scale'
+  });
 }

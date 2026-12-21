@@ -1,12 +1,15 @@
 import {
   createOrGetAssetByStorageKey,
   getActiveAssetBySourceUrl,
-  getAssetOrganizationIdsByStorageKeys
+  getAssetOrganizationIdsByStorageKeys,
+  getMeteredBytesByStorageKey
 } from '@cio/db/queries/assets';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import type { DbOrTxClient } from '@cio/db/drizzle';
 import type { TAsset } from '@cio/db/types';
 
 import { getStorageConfig } from '../../config/storage';
+import { assertStorageCapacityOrThrow } from '../assets/storage-limit';
 import { headS3Object } from '../../utils/s3';
 import { readOrganizationIdFromFileKey } from '../../utils/upload';
 
@@ -38,9 +41,22 @@ function titleFromFileKey(fileKey: string): string {
   return fileName.length > NANOID_LENGTH + 1 ? fileName.slice(NANOID_LENGTH + 1) : fileName;
 }
 
+async function reserveImageStorage(
+  organizationId: string,
+  fileKey: string,
+  byteSize: number,
+  dbClient?: DbOrTxClient
+): Promise<void> {
+  await lockAccountRoot(organizationId, dbClient);
+
+  const storedBytes = await getMeteredBytesByStorageKey(organizationId, 'upload', fileKey, dbClient);
+  await assertStorageCapacityOrThrow(organizationId, Math.max(0, byteSize - storedBytes), dbClient);
+}
+
 /**
  * Records an image served from our media storage as an `image` asset in the organization's library, once per URL.
  * @returns the asset, or null when the URL is not a stored image of this organization or its file is missing.
+ * @throws AppError 403 STORAGE_LIMIT_REACHED when the image would take the account past its storage limit.
  */
 export async function registerImageAsset(
   input: { organizationId: string; profileId: string | null; url: string },
@@ -66,6 +82,8 @@ export async function registerImageAsset(
   const stored = await headS3Object(readStorageConfig()!.bucketMedia, fileKey);
   const mimeType = stored?.contentType?.split(';')[0]?.trim().toLowerCase() ?? null;
   if (!stored?.size || !mimeType || !IMAGE_MIME_TYPES.has(mimeType)) return null;
+
+  await reserveImageStorage(input.organizationId, fileKey, stored.size, dbClient);
 
   const asset = await createOrGetAssetByStorageKey(
     {

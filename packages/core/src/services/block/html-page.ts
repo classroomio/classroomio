@@ -10,12 +10,14 @@ import {
   updateAsset
 } from '@cio/db/queries/assets';
 import { listLessonBlockRows } from '@cio/db/queries/block';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import type { TAsset } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { HTML_BLOCK_NAME_MAX_LENGTH, HTML_PAGE_MAX_BYTES, type THtmlPage } from '@cio/utils/validation/block';
 
 import { getStorageConfig } from '../../config/storage';
 import { deleteFromS3, getFromS3, uploadToS3 } from '../../utils/s3';
+import { assertStorageCapacityOrThrow } from '../assets/storage-limit';
 
 const HTML_PAGE_SOURCE = 'html_block';
 const HTML_PAGE_MIME_TYPE = 'text/html';
@@ -57,7 +59,8 @@ export interface HtmlPageInput {
 
 /**
  * Stores an HTML page in the documents bucket and records it as an organization asset. Removes the stored file when
- * the asset record cannot be created. Throws HTML_TOO_LARGE past {@link HTML_PAGE_MAX_BYTES}.
+ * the asset record cannot be created. Throws HTML_TOO_LARGE past {@link HTML_PAGE_MAX_BYTES}, and
+ * STORAGE_LIMIT_REACHED when the page would take the account past its storage limit.
  */
 export async function createHtmlPage({ organizationId, profileId, name, html }: HtmlPageInput): Promise<THtmlPage> {
   const body = Buffer.from(html, 'utf8');
@@ -80,18 +83,26 @@ export async function createHtmlPage({ organizationId, profileId, name, html }: 
 
   let asset: TAsset;
   try {
-    asset = await createAsset({
-      organizationId,
-      kind: HTML_PAGE_ASSET_KIND,
-      provider: 'upload',
-      storageProvider: 's3',
-      storageKey,
-      mimeType: HTML_PAGE_MIME_TYPE,
-      byteSize: body.byteLength,
-      title: name,
-      status: 'active',
-      metadata: { source: HTML_PAGE_SOURCE },
-      createdByProfileId: profileId
+    asset = await db.transaction(async (tx) => {
+      await lockAccountRoot(organizationId, tx);
+      await assertStorageCapacityOrThrow(organizationId, body.byteLength, tx);
+
+      return createAsset(
+        {
+          organizationId,
+          kind: HTML_PAGE_ASSET_KIND,
+          provider: 'upload',
+          storageProvider: 's3',
+          storageKey,
+          mimeType: HTML_PAGE_MIME_TYPE,
+          byteSize: body.byteLength,
+          title: name,
+          status: 'active',
+          metadata: { source: HTML_PAGE_SOURCE },
+          createdByProfileId: profileId
+        },
+        tx
+      );
     });
   } catch (error) {
     await deleteFromS3({ Bucket: config.bucketDocuments, Key: storageKey });

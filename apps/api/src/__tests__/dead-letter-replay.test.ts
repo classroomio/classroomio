@@ -83,6 +83,14 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.markDeadLetterReplayed).toHaveBeenCalledWith(ROW_ID);
   });
 
+  it('drops the retired withTranscription flag from a stored admit payload', async () => {
+    mocks.getDeadLetterJobById.mockResolvedValue(admitRow);
+
+    await replayDeadLetterJobService(ROW_ID);
+
+    expect(mocks.enqueueAdmitMediaJob.mock.calls[0][0]).not.toHaveProperty('withTranscription');
+  });
+
   it('replays the enqueue-failure rows the upload path writes', async () => {
     mocks.getDeadLetterJobById.mockResolvedValue({
       ...admitRow,
@@ -95,7 +103,7 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledOnce();
   });
 
-  it('replays a legacy enqueue-failure row with transcription off when it never recorded the choice', async () => {
+  it('replays a legacy enqueue-failure row that never recorded a transcription choice', async () => {
     const { withTranscription: _omitted, ...legacyPayload } = admitRow.payload;
     mocks.getDeadLetterJobById.mockResolvedValue({
       ...admitRow,
@@ -106,7 +114,10 @@ describe('replayDeadLetterJobService', () => {
 
     await replayDeadLetterJobService(ROW_ID);
 
-    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(expect.objectContaining({ withTranscription: false }));
+    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(
+      expect.objectContaining({ assetId: legacyPayload.assetId })
+    );
+    expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalledWith(expect.objectContaining({ withTranscription: true }));
   });
 
   it('rebuilds an HLS encode from the asset when the row only stored the asset id, clearing a failed job first', async () => {

@@ -29,6 +29,7 @@ import type {
   TPublicApiCourseTemplatesQuery,
   TPublicApiCreateCourseFromTemplate,
   TPublicApiSaveCourseTemplate,
+  TPublicApiSetCourseTemplateSharing,
   TPublicApiGradeCourseSubmission,
   TPublicApiUpdateCourseExercise,
   TPublicApiUpdateCourseSubmission,
@@ -79,6 +80,7 @@ import type {
   TPublicApiSetFeaturedLearningPaths,
   TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
+  TPublicApiCreateAcademy,
   TPublicApiConnectCustomDomain,
   TPublicApiSetCourseLessonTranslation,
   TPublicApiUpdateCourseContentLock,
@@ -90,6 +92,11 @@ import type {
   TPublicApiUpdateAsset,
   TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
+  TPublicApiTranscribeAssetResponse,
+  TPublicApiTranscriptionHistoryQuery,
+  TPublicApiTranscriptionHistoryResponse,
+  TPublicApiTranscriptionResponse,
+  TPublicApiUpdateTranscription,
   TPublicApiSelectAssetThumbnail,
   TPublicApiCreateAsset,
   TPublicApiCreateImageUpload,
@@ -429,6 +436,14 @@ export class ClassroomIoApiClient {
 
   async saveCourseAsTemplate(courseId: string, payload: TPublicApiSaveCourseTemplate) {
     return this.request(`/public-api/v1/courses/${courseId}/template`, { method: 'POST', body: payload });
+  }
+
+  async setCourseTemplateSharing(templateId: string, payload: TPublicApiSetCourseTemplateSharing) {
+    return this.request(`/public-api/v1/course-templates/${templateId}/sharing`, { method: 'PUT', body: payload });
+  }
+
+  async pushCourseTemplateUpdates(templateId: string) {
+    return this.request(`/public-api/v1/course-templates/${templateId}/push-updates`, { method: 'POST' });
   }
 
   async listCourseSubmissions(courseId: string, query: Partial<TPublicApiCourseSubmissionsQuery> = {}) {
@@ -914,6 +929,20 @@ export class ClassroomIoApiClient {
 
   async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
     return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
+  }
+
+  async listAcademies() {
+    return this.request('/public-api/v1/organization/academies', { method: 'GET' });
+  }
+
+  async createAcademy(payload: TPublicApiCreateAcademy) {
+    return this.request('/public-api/v1/organization/academies', { method: 'POST', body: payload });
+  }
+
+  async deleteAcademy(academyId: string) {
+    return this.request(`/public-api/v1/organization/academies/${encodeURIComponent(academyId)}`, {
+      method: 'DELETE'
+    });
   }
 
   async getDomain() {
@@ -1830,6 +1859,36 @@ export class ClassroomIoApiClient {
       `/public-api/v1/assets/${encodeURIComponent(assetId)}/thumbnails/regenerate`,
       { method: 'POST' }
     );
+  }
+  async transcribeVideo(assetId: string) {
+    return this.request<TPublicApiTranscribeAssetResponse>(
+      `/public-api/v1/assets/${encodeURIComponent(assetId)}/transcribe`,
+      { method: 'POST' }
+    );
+  }
+
+  async getTranscriptionSettings() {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'GET'
+    });
+  }
+
+  async getTranscriptionHistory(query: Partial<TPublicApiTranscriptionHistoryQuery> = {}) {
+    const suffix = toQuerySuffix({ page: query.page, limit: query.limit });
+
+    return this.request<TPublicApiTranscriptionHistoryResponse>(
+      `/public-api/v1/organization/transcription/history${suffix}`,
+      {
+        method: 'GET'
+      }
+    );
+  }
+
+  async updateTranscriptionSettings(payload: TPublicApiUpdateTranscription) {
+    return this.request<TPublicApiTranscriptionResponse>('/public-api/v1/organization/transcription', {
+      method: 'PATCH',
+      body: payload
+    });
   }
 
   async setAssetThumbnail(assetId: string, payload: TPublicApiSelectAssetThumbnail) {

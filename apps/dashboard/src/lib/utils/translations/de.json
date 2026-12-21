@@ -75,6 +75,10 @@
     "rate_limited": {
       "title": "Zu viele Anfragen",
       "description": "Bitte warte {seconds} Sekunden und versuche es dann erneut."
+    },
+    "student_locked_page": {
+      "title": "Diese Akademie ist vorübergehend nicht verfügbar",
+      "description": "Lernende können diese Akademie derzeit nicht öffnen. Bitte versuchen Sie es später erneut oder wenden Sie sich an das Team der Akademie."
     }
   },
   "validations": {
@@ -473,7 +477,10 @@
       "added_to_lesson": "Video zur Lektion hinzugefügt",
       "document_added_to_lesson": "Dokument zur Lektion hinzugefügt",
       "documents_added_to_lesson": "Dokumente zur Lektion hinzugefügt",
-      "transcript_unavailable": "Transkript nicht verfügbar"
+      "transcript_unavailable": "Transkript nicht verfügbar",
+      "transcription_disabled": "Die Transkription ist für diese Organisation deaktiviert",
+      "transcription_minutes_exhausted": "Nicht genug Transkriptionsminuten für dieses Video übrig",
+      "transcription_failed": "Transkription fehlgeschlagen"
     },
     "tags": {
       "group_created": "Tag-Gruppe erstellt",
@@ -506,13 +513,15 @@
       "url_copy_failed": "URL konnte nicht kopiert werden"
     },
     "account": {
-      "workspaceCreated": "Arbeitsbereich erstellt",
-      "workspaceDeleted": "Arbeitsbereich gelöscht",
-      "workspace_limit_reached": "Sie haben Ihr Arbeitsbereichslimit erreicht. Kontaktieren Sie uns, um zu expandieren.",
-      "plan_upgrade_required": "Multi-Workspace ist eine Enterprise-Funktion. Führen Sie ein Upgrade durch, um weitere Arbeitsbereiche hinzuzufügen.",
-      "workspace_is_primary": "Sie können den primären Arbeitsbereich nicht löschen.",
-      "workspace_not_found": "Arbeitsbereich nicht gefunden.",
-      "not_primary_workspace": "Wechseln Sie zu Ihrem primären Arbeitsbereich, um Kontoarbeitsbereiche zu verwalten."
+      "organizationCreated": "Organisation erstellt",
+      "organizationDeleted": "Organisation gelöscht",
+      "organization_limit_reached": "Sie haben Ihr Organisationslimit erreicht. Kontaktieren Sie uns, um es zu erweitern.",
+      "plan_upgrade_required": "Ihr Tarif umfasst eine Organisation. Führen Sie ein Upgrade durch, um weitere Organisationen hinzuzufügen.",
+      "organization_is_primary": "Sie können die primäre Organisation nicht löschen.",
+      "organization_has_courses": "Lösche alle Kurse in dieser Organisation, bevor du sie löschst.",
+      "organization_not_found": "Organisation nicht gefunden.",
+      "not_primary_organization": "Wechseln Sie zu Ihrer primären Organisation, um die Organisationen Ihres Kontos zu verwalten.",
+      "siteAddressCopied": "Website-Adresse kopiert"
     },
     "link_invite": {
       "generated": "Link-Einladung generiert",
@@ -608,7 +617,13 @@
       "courses_created": "SCORM-Kursentwürfe erstellt",
       "courses_create_failed": "Kurse konnten nicht aus den Paketen erstellt werden"
     },
-    "course_fetch_failed": "Kurs konnte nicht abgerufen werden"
+    "course_fetch_failed": "Kurs konnte nicht abgerufen werden",
+    "transcription": {
+      "enabled": "Videotranskription aktiviert",
+      "disabled": "Videotranskription deaktiviert",
+      "update_failed": "Videotranskription konnte nicht aktualisiert werden",
+      "purchase_success": "Danke! Deine Minuten erscheinen in Kürze."
+    }
   },
   "explore": {
     "heading": "Entdecken",
@@ -710,9 +725,14 @@
     "download_course": "Upgrade zum Download-Kurs",
     "required": "Upgrade erforderlich",
     "enterprise_required": "Für diese Funktion ist ein Enterprise-Plan erforderlich.",
-    "public_api_required": "Upgrade auf Early Adopter oder Enterprise, um auf die öffentliche API zuzugreifen.",
+    "public_api_required": "Upgraden Sie, um auf die öffentliche API zuzugreifen.",
     "unlock_field": "Führen Sie ein Upgrade durch, um diese Einstellung freizuschalten",
-    "webhooks_required": "Upgraden Sie auf Early Adopter oder Enterprise, um Webhooks zu nutzen."
+    "webhooks_required": "Upgraden Sie, um Webhooks zu nutzen.",
+    "zapier_required": "Führen Sie ein Upgrade durch, um Zapier zu verbinden.",
+    "storage_full": "Diese Datei passt nicht in Ihren Speicher von {limit}. Aktualisieren Sie Ihren Plan oder löschen Sie Medien, um Platz zu schaffen.",
+    "learning_paths": "Lernpfade sind ab dem Growth-Plan enthalten. Führen Sie ein Upgrade durch, um Pfade zu erstellen und zu bearbeiten.",
+    "unlock_with_plan": "Upgrade auf {plan}, um dies freizuschalten",
+    "video": "Upgrade deinen Plan, um Lektionsvideos hochzuladen und Transkripte zu erstellen"
   },
   "student_progress": {
     "courses": "Kurse",
@@ -1716,10 +1736,12 @@
             "custom": "Benutzerdefiniert"
           },
           "student_limit_reached": "Sie haben das Studentenlimit Ihres Plans erreicht. Führen Sie ein Upgrade durch, um weitere Schüler einzuladen.",
+          "student_limit_existing_seats_only": "Sie haben das Lernendenlimit Ihres Plans erreicht. Sie können weiterhin Personen hinzufügen, die in diesem Konto bereits einen Lernendenplatz haben.",
           "revoke_course_access": "Zugriff auf diesen Kurs entziehen",
           "outcomes": {
             "title": "Ergebnisse",
             "enrolled": "Zum Kurs hinzugefügt",
+            "added": "Hinzugefügt",
             "already_enrolled": "Bereits in diesem Kurs",
             "invited": "Eingeladen",
             "archived": "Archiviertes Mitglied",
@@ -2770,6 +2792,30 @@
                 "skipped": "Nicht kodiert",
                 "failed_hint": "Kodierung fehlgeschlagen. Das Video wird weiterhin in Originalqualität abgespielt.",
                 "skipped_hint": "Adaptive Kodierung ist deaktiviert, daher wird das Video in Originalqualität wiedergegeben."
+              },
+              "transcription": {
+                "generate": "Transkription erstellen",
+                "generate_minutes": "Transkription erstellen · ~{minutes} Min.",
+                "retranscribe": "Erneut transkribieren",
+                "retranscribe_minutes": "Erneut transkribieren · ~{minutes} Min.",
+                "transcribe": "Transkribieren",
+                "cancel": "Abbrechen",
+                "turn_on": "In Einstellungen › Video aktivieren",
+                "ask_admin_turn_on": "Bitte einen Admin, die Transkription zu aktivieren",
+                "needs_minutes": "Transkription erstellen · benötigt {minutes} Min.",
+                "buy_minutes": "Minuten kaufen",
+                "ask_admin_buy": "Bitte einen Admin, Transkriptionsminuten zu kaufen",
+                "chip_off": "Transkription aus",
+                "chip_off_tooltip": "Die Transkription ist für diese Organisation deaktiviert.",
+                "chip_exhausted": "Keine Minuten mehr",
+                "chip_exhausted_tooltip": "Dieses Video benötigt {minutes} Min.; {left} Min. übrig.",
+                "confirm_title": "Dieses Video transkribieren?",
+                "confirm_retranscribe_title": "Dieses Video erneut transkribieren?",
+                "confirm_uses": "Das verbraucht etwa {minutes} Transkriptionsminuten.",
+                "confirm_uses_left": "Das verbraucht etwa {minutes} Transkriptionsminuten. Danach hast du noch {left} Min.",
+                "confirm_unknown_length": "Nach der Transkription werden Minuten für die Länge des Videos berechnet.",
+                "confirm_retranscribe_warning": "Das ersetzt das aktuelle Transkript und verbraucht erneut Minuten.",
+                "off_tooltip": "Die Transkription ist standardmäßig deaktiviert. Aktiviere sie in Einstellungen › Video. Jede Transkription verbraucht dann die Minuten des Kontos."
               }
             },
             "slide": {
@@ -3216,7 +3262,7 @@
           "activity_scorm_title_label": "Pakettitel",
           "activity_scorm_title_placeholder": "z. B. Arbeitssicherheitseinweisung",
           "activity_scorm_gated": "Kostenpflichtige Pakete",
-          "activity_scorm_upgrade_notice": "SCORM-Pakete sind in jedem kostenpflichtigen Paket enthalten. Mit einem Upgrade können Sie Pakete zu Ihren Kursen hinzufügen.",
+          "activity_scorm_upgrade_notice": "SCORM-Pakete sind ab dem Growth-Plan verfügbar. Upgraden Sie, um Pakete zu Ihren Kursen hinzuzufügen.",
           "activity_scorm_upgrade_cta": "Pakete ansehen",
           "activity_scorm_license_notice": "SCORM-Pakete benötigen auf diesem Server eine Enterprise-Lizenz. Lernende behalten Zugriff auf bestehende Pakete.",
           "activity_scorm_default_title": "SCORM-Paket"
@@ -3421,8 +3467,6 @@
             "completion_modules_graded_only": "Nur benotete Module",
             "completion_modules_helper": "Bei der Einstellung „Nur benotete Module“ können Lernende optionale Umfragen und Glossare überspringen. Nur Module mit einer Bestehensgrenze oder einer Ergebnisbewertung sind für den Abschluss ausschlaggebend.",
             "completion_modules_single_note": "Dieses Paket enthält nur ein einziges Modul; daher ist der Umfang des Abschlusses hier nicht relevant.",
-            "no_package_hint": "Fügen Sie ein Paket hinzu, um dessen Bestehensnote anzuzeigen und den Bearbeitungsstatus zu verfolgen.",
-            "no_package_score_hint": "Die Lernenden werden diese Aufgabe abschließen, indem sie mindestens {score}% erreichen.",
             "completion_modules_no_package_note": "Es ist noch kein Paket angehängt. Die Regeln für mehrere Module gelten, sobald ein Paket hochgeladen wurde.",
             "rule_auto_no_package_hint": "Verwendet das im Paket vorhandene Prüfzeichen, falls vorhanden, oder markiert es nach Fertigstellung als abgeschlossen.",
             "rule_completed_hint": "Die Schüler schließen diese Aufgabe ab, indem sie einfach den Inhalt fertigstellen, unabhängig von der erreichten Punktzahl.",
@@ -3467,8 +3511,8 @@
               "external_launch": "Dieses Paket öffnet Inhalte von einer anderen Website, die hier keinen Fortschritt speichern können.",
               "assets_only": "Kein Element in diesem Paket meldet einen Fortschritt.",
               "not_a_zip": "Diese Datei ist keine gültige ZIP-Datei.",
-              "file_too_large": "Diese Datei überschreitet das Limit für den Arbeitsbereich.",
-              "total_too_large": "Das entpackte Paket überschreitet das Limit für den Arbeitsbereich.",
+              "file_too_large": "Diese Datei überschreitet das Upload-Limit.",
+              "total_too_large": "Das entpackte Paket überschreitet das Upload-Limit.",
               "too_many_entries": "Dieses Paket enthält zu viele Dateien.",
               "compression_bomb": "Dieses Paket hat eine Sicherheitsüberprüfung nicht bestanden.",
               "unsafe_path": "Dieses Paket enthält unsichere Dateipfade.",
@@ -3983,10 +4027,10 @@
       },
       "drafting": {
         "heading": "Ausarbeitung Ihrer Kursidee",
-        "subtext": "Wir verwandeln Ihre Eingabeaufforderung in einen Kurstitel und einen Arbeitsbereich.",
+        "subtext": "Wir verwandeln Ihre Eingabeaufforderung in einen Kurstitel und eine Gliederung.",
         "step_reading": "Ich lese Ihre Aufforderung",
         "step_naming": "Benennen Sie Ihren Kurs",
-        "step_building": "Erstellen Sie Ihren Arbeitsbereich"
+        "step_building": "Ihr Kurs wird erstellt"
       },
       "untitled_course": "Kurs ohne Titel",
       "untitled_course_description": "Die Kursdetails werden nach der Einrichtung vom Assistenten ausgefüllt.",
@@ -4074,7 +4118,20 @@
       "button": "Fertig",
       "back": "Zurück",
       "next": "Als nächstes",
-      "path_selector_title": "Wie möchten Sie diesen Kurs gestalten?"
+      "path_selector_title": "Wie möchten Sie diesen Kurs gestalten?",
+      "from_library": "Aus der Bibliothek starten",
+      "from_library_description": "Wähle eine oder mehrere Vorlagen aus deiner Organisation und ihrem Konto. Jede wird ein eigener Kurs.",
+      "from_library_select": "Vorlagen",
+      "from_library_search": "Vorlage finden",
+      "from_library_empty": "Noch keine Vorlagen. Speichere einen Kurs als Vorlage, um ihn wiederzuverwenden.",
+      "from_library_no_matches": "Keine Vorlagen passen zu deiner Suche.",
+      "from_library_error": "Vorlagen konnten nicht geladen werden.",
+      "from_library_retry": "Erneut versuchen",
+      "from_library_create": "{count} Kurs(e) erstellen",
+      "from_library_fallback_title": "Unbenannter Kurs",
+      "library": {
+        "created": "{count} Kurs(e) aus Vorlagen erstellt"
+      }
     },
     "course_card": {
       "empty_title": "Keine Kurse erstellt",
@@ -4327,6 +4384,7 @@
         "save": "Speichern",
         "your_domain": "Ihre Domain",
         "custom_domain_error": "Sie können eine Top-Level-Domain nicht als benutzerdefinierte Domain hinzufügen. Verwenden Sie stattdessen eine Subdomain wie „Kurse.[IhreWebsite].com“ oder „www.[IhreWebsite].com“.",
+        "plan_required": "Eigene Domains erfordern den Growth-Plan oder höher.",
         "custom_domain_not_classroomio": "Die Domain darf „classroomio“ nicht enthalten.",
         "custom_domain_success": "Benutzerdefinierte Domäne erfolgreich hinzugefügt",
         "dns_description": "Legen Sie bei Ihrem DNS-Anbieter den folgenden Eintrag fest, um fortzufahren:",
@@ -4433,8 +4491,8 @@
   },
   "org_chooser": {
     "page_title": "Ihre Organisationen",
-    "title": "Wählen Sie eine Akademie, um fortzufahren",
-    "subtitle": "Sie haben Zugriff auf {count, plural, one {# Akademie} other {# Akademien}}. Wählen Sie, wo Sie landen möchten.",
+    "title": "Wählen Sie eine Organisation, um fortzufahren",
+    "subtitle": "Sie haben Zugriff auf {count, plural, one {# Organisation} other {# Organisationen}}. Wählen Sie, wo Sie landen möchten.",
     "managed_heading": "Organisationen, die Sie verwalten",
     "learning_heading": "Lernen in",
     "invites_heading": "Ausstehende Einladungen",
@@ -4448,7 +4506,7 @@
     "create_description": "Erstellen Sie eine Organisation, veröffentlichen Sie Kurse und laden Sie Ihre eigenen Lernenden ein.",
     "create_cta": "Organisation erstellen",
     "for_teams": "Für Teams",
-    "different_account": "Ist Ihre Akademie nicht dabei?",
+    "different_account": "Ist Ihre Organisation nicht dabei?",
     "different_account_cta": "Versuchen Sie eine andere E-Mail-Adresse"
   },
   "setup": {
@@ -4495,7 +4553,7 @@
       "heading": "Upgrade-Plan",
       "thanks": "Vielen Dank für Ihre Unterstützung",
       "plan": "Ihr Plan beinhaltet coole Vergünstigungen und Vorteile, einschließlich Zugriff auf alle zukünftigen Funktionen, die wir veröffentlichen.",
-      "save": "Sparen Sie 2 Monate",
+      "save": "50 % sparen",
       "close": "Schließen",
       "learn": "Erfahren Sie mehr",
       "month": "Monat",
@@ -4503,6 +4561,7 @@
       "annually": "Jährlich",
       "popular": "Beliebt",
       "per_org": "Pro Organisation",
+      "per_year": "pro Jahr",
       "priced_low": {
         "eyebrow_open": "Early-Adopter-Preis · {days, plural, one {# Tag übrig} other {# Tage übrig}}",
         "eyebrow_closing": "Early-Adopter-Preis · Letzte {days} Tage",
@@ -4511,6 +4570,83 @@
         "title_closing": "Bewusst günstig. Bald vorbei.",
         "body": "Wir halten ClassroomIO bezahlbar, weil wir es gemeinsam mit unseren Kunden aufbauen, nicht nur für sie. Sichern Sie sich den heutigen Preis vor dem {date}. Danach wird der Early-Adopter-Tarif geschlossen und neue Preise gelten.",
         "link": "Warum wir das tun"
+      },
+      "cta": {
+        "upgrade": "Upgrade",
+        "switch": "Zu {plan} wechseln",
+        "current": "Aktueller Plan",
+        "unavailable": "Bald verfügbar",
+        "admin_only": "Nur Administratoren können den Plan ändern",
+        "contact": "Kontaktieren Sie uns",
+        "free": "Kostenlos"
+      },
+      "early_adopter_switch": {
+        "title": "Early-Adopter-Plan verlassen?",
+        "body": "Mit dem Wechsel zu {plan} endet Ihr Early-Adopter-Plan endgültig. Alle Early-Adopter-Vorteile, die {plan} nicht enthält, entfallen mit dem Wechsel, und Sie können nicht zurückwechseln.",
+        "billing_change": "Ihr aktuelles Abonnement wird auf {plan} umgestellt, sodass Ihnen nur einmal Kosten berechnet werden.",
+        "billing_checkout": "Kündigen Sie nach dem Abschluss Ihr Early-Adopter-Abonnement unter Abrechnung, damit Ihnen nicht doppelt Kosten berechnet werden.",
+        "cancel": "Early Adopter behalten",
+        "confirm": "Zu {plan} wechseln",
+        "card_warning": "Sie sind im Early-Adopter-Plan. Ein Wechsel zu einem der Pläne unten beendet Early Adopter endgültig, und einige Vorteile entfallen."
+      },
+      "per_month_billed": "pro Monat, monatlich abgerechnet",
+      "per_month_note": "≈ {currency}{price}/Monat bei jährlicher Zahlung",
+      "complete": {
+        "label": "Upgrade abgeschlossen",
+        "title": "Sie nutzen jetzt {plan}. Und Sie haben uns alle an Ihrer Seite.",
+        "body": "Danke, dass Sie uns Ihre Kundenschulung anvertrauen. Wir haben das für Teams wie Ihres gebaut, und wir werden nicht langsamer.",
+        "start": "Loslegen",
+        "see_included": "Enthaltene Leistungen ansehen",
+        "photo_alt": "Das ClassroomIO-Team auf der DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Auf Free herabstufen",
+        "title": "Zu {plan} wechseln?",
+        "intro": "{plan} umfasst weniger als {current}. Prüfen Sie, was sich ändert, bevor Sie fortfahren.",
+        "overages_heading": "Über den Limits von {plan}",
+        "overage": "{used} in Nutzung, {plan} erlaubt {limit}",
+        "no_overages": "Ihre aktuelle Nutzung liegt innerhalb der Limits von {plan}.",
+        "resource": {
+          "students": "Lernende",
+          "team_members": "Teammitglieder",
+          "courses": "Kurse",
+          "templates": "Kursvorlagen",
+          "organizations": "Organisationen",
+          "storage": "Speicher"
+        },
+        "features_heading": "Funktionen, die Sie verlieren",
+        "feature": {
+          "customDomain": "Eigene Domain",
+          "removeBranding": "Entfernen des ClassroomIO-Brandings",
+          "customBranding": "Eigenes Branding",
+          "certificates": "Zertifikate",
+          "verifiableCertificates": "Ablaufdaten für Zertifikate",
+          "advancedCertification": "Erweiterte Zertifizierungsprogramme",
+          "scorm": "SCORM-Pakete",
+          "learningPaths": "Lernpfade",
+          "publicApi": "API-Zugriff",
+          "advancedAnalytics": "Erweiterte Analysen",
+          "videoUpload": "Video-Uploads",
+          "customStudentEmails": "Eigene E-Mails an Lernende",
+          "paidAiModels": "Premium-KI-Modelle",
+          "crmIntegration": "CRM-Integration",
+          "sso": "Single Sign-on (SSO)",
+          "auditLogs": "Audit-Protokolle",
+          "scim": "SCIM-Bereitstellung"
+        },
+        "what_happens_heading": "Was als Nächstes passiert",
+        "keep_data": "Es wird nichts gelöscht. Lernende, Teammitglieder, Kurse und Dateien über den neuen Limits bleiben erhalten, aber weitere hinzuzufügen ist gesperrt, bis die Nutzung wieder innerhalb des Limits liegt. Lernende, die bereits anderswo im Konto einen Platz belegen, können weiterhin hinzugefügt werden.",
+        "organization_lock": "Wenn das Konto auch mit Add-ons und gewährten Extras mehr Organisationen hat, als {plan} erlaubt, gibt eine tägliche Prüfung den neuesten zusätzlichen Organisationen ein Datum in 14 Tagen; eine Organisation, die bereits ein Datum hat, behält es. An diesem Datum verlieren ihre Lernenden den Zugriff; Admins und Tutoren behalten ihn. Bringen Sie das Konto mindestens einen Tag vor dem Datum wieder in das Kontingent, denn erst die nächste tägliche Prüfung hebt das Datum auf.",
+        "features_off": "Funktionen, die {plan} nicht enthält, werden nach dem Planwechsel gesperrt, sodass Sie sie nicht aktivieren oder ihre Einstellungen ändern können.",
+        "addons_note": "Die angezeigten Limits sind das, was {plan} enthält. Aktive Add-ons und gewährte Extras können sie erhöhen, aber gewährte Extras ohne Enddatum gelten nur in einem kostenpflichtigen Plan.",
+        "portal_note": "Kündigen Sie Ihr Abonnement im Abrechnungsportal, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Kündigung wirksam wird; danach wechselt das Konto zu Free. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement: Kündigen Sie es ebenfalls im Portal, sonst wird es weiter abgerechnet.",
+        "portal_note_plan": "Nehmen Sie den Wechsel zu {plan} im Abrechnungsportal vor, das sich in einem neuen Tab öffnet. Sie behalten {current}, bis die Änderung wirksam wird. Jedes Add-on, etwa zusätzlicher Speicher oder eine zusätzliche Organisation, ist ein eigenes Abonnement und wird weiter abgerechnet, bis Sie es im Portal kündigen.",
+        "portal_note_manual": "Das Abrechnungsportal verwaltet Ihre Polar-Abonnements, etwa Add-ons. Ihr {current}-Plan wurde von ClassroomIO gewährt, daher stellt ClassroomIO ihn auf {plan} um.",
+        "portal_support_link": "ClassroomIO-Support schreiben, um den Plan zu ändern",
+        "support_note": "Ihr Plan wird von ClassroomIO verwaltet und hat daher kein Abrechnungsportal. Schreiben Sie dem ClassroomIO-Support, um zu {plan} zu wechseln.",
+        "cancel": "{current} behalten",
+        "confirm_portal": "Abrechnungsportal öffnen",
+        "confirm_support": "Support kontaktieren"
       }
     },
     "plan_names": {
@@ -4542,9 +4678,9 @@
     "compliance": "Compliance",
     "cohorts": "Kohorten",
     "upgrade_now": "Jetzt upgraden",
-    "upgrade_label": "Upgrade",
+    "upgrade_to_plan": "Upgrade auf {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} von {studentLimit} Studenten",
+    "upgrade_students": "{studentCount} von {studentLimit} Lernenden",
     "upgrade_left": "{count} übrig",
     "back_to_app": "Zurück zur App",
     "create": "Erstellen",
@@ -4552,7 +4688,9 @@
     "tools": "Werkzeuge",
     "marketing": "Marketing",
     "org_analytics": "Akademie",
-    "learning_paths": "Lernpfade"
+    "learning_paths": "Lernpfade",
+    "unlimited_students": "{studentCount} Lernende · Unbegrenzt",
+    "plan_usage": "Plannutzung"
   },
   "media_manager": {
     "page_title": "Medienverwaltung - ClassroomIO",
@@ -4716,7 +4854,15 @@
       "internal_bytes": "Interner Speicher",
       "external_assets": "Externe Vermögenswerte",
       "bytes_by_kind": "Speicher nach Asset-Typ",
-      "scorm_bytes": "SCORM-Pakete"
+      "scorm_bytes": "SCORM-Pakete",
+      "limit_title": "Speicherlimit",
+      "limit_used": "{used} von {limit} belegt",
+      "limit_hint": "Deine Organisation kann bis zu {limit} an Videos und Dateien speichern. Neue Uploads stoppen beim Limit.",
+      "limit_not_included": "Dein Plan enthält keinen Medienspeicher. Führe ein Upgrade durch, um Videos und Dateien hochzuladen.",
+      "limit_unlimited": "{used} belegt",
+      "limit_unlimited_hint": "Dein Plan hat unbegrenzten Speicher.",
+      "limit_see_plans": "Pläne ansehen",
+      "add_storage": "{amount} für ${price}/Monat hinzufügen"
     },
     "common": {
       "not_available": "N/V"
@@ -4734,9 +4880,11 @@
       "none_generated_upload_only": "Vorschaubilder werden nur für hochgeladene Videos erzeugt. Lade stattdessen ein eigenes Bild hoch.",
       "custom_preview_alt": "Benutzerdefinierte Miniaturvorschau",
       "regenerate": "Regenerieren",
+      "regenerate_locked": "Das Neugenerieren von Vorschaubildern ist ab dem Growth-Plan verfügbar. Du kannst weiterhin ein generiertes Bild auswählen oder ein eigenes hochladen.",
+      "regenerate_upgrade": "Upgraden",
+      "save_selection": "Miniaturansicht speichern",
       "generating_title": "Vorschaubilder werden erstellt",
       "job_failed": "Die Erstellung der Vorschaubilder ist fehlgeschlagen. Versuche es erneut.",
-      "save_selection": "Miniaturansicht speichern",
       "thumbnail_heading": "Vorschaubild",
       "upload_file": "Datei hochladen",
       "select_from_video": "Aus Video auswählen",
@@ -4777,7 +4925,7 @@
   },
   "settings": {
     "sidebar": {
-      "workspace": "Arbeitsbereich",
+      "organization": "Organisation",
       "personal": "Persönlich",
       "product": "Produkt",
       "security": "Sicherheit",
@@ -4792,9 +4940,6 @@
     "billing": {
       "sub_title": "Rechnungsdetails",
       "manage": "Verwalten Sie Ihre Abrechnung",
-      "active": "Sie haben keine aktive Abrechnung",
-      "provider": "Wir verwenden Polar, um Ihre Abrechnung zu verwalten",
-      "open_billing": "Abrechnung öffnen",
       "admin_only": "Nur Organisationsadministratoren können die Abrechnung verwalten.",
       "error": "Beim Öffnen der Abrechnung ist ein Fehler aufgetreten",
       "payment_failed": {
@@ -4802,7 +4947,41 @@
         "blocked": "Ihre letzte Zahlung ist fehlgeschlagen, daher können sich keine neuen Lernenden anmelden. Aktualisieren Sie Ihre Zahlungsmethode, um die Anmeldung wieder zu ermöglichen.",
         "action": "Zahlungsmethode aktualisieren"
       },
-      "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen."
+      "change_plan": "Plan ändern",
+      "upgrade": "Upgrade",
+      "usage": {
+        "students": "Studierende",
+        "team_members": "Teammitglieder",
+        "academies": "Organisationen",
+        "storage": "Speicher",
+        "of_limit": "{used} von {limit}"
+      },
+      "plans_heading": "Pläne",
+      "page_subtitle": "Ihr Plan, Abrechnungsportal und wie Sie ClassroomIO bezahlen.",
+      "banner": {
+        "label": "Ihr Tarif",
+        "upgrade": "Tarif upgraden",
+        "change_plan": "Tarif ändern",
+        "open_portal": "Abrechnungsportal öffnen",
+        "contact": "Kontakt aufnehmen",
+        "unlimited": "Unbegrenzt",
+        "footer_free": "Jederzeit upgraden. Die Abrechnung übernimmt Polar.",
+        "footer_paid": "Zahlungen und Rechnungen werden von Polar abgewickelt.",
+        "footer_contract": "Ihr Vertrag und Ihre Rechnungen werden von unserem Team betreut.",
+        "price": {
+          "free": "Kostenlos, pro Organisation",
+          "monthly": "{price} pro Monat, monatlich abgerechnet",
+          "yearly": "{price} pro Jahr, jährlich abgerechnet",
+          "per_month": "{price} pro Monat",
+          "legacy": "Bisheriger Preis",
+          "legacy_monthly": "Bisheriger Preis, monatlich abgerechnet",
+          "legacy_yearly": "Bisheriger Preis, jährlich abgerechnet",
+          "custom": "Individueller Preis laut Ihrem Vertrag"
+        },
+        "add_storage": "{amount} Speicher hinzufügen — ${price}/Monat",
+        "add_storage_hint": "Mehr Platz nötig? Zusätzlicher Speicher wird von allen deinen Organisationen geteilt, und jedes {amount} ist ein eigenes Monatsabo.",
+        "downgrade_free": "Auf Free herabstufen"
+      }
     },
     "integrations": {
       "heading": "Telegram",
@@ -5258,7 +5437,8 @@
       "ai_credits_tab": "KI-Credits",
       "ai_tutor_tab": "KI-Tutor",
       "notifications_tab": "Benachrichtigungen",
-      "emails_tab": "E-Mails"
+      "emails_tab": "E-Mails",
+      "video_tab": "Video"
     },
     "subheadings": {
       "view_site": "Deine Akademie"
@@ -5437,7 +5617,9 @@
           "description": "{count, plural, =1 {{email} verliert} other {Diese # Mitglieder verlieren}} sofort den Zugriff auf diese Organisation. Du kannst sie später erneut einladen.",
           "confirm": "Entfernen"
         }
-      }
+      },
+      "seats": "({used} von {limit} Mitgliedern)",
+      "seats_left": "{count, plural, =0 {Keine Plätze mehr frei} one {# Platz frei} other {# Plätze frei}}"
     },
     "ai_credits": {
       "sub_title": "KI-Credits",
@@ -5518,6 +5700,10 @@
         "newStudent": {
           "label": "Neuer Student meldet sich an",
           "description": "E-Mail an Tutoren senden, wenn sich ein Student für einen Kurs anmeldet."
+        },
+        "templateShared": {
+          "label": "Geteilte Vorlagen",
+          "description": "Admins benachrichtigen, wenn eine Organisation in deinem Konto eine Vorlage teilt, zurückzieht oder aktualisiert."
         }
       },
       "org": {
@@ -5647,6 +5833,54 @@
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Geben Sie bis zu 5 gültige E-Mail-Adressen ein, getrennt durch Kommas."
       }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Aktiviere die Videotranskription und verwalte deine Transkriptionsminuten.",
+      "transcription": {
+        "heading": "Einstellungen",
+        "label": "Automatische Transkription",
+        "description": "In deine Organisation hochgeladene Videos werden automatisch transkribiert, wenn dieser Schalter aktiv ist, und verbrauchen die Minuten des Kontos. Bereits vorhandene Videos werden nicht transkribiert."
+      },
+      "minutes": {
+        "title": "Transkriptionsminuten",
+        "shared": "Wird von allen Organisationen in deinem Konto geteilt.",
+        "buy": "Minuten kaufen",
+        "unlimited": "Unbegrenzt",
+        "used_this_month": "{minutes} Min. diesen Monat transkribiert",
+        "available": "{minutes} Min. verfügbar",
+        "included": "Diesen Monat enthalten",
+        "included_used": "{used} von {total} Min. verbraucht",
+        "resets_on": "Wird am {date} zurückgesetzt",
+        "no_included": "Dein Tarif enthält keine monatlichen Minuten. Kaufe Minuten, um Videos zu transkribieren.",
+        "purchased": "Gekaufte Minuten",
+        "minutes": "{minutes} Min.",
+        "purchased_hint": "Werden nach deinen enthaltenen Minuten verbraucht. Sie verfallen nie.",
+        "pending": "{minutes} Min. sind für laufende Transkriptionen reserviert.",
+        "upgrade_to_buy": "Wechsle zu einem kostenpflichtigen Tarif, um Transkriptionsminuten zu kaufen.",
+        "left_unit": "Min. übrig",
+        "unlimited_hint": "Dein Tarif hat kein monatliches Transkriptionslimit."
+      },
+      "buy": {
+        "title": "Transkriptionsminuten kaufen",
+        "description": "Minuten werden von allen Organisationen in deinem Konto geteilt und verfallen nie.",
+        "hours": "{hours} Stunden",
+        "popular": "Am beliebtesten",
+        "cancel": "Abbrechen",
+        "continue": "Weiter zur Zahlung"
+      },
+      "history": {
+        "title": "Verlauf",
+        "description": "Transkribierte Videos und gekaufte Minuten in deinem Konto.",
+        "untitled_video": "Unbenanntes Video",
+        "purchase": "{hours} Stunden gekauft",
+        "empty": "Noch keine Transkriptionen oder Käufe.",
+        "date": "Datum",
+        "item": "Eintrag",
+        "minutes": "Minuten",
+        "refunded": "Erstattet",
+        "load_more": "Mehr laden"
+      }
     }
   },
   "profileMenu": {
@@ -5715,7 +5949,7 @@
         "placeholder": "Durchsuchen Sie Kurse, Kohorten, Lernpfade, Widgets, Studenten, Tags, Einstellungen ...",
         "org_placeholder": "Durchsuchen Sie Kurse, Kohorten, Lernpfade, Widgets, Studenten, Tags, Einstellungen ...",
         "lms_placeholder": "Durchsuchen Sie Ihre Kurse, Kohorten, Lernpfade und Lernseiten ...",
-        "lms_description": "Durchsuchen und navigieren Sie in Ihrem Lernarbeitsbereich",
+        "lms_description": "Durchsuchen und navigieren Sie in Ihrer Akademie",
         "empty": "Keine Ergebnisse gefunden",
         "loading": "Suche...",
         "clear_recents": "Aktuelle Nachrichten löschen",
@@ -5741,10 +5975,13 @@
     "previous": "Zurück"
   },
   "welcome_modal": {
-    "we_at": "Wir bei",
-    "small_team": "sind ein kleines Team mit der großen Mission, Pädagogen mit großartiger Software auszustatten, damit sie im Leben der Menschen etwas bewirken können. Bildung ist das größte Geschenk, das Sie jemandem machen können, und es ist absolut sinnvoll, Ihnen alle Werkzeuge zur Verfügung zu stellen, die Sie benötigen, um dieses GESCHENK noch mehr Menschen zu machen.",
-    "thank_you": "Vielen Dank, dass Sie sich für uns entschieden haben",
-    "deeply_appreciate": "Wir wissen das sehr zu schätzen und stehen Ihnen gerne zur Verfügung."
+    "label": "Du bist dabei",
+    "title": "Willkommen an Bord. Schön, dass du da bist.",
+    "body": "Wir sind das Team hinter ClassroomIO. Wir haben es gebaut, damit deine Kunden dein Produkt ohne Anruf kennenlernen können. Lass uns deine Akademie einrichten.",
+    "create_course": "Kurs erstellen",
+    "crash_course_link": "Zum Crashkurs",
+    "photo_alt": "Das ClassroomIO-Team vor der ClassroomIO-Zentrale",
+    "close": "Schließen"
   },
   "onboarding": {
     "ai_select": "Wählen Sie einen KI-Assistenten",
@@ -5870,11 +6107,24 @@
     "scorm_course_label": "SCORM-Paket hochladen",
     "scorm_course_subtitle": "Ein interaktives Paket als gesamter Kurs",
     "scorm_gated": "Kostenpflichtige Pakete",
-    "scorm_upgrade_notice": "SCORM-Kurse sind in jedem kostenpflichtigen Paket enthalten. Aktualisieren Sie Ihr Paket, um einen Kurs zu erstellen.",
+    "scorm_upgrade_notice": "SCORM ist ab dem Growth-Plan verfügbar. Upgraden Sie, um einen zu erstellen.",
     "scorm_upgrade_cta": "Pläne ansehen",
     "scorm_license_notice": "SCORM-Kurse benötigen auf diesem Server eine Enterprise-Lizenz.",
     "track_compliance_label": "Als Compliance-Schulung erfassen",
-    "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen"
+    "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen",
+    "from_library": "Aus der Bibliothek starten",
+    "from_library_description": "Wähle eine oder mehrere Vorlagen aus deiner Organisation und ihrem Konto. Jede wird ein eigener Kurs.",
+    "from_library_select": "Vorlagen",
+    "from_library_search": "Vorlage finden",
+    "from_library_empty": "Noch keine Vorlagen. Speichere einen Kurs als Vorlage, um ihn wiederzuverwenden.",
+    "from_library_no_matches": "Keine Vorlagen passen zu deiner Suche.",
+    "from_library_error": "Vorlagen konnten nicht geladen werden.",
+    "from_library_retry": "Erneut versuchen",
+    "from_library_create": "{count} Kurs(e) erstellen",
+    "from_library_fallback_title": "Unbenannter Kurs",
+    "library": {
+      "created": "{count} Kurs(e) aus Vorlagen erstellt"
+    }
   },
   "delete_modal": {
     "label": "Löschen",
@@ -6194,7 +6444,7 @@
       "create_zap": "Einen Zap erstellen",
       "upgrade": {
         "title": "Upgrade, um Zapier zu verbinden",
-        "description": "Zum Verbinden von ClassroomIO mit Zapier ist der Plan Early Adopter oder Enterprise erforderlich.",
+        "description": "Ihr aktueller Plan enthält Zapier nicht. Upgraden Sie, um ClassroomIO mit Tausenden von Apps zu verbinden.",
         "cta": "Plan upgraden"
       },
       "error": {
@@ -6996,34 +7246,54 @@
     }
   },
   "account": {
-    "workspaces": {
-      "page_title": "Arbeitsbereiche",
-      "page_description": "Verwalten Sie die Arbeitsbereiche unter Ihrem Konto. Arbeitsbereiche nutzen ein einziges Abonnement und eine gemeinsame Nutzung.",
-      "create_cta": "Arbeitsbereich erstellen",
+    "organizations": {
+      "page_title": "Organisationen",
+      "page_description": "Verwalten Sie die Organisationen unter Ihrem Konto. Sie teilen sich ein Abonnement und eine gemeinsame Nutzung.",
+      "create_cta": "Organisation erstellen",
       "create_cta_used": "{used} von {allowance} verwendet",
-      "create_cta_disabled_limit": "Sie haben das {allowance}-Arbeitsbereichslimit erreicht. Kontaktieren Sie uns, um zu expandieren.",
-      "create_cta_disabled_upgrade": "Multi-Workspace ist eine Enterprise-Funktion.",
+      "create_cta_disabled_limit": "Sie haben alle {allowance} Organisationen Ihres Plans verwendet.",
+      "create_cta_disabled_upgrade": "Upgraden Sie Ihren Plan, um weitere Organisationen hinzuzufügen.",
       "upgrade_link": "Upgrade",
       "primary_badge": "Primär",
       "delete_action": "Löschen",
-      "delete_confirm_title": "Diesen Arbeitsbereich löschen?",
-      "delete_confirm_body": "Dadurch werden der Arbeitsbereich, seine Mitglieder und seine Kurse dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
-      "name_label": "Name des Arbeitsbereichs",
+      "delete_confirm_title": "Diese Organisation löschen?",
+      "delete_confirm_body": "Dadurch werden die Organisation, ihre Mitglieder, ihre Lernenden und ihre Kurse dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "name_label": "Name der Organisation",
       "site_name_label": "Subdomain der Akademie",
-      "create_modal_title": "Erstellen Sie einen neuen Arbeitsbereich",
-      "create_modal_submit": "Arbeitsbereich erstellen",
+      "create_modal_title": "Neue Organisation erstellen",
+      "create_modal_submit": "Organisation erstellen",
       "cancel": "Abbrechen",
       "read_only_badge": "Schreibgeschützt",
-      "usage_banner": "{students} Studenten und {tokens} KI-Tokens, die diesen Monat in {workspaces} Arbeitsbereichen verwendet werden",
-      "secondary_billing_notice": "Die Abrechnung wird von Ihrem primären Arbeitsbereich ({primaryName}) verwaltet.",
-      "go_to_primary": "Gehen Sie zum primären Arbeitsbereich"
+      "usage_banner": "{students} Lernende und {tokens} KI-Tokens in {organizations} Organisationen diesen Monat verwendet",
+      "secondary_billing_notice": "Die Abrechnung erfolgt über Ihre primäre Organisation ({primaryName}).",
+      "search_placeholder": "Organisationen durchsuchen",
+      "no_results": "Keine Organisationen entsprechen Ihrer Suche.",
+      "go_to_primary": "Zur primären Organisation",
+      "learners_across_account": "Lernende im gesamten Konto",
+      "learners_of_limit": "{used} von {allowance}",
+      "column_organization": "Organisation",
+      "column_learners": "Lernende",
+      "column_courses": "Kurse",
+      "column_last_active": "Zuletzt aktiv",
+      "never_active": "Nie",
+      "actions_label": "Aktionen für {name}",
+      "open_organization": "Organisation öffnen",
+      "copy_site_address": "Website-Adresse kopieren"
     },
     "switcher": {
       "your_account": "Ihr Konto",
       "other_organizations": "Andere Organisationen",
       "learning": "Lernen",
       "add_organization": "Organisation hinzufügen",
-      "current": "Aktuelle Organisation"
+      "current": "Aktuelle Organisation",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Zu {primaryName} wechseln?",
+        "body": "Organisationen werden über Ihre primäre Organisation hinzugefügt. Wir wechseln zu {primaryName} und öffnen dort das Formular für eine neue Organisation.",
+        "cancel": "Abbrechen",
+        "confirm": "Wechseln und fortfahren"
+      },
+      "new_badge": "Neu"
     }
   },
   "aiTutor": {
@@ -7044,13 +7314,13 @@
     "takeABreak": {
       "title": "Ihr KI-Lehrer macht eine Pause",
       "learnerCap": "Sie haben das Limit für Lehrernachrichten dieses Monats erreicht. Ihre Nachrichten werden am 1. des nächsten Monats zurückgesetzt.",
-      "poolExhausted": "In Ihrem Arbeitsbereich ist für diesen Monat die Kapazität für KI-Lehrer aufgebraucht. Bitte schauen Sie später noch einmal vorbei oder kontaktieren Sie Ihren Kursleiter.",
-      "disabled": "Der KI-Lehrer ist für diesen Arbeitsbereich nicht aktiviert."
+      "poolExhausted": "In dieser Akademie ist für diesen Monat die Kapazität für KI-Lehrer aufgebraucht. Bitte schauen Sie später noch einmal vorbei oder kontaktieren Sie Ihren Kursleiter.",
+      "disabled": "Der KI-Lehrer ist für diese Akademie nicht aktiviert."
     },
     "groundingScope": {
       "course": "Ganzer Kurs",
       "lesson": "Nur aktuelle Lektion",
-      "workspace": "Ganzer Arbeitsbereich"
+      "workspace": "Ganze Organisation"
     },
     "codePolicy": {
       "hints_only": "Nur Hinweise",
@@ -7101,11 +7371,11 @@
       "requireCitations": "Erfordern Sie Zitate für Kursmaterialien",
       "escalationEnabled": "Bieten Sie menschliche Eskalation an",
       "escalationEmail": "Kontakt-E-Mail des Kursleiters",
-      "inheritFromOrg": "Verwenden Sie die Standardeinstellungen für den Arbeitsbereich"
+      "inheritFromOrg": "Standardeinstellungen der Organisation verwenden"
     },
     "section": {
       "availability": "Verfügbarkeit",
-      "availability_description": "Schalten Sie den KI-Tutor für Schüler in diesem Arbeitsbereich ein oder aus.",
+      "availability_description": "Schalten Sie den KI-Tutor für Schüler in dieser Organisation ein oder aus.",
       "personality": "Persönlichkeit",
       "personality_description": "Wie sich der Tutor vorstellt und wie lang seine Antworten sind.",
       "guidance": "Dinge, die man sagen sollte · Dinge, die man nicht sagen sollte",
@@ -7117,7 +7387,7 @@
       "escalation": "Eskalation",
       "escalation_description": "Wohin können Schüler verwiesen werden, wenn sie einen echten Menschen brauchen?",
       "inheritance": "Kursvererbung",
-      "inheritance_description": "Übernehmen Sie die Standardeinstellungen des Arbeitsbereichs oder legen Sie Überschreibungen pro Kurs fest."
+      "inheritance_description": "Übernehmen Sie die Standardeinstellungen der Organisation oder legen Sie Überschreibungen pro Kurs fest."
     },
     "snackbar": {
       "saved": "KI-Lehrereinstellungen gespeichert",
@@ -7132,11 +7402,11 @@
     "page": {
       "course": {
         "title": "KI-Tutor für diesen Kurs",
-        "description": "Übernehmen Sie die AI-Tutor-Standardeinstellungen Ihres Arbeitsbereichs oder überschreiben Sie das Verhalten des Tutors in diesem Kurs."
+        "description": "Übernehmen Sie die AI-Tutor-Standardeinstellungen Ihrer Organisation oder überschreiben Sie das Verhalten des Tutors in diesem Kurs."
       },
       "org": {
         "title": "AI Tutor-Einstellungen",
-        "description": "Standardwerte für jeden Kurs in diesem Arbeitsbereich. Kurse können diese erben oder überschreiben."
+        "description": "Standardwerte für jeden Kurs in dieser Organisation. Kurse können diese erben oder überschreiben."
       }
     }
   },
@@ -7537,7 +7807,9 @@
     "card": {
       "yours": "Ihre Vorlage",
       "used": "Ihre Vorlage · Verwendet am {date}",
-      "curated": "Kuratierte Vorlage"
+      "curated": "Kuratierte Vorlage",
+      "shared_by": "Geteilt von {org}",
+      "shared_suffix": " · Geteilt"
     },
     "gallery": {
       "title": "Vorlagengalerie",
@@ -7549,7 +7821,8 @@
       "empty_org": "Sie haben noch keine Vorlagen erstellt. Speichern Sie jeden Kurs als Vorlage aus dem ⋯-Menü.",
       "no_match": "Keine Vorlage entspricht „{query}“.",
       "empty_global": "Noch keine ClassroomIO-Vorlagen.",
-      "back": "Alle Kurse"
+      "back": "Alle Kurse",
+      "scope_account": "Geteilt"
     },
     "preview": {
       "course_name": "Kursname",
@@ -7581,7 +7854,10 @@
       "save": "Als Vorlage speichern…",
       "create_course": "Kurs aus Vorlage erstellen",
       "duplicated": "Vorlage dupliziert",
-      "deleted": "Vorlage gelöscht"
+      "deleted": "Vorlage gelöscht",
+      "share": "Mit meinen Organisationen teilen",
+      "unshare": "Nicht mehr teilen",
+      "push_updates": "Verknüpfte Kurse aktualisieren…"
     },
     "save": {
       "title": "Als Vorlage speichern",
@@ -7693,26 +7969,43 @@
       "heading": "Oder beginnen Sie mit einer Vorlage",
       "description": "Ein kompletter Kurs mit Lektionen, Übungen und Einstellungen. Kopieren Sie es und machen Sie es dann zu Ihrem.",
       "browse": "Durchsuchen Sie alle Vorlagen"
+    },
+    "sharing": {
+      "shared": "Vorlage mit deinen Organisationen geteilt",
+      "unshared": "Vorlage wird nicht mehr geteilt"
+    },
+    "push": {
+      "title": "Verknüpfte Kurse aktualisieren",
+      "description": "Dies ersetzt den Inhalt jedes Kurses, der aus dieser Vorlage erstellt wurde. Einheiten mit Abgaben bleiben unverändert.",
+      "loading": "Verknüpfte Kurse werden geprüft…",
+      "empty": "Aus dieser Vorlage wurde noch kein Kurs erstellt.",
+      "will_update": "{units} Einheit(en) und {settings} Einstellung(en) werden ersetzt.",
+      "will_skip": "Unverändert: {units}.",
+      "blocked_title": "{count} Kurs(e) können diese Änderungen nicht übernehmen",
+      "blocked_description": "Sie entsprechen bereits der Vorlage oder alle Einheiten haben Abgaben.",
+      "cancel": "Abbrechen",
+      "confirm": "{count} Kurs(e) aktualisieren",
+      "pushed": "{updated} Kurs(e) aktualisiert, {skipped} übersprungen"
     }
   },
   "early_adopter_claim": {
     "page": {
       "title": "Zahlung erhalten. Noch ein Schritt.",
-      "body": "Erstellen Sie Ihr Konto oder melden Sie sich an, und wir verbinden Ihren Early-Adopter-Tarif automatisch mit Ihrer Academy.",
+      "body": "Erstellen Sie Ihr Konto oder melden Sie sich an, und wir verbinden Ihren Early-Adopter-Tarif automatisch mit Ihrer Organisation.",
       "sign_up": "Konto erstellen",
       "log_in": "Anmelden",
-      "continue": "Weiter zu meiner Academy"
+      "continue": "Weiter zu meiner Organisation"
     },
     "success": {
       "title": "Ihr Early-Adopter-Tarif ist aktiv",
-      "body": "Ihr Preis ist gesichert und alle Early-Adopter-Funktionen sind jetzt für Ihre Academy freigeschaltet.",
+      "body": "Ihr Preis ist gesichert und alle Early-Adopter-Funktionen sind jetzt für Ihre Organisation freigeschaltet.",
       "continue": "Jetzt loslegen"
     },
     "errors": {
       "invalid": "Dieser Link ist ungültig. Prüfen Sie die E-Mail, die wir Ihnen gesendet haben, oder kontaktieren Sie den Support.",
       "expired": "Dieser Link ist abgelaufen. Kontaktieren Sie den Support, wir helfen Ihnen, Ihren Tarif zu verbinden.",
       "unavailable": "Dieser Tariflink wurde bereits verwendet oder ist nicht mehr aktiv. Kontaktieren Sie den Support, falls das ein Fehler ist.",
-      "conflict": "Diese Academy hat bereits einen kostenpflichtigen Tarif, daher konnten wir diesen nicht verbinden. Kontaktieren Sie den Support, wir helfen Ihnen."
+      "conflict": "Diese Organisation hat bereits einen kostenpflichtigen Tarif, daher konnten wir diesen nicht verbinden. Kontaktieren Sie den Support, wir helfen Ihnen."
     }
   },
   "whats_new": {
@@ -8265,7 +8558,8 @@
       "dashboard_failed": "Die Analysedaten konnten nicht geladen werden.",
       "not_permitted": "Sie haben keinen Zugriff auf diese Analysen.",
       "no_exercises": "Keine Übungen in diesem Kurs",
-      "no_exercises_description": "Bewertungen erscheinen, sobald Übungen hinzugefügt werden und Studierende Versuche einreichen."
+      "no_exercises_description": "Bewertungen erscheinen, sobald Übungen hinzugefügt werden und Studierende Versuche einreichen.",
+      "no_growth_yet": "In diesem Zeitraum wurde noch kein Zuwachs an Lernenden erfasst."
     },
     "scope_empty": {
       "title": {
@@ -8278,7 +8572,7 @@
         "cohort": "Die Analysen füllen sich, sobald Studierende Lektionen öffnen und Übungen einreichen.",
         "cohort_no_courses": "Fügen Sie Kurse hinzu und laden Sie dann Studierende ein. Die Analysen füllen sich, sobald sie Lektionen öffnen und Übungen einreichen.",
         "course": "Die Analysen füllen sich, sobald Studierende Lektionen öffnen und Übungen einreichen.",
-        "org": "Fügen Sie Studierende zu Ihrer Academy hinzu und schreiben Sie sie dann in Kurse oder Kohorten ein.",
+        "org": "Fügen Sie Studierende zu Ihrer Organisation hinzu und schreiben Sie sie dann in Kurse oder Kohorten ein.",
         "path": "Die Analysen füllen sich, sobald Teilnehmende Lektionen öffnen und Übungen einreichen."
       },
       "pending": "{count, plural, one {# Einladung wartet} other {# Einladungen warten}} auf die Annahme. Die Analysen füllen sich, sobald Studierende beitreten.",
@@ -8473,13 +8767,13 @@
     "consent": {
       "page_title": "Eine App mit ClassroomIO verbinden",
       "title": "{client} mit ClassroomIO verbinden",
-      "subtitle": "Wähle den Workspace, auf den {client} zugreifen darf.",
-      "workspace_label": "Workspace",
-      "no_workspaces_title": "Kein Workspace verfügbar",
-      "no_workspaces_description": "Nur Workspace-Admins können Apps verbinden. Frage einen Admin oder melde dich mit einem Admin-Konto an.",
+      "subtitle": "Wähle die Organisation, auf die {client} zugreifen darf.",
+      "organization_label": "Organisation",
+      "no_organizations_title": "Keine Organisation verfügbar",
+      "no_organizations_description": "Nur Organisations-Admins können Apps verbinden. Frage einen Admin oder melde dich mit einem Admin-Konto an.",
       "permissions_heading": "{client} kann Folgendes:",
       "stay_connected": "Verbunden bleiben, bis du den Zugriff entfernst",
-      "admin_note": "Nur Workspace-Admins können Apps verbinden. Der Zugriff folgt deinen Admin-Berechtigungen und endet, wenn du sie verlierst.",
+      "admin_note": "Nur Organisations-Admins können Apps verbinden. Der Zugriff folgt deinen Admin-Berechtigungen und endet, wenn du sie verlierst.",
       "redirect_note": "Nach deiner Zustimmung wirst du zu {host} weitergeleitet.",
       "allow": "Zugriff erlauben",
       "deny": "Ablehnen",
@@ -8491,9 +8785,9 @@
         "label": "Erlauben Sie {client}, Änderungen vorzunehmen",
         "description": "Deaktivieren Sie dies für den schreibgeschützten Zugriff. {client} kann weiterhin Daten lesen und Trigger ausführen, aber nichts hinzufügen, ändern oder entfernen."
       },
-      "plan_required": "Führen Sie ein Upgrade auf Early Adopter durch, um diese App zu verbinden",
-      "no_eligible_title": "Kein berechtigter Arbeitsbereich",
-      "no_eligible_description": "Keiner Ihrer Arbeitsbereiche hat einen Plan, der diese App enthält. Führen Sie ein Upgrade auf Early Adopter oder Enterprise durch und versuchen Sie es erneut."
+      "plan_required": "Upgrade erforderlich, um diese App zu verbinden",
+      "no_eligible_title": "Keine berechtigte Organisation",
+      "no_eligible_description": "Keine Ihrer Organisationen hat einen Plan, der diese App enthält. Upgraden Sie eine Organisation und versuchen Sie es erneut."
     },
     "error": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -8529,8 +8823,8 @@
         "write": "Teammitglieder verwalten"
       },
       "organization": {
-        "read": "Workspace-Einstellungen ansehen",
-        "write": "Workspace-Einstellungen, Landingpage und E-Mail-Vorlagen bearbeiten"
+        "read": "Organisationseinstellungen ansehen",
+        "write": "Organisationseinstellungen, Landingpage und E-Mail-Vorlagen bearbeiten"
       },
       "analytics": {
         "read": "Analysen ansehen",
@@ -8541,8 +8835,8 @@
         "write": "Medien hochladen"
       },
       "webhooks": {
-        "read": "Aktuelle Ereignisse in Ihrem Workspace einsehen",
-        "write": "Ereignisse in Ihrem Workspace empfangen, sobald sie eintreten"
+        "read": "Aktuelle Ereignisse in Ihrer Organisation einsehen",
+        "write": "Ereignisse in Ihrer Organisation empfangen, sobald sie eintreten"
       },
       "learning_paths": {
         "read": "Lernpfade und ihre Mitglieder ansehen",
@@ -8558,11 +8852,11 @@
       "description": "Füge ClassroomIO mit dieser URL als benutzerdefinierten Connector in deiner KI-App hinzu, melde dich an und genehmige den Zugriff.",
       "step_1": "Öffne in deiner KI-App die Einstellungen für Connectors oder Integrationen und füge einen benutzerdefinierten Connector hinzu.",
       "step_2": "Füge die obige URL ein und starte die Verbindung.",
-      "step_3": "Melde dich bei ClassroomIO an, wähle diesen Workspace und genehmige die Berechtigungen."
+      "step_3": "Melde dich bei ClassroomIO an, wähle diese Organisation und genehmige die Berechtigungen."
     },
     "connected_apps": {
       "title": "Verbundene Apps",
-      "description": "Apps, die du für diesen Workspace freigegeben hast. Entferne eine App, um ihren Zugriff sofort zu beenden.",
+      "description": "Apps, die du für diese Organisation freigegeben hast. Entferne eine App, um ihren Zugriff sofort zu beenden.",
       "table_app": "App",
       "table_authorized_by": "Autorisiert von",
       "table_permissions": "Berechtigungen",
@@ -9281,7 +9575,7 @@
       },
       "coming_soon": {
         "title": "{tab} – Demnächst verfügbar",
-        "description": "Dieser Arbeitsbereich-Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
+        "description": "Dieser Tab wird in Phase 3 verfügbar sein. Kursverwaltung und -einrichtung sind in dieser Version voll funktionsfähig."
       },
       "private_no_site": "Private Pfade haben keine öffentliche Seite.",
       "refresh_failed_title": "Dieser Lernpfad konnte nicht aktualisiert werden",
@@ -9527,5 +9821,38 @@
     "remove": "Entfernen",
     "play": "Video abspielen",
     "untitled": "Video ohne Titel"
+  },
+  "limit_reached": {
+    "dismiss": "Nicht jetzt",
+    "admin_only": "Bitten Sie einen Organisationsadministrator, diese Änderung vorzunehmen.",
+    "addon_unavailable": "Dieses Add-on ist derzeit nicht verfügbar. Wenden Sie sich an den Support, um diese Änderung vorzunehmen.",
+    "extra_organization_price": "Eine zusätzliche Organisation kostet ${price} pro Monat, monatlich abgerechnet.",
+    "cta": {
+      "upgrade": "Plan upgraden",
+      "buy_extra_organization": "Zusätzliche Organisation hinzufügen",
+      "contact_sales": "Vertrieb kontaktieren"
+    },
+    "title": {
+      "students": "Lernendenlimit erreicht",
+      "teamMembers": "Limit für Teammitglieder erreicht",
+      "academies": "Organisationslimit erreicht",
+      "templates": "Vorlagenlimit erreicht",
+      "courses": "Kurslimit erreicht",
+      "aiTokens": "KI-Credits aufgebraucht",
+      "storageBytes": "Speicher voll",
+      "feature": "Upgrade erforderlich"
+    },
+    "body": {
+      "students": "Ihr Plan hat keinen Platz mehr für weitere Lernende. Entfernen oder archivieren Sie einen Lernenden, um einen Platz freizugeben, oder wechseln Sie zu einem Plan mit mehr Lernenden.",
+      "teamMembers": "Alle Teammitglieder-Plätze Ihres Plans sind belegt, einschließlich ausstehender Einladungen. Entfernen Sie ein Mitglied oder eine Einladung oder wechseln Sie zu einem Plan mit mehr Plätzen.",
+      "academies": "Sie haben die Anzahl der Organisationen erreicht, die Ihr Plan erlaubt.",
+      "templates": "Sie haben die maximale Anzahl an Vorlagen gespeichert, die Ihr Plan erlaubt.",
+      "courses": "Ihr Plan enthält eine begrenzte Anzahl von Kursen, und Sie haben sie erreicht. Wechseln Sie zu einem kostenpflichtigen Plan für unbegrenzte Kurse.",
+      "aiTokens": "Die KI-Credits dieses Monats sind in Ihrem Plan aufgebraucht.",
+      "storageBytes": "Diese Datei passt nicht in den Speicher Ihres Plans. Löschen Sie Medien, um Platz zu schaffen, oder wechseln Sie zu einem Plan mit mehr Speicher.",
+      "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten."
+    },
+    "extra_storage_cta": "{amount} Speicher hinzufügen",
+    "extra_storage_price": "Du kannst auch Speicher hinzufügen: Jedes zusätzliche {amount} kostet ${price} pro Monat, monatlich abgerechnet."
   }
 }

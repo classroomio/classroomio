@@ -69,8 +69,7 @@ describe('enqueueAdmitMediaJob', () => {
     organizationId: 'org-1',
     assetId: 'asset-1',
     storageKey: 'org-1/asset-1/source.mp4',
-    triggeredByProfileId: 'profile-1',
-    withTranscription: false
+    triggeredByProfileId: 'profile-1'
   };
 
   beforeEach(() => {

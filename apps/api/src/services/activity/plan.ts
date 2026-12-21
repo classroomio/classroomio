@@ -1,15 +1,14 @@
 import { env } from '@cio/core/config/env';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization/organization';
+import { assertOrgScormEnabled } from '@cio/core/services/organization/plan-features';
 import { ACTIVITY_PROVIDERS } from '@cio/core/services/activity/providers';
 import { LICENSE_FEATURE } from '@cio/utils/license';
-import { PLAN } from '@cio/utils/plans';
 import type { TActivityKind } from '@cio/utils/constants/activity';
 import { isFeatureLicensed } from '@cio/core/services/license';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 /**
  * Throws when the organization may not author activities of the kind.
- * Cloud requires a paid plan; self-hosted requires the provider's license
+ * Cloud requires Growth or above (403 UPGRADE_REQUIRED, field 'scorm'); self-hosted requires the provider's license
  * feature. Reads and deletes never call this.
  */
 export async function assertActivityKindAllowed(organizationId: string, kind: TActivityKind): Promise<void> {
@@ -26,7 +25,5 @@ export async function assertActivityKindAllowed(organizationId: string, kind: TA
     return;
   }
 
-  const activePlan = await getActiveOrganizationPlan(organizationId);
-  if (!activePlan || activePlan.planName === PLAN.BASIC)
-    throw new AppError('SCORM packages require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  await assertOrgScormEnabled(organizationId);
 }
