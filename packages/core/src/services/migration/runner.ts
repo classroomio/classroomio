@@ -307,6 +307,15 @@ async function openRunUpload(run: TMigrationRun, open: NonNullable<TRunMigration
   return open(upload ?? { storageKey: null, sha256: null });
 }
 
+/** Outcomes checkpointed by any attempt, so a retry that stops early still reports courses an earlier one committed. */
+async function savedCourseOutcomes(runId: string) {
+  const steps = await listJobStepsByRun(MIGRATION_JOB_DOMAIN, runId);
+
+  return steps
+    .filter((step) => step.stepKey.startsWith('course:') && step.result)
+    .map((step) => step.result as unknown as TMigrationCourseOutcome);
+}
+
 /**
  * Runs a queued migration: each course's remote media copied, then the course in its own transaction, students staged,
  * then the report. Each step is checkpointed in `job_step`, so a retried job skips what already committed.
@@ -335,7 +344,6 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
   }
 
   const pkg = parsed.data;
-  const courses: TMigrationCourseOutcome[] = [];
   let archive: TMigrationArchive | undefined;
   try {
     await assertNotCancelled(run.organizationId, run.id);
@@ -343,6 +351,7 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     if (input.openArchive && countMedia(pkg).archived > 0) archive = await openRunUpload(run, input.openArchive);
     const media = { deps: input.mediaDeps, archive };
 
+    const courses: TMigrationCourseOutcome[] = [];
     const actor = { profileId: run.createdByProfileId, isPaidPlan: await isOrgOnPaidPlan(run.organizationId) };
     for (const course of pkg.courses) {
       await assertNotCancelled(run.organizationId, run.id);
@@ -370,7 +379,7 @@ export async function runMigration(input: TRunMigrationInput): Promise<TMigratio
     }
     if (!(error instanceof MigrationCancelled)) throw error;
     const report: TMigrationRunReport = {
-      courses,
+      courses: await savedCourseOutcomes(run.id),
       students: [],
       warnings: [],
       skipped: pkg.skipped,
@@ -407,10 +416,7 @@ export async function finishExhaustedMigrationRun(organizationId: string, runId:
   }
   if (!run || run.status !== 'RUNNING') return run;
 
-  const steps = await listJobStepsByRun(MIGRATION_JOB_DOMAIN, runId);
-  const courses = steps
-    .filter((step) => step.stepKey.startsWith('course:') && step.result)
-    .map((step) => step.result as unknown as TMigrationCourseOutcome);
+  const courses = await savedCourseOutcomes(runId);
   const landed = courses.some((course) => course.status === 'committed');
   const report: TMigrationRunReport = {
     courses,
