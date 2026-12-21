@@ -505,7 +505,7 @@ class AppInitApi extends BaseApi {
       if (sequenceAtRequest !== this.accountRefreshSequence) return;
 
       this.data = result;
-      this.setupStores();
+      this.setupStores(this.orgParams);
       licenseApi.syncFromAccount(result.licenseFeatures, get(currentOrg));
     } catch (error) {
       if (isApiError(error) && (error.status === 401 || error.status === 403)) {

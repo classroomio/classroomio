@@ -300,7 +300,8 @@
       if (!deleted) return;
 
       deleteOpen = false;
-      await Promise.all([refreshStorageSummary(), appInitApi.refreshAccountDataInBackground()]);
+      void appInitApi.refreshAccountDataInBackground();
+      await refreshStorageSummary();
     } finally {
       isDeleting = false;
     }
