@@ -75,12 +75,14 @@ export function detachPreview({ projectId, baseEnv, envName, services }, api = r
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const services = (process.env.APP_SERVICES ?? '').split(' ').filter(Boolean);
+
   try {
     const removed = detachPreview({
       projectId: process.env.RAILWAY_PROJECT_ID,
       baseEnv: process.env.BASE_ENV,
       envName: process.env.ENV_NAME,
-      services: (process.env.APP_SERVICES ?? '').split(' ').filter(Boolean)
+      services
     });
 
     for (const { service, branch } of removed) console.log(`${service} no longer auto-deploys from ${branch}.`);

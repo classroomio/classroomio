@@ -591,8 +591,12 @@ jobs:
               return 1
             fi
             allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
-            if [ -n "$allowed" ] && [[ ",$allowed," != *",$origin,"* ]]; then
-              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${allowed},${origin}"
+            if [ -n "$allowed" ]; then
+              local host merged="$allowed"
+              for host in "$origin" ${PREVIEW_MEDIA_HOSTS//,/ } ${PREVIEW_FRAME_HOSTS//,/ }; do
+                [[ ",$merged," == *",$host,"* ]] || merged="${merged},${host}"
+              done
+              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${merged}"
             fi
           }
 
