@@ -265,11 +265,12 @@ class AppInitApi extends BaseApi {
     const orgSite = params?.isOrgSite
       ? this.data.organizations.find((org) => org.id === params.orgId || org.siteName === params.orgSiteName)
       : undefined;
-    const enforcedLocale = orgSite?.settings?.language?.enforced
-      ? orgSite.settings.language.locale
-      : params?.orgLocaleEnforced
-        ? params.orgLocale
-        : undefined;
+    const cachedEnforcedLocale = params?.orgLocaleEnforced ? params.orgLocale : undefined;
+    const enforcedLocale = orgSite
+      ? orgSite.settings?.language?.enforced
+        ? orgSite.settings.language.locale
+        : undefined
+      : cachedEnforcedLocale;
     if (enforcedLocale) {
       activateLocale(enforcedLocale);
     } else {
