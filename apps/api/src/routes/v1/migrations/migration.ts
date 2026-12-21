@@ -1,6 +1,7 @@
 import { formatMigrationPackageIssues } from '@cio/utils/validation/migration';
 import {
   ZPublicApiCreateMigration,
+  ZPublicApiAddMigrationStudents,
   ZPublicApiLaunchMigration,
   ZPublicApiMigrationParam,
   ZPublicApiMigrationPlanResponse,
@@ -15,6 +16,7 @@ import { describeRoute, validator } from 'hono-openapi';
 import {
   cancelMigrationService,
   createMigrationService,
+  addMigrationStudentsService,
   getMigrationService,
   launchMigrationService,
   listMigrationsService,
@@ -234,6 +236,37 @@ export const v1MigrationRunsRouter = new Hono()
         return c.json({ success: true, data: migration }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to cancel migration');
+      }
+    }
+  )
+  .post(
+    '/:migrationId/students',
+    describeRoute({
+      description: `Add students to an analyzed migration; ${MIGRATION_RULE}.`,
+      tags: [MIGRATIONS_TAG],
+      responses: {
+        200: jsonResponse('Migration with its updated student plan', itemResponse(ZPublicApiMigrationResponse)),
+        400: { description: 'Invalid students or a course sourceId not in this migration' },
+        401: errorResponses.unauthorized,
+        403: migrationForbidden('migration:write'),
+        404: notFound,
+        409: { description: 'The migration is not analyzed, or the student is already present with different data' }
+      }
+    }),
+    validator('param', ZPublicApiMigrationParam),
+    validator('json', ZPublicApiAddMigrationStudents),
+    async (c) => {
+      try {
+        const migration = await addMigrationStudentsService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param'),
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true, data: migration }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to add migration students');
       }
     }
   )

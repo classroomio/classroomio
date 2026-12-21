@@ -7026,6 +7026,150 @@
       "current": "Organisation actuelle"
     }
   },
+  "migration": {
+    "page_title": "Importer des cours",
+    "page_subtitle": "Importez le contenu de vos cours dans votre espace de travail, vérifiez le plan et choisissez quand le publier.",
+    "back_to_courses": "Retour aux cours",
+    "entry_point": "Importer des cours",
+    "entry_subtitle": "Depuis une autre plateforme",
+    "steps": {
+      "source": "Source",
+      "plan": "Plan",
+      "import": "Importation",
+      "launch": "Publication"
+    },
+    "status": {
+      "analyzing": "Analyse du paquet",
+      "analyzed": "Analyse terminée",
+      "queued": "En attente",
+      "running": "Importation en cours",
+      "succeeded": "Terminé",
+      "partial": "Terminé avec des problèmes",
+      "failed": "Échec",
+      "cancelled": "Annulé"
+    },
+    "access": {
+      "title": "L’importation de cours n’est pas disponible",
+      "description": "Seuls les administrateurs de l’espace de travail disposant d’un forfait éligible peuvent importer des cours."
+    },
+    "source": {
+      "heading": "Choisir un paquet de cours",
+      "description": "Sélectionnez le format d’exportation, puis téléversez un paquet à analyser avant toute création de cours.",
+      "format_label": "Format source",
+      "moodle": "Sauvegarde Moodle (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Le format sélectionné doit correspondre au fichier du paquet.",
+      "drop_file": "Déposez un paquet ici ou parcourez vos fichiers",
+      "file_hint": "Format accepté : {extension}. Taille maximale : 500 Mo.",
+      "remove_file": "Supprimer le fichier",
+      "analyze": "Analyser le paquet"
+    },
+    "errors": {
+      "heading": "Une action est requise",
+      "file_too_large": "Ce fichier dépasse la limite de téléversement de 500 Mo.",
+      "file_type": "Ce type de fichier n’est pas accepté. Choisissez un paquet correspondant au format source sélectionné.",
+      "one_file_at_a_time": "Téléversez un fichier à la fois.",
+      "upload_failed": "Le paquet n’a pas pu être téléversé. Réessayez.",
+      "analysis_failed": "Le paquet n’a pas pu être analysé. Vérifiez l’exportation et réessayez.",
+      "students_failed": "Les étudiants n’ont pas pu être ajoutés à cette migration.",
+      "plan_unavailable": "Le plan d’importation n’a pas pu être lu. Recommencez et analysez le paquet à nouveau.",
+      "start_failed": "L’importation n’a pas pu être démarrée.",
+      "run_failed": "L’importation a échoué. Consultez le rapport avant de réessayer.",
+      "cancel_failed": "L’importation n’a pas pu être annulée.",
+      "launch_failed": "La publication n’a pas pu être terminée."
+    },
+    "analysis": {
+      "heading": "Analyse de votre paquet",
+      "upload_progress": "Téléversement du paquet : {progress} %",
+      "processing": "Le paquet est en cours de vérification. Cela peut prendre quelques minutes."
+    },
+    "plan": {
+      "heading": "Vérifier votre plan d’importation",
+      "description": "Rien n’a encore été écrit. Vérifiez les cours et les places étudiants avant de démarrer l’importation.",
+      "courses": "Cours",
+      "students": "Étudiants prêts à être préparés",
+      "new_seats": "Nouvelles places nécessaires",
+      "seats_available": "Places disponibles : {count}",
+      "unlimited": "Illimité",
+      "course_list": "Cours dans ce paquet",
+      "items_created": "éléments à créer",
+      "items_updated": "éléments à mettre à jour",
+      "warnings_title": "Avertissements du plan",
+      "already_imported": "Déjà importé",
+      "already_imported_title": "Ces cours sont déjà dans votre espace de travail",
+      "already_imported_description": "Ce fichier ne contient rien de nouveau ni de modifié : l’importer à nouveau ne créera pas de doublons. Si les cours ne sont pas encore en ligne, vérifiez les options de publication. Vous pouvez aussi ajouter des étudiants ci-dessous.",
+      "actions": {
+        "create": "Créer",
+        "update": "Mettre à jour",
+        "unchanged": "Aucune modification"
+      },
+      "seats_warning_title": "Des places supplémentaires peuvent être nécessaires",
+      "seats_warning_description": "{count} étudiants ont besoin de nouvelles places. Vous pouvez vérifier ou acheter des places avant la publication.",
+      "start_import": "Démarrer l’importation"
+    },
+    "csv": {
+      "heading": "Ajouter des étudiants avec un CSV (facultatif)",
+      "description": "Ajoutez les adresses e-mail des apprenants et leurs inscriptions aux cours après l’analyse. La colonne du cours accepte le titre exact ou l’ID source.",
+      "drop_file": "Déposez un CSV ici ou parcourez vos fichiers",
+      "file_hint": "Utilisez les colonnes e-mail, nom et cours. Jusqu’à 5 Mo.",
+      "download_template": "Télécharger le modèle CSV",
+      "add_students": "Ajouter des étudiants",
+      "students_added": "Étudiants ajoutés",
+      "errors": {
+        "file_too_large": "Le CSV dépasse la limite de 5 Mo.",
+        "invalid_csv": "Le CSV n’a pas pu être lu. Vérifiez sa mise en forme et réessayez.",
+        "missing_columns": "Le CSV doit inclure les colonnes e-mail, nom et cours.",
+        "empty_csv": "Le CSV ne contient aucune ligne étudiant.",
+        "too_many_rows": "Le CSV ne peut pas contenir plus de 5 000 lignes d’inscription.",
+        "too_many_students": "Le CSV ne peut pas contenir plus de 1 000 étudiants uniques.",
+        "invalid_email": "Saisissez une adresse e-mail valide.",
+        "missing_fields": "Chaque ligne doit contenir une adresse e-mail et un cours.",
+        "unknown_course": "Ce cours ne correspond à aucun cours du paquet analysé.",
+        "ambiguous_course": "Ce titre correspond à plusieurs cours. Utilisez plutôt son ID source.",
+        "conflicting_name": "Cette adresse e-mail possède des noms différents sur plusieurs lignes.",
+        "row": "Ligne {row} : {error}"
+      }
+    },
+    "run": {
+      "heading": "Importation des cours",
+      "description": "Les cours sont écrits dans votre espace de travail. Vous pouvez annuler pendant l’importation.",
+      "cancel": "Annuler l’importation"
+    },
+    "report": {
+      "heading": "Rapport d’importation",
+      "course_status": {
+        "committed": "Importé",
+        "failed": "Échec"
+      },
+      "failed_items": "{count} éléments n’ont pas pu être importés.",
+      "continue_to_launch": "Vérifier les options de publication"
+    },
+    "launch": {
+      "heading": "Choisir quoi publier",
+      "description": "Sélectionnez les cours importés et décidez de les publier et d’avertir les apprenants.",
+      "courses_heading": "Cours importés",
+      "options_heading": "Options de publication",
+      "publish_courses": "Publier les cours sélectionnés",
+      "send_email": "Envoyer aux étudiants une invitation au cours par e-mail",
+      "send_webhooks": "Envoyer les webhooks habituels de l’espace de travail",
+      "webhook_warning_title": "Vérifiez vos automatisations",
+      "webhook_warning_description": "L’envoi de webhooks peut déclencher des automatisations connectées, notamment des e-mails automatisés.",
+      "confirm": "Publier les cours",
+      "report_heading": "Rapport de publication",
+      "status": {
+        "succeeded": "Publication terminée.",
+        "partial": "Publication terminée avec quelques problèmes d’inscription.",
+        "failed": "Échec de la publication."
+      },
+      "failures_title": "{count} inscriptions d’étudiants requièrent votre attention",
+      "failures_description": "Vérifiez les inscriptions ayant échoué ci-dessous. Après avoir corrigé la cause, vous pouvez relancer la publication.",
+      "retry": "Relancer la publication"
+    },
+    "common": {
+      "start_over": "Recommencer",
+      "back": "Retour"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "Utilisation équitable du tuteur IA",

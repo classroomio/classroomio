@@ -245,7 +245,13 @@ export const MCP_TOOL_CREDIT_COST = {
   create_courses_from_scorm_packages: 1,
   create_scorm_package_version: 1,
   process_scorm_package_version: 1,
-  set_scorm_package_current_version: 1
+  set_scorm_package_current_version: 1,
+  start_course_migration: 1,
+  get_course_migration: 0,
+  start_analyzed_migration: 1,
+  add_migration_students: 1,
+  launch_course_migration: 1,
+  upload_migration_file: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -364,6 +370,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_assets' ||
     toolName === 'get_asset' ||
     toolName === 'get_asset_thumbnails' ||
+    toolName === 'get_course_migration' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||

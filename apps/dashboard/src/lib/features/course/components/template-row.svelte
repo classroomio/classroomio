@@ -4,13 +4,14 @@
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import EyeIcon from '@lucide/svelte/icons/eye';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+  import UploadIcon from '@lucide/svelte/icons/upload';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
   import CreateCourseButton from '$features/course/components/create-course-button.svelte';
   import { courseTemplateApi } from '$features/course/api';
   import { templateCardSubtitle, templateTypeBadge } from '$features/course/utils/template-display';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { onMount } from 'svelte';
 
   const GALLERY_HIDDEN_STORAGE_KEY = 'classroomio_hide_template_gallery';
@@ -126,6 +127,18 @@
               title={$t('course_templates.row.blank')}
               subtitle={$t('course_templates.row.blank_subtitle')}
               onclick={() => goto(`${$currentOrgPath}/courses?create=true`)}
+            />
+          </div>
+        {/if}
+
+        {#if $isOrgAdmin && $hasPublicApiAccess}
+          <div class="w-44 shrink-0">
+            <TemplateCard
+              blank
+              blankIcon={UploadIcon}
+              title={$t('migration.entry_point')}
+              subtitle={$t('migration.entry_subtitle')}
+              onclick={() => goto(`${$currentOrgPath}/courses/import`)}
             />
           </div>
         {/if}

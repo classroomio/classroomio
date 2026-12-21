@@ -31,6 +31,7 @@ import { registerTeamTools } from './tools/team';
 import { registerWebhookDeliveryTools } from './tools/webhook-deliveries';
 import { registerImageUploadTools } from './tools/image-upload';
 import { registerMediaUploadTools } from './tools/media-upload';
+import { registerMigrationTools, registerMigrationUploadTool } from './tools/migrations';
 import { COURSE_ACCESS_INSTRUCTIONS } from './instructions';
 import { MCP_VERSION } from './version';
 
@@ -92,9 +93,11 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerTagTools(server, apiClient);
   registerDomainTools(server, apiClient);
   registerImageUploadTools(server, apiClient);
+  registerMigrationTools(server, apiClient);
 
   if (options.includeLocalFileTools) {
     registerMediaUploadTools(server, apiClient);
+    registerMigrationUploadTool(server, apiClient);
   }
 
   return server;

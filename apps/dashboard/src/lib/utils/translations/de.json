@@ -7026,6 +7026,150 @@
       "current": "Aktuelle Organisation"
     }
   },
+  "migration": {
+    "page_title": "Kurse importieren",
+    "page_subtitle": "Kursinhalte in Ihren Arbeitsbereich übernehmen, den Plan prüfen und den Startzeitpunkt festlegen.",
+    "back_to_courses": "Zurück zu den Kursen",
+    "entry_point": "Kurse importieren",
+    "entry_subtitle": "Von einer anderen Plattform",
+    "steps": {
+      "source": "Quelle",
+      "plan": "Plan",
+      "import": "Import",
+      "launch": "Veröffentlichung"
+    },
+    "status": {
+      "analyzing": "Paket wird analysiert",
+      "analyzed": "Analyse abgeschlossen",
+      "queued": "In Warteschlange",
+      "running": "Import läuft",
+      "succeeded": "Abgeschlossen",
+      "partial": "Mit Problemen abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "access": {
+      "title": "Kursimport nicht verfügbar",
+      "description": "Nur Arbeitsbereichsadmins mit einem geeigneten Tarif können Kurse importieren."
+    },
+    "source": {
+      "heading": "Kurspaket auswählen",
+      "description": "Wählen Sie das Exportformat und laden Sie ein Paket zur Analyse hoch, bevor Kurse geschrieben werden.",
+      "format_label": "Quellformat",
+      "moodle": "Moodle-Sicherung (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Das ausgewählte Format muss zur Paketdatei passen.",
+      "drop_file": "Paket hier ablegen oder durchsuchen",
+      "file_hint": "Zulässiges Format: {extension}. Maximale Größe: 500 MB.",
+      "remove_file": "Datei entfernen",
+      "analyze": "Paket analysieren"
+    },
+    "errors": {
+      "heading": "Etwas erfordert Ihre Aufmerksamkeit",
+      "file_too_large": "Diese Datei überschreitet das Upload-Limit von 500 MB.",
+      "file_type": "Dieser Dateityp wird nicht akzeptiert. Wählen Sie ein Paket, das zum ausgewählten Quellformat passt.",
+      "one_file_at_a_time": "Laden Sie jeweils nur eine Datei hoch.",
+      "upload_failed": "Das Paket konnte nicht hochgeladen werden. Versuchen Sie es erneut.",
+      "analysis_failed": "Das Paket konnte nicht analysiert werden. Prüfen Sie den Export und versuchen Sie es erneut.",
+      "students_failed": "Teilnehmende konnten nicht zu diesem Import hinzugefügt werden.",
+      "plan_unavailable": "Der Importplan konnte nicht gelesen werden. Beginnen Sie erneut und analysieren Sie das Paket nochmals.",
+      "start_failed": "Der Import konnte nicht gestartet werden.",
+      "run_failed": "Der Import ist fehlgeschlagen. Prüfen Sie den Bericht, bevor Sie es erneut versuchen.",
+      "cancel_failed": "Der Import konnte nicht abgebrochen werden.",
+      "launch_failed": "Die Veröffentlichung konnte nicht abgeschlossen werden."
+    },
+    "analysis": {
+      "heading": "Ihr Paket wird analysiert",
+      "upload_progress": "Paket wird hochgeladen: {progress}%",
+      "processing": "Das Paket wird geprüft. Dies kann einige Minuten dauern."
+    },
+    "plan": {
+      "heading": "Importplan prüfen",
+      "description": "Es wurden noch keine Daten geschrieben. Prüfen Sie die Kurse und Teilnehmendenplätze vor dem Start.",
+      "courses": "Kurse",
+      "students": "Teilnehmende zur Vorbereitung",
+      "new_seats": "Neue Plätze erforderlich",
+      "seats_available": "Verfügbare Plätze: {count}",
+      "unlimited": "Unbegrenzt",
+      "course_list": "Kurse in diesem Paket",
+      "items_created": "zu erstellende Elemente",
+      "items_updated": "zu aktualisierende Elemente",
+      "warnings_title": "Planhinweise",
+      "already_imported": "Bereits importiert",
+      "already_imported_title": "Diese Kurse befinden sich bereits in Ihrem Arbeitsbereich",
+      "already_imported_description": "Diese Datei enthält nichts Neues oder Geändertes. Ein erneuter Import erstellt daher keine Duplikate. Wenn die Kurse noch nicht live sind, prüfen Sie die Veröffentlichungsoptionen. Sie können unten auch Teilnehmende hinzufügen.",
+      "actions": {
+        "create": "Erstellen",
+        "update": "Aktualisieren",
+        "unchanged": "Keine Änderungen"
+      },
+      "seats_warning_title": "Zusätzliche Plätze möglicherweise erforderlich",
+      "seats_warning_description": "Für {count} Teilnehmende werden neue Plätze benötigt. Sie können die Plätze vor der Veröffentlichung prüfen oder erwerben.",
+      "start_import": "Import starten"
+    },
+    "csv": {
+      "heading": "Teilnehmende über CSV hinzufügen (optional)",
+      "description": "E-Mail-Adressen und Kurszuweisungen der Teilnehmenden werden nach der Analyse hinzugefügt. Die Kursspalte akzeptiert den genauen Kurstitel oder die Quell-ID.",
+      "drop_file": "CSV hier ablegen oder durchsuchen",
+      "file_hint": "Verwenden Sie die Spalten E-Mail, Name und Kurs. Bis zu 5 MB.",
+      "download_template": "CSV-Vorlage herunterladen",
+      "add_students": "Teilnehmende hinzufügen",
+      "students_added": "Teilnehmende hinzugefügt",
+      "errors": {
+        "file_too_large": "Die CSV-Datei überschreitet das Limit von 5 MB.",
+        "invalid_csv": "Die CSV-Datei konnte nicht gelesen werden. Prüfen Sie die Formatierung und versuchen Sie es erneut.",
+        "missing_columns": "Die CSV-Datei muss die Spalten E-Mail, Name und Kurs enthalten.",
+        "empty_csv": "Die CSV-Datei enthält keine Teilnehmendenzeilen.",
+        "too_many_rows": "Die CSV-Datei darf nicht mehr als 5.000 Einschreibungszeilen enthalten.",
+        "too_many_students": "Die CSV-Datei darf nicht mehr als 1.000 eindeutige Teilnehmende enthalten.",
+        "invalid_email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+        "missing_fields": "Jede Zeile benötigt eine E-Mail-Adresse und einen Kurs.",
+        "unknown_course": "Dieser Kurs entspricht keinem Kurs im analysierten Paket.",
+        "ambiguous_course": "Dieser Kurstitel entspricht mehreren Kursen. Verwenden Sie stattdessen die Quell-ID.",
+        "conflicting_name": "Diese E-Mail-Adresse hat in mehreren Zeilen unterschiedliche Namen.",
+        "row": "Zeile {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Kurse werden importiert",
+      "description": "Die Kurse werden in Ihren Arbeitsbereich geschrieben. Sie können den laufenden Import abbrechen.",
+      "cancel": "Import abbrechen"
+    },
+    "report": {
+      "heading": "Importbericht",
+      "course_status": {
+        "committed": "Importiert",
+        "failed": "Fehlgeschlagen"
+      },
+      "failed_items": "{count} Elemente konnten nicht importiert werden.",
+      "continue_to_launch": "Veröffentlichungsoptionen prüfen"
+    },
+    "launch": {
+      "heading": "Zu veröffentlichende Inhalte auswählen",
+      "description": "Wählen Sie importierte Kurse und legen Sie fest, ob sie veröffentlicht und Teilnehmende benachrichtigt werden.",
+      "courses_heading": "Importierte Kurse",
+      "options_heading": "Veröffentlichungsoptionen",
+      "publish_courses": "Ausgewählte Kurse veröffentlichen",
+      "send_email": "Teilnehmenden eine Kurs-Einladung per E-Mail senden",
+      "send_webhooks": "Die üblichen Arbeitsbereich-Webhooks senden",
+      "webhook_warning_title": "Automatisierungen prüfen",
+      "webhook_warning_description": "Das Senden von Webhooks kann verbundene Automatisierungen auslösen, einschließlich E-Mail-Abläufe.",
+      "confirm": "Kurse veröffentlichen",
+      "report_heading": "Veröffentlichungsbericht",
+      "status": {
+        "succeeded": "Veröffentlichung abgeschlossen.",
+        "partial": "Veröffentlichung mit einigen Einschreibungsproblemen abgeschlossen.",
+        "failed": "Veröffentlichung fehlgeschlagen."
+      },
+      "failures_title": "Bei {count} Teilnehmenden-Einschreibungen ist Aufmerksamkeit erforderlich",
+      "failures_description": "Prüfen Sie die fehlgeschlagenen Einschreibungen unten. Nach der Fehlerbehebung können Sie die Veröffentlichung erneut versuchen.",
+      "retry": "Veröffentlichung wiederholen"
+    },
+    "common": {
+      "start_over": "Neu beginnen",
+      "back": "Zurück"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "Faire Nutzung durch KI-Lehrer",

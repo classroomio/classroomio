@@ -7026,6 +7026,150 @@
       "current": "Organización actual"
     }
   },
+  "migration": {
+    "page_title": "Importar cursos",
+    "page_subtitle": "Trae el contenido de tus cursos al espacio de trabajo, revisa el plan y elige cuándo iniciarlo.",
+    "back_to_courses": "Volver a cursos",
+    "entry_point": "Importar cursos",
+    "entry_subtitle": "Desde otra plataforma",
+    "steps": {
+      "source": "Origen",
+      "plan": "Plan",
+      "import": "Importar",
+      "launch": "Publicación"
+    },
+    "status": {
+      "analyzing": "Analizando el paquete",
+      "analyzed": "Análisis completado",
+      "queued": "En cola",
+      "running": "Importando",
+      "succeeded": "Completado",
+      "partial": "Completado con incidencias",
+      "failed": "Error",
+      "cancelled": "Cancelado"
+    },
+    "access": {
+      "title": "La importación de cursos no está disponible",
+      "description": "Solo los administradores del espacio de trabajo con un plan elegible pueden importar cursos."
+    },
+    "source": {
+      "heading": "Elegir un paquete de curso",
+      "description": "Selecciona el formato de exportación y luego carga un paquete para analizarlo antes de crear cursos.",
+      "format_label": "Formato de origen",
+      "moodle": "Copia de seguridad de Moodle (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "El formato seleccionado debe coincidir con el archivo del paquete.",
+      "drop_file": "Arrastra un paquete aquí o busca uno",
+      "file_hint": "Formato admitido: {extension}. Tamaño máximo: 500 MB.",
+      "remove_file": "Eliminar archivo",
+      "analyze": "Analizar paquete"
+    },
+    "errors": {
+      "heading": "Hay algo que requiere atención",
+      "file_too_large": "Este archivo supera el límite de carga de 500 MB.",
+      "file_type": "Este tipo de archivo no está permitido. Elige un paquete que coincida con el formato de origen seleccionado.",
+      "one_file_at_a_time": "Carga un archivo cada vez.",
+      "upload_failed": "No se pudo cargar el paquete. Inténtalo de nuevo.",
+      "analysis_failed": "No se pudo analizar el paquete. Revisa la exportación e inténtalo de nuevo.",
+      "students_failed": "No se pudieron añadir estudiantes a esta migración.",
+      "plan_unavailable": "No se pudo leer el plan de importación. Empieza de nuevo y analiza el paquete otra vez.",
+      "start_failed": "No se pudo iniciar la importación.",
+      "run_failed": "La importación falló. Revisa el informe antes de volver a intentarlo.",
+      "cancel_failed": "No se pudo cancelar la importación.",
+      "launch_failed": "No se pudo completar la publicación."
+    },
+    "analysis": {
+      "heading": "Analizando tu paquete",
+      "upload_progress": "Cargando paquete: {progress}%",
+      "processing": "Se está comprobando el paquete. Esto puede tardar unos minutos."
+    },
+    "plan": {
+      "heading": "Revisar el plan de importación",
+      "description": "Aún no se ha creado ningún dato. Revisa los cursos y las plazas de estudiantes antes de iniciar la importación.",
+      "courses": "Cursos",
+      "students": "Estudiantes listos para preparar",
+      "new_seats": "Nuevas plazas necesarias",
+      "seats_available": "Plazas disponibles: {count}",
+      "unlimited": "Ilimitado",
+      "course_list": "Cursos de este paquete",
+      "items_created": "elementos por crear",
+      "items_updated": "elementos por actualizar",
+      "warnings_title": "Advertencias del plan",
+      "already_imported": "Ya importado",
+      "already_imported_title": "Estos cursos ya están en tu espacio de trabajo",
+      "already_imported_description": "Este archivo no contiene nada nuevo ni modificado, así que importarlo otra vez no creará duplicados. Si los cursos aún no están publicados, revisa las opciones de publicación. También puedes añadir estudiantes abajo.",
+      "actions": {
+        "create": "Crear",
+        "update": "Actualizar",
+        "unchanged": "Sin cambios"
+      },
+      "seats_warning_title": "Puede que se necesiten plazas adicionales",
+      "seats_warning_description": "{count} estudiantes necesitan nuevas plazas. Puedes revisar o comprar plazas antes de publicar.",
+      "start_import": "Iniciar importación"
+    },
+    "csv": {
+      "heading": "Añadir estudiantes con un CSV (opcional)",
+      "description": "Añade correos y matrículas de cursos después del análisis. La columna de curso admite un título exacto o el ID de origen.",
+      "drop_file": "Arrastra un CSV aquí o busca uno",
+      "file_hint": "Usa las columnas correo electrónico, nombre y curso. Hasta 5 MB.",
+      "download_template": "Descargar plantilla CSV",
+      "add_students": "Añadir estudiantes",
+      "students_added": "Estudiantes añadidos",
+      "errors": {
+        "file_too_large": "El CSV supera el límite de 5 MB.",
+        "invalid_csv": "No se pudo leer el CSV. Revisa su formato e inténtalo de nuevo.",
+        "missing_columns": "El CSV debe incluir las columnas correo electrónico, nombre y curso.",
+        "empty_csv": "El CSV no contiene filas de estudiantes.",
+        "too_many_rows": "El CSV no puede contener más de 5.000 filas de matrícula.",
+        "too_many_students": "El CSV no puede contener más de 1.000 estudiantes únicos.",
+        "invalid_email": "Introduce una dirección de correo válida.",
+        "missing_fields": "Cada fila necesita un correo electrónico y un curso.",
+        "unknown_course": "Este curso no coincide con ningún curso del paquete analizado.",
+        "ambiguous_course": "Este título coincide con más de un curso. Usa su ID de origen.",
+        "conflicting_name": "Este correo tiene nombres diferentes en varias filas.",
+        "row": "Fila {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Importando cursos",
+      "description": "Los cursos se están creando en tu espacio de trabajo. Puedes cancelar la importación mientras esté en curso.",
+      "cancel": "Cancelar importación"
+    },
+    "report": {
+      "heading": "Informe de importación",
+      "course_status": {
+        "committed": "Importado",
+        "failed": "Error"
+      },
+      "failed_items": "No se pudieron importar {count} elementos.",
+      "continue_to_launch": "Revisar opciones de publicación"
+    },
+    "launch": {
+      "heading": "Elegir qué publicar",
+      "description": "Selecciona los cursos importados y decide si publicarlos y notificar a los estudiantes.",
+      "courses_heading": "Cursos importados",
+      "options_heading": "Opciones de publicación",
+      "publish_courses": "Publicar los cursos seleccionados",
+      "send_email": "Enviar a los estudiantes una invitación al curso por correo",
+      "send_webhooks": "Enviar los webhooks habituales del espacio de trabajo",
+      "webhook_warning_title": "Revisa tus automatizaciones",
+      "webhook_warning_description": "El envío de webhooks puede activar automatizaciones conectadas, incluidos los flujos de correo.",
+      "confirm": "Publicar cursos",
+      "report_heading": "Informe de publicación",
+      "status": {
+        "succeeded": "Publicación completada.",
+        "partial": "Publicación completada con algunos problemas de matrícula.",
+        "failed": "La publicación falló."
+      },
+      "failures_title": "{count} matrículas de estudiantes requieren atención",
+      "failures_description": "Revisa las matrículas fallidas a continuación. Tras corregir la causa, puedes volver a intentar la publicación.",
+      "retry": "Reintentar publicación"
+    },
+    "common": {
+      "start_over": "Empezar de nuevo",
+      "back": "Atrás"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "Uso legítimo del tutor de IA",

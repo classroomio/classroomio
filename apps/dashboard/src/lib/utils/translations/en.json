@@ -14,6 +14,150 @@
       "not_enrolled_note": "Not enrolled in this academy yet — learner destinations appear after joining."
     }
   },
+  "migration": {
+    "page_title": "Import courses",
+    "page_subtitle": "Bring course content into your workspace, review the plan, and choose when to launch it.",
+    "back_to_courses": "Back to courses",
+    "entry_point": "Import courses",
+    "entry_subtitle": "From another platform",
+    "steps": {
+      "source": "Source",
+      "plan": "Plan",
+      "import": "Import",
+      "launch": "Launch"
+    },
+    "status": {
+      "analyzing": "Analyzing package",
+      "analyzed": "Analysis complete",
+      "queued": "Queued",
+      "running": "Importing",
+      "succeeded": "Completed",
+      "partial": "Completed with issues",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "access": {
+      "title": "Course import is unavailable",
+      "description": "Only workspace admins on an eligible plan can import courses."
+    },
+    "source": {
+      "heading": "Choose a course package",
+      "description": "Select the export format, then upload one package to analyze before any courses are written.",
+      "format_label": "Source format",
+      "moodle": "Moodle backup (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "The selected format must match the package file.",
+      "drop_file": "Drop a package here or browse",
+      "file_hint": "Accepted format: {extension}. Maximum size: 500 MB.",
+      "remove_file": "Remove file",
+      "analyze": "Analyze package"
+    },
+    "errors": {
+      "heading": "Something needs attention",
+      "file_too_large": "This file is larger than the 500 MB upload limit.",
+      "file_type": "This file type is not accepted. Choose a package matching the selected source format.",
+      "one_file_at_a_time": "Upload one file at a time.",
+      "upload_failed": "The package could not be uploaded. Try again.",
+      "analysis_failed": "The package could not be analyzed. Check the export and try again.",
+      "students_failed": "Students could not be added to this migration.",
+      "plan_unavailable": "The migration plan could not be read. Start over and analyze the package again.",
+      "start_failed": "The import could not be started.",
+      "run_failed": "The import failed. Review the report before trying again.",
+      "cancel_failed": "The import could not be cancelled.",
+      "launch_failed": "The launch could not be completed."
+    },
+    "analysis": {
+      "heading": "Analyzing your package",
+      "upload_progress": "Uploading package: {progress}%",
+      "processing": "The package is being checked. This can take a few minutes."
+    },
+    "plan": {
+      "heading": "Review your import plan",
+      "description": "Nothing has been written yet. Review the courses and student seats before starting the import.",
+      "courses": "Courses",
+      "students": "Students ready to stage",
+      "new_seats": "New seats needed",
+      "seats_available": "Available seats: {count}",
+      "unlimited": "Unlimited",
+      "course_list": "Courses in this package",
+      "items_created": "items to create",
+      "items_updated": "items to update",
+      "warnings_title": "Plan warnings",
+      "already_imported": "Already imported",
+      "already_imported_title": "These courses are already in your workspace",
+      "already_imported_description": "Nothing in this file is new or changed, so importing it again will not create duplicates. If the courses are not live yet, review the launch options. You can also add students below.",
+      "actions": {
+        "create": "Create",
+        "update": "Update",
+        "unchanged": "No changes"
+      },
+      "seats_warning_title": "Additional seats may be needed",
+      "seats_warning_description": "{count} students need new seats. You can review or purchase seats before launch.",
+      "start_import": "Start import"
+    },
+    "csv": {
+      "heading": "Add students with a CSV (optional)",
+      "description": "Add learner emails and course enrollments after analysis. The course column accepts an exact course title or source ID.",
+      "drop_file": "Drop a CSV here or browse",
+      "file_hint": "Use the email, name, and course columns. Up to 5 MB.",
+      "download_template": "Download CSV template",
+      "add_students": "Add students",
+      "students_added": "Students added",
+      "errors": {
+        "file_too_large": "The CSV is larger than the 5 MB limit.",
+        "invalid_csv": "The CSV could not be read. Check its formatting and try again.",
+        "missing_columns": "The CSV must include email, name, and course columns.",
+        "empty_csv": "The CSV contains no student rows.",
+        "too_many_rows": "The CSV cannot contain more than 5,000 enrollment rows.",
+        "too_many_students": "The CSV cannot contain more than 1,000 unique students.",
+        "invalid_email": "Enter a valid email address.",
+        "missing_fields": "Each row needs an email and course.",
+        "unknown_course": "This course does not match a course in the analyzed package.",
+        "ambiguous_course": "This course title matches more than one course. Use its source ID instead.",
+        "conflicting_name": "This email has different names in multiple rows.",
+        "row": "Row {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Importing courses",
+      "description": "Courses are written to your workspace. You can cancel while the import is running.",
+      "cancel": "Cancel import"
+    },
+    "report": {
+      "heading": "Import report",
+      "course_status": {
+        "committed": "Imported",
+        "failed": "Failed"
+      },
+      "failed_items": "{count} items could not be imported.",
+      "continue_to_launch": "Review launch options"
+    },
+    "launch": {
+      "heading": "Choose what to launch",
+      "description": "Select imported courses and decide whether to publish them and notify learners.",
+      "courses_heading": "Imported courses",
+      "options_heading": "Launch options",
+      "publish_courses": "Publish selected courses",
+      "send_email": "Email students their course invitation",
+      "send_webhooks": "Send the usual workspace webhooks",
+      "webhook_warning_title": "Check your automations",
+      "webhook_warning_description": "Sending webhooks may trigger connected automations, including email workflows.",
+      "confirm": "Launch courses",
+      "report_heading": "Launch report",
+      "status": {
+        "succeeded": "Launch completed.",
+        "partial": "Launch completed with some enrollment issues.",
+        "failed": "Launch failed."
+      },
+      "failures_title": "{count} student enrollments need attention",
+      "failures_description": "Review the failed enrollments below. After fixing the cause, you can retry the launch.",
+      "retry": "Retry launch"
+    },
+    "common": {
+      "start_over": "Start over",
+      "back": "Back"
+    }
+  },
   "aiTutor": {
     "page": {
       "org": {

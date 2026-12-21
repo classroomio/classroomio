@@ -7026,6 +7026,150 @@
       "current": "Bieżąca organizacja"
     }
   },
+  "migration": {
+    "page_title": "Importuj kursy",
+    "page_subtitle": "Przenieś treści kursów do swojego obszaru roboczego, sprawdź plan i wybierz, kiedy uruchomić kursy.",
+    "back_to_courses": "Wróć do kursów",
+    "entry_point": "Importuj kursy",
+    "entry_subtitle": "Z innej platformy",
+    "steps": {
+      "source": "Źródło",
+      "plan": "Plan",
+      "import": "Import",
+      "launch": "Uruchomienie"
+    },
+    "status": {
+      "analyzing": "Analizowanie pakietu",
+      "analyzed": "Analiza zakończona",
+      "queued": "W kolejce",
+      "running": "Importowanie",
+      "succeeded": "Zakończono",
+      "partial": "Zakończono z problemami",
+      "failed": "Niepowodzenie",
+      "cancelled": "Anulowano"
+    },
+    "access": {
+      "title": "Import kursów jest niedostępny",
+      "description": "Tylko administratorzy obszaru roboczego z odpowiednim planem mogą importować kursy."
+    },
+    "source": {
+      "heading": "Wybierz pakiet kursu",
+      "description": "Wybierz format eksportu, a następnie prześlij jeden pakiet do analizy, zanim zostaną zapisane jakiekolwiek kursy.",
+      "format_label": "Format źródłowy",
+      "moodle": "Kopia zapasowa Moodle (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Wybrany format musi odpowiadać plikowi pakietu.",
+      "drop_file": "Upuść pakiet tutaj lub przejrzyj",
+      "file_hint": "Akceptowany format: {extension}. Maksymalny rozmiar: 500 MB.",
+      "remove_file": "Usuń plik",
+      "analyze": "Analizuj pakiet"
+    },
+    "errors": {
+      "heading": "Wymagana uwaga",
+      "file_too_large": "Ten plik przekracza limit przesyłania 500 MB.",
+      "file_type": "Ten typ pliku nie jest obsługiwany. Wybierz pakiet zgodny z wybranym formatem źródłowym.",
+      "one_file_at_a_time": "Przesyłaj tylko jeden plik naraz.",
+      "upload_failed": "Nie udało się przesłać pakietu. Spróbuj ponownie.",
+      "analysis_failed": "Nie udało się przeanalizować pakietu. Sprawdź eksport i spróbuj ponownie.",
+      "students_failed": "Nie udało się dodać uczniów do tego importu.",
+      "plan_unavailable": "Nie udało się odczytać planu migracji. Zacznij od nowa i ponownie przeanalizuj pakiet.",
+      "start_failed": "Nie udało się rozpocząć importu.",
+      "run_failed": "Import nie powiódł się. Przejrzyj raport przed ponowną próbą.",
+      "cancel_failed": "Nie udało się anulować importu.",
+      "launch_failed": "Nie udało się ukończyć uruchamiania."
+    },
+    "analysis": {
+      "heading": "Analizowanie pakietu",
+      "upload_progress": "Przesyłanie pakietu: {progress}%",
+      "processing": "Pakiet jest sprawdzany. Może to potrwać kilka minut."
+    },
+    "plan": {
+      "heading": "Sprawdź plan importu",
+      "description": "Nic jeszcze nie zostało zapisane. Sprawdź kursy i miejsca dla uczniów przed rozpoczęciem importu.",
+      "courses": "Kursy",
+      "students": "Uczniowie gotowi do przygotowania",
+      "new_seats": "Potrzebne nowe miejsca",
+      "seats_available": "Dostępne miejsca: {count}",
+      "unlimited": "Bez limitu",
+      "course_list": "Kursy w tym pakiecie",
+      "items_created": "elementy do utworzenia",
+      "items_updated": "elementy do aktualizacji",
+      "warnings_title": "Ostrzeżenia dotyczące planu",
+      "already_imported": "Już zaimportowano",
+      "already_imported_title": "Te kursy są już w Twoim obszarze roboczym",
+      "already_imported_description": "Ten plik nie zawiera nic nowego ani zmienionego, więc ponowny import nie utworzy duplikatów. Jeśli kursy nie są jeszcze dostępne, sprawdź opcje uruchamiania. Poniżej możesz też dodać uczniów.",
+      "actions": {
+        "create": "Utwórz",
+        "update": "Zaktualizuj",
+        "unchanged": "Bez zmian"
+      },
+      "seats_warning_title": "Może być potrzebnych więcej miejsc",
+      "seats_warning_description": "{count} uczniów potrzebuje nowych miejsc. Przed uruchomieniem możesz sprawdzić lub kupić miejsca.",
+      "start_import": "Rozpocznij import"
+    },
+    "csv": {
+      "heading": "Dodaj uczniów z pliku CSV (opcjonalnie)",
+      "description": "Po analizie dodaj e-maile uczniów i zapisy na kursy. Kolumna kursu przyjmuje dokładny tytuł kursu lub identyfikator źródłowy.",
+      "drop_file": "Upuść plik CSV tutaj lub przejrzyj",
+      "file_hint": "Użyj kolumn e-mail, imię i nazwisko oraz kurs. Maksymalnie 5 MB.",
+      "download_template": "Pobierz szablon CSV",
+      "add_students": "Dodaj uczniów",
+      "students_added": "Dodano uczniów",
+      "errors": {
+        "file_too_large": "Plik CSV przekracza limit 5 MB.",
+        "invalid_csv": "Nie udało się odczytać pliku CSV. Sprawdź jego format i spróbuj ponownie.",
+        "missing_columns": "Plik CSV musi zawierać kolumny e-mail, imię i nazwisko oraz kurs.",
+        "empty_csv": "Plik CSV nie zawiera wierszy uczniów.",
+        "too_many_rows": "Plik CSV nie może zawierać więcej niż 5 000 wierszy zapisów.",
+        "too_many_students": "Plik CSV nie może zawierać więcej niż 1 000 unikalnych uczniów.",
+        "invalid_email": "Wpisz prawidłowy adres e-mail.",
+        "missing_fields": "Każdy wiersz musi zawierać adres e-mail i kurs.",
+        "unknown_course": "Ten kurs nie pasuje do kursu w przeanalizowanym pakiecie.",
+        "ambiguous_course": "Ten tytuł kursu pasuje do więcej niż jednego kursu. Użyj zamiast tego identyfikatora źródłowego.",
+        "conflicting_name": "Ten adres e-mail ma różne nazwy w wielu wierszach.",
+        "row": "Wiersz {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Importowanie kursów",
+      "description": "Kursy są zapisywane w obszarze roboczym. Możesz anulować import w trakcie jego wykonywania.",
+      "cancel": "Anuluj import"
+    },
+    "report": {
+      "heading": "Raport importu",
+      "course_status": {
+        "committed": "Zaimportowano",
+        "failed": "Niepowodzenie"
+      },
+      "failed_items": "Nie udało się zaimportować {count} elementów.",
+      "continue_to_launch": "Sprawdź opcje uruchamiania"
+    },
+    "launch": {
+      "heading": "Wybierz, co uruchomić",
+      "description": "Wybierz zaimportowane kursy i zdecyduj, czy opublikować je i powiadomić uczniów.",
+      "courses_heading": "Zaimportowane kursy",
+      "options_heading": "Opcje uruchamiania",
+      "publish_courses": "Opublikuj wybrane kursy",
+      "send_email": "Wyślij uczniom zaproszenie na kurs",
+      "send_webhooks": "Wyślij zwykłe webhooki obszaru roboczego",
+      "webhook_warning_title": "Sprawdź automatyzacje",
+      "webhook_warning_description": "Wysyłanie webhooków może uruchomić połączone automatyzacje, w tym przepływy e-mail.",
+      "confirm": "Uruchom kursy",
+      "report_heading": "Raport uruchamiania",
+      "status": {
+        "succeeded": "Uruchamianie zakończone.",
+        "partial": "Uruchamianie zakończone z problemami dotyczącymi części zapisów.",
+        "failed": "Uruchamianie nie powiodło się."
+      },
+      "failures_title": "{count} zapisów uczniów wymaga uwagi",
+      "failures_description": "Sprawdź nieudane zapisy poniżej. Po naprawieniu przyczyny możesz ponowić uruchamianie.",
+      "retry": "Ponów uruchamianie"
+    },
+    "common": {
+      "start_over": "Zacznij od nowa",
+      "back": "Wstecz"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "Dozwolony użytek nauczyciela AI",

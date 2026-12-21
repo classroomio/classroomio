@@ -14,6 +14,150 @@
       "not_enrolled_note": "このアカデミーにはまだ登録されていません – 学習者の目的地は参加後に表示されます。"
     }
   },
+  "migration": {
+    "page_title": "コースをインポート",
+    "page_subtitle": "コースのコンテンツをワークスペースに取り込み、プランを確認して公開時期を選択します。",
+    "back_to_courses": "コースに戻る",
+    "entry_point": "コースをインポート",
+    "entry_subtitle": "他のプラットフォームから",
+    "steps": {
+      "source": "ソース",
+      "plan": "プラン",
+      "import": "インポート",
+      "launch": "公開"
+    },
+    "status": {
+      "analyzing": "パッケージを解析中",
+      "analyzed": "解析完了",
+      "queued": "待機中",
+      "running": "インポート中",
+      "succeeded": "完了",
+      "partial": "一部の問題ありで完了",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み"
+    },
+    "access": {
+      "title": "コースのインポートは利用できません",
+      "description": "対象プランに加入しているワークスペース管理者のみ、コースをインポートできます。"
+    },
+    "source": {
+      "heading": "コースパッケージを選択",
+      "description": "エクスポート形式を選択し、コースを書き込む前に解析するパッケージをアップロードします。",
+      "format_label": "ソース形式",
+      "moodle": "Moodle backup (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "選択した形式とパッケージファイルが一致している必要があります。",
+      "drop_file": "ここにパッケージをドロップするか参照",
+      "file_hint": "対応形式: {extension}。最大サイズ: 500 MB。",
+      "remove_file": "ファイルを削除",
+      "analyze": "パッケージを解析"
+    },
+    "errors": {
+      "heading": "確認が必要です",
+      "file_too_large": "このファイルはアップロード上限の 500 MB を超えています。",
+      "file_type": "このファイル形式は使用できません。選択したソース形式に対応するパッケージを選択してください。",
+      "one_file_at_a_time": "一度にアップロードできるファイルは1件です。",
+      "upload_failed": "パッケージをアップロードできませんでした。もう一度お試しください。",
+      "analysis_failed": "パッケージを解析できませんでした。エクスポートを確認して再試行してください。",
+      "students_failed": "この移行に学生を追加できませんでした。",
+      "plan_unavailable": "移行プランを読み取れませんでした。最初からやり直してパッケージを再解析してください。",
+      "start_failed": "インポートを開始できませんでした。",
+      "run_failed": "インポートに失敗しました。再試行する前にレポートを確認してください。",
+      "cancel_failed": "インポートをキャンセルできませんでした。",
+      "launch_failed": "公開を完了できませんでした。"
+    },
+    "analysis": {
+      "heading": "パッケージを解析中",
+      "upload_progress": "パッケージをアップロード中: {progress}%",
+      "processing": "パッケージを確認中です。数分かかる場合があります。"
+    },
+    "plan": {
+      "heading": "インポートプランを確認",
+      "description": "まだ何も書き込まれていません。インポートを開始する前にコースと学生席を確認してください。",
+      "courses": "コース",
+      "students": "登録準備済みの学生",
+      "new_seats": "必要な新しい席",
+      "seats_available": "利用可能な席: {count}",
+      "unlimited": "無制限",
+      "course_list": "このパッケージのコース",
+      "items_created": "件を作成",
+      "items_updated": "件を更新",
+      "warnings_title": "プランの警告",
+      "already_imported": "インポート済み",
+      "already_imported_title": "これらのコースはすでにワークスペースにあります",
+      "already_imported_description": "このファイルには新しい内容や変更がないため、再度インポートしても重複は作成されません。コースがまだ公開されていない場合は、公開オプションを確認してください。下から学生を追加することもできます。",
+      "actions": {
+        "create": "作成",
+        "update": "更新",
+        "unchanged": "変更なし"
+      },
+      "seats_warning_title": "追加の席が必要になる場合があります",
+      "seats_warning_description": "{count} 人の学生に新しい席が必要です。公開前に席を確認または購入できます。",
+      "start_import": "インポートを開始"
+    },
+    "csv": {
+      "heading": "CSVで学生を追加（任意）",
+      "description": "解析後に学生のメールアドレスとコース登録を追加します。コース列には正確なコースタイトルまたはソースIDを指定できます。",
+      "drop_file": "ここにCSVをドロップするか参照",
+      "file_hint": "email、name、course列を使用してください。最大 5 MB。",
+      "download_template": "CSVテンプレートをダウンロード",
+      "add_students": "学生を追加",
+      "students_added": "学生を追加しました",
+      "errors": {
+        "file_too_large": "CSVが 5 MB の上限を超えています。",
+        "invalid_csv": "CSVを読み取れませんでした。書式を確認して再試行してください。",
+        "missing_columns": "CSVには email、name、course 列が必要です。",
+        "empty_csv": "CSVに学生の行がありません。",
+        "too_many_rows": "CSVの登録行は 5,000 件までです。",
+        "too_many_students": "CSVの学生はユニークで 1,000 人までです。",
+        "invalid_email": "有効なメールアドレスを入力してください。",
+        "missing_fields": "各行にメールアドレスとコースが必要です。",
+        "unknown_course": "このコースは解析済みパッケージ内のコースと一致しません。",
+        "ambiguous_course": "このコースタイトルは複数のコースに一致します。ソースIDを使用してください。",
+        "conflicting_name": "このメールアドレスには、複数の行で異なる名前が指定されています。",
+        "row": "{row} 行目: {error}"
+      }
+    },
+    "run": {
+      "heading": "コースをインポート中",
+      "description": "コースをワークスペースに書き込んでいます。インポート実行中はキャンセルできます。",
+      "cancel": "インポートをキャンセル"
+    },
+    "report": {
+      "heading": "インポートレポート",
+      "course_status": {
+        "committed": "インポート済み",
+        "failed": "失敗"
+      },
+      "failed_items": "{count} 件のアイテムをインポートできませんでした。",
+      "continue_to_launch": "公開オプションを確認"
+    },
+    "launch": {
+      "heading": "公開する内容を選択",
+      "description": "インポートしたコースを選択し、公開するか、学習者に通知するかを決定します。",
+      "courses_heading": "インポート済みコース",
+      "options_heading": "公開オプション",
+      "publish_courses": "選択したコースを公開",
+      "send_email": "学生にコース招待メールを送信",
+      "send_webhooks": "通常のワークスペースwebhookを送信",
+      "webhook_warning_title": "連携アプリを確認",
+      "webhook_warning_description": "webhookを送信すると、メールワークフローなど、接続済みの自動処理が実行される場合があります。",
+      "confirm": "コースを公開",
+      "report_heading": "公開レポート",
+      "status": {
+        "succeeded": "公開が完了しました。",
+        "partial": "一部の登録に問題がありましたが、公開は完了しました。",
+        "failed": "公開に失敗しました。"
+      },
+      "failures_title": "対応が必要な学生登録が {count} 件あります",
+      "failures_description": "失敗した登録を以下で確認してください。原因を修正したら公開を再試行できます。",
+      "retry": "公開を再試行"
+    },
+    "common": {
+      "start_over": "最初からやり直す",
+      "back": "戻る"
+    }
+  },
   "aiTutor": {
     "page": {
       "org": {

@@ -4,7 +4,7 @@ import { stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 
 import { getStorageConfig } from '../../config/storage';
-import { uploadToS3 } from '../../utils/s3';
+import { getFromS3, uploadToS3 } from '../../utils/s3';
 
 /** Packages hold student emails, so they live in the private documents bucket under their own prefix. */
 export const MIGRATION_STORAGE_PREFIX = 'migrations/';
@@ -28,6 +28,16 @@ export async function storeMigrationPackage(organizationId: string, runId: strin
   if (!result.success) throw new Error('Failed to store the migration package');
 
   return key;
+}
+
+export async function readMigrationPackage(organizationId: string, runId: string, key: string): Promise<unknown> {
+  const expectedPrefix = `${MIGRATION_STORAGE_PREFIX}${organizationId}/${runId}/`;
+  if (!key.startsWith(expectedPrefix)) throw new Error('Migration package key is outside its run');
+
+  const result = await getFromS3({ Bucket: getStorageConfig().bucketDocuments, Key: key });
+  if (!result.success || !result.data?.Body) throw new Error('Failed to read the migration package');
+
+  return JSON.parse(await result.data.Body.transformToString());
 }
 
 /** Where an organization's uploaded migration file is stored; the upload id is random and never reused. */

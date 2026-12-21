@@ -38,6 +38,7 @@ function readmeToolSurfaceBullets(): string[] {
 
 const REGISTERED_WITHOUT_CREDIT_COST = ['create_lesson', 'update_lesson'];
 const CREDIT_COST_WITHOUT_REGISTERED_TOOL = ['create_course_exercise_from_template'];
+const PRICED_LOCAL_FILE_TOOLS = ['upload_migration_file'];
 
 const remoteTools = registeredToolNames(false);
 const allTools = registeredToolNames(true);
@@ -48,13 +49,15 @@ describe('MCP tool surface stays in sync', () => {
     expect(remoteTools.length).toBeGreaterThan(50);
   });
 
-  it('prices every remotely served tool and no tool that is not registered, bar the known exceptions', () => {
+  it('prices every remotely served tool and priced local-file tool, bar the known exceptions', () => {
     const priced = Object.keys(MCP_TOOL_CREDIT_COST).filter(
       (name) => !CREDIT_COST_WITHOUT_REGISTERED_TOOL.includes(name)
     );
-    const expected = remoteTools.filter((name) => !REGISTERED_WITHOUT_CREDIT_COST.includes(name));
+    const expected = [...remoteTools, ...PRICED_LOCAL_FILE_TOOLS].filter(
+      (name) => !REGISTERED_WITHOUT_CREDIT_COST.includes(name)
+    );
 
-    expect(priced.sort()).toEqual(expected);
+    expect(priced.sort()).toEqual(expected.sort());
   });
 
   it('keeps the known exceptions honest', () => {
@@ -67,10 +70,16 @@ describe('MCP tool surface stays in sync', () => {
       expect(remoteTools).not.toContain(name);
       expect(Object.keys(MCP_TOOL_CREDIT_COST)).toContain(name);
     }
+
+    for (const name of PRICED_LOCAL_FILE_TOOLS) {
+      expect(allTools).toContain(name);
+      expect(remoteTools).not.toContain(name);
+      expect(Object.keys(MCP_TOOL_CREDIT_COST)).toContain(name);
+    }
   });
 
-  it('keeps the local-only tools out of the credit table, since they never reach the API', () => {
-    for (const name of localOnlyTools) {
+  it('keeps unpriced local-only tools out of the credit table', () => {
+    for (const name of localOnlyTools.filter((toolName) => !PRICED_LOCAL_FILE_TOOLS.includes(toolName))) {
       expect(Object.keys(MCP_TOOL_CREDIT_COST)).not.toContain(name);
     }
   });
@@ -102,7 +111,7 @@ describe('MCP tool surface stays in sync', () => {
     const routed = Object.values(MCP_V1_ROUTE_TOOL_MAP).flatMap((methods) => Object.values(methods));
 
     for (const toolName of routed) {
-      expect(remoteTools, `${toolName} is routed but not registered`).toContain(toolName);
+      expect(allTools, `${toolName} is routed but not registered`).toContain(toolName);
     }
   });
 });

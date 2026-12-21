@@ -8,7 +8,8 @@ import { isAllowedHref } from '../shared/safe-href';
 /**
  * The migration package: what every source (posted JSON, uploaded package file, Moodle and Common Cartridge
  * converters) becomes before a run. Objects are strict, so a field the package does not define is an error,
- * not silently dropped. Lessons carry no session date or call link by design.
+ * not silently dropped. Lessons carry no session date or call link by design. `released: false` holds a lesson or
+ * exercise back from students whenever a run creates it; runs never change the release of an existing item.
  */
 
 export const MIGRATION_PACKAGE_FORMAT_VERSION = 1;
@@ -39,7 +40,12 @@ const ZArchivePath = z
 
 const mediaFields = { kind: z.enum(MIGRATION_MEDIA_KINDS), sourceId: ZSourceId.optional(), sha256: ZSha256.optional() };
 const ZMediaUrlRef = z.strictObject({ url: ZHttpsUrl, ...mediaFields });
-const ZMediaArchiveRef = z.strictObject({ archivePath: ZArchivePath, ...mediaFields });
+/** `fileName` is the file's real name when the archive stores it under another, as Moodle does. */
+const ZMediaArchiveRef = z.strictObject({
+  archivePath: ZArchivePath,
+  fileName: z.string().min(1).max(255).optional(),
+  ...mediaFields
+});
 
 function buildPackageSchema(allowArchivePaths: boolean) {
   const ZMediaRef = allowArchivePaths ? z.union([ZMediaUrlRef, ZMediaArchiveRef]) : ZMediaUrlRef;
@@ -83,6 +89,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
     sectionSourceId: ZSourceId.optional(),
     title: z.string().min(1),
     order: ZOrder,
+    released: z.boolean().optional(),
     blocks: z.array(ZBlock)
   });
 
@@ -99,6 +106,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
     title: z.string().min(1),
     description: z.string().optional(),
     order: ZOrder,
+    released: z.boolean().optional(),
     questions: z.array(ZQuestion)
   });
 
@@ -145,6 +153,7 @@ function buildPackageSchema(allowArchivePaths: boolean) {
         label: z.string().max(255).optional()
       }),
       courses: z.array(ZCourse),
+      ...(allowArchivePaths ? { warnings: z.array(z.string().min(1).max(500)).max(100).optional() } : {}),
       students: z.array(ZStudent).default([]),
       skipped: z.array(ZSkipped).default([])
     })

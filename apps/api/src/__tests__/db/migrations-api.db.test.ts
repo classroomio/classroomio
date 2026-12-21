@@ -34,6 +34,10 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: Context, next: Next) => next(),
   createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
 }));
+vi.mock('@api/services/organization/automation-usage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  assertPublicApiAllowed: async () => 'EARLY_ADOPTER'
+}));
 vi.mock('@cio/core/config/storage', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
@@ -214,8 +218,8 @@ describe('migrations API (database)', () => {
 
     expect(response.status).toBe(200);
     const { data } = await json(response);
-    expect(data.courses[0]).toMatchObject({ sourceId: 'c1', action: 'create', counts: { created: 4, updated: 0 } });
-    expect(data.courses[0].failedItems).toEqual([expect.objectContaining({ kind: 'exercise', sourceId: 'e1' })]);
+    expect(data.courses[0]).toMatchObject({ sourceId: 'c1', action: 'create', counts: { created: 5, updated: 0 } });
+    expect(data.courses[0].failedItems).toEqual([expect.objectContaining({ kind: 'question', sourceId: 'q1' })]);
     expect(data.students).toMatchObject({ total: 1, staged: 1, newSeats: 1 });
     expect(await runsOf(orgId)).toEqual([]);
     expect(state.uploads).toEqual([]);

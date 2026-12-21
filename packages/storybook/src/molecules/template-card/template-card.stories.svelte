@@ -2,6 +2,7 @@
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import { TemplateCard } from '@cio/ui';
   import GlobeIcon from '@lucide/svelte/icons/globe';
+  import UploadIcon from '@lucide/svelte/icons/upload';
   import UserIcon from '@lucide/svelte/icons/user';
   import { FIELDS } from './fields';
 
@@ -17,6 +18,7 @@
     argTypes: {
       onclick: { control: false },
       overlay: { control: false },
+      blankIcon: { control: false },
       typeBadge: { control: false }
     },
     tags: ['autodocs']
@@ -59,6 +61,14 @@
   {#snippet template(args)}
     <div class="w-44">
       <TemplateCard {...args} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="Blank with custom icon" args={{ blank: true, title: 'Import courses', subtitle: 'From another platform' }}>
+  {#snippet template(args)}
+    <div class="w-44">
+      <TemplateCard {...args} blankIcon={UploadIcon} />
     </div>
   {/snippet}
 </Story>

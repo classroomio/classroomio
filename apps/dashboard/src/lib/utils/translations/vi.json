@@ -7026,6 +7026,150 @@
       "current": "Tổ chức hiện tại"
     }
   },
+  "migration": {
+    "page_title": "Nhập khẩu khóa học",
+    "page_subtitle": "Đưa nội dung khóa học vào không gian làm việc, xem lại kế hoạch và chọn thời điểm khởi chạy.",
+    "back_to_courses": "Quay lại khóa học",
+    "entry_point": "Nhập khẩu khóa học",
+    "entry_subtitle": "Từ nền tảng khác",
+    "steps": {
+      "source": "Nguồn",
+      "plan": "Kế hoạch",
+      "import": "Nhập khẩu",
+      "launch": "Khởi chạy"
+    },
+    "status": {
+      "analyzing": "Đang phân tích gói",
+      "analyzed": "Đã phân tích xong",
+      "queued": "Đang chờ",
+      "running": "Đang nhập khẩu",
+      "succeeded": "Hoàn tất",
+      "partial": "Hoàn tất nhưng có vấn đề",
+      "failed": "Thất bại",
+      "cancelled": "Đã hủy"
+    },
+    "access": {
+      "title": "Không thể nhập khẩu khóa học",
+      "description": "Chỉ quản trị viên không gian làm việc thuộc gói đủ điều kiện mới có thể nhập khẩu khóa học."
+    },
+    "source": {
+      "heading": "Chọn gói khóa học",
+      "description": "Chọn định dạng xuất, sau đó tải lên một gói để phân tích trước khi khóa học được ghi.",
+      "format_label": "Định dạng nguồn",
+      "moodle": "Bản sao lưu Moodle (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Định dạng đã chọn phải khớp với tệp gói.",
+      "drop_file": "Thả gói vào đây hoặc duyệt",
+      "file_hint": "Định dạng được chấp nhận: {extension}. Kích thước tối đa: 500 MB.",
+      "remove_file": "Xóa tệp",
+      "analyze": "Phân tích gói"
+    },
+    "errors": {
+      "heading": "Cần xử lý",
+      "file_too_large": "Tệp này vượt quá giới hạn tải lên 500 MB.",
+      "file_type": "Không hỗ trợ loại tệp này. Hãy chọn gói khớp với định dạng nguồn đã chọn.",
+      "one_file_at_a_time": "Chỉ tải lên một tệp mỗi lần.",
+      "upload_failed": "Không thể tải gói lên. Hãy thử lại.",
+      "analysis_failed": "Không thể phân tích gói. Kiểm tra tệp xuất và thử lại.",
+      "students_failed": "Không thể thêm học viên vào lượt nhập khẩu này.",
+      "plan_unavailable": "Không thể đọc kế hoạch nhập khẩu. Hãy bắt đầu lại và phân tích gói.",
+      "start_failed": "Không thể bắt đầu nhập khẩu.",
+      "run_failed": "Nhập khẩu thất bại. Hãy xem báo cáo trước khi thử lại.",
+      "cancel_failed": "Không thể hủy nhập khẩu.",
+      "launch_failed": "Không thể hoàn tất khởi chạy."
+    },
+    "analysis": {
+      "heading": "Đang phân tích gói của bạn",
+      "upload_progress": "Đang tải gói lên: {progress}%",
+      "processing": "Gói đang được kiểm tra. Quá trình này có thể mất vài phút."
+    },
+    "plan": {
+      "heading": "Xem lại kế hoạch nhập khẩu",
+      "description": "Chưa có dữ liệu nào được ghi. Hãy xem lại khóa học và chỗ học viên trước khi bắt đầu nhập khẩu.",
+      "courses": "Khóa học",
+      "students": "Học viên sẵn sàng đăng ký",
+      "new_seats": "Số chỗ mới cần thêm",
+      "seats_available": "Chỗ khả dụng: {count}",
+      "unlimited": "Không giới hạn",
+      "course_list": "Các khóa học trong gói",
+      "items_created": "mục cần tạo",
+      "items_updated": "mục cần cập nhật",
+      "warnings_title": "Cảnh báo kế hoạch",
+      "already_imported": "Đã nhập trước đó",
+      "already_imported_title": "Các khóa học này đã có trong không gian làm việc của bạn",
+      "already_imported_description": "Tệp này không có gì mới hoặc thay đổi, nên nhập lại sẽ không tạo bản trùng lặp. Nếu khóa học chưa hoạt động, hãy xem tùy chọn khởi chạy. Bạn cũng có thể thêm học viên bên dưới.",
+      "actions": {
+        "create": "Tạo",
+        "update": "Cập nhật",
+        "unchanged": "Không thay đổi"
+      },
+      "seats_warning_title": "Có thể cần thêm chỗ",
+      "seats_warning_description": "{count} học viên cần chỗ mới. Bạn có thể xem lại hoặc mua thêm chỗ trước khi khởi chạy.",
+      "start_import": "Bắt đầu nhập khẩu"
+    },
+    "csv": {
+      "heading": "Thêm học viên bằng CSV (không bắt buộc)",
+      "description": "Thêm email học viên và đăng ký khóa học sau khi phân tích. Cột khóa học chấp nhận tên khóa học chính xác hoặc ID nguồn.",
+      "drop_file": "Thả CSV vào đây hoặc duyệt",
+      "file_hint": "Dùng các cột email, name và course. Tối đa 5 MB.",
+      "download_template": "Tải mẫu CSV",
+      "add_students": "Thêm học viên",
+      "students_added": "Đã thêm học viên",
+      "errors": {
+        "file_too_large": "CSV vượt quá giới hạn 5 MB.",
+        "invalid_csv": "Không thể đọc CSV. Kiểm tra định dạng và thử lại.",
+        "missing_columns": "CSV phải có các cột email, name và course.",
+        "empty_csv": "CSV không có dòng học viên.",
+        "too_many_rows": "CSV không được có quá 5.000 dòng đăng ký.",
+        "too_many_students": "CSV không được có quá 1.000 học viên duy nhất.",
+        "invalid_email": "Nhập địa chỉ email hợp lệ.",
+        "missing_fields": "Mỗi dòng cần có email và khóa học.",
+        "unknown_course": "Khóa học này không khớp với khóa học trong gói đã phân tích.",
+        "ambiguous_course": "Tên khóa học này khớp với nhiều khóa học. Hãy dùng ID nguồn thay thế.",
+        "conflicting_name": "Email này có tên khác nhau trong nhiều dòng.",
+        "row": "Dòng {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Đang nhập khẩu khóa học",
+      "description": "Khóa học đang được ghi vào không gian làm việc. Bạn có thể hủy trong khi nhập khẩu đang chạy.",
+      "cancel": "Hủy nhập khẩu"
+    },
+    "report": {
+      "heading": "Báo cáo nhập khẩu",
+      "course_status": {
+        "committed": "Đã nhập khẩu",
+        "failed": "Thất bại"
+      },
+      "failed_items": "Không thể nhập khẩu {count} mục.",
+      "continue_to_launch": "Xem tùy chọn khởi chạy"
+    },
+    "launch": {
+      "heading": "Chọn nội dung cần khởi chạy",
+      "description": "Chọn các khóa học đã nhập khẩu và quyết định có xuất bản cũng như thông báo cho học viên hay không.",
+      "courses_heading": "Các khóa học đã nhập khẩu",
+      "options_heading": "Tùy chọn khởi chạy",
+      "publish_courses": "Xuất bản các khóa học đã chọn",
+      "send_email": "Gửi email mời học viên tham gia khóa học",
+      "send_webhooks": "Gửi các webhook thông thường của không gian làm việc",
+      "webhook_warning_title": "Kiểm tra các tự động hóa",
+      "webhook_warning_description": "Gửi webhook có thể kích hoạt các tự động hóa đang kết nối, bao gồm quy trình email.",
+      "confirm": "Khởi chạy khóa học",
+      "report_heading": "Báo cáo khởi chạy",
+      "status": {
+        "succeeded": "Đã khởi chạy xong.",
+        "partial": "Khởi chạy hoàn tất nhưng có một số vấn đề đăng ký.",
+        "failed": "Khởi chạy thất bại."
+      },
+      "failures_title": "{count} lượt đăng ký học viên cần xử lý",
+      "failures_description": "Xem lại các lượt đăng ký thất bại bên dưới. Sau khi sửa nguyên nhân, bạn có thể thử khởi chạy lại.",
+      "retry": "Thử khởi chạy lại"
+    },
+    "common": {
+      "start_over": "Bắt đầu lại",
+      "back": "Quay lại"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "Gia sư AI sử dụng hợp lý",

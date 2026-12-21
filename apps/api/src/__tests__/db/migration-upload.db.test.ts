@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq, inArray } from 'drizzle-orm';
@@ -14,6 +14,7 @@ import {
   listMigrationRunUploads
 } from '@cio/db/queries/migration';
 import * as schema from '@cio/db/schema';
+import { ENABLED_QUESTION_TYPE_REGISTRY } from '@cio/question-types';
 import { ROLE } from '@cio/utils/constants';
 import { resolveUploadLimits } from '@cio/utils/config/upload-limits';
 
@@ -50,6 +51,10 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: Context, next: Next) => next(),
   createAuthenticationFailureRateLimiter: () => async (_c: Context, next: Next) => next()
 }));
+vi.mock('@api/services/organization/automation-usage', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  assertPublicApiAllowed: async () => 'EARLY_ADOPTER'
+}));
 vi.mock('@cio/core/config/upload-limits', async () => {
   const { resolveUploadLimits } = await import('@cio/utils/config/upload-limits');
 
@@ -57,7 +62,19 @@ vi.mock('@cio/core/config/upload-limits', async () => {
 });
 vi.mock('@cio/core/config/storage', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getStorageConfig: () => ({ bucketDocuments: 'private-documents' })
+  getStorageConfig: () => ({
+    endpoint: 'https://storage.test',
+    region: 'us-east-1',
+    accessKeyId: 'test',
+    secretAccessKey: 'test',
+    forcePathStyle: true,
+    bucketVideos: 'private-videos',
+    bucketDocuments: 'private-documents',
+    bucketMedia: 'public-media',
+    mediaPublicBaseUrl: 'https://media.test/',
+    presignUploadExpiresSeconds: 3600,
+    presignDownloadExpiresSeconds: 3600
+  })
 }));
 vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -110,6 +127,7 @@ const { runMigration } = await import('@cio/core/services/migration/runner');
 const { analyzeMigrationUpload, finishExhaustedMigrationAnalysis } = await import(
   '@cio/core/services/migration/analyze'
 );
+const { openMigrationUpload } = await import('@cio/core/services/migration/archive');
 
 if (!process.env.TEST_DATABASE_URL) {
   throw new Error('TEST_DATABASE_URL is required: these tests guard isolation and must not skip');
@@ -225,6 +243,12 @@ describe('migration uploads (database)', () => {
         { id: ROLE.STUDENT, type: 'student' }
       ])
       .onConflictDoNothing();
+    await db
+      .insert(schema.questionType)
+      .values(
+        ENABLED_QUESTION_TYPE_REGISTRY.map((type) => ({ id: type.id, label: type.label, typename: type.typename }))
+      )
+      .onConflictDoNothing();
 
     adminId = await createProfile('admin');
     tutorId = await createProfile('tutor');
@@ -263,6 +287,7 @@ describe('migration uploads (database)', () => {
         await db.delete(schema.lessonRevision).where(inArray(schema.lessonRevision.lessonId, lessonIds));
         await db.delete(schema.blockPlacement).where(inArray(schema.blockPlacement.lessonId, lessonIds));
       }
+      await db.delete(schema.exercise).where(inArray(schema.exercise.courseId, courseIds));
       await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
       await db.delete(schema.courseSection).where(inArray(schema.courseSection.courseId, courseIds));
       await db.delete(schema.courseNewsfeed).where(inArray(schema.courseNewsfeed.courseId, courseIds));
@@ -644,6 +669,202 @@ describe('migration uploads (database)', () => {
 
     await expect(claimMigrationUploads(orgId, randomUUID(), [uploadId])).rejects.toMatchObject({ statusCode: 409 });
     expect((await listMigrationRunUploads(orgId, first)).map((file) => file.id)).toEqual([uploadId]);
+  });
+
+  it('imports a Canvas Common Cartridge export held back as Canvas had it unpublished, and a re-upload changes nothing', async () => {
+    const fileName = 'canvas-held-back.imscc';
+    const bytes = zip([
+      {
+        name: 'imsmanifest.xml',
+        data: Buffer.from(
+          '<?xml version="1.0"?><manifest identifier="m1" xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1">' +
+            '<metadata><schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion></metadata>' +
+            '<organizations><organization><item identifier="root"><item identifier="m1"><title>Module 1</title>' +
+            '<item identifier="i1" identifierref="r-page"><title>Page</title></item>' +
+            '<item identifier="i2" identifierref="r-quiz"><title>Quiz</title></item>' +
+            '</item></item></organization></organizations>' +
+            '<resources>' +
+            '<resource identifier="r-page" type="webcontent" href="wiki/page.html"><file href="wiki/page.html"/></resource>' +
+            '<resource identifier="r-quiz" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment" href="q/assessment_qti.xml"><file href="q/assessment_qti.xml"/></resource>' +
+            '</resources></manifest>'
+        )
+      },
+      { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') },
+      {
+        name: 'course_settings/module_meta.xml',
+        data: Buffer.from(
+          '<modules><module identifier="m1"><workflow_state>active</workflow_state><items>' +
+            '<item identifier="i1"><workflow_state>unpublished</workflow_state></item>' +
+            '<item identifier="i2"><workflow_state>unpublished</workflow_state></item>' +
+            '</items></module></modules>'
+        )
+      },
+      { name: 'wiki/page.html', data: Buffer.from('<html><body><p>Hello</p></body></html>') },
+      {
+        name: 'q/assessment_qti.xml',
+        data: Buffer.from(
+          '<?xml version="1.0"?><questestinterop><assessment ident="q" title="Quiz"><section ident="root"><item ident="qq1"><itemmetadata><qtimetadata><qtimetadatafield><fieldlabel>cc_profile</fieldlabel><fieldentry>cc.true_false.v0p1</fieldentry></qtimetadatafield></qtimetadata></itemmetadata><presentation><material><mattext>True?</mattext></material><response_lid ident="r" rcardinality="Single"><render_choice><response_label ident="t"><material><mattext>true</mattext></material></response_label><response_label ident="f"><material><mattext>false</mattext></material></response_label></render_choice></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="r">t</varequal></conditionvar><setvar action="Set">100</setvar></respcondition></resprocessing></item></section></assessment></questestinterop>'
+        )
+      },
+      {
+        name: 'q/assessment_meta.xml',
+        data: Buffer.from('<quiz identifier="q"><title>Quiz</title><workflow_state>unpublished</workflow_state></quiz>')
+      }
+    ]);
+
+    const importOnce = async () => {
+      const runId = await createRun(await upload(bytes, fileName));
+      const analyzed = await analyze(runId);
+      expect(analyzed).toMatchObject({ status: 'ANALYZED', sourceSystem: 'canvas' });
+      expect((await detail(runId)).files).toEqual([
+        expect.objectContaining({ status: 'ANALYZED', format: 'zip', sourceSystem: 'canvas', courseCount: 1 })
+      ]);
+      expect((await post(`/migrations/${runId}/start`, {})).status).toBe(202);
+      const finished = await runMigration({
+        organizationId: orgId,
+        runId,
+        loadPackage: async (run) =>
+          JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8')),
+        openArchive: (pinned) => openMigrationUpload(pinned, download)
+      });
+      expect(finished?.status).toBe('SUCCEEDED');
+
+      return { plan: analyzed!.plan as any, report: finished!.report as any };
+    };
+    const contentOf = async (courseId: string) => {
+      const lessons = await db
+        .select({ id: schema.lesson.id })
+        .from(schema.lesson)
+        .where(eq(schema.lesson.courseId, courseId));
+      return {
+        sections: (await db.select().from(schema.courseSection).where(eq(schema.courseSection.courseId, courseId)))
+          .length,
+        lessons: lessons.length,
+        exercises: (await db.select().from(schema.exercise).where(eq(schema.exercise.courseId, courseId))).length
+      };
+    };
+
+    const first = await importOnce();
+    expect(first.plan.courses[0]).toMatchObject({ action: 'create', failedItems: [] });
+    expect(first.plan.courses[0].warnings).toEqual([
+      '2 lesson(s) and exercise(s) were not published in the source, so they are imported held back from students; release them in the course'
+    ]);
+    expect(first.report.courses[0].failedItems).toEqual([]);
+    const courseId = first.report.courses[0].courseId as string;
+    const content = await contentOf(courseId);
+    expect(content).toMatchObject({ sections: 1, lessons: 1, exercises: 1 });
+    const released = async () => ({
+      lessons: (
+        await db
+          .select({ isUnlocked: schema.lesson.isUnlocked })
+          .from(schema.lesson)
+          .where(eq(schema.lesson.courseId, courseId))
+      ).map((lesson) => lesson.isUnlocked),
+      exercises: (
+        await db
+          .select({ isUnlocked: schema.exercise.isUnlocked })
+          .from(schema.exercise)
+          .where(eq(schema.exercise.courseId, courseId))
+      ).map((exercise) => exercise.isUnlocked)
+    });
+    const held = await released();
+    expect([...new Set([...held.lessons, ...held.exercises])]).toEqual([false]);
+    await db.update(schema.lesson).set({ isUnlocked: true }).where(eq(schema.lesson.courseId, courseId));
+
+    const second = await importOnce();
+    expect(second.plan.courses[0]).toMatchObject({ action: 'unchanged', counts: { created: 0, updated: 0 } });
+    expect(second.report.courses[0].courseId).toBe(courseId);
+    expect(await contentOf(courseId)).toEqual(content);
+    expect([...new Set((await released()).lessons)]).toEqual([true]);
+  });
+
+  it('imports a quiz without the questions its plan does not allow, listing each as a failed item', async () => {
+    const fileName = 'canvas-file-upload.imscc';
+    const bytes = zip([
+      {
+        name: 'imsmanifest.xml',
+        data: Buffer.from(
+          '<?xml version="1.0"?><manifest identifier="m1" xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1">' +
+            '<metadata><schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion></metadata>' +
+            '<organizations><organization><item identifier="LearningModules"></item></organization></organizations>' +
+            '<resources><resource identifier="quiz2" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment" href="quiz2/assessment_qti.xml">' +
+            '<file href="quiz2/assessment_qti.xml"/><file href="quiz2/assessment_meta.xml"/>' +
+            '<dependency identifierref="ref1"/></resource>' +
+            '<resource identifier="ref1" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="non_cc_assessments/quiz2.xml.qti"><file href="non_cc_assessments/quiz2.xml.qti"/></resource>' +
+            '</resources></manifest>'
+        )
+      },
+      { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') },
+      {
+        name: 'quiz2/assessment_qti.xml',
+        data: Buffer.from('<questestinterop><assessment ident="quiz2" title="CC copy"/></questestinterop>')
+      },
+      {
+        name: 'quiz2/assessment_meta.xml',
+        data: Buffer.from(
+          '<quiz identifier="quiz2"><title>ALL QUESTION TYPES QUIZ</title><description>&lt;p&gt;Intro&lt;/p&gt;</description><workflow_state>published</workflow_state></quiz>'
+        )
+      },
+      {
+        name: 'non_cc_assessments/quiz2.xml.qti',
+        data: Buffer.from(
+          '<questestinterop><assessment ident="quiz2" title="ALL QUESTION TYPES QUIZ"><section ident="root">' +
+            '<item ident="q1"><itemmetadata><qtimetadata><qtimetadatafield><fieldlabel>cc_profile</fieldlabel><fieldentry>cc.true_false.v0p1</fieldentry></qtimetadatafield></qtimetadata></itemmetadata><presentation><material><mattext>True?</mattext></material><response_lid ident="r" rcardinality="Single"><render_choice><response_label ident="t"><material><mattext>true</mattext></material></response_label><response_label ident="f"><material><mattext>false</mattext></material></response_label></render_choice></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="r">t</varequal></conditionvar><setvar action="Set">100</setvar></respcondition></resprocessing></item>' +
+            '<item ident="q2"><itemmetadata><qtimetadata><qtimetadatafield><fieldlabel>cc_profile</fieldlabel><fieldentry>cc.file_upload.v0p1</fieldentry></qtimetadatafield></qtimetadata></itemmetadata><presentation><material><mattext>Upload a File, Any File</mattext></material></presentation></item>' +
+            '</section></assessment></questestinterop>'
+        )
+      }
+    ]);
+
+    const importOnce = async () => {
+      const runId = await createRun(await upload(bytes, fileName));
+      const analyzed = await analyze(runId);
+      expect((await post(`/migrations/${runId}/start`, {})).status).toBe(202);
+      const finished = await runMigration({
+        organizationId: orgId,
+        runId,
+        loadPackage: async (run) =>
+          JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8')),
+        openArchive: (pinned) => openMigrationUpload(pinned, download)
+      });
+
+      return {
+        plan: (analyzed!.plan as any).courses[0],
+        runWarnings: (analyzed!.plan as any).warnings,
+        finished: finished as any
+      };
+    };
+    const dropped = [
+      {
+        kind: 'question',
+        sourceId: 'quiz2/q2',
+        title: 'Upload a File, Any File',
+        reason: expect.stringContaining('require a paid plan')
+      }
+    ];
+    const warning = expect.stringContaining('came in without 1 question(s) this plan does not allow');
+
+    const first = await importOnce();
+    expect(first.plan).toMatchObject({ failedItems: dropped, warnings: expect.arrayContaining([warning]) });
+    expect(first.finished.status).toBe('PARTIAL');
+    expect(first.finished.report.courses[0]).toMatchObject({
+      failedItems: dropped,
+      warnings: expect.arrayContaining([warning])
+    });
+    const [exercise] = await db
+      .select({ id: schema.exercise.id })
+      .from(schema.exercise)
+      .where(eq(schema.exercise.courseId, first.finished.report.courses[0].courseId));
+    const questions = await db
+      .select({ typeId: schema.question.questionTypeId })
+      .from(schema.question)
+      .where(eq(schema.question.exerciseId, exercise!.id));
+    expect(questions.map((question) => question.typeId)).not.toContain(8);
+    expect(questions).toHaveLength(1);
+
+    const second = await importOnce();
+    expect(second.plan).toMatchObject({ action: 'unchanged', failedItems: dropped });
+    expect(second.finished.status).toBe('PARTIAL');
   });
 
   it('fails an analysis that ran out of retries and leaves finished runs alone', async () => {

@@ -6,7 +6,7 @@ import { PUBLIC_API_MIGRATION_SOURCE_KINDS } from './migration';
 const ZItemCounts = z.object({ created: z.number(), updated: z.number(), unchanged: z.number() });
 
 const ZFailedItem = z.object({
-  kind: z.enum(['exercise', 'block']),
+  kind: z.enum(['exercise', 'question', 'block']),
   sourceId: z.string(),
   title: z.string(),
   reason: z.string().describe('Why it could not be imported; a failed item makes the run PARTIAL')
@@ -42,7 +42,7 @@ export const ZPublicApiMigrationFileResponse = z.object({
       issues: z
         .array(z.object({ path: z.string(), message: z.string() }))
         .optional()
-        .describe('Up to 50 problems found in a package file')
+        .describe('Up to 50 problems found in a package file or the package converted from an export')
     })
     .nullable()
 });

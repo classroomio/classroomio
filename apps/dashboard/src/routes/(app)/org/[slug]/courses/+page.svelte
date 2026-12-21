@@ -32,6 +32,8 @@
   import { onMount } from 'svelte';
   import * as Page from '@cio/ui/base/page';
   import { coursesApi } from '$features/course/api/courses.svelte';
+  import { Button } from '@cio/ui/base/button';
+  import { currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
 
   let { data } = $props();
 
@@ -277,6 +279,13 @@
             : $t('course_templates.empty.description')}
           emptyMedia={$isStudentExperience || !listIsUnfiltered ? undefined : emptyMedia}
         >
+          {#snippet headerAction()}
+            {#if $isOrgAdmin && $hasPublicApiAccess}
+              <Button variant="secondary" onclick={() => goto(`${$currentOrgPath}/courses/import`)}>
+                {$t('migration.entry_point')}
+              </Button>
+            {/if}
+          {/snippet}
           {#snippet filterControls()}
             <CourseFilterPopover
               bind:sortKey

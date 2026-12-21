@@ -18,6 +18,13 @@ import {
 type TRouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, TMcpToolName>>> = {
+  '/public-api/v1/migrations/uploads': { POST: 'upload_migration_file' },
+  '/public-api/v1/migrations': { POST: 'start_course_migration', GET: 'get_course_migration' },
+  '/public-api/v1/migrations/:migrationId': { GET: 'get_course_migration' },
+  '/public-api/v1/migrations/:migrationId/mappings': { GET: 'get_course_migration' },
+  '/public-api/v1/migrations/:migrationId/students': { POST: 'add_migration_students' },
+  '/public-api/v1/migrations/:migrationId/start': { POST: 'start_analyzed_migration' },
+  '/public-api/v1/migrations/:migrationId/launch': { POST: 'launch_course_migration' },
   '/public-api/v1/audience': { GET: 'list_audience_members', POST: 'add_audience_member' },
   '/public-api/v1/audience/assign-courses': { POST: 'assign_audience_courses' },
   '/public-api/v1/audience/bulk-status': { POST: 'set_audience_status' },

@@ -7026,6 +7026,150 @@
       "current": "Nuværende organisation"
     }
   },
+  "migration": {
+    "page_title": "Importer kurser",
+    "page_subtitle": "Flyt kursusindhold til dit arbejdsområde, gennemgå planen, og vælg, hvornår det skal igangsættes.",
+    "back_to_courses": "Tilbage til kurser",
+    "entry_point": "Importer kurser",
+    "entry_subtitle": "Fra en anden platform",
+    "steps": {
+      "source": "Kilde",
+      "plan": "Plan",
+      "import": "Import",
+      "launch": "Igangsæt"
+    },
+    "status": {
+      "analyzing": "Analyserer pakke",
+      "analyzed": "Analysen er færdig",
+      "queued": "I kø",
+      "running": "Importerer",
+      "succeeded": "Færdig",
+      "partial": "Færdig med problemer",
+      "failed": "Mislykket",
+      "cancelled": "Annulleret"
+    },
+    "access": {
+      "title": "Kursusimport er ikke tilgængelig",
+      "description": "Kun arbejdsområdeadministratorer med en berettiget plan kan importere kurser."
+    },
+    "source": {
+      "heading": "Vælg en kurspakke",
+      "description": "Vælg eksportformatet, og upload derefter én pakke, som kan analyseres, før der skrives til nogen kurser.",
+      "format_label": "Kildeformat",
+      "moodle": "Moodle-sikkerhedskopi (.mbz)",
+      "common_cartridge": "Common Cartridge (.imscc)",
+      "format_hint": "Det valgte format skal passe til pakkefilen.",
+      "drop_file": "Slip en pakke her, eller gennemse",
+      "file_hint": "Accepteret format: {extension}. Maksimal størrelse: 500 MB.",
+      "remove_file": "Fjern fil",
+      "analyze": "Analyser pakke"
+    },
+    "errors": {
+      "heading": "Der skal løses noget",
+      "file_too_large": "Denne fil er større end uploadgrænsen på 500 MB.",
+      "file_type": "Denne filtype accepteres ikke. Vælg en pakke, der matcher det valgte kildeformat.",
+      "one_file_at_a_time": "Upload kun én fil ad gangen.",
+      "upload_failed": "Pakken kunne ikke uploades. Prøv igen.",
+      "analysis_failed": "Pakken kunne ikke analyseres. Kontroller eksporten, og prøv igen.",
+      "students_failed": "Eleverne kunne ikke føjes til denne migrering.",
+      "plan_unavailable": "Migreringsplanen kunne ikke læses. Start forfra, og analyser pakken igen.",
+      "start_failed": "Importen kunne ikke startes.",
+      "run_failed": "Importen mislykkedes. Gennemgå rapporten, før du prøver igen.",
+      "cancel_failed": "Importen kunne ikke annulleres.",
+      "launch_failed": "Igangsætningen kunne ikke fuldføres."
+    },
+    "analysis": {
+      "heading": "Analyserer din pakke",
+      "upload_progress": "Uploader pakke: {progress}%",
+      "processing": "Pakken kontrolleres. Det kan tage et par minutter."
+    },
+    "plan": {
+      "heading": "Gennemgå din importplan",
+      "description": "Der er endnu ikke skrevet noget. Gennemgå kurserne og elevpladserne, før du starter importen.",
+      "courses": "Kurser",
+      "students": "Elever klar til klargøring",
+      "new_seats": "Nye pladser nødvendige",
+      "seats_available": "Ledige pladser: {count}",
+      "unlimited": "Ubegrænset",
+      "course_list": "Kurser i denne pakke",
+      "items_created": "elementer skal oprettes",
+      "items_updated": "elementer skal opdateres",
+      "warnings_title": "Planadvarsler",
+      "already_imported": "Allerede importeret",
+      "already_imported_title": "Disse kurser findes allerede i dit arbejdsområde",
+      "already_imported_description": "Intet i filen er nyt eller ændret, så en ny import opretter ikke dubletter. Hvis kurserne ikke er live endnu, kan du gennemgå igangsættelsesmulighederne. Du kan også tilføje elever nedenfor.",
+      "actions": {
+        "create": "Opret",
+        "update": "Opdater",
+        "unchanged": "Ingen ændringer"
+      },
+      "seats_warning_title": "Der kan være brug for flere pladser",
+      "seats_warning_description": "{count} elever har brug for nye pladser. Du kan gennemgå eller købe pladser før igangsætning.",
+      "start_import": "Start import"
+    },
+    "csv": {
+      "heading": "Tilføj elever med en CSV-fil (valgfrit)",
+      "description": "Tilføj elev-e-mails og kursustilmeldinger efter analysen. Kursuskollonen accepterer en nøjagtig kurstitel eller kilde-ID.",
+      "drop_file": "Slip en CSV-fil her, eller gennemse",
+      "file_hint": "Brug kolonnerne for e-mail, navn og kursus. Op til 5 MB.",
+      "download_template": "Download CSV-skabelon",
+      "add_students": "Tilføj elever",
+      "students_added": "Elever tilføjet",
+      "errors": {
+        "file_too_large": "CSV-filen er større end grænsen på 5 MB.",
+        "invalid_csv": "CSV-filen kunne ikke læses. Kontroller dens formatering, og prøv igen.",
+        "missing_columns": "CSV-filen skal indeholde kolonnerne e-mail, navn og kursus.",
+        "empty_csv": "CSV-filen indeholder ingen elevrækker.",
+        "too_many_rows": "CSV-filen må ikke indeholde mere end 5.000 tilmeldingsrækker.",
+        "too_many_students": "CSV-filen må ikke indeholde mere end 1.000 unikke elever.",
+        "invalid_email": "Indtast en gyldig e-mailadresse.",
+        "missing_fields": "Hver række skal indeholde en e-mail og et kursus.",
+        "unknown_course": "Dette kursus svarer ikke til et kursus i den analyserede pakke.",
+        "ambiguous_course": "Denne kurstitel svarer til mere end ét kursus. Brug i stedet kilde-ID'et.",
+        "conflicting_name": "Denne e-mail har forskellige navne i flere rækker.",
+        "row": "Række {row}: {error}"
+      }
+    },
+    "run": {
+      "heading": "Importerer kurser",
+      "description": "Kurser skrives til dit arbejdsområde. Du kan annullere, mens importen kører.",
+      "cancel": "Annuller import"
+    },
+    "report": {
+      "heading": "Importrapport",
+      "course_status": {
+        "committed": "Importeret",
+        "failed": "Mislykket"
+      },
+      "failed_items": "{count} elementer kunne ikke importeres.",
+      "continue_to_launch": "Gennemgå igangsættelsesmuligheder"
+    },
+    "launch": {
+      "heading": "Vælg, hvad der skal igangsættes",
+      "description": "Vælg importerede kurser, og beslut, om de skal offentliggøres, og om eleverne skal underrettes.",
+      "courses_heading": "Importerede kurser",
+      "options_heading": "Igangsættelsesmuligheder",
+      "publish_courses": "Offentliggør valgte kurser",
+      "send_email": "Send eleverne en e-mail med deres kursusinvitation",
+      "send_webhooks": "Send de sædvanlige arbejdsområde-webhooks",
+      "webhook_warning_title": "Kontroller dine automatiseringer",
+      "webhook_warning_description": "Afsendelse af webhooks kan udløse tilsluttede automatiseringer, herunder e-mail-workflows.",
+      "confirm": "Igangsæt kurser",
+      "report_heading": "Igangsættelsesrapport",
+      "status": {
+        "succeeded": "Igangsætningen er fuldført.",
+        "partial": "Igangsætningen er fuldført med nogle tilmeldingsproblemer.",
+        "failed": "Igangsætningen mislykkedes."
+      },
+      "failures_title": "{count} elevtilmeldinger skal håndteres",
+      "failures_description": "Gennemgå de mislykkede tilmeldinger nedenfor. Når årsagen er rettet, kan du prøve at igangsætte igen.",
+      "retry": "Prøv igen"
+    },
+    "common": {
+      "start_over": "Start forfra",
+      "back": "Tilbage"
+    }
+  },
   "aiTutor": {
     "creditsPage": {
       "tutorSummaryTitle": "AI-vejleder fair-use",

@@ -233,6 +233,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/migrations/uploads': 'Upload a migration file',
   'GET /public-api/v1/migrations/{migrationId}': 'Get a migration',
   'POST /public-api/v1/migrations/{migrationId}/cancel': 'Cancel a migration',
+  'POST /public-api/v1/migrations/{migrationId}/students': 'Add migration students',
   'POST /public-api/v1/migrations/{migrationId}/start': 'Start an analyzed migration',
   'POST /public-api/v1/migrations/{migrationId}/launch': 'Launch a migration',
   'GET /public-api/v1/migrations/{migrationId}/mappings': 'List migration mappings',
