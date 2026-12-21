@@ -100,6 +100,16 @@ describe('toHtmlContent', () => {
     expect(toHtmlContent('<b><!-- one -->\nNext <!-- two</b>')).toBe('<b><!-- one --><br>Next <!-- two</b>');
   });
 
+  it('keeps repeated unfinished ordinary tags unchanged', () => {
+    const content = `<p>Hello</p>${'<a'.repeat(2000)}`;
+
+    expect(toHtmlContent(content)).toBe(content);
+  });
+
+  it('still tokenizes a tag after an unfinished quoted tag', () => {
+    expect(toHtmlContent('<a title="<p>\nmore')).toBe('<a title="<p>\nmore');
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 

@@ -72,6 +72,7 @@ function tokenizeHtml(html: string): THtmlToken[] {
   let cdataTerminatorMissing = false;
   let hasNoLaterGreaterThan = false;
   let commentTerminatorMissing = false;
+  const lastGreaterThanIndex = html.lastIndexOf('>');
 
   while (index < html.length) {
     if (html[index] !== '<') {
@@ -93,6 +94,8 @@ function tokenizeHtml(html: string): THtmlToken[] {
         if (bogusCommentEnd === -1) hasNoLaterGreaterThan = true;
         else tagEnd = bogusCommentEnd + 1;
       }
+    } else if (index > lastGreaterThanIndex) {
+      tagEnd = null;
     } else if (commentTerminatorMissing && html.startsWith('<!--', index)) {
       tagEnd = null;
     } else {
