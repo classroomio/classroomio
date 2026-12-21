@@ -45,6 +45,19 @@ vi.mock('@cio/core/services/assets/storage-limit', () => ({
   assertStorageCapacityOrThrow: mocks.assertStorageCapacityOrThrow
 }));
 
+vi.mock('@cio/core/services/organization/plan-features', () => ({
+  assertVideoUploadPlan: async () => undefined
+}));
+
+vi.mock('@cio/core/utils/s3', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    headVideoObject: async () => ({ exists: false, byteSize: 0 }),
+    headDocumentObject: async () => ({ exists: false, byteSize: 0 })
+  };
+});
+
 vi.mock('@cio/jobs', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, isRedisConfigured: mocks.isRedisConfigured };

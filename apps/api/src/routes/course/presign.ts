@@ -13,6 +13,7 @@ import {
 
 import { Hono } from '@api/utils/hono';
 import { ROLE } from '@cio/utils/constants';
+import { assertVideoUploadPlan } from '@cio/core/services/organization/plan-features';
 import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import { authMiddleware } from '@api/middlewares/auth';
 import { findUnauthorizedDownloadKeys, resolveUploadOrganizationId } from '@api/middlewares/presign-auth';
@@ -44,11 +45,7 @@ async function rejectUnauthorizedKeys(c: Context, keys: string[]) {
   );
 }
 
-/**
- * Advisory check on client-reported `fileSize`. Upload bytes go directly to object storage
- * via the presigned PUT URL, so omitting `fileSize` (or understating it) bypasses this guard.
- * Real enforcement requires storage-side policies (bucket max object size, etc.).
- */
+/** Rejects a declared `fileSize` above `maxBytes`. Team uploads sign the declared size into the URL. */
 function assertPresignFileSizeWithinLimit(fileSize: number | undefined, maxBytes: number): void {
   if (fileSize != null && fileSize > maxBytes) {
     throw new AppError(`File size exceeds maximum of ${maxBytes / 1024 / 1024}MB`, 'FILE_TOO_LARGE', 413);
@@ -56,16 +53,27 @@ function assertPresignFileSizeWithinLimit(fileSize: number | undefined, maxBytes
 }
 
 /**
- * Refuses a team member's upload when it would take the organization past its plan storage limit. Students are never
- * refused: their exercise submissions are not media library assets and do not count toward storage.
+ * Refuses a team member's upload that has no declared size or would take the organization past its plan storage limit,
+ * and a video upload without the video upload plan feature. Students are never refused: their exercise submissions are
+ * not media library assets and do not count toward storage.
  */
-async function assertTeamUploadWithinStorage(c: Context, fileSize: number | undefined): Promise<void> {
+async function assertTeamUploadWithinStorage(
+  c: Context,
+  fileSize: number | undefined,
+  options: { requiresVideoPlan?: boolean } = {}
+): Promise<void> {
   const orgId = resolveUploadOrganizationId(c);
-  if (!orgId || !fileSize) return;
+  if (!orgId) return;
 
   const orgRoles = (c.get('orgRoles') as Record<string, number> | undefined) ?? {};
   const roleId = orgRoles[orgId];
   if (roleId !== ROLE.ADMIN && roleId !== ROLE.TUTOR) return;
+
+  if (options.requiresVideoPlan) await assertVideoUploadPlan(orgId);
+
+  if (!fileSize || fileSize < 1) {
+    throw new AppError('fileSize is required to upload media', ErrorCodes.VALIDATION_ERROR, 400, 'fileSize');
+  }
 
   await assertStorageCapacityOrThrow(orgId, fileSize);
 }
@@ -127,11 +135,11 @@ export const presignRouter = new Hono()
       const { fileName, fileType, fileSize } = body;
 
       assertPresignFileSizeWithinLimit(fileSize, MAX_FILE_SIZE);
-      await assertTeamUploadWithinStorage(c, fileSize);
+      await assertTeamUploadWithinStorage(c, fileSize, { requiresVideoPlan: true });
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 
-      const presignedUrl = await generateVideoUploadPresignedUrl(fileKey, fileType);
+      const presignedUrl = await generateVideoUploadPresignedUrl(fileKey, fileType, fileSize);
 
       return c.json({
         success: true,
@@ -188,7 +196,7 @@ export const presignRouter = new Hono()
 
       const fileKey = generateFileKey(fileName, resolveUploadOrganizationId(c));
 
-      const presignedUrl = await generateDocumentUploadPresignedUrl(fileKey, fileType);
+      const presignedUrl = await generateDocumentUploadPresignedUrl(fileKey, fileType, fileSize);
 
       return c.json({
         success: true,

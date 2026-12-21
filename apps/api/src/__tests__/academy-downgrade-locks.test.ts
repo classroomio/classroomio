@@ -14,12 +14,13 @@ vi.mock('@cio/core/config/dashboard-url', () => ({ getAppBaseUrl: () => 'https:/
 import {
   clearStudentLocks,
   getAccountOwner,
+  listAccountRootIdsWithChildren,
   listChildAcademies,
   setStudentLockWhereUnset
 } from '@cio/db/queries/account';
 import { enqueueWorkerTemplateEmail } from '@cio/core/services/learning-path/template-email';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
-import { reconcileAccountAcademyLocks } from '@api/services/account/grace';
+import { reconcileAccountAcademyLocks, runOrganizationGraceCheck } from '@api/services/account/grace';
 
 const ROOT_ID = 'root';
 const NOW = new Date('2026-12-13T00:00:00.000Z');
@@ -122,5 +123,47 @@ describe('reconcileAccountAcademyLocks', () => {
     const result = await reconcileAccountAcademyLocks(ROOT_ID, NOW);
 
     expect(result.excess).toBe(0);
+  });
+});
+
+describe('runOrganizationGraceCheck', () => {
+  beforeEach(() => {
+    vi.mocked(clearStudentLocks).mockReset().mockResolvedValue([]);
+    vi.mocked(setStudentLockWhereUnset)
+      .mockReset()
+      .mockImplementation(async (ids) => ids);
+    vi.mocked(getAccountOwner)
+      .mockReset()
+      .mockResolvedValue({ email: 'owner@test.dev', fullname: 'Owner', orgName: 'Acme', siteName: 'acme' });
+    vi.mocked(enqueueWorkerTemplateEmail).mockReset();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('keeps reconciling later accounts when one account throws', async () => {
+    vi.mocked(listAccountRootIdsWithChildren).mockResolvedValue(['bad', 'good']);
+    vi.mocked(listChildAcademies).mockImplementation(async (rootId) => {
+      if (rootId === 'bad') throw new Error('boom');
+      return CHILDREN_NEWEST_FIRST;
+    });
+    mockLimit(5);
+    vi.mocked(clearStudentLocks).mockResolvedValue(['d']);
+
+    const result = await runOrganizationGraceCheck();
+
+    expect(result.scanned).toBe(2);
+    expect(result.marked.map((entry) => entry.rootId)).toEqual(['good']);
+  });
+
+  it('does not throw when the owner email cannot be enqueued', async () => {
+    vi.mocked(listAccountRootIdsWithChildren).mockResolvedValue(['root']);
+    vi.mocked(listChildAcademies).mockResolvedValue(CHILDREN_NEWEST_FIRST);
+    mockLimit(3);
+    vi.mocked(enqueueWorkerTemplateEmail).mockRejectedValue(new Error('queue down'));
+
+    await expect(runOrganizationGraceCheck()).resolves.toMatchObject({ scanned: 1 });
+    await expect(reconcileAccountAcademyLocks('root', NOW)).resolves.toMatchObject({
+      ownerNotified: false,
+      newlyLockedAcademyIds: []
+    });
   });
 });

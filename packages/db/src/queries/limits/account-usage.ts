@@ -104,6 +104,19 @@ export async function countAccountStudents(orgIds: string[], dbClient: DbOrTxCli
 }
 
 /**
+ * Distinct learner seats inside each organization on its own, under the same rules as `countAccountStudents`. A person
+ * enrolled in several academies counts in each, so the values can sum to more than the account total.
+ */
+export async function countStudentsByOrganization(
+  orgIds: string[],
+  dbClient: DbOrTxClient = db
+): Promise<Map<string, number>> {
+  const counts = await Promise.all(orgIds.map((orgId) => countAccountStudents([orgId], dbClient)));
+
+  return new Map(orgIds.map((orgId, index) => [orgId, counts[index]]));
+}
+
+/**
  * A person about to take a learner seat: a profile, an email, or an existing member row whose profile and email are
  * read from the database. Fields given override the member row's.
  */

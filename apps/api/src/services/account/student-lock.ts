@@ -1,4 +1,5 @@
 import {
+  getStudentLockTargetByCohortId,
   getStudentLockTargetByCourseId,
   getStudentLockTargetByCourseSlug,
   getStudentLockTargetById,
@@ -34,8 +35,43 @@ export function assertStudentLockAllows(target: StudentLockTarget | null, roleId
   );
 }
 
+const LOCK_TARGET_CACHE_TTL_MS = 15_000;
+const LOCK_TARGET_CACHE_MAX_ENTRIES = 5_000;
+
+const lockTargetCache = new Map<string, { target: StudentLockTarget | null; expiresAt: number }>();
+
+export function clearStudentLockTargetCache(): void {
+  lockTargetCache.clear();
+}
+
+async function loadCachedLockTarget(
+  key: string,
+  load: () => Promise<StudentLockTarget | null>
+): Promise<StudentLockTarget | null> {
+  const cached = lockTargetCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.target;
+
+  const target = await load();
+
+  if (lockTargetCache.size >= LOCK_TARGET_CACHE_MAX_ENTRIES) lockTargetCache.clear();
+  lockTargetCache.set(key, { target, expiresAt: Date.now() + LOCK_TARGET_CACHE_TTL_MS });
+
+  return target;
+}
+
 export async function assertOrgOpenToViewer(orgId: string, roleId: number | undefined): Promise<void> {
-  assertStudentLockAllows(await getStudentLockTargetById(orgId), roleId);
+  const target = await loadCachedLockTarget(`org:${orgId}`, () => getStudentLockTargetById(orgId));
+
+  assertStudentLockAllows(target, roleId);
+}
+
+export async function assertCohortOpenToViewer(
+  cohortId: string,
+  orgRoles: Record<string, number> | undefined
+): Promise<void> {
+  const target = await loadCachedLockTarget(`cohort:${cohortId}`, () => getStudentLockTargetByCohortId(cohortId));
+
+  assertStudentLockAllows(target, target ? orgRoles?.[target.id] : undefined);
 }
 
 export async function assertSiteOpenToViewer(
@@ -60,7 +96,7 @@ export async function assertCourseOpenToViewerById(
   courseId: string,
   orgRoles: Record<string, number> | undefined
 ): Promise<void> {
-  const target = await getStudentLockTargetByCourseId(courseId);
+  const target = await loadCachedLockTarget(`course:${courseId}`, () => getStudentLockTargetByCourseId(courseId));
 
   assertStudentLockAllows(target, target ? orgRoles?.[target.id] : undefined);
 }
