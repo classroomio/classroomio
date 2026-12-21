@@ -119,8 +119,8 @@
       x: 10,
       y: 16,
       size: 96,
-      label: 'Kestrel Freight · 8 enrolled',
-      detail: '8 people enrolled automatically'
+      label: 'Kestrel Freight · 8 invited',
+      detail: '8 people invited automatically'
     },
     {
       id: 'c2',
@@ -137,8 +137,8 @@
       x: 8,
       y: 70,
       size: 90,
-      label: 'Orbit Payroll · 14 enrolled',
-      detail: '14 people enrolled automatically'
+      label: 'Orbit Payroll · 14 invited',
+      detail: '14 people invited automatically'
     },
     {
       id: 'c4',
@@ -146,14 +146,15 @@
       x: 90,
       y: 30,
       size: 88,
-      label: 'Tidewell · 20 enrolled',
-      detail: '20 enrolled · setup call Thursday'
+      label: 'Tidewell · 20 invited',
+      detail: '20 invited · setup call Thursday'
     }
   ];
 
   let mode = $state<Mode>('busy');
   let hasChosen = $state(false);
   let shownCount = $state(0);
+  let prefersReducedMotion = $state(false);
 
   const orbs = $derived(mode === 'busy' ? BUSY_ORBS : CLEAR_ORBS);
   const visibleOrbs = $derived(orbs.slice(0, shownCount));
@@ -162,6 +163,11 @@
 
   function popInOrbs(total: number) {
     window.clearInterval(popTimer);
+    if (prefersReducedMotion) {
+      shownCount = total;
+      return;
+    }
+
     shownCount = 0;
     popTimer = window.setInterval(() => {
       shownCount += 1;
@@ -184,15 +190,16 @@
    */
   function burst(_node: Element, { delay = 0 }: { delay?: number }) {
     return {
-      delay,
-      duration: 320,
+      delay: prefersReducedMotion ? 0 : delay,
+      duration: prefersReducedMotion ? 0 : 320,
       easing: cubicOut,
       css: (progress: number) => `opacity: ${progress}; scale: ${1.5 - progress * 0.5};`
     };
   }
 
   onMount(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
       shownCount = BUSY_ORBS.length;
       return;
     }
@@ -255,28 +262,19 @@
         <span class="sp-trail sp-trail-3 sp-{mode}" aria-hidden="true"></span>
       {/key}
 
-      <span class="sp-count" aria-hidden="true">
+      <span class="sp-count">
         {#if mode === 'busy'}
           <b>{visibleOrbs.length}</b> onboarding calls booked
         {:else}
-          <b>0</b> onboarding calls · <b>{visibleOrbs.length}</b> customers enrolled on their own
+          <b>0</b> onboarding calls · <b>{visibleOrbs.length}</b> customers onboarded without a call
         {/if}
       </span>
     </div>
-    <div class="sp-toggle" role="tablist" aria-label="How new customers are onboarded">
-      <button
-        type="button"
-        role="tab"
-        class:on={mode === 'busy'}
-        aria-selected={mode === 'busy'}
-        onclick={() => choose('busy')}><span class="sp-tab-icon" aria-hidden="true">💔</span>Without ClassroomIO</button
+    <div class="sp-toggle" role="group" aria-label="How new customers are onboarded">
+      <button type="button" class:on={mode === 'busy'} aria-pressed={mode === 'busy'} onclick={() => choose('busy')}
+        ><span class="sp-tab-icon" aria-hidden="true">💔</span>Without ClassroomIO</button
       >
-      <button
-        type="button"
-        role="tab"
-        class:on={mode === 'clear'}
-        aria-selected={mode === 'clear'}
-        onclick={() => choose('clear')}
+      <button type="button" class:on={mode === 'clear'} aria-pressed={mode === 'clear'} onclick={() => choose('clear')}
         ><span class="sp-tab-icon" aria-hidden="true">😍</span>With ClassroomIO
         <span class="sp-note" aria-hidden="true">
           <svg viewBox="0 0 96 56">

@@ -28,14 +28,13 @@
     </p>
   </div>
 
-  <div class="df-pills" role="tablist" aria-label="Who asks for proof">
+  <div class="df-pills" role="group" aria-label="Who asks for proof">
     {#each recordingSegments as item, index (item.id)}
       <button
         type="button"
-        role="tab"
         class="pl"
         class:on={index === activeIndex}
-        aria-selected={index === activeIndex}
+        aria-pressed={index === activeIndex}
         onclick={() => (activeIndex = index)}
       >
         {item.label}
@@ -44,7 +43,7 @@
   </div>
 
   {#key segment.id}
-    <div class="df-panel" role="tabpanel">
+    <div class="df-panel">
       <div class="df-panel-top">
         <span>Requested by <b>{segment.askedBy}</b></span>
         <span class="df-rate"><b>{segment.passed}</b> of {segment.learners} passed · {passRate}%</span>

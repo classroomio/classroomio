@@ -1,4 +1,10 @@
 <script lang="ts">
+  import Building2 from '@lucide/svelte/icons/building-2';
+  import ChartColumn from '@lucide/svelte/icons/chart-column';
+  import House from '@lucide/svelte/icons/house';
+  import List from '@lucide/svelte/icons/list';
+  import Settings from '@lucide/svelte/icons/settings';
+  import User from '@lucide/svelte/icons/user';
   type TicketStatus = 'new' | 'open' | 'pending';
 
   interface CompletedTraining {
@@ -126,23 +132,12 @@
   <div class="tt-app">
     <nav class="tt-rail" aria-hidden="true">
       <span class="tt-logo"><span></span></span>
-      <span class="tt-icon"><svg viewBox="0 0 20 20"><path d="M3 9.5 10 3l7 6.5V17h-5v-4H8v4H3z" /></svg></span>
-      <span class="tt-icon on"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" /></svg></span>
-      <span class="tt-icon"
-        ><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3" /><path d="M4 17c1-3.5 3.5-5 6-5s5 1.5 6 5" /></svg
-        ></span
-      >
-      <span class="tt-icon"
-        ><svg viewBox="0 0 20 20"><path d="M4 17V5h7v12M11 9h5v8M3 17h14M7 8h1M7 11h1M7 14h1" /></svg></span
-      >
-      <span class="tt-icon"><svg viewBox="0 0 20 20"><path d="M4 16V11M8 16V6M12 16V9M16 16V4" /></svg></span>
-      <span class="tt-icon tt-icon-end"
-        ><svg viewBox="0 0 20 20"
-          ><circle cx="10" cy="10" r="2.5" /><path
-            d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5"
-          /></svg
-        ></span
-      >
+      <span class="tt-icon"><House size={20} /></span>
+      <span class="tt-icon on"><List size={20} /></span>
+      <span class="tt-icon"><User size={20} /></span>
+      <span class="tt-icon"><Building2 size={20} /></span>
+      <span class="tt-icon"><ChartColumn size={20} /></span>
+      <span class="tt-icon tt-icon-end"><Settings size={20} /></span>
     </nav>
 
     <div class="tt-main">
@@ -161,7 +156,7 @@
       </header>
 
       <div class="tt-body">
-        <div class="tt-queue" role="tablist" aria-label="Your unsolved tickets">
+        <div class="tt-queue" role="group" aria-label="Your unsolved tickets">
           <div class="tt-queue-head">
             <b>Your unsolved tickets</b>
             <span>{TICKETS.length}</span>
@@ -170,10 +165,9 @@
             {@const isTrained = item.completed.length > 0}
             <button
               type="button"
-              role="tab"
               class="tt-row"
               class:on={item.id === activeId}
-              aria-selected={item.id === activeId}
+              aria-pressed={item.id === activeId}
               onclick={() => (activeId = item.id)}
             >
               <img src={item.avatar} alt="" />
@@ -246,7 +240,7 @@
             </div>
           </aside>
 
-          <div class="tt-thread" role="tabpanel">
+          <div class="tt-thread">
             <div class="tt-thread-top">
               <h3>{ticket.subject}</h3>
               <span class="tt-status tt-{ticket.status}">{STATUS_LABELS[ticket.status]}</span>
@@ -367,7 +361,7 @@
     margin-top: auto;
   }
 
-  .tt-icon svg {
+  .tt-icon :global(svg) {
     width: 20px;
     height: 20px;
     fill: none;
@@ -377,7 +371,7 @@
     stroke-linejoin: round;
   }
 
-  .tt-icon.on svg {
+  .tt-icon.on :global(svg) {
     stroke: #fff;
   }
 

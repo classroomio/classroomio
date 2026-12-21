@@ -73,7 +73,7 @@
         {#each REEL_FRAMES as frame, index (index)}
           <div class="rl-frame rl-{frame.kind}">
             {#if frame.kind === 'photo'}
-              <img src={frame.src} alt="" />
+              <img src={frame.src} alt="" loading="lazy" decoding="async" />
               <span class="rl-tc">{frame.time}</span>
             {:else}
               <span class="rl-frame-label">{frame.label}</span>
@@ -104,7 +104,7 @@
         <span class="rl-vert">{item.label}</span>
 
         <span class="rl-open">
-          <span class="rl-photo"><img src={item.photo} alt="" /></span>
+          <span class="rl-photo"><img src={item.photo} alt="" loading="lazy" decoding="async" /></span>
           <span class="rl-name">{item.label}</span>
           <span class="rl-pitch">{item.pitch}</span>
           <span class="rl-flow">

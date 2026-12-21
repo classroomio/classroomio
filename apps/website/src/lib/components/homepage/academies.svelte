@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { flip } from 'svelte/animate';
   import { fade, scale } from 'svelte/transition';
+  import Lock from '@lucide/svelte/icons/lock';
   import { academies, getCourse, themeStyle } from './academies-data';
 
   const DWELL_MS = 5200;
@@ -10,9 +11,12 @@
   let activeIndex = $state(1);
   let progress = $state(0);
   let typedDomain = $state(academies[1].domain);
-  let isPaused = $state(false);
+  let isHovered = $state(false);
+  let hasFocus = $state(false);
   let prefersReducedMotion = $state(false);
 
+  const isPaused = $derived(isHovered || hasFocus);
+  const motionScale = $derived(prefersReducedMotion ? 0 : 1);
   const active = $derived(academies[activeIndex]);
   const courses = $derived(active.courseIds.map(getCourse));
 
@@ -76,17 +80,18 @@
   <div
     class="rs-stage"
     role="presentation"
-    onmouseenter={() => (isPaused = true)}
-    onmouseleave={() => (isPaused = false)}
+    onmouseenter={() => (isHovered = true)}
+    onmouseleave={() => (isHovered = false)}
+    onfocusin={() => (hasFocus = true)}
+    onfocusout={() => (hasFocus = false)}
   >
-    <div class="rs-domains" role="tablist" aria-label="Academies">
+    <div class="rs-domains" role="group" aria-label="Academies">
       {#each academies as academy, index (academy.id)}
         <button
           type="button"
-          role="tab"
           class="rs-domain"
           class:on={index === activeIndex}
-          aria-selected={index === activeIndex}
+          aria-pressed={index === activeIndex}
           onclick={() => selectAcademy(index)}
           style="--dot: {academy.theme.accent}"
         >
@@ -107,7 +112,7 @@
       <div class="rs-chrome">
         <span class="rs-lights"><i></i><i></i><i></i></span>
         <span class="rs-address">
-          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 5V3.6a2.5 2.5 0 0 1 5 0V5M2.5 5h7v5.5h-7z" /></svg>
+          <Lock size={12} aria-hidden="true" />
           <span>https://</span><b>{typedDomain}</b><i class="rs-caret"></i>
         </span>
       </div>
@@ -123,7 +128,7 @@
 
         <div class="rs-hero">
           {#key active.id}
-            <div class="rs-hero-copy" in:fade={{ duration: 450 }}>
+            <div class="rs-hero-copy" in:fade={{ duration: 450 * motionScale }}>
               <span class="rs-eyebrow">{active.learners.toLocaleString('en-US')} learners</span>
               <h3>{active.headline}</h3>
               <div class="rs-hero-actions">
@@ -133,7 +138,7 @@
                 </span>
               </div>
             </div>
-            <img class="rs-photo" src={active.photo} alt="" in:fade={{ duration: 450 }} />
+            <img class="rs-photo" src={active.photo} alt="" in:fade={{ duration: 450 * motionScale }} />
           {/key}
         </div>
 
@@ -145,9 +150,9 @@
           {#each courses as course (course.id)}
             <article
               class="rs-course"
-              animate:flip={{ duration: 550 }}
-              in:scale={{ duration: 380, start: 0.92, delay: 120 }}
-              out:fade={{ duration: 160 }}
+              animate:flip={{ duration: 550 * motionScale }}
+              in:scale={{ duration: 380 * motionScale, start: 0.92, delay: 120 * motionScale }}
+              out:fade={{ duration: 160 * motionScale }}
             >
               <img src={course.image} alt="" />
               <div>
@@ -281,7 +286,7 @@
     font-size: 14px;
   }
 
-  .rs-address svg {
+  .rs-address :global(svg) {
     width: 12px;
     height: 12px;
     fill: none;
