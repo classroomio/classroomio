@@ -26,6 +26,9 @@ vi.mock('@db/queries', () => ({
   updateCourse: mocks.updateCourse
 }));
 
+vi.mock('@cio/core/services/organization/effective-limits', () => ({
+  getEffectiveOrgLimits: async () => ({ planName: 'ENTERPRISE', limits: { templates: { limit: Infinity } } })
+}));
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan
 }));
