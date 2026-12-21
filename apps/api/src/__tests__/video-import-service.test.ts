@@ -380,6 +380,27 @@ describe('probeVideoImportSource', () => {
     });
   });
 
+  it('reports the URL policy before a Drive link that names no file', async () => {
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'false';
+
+    await expect(probeVideoImportSource('http://drive.google.com/?id/export=download')).rejects.toMatchObject({
+      code: 'IMPORT_URL_NOT_ALLOWED',
+      statusCode: 422,
+      retryable: false
+    });
+    await expect(probeVideoImportSource('https://drive.google.com:8443/?id/export=download')).rejects.toMatchObject({
+      code: 'IMPORT_URL_NOT_ALLOWED',
+      statusCode: 422,
+      retryable: false
+    });
+    await expect(probeVideoImportSource('https://drive.google.com/?id/export=download')).rejects.toMatchObject({
+      code: 'IMPORT_SOURCE_NOT_VIDEO',
+      statusCode: 422,
+      retryable: false,
+      message: expect.stringContaining('not a link to a Google Drive file')
+    });
+  });
+
   it('refuses a file the source declares empty', async () => {
     await expect(probeVideoImportSource(`${origin}/declared-empty.mp4`)).rejects.toMatchObject({
       code: 'IMPORT_SOURCE_NOT_VIDEO',

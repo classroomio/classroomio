@@ -120,6 +120,38 @@ describe('create_lesson', () => {
     expect(api.isDone()).toBe(true);
   });
 
+  it('releases the lesson when Release to Students is empty', async () => {
+    const api = nock(API_ORIGIN)
+      .post(`${API}/courses/course-1/lessons`, { title: 'Intro', sectionId: 'section-1', isUnlocked: true })
+      .reply(201, lessonResponse({ title: 'Intro', order: 1, sectionId: 'section-1', isUnlocked: true }));
+
+    await appTester(createLesson, {
+      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Intro', isUnlocked: '' }
+    });
+
+    expect(api.isDone()).toBe(true);
+  });
+
+  it.each(['maybe', 1])(
+    'refuses an unrecognised Release to Students value %j before creating anything',
+    async (isUnlocked) => {
+      const api = nock(API_ORIGIN).post(`${API}/courses/course-1/lessons`).reply(201, lessonResponse());
+
+      await expect(
+        appTester(createLesson, {
+          inputData: {
+            courseId: 'course-1',
+            sectionId: 'section-1',
+            title: 'Intro',
+            videoFile: `${FILE_ORIGIN}/recording.mp4`,
+            isUnlocked
+          }
+        })
+      ).rejects.toThrow('Release to Students must be true or false');
+      expect(api.isDone()).toBe(false);
+    }
+  );
+
   it('keeps the line breaks of plain-text content', async () => {
     const api = nock(API_ORIGIN)
       .post(`${API}/courses/course-1/lessons`)

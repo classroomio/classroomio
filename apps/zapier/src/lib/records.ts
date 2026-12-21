@@ -31,15 +31,15 @@ export function readStringList(value: unknown): string[] {
   return single ? [single] : [];
 }
 
-/** A Zapier boolean, which arrives as `true`/`false` or as the text "true"/"false" when mapped; `fallback` when empty. */
-export function readBoolean(value: unknown, fallback: boolean): boolean {
+/** A Zapier boolean, which arrives as `true`/`false` or as the text "true"/"false" when mapped; undefined when missing or unrecognised. */
+export function readBoolean(value: unknown): boolean | undefined {
   if (typeof value === 'boolean') return value;
-  if (typeof value !== 'string') return fallback;
+  if (typeof value !== 'string') return undefined;
 
   const normalized = value.trim().toLowerCase();
 
   if (normalized === 'true' || normalized === 'yes') return true;
   if (normalized === 'false' || normalized === 'no') return false;
 
-  return fallback;
+  return undefined;
 }

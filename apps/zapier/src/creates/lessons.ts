@@ -92,13 +92,28 @@ export const createLesson = defineCreate({
       }
     ]),
     perform: async (z, bundle) => {
+      const suppliedIsUnlocked: unknown = bundle.inputData.isUnlocked;
+      const parsedIsUnlocked = readBoolean(suppliedIsUnlocked);
+      const isUnlockedOmitted =
+        suppliedIsUnlocked === undefined ||
+        suppliedIsUnlocked === null ||
+        (typeof suppliedIsUnlocked === 'string' && suppliedIsUnlocked.trim() === '');
+
+      if (parsedIsUnlocked === undefined && !isUnlockedOmitted) {
+        throw new z.errors.Error(
+          'Release to Students must be true or false. Set it to true or false and try again; no lesson was created.',
+          'InvalidInput',
+          400
+        );
+      }
+
+      const isUnlocked = parsedIsUnlocked ?? true;
       const courseId = String(bundle.inputData.courseId);
       const sectionId = readString(bundle.inputData.sectionId) ?? (await findLastSectionId(z, courseId));
       const videoFile = readString(bundle.inputData.videoFile);
       const video = videoFile ? await uploadVideoFromFile(z, videoFile) : undefined;
       const route = apiRoute('createLesson', { courseId });
       const title = String(bundle.inputData.title).trim();
-      const isUnlocked = readBoolean(bundle.inputData.isUnlocked, true);
       const videos = video ? [{ type: 'upload', assetId: video.assetId }] : undefined;
       const body = { title, sectionId, isUnlocked, videos };
 

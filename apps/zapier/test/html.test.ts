@@ -25,6 +25,24 @@ describe('toHtmlContent', () => {
     expect(toHtmlContent('<mark>Due Friday</mark>\nBring notes')).toBe('<mark>Due Friday</mark><br>Bring notes');
   });
 
+  it('preserves newlines inside a multi-line tag and its attribute values', () => {
+    expect(toHtmlContent('<a\n  href="https://example.com"\n  title="read >\nmore">Guide</a>\nNext line')).toBe(
+      '<a\n  href="https://example.com"\n  title="read >\nmore">Guide</a><br>Next line'
+    );
+  });
+
+  it('preserves an SVG diagram on its own instead of escaping it as text', () => {
+    const svg = '<svg><circle cx="10" cy="10" r="5" /></svg>';
+
+    expect(toHtmlContent(svg)).toBe(svg);
+  });
+
+  it('leaves the line breaks laid out inside an SVG diagram unchanged', () => {
+    const content = 'Before\n<svg viewBox="0 0 20 20">\n<circle cx="10" cy="10" r="5" />\n</svg>\nAfter';
+
+    expect(toHtmlContent(content)).toBe(content);
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 

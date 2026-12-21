@@ -58,6 +58,27 @@ function toDownloadErrorKind(reason: TOutboundUrlErrorReason): TOutboundDownload
   return reason === 'unresolved' ? 'unavailable' : reason;
 }
 
+function createDownloadRules(options: Pick<TGuardedDownloadOptions, 'policy' | 'subject'>) {
+  return {
+    subject: options.subject,
+    allowedPorts: options.policy.allowPrivateNetworks ? undefined : PUBLIC_PORTS,
+    createError: (message: string, reason: TOutboundUrlErrorReason) =>
+      new OutboundDownloadError(toDownloadErrorKind(reason), message)
+  };
+}
+
+/**
+ * Validates a download link with the same rules {@link openGuardedDownload} applies, without connecting,
+ * so a caller can report a policy rejection before its own checks.
+ * @throws OutboundDownloadError
+ */
+export function assertDownloadUrlShape(
+  rawUrl: string,
+  options: Pick<TGuardedDownloadOptions, 'policy' | 'subject'>
+): URL {
+  return assertOutboundUrlShape(rawUrl, options.policy, createDownloadRules(options));
+}
+
 /** Rejects with `createError()` when `promise` has not settled by `deadlineAt`. */
 async function beforeDeadline<T>(promise: Promise<T>, deadlineAt: number, createError: () => Error): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -168,12 +189,7 @@ function resolveRedirect(location: string, from: URL, subject: string): string {
 export async function openGuardedDownload(rawUrl: string, options: TGuardedDownloadOptions): Promise<TGuardedDownload> {
   const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
   const deadlineAt = Date.now() + options.openTimeoutMs;
-  const rules = {
-    subject: options.subject,
-    allowedPorts: options.policy.allowPrivateNetworks ? undefined : PUBLIC_PORTS,
-    createError: (message: string, reason: TOutboundUrlErrorReason) =>
-      new OutboundDownloadError(toDownloadErrorKind(reason), message)
-  };
+  const rules = createDownloadRules(options);
   let currentUrl = rawUrl;
 
   for (let hop = 0; hop <= maxRedirects; hop += 1) {

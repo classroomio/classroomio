@@ -29,6 +29,7 @@ import { getStorageConfig } from '../../config/storage';
 import { getUploadLimits } from '../../config/upload-limits';
 import { abortUnfinishedVideoUploads, deleteVideoObject, uploadStreamToVideoBucket } from '../../utils/s3';
 import {
+  assertDownloadUrlShape,
   ByteLimitStream,
   OutboundDownloadError,
   openGuardedDownload,
@@ -283,6 +284,14 @@ async function openVideoImportSource(
   sourceUrl: string,
   timeouts: Pick<TGuardedDownloadOptions, 'openTimeoutMs' | 'idleTimeoutMs'>
 ): Promise<{ download: TGuardedDownload; source: TVideoImportSource }> {
+  const policy = getVideoImportUrlPolicy();
+
+  try {
+    assertDownloadUrlShape(sourceUrl, { policy, subject: 'Link' });
+  } catch (error) {
+    throw toVideoImportError(error);
+  }
+
   if (isGoogleDriveHostLink(sourceUrl) && !parseGoogleDriveFileLink(sourceUrl)) {
     throw createRejectionError(sourceUrl, { kind: 'not_drive_file' }, ErrorCodes.IMPORT_SOURCE_NOT_VIDEO, false);
   }
@@ -291,7 +300,7 @@ async function openVideoImportSource(
 
   try {
     download = await openGuardedDownload(sourceUrl, {
-      policy: getVideoImportUrlPolicy(),
+      policy,
       subject: 'Link',
       userAgent: USER_AGENT,
       ...timeouts
