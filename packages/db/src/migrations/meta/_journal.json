@@ -509,8 +509,15 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1797499932971,
-      "tag": "0072_data_migration",
+      "when": 1797500334884,
+      "tag": "0072_zapier_lesson_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797500400000,
+      "tag": "0073_data_migration",
       "breakpoints": true
     }
   ]

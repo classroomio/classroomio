@@ -139,9 +139,9 @@ export type TSupersedeStudentOrgInvitesResult = {
  * Keeps one live student invite per (org, email) on `dbClient`, which must be a transaction so the locks hold until
  * commit. Adds and removes resources against the live invite (renewing an expired one), replaces it with a fresh
  * token, and records the successor on the replaced rows so their links still resolve; `reissue` can keep the live
- * invite instead. Removing the last resource
- * revokes the invite without a replacement. Staff emails are skipped. Locks the organization, then each email in
- * sorted order, the same order as identity binding.
+ * invite instead. Removing the last resource revokes the invite without a replacement, and only removing from an
+ * expired invite keeps its expiry, so the access left on it isn't renewed. Staff emails are skipped. Locks the
+ * organization, then each email in sorted order, the same order as identity binding.
  */
 export async function supersedeStudentOrgInvites(
   dbClient: DbOrTxClient,
@@ -174,6 +174,7 @@ export async function supersedeStudentOrgInvites(
     const removeCourseIds = new Set(uniqueIds(params.removeCourseIds));
     const removeCohortIds = new Set(uniqueIds(params.removeCohortIds));
     const isRemoval = removeCourseIds.size > 0 || removeCohortIds.size > 0;
+    const isOnlyRemoval = isRemoval && isEmpty(add);
     const expiresAt = new Date(Date.now() + ORG_INVITE_EXPIRY_MS).toISOString();
 
     await lockOrganizationForUpdate(params.orgId, dbClient);
@@ -188,7 +189,8 @@ export async function supersedeStudentOrgInvites(
     for (const email of eligible) {
       const live = await listLiveStudentOrgInvitesForEmail(params.orgId, email, dbClient);
       const latest = latestByEmail.get(email);
-      const renewal = isExpiredRenewalSource(latest) ? [readResources(latest.metadata)] : [];
+      const expiredInvite = isExpiredRenewalSource(latest) ? latest : undefined;
+      const renewal = expiredInvite ? [readResources(expiredInvite.metadata)] : [];
       const before = mergeResources([...live.map((invite) => readResources(invite.metadata)), ...renewal]);
       const withAdded = mergeResources([before, add]);
       const merged: TInviteResources = {
@@ -251,6 +253,8 @@ export async function supersedeStudentOrgInvites(
 
       if (isRemoval && isEmpty(merged)) continue;
 
+      const keptExpiry = isOnlyRemoval && live.length === 0 ? expiredInvite?.expiresAt : undefined;
+
       const token = generateToken();
       pendingRows.push({
         email,
@@ -262,7 +266,7 @@ export async function supersedeStudentOrgInvites(
           email,
           tokenHash: hashToken(token),
           createdByProfileId: params.invitedByProfileId,
-          expiresAt,
+          expiresAt: keptExpiry ?? expiresAt,
           isRevoked: false,
           metadata: {
             source: params.source ?? 'AUDIENCE_IMPORT',

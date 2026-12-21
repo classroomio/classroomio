@@ -1,6 +1,6 @@
 import { defineCreate, defineInputFields } from 'zapier-platform-core';
 
-import { apiUrl } from '../lib/config';
+import { apiRoute } from '../lib/api';
 import { cohortField, studentEmailField } from '../lib/fields';
 import { STUDENT_ROLE_ID } from '../lib/lookups';
 
@@ -12,8 +12,7 @@ export const addCohortMember = defineCreate({
     inputFields: defineInputFields([cohortField, studentEmailField, { key: 'name', label: 'Name', required: false }]),
     perform: async (z, bundle) => {
       const response = await z.request({
-        url: apiUrl(`/cohorts/${bundle.inputData.cohortId}/members`),
-        method: 'POST',
+        ...apiRoute('addCohortMembers', { cohortId: String(bundle.inputData.cohortId) }),
         body: {
           members: [{ email: bundle.inputData.email, name: bundle.inputData.name, roleId: STUDENT_ROLE_ID }]
         }
@@ -54,8 +53,7 @@ export const postCohortAnnouncement = defineCreate({
     ]),
     perform: async (z, bundle) => {
       const response = await z.request({
-        url: apiUrl(`/cohorts/${bundle.inputData.cohortId}/newsfeed`),
-        method: 'POST',
+        ...apiRoute('postCohortAnnouncement', { cohortId: String(bundle.inputData.cohortId) }),
         body: { content: bundle.inputData.content, isPinned: bundle.inputData.isPinned === true }
       });
 

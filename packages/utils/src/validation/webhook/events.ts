@@ -183,6 +183,8 @@ const lessonSessionInput = z
     lessonId: z.string(),
     startsAt: z.string().nullable(),
     previousStartsAt: z.string().nullable(),
+    durationMinutes: z.number().int().positive(),
+    endsAt: z.string().nullable(),
     callUrl: z.string().nullable(),
     actorProfileId: z.string().nullable()
   })

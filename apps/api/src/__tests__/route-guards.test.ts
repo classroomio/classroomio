@@ -43,8 +43,12 @@ function listRouteFiles(directory: string): string[] {
   });
 }
 
+function readSource(filePath: string): string {
+  return readFileSync(filePath, 'utf8').replaceAll('\r\n', '\n');
+}
+
 function readRouterWideGuards(filePath: string): string[] {
-  const source = readFileSync(filePath, 'utf8');
+  const source = readSource(filePath);
 
   return [...source.matchAll(ROUTER_USE)].map((match) => `use:${match[1]}`);
 }
@@ -68,7 +72,7 @@ function readInheritedGuards(filePath: string): string[] {
 }
 
 function scanRouteFile(filePath: string): Record<string, string> {
-  const source = readFileSync(filePath, 'utf8');
+  const source = readSource(filePath);
   const relativePath = relative(ROUTES_DIR, filePath).split(sep).join('/');
   const routerWide = [...readInheritedGuards(filePath), ...readRouterWideGuards(filePath)];
   const entries: Record<string, string> = {};

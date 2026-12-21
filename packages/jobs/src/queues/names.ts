@@ -6,6 +6,8 @@ export const QUEUE_NAMES = {
   media: 'media',
   mediaTranscribe: 'media-transcribe',
   mediaHls: 'media-hls',
+  mediaImport: 'media-import',
+  storageCleanup: 'storage-cleanup',
   youtubeCaptions: 'youtube-captions',
   emails: 'emails',
   notifications: 'notifications',
@@ -36,6 +38,12 @@ export const JOB_NAMES = {
   },
   mediaHls: {
     hlsEncode: 'hls-encode'
+  },
+  mediaImport: {
+    importVideo: 'import-video'
+  },
+  storageCleanup: {
+    assetStorageCleanup: 'asset-storage-cleanup'
   },
   youtubeCaptions: {
     fetchCaptions: 'fetch-captions'
@@ -74,6 +82,7 @@ export const JOB_NAMES = {
     mediaJobReap: 'media-job-reap',
     migrationRunReap: 'migration-run-reap',
     analyticsDailyRollup: 'analytics-daily-rollup',
+    /** Only drains cleanups queued here before the `storage-cleanup` queue existed; new ones go to that queue. */
     assetStorageCleanup: 'asset-storage-cleanup',
     courseRoleReconcile: 'course-role-reconcile',
     memberActivityReconcile: 'member-activity-reconcile',
@@ -83,6 +92,7 @@ export const JOB_NAMES = {
     instanceTelemetry: 'instance-telemetry',
     webhookRetention: 'webhook-retention',
     webhookSweep: 'webhook-sweep',
+    videoImportReap: 'video-import-reap',
     scormRetention: 'scorm-retention'
   }
 } as const;

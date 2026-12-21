@@ -7,6 +7,9 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
+  gt,
+  gte,
   like,
   lt,
   ne,
@@ -409,6 +412,7 @@ export interface InitHlsAssetInput {
   title: string | null;
   byteSize: number | null;
   mimeType: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 /**
@@ -434,7 +438,8 @@ export async function createHlsAssetPlaceholder(
         mimeType: input.mimeType,
         isExternal: false,
         status: 'processing',
-        createdByProfileId: input.createdByProfileId
+        createdByProfileId: input.createdByProfileId,
+        ...(input.metadata ? { metadata: input.metadata } : {})
       })
       .returning();
 
@@ -590,6 +595,19 @@ export async function getAssetOrganizationIdsByStorageKeys(
 
 export type AssetHlsStatus = 'none' | 'pending' | 'converting' | 'ready' | 'failed' | 'skipped';
 
+/**
+ * The asset status once its encode will produce nothing: an uploaded video still `processing` becomes
+ * `active`, because its original file plays. Without this it could not be archived and would be missing
+ * from the active media list.
+ */
+function statusAfterUnfinishedEncode() {
+  return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then 'active' else ${schema.asset.status} end`;
+}
+
+/**
+ * Records where an asset's HLS encode got to. A `failed` or `skipped` encode also makes the uploaded
+ * video active, since nothing else will.
+ */
 export async function setAssetHlsStatus(
   assetId: string,
   orgId: string,
@@ -597,9 +615,15 @@ export async function setAssetHlsStatus(
   dbClient: DbOrTxClient = db
 ): Promise<void> {
   try {
+    const isUnfinished = hlsStatus === 'failed' || hlsStatus === 'skipped';
+
     await dbClient
       .update(schema.asset)
-      .set({ hlsStatus, updatedAt: new Date().toISOString() })
+      .set({
+        hlsStatus,
+        updatedAt: new Date().toISOString(),
+        ...(isUnfinished ? { status: statusAfterUnfinishedEncode() } : {})
+      })
       .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)));
   } catch (error) {
     console.error('setAssetHlsStatus error:', error);
@@ -834,7 +858,7 @@ export async function reapStuckHlsEncodes(
   try {
     return await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode(), updatedAt: new Date().toISOString() })
       .where(
         and(
           eq(schema.asset.hlsStatus, 'converting'),
@@ -921,6 +945,313 @@ export async function markAssetUploadComplete(
     throw new Error(
       `Failed to mark asset upload complete: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may
+ * already be recorded, and such a video can be `active` when its encode ended before its other processing was queued.
+ */
+function unfinishedVideoImportCondition() {
+  return and(
+    eq(schema.asset.kind, 'video'),
+    or(
+      eq(schema.asset.status, 'processing'),
+      and(eq(schema.asset.status, 'active'), isNotNull(schema.asset.storageKey))
+    ),
+    sql`${schema.asset.metadata} ? 'import'`
+  );
+}
+
+function pendingVideoImportCondition() {
+  return and(unfinishedVideoImportCondition(), sql`${schema.asset.storageKey} IS NULL`);
+}
+
+/**
+ * Transaction-scoped advisory lock that serializes reserving video imports for one organization, so two
+ * requests cannot both count the same free slot. Salted apart from the media job locks.
+ */
+export async function lockOrgVideoImports(orgId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 2))`);
+  } catch (error) {
+    console.error('lockOrgVideoImports error:', error);
+    throw new Error(`Failed to lock video imports: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Serializes queueing one import's download, so of two requests for it only the first queues it and the attempt id of
+ * a running download never changes. Held only by that import's requests, so a slow queue never holds up the
+ * organization's other imports. Released when the transaction ends.
+ */
+export async function lockVideoImportAsset(assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${assetId}, 3))`);
+  } catch (error) {
+    console.error('lockVideoImportAsset error:', error);
+    throw new Error(`Failed to lock video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** How many video imports from a link the organization has queued or downloading. */
+export async function countPendingVideoImports(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.asset)
+      .where(and(eq(schema.asset.organizationId, orgId), pendingVideoImportCondition()));
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countPendingVideoImports error:', error);
+    throw new Error(
+      `Failed to count pending video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * How many of the organization's video imports, other than `exceptAssetId`, a worker claimed for downloading at or
+ * after `claimedSince` and has not finished downloading.
+ */
+export async function countDownloadingVideoImports(
+  orgId: string,
+  exceptAssetId: string,
+  claimedSince: string,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          ne(schema.asset.id, exceptAssetId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'state' = 'downloading'`,
+          gte(schema.asset.updatedAt, claimedSince)
+        )
+      );
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countDownloadingVideoImports error:', error);
+    throw new Error(
+      `Failed to count downloading video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** The organization's unfinished import of the link with this hash, or null. */
+export async function findPendingVideoImportBySource(
+  orgId: string,
+  sourceHash: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [pending] = await dbClient
+      .select()
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
+        )
+      )
+      .limit(1);
+
+    return pending ?? null;
+  } catch (error) {
+    console.error('findPendingVideoImportBySource error:', error);
+    throw new Error(`Failed to find pending video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Refreshes when an unfinished import of the link was last touched and returns it, or null when none is waiting.
+ * Callers hold the organization's video import lock so a stale sweep cannot remove it while it is requeued.
+ */
+export async function touchPendingVideoImportBySource(
+  orgId: string,
+  sourceHash: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const updatedAt = new Date().toISOString();
+    const [pending] = await dbClient
+      .update(schema.asset)
+      .set({ updatedAt })
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          unfinishedVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
+        )
+      )
+      .returning();
+
+    return pending ?? null;
+  } catch (error) {
+    console.error('touchPendingVideoImportBySource error:', error);
+    throw new Error(
+      `Failed to mark pending video import as queued: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export type TVideoImportCursor = { updatedAt: string; id: string };
+
+/** Video imports from a link last touched before `updatedBefore`, oldest first, optionally after a cursor. */
+export async function listStaleVideoImports(
+  updatedBefore: string,
+  limit: number,
+  cursor?: TVideoImportCursor,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; organizationId: string; updatedAt: string | null }>> {
+  try {
+    const cursorCondition = cursor
+      ? or(
+          gt(schema.asset.updatedAt, cursor.updatedAt),
+          and(eq(schema.asset.updatedAt, cursor.updatedAt), gt(schema.asset.id, cursor.id))
+        )
+      : undefined;
+
+    return await dbClient
+      .select({ id: schema.asset.id, organizationId: schema.asset.organizationId, updatedAt: schema.asset.updatedAt })
+      .from(schema.asset)
+      .where(and(unfinishedVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore), cursorCondition))
+      .orderBy(asc(schema.asset.updatedAt), asc(schema.asset.id))
+      .limit(limit);
+  } catch (error) {
+    console.error('listStaleVideoImports error:', error);
+    throw new Error(`Failed to list stale video imports: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Deletes a video import that never finished downloading. A row whose file was already recorded is
+ * left alone, so a late cleanup cannot remove a completed video. With `untouchedSince`, so is a row updated
+ * after it. Returns the deleted row, or null.
+ */
+export async function deletePendingVideoImport(
+  assetId: string,
+  orgId: string,
+  untouchedSince?: string,
+  dbClient: DbOrTxClient = db,
+  expectedAttemptId?: string
+): Promise<TAsset | null> {
+  try {
+    const [deleted] = await dbClient
+      .delete(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          pendingVideoImportCondition(),
+          untouchedSince ? lt(schema.asset.updatedAt, untouchedSince) : undefined,
+          expectedAttemptId
+            ? sql`${schema.asset.metadata} -> 'import' ->> 'attemptId' = ${expectedAttemptId}`
+            : undefined
+        )
+      )
+      .returning();
+
+    return deleted || null;
+  } catch (error) {
+    console.error('deletePendingVideoImport error:', error);
+    throw new Error(
+      `Failed to delete pending video import: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Merges `patch` into an import's marker and returns the updated row, or null when the asset is gone or no
+ * longer an import, so a late claim can't turn a finished video back into an unfinished one.
+ */
+export async function patchVideoImportMarker(
+  assetId: string,
+  orgId: string,
+  patch: Record<string, unknown>,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({
+        metadata: sql`jsonb_set(${schema.asset.metadata}, '{import}', (${schema.asset.metadata} -> 'import') || ${JSON.stringify(patch)}::jsonb)`,
+        updatedAt: new Date().toISOString()
+      })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          sql`${schema.asset.metadata} ? 'import'`
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('patchVideoImportMarker error:', error);
+    throw new Error(`Failed to update video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Records the file an import downloaded, only while `executionId` still holds the import. Returns null when
+ * another execution took over, the import already finished, or the asset is gone.
+ */
+export async function recordVideoImportSource(
+  assetId: string,
+  orgId: string,
+  executionId: string,
+  source: { storageKey: string; byteSize: number; mimeType: string },
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({ ...source, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          sql`${schema.asset.metadata} -> 'import' ->> 'executionId' = ${executionId}`
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('recordVideoImportSource error:', error);
+    throw new Error(
+      `Failed to record video import source: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Removes one top-level key from `assets.metadata`, leaving the rest of the column as it is. */
+export async function removeAssetMetadataKey(
+  assetId: string,
+  orgId: string,
+  key: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.asset)
+      .set({
+        metadata: sql`coalesce(${schema.asset.metadata}, '{}'::jsonb) - ${key}::text`,
+        updatedAt: new Date().toISOString()
+      })
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)));
+  } catch (error) {
+    console.error('removeAssetMetadataKey error:', error);
+    throw new Error(`Failed to remove asset metadata key: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
