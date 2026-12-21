@@ -6,15 +6,10 @@
   import { resolve } from '$app/paths';
   import { Progress } from '@cio/ui/base/progress';
   import { Button } from '@cio/ui/base/button';
-  import {
-    EXTRA_STORAGE_ADDON,
-    EXTRA_STORAGE_ADDON_PRODUCT_ID,
-    canBuyExtraStorage,
-    formatStorageBytes
-  } from '@cio/utils/plans';
+  import { EXTRA_STORAGE_ADDON, formatStorageBytes, usagePercent } from '@cio/utils/plans';
 
   import { ActivityCard } from '$features/ui';
-  import { buildAddonCheckoutUrl } from '$features/settings/utils/billing-portal-utils';
+  import { canPurchaseExtraStorage, startAddonCheckout } from '$features/settings/utils/billing-portal-utils';
   import {
     currentOrg,
     currentOrgLimits,
@@ -40,26 +35,16 @@
   const storageUsage = $derived($currentOrgLimits.storageBytes);
   const storageUsedLabel = $derived(formatStorageBytes(storageUsage?.used ?? 0));
   const storageLimitLabel = $derived(storageUsage?.limit == null ? null : formatStorageBytes(storageUsage.limit));
-  const storagePercent = $derived.by(() => {
-    if (!storageUsage || storageUsage.limit == null) return 0;
-    if (storageUsage.limit <= 0) return 100;
-
-    return Math.min(100, Math.round((storageUsage.used / storageUsage.limit) * 100));
-  });
+  const storagePercent = $derived(usagePercent(storageUsage?.used ?? 0, storageUsage?.limit));
 
   const canBuyStorage = $derived(
-    $isOrgAdmin === true &&
-      !$isSecondaryOrganization &&
-      canBuyExtraStorage($currentOrgPlan?.planName) &&
-      Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
+    canPurchaseExtraStorage({
+      isAdmin: $isOrgAdmin === true,
+      isSecondaryOrganization: $isSecondaryOrganization,
+      planName: $currentOrgPlan?.planName
+    })
   );
   const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
-
-  function buyExtraStorage() {
-    const returnTo = `${window.location.pathname}${window.location.search}`;
-
-    window.location.href = buildAddonCheckoutUrl('extra-storage', $currentOrg.id, returnTo, window.location.origin);
-  }
 
   const scormBytes = $derived(storageSummary?.bytesByKind?.['scorm'] ?? 0);
 
@@ -114,7 +99,12 @@
           </p>
         {/if}
         {#if canBuyStorage}
-          <Button size="sm" variant="outline" testId="media-add-storage" onclick={buyExtraStorage}>
+          <Button
+            size="sm"
+            variant="outline"
+            testId="media-add-storage"
+            onclick={() => startAddonCheckout('extra-storage', $currentOrg.id)}
+          >
             {$t('media_manager.storage.add_storage', {
               amount: extraStorageAmount,
               price: EXTRA_STORAGE_ADDON.MONTHLY_PRICE_USD

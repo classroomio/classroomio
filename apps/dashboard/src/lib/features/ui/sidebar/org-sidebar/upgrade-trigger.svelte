@@ -3,21 +3,16 @@
   import { CircularProgress } from '@cio/ui/custom/circular-progress';
   import { t } from '$lib/utils/functions/translations';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
+  import { PLAN_NAMES, isTopTierPlan, usagePercent as getUsagePercent } from '@cio/utils/plans';
   import { currentOrgMaxAudience, currentOrgPlan, nextUpgradePlan, studentUsage } from '$lib/utils/store/org';
 
   const USAGE_WARNING_PERCENT = 80;
-  const PLANS_WITHOUT_USAGE_CARD: string[] = [PLAN.SCALE, PLAN.ENTERPRISE];
 
-  const isHidden = $derived(PLANS_WITHOUT_USAGE_CARD.includes($currentOrgPlan?.planName ?? ''));
+  const isHidden = $derived(isTopTierPlan($currentOrgPlan?.planName));
 
   const studentCount = $derived($studentUsage?.used ?? 0);
   const studentLimit = $derived($studentUsage?.limit ?? $currentOrgMaxAudience);
-  const usagePercent = $derived.by(() => {
-    if (!(studentLimit > 0) || !Number.isFinite(studentLimit)) return 0;
-
-    return Math.min(100, (studentCount / studentLimit) * 100);
-  });
+  const usagePercent = $derived(getUsagePercent(studentCount, studentLimit));
   const isNearLimit = $derived(usagePercent >= USAGE_WARNING_PERCENT);
   const progressClass = $derived(isNearLimit ? 'stroke-red-500' : 'stroke-black dark:stroke-white');
   const countClass = $derived(isNearLimit ? 'text-red-500' : 'ui:text-muted-foreground');

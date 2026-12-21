@@ -5,7 +5,7 @@
   import { resolve } from '$app/paths';
   import * as Dialog from '@cio/ui/base/dialog';
 
-  import { PLAN, PLAN_NAMES } from '@cio/utils/plans';
+  import { PLAN_NAMES } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { toggleConfetti } from './confetti/store';
   import { currentOrg, currentOrgPlan } from '$lib/utils/store/org';
@@ -22,9 +22,7 @@
   import Confetti from './confetti/confetti.svelte';
   import UpgradeCompleteContent from './upgrade-complete-content.svelte';
   import { appInitApi } from '$features/app/init.svelte';
-  import { getUpgradeConfirmationPollDelay } from './utils/upgrade-plan-utils';
-
-  const PURCHASABLE_PLAN_NAMES: string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
+  import { getUpgradeConfirmationPollDelay, isUpgradeConfirmed } from './utils/upgrade-plan-utils';
 
   let upgraded = $state(false);
   let isConfirming = $state(false);
@@ -106,12 +104,6 @@
     handleClose();
   }
 
-  function handleUpgradeSuccess(upgradeSuccessful: boolean) {
-    if (upgradeSuccessful) {
-      onUpgrade();
-    }
-  }
-
   $effect(() => {
     if (!isConfirming || !$isUpgradeModalOpen || upgraded) return;
 
@@ -140,15 +132,16 @@
   });
 
   $effect(() => {
-    handleUpgradeSuccess(
-      Boolean(
-        $currentOrg.id &&
-          isConfirming &&
-          $isUpgradeModalOpen &&
-          PURCHASABLE_PLAN_NAMES.includes(currentPlanName ?? '') &&
-          (requestedPlan === null || requestedPlan === currentPlanName)
-      )
-    );
+    const confirmed = isUpgradeConfirmed({
+      hasOrg: Boolean($currentOrg.id),
+      isConfirming,
+      isModalOpen: $isUpgradeModalOpen,
+      alreadyCelebrated: upgraded,
+      currentPlanName,
+      requestedPlan
+    });
+
+    if (confirmed) onUpgrade();
   });
 </script>
 

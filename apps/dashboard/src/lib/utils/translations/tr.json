@@ -9825,6 +9825,7 @@
   "limit_reached": {
     "dismiss": "Şimdi değil",
     "admin_only": "Bu değişikliği yapması için bir kuruluş yöneticisinden isteyin.",
+    "addon_unavailable": "Bu eklenti şu anda kullanılamıyor. Bu değişikliği yapmak için destekle iletişime geçin.",
     "extra_organization_price": "Ek bir kuruluş ayda ${price} tutarındadır ve aylık faturalandırılır.",
     "cta": {
       "upgrade": "Planı yükselt",

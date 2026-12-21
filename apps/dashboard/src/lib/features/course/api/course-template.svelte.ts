@@ -1,10 +1,9 @@
-import { BaseApiWithErrors, classroomio, hasErrorCode, type NormalizedApiError } from '$lib/utils/services/api';
-import { ErrorCodes } from '@cio/utils/constants';
+import { BaseApiWithErrors, classroomio, type NormalizedApiError } from '$lib/utils/services/api';
 import { ZCreateCourseFromTemplate, ZSaveCourseTemplate } from '@cio/utils/validation/course';
 import type { SyncableSettingKey } from '@cio/utils/validation/course';
 import { courseApi } from './course.svelte';
 import { adjustOrgLimitUsage, currentOrg, currentOrgPath } from '$lib/utils/store/org';
-import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
+import { isTemplateLimitError, showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { get } from 'svelte/store';
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
@@ -32,22 +31,6 @@ import type {
   PullCourseTemplateUpdatesRequest,
   SaveCourseTemplateRequest
 } from '../utils/types';
-
-function bumpTemplateUsage(delta: number) {
-  currentOrg.update((org) => {
-    const templates = org.limits?.templates;
-    if (!templates) return org;
-
-    const used = Math.max(0, templates.used + delta);
-    return {
-      ...org,
-      limits: {
-        ...org.limits,
-        templates: { ...templates, used }
-      }
-    };
-  });
-}
 
 function markTemplateLimitReached() {
   currentOrg.update((org) => {
@@ -306,7 +289,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
           }),
         logContext: 'duplicating template',
         onSuccess: async () => {
-          bumpTemplateUsage(1);
+          adjustOrgLimitUsage('templates', 1);
           snackbar.success('course_templates.menu.duplicated');
           await this.list();
         },
@@ -336,7 +319,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
           }),
         logContext: 'saving course as template',
         onSuccess: (response) => {
-          bumpTemplateUsage(1);
+          adjustOrgLimitUsage('templates', 1);
           saveTemplateModal.set({ ...saveTemplateModalInitialState });
           snackbar.success('course_templates.save.saved', undefined, {
             label: 'course_templates.save.view_templates',
@@ -367,7 +350,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
           }),
         logContext: 'converting course to template',
         onSuccess: async () => {
-          bumpTemplateUsage(1);
+          adjustOrgLimitUsage('templates', 1);
           orgNavCountsApi.adjustCount('courses', -1);
           adjustOrgLimitUsage('courses', -1);
           courseApi.invalidateCourse(courseId);
@@ -465,7 +448,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
           }),
         logContext: 'deleting template',
         onSuccess: async () => {
-          bumpTemplateUsage(-1);
+          adjustOrgLimitUsage('templates', -1);
           snackbar.success('course_templates.menu.deleted');
           this.success = true;
           await this.list();
@@ -480,7 +463,7 @@ export class CourseTemplateApi extends BaseApiWithErrors {
   }
 
   private reportError(result: NormalizedApiError) {
-    if (hasErrorCode(result, ErrorCodes.UPGRADE_REQUIRED)) {
+    if (isTemplateLimitError(result)) {
       markTemplateLimitReached();
     }
 

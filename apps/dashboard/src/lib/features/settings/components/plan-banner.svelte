@@ -3,22 +3,14 @@
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import LockIcon from '@lucide/svelte/icons/lock';
   import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
-  import {
-    CLOUD_PLANS,
-    EXTRA_STORAGE_ADDON,
-    EXTRA_STORAGE_ADDON_PRODUCT_ID,
-    PLAN,
-    PLAN_NAMES,
-    canBuyExtraStorage,
-    formatStorageBytes
-  } from '@cio/utils/plans';
+  import { CLOUD_PLANS, EXTRA_STORAGE_ADDON, PLAN, PLAN_NAMES, formatStorageBytes } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { findPrimaryManagedOrg } from '$features/org/utils/add-organization-utils';
+  import { getPrimaryOrgName } from '$features/org/utils/add-organization-utils';
   import PlanDowngradeDialog from '$features/ui/plan-downgrade-dialog.svelte';
   import { getDowngradePath } from '$features/ui/utils/plan-downgrade-utils';
-  import { buildAddonCheckoutUrl, buildPolarPortalUrl } from '../utils/billing-portal-utils';
+  import { buildPolarPortalUrl, canPurchaseExtraStorage, startAddonCheckout } from '../utils/billing-portal-utils';
   import {
     currentOrg,
     currentOrgLimits,
@@ -76,13 +68,14 @@
     })
   );
   const canBuyStorage = $derived(
-    $isOrgAdmin === true &&
-      !$isSecondaryOrganization &&
-      canBuyExtraStorage(planName) &&
-      Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID)
+    canPurchaseExtraStorage({
+      isAdmin: $isOrgAdmin === true,
+      isSecondaryOrganization: $isSecondaryOrganization,
+      planName
+    })
   );
   const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
-  const primaryOrgName = $derived(findPrimaryManagedOrg($currentOrg, $managedOrgs)?.name ?? $currentOrg.name);
+  const primaryOrgName = $derived(getPrimaryOrgName($currentOrg, $managedOrgs));
   const footnote = $derived.by(() => {
     if ($isSecondaryOrganization)
       return $t('account.organizations.secondary_billing_notice', { primaryName: primaryOrgName });
@@ -103,12 +96,6 @@
       `--banner-rule: ${theme.rule}`
     ].join('; ')
   );
-
-  function buyExtraStorage() {
-    const returnTo = `${window.location.pathname}${window.location.search}`;
-
-    window.location.href = buildAddonCheckoutUrl('extra-storage', $currentOrg.id, returnTo, window.location.origin);
-  }
 
   function openDowngrade() {
     isDowngradeOpen = true;
@@ -242,7 +229,12 @@
       <p class="plan-banner-muted text-[13px]">
         {$t('settings.billing.banner.add_storage_hint', { amount: extraStorageAmount })}
       </p>
-      <Button size="sm" variant="secondary" testId="billing-add-storage" onclick={buyExtraStorage}>
+      <Button
+        size="sm"
+        variant="secondary"
+        testId="billing-add-storage"
+        onclick={() => startAddonCheckout('extra-storage', $currentOrg.id)}
+      >
         <HardDriveIcon class="size-3.5!" aria-hidden="true" />
         {$t('settings.billing.banner.add_storage', {
           amount: extraStorageAmount,

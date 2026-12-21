@@ -1,5 +1,11 @@
 import { ROLE } from '@cio/utils/constants';
-import { canBuyExtraStorage, getActiveOrgPlan, getPlanLimit, type OrgPlanLike } from '@cio/utils/plans';
+import {
+  EXTRA_STORAGE_ADDON_PRODUCT_ID,
+  canBuyExtraStorage,
+  getActiveOrgPlan,
+  getPlanLimit,
+  type OrgPlanLike
+} from '@cio/utils/plans';
 import type {
   AddonCheckoutAccess,
   AddonCheckoutKey,
@@ -199,4 +205,26 @@ export function buildPolarPortalUrl(orgId: string, origin: string): string {
   portalUrl.searchParams.set('orgId', orgId);
 
   return portalUrl.toString();
+}
+
+export type ExtraStoragePurchaseContext = {
+  isAdmin: boolean;
+  isSecondaryOrganization: boolean;
+  planName: string | null | undefined;
+};
+
+/** Whether the viewer can start the extra-storage checkout: a primary-org admin on a plan that sells it, with the add-on configured. */
+export function canPurchaseExtraStorage({
+  isAdmin,
+  isSecondaryOrganization,
+  planName
+}: ExtraStoragePurchaseContext): boolean {
+  return isAdmin && !isSecondaryOrganization && canBuyExtraStorage(planName) && Boolean(EXTRA_STORAGE_ADDON_PRODUCT_ID);
+}
+
+/** Sends the browser to the add-on checkout for `orgId`, returning to the current page afterwards. */
+export function startAddonCheckout(addon: AddonCheckoutKey, orgId: string) {
+  const returnTo = `${window.location.pathname}${window.location.search}`;
+
+  window.location.href = buildAddonCheckoutUrl(addon, orgId, returnTo, window.location.origin);
 }

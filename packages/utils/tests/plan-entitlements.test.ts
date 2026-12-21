@@ -10,7 +10,14 @@ import {
   getPlanEntitlements,
   formatStorageBytes,
   getPlanLimit,
-  hasPlanFeature
+  hasPlanFeature,
+  PLAN_RANK,
+  PURCHASABLE_PLAN_NAMES,
+  OFFERED_PLAN_ORDER,
+  isTopTierPlan,
+  isResourceLimitReached,
+  resourceLimitRemaining,
+  usagePercent
 } from '../src/plans';
 import { canUsePublicApi, canUseBasicAuthSettings } from '../src/plans';
 import { MCP_AUTOMATION_LIMITS_BY_PLAN, getMcpAutomationLimits } from '../src/plans/automation';
@@ -250,5 +257,52 @@ describe('storage limits', () => {
     expect(formatStorageBytes(1.5 * GIGABYTE)).toBe('1.5 GB');
     expect(formatStorageBytes(25 * GIGABYTE)).toBe('25 GB');
     expect(formatStorageBytes(1024 * GIGABYTE)).toBe('1 TB');
+  });
+});
+
+describe('plan rank and purchasable plans', () => {
+  it('orders plans from Free up to Enterprise with Early Adopter between Starter and Growth', () => {
+    const ordered = Object.entries(PLAN_RANK)
+      .sort((a, b) => a[1] - b[1])
+      .map(([name]) => name);
+
+    expect(ordered).toEqual([PLAN.BASIC, PLAN.STARTER, PLAN.EARLY_ADOPTER, PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE]);
+  });
+
+  it('lists the self-serve plans, and offers them plus Enterprise', () => {
+    expect(PURCHASABLE_PLAN_NAMES).toEqual([PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE]);
+    expect(OFFERED_PLAN_ORDER).toEqual([...PURCHASABLE_PLAN_NAMES, PLAN.ENTERPRISE]);
+  });
+
+  it('treats Scale and Enterprise as top tier only', () => {
+    expect(isTopTierPlan(PLAN.SCALE)).toBe(true);
+    expect(isTopTierPlan(PLAN.ENTERPRISE)).toBe(true);
+    for (const planName of [PLAN.BASIC, PLAN.STARTER, PLAN.EARLY_ADOPTER, PLAN.GROWTH, null, undefined]) {
+      expect(isTopTierPlan(planName)).toBe(false);
+    }
+  });
+});
+
+describe('usage helpers', () => {
+  it('computes a clamped, rounded percent', () => {
+    expect(usagePercent(1, 3)).toBe(33);
+    expect(usagePercent(12, 10)).toBe(100);
+    expect(usagePercent(5, null)).toBe(0);
+    expect(usagePercent(5, undefined)).toBe(0);
+    expect(usagePercent(5, Infinity)).toBe(0);
+    expect(usagePercent(0, 0)).toBe(100);
+  });
+
+  it('flags a limit as reached at or past it, never when unlimited or missing', () => {
+    expect(isResourceLimitReached({ used: 5, limit: 5 })).toBe(true);
+    expect(isResourceLimitReached({ used: 4, limit: 5 })).toBe(false);
+    expect(isResourceLimitReached({ used: 40, limit: null })).toBe(false);
+    expect(isResourceLimitReached(undefined)).toBe(false);
+  });
+
+  it('reports remaining allowance, never below zero, null when unlimited', () => {
+    expect(resourceLimitRemaining({ used: 3, limit: 5 })).toBe(2);
+    expect(resourceLimitRemaining({ used: 7, limit: 5 })).toBe(0);
+    expect(resourceLimitRemaining({ used: 7, limit: null })).toBeNull();
   });
 });

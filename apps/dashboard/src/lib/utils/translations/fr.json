@@ -9825,6 +9825,7 @@
   "limit_reached": {
     "dismiss": "Pas maintenant",
     "admin_only": "Demandez à un administrateur de l'organisation d'effectuer ce changement.",
+    "addon_unavailable": "Ce module complémentaire n'est pas disponible pour le moment. Contactez le support pour effectuer ce changement.",
     "extra_organization_price": "Une organisation supplémentaire coûte ${price} par mois, facturés mensuellement.",
     "cta": {
       "upgrade": "Changer de forfait",

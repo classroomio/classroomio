@@ -4,6 +4,7 @@
   import * as Item from '@cio/ui/base/item';
   import { Progress } from '@cio/ui/base/progress';
   import type { TranscriptionSummaryData } from '$features/settings/utils/types';
+  import { usagePercent } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
 
   interface Props {
@@ -14,7 +15,7 @@
   let { summary, onBuy }: Props = $props();
 
   const includedPercent = $derived(
-    summary?.monthlyMinutes ? Math.min(100, Math.round((summary.monthlyMinutesUsed / summary.monthlyMinutes) * 100)) : 0
+    summary?.monthlyMinutes ? usagePercent(summary.monthlyMinutesUsed, summary.monthlyMinutes) : 0
   );
 
   const includedLeft = $derived(

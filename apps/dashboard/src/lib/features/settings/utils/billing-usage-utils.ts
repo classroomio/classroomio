@@ -3,9 +3,9 @@ import {
   PLAN,
   formatStorageBytes,
   formatUsd,
+  usagePercent,
   type BillingInterval,
-  type OrgUsageLimits,
-  type ResourceUsage
+  type OrgUsageLimits
 } from '@cio/utils/plans';
 
 export const BILLING_USAGE_RESOURCES = ['students', 'teamMembers', 'academies', 'storageBytes'] as const;
@@ -20,13 +20,6 @@ export type BillingUsageMeter = {
   limitLabel: string | null;
   percent: number;
 };
-
-function toUsagePercent(usage: ResourceUsage): number {
-  if (usage.limit === null) return 0;
-  if (usage.limit <= 0) return 100;
-
-  return Math.min(100, Math.round((usage.used / usage.limit) * 100));
-}
 
 function formatUsageValue(resource: BillingUsageResource, value: number): string {
   if (resource === 'storageBytes') return formatStorageBytes(value);
@@ -43,7 +36,7 @@ export function getBillingUsageMeters(limits: OrgUsageLimits | null | undefined)
 
     const usedLabel = formatUsageValue(resource, usage.used);
     const limitLabel = usage.limit === null ? null : formatUsageValue(resource, usage.limit);
-    const percent = toUsagePercent(usage);
+    const percent = usagePercent(usage.used, usage.limit);
 
     return [{ resource, used: usage.used, limit: usage.limit, usedLabel, limitLabel, percent }];
   });

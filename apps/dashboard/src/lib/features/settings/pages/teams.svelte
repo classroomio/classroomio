@@ -14,7 +14,7 @@
     isOrgAdmin
   } from '$lib/utils/store/org';
   import { orgApi } from '$features/org/api/org.svelte';
-  import { getRemainingTeamSeats, getTeamSeatUsage, hasFreeTeamSeat } from '$features/settings/utils/team-seats-utils';
+  import { resourceLimitRemaining } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
@@ -47,10 +47,9 @@
   } | null>(null);
 
   const canManageTeam = $derived($canInviteTeamMembers);
-  const teamSeatUsage = $derived(getTeamSeatUsage($currentOrgLimits.teamMembers));
-  const hasSeatAvailable = $derived(teamSeatUsage ? hasFreeTeamSeat(teamSeatUsage) : !$isTeamMemberLimitReached);
-  const canAddTeamMembers = $derived($canInviteTeamMembers && hasSeatAvailable);
-  const remainingSeats = $derived(teamSeatUsage ? getRemainingTeamSeats(teamSeatUsage) : null);
+  const teamSeatUsage = $derived($currentOrgLimits.teamMembers);
+  const canAddTeamMembers = $derived($canInviteTeamMembers && !$isTeamMemberLimitReached);
+  const remainingSeats = $derived(resourceLimitRemaining(teamSeatUsage));
   const seatsLeftLabel = $derived(
     remainingSeats === null ? '' : $t('settings.teams.seats_left', { count: remainingSeats })
   );

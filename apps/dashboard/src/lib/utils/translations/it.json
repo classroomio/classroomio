@@ -9825,6 +9825,7 @@
   "limit_reached": {
     "dismiss": "Non ora",
     "admin_only": "Chiedi a un amministratore dell'organizzazione di apportare questa modifica.",
+    "addon_unavailable": "Questo componente aggiuntivo non è disponibile al momento. Contatta il supporto per apportare questa modifica.",
     "extra_organization_price": "Un'organizzazione aggiuntiva costa ${price} al mese, fatturati mensilmente.",
     "cta": {
       "upgrade": "Passa a un piano superiore",

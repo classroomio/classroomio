@@ -9825,6 +9825,7 @@
   "limit_reached": {
     "dismiss": "Ikke nu",
     "admin_only": "Bed en organisationsadministrator om at foretage denne ændring.",
+    "addon_unavailable": "Dette tilkøb er ikke tilgængeligt lige nu. Kontakt support for at foretage denne ændring.",
     "extra_organization_price": "En ekstra organisation koster ${price} om måneden, faktureret månedligt.",
     "cta": {
       "upgrade": "Opgrader abonnement",

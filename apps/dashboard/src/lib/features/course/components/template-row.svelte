@@ -12,7 +12,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgLimits, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
-  import { isCourseCreationBlocked } from '$features/course/utils/course-limit-utils';
+  import { isResourceLimitReached } from '@cio/utils/plans';
   import { onMount } from 'svelte';
 
   const GALLERY_HIDDEN_STORAGE_KEY = 'classroomio_hide_template_gallery';
@@ -47,7 +47,7 @@
   }
 
   function onBlankCourse() {
-    if (isCourseCreationBlocked($currentOrgLimits.courses)) {
+    if (isResourceLimitReached($currentOrgLimits.courses)) {
       openLimitReachedPrompt('courses');
 
       return;

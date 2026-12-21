@@ -9825,6 +9825,7 @@
   "limit_reached": {
     "dismiss": "Ahora no",
     "admin_only": "Pide a un administrador de la organización que haga este cambio.",
+    "addon_unavailable": "Este complemento no está disponible en este momento. Contacta con soporte para hacer este cambio.",
     "extra_organization_price": "Una organización adicional cuesta ${price} al mes, facturado mensualmente.",
     "cta": {
       "upgrade": "Mejorar plan",

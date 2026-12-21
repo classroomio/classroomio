@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { get } from 'svelte/store';
+import { ErrorCodes } from '@cio/utils/constants';
 
 import { limitReachedPrompt, closeLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 import {
-  canOfferExtraStorage,
+  getLimitPromptBlockedReason,
+  isTemplateLimitError,
   getLimitPromptAction,
   getLimitReachedResource,
   isLimitReachedError,
@@ -56,19 +58,47 @@ describe('getLimitPromptAction', () => {
   });
 });
 
-describe('canOfferExtraStorage', () => {
-  it('offers extra storage for the storage limit on Starter, Growth and Scale', () => {
-    for (const planName of ['STARTER', 'GROWTH', 'SCALE']) {
-      expect(canOfferExtraStorage('storageBytes', planName)).toBe(true);
-    }
+describe('getLimitPromptBlockedReason', () => {
+  it('names a non-admin as admin only', () => {
+    expect(
+      getLimitPromptBlockedReason({ action: 'upgrade', isAdmin: false, isExtraOrganizationAddonConfigured: true })
+    ).toBe('admin_only');
   });
 
-  it('never offers it for another limit or on Free, Early Adopter and Enterprise', () => {
-    expect(canOfferExtraStorage('students', 'GROWTH')).toBe(false);
-    expect(canOfferExtraStorage(null, 'GROWTH')).toBe(false);
-    for (const planName of ['BASIC', 'EARLY_ADOPTER', 'ENTERPRISE', null]) {
-      expect(canOfferExtraStorage('storageBytes', planName)).toBe(false);
-    }
+  it('tells an admin the add-on is unavailable, not that they lack access', () => {
+    expect(
+      getLimitPromptBlockedReason({
+        action: 'buy_extra_organization',
+        isAdmin: true,
+        isExtraOrganizationAddonConfigured: false
+      })
+    ).toBe('addon_unavailable');
+  });
+
+  it('blocks nothing for an admin with the add-on configured, or for sales', () => {
+    expect(
+      getLimitPromptBlockedReason({
+        action: 'buy_extra_organization',
+        isAdmin: true,
+        isExtraOrganizationAddonConfigured: true
+      })
+    ).toBeNull();
+    expect(
+      getLimitPromptBlockedReason({
+        action: 'contact_sales',
+        isAdmin: false,
+        isExtraOrganizationAddonConfigured: false
+      })
+    ).toBeNull();
+  });
+});
+
+describe('isTemplateLimitError', () => {
+  it('matches an upgrade-required error about templates only', () => {
+    expect(isTemplateLimitError({ code: ErrorCodes.UPGRADE_REQUIRED, field: 'templates' })).toBe(true);
+    expect(isTemplateLimitError({ code: ErrorCodes.UPGRADE_REQUIRED, field: 'courses' })).toBe(false);
+    expect(isTemplateLimitError({ code: ErrorCodes.UPGRADE_REQUIRED, field: undefined })).toBe(false);
+    expect(isTemplateLimitError({ code: ErrorCodes.STORAGE_LIMIT_REACHED, field: 'templates' })).toBe(false);
   });
 });
 
