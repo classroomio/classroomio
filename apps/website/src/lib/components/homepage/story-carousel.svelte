@@ -22,6 +22,7 @@
         ];
 
   const failedAvatarIds = new SvelteSet<string>();
+  const failedLogoIds = new SvelteSet<string>();
 
   function getInitials(name: string) {
     return name
@@ -36,20 +37,34 @@
 {#snippet testimonialCard(testimonial: CustomerTestimonial)}
   <figure class="tm-card">
     <figcaption class="tm-author">
-      {#if testimonial.avatar && !failedAvatarIds.has(testimonial.id)}
-        <img
-          class="tm-avatar"
-          src={testimonial.avatar}
-          alt=""
-          width="40"
-          height="40"
-          loading="lazy"
-          decoding="async"
-          onerror={() => failedAvatarIds.add(testimonial.id)}
-        />
-      {:else}
-        <span class="tm-avatar tm-initials" aria-hidden="true">{getInitials(testimonial.name)}</span>
-      {/if}
+      <span class="tm-face">
+        {#if testimonial.avatar && !failedAvatarIds.has(testimonial.id)}
+          <img
+            class="tm-avatar"
+            src={testimonial.avatar}
+            alt=""
+            width="40"
+            height="40"
+            loading="lazy"
+            decoding="async"
+            onerror={() => failedAvatarIds.add(testimonial.id)}
+          />
+        {:else}
+          <span class="tm-avatar tm-initials" aria-hidden="true">{getInitials(testimonial.name)}</span>
+        {/if}
+        {#if testimonial.companyLogo && !failedLogoIds.has(testimonial.id)}
+          <img
+            class="tm-logo"
+            src={testimonial.companyLogo}
+            alt=""
+            width="20"
+            height="20"
+            loading="lazy"
+            decoding="async"
+            onerror={() => failedLogoIds.add(testimonial.id)}
+          />
+        {/if}
+      </span>
       <span class="tm-who">
         <b class="tm-name">{testimonial.name}</b>
         <span class="tm-role">{testimonial.role}</span>
@@ -168,6 +183,24 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
+  }
+
+  .tm-face {
+    position: relative;
+    flex: none;
+    display: flex;
+  }
+
+  .tm-logo {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
   }
 
   .tm-avatar {

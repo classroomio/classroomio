@@ -629,6 +629,20 @@ describe('migration runner (database)', () => {
     expect((await coursesOf(orgId)).map((row) => row.title)).not.toContain('Cancelled');
   });
 
+  it('reports the courses an earlier attempt committed when a retry is cancelled', async () => {
+    const cancelOrg = await createOrg('runner-cancel-retry');
+    const system = sourceSystem('cancel-retry');
+    const { run, execute } = await startRun(system, buildPackage(system, [course('w1', 'W One')]), cancelOrg);
+    spies.crashStudentsOnce = true;
+    await expect(execute()).rejects.toThrow('worker crashed');
+    await requestMigrationRunCancel(cancelOrg, run.id);
+
+    const cancelled = await execute();
+
+    expect(cancelled?.status).toBe('CANCELLED');
+    expect(outcomeOf(cancelled)).toMatchObject({ sourceId: 'w1', status: 'committed' });
+  });
+
   it('resumes after a crash without writing committed courses again', async () => {
     const resumeOrg = await createOrg('runner-resume');
     const system = sourceSystem('resume');
