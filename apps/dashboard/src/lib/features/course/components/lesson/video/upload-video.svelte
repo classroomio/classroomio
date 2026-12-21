@@ -108,7 +108,7 @@
     const storageUsage = $currentOrgLimits.storageBytes;
     const { overLimit } = splitFilesByStorage([videoFile], storageUsage, 0);
     if (overLimit.length > 0 && storageUsage?.limit != null) {
-      openLimitReachedPrompt('storageBytes');
+      showStorageFullPrompt();
       return;
     }
 
@@ -300,12 +300,17 @@
     }
   }
 
+  function showStorageFullPrompt() {
+    $lessonVideoUpload.isModalOpen = false;
+    openLimitReachedPrompt('storageBytes');
+  }
+
   function interceptWhenStorageFull(event: Event) {
     if (!$isStorageLimitReached) return;
 
     event.preventDefault();
     event.stopPropagation();
-    openLimitReachedPrompt('storageBytes');
+    showStorageFullPrompt();
   }
 
   function onFileRejected({ reason }: { reason: FileRejectedReason }) {

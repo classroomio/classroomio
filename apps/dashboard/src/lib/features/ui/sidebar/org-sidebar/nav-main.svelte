@@ -118,7 +118,7 @@
                               <ZapIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
                             {:else if item.alert}
                               <CircleAlertIcon
-                                class="ui:text-destructive ml-auto size-4"
+                                class="custom ui:text-destructive! ml-auto size-4"
                                 aria-label={$t('org_navigation.storage_full')}
                                 data-testid="org-nav-media-storage-alert"
                               />
