@@ -1898,7 +1898,7 @@
   <section class="rails block" id="developers">
     <div class="dev">
       <div class="dev-copy">
-        <span class="tag-sm">AI, API and integrations</span>
+        <span class="tag-sm">Automation</span>
         <h2 class="h2" data-split>Automate <span class="tone">everything.</span></h2>
         <p class="sub" data-in>
           Ask your AI assistant to build and publish courses over MCP. Enroll people from your own app with the REST
