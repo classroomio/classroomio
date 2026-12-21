@@ -19,6 +19,7 @@
     MediaFilters,
     StorageCards
   } from '$features/media/components';
+  import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
   import type { AssetKindFilter, AssetStatusFilter, AssetUsageGraph, OrganizationAsset } from '$features/media/utils';
   import {
@@ -299,7 +300,7 @@
       if (!deleted) return;
 
       deleteOpen = false;
-      await refreshStorageSummary();
+      await Promise.all([refreshStorageSummary(), appInitApi.refreshAccountDataInBackground()]);
     } finally {
       isDeleting = false;
     }
