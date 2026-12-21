@@ -93,6 +93,7 @@ import type {
   TPublicApiCompleteAssetUploadResponse,
   TPublicApiRegenerateThumbnailsResponse,
   TPublicApiTranscribeAssetResponse,
+  TPublicApiTranscriptionHistoryQuery,
   TPublicApiTranscriptionHistoryResponse,
   TPublicApiTranscriptionResponse,
   TPublicApiUpdateTranscription,
@@ -1872,10 +1873,15 @@ export class ClassroomIoApiClient {
     });
   }
 
-  async getTranscriptionHistory() {
-    return this.request<TPublicApiTranscriptionHistoryResponse>('/public-api/v1/organization/transcription/history', {
-      method: 'GET'
-    });
+  async getTranscriptionHistory(query: Partial<TPublicApiTranscriptionHistoryQuery> = {}) {
+    const suffix = toQuerySuffix({ page: query.page, limit: query.limit });
+
+    return this.request<TPublicApiTranscriptionHistoryResponse>(
+      `/public-api/v1/organization/transcription/history${suffix}`,
+      {
+        method: 'GET'
+      }
+    );
   }
 
   async updateTranscriptionSettings(payload: TPublicApiUpdateTranscription) {

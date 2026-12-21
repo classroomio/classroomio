@@ -1,7 +1,15 @@
 import { openAsBlob } from 'node:fs';
 
 import { canAffordTranscription, chargeTranscriptionRun } from '@cio/core/services/transcription/transcription-minutes';
-import { getJobStep, getMediaJobById, updateMediaJob, upsertJobStep, upsertMediaTranscript } from '@cio/db/queries';
+import {
+  getAssetById,
+  getJobStep,
+  getMediaJobById,
+  updateAsset,
+  updateMediaJob,
+  upsertJobStep,
+  upsertMediaTranscript
+} from '@cio/db/queries';
 import { ZTranscribeAudioPayload, type TTranscribeAudioPayload } from '@cio/jobs/payloads/media';
 import { isTranscriptionConfigured, normalizeWhisperLanguage } from '@cio/utils/functions';
 
@@ -183,11 +191,25 @@ async function transcribeWithAssemblyAi(
   }
 }
 
-async function storedDurationSeconds(mediaJobId: string): Promise<number | undefined> {
+function positiveSeconds(value: unknown): number | null {
+  const seconds = Number(value);
+
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+async function storedDurationSeconds(
+  mediaJobId: string,
+  assetId: string,
+  organizationId: string
+): Promise<number | null> {
   const probeStep = await getJobStep(DOMAIN, mediaJobId, PROBE_STEP_KEY);
   const probeResult = probeStep?.result as { durationSeconds?: number } | null;
+  const probed = positiveSeconds(probeResult?.durationSeconds);
+  if (probed) return probed;
 
-  return probeResult?.durationSeconds;
+  const asset = await getAssetById(assetId, organizationId);
+
+  return positiveSeconds(asset?.durationSeconds);
 }
 
 /**
@@ -209,6 +231,24 @@ async function measureAudioSeconds(audio: ExtractedAudio): Promise<number | null
   }
 }
 
+async function refuseTranscription(mediaJobId: string, code: string, message: string): Promise<void> {
+  await upsertJobStep({
+    domain: DOMAIN,
+    runId: mediaJobId,
+    stepKey: STEP_KEY,
+    status: 'failed',
+    finishedAt: new Date().toISOString(),
+    error: { code, message }
+  });
+  await updateMediaJob(mediaJobId, { status: 'failed', stage: 'failed', error: { code, message } });
+}
+
+async function isRequestedRun(mediaJobId: string): Promise<boolean> {
+  const job = await getMediaJobById(mediaJobId);
+
+  return job?.kind === 'transcription';
+}
+
 async function skipTranscription(mediaJobId: string, warning: string): Promise<void> {
   await upsertJobStep({
     domain: DOMAIN,
@@ -228,9 +268,11 @@ async function skipTranscription(mediaJobId: string, warning: string): Promise<v
  * Its transcript id is stored in the ledger so a retry resumes the same transcript instead of submitting (and
  * being billed for) it again. Once the transcript is saved, deletes it and the uploaded audio from AssemblyAI; a retry of a step that already
  * completed repeats the delete.
- * Charges the organization's transcription minutes once the provider returns the transcript, before anything that can
- * still fail or be canceled, since the provider has billed by then. A retry charges nothing more.
- * Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
+ * Charges the organization's transcription minutes once the VTT and transcript are saved, so a run that cannot save
+ * never charges; a retry charges nothing more. A cancel request is ignored once the provider has returned.
+ * A requested run (`kind = 'transcription'`) fails with `TRANSCRIPTION_MINUTES_EXHAUSTED` when the account lacks minutes
+ * and with `TRANSCRIPTION_DURATION_UNKNOWN` when the video's length cannot be determined; an automatic pipeline run skips
+ * with a warning instead. Skips cleanly when `ASSEMBLYAI_API_KEY` is unset.
  */
 export async function processTranscribeAudio(rawData: unknown): Promise<TranscribeResult> {
   const payload: TTranscribeAudioPayload = ZTranscribeAudioPayload.parse(rawData);
@@ -283,27 +325,47 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
 
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
     const measuredSeconds = await measureAudioSeconds(audio);
-    const affordabilitySeconds = measuredSeconds ?? (await storedDurationSeconds(mediaJobId));
+    const affordabilitySeconds =
+      measuredSeconds ?? (await storedDurationSeconds(mediaJobId, assetId, actorContext.organizationId));
+    const requested = await isRequestedRun(mediaJobId);
+
+    if (!affordabilitySeconds) {
+      const message =
+        'The length of this video could not be determined, so its transcription minutes cannot be checked';
+      log.info('transcribe-audio-skipped', { mediaJobId, reason: 'duration-unknown' });
+
+      if (requested) {
+        await refuseTranscription(mediaJobId, 'TRANSCRIPTION_DURATION_UNKNOWN', message);
+      } else {
+        await skipTranscription(mediaJobId, 'transcription-skipped-duration-unknown');
+      }
+
+      return { provider: 'skipped', text: '' };
+    }
+
+    if (measuredSeconds) {
+      await updateAsset(assetId, actorContext.organizationId, { durationSeconds: Math.round(measuredSeconds) });
+    }
+
     const affordable = await canAffordTranscription(actorContext.organizationId, affordabilitySeconds, mediaJobId);
 
     if (!affordable) {
-      await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');
       log.info('transcribe-audio-skipped', { mediaJobId, reason: 'no-minutes' });
+
+      if (requested) {
+        await refuseTranscription(
+          mediaJobId,
+          'TRANSCRIPTION_MINUTES_EXHAUSTED',
+          'There are not enough transcription minutes left for this video. Buy more minutes in Settings > Video.'
+        );
+      } else {
+        await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');
+      }
 
       return { provider: 'skipped', text: '' };
     }
 
     const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
-
-    await chargeTranscriptionRun({
-      mediaJobId,
-      orgId: actorContext.organizationId,
-      assetId,
-      triggeredBy: actorContext.userId,
-      durationSeconds: transcript.durationSeconds
-    });
-
-    await throwIfCancelRequested(mediaJobId);
 
     const vttKey = `transcripts/${assetId}/${mediaJobId}.vtt`;
     const bucket = mediaBucket();
@@ -335,6 +397,14 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
       vttBucket: bucket,
       durationSeconds,
       costCents: transcript.costCents
+    });
+
+    await chargeTranscriptionRun({
+      mediaJobId,
+      orgId: actorContext.organizationId,
+      assetId,
+      triggeredBy: actorContext.userId,
+      durationSeconds: transcript.durationSeconds
     });
 
     const result: TranscribeResult = {

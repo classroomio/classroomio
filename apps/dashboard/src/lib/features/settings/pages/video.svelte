@@ -73,7 +73,11 @@
   <TranscriptionMinutesCard summary={transcriptionApi.summary} onBuy={() => (buyOpen = true)} />
 
   {#if $isOrgAdmin}
-    <TranscriptionHistoryCard history={transcriptionApi.history} />
+    <TranscriptionHistoryCard
+      history={transcriptionApi.history}
+      loadingMore={transcriptionApi.isLoadingMoreHistory}
+      onLoadMore={() => transcriptionApi.loadMoreHistory()}
+    />
   {/if}
 </div>
 

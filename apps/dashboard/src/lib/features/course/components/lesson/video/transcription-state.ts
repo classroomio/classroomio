@@ -44,3 +44,12 @@ export function getTranscriptionMenuState(input: TranscriptionStateInput): Trans
 
   return { kind: 'ready', neededMinutes, minutesLeft };
 }
+
+/** The message for a run that ended without a transcript; null while it is not failed. */
+export function getFailedRunSnackbarKey(job: { status: string; error: { code: string } | null }): string | null {
+  if (job.status !== 'failed') return null;
+
+  return job.error?.code === 'TRANSCRIPTION_MINUTES_EXHAUSTED'
+    ? 'snackbar.media_manager.transcription_minutes_exhausted'
+    : 'snackbar.media_manager.transcription_failed';
+}

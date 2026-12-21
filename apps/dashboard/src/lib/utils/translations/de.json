@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Dokumente zur Lektion hinzugefügt",
       "transcript_unavailable": "Transkript nicht verfügbar",
       "transcription_disabled": "Die Transkription ist für diese Organisation deaktiviert",
-      "transcription_minutes_exhausted": "Nicht genug Transkriptionsminuten für dieses Video übrig"
+      "transcription_minutes_exhausted": "Nicht genug Transkriptionsminuten für dieses Video übrig",
+      "transcription_failed": "Transkription fehlgeschlagen"
     },
     "tags": {
       "group_created": "Tag-Gruppe erstellt",
@@ -5877,7 +5878,8 @@
         "date": "Datum",
         "item": "Eintrag",
         "minutes": "Minuten",
-        "refunded": "Erstattet"
+        "refunded": "Erstattet",
+        "load_more": "Mehr laden"
       }
     }
   },

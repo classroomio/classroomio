@@ -260,7 +260,17 @@ export async function markTranscriptionPurchaseRefunded(providerOrderId: string,
   return row ?? null;
 }
 
-export async function listTranscriptionUsage(accountOrgId: string, limit = 50, dbClient: DbOrTxClient = db) {
+export type TTranscriptionHistoryPage = { limit: number; offset: number };
+
+/**
+ * One page of charged runs, newest first. Pass `onlyOrgId` to keep the rows of a single organization of the account.
+ */
+export async function listTranscriptionUsage(
+  accountOrgId: string,
+  page: TTranscriptionHistoryPage,
+  onlyOrgId?: string,
+  dbClient: DbOrTxClient = db
+) {
   return dbClient
     .select({
       id: schema.transcriptionUsage.id,
@@ -280,12 +290,23 @@ export async function listTranscriptionUsage(accountOrgId: string, limit = 50, d
     .leftJoin(schema.organization, eq(schema.organization.id, schema.transcriptionUsage.orgId))
     .leftJoin(schema.asset, eq(schema.asset.id, schema.transcriptionUsage.assetId))
     .leftJoin(schema.profile, eq(schema.profile.id, schema.transcriptionUsage.triggeredBy))
-    .where(eq(schema.transcriptionUsage.accountOrgId, accountOrgId))
-    .orderBy(desc(schema.transcriptionUsage.createdAt))
-    .limit(limit);
+    .where(
+      and(
+        eq(schema.transcriptionUsage.accountOrgId, accountOrgId),
+        onlyOrgId ? eq(schema.transcriptionUsage.orgId, onlyOrgId) : undefined
+      )
+    )
+    .orderBy(desc(schema.transcriptionUsage.createdAt), desc(schema.transcriptionUsage.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }
 
-export async function listTranscriptionPurchases(accountOrgId: string, limit = 50, dbClient: DbOrTxClient = db) {
+/** One page of bought packs, newest first. */
+export async function listTranscriptionPurchases(
+  accountOrgId: string,
+  page: TTranscriptionHistoryPage,
+  dbClient: DbOrTxClient = db
+) {
   return dbClient
     .select({
       id: schema.transcriptionMinutePurchase.id,
@@ -297,6 +318,7 @@ export async function listTranscriptionPurchases(accountOrgId: string, limit = 5
     })
     .from(schema.transcriptionMinutePurchase)
     .where(eq(schema.transcriptionMinutePurchase.orgId, accountOrgId))
-    .orderBy(desc(schema.transcriptionMinutePurchase.createdAt))
-    .limit(limit);
+    .orderBy(desc(schema.transcriptionMinutePurchase.createdAt), desc(schema.transcriptionMinutePurchase.id))
+    .limit(page.limit)
+    .offset(page.offset);
 }

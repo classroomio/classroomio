@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Dokumenter føjet til lektionen",
       "transcript_unavailable": "Transskription utilgængelig",
       "transcription_disabled": "Transskription er slået fra for denne organisation",
-      "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video"
+      "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video",
+      "transcription_failed": "Transskription mislykkedes"
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -5877,7 +5878,8 @@
         "date": "Dato",
         "item": "Post",
         "minutes": "Minutter",
-        "refunded": "Refunderet"
+        "refunded": "Refunderet",
+        "load_more": "Indlæs flere"
       }
     }
   },

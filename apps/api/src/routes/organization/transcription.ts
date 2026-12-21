@@ -18,13 +18,14 @@ import {
   ZTranscriptionRefund,
   ZUpdateTranscriptionSettings
 } from '@cio/utils/validation/organization';
+import { ZPublicApiPaginationQuery } from '@cio/utils/validation/public-api';
 
 /**
  * Video transcription settings and minutes.
  *
  * GET  /organization/transcription           — admins and tutors: the switch and the account's minutes.
  * PUT  /organization/transcription           — admins: turn transcription on or off for the organization.
- * GET  /organization/transcription/history   — admins: charged runs and bought packs.
+ * GET  /organization/transcription/history   — admins: a page of charged runs and bought packs; a non-primary academy sees only its own runs.
  * POST /organization/transcription/purchase  — server key only: the Polar webhook records a paid pack.
  * POST /organization/transcription/refund    — server key only: the Polar webhook records a refunded pack.
  */
@@ -50,10 +51,10 @@ export const organizationTranscriptionRouter = new Hono()
       return handleError(c, error, 'Failed to update transcription settings');
     }
   })
-  .get('/history', authMiddleware, orgAdminMiddleware, async (c) => {
+  .get('/history', authMiddleware, orgAdminMiddleware, zValidator('query', ZPublicApiPaginationQuery), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
-      const history = await getTranscriptionHistory(orgId);
+      const history = await getTranscriptionHistory(orgId, c.req.valid('query'));
 
       return c.json({ success: true as const, data: history });
     } catch (error) {

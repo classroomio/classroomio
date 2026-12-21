@@ -1,4 +1,5 @@
 import {
+  ZPublicApiTranscriptionHistoryQuery,
   ZPublicApiTranscriptionHistoryResponse,
   ZPublicApiTranscriptionResponse,
   ZPublicApiUpdateTranscription
@@ -48,7 +49,7 @@ export const v1TranscriptionRouter = new Hono()
     '/history',
     describeRoute({
       summary: 'List transcription history',
-      description: `List transcribed videos and bought packs across the account, newest first; ${ORG_ADMIN_RULE}.`,
+      description: `List a page of transcribed videos and bought packs, newest first; ${ORG_ADMIN_RULE}. Other than the primary organization, you see only your own videos and no packs.`,
       tags: [TRANSCRIPTION_TAG],
       responses: {
         200: jsonResponse('Transcription history', TranscriptionHistoryResponse),
@@ -57,9 +58,14 @@ export const v1TranscriptionRouter = new Hono()
         429: mcpRateLimitResponse
       }
     }),
+    validator('query', ZPublicApiTranscriptionHistoryQuery),
     async (c) => {
       try {
-        const history = await getPublicApiTranscriptionHistoryService(c.get('orgId')!, c.get('actorId'));
+        const history = await getPublicApiTranscriptionHistoryService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('query')
+        );
 
         c.header('Cache-Control', ORGANIZATION_CACHE_CONTROL);
         return c.json({ success: true, data: history }, 200);

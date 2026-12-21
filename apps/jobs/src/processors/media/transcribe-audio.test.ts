@@ -16,6 +16,10 @@ const state = vi.hoisted(() => ({
   affordable: true,
   probeSeconds: 7_200 as number | null,
   affordabilityChecks: [] as unknown[],
+  jobKind: 'pipeline' as string,
+  assetDurationSeconds: null as number | null,
+  assetUpdates: [] as Record<string, unknown>[],
+  events: [] as string[],
   env: {} as Record<string, string | undefined>
 }));
 
@@ -26,6 +30,7 @@ vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
     return state.affordable;
   },
   chargeTranscriptionRun: async (input: Record<string, unknown>) => {
+    state.events.push('charge');
     state.charges.push(input);
   }
 }));
@@ -37,11 +42,16 @@ vi.mock('@cio/db/queries', () => ({
   upsertJobStep: async (input: { stepKey: string; status: string; result?: Record<string, unknown> }) => {
     state.steps.set(input.stepKey, { status: input.status, result: input.result ?? null });
   },
-  getMediaJobById: async () => ({ warnings: [], costCents: 0 }),
+  getMediaJobById: async () => ({ warnings: [], costCents: 0, kind: state.jobKind }),
+  getAssetById: async () => ({ durationSeconds: state.assetDurationSeconds }),
+  updateAsset: async (_id: string, _orgId: string, patch: Record<string, unknown>) => {
+    state.assetUpdates.push(patch);
+  },
   updateMediaJob: async (_id: string, patch: Record<string, unknown>) => {
     state.jobUpdates.push(patch);
   },
   upsertMediaTranscript: async (row: Record<string, unknown>) => {
+    state.events.push('transcript');
     state.transcripts.push(row);
   }
 }));
@@ -66,6 +76,7 @@ vi.mock('../../utils/storage', () => ({
   uploadBufferToBucket: async (_bucket: string, key: string) => {
     if (state.failUpload) throw new Error('storage down');
 
+    state.events.push('vtt');
     state.uploads.push(key);
   }
 }));
@@ -77,6 +88,7 @@ vi.mock('../../utils/ffmpeg', () => ({
 vi.mock('../../utils/cancel', () => ({
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
   throwIfCancelRequested: async () => {
+    state.events.push('cancel-check');
     if (state.cancelRequested) throw new Error('canceled');
   }
 }));
@@ -140,6 +152,10 @@ beforeEach(() => {
   state.affordable = true;
   state.probeSeconds = 7_200;
   state.affordabilityChecks.length = 0;
+  state.jobKind = 'pipeline';
+  state.assetDurationSeconds = null;
+  state.assetUpdates.length = 0;
+  state.events.length = 0;
   for (const key of Object.keys(state.env)) delete state.env[key];
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
@@ -177,6 +193,67 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     expect(state.affordabilityChecks).toEqual([
       { orgId: payload.actorContext.organizationId, durationSeconds: 600, mediaJobId: payload.mediaJobId }
     ]);
+  });
+
+  it('fails a requested run instead of billing one minute when the length is unknown', async () => {
+    state.jobKind = 'transcription';
+    state.probeSeconds = null;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.charges).toEqual([]);
+    expect(state.jobUpdates.at(-1)).toMatchObject({
+      status: 'failed',
+      error: { code: 'TRANSCRIPTION_DURATION_UNKNOWN' }
+    });
+  });
+
+  it('falls back to the asset duration for a manual run whose audio cannot be probed', async () => {
+    state.jobKind = 'transcription';
+    state.probeSeconds = null;
+    state.assetDurationSeconds = 10_800;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.affordabilityChecks).toEqual([
+      { orgId: payload.actorContext.organizationId, durationSeconds: 10_800, mediaJobId: payload.mediaJobId }
+    ]);
+  });
+
+  it('stores the measured length on the asset', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.assetUpdates).toEqual([{ durationSeconds: 7_200 }]);
+  });
+
+  it('fails a requested run when the account has no minutes left', async () => {
+    state.jobKind = 'transcription';
+    state.affordable = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await processTranscribeAudio(payload);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.charges).toEqual([]);
+    expect(state.steps.get('transcribe-audio')?.status).toBe('failed');
+    expect(state.jobUpdates.at(-1)).toMatchObject({
+      status: 'failed',
+      error: { code: 'TRANSCRIPTION_MINUTES_EXHAUSTED' }
+    });
   });
 
   it('skips the provider and charges nothing when the account has no minutes left', async () => {
@@ -341,6 +418,34 @@ describe('processTranscribeAudio with AssemblyAI', () => {
     await expect(processTranscribeAudio(payload)).rejects.toThrow('storage down');
 
     expect(methods(fetchMock)).not.toContain('DELETE');
+    expect(state.charges).toHaveLength(0);
+  });
+
+  it('saves the VTT and transcript before charging the minutes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => respond(url, init, completedTranscript))
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.events.filter((event) => event !== 'cancel-check')).toEqual(['vtt', 'transcript', 'charge']);
+  });
+
+  it('keeps a paid transcript when a cancel arrives after the provider returned', async () => {
+    state.steps.set('assemblyai-submit', { status: 'completed', result: { transcriptId: 'tr-1' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        state.cancelRequested = true;
+
+        return jsonResponse(completedTranscript);
+      })
+    );
+
+    await processTranscribeAudio(payload);
+
+    expect(state.transcripts).toHaveLength(1);
     expect(state.charges).toHaveLength(1);
   });
 

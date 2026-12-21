@@ -266,12 +266,30 @@ export async function setTranscriptionEnabled(orgId: string, enabled: boolean): 
   return getTranscriptionSummary(orgId);
 }
 
-export async function getTranscriptionHistory(orgId: string) {
+export type TranscriptionHistoryQuery = { page: number; limit: number };
+
+/**
+ * One page of the account's charged runs and bought packs, newest first. An organization that is not the account's
+ * primary sees only its own runs and no packs, since packs are bought by the account.
+ */
+export async function getTranscriptionHistory(orgId: string, query: TranscriptionHistoryQuery) {
   const [accountRootId] = await listAccountOrgIdsFor(orgId);
   const rootId = accountRootId ?? orgId;
-  const [usage, purchases] = await Promise.all([listTranscriptionUsage(rootId), listTranscriptionPurchases(rootId)]);
+  const isPrimary = rootId === orgId;
+  const window = { limit: query.limit + 1, offset: (query.page - 1) * query.limit };
+  const [usageRows, purchaseRows] = await Promise.all([
+    listTranscriptionUsage(rootId, window, isPrimary ? undefined : orgId),
+    isPrimary ? listTranscriptionPurchases(rootId, window) : Promise.resolve([])
+  ]);
 
-  return { usage, purchases };
+  return {
+    usage: usageRows.slice(0, query.limit),
+    purchases: purchaseRows.slice(0, query.limit),
+    page: query.page,
+    limit: query.limit,
+    hasMoreUsage: usageRows.length > query.limit,
+    hasMorePurchases: purchaseRows.length > query.limit
+  };
 }
 
 export type RecordTranscriptionPurchaseInput = {

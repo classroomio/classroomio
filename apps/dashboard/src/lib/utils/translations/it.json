@@ -1623,7 +1623,8 @@
         "date": "Data",
         "item": "Voce",
         "minutes": "Minuti",
-        "refunded": "Rimborsato"
+        "refunded": "Rimborsato",
+        "load_more": "Carica altro"
       }
     }
   },
@@ -6653,7 +6654,8 @@
       "transcript_save_failed": "Impossibile salvare la trascrizione",
       "transcript_unavailable": "Trascrizione non disponibile",
       "transcription_disabled": "La trascrizione è disattivata per questa organizzazione",
-      "transcription_minutes_exhausted": "Minuti di trascrizione insufficienti per questo video"
+      "transcription_minutes_exhausted": "Minuti di trascrizione insufficienti per questo video",
+      "transcription_failed": "Trascrizione non riuscita"
     },
     "lesson_video": {
       "generate_1080_completed": "Aggiunta la resa 1080p",

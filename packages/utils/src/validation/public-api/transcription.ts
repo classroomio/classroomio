@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { ZPublicApiPaginationQuery } from './pagination';
+
 export const ZPublicApiUpdateTranscription = z.object({
   enabled: z.boolean().describe('Transcribe uploaded videos automatically for the organization. Off by default.')
 });
@@ -37,6 +39,11 @@ export const ZPublicApiTranscriptionResponse = z.object({
 });
 export type TPublicApiTranscriptionResponse = z.infer<typeof ZPublicApiTranscriptionResponse>;
 
+export const ZPublicApiTranscriptionHistoryQuery = ZPublicApiPaginationQuery.describe(
+  'Page and size apply to the transcribed videos and to the bought packs alike.'
+);
+export type TPublicApiTranscriptionHistoryQuery = z.infer<typeof ZPublicApiTranscriptionHistoryQuery>;
+
 // Response shape for OpenAPI docs only; handlers don't validate against it.
 export const ZPublicApiTranscriptionHistoryResponse = z.object({
   usage: z
@@ -60,7 +67,9 @@ export const ZPublicApiTranscriptionHistoryResponse = z.object({
         createdAt: z.string()
       })
     )
-    .describe('Transcribed videos across the account, newest first.'),
+    .describe(
+      'Transcribed videos newest first: across the account for the primary organization, only your own organization otherwise.'
+    ),
   purchases: z
     .array(
       z.object({
@@ -72,7 +81,11 @@ export const ZPublicApiTranscriptionHistoryResponse = z.object({
         createdAt: z.string()
       })
     )
-    .describe('Bought transcription packs across the account, newest first.')
+    .describe('Bought transcription packs newest first. Always empty outside the primary organization.'),
+  page: z.number().int().describe('The page returned, starting at 1.'),
+  limit: z.number().int().describe('Items per page in each list.'),
+  hasMoreUsage: z.boolean().describe('Whether a later page has more transcribed videos.'),
+  hasMorePurchases: z.boolean().describe('Whether a later page has more bought packs.')
 });
 export type TPublicApiTranscriptionHistoryResponse = z.infer<typeof ZPublicApiTranscriptionHistoryResponse>;
 

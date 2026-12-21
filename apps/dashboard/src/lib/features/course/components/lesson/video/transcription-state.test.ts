@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getTranscriptionMenuState, type TranscriptionStateInput } from './transcription-state';
+import {
+  getFailedRunSnackbarKey,
+  getTranscriptionMenuState,
+  type TranscriptionStateInput
+} from './transcription-state';
 
 const base: TranscriptionStateInput = {
   canTranscribe: true,
@@ -60,5 +64,23 @@ describe('getTranscriptionMenuState', () => {
     expect(getTranscriptionMenuState({ ...base, isTranscribing: true, summary: null })).toEqual({
       kind: 'transcribing'
     });
+  });
+});
+
+describe('getFailedRunSnackbarKey', () => {
+  it('names the exhausted minutes when a requested run was refused for them', () => {
+    expect(getFailedRunSnackbarKey({ status: 'failed', error: { code: 'TRANSCRIPTION_MINUTES_EXHAUSTED' } })).toBe(
+      'snackbar.media_manager.transcription_minutes_exhausted'
+    );
+  });
+
+  it('reports any other failed run as a failed transcription', () => {
+    expect(getFailedRunSnackbarKey({ status: 'failed', error: { code: 'TRANSCRIPTION_DURATION_UNKNOWN' } })).toBe(
+      'snackbar.media_manager.transcription_failed'
+    );
+  });
+
+  it('says nothing for a run that did not fail', () => {
+    expect(getFailedRunSnackbarKey({ status: 'canceled', error: null })).toBeNull();
   });
 });

@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Dokumenty dodane do lekcji",
       "transcript_unavailable": "Transkrypcja niedostępna",
       "transcription_disabled": "Transkrypcja jest wyłączona dla tej organizacji",
-      "transcription_minutes_exhausted": "Za mało minut transkrypcji dla tego filmu"
+      "transcription_minutes_exhausted": "Za mało minut transkrypcji dla tego filmu",
+      "transcription_failed": "Transkrypcja nie powiodła się"
     },
     "tags": {
       "group_created": "Utworzono grupę tagów",
@@ -5877,7 +5878,8 @@
         "date": "Data",
         "item": "Pozycja",
         "minutes": "Minuty",
-        "refunded": "Zwrócono"
+        "refunded": "Zwrócono",
+        "load_more": "Wczytaj więcej"
       }
     }
   },

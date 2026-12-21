@@ -85,7 +85,7 @@ describe('getLessonVideoTranscript status', () => {
     const result = await getLessonVideoTranscript('lesson-1', ORG, OPTIONS);
 
     expect(result.status).toBe('fetching');
-    expect(hasActiveMediaJobForAsset).toHaveBeenCalledWith('asset-upload', ORG);
+    expect(hasActiveMediaJobForAsset).toHaveBeenCalledWith('asset-upload', ORG, { transcribingOnly: true });
   });
 
   it('reports unavailable without enqueueing when no caption provider key is configured', async () => {

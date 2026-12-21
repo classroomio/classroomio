@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "दस्तावेज़ पाठ में जोड़े गए",
       "transcript_unavailable": "ट्रांसक्रिप्ट उपलब्ध नहीं",
       "transcription_disabled": "इस संगठन के लिए ट्रांसक्रिप्शन बंद है",
-      "transcription_minutes_exhausted": "इस वीडियो के लिए पर्याप्त ट्रांसक्रिप्शन मिनट नहीं बचे हैं"
+      "transcription_minutes_exhausted": "इस वीडियो के लिए पर्याप्त ट्रांसक्रिप्शन मिनट नहीं बचे हैं",
+      "transcription_failed": "ट्रांसक्रिप्शन विफल रहा"
     },
     "tags": {
       "group_created": "टैग समूह बनाया गया",
@@ -5877,7 +5878,8 @@
         "date": "तारीख",
         "item": "आइटम",
         "minutes": "मिनट",
-        "refunded": "रिफंड किया गया"
+        "refunded": "रिफंड किया गया",
+        "load_more": "और लोड करें"
       }
     }
   },
