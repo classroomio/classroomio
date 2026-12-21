@@ -13,6 +13,7 @@ import {
   saveCourseAsTemplate,
   setTemplateSharing
 } from '@api/services/course/course-template';
+import { getOrganizationById } from '@cio/db/queries/organization';
 import { pushTemplateUpdates } from '@api/services/course/template-sync';
 import { assertAutomationActor, assertOrgAdmin, assertOrgTeamMember, paginateInMemory } from '../shared';
 
@@ -39,6 +40,12 @@ function toPublicTemplateCard(card: InternalTemplateCard, source: PublicTemplate
     shareScope: templateShareScope,
     sourceOrg: source === 'account' ? (sourceOrg ?? null) : null
   };
+}
+
+async function apiKeyActorName(orgId: string) {
+  const organization = await getOrganizationById(orgId);
+
+  return organization?.name ?? 'Your organization';
 }
 
 /** Mirrors `GET /course/template`: org admins and tutors. Org templates come first, then global ones. */
@@ -114,7 +121,7 @@ export async function setCourseTemplateSharingService(
 
   return setTemplateSharing(params.templateId, orgId, payload.scope, {
     userId: actorId,
-    name: 'an API key'
+    name: await apiKeyActorName(orgId)
   });
 }
 
@@ -127,5 +134,5 @@ export async function pushCourseTemplateUpdatesService(
   assertAutomationActor(actorId);
   await assertOrgAdmin(orgId, actorId);
 
-  return pushTemplateUpdates(params.templateId, orgId, { userId: actorId, name: 'an API key' });
+  return pushTemplateUpdates(params.templateId, orgId, { userId: actorId, name: await apiKeyActorName(orgId) });
 }

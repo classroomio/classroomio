@@ -15,7 +15,9 @@
 
   const copies = $derived(courseTemplateApi.pushPreview ?? []);
   const pushable = $derived(copies.filter((copy) => copy.unitCount > 0 || copy.settingCount > 0));
-  const blocked = $derived(copies.filter((copy) => copy.unitCount === 0 && copy.settingCount === 0));
+  const blocked = $derived(
+    copies.filter((copy) => copy.unitCount === 0 && copy.settingCount === 0 && copy.skippedTitles.length > 0)
+  );
 
   $effect(() => {
     if (!open || !templateId) return;

@@ -1,5 +1,6 @@
 import { getOrganizationAdminEmails, getOrganizationById } from '@cio/db/queries/organization';
 import { getOrganizationFamilyRootId, listOrganizationsForAccount } from '@cio/db/queries/account';
+import { getProfilesByIds } from '@cio/db/queries/auth';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { enqueueWorkerTemplateEmail } from '@cio/core/services/learning-path/template-email';
 
@@ -10,13 +11,16 @@ type TemplateSharedNotification = {
   templateTitle: string;
   templateUpdatedAt: string | null;
   sourceOrgId: string;
+  actorUserId: string;
   actorName: string;
   action: TemplateSharedAction;
+  recipientOrganizationIds?: string[];
 };
 
 /**
- * Emails the admins of every other organization in the account when a template
- * enters, leaves or changes in the shared library. Never throws: a failed email
+ * Emails each admin of the other organizations in the account once when a template
+ * enters, leaves or changes in the shared library. The actor is never emailed, and
+ * `recipientOrganizationIds` narrows the audience. Never throws: a failed email
  * must not undo a sharing change that already committed.
  */
 export async function notifyTemplateShared({
@@ -24,22 +28,34 @@ export async function notifyTemplateShared({
   templateTitle,
   templateUpdatedAt,
   sourceOrgId,
+  actorUserId,
   actorName,
-  action
+  action,
+  recipientOrganizationIds
 }: TemplateSharedNotification): Promise<void> {
   try {
     const familyRootId = await getOrganizationFamilyRootId(sourceOrgId);
     const sourceOrg = await getOrganizationById(sourceOrgId);
     const organizations = await listOrganizationsForAccount(familyRootId);
-    const recipientsByOrganization = organizations.filter((organization) => organization.id !== sourceOrgId);
+    const [actorProfile] = await getProfilesByIds([actorUserId]);
+    const actorEmail = actorProfile?.email?.toLowerCase();
+    const audience = recipientOrganizationIds ? new Set(recipientOrganizationIds) : null;
+    const recipientOrganizations = organizations.filter(
+      (organization) => organization.id !== sourceOrgId && (!audience || audience.has(organization.id))
+    );
+    const notifiedEmails = new Set<string>(actorEmail ? [actorEmail] : []);
+    const version = action === 'updated' ? (templateUpdatedAt ?? templateId) : 'state';
 
-    for (const organization of recipientsByOrganization) {
+    for (const organization of recipientOrganizations) {
       const admins = await getOrganizationAdminEmails(organization.id);
       const libraryUrl = `${getAppBaseUrl()}/org/${organization.siteName}/courses/templates`;
-      const version = templateUpdatedAt ?? templateId;
 
       for (const admin of admins) {
-        const idempotencyKey = `template-${action}-${templateId}-${version}-${organization.id}-${admin.email}`;
+        const normalizedEmail = admin.email.toLowerCase();
+        if (notifiedEmails.has(normalizedEmail)) continue;
+
+        notifiedEmails.add(normalizedEmail);
+        const idempotencyKey = `template-${action}-${templateId}-${version}-${normalizedEmail}`;
 
         await enqueueWorkerTemplateEmail('templateShared', {
           to: admin.email,

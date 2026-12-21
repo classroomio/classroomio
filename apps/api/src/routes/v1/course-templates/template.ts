@@ -152,11 +152,11 @@ export const v1CourseTemplateSharingRouter = new Hono()
   .post(
     '/:templateId/push-updates',
     describeRoute({
-      description: `Apply a template's latest changes to every course created from it, skipping copies that already have submissions; ${ORG_ADMIN_RULE}.`,
+      description: `Apply a template's latest changes to every course created from it, leaving untouched only the exercises that already have submissions; settings such as price, payment link and self-enrollment are never pushed; ${ORG_ADMIN_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse(
-          'Push finished; skipped copies are listed with the units left untouched',
+          'Push finished; copies with exercises left untouched are listed with their titles',
           itemResponse(ZPublicApiPushCourseTemplateUpdatesResponse)
         ),
         400: errorResponses.badRequest,
