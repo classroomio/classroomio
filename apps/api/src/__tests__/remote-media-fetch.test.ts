@@ -204,12 +204,12 @@ describe('remote media fetcher', () => {
   it('connects to the vetted address, not a fresh lookup', async () => {
     const { deps, opened } = fakeNetwork(
       { 'https://files.test/a.png': { body: PNG, headers: { 'content-type': 'image/png' } } },
-      { 'files.test': ['203.0.113.9'] }
+      { 'files.test': ['93.184.216.35'] }
     );
     const fetched = await fetchRemoteMedia('https://files.test/a.png', image, deps);
     await fetched.dispose();
 
-    expect(opened[0]).toMatchObject({ address: '203.0.113.9', family: 4 });
+    expect(opened[0]).toMatchObject({ address: '93.184.216.35', family: 4 });
   });
 
   it('refuses an oversized body by its declared length and while streaming', async () => {
