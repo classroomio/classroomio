@@ -87,6 +87,10 @@ env:
   RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
   RAILWAY_WORKSPACE: ${{ vars.RAILWAY_WORKSPACE || 'cio projects' }}
   BASE_ENV: ${{ vars.RAILWAY_BASE_ENV || 'staging' }}
+  # Hosts the demo data and templates load images and videos from. The self-hosted dashboard
+  # blocks external hosts unless they are listed.
+  PREVIEW_MEDIA_HOSTS: assets.cdn.clsrio.com,images.unsplash.com,i.ytimg.com,api.dicebear.com,cdn.userjot.com
+  PREVIEW_FRAME_HOSTS: www.youtube.com,www.youtube-nocookie.com
   # The three app services that build from source. Postgres/Redis/cio-storage come along
   # via environment duplication and need no `railway up`.
   APP_SERVICES: "cio-api cio-dashboard cio-jobs"
@@ -109,7 +113,7 @@ jobs:
       - name: Preserve helper scripts
         # Copied outside the git-managed workspace so they survive "Checkout target branch"
         # overwriting everything below with inputs.repo/inputs.branch's own tree.
-        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh "$RUNNER_TEMP/"
+        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh .github/scripts/railway-preview-detach.mjs "$RUNNER_TEMP/"
 
       - name: Checkout target branch
         uses: actions/checkout@v4
@@ -286,6 +290,14 @@ jobs:
             echo "Environment not ready yet (attempt $attempt/10) — retrying in 5s..."
             sleep 5
           done
+
+      - name: Stop the preview from following the base branch
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
+        # Duplication copies staging's "deploy on push to main" triggers, so without this the
+        # next merge to main replaces the previewed branch with main.
+        env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
+        run: node "$RUNNER_TEMP/railway-preview-detach.mjs"
 
       # ------------------------------------------------------ frontend / frontend_backend
       - name: Create dashboard-only preview service
@@ -545,7 +557,8 @@ jobs:
           set_var "PRIVATE_APP_SUBDOMAINS=app"
           set_var "PRIVATE_SERVER_URL=http://$(ref "${API_REF}.RAILWAY_PRIVATE_DOMAIN"):$(ref "${API_REF}.PORT")"
           set_var "PRIVATE_SERVER_KEY=$(ref "${API_REF}.PRIVATE_SERVER_KEY")"
-          set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+          set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
+          set_var "CSP_FRAME_SRC_DOMAINS=${PREVIEW_FRAME_HOSTS}"
           set_var "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
 
       - name: Pin the Dockerfile per service
@@ -569,7 +582,8 @@ jobs:
 
           allow_storage_in_csp() {
             local origin="https://$1"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_FRAME_SRC_DOMAINS=${PREVIEW_FRAME_HOSTS}"
             railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
             local vars allowed
             if ! vars=$(railway variables --service cio-dashboard --kv); then
