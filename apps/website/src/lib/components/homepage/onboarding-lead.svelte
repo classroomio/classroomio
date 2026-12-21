@@ -24,8 +24,8 @@
   };
 
   const QUOTES: Record<Mode, string> = {
-    busy: 'It’s all in my head. Nobody else can run these calls.',
-    clear: 'It’s all in the course. Anyone can take over.'
+    busy: 'Every new customer waits for a call with me. I’m booked until Friday.',
+    clear: 'New customers learn from the course on day one. No call needed.'
   };
 
   const BUSY_ORBS: Orb[] = [
@@ -147,7 +147,7 @@
       y: 30,
       size: 88,
       label: 'Tidewell · 20 invited',
-      detail: '20 invited · setup call Thursday'
+      detail: '20 people invited automatically'
     }
   ];
 
@@ -218,11 +218,11 @@
   });
 </script>
 
-<section class="rails sp block" aria-label="Your onboarding lead, with and without a course">
+<section class="rails sp block" aria-label="Customer onboarding, with and without a course">
   <div class="sp-head">
     <span class="tag-sm">Customer onboarding</span>
     <h2 class="h2 big">
-      What happens when <span class="tone">your onboarding lead leaves?</span>
+      Customers shouldn’t wait for a call <span class="tone">to learn your product.</span>
     </h2>
   </div>
 
