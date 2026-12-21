@@ -103,8 +103,8 @@ async function resolveAudioSourcePath(
 }
 
 /**
- * Extract a 16 kHz mono MP3 (32 kbps) from the source video for Whisper (25 MB
- * API limit). The transcribe step reads the object from the media bucket.
+ * Extract a 16 kHz mono MP3 (32 kbps) from the source video for speech
+ * transcription. The transcribe step downloads the object from the media bucket and uploads it to AssemblyAI.
  */
 export async function processExtractAudio(rawData: unknown): Promise<ExtractAudioResult> {
   const payload: TExtractAudioPayload = ZExtractAudioPayload.parse(rawData);

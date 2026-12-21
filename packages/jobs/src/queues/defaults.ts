@@ -19,7 +19,7 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     removeOnFail: { age: 7 * 86_400 }
   },
   [QUEUE_NAMES.mediaTranscribe]: {
-    // Every attempt is a separately billed Whisper request for the same audio.
+    // A retry resumes the stored AssemblyAI transcript rather than billing the audio again, so one retry is enough.
     attempts: 2,
     backoff: { type: 'exponential', delay: 60_000 },
     removeOnComplete: { age: 86_400, count: 500 },
@@ -32,6 +32,19 @@ export const QUEUE_DEFAULTS: Record<QueueName, JobsOptions> = {
     backoff: { type: 'exponential', delay: 60_000 },
     removeOnComplete: { age: 86_400, count: 500 },
     removeOnFail: { age: 7 * 86_400 }
+  },
+  [QUEUE_NAMES.mediaImport]: {
+    // The payload holds a link that opens the video without signing in, so a finished job is never kept.
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 60_000 },
+    removeOnComplete: true,
+    removeOnFail: true
+  },
+  [QUEUE_NAMES.storageCleanup]: {
+    attempts: 8,
+    backoff: { type: 'exponential', delay: 60_000 },
+    removeOnComplete: { age: 86_400, count: 1_000 },
+    removeOnFail: { age: 14 * 86_400 }
   },
   [QUEUE_NAMES.youtubeCaptions]: {
     attempts: 3,

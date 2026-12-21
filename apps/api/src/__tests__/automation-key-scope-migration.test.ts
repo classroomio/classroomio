@@ -66,7 +66,7 @@ const SCOPE_BACKFILLS = [
     retiredInPredicate: []
   },
   {
-    tag: '0072_data_migration',
+    tag: '0073_data_migration',
     added: MIGRATION_SCOPES,
     retiredInPredicate: []
   }
@@ -144,9 +144,9 @@ describe('0065_learning_path_scope_access retired scopes', () => {
   });
 });
 
-describe('0072_data_migration', () => {
+describe('0073_data_migration', () => {
   it('skips keys already holding either migration scope, so a read-only choice stays read-only', () => {
-    expect(textArrayScopesAfter(readMcpKeyBackfill('0072_data_migration'), 'AND NOT "scopes" ?|')).toEqual(
+    expect(textArrayScopesAfter(readMcpKeyBackfill('0073_data_migration'), 'AND NOT "scopes" ?|')).toEqual(
       MIGRATION_SCOPES
     );
   });

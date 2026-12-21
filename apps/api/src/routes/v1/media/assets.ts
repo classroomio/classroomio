@@ -4,14 +4,18 @@ import {
   ZPublicApiAssetThumbnails,
   ZPublicApiAssetsQuery,
   ZPublicApiAssetUploadResponse,
+  ZPublicApiCompleteAssetUploadResponse,
   ZPublicApiCreateAsset,
   ZPublicApiCreateDocumentUpload,
+  ZPublicApiImportVideo,
+  ZPublicApiImportVideoResponse,
   ZPublicApiRegenerateThumbnailsResponse,
   ZPublicApiSelectAssetThumbnail,
   ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
 
 import {
+  completePublicApiVideoUploadService,
   createPublicApiAssetUploadService,
   createPublicApiDocumentUploadService,
   deletePublicApiAssetService,
@@ -24,6 +28,7 @@ import {
   regeneratePublicApiAssetThumbnailsService,
   selectPublicApiAssetThumbnailService
 } from '@api/services/v1/media/thumbnails';
+import { importPublicApiVideoService } from '@api/services/v1/media/import';
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
@@ -32,10 +37,12 @@ import { MEDIA_ADMIN_RULE, MEDIA_TEAM_RULE, MEDIA_WRITE_RULE } from './docs';
 import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
 
 const AssetUploadResponse = itemResponse(ZPublicApiAssetUploadResponse);
+const CompleteAssetUploadResponse = itemResponse(ZPublicApiCompleteAssetUploadResponse);
 const AssetThumbnailsResponse = itemResponse(ZPublicApiAssetThumbnails);
 const RegenerateThumbnailsResponse = itemResponse(ZPublicApiRegenerateThumbnailsResponse);
 const AssetResponse = itemResponse(ZPublicApiAsset);
 const ASSET_NOT_FOUND = { description: 'No asset with this id in the organization' };
+const ImportVideoResponse = itemResponse(ZPublicApiImportVideoResponse);
 
 export const v1AssetsRouter = new Hono()
   .get(
@@ -88,6 +95,72 @@ export const v1AssetsRouter = new Hono()
         return c.json({ success: true, data: result }, 201);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to reserve an asset upload');
+      }
+    }
+  )
+  .post(
+    '/import',
+    describeRoute({
+      description: `Download a video from a link that needs no sign-in into the media library, in the background; ${MEDIA_WRITE_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        202: jsonResponse('Link checked and download queued', ImportVideoResponse),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: { description: 'Automation key is missing the media:write scope' },
+        413: { description: 'The linked file exceeds the maximum video file size' },
+        422: {
+          description: 'The link is not allowed, cannot be downloaded without signing in, or does not point to a video'
+        },
+        429: { description: 'The organization already has the maximum number of imports running' },
+        503: { description: 'The background job queue is unavailable' }
+      }
+    }),
+    validator('json', ZPublicApiImportVideo),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const payload = c.req.valid('json');
+        const result = await importPublicApiVideoService(orgId, actorId, payload);
+
+        return c.json({ success: true, data: result }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to import the video');
+      }
+    }
+  )
+  .post(
+    '/:assetId/complete',
+    describeRoute({
+      description: `Mark a reserved video uploaded for streaming and the media library. Safe to repeat if processing could not be queued; ${MEDIA_WRITE_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('Upload completed and processing queued', CompleteAssetUploadResponse),
+        400: { description: 'The asset is not an uploaded video' },
+        401: errorResponses.unauthorized,
+        403: { description: 'Automation key is missing the media:write scope' },
+        404: { description: 'No asset with this id in the organization' },
+        409: { description: 'No file has been uploaded to the asset yet, or the video is still being imported' },
+        413: { description: 'The uploaded file exceeds the upload limit' },
+        503: {
+          description:
+            'The upload was recorded but media processing or the encode could not be queued; call complete again with the same assetId'
+        }
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await completePublicApiVideoUploadService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param').assetId
+        );
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to complete the video upload');
       }
     }
   )

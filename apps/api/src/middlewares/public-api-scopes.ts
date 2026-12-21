@@ -3,7 +3,9 @@ import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organizatio
 
 import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
+import { isZapierPublicApiRoute } from '@cio/utils/constants/zapier';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
+import { getConnectedAppKind } from '@api/services/oauth/clients';
 
 const COHORT_PATH = /^(?:\/public-api\/v1)?\/cohorts(?:\/|$)/;
 const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
@@ -172,6 +174,20 @@ export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise
 
   if (!automationKey) {
     return c.json({ success: false, error: 'Unauthorized', code: ErrorCodes.UNAUTHORIZED }, 401);
+  }
+
+  const oauthClientId = c.get('oauthClientId');
+  const isZapierConnection = oauthClientId !== undefined && getConnectedAppKind(oauthClientId) === 'zapier';
+
+  if (isZapierConnection && !isZapierPublicApiRoute(c.req.method, c.req.path)) {
+    return c.json(
+      {
+        success: false,
+        error: 'Zapier connections can only call the routes the ClassroomIO Zapier app uses',
+        code: ErrorCodes.FORBIDDEN
+      },
+      403
+    );
   }
 
   if (isPublicApiIdentityPath(c.req.path)) return next();

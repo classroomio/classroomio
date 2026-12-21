@@ -4,7 +4,7 @@ import { DelayedError, Queue, Worker } from 'bullmq';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 import { runTrackingRollupDaily, runTrackingRollupRecent } from '@cio/tracking';
-import { purgeAssetStorage } from '@cio/core/services/assets/assets';
+import { reapStaleVideoImports } from '@cio/core/services/assets/video-import';
 import { sendInstanceTelemetry } from '@cio/core/services/instance-telemetry';
 import { reconcileCourseRolesToOrgRole } from '@cio/core/services/organization/course-roles';
 import { startMediaJob, startTranscriptionOnlyMediaJob } from '@cio/core/services/jobs/media-jobs';
@@ -44,6 +44,7 @@ import {
   ZAdmitMediaJobPayload,
   ZAnalyticsDailyRollupPayload,
   ZAssetStorageCleanupPayload,
+  enqueueAssetStorageCleanup,
   ZCourseRoleReconcilePayload,
   ZDeadLetterCleanupPayload,
   ZEarlyAdopterClaimReminderPayload,
@@ -59,7 +60,8 @@ import {
   createRedisConnection,
   enqueueEmailSend,
   enqueueLearningPathProgressSync,
-  enqueueWebhookDelivery
+  enqueueWebhookDelivery,
+  withQueueDeadline
 } from '@cio/jobs';
 
 import { errorMessage } from '../utils/cancel';
@@ -78,23 +80,6 @@ import { registerWorkerShutdown } from '../utils/shutdown';
 const RETRY_ENQUEUE_DEADLINE_MS = 10_000;
 
 const DEAD_LETTER_ALERT_AFTER_MS = 60 * 60 * 1_000;
-
-/**
- * Rejects when `promise` has not settled within `deadlineMs`. The shared producer queues commands
- * while Redis is unreachable instead of rejecting them, and this worker runs one job at a time.
- */
-async function withDeadline<T>(promise: Promise<T>, deadlineMs: number, label: string): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${deadlineMs}ms`)), deadlineMs);
-  });
-
-  try {
-    return await Promise.race([promise, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 const connection = createRedisConnection();
 
@@ -299,13 +284,9 @@ const worker = new Worker(
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {
       const data = ZAssetStorageCleanupPayload.parse(job.data ?? {});
-      await purgeAssetStorage(data);
-      log.info('asset-storage-cleanup-done', {
-        assetId: data.assetId,
-        prefixes: data.prefixes.length,
-        keys: data.keys.length
-      });
-      return { assetId: data.assetId };
+      const movedJobId = await enqueueAssetStorageCleanup(data, { jobId: `moved-${job.id}` });
+      log.info('asset-storage-cleanup-moved', { assetId: data.assetId, movedJobId });
+      return { assetId: data.assetId, movedJobId };
     }
 
     if (job.name === JOB_NAMES.maintenance.courseRoleReconcile) {
@@ -338,7 +319,7 @@ const worker = new Worker(
           { pathId: data.pathId, profileIds },
           { delay: LEARNING_PATH_SYNC_RETRY_DELAY_MS }
         );
-        await withDeadline(retryEnqueue, RETRY_ENQUEUE_DEADLINE_MS, 'learning-path-progress-sync retry enqueue');
+        await withQueueDeadline(retryEnqueue, 'learning-path-progress-sync retry enqueue', RETRY_ENQUEUE_DEADLINE_MS);
       };
       const result = await runLearningPathProgressSyncJob(data, retryFailedMembers);
       log.info('learning-path-progress-sync-done', { pathId: data.pathId, ...result });
@@ -417,6 +398,16 @@ const worker = new Worker(
       }
 
       return { requeued: webhookIds.length };
+    }
+
+    if (job.name === JOB_NAMES.maintenance.videoImportReap) {
+      const { removed, resumed } = await reapStaleVideoImports();
+
+      if (removed.length > 0 || resumed.length > 0) {
+        log.warn('video-import-reap-done', { removed, resumed });
+      }
+
+      return { removed: removed.length, resumed: resumed.length };
     }
 
     throw new Error(`Unknown maintenance job: ${job.name}`);
@@ -579,6 +570,16 @@ async function registerSchedulers(): Promise<void> {
     });
 
     await maintenanceQueue.upsertJobScheduler(
+      'video-import-reap-scheduler',
+      { every: MEDIA_JOB_REAP_INTERVAL_MS },
+      { name: JOB_NAMES.maintenance.videoImportReap, data: {} }
+    );
+    log.info('video-import-reap-scheduler-registered', {
+      name: JOB_NAMES.maintenance.videoImportReap,
+      everyMs: MEDIA_JOB_REAP_INTERVAL_MS
+    });
+
+    await maintenanceQueue.upsertJobScheduler(
       'scorm-retention-scheduler',
       { every: 86_400_000 },
       { name: JOB_NAMES.maintenance.scormRetention, data: {} }
@@ -598,17 +599,14 @@ worker.on('ready', () => log.info('maintenance-worker-ready'));
 worker.on('failed', async (job, err) => {
   log.error('maintenance-job-failed', { jobName: job?.name, error: errorMessage(err) });
 
-  // Every other maintenance job is a recurring sweep where a failure just
-  // means "try again next schedule" — only admit-media-job is asset-specific
-  // work that needs a dead-letter trail once its retries (an organization's
-  // concurrent-job slot taking unusually long to free up) are exhausted, the
-  // same safety net every other per-asset media job queue already has.
-  if (!job || job.name !== JOB_NAMES.maintenance.admitMediaJob) return;
+  const isAssetJob =
+    job?.name === JOB_NAMES.maintenance.admitMediaJob || job?.name === JOB_NAMES.maintenance.assetStorageCleanup;
+  if (!job || !isAssetJob) return;
 
   const isFinalAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
   if (!isFinalAttempt) return;
 
-  const data = job.data as TAdmitMediaJobPayload;
+  const data = job.data as Pick<TAdmitMediaJobPayload, 'organizationId'>;
   await recordDeadLetterJob({
     organizationId: data.organizationId,
     domain: 'media',

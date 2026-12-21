@@ -63,6 +63,24 @@ const { data } = await res.json();
 - **[Webhook deliveries](/api/reference#webhook-deliveries)**: list your webhook delivery log, inspect a delivery, and redeliver an event. See [Webhooks](/developers/webhooks#delivery-log-api).
 - **[Migrations](/api/reference#migrations)**: move courses and students from another platform: plan, run, cancel and launch a migration, upload a migration file, and list what it created.
 
+## Uploading videos
+
+`POST /assets` reserves a video and returns an `uploadUrl`. `PUT` the file there with no authorization header, then call `POST /assets/{assetId}/complete`. That starts the thumbnail, the HLS encode and, where transcription is on, the transcript, and the video appears in your media library whether or not a lesson uses it. Adding an uploaded video to a lesson also completes it, so calling `complete` first is optional when you attach it straight away. Calling it again on a video that is already complete is safe. If media processing or the encode could not be queued, `complete` answers `503` with `MEDIA_PROCESSING_NOT_QUEUED`: the upload stays recorded, so call `complete` again with the same `assetId` instead of uploading the file again. Thumbnails, transcripts and HLS encoding run in the background; only HLS encoding is capped at one concurrent encode per organization, so an upload past the cap waits its turn instead of failing the call.
+
+## Importing videos from a link
+
+`POST /assets/import` takes a `url` and an optional `title`. ClassroomIO checks the link, returns `202` with the new `assetId`, and downloads the file on its own servers in the background, then processes it like an upload. Use it for recordings too large or slow to send through your own server, such as Zoom cloud recordings or Google Drive files.
+
+- The link must download the video without signing in. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. For Google Drive, share the file with **Anyone with the link**; a Drive file link is turned into Drive's direct download link for you.
+- The file must be an MP4, MOV, AVI or MKV video within your instance's maximum video file size. A link that returns a sign-in page, a web page or another kind of file is refused with `422` before anything is created.
+- Each organization can have 5 imports queued or downloading at once. A request for another link gets `429` with `IMPORT_LIMIT_REACHED`. An organization's imports download one at a time: the others stay queued until it is their turn, so a batch of links finishes one after another.
+- Sending the same link again while its import is unfinished — queued, downloading, or downloaded but not yet accepted for processing — returns the same `assetId` instead of a second video, even at the limit, so it is safe to retry when a response is lost. Once the import has finished, the same link imports a new video.
+- The asset is `processing` while the video downloads and its processing is queued. Successful encoding is `hlsStatus: ready`, so check that rather than `status`: a skipped encode leaves the uploaded video `active` (its original file plays) with `hlsStatus: skipped`, while a failed encode can leave it `processing` with `hlsStatus: failed`. Thumbnail, transcript and encoding work is queued separately. If the download later fails, the asset is removed, so a missing asset means the import failed. A dropped connection is tried 3 times first.
+- To check progress, call `POST /assets/{assetId}/complete`. It answers `409` while the import is queued or the video is still downloading, `200` with `status` and `hlsStatus` once it has downloaded, and `404` when the import failed and the asset was removed. Add the video to a lesson after the `200`. If it answers `503` with `MEDIA_PROCESSING_NOT_QUEUED`, call it again with the same `assetId`.
+- The link is held in the job queue only until the import succeeds or fails for good. The asset keeps the link's host and a one-way hash of the link until the video's processing is queued, which is how a repeated request is recognized. The logs keep just the host, so access tokens in Zoom links are not kept.
+
+There is no MCP tool or dashboard button for imports. This was a deliberate decision: imports exist for automations such as Zapier, and the dashboard uploads files directly.
+
 ## Playing uploaded videos
 
 `GET /courses/{courseId}/lessons/{lessonId}` and the list-blocks endpoint return a `playbackUrl` on every uploaded video that has finished encoding, with `playbackUrlExpiresAt` beside it. The URL is an HLS manifest that plays in any HLS player (hls.js, Safari, video.js) without cookies or an API key, and stops working after 4 hours. A browser on any origin can load it directly, and requests to it don't count against your API key's rate limit.

@@ -3,6 +3,7 @@ import type {
   TPublicApiAssetParam,
   TPublicApiAssetUploadResponse,
   TPublicApiAssetsQuery,
+  TPublicApiCompleteAssetUploadResponse,
   TPublicApiCreateAsset,
   TPublicApiCreateDocumentUpload,
   TPublicApiUpdateAsset
@@ -11,7 +12,7 @@ import type { TAsset } from '@cio/db/types';
 
 import { randomUUID } from 'node:crypto';
 
-import { createAsset, createHlsAssetPlaceholder, deleteAsset } from '@cio/db/queries/assets';
+import { createAsset, createHlsAssetPlaceholder, deleteAsset, getAssetById } from '@cio/db/queries/assets';
 import {
   deleteAssetService,
   getAssetService,
@@ -29,6 +30,7 @@ import {
   toPublicApiPagination
 } from '@api/services/v1/shared';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { completeVideoUpload, describeUnacceptedVideoStages } from '@cio/core/services/assets/video-upload';
 
 const EXTENSION_BY_MIME_TYPE: Record<TPublicApiCreateAsset['mimeType'], string> = {
   'video/mp4': 'mp4',
@@ -206,4 +208,38 @@ export async function deletePublicApiAssetService(orgId: string, actorId: string
   await assertOrgAdmin(orgId, actorId);
 
   return toPublicAsset(await deleteAssetService(orgId, params.assetId));
+}
+
+/**
+ * Completes a reserved video upload and starts its processing, so the video is ready in the media library
+ * whether or not a lesson uses it. Media processing starts in the background; HLS encoding waits its turn if
+ * the organization is already encoding another video. Safe to repeat: if a processing stage could not be
+ * queued, the upload stays recorded and a later call queues the missing stage.
+ * @throws AppError 404, 400, 409 or 413 as `completeVideoUpload` does, and 503
+ * `MEDIA_PROCESSING_NOT_QUEUED` when media processing or encoding could not be queued.
+ */
+export async function completePublicApiVideoUploadService(
+  orgId: string,
+  actorId: string | null,
+  assetId: string
+): Promise<TPublicApiCompleteAssetUploadResponse> {
+  assertAutomationActor(actorId);
+  const completion = await completeVideoUpload(orgId, actorId, assetId, 'queued');
+
+  if (completion.unacceptedStages.length > 0) {
+    const stages = describeUnacceptedVideoStages(completion.unacceptedStages);
+
+    throw new AppError(
+      `The video was uploaded, but its ${stages} could not be queued. Call complete again with this assetId to retry.`,
+      ErrorCodes.MEDIA_PROCESSING_NOT_QUEUED,
+      503
+    );
+  }
+
+  const asset = await getAssetById(assetId, orgId);
+  if (!asset) {
+    throw new AppError('Asset not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return { assetId, status: asset.status, hlsStatus: asset.hlsStatus };
 }

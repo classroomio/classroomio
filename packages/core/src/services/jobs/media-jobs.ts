@@ -1,5 +1,5 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import { getThumbnailSourceKey } from '@cio/utils/functions';
+import { getThumbnailSourceKey, isTranscriptionConfigured } from '@cio/utils/functions';
 import { JOB_STATUS, type JobEnvelope, type JobStatus, suggestNextPollMs } from '@cio/jobs/status';
 import {
   createMediaJob,
@@ -34,12 +34,12 @@ export interface StartTranscriptionOnlyMediaJobInput {
 
 /**
  * Manual transcription: new `media_job` + extract-audio → transcribe-audio only.
- * Requires OpenAI key, upload video asset, and no other active media_job for
+ * Requires a transcription provider key, upload video asset, and no other active media_job for
  * the asset. Transcription never spins up a Fly machine, so it isn't gated by
  * an organization-wide cap — only HLS encoding is (see `media-hls.ts`).
  */
 export async function startTranscriptionOnlyMediaJob(input: StartTranscriptionOnlyMediaJobInput): Promise<TMediaJob> {
-  if (!process.env.OPENAI_API_KEY) {
+  if (!isTranscriptionConfigured(process.env)) {
     throw new AppError('Transcription not configured', ErrorCodes.OPENAI_KEY_MISSING, 503);
   }
 
@@ -222,12 +222,37 @@ export interface StartMediaJobInput {
   assetId: string;
   storageKey: string;
   triggeredByProfileId: string | null;
-  /** Set to false for assets without an OpenAI key (skip transcribe leg). */
+  /** Set to false for assets without a transcription key (skip transcribe leg). */
   withTranscription?: boolean;
 }
 
 /**
- * Create a `media_job` row and enqueue the BullMQ flow. Falls back to a
+ * How long a queued pipeline row with no recorded flow can sit before a retry resumes its submission
+ * instead of waiting on the active-job guard. Rows are created in a transaction before their flow is
+ * enqueued, so a worker interrupted in between leaves one with no root job id; a flow whose ids were
+ * never recorded looks the same. While the row is still counted active (30 minutes), a retry after this
+ * delay enqueues the pipeline again for the same row, after refreshing the row so only one caller resumes
+ * it. The pipeline's job ids come from the row, so a flow that was enqueued but never recorded is not added a
+ * second time. Older rows are treated as dead and a retry creates a new row instead.
+ */
+export const MEDIA_JOB_RESUME_AFTER_MS = 60_000;
+
+export function isStaleUnsubmittedPipelineJob(job: {
+  kind?: string | null;
+  status?: string | null;
+  rootJobId?: string | null;
+  updatedAt?: string | null;
+}): boolean {
+  if (job.kind !== 'pipeline' || job.status !== 'queued' || job.rootJobId) return false;
+
+  const updatedAtMs = job.updatedAt ? Date.parse(job.updatedAt) : Number.NaN;
+
+  return !Number.isNaN(updatedAtMs) && Date.now() - updatedAtMs > MEDIA_JOB_RESUME_AFTER_MS;
+}
+
+/**
+ * Create a `media_job` row (or resume a stale queued one whose flow was never recorded) and enqueue
+ * the BullMQ flow. Falls back to a
  * persisted `queued` row with no BullMQ job id when Redis is unavailable so
  * the API returns a stable status envelope and a follow-up `start` worker
  * can pick it up later. The enqueue itself fails loudly (the DB row stays
@@ -250,7 +275,15 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<TMediaJo
 
     const hasActive = await hasActiveMediaJobForAsset(input.assetId, input.organizationId, { dbClient: tx });
     if (hasActive) {
-      throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+      const existingJobs = await listLatestMediaJobsByAsset(input.assetId, input.organizationId, tx);
+      const resumableJob = existingJobs.find(isStaleUnsubmittedPipelineJob);
+      if (!resumableJob) {
+        throw new AppError('A media job is already running for this asset', ErrorCodes.CONFLICT, 409);
+      }
+
+      const claimedJob = await updateMediaJob(resumableJob.id, {}, tx);
+
+      return claimedJob ?? resumableJob;
     }
 
     return createMediaJob(
@@ -443,7 +476,7 @@ export interface StartYoutubeCaptionsJobInput {
 
 /**
  * Create a `media_job` row and enqueue a YouTube captions fetch job.
- * Used by `createAssetFromUploadService` when a YouTube asset is created.
+ * Called when a teacher or the lesson transcript flow requests YouTube captions.
  * No-ops gracefully when Redis or the provider key is missing.
  */
 export async function startYoutubeCaptionsJob(input: StartYoutubeCaptionsJobInput): Promise<TMediaJob> {
