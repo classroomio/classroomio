@@ -72,7 +72,10 @@ vi.mock('@cio/core/config/dashboard-url', () => ({
   buildOrgInviteLink: vi.fn((token: string) => `https://app.test/invite/${encodeURIComponent(token)}`)
 }));
 vi.mock('@cio/db/queries/limits', () => ({ listAccountTeamSeatEmails: vi.fn(async () => []) }));
-vi.mock('@api/services/organization/team-limit', () => ({ assertTeamMemberCapacityOrThrow: vi.fn() }));
+vi.mock('@api/services/organization/team-limit', () => ({
+  assertTeamMemberCapacityOrThrow: vi.fn(),
+  accountAlreadyHoldsTeamSeat: vi.fn(async () => false)
+}));
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: vi.fn(),
   buildStudentMilestoneNotification: vi.fn(() => null),

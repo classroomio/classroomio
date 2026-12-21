@@ -37,7 +37,7 @@ function toPublicTemplateCard(card: InternalTemplateCard, source: PublicTemplate
     ...rest,
     source,
     shareScope: templateShareScope,
-    ...(source === 'account' ? {} : { sourceOrg: sourceOrg ?? null })
+    sourceOrg: source === 'account' ? (sourceOrg ?? null) : null
   };
 }
 

@@ -2449,7 +2449,7 @@ export const transcriptionUsage = pgTable(
       minValue: 1,
       cache: 1
     }),
-    orgId: uuid('org_id').notNull(),
+    orgId: uuid('org_id'),
     accountOrgId: uuid('account_org_id').notNull(),
     mediaJobId: uuid('media_job_id').notNull(),
     assetId: uuid('asset_id'),
@@ -2466,7 +2466,7 @@ export const transcriptionUsage = pgTable(
       columns: [table.orgId],
       foreignColumns: [organization.id],
       name: 'transcription_usage_org_id_fkey'
-    }).onDelete('cascade'),
+    }).onDelete('set null'),
     foreignKey({
       columns: [table.accountOrgId],
       foreignColumns: [organization.id],

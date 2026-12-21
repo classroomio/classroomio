@@ -50,7 +50,7 @@ import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
 import { assertStudentCapacityOrThrow } from './student-limit';
-import { assertTeamMemberCapacityOrThrow } from './team-limit';
+import { accountAlreadyHoldsTeamSeat, assertTeamMemberCapacityOrThrow } from './team-limit';
 import { listAccountTeamSeatEmails } from '@cio/db/queries/limits';
 import { scheduleLearningPathProgressSync } from '@api/services/learning-path/progress-sync-jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
@@ -226,6 +226,13 @@ async function assertTeamSeatForInviteRole(
 
     return;
   }
+
+  const alreadyHoldsSeat = await accountAlreadyHoldsTeamSeat(
+    params.orgId,
+    { profileId: params.profileId, email: params.email },
+    tx
+  );
+  if (alreadyHoldsSeat) return;
 
   const pendingInviteEmails = await listPendingTeamMemberInviteEmails(params.orgId, tx);
   const holdsReservedSeat = pendingInviteEmails.includes(params.email);

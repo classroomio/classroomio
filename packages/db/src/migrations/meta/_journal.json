@@ -519,13 +519,6 @@
       "when": 1797537301309,
       "tag": "0073_plan_model_starter_growth_scale",
       "breakpoints": true
-    },
-    {
-      "idx": 74,
-      "version": "7",
-      "when": 1797766853155,
-      "tag": "0074_course_template_share_scope",
-      "breakpoints": true
     }
   ]
 }

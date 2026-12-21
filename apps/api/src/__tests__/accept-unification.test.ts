@@ -20,7 +20,10 @@ vi.mock('@cio/db/queries/organization', () => ({
   listPendingTeamMemberInviteEmails: vi.fn(async () => [])
 }));
 
-vi.mock('@api/services/organization/team-limit', () => ({ assertTeamMemberCapacityOrThrow: vi.fn() }));
+vi.mock('@api/services/organization/team-limit', () => ({
+  assertTeamMemberCapacityOrThrow: vi.fn(),
+  accountAlreadyHoldsTeamSeat: vi.fn(async () => false)
+}));
 
 vi.mock('@cio/db/queries/course', () => ({
   getCourseById: vi.fn(),
@@ -170,6 +173,7 @@ import {
   runBindingSideEffects
 } from '@api/services/organization/invite-binding';
 import { markUserAndProfileEmailVerified } from '@cio/db/queries/auth/profile';
+import { accountAlreadyHoldsTeamSeat, assertTeamMemberCapacityOrThrow } from '@api/services/organization/team-limit';
 import {
   acceptLinkInvite,
   acceptOrganizationInvite,
@@ -427,6 +431,20 @@ describe('org link acceptance never fulfils', () => {
       invite: { id: 'link-1', organizationId: ORG_ID, roleId: ROLE.TUTOR, isRevoked: false },
       organization: { id: ORG_ID, siteName: 'acme' }
     } as never);
+  });
+
+  it('takes no new team seat when the person already holds one elsewhere in the account', async () => {
+    vi.mocked(accountAlreadyHoldsTeamSeat).mockResolvedValueOnce(true);
+
+    await acceptLinkInvite('token-1', USER as never);
+
+    expect(assertTeamMemberCapacityOrThrow).not.toHaveBeenCalled();
+  });
+
+  it('asks for a new team seat when the person holds none in the account', async () => {
+    await acceptLinkInvite('token-1', USER as never);
+
+    expect(assertTeamMemberCapacityOrThrow).toHaveBeenCalledWith(ORG_ID, 1, expect.anything());
   });
 
   it('binds with unproven identity and applies the link role', async () => {

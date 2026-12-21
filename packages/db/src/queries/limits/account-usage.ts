@@ -367,3 +367,30 @@ export async function listAccountTeamSeatEmails(orgId: string, dbClient: DbOrTxC
 
   return [...new Set(emails.map((email) => email.toLowerCase()))];
 }
+
+/** Whether this person already holds an admin or tutor seat in any of the account's organizations. */
+export async function holdsAccountTeamSeat(
+  orgIds: string[],
+  person: { profileId: string; email: string },
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  if (orgIds.length === 0) return false;
+
+  const [row] = await dbClient
+    .select({ id: schema.organizationmember.id })
+    .from(schema.organizationmember)
+    .where(
+      and(
+        inArray(schema.organizationmember.organizationId, orgIds),
+        inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+        ne(schema.organizationmember.status, 'ARCHIVED'),
+        or(
+          eq(schema.organizationmember.profileId, person.profileId),
+          sql`lower(${schema.organizationmember.email}) = ${person.email.toLowerCase()}`
+        )
+      )
+    )
+    .limit(1);
+
+  return Boolean(row);
+}

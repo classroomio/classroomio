@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -165,13 +165,24 @@ export async function sumTranscriptionMinutesUsed(
 
 /**
  * Minutes held by transcription runs that are queued or running and not yet charged, estimated from each video's
- * duration in whole minutes, at least one minute per run.
+ * duration in whole minutes, at least one minute per run. Besides requested runs, it holds the minutes of automatic
+ * runs whose transcription step is in flight. When `perspectiveMediaJobId` names a run asking whether it can proceed,
+ * that run's own hold is left out, and an in-flight automatic run counts only if it started first, so two runs
+ * cannot both pass for minutes that cover one.
  */
 export async function sumPendingTranscriptionMinutes(
   accountOrgIds: string[],
+  perspectiveMediaJobId?: string,
   dbClient: DbOrTxClient = db
 ): Promise<number> {
   if (accountOrgIds.length === 0) return 0;
+
+  const ownStepStart = perspectiveMediaJobId
+    ? sql`(SELECT own.started_at FROM ${schema.jobStep} own WHERE own.domain = 'media' AND own.step_key = 'transcribe-audio' AND own.run_id = ${perspectiveMediaJobId})`
+    : sql`NULL`;
+  const startedBeforeSelf = perspectiveMediaJobId
+    ? sql`AND (step.started_at < ${ownStepStart} OR (step.started_at = ${ownStepStart} AND step.run_id < ${perspectiveMediaJobId}))`
+    : sql``;
 
   const [row] = await dbClient
     .select({
@@ -182,9 +193,10 @@ export async function sumPendingTranscriptionMinutes(
     .where(
       and(
         inArray(schema.mediaJob.organizationId, accountOrgIds),
-        eq(schema.mediaJob.kind, 'transcription'),
         inArray(schema.mediaJob.status, ['queued', 'running']),
-        sql`NOT EXISTS (SELECT 1 FROM ${schema.transcriptionUsage} WHERE ${schema.transcriptionUsage.mediaJobId} = ${schema.mediaJob.id})`
+        perspectiveMediaJobId ? ne(schema.mediaJob.id, perspectiveMediaJobId) : undefined,
+        sql`NOT EXISTS (SELECT 1 FROM ${schema.transcriptionUsage} WHERE ${schema.transcriptionUsage.mediaJobId} = ${schema.mediaJob.id})`,
+        sql`(${schema.mediaJob.kind} = 'transcription' OR EXISTS (SELECT 1 FROM ${schema.jobStep} step WHERE step.domain = 'media' AND step.step_key = 'transcribe-audio' AND step.status = 'running' AND step.run_id = ${schema.mediaJob.id} ${startedBeforeSelf}))`
       )
     );
 
@@ -265,7 +277,7 @@ export async function listTranscriptionUsage(accountOrgId: string, limit = 50, d
       createdAt: schema.transcriptionUsage.createdAt
     })
     .from(schema.transcriptionUsage)
-    .innerJoin(schema.organization, eq(schema.organization.id, schema.transcriptionUsage.orgId))
+    .leftJoin(schema.organization, eq(schema.organization.id, schema.transcriptionUsage.orgId))
     .leftJoin(schema.asset, eq(schema.asset.id, schema.transcriptionUsage.assetId))
     .leftJoin(schema.profile, eq(schema.profile.id, schema.transcriptionUsage.triggeredBy))
     .where(eq(schema.transcriptionUsage.accountOrgId, accountOrgId))

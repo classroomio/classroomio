@@ -20,8 +20,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({
-  canAffordTranscription: async (orgId: string, durationSeconds: number) => {
-    state.affordabilityChecks.push({ orgId, durationSeconds });
+  canAffordTranscription: async (orgId: string, durationSeconds: number, mediaJobId?: string) => {
+    state.affordabilityChecks.push({ orgId, durationSeconds, mediaJobId });
 
     return state.affordable;
   },
@@ -159,7 +159,9 @@ describe('processTranscribeAudio with AssemblyAI', () => {
 
     await processTranscribeAudio(payload);
 
-    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 7_200 }]);
+    expect(state.affordabilityChecks).toEqual([
+      { orgId: payload.actorContext.organizationId, durationSeconds: 7_200, mediaJobId: payload.mediaJobId }
+    ]);
   });
 
   it('falls back to the stored duration when the audio cannot be probed', async () => {
@@ -172,7 +174,9 @@ describe('processTranscribeAudio with AssemblyAI', () => {
 
     await processTranscribeAudio(payload);
 
-    expect(state.affordabilityChecks).toEqual([{ orgId: payload.actorContext.organizationId, durationSeconds: 600 }]);
+    expect(state.affordabilityChecks).toEqual([
+      { orgId: payload.actorContext.organizationId, durationSeconds: 600, mediaJobId: payload.mediaJobId }
+    ]);
   });
 
   it('skips the provider and charges nothing when the account has no minutes left', async () => {

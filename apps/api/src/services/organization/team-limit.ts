@@ -2,7 +2,18 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import { countAccountTeamSeats, lockAccountRoot } from '@cio/db/queries/limits';
+import { countAccountTeamSeats, holdsAccountTeamSeat, lockAccountRoot } from '@cio/db/queries/limits';
+
+/** Whether this person already holds an admin or tutor seat in the account, so joining another academy adds none. */
+export async function accountAlreadyHoldsTeamSeat(
+  orgId: string,
+  person: { profileId: string; email: string },
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+
+  return holdsAccountTeamSeat(effective.accountOrgIds, person, dbClient);
+}
 
 export type TeamMemberCapacityOptions = {
   includePendingInvites?: boolean;

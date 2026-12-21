@@ -43,8 +43,12 @@ export const ZPublicApiTranscriptionHistoryResponse = z.object({
     .array(
       z.object({
         id: z.number().int(),
-        orgId: z.string().uuid().describe('The organization whose video was transcribed.'),
-        orgName: z.string().describe('Name of that organization.'),
+        orgId: z
+          .string()
+          .uuid()
+          .nullable()
+          .describe('The organization whose video was transcribed; null once it was deleted.'),
+        orgName: z.string().nullable().describe('Name of that organization; null once it was deleted.'),
         assetId: z.string().uuid().nullable(),
         assetTitle: z.string().nullable().describe('Video title; null when the video was deleted.'),
         triggeredByName: z.string().nullable(),

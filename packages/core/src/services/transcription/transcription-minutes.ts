@@ -83,7 +83,12 @@ function availableMinutes(pool: TMinutePool): number {
   return Math.max(0, includedMinutesLeft(pool) + pool.purchasedMinutes - pool.pendingMinutes);
 }
 
-async function readMinutePool(orgId: string, dbClient: DbOrTxClient, lock: boolean): Promise<TMinutePool> {
+async function readMinutePool(
+  orgId: string,
+  dbClient: DbOrTxClient,
+  lock: boolean,
+  perspectiveMediaJobId?: string
+): Promise<TMinutePool> {
   const effective = await getEffectiveOrgLimits(orgId, dbClient);
   const balance = lock
     ? await lockTranscriptionBalance(effective.accountRootId, dbClient)
@@ -93,7 +98,7 @@ async function readMinutePool(orgId: string, dbClient: DbOrTxClient, lock: boole
     startOfCurrentMonthUtc(),
     dbClient
   );
-  const pendingMinutes = await sumPendingTranscriptionMinutes(effective.accountOrgIds, dbClient);
+  const pendingMinutes = await sumPendingTranscriptionMinutes(effective.accountOrgIds, perspectiveMediaJobId, dbClient);
 
   return {
     planName: effective.planName,
@@ -171,16 +176,21 @@ export async function assertCanStartTranscription(
 
 /**
  * Whether the account can pay for transcribing a video of this length right now. Used before an automatic run reaches
- * the provider, since a run nobody asked for must not spend minutes the account doesn't have.
+ * the provider, since a run nobody asked for must not spend minutes the account doesn't have. Pass the run's own
+ * `mediaJobId` so its reserved minutes don't count against it and a run that was already charged, such as a retry after
+ * a later failure, is always allowed to finish.
  */
 export async function canAffordTranscription(
   orgId: string,
   durationSeconds: number | null | undefined,
+  mediaJobId?: string,
   dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   if (!isMetered()) return true;
 
-  const pool = await readMinutePool(orgId, dbClient, false);
+  if (mediaJobId && (await findTranscriptionUsageByMediaJob(mediaJobId, dbClient))) return true;
+
+  const pool = await readMinutePool(orgId, dbClient, false, mediaJobId);
   const needed = transcriptionMinutesForDuration(durationSeconds);
 
   return needed <= availableMinutes(pool);

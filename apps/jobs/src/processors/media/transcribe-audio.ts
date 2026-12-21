@@ -284,7 +284,7 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     const audio: ExtractedAudio = { bucket: extractResult.bucket, key: extractResult.key };
     const measuredSeconds = await measureAudioSeconds(audio);
     const affordabilitySeconds = measuredSeconds ?? (await storedDurationSeconds(mediaJobId));
-    const affordable = await canAffordTranscription(actorContext.organizationId, affordabilitySeconds);
+    const affordable = await canAffordTranscription(actorContext.organizationId, affordabilitySeconds, mediaJobId);
 
     if (!affordable) {
       await skipTranscription(mediaJobId, 'transcription-skipped-no-minutes');
