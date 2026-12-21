@@ -84,6 +84,22 @@ describe('toHtmlContent', () => {
     expect(toHtmlContent(content)).toBe(`<svg>${fragments}</svg>After<br>more`);
   });
 
+  it('keeps repeated CDATA openers with no later > outside an SVG diagram unchanged', () => {
+    const content = `<p>x</p>${'<![CDATA['.repeat(2000)}`;
+
+    expect(toHtmlContent(content)).toBe(content);
+  });
+
+  it('keeps repeated unterminated comment openers unchanged', () => {
+    const content = `<p>x</p>${'<!--'.repeat(2000)}`;
+
+    expect(toHtmlContent(content)).toBe(content);
+  });
+
+  it('keeps a terminated comment intact and still converts the break after it', () => {
+    expect(toHtmlContent('<b><!-- one -->\nNext <!-- two</b>')).toBe('<b><!-- one --><br>Next <!-- two</b>');
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 

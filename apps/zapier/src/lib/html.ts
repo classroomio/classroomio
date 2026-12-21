@@ -70,6 +70,8 @@ function tokenizeHtml(html: string): THtmlToken[] {
   let index = 0;
   let svgDepth = 0;
   let cdataTerminatorMissing = false;
+  let hasNoLaterGreaterThan = false;
+  let commentTerminatorMissing = false;
 
   while (index < html.length) {
     if (html[index] !== '<') {
@@ -85,13 +87,17 @@ function tokenizeHtml(html: string): THtmlToken[] {
           tagEnd = readCdataEnd(html, index);
           if (tagEnd === null) cdataTerminatorMissing = true;
         }
-      } else {
+      } else if (!hasNoLaterGreaterThan) {
         const bogusCommentEnd = html.indexOf('>', index);
 
-        tagEnd = bogusCommentEnd === -1 ? null : bogusCommentEnd + 1;
+        if (bogusCommentEnd === -1) hasNoLaterGreaterThan = true;
+        else tagEnd = bogusCommentEnd + 1;
       }
+    } else if (commentTerminatorMissing && html.startsWith('<!--', index)) {
+      tagEnd = null;
     } else {
       tagEnd = readTagEnd(html, index);
+      if (tagEnd === null && html.startsWith('<!--', index)) commentTerminatorMissing = true;
     }
 
     if (tagEnd === null) {
