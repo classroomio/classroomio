@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import Building2 from '@lucide/svelte/icons/building-2';
   import ChartColumn from '@lucide/svelte/icons/chart-column';
   import House from '@lucide/svelte/icons/house';
   import List from '@lucide/svelte/icons/list';
   import Settings from '@lucide/svelte/icons/settings';
   import User from '@lucide/svelte/icons/user';
+
   type TicketStatus = 'new' | 'open' | 'pending';
 
   interface CompletedTraining {
@@ -115,9 +117,84 @@
     pending: 'Pending'
   };
 
+  interface CalloutPoint {
+    x: number;
+    y: number;
+    reach: number;
+    isFlipped: boolean;
+    labelWidth: number;
+  }
+
+  const CALLOUT_EDGE = 24;
+  const CALLOUT_LABEL_HEIGHT = 44;
+  const CALLOUT_LABEL_WIDTH = 300;
+  const CALLOUT_LABEL_GAP = 14;
+
+  const FIRST_TRAINED_ID = TICKETS.find((item) => item.completed.length > 0)?.id;
+
   let activeId = $state(TICKETS[0].id);
+  let stage: HTMLDivElement | undefined = $state();
+  let trainedBadge: HTMLSpanElement | undefined = $state();
+  let trainingsBlock: HTMLDivElement | undefined = $state();
+  let badgePoint = $state<CalloutPoint | null>(null);
+  let trainingsPoint = $state<CalloutPoint | null>(null);
 
   const ticket = $derived(TICKETS.find((item) => item.id === activeId) ?? TICKETS[0]);
+
+  /**
+   * Puts a callout label on the side of its line with more room, no wider than that room.
+   */
+  function placeLabel(x: number, stageWidth: number) {
+    const roomRight = stageWidth - x - CALLOUT_LABEL_GAP;
+    const roomLeft = x - CALLOUT_LABEL_GAP;
+    const isFlipped = roomRight < CALLOUT_LABEL_WIDTH && roomLeft > roomRight;
+    const labelWidth = Math.min(CALLOUT_LABEL_WIDTH, isFlipped ? roomLeft : roomRight);
+
+    return { isFlipped, labelWidth };
+  }
+
+  /**
+   * Places the callout dots on the first Trained badge and under the Completed trainings list.
+   */
+  function measureCallouts() {
+    if (!stage) return;
+
+    const stageBox = stage.getBoundingClientRect();
+    const badgeBox = trainedBadge?.getBoundingClientRect();
+    const trainingsBox = trainingsBlock?.getBoundingClientRect();
+    const isBadgeVisible = badgeBox && badgeBox.right > stageBox.left && badgeBox.left < stageBox.right;
+
+    if (isBadgeVisible) {
+      const x = badgeBox.left + badgeBox.width / 2 - stageBox.left;
+      const y = badgeBox.top - stageBox.top - 5;
+      badgePoint = { x, y, reach: y - CALLOUT_EDGE, ...placeLabel(x, stageBox.width) };
+    } else {
+      badgePoint = null;
+    }
+
+    if (trainingsBox) {
+      const y = trainingsBox.bottom - stageBox.top + 4;
+      const reach = stageBox.height - y - CALLOUT_EDGE - CALLOUT_LABEL_HEIGHT;
+      const x = trainingsBox.left + 24 - stageBox.left;
+      trainingsPoint = { x, y, reach, ...placeLabel(x, stageBox.width) };
+    } else {
+      trainingsPoint = null;
+    }
+  }
+
+  async function selectTicket(ticketId: string) {
+    activeId = ticketId;
+    await tick();
+    measureCallouts();
+  }
+
+  onMount(() => {
+    measureCallouts();
+    const observer = new ResizeObserver(measureCallouts);
+    observer.observe(stage!);
+
+    return () => observer.disconnect();
+  });
 </script>
 
 <section class="rails tt block" aria-label="Training status inside the support ticket">
@@ -129,152 +206,179 @@
     <p class="sub">With Zapier, completed trainings and scores land on the customer’s profile in your help desk.</p>
   </div>
 
-  <div class="tt-app">
-    <nav class="tt-rail" aria-hidden="true">
-      <span class="tt-logo"><span></span></span>
-      <span class="tt-icon"><House size={20} /></span>
-      <span class="tt-icon on"><List size={20} /></span>
-      <span class="tt-icon"><User size={20} /></span>
-      <span class="tt-icon"><Building2 size={20} /></span>
-      <span class="tt-icon"><ChartColumn size={20} /></span>
-      <span class="tt-icon tt-icon-end"><Settings size={20} /></span>
-    </nav>
+  <div class="tt-stage" bind:this={stage}>
+    <div class="tt-app">
+      <nav class="tt-rail" aria-hidden="true">
+        <span class="tt-logo"><span></span></span>
+        <span class="tt-icon"><House size={20} /></span>
+        <span class="tt-icon on"><List size={20} /></span>
+        <span class="tt-icon"><User size={20} /></span>
+        <span class="tt-icon"><Building2 size={20} /></span>
+        <span class="tt-icon"><ChartColumn size={20} /></span>
+        <span class="tt-icon tt-icon-end"><Settings size={20} /></span>
+      </nav>
 
-    <div class="tt-main">
-      <header class="tt-top">
-        <span class="tt-brand">{APP_NAME}</span>
-        <span class="tt-tab">
-          <span class="tt-status-dot tt-{ticket.status}"></span>
-          <span class="tt-tab-text">{ticket.customer} · {ticket.subject}</span>
-          <span class="tt-x">×</span>
-        </span>
-        <span class="tt-add">+ Add</span>
-        <span class="tt-top-end">
-          <span class="tt-search">Search</span>
-          <img src="/home/images/av-e.jpg" alt="" />
-        </span>
-      </header>
+      <div class="tt-main">
+        <header class="tt-top">
+          <span class="tt-brand">{APP_NAME}</span>
+          <span class="tt-tab">
+            <span class="tt-status-dot tt-{ticket.status}"></span>
+            <span class="tt-tab-text">{ticket.customer} · {ticket.subject}</span>
+            <span class="tt-x">×</span>
+          </span>
+          <span class="tt-add">+ Add</span>
+          <span class="tt-top-end">
+            <span class="tt-search">Search</span>
+            <img src="/home/images/av-e.jpg" alt="" />
+          </span>
+        </header>
 
-      <div class="tt-body">
-        <div class="tt-queue" role="group" aria-label="Your unsolved tickets">
-          <div class="tt-queue-head">
-            <b>Your unsolved tickets</b>
-            <span>{TICKETS.length}</span>
+        <div class="tt-body">
+          <div class="tt-queue" role="group" aria-label="Your unsolved tickets" onscroll={measureCallouts}>
+            <div class="tt-queue-head">
+              <b>Your unsolved tickets</b>
+              <span>{TICKETS.length}</span>
+            </div>
+            {#each TICKETS as item (item.id)}
+              {@const isTrained = item.completed.length > 0}
+              <button
+                type="button"
+                class="tt-row"
+                class:on={item.id === activeId}
+                aria-pressed={item.id === activeId}
+                onclick={() => selectTicket(item.id)}
+              >
+                <img src={item.avatar} alt="" />
+                <span class="tt-row-text">
+                  <span class="tt-row-top">
+                    <b>{item.customer}</b>
+                    {#if item.id === FIRST_TRAINED_ID}
+                      <span class="tt-trained" bind:this={trainedBadge}>Trained</span>
+                    {:else if isTrained}
+                      <span class="tt-trained">Trained</span>
+                    {/if}
+                  </span>
+                  <span class="tt-row-subject">{item.subject}</span>
+                  <span class="tt-row-meta">
+                    <span class="tt-status tt-{item.status}">{STATUS_LABELS[item.status]}</span>
+                    #{item.number}
+                  </span>
+                </span>
+              </button>
+            {/each}
           </div>
-          {#each TICKETS as item (item.id)}
-            {@const isTrained = item.completed.length > 0}
-            <button
-              type="button"
-              class="tt-row"
-              class:on={item.id === activeId}
-              aria-pressed={item.id === activeId}
-              onclick={() => (activeId = item.id)}
-            >
-              <img src={item.avatar} alt="" />
-              <span class="tt-row-text">
-                <span class="tt-row-top">
-                  <b>{item.customer}</b>
-                  {#if isTrained}<span class="tt-trained">Trained</span>{/if}
-                </span>
-                <span class="tt-row-subject">{item.subject}</span>
-                <span class="tt-row-meta">
-                  <span class="tt-status tt-{item.status}">{STATUS_LABELS[item.status]}</span>
-                  #{item.number}
-                </span>
-              </span>
-            </button>
-          {/each}
-        </div>
 
-        {#key ticket.id}
-          <aside class="tt-props" aria-label="Ticket properties">
-            <div class="tt-field">
-              <span class="tt-label">Requester</span>
-              <span class="tt-value tt-person"><img src={ticket.avatar} alt="" />{ticket.customer}</span>
-            </div>
-            <div class="tt-field">
-              <span class="tt-label">Organization</span>
-              <span class="tt-value">{ticket.company}</span>
-            </div>
-            <div class="tt-field">
-              <span class="tt-label">Assignee</span>
-              <span class="tt-value">Support / Sam Carter</span>
-            </div>
-            <div class="tt-field">
-              <span class="tt-label">Tags</span>
-              <span class="tt-tags">
-                {#each ticket.tags as tag (tag)}<span>{tag}</span>{/each}
-              </span>
-            </div>
-            <div class="tt-pair">
+          {#key ticket.id}
+            <aside class="tt-props" aria-label="Ticket properties">
               <div class="tt-field">
-                <span class="tt-label">Type</span>
-                <span class="tt-value">{ticket.type}</span>
+                <span class="tt-label">Requester</span>
+                <span class="tt-value tt-person"><img src={ticket.avatar} alt="" />{ticket.customer}</span>
               </div>
               <div class="tt-field">
-                <span class="tt-label">Priority</span>
-                <span class="tt-value">{ticket.priority}</span>
+                <span class="tt-label">Organization</span>
+                <span class="tt-value">{ticket.company}</span>
               </div>
-            </div>
-
-            <div class="tt-trainings">
-              <div class="tt-trainings-head">
-                <span class="tt-label">Completed trainings</span>
-                <span class="tt-source">ClassroomIO</span>
+              <div class="tt-field">
+                <span class="tt-label">Assignee</span>
+                <span class="tt-value">Support / Sam Carter</span>
               </div>
-              {#if ticket.completed.length === 0}
-                <p class="tt-none">None yet</p>
-              {:else}
-                <ul>
-                  {#each ticket.completed as training, index (training.title)}
-                    <li style="--tt-delay: {index * 70}ms">
-                      <span class="tt-check">✓</span>
-                      <span class="tt-training-text">
-                        <b>{training.title}</b>
-                        <span>{training.score} · {training.date}</span>
-                      </span>
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            </div>
-          </aside>
-
-          <div class="tt-thread">
-            <div class="tt-thread-top">
-              <h3>{ticket.subject}</h3>
-              <span class="tt-status tt-{ticket.status}">{STATUS_LABELS[ticket.status]}</span>
-              <span class="tt-number">#{ticket.number}</span>
-            </div>
-
-            <div class="tt-message">
-              <img src={ticket.avatar} alt="" />
-              <div>
-                <div class="tt-message-head">
-                  <b>{ticket.customer}</b>
-                  <span>{ticket.received}</span>
+              <div class="tt-field">
+                <span class="tt-label">Tags</span>
+                <span class="tt-tags">
+                  {#each ticket.tags as tag (tag)}<span>{tag}</span>{/each}
+                </span>
+              </div>
+              <div class="tt-pair">
+                <div class="tt-field">
+                  <span class="tt-label">Type</span>
+                  <span class="tt-value">{ticket.type}</span>
                 </div>
-                <span class="tt-via">{ticket.email} · via email</span>
-                <p>{ticket.message}</p>
+                <div class="tt-field">
+                  <span class="tt-label">Priority</span>
+                  <span class="tt-value">{ticket.priority}</span>
+                </div>
+              </div>
+
+              <div class="tt-trainings" bind:this={trainingsBlock}>
+                <div class="tt-trainings-head">
+                  <span class="tt-label">Completed trainings</span>
+                  <span class="tt-source">ClassroomIO</span>
+                </div>
+                {#if ticket.completed.length === 0}
+                  <p class="tt-none">None yet</p>
+                {:else}
+                  <ul>
+                    {#each ticket.completed as training, index (training.title)}
+                      <li style="--tt-delay: {index * 70}ms">
+                        <span class="tt-check">✓</span>
+                        <span class="tt-training-text">
+                          <b>{training.title}</b>
+                          <span>{training.score} · {training.date}</span>
+                        </span>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+              </div>
+            </aside>
+
+            <div class="tt-thread">
+              <div class="tt-thread-top">
+                <h3>{ticket.subject}</h3>
+                <span class="tt-status tt-{ticket.status}">{STATUS_LABELS[ticket.status]}</span>
+                <span class="tt-number">#{ticket.number}</span>
+              </div>
+
+              <div class="tt-message">
+                <img src={ticket.avatar} alt="" />
+                <div>
+                  <div class="tt-message-head">
+                    <b>{ticket.customer}</b>
+                    <span>{ticket.received}</span>
+                  </div>
+                  <span class="tt-via">{ticket.email} · via email</span>
+                  <p>{ticket.message}</p>
+                </div>
+              </div>
+
+              <div class="tt-composer">
+                <div class="tt-composer-tabs">
+                  <span class="on">Public reply</span>
+                  <span>Internal note</span>
+                </div>
+                <div class="tt-composer-box"></div>
+              </div>
+
+              <div class="tt-footer">
+                <span class="tt-macro">Apply macro</span>
+                <span class="tt-submit">Submit as {STATUS_LABELS[ticket.status]} <i>▾</i></span>
               </div>
             </div>
-
-            <div class="tt-composer">
-              <div class="tt-composer-tabs">
-                <span class="on">Public reply</span>
-                <span>Internal note</span>
-              </div>
-              <div class="tt-composer-box"></div>
-            </div>
-
-            <div class="tt-footer">
-              <span class="tt-macro">Apply macro</span>
-              <span class="tt-submit">Submit as {STATUS_LABELS[ticket.status]} <i>▾</i></span>
-            </div>
-          </div>
-        {/key}
+          {/key}
+        </div>
       </div>
     </div>
+
+    {#if badgePoint}
+      <span
+        class="tt-callout tt-callout-up"
+        class:flip={badgePoint.isFlipped}
+        style="left: {badgePoint.x}px; top: {badgePoint.y}px; --tt-reach: {badgePoint.reach}px; --tt-label-width: {badgePoint.labelWidth}px"
+        aria-hidden="true"
+      >
+        <span class="tt-callout-text"><b>Trained badge</b>Shows who finished your courses</span>
+      </span>
+    {/if}
+    {#if trainingsPoint}
+      <span
+        class="tt-callout tt-callout-down"
+        class:flip={trainingsPoint.isFlipped}
+        style="left: {trainingsPoint.x}px; top: {trainingsPoint.y}px; --tt-reach: {trainingsPoint.reach}px; --tt-label-width: {trainingsPoint.labelWidth}px"
+        aria-hidden="true"
+      >
+        <span class="tt-callout-text"><b>Completed trainings</b>Each course, score and date, from ClassroomIO</span>
+      </span>
+    {/if}
   </div>
 </section>
 
@@ -284,7 +388,99 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 24px 64px;
     align-items: end;
-    margin-bottom: 48px;
+    margin-bottom: 8px;
+  }
+
+  .tt-stage {
+    position: relative;
+    padding: 96px 0 104px;
+  }
+
+  .tt-callout {
+    position: absolute;
+    z-index: 2;
+    width: 0;
+    pointer-events: none;
+    animation: tt-callout-in 0.6s var(--ease) both;
+  }
+
+  .tt-callout::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    width: 2px;
+    background: var(--blue);
+  }
+
+  .tt-callout::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 2px 8px rgba(5, 66, 204, 0.35);
+  }
+
+  .tt-callout-up::before {
+    bottom: 0;
+    height: var(--tt-reach);
+  }
+
+  .tt-callout-down::before {
+    top: 0;
+    height: var(--tt-reach);
+  }
+
+  .tt-callout-text {
+    position: absolute;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: max-content;
+    max-width: var(--tt-label-width);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .tt-callout-text b {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  .tt-callout-up .tt-callout-text {
+    top: calc(-1 * var(--tt-reach));
+  }
+
+  .tt-callout-down .tt-callout-text {
+    top: calc(var(--tt-reach) + 8px);
+    left: -1px;
+  }
+
+  .tt-callout.flip .tt-callout-text {
+    right: 14px;
+    left: auto;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .tt-callout-down.flip .tt-callout-text {
+    right: -1px;
+  }
+
+  @keyframes tt-callout-in {
+    from {
+      opacity: 0;
+    }
   }
 
   .tt-head .sub {
@@ -904,9 +1100,14 @@
     .tt-composer-box {
       height: 56px;
     }
+
+    .tt-thread {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .tt-callout,
     .tt-trainings li,
     .tt-message {
       animation: none;
