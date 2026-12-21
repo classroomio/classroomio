@@ -369,6 +369,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_assets' ||
     toolName === 'get_asset' ||
     toolName === 'get_asset_thumbnails' ||
+    toolName === 'get_course_migration' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
