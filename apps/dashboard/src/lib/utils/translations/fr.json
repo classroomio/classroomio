@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Documents ajoutés à la leçon",
       "transcript_unavailable": "Transcription indisponible",
       "transcription_disabled": "La transcription est désactivée pour cette organisation",
-      "transcription_minutes_exhausted": "Pas assez de minutes de transcription pour cette vidéo"
+      "transcription_minutes_exhausted": "Pas assez de minutes de transcription pour cette vidéo",
+      "transcription_failed": "La transcription a échoué"
     },
     "tags": {
       "group_created": "Groupe de balises créé",
@@ -5877,7 +5878,8 @@
         "date": "Date",
         "item": "Élément",
         "minutes": "Minutes",
-        "refunded": "Remboursé"
+        "refunded": "Remboursé",
+        "load_more": "Charger plus"
       }
     }
   },

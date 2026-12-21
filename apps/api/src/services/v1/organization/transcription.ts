@@ -1,4 +1,5 @@
 import type {
+  TPublicApiTranscriptionHistoryQuery,
   TPublicApiTranscriptionHistoryResponse,
   TPublicApiTranscriptionResponse,
   TPublicApiUpdateTranscription
@@ -32,9 +33,10 @@ export async function updatePublicApiTranscriptionService(
 
 export async function getPublicApiTranscriptionHistoryService(
   orgId: string,
-  actorId: string | null
+  actorId: string | null,
+  query: TPublicApiTranscriptionHistoryQuery
 ): Promise<TPublicApiTranscriptionHistoryResponse> {
   await assertOrgAdmin(orgId, actorId);
 
-  return getTranscriptionHistory(orgId);
+  return getTranscriptionHistory(orgId, query);
 }

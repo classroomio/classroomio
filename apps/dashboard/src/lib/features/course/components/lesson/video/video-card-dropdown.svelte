@@ -39,7 +39,7 @@
   import { encodeAndUploadHls1080 } from './hls-encoder';
   import { lessonVideoBus } from './lesson-video-bus.svelte';
   import { TRANSCRIPT_PANEL_ID } from './transcript-panel-definition';
-  import { getTranscriptionMenuState } from './transcription-state';
+  import { getFailedRunSnackbarKey, getTranscriptionMenuState } from './transcription-state';
   import TranscribeConfirmDialog from './transcribe-confirm-dialog.svelte';
 
   interface Props {
@@ -212,6 +212,7 @@
     if (latest.job.status === 'failed' || latest.job.status === 'canceled') {
       setIsTranscribing(false);
       refreshSummaryAfterJob();
+      notifyFailedRun(latest.job);
 
       return;
     }
@@ -232,10 +233,16 @@
           activePoller = null;
           setIsTranscribing(false);
           refreshSummaryAfterJob();
+          notifyFailedRun(envelope.job);
         }
       }
     });
     activePoller.start();
+  }
+
+  function notifyFailedRun(job: { status: string; error: { code: string } | null }) {
+    const key = getFailedRunSnackbarKey(job);
+    if (key) snackbar.error(key);
   }
 
   /** A finished run releases the minutes it was holding, so the menu must read the balance again. */

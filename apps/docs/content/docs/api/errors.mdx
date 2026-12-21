@@ -190,7 +190,7 @@ Status `403`, with `code` `TRANSCRIPTION_DISABLED`, from `POST /assets/{assetId}
 
 ### Not enough transcription minutes
 
-Status `402`, with `code` `TRANSCRIPTION_MINUTES_EXHAUSTED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the account doesn't have enough minutes left for it. A video uses one minute per started minute of audio, and minutes held by transcriptions already queued or running count as used. A linked YouTube video uses no minutes.
+Status `402`, with `code` `TRANSCRIPTION_MINUTES_EXHAUSTED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the account doesn't have enough minutes left for it. A video uses one minute per started minute of audio, and minutes held by transcriptions already queued or running count as used. A linked YouTube video uses no minutes. If the minutes run out after the request was accepted, the transcription job fails with the same code in its `error` instead of finishing, and the dashboard shows it.
 
 **Fix:** Check the balance with `GET /organization/transcription`. Included minutes reset on the first of each month (UTC). An admin can buy more minutes in **Settings → Video**; buying minutes isn't available through the API.
 

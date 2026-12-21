@@ -1702,7 +1702,8 @@
         "date": "Date",
         "item": "Item",
         "minutes": "Minutes",
-        "refunded": "Refunded"
+        "refunded": "Refunded",
+        "load_more": "Load more"
       }
     }
   },
@@ -6877,7 +6878,8 @@
       "transcript_save_failed": "Could not save transcript",
       "transcript_unavailable": "Transcript unavailable",
       "transcription_disabled": "Transcription is turned off for this organization",
-      "transcription_minutes_exhausted": "Not enough transcription minutes left for this video"
+      "transcription_minutes_exhausted": "Not enough transcription minutes left for this video",
+      "transcription_failed": "Transcription failed"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",

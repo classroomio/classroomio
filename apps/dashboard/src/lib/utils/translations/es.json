@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Documentos añadidos a la lección",
       "transcript_unavailable": "Transcripción no disponible",
       "transcription_disabled": "La transcripción está desactivada para esta organización",
-      "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video"
+      "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video",
+      "transcription_failed": "La transcripción falló"
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -5877,7 +5878,8 @@
         "date": "Fecha",
         "item": "Elemento",
         "minutes": "Minutos",
-        "refunded": "Reembolsado"
+        "refunded": "Reembolsado",
+        "load_more": "Cargar más"
       }
     }
   },

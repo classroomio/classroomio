@@ -287,7 +287,9 @@ async function filterOutKnownUnavailable(videos: LessonYoutubeVideo[]): Promise<
  * never starts one. An upload with a run queued or running is `fetching`; any other is `unavailable`.
  */
 async function warmMissingUploads(orgId: string, assetIds: string[]): Promise<PendingCaptionReason> {
-  const outcomes = await Promise.all(assetIds.map((assetId) => hasActiveMediaJobForAsset(assetId, orgId)));
+  const outcomes = await Promise.all(
+    assetIds.map((assetId) => hasActiveMediaJobForAsset(assetId, orgId, { transcribingOnly: true }))
+  );
 
   return outcomes.includes(true) ? 'fetching' : 'unavailable';
 }

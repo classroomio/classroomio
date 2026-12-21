@@ -13,6 +13,8 @@ class TranscriptionApi extends BaseApi {
   summaryOrgId = $state<string | null>(null);
   history = $state<TranscriptionHistoryData | null>(null);
   isSaving = $state(false);
+  isLoadingMoreHistory = $state(false);
+  private historyPage = 1;
   private pendingSummary: { orgId: string; request: Promise<void> } | null = null;
 
   /** Loads the organization's switch and the account's minutes, reusing what is already loaded for that org. */
@@ -40,13 +42,42 @@ class TranscriptionApi extends BaseApi {
   }
 
   async fetchHistory() {
+    this.historyPage = 1;
+
     await this.execute<GetTranscriptionHistoryRequest>({
-      requestFn: () => classroomio.organization.transcription.history.$get(),
+      requestFn: () => classroomio.organization.transcription.history.$get({ query: { page: '1' } }),
       logContext: 'fetching transcription history',
       onSuccess: (result) => {
         this.history = result.data;
       }
     });
+  }
+
+  async loadMoreHistory() {
+    if (!this.history || this.isLoadingMoreHistory) return;
+
+    const page = this.historyPage + 1;
+    this.isLoadingMoreHistory = true;
+
+    try {
+      await this.execute<GetTranscriptionHistoryRequest>({
+        requestFn: () => classroomio.organization.transcription.history.$get({ query: { page: String(page) } }),
+        logContext: 'loading more transcription history',
+        onSuccess: (result) => {
+          const current = this.history;
+          if (!current) return;
+
+          this.historyPage = page;
+          this.history = {
+            ...result.data,
+            usage: [...current.usage, ...result.data.usage],
+            purchases: [...current.purchases, ...result.data.purchases]
+          };
+        }
+      });
+    } finally {
+      this.isLoadingMoreHistory = false;
+    }
   }
 
   async setEnabled(orgId: string, enabled: boolean) {

@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Документы добавлены в урок",
       "transcript_unavailable": "Транскрипция недоступна",
       "transcription_disabled": "Транскрибация выключена для этой организации",
-      "transcription_minutes_exhausted": "Недостаточно минут транскрибации для этого видео"
+      "transcription_minutes_exhausted": "Недостаточно минут транскрибации для этого видео",
+      "transcription_failed": "Не удалось выполнить транскрибацию"
     },
     "tags": {
       "group_created": "Группа тегов создана.",
@@ -5877,7 +5878,8 @@
         "date": "Дата",
         "item": "Позиция",
         "minutes": "Минуты",
-        "refunded": "Возвращено"
+        "refunded": "Возвращено",
+        "load_more": "Загрузить ещё"
       }
     }
   },

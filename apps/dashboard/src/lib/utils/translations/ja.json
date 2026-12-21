@@ -1702,7 +1702,8 @@
         "date": "日付",
         "item": "項目",
         "minutes": "分",
-        "refunded": "返金済み"
+        "refunded": "返金済み",
+        "load_more": "さらに読み込む"
       }
     }
   },
@@ -6877,7 +6878,8 @@
       "transcript_save_failed": "トランスクリプトを保存できませんでした",
       "transcript_unavailable": "トランスクリプトは利用できません",
       "transcription_disabled": "この組織では文字起こしがオフになっています",
-      "transcription_minutes_exhausted": "この動画に必要な文字起こしの分数が足りません"
+      "transcription_minutes_exhausted": "この動画に必要な文字起こしの分数が足りません",
+      "transcription_failed": "文字起こしに失敗しました"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p レンディションが追加されました",

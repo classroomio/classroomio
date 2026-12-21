@@ -1,6 +1,7 @@
 import {
   PUBLIC_API_ORGANIZATION_OVERVIEW_SECTION_NOTES,
   ZPublicApiOrganizationOverviewQuery,
+  ZPublicApiTranscriptionHistoryQuery,
   ZPublicApiUpdateOrganization,
   ZPublicApiUpdateOrganizationCustomization,
   ZPublicApiUpdateTranscription
@@ -26,6 +27,7 @@ const UPDATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, id
 
 const updateOrganizationShape = ZPublicApiUpdateOrganization.shape as unknown as ZodRawShapeCompat;
 const updateCustomizationShape = ZPublicApiUpdateOrganizationCustomization.shape as unknown as ZodRawShapeCompat;
+const transcriptionHistoryShape = ZPublicApiTranscriptionHistoryQuery.shape as unknown as ZodRawShapeCompat;
 const updateTranscriptionShape = ZPublicApiUpdateTranscription.shape as unknown as ZodRawShapeCompat;
 
 export function registerOrganizationTools(server: McpServer, apiClient: ClassroomIoApiClient) {
@@ -88,10 +90,11 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
 
   server.tool(
     'get_transcription_history',
-    `List the transcriptions and the bought minute packs across the account, newest first: each transcription's video, organization, minutes used and when, and each pack's minutes, amount and refund; ${ORG_ADMIN_RULE}.`,
-    {},
+    `List a page of the transcriptions and the bought minute packs, newest first: each transcription's video, organization, minutes used and when, and each pack's minutes, amount and refund; ${ORG_ADMIN_RULE}. The primary organization sees the whole account; any other organization sees only its own transcriptions and no packs. Pass page and limit to read older rows; hasMoreUsage and hasMorePurchases say whether another page exists.`,
+    transcriptionHistoryShape,
     READ_ONLY,
-    async () => jsonContent(await apiClient.getTranscriptionHistory())
+    async (args) =>
+      jsonContent(await apiClient.getTranscriptionHistory(ZPublicApiTranscriptionHistoryQuery.parse(args)))
   );
 
   server.tool(

@@ -479,7 +479,8 @@
       "documents_added_to_lesson": "Đã thêm các tài liệu vào bài học",
       "transcript_unavailable": "Không có bản ghi",
       "transcription_disabled": "Phiên âm đang tắt cho tổ chức này",
-      "transcription_minutes_exhausted": "Không còn đủ phút phiên âm cho video này"
+      "transcription_minutes_exhausted": "Không còn đủ phút phiên âm cho video này",
+      "transcription_failed": "Phiên âm không thành công"
     },
     "tags": {
       "group_created": "Đã tạo nhóm thẻ",
@@ -5877,7 +5878,8 @@
         "date": "Ngày",
         "item": "Mục",
         "minutes": "Phút",
-        "refunded": "Đã hoàn tiền"
+        "refunded": "Đã hoàn tiền",
+        "load_more": "Tải thêm"
       }
     }
   },

@@ -1,13 +1,18 @@
 <script lang="ts">
+  import { Button } from '@cio/ui/base/button';
   import * as Table from '@cio/ui/base/table';
   import type { TranscriptionHistoryData } from '$features/settings/utils/types';
   import { t } from '$lib/utils/functions/translations';
 
   interface Props {
     history: TranscriptionHistoryData | null;
+    loadingMore?: boolean;
+    onLoadMore?: () => void;
   }
 
-  let { history }: Props = $props();
+  let { history, loadingMore = false, onLoadMore }: Props = $props();
+
+  const hasMore = $derived(Boolean(history?.hasMoreUsage || history?.hasMorePurchases));
 
   type HistoryRow = { id: string; date: string; label: string; detail: string; minutes: string; refunded: boolean };
 
@@ -81,4 +86,12 @@
       </Table.Body>
     </Table.Root>
   </div>
+
+  {#if hasMore}
+    <div class="mt-3 flex justify-center">
+      <Button variant="outline" size="sm" disabled={loadingMore} onclick={onLoadMore}>
+        {$t('settings.video.history.load_more')}
+      </Button>
+    </div>
+  {/if}
 </div>

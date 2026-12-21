@@ -1623,7 +1623,8 @@
         "date": "Tarih",
         "item": "Öğe",
         "minutes": "Dakika",
-        "refunded": "İade edildi"
+        "refunded": "İade edildi",
+        "load_more": "Daha fazla yükle"
       }
     }
   },
@@ -6653,7 +6654,8 @@
       "transcript_save_failed": "Transkript kaydedilemedi",
       "transcript_unavailable": "Transkript kullanılamıyor",
       "transcription_disabled": "Bu organizasyon için transkripsiyon kapalı",
-      "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı"
+      "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı",
+      "transcription_failed": "Transkripsiyon başarısız oldu"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p yorumlama eklendi",

@@ -35,8 +35,8 @@ function appFor(role: number) {
     .route('/', v1TranscriptionRouter);
 }
 
-function get(role: number) {
-  return appFor(role).request('/history');
+function get(role: number, query = '') {
+  return appFor(role).request(`/history${query}`);
 }
 
 const history = {
@@ -70,6 +70,21 @@ describe('GET /v1/organization/transcription/history', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true, data: history });
+  });
+
+  it('passes the page and size to the history, defaulting to the first page of 20', async () => {
+    await get(1, '?page=3&limit=10');
+    await get(1);
+
+    expect(mocks.getTranscriptionHistory).toHaveBeenNthCalledWith(1, orgId, { page: 3, limit: 10 });
+    expect(mocks.getTranscriptionHistory).toHaveBeenNthCalledWith(2, orgId, { page: 1, limit: 20 });
+  });
+
+  it('rejects a page size above 100', async () => {
+    const response = await get(1, '?limit=101');
+
+    expect(response.status).toBe(400);
+    expect(mocks.getTranscriptionHistory).not.toHaveBeenCalled();
   });
 
   it('rejects an actor who is not an organization admin', async () => {
