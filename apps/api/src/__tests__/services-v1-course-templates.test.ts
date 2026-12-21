@@ -17,6 +17,7 @@ const { PLATFORM_ORG_ID, mocks } = vi.hoisted(() => ({
     lockOrganizationForUpdate: vi.fn(),
     getOrganizationMemberRoleId: vi.fn(),
     getActiveOrganizationPlan: vi.fn(),
+    templateLimitOverride: { value: undefined as number | undefined },
     cloneCourse: vi.fn(),
     getOrganizationById: vi.fn(),
     upsertTemplateSettingSync: vi.fn()
@@ -65,6 +66,18 @@ vi.mock('@api/services/course/template-sharing-notify', () => ({
   notifyTemplateShared: mocks.notifyTemplateShared
 }));
 
+vi.mock('@cio/core/services/organization/effective-limits', () => ({
+  getEffectiveOrgLimits: async (orgId: string) => {
+    const plan = await mocks.getActiveOrganizationPlan(orgId);
+    const planLimit = getPlanLimit('templates', plan?.planName);
+
+    return {
+      planName: plan?.planName ?? null,
+      limits: { templates: { limit: mocks.templateLimitOverride.value ?? planLimit } }
+    };
+  }
+}));
+
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan,
   getOrganizationById: mocks.getOrganizationById,
@@ -81,6 +94,7 @@ vi.mock('@api/services/course/clone', () => ({ cloneCourse: mocks.cloneCourse })
 
 import { ROLE } from '@cio/utils/constants';
 import { PLAN } from '@cio/utils/plans/constants';
+import { getPlanLimit } from '@cio/utils/plans';
 import { ErrorCodes } from '@api/utils/errors';
 import {
   createCourseFromTemplateService,
@@ -125,6 +139,7 @@ const firstPage = { source: 'all' as const, page: 1, limit: 20 };
 
 describe('services/v1/courses/templates', () => {
   beforeEach(() => {
+    mocks.templateLimitOverride.value = undefined;
     vi.clearAllMocks();
     mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.ADMIN);
     mocks.getCourseById.mockResolvedValue([template()]);
@@ -355,6 +370,16 @@ describe('services/v1/courses/templates', () => {
         saveCourseAsTemplateService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { title: 'New' })
       ).rejects.toMatchObject({ statusCode: 403, code: ErrorCodes.UPGRADE_REQUIRED });
       expect(mocks.cloneCourse).not.toHaveBeenCalled();
+    });
+
+    it('uses the effective limit, so a granted template is accepted', async () => {
+      mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.BASIC });
+      mocks.countOrgTemplates.mockResolvedValue(1);
+      mocks.templateLimitOverride.value = 3;
+
+      await expect(
+        saveCourseAsTemplateService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { title: 'New' })
+      ).resolves.toBeDefined();
     });
 
     it.each([

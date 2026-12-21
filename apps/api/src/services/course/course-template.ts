@@ -25,10 +25,9 @@ import { getOrganizationFamilyRootId } from '@cio/db/queries/account';
 import { generateUniqueCourseSlug } from '@cio/core/services/course/landing-page';
 import { scheduleCoursePathsProgressSync } from '@cio/core/services/learning-path/progress-sync-jobs';
 import { env } from '@cio/core/config/env';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { isSelfEnrollmentAllowed } from '@cio/utils/functions';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
-import { getPlanLimit } from '@cio/utils/plans';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { slugifyTitle } from '@cio/utils/validation';
 
@@ -38,8 +37,8 @@ import { seedTemplateSettingBaseline } from '@api/services/course/template-sync'
 import { notifyTemplateShared } from '@api/services/course/template-sharing-notify';
 
 async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db) {
-  const plan = await getActiveOrganizationPlan(orgId, dbClient);
-  const limit = getPlanLimit('templates', plan?.planName);
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const limit = effective.limits.templates.limit;
   if (!Number.isFinite(limit)) return;
 
   const used = await countOrgTemplates(orgId, dbClient);
@@ -47,7 +46,7 @@ async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db
     capturePlanLimitReached({
       orgId,
       limitType: 'templates',
-      plan: plan?.planName,
+      plan: effective.planName,
       limit,
       current: used,
       blocked: true

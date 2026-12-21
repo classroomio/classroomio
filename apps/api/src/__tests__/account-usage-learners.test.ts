@@ -5,21 +5,18 @@ vi.mock('@cio/db/drizzle', () => ({
     select: vi.fn(() => ({ from: () => ({ where: () => ({ groupBy: async () => [] }) }) }))
   }
 }));
-vi.mock('@cio/db/queries/account', () => ({
-  listAccountOrgIds: vi.fn(),
-  listOrganizationActivity: vi.fn()
-}));
-vi.mock('@cio/db/queries/limits', () => ({ countStudentsByOrganization: vi.fn() }));
+vi.mock('@cio/db/queries/account', () => ({ listOrganizationActivity: vi.fn() }));
+vi.mock('@cio/db/queries/limits', () => ({ countStudentsByOrganization: vi.fn(), listAccountOrgIdsFor: vi.fn() }));
 vi.mock('@cio/core/services/organization/effective-limits', () => ({ getStudentSeatState: vi.fn() }));
 
-import { listAccountOrgIds, listOrganizationActivity } from '@cio/db/queries/account';
-import { countStudentsByOrganization } from '@cio/db/queries/limits';
+import { listOrganizationActivity } from '@cio/db/queries/account';
+import { countStudentsByOrganization, listAccountOrgIdsFor } from '@cio/db/queries/limits';
 import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 import { getAccountUsage } from '@api/services/account/quota';
 
 describe('getAccountUsage learner count', () => {
   beforeEach(() => {
-    vi.mocked(listAccountOrgIds).mockResolvedValue(['root', 'child']);
+    vi.mocked(listAccountOrgIdsFor).mockResolvedValue(['root', 'child']);
     vi.mocked(listOrganizationActivity).mockResolvedValue([]);
     vi.mocked(countStudentsByOrganization).mockResolvedValue(
       new Map([

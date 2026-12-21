@@ -152,7 +152,7 @@ export const v1CourseTemplateSharingRouter = new Hono()
   .post(
     '/:templateId/push-updates',
     describeRoute({
-      description: `Apply a template's latest changes to every course created from it, leaving untouched only the exercises that already have submissions; settings such as price, payment link and self-enrollment are never pushed; ${ORG_ADMIN_RULE}.`,
+      description: `Push a template's changes to its courses, except exercises with submissions, price, payment link and self-enrollment; ${ORG_ADMIN_RULE}.`,
       tags: [TAG],
       responses: {
         200: jsonResponse(

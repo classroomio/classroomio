@@ -13,7 +13,8 @@ const { PLATFORM_ORG_ID, mocks } = vi.hoisted(() => ({
     getOrganizationFamilyRootId: vi.fn(),
     notifyTemplateShared: vi.fn(),
     countOrgTemplates: vi.fn(),
-    getActiveOrganizationPlan: vi.fn()
+    getActiveOrganizationPlan: vi.fn(),
+    templateLimitOverride: { value: undefined as number | undefined }
   }
 }));
 
@@ -54,6 +55,18 @@ vi.mock('@cio/db/queries/account', () => ({
   listOrganizationsForAccount: vi.fn().mockResolvedValue([])
 }));
 
+vi.mock('@cio/core/services/organization/effective-limits', () => ({
+  getEffectiveOrgLimits: async (orgId: string) => {
+    const plan = await mocks.getActiveOrganizationPlan(orgId);
+    const planLimit = getPlanLimit('templates', plan?.planName);
+
+    return {
+      planName: plan?.planName ?? null,
+      limits: { templates: { limit: mocks.templateLimitOverride.value ?? planLimit } }
+    };
+  }
+}));
+
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan,
   getOrganizationMemberRoleId: vi.fn()
@@ -71,6 +84,7 @@ vi.mock('@api/services/course/template-sharing-notify', () => ({
 }));
 
 import { PLAN } from '@cio/utils/plans/constants';
+import { getPlanLimit } from '@cio/utils/plans';
 import { listAvailableTemplates, listCourseTemplates, setTemplateSharing } from '@api/services/course/course-template';
 
 const PRIMARY_ORG_ID = 'primary-org';

@@ -16,7 +16,6 @@ import type { Context, Next } from 'hono';
 
 import { Hono } from '@api/utils/hono';
 import { internalAddonsRouter } from '@api/routes/internal/addons';
-import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const PARENT_ID = '22222222-2222-4222-8222-222222222222';

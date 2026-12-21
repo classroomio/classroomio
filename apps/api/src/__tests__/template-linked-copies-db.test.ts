@@ -63,6 +63,7 @@ describe.skipIf(!hasDatabase)('template linked copies and share scope', () => {
 
       await db.delete(schema.course).where(inArray(schema.course.id, [template.id, ...copies.map((c) => c.id)]));
     } finally {
+      await db.delete(schema.group).where(inArray(schema.group.organizationId, organizationIds));
       await db.delete(schema.organization).where(inArray(schema.organization.id, organizationIds));
     }
   });

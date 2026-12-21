@@ -20,7 +20,6 @@ import { deleteSecondaryOrganization } from '@cio/db/queries/account';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
-import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
