@@ -24,13 +24,13 @@ function plainTextToHtml(text: string): string {
 
 type THtmlToken = { kind: 'tag' | 'text'; value: string };
 
+function readCdataEnd(html: string, start: number): number | null {
+  const cdataEnd = html.indexOf(']]>', start + 9);
+
+  return cdataEnd === -1 ? null : cdataEnd + 3;
+}
+
 function readTagEnd(html: string, start: number): number | null {
-  if (html.startsWith('<![CDATA[', start)) {
-    const cdataEnd = html.indexOf(']]>', start + 9);
-
-    return cdataEnd === -1 ? null : cdataEnd + 3;
-  }
-
   if (html.startsWith('<!--', start)) {
     const commentEnd = html.indexOf('-->', start + 4);
 
@@ -68,6 +68,8 @@ function tokenizeHtml(html: string): THtmlToken[] {
   const tokens: THtmlToken[] = [];
   let textStart = 0;
   let index = 0;
+  let svgDepth = 0;
+  let cdataTerminatorMissing = false;
 
   while (index < html.length) {
     if (html[index] !== '<') {
@@ -75,7 +77,22 @@ function tokenizeHtml(html: string): THtmlToken[] {
       continue;
     }
 
-    const tagEnd = readTagEnd(html, index);
+    let tagEnd: number | null = null;
+
+    if (html.startsWith('<![CDATA[', index)) {
+      if (svgDepth > 0) {
+        if (!cdataTerminatorMissing) {
+          tagEnd = readCdataEnd(html, index);
+          if (tagEnd === null) cdataTerminatorMissing = true;
+        }
+      } else {
+        const bogusCommentEnd = html.indexOf('>', index);
+
+        tagEnd = bogusCommentEnd === -1 ? null : bogusCommentEnd + 1;
+      }
+    } else {
+      tagEnd = readTagEnd(html, index);
+    }
 
     if (tagEnd === null) {
       index += 1;
@@ -84,7 +101,17 @@ function tokenizeHtml(html: string): THtmlToken[] {
 
     if (index > textStart) tokens.push({ kind: 'text', value: html.slice(textStart, index) });
 
-    tokens.push({ kind: 'tag', value: html.slice(index, tagEnd) });
+    const tagValue = html.slice(index, tagEnd);
+
+    tokens.push({ kind: 'tag', value: tagValue });
+
+    const tagName = readTagName(tagValue);
+
+    if (tagName?.name === 'svg') {
+      if (tagName.isClosing) svgDepth = Math.max(0, svgDepth - 1);
+      else if (!tagName.isSelfClosing) svgDepth += 1;
+    }
+
     index = tagEnd;
     textStart = index;
   }

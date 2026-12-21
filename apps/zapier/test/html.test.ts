@@ -73,6 +73,17 @@ describe('toHtmlContent', () => {
     );
   });
 
+  it('ends CDATA-like markup at the first > outside an SVG diagram', () => {
+    expect(toHtmlContent('<b><![CDATA[ a>\nNext]]>\nEnd')).toBe('<b><![CDATA[ a><br>Next]]><br>End');
+  });
+
+  it('keeps repeated unterminated CDATA openers inside an SVG diagram unchanged', () => {
+    const fragments = '<![CDATA[>'.repeat(2000);
+    const content = `<svg>${fragments}</svg>After\nmore`;
+
+    expect(toHtmlContent(content)).toBe(`<svg>${fragments}</svg>After<br>more`);
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 
