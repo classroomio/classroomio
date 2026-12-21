@@ -4,6 +4,10 @@
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
+  import RecordingCourseReel from '$lib/components/homepage/recording-course-reel.svelte';
+  import OnboardingLead from '$lib/components/homepage/onboarding-lead.svelte';
+  import TrainingInTheTicket from '$lib/components/homepage/training-in-the-ticket.svelte';
+  import Academies from '$lib/components/homepage/academies.svelte';
 
   const HERO_SCRIPT = '/home/app.js';
   const HERO_FALLBACK_MS = 4000;
@@ -521,6 +525,10 @@
       </div>
     </div>
   </section>
+
+  <OnboardingLead />
+  <TrainingInTheTicket />
+  <RecordingCourseReel />
 
   <!-- FEATURES · bento -->
   <section class="rails bx-sec block" id="distribute" aria-label="Key features">
@@ -1890,10 +1898,11 @@
   <section class="rails block" id="developers">
     <div class="dev">
       <div class="dev-copy">
-        <span class="tag-sm">For developers</span>
-        <h2 class="h2" data-split>API, Webhooks, <span class="tone">MCP.</span></h2>
+        <span class="tag-sm">Automation</span>
+        <h2 class="h2" data-split>Automate <span class="tone">everything.</span></h2>
         <p class="sub" data-in>
-          Connect ClassroomIO to your own application, the tools your team already uses, and your AI client.
+          Ask your AI assistant to build and publish courses over MCP. Enroll people from your own app with the REST
+          API, react to course events with webhooks, and connect the tools your team already uses through Zapier.
         </p>
         <ul class="dev-list" data-in>
           <li>
@@ -2040,6 +2049,8 @@
       </div>
     </div>
   </section>
+
+  <Academies />
 
   <StoryCarousel toneWord="ClassroomIO." sectionClass="rails block" />
 
