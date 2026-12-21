@@ -1898,10 +1898,11 @@
   <section class="rails block" id="developers">
     <div class="dev">
       <div class="dev-copy">
-        <span class="tag-sm">For developers</span>
-        <h2 class="h2" data-split>API, Webhooks, <span class="tone">MCP.</span></h2>
+        <span class="tag-sm">AI, API and integrations</span>
+        <h2 class="h2" data-split>Automate <span class="tone">everything.</span></h2>
         <p class="sub" data-in>
-          Connect ClassroomIO to your own application, the tools your team already uses, and your AI client.
+          Ask your AI assistant to build and publish courses over MCP. Enroll people from your own app with the REST
+          API, react to course events with webhooks, and connect the tools your team already uses through Zapier.
         </p>
         <ul class="dev-list" data-in>
           <li>
