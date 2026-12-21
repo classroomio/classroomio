@@ -25,6 +25,12 @@ function plainTextToHtml(text: string): string {
 type THtmlToken = { kind: 'tag' | 'text'; value: string };
 
 function readTagEnd(html: string, start: number): number | null {
+  if (html.startsWith('<![CDATA[', start)) {
+    const cdataEnd = html.indexOf(']]>', start + 9);
+
+    return cdataEnd === -1 ? null : cdataEnd + 3;
+  }
+
   if (html.startsWith('<!--', start)) {
     const commentEnd = html.indexOf('-->', start + 4);
 
@@ -115,8 +121,10 @@ function keepTypedLineBreaks(html: string): string {
         const tagName = readTagName(token.value);
 
         if (tagName && RAW_TAG_NAMES.has(tagName.name)) {
+          const opensRawElement = tagName.name === 'pre' || !tagName.isSelfClosing;
+
           if (rawTagName === null) {
-            if (!tagName.isClosing && !tagName.isSelfClosing) {
+            if (!tagName.isClosing && opensRawElement) {
               rawTagName = tagName.name;
               rawDepth = 1;
             }
@@ -124,7 +132,7 @@ function keepTypedLineBreaks(html: string): string {
             if (tagName.isClosing) {
               rawDepth -= 1;
               if (rawDepth === 0) rawTagName = null;
-            } else if (!tagName.isSelfClosing) {
+            } else if (opensRawElement) {
               rawDepth += 1;
             }
           }

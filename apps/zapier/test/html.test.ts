@@ -61,6 +61,18 @@ describe('toHtmlContent', () => {
     );
   });
 
+  it('keeps preformatted text in a pre element written with a trailing slash', () => {
+    expect(toHtmlContent('<pre/>first\n    second</pre>After\nmore')).toBe(
+      '<pre/>first\n    second</pre>After<br>more'
+    );
+  });
+
+  it('does not count SVG tags inside a CDATA section as nested diagrams', () => {
+    expect(toHtmlContent('<svg><text><![CDATA[> <svg>]]></text></svg>After\nmore')).toBe(
+      '<svg><text><![CDATA[> <svg>]]></text></svg>After<br>more'
+    );
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 

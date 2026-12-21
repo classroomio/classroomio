@@ -48,7 +48,6 @@ export const ZAPIER_PUBLIC_API_ROUTES = {
   listSections: { method: 'GET', path: '/courses/:courseId/sections' },
   listLessons: { method: 'GET', path: '/courses/:courseId/lessons' },
   createLesson: { method: 'POST', path: '/courses/:courseId/lessons' },
-  updateLesson: { method: 'PUT', path: '/courses/:courseId/lessons/:lessonId' },
   addLessonBlock: { method: 'POST', path: '/courses/:courseId/lessons/:lessonId/blocks' },
   listCohorts: { method: 'GET', path: '/cohorts' },
   addCohortMembers: { method: 'POST', path: '/cohorts/:cohortId/members' },

@@ -77,13 +77,11 @@ describe('create_lesson', () => {
       .post(`${API}/courses/course-1/lessons`, {
         title: 'Week 1',
         sectionId: 'section-2',
-        isUnlocked: false
+        isUnlocked: true
       })
       .reply(201, lessonResponse())
       .post(`${API}/courses/course-1/lessons/lesson-9/blocks`, { type: 'note', content: '<p>Read this first</p>' })
-      .reply(201, { success: true, data: { id: 'block-1' } })
-      .put(`${API}/courses/course-1/lessons/lesson-9`, { isUnlocked: true })
-      .reply(200, lessonResponse({ isUnlocked: true }));
+      .reply(201, { success: true, data: { id: 'block-1' } });
 
     const result = await appTester(createLesson, {
       inputData: { courseId: 'course-1', title: ' Week 1 ', content: '<p>Read this first</p>' }
@@ -162,9 +160,7 @@ describe('create_lesson', () => {
         type: 'note',
         content: '<p>Welcome &amp; hello<br>Read &lt;this&gt; first</p><p>Then watch the video</p>'
       })
-      .reply(201, { success: true, data: { id: 'block-1' } })
-      .put(`${API}/courses/course-1/lessons/lesson-9`, { isUnlocked: true })
-      .reply(200, lessonResponse({ isUnlocked: true }));
+      .reply(201, { success: true, data: { id: 'block-1' } });
 
     await appTester(createLesson, {
       inputData: {
@@ -192,13 +188,9 @@ describe('create_lesson', () => {
     expect(api.isDone()).toBe(true);
   });
 
-  it('creates the lesson locked and names it when its content cannot be saved', async () => {
+  it('names the created lesson when its content cannot be saved', async () => {
     const api = nock(API_ORIGIN)
-      .post(`${API}/courses/course-1/lessons`, {
-        title: 'Week 1',
-        sectionId: 'section-1',
-        isUnlocked: false
-      })
+      .post(`${API}/courses/course-1/lessons`)
       .reply(201, lessonResponse())
       .post(`${API}/courses/course-1/lessons/lesson-9/blocks`)
       .reply(400, { success: false, error: 'Invalid note', code: 'VALIDATION_ERROR' });
@@ -209,7 +201,6 @@ describe('create_lesson', () => {
 
     await expect(run).rejects.toMatchObject({ name: 'HaltedError' });
     await expect(run).rejects.toThrow(/Week 1\\?" was created, but its content could not be saved: Invalid note\./);
-    await expect(run).rejects.toThrow('release the lesson there');
     expect(api.isDone()).toBe(true);
   });
 
@@ -229,30 +220,6 @@ describe('create_lesson', () => {
     });
 
     expect(result).toMatchObject({ id: 'lesson-9', isUnlocked: false });
-    expect(api.isDone()).toBe(true);
-  });
-
-  it('names the lesson when it cannot be released after its content was saved', async () => {
-    const api = nock(API_ORIGIN)
-      .post(`${API}/courses/course-1/lessons`, {
-        title: 'Week 1',
-        sectionId: 'section-1',
-        isUnlocked: false
-      })
-      .reply(201, lessonResponse())
-      .post(`${API}/courses/course-1/lessons/lesson-9/blocks`, { type: 'note', content: '<p>Hello</p>' })
-      .reply(201, { success: true, data: { id: 'block-1' } })
-      .put(`${API}/courses/course-1/lessons/lesson-9`, { isUnlocked: true })
-      .reply(400, { success: false, error: 'Lesson could not be released', code: 'VALIDATION_ERROR' });
-
-    const run = appTester(createLesson, {
-      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Week 1', content: 'Hello' }
-    });
-
-    await expect(run).rejects.toMatchObject({ name: 'HaltedError' });
-    await expect(run).rejects.toThrow(
-      /content saved, but it could not be released to students: Lesson could not be released\./
-    );
     expect(api.isDone()).toBe(true);
   });
 
