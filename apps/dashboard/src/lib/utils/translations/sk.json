@@ -134,29 +134,49 @@
       "other_organizations": "Ďalšie organizácie",
       "learning": "Učenie",
       "add_organization": "Pridať organizáciu",
-      "current": "Aktuálna organizácia"
+      "current": "Aktuálna organizácia",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Prepnúť na {primaryName}?",
+        "body": "Organizácie sa pridávajú z vašej primárnej organizácie. Prepneme vás na {primaryName} a otvoríme tam formulár novej organizácie.",
+        "cancel": "Zrušiť",
+        "confirm": "Prepnúť a pokračovať"
+      },
+      "new_badge": "Nové"
     },
-    "workspaces": {
-      "page_title": "Pracovné priestory",
-      "page_description": "Spravujte pracovné priestory vo svojom účte. Pracovné priestory zdieľajú jedno predplatné a spoločné využitie.",
-      "create_cta": "Vytvoriť pracovný priestor",
+    "organizations": {
+      "page_title": "Organizácie",
+      "page_description": "Spravujte organizácie vo svojom účte. Zdieľajú jedno predplatné a spoločné využitie.",
+      "create_cta": "Vytvoriť organizáciu",
       "create_cta_used": "Využité {used} z {allowance}",
-      "create_cta_disabled_limit": "Dosiahli ste limit {allowance} pracovných priestorov. Kontaktujte nás kvôli rozšíreniu.",
-      "create_cta_disabled_upgrade": "Viac pracovných priestorov je funkcia plánu Enterprise.",
-      "upgrade_link": "Upgradovať",
-      "primary_badge": "Primárny",
+      "create_cta_disabled_limit": "Využili ste všetkých {allowance} organizácií vo svojom pláne.",
+      "create_cta_disabled_upgrade": "Na pridanie ďalších organizácií prejdite na vyšší plán.",
+      "upgrade_link": "Prejsť na vyšší plán",
+      "primary_badge": "Primárna",
       "delete_action": "Odstrániť",
-      "delete_confirm_title": "Odstrániť tento pracovný priestor?",
-      "delete_confirm_body": "Natrvalo sa odstráni pracovný priestor, jeho členovia a kurzy. Túto akciu nie je možné vrátiť späť.",
-      "name_label": "Názov pracovného priestoru",
+      "delete_confirm_title": "Odstrániť túto organizáciu?",
+      "delete_confirm_body": "Týmto sa natrvalo odstráni organizácia, jej členovia, študenti a kurzy. Túto akciu nie je možné vrátiť späť.",
+      "name_label": "Názov organizácie",
       "site_name_label": "Subdoména akadémie",
-      "create_modal_title": "Vytvoriť nový pracovný priestor",
-      "create_modal_submit": "Vytvoriť pracovný priestor",
+      "create_modal_title": "Vytvoriť novú organizáciu",
+      "create_modal_submit": "Vytvoriť organizáciu",
       "cancel": "Zrušiť",
       "read_only_badge": "Iba na čítanie",
-      "usage_banner": "Tento mesiac: {students} študentov a {tokens} AI tokenov využitých v {workspaces} pracovných priestoroch",
-      "secondary_billing_notice": "Fakturáciu spravuje váš primárny pracovný priestor ({primaryName}).",
-      "go_to_primary": "Prejsť do primárneho pracovného priestoru"
+      "usage_banner": "Tento mesiac: {students} študentov a {tokens} AI tokenov využitých v {organizations} organizáciách",
+      "secondary_billing_notice": "Fakturáciu spravuje vaša primárna organizácia ({primaryName}).",
+      "search_placeholder": "Hľadať organizácie",
+      "no_results": "Vášmu vyhľadávaniu nezodpovedajú žiadne organizácie.",
+      "go_to_primary": "Prejsť na primárnu organizáciu",
+      "learners_across_account": "Študenti v celom účte",
+      "learners_of_limit": "{used} z {allowance}",
+      "column_organization": "Organizácia",
+      "column_learners": "Študenti",
+      "column_courses": "Kurzy",
+      "column_last_active": "Naposledy aktívna",
+      "never_active": "Nikdy",
+      "actions_label": "Akcie pre {name}",
+      "open_organization": "Otvoriť organizáciu",
+      "copy_site_address": "Kopírovať adresu stránky"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "Zobraziť plány",
     "scorm_license_notice": "Kurzy SCORM vyžadujú na tomto serveri enterprise licenciu.",
     "track_compliance_label": "Sledovať ako školenie o súlade s predpismi",
-    "track_compliance_hint": "Pridajte termíny, obnovenia a pripomienky"
+    "track_compliance_hint": "Pridajte termíny, obnovenia a pripomienky",
+    "from_library": "Začať z knižnice",
+    "from_library_description": "Vyberte jednu alebo viac šablón z vašej organizácie a jej účtu. Každá sa stane samostatným kurzom.",
+    "from_library_select": "Šablóny",
+    "from_library_search": "Nájsť šablónu",
+    "from_library_empty": "Zatiaľ žiadne šablóny. Uložte kurz ako šablónu, aby ste ho mohli znovu použiť.",
+    "from_library_no_matches": "Vášmu vyhľadávaniu nezodpovedajú žiadne šablóny.",
+    "from_library_error": "Šablóny sa nepodarilo načítať.",
+    "from_library_retry": "Skúsiť znova",
+    "from_library_create": "Vytvoriť kurzy: {count}",
+    "from_library_fallback_title": "Kurz bez názvu",
+    "library": {
+      "created": "Počet kurzov vytvorených zo šablón: {count}"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "My v",
-    "small_team": "sme malý tím s veľkým poslaním: vybaviť pedagógov skvelým softvérom, aby mohli meniť životy ľudí. Vzdelanie je najsilnejší dar, aký môžete niekomu dať, a preto dáva zmysel poskytnúť vám všetky nástroje, ktoré potrebujete, aby ste tento DAR mohli odovzdať ďalším ľuďom.",
-    "thank_you": "Ďakujeme, že ste si vybrali nás",
-    "deeply_appreciate": "veľmi si to vážime a sme vám k dispozícii."
+    "label": "Ste tu",
+    "title": "Vitajte na palube. Tešíme sa, že ste tu.",
+    "body": "Sme tím, ktorý vytvára ClassroomIO. Vytvorili sme ho, aby sa vaši zákazníci mohli naučiť pracovať s vaším produktom bez hovoru. Poďme nastaviť vašu akadémiu.",
+    "create_course": "Vytvoriť kurz",
+    "crash_course_link": "Získať rýchly úvodný kurz",
+    "photo_alt": "Tím ClassroomIO pred sídlom ClassroomIO",
+    "close": "Zavrieť"
   },
   "app": {
     "cancel": "Zrušiť",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "Príliš veľa požiadaviek",
       "description": "Počkajte {seconds} sekúnd a skúste to znova."
+    },
+    "student_locked_page": {
+      "title": "Táto akadémia je dočasne nedostupná",
+      "description": "Študenti momentálne nemôžu otvoriť túto akadémiu. Skúste to neskôr alebo kontaktujte tím akadémie."
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "Nastavenia",
     "sidebar": {
-      "workspace": "Pracovný priestor",
+      "organization": "Organizácia",
       "personal": "Osobné",
       "product": "Produkt",
       "extensions": "Rozšírenia",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "Prispôsobiť LMS",
       "emails_tab": "E-maily",
       "domains_tab": "Domény",
-      "teams_tab": "Tímy"
+      "teams_tab": "Tímy",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "Šablóny e-mailov",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "Dokončenie kurzu a certifikáty",
           "description": "Poslať e-mail študentom, keď dokončia kurz a získajú certifikát."
+        },
+        "templateShared": {
+          "label": "Zdieľané šablóny",
+          "description": "Poslať správcom e-mail, keď organizácia vo vašom účte zdieľa, stiahne alebo aktualizuje šablónu."
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {{email} okamžite stratí} few {# členovia okamžite stratia} other {# členov okamžite stratí}} prístup k tejto organizácii. Pozvať ich môžete aj neskôr.",
           "confirm": "Odstrániť"
         }
-      }
+      },
+      "seats": "({used} z {limit} členov)",
+      "seats_left": "{count, plural, =0 {Žiadne voľné miesta} one {# voľné miesto} few {# voľné miesta} many {# voľného miesta} other {# voľných miest}}"
     },
     "auth": {
       "page_subtitle": "Ovládajte registráciu, prihlasovanie, SSO a prístup cez tokeny pre túto organizáciu.",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "Váš plán, fakturačný portál a spôsob platenia za ClassroomIO.",
       "sub_title": "Fakturačné údaje",
       "manage": "Spravujte svoju fakturáciu",
-      "active": "Nemáte žiadnu aktívnu fakturáciu",
-      "provider": "Na správu fakturácie používame Polar",
-      "open_billing": "Otvoriť fakturáciu",
       "admin_only": "Fakturáciu môžu spravovať iba administrátori organizácie.",
       "error": "Pri otváraní fakturácie nastala chyba",
       "payment_failed": {
         "warning": "Vaša posledná platba zlyhala. Aktualizujte spôsob platby pred {date}, aby ste mohli ďalej zapisovať nových študentov.",
         "blocked": "Vaša posledná platba zlyhala, preto sa noví študenti nemôžu zapísať. Aktualizujte spôsob platby a zápis sa obnoví.",
         "action": "Aktualizovať spôsob platby"
+      },
+      "change_plan": "Zmeniť plán",
+      "upgrade": "Prejsť na vyšší plán",
+      "usage": {
+        "students": "Študenti",
+        "team_members": "Členovia tímu",
+        "academies": "Organizácie",
+        "storage": "Úložisko",
+        "of_limit": "{used} z {limit}"
+      },
+      "plans_heading": "Plány",
+      "banner": {
+        "label": "Váš plán",
+        "upgrade": "Prejsť na vyšší plán",
+        "change_plan": "Zmeniť plán",
+        "open_portal": "Otvoriť fakturačný portál",
+        "contact": "Kontaktujte nás",
+        "unlimited": "Neobmedzené",
+        "footer_free": "Na vyšší plán môžete prejsť kedykoľvek. Fakturáciu zabezpečuje Polar.",
+        "footer_paid": "Platby a faktúry zabezpečuje Polar.",
+        "footer_contract": "Vašu zmluvu a faktúry spravuje náš tím.",
+        "price": {
+          "free": "Zadarmo, pre každú organizáciu",
+          "monthly": "{price} mesačne, fakturované mesačne",
+          "yearly": "{price} ročne, fakturované ročne",
+          "per_month": "{price} mesačne",
+          "legacy": "Staršie ceny",
+          "legacy_monthly": "Staršie ceny, fakturované mesačne",
+          "legacy_yearly": "Staršie ceny, fakturované ročne",
+          "custom": "Individuálne ceny podľa vašej zmluvy"
+        },
+        "add_storage": "Pridať {amount} úložiska — ${price}/mesiac",
+        "add_storage_hint": "Potrebujete viac miesta? Extra úložisko zdieľajú všetky vaše organizácie a každých {amount} je samostatné mesačné predplatné.",
+        "downgrade_free": "Prejsť na plán Zadarmo"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "balíkov",
         "preview": "Balíkov: {quantity} · {tokens} kreditov · ${dollars}",
         "buy_button": "Kúpiť za ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Zapnite prepis videí a spravujte svoje minúty prepisu.",
+      "transcription": {
+        "heading": "Nastavenia",
+        "label": "Automatický prepis",
+        "description": "Videá nahrané do vašej organizácie sa automaticky prepisujú, ak je tento prepínač zapnutý, pričom sa používajú minúty účtu. Zapnutím sa už existujúce videá neprepíšu."
+      },
+      "minutes": {
+        "title": "Minúty prepisu",
+        "shared": "Zdieľajú ich všetky organizácie vo vašom účte.",
+        "buy": "Kúpiť minúty",
+        "unlimited": "Neobmedzené",
+        "used_this_month": "Tento mesiac prepísaných {minutes} min",
+        "available": "K dispozícii {minutes} min",
+        "included": "Zahrnuté tento mesiac",
+        "included_used": "Využitých {used} z {total} min",
+        "resets_on": "Obnoví sa {date}",
+        "no_included": "Váš plán nezahŕňa mesačné minúty. Na prepis videí si kúpte minúty.",
+        "purchased": "Kúpené minúty",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Použijú sa po vyčerpaní zahrnutých minút. Nikdy neexpirujú.",
+        "pending": "{minutes} min je vyhradených pre prebiehajúce prepisy.",
+        "upgrade_to_buy": "Na nákup minút prepisu prejdite na platený plán.",
+        "left_unit": "min zostáva",
+        "unlimited_hint": "Váš plán nemá mesačný limit prepisu."
+      },
+      "buy": {
+        "title": "Kúpiť minúty prepisu",
+        "description": "Minúty zdieľajú všetky organizácie vo vašom účte a nikdy neexpirujú.",
+        "hours": "{hours} hodín",
+        "popular": "Najobľúbenejšie",
+        "cancel": "Zrušiť",
+        "continue": "Pokračovať na platbu"
+      },
+      "history": {
+        "title": "História",
+        "description": "Prepísané videá a kúpené minúty v celom vašom účte.",
+        "untitled_video": "Video bez názvu",
+        "purchase": "Kúpených {hours} hodín",
+        "empty": "Zatiaľ žiadne prepisy ani nákupy.",
+        "date": "Dátum",
+        "item": "Položka",
+        "minutes": "Minúty",
+        "refunded": "Vrátené",
+        "load_more": "Načítať viac"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "Interné úložisko",
       "external_assets": "Externé súbory",
       "bytes_by_kind": "Úložisko podľa typu súboru",
-      "scorm_bytes": "Balíky SCORM"
+      "scorm_bytes": "Balíky SCORM",
+      "limit_title": "Limit úložiska",
+      "limit_used": "Využité {used} z {limit}",
+      "limit_hint": "Vaša organizácia môže ukladať až {limit} videí a súborov. Po dosiahnutí limitu sa nové nahrávania zastavia.",
+      "limit_not_included": "Váš plán nezahŕňa úložisko médií. Na nahrávanie videí a súborov prejdite na vyšší plán.",
+      "limit_unlimited": "Využité {used}",
+      "limit_unlimited_hint": "Váš plán má neobmedzené úložisko.",
+      "limit_see_plans": "Zobraziť plány",
+      "add_storage": "Pridať {amount} za ${price}/mesiac"
     },
     "filters": {
       "search_placeholder": "Hľadať súbory",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "Miniatúry sa generujú iba pre nahrané videá. Nahrajte radšej vlastný obrázok.",
       "custom_preview_alt": "Náhľad vlastnej miniatúry",
       "regenerate": "Vygenerovať znova",
+      "regenerate_locked": "Opätovné generovanie miniatúr je dostupné v pláne Growth a vyšších. Stále môžete vybrať vygenerovaný záber alebo nahrať vlastný.",
+      "regenerate_upgrade": "Prejsť na vyšší plán",
       "generating_title": "Generujú sa miniatúry",
       "job_failed": "Generovanie miniatúr zlyhalo. Skúste ich vygenerovať znova.",
       "save_selection": "Uložiť miniatúru"
@@ -2006,13 +2142,15 @@
     "unlock": "Odomknite neobmedzené funkcie a investujte do našej budúcnosti",
     "upgrade": "Upgradovať teraz",
     "upgrade_now": "Upgradovať teraz",
-    "upgrade_label": "Upgradovať",
+    "upgrade_to_plan": "Prejsť na {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} z {studentLimit} študentov",
     "upgrade_left": "Zostáva {count}",
     "cohorts": "Kohorty",
     "learning_paths": "Vzdelávacie cesty",
-    "org_analytics": "Akadémia"
+    "org_analytics": "Akadémia",
+    "unlimited_students": "{studentCount} študentov · Neobmedzene",
+    "plan_usage": "Využitie plánu"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "Ročne",
       "popular": "Obľúbené",
       "per_org": "Na organizáciu",
+      "per_year": "ročne",
       "priced_low": {
         "eyebrow_open": "Cena Early Adopter · {days, plural, one {Zostáva # deň} few {Zostávajú # dni} many {Zostáva # dňa} other {Zostáva # dní}}",
         "eyebrow_closing": "Cena Early Adopter · Zostávajúce dni: {days}",
@@ -2040,6 +2179,83 @@
         "title_closing": "Cena je zámerne nízka. Čoskoro sa končí.",
         "body": "ClassroomIO držíme cenovo dostupné, pretože ho staviame spolu so zákazníkmi, nie pre nich. Zabezpečte si dnešnú cenu pred {date}. Potom sa plán Early Adopter uzavrie a začne platiť nový cenník.",
         "link": "Prečítajte si, prečo to robíme"
+      },
+      "cta": {
+        "upgrade": "Prejsť na vyšší plán",
+        "switch": "Prepnúť na {plan}",
+        "current": "Aktuálny plán",
+        "unavailable": "Čoskoro dostupné",
+        "admin_only": "Plán môžu meniť iba správcovia",
+        "contact": "Kontaktujte nás",
+        "free": "Zadarmo"
+      },
+      "early_adopter_switch": {
+        "title": "Opustiť plán Early Adopter?",
+        "body": "Prechodom na {plan} sa váš plán Early Adopter natrvalo ukončí. Každá výhoda Early Adopter, ktorú {plan} nezahŕňa, sa po prepnutí stratí a späť sa už prepnúť nedá.",
+        "billing_change": "Vaše súčasné predplatné sa presunie na {plan}, takže sa fakturuje iba raz.",
+        "billing_checkout": "Po prihlásení na odber zrušte predplatné Early Adopter vo fakturácii, aby vám nebolo účtované dvakrát.",
+        "cancel": "Ponechať Early Adopter",
+        "confirm": "Prepnúť na {plan}",
+        "card_warning": "Máte plán Early Adopter. Prechodom na ktorýkoľvek plán nižšie sa Early Adopter natrvalo ukončí a niektoré výhody sa neprenášajú."
+      },
+      "per_month_billed": "mesačne, fakturované mesačne",
+      "per_month_note": "≈ {currency}{price}/mes. fakturované ročne",
+      "complete": {
+        "label": "Prechod na vyšší plán dokončený",
+        "title": "Máte plán {plan}. A máte nás všetkých.",
+        "body": "Ďakujeme, že nám dôverujete školenie svojich zákazníkov. Vytvorili sme to pre tímy ako ten váš a nespomaľujeme.",
+        "start": "Začať tvoriť",
+        "see_included": "Pozrieť, čo je zahrnuté",
+        "photo_alt": "Tím ClassroomIO na DevFeste"
+      },
+      "downgrade": {
+        "cta_free": "Prejsť na plán Zadarmo",
+        "title": "Prejsť na {plan}?",
+        "intro": "{plan} zahŕňa menej ako {current}. Pred pokračovaním si skontrolujte, čo sa zmení.",
+        "overages_heading": "Nad limitmi plánu {plan}",
+        "overage": "Používate {used}, {plan} umožňuje {limit}",
+        "no_overages": "Vaše aktuálne využitie sa zmestí do limitov plánu {plan}.",
+        "resource": {
+          "students": "Študenti",
+          "team_members": "Členovia tímu",
+          "courses": "Kurzy",
+          "templates": "Šablóny kurzov",
+          "organizations": "Organizácie",
+          "storage": "Úložisko"
+        },
+        "features_heading": "Funkcie, o ktoré prídete",
+        "feature": {
+          "customDomain": "Vlastná doména",
+          "removeBranding": "Odstránenie značky ClassroomIO",
+          "customBranding": "Vlastná značka",
+          "certificates": "Certifikáty",
+          "verifiableCertificates": "Dátumy platnosti certifikátov",
+          "advancedCertification": "Pokročilé certifikačné programy",
+          "scorm": "Balíky SCORM",
+          "learningPaths": "Vzdelávacie cesty",
+          "publicApi": "Prístup k API",
+          "advancedAnalytics": "Pokročilá analytika",
+          "videoUpload": "Nahrávanie videí",
+          "customStudentEmails": "Vlastné e-maily pre študentov",
+          "paidAiModels": "Prémiové AI modely",
+          "crmIntegration": "Integrácia CRM",
+          "sso": "Jednotné prihlásenie (SSO)",
+          "auditLogs": "Auditné záznamy",
+          "scim": "Poskytovanie účtov cez SCIM"
+        },
+        "what_happens_heading": "Čo sa stane potom",
+        "keep_data": "Nič sa neodstráni. Študenti, členovia tímu, kurzy a súbory nad novými limitmi zostanú, ale pridávanie ďalších je zablokované, kým sa využitie nevráti pod limit. Študentov, ktorí už majú miesto inde v účte, je stále možné pridať.",
+        "organization_lock": "Ak má účet aj po započítaní doplnkov a pridelených extra položiek viac organizácií, než umožňuje {plan}, denná kontrola určí najnovším extra organizáciám dátum o 14 dní neskôr a organizácia, ktorá už dátum má, si ho ponechá. K tomuto dátumu ich študenti stratia prístup; správcovia a tútori si ho ponechajú. Vráťte sa do povoleného počtu aspoň deň pred týmto dátumom, pretože až nasledujúca denná kontrola ho zruší.",
+        "features_off": "Funkcie, ktoré {plan} nezahŕňa, sa po zmene plánu zamknú, takže ich nebude možné zapnúť ani meniť ich nastavenia.",
+        "addons_note": "Zobrazené limity zodpovedajú tomu, čo zahŕňa {plan}. Aktívne doplnky a pridelené extra položky ich môžu navýšiť, ale pridelené extra položky bez dátumu ukončenia platia iba v platenom pláne.",
+        "portal_note": "Zrušte svoje predplatné vo fakturačnom portáli, ktorý sa otvorí na novej karte. {current} si ponecháte, kým sa zrušenie nepremietne, potom sa účet presunie na plán Zadarmo. Každý doplnok, napríklad extra úložisko alebo extra organizácia, je samostatné predplatné: zrušte ho tiež v portáli, inak sa bude naďalej fakturovať.",
+        "portal_note_plan": "Zmenu na {plan} vykonajte vo fakturačnom portáli, ktorý sa otvorí na novej karte. {current} si ponecháte, kým sa zmena nepremietne. Každý doplnok, napríklad extra úložisko alebo extra organizácia, je samostatné predplatné a fakturuje sa, kým ho v portáli nezrušíte.",
+        "portal_note_manual": "Fakturačný portál spravuje vaše predplatné Polar, napríklad doplnky. Váš plán {current} pridelila spoločnosť ClassroomIO, preto ho na {plan} zmení ClassroomIO.",
+        "portal_support_link": "Napísať podpore ClassroomIO kvôli zmene plánu",
+        "support_note": "Váš plán spravuje ClassroomIO, preto nemá fakturačný portál. Na prechod na {plan} napíšte podpore ClassroomIO.",
+        "cancel": "Ponechať {current}",
+        "confirm_portal": "Otvoriť fakturačný portál",
+        "confirm_support": "Kontaktovať podporu"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "Uložiť",
         "your_domain": "Vaša doména",
         "custom_domain_error": "Ako vlastnú doménu nemôžete pridať doménu najvyššej úrovne. Použite radšej subdoménu, napríklad 'courses.[vasweb].com' alebo 'www.[vasweb].com'.",
+        "plan_required": "Vlastné domény vyžadujú plán Growth alebo vyšší.",
         "custom_domain_not_classroomio": "Doména nesmie obsahovať 'classroomio'",
         "custom_domain_success": "Vlastná doména bola úspešne pridaná",
         "dns_description": "Ak chcete pokračovať, nastavte u svojho poskytovateľa DNS nasledujúci záznam:",
@@ -2727,7 +2944,20 @@
       "button": "Dokončiť",
       "back": "Späť",
       "next": "Ďalej",
-      "path_selector_title": "Ako chcete tento kurz vytvoriť?"
+      "path_selector_title": "Ako chcete tento kurz vytvoriť?",
+      "from_library": "Začať z knižnice",
+      "from_library_description": "Vyberte jednu alebo viac šablón z vašej organizácie a jej účtu. Každá sa stane samostatným kurzom.",
+      "from_library_select": "Šablóny",
+      "from_library_search": "Nájsť šablónu",
+      "from_library_empty": "Zatiaľ žiadne šablóny. Uložte kurz ako šablónu, aby ste ho mohli znovu použiť.",
+      "from_library_no_matches": "Vášmu vyhľadávaniu nezodpovedajú žiadne šablóny.",
+      "from_library_error": "Šablóny sa nepodarilo načítať.",
+      "from_library_retry": "Skúsiť znova",
+      "from_library_create": "Vytvoriť kurzy: {count}",
+      "from_library_fallback_title": "Kurz bez názvu",
+      "library": {
+        "created": "Počet kurzov vytvorených zo šablón: {count}"
+      }
     },
     "copy_course": {
       "title": "Vytvoriť kurz",
@@ -3431,6 +3661,30 @@
                 "skipped": "Nekódované",
                 "failed_hint": "Kódovanie zlyhalo. Video sa stále prehráva v pôvodnej kvalite.",
                 "skipped_hint": "Adaptívne kódovanie je vypnuté, takže sa video prehráva v pôvodnej kvalite."
+              },
+              "transcription": {
+                "generate": "Vygenerovať prepis",
+                "generate_minutes": "Vygenerovať prepis · ~{minutes} min",
+                "retranscribe": "Prepísať znova",
+                "retranscribe_minutes": "Prepísať znova · ~{minutes} min",
+                "transcribe": "Prepísať",
+                "cancel": "Zrušiť",
+                "turn_on": "Zapnúť v Nastavenia › Video",
+                "ask_admin_turn_on": "Požiadajte správcu o zapnutie prepisu",
+                "needs_minutes": "Vygenerovať prepis · potrebné {minutes} min",
+                "buy_minutes": "Kúpiť minúty",
+                "ask_admin_buy": "Požiadajte správcu o kúpu minút prepisu",
+                "chip_off": "Prepis vypnutý",
+                "chip_off_tooltip": "Prepis je pre túto organizáciu vypnutý.",
+                "chip_exhausted": "Minúty sa minuli",
+                "chip_exhausted_tooltip": "Toto video potrebuje {minutes} min; zostáva {left} min.",
+                "confirm_title": "Prepísať toto video?",
+                "confirm_retranscribe_title": "Prepísať toto video znova?",
+                "confirm_uses": "Spotrebuje sa približne {minutes} minút prepisu.",
+                "confirm_uses_left": "Spotrebuje sa približne {minutes} minút prepisu. Zostane vám {left} min.",
+                "confirm_unknown_length": "Minúty sa účtujú podľa dĺžky videa po jeho prepísaní.",
+                "confirm_retranscribe_warning": "Tým sa nahradí súčasný prepis a minúty sa spotrebujú znova.",
+                "off_tooltip": "Prepis je predvolene vypnutý. Zapnite ho v Nastavenia › Video. Každý prepis potom spotrebúva minúty účtu."
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "prejdite do nastavení organizácie",
           "invite_students": "Pridať študentov",
           "student_limit_reached": "Dosiahli ste limit študentov vo svojom pláne. Prejdite na vyšší plán, aby ste mohli pozvať ďalších študentov.",
+          "student_limit_existing_seats_only": "Dosiahli ste limit študentov vo svojom pláne. Stále môžete pridať ľudí, ktorí už majú v tomto účte miesto študenta.",
           "via_link": "Študentov môžete pozvať cez pozývací odkaz",
           "via_qr": "Študentov môžete pozvať cez QR kód",
           "download_qr": "Stiahnuť QR kód",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "Výsledky",
             "enrolled": "Pridaný do kurzu",
+            "added": "Pridaný",
             "already_enrolled": "Už je v tomto kurze",
             "invited": "Pozvaný",
             "archived": "Archivovaný člen",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "Táto funkcia vyžaduje plán Enterprise.",
     "public_api_required": "Prejdite na plán Early Adopter alebo Enterprise, aby ste mali prístup k verejnému API.",
     "webhooks_required": "Prejdite na plán Early Adopter alebo Enterprise, aby ste mohli používať webhooky.",
-    "unlock_field": "Prejdite na vyšší plán, aby ste odomkli toto nastavenie"
+    "unlock_field": "Prejdite na vyšší plán, aby ste odomkli toto nastavenie",
+    "zapier_required": "Na pripojenie Zapieru prejdite na vyšší plán.",
+    "storage_full": "Tento súbor sa nezmestí do vášho úložiska {limit}. Prejdite na vyšší plán alebo odstráňte médiá, aby ste uvoľnili miesto.",
+    "learning_paths": "Vzdelávacie cesty sú súčasťou plánu Growth a vyšších. Na ich vytváranie a úpravu prejdite na vyšší plán.",
+    "unlock_with_plan": "Odomknite to prechodom na {plan}",
+    "video": "Na nahrávanie videí lekcií a generovanie prepisov prejdite na vyšší plán"
   },
   "automation": {
     "title": "Automatizácia",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "Platbu sa nepodarilo spustiť. Skúste to znova."
     },
     "account": {
-      "workspaceCreated": "Pracovný priestor bol vytvorený",
-      "workspaceDeleted": "Pracovný priestor bol odstránený",
-      "workspace_limit_reached": "Dosiahli ste limit pracovných priestorov. Kontaktujte nás kvôli rozšíreniu.",
+      "organizationCreated": "Organizácia bola vytvorená",
+      "organizationDeleted": "Organizácia bola odstránená",
+      "organization_limit_reached": "Dosiahli ste limit organizácií. Kontaktujte nás kvôli rozšíreniu.",
       "plan_upgrade_required": "Viacero pracovných priestorov je funkcia plánu Enterprise. Na pridanie ďalších prejdite na vyšší plán.",
-      "workspace_is_primary": "Primárny pracovný priestor nemôžete odstrániť.",
-      "workspace_not_found": "Pracovný priestor sa nenašiel.",
-      "not_primary_workspace": "Ak chcete spravovať pracovné priestory účtu, prepnite sa na primárny pracovný priestor."
+      "organization_is_primary": "Primárnu organizáciu nie je možné odstrániť.",
+      "organization_has_courses": "Pred odstránením organizácie odstráňte všetky jej kurzy.",
+      "organization_not_found": "Organizácia sa nenašla.",
+      "not_primary_organization": "Ak chcete spravovať organizácie svojho účtu, prepnite sa na primárnu organizáciu.",
+      "siteAddressCopied": "Adresa stránky bola skopírovaná"
     },
     "report": {
       "success": "Ďakujeme. Nahlásenie preskúmame.",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "Prepis sa nepodarilo načítať",
       "transcript_saved": "Prepis bol aktualizovaný",
       "transcript_save_failed": "Prepis sa nepodarilo uložiť",
-      "transcript_unavailable": "Prepis nie je k dispozícii"
+      "transcript_unavailable": "Prepis nie je k dispozícii",
+      "transcription_disabled": "Prepis je pre túto organizáciu vypnutý",
+      "transcription_minutes_exhausted": "Na prepis tohto videa nezostáva dosť minút",
+      "transcription_failed": "Prepis zlyhal"
     },
     "lesson_video": {
       "generate_1080_completed": "Verzia 1080p bola pridaná",
@@ -6905,7 +7171,13 @@
       "courses_created": "Koncepty kurzov SCORM boli vytvorené",
       "courses_create_failed": "Kurzy z balíkov sa nepodarilo vytvoriť"
     },
-    "course_fetch_failed": "Kurz sa nepodarilo načítať"
+    "course_fetch_failed": "Kurz sa nepodarilo načítať",
+    "transcription": {
+      "enabled": "Prepis videí bol zapnutý",
+      "disabled": "Prepis videí bol vypnutý",
+      "update_failed": "Prepis videí sa nepodarilo aktualizovať",
+      "purchase_success": "Ďakujeme! Vaše minúty sa čoskoro zobrazia."
+    }
   },
   "specialization": {
     "course_tag": "Špecializácia"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "Vybraná šablóna",
       "yours": "Vaša šablóna",
-      "used": "Vaša šablóna · Použitá {date}"
+      "used": "Vaša šablóna · Použitá {date}",
+      "shared_by": "Zdieľa {org}",
+      "shared_suffix": " · Zdieľané"
     },
     "gallery": {
       "back": "Všetky kurzy",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Zatiaľ ste nevytvorili žiadne šablóny. Ktorýkoľvek kurz uložíte ako šablónu z ponuky ⋯.",
       "no_match": "Výrazu „{query}“ nezodpovedá žiadna šablóna.",
-      "empty_global": "Zatiaľ žiadne šablóny ClassroomIO."
+      "empty_global": "Zatiaľ žiadne šablóny ClassroomIO.",
+      "scope_account": "Zdieľané"
     },
     "preview": {
       "course_name": "Názov kurzu",
@@ -8537,7 +8812,10 @@
       "save": "Uložiť ako šablónu…",
       "create_course": "Vytvoriť kurz zo šablóny",
       "duplicated": "Šablóna bola duplikovaná",
-      "deleted": "Šablóna bola odstránená"
+      "deleted": "Šablóna bola odstránená",
+      "share": "Zdieľať s mojimi organizáciami",
+      "unshare": "Prestať zdieľať",
+      "push_updates": "Aktualizovať prepojené kurzy…"
     },
     "save": {
       "title": "Uložiť ako šablónu",
@@ -8649,6 +8927,23 @@
       "heading": "Alebo začnite zo šablóny",
       "description": "Kompletný kurz s lekciami, cvičeniami a nastaveniami. Skopírujte ho a prispôsobte si ho.",
       "browse": "Prehľadať všetky šablóny"
+    },
+    "sharing": {
+      "shared": "Šablóna je zdieľaná s vašimi organizáciami",
+      "unshared": "Šablóna sa už nezdieľa"
+    },
+    "push": {
+      "title": "Aktualizovať prepojené kurzy",
+      "description": "Týmto sa nahradí obsah každého kurzu vytvoreného z tejto šablóny. Jednotky, ktoré už majú odovzdania, sa nezmenia.",
+      "loading": "Kontrolujú sa prepojené kurzy…",
+      "empty": "Z tejto šablóny zatiaľ nebol vytvorený žiadny kurz.",
+      "will_update": "Nahradí sa jednotiek: {units} a nastavení: {settings}.",
+      "will_skip": "Bez zmeny: {units}.",
+      "blocked_title": "Kurzy, ktoré tieto zmeny nemožno použiť: {count}",
+      "blocked_description": "Už zodpovedajú šablóne alebo majú odovzdania vo všetkých jednotkách.",
+      "cancel": "Zrušiť",
+      "confirm": "Aktualizovať kurzy: {count}",
+      "pushed": "Aktualizované kurzy: {updated}, preskočené: {skipped}"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "Analytiku sa nepodarilo načítať",
       "not_permitted": "K tejto analytike nemáte prístup",
       "no_exercises": "V tomto kurze nie sú žiadne cvičenia",
-      "no_exercises_description": "Skóre sa zobrazí, keď sa pridajú cvičenia a študenti odovzdajú pokusy."
+      "no_exercises_description": "Skóre sa zobrazí, keď sa pridajú cvičenia a študenti odovzdajú pokusy.",
+      "no_growth_yet": "V tomto období zatiaľ nebol zaznamenaný žiadny rast študentov."
     },
     "export": {
       "students_capped": "Zoznam študentov je obmedzený na prvých {limit} riadkov.",
@@ -9381,9 +9677,9 @@
       "page_title": "Pripojte aplikáciu k ClassroomIO",
       "title": "Pripojiť {client} k ClassroomIO",
       "subtitle": "Vyberte pracovný priestor, ku ktorému má {client} prístup.",
-      "workspace_label": "Pracovný priestor",
-      "no_workspaces_title": "Nie je dostupný žiadny pracovný priestor",
-      "no_workspaces_description": "Aplikácie môžu pripájať iba administrátori pracovného priestoru. Požiadajte administrátora alebo sa prihláste administrátorským účtom.",
+      "organization_label": "Organizácia",
+      "no_organizations_title": "Nie je k dispozícii žiadna organizácia",
+      "no_organizations_description": "Aplikácie môžu pripájať iba správcovia organizácií. Požiadajte správcu alebo sa prihláste účtom správcu.",
       "permissions_heading": "{client} bude môcť:",
       "stay_connected": "Zostať pripojený, kým prístup neodstránite",
       "admin_note": "Aplikácie môžu pripájať iba administrátori pracovného priestoru. Prístup sa riadi vašimi administrátorskými oprávneniami a skončí, ak o ne prídete.",
@@ -9525,5 +9821,38 @@
     "remove": "Odstrániť",
     "play": "Prehrať video",
     "untitled": "Video bez názvu"
+  },
+  "limit_reached": {
+    "dismiss": "Teraz nie",
+    "admin_only": "Požiadajte správcu organizácie o vykonanie tejto zmeny.",
+    "addon_unavailable": "Tento doplnok momentálne nie je dostupný. Kontaktujte podporu kvôli vykonaniu tejto zmeny.",
+    "extra_organization_price": "Extra organizácia stojí ${price} mesačne, fakturované mesačne.",
+    "cta": {
+      "upgrade": "Prejsť na vyšší plán",
+      "buy_extra_organization": "Pridať extra organizáciu",
+      "contact_sales": "Kontaktovať predaj"
+    },
+    "title": {
+      "students": "Dosiahnutý limit študentov",
+      "teamMembers": "Dosiahnutý limit členov tímu",
+      "academies": "Dosiahnutý limit organizácií",
+      "templates": "Dosiahnutý limit šablón",
+      "courses": "Dosiahnutý limit kurzov",
+      "aiTokens": "AI kredity sú vyčerpané",
+      "storageBytes": "Úložisko je plné",
+      "feature": "Vyžaduje sa vyšší plán"
+    },
+    "body": {
+      "students": "Váš plán nemá miesto pre ďalších študentov. Odstráňte alebo archivujte študenta, aby ste uvoľnili miesto, alebo prejdite na plán s viac študentmi.",
+      "teamMembers": "Všetky miesta pre členov tímu vo vašom pláne sú obsadené, vrátane čakajúcich pozvánok. Odstráňte člena alebo pozvánku, alebo prejdite na plán s viac miestami.",
+      "academies": "Dosiahli ste počet organizácií, ktorý váš plán umožňuje.",
+      "templates": "Uložili ste maximálny počet šablón, ktorý váš plán umožňuje.",
+      "courses": "Váš plán zahŕňa obmedzený počet kurzov a ten ste dosiahli. Prejdite na platený plán s neobmedzeným počtom kurzov.",
+      "aiTokens": "AI kredity v tomto mesiaci sú vo vašom pláne vyčerpané.",
+      "storageBytes": "Tento súbor sa nezmestí do úložiska vo vašom pláne. Odstráňte médiá, aby ste uvoľnili miesto, alebo prejdite na plán s väčším úložiskom.",
+      "feature": "Toto nie je súčasťou vášho aktuálneho plánu."
+    },
+    "extra_storage_cta": "Pridať {amount} úložiska",
+    "extra_storage_price": "Môžete pridať aj úložisko: každých ďalších {amount} stojí ${price} mesačne, fakturované mesačne."
   }
 }

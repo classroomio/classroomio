@@ -134,29 +134,49 @@
       "other_organizations": "Organisasi lain",
       "learning": "Belajar",
       "add_organization": "Tambah organisasi",
-      "current": "Organisasi saat ini"
+      "current": "Organisasi saat ini",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Beralih ke {primaryName}?",
+        "body": "Organisasi ditambahkan dari organisasi utama Anda. Kami akan mengalihkan Anda ke {primaryName} dan membuka formulir organisasi baru di sana.",
+        "cancel": "Batal",
+        "confirm": "Beralih dan lanjutkan"
+      },
+      "new_badge": "Baru"
     },
-    "workspaces": {
-      "page_title": "Ruang kerja",
-      "page_description": "Kelola ruang kerja di bawah akun Anda. Ruang kerja berbagi satu langganan dan penggunaan gabungan.",
-      "create_cta": "Buat ruang kerja",
+    "organizations": {
+      "page_title": "Organisasi",
+      "page_description": "Kelola organisasi di bawah akun Anda. Semuanya berbagi satu langganan dan penggunaan bersama.",
+      "create_cta": "Buat organisasi",
       "create_cta_used": "{used} dari {allowance} terpakai",
-      "create_cta_disabled_limit": "Anda telah mencapai batas {allowance} ruang kerja. Hubungi kami untuk menambah.",
-      "create_cta_disabled_upgrade": "Multi-ruang kerja adalah fitur Enterprise.",
-      "upgrade_link": "Upgrade",
+      "create_cta_disabled_limit": "Anda telah menggunakan semua {allowance} organisasi pada paket Anda.",
+      "create_cta_disabled_upgrade": "Tingkatkan paket Anda untuk menambah organisasi.",
+      "upgrade_link": "Tingkatkan",
       "primary_badge": "Utama",
       "delete_action": "Hapus",
-      "delete_confirm_title": "Hapus ruang kerja ini?",
-      "delete_confirm_body": "Tindakan ini menghapus permanen ruang kerja, anggotanya, dan kursusnya. Tidak dapat dibatalkan.",
-      "name_label": "Nama ruang kerja",
+      "delete_confirm_title": "Hapus organisasi ini?",
+      "delete_confirm_body": "Tindakan ini menghapus organisasi, anggota, peserta didik, dan kursusnya secara permanen. Tindakan ini tidak dapat dibatalkan.",
+      "name_label": "Nama organisasi",
       "site_name_label": "Subdomain akademi",
-      "create_modal_title": "Buat ruang kerja baru",
-      "create_modal_submit": "Buat ruang kerja",
+      "create_modal_title": "Buat organisasi baru",
+      "create_modal_submit": "Buat organisasi",
       "cancel": "Batal",
       "read_only_badge": "Hanya baca",
-      "usage_banner": "{students} siswa dan {tokens} token AI digunakan di {workspaces} ruang kerja bulan ini",
-      "secondary_billing_notice": "Penagihan dikelola oleh ruang kerja utama Anda ({primaryName}).",
-      "go_to_primary": "Buka ruang kerja utama"
+      "usage_banner": "{students} peserta didik dan {tokens} token AI digunakan di {organizations} organisasi bulan ini",
+      "secondary_billing_notice": "Penagihan dikelola oleh organisasi utama Anda ({primaryName}).",
+      "search_placeholder": "Cari organisasi",
+      "no_results": "Tidak ada organisasi yang cocok dengan pencarian Anda.",
+      "go_to_primary": "Buka organisasi utama",
+      "learners_across_account": "Peserta didik di seluruh akun",
+      "learners_of_limit": "{used} dari {allowance}",
+      "column_organization": "Organisasi",
+      "column_learners": "Peserta didik",
+      "column_courses": "Kursus",
+      "column_last_active": "Terakhir aktif",
+      "never_active": "Tidak pernah",
+      "actions_label": "Tindakan untuk {name}",
+      "open_organization": "Buka organisasi",
+      "copy_site_address": "Salin alamat situs"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "Lihat paket",
     "scorm_license_notice": "Kursus SCORM memerlukan lisensi enterprise di server ini.",
     "track_compliance_label": "Lacak sebagai pelatihan kepatuhan",
-    "track_compliance_hint": "Tambahkan tenggat, perpanjangan, dan pengingat"
+    "track_compliance_hint": "Tambahkan tenggat, perpanjangan, dan pengingat",
+    "from_library": "Mulai dari pustaka",
+    "from_library_description": "Pilih satu atau beberapa templat dari organisasi Anda dan akunnya. Masing-masing menjadi kursus tersendiri.",
+    "from_library_select": "Templat",
+    "from_library_search": "Cari templat",
+    "from_library_empty": "Belum ada templat. Simpan kursus sebagai templat untuk menggunakannya kembali.",
+    "from_library_no_matches": "Tidak ada templat yang cocok dengan pencarian Anda.",
+    "from_library_error": "Tidak dapat memuat templat.",
+    "from_library_retry": "Coba lagi",
+    "from_library_create": "Buat {count} kursus",
+    "from_library_fallback_title": "Kursus tanpa judul",
+    "library": {
+      "created": "{count} kursus dibuat dari templat"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Kami di",
-    "small_team": "adalah tim kecil dengan misi besar untuk membekali para pendidik dengan perangkat lunak hebat agar dapat memberi dampak bagi kehidupan banyak orang. Pendidikan adalah hadiah paling berharga yang bisa Anda berikan kepada siapa pun, dan sudah sepantasnya kami menyediakan semua alat yang Anda butuhkan untuk memberikan HADIAH ini kepada lebih banyak orang.",
-    "thank_you": "Terima kasih telah memilih kami",
-    "deeply_appreciate": "kami sangat menghargainya dan siap melayani Anda."
+    "label": "Anda sudah masuk",
+    "title": "Selamat datang. Kami senang Anda di sini.",
+    "body": "Kami adalah tim yang membangun ClassroomIO. Kami membuatnya agar pelanggan Anda dapat mempelajari produk Anda tanpa perlu panggilan. Mari siapkan akademi Anda.",
+    "create_course": "Buat kursus",
+    "crash_course_link": "Ikuti kursus kilat",
+    "photo_alt": "Tim ClassroomIO di depan kantor pusat ClassroomIO",
+    "close": "Tutup"
   },
   "app": {
     "cancel": "Batal",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "Terlalu banyak permintaan",
       "description": "Harap tunggu {seconds} detik, lalu coba lagi."
+    },
+    "student_locked_page": {
+      "title": "Akademi ini sementara tidak tersedia",
+      "description": "Peserta didik tidak dapat membuka akademi ini saat ini. Silakan kembali lagi nanti atau hubungi tim akademi."
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "Pengaturan",
     "sidebar": {
-      "workspace": "Ruang kerja",
+      "organization": "Organisasi",
       "personal": "Pribadi",
       "product": "Produk",
       "extensions": "Ekstensi",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "Sesuaikan LMS",
       "emails_tab": "Email",
       "domains_tab": "Domain",
-      "teams_tab": "Tim"
+      "teams_tab": "Tim",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "Templat email",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "Penyelesaian kursus dan sertifikat",
           "description": "Kirim email ke siswa saat mereka menyelesaikan kursus dan memperoleh sertifikat."
+        },
+        "templateShared": {
+          "label": "Templat yang dibagikan",
+          "description": "Kirim email ke admin saat organisasi di akun Anda membagikan, menarik, atau memperbarui templat."
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {{email} kehilangan} other {# anggota ini kehilangan}} akses ke organisasi ini seketika. Anda dapat mengundang mereka lagi nanti.",
           "confirm": "Hapus"
         }
-      }
+      },
+      "seats": "({used} dari {limit} anggota)",
+      "seats_left": "{count, plural, =0 {Tidak ada kursi tersisa} other {# kursi tersisa}}"
     },
     "auth": {
       "page_subtitle": "Atur pendaftaran, login, SSO, dan akses berbasis token untuk organisasi ini.",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "Paket Anda, portal penagihan, dan cara Anda membayar ClassroomIO.",
       "sub_title": "Detail penagihan",
       "manage": "Kelola penagihan Anda",
-      "active": "Anda tidak memiliki penagihan aktif",
-      "provider": "Kami menggunakan Polar untuk membantu mengelola penagihan Anda",
-      "open_billing": "Buka penagihan",
       "admin_only": "Hanya admin organisasi yang dapat mengelola penagihan.",
       "error": "Terjadi kesalahan saat membuka penagihan",
       "payment_failed": {
         "warning": "Pembayaran terakhir Anda gagal. Perbarui metode pembayaran sebelum {date} agar tetap dapat mendaftarkan siswa baru.",
         "blocked": "Pembayaran terakhir Anda gagal, sehingga siswa baru tidak dapat mendaftar. Perbarui metode pembayaran untuk melanjutkan pendaftaran.",
         "action": "Perbarui metode pembayaran"
+      },
+      "change_plan": "Ubah paket",
+      "upgrade": "Tingkatkan",
+      "usage": {
+        "students": "Siswa",
+        "team_members": "Anggota tim",
+        "academies": "Organisasi",
+        "storage": "Penyimpanan",
+        "of_limit": "{used} dari {limit}"
+      },
+      "plans_heading": "Paket",
+      "banner": {
+        "label": "Paket Anda",
+        "upgrade": "Tingkatkan paket",
+        "change_plan": "Ubah paket",
+        "open_portal": "Buka portal penagihan",
+        "contact": "Hubungi kami",
+        "unlimited": "Tanpa batas",
+        "footer_free": "Tingkatkan kapan saja. Penagihan ditangani oleh Polar.",
+        "footer_paid": "Pembayaran dan faktur ditangani oleh Polar.",
+        "footer_contract": "Kontrak dan faktur Anda ditangani oleh tim kami.",
+        "price": {
+          "free": "Gratis, per organisasi",
+          "monthly": "{price} per bulan, ditagih bulanan",
+          "yearly": "{price} per tahun, ditagih tahunan",
+          "per_month": "{price} per bulan",
+          "legacy": "Harga lama",
+          "legacy_monthly": "Harga lama, ditagih bulanan",
+          "legacy_yearly": "Harga lama, ditagih tahunan",
+          "custom": "Harga khusus sesuai kontrak Anda"
+        },
+        "add_storage": "Tambah penyimpanan {amount} — ${price}/bulan",
+        "add_storage_hint": "Butuh lebih banyak ruang? Penyimpanan tambahan dibagi oleh semua organisasi Anda, dan setiap {amount} merupakan langganan bulanan tersendiri.",
+        "downgrade_free": "Turunkan ke Gratis"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "paket",
         "preview": "{quantity} paket · {tokens} kredit · ${dollars}",
         "buy_button": "Beli seharga ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Aktifkan transkripsi video dan kelola menit transkripsi Anda.",
+      "transcription": {
+        "heading": "Pengaturan",
+        "label": "Transkripsi otomatis",
+        "description": "Video yang diunggah ke organisasi Anda akan ditranskripsi secara otomatis jika pengaturan ini aktif, menggunakan menit akun. Mengaktifkannya tidak mentranskripsi video yang sudah ada."
+      },
+      "minutes": {
+        "title": "Menit transkripsi",
+        "shared": "Dibagi oleh setiap organisasi di akun Anda.",
+        "buy": "Beli menit",
+        "unlimited": "Tanpa batas",
+        "used_this_month": "{minutes} mnt ditranskripsi bulan ini",
+        "available": "{minutes} mnt tersedia",
+        "included": "Termasuk bulan ini",
+        "included_used": "{used} dari {total} mnt terpakai",
+        "resets_on": "Diatur ulang {date}",
+        "no_included": "Paket Anda tidak menyertakan menit bulanan. Beli menit untuk mentranskripsi video.",
+        "purchased": "Menit yang dibeli",
+        "minutes": "{minutes} mnt",
+        "purchased_hint": "Digunakan setelah menit bawaan Anda habis. Tidak pernah kedaluwarsa.",
+        "pending": "{minutes} mnt sedang ditahan oleh transkripsi yang berjalan.",
+        "upgrade_to_buy": "Tingkatkan ke paket berbayar untuk membeli menit transkripsi.",
+        "left_unit": "mnt tersisa",
+        "unlimited_hint": "Paket Anda tidak memiliki batas transkripsi bulanan."
+      },
+      "buy": {
+        "title": "Beli menit transkripsi",
+        "description": "Menit dibagi oleh setiap organisasi di akun Anda dan tidak pernah kedaluwarsa.",
+        "hours": "{hours} jam",
+        "popular": "Paling populer",
+        "cancel": "Batal",
+        "continue": "Lanjut ke pembayaran"
+      },
+      "history": {
+        "title": "Riwayat",
+        "description": "Video yang ditranskripsi dan menit yang dibeli di seluruh akun Anda.",
+        "untitled_video": "Video tanpa judul",
+        "purchase": "Membeli {hours} jam",
+        "empty": "Belum ada transkripsi atau pembelian.",
+        "date": "Tanggal",
+        "item": "Item",
+        "minutes": "Menit",
+        "refunded": "Dikembalikan dananya",
+        "load_more": "Muat lebih banyak"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "Penyimpanan Internal",
       "external_assets": "Aset Eksternal",
       "bytes_by_kind": "Penyimpanan per Jenis Aset",
-      "scorm_bytes": "Paket SCORM"
+      "scorm_bytes": "Paket SCORM",
+      "limit_title": "Batas penyimpanan",
+      "limit_used": "{used} dari {limit} terpakai",
+      "limit_hint": "Organisasi Anda dapat menyimpan hingga {limit} video dan file. Unggahan baru berhenti saat batas tercapai.",
+      "limit_not_included": "Paket Anda tidak menyertakan penyimpanan media. Tingkatkan untuk mengunggah video dan file.",
+      "limit_unlimited": "{used} terpakai",
+      "limit_unlimited_hint": "Paket Anda memiliki penyimpanan tanpa batas.",
+      "limit_see_plans": "Lihat paket",
+      "add_storage": "Tambah {amount} seharga ${price}/bulan"
     },
     "filters": {
       "search_placeholder": "Cari aset",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "Thumbnail hanya dibuat untuk video yang diunggah. Unggah gambar kustom sebagai gantinya.",
       "custom_preview_alt": "Pratinjau thumbnail kustom",
       "regenerate": "Buat ulang",
+      "regenerate_locked": "Membuat ulang gambar mini tersedia di paket Growth ke atas. Anda masih dapat memilih bingkai yang dihasilkan atau mengunggah sendiri.",
+      "regenerate_upgrade": "Tingkatkan",
       "generating_title": "Membuat thumbnail",
       "job_failed": "Pembuatan thumbnail gagal. Coba buat ulang.",
       "save_selection": "Simpan thumbnail"
@@ -2006,13 +2142,15 @@
     "unlock": "Buka fitur tanpa batas dan investasikan masa depan kami",
     "upgrade": "Upgrade Sekarang",
     "upgrade_now": "Upgrade sekarang",
-    "upgrade_label": "Upgrade",
+    "upgrade_to_plan": "Tingkatkan ke {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} dari {studentLimit} siswa",
     "upgrade_left": "{count} tersisa",
     "cohorts": "Kohort",
     "learning_paths": "Jalur Belajar",
-    "org_analytics": "Akademi"
+    "org_analytics": "Akademi",
+    "unlimited_students": "{studentCount} peserta didik · Tanpa batas",
+    "plan_usage": "Penggunaan paket"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "Tahunan",
       "popular": "Populer",
       "per_org": "Per Organisasi",
+      "per_year": "per tahun",
       "priced_low": {
         "eyebrow_open": "Tarif Early Adopter · {days, plural, other {# hari lagi}}",
         "eyebrow_closing": "Tarif Early Adopter · {days} hari terakhir",
@@ -2040,6 +2179,83 @@
         "title_closing": "Sengaja dibuat murah. Segera berakhir.",
         "body": "Kami menjaga ClassroomIO tetap terjangkau karena kami membangunnya bersama pelanggan, bukan sekadar untuk mereka. Kunci tarif hari ini sebelum {date}. Setelah itu, paket Early Adopter ditutup dan harga baru berlaku.",
         "link": "Baca alasan kami"
+      },
+      "cta": {
+        "upgrade": "Tingkatkan",
+        "switch": "Beralih ke {plan}",
+        "current": "Paket saat ini",
+        "unavailable": "Segera tersedia",
+        "admin_only": "Hanya admin yang dapat mengubah paket",
+        "contact": "Hubungi kami",
+        "free": "Gratis"
+      },
+      "early_adopter_switch": {
+        "title": "Tinggalkan paket Early Adopter?",
+        "body": "Beralih ke {plan} mengakhiri paket Early Adopter Anda selamanya. Setiap manfaat Early Adopter yang tidak disertakan {plan} akan berhenti saat Anda beralih, dan Anda tidak dapat kembali.",
+        "billing_change": "Langganan Anda saat ini dipindahkan ke {plan}, sehingga Anda hanya ditagih sekali.",
+        "billing_checkout": "Setelah berlangganan, batalkan langganan Early Adopter Anda di penagihan agar tidak ditagih dua kali.",
+        "cancel": "Tetap di Early Adopter",
+        "confirm": "Beralih ke {plan}",
+        "card_warning": "Anda menggunakan Early Adopter. Beralih ke paket mana pun di bawah ini mengakhiri Early Adopter selamanya, dan beberapa manfaat tidak ikut terbawa."
+      },
+      "per_month_billed": "per bulan, ditagih bulanan",
+      "per_month_note": "≈ {currency}{price}/bln ditagih tahunan",
+      "complete": {
+        "label": "Peningkatan selesai",
+        "title": "Anda kini di {plan}. Dan Anda memiliki seluruh tim kami.",
+        "body": "Terima kasih telah mempercayakan pelatihan pelanggan Anda kepada kami. Kami membangun ini untuk tim seperti Anda, dan kami tidak akan melambat.",
+        "start": "Mulai membangun",
+        "see_included": "Lihat yang termasuk",
+        "photo_alt": "Tim ClassroomIO di DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Turunkan ke Gratis",
+        "title": "Pindah ke {plan}?",
+        "intro": "{plan} menyertakan lebih sedikit daripada {current}. Tinjau perubahannya sebelum melanjutkan.",
+        "overages_heading": "Melebihi batas {plan}",
+        "overage": "{used} digunakan, {plan} mengizinkan {limit}",
+        "no_overages": "Penggunaan Anda saat ini masih dalam batas {plan}.",
+        "resource": {
+          "students": "Peserta didik",
+          "team_members": "Anggota tim",
+          "courses": "Kursus",
+          "templates": "Templat kursus",
+          "organizations": "Organisasi",
+          "storage": "Penyimpanan"
+        },
+        "features_heading": "Fitur yang akan hilang",
+        "feature": {
+          "customDomain": "Domain khusus",
+          "removeBranding": "Menghapus branding ClassroomIO",
+          "customBranding": "Branding khusus",
+          "certificates": "Sertifikat",
+          "verifiableCertificates": "Tanggal kedaluwarsa sertifikat",
+          "advancedCertification": "Program sertifikasi lanjutan",
+          "scorm": "Paket SCORM",
+          "learningPaths": "Jalur pembelajaran",
+          "publicApi": "Akses API",
+          "advancedAnalytics": "Analitik lanjutan",
+          "videoUpload": "Unggah video",
+          "customStudentEmails": "Email siswa khusus",
+          "paidAiModels": "Model AI premium",
+          "crmIntegration": "Integrasi CRM",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Log audit",
+          "scim": "Penyediaan SCIM"
+        },
+        "what_happens_heading": "Apa yang terjadi selanjutnya",
+        "keep_data": "Tidak ada yang dihapus. Peserta didik, anggota tim, kursus, dan file di atas batas baru tetap ada, tetapi penambahan lebih lanjut diblokir hingga penggunaan kembali dalam batas. Peserta didik yang sudah memiliki kursi di tempat lain dalam akun tetap dapat ditambahkan.",
+        "organization_lock": "Jika akun masih memiliki lebih banyak organisasi daripada yang diizinkan {plan} setelah add-on dan tambahan yang diberikan dihitung, pemeriksaan harian memberi organisasi tambahan terbaru tanggal 14 hari ke depan, dan organisasi yang sudah memiliki tanggal tetap menggunakannya. Pada tanggal itu, peserta didik mereka kehilangan akses; admin dan tutor tetap memilikinya. Kembalilah ke dalam batas setidaknya sehari sebelum tanggal tersebut, karena pemeriksaan harian berikutnya yang akan menghapusnya.",
+        "features_off": "Fitur yang tidak disertakan {plan} akan dikunci setelah paket berubah, sehingga Anda tidak dapat mengaktifkannya atau mengubah pengaturannya.",
+        "addons_note": "Batas yang ditampilkan adalah yang disertakan {plan}. Add-on aktif dan tambahan yang diberikan dapat menambah batas tersebut, tetapi tambahan yang diberikan tanpa tanggal berakhir hanya berlaku pada paket berbayar.",
+        "portal_note": "Batalkan langganan Anda di portal penagihan, yang terbuka di tab baru. Anda tetap memiliki {current} hingga pembatalan berlaku, lalu akun pindah ke Gratis. Setiap add-on, seperti penyimpanan tambahan atau organisasi tambahan, adalah langganan terpisah: batalkan juga di portal, atau akan terus ditagih.",
+        "portal_note_plan": "Lakukan perubahan ke {plan} di portal penagihan, yang terbuka di tab baru. Anda tetap memiliki {current} hingga perubahan berlaku. Setiap add-on, seperti penyimpanan tambahan atau organisasi tambahan, adalah langganan terpisah dan terus ditagih hingga Anda membatalkannya di portal.",
+        "portal_note_manual": "Portal penagihan mengelola langganan Polar Anda, seperti add-on. Paket {current} Anda diberikan oleh ClassroomIO, sehingga ClassroomIO yang mengubahnya ke {plan}.",
+        "portal_support_link": "Email dukungan ClassroomIO untuk mengubah paket",
+        "support_note": "Paket Anda dikelola oleh ClassroomIO, sehingga tidak memiliki portal penagihan. Email dukungan ClassroomIO untuk pindah ke {plan}.",
+        "cancel": "Tetap di {current}",
+        "confirm_portal": "Buka portal penagihan",
+        "confirm_support": "Hubungi dukungan"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "Simpan",
         "your_domain": "Domain Anda",
         "custom_domain_error": "Anda tidak dapat menambahkan domain tingkat atas sebagai domain kustom. Gunakan subdomain seperti 'courses.[yourwebsite].com' atau 'www.[yourwebsite].com'.",
+        "plan_required": "Domain khusus memerlukan paket Growth atau lebih tinggi.",
         "custom_domain_not_classroomio": "Domain tidak boleh mengandung 'classroomio'",
         "custom_domain_success": "Domain kustom berhasil ditambahkan",
         "dns_description": "Atur record berikut di penyedia DNS Anda untuk melanjutkan:",
@@ -2727,7 +2944,20 @@
       "button": "Selesai",
       "back": "Kembali",
       "next": "Berikutnya",
-      "path_selector_title": "Bagaimana Anda ingin membuat kursus ini?"
+      "path_selector_title": "Bagaimana Anda ingin membuat kursus ini?",
+      "from_library": "Mulai dari pustaka",
+      "from_library_description": "Pilih satu atau beberapa templat dari organisasi Anda dan akunnya. Masing-masing menjadi kursus tersendiri.",
+      "from_library_select": "Templat",
+      "from_library_search": "Cari templat",
+      "from_library_empty": "Belum ada templat. Simpan kursus sebagai templat untuk menggunakannya kembali.",
+      "from_library_no_matches": "Tidak ada templat yang cocok dengan pencarian Anda.",
+      "from_library_error": "Tidak dapat memuat templat.",
+      "from_library_retry": "Coba lagi",
+      "from_library_create": "Buat {count} kursus",
+      "from_library_fallback_title": "Kursus tanpa judul",
+      "library": {
+        "created": "{count} kursus dibuat dari templat"
+      }
     },
     "copy_course": {
       "title": "Buat Kursus",
@@ -3431,6 +3661,30 @@
                 "skipped": "Tidak di-encode",
                 "failed_hint": "Encoding gagal. Video tetap dapat diputar dengan kualitas aslinya.",
                 "skipped_hint": "Encoding adaptif nonaktif, sehingga video diputar dengan kualitas aslinya."
+              },
+              "transcription": {
+                "generate": "Buat transkripsi",
+                "generate_minutes": "Buat transkripsi · ~{minutes} mnt",
+                "retranscribe": "Transkripsi ulang",
+                "retranscribe_minutes": "Transkripsi ulang · ~{minutes} mnt",
+                "transcribe": "Transkripsikan",
+                "cancel": "Batal",
+                "turn_on": "Aktifkan di Pengaturan › Video",
+                "ask_admin_turn_on": "Minta admin untuk mengaktifkan transkripsi",
+                "needs_minutes": "Buat transkripsi · butuh {minutes} mnt",
+                "buy_minutes": "Beli menit",
+                "ask_admin_buy": "Minta admin untuk membeli menit transkripsi",
+                "chip_off": "Transkripsi nonaktif",
+                "chip_off_tooltip": "Transkripsi dinonaktifkan untuk organisasi ini.",
+                "chip_exhausted": "Menit habis",
+                "chip_exhausted_tooltip": "Video ini butuh {minutes} mnt; tersisa {left} mnt.",
+                "confirm_title": "Transkripsikan video ini?",
+                "confirm_retranscribe_title": "Transkripsikan ulang video ini?",
+                "confirm_uses": "Ini menggunakan sekitar {minutes} menit transkripsi.",
+                "confirm_uses_left": "Ini menggunakan sekitar {minutes} menit transkripsi. Anda akan memiliki sisa {left} mnt.",
+                "confirm_unknown_length": "Menit dikenakan sesuai durasi video setelah ditranskripsi.",
+                "confirm_retranscribe_warning": "Ini menggantikan transkrip saat ini dan menggunakan menit lagi.",
+                "off_tooltip": "Transkripsi nonaktif secara default. Aktifkan di Pengaturan › Video. Setiap transkripsi kemudian menggunakan menit akun."
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "buka pengaturan organisasi",
           "invite_students": "Tambah Siswa",
           "student_limit_reached": "Anda telah mencapai batas siswa pada paket Anda. Upgrade untuk mengundang lebih banyak siswa.",
+          "student_limit_existing_seats_only": "Anda telah mencapai batas peserta didik pada paket Anda. Anda masih dapat menambahkan orang yang sudah memiliki kursi peserta didik di akun ini.",
           "via_link": "Anda dapat mengundang siswa melalui tautan undangan",
           "via_qr": "Anda dapat mengundang siswa melalui QR",
           "download_qr": "Unduh kode QR",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "Hasil",
             "enrolled": "Ditambahkan ke kursus",
+            "added": "Ditambahkan",
             "already_enrolled": "Sudah ada di kursus ini",
             "invited": "Diundang",
             "archived": "Anggota diarsipkan",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "Fitur ini memerlukan paket Enterprise.",
     "public_api_required": "Upgrade ke Early Adopter atau Enterprise untuk mengakses API publik.",
     "webhooks_required": "Upgrade ke Early Adopter atau Enterprise untuk menggunakan webhook.",
-    "unlock_field": "Upgrade untuk membuka pengaturan ini"
+    "unlock_field": "Upgrade untuk membuka pengaturan ini",
+    "zapier_required": "Tingkatkan untuk menghubungkan Zapier.",
+    "storage_full": "File ini tidak muat dalam penyimpanan {limit} Anda. Tingkatkan paket Anda atau hapus media untuk mengosongkan ruang.",
+    "learning_paths": "Jalur pembelajaran tersedia di paket Growth ke atas. Tingkatkan untuk membuat dan mengedit jalur.",
+    "unlock_with_plan": "Tingkatkan ke {plan} untuk membuka ini",
+    "video": "Tingkatkan paket Anda untuk mengunggah video pelajaran dan membuat transkrip"
   },
   "automation": {
     "title": "Otomatisasi",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "Tidak dapat memulai pembayaran. Silakan coba lagi."
     },
     "account": {
-      "workspaceCreated": "Ruang kerja dibuat",
-      "workspaceDeleted": "Ruang kerja dihapus",
-      "workspace_limit_reached": "Anda telah mencapai batas ruang kerja. Hubungi kami untuk menambah.",
+      "organizationCreated": "Organisasi dibuat",
+      "organizationDeleted": "Organisasi dihapus",
+      "organization_limit_reached": "Anda telah mencapai batas organisasi. Hubungi kami untuk menambah.",
       "plan_upgrade_required": "Multi ruang kerja adalah fitur Enterprise. Tingkatkan paket untuk menambah ruang kerja.",
-      "workspace_is_primary": "Anda tidak dapat menghapus ruang kerja utama.",
-      "workspace_not_found": "Ruang kerja tidak ditemukan.",
-      "not_primary_workspace": "Beralih ke ruang kerja utama Anda untuk mengelola ruang kerja akun."
+      "organization_is_primary": "Anda tidak dapat menghapus organisasi utama.",
+      "organization_has_courses": "Hapus setiap kursus di organisasi ini sebelum menghapusnya.",
+      "organization_not_found": "Organisasi tidak ditemukan.",
+      "not_primary_organization": "Beralih ke organisasi utama Anda untuk mengelola organisasi di akun Anda.",
+      "siteAddressCopied": "Alamat situs disalin"
     },
     "report": {
       "success": "Terima kasih. Kami akan meninjau laporan ini.",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "Tidak dapat memuat transkrip",
       "transcript_saved": "Transkrip diperbarui",
       "transcript_save_failed": "Tidak dapat menyimpan transkrip",
-      "transcript_unavailable": "Transkrip tidak tersedia"
+      "transcript_unavailable": "Transkrip tidak tersedia",
+      "transcription_disabled": "Transkripsi dinonaktifkan untuk organisasi ini",
+      "transcription_minutes_exhausted": "Menit transkripsi tidak cukup untuk video ini",
+      "transcription_failed": "Transkripsi gagal"
     },
     "lesson_video": {
       "generate_1080_completed": "Versi 1080p ditambahkan",
@@ -6905,7 +7171,13 @@
       "courses_created": "Draf kursus SCORM dibuat",
       "courses_create_failed": "Tidak dapat membuat kursus dari paket"
     },
-    "course_fetch_failed": "Gagal memuat kursus"
+    "course_fetch_failed": "Gagal memuat kursus",
+    "transcription": {
+      "enabled": "Transkripsi video diaktifkan",
+      "disabled": "Transkripsi video dinonaktifkan",
+      "update_failed": "Tidak dapat memperbarui transkripsi video",
+      "purchase_success": "Terima kasih! Menit Anda akan segera muncul."
+    }
   },
   "specialization": {
     "course_tag": "Spesialisasi"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "Templat pilihan",
       "yours": "Templat Anda",
-      "used": "Templat Anda · Digunakan {date}"
+      "used": "Templat Anda · Digunakan {date}",
+      "shared_by": "Dibagikan oleh {org}",
+      "shared_suffix": " · Dibagikan"
     },
     "gallery": {
       "back": "Semua kursus",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Anda belum membuat templat apa pun. Simpan kursus mana pun sebagai templat dari menu ⋯ miliknya.",
       "no_match": "Tidak ada templat yang cocok dengan “{query}”.",
-      "empty_global": "Belum ada templat ClassroomIO."
+      "empty_global": "Belum ada templat ClassroomIO.",
+      "scope_account": "Dibagikan"
     },
     "preview": {
       "course_name": "Nama kursus",
@@ -8537,7 +8812,10 @@
       "save": "Simpan sebagai templat…",
       "create_course": "Buat kursus dari templat",
       "duplicated": "Templat diduplikasi",
-      "deleted": "Templat dihapus"
+      "deleted": "Templat dihapus",
+      "share": "Bagikan ke organisasi saya",
+      "unshare": "Berhenti membagikan",
+      "push_updates": "Perbarui kursus terkait…"
     },
     "save": {
       "title": "Simpan sebagai templat",
@@ -8649,6 +8927,23 @@
       "heading": "Atau mulai dari templat",
       "description": "Kursus lengkap dengan pelajaran, latihan, dan pengaturan. Salin, lalu jadikan milik Anda.",
       "browse": "Jelajahi semua templat"
+    },
+    "sharing": {
+      "shared": "Templat dibagikan ke organisasi Anda",
+      "unshared": "Templat tidak lagi dibagikan"
+    },
+    "push": {
+      "title": "Perbarui kursus terkait",
+      "description": "Ini menggantikan konten setiap kursus yang dibuat dari templat ini. Unit yang sudah memiliki pengumpulan dibiarkan apa adanya.",
+      "loading": "Memeriksa kursus terkait…",
+      "empty": "Belum ada kursus yang dibuat dari templat ini.",
+      "will_update": "{units} unit dan {settings} pengaturan akan diganti.",
+      "will_skip": "Dibiarkan: {units}.",
+      "blocked_title": "{count} kursus tidak dapat menerima perubahan ini",
+      "blocked_description": "Kursus tersebut sudah sama dengan templat, atau setiap unitnya memiliki pengumpulan.",
+      "cancel": "Batal",
+      "confirm": "Perbarui {count} kursus",
+      "pushed": "{updated} kursus diperbarui, {skipped} dilewati"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "Analitik tidak dapat dimuat",
       "not_permitted": "Anda tidak memiliki akses ke analitik ini",
       "no_exercises": "Tidak ada latihan di kursus ini",
-      "no_exercises_description": "Nilai muncul setelah latihan ditambahkan dan siswa mengirim percobaan."
+      "no_exercises_description": "Nilai muncul setelah latihan ditambahkan dan siswa mengirim percobaan.",
+      "no_growth_yet": "Belum ada pertumbuhan peserta didik yang tercatat pada periode ini."
     },
     "export": {
       "students_capped": "Daftar siswa dibatasi pada {limit} baris pertama.",
@@ -9381,9 +9677,9 @@
       "page_title": "Hubungkan aplikasi ke ClassroomIO",
       "title": "Hubungkan {client} ke ClassroomIO",
       "subtitle": "Pilih ruang kerja yang dapat diakses {client}.",
-      "workspace_label": "Ruang kerja",
-      "no_workspaces_title": "Tidak ada ruang kerja tersedia",
-      "no_workspaces_description": "Hanya admin ruang kerja yang dapat menghubungkan aplikasi. Minta admin atau masuk dengan akun admin.",
+      "organization_label": "Organisasi",
+      "no_organizations_title": "Tidak ada organisasi tersedia",
+      "no_organizations_description": "Hanya admin organisasi yang dapat menghubungkan aplikasi. Minta admin atau masuk dengan akun admin.",
       "permissions_heading": "{client} akan dapat:",
       "stay_connected": "Tetap terhubung sampai Anda menghapus akses",
       "admin_note": "Hanya admin ruang kerja yang dapat menghubungkan aplikasi. Akses mengikuti izin admin Anda dan berakhir jika Anda kehilangannya.",
@@ -9525,5 +9821,38 @@
     "remove": "Hapus",
     "play": "Putar video",
     "untitled": "Video tanpa judul"
+  },
+  "limit_reached": {
+    "dismiss": "Nanti saja",
+    "admin_only": "Minta admin organisasi untuk melakukan perubahan ini.",
+    "addon_unavailable": "Add-on ini tidak tersedia saat ini. Hubungi dukungan untuk melakukan perubahan ini.",
+    "extra_organization_price": "Satu organisasi tambahan seharga ${price} per bulan, ditagih bulanan.",
+    "cta": {
+      "upgrade": "Tingkatkan paket",
+      "buy_extra_organization": "Tambah organisasi",
+      "contact_sales": "Hubungi tim penjualan"
+    },
+    "title": {
+      "students": "Batas peserta didik tercapai",
+      "teamMembers": "Batas anggota tim tercapai",
+      "academies": "Batas organisasi tercapai",
+      "templates": "Batas templat tercapai",
+      "courses": "Batas kursus tercapai",
+      "aiTokens": "Kredit AI habis",
+      "storageBytes": "Penyimpanan penuh",
+      "feature": "Peningkatan diperlukan"
+    },
+    "body": {
+      "students": "Paket Anda tidak memiliki ruang untuk lebih banyak peserta didik. Hapus atau arsipkan peserta didik untuk mengosongkan kursi, atau pindah ke paket dengan lebih banyak peserta didik.",
+      "teamMembers": "Setiap kursi anggota tim pada paket Anda sudah terisi, termasuk undangan yang tertunda. Hapus anggota atau undangan, atau pindah ke paket dengan lebih banyak kursi.",
+      "academies": "Anda telah mencapai jumlah organisasi yang diizinkan paket Anda.",
+      "templates": "Anda telah menyimpan templat sebanyak yang diizinkan paket Anda.",
+      "courses": "Paket Anda menyertakan jumlah kursus yang terbatas dan Anda telah mencapainya. Pindah ke paket berbayar untuk kursus tanpa batas.",
+      "aiTokens": "Kredit AI bulan ini pada paket Anda sudah habis.",
+      "storageBytes": "File ini tidak muat dalam penyimpanan pada paket Anda. Hapus media untuk mengosongkan ruang, atau pindah ke paket dengan penyimpanan lebih besar.",
+      "feature": "Ini tidak termasuk dalam paket Anda saat ini."
+    },
+    "extra_storage_cta": "Tambah penyimpanan {amount}",
+    "extra_storage_price": "Anda juga dapat menambah penyimpanan: setiap {amount} tambahan seharga ${price} per bulan, ditagih bulanan."
   }
 }

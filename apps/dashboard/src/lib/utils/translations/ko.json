@@ -134,29 +134,49 @@
       "other_organizations": "다른 조직",
       "learning": "학습",
       "add_organization": "조직 추가",
-      "current": "현재 조직"
+      "current": "현재 조직",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "{primaryName}(으)로 전환할까요?",
+        "body": "조직은 기본 조직에서 추가할 수 있습니다. {primaryName}(으)로 전환한 뒤 새 조직 양식을 열어 드릴게요.",
+        "cancel": "취소",
+        "confirm": "전환하고 계속"
+      },
+      "new_badge": "신규"
     },
-    "workspaces": {
-      "page_title": "워크스페이스",
-      "page_description": "계정에 속한 워크스페이스를 관리하세요. 워크스페이스는 하나의 구독과 통합 사용량을 공유해요.",
-      "create_cta": "워크스페이스 만들기",
+    "organizations": {
+      "page_title": "조직",
+      "page_description": "계정에 속한 조직을 관리하세요. 조직들은 하나의 구독과 통합 사용량을 공유합니다.",
+      "create_cta": "조직 만들기",
       "create_cta_used": "{allowance}개 중 {used}개 사용",
-      "create_cta_disabled_limit": "워크스페이스 {allowance}개 한도에 도달했어요. 늘리려면 문의해 주세요.",
-      "create_cta_disabled_upgrade": "다중 워크스페이스는 Enterprise 기능이에요.",
+      "create_cta_disabled_limit": "요금제에 포함된 조직 {allowance}개를 모두 사용했습니다.",
+      "create_cta_disabled_upgrade": "조직을 더 추가하려면 요금제를 업그레이드하세요.",
       "upgrade_link": "업그레이드",
       "primary_badge": "기본",
       "delete_action": "삭제",
-      "delete_confirm_title": "이 워크스페이스를 삭제할까요?",
-      "delete_confirm_body": "워크스페이스와 멤버, 강의가 영구적으로 삭제돼요. 이 작업은 되돌릴 수 없어요.",
-      "name_label": "워크스페이스 이름",
+      "delete_confirm_title": "이 조직을 삭제할까요?",
+      "delete_confirm_body": "조직과 멤버, 학습자, 강좌가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "name_label": "조직 이름",
       "site_name_label": "아카데미 서브도메인",
-      "create_modal_title": "새 워크스페이스 만들기",
-      "create_modal_submit": "워크스페이스 만들기",
+      "create_modal_title": "새 조직 만들기",
+      "create_modal_submit": "조직 만들기",
       "cancel": "취소",
       "read_only_badge": "읽기 전용",
-      "usage_banner": "이번 달 워크스페이스 {workspaces}개에서 수강생 {students}명과 AI 토큰 {tokens}개를 사용했어요",
-      "secondary_billing_notice": "결제는 기본 워크스페이스({primaryName})에서 관리해요.",
-      "go_to_primary": "기본 워크스페이스로 이동"
+      "usage_banner": "이번 달 조직 {organizations}개에서 학습자 {students}명, AI 토큰 {tokens}개를 사용했습니다",
+      "secondary_billing_notice": "결제는 기본 조직({primaryName})에서 관리합니다.",
+      "search_placeholder": "조직 검색",
+      "no_results": "검색과 일치하는 조직이 없습니다.",
+      "go_to_primary": "기본 조직으로 이동",
+      "learners_across_account": "계정 전체 학습자",
+      "learners_of_limit": "{allowance}명 중 {used}명",
+      "column_organization": "조직",
+      "column_learners": "학습자",
+      "column_courses": "강좌",
+      "column_last_active": "마지막 활동",
+      "never_active": "없음",
+      "actions_label": "{name} 작업",
+      "open_organization": "조직 열기",
+      "copy_site_address": "사이트 주소 복사"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "요금제 보기",
     "scorm_license_notice": "SCORM 강의를 사용하려면 이 서버에 엔터프라이즈 라이선스가 필요해요.",
     "track_compliance_label": "컴플라이언스 교육으로 추적",
-    "track_compliance_hint": "마감일, 갱신, 알림을 추가해요"
+    "track_compliance_hint": "마감일, 갱신, 알림을 추가해요",
+    "from_library": "라이브러리에서 시작",
+    "from_library_description": "조직과 계정의 템플릿을 하나 이상 선택하세요. 각 템플릿이 별도의 강좌가 됩니다.",
+    "from_library_select": "템플릿",
+    "from_library_search": "템플릿 찾기",
+    "from_library_empty": "아직 템플릿이 없습니다. 강좌를 템플릿으로 저장하면 다시 사용할 수 있습니다.",
+    "from_library_no_matches": "검색과 일치하는 템플릿이 없습니다.",
+    "from_library_error": "템플릿을 불러오지 못했습니다.",
+    "from_library_retry": "다시 시도",
+    "from_library_create": "강좌 {count}개 만들기",
+    "from_library_fallback_title": "제목 없는 강좌",
+    "library": {
+      "created": "템플릿으로 강좌 {count}개를 만들었습니다"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "저희",
-    "small_team": "는 훌륭한 소프트웨어로 교육자들이 사람들의 삶에 변화를 만들 수 있도록 돕겠다는 큰 사명을 가진 작은 팀이에요. 교육은 누군가에게 줄 수 있는 가장 강력한 선물이며, 더 많은 사람에게 이 선물을 전할 수 있도록 필요한 모든 도구를 제공하는 것은 당연한 일이라고 생각해요.",
-    "thank_you": "저희를 선택해 주셔서 감사합니다",
-    "deeply_appreciate": "깊이 감사드리며, 언제나 곁에서 도와드릴게요."
+    "label": "가입 완료",
+    "title": "환영합니다. 함께하게 되어 기쁩니다.",
+    "body": "저희는 ClassroomIO를 만드는 팀입니다. 고객이 통화 없이도 제품을 배울 수 있도록 만들었습니다. 아카데미를 설정해 볼까요.",
+    "create_course": "강좌 만들기",
+    "crash_course_link": "속성 과정 보기",
+    "photo_alt": "ClassroomIO 본사 앞의 ClassroomIO 팀",
+    "close": "닫기"
   },
   "app": {
     "cancel": "취소",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "요청이 너무 많아요",
       "description": "{seconds}초 후에 다시 시도해 주세요."
+    },
+    "student_locked_page": {
+      "title": "이 아카데미는 일시적으로 이용할 수 없습니다",
+      "description": "지금은 학습자가 이 아카데미를 열 수 없습니다. 나중에 다시 확인하거나 아카데미 팀에 문의하세요."
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "설정",
     "sidebar": {
-      "workspace": "워크스페이스",
+      "organization": "조직",
       "personal": "개인",
       "product": "제품",
       "extensions": "확장 기능",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "LMS 사용자 지정",
       "emails_tab": "이메일",
       "domains_tab": "도메인",
-      "teams_tab": "팀"
+      "teams_tab": "팀",
+      "video_tab": "비디오"
     },
     "emails": {
       "page_title": "이메일 템플릿",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "강의 수료 및 수료증",
           "description": "수강생이 강의를 수료하고 수료증을 받으면 이메일을 보내요."
+        },
+        "templateShared": {
+          "label": "공유된 템플릿",
+          "description": "계정 내 조직이 템플릿을 공유, 철회 또는 업데이트하면 관리자에게 이메일을 보냅니다."
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {{email}님은} other {이 멤버 #명은}} 즉시 이 조직에 접근할 수 없게 돼요. 나중에 다시 초대할 수 있어요.",
           "confirm": "제거"
         }
-      }
+      },
+      "seats": "(멤버 {limit}명 중 {used}명)",
+      "seats_left": "{count, plural, =0 {남은 자리 없음} other {남은 자리 #개}}"
     },
     "auth": {
       "page_subtitle": "이 조직의 회원가입, 로그인, SSO, 토큰 기반 접근을 관리하세요.",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "요금제, 결제 포털, ClassroomIO 결제 방법을 확인하세요.",
       "sub_title": "결제 정보",
       "manage": "결제 관리",
-      "active": "활성화된 결제 내역이 없어요",
-      "provider": "결제 관리는 Polar를 사용해요",
-      "open_billing": "결제 열기",
       "admin_only": "조직 관리자만 결제를 관리할 수 있어요.",
       "error": "결제 페이지를 여는 중 오류가 발생했어요",
       "payment_failed": {
         "warning": "마지막 결제에 실패했어요. 신규 수강생 등록을 계속하려면 {date}까지 결제 수단을 업데이트하세요.",
         "blocked": "마지막 결제에 실패하여 신규 수강생이 등록할 수 없어요. 수강 등록을 재개하려면 결제 수단을 업데이트하세요.",
         "action": "결제 수단 업데이트"
+      },
+      "change_plan": "요금제 변경",
+      "upgrade": "업그레이드",
+      "usage": {
+        "students": "학생",
+        "team_members": "팀 멤버",
+        "academies": "조직",
+        "storage": "저장 공간",
+        "of_limit": "{limit} 중 {used}"
+      },
+      "plans_heading": "요금제",
+      "banner": {
+        "label": "내 요금제",
+        "upgrade": "요금제 업그레이드",
+        "change_plan": "요금제 변경",
+        "open_portal": "결제 포털 열기",
+        "contact": "문의하기",
+        "unlimited": "무제한",
+        "footer_free": "언제든 업그레이드할 수 있습니다. 결제는 Polar에서 처리합니다.",
+        "footer_paid": "결제와 인보이스는 Polar에서 처리합니다.",
+        "footer_contract": "계약과 인보이스는 저희 팀이 처리합니다.",
+        "price": {
+          "free": "무료, 조직당",
+          "monthly": "월 {price}, 월 단위 결제",
+          "yearly": "연 {price}, 연 단위 결제",
+          "per_month": "월 {price}",
+          "legacy": "레거시 요금",
+          "legacy_monthly": "레거시 요금, 월 단위 결제",
+          "legacy_yearly": "레거시 요금, 연 단위 결제",
+          "custom": "계약에 따른 맞춤 요금"
+        },
+        "add_storage": "저장 공간 {amount} 추가 — 월 ${price}",
+        "add_storage_hint": "공간이 더 필요하신가요? 추가 저장 공간은 모든 조직이 공유하며, {amount}마다 별도의 월간 구독입니다.",
+        "downgrade_free": "무료로 다운그레이드"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "팩",
         "preview": "{quantity}팩 · {tokens} 크레딧 · ${dollars}",
         "buy_button": "${dollars}에 구매"
+      }
+    },
+    "video": {
+      "sub_title": "비디오",
+      "page_subtitle": "비디오 자막 변환을 켜고 변환 시간을 관리하세요.",
+      "transcription": {
+        "heading": "설정",
+        "label": "자동 자막 변환",
+        "description": "이 옵션을 켜면 조직에 업로드한 비디오가 계정의 시간을 사용해 자동으로 자막 변환됩니다. 켜도 기존 비디오는 변환되지 않습니다."
+      },
+      "minutes": {
+        "title": "자막 변환 시간",
+        "shared": "계정의 모든 조직이 공유합니다.",
+        "buy": "시간 구매",
+        "unlimited": "무제한",
+        "used_this_month": "이번 달 {minutes}분 변환됨",
+        "available": "{minutes}분 사용 가능",
+        "included": "이번 달 포함",
+        "included_used": "{total}분 중 {used}분 사용",
+        "resets_on": "{date}에 초기화",
+        "no_included": "요금제에 월간 시간이 포함되어 있지 않습니다. 비디오를 변환하려면 시간을 구매하세요.",
+        "purchased": "구매한 시간",
+        "minutes": "{minutes}분",
+        "purchased_hint": "포함된 시간을 다 쓴 후에 사용됩니다. 만료되지 않습니다.",
+        "pending": "진행 중인 변환에 {minutes}분이 예약되어 있습니다.",
+        "upgrade_to_buy": "자막 변환 시간을 구매하려면 유료 요금제로 업그레이드하세요.",
+        "left_unit": "분 남음",
+        "unlimited_hint": "요금제에 월간 자막 변환 제한이 없습니다."
+      },
+      "buy": {
+        "title": "자막 변환 시간 구매",
+        "description": "시간은 계정의 모든 조직이 공유하며 만료되지 않습니다.",
+        "hours": "{hours}시간",
+        "popular": "가장 인기",
+        "cancel": "취소",
+        "continue": "결제 진행"
+      },
+      "history": {
+        "title": "기록",
+        "description": "계정 전체의 변환된 비디오와 구매한 시간입니다.",
+        "untitled_video": "제목 없는 비디오",
+        "purchase": "{hours}시간 구매",
+        "empty": "아직 변환 또는 구매 내역이 없습니다.",
+        "date": "날짜",
+        "item": "항목",
+        "minutes": "분",
+        "refunded": "환불됨",
+        "load_more": "더 보기"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "내부 저장 공간",
       "external_assets": "외부 자산",
       "bytes_by_kind": "자산 유형별 저장 공간",
-      "scorm_bytes": "SCORM 패키지"
+      "scorm_bytes": "SCORM 패키지",
+      "limit_title": "저장 공간 한도",
+      "limit_used": "{limit} 중 {used} 사용",
+      "limit_hint": "조직은 비디오와 파일을 최대 {limit}까지 저장할 수 있습니다. 한도에 도달하면 새 업로드가 중단됩니다.",
+      "limit_not_included": "요금제에 미디어 저장 공간이 포함되어 있지 않습니다. 비디오와 파일을 업로드하려면 업그레이드하세요.",
+      "limit_unlimited": "{used} 사용",
+      "limit_unlimited_hint": "요금제에 무제한 저장 공간이 포함되어 있습니다.",
+      "limit_see_plans": "요금제 보기",
+      "add_storage": "월 ${price}에 {amount} 추가"
     },
     "filters": {
       "search_placeholder": "자산 검색",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "썸네일은 업로드한 동영상에서만 생성돼요. 대신 직접 만든 이미지를 업로드하세요.",
       "custom_preview_alt": "사용자 지정 썸네일 미리보기",
       "regenerate": "다시 생성",
+      "regenerate_locked": "썸네일 재생성은 Growth 요금제 이상에서 사용할 수 있습니다. 생성된 프레임을 선택하거나 직접 업로드할 수는 있습니다.",
+      "regenerate_upgrade": "업그레이드",
       "generating_title": "썸네일 생성 중",
       "job_failed": "썸네일 생성에 실패했어요. 다시 생성해 보세요.",
       "save_selection": "썸네일 저장"
@@ -2006,13 +2142,15 @@
     "unlock": "무제한 기능을 열고 우리의 미래에 함께 투자하세요",
     "upgrade": "지금 업그레이드",
     "upgrade_now": "지금 업그레이드",
-    "upgrade_label": "업그레이드",
+    "upgrade_to_plan": "{plan}(으)로 업그레이드",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "수강생 {studentLimit}명 중 {studentCount}명",
     "upgrade_left": "{count}개 남음",
     "cohorts": "코호트",
     "learning_paths": "학습 경로",
-    "org_analytics": "아카데미"
+    "org_analytics": "아카데미",
+    "unlimited_students": "학습자 {studentCount}명 · 무제한",
+    "plan_usage": "요금제 사용량"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "연간",
       "popular": "인기",
       "per_org": "조직당",
+      "per_year": "연",
       "priced_low": {
         "eyebrow_open": "얼리 어답터 요금 · {days, plural, other {#일 남음}}",
         "eyebrow_closing": "얼리 어답터 요금 · 마지막 {days}일",
@@ -2040,6 +2179,83 @@
         "title_closing": "의도적으로 낮게 책정했어요. 곧 종료돼요.",
         "body": "ClassroomIO는 고객을 위해서가 아니라 고객과 함께 만들기 때문에 합리적인 가격을 유지해요. {date} 전에 오늘의 요금을 확정하세요. 그 이후에는 얼리 어답터 요금제가 종료되고 새 요금이 적용돼요.",
         "link": "이유 알아보기"
+      },
+      "cta": {
+        "upgrade": "업그레이드",
+        "switch": "{plan}(으)로 전환",
+        "current": "현재 요금제",
+        "unavailable": "출시 예정",
+        "admin_only": "관리자만 요금제를 변경할 수 있습니다",
+        "contact": "문의하기",
+        "free": "무료"
+      },
+      "early_adopter_switch": {
+        "title": "Early Adopter 요금제를 떠나시겠어요?",
+        "body": "{plan}(으)로 전환하면 Early Adopter 요금제는 영구적으로 종료됩니다. {plan}에 포함되지 않은 Early Adopter 혜택은 전환 시 중단되며, 다시 돌아올 수 없습니다.",
+        "billing_change": "현재 구독이 {plan}(으)로 이동하므로 한 번만 결제됩니다.",
+        "billing_checkout": "구독한 후 중복 결제를 막으려면 결제 메뉴에서 Early Adopter 구독을 취소하세요.",
+        "cancel": "Early Adopter 유지",
+        "confirm": "{plan}(으)로 전환",
+        "card_warning": "현재 Early Adopter 요금제를 사용 중입니다. 아래 어느 요금제로든 전환하면 Early Adopter가 영구적으로 종료되며, 일부 혜택은 이어지지 않습니다."
+      },
+      "per_month_billed": "월, 월 단위 결제",
+      "per_month_note": "연 단위 결제 시 월 ≈ {currency}{price}",
+      "complete": {
+        "label": "업그레이드 완료",
+        "title": "{plan} 요금제가 되었습니다. 저희 모두가 함께합니다.",
+        "body": "고객 교육을 믿고 맡겨 주셔서 감사합니다. 여러분 같은 팀을 위해 만들었고, 앞으로도 계속 달려가겠습니다.",
+        "start": "시작하기",
+        "see_included": "포함된 내용 보기",
+        "photo_alt": "DevFest에서의 ClassroomIO 팀"
+      },
+      "downgrade": {
+        "cta_free": "무료로 다운그레이드",
+        "title": "{plan}(으)로 변경할까요?",
+        "intro": "{plan}은(는) {current}보다 포함된 항목이 적습니다. 계속하기 전에 변경 사항을 확인하세요.",
+        "overages_heading": "{plan} 한도 초과 항목",
+        "overage": "{used} 사용 중, {plan}은(는) {limit}까지 허용",
+        "no_overages": "현재 사용량이 {plan} 한도 이내입니다.",
+        "resource": {
+          "students": "학습자",
+          "team_members": "팀 멤버",
+          "courses": "강좌",
+          "templates": "강좌 템플릿",
+          "organizations": "조직",
+          "storage": "저장 공간"
+        },
+        "features_heading": "사용할 수 없게 되는 기능",
+        "feature": {
+          "customDomain": "사용자 지정 도메인",
+          "removeBranding": "ClassroomIO 브랜딩 제거",
+          "customBranding": "사용자 지정 브랜딩",
+          "certificates": "수료증",
+          "verifiableCertificates": "수료증 만료일",
+          "advancedCertification": "고급 인증 프로그램",
+          "scorm": "SCORM 패키지",
+          "learningPaths": "학습 경로",
+          "publicApi": "API 액세스",
+          "advancedAnalytics": "고급 분석",
+          "videoUpload": "비디오 업로드",
+          "customStudentEmails": "사용자 지정 학생 이메일",
+          "paidAiModels": "프리미엄 AI 모델",
+          "crmIntegration": "CRM 연동",
+          "sso": "싱글 사인온(SSO)",
+          "auditLogs": "감사 로그",
+          "scim": "SCIM 프로비저닝"
+        },
+        "what_happens_heading": "다음에 일어나는 일",
+        "keep_data": "삭제되는 것은 없습니다. 새 한도를 넘는 학습자, 팀 멤버, 강좌, 파일은 그대로 유지되지만, 사용량이 한도 이내로 돌아올 때까지 추가할 수 없습니다. 계정 내 다른 곳에서 이미 자리를 차지한 학습자는 계속 추가할 수 있습니다.",
+        "organization_lock": "추가 기능과 부여된 추가분을 포함해도 계정의 조직 수가 {plan}에서 허용하는 수보다 많으면, 매일 실행되는 확인에서 가장 최근의 추가 조직에 14일 후 날짜가 지정되며, 이미 날짜가 있는 조직은 그대로 유지됩니다. 해당 날짜에 그 조직의 학습자는 접근 권한을 잃고, 관리자와 튜터는 유지합니다. 다음 매일 확인에서 해제되므로, 날짜 하루 이상 전에 허용 범위 이내로 되돌리세요.",
+        "features_off": "{plan}에 포함되지 않은 기능은 요금제가 변경되면 잠기므로 켜거나 설정을 변경할 수 없습니다.",
+        "addons_note": "표시된 한도는 {plan}에 포함된 양입니다. 활성 추가 기능과 부여된 추가분이 더해질 수 있지만, 종료일이 없는 부여된 추가분은 유료 요금제에서만 적용됩니다.",
+        "portal_note": "새 탭에서 열리는 결제 포털에서 구독을 취소하세요. 취소가 적용될 때까지 {current}이(가) 유지되며, 이후 계정은 무료로 이동합니다. 추가 저장 공간이나 추가 조직 같은 각 추가 기능은 별도의 구독이므로 포털에서 함께 취소하지 않으면 계속 결제됩니다.",
+        "portal_note_plan": "새 탭에서 열리는 결제 포털에서 {plan}(으)로 변경하세요. 변경이 적용될 때까지 {current}이(가) 유지됩니다. 추가 저장 공간이나 추가 조직 같은 각 추가 기능은 별도의 구독이며, 포털에서 취소하기 전까지 계속 결제됩니다.",
+        "portal_note_manual": "결제 포털에서는 추가 기능 등 Polar 구독을 관리합니다. {current} 요금제는 ClassroomIO에서 부여한 것이므로 ClassroomIO가 {plan}(으)로 변경합니다.",
+        "portal_support_link": "ClassroomIO 지원팀에 이메일로 요금제 변경 요청",
+        "support_note": "요금제를 ClassroomIO에서 관리하므로 결제 포털이 없습니다. {plan}(으)로 변경하려면 ClassroomIO 지원팀에 이메일을 보내세요.",
+        "cancel": "{current} 유지",
+        "confirm_portal": "결제 포털 열기",
+        "confirm_support": "지원팀 문의"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "저장",
         "your_domain": "내 도메인",
         "custom_domain_error": "최상위 도메인은 사용자 지정 도메인으로 추가할 수 없어요. 대신 'courses.[yourwebsite].com' 또는 'www.[yourwebsite].com' 같은 서브도메인을 사용하세요.",
+        "plan_required": "사용자 지정 도메인은 Growth 요금제 이상이 필요합니다.",
         "custom_domain_not_classroomio": "도메인에 'classroomio'를 포함할 수 없어요",
         "custom_domain_success": "사용자 지정 도메인을 추가했어요",
         "dns_description": "계속하려면 DNS 제공업체에 다음 레코드를 설정하세요:",
@@ -2727,7 +2944,20 @@
       "button": "완료",
       "back": "뒤로",
       "next": "다음",
-      "path_selector_title": "이 강의를 어떻게 만들까요?"
+      "path_selector_title": "이 강의를 어떻게 만들까요?",
+      "from_library": "라이브러리에서 시작",
+      "from_library_description": "조직과 계정의 템플릿을 하나 이상 선택하세요. 각 템플릿이 별도의 강좌가 됩니다.",
+      "from_library_select": "템플릿",
+      "from_library_search": "템플릿 찾기",
+      "from_library_empty": "아직 템플릿이 없습니다. 강좌를 템플릿으로 저장하면 다시 사용할 수 있습니다.",
+      "from_library_no_matches": "검색과 일치하는 템플릿이 없습니다.",
+      "from_library_error": "템플릿을 불러오지 못했습니다.",
+      "from_library_retry": "다시 시도",
+      "from_library_create": "강좌 {count}개 만들기",
+      "from_library_fallback_title": "제목 없는 강좌",
+      "library": {
+        "created": "템플릿으로 강좌 {count}개를 만들었습니다"
+      }
     },
     "copy_course": {
       "title": "강의 만들기",
@@ -3431,6 +3661,30 @@
                 "skipped": "인코딩 안 함",
                 "failed_hint": "인코딩에 실패했어요. 동영상은 원본 화질로 계속 재생돼요.",
                 "skipped_hint": "적응형 인코딩이 꺼져 있어서 원본 화질로 재생돼요."
+              },
+              "transcription": {
+                "generate": "자막 변환 생성",
+                "generate_minutes": "자막 변환 생성 · 약 {minutes}분",
+                "retranscribe": "다시 변환",
+                "retranscribe_minutes": "다시 변환 · 약 {minutes}분",
+                "transcribe": "변환",
+                "cancel": "취소",
+                "turn_on": "설정 › 비디오에서 켜기",
+                "ask_admin_turn_on": "관리자에게 자막 변환을 켜 달라고 요청하세요",
+                "needs_minutes": "자막 변환 생성 · {minutes}분 필요",
+                "buy_minutes": "시간 구매",
+                "ask_admin_buy": "관리자에게 자막 변환 시간을 구매해 달라고 요청하세요",
+                "chip_off": "자막 변환 꺼짐",
+                "chip_off_tooltip": "이 조직에서는 자막 변환이 꺼져 있습니다.",
+                "chip_exhausted": "시간 소진",
+                "chip_exhausted_tooltip": "이 비디오에는 {minutes}분이 필요하지만 {left}분만 남았습니다.",
+                "confirm_title": "이 비디오를 변환할까요?",
+                "confirm_retranscribe_title": "이 비디오를 다시 변환할까요?",
+                "confirm_uses": "자막 변환 시간이 약 {minutes}분 사용됩니다.",
+                "confirm_uses_left": "자막 변환 시간이 약 {minutes}분 사용되며, {left}분이 남습니다.",
+                "confirm_unknown_length": "변환이 끝나면 비디오 길이만큼 시간이 차감됩니다.",
+                "confirm_retranscribe_warning": "현재 스크립트가 교체되며 시간이 다시 사용됩니다.",
+                "off_tooltip": "자막 변환은 기본적으로 꺼져 있습니다. 설정 › 비디오에서 켜세요. 이후 모든 변환은 계정의 시간을 사용합니다."
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "조직 설정으로 이동하세요",
           "invite_students": "학생 추가",
           "student_limit_reached": "요금제의 학생 수 한도에 도달했어요. 더 많은 학생을 초대하려면 업그레이드하세요.",
+          "student_limit_existing_seats_only": "요금제의 학습자 한도에 도달했습니다. 이 계정에서 이미 학습자 자리가 있는 사람은 계속 추가할 수 있습니다.",
           "via_link": "초대 링크로 학생을 초대할 수 있어요",
           "via_qr": "QR로 학생을 초대할 수 있어요",
           "download_qr": "QR 코드 다운로드",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "결과",
             "enrolled": "강좌에 추가됨",
+            "added": "추가됨",
             "already_enrolled": "이미 이 강좌에 있음",
             "invited": "초대됨",
             "archived": "보관된 멤버",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "이 기능은 엔터프라이즈 요금제가 필요해요.",
     "public_api_required": "공개 API를 사용하려면 얼리 어답터 또는 엔터프라이즈 요금제로 업그레이드하세요.",
     "webhooks_required": "웹훅을 사용하려면 얼리 어답터 또는 엔터프라이즈 요금제로 업그레이드하세요.",
-    "unlock_field": "이 설정을 사용하려면 업그레이드하세요"
+    "unlock_field": "이 설정을 사용하려면 업그레이드하세요",
+    "zapier_required": "Zapier를 연결하려면 업그레이드하세요.",
+    "storage_full": "이 파일은 저장 공간 {limit}에 들어가지 않습니다. 요금제를 업그레이드하거나 미디어를 삭제해 공간을 확보하세요.",
+    "learning_paths": "학습 경로는 Growth 이상 요금제에 포함되어 있습니다. 경로를 만들고 편집하려면 업그레이드하세요.",
+    "unlock_with_plan": "{plan}(으)로 업그레이드하여 잠금 해제",
+    "video": "레슨 비디오를 업로드하고 스크립트를 생성하려면 요금제를 업그레이드하세요"
   },
   "automation": {
     "title": "자동화",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "결제를 시작하지 못했어요. 다시 시도해 주세요."
     },
     "account": {
-      "workspaceCreated": "워크스페이스를 만들었어요",
-      "workspaceDeleted": "워크스페이스를 삭제했어요",
-      "workspace_limit_reached": "워크스페이스 한도에 도달했어요. 한도를 늘리려면 문의해 주세요.",
+      "organizationCreated": "조직을 만들었습니다",
+      "organizationDeleted": "조직을 삭제했습니다",
+      "organization_limit_reached": "조직 한도에 도달했습니다. 확장하려면 문의해 주세요.",
       "plan_upgrade_required": "다중 워크스페이스는 Enterprise 기능이에요. 워크스페이스를 더 추가하려면 업그레이드하세요.",
-      "workspace_is_primary": "기본 워크스페이스는 삭제할 수 없어요.",
-      "workspace_not_found": "워크스페이스를 찾을 수 없어요.",
-      "not_primary_workspace": "계정 워크스페이스를 관리하려면 기본 워크스페이스로 전환하세요."
+      "organization_is_primary": "기본 조직은 삭제할 수 없습니다.",
+      "organization_has_courses": "조직을 삭제하기 전에 모든 강좌를 삭제하세요.",
+      "organization_not_found": "조직을 찾을 수 없습니다.",
+      "not_primary_organization": "계정의 조직을 관리하려면 기본 조직으로 전환하세요.",
+      "siteAddressCopied": "사이트 주소를 복사했습니다"
     },
     "report": {
       "success": "감사합니다. 신고 내용을 검토할게요.",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "대본을 불러오지 못했어요",
       "transcript_saved": "대본을 업데이트했어요",
       "transcript_save_failed": "대본을 저장하지 못했어요",
-      "transcript_unavailable": "대본을 사용할 수 없어요"
+      "transcript_unavailable": "대본을 사용할 수 없어요",
+      "transcription_disabled": "이 조직에서는 자막 변환이 꺼져 있습니다",
+      "transcription_minutes_exhausted": "이 비디오를 변환할 시간이 부족합니다",
+      "transcription_failed": "자막 변환에 실패했습니다"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p 버전을 추가했어요",
@@ -6905,7 +7171,13 @@
       "courses_created": "SCORM 강좌 초안을 만들었어요",
       "courses_create_failed": "패키지에서 강좌를 만들지 못했어요"
     },
-    "course_fetch_failed": "강좌를 불러오지 못했어요"
+    "course_fetch_failed": "강좌를 불러오지 못했어요",
+    "transcription": {
+      "enabled": "비디오 자막 변환을 켰습니다",
+      "disabled": "비디오 자막 변환을 껐습니다",
+      "update_failed": "비디오 자막 변환을 업데이트하지 못했습니다",
+      "purchase_success": "감사합니다! 잠시 후 시간이 반영됩니다."
+    }
   },
   "specialization": {
     "course_tag": "전문 과정"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "추천 템플릿",
       "yours": "내 템플릿",
-      "used": "내 템플릿 · {date} 사용"
+      "used": "내 템플릿 · {date} 사용",
+      "shared_by": "{org}에서 공유함",
+      "shared_suffix": " · 공유됨"
     },
     "gallery": {
       "back": "모든 강좌",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "아직 만든 템플릿이 없어요. 강좌의 ⋯ 메뉴에서 강좌를 템플릿으로 저장해 보세요.",
       "no_match": "“{query}”와(과) 일치하는 템플릿이 없어요.",
-      "empty_global": "아직 ClassroomIO 템플릿이 없어요."
+      "empty_global": "아직 ClassroomIO 템플릿이 없어요.",
+      "scope_account": "공유됨"
     },
     "preview": {
       "course_name": "강좌 이름",
@@ -8537,7 +8812,10 @@
       "save": "템플릿으로 저장…",
       "create_course": "템플릿으로 강좌 만들기",
       "duplicated": "템플릿을 복제했어요",
-      "deleted": "템플릿을 삭제했어요"
+      "deleted": "템플릿을 삭제했어요",
+      "share": "내 조직과 공유",
+      "unshare": "공유 중지",
+      "push_updates": "연결된 강좌 업데이트…"
     },
     "save": {
       "title": "템플릿으로 저장",
@@ -8649,6 +8927,23 @@
       "heading": "또는 템플릿으로 시작하기",
       "description": "레슨, 연습문제, 설정이 모두 갖춰진 완성된 강좌예요. 복사한 뒤 내 것으로 만들어 보세요.",
       "browse": "모든 템플릿 둘러보기"
+    },
+    "sharing": {
+      "shared": "템플릿을 내 조직과 공유했습니다",
+      "unshared": "템플릿 공유가 중지되었습니다"
+    },
+    "push": {
+      "title": "연결된 강좌 업데이트",
+      "description": "이 템플릿으로 만든 모든 강좌의 콘텐츠가 교체됩니다. 이미 제출물이 있는 단위는 그대로 둡니다.",
+      "loading": "연결된 강좌 확인 중…",
+      "empty": "이 템플릿으로 만든 강좌가 아직 없습니다.",
+      "will_update": "단위 {units}개와 설정 {settings}개가 교체됩니다.",
+      "will_skip": "그대로 둠: {units}.",
+      "blocked_title": "강좌 {count}개에 이 변경 사항을 적용할 수 없습니다",
+      "blocked_description": "이미 템플릿과 같거나 모든 단위에 제출물이 있습니다.",
+      "cancel": "취소",
+      "confirm": "강좌 {count}개 업데이트",
+      "pushed": "강좌 {updated}개를 업데이트했고 {skipped}개를 건너뛰었습니다"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "분석을 불러오지 못했어요",
       "not_permitted": "이 분석에 액세스할 권한이 없어요",
       "no_exercises": "이 강좌에는 연습문제가 없어요",
-      "no_exercises_description": "연습문제를 추가하고 학생이 응시하면 점수가 표시돼요."
+      "no_exercises_description": "연습문제를 추가하고 학생이 응시하면 점수가 표시돼요.",
+      "no_growth_yet": "이 기간에 기록된 학습자 증가가 아직 없습니다."
     },
     "export": {
       "students_capped": "학생 목록은 처음 {limit}행으로 제한돼요.",
@@ -9381,9 +9677,9 @@
       "page_title": "ClassroomIO에 앱 연결",
       "title": "{client}을(를) ClassroomIO에 연결",
       "subtitle": "{client}이(가) 액세스할 수 있는 워크스페이스를 선택하세요.",
-      "workspace_label": "워크스페이스",
-      "no_workspaces_title": "사용할 수 있는 워크스페이스가 없어요",
-      "no_workspaces_description": "워크스페이스 관리자만 앱을 연결할 수 있어요. 관리자에게 요청하거나 관리자 계정으로 로그인하세요.",
+      "organization_label": "조직",
+      "no_organizations_title": "사용 가능한 조직이 없습니다",
+      "no_organizations_description": "조직 관리자만 앱을 연결할 수 있습니다. 관리자에게 요청하거나 관리자 계정으로 로그인하세요.",
       "permissions_heading": "{client}이(가) 할 수 있는 작업:",
       "stay_connected": "액세스를 제거할 때까지 연결 유지",
       "admin_note": "워크스페이스 관리자만 앱을 연결할 수 있어요. 액세스는 관리자 권한을 따르며, 권한을 잃으면 종료돼요.",
@@ -9525,5 +9821,38 @@
     "remove": "제거",
     "play": "동영상 재생",
     "untitled": "제목 없는 동영상"
+  },
+  "limit_reached": {
+    "dismiss": "나중에",
+    "admin_only": "조직 관리자에게 이 변경을 요청하세요.",
+    "addon_unavailable": "이 추가 기능은 지금 사용할 수 없습니다. 변경하려면 지원팀에 문의하세요.",
+    "extra_organization_price": "추가 조직은 월 ${price}이며 월 단위로 결제됩니다.",
+    "cta": {
+      "upgrade": "요금제 업그레이드",
+      "buy_extra_organization": "추가 조직 구매",
+      "contact_sales": "영업팀 문의"
+    },
+    "title": {
+      "students": "학습자 한도 도달",
+      "teamMembers": "팀 멤버 한도 도달",
+      "academies": "조직 한도 도달",
+      "templates": "템플릿 한도 도달",
+      "courses": "강좌 한도 도달",
+      "aiTokens": "AI 크레딧 소진",
+      "storageBytes": "저장 공간이 가득 찼습니다",
+      "feature": "업그레이드가 필요합니다"
+    },
+    "body": {
+      "students": "요금제에 학습자를 더 추가할 여유가 없습니다. 학습자를 제거하거나 보관해 자리를 확보하거나, 학습자가 더 많은 요금제로 변경하세요.",
+      "teamMembers": "대기 중인 초대를 포함해 요금제의 팀 멤버 자리가 모두 찼습니다. 멤버나 초대를 제거하거나, 자리가 더 많은 요금제로 변경하세요.",
+      "academies": "요금제에서 허용하는 조직 수에 도달했습니다.",
+      "templates": "요금제에서 허용하는 최대 템플릿 수를 저장했습니다.",
+      "courses": "요금제에 포함된 강좌 수가 제한되어 있으며 한도에 도달했습니다. 무제한 강좌를 사용하려면 유료 요금제로 변경하세요.",
+      "aiTokens": "이번 달 요금제의 AI 크레딧을 모두 사용했습니다.",
+      "storageBytes": "이 파일은 요금제의 저장 공간에 들어가지 않습니다. 미디어를 삭제해 공간을 확보하거나, 저장 공간이 더 큰 요금제로 변경하세요.",
+      "feature": "현재 요금제에 포함되지 않은 기능입니다."
+    },
+    "extra_storage_cta": "저장 공간 {amount} 추가",
+    "extra_storage_price": "저장 공간을 추가할 수도 있습니다. 추가 {amount}마다 월 ${price}이며 월 단위로 결제됩니다."
   }
 }

@@ -134,29 +134,49 @@
       "other_organizations": "Andere organisaties",
       "learning": "Leren",
       "add_organization": "Organisatie toevoegen",
-      "current": "Huidige organisatie"
+      "current": "Huidige organisatie",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "Overschakelen naar {primaryName}?",
+        "body": "Organisaties worden toegevoegd vanuit je primaire organisatie. We schakelen je over naar {primaryName} en openen daar het formulier voor een nieuwe organisatie.",
+        "cancel": "Annuleren",
+        "confirm": "Overschakelen en doorgaan"
+      },
+      "new_badge": "Nieuw"
     },
-    "workspaces": {
-      "page_title": "Werkruimtes",
-      "page_description": "Beheer de werkruimtes onder je account. Werkruimtes delen één abonnement en gebundeld gebruik.",
-      "create_cta": "Werkruimte aanmaken",
+    "organizations": {
+      "page_title": "Organisaties",
+      "page_description": "Beheer de organisaties onder je account. Ze delen één abonnement en gezamenlijk gebruik.",
+      "create_cta": "Organisatie aanmaken",
       "create_cta_used": "{used} van {allowance} gebruikt",
-      "create_cta_disabled_limit": "Je hebt de limiet van {allowance} werkruimtes bereikt. Neem contact met ons op om uit te breiden.",
-      "create_cta_disabled_upgrade": "Meerdere werkruimtes is een Enterprise-functie.",
+      "create_cta_disabled_limit": "Je hebt alle {allowance} organisaties in je abonnement gebruikt.",
+      "create_cta_disabled_upgrade": "Upgrade je abonnement om meer organisaties toe te voegen.",
       "upgrade_link": "Upgraden",
       "primary_badge": "Primair",
       "delete_action": "Verwijderen",
-      "delete_confirm_title": "Deze werkruimte verwijderen?",
-      "delete_confirm_body": "Hiermee worden de werkruimte, de leden en de cursussen definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
-      "name_label": "Naam van werkruimte",
-      "site_name_label": "Subdomein van academie",
-      "create_modal_title": "Nieuwe werkruimte aanmaken",
-      "create_modal_submit": "Werkruimte aanmaken",
+      "delete_confirm_title": "Deze organisatie verwijderen?",
+      "delete_confirm_body": "Hiermee worden de organisatie, de leden, de cursisten en de cursussen definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "name_label": "Naam van de organisatie",
+      "site_name_label": "Subdomein van de academie",
+      "create_modal_title": "Een nieuwe organisatie aanmaken",
+      "create_modal_submit": "Organisatie aanmaken",
       "cancel": "Annuleren",
-      "read_only_badge": "Alleen lezen",
-      "usage_banner": "Deze maand zijn {students} studenten en {tokens} AI-tokens gebruikt in {workspaces} werkruimtes",
-      "secondary_billing_notice": "Facturering wordt beheerd door je primaire werkruimte ({primaryName}).",
-      "go_to_primary": "Naar primaire werkruimte"
+      "read_only_badge": "Alleen-lezen",
+      "usage_banner": "Deze maand zijn {students} cursisten en {tokens} AI-tokens gebruikt in {organizations} organisaties",
+      "secondary_billing_notice": "Facturering wordt beheerd door je primaire organisatie ({primaryName}).",
+      "search_placeholder": "Organisaties zoeken",
+      "no_results": "Geen organisaties gevonden voor je zoekopdracht.",
+      "go_to_primary": "Naar primaire organisatie",
+      "learners_across_account": "Cursisten in het hele account",
+      "learners_of_limit": "{used} van {allowance}",
+      "column_organization": "Organisatie",
+      "column_learners": "Cursisten",
+      "column_courses": "Cursussen",
+      "column_last_active": "Laatst actief",
+      "never_active": "Nooit",
+      "actions_label": "Acties voor {name}",
+      "open_organization": "Organisatie openen",
+      "copy_site_address": "Siteadres kopiëren"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "Abonnementen bekijken",
     "scorm_license_notice": "SCORM-cursussen vereisen een enterprise-licentie op deze server.",
     "track_compliance_label": "Bijhouden als compliancetraining",
-    "track_compliance_hint": "Voeg deadlines, vernieuwingen en herinneringen toe"
+    "track_compliance_hint": "Voeg deadlines, vernieuwingen en herinneringen toe",
+    "from_library": "Begin met de bibliotheek",
+    "from_library_description": "Kies een of meer sjablonen uit je organisatie en je account. Elk sjabloon wordt een eigen cursus.",
+    "from_library_select": "Sjablonen",
+    "from_library_search": "Zoek een sjabloon",
+    "from_library_empty": "Nog geen sjablonen. Sla een cursus op als sjabloon om hem opnieuw te gebruiken.",
+    "from_library_no_matches": "Geen sjablonen gevonden voor je zoekopdracht.",
+    "from_library_error": "Sjablonen konden niet worden geladen.",
+    "from_library_retry": "Opnieuw proberen",
+    "from_library_create": "{count} cursus(sen) aanmaken",
+    "from_library_fallback_title": "Naamloze cursus",
+    "library": {
+      "created": "{count} cursus(sen) aangemaakt op basis van sjablonen"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Wij bij",
-    "small_team": "zijn een klein team met een grote missie: docenten krachtige software geven waarmee ze impact kunnen maken op het leven van mensen. Onderwijs is het krachtigste cadeau dat je iemand kunt geven, en het is logisch dat we je alle tools bieden die je nodig hebt om dit CADEAU aan meer mensen te geven.",
-    "thank_you": "Bedankt dat je voor ons hebt gekozen",
-    "deeply_appreciate": "we waarderen het enorm en staan voor je klaar."
+    "label": "Je bent binnen",
+    "title": "Welkom aan boord. Fijn dat je er bent.",
+    "body": "Wij zijn het team achter ClassroomIO. We hebben het gebouwd zodat je klanten je product kunnen leren kennen zonder belafspraak. Laten we je academie inrichten.",
+    "create_course": "Een cursus aanmaken",
+    "crash_course_link": "Volg de spoedcursus",
+    "photo_alt": "Het ClassroomIO-team voor het ClassroomIO-hoofdkantoor",
+    "close": "Sluiten"
   },
   "app": {
     "cancel": "Annuleren",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "Te veel verzoeken",
       "description": "Wacht {seconds} seconden en probeer het dan opnieuw."
+    },
+    "student_locked_page": {
+      "title": "Deze academie is tijdelijk niet beschikbaar",
+      "description": "Cursisten kunnen deze academie op dit moment niet openen. Probeer het later opnieuw of neem contact op met het team van de academie."
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "Instellingen",
     "sidebar": {
-      "workspace": "Werkruimte",
+      "organization": "Organisatie",
       "personal": "Persoonlijk",
       "product": "Product",
       "extensions": "Extensies",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "LMS aanpassen",
       "emails_tab": "E-mails",
       "domains_tab": "Domeinen",
-      "teams_tab": "Teams"
+      "teams_tab": "Teams",
+      "video_tab": "Video"
     },
     "emails": {
       "page_title": "E-mailsjablonen",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "Cursusvoltooiing en certificaten",
           "description": "Stuur studenten een e-mail wanneer ze een cursus voltooien en een certificaat behalen."
+        },
+        "templateShared": {
+          "label": "Gedeelde sjablonen",
+          "description": "Stuur beheerders een e-mail wanneer een organisatie in je account een sjabloon deelt, intrekt of bijwerkt."
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {{email} verliest} other {Deze # leden verliezen}} direct de toegang tot deze organisatie. Je kunt ze later opnieuw uitnodigen.",
           "confirm": "Verwijderen"
         }
-      }
+      },
+      "seats": "({used} van {limit} leden)",
+      "seats_left": "{count, plural, =0 {Geen plekken meer} one {# plek over} other {# plekken over}}"
     },
     "auth": {
       "page_subtitle": "Beheer aanmelden, inloggen, SSO en tokengebaseerde toegang voor deze organisatie.",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "Je abonnement, het factureringsportaal en hoe je voor ClassroomIO betaalt.",
       "sub_title": "Factureringsgegevens",
       "manage": "Beheer je facturering",
-      "active": "Je hebt geen actieve facturering",
-      "provider": "We gebruiken Polar om je facturering te beheren",
-      "open_billing": "Facturering openen",
       "admin_only": "Alleen organisatiebeheerders kunnen de facturering beheren.",
       "error": "Er is een fout opgetreden bij het openen van de facturering",
       "payment_failed": {
         "warning": "Je laatste betaling is mislukt. Werk je betaalmethode bij vóór {date} om nieuwe studenten te blijven inschrijven.",
         "blocked": "Je laatste betaling is mislukt, dus nieuwe studenten kunnen zich niet inschrijven. Werk je betaalmethode bij om inschrijving te hervatten.",
         "action": "Betaalmethode bijwerken"
+      },
+      "change_plan": "Abonnement wijzigen",
+      "upgrade": "Upgraden",
+      "usage": {
+        "students": "Studenten",
+        "team_members": "Teamleden",
+        "academies": "Organisaties",
+        "storage": "Opslag",
+        "of_limit": "{used} van {limit}"
+      },
+      "plans_heading": "Abonnementen",
+      "banner": {
+        "label": "Je abonnement",
+        "upgrade": "Abonnement upgraden",
+        "change_plan": "Abonnement wijzigen",
+        "open_portal": "Factureringsportaal openen",
+        "contact": "Neem contact op",
+        "unlimited": "Onbeperkt",
+        "footer_free": "Upgrade wanneer je wilt. Facturering wordt afgehandeld door Polar.",
+        "footer_paid": "Betalingen en facturen worden afgehandeld door Polar.",
+        "footer_contract": "Je contract en facturen worden afgehandeld door ons team.",
+        "price": {
+          "free": "Gratis, per organisatie",
+          "monthly": "{price} per maand, maandelijks gefactureerd",
+          "yearly": "{price} per jaar, jaarlijks gefactureerd",
+          "per_month": "{price} per maand",
+          "legacy": "Verouderde prijzen",
+          "legacy_monthly": "Verouderde prijzen, maandelijks gefactureerd",
+          "legacy_yearly": "Verouderde prijzen, jaarlijks gefactureerd",
+          "custom": "Prijzen op maat volgens je contract"
+        },
+        "add_storage": "{amount} opslag toevoegen — ${price}/maand",
+        "add_storage_hint": "Meer ruimte nodig? Extra opslag wordt gedeeld door al je organisaties en elke {amount} is een eigen maandelijks abonnement.",
+        "downgrade_free": "Downgraden naar Gratis"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "pakketten",
         "preview": "{quantity} pakket(ten) · {tokens} credits · ${dollars}",
         "buy_button": "Kopen voor ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Schakel videotranscriptie in en beheer je transcriptieminuten.",
+      "transcription": {
+        "heading": "Instellingen",
+        "label": "Automatische transcriptie",
+        "description": "Video's die je in je organisatie uploadt, worden automatisch getranscribeerd als deze schakelaar aan staat, met de minuten van het account. Inschakelen transcribeert geen bestaande video's."
+      },
+      "minutes": {
+        "title": "Transcriptieminuten",
+        "shared": "Gedeeld door elke organisatie in je account.",
+        "buy": "Minuten kopen",
+        "unlimited": "Onbeperkt",
+        "used_this_month": "{minutes} min getranscribeerd deze maand",
+        "available": "{minutes} min beschikbaar",
+        "included": "Inbegrepen deze maand",
+        "included_used": "{used} van {total} min gebruikt",
+        "resets_on": "Wordt gereset op {date}",
+        "no_included": "Je abonnement bevat geen maandelijkse minuten. Koop minuten om video's te transcriberen.",
+        "purchased": "Gekochte minuten",
+        "minutes": "{minutes} min",
+        "purchased_hint": "Worden gebruikt na je inbegrepen minuten. Ze verlopen nooit.",
+        "pending": "{minutes} min zijn gereserveerd voor transcripties die bezig zijn.",
+        "upgrade_to_buy": "Upgrade naar een betaald abonnement om transcriptieminuten te kopen.",
+        "left_unit": "min over",
+        "unlimited_hint": "Je abonnement heeft geen maandelijkse transcriptielimiet."
+      },
+      "buy": {
+        "title": "Transcriptieminuten kopen",
+        "description": "Minuten worden gedeeld door elke organisatie in je account en verlopen nooit.",
+        "hours": "{hours} uur",
+        "popular": "Meest gekozen",
+        "cancel": "Annuleren",
+        "continue": "Doorgaan naar betaling"
+      },
+      "history": {
+        "title": "Geschiedenis",
+        "description": "Getranscribeerde video's en gekochte minuten in je account.",
+        "untitled_video": "Naamloze video",
+        "purchase": "{hours} uur gekocht",
+        "empty": "Nog geen transcripties of aankopen.",
+        "date": "Datum",
+        "item": "Item",
+        "minutes": "Minuten",
+        "refunded": "Terugbetaald",
+        "load_more": "Meer laden"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "Interne opslag",
       "external_assets": "Externe bestanden",
       "bytes_by_kind": "Opslag per bestandstype",
-      "scorm_bytes": "SCORM-pakketten"
+      "scorm_bytes": "SCORM-pakketten",
+      "limit_title": "Opslaglimiet",
+      "limit_used": "{used} van {limit} gebruikt",
+      "limit_hint": "Je organisatie kan tot {limit} aan video's en bestanden opslaan. Nieuwe uploads stoppen bij de limiet.",
+      "limit_not_included": "Je abonnement bevat geen mediaopslag. Upgrade om video's en bestanden te uploaden.",
+      "limit_unlimited": "{used} gebruikt",
+      "limit_unlimited_hint": "Je abonnement heeft onbeperkte opslag.",
+      "limit_see_plans": "Abonnementen bekijken",
+      "add_storage": "{amount} toevoegen voor ${price}/maand"
     },
     "filters": {
       "search_placeholder": "Bestanden zoeken",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "Miniaturen worden alleen gegenereerd voor geüploade video's. Upload in plaats daarvan een eigen afbeelding.",
       "custom_preview_alt": "Voorbeeld van eigen miniatuur",
       "regenerate": "Opnieuw genereren",
+      "regenerate_locked": "Miniaturen opnieuw genereren is beschikbaar vanaf het Growth-abonnement. Je kunt nog steeds een gegenereerd beeld kiezen of er zelf een uploaden.",
+      "regenerate_upgrade": "Upgraden",
       "generating_title": "Miniaturen genereren",
       "job_failed": "Miniaturen genereren mislukt. Probeer opnieuw te genereren.",
       "save_selection": "Miniatuur opslaan"
@@ -2006,13 +2142,15 @@
     "unlock": "Ontgrendel onbeperkte functies en investeer in onze toekomst",
     "upgrade": "Nu upgraden",
     "upgrade_now": "Nu upgraden",
-    "upgrade_label": "Upgraden",
+    "upgrade_to_plan": "Upgraden naar {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} van {studentLimit} studenten",
     "upgrade_left": "{count} over",
     "cohorts": "Cohorten",
     "learning_paths": "Leertrajecten",
-    "org_analytics": "Academie"
+    "org_analytics": "Academie",
+    "unlimited_students": "{studentCount} cursisten · Onbeperkt",
+    "plan_usage": "Gebruik van abonnement"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "Jaarlijks",
       "popular": "Populair",
       "per_org": "Per organisatie",
+      "per_year": "per jaar",
       "priced_low": {
         "eyebrow_open": "Early Adopter-tarief · {days, plural, one {# dag over} other {# dagen over}}",
         "eyebrow_closing": "Early Adopter-tarief · Laatste {days} dagen",
@@ -2040,6 +2179,83 @@
         "title_closing": "Bewust laag geprijsd. Sluit binnenkort.",
         "body": "We houden ClassroomIO betaalbaar omdat we het samen met onze klanten bouwen, niet voor hen. Leg het huidige tarief vast vóór {date}. Daarna sluit het Early Adopter-abonnement en gelden nieuwe prijzen.",
         "link": "Lees waarom we dit doen"
+      },
+      "cta": {
+        "upgrade": "Upgraden",
+        "switch": "Overschakelen naar {plan}",
+        "current": "Huidig abonnement",
+        "unavailable": "Binnenkort beschikbaar",
+        "admin_only": "Alleen beheerders kunnen het abonnement wijzigen",
+        "contact": "Neem contact op",
+        "free": "Gratis"
+      },
+      "early_adopter_switch": {
+        "title": "Het Early Adopter-abonnement verlaten?",
+        "body": "Als je overschakelt naar {plan}, eindigt je Early Adopter-abonnement definitief. Elk Early Adopter-voordeel dat {plan} niet bevat, vervalt zodra je overstapt, en je kunt niet terug.",
+        "billing_change": "Je huidige abonnement gaat over naar {plan}, zodat je maar één keer wordt gefactureerd.",
+        "billing_checkout": "Zeg na het afsluiten van je abonnement je Early Adopter-abonnement op in de facturering, zodat je niet dubbel wordt gefactureerd.",
+        "cancel": "Early Adopter behouden",
+        "confirm": "Overschakelen naar {plan}",
+        "card_warning": "Je zit op Early Adopter. Overschakelen naar een van de onderstaande abonnementen beëindigt Early Adopter definitief en sommige voordelen gaan niet mee."
+      },
+      "per_month_billed": "per maand, maandelijks gefactureerd",
+      "per_month_note": "≈ {currency}{price}/mnd jaarlijks gefactureerd",
+      "complete": {
+        "label": "Upgrade voltooid",
+        "title": "Je zit op {plan}. En je hebt ons allemaal.",
+        "body": "Bedankt dat je ons je klantentraining toevertrouwt. We hebben dit gebouwd voor teams zoals het jouwe en we gaan onverminderd door.",
+        "start": "Begin met bouwen",
+        "see_included": "Bekijk wat er inbegrepen is",
+        "photo_alt": "Het ClassroomIO-team bij DevFest"
+      },
+      "downgrade": {
+        "cta_free": "Downgraden naar Gratis",
+        "title": "Overstappen naar {plan}?",
+        "intro": "{plan} bevat minder dan {current}. Bekijk wat er verandert voordat je doorgaat.",
+        "overages_heading": "Boven de limieten van {plan}",
+        "overage": "{used} in gebruik, {plan} staat {limit} toe",
+        "no_overages": "Je huidige gebruik past binnen de limieten van {plan}.",
+        "resource": {
+          "students": "Cursisten",
+          "team_members": "Teamleden",
+          "courses": "Cursussen",
+          "templates": "Cursussjablonen",
+          "organizations": "Organisaties",
+          "storage": "Opslag"
+        },
+        "features_heading": "Functies die je verliest",
+        "feature": {
+          "customDomain": "Eigen domein",
+          "removeBranding": "ClassroomIO-branding verwijderen",
+          "customBranding": "Eigen branding",
+          "certificates": "Certificaten",
+          "verifiableCertificates": "Vervaldatums van certificaten",
+          "advancedCertification": "Geavanceerde certificeringsprogramma's",
+          "scorm": "SCORM-pakketten",
+          "learningPaths": "Leertrajecten",
+          "publicApi": "API-toegang",
+          "advancedAnalytics": "Geavanceerde analyses",
+          "videoUpload": "Video-uploads",
+          "customStudentEmails": "Aangepaste studentenmails",
+          "paidAiModels": "Premium AI-modellen",
+          "crmIntegration": "CRM-integratie",
+          "sso": "Single sign-on (SSO)",
+          "auditLogs": "Auditlogs",
+          "scim": "SCIM-provisioning"
+        },
+        "what_happens_heading": "Wat er daarna gebeurt",
+        "keep_data": "Er wordt niets verwijderd. Cursisten, teamleden, cursussen en bestanden boven de nieuwe limieten blijven bestaan, maar meer toevoegen is geblokkeerd tot het gebruik weer binnen de limiet valt. Cursisten die al een plek elders in het account hebben, kunnen nog steeds worden toegevoegd.",
+        "organization_lock": "Als het account na het meetellen van add-ons en toegekende extra's nog meer organisaties heeft dan {plan} toestaat, geeft een dagelijkse controle de nieuwste extra organisaties een datum over 14 dagen, en een organisatie die al een datum heeft, behoudt die. Op die datum verliezen hun cursisten de toegang; beheerders en tutors houden die. Kom minstens een dag voor de datum weer binnen het toegestane aantal, want de eerstvolgende dagelijkse controle heft het op.",
+        "features_off": "Functies die {plan} niet bevat, worden vergrendeld zodra het abonnement verandert, dus je kunt ze niet inschakelen of hun instellingen wijzigen.",
+        "addons_note": "De getoonde limieten zijn wat {plan} bevat. Actieve add-ons en toegekende extra's kunnen daar iets aan toevoegen, maar toegekende extra's zonder einddatum gelden alleen in een betaald abonnement.",
+        "portal_note": "Zeg je abonnement op in het factureringsportaal, dat in een nieuw tabblad opent. Je houdt {current} tot de opzegging ingaat, daarna gaat het account over naar Gratis. Elke add-on, zoals extra opslag of een extra organisatie, is een apart abonnement: zeg die ook op in het portaal, anders blijft er gefactureerd worden.",
+        "portal_note_plan": "Voer de wijziging naar {plan} door in het factureringsportaal, dat in een nieuw tabblad opent. Je houdt {current} tot de wijziging ingaat. Elke add-on, zoals extra opslag of een extra organisatie, is een apart abonnement en blijft gefactureerd worden tot je het opzegt in het portaal.",
+        "portal_note_manual": "Het factureringsportaal beheert je Polar-abonnementen, zoals add-ons. Je {current}-abonnement is toegekend door ClassroomIO, dus ClassroomIO wijzigt het naar {plan}.",
+        "portal_support_link": "Mail de ClassroomIO-support om het abonnement te wijzigen",
+        "support_note": "Je abonnement wordt beheerd door ClassroomIO en heeft dus geen factureringsportaal. Mail de ClassroomIO-support om over te stappen naar {plan}.",
+        "cancel": "{current} behouden",
+        "confirm_portal": "Factureringsportaal openen",
+        "confirm_support": "Contact opnemen met support"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "Opslaan",
         "your_domain": "Je domein",
         "custom_domain_error": "Je kunt geen topleveldomein als eigen domein toevoegen. Gebruik in plaats daarvan een subdomein zoals 'courses.[jouwwebsite].com' of 'www.[jouwwebsite].com'.",
+        "plan_required": "Eigen domeinen vereisen het Growth-abonnement of hoger.",
         "custom_domain_not_classroomio": "Domein mag niet 'classroomio' bevatten",
         "custom_domain_success": "Eigen domein succesvol toegevoegd",
         "dns_description": "Stel het volgende record in bij je DNS-provider om door te gaan:",
@@ -2727,7 +2944,20 @@
       "button": "Voltooien",
       "back": "Terug",
       "next": "Volgende",
-      "path_selector_title": "Hoe wil je deze cursus aanmaken?"
+      "path_selector_title": "Hoe wil je deze cursus aanmaken?",
+      "from_library": "Begin met de bibliotheek",
+      "from_library_description": "Kies een of meer sjablonen uit je organisatie en je account. Elk sjabloon wordt een eigen cursus.",
+      "from_library_select": "Sjablonen",
+      "from_library_search": "Zoek een sjabloon",
+      "from_library_empty": "Nog geen sjablonen. Sla een cursus op als sjabloon om hem opnieuw te gebruiken.",
+      "from_library_no_matches": "Geen sjablonen gevonden voor je zoekopdracht.",
+      "from_library_error": "Sjablonen konden niet worden geladen.",
+      "from_library_retry": "Opnieuw proberen",
+      "from_library_create": "{count} cursus(sen) aanmaken",
+      "from_library_fallback_title": "Naamloze cursus",
+      "library": {
+        "created": "{count} cursus(sen) aangemaakt op basis van sjablonen"
+      }
     },
     "copy_course": {
       "title": "Een cursus aanmaken",
@@ -3431,6 +3661,30 @@
                 "skipped": "Niet gecodeerd",
                 "failed_hint": "Coderen mislukt. De video wordt nog steeds afgespeeld, in de oorspronkelijke kwaliteit.",
                 "skipped_hint": "Adaptieve codering staat uit, dus dit wordt in de oorspronkelijke kwaliteit afgespeeld."
+              },
+              "transcription": {
+                "generate": "Transcriptie genereren",
+                "generate_minutes": "Transcriptie genereren · ~{minutes} min",
+                "retranscribe": "Opnieuw transcriberen",
+                "retranscribe_minutes": "Opnieuw transcriberen · ~{minutes} min",
+                "transcribe": "Transcriberen",
+                "cancel": "Annuleren",
+                "turn_on": "Inschakelen in Instellingen › Video",
+                "ask_admin_turn_on": "Vraag een beheerder om transcriptie in te schakelen",
+                "needs_minutes": "Transcriptie genereren · vereist {minutes} min",
+                "buy_minutes": "Minuten kopen",
+                "ask_admin_buy": "Vraag een beheerder om transcriptieminuten te kopen",
+                "chip_off": "Transcriptie uit",
+                "chip_off_tooltip": "Transcriptie is uitgeschakeld voor deze organisatie.",
+                "chip_exhausted": "Geen minuten meer",
+                "chip_exhausted_tooltip": "Deze video heeft {minutes} min nodig; er zijn nog {left} min over.",
+                "confirm_title": "Deze video transcriberen?",
+                "confirm_retranscribe_title": "Deze video opnieuw transcriberen?",
+                "confirm_uses": "Dit gebruikt ongeveer {minutes} transcriptieminuten.",
+                "confirm_uses_left": "Dit gebruikt ongeveer {minutes} transcriptieminuten. Je houdt {left} min over.",
+                "confirm_unknown_length": "Er worden minuten in rekening gebracht voor de lengte van de video zodra die is getranscribeerd.",
+                "confirm_retranscribe_warning": "Dit vervangt de huidige transcriptie en gebruikt opnieuw minuten.",
+                "off_tooltip": "Transcriptie staat standaard uit. Schakel het in via Instellingen › Video. Elke transcriptie gebruikt dan de minuten van het account."
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "ga naar de organisatie-instellingen",
           "invite_students": "Studenten toevoegen",
           "student_limit_reached": "Je hebt de studentenlimiet van je abonnement bereikt. Upgrade om meer studenten uit te nodigen.",
+          "student_limit_existing_seats_only": "Je hebt de cursistenlimiet van je abonnement bereikt. Je kunt nog wel mensen toevoegen die al een cursistenplek in dit account hebben.",
           "via_link": "Je kunt studenten uitnodigen via een uitnodigingslink",
           "via_qr": "Je kunt studenten uitnodigen via QR",
           "download_qr": "QR-code downloaden",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "Resultaten",
             "enrolled": "Aan cursus toegevoegd",
+            "added": "Toegevoegd",
             "already_enrolled": "Al in deze cursus",
             "invited": "Uitgenodigd",
             "archived": "Gearchiveerd lid",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "Voor deze functie is een Enterprise-abonnement nodig.",
     "public_api_required": "Upgrade naar Early Adopter of Enterprise voor toegang tot de openbare API.",
     "webhooks_required": "Upgrade naar Early Adopter of Enterprise om webhooks te gebruiken.",
-    "unlock_field": "Upgrade om deze instelling te ontgrendelen"
+    "unlock_field": "Upgrade om deze instelling te ontgrendelen",
+    "zapier_required": "Upgrade om Zapier te koppelen.",
+    "storage_full": "Dit bestand past niet in je {limit} opslag. Upgrade je abonnement of verwijder media om ruimte vrij te maken.",
+    "learning_paths": "Leertrajecten zijn inbegrepen in Growth en hogere abonnementen. Upgrade om trajecten te maken en te bewerken.",
+    "unlock_with_plan": "Upgrade naar {plan} om dit te ontgrendelen",
+    "video": "Upgrade je abonnement om lesvideo's te uploaden en transcripties te genereren"
   },
   "automation": {
     "title": "Automatisering",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "Afrekenen kon niet worden gestart. Probeer het opnieuw."
     },
     "account": {
-      "workspaceCreated": "Werkruimte aangemaakt",
-      "workspaceDeleted": "Werkruimte verwijderd",
-      "workspace_limit_reached": "Je hebt je limiet aan werkruimtes bereikt. Neem contact met ons op om uit te breiden.",
+      "organizationCreated": "Organisatie aangemaakt",
+      "organizationDeleted": "Organisatie verwijderd",
+      "organization_limit_reached": "Je hebt je organisatielimiet bereikt. Neem contact met ons op om uit te breiden.",
       "plan_upgrade_required": "Meerdere werkruimtes is een Enterprise-functie. Upgrade om meer werkruimtes toe te voegen.",
-      "workspace_is_primary": "Je kunt de primaire werkruimte niet verwijderen.",
-      "workspace_not_found": "Werkruimte niet gevonden.",
-      "not_primary_workspace": "Schakel over naar je primaire werkruimte om accountwerkruimtes te beheren."
+      "organization_is_primary": "Je kunt de primaire organisatie niet verwijderen.",
+      "organization_has_courses": "Verwijder eerst elke cursus in deze organisatie voordat je haar verwijdert.",
+      "organization_not_found": "Organisatie niet gevonden.",
+      "not_primary_organization": "Schakel over naar je primaire organisatie om de organisaties van je account te beheren.",
+      "siteAddressCopied": "Siteadres gekopieerd"
     },
     "report": {
       "success": "Bedankt. We bekijken deze melding.",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "Transcript kon niet worden geladen",
       "transcript_saved": "Transcript bijgewerkt",
       "transcript_save_failed": "Transcript kon niet worden opgeslagen",
-      "transcript_unavailable": "Transcript niet beschikbaar"
+      "transcript_unavailable": "Transcript niet beschikbaar",
+      "transcription_disabled": "Transcriptie is uitgeschakeld voor deze organisatie",
+      "transcription_minutes_exhausted": "Onvoldoende transcriptieminuten over voor deze video",
+      "transcription_failed": "Transcriptie mislukt"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p-versie toegevoegd",
@@ -6905,7 +7171,13 @@
       "courses_created": "Concept-SCORM-cursussen aangemaakt",
       "courses_create_failed": "Cursussen konden niet uit pakketten worden aangemaakt"
     },
-    "course_fetch_failed": "Cursus ophalen mislukt"
+    "course_fetch_failed": "Cursus ophalen mislukt",
+    "transcription": {
+      "enabled": "Videotranscriptie ingeschakeld",
+      "disabled": "Videotranscriptie uitgeschakeld",
+      "update_failed": "Videotranscriptie kon niet worden bijgewerkt",
+      "purchase_success": "Bedankt! Je minuten verschijnen zo."
+    }
   },
   "specialization": {
     "course_tag": "Specialisatie"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "Samengesteld sjabloon",
       "yours": "Je sjabloon",
-      "used": "Je sjabloon · Gebruikt {date}"
+      "used": "Je sjabloon · Gebruikt {date}",
+      "shared_by": "Gedeeld door {org}",
+      "shared_suffix": " · Gedeeld"
     },
     "gallery": {
       "back": "Alle cursussen",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Je hebt nog geen sjablonen gemaakt. Sla een cursus op als sjabloon via het ⋯-menu.",
       "no_match": "Geen sjablonen gevonden voor “{query}”.",
-      "empty_global": "Nog geen ClassroomIO-sjablonen."
+      "empty_global": "Nog geen ClassroomIO-sjablonen.",
+      "scope_account": "Gedeeld"
     },
     "preview": {
       "course_name": "Cursusnaam",
@@ -8537,7 +8812,10 @@
       "save": "Opslaan als sjabloon…",
       "create_course": "Cursus maken van sjabloon",
       "duplicated": "Sjabloon gedupliceerd",
-      "deleted": "Sjabloon verwijderd"
+      "deleted": "Sjabloon verwijderd",
+      "share": "Delen met mijn organisaties",
+      "unshare": "Niet meer delen",
+      "push_updates": "Gekoppelde cursussen bijwerken…"
     },
     "save": {
       "title": "Opslaan als sjabloon",
@@ -8649,6 +8927,23 @@
       "heading": "Of begin met een sjabloon",
       "description": "Een complete cursus met lessen, oefeningen en instellingen. Kopieer hem en maak hem van jou.",
       "browse": "Alle sjablonen bekijken"
+    },
+    "sharing": {
+      "shared": "Sjabloon gedeeld met je organisaties",
+      "unshared": "Sjabloon wordt niet meer gedeeld"
+    },
+    "push": {
+      "title": "Gekoppelde cursussen bijwerken",
+      "description": "Hiermee wordt de inhoud vervangen van elke cursus die uit dit sjabloon is gemaakt. Onderdelen die al inzendingen hebben, blijven ongemoeid.",
+      "loading": "Gekoppelde cursussen controleren…",
+      "empty": "Er is nog geen cursus gemaakt op basis van dit sjabloon.",
+      "will_update": "{units} onderdeel/onderdelen en {settings} instelling(en) worden vervangen.",
+      "will_skip": "Ongemoeid gelaten: {units}.",
+      "blocked_title": "{count} cursus(sen) kunnen deze wijzigingen niet ontvangen",
+      "blocked_description": "Ze komen al overeen met het sjabloon, of elk onderdeel heeft inzendingen.",
+      "cancel": "Annuleren",
+      "confirm": "{count} cursus(sen) bijwerken",
+      "pushed": "{updated} cursus(sen) bijgewerkt, {skipped} overgeslagen"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "Analyses konden niet worden geladen",
       "not_permitted": "Je hebt geen toegang tot deze analyses",
       "no_exercises": "Geen oefeningen in deze cursus",
-      "no_exercises_description": "Scores verschijnen zodra er oefeningen zijn toegevoegd en studenten pogingen indienen."
+      "no_exercises_description": "Scores verschijnen zodra er oefeningen zijn toegevoegd en studenten pogingen indienen.",
+      "no_growth_yet": "In deze periode is nog geen groei van cursisten geregistreerd."
     },
     "export": {
       "students_capped": "Studentenlijst beperkt tot de eerste {limit} rijen.",
@@ -9381,9 +9677,9 @@
       "page_title": "Een app verbinden met ClassroomIO",
       "title": "{client} verbinden met ClassroomIO",
       "subtitle": "Kies de werkruimte waartoe {client} toegang heeft.",
-      "workspace_label": "Werkruimte",
-      "no_workspaces_title": "Geen werkruimte beschikbaar",
-      "no_workspaces_description": "Alleen beheerders van de werkruimte kunnen apps verbinden. Vraag een beheerder of log in met een beheerdersaccount.",
+      "organization_label": "Organisatie",
+      "no_organizations_title": "Geen organisatie beschikbaar",
+      "no_organizations_description": "Alleen organisatiebeheerders kunnen apps koppelen. Vraag een beheerder of log in met een beheerdersaccount.",
       "permissions_heading": "{client} kan het volgende:",
       "stay_connected": "Verbonden blijven totdat je de toegang verwijdert",
       "admin_note": "Alleen beheerders van de werkruimte kunnen apps verbinden. Toegang volgt je beheerdersrechten en eindigt als je die verliest.",
@@ -9525,5 +9821,38 @@
     "remove": "Verwijderen",
     "play": "Video afspelen",
     "untitled": "Naamloze video"
+  },
+  "limit_reached": {
+    "dismiss": "Niet nu",
+    "admin_only": "Vraag een organisatiebeheerder om deze wijziging door te voeren.",
+    "addon_unavailable": "Deze add-on is op dit moment niet beschikbaar. Neem contact op met support om deze wijziging door te voeren.",
+    "extra_organization_price": "Een extra organisatie kost ${price} per maand, maandelijks gefactureerd.",
+    "cta": {
+      "upgrade": "Abonnement upgraden",
+      "buy_extra_organization": "Een extra organisatie toevoegen",
+      "contact_sales": "Praat met sales"
+    },
+    "title": {
+      "students": "Cursistenlimiet bereikt",
+      "teamMembers": "Limiet voor teamleden bereikt",
+      "academies": "Organisatielimiet bereikt",
+      "templates": "Sjabloonlimiet bereikt",
+      "courses": "Cursuslimiet bereikt",
+      "aiTokens": "AI-tegoed op",
+      "storageBytes": "Opslag is vol",
+      "feature": "Upgrade vereist"
+    },
+    "body": {
+      "students": "Je abonnement heeft geen ruimte voor meer cursisten. Verwijder of archiveer een cursist om een plek vrij te maken, of stap over op een abonnement met meer cursisten.",
+      "teamMembers": "Alle plekken voor teamleden in je abonnement zijn bezet, inclusief openstaande uitnodigingen. Verwijder een lid of uitnodiging, of stap over op een abonnement met meer plekken.",
+      "academies": "Je hebt het aantal organisaties bereikt dat je abonnement toestaat.",
+      "templates": "Je hebt het maximale aantal sjablonen opgeslagen dat je abonnement toestaat.",
+      "courses": "Je abonnement bevat een beperkt aantal cursussen en dat heb je bereikt. Stap over op een betaald abonnement voor onbeperkt aantal cursussen.",
+      "aiTokens": "Het AI-tegoed van deze maand is op in je abonnement.",
+      "storageBytes": "Dit bestand past niet in de opslag van je abonnement. Verwijder media om ruimte vrij te maken, of stap over op een abonnement met meer opslag.",
+      "feature": "Dit is niet inbegrepen in je huidige abonnement."
+    },
+    "extra_storage_cta": "{amount} opslag toevoegen",
+    "extra_storage_price": "Je kunt ook opslag toevoegen: elke extra {amount} kost ${price} per maand, maandelijks gefactureerd."
   }
 }

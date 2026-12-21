@@ -134,29 +134,49 @@
       "other_organizations": "مؤسسات أخرى",
       "learning": "التعلّم",
       "add_organization": "إضافة مؤسسة",
-      "current": "المؤسسة الحالية"
+      "current": "المؤسسة الحالية",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "التبديل إلى {primaryName}؟",
+        "body": "تُضاف المؤسسات من مؤسستك الأساسية. سننقلك إلى {primaryName} ونفتح هناك نموذج إنشاء مؤسسة جديدة.",
+        "cancel": "إلغاء",
+        "confirm": "بدّل وتابع"
+      },
+      "new_badge": "جديد"
     },
-    "workspaces": {
-      "page_title": "مساحات العمل",
-      "page_description": "أدِر مساحات العمل في حسابك. تتشارك مساحات العمل اشتراكًا واحدًا واستخدامًا مجمّعًا.",
-      "create_cta": "إنشاء مساحة عمل",
-      "create_cta_used": "استُخدم {used} من {allowance}",
-      "create_cta_disabled_limit": "لقد بلغت حد {allowance} من مساحات العمل. تواصل معنا للتوسيع.",
-      "create_cta_disabled_upgrade": "تعدد مساحات العمل ميزة في باقة المؤسسات.",
+    "organizations": {
+      "page_title": "المؤسسات",
+      "page_description": "أدِر المؤسسات التابعة لحسابك. تشترك جميعها في اشتراك واحد واستخدام مشترك.",
+      "create_cta": "إنشاء مؤسسة",
+      "create_cta_used": "تم استخدام {used} من {allowance}",
+      "create_cta_disabled_limit": "لقد استخدمت جميع المؤسسات الـ {allowance} المتاحة في خطتك.",
+      "create_cta_disabled_upgrade": "رقِّ خطتك لإضافة المزيد من المؤسسات.",
       "upgrade_link": "ترقية",
       "primary_badge": "أساسية",
       "delete_action": "حذف",
-      "delete_confirm_title": "حذف مساحة العمل هذه؟",
-      "delete_confirm_body": "سيؤدي هذا إلى إزالة مساحة العمل وأعضائها ودوراتها نهائيًا. لا يمكن التراجع عن ذلك.",
-      "name_label": "اسم مساحة العمل",
+      "delete_confirm_title": "حذف هذه المؤسسة؟",
+      "delete_confirm_body": "سيؤدي هذا إلى إزالة المؤسسة وأعضائها ومتعلميها ودوراتها نهائيًا. لا يمكن التراجع عن ذلك.",
+      "name_label": "اسم المؤسسة",
       "site_name_label": "النطاق الفرعي للأكاديمية",
-      "create_modal_title": "إنشاء مساحة عمل جديدة",
-      "create_modal_submit": "إنشاء مساحة عمل",
+      "create_modal_title": "إنشاء مؤسسة جديدة",
+      "create_modal_submit": "إنشاء مؤسسة",
       "cancel": "إلغاء",
       "read_only_badge": "للقراءة فقط",
-      "usage_banner": "تم استخدام {students} طالب و{tokens} من رموز الذكاء الاصطناعي عبر {workspaces} مساحات عمل هذا الشهر",
-      "secondary_billing_notice": "تُدار الفوترة من خلال مساحة عملك الأساسية ({primaryName}).",
-      "go_to_primary": "الانتقال إلى مساحة العمل الأساسية"
+      "usage_banner": "تم استخدام {students} متعلم و{tokens} رمز ذكاء اصطناعي عبر {organizations} مؤسسة هذا الشهر",
+      "secondary_billing_notice": "تتم إدارة الفوترة بواسطة مؤسستك الأساسية ({primaryName}).",
+      "search_placeholder": "البحث في المؤسسات",
+      "no_results": "لا توجد مؤسسات تطابق بحثك.",
+      "go_to_primary": "الانتقال إلى المؤسسة الأساسية",
+      "learners_across_account": "المتعلمون في الحساب",
+      "learners_of_limit": "{used} من {allowance}",
+      "column_organization": "المؤسسة",
+      "column_learners": "المتعلمون",
+      "column_courses": "الدورات",
+      "column_last_active": "آخر نشاط",
+      "never_active": "أبدًا",
+      "actions_label": "إجراءات {name}",
+      "open_organization": "فتح المؤسسة",
+      "copy_site_address": "نسخ عنوان الموقع"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "عرض الباقات",
     "scorm_license_notice": "تتطلب دورات SCORM ترخيص مؤسسات على هذا الخادم.",
     "track_compliance_label": "تتبّع كتدريب امتثال",
-    "track_compliance_hint": "أضف مواعيد استحقاق وتجديدات وتذكيرات"
+    "track_compliance_hint": "أضف مواعيد استحقاق وتجديدات وتذكيرات",
+    "from_library": "ابدأ من المكتبة",
+    "from_library_description": "اختر قالبًا أو أكثر من مؤسستك وحسابها. يصبح كل قالب دورة مستقلة.",
+    "from_library_select": "القوالب",
+    "from_library_search": "ابحث عن قالب",
+    "from_library_empty": "لا توجد قوالب بعد. احفظ دورة كقالب لإعادة استخدامها.",
+    "from_library_no_matches": "لا توجد قوالب تطابق بحثك.",
+    "from_library_error": "تعذّر تحميل القوالب.",
+    "from_library_retry": "حاول مرة أخرى",
+    "from_library_create": "إنشاء {count} دورة",
+    "from_library_fallback_title": "دورة بلا عنوان",
+    "library": {
+      "created": "تم إنشاء {count} دورة من القوالب"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "نحن في",
-    "small_team": "فريق صغير بمهمة كبيرة: تمكين المعلمين ببرمجيات رائعة تساعدهم على إحداث أثر في حياة الناس. التعليم أعظم هدية يمكنك تقديمها لأي شخص، ومن المنطقي أن نوفر لك كل الأدوات التي تحتاجها لتقديم هذه الهدية لعدد أكبر من الناس.",
-    "thank_you": "شكرًا لاختيارك لنا",
-    "deeply_appreciate": "نقدّر ذلك كثيرًا ونحن في خدمتك."
+    "label": "أنت معنا",
+    "title": "أهلًا بك. يسعدنا وجودك هنا.",
+    "body": "نحن الفريق الذي يبني ClassroomIO. صنعناه ليتعلّم عملاؤك منتجك دون الحاجة إلى مكالمة. لنبدأ بإعداد أكاديميتك.",
+    "create_course": "إنشاء دورة",
+    "crash_course_link": "احصل على الدورة المكثفة",
+    "photo_alt": "فريق ClassroomIO أمام مقر ClassroomIO",
+    "close": "إغلاق"
   },
   "app": {
     "cancel": "إلغاء",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "طلبات كثيرة جدًا",
       "description": "يُرجى الانتظار {seconds} ثانية ثم المحاولة مرة أخرى."
+    },
+    "student_locked_page": {
+      "title": "هذه الأكاديمية غير متاحة مؤقتًا",
+      "description": "لا يستطيع المتعلمون فتح هذه الأكاديمية حاليًا. يُرجى المحاولة لاحقًا أو التواصل مع فريق الأكاديمية."
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "الإعدادات",
     "sidebar": {
-      "workspace": "مساحة العمل",
+      "organization": "المؤسسة",
       "personal": "شخصي",
       "product": "المنتج",
       "extensions": "الإضافات",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "تخصيص نظام التعلّم",
       "emails_tab": "رسائل البريد",
       "domains_tab": "النطاقات",
-      "teams_tab": "الفرق"
+      "teams_tab": "الفرق",
+      "video_tab": "الفيديو"
     },
     "emails": {
       "page_title": "قوالب البريد الإلكتروني",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "إكمال الدورة والشهادات",
           "description": "إرسال بريد إلى الطلاب عند إكمالهم دورة وحصولهم على شهادة."
+        },
+        "templateShared": {
+          "label": "القوالب المشتركة",
+          "description": "أرسل بريدًا إلى المسؤولين عندما تشارك مؤسسة في حسابك قالبًا أو تسحبه أو تحدّثه."
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {سيفقد {email}} two {سيفقد هذان العضوان} few {سيفقد هؤلاء الأعضاء الـ #} many {سيفقد هؤلاء الأعضاء الـ #} other {سيفقد هؤلاء الأعضاء الـ #}} إمكانية الوصول إلى هذه المؤسسة فورًا. يمكنك دعوتهم مرة أخرى لاحقًا.",
           "confirm": "إزالة"
         }
-      }
+      },
+      "seats": "({used} من {limit} أعضاء)",
+      "seats_left": "{count, plural, =0 {لا توجد مقاعد متبقية} zero {لا توجد مقاعد متبقية} one {# مقعد متبقٍ} two {# مقعدان متبقيان} few {# مقاعد متبقية} many {# مقعدًا متبقيًا} other {# مقعد متبقٍ}}"
     },
     "auth": {
       "page_subtitle": "تحكّم في التسجيل وتسجيل الدخول وSSO والوصول بالرمز لهذه المؤسسة.",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "باقتك وبوابة الفوترة وكيفية الدفع مقابل ClassroomIO.",
       "sub_title": "تفاصيل الفوترة",
       "manage": "إدارة الفوترة",
-      "active": "ليس لديك أي فوترة نشطة",
-      "provider": "نستخدم Polar للمساعدة في إدارة فوترتك",
-      "open_billing": "فتح الفوترة",
       "admin_only": "يمكن لمسؤولي المؤسسة فقط إدارة الفوترة.",
       "error": "حدث خطأ أثناء فتح الفوترة",
       "payment_failed": {
         "warning": "فشلت آخر عملية دفع. حدّث طريقة الدفع قبل {date} لتواصل تسجيل الطلاب الجدد.",
         "blocked": "فشلت آخر عملية دفع، لذا لا يمكن تسجيل طلاب جدد. حدّث طريقة الدفع لاستئناف التسجيل.",
         "action": "تحديث طريقة الدفع"
+      },
+      "change_plan": "تغيير الخطة",
+      "upgrade": "ترقية",
+      "usage": {
+        "students": "الطلاب",
+        "team_members": "أعضاء الفريق",
+        "academies": "المؤسسات",
+        "storage": "التخزين",
+        "of_limit": "{used} من {limit}"
+      },
+      "plans_heading": "الخطط",
+      "banner": {
+        "label": "خطتك",
+        "upgrade": "ترقية الخطة",
+        "change_plan": "تغيير الخطة",
+        "open_portal": "فتح بوابة الفوترة",
+        "contact": "تواصل معنا",
+        "unlimited": "غير محدود",
+        "footer_free": "يمكنك الترقية في أي وقت. تتم الفوترة عبر Polar.",
+        "footer_paid": "تتم معالجة المدفوعات والفواتير عبر Polar.",
+        "footer_contract": "يتولى فريقنا إدارة عقدك وفواتيرك.",
+        "price": {
+          "free": "مجانًا، لكل مؤسسة",
+          "monthly": "{price} شهريًا، تُحاسَب شهريًا",
+          "yearly": "{price} سنويًا، تُحاسَب سنويًا",
+          "per_month": "{price} شهريًا",
+          "legacy": "تسعير قديم",
+          "legacy_monthly": "تسعير قديم، يُحاسَب شهريًا",
+          "legacy_yearly": "تسعير قديم، يُحاسَب سنويًا",
+          "custom": "تسعير مخصص بموجب عقدك"
+        },
+        "add_storage": "إضافة {amount} من التخزين — ${price}/شهريًا",
+        "add_storage_hint": "تحتاج مساحة أكبر؟ يتشارك جميع مؤسساتك التخزين الإضافي، وكل {amount} اشتراك شهري مستقل.",
+        "downgrade_free": "التراجع إلى الخطة المجانية"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "حزم",
         "preview": "{quantity} حزمة · {tokens} رصيد · ${dollars}",
         "buy_button": "شراء مقابل ${dollars}"
+      }
+    },
+    "video": {
+      "sub_title": "الفيديو",
+      "page_subtitle": "فعّل تفريغ الفيديو إلى نص وأدِر دقائق التفريغ.",
+      "transcription": {
+        "heading": "الإعدادات",
+        "label": "التفريغ التلقائي",
+        "description": "تُفرَّغ مقاطع الفيديو المرفوعة إلى مؤسستك تلقائيًا إذا كان هذا الخيار مفعّلًا، وذلك باستخدام دقائق الحساب. تفعيله لا يفرّغ الفيديوهات الموجودة."
+      },
+      "minutes": {
+        "title": "دقائق التفريغ",
+        "shared": "مشتركة بين جميع المؤسسات في حسابك.",
+        "buy": "شراء دقائق",
+        "unlimited": "غير محدود",
+        "used_this_month": "تم تفريغ {minutes} دقيقة هذا الشهر",
+        "available": "{minutes} دقيقة متاحة",
+        "included": "المضمَّنة هذا الشهر",
+        "included_used": "تم استخدام {used} من {total} دقيقة",
+        "resets_on": "تُعاد التهيئة في {date}",
+        "no_included": "لا تتضمن خطتك دقائق شهرية. اشترِ دقائق لتفريغ الفيديوهات.",
+        "purchased": "الدقائق المشتراة",
+        "minutes": "{minutes} دقيقة",
+        "purchased_hint": "تُستخدم بعد الدقائق المضمَّنة. ولا تنتهي صلاحيتها.",
+        "pending": "{minutes} دقيقة محجوزة لعمليات تفريغ قيد التنفيذ.",
+        "upgrade_to_buy": "رقِّ إلى خطة مدفوعة لشراء دقائق التفريغ.",
+        "left_unit": "دقيقة متبقية",
+        "unlimited_hint": "ليس لخطتك حدّ شهري للتفريغ."
+      },
+      "buy": {
+        "title": "شراء دقائق التفريغ",
+        "description": "الدقائق مشتركة بين جميع المؤسسات في حسابك ولا تنتهي صلاحيتها.",
+        "hours": "{hours} ساعة",
+        "popular": "الأكثر شيوعًا",
+        "cancel": "إلغاء",
+        "continue": "المتابعة إلى الدفع"
+      },
+      "history": {
+        "title": "السجل",
+        "description": "الفيديوهات المفرَّغة والدقائق المشتراة في حسابك.",
+        "untitled_video": "فيديو بلا عنوان",
+        "purchase": "شراء {hours} ساعة",
+        "empty": "لا توجد عمليات تفريغ أو شراء بعد.",
+        "date": "التاريخ",
+        "item": "العنصر",
+        "minutes": "الدقائق",
+        "refunded": "تم الاسترداد",
+        "load_more": "تحميل المزيد"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "التخزين الداخلي",
       "external_assets": "الأصول الخارجية",
       "bytes_by_kind": "التخزين حسب نوع الأصل",
-      "scorm_bytes": "حزم SCORM"
+      "scorm_bytes": "حزم SCORM",
+      "limit_title": "حد التخزين",
+      "limit_used": "تم استخدام {used} من {limit}",
+      "limit_hint": "يمكن لمؤسستك تخزين ما يصل إلى {limit} من الفيديوهات والملفات. تتوقف عمليات الرفع الجديدة عند بلوغ الحد.",
+      "limit_not_included": "لا تتضمن خطتك تخزين الوسائط. رقِّ خطتك لرفع الفيديوهات والملفات.",
+      "limit_unlimited": "تم استخدام {used}",
+      "limit_unlimited_hint": "خطتك تتضمن تخزينًا غير محدود.",
+      "limit_see_plans": "عرض الخطط",
+      "add_storage": "إضافة {amount} مقابل ${price}/شهريًا"
     },
     "filters": {
       "search_placeholder": "البحث في الأصول",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "تُنشأ الصور المصغّرة لمقاطع الفيديو المرفوعة فقط. ارفع صورة مخصصة بدلًا من ذلك.",
       "custom_preview_alt": "معاينة الصورة المصغّرة المخصصة",
       "regenerate": "إعادة الإنشاء",
+      "regenerate_locked": "إعادة إنشاء الصور المصغّرة متاحة في خطة Growth وما فوقها. لا يزال بإمكانك اختيار إطار مُنشأ أو رفع صورتك الخاصة.",
+      "regenerate_upgrade": "ترقية",
       "generating_title": "جارٍ إنشاء الصور المصغّرة",
       "job_failed": "فشل إنشاء الصور المصغّرة. جرّب إعادة الإنشاء.",
       "save_selection": "حفظ الصورة المصغّرة"
@@ -2006,13 +2142,15 @@
     "unlock": "افتح ميزات غير محدودة واستثمر في مستقبلنا",
     "upgrade": "رقِّ الآن",
     "upgrade_now": "رقِّ الآن",
-    "upgrade_label": "ترقية",
+    "upgrade_to_plan": "الترقية إلى {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} من {studentLimit} طالب",
     "upgrade_left": "متبقٍّ {count}",
     "cohorts": "الدفعات",
     "learning_paths": "مسارات التعلّم",
-    "org_analytics": "الأكاديمية"
+    "org_analytics": "الأكاديمية",
+    "unlimited_students": "{studentCount} متعلم · غير محدود",
+    "plan_usage": "استخدام الخطة"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "سنويًا",
       "popular": "الأكثر شيوعًا",
       "per_org": "لكل مؤسسة",
+      "per_year": "سنويًا",
       "priced_low": {
         "eyebrow_open": "سعر المتبنّي المبكر · {days, plural, zero {# يوم متبقٍّ} one {يوم واحد متبقٍّ} two {يومان متبقيان} few {# أيام متبقية} many {# يومًا متبقيًا} other {# يوم متبقٍّ}}",
         "eyebrow_closing": "سعر المتبنّي المبكر · آخر {days} أيام",
@@ -2040,6 +2179,83 @@
         "title_closing": "سعر منخفض عن قصد. ينتهي قريبًا.",
         "body": "نُبقي ClassroomIO بأسعار معقولة لأننا نبنيه مع عملائنا لا لهم فحسب. ثبّت سعر اليوم قبل {date}. بعد ذلك تُغلق باقة المتبنّي المبكر وتسري أسعار جديدة.",
         "link": "اقرأ لماذا نفعل ذلك"
+      },
+      "cta": {
+        "upgrade": "ترقية",
+        "switch": "التبديل إلى {plan}",
+        "current": "الخطة الحالية",
+        "unavailable": "متاحة قريبًا",
+        "admin_only": "المسؤولون فقط يمكنهم تغيير الخطة",
+        "contact": "تواصل معنا",
+        "free": "مجانية"
+      },
+      "early_adopter_switch": {
+        "title": "مغادرة خطة المتبنّي المبكر؟",
+        "body": "التبديل إلى {plan} ينهي خطة المتبنّي المبكر نهائيًا. أي ميزة من مزايا المتبنّي المبكر لا تتضمنها {plan} ستتوقف عند التبديل، ولا يمكنك العودة إليها.",
+        "billing_change": "ينتقل اشتراكك الحالي إلى {plan}، لذلك تُحاسَب مرة واحدة فقط.",
+        "billing_checkout": "بعد الاشتراك، ألغِ اشتراك المتبنّي المبكر من الفوترة حتى لا تُحاسَب مرتين.",
+        "cancel": "البقاء في المتبنّي المبكر",
+        "confirm": "التبديل إلى {plan}",
+        "card_warning": "أنت على خطة المتبنّي المبكر. التبديل إلى أي خطة أدناه ينهي المتبنّي المبكر نهائيًا، وبعض المزايا لا تنتقل معك."
+      },
+      "per_month_billed": "شهريًا، تُحاسَب شهريًا",
+      "per_month_note": "≈ {currency}{price}/شهريًا تُحاسَب سنويًا",
+      "complete": {
+        "label": "اكتملت الترقية",
+        "title": "أنت الآن على {plan}. ومعك فريقنا بأكمله.",
+        "body": "شكرًا لأنك وثقت بنا في تدريب عملائك. بنينا هذا لفرق مثل فريقك، ولن نتوقف.",
+        "start": "ابدأ البناء",
+        "see_included": "اطّلع على ما تتضمنه",
+        "photo_alt": "فريق ClassroomIO في DevFest"
+      },
+      "downgrade": {
+        "cta_free": "التراجع إلى الخطة المجانية",
+        "title": "الانتقال إلى {plan}؟",
+        "intro": "تتضمن {plan} أقل مما تتضمنه {current}. راجع ما سيتغيّر قبل المتابعة.",
+        "overages_heading": "تجاوز حدود {plan}",
+        "overage": "المستخدم {used}، وتسمح {plan} بـ {limit}",
+        "no_overages": "استخدامك الحالي ضمن حدود {plan}.",
+        "resource": {
+          "students": "المتعلمون",
+          "team_members": "أعضاء الفريق",
+          "courses": "الدورات",
+          "templates": "قوالب الدورات",
+          "organizations": "المؤسسات",
+          "storage": "التخزين"
+        },
+        "features_heading": "المزايا التي ستفقدها",
+        "feature": {
+          "customDomain": "نطاق مخصص",
+          "removeBranding": "إزالة علامة ClassroomIO التجارية",
+          "customBranding": "علامة تجارية مخصصة",
+          "certificates": "الشهادات",
+          "verifiableCertificates": "تواريخ انتهاء الشهادات",
+          "advancedCertification": "برامج الاعتماد المتقدمة",
+          "scorm": "حزم SCORM",
+          "learningPaths": "مسارات التعلم",
+          "publicApi": "الوصول إلى واجهة API",
+          "advancedAnalytics": "التحليلات المتقدمة",
+          "videoUpload": "رفع الفيديو",
+          "customStudentEmails": "رسائل بريد مخصصة للطلاب",
+          "paidAiModels": "نماذج الذكاء الاصطناعي المتميزة",
+          "crmIntegration": "التكامل مع CRM",
+          "sso": "تسجيل الدخول الموحد (SSO)",
+          "auditLogs": "سجلات التدقيق",
+          "scim": "توفير SCIM"
+        },
+        "what_happens_heading": "ماذا سيحدث بعد ذلك",
+        "keep_data": "لن يُحذف أي شيء. يبقى المتعلمون وأعضاء الفريق والدورات والملفات التي تتجاوز الحدود الجديدة، لكن إضافة المزيد تُمنع إلى أن يعود الاستخدام ضمن الحد. ما زال بإمكان إضافة المتعلمين الذين يملكون مقعدًا في مكان آخر من الحساب.",
+        "organization_lock": "إذا ظل في الحساب مؤسسات أكثر مما تسمح به {plan} بعد احتساب الإضافات والمزايا الممنوحة، يحدد الفحص اليومي للمؤسسات الإضافية الأحدث تاريخًا بعد 14 يومًا، وتحتفظ المؤسسة التي لها تاريخ بتاريخها. في ذلك التاريخ يفقد متعلموها الوصول، بينما يحتفظ به المسؤولون والمدرّسون. عُد إلى الحد المسموح قبل التاريخ بيوم على الأقل، لأن الفحص اليومي التالي هو الذي يزيل القيد.",
+        "features_off": "المزايا التي لا تتضمنها {plan} تُقفل بعد تغيير الخطة، فلا يمكنك تفعيلها أو تغيير إعداداتها.",
+        "addons_note": "الحدود المعروضة هي ما تتضمنه {plan}. يمكن للإضافات النشطة والمزايا الممنوحة أن تزيد عليها، لكن المزايا الممنوحة بلا تاريخ انتهاء تسري على الخطة المدفوعة فقط.",
+        "portal_note": "ألغِ اشتراكك من بوابة الفوترة التي تُفتح في علامة تبويب جديدة. تحتفظ بـ {current} إلى أن يسري الإلغاء، ثم ينتقل الحساب إلى الخطة المجانية. كل إضافة، مثل التخزين الإضافي أو مؤسسة إضافية، هي اشتراك منفصل: ألغِها من البوابة أيضًا وإلا استمرت الفوترة.",
+        "portal_note_plan": "أجرِ التغيير إلى {plan} من بوابة الفوترة التي تُفتح في علامة تبويب جديدة. تحتفظ بـ {current} إلى أن يسري التغيير. كل إضافة، مثل التخزين الإضافي أو مؤسسة إضافية، هي اشتراك منفصل وتستمر فوترتها حتى تلغيها من البوابة.",
+        "portal_note_manual": "تدير بوابة الفوترة اشتراكات Polar الخاصة بك، مثل الإضافات. خطتك {current} مُنحت من ClassroomIO، لذلك يغيّرها ClassroomIO إلى {plan}.",
+        "portal_support_link": "راسل دعم ClassroomIO لتغيير الخطة",
+        "support_note": "تدير ClassroomIO خطتك، لذلك لا توجد لها بوابة فوترة. راسل دعم ClassroomIO للانتقال إلى {plan}.",
+        "cancel": "البقاء في {current}",
+        "confirm_portal": "فتح بوابة الفوترة",
+        "confirm_support": "التواصل مع الدعم"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "حفظ",
         "your_domain": "نطاقك",
         "custom_domain_error": "لا يمكنك إضافة نطاق من المستوى الأعلى كنطاق مخصص. استخدم بدلًا من ذلك نطاقًا فرعيًا مثل 'courses.[yourwebsite].com' أو 'www.[yourwebsite].com'.",
+        "plan_required": "تتطلب النطاقات المخصصة خطة Growth أو أعلى.",
         "custom_domain_not_classroomio": "لا يمكن أن يحتوي النطاق على 'classroomio'",
         "custom_domain_success": "تمت إضافة النطاق المخصص بنجاح",
         "dns_description": "اضبط السجل التالي لدى مزوّد DNS للمتابعة:",
@@ -2727,7 +2944,20 @@
       "button": "إنهاء",
       "back": "رجوع",
       "next": "التالي",
-      "path_selector_title": "كيف تريد إنشاء هذه الدورة؟"
+      "path_selector_title": "كيف تريد إنشاء هذه الدورة؟",
+      "from_library": "ابدأ من المكتبة",
+      "from_library_description": "اختر قالبًا أو أكثر من مؤسستك وحسابها. يصبح كل قالب دورة مستقلة.",
+      "from_library_select": "القوالب",
+      "from_library_search": "ابحث عن قالب",
+      "from_library_empty": "لا توجد قوالب بعد. احفظ دورة كقالب لإعادة استخدامها.",
+      "from_library_no_matches": "لا توجد قوالب تطابق بحثك.",
+      "from_library_error": "تعذّر تحميل القوالب.",
+      "from_library_retry": "حاول مرة أخرى",
+      "from_library_create": "إنشاء {count} دورة",
+      "from_library_fallback_title": "دورة بلا عنوان",
+      "library": {
+        "created": "تم إنشاء {count} دورة من القوالب"
+      }
     },
     "copy_course": {
       "title": "إنشاء دورة",
@@ -3431,6 +3661,30 @@
                 "skipped": "غير مرمّز",
                 "failed_hint": "فشل الترميز. لا يزال الفيديو يعمل بجودته الأصلية.",
                 "skipped_hint": "الترميز التكيّفي متوقف، لذا يعمل بجودته الأصلية."
+              },
+              "transcription": {
+                "generate": "إنشاء تفريغ نصي",
+                "generate_minutes": "إنشاء تفريغ نصي · ~{minutes} دقيقة",
+                "retranscribe": "إعادة التفريغ",
+                "retranscribe_minutes": "إعادة التفريغ · ~{minutes} دقيقة",
+                "transcribe": "تفريغ",
+                "cancel": "إلغاء",
+                "turn_on": "فعّله من الإعدادات › الفيديو",
+                "ask_admin_turn_on": "اطلب من مسؤول تفعيل التفريغ",
+                "needs_minutes": "إنشاء تفريغ نصي · يحتاج {minutes} دقيقة",
+                "buy_minutes": "شراء دقائق",
+                "ask_admin_buy": "اطلب من مسؤول شراء دقائق التفريغ",
+                "chip_off": "التفريغ متوقف",
+                "chip_off_tooltip": "التفريغ متوقف لهذه المؤسسة.",
+                "chip_exhausted": "نفدت الدقائق",
+                "chip_exhausted_tooltip": "يحتاج هذا الفيديو إلى {minutes} دقيقة؛ المتبقي {left} دقيقة.",
+                "confirm_title": "تفريغ هذا الفيديو؟",
+                "confirm_retranscribe_title": "إعادة تفريغ هذا الفيديو؟",
+                "confirm_uses": "سيستهلك هذا نحو {minutes} دقيقة من دقائق التفريغ.",
+                "confirm_uses_left": "سيستهلك هذا نحو {minutes} دقيقة من دقائق التفريغ. ستتبقى لديك {left} دقيقة.",
+                "confirm_unknown_length": "تُحتسب الدقائق وفق مدة الفيديو بعد تفريغه.",
+                "confirm_retranscribe_warning": "سيحلّ هذا محل النص الحالي ويستهلك الدقائق مرة أخرى.",
+                "off_tooltip": "التفريغ متوقف افتراضيًا. فعّله من الإعدادات › الفيديو. بعدها يستهلك كل تفريغ دقائق الحساب."
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "انتقل إلى إعدادات الأكاديمية",
           "invite_students": "إضافة طلاب",
           "student_limit_reached": "لقد بلغت حد الطلاب في خطتك. قم بالترقية لدعوة المزيد من الطلاب.",
+          "student_limit_existing_seats_only": "لقد بلغت حد المتعلمين في خطتك. لا يزال بإمكانك إضافة من لديهم مقعد متعلم في هذا الحساب.",
           "via_link": "يمكنك دعوة الطلاب عبر رابط دعوة",
           "via_qr": "يمكنك دعوة الطلاب عبر رمز QR",
           "download_qr": "تنزيل رمز QR",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "النتائج",
             "enrolled": "تمت الإضافة إلى الدورة",
+            "added": "تمت الإضافة",
             "already_enrolled": "موجود بالفعل في هذه الدورة",
             "invited": "تمت دعوته",
             "archived": "عضو مؤرشف",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "تتطلب هذه الميزة خطة Enterprise.",
     "public_api_required": "قم بالترقية إلى Early Adopter أو Enterprise للوصول إلى واجهة API العامة.",
     "webhooks_required": "قم بالترقية إلى Early Adopter أو Enterprise لاستخدام Webhooks.",
-    "unlock_field": "قم بالترقية لفتح هذا الإعداد"
+    "unlock_field": "قم بالترقية لفتح هذا الإعداد",
+    "zapier_required": "رقِّ خطتك للاتصال بـ Zapier.",
+    "storage_full": "هذا الملف لا يتسع في مساحة التخزين البالغة {limit}. رقِّ خطتك أو احذف وسائط لتحرير مساحة.",
+    "learning_paths": "مسارات التعلم مضمَّنة في خطة Growth وما فوقها. رقِّ خطتك لإنشاء المسارات وتحريرها.",
+    "unlock_with_plan": "رقِّ إلى {plan} لفتح هذه الميزة",
+    "video": "رقِّ خطتك لرفع فيديوهات الدروس وإنشاء النصوص المفرَّغة"
   },
   "automation": {
     "title": "الأتمتة",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "تعذّر بدء الدفع. يرجى المحاولة مرة أخرى."
     },
     "account": {
-      "workspaceCreated": "تم إنشاء مساحة العمل",
-      "workspaceDeleted": "تم حذف مساحة العمل",
-      "workspace_limit_reached": "لقد بلغت الحد الأقصى لمساحات العمل. تواصل معنا للتوسعة.",
+      "organizationCreated": "تم إنشاء المؤسسة",
+      "organizationDeleted": "تم حذف المؤسسة",
+      "organization_limit_reached": "لقد بلغت حد المؤسسات. تواصل معنا للتوسيع.",
       "plan_upgrade_required": "تعدد مساحات العمل ميزة في باقة المؤسسات. قم بالترقية لإضافة المزيد من مساحات العمل.",
-      "workspace_is_primary": "لا يمكنك حذف مساحة العمل الأساسية.",
-      "workspace_not_found": "لم يتم العثور على مساحة العمل.",
-      "not_primary_workspace": "انتقل إلى مساحة عملك الأساسية لإدارة مساحات عمل الحساب."
+      "organization_is_primary": "لا يمكنك حذف المؤسسة الأساسية.",
+      "organization_has_courses": "احذف جميع الدورات في هذه المؤسسة قبل حذفها.",
+      "organization_not_found": "لم يتم العثور على المؤسسة.",
+      "not_primary_organization": "انتقل إلى مؤسستك الأساسية لإدارة مؤسسات حسابك.",
+      "siteAddressCopied": "تم نسخ عنوان الموقع"
     },
     "report": {
       "success": "شكرًا لك. سنراجع هذا البلاغ.",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "تعذّر تحميل النص المفرّغ",
       "transcript_saved": "تم تحديث النص المفرّغ",
       "transcript_save_failed": "تعذّر حفظ النص المفرّغ",
-      "transcript_unavailable": "النص المفرّغ غير متاح"
+      "transcript_unavailable": "النص المفرّغ غير متاح",
+      "transcription_disabled": "التفريغ متوقف لهذه المؤسسة",
+      "transcription_minutes_exhausted": "لا تكفي دقائق التفريغ المتبقية لهذا الفيديو",
+      "transcription_failed": "فشل التفريغ"
     },
     "lesson_video": {
       "generate_1080_completed": "تمت إضافة دقة 1080p",
@@ -6905,7 +7171,13 @@
       "courses_created": "تم إنشاء مسودات دورات SCORM",
       "courses_create_failed": "تعذّر إنشاء دورات من الحزم"
     },
-    "course_fetch_failed": "فشل جلب الدورة"
+    "course_fetch_failed": "فشل جلب الدورة",
+    "transcription": {
+      "enabled": "تم تفعيل تفريغ الفيديو",
+      "disabled": "تم إيقاف تفريغ الفيديو",
+      "update_failed": "تعذّر تحديث تفريغ الفيديو",
+      "purchase_success": "شكرًا لك! ستظهر دقائقك بعد لحظات."
+    }
   },
   "specialization": {
     "course_tag": "تخصّص"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "قالب مختار",
       "yours": "قالبك",
-      "used": "قالبك · استُخدم {date}"
+      "used": "قالبك · استُخدم {date}",
+      "shared_by": "مشارَك من {org}",
+      "shared_suffix": " · مشارَك"
     },
     "gallery": {
       "back": "جميع الدورات",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "لم تنشئ أي قوالب بعد. احفظ أي دورة كقالب من قائمة ⋯ الخاصة بها.",
       "no_match": "لا توجد قوالب تطابق «{query}».",
-      "empty_global": "لا توجد قوالب من ClassroomIO بعد."
+      "empty_global": "لا توجد قوالب من ClassroomIO بعد.",
+      "scope_account": "مشارَك"
     },
     "preview": {
       "course_name": "اسم الدورة",
@@ -8537,7 +8812,10 @@
       "save": "حفظ كقالب…",
       "create_course": "إنشاء دورة من القالب",
       "duplicated": "تم تكرار القالب",
-      "deleted": "تم حذف القالب"
+      "deleted": "تم حذف القالب",
+      "share": "مشاركة مع مؤسساتي",
+      "unshare": "إيقاف المشاركة",
+      "push_updates": "تحديث الدورات المرتبطة…"
     },
     "save": {
       "title": "حفظ كقالب",
@@ -8649,6 +8927,23 @@
       "heading": "أو ابدأ من قالب",
       "description": "دورة كاملة بدروس وتمارين وإعدادات. انسخها ثم اجعلها خاصة بك.",
       "browse": "تصفّح جميع القوالب"
+    },
+    "sharing": {
+      "shared": "تمت مشاركة القالب مع مؤسساتك",
+      "unshared": "لم يعد القالب مشارَكًا"
+    },
+    "push": {
+      "title": "تحديث الدورات المرتبطة",
+      "description": "سيستبدل هذا محتوى كل دورة أُنشئت من هذا القالب. الوحدات التي لديها تسليمات لا تتغير.",
+      "loading": "جارٍ فحص الدورات المرتبطة…",
+      "empty": "لم تُنشأ أي دورة من هذا القالب بعد.",
+      "will_update": "سيتم استبدال {units} وحدة و{settings} إعداد.",
+      "will_skip": "دون تغيير: {units}.",
+      "blocked_title": "لا يمكن تطبيق هذه التغييرات على {count} دورة",
+      "blocked_description": "إما أنها تطابق القالب بالفعل، أو أن لكل وحداتها تسليمات.",
+      "cancel": "إلغاء",
+      "confirm": "تحديث {count} دورة",
+      "pushed": "تم تحديث {updated} دورة وتخطي {skipped}"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "تعذّر تحميل التحليلات",
       "not_permitted": "ليس لديك صلاحية الوصول إلى هذه التحليلات",
       "no_exercises": "لا توجد تمارين في هذه الدورة",
-      "no_exercises_description": "تظهر الدرجات بعد إضافة التمارين وتسليم الطلاب للمحاولات."
+      "no_exercises_description": "تظهر الدرجات بعد إضافة التمارين وتسليم الطلاب للمحاولات.",
+      "no_growth_yet": "لم يُسجَّل أي نمو في عدد المتعلمين في هذه الفترة بعد."
     },
     "export": {
       "students_capped": "قائمة الطلاب محدودة بأول {limit} صف.",
@@ -9381,9 +9677,9 @@
       "page_title": "ربط تطبيق بـ ClassroomIO",
       "title": "ربط {client} بـ ClassroomIO",
       "subtitle": "اختر مساحة العمل التي يمكن لـ {client} الوصول إليها.",
-      "workspace_label": "مساحة العمل",
-      "no_workspaces_title": "لا توجد مساحة عمل متاحة",
-      "no_workspaces_description": "يمكن لمشرفي مساحة العمل فقط ربط التطبيقات. اطلب من أحد المشرفين أو سجّل الدخول بحساب مشرف.",
+      "organization_label": "المؤسسة",
+      "no_organizations_title": "لا توجد مؤسسة متاحة",
+      "no_organizations_description": "يستطيع مسؤولو المؤسسة فقط ربط التطبيقات. اطلب من مسؤول أو سجّل الدخول بحساب مسؤول.",
       "permissions_heading": "سيتمكن {client} من:",
       "stay_connected": "البقاء متصلًا حتى تزيل الوصول",
       "admin_note": "يمكن لمشرفي مساحة العمل فقط ربط التطبيقات. يتبع الوصول صلاحيات المشرف لديك وينتهي إذا فقدتها.",
@@ -9525,5 +9821,38 @@
     "remove": "إزالة",
     "play": "تشغيل الفيديو",
     "untitled": "فيديو بلا عنوان"
+  },
+  "limit_reached": {
+    "dismiss": "ليس الآن",
+    "admin_only": "اطلب من مسؤول المؤسسة إجراء هذا التغيير.",
+    "addon_unavailable": "هذه الإضافة غير متاحة حاليًا. تواصل مع الدعم لإجراء هذا التغيير.",
+    "extra_organization_price": "المؤسسة الإضافية بسعر ${price} شهريًا، تُحاسَب شهريًا.",
+    "cta": {
+      "upgrade": "ترقية الخطة",
+      "buy_extra_organization": "إضافة مؤسسة إضافية",
+      "contact_sales": "تحدّث إلى المبيعات"
+    },
+    "title": {
+      "students": "تم بلوغ حد المتعلمين",
+      "teamMembers": "تم بلوغ حد أعضاء الفريق",
+      "academies": "تم بلوغ حد المؤسسات",
+      "templates": "تم بلوغ حد القوالب",
+      "courses": "تم بلوغ حد الدورات",
+      "aiTokens": "نفدت أرصدة الذكاء الاصطناعي",
+      "storageBytes": "مساحة التخزين ممتلئة",
+      "feature": "الترقية مطلوبة"
+    },
+    "body": {
+      "students": "لا تتسع خطتك لمزيد من المتعلمين. أزل متعلمًا أو أرشفه لتحرير مقعد، أو انتقل إلى خطة تتسع لمزيد من المتعلمين.",
+      "teamMembers": "جميع مقاعد أعضاء الفريق في خطتك مشغولة، بما فيها الدعوات المعلقة. أزل عضوًا أو دعوة، أو انتقل إلى خطة بمقاعد أكثر.",
+      "academies": "لقد بلغت عدد المؤسسات الذي تسمح به خطتك.",
+      "templates": "لقد حفظت أقصى عدد من القوالب تسمح به خطتك.",
+      "courses": "تتضمن خطتك عددًا محدودًا من الدورات وقد بلغته. انتقل إلى خطة مدفوعة للحصول على دورات غير محدودة.",
+      "aiTokens": "نفدت أرصدة الذكاء الاصطناعي لهذا الشهر في خطتك.",
+      "storageBytes": "هذا الملف لا يتسع في مساحة التخزين المتاحة في خطتك. احذف وسائط لتحرير مساحة، أو انتقل إلى خطة بتخزين أكبر.",
+      "feature": "هذه الميزة غير مضمَّنة في خطتك الحالية."
+    },
+    "extra_storage_cta": "إضافة {amount} من التخزين",
+    "extra_storage_price": "يمكنك أيضًا إضافة تخزين: كل {amount} إضافية بسعر ${price} شهريًا، تُحاسَب شهريًا."
   }
 }

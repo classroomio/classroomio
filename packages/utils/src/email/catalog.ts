@@ -941,7 +941,8 @@ const ar: StudentEmailLocaleCopy = {
     rightsReserved: 'جميع الحقوق محفوظة.',
     website: 'الموقع الإلكتروني',
     terms: 'الشروط',
-    privacy: 'الخصوصية'
+    privacy: 'الخصوصية',
+    poweredBy: 'مدعوم من ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1012,7 +1013,8 @@ const bn: StudentEmailLocaleCopy = {
     rightsReserved: 'সর্বস্বত্ব সংরক্ষিত।',
     website: 'ওয়েবসাইট',
     terms: 'শর্তাবলি',
-    privacy: 'গোপনীয়তা'
+    privacy: 'গোপনীয়তা',
+    poweredBy: 'ClassroomIO দ্বারা চালিত'
   },
   templates: {
     studentCourseInvite: {
@@ -1083,7 +1085,8 @@ const fa: StudentEmailLocaleCopy = {
     rightsReserved: 'تمامی حقوق محفوظ است.',
     website: 'وب‌سایت',
     terms: 'شرایط',
-    privacy: 'حریم خصوصی'
+    privacy: 'حریم خصوصی',
+    poweredBy: 'قدرت‌گرفته از ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1154,7 +1157,8 @@ const id: StudentEmailLocaleCopy = {
     rightsReserved: 'Semua hak dilindungi.',
     website: 'Situs web',
     terms: 'Ketentuan',
-    privacy: 'Privasi'
+    privacy: 'Privasi',
+    poweredBy: 'Didukung oleh ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1225,7 +1229,8 @@ const ko: StudentEmailLocaleCopy = {
     rightsReserved: '모든 권리 보유.',
     website: '웹사이트',
     terms: '이용약관',
-    privacy: '개인정보 처리방침'
+    privacy: '개인정보 처리방침',
+    poweredBy: 'ClassroomIO 제공'
   },
   templates: {
     studentCourseInvite: {
@@ -1296,7 +1301,8 @@ const nl: StudentEmailLocaleCopy = {
     rightsReserved: 'Alle rechten voorbehouden.',
     website: 'Website',
     terms: 'Voorwaarden',
-    privacy: 'Privacy'
+    privacy: 'Privacy',
+    poweredBy: 'Mogelijk gemaakt door ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1367,7 +1373,8 @@ const sk: StudentEmailLocaleCopy = {
     rightsReserved: 'Všetky práva vyhradené.',
     website: 'Webová stránka',
     terms: 'Podmienky',
-    privacy: 'Ochrana súkromia'
+    privacy: 'Ochrana súkromia',
+    poweredBy: 'Poháňa ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1438,7 +1445,8 @@ const th: StudentEmailLocaleCopy = {
     rightsReserved: 'สงวนลิขสิทธิ์',
     website: 'เว็บไซต์',
     terms: 'ข้อกำหนด',
-    privacy: 'ความเป็นส่วนตัว'
+    privacy: 'ความเป็นส่วนตัว',
+    poweredBy: 'ขับเคลื่อนโดย ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1509,7 +1517,8 @@ const uk: StudentEmailLocaleCopy = {
     rightsReserved: 'Усі права захищено.',
     website: 'Вебсайт',
     terms: 'Умови',
-    privacy: 'Конфіденційність'
+    privacy: 'Конфіденційність',
+    poweredBy: 'Працює на ClassroomIO'
   },
   templates: {
     studentCourseInvite: {
@@ -1580,7 +1589,8 @@ const zh: StudentEmailLocaleCopy = {
     rightsReserved: '保留所有权利。',
     website: '网站',
     terms: '服务条款',
-    privacy: '隐私政策'
+    privacy: '隐私政策',
+    poweredBy: '由 ClassroomIO 提供支持'
   },
   templates: {
     studentCourseInvite: {

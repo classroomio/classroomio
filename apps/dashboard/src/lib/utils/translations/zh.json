@@ -134,29 +134,49 @@
       "other_organizations": "其他组织",
       "learning": "学习",
       "add_organization": "添加组织",
-      "current": "当前组织"
+      "current": "当前组织",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "切换到 {primaryName}？",
+        "body": "组织需从主组织添加。我们将为你切换到 {primaryName}，并在那里打开新建组织表单。",
+        "cancel": "取消",
+        "confirm": "切换并继续"
+      },
+      "new_badge": "新"
     },
-    "workspaces": {
-      "page_title": "工作区",
-      "page_description": "管理你账户下的工作区。各工作区共用同一订阅和用量池。",
-      "create_cta": "创建工作区",
-      "create_cta_used": "已使用 {used} / {allowance}",
-      "create_cta_disabled_limit": "你已达到 {allowance} 个工作区的上限。请联系我们以扩容。",
-      "create_cta_disabled_upgrade": "多工作区是企业版功能。",
+    "organizations": {
+      "page_title": "组织",
+      "page_description": "管理你账户下的组织。这些组织共用一个订阅和统一的用量额度。",
+      "create_cta": "创建组织",
+      "create_cta_used": "已使用 {used}/{allowance}",
+      "create_cta_disabled_limit": "你已用完套餐中的 {allowance} 个组织名额。",
+      "create_cta_disabled_upgrade": "升级套餐以添加更多组织。",
       "upgrade_link": "升级",
-      "primary_badge": "主工作区",
+      "primary_badge": "主组织",
       "delete_action": "删除",
-      "delete_confirm_title": "删除此工作区？",
-      "delete_confirm_body": "这将永久删除该工作区及其成员和课程，且无法撤销。",
-      "name_label": "工作区名称",
+      "delete_confirm_title": "删除此组织？",
+      "delete_confirm_body": "这将永久删除该组织、其成员、学员和课程，且无法撤销。",
+      "name_label": "组织名称",
       "site_name_label": "学院子域名",
-      "create_modal_title": "创建新工作区",
-      "create_modal_submit": "创建工作区",
+      "create_modal_title": "创建新组织",
+      "create_modal_submit": "创建组织",
       "cancel": "取消",
       "read_only_badge": "只读",
-      "usage_banner": "本月 {workspaces} 个工作区共使用了 {students} 名学员和 {tokens} 个 AI Token",
-      "secondary_billing_notice": "账单由你的主工作区（{primaryName}）管理。",
-      "go_to_primary": "前往主工作区"
+      "usage_banner": "本月 {organizations} 个组织共使用了 {students} 名学员和 {tokens} 个 AI 令牌",
+      "secondary_billing_notice": "账单由你的主组织（{primaryName}）管理。",
+      "search_placeholder": "搜索组织",
+      "no_results": "没有符合搜索条件的组织。",
+      "go_to_primary": "前往主组织",
+      "learners_across_account": "账户内学员总数",
+      "learners_of_limit": "{used}/{allowance}",
+      "column_organization": "组织",
+      "column_learners": "学员",
+      "column_courses": "课程",
+      "column_last_active": "最近活跃",
+      "never_active": "从未",
+      "actions_label": "{name} 的操作",
+      "open_organization": "打开组织",
+      "copy_site_address": "复制站点地址"
     }
   },
   "verify_email_modal": {
@@ -239,7 +259,20 @@
     "scorm_upgrade_cta": "查看套餐",
     "scorm_license_notice": "此服务器上的 SCORM 课程需要企业版许可证。",
     "track_compliance_label": "作为合规培训跟踪",
-    "track_compliance_hint": "添加截止日期、续期和提醒"
+    "track_compliance_hint": "添加截止日期、续期和提醒",
+    "from_library": "从模板库开始",
+    "from_library_description": "从你的组织及其账户中选择一个或多个模板，每个模板将生成一门独立的课程。",
+    "from_library_select": "模板",
+    "from_library_search": "查找模板",
+    "from_library_empty": "暂无模板。将课程另存为模板即可重复使用。",
+    "from_library_no_matches": "没有符合搜索条件的模板。",
+    "from_library_error": "无法加载模板。",
+    "from_library_retry": "重试",
+    "from_library_create": "创建 {count} 门课程",
+    "from_library_fallback_title": "未命名课程",
+    "library": {
+      "created": "已从模板创建 {count} 门课程"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "我们是",
-    "small_team": "，一个怀有远大使命的小团队，致力于用优秀的软件帮助教育者改变更多人的生活。教育是你能送给任何人的最有力的礼物，我们理所当然要为你提供所需的一切工具，让你把这份礼物送给更多人。",
-    "thank_you": "感谢你选择我们",
-    "deeply_appreciate": "我们深表感激，随时为你服务。"
+    "label": "你已加入",
+    "title": "欢迎加入，很高兴你来到这里。",
+    "body": "我们是打造 ClassroomIO 的团队。我们希望让你的客户无需通话就能学会你的产品。现在就来搭建你的学院吧。",
+    "create_course": "创建课程",
+    "crash_course_link": "查看速成指南",
+    "photo_alt": "ClassroomIO 团队在 ClassroomIO 总部外",
+    "close": "关闭"
   },
   "app": {
     "cancel": "取消",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "请求过于频繁",
       "description": "请等待 {seconds} 秒后重试。"
+    },
+    "student_locked_page": {
+      "title": "此学院暂时不可用",
+      "description": "学员目前无法打开此学院。请稍后再试，或联系学院团队。"
     }
   },
   "certificate": {
@@ -710,7 +750,7 @@
   "settings": {
     "heading": "设置",
     "sidebar": {
-      "workspace": "工作区",
+      "organization": "组织",
       "personal": "个人",
       "product": "产品",
       "extensions": "扩展",
@@ -740,7 +780,8 @@
       "customize_lms_tab": "自定义 LMS",
       "emails_tab": "邮件",
       "domains_tab": "域名",
-      "teams_tab": "团队"
+      "teams_tab": "团队",
+      "video_tab": "视频"
     },
     "emails": {
       "page_title": "邮件模板",
@@ -932,6 +973,10 @@
         "courseCompletion": {
           "label": "课程完成与证书",
           "description": "学员完成课程并获得证书时，向学员发送邮件。"
+        },
+        "templateShared": {
+          "label": "共享模板",
+          "description": "当你账户中的组织共享、撤回或更新模板时，通过邮件通知管理员。"
         }
       }
     },
@@ -1034,7 +1079,9 @@
           "description": "{count, plural, =1 {{email} 将} other {这 # 位成员将}}立即失去对此组织的访问权限。你之后可以再次邀请他们。",
           "confirm": "移除"
         }
-      }
+      },
+      "seats": "（{used}/{limit} 名成员）",
+      "seats_left": "{count, plural, =0 {没有剩余席位} other {剩余 # 个席位}}"
     },
     "auth": {
       "page_subtitle": "控制此组织的注册、登录、SSO 和基于令牌的访问。",
@@ -1530,15 +1577,46 @@
       "page_subtitle": "你的套餐、账单门户，以及 ClassroomIO 的付款方式。",
       "sub_title": "账单详情",
       "manage": "管理你的账单",
-      "active": "你目前没有有效的账单",
-      "provider": "我们使用 Polar 来帮助管理你的账单",
-      "open_billing": "打开账单",
       "admin_only": "只有组织管理员可以管理账单。",
       "error": "打开账单时出错",
       "payment_failed": {
         "warning": "你上一次付款失败。请在 {date} 之前更新付款方式，以便继续接收新学员报名。",
         "blocked": "你上一次付款失败，因此新学员无法报名。请更新付款方式以恢复报名。",
         "action": "更新付款方式"
+      },
+      "change_plan": "更改套餐",
+      "upgrade": "升级",
+      "usage": {
+        "students": "学员",
+        "team_members": "团队成员",
+        "academies": "组织",
+        "storage": "存储空间",
+        "of_limit": "{used}/{limit}"
+      },
+      "plans_heading": "套餐",
+      "banner": {
+        "label": "你的套餐",
+        "upgrade": "升级套餐",
+        "change_plan": "更改套餐",
+        "open_portal": "打开账单门户",
+        "contact": "联系我们",
+        "unlimited": "无限制",
+        "footer_free": "随时可以升级。账单由 Polar 处理。",
+        "footer_paid": "付款和发票由 Polar 处理。",
+        "footer_contract": "你的合同和发票由我们的团队处理。",
+        "price": {
+          "free": "免费，按组织计",
+          "monthly": "每月 {price}，按月计费",
+          "yearly": "每年 {price}，按年计费",
+          "per_month": "每月 {price}",
+          "legacy": "旧版定价",
+          "legacy_monthly": "旧版定价，按月计费",
+          "legacy_yearly": "旧版定价，按年计费",
+          "custom": "按合同约定的定制定价"
+        },
+        "add_storage": "增加 {amount} 存储空间，每月 ${price}",
+        "add_storage_hint": "需要更多空间？额外存储空间由你的所有组织共用，每 {amount} 为一个独立的月度订阅。",
+        "downgrade_free": "降级为免费版"
       }
     },
     "ai_credits": {
@@ -1578,6 +1656,54 @@
         "quantity_hint": "个额度包",
         "preview": "{quantity} 个额度包 · {tokens} 额度 · ${dollars}",
         "buy_button": "支付 ${dollars} 购买"
+      }
+    },
+    "video": {
+      "sub_title": "视频",
+      "page_subtitle": "开启视频转录并管理你的转录分钟数。",
+      "transcription": {
+        "heading": "设置",
+        "label": "自动转录",
+        "description": "开启此开关后，上传到你组织的视频将自动转录，并使用账户的分钟数。开启不会转录已有视频。"
+      },
+      "minutes": {
+        "title": "转录分钟数",
+        "shared": "由你账户下的所有组织共用。",
+        "buy": "购买分钟数",
+        "unlimited": "无限制",
+        "used_this_month": "本月已转录 {minutes} 分钟",
+        "available": "可用 {minutes} 分钟",
+        "included": "本月包含",
+        "included_used": "已使用 {used}/{total} 分钟",
+        "resets_on": "{date} 重置",
+        "no_included": "你的套餐不包含每月分钟数。购买分钟数即可转录视频。",
+        "purchased": "已购分钟数",
+        "minutes": "{minutes} 分钟",
+        "purchased_hint": "在套餐包含的分钟数用完后使用，永不过期。",
+        "pending": "{minutes} 分钟被进行中的转录占用。",
+        "upgrade_to_buy": "升级到付费套餐即可购买转录分钟数。",
+        "left_unit": "分钟剩余",
+        "unlimited_hint": "你的套餐没有每月转录限制。"
+      },
+      "buy": {
+        "title": "购买转录分钟数",
+        "description": "分钟数由你账户下的所有组织共用，永不过期。",
+        "hours": "{hours} 小时",
+        "popular": "最受欢迎",
+        "cancel": "取消",
+        "continue": "继续付款"
+      },
+      "history": {
+        "title": "历史记录",
+        "description": "你账户内已转录的视频和已购买的分钟数。",
+        "untitled_video": "未命名视频",
+        "purchase": "购买了 {hours} 小时",
+        "empty": "暂无转录或购买记录。",
+        "date": "日期",
+        "item": "项目",
+        "minutes": "分钟数",
+        "refunded": "已退款",
+        "load_more": "加载更多"
       }
     }
   },
@@ -1656,7 +1782,15 @@
       "internal_bytes": "内部存储",
       "external_assets": "外部素材",
       "bytes_by_kind": "按素材类型统计的存储空间",
-      "scorm_bytes": "SCORM 包"
+      "scorm_bytes": "SCORM 包",
+      "limit_title": "存储空间上限",
+      "limit_used": "已使用 {used}/{limit}",
+      "limit_hint": "你的组织最多可存储 {limit} 的视频和文件。达到上限后将无法继续上传。",
+      "limit_not_included": "你的套餐不包含媒体存储空间。升级后即可上传视频和文件。",
+      "limit_unlimited": "已使用 {used}",
+      "limit_unlimited_hint": "你的套餐拥有无限存储空间。",
+      "limit_see_plans": "查看套餐",
+      "add_storage": "增加 {amount}，每月 ${price}"
     },
     "filters": {
       "search_placeholder": "搜索素材",
@@ -1769,6 +1903,8 @@
       "none_generated_upload_only": "只会为已上传的视频生成缩略图。请改为上传自定义图片。",
       "custom_preview_alt": "自定义缩略图预览",
       "regenerate": "重新生成",
+      "regenerate_locked": "重新生成缩略图需要 Growth 及以上套餐。你仍可选择已生成的画面或上传自己的图片。",
+      "regenerate_upgrade": "升级",
       "generating_title": "正在生成缩略图",
       "job_failed": "缩略图生成失败。请尝试重新生成。",
       "save_selection": "保存缩略图"
@@ -2006,13 +2142,15 @@
     "unlock": "解锁全部功能，共同投资我们的未来",
     "upgrade": "立即升级",
     "upgrade_now": "立即升级",
-    "upgrade_label": "升级",
+    "upgrade_to_plan": "升级到 {plan}",
     "upgrade_count": "{studentCount}/{studentLimit}",
     "upgrade_students": "{studentCount} / {studentLimit} 名学员",
     "upgrade_left": "剩余 {count}",
     "cohorts": "班级",
     "learning_paths": "学习路径",
-    "org_analytics": "学院"
+    "org_analytics": "学院",
+    "unlimited_students": "{studentCount} 名学员 · 无限制",
+    "plan_usage": "套餐用量"
   },
   "pricing": {
     "plan_names": {
@@ -2032,6 +2170,7 @@
       "annually": "按年",
       "popular": "热门",
       "per_org": "每个组织",
+      "per_year": "每年",
       "priced_low": {
         "eyebrow_open": "早期支持者价格 · {days, plural, other {剩余 # 天}}",
         "eyebrow_closing": "早期支持者价格 · 最后 {days} 天",
@@ -2040,6 +2179,83 @@
         "title_closing": "我们特意把价格定得很低，即将结束。",
         "body": "我们让 ClassroomIO 保持实惠，因为我们是与客户一起打造它，而不是只为他们打造。请在 {date} 前锁定当前价格。之后，早期支持者套餐将关闭，并启用新的价格。",
         "link": "了解我们这样做的原因"
+      },
+      "cta": {
+        "upgrade": "升级",
+        "switch": "切换到 {plan}",
+        "current": "当前套餐",
+        "unavailable": "即将推出",
+        "admin_only": "只有管理员可以更改套餐",
+        "contact": "联系我们",
+        "free": "免费"
+      },
+      "early_adopter_switch": {
+        "title": "离开 Early Adopter 套餐？",
+        "body": "切换到 {plan} 将永久结束你的 Early Adopter 套餐。{plan} 未包含的 Early Adopter 权益会在切换时失效，且无法切换回来。",
+        "billing_change": "你当前的订阅将转到 {plan}，因此只会计费一次。",
+        "billing_checkout": "订阅后，请在账单中取消你的 Early Adopter 订阅，以免重复扣费。",
+        "cancel": "保留 Early Adopter",
+        "confirm": "切换到 {plan}",
+        "card_warning": "你正在使用 Early Adopter。切换到下方任一套餐都会永久结束 Early Adopter，部分权益不会保留。"
+      },
+      "per_month_billed": "每月，按月计费",
+      "per_month_note": "≈ {currency}{price}/月，按年计费",
+      "complete": {
+        "label": "升级完成",
+        "title": "你已升级到 {plan}，我们全力支持你。",
+        "body": "感谢你信任我们来做客户培训。我们为你这样的团队而打造，并将持续前进。",
+        "start": "开始构建",
+        "see_included": "查看包含内容",
+        "photo_alt": "ClassroomIO 团队在 DevFest"
+      },
+      "downgrade": {
+        "cta_free": "降级为免费版",
+        "title": "切换到 {plan}？",
+        "intro": "{plan} 包含的内容少于 {current}。继续之前，请查看会有哪些变化。",
+        "overages_heading": "超出 {plan} 的限额",
+        "overage": "已使用 {used}，{plan} 允许 {limit}",
+        "no_overages": "你当前的用量在 {plan} 的限额之内。",
+        "resource": {
+          "students": "学员",
+          "team_members": "团队成员",
+          "courses": "课程",
+          "templates": "课程模板",
+          "organizations": "组织",
+          "storage": "存储空间"
+        },
+        "features_heading": "你将失去的功能",
+        "feature": {
+          "customDomain": "自定义域名",
+          "removeBranding": "移除 ClassroomIO 品牌标识",
+          "customBranding": "自定义品牌",
+          "certificates": "证书",
+          "verifiableCertificates": "证书有效期",
+          "advancedCertification": "高级认证项目",
+          "scorm": "SCORM 包",
+          "learningPaths": "学习路径",
+          "publicApi": "API 访问",
+          "advancedAnalytics": "高级分析",
+          "videoUpload": "视频上传",
+          "customStudentEmails": "自定义学员邮件",
+          "paidAiModels": "高级 AI 模型",
+          "crmIntegration": "CRM 集成",
+          "sso": "单点登录 (SSO)",
+          "auditLogs": "审计日志",
+          "scim": "SCIM 配置"
+        },
+        "what_happens_heading": "接下来会发生什么",
+        "keep_data": "不会删除任何内容。超出新限额的学员、团队成员、课程和文件会保留，但在用量回到限额内之前无法继续添加。已在账户其他位置占有席位的学员仍可被添加。",
+        "organization_lock": "如果计入附加组件和赠送额度后，账户中的组织数量仍超过 {plan} 允许的数量，系统每天检查一次，并为最新的多余组织设定一个 14 天后的日期；已有日期的组织保持不变。到该日期后，这些组织的学员将失去访问权限，管理员和导师仍可访问。请至少在该日期前一天将数量调整到限额内，因为需要由下一次每日检查来解除限制。",
+        "features_off": "{plan} 未包含的功能会在套餐变更后被锁定，你将无法开启这些功能或更改其设置。",
+        "addons_note": "所示限额为 {plan} 包含的内容。有效的附加组件和赠送额度可以增加这些限额，但没有结束日期的赠送额度仅在付费套餐上生效。",
+        "portal_note": "请在账单门户中取消订阅，该门户将在新标签页中打开。在取消生效之前，你将继续使用 {current}，之后账户将转为免费版。每个附加组件（如额外存储空间或额外组织）都是独立的订阅：也请在门户中取消，否则会继续计费。",
+        "portal_note_plan": "请在账单门户中变更为 {plan}，该门户将在新标签页中打开。在变更生效之前，你将继续使用 {current}。每个附加组件（如额外存储空间或额外组织）都是独立的订阅，在你于门户中取消之前会持续计费。",
+        "portal_note_manual": "账单门户用于管理你的 Polar 订阅，例如附加组件。你的 {current} 套餐由 ClassroomIO 授予，因此将由 ClassroomIO 为你改为 {plan}。",
+        "portal_support_link": "发邮件给 ClassroomIO 支持团队以更改套餐",
+        "support_note": "你的套餐由 ClassroomIO 管理，因此没有账单门户。请发邮件给 ClassroomIO 支持团队以切换到 {plan}。",
+        "cancel": "保留 {current}",
+        "confirm_portal": "打开账单门户",
+        "confirm_support": "联系支持"
       }
     }
   },
@@ -2431,6 +2647,7 @@
         "save": "保存",
         "your_domain": "你的域名",
         "custom_domain_error": "不能将顶级域名添加为自定义域名。请改用子域名，例如“courses.[yourwebsite].com”或“www.[yourwebsite].com”。",
+        "plan_required": "自定义域名需要 Growth 或更高套餐。",
         "custom_domain_not_classroomio": "域名不能包含“classroomio”",
         "custom_domain_success": "自定义域名添加成功",
         "dns_description": "请在你的 DNS 服务商处设置以下记录以继续：",
@@ -2727,7 +2944,20 @@
       "button": "完成",
       "back": "返回",
       "next": "下一步",
-      "path_selector_title": "你想如何创建这门课程？"
+      "path_selector_title": "你想如何创建这门课程？",
+      "from_library": "从模板库开始",
+      "from_library_description": "从你的组织及其账户中选择一个或多个模板，每个模板将生成一门独立的课程。",
+      "from_library_select": "模板",
+      "from_library_search": "查找模板",
+      "from_library_empty": "暂无模板。将课程另存为模板即可重复使用。",
+      "from_library_no_matches": "没有符合搜索条件的模板。",
+      "from_library_error": "无法加载模板。",
+      "from_library_retry": "重试",
+      "from_library_create": "创建 {count} 门课程",
+      "from_library_fallback_title": "未命名课程",
+      "library": {
+        "created": "已从模板创建 {count} 门课程"
+      }
     },
     "copy_course": {
       "title": "创建课程",
@@ -3431,6 +3661,30 @@
                 "skipped": "未编码",
                 "failed_hint": "编码失败。视频仍可按原始画质播放。",
                 "skipped_hint": "自适应编码已关闭，因此将按原始画质播放。"
+              },
+              "transcription": {
+                "generate": "生成转录",
+                "generate_minutes": "生成转录 · 约 {minutes} 分钟",
+                "retranscribe": "重新转录",
+                "retranscribe_minutes": "重新转录 · 约 {minutes} 分钟",
+                "transcribe": "转录",
+                "cancel": "取消",
+                "turn_on": "前往“设置 › 视频”开启",
+                "ask_admin_turn_on": "请管理员开启转录",
+                "needs_minutes": "生成转录 · 需要 {minutes} 分钟",
+                "buy_minutes": "购买分钟数",
+                "ask_admin_buy": "请管理员购买转录分钟数",
+                "chip_off": "转录已关闭",
+                "chip_off_tooltip": "此组织已关闭转录功能。",
+                "chip_exhausted": "分钟数已用完",
+                "chip_exhausted_tooltip": "此视频需要 {minutes} 分钟，仅剩 {left} 分钟。",
+                "confirm_title": "转录此视频？",
+                "confirm_retranscribe_title": "重新转录此视频？",
+                "confirm_uses": "这将使用约 {minutes} 转录分钟数。",
+                "confirm_uses_left": "这将使用约 {minutes} 转录分钟数，之后你将剩余 {left} 分钟。",
+                "confirm_unknown_length": "转录完成后，将按视频时长扣除分钟数。",
+                "confirm_retranscribe_warning": "这将替换当前的转录文本，并再次使用分钟数。",
+                "off_tooltip": "转录默认关闭。请前往“设置 › 视频”开启。之后每次转录都会使用账户的分钟数。"
               }
             },
             "document": {
@@ -4982,6 +5236,7 @@
           "go_to": "前往机构设置",
           "invite_students": "添加学生",
           "student_limit_reached": "你已达到套餐的学生人数上限。升级后即可邀请更多学生。",
+          "student_limit_existing_seats_only": "你已达到套餐的学员数量上限。你仍可添加在此账户中已有学员席位的人员。",
           "via_link": "你可以通过邀请链接邀请学生",
           "via_qr": "你可以通过二维码邀请学生",
           "download_qr": "下载二维码",
@@ -5071,6 +5326,7 @@
           "outcomes": {
             "title": "结果",
             "enrolled": "已加入课程",
+            "added": "已添加",
             "already_enrolled": "已在此课程中",
             "invited": "已邀请",
             "archived": "已归档成员",
@@ -6150,7 +6406,12 @@
     "enterprise_required": "此功能需要企业版套餐。",
     "public_api_required": "升级到早期用户版或企业版即可使用公共 API。",
     "webhooks_required": "升级到早期用户版或企业版即可使用 Webhook。",
-    "unlock_field": "升级以解锁此设置"
+    "unlock_field": "升级以解锁此设置",
+    "zapier_required": "升级以连接 Zapier。",
+    "storage_full": "此文件超出了你 {limit} 的存储空间。请升级套餐或删除媒体以释放空间。",
+    "learning_paths": "学习路径包含在 Growth 及更高套餐中。升级后即可创建和编辑学习路径。",
+    "unlock_with_plan": "升级到 {plan} 以解锁此功能",
+    "video": "升级套餐以上传课程视频并生成转录文本"
   },
   "automation": {
     "title": "自动化",
@@ -6556,13 +6817,15 @@
       "checkout_failed": "无法发起结账，请重试。"
     },
     "account": {
-      "workspaceCreated": "工作区已创建",
-      "workspaceDeleted": "工作区已删除",
-      "workspace_limit_reached": "你已达到工作区数量上限。请联系我们扩容。",
+      "organizationCreated": "组织已创建",
+      "organizationDeleted": "组织已删除",
+      "organization_limit_reached": "你已达到组织数量上限。请联系我们以扩容。",
       "plan_upgrade_required": "多工作区是企业版功能。请升级以添加更多工作区。",
-      "workspace_is_primary": "无法删除主工作区。",
-      "workspace_not_found": "未找到工作区。",
-      "not_primary_workspace": "请切换到主工作区以管理账户工作区。"
+      "organization_is_primary": "你不能删除主组织。",
+      "organization_has_courses": "请先删除此组织中的所有课程，再删除组织。",
+      "organization_not_found": "未找到组织。",
+      "not_primary_organization": "请切换到主组织以管理你账户下的组织。",
+      "siteAddressCopied": "站点地址已复制"
     },
     "report": {
       "success": "谢谢，我们会审核此举报。",
@@ -6613,7 +6876,10 @@
       "transcript_fetch_failed": "无法加载转写文本",
       "transcript_saved": "转写文本已更新",
       "transcript_save_failed": "无法保存转写文本",
-      "transcript_unavailable": "转写文本不可用"
+      "transcript_unavailable": "转写文本不可用",
+      "transcription_disabled": "此组织已关闭转录功能",
+      "transcription_minutes_exhausted": "剩余转录分钟数不足以转录此视频",
+      "transcription_failed": "转录失败"
     },
     "lesson_video": {
       "generate_1080_completed": "已添加 1080p 版本",
@@ -6905,7 +7171,13 @@
       "courses_created": "SCORM 草稿课程已创建",
       "courses_create_failed": "无法根据包创建课程"
     },
-    "course_fetch_failed": "获取课程失败"
+    "course_fetch_failed": "获取课程失败",
+    "transcription": {
+      "enabled": "视频转录已开启",
+      "disabled": "视频转录已关闭",
+      "update_failed": "无法更新视频转录设置",
+      "purchase_success": "谢谢！你的分钟数稍后将显示。"
+    }
   },
   "specialization": {
     "course_tag": "专项课程"
@@ -8493,7 +8765,9 @@
     "card": {
       "curated": "精选模板",
       "yours": "你的模板",
-      "used": "你的模板 · 使用于 {date}"
+      "used": "你的模板 · 使用于 {date}",
+      "shared_by": "由 {org} 共享",
+      "shared_suffix": " · 已共享"
     },
     "gallery": {
       "back": "所有课程",
@@ -8505,7 +8779,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "你还没有创建任何模板。可通过课程的 ⋯ 菜单将任意课程保存为模板。",
       "no_match": "没有与“{query}”匹配的模板。",
-      "empty_global": "暂无 ClassroomIO 模板。"
+      "empty_global": "暂无 ClassroomIO 模板。",
+      "scope_account": "已共享"
     },
     "preview": {
       "course_name": "课程名称",
@@ -8537,7 +8812,10 @@
       "save": "另存为模板…",
       "create_course": "根据模板创建课程",
       "duplicated": "模板已复制",
-      "deleted": "模板已删除"
+      "deleted": "模板已删除",
+      "share": "与我的组织共享",
+      "unshare": "停止共享",
+      "push_updates": "更新关联课程…"
     },
     "save": {
       "title": "另存为模板",
@@ -8649,6 +8927,23 @@
       "heading": "或者从模板开始",
       "description": "包含课时、练习和设置的完整课程。复制后，按你的需要进行修改。",
       "browse": "浏览所有模板"
+    },
+    "sharing": {
+      "shared": "模板已与你的组织共享",
+      "unshared": "模板已不再共享"
+    },
+    "push": {
+      "title": "更新关联课程",
+      "description": "这将替换所有由此模板创建的课程的内容。已有提交记录的单元不会被改动。",
+      "loading": "正在检查关联课程…",
+      "empty": "尚未有课程基于此模板创建。",
+      "will_update": "将替换 {units} 个单元和 {settings} 项设置。",
+      "will_skip": "不改动：{units}。",
+      "blocked_title": "{count} 门课程无法应用这些更改",
+      "blocked_description": "它们已与模板一致，或所有单元都已有提交记录。",
+      "cancel": "取消",
+      "confirm": "更新 {count} 门课程",
+      "pushed": "已更新 {updated} 门课程，跳过 {skipped} 门"
     }
   },
   "early_adopter_claim": {
@@ -9313,7 +9608,8 @@
       "dashboard_failed": "无法加载分析数据",
       "not_permitted": "你无权查看这些分析数据",
       "no_exercises": "此课程没有练习",
-      "no_exercises_description": "添加练习且学员提交作答后，分数会显示在这里。"
+      "no_exercises_description": "添加练习且学员提交作答后，分数会显示在这里。",
+      "no_growth_yet": "此时间段内暂无学员增长记录。"
     },
     "export": {
       "students_capped": "学员列表仅限前 {limit} 行。",
@@ -9381,9 +9677,9 @@
       "page_title": "将应用连接到 ClassroomIO",
       "title": "将 {client} 连接到 ClassroomIO",
       "subtitle": "选择 {client} 可以访问的工作区。",
-      "workspace_label": "工作区",
-      "no_workspaces_title": "没有可用的工作区",
-      "no_workspaces_description": "只有工作区管理员才能连接应用。请联系管理员，或使用管理员账号登录。",
+      "organization_label": "组织",
+      "no_organizations_title": "没有可用的组织",
+      "no_organizations_description": "只有组织管理员可以连接应用。请联系管理员，或使用管理员账户登录。",
       "permissions_heading": "{client} 将能够：",
       "stay_connected": "保持连接，直到你移除访问权限",
       "admin_note": "只有工作区管理员才能连接应用。访问权限与你的管理员权限一致，一旦你失去管理员权限，访问也会随之终止。",
@@ -9525,5 +9821,38 @@
     "remove": "移除",
     "play": "播放视频",
     "untitled": "未命名视频"
+  },
+  "limit_reached": {
+    "dismiss": "暂不",
+    "admin_only": "请联系组织管理员进行此更改。",
+    "addon_unavailable": "此附加组件目前不可用。请联系支持团队进行此更改。",
+    "extra_organization_price": "额外组织每月 ${price}，按月计费。",
+    "cta": {
+      "upgrade": "升级套餐",
+      "buy_extra_organization": "添加额外组织",
+      "contact_sales": "联系销售"
+    },
+    "title": {
+      "students": "已达学员数量上限",
+      "teamMembers": "已达团队成员数量上限",
+      "academies": "已达组织数量上限",
+      "templates": "已达模板数量上限",
+      "courses": "已达课程数量上限",
+      "aiTokens": "AI 额度已用完",
+      "storageBytes": "存储空间已满",
+      "feature": "需要升级"
+    },
+    "body": {
+      "students": "你的套餐已无法容纳更多学员。请移除或归档学员以释放席位，或升级到学员数更多的套餐。",
+      "teamMembers": "你套餐中的所有团队成员席位均已占用，包括待处理的邀请。请移除成员或邀请，或升级到席位更多的套餐。",
+      "academies": "你已达到套餐允许的组织数量。",
+      "templates": "你已保存了套餐允许的最大数量的模板。",
+      "courses": "你的套餐包含的课程数量有限，且已达上限。升级到付费套餐可享无限课程。",
+      "aiTokens": "你套餐本月的 AI 额度已用完。",
+      "storageBytes": "此文件超出了你套餐的存储空间。请删除媒体以释放空间，或升级到存储空间更大的套餐。",
+      "feature": "你当前的套餐不包含此功能。"
+    },
+    "extra_storage_cta": "增加 {amount} 存储空间",
+    "extra_storage_price": "你也可以增加存储空间：每额外 {amount} 每月 ${price}，按月计费。"
   }
 }
