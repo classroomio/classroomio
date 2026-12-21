@@ -32,6 +32,11 @@ function isMigrationPlanStudents(value: unknown): value is MigrationPlanStudents
   );
 }
 
+/** The course is in the workspace and nothing in the file would add to it or change it. */
+export function isCourseAlreadyImported(course: MigrationPlanCourse) {
+  return course.action !== 'create' && course.counts.created === 0 && course.counts.updated === 0;
+}
+
 export function parseMigrationPlan(value: unknown): MigrationPlan | null {
   if (
     !isRecord(value) ||

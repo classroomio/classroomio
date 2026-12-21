@@ -43,7 +43,6 @@
       "heading": "Scegli un pacchetto di corsi",
       "description": "Seleziona il formato di esportazione, quindi carica un pacchetto da analizzare prima di creare corsi.",
       "format_label": "Formato di origine",
-      "format_placeholder": "Scegli un formato",
       "moodle": "Moodle backup (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Il formato selezionato deve corrispondere al file del pacchetto.",
@@ -83,6 +82,9 @@
       "items_created": "elementi da creare",
       "items_updated": "elementi da aggiornare",
       "warnings_title": "Avvisi sul piano",
+      "already_imported": "Già importato",
+      "already_imported_title": "Questi corsi sono già nel tuo spazio di lavoro",
+      "already_imported_description": "Questo file non contiene nulla di nuovo o modificato, quindi importarlo di nuovo non creerà duplicati. Se i corsi non sono ancora online, controlla le opzioni di avvio. Puoi anche aggiungere studenti qui sotto.",
       "actions": {
         "create": "Crea",
         "update": "Aggiorna",

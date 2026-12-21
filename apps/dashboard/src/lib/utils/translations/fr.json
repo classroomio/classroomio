@@ -7055,7 +7055,6 @@
       "heading": "Choisir un paquet de cours",
       "description": "Sélectionnez le format d’exportation, puis téléversez un paquet à analyser avant toute création de cours.",
       "format_label": "Format source",
-      "format_placeholder": "Choisir un format",
       "moodle": "Sauvegarde Moodle (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Le format sélectionné doit correspondre au fichier du paquet.",
@@ -7095,6 +7094,9 @@
       "items_created": "éléments à créer",
       "items_updated": "éléments à mettre à jour",
       "warnings_title": "Avertissements du plan",
+      "already_imported": "Déjà importé",
+      "already_imported_title": "Ces cours sont déjà dans votre espace de travail",
+      "already_imported_description": "Ce fichier ne contient rien de nouveau ni de modifié : l’importer à nouveau ne créera pas de doublons. Si les cours ne sont pas encore en ligne, vérifiez les options de publication. Vous pouvez aussi ajouter des étudiants ci-dessous.",
       "actions": {
         "create": "Créer",
         "update": "Mettre à jour",

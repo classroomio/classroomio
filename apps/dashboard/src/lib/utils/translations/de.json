@@ -7055,7 +7055,6 @@
       "heading": "Kurspaket auswählen",
       "description": "Wählen Sie das Exportformat und laden Sie ein Paket zur Analyse hoch, bevor Kurse geschrieben werden.",
       "format_label": "Quellformat",
-      "format_placeholder": "Format auswählen",
       "moodle": "Moodle-Sicherung (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Das ausgewählte Format muss zur Paketdatei passen.",
@@ -7095,6 +7094,9 @@
       "items_created": "zu erstellende Elemente",
       "items_updated": "zu aktualisierende Elemente",
       "warnings_title": "Planhinweise",
+      "already_imported": "Bereits importiert",
+      "already_imported_title": "Diese Kurse befinden sich bereits in Ihrem Arbeitsbereich",
+      "already_imported_description": "Diese Datei enthält nichts Neues oder Geändertes. Ein erneuter Import erstellt daher keine Duplikate. Wenn die Kurse noch nicht live sind, prüfen Sie die Veröffentlichungsoptionen. Sie können unten auch Teilnehmende hinzufügen.",
       "actions": {
         "create": "Erstellen",
         "update": "Aktualisieren",

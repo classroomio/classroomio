@@ -9,14 +9,15 @@
   import * as Select from '@cio/ui/base/select';
   import { Progress } from '@cio/ui/base/progress';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
-  import { BackButton } from '@cio/ui';
+  import { formatFileSize } from '@cio/ui/custom/attachment-list';
   import UploadIcon from '@lucide/svelte/icons/upload';
   import CheckIcon from '@lucide/svelte/icons/check';
+  import { resolve } from '$app/paths';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { migrationApi } from '../api/migration.svelte';
-  import type { MigrationDetail, StudentCsvErrorCode } from '../utils/types';
-  import { parseMigrationPlan } from '../utils/migration-data';
+  import type { MigrationDetail, MigrationPlanCourse, StudentCsvErrorCode } from '../utils/types';
+  import { isCourseAlreadyImported, parseMigrationPlan } from '../utils/migration-data';
   import { parseMigrationStudentsCsv } from '../utils/student-csv';
 
   type Step = 'source' | 'analyzing' | 'plan' | 'running' | 'report' | 'launch' | 'launch-report';
@@ -33,6 +34,10 @@
 
   const MAX_MIGRATION_FILE_BYTES = 500 * 1024 * 1024;
   const MAX_STUDENT_CSV_BYTES = 5 * 1024 * 1024;
+  const SOURCE_FORMAT_LABELS: Record<SourceFormat, string> = {
+    moodle: 'migration.source.moodle',
+    'common-cartridge': 'migration.source.common_cartridge'
+  };
   const CSV_ERROR_TRANSLATIONS: Record<StudentCsvErrorCode, string> = {
     file_too_large: 'migration.csv.errors.file_too_large',
     invalid_csv: 'migration.csv.errors.invalid_csv',
@@ -69,6 +74,9 @@
   const sourceAccept = $derived(sourceFormat === 'moodle' ? '.mbz' : '.imscc');
   const plan = $derived(parseMigrationPlan(migration?.plan));
   const planCourses = $derived(plan?.courses ?? []);
+  const hasNothingToImport = $derived(
+    planCourses.length > 0 && planCourses.every(isCourseAlreadyImported) && plan?.students.staged === 0
+  );
   const courseResults = $derived(getCourseResults(migration));
   const committedCourses = $derived(courseResults.filter((course) => course.status === 'committed'));
   const launchFailures = $derived(getLaunchFailures(migration));
@@ -123,6 +131,12 @@
 
       return [{ email: failure.email, courseSourceId: failure.courseSourceId, reason: failure.reason }];
     });
+  }
+
+  function planActionLabel(course: MigrationPlanCourse) {
+    if (isCourseAlreadyImported(course)) return 'migration.plan.already_imported';
+
+    return course.action === 'create' ? 'migration.plan.actions.create' : 'migration.plan.actions.update';
   }
 
   function statusLabel(status: string) {
@@ -338,6 +352,12 @@
     }
   }
 
+  /** Nothing new is written, but a course can only be launched from a finished run. */
+  async function handleReviewLaunch() {
+    await handleStartRun();
+    if (step === 'report' && migration?.status === 'SUCCEEDED' && committedCourses.length > 0) openLaunchStep();
+  }
+
   async function handleCancelRun() {
     if (!migration || !canAccess) return;
 
@@ -464,7 +484,7 @@
   onDestroy(cancelPolling);
 </script>
 
-<div class="mx-auto w-full max-w-4xl">
+<div class="w-full">
   <div class="mb-6 flex flex-wrap items-center gap-2">
     {#each ['source', 'plan', 'import', 'launch'] as label, index}
       <div class="flex items-center gap-2">
@@ -507,7 +527,7 @@
           }}
         >
           <Select.Trigger class="w-full">
-            <Select.Value placeholder={$t('migration.source.format_placeholder')} />
+            {$t(SOURCE_FORMAT_LABELS[sourceFormat])}
           </Select.Trigger>
           <Select.Content>
             <Select.Item value="moodle">{$t('migration.source.moodle')}</Select.Item>
@@ -540,7 +560,7 @@
         <div class="ui:bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-md p-3">
           <div class="min-w-0">
             <p class="truncate text-sm font-medium">{sourceFile.name}</p>
-            <p class="ui:text-muted-foreground text-xs">{(sourceFile.size / 1024 / 1024).toFixed(1)} MB</p>
+            <p class="ui:text-muted-foreground text-xs">{formatFileSize(sourceFile.size)}</p>
           </div>
           <Button variant="secondary" size="sm" onclick={() => (sourceFile = null)}>
             {$t('migration.source.remove_file')}
@@ -581,6 +601,14 @@
         <p class="ui:text-muted-foreground mt-1 text-sm">{$t('migration.plan.description')}</p>
       </div>
 
+      {#if hasNothingToImport}
+        <Alert.Callout
+          variant="information"
+          title={$t('migration.plan.already_imported_title')}
+          description={$t('migration.plan.already_imported_description')}
+        />
+      {/if}
+
       <div class="grid gap-3 sm:grid-cols-3">
         <div class="rounded-md border p-4">
           <p class="ui:text-muted-foreground text-xs">{$t('migration.plan.courses')}</p>
@@ -610,12 +638,18 @@
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium">{course.title}</p>
                 <p class="ui:text-muted-foreground text-xs">
-                  {course.counts.created}
-                  {$t('migration.plan.items_created')}, {course.counts.updated}
-                  {$t('migration.plan.items_updated')}
+                  {#if isCourseAlreadyImported(course)}
+                    {$t('migration.plan.actions.unchanged')}
+                  {:else}
+                    {course.counts.created}
+                    {$t('migration.plan.items_created')}, {course.counts.updated}
+                    {$t('migration.plan.items_updated')}
+                  {/if}
                 </p>
               </div>
-              <Badge variant="outline">{$t(`migration.plan.actions.${course.action}`)}</Badge>
+              <Badge variant={isCourseAlreadyImported(course) ? 'secondary' : 'outline'}
+                >{$t(planActionLabel(course))}</Badge
+              >
             </div>
           {/each}
         </div>
@@ -685,9 +719,18 @@
 
       <div class="flex flex-wrap justify-between gap-3">
         <Button variant="outline" onclick={startOver}>{$t('migration.common.start_over')}</Button>
-        <Button onclick={handleStartRun} loading={isSubmitting} disabled={isSubmitting}>
-          {$t('migration.plan.start_import')}
-        </Button>
+        {#if hasNothingToImport}
+          <div class="flex flex-wrap gap-3">
+            <Button variant="secondary" onclick={handleReviewLaunch} loading={isSubmitting} disabled={isSubmitting}>
+              {$t('migration.report.continue_to_launch')}
+            </Button>
+            <Button href={resolve(`${$currentOrgPath}/courses`, {})}>{$t('migration.back_to_courses')}</Button>
+          </div>
+        {:else}
+          <Button onclick={handleStartRun} loading={isSubmitting} disabled={isSubmitting}>
+            {$t('migration.plan.start_import')}
+          </Button>
+        {/if}
       </div>
     </section>
   {:else if step === 'running'}

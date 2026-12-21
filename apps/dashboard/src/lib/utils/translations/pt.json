@@ -7055,7 +7055,6 @@
       "heading": "Escolha um pacote de curso",
       "description": "Selecione o formato de exportação e envie um pacote para análise antes que qualquer curso seja gravado.",
       "format_label": "Formato de origem",
-      "format_placeholder": "Escolha um formato",
       "moodle": "Backup do Moodle (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "O formato selecionado deve corresponder ao arquivo do pacote.",
@@ -7095,6 +7094,9 @@
       "items_created": "itens a criar",
       "items_updated": "itens a atualizar",
       "warnings_title": "Avisos do plano",
+      "already_imported": "Já importado",
+      "already_imported_title": "Estes cursos já estão no seu espaço de trabalho",
+      "already_imported_description": "Este arquivo não tem nada novo ou alterado, então importá-lo de novo não criará duplicatas. Se os cursos ainda não estiverem no ar, revise as opções de lançamento. Você também pode adicionar alunos abaixo.",
       "actions": {
         "create": "Criar",
         "update": "Atualizar",

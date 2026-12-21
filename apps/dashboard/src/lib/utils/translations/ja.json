@@ -43,7 +43,6 @@
       "heading": "コースパッケージを選択",
       "description": "エクスポート形式を選択し、コースを書き込む前に解析するパッケージをアップロードします。",
       "format_label": "ソース形式",
-      "format_placeholder": "形式を選択",
       "moodle": "Moodle backup (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "選択した形式とパッケージファイルが一致している必要があります。",
@@ -83,6 +82,9 @@
       "items_created": "件を作成",
       "items_updated": "件を更新",
       "warnings_title": "プランの警告",
+      "already_imported": "インポート済み",
+      "already_imported_title": "これらのコースはすでにワークスペースにあります",
+      "already_imported_description": "このファイルには新しい内容や変更がないため、再度インポートしても重複は作成されません。コースがまだ公開されていない場合は、公開オプションを確認してください。下から学生を追加することもできます。",
       "actions": {
         "create": "作成",
         "update": "更新",

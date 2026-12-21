@@ -7055,7 +7055,6 @@
       "heading": "Chọn gói khóa học",
       "description": "Chọn định dạng xuất, sau đó tải lên một gói để phân tích trước khi khóa học được ghi.",
       "format_label": "Định dạng nguồn",
-      "format_placeholder": "Chọn định dạng",
       "moodle": "Bản sao lưu Moodle (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Định dạng đã chọn phải khớp với tệp gói.",
@@ -7095,6 +7094,9 @@
       "items_created": "mục cần tạo",
       "items_updated": "mục cần cập nhật",
       "warnings_title": "Cảnh báo kế hoạch",
+      "already_imported": "Đã nhập trước đó",
+      "already_imported_title": "Các khóa học này đã có trong không gian làm việc của bạn",
+      "already_imported_description": "Tệp này không có gì mới hoặc thay đổi, nên nhập lại sẽ không tạo bản trùng lặp. Nếu khóa học chưa hoạt động, hãy xem tùy chọn khởi chạy. Bạn cũng có thể thêm học viên bên dưới.",
       "actions": {
         "create": "Tạo",
         "update": "Cập nhật",

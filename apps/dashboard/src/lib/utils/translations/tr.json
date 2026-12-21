@@ -43,7 +43,6 @@
       "heading": "Bir kurs paketi seçin",
       "description": "Herhangi bir kurs oluşturulmadan önce analiz etmek üzere dışa aktarma biçimini seçin ve bir paket yükleyin.",
       "format_label": "Kaynak biçimi",
-      "format_placeholder": "Bir biçim seçin",
       "moodle": "Moodle yedeği (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Seçilen biçim paket dosyasıyla eşleşmelidir.",
@@ -83,6 +82,9 @@
       "items_created": "oluşturulacak öğe",
       "items_updated": "güncellenecek öğe",
       "warnings_title": "Plan uyarıları",
+      "already_imported": "Zaten içe aktarıldı",
+      "already_imported_title": "Bu kurslar zaten çalışma alanınızda",
+      "already_imported_description": "Bu dosyada yeni veya değişmiş bir şey yok; yeniden içe aktarmak kopya oluşturmaz. Kurslar henüz yayında değilse başlatma seçeneklerini inceleyin. Aşağıdan öğrenci de ekleyebilirsiniz.",
       "actions": {
         "create": "Oluştur",
         "update": "Güncelle",

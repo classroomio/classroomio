@@ -10,7 +10,7 @@
   <title>{$t('migration.page_title')} - ClassroomIO</title>
 </svelte:head>
 
-<Page.Root class="mx-auto w-full max-w-4xl px-4">
+<Page.Root class="w-full">
   <Page.Header>
     <Page.HeaderContent>
       <BackButton href={`${$currentOrgPath}/courses`} label={$t('migration.back_to_courses')} class="p-0!" />

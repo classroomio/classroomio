@@ -43,7 +43,6 @@
       "heading": "Choose a course package",
       "description": "Select the export format, then upload one package to analyze before any courses are written.",
       "format_label": "Source format",
-      "format_placeholder": "Choose a format",
       "moodle": "Moodle backup (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "The selected format must match the package file.",
@@ -83,6 +82,9 @@
       "items_created": "items to create",
       "items_updated": "items to update",
       "warnings_title": "Plan warnings",
+      "already_imported": "Already imported",
+      "already_imported_title": "These courses are already in your workspace",
+      "already_imported_description": "Nothing in this file is new or changed, so importing it again will not create duplicates. If the courses are not live yet, review the launch options. You can also add students below.",
       "actions": {
         "create": "Create",
         "update": "Update",

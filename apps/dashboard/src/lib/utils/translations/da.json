@@ -7055,7 +7055,6 @@
       "heading": "Vælg en kurspakke",
       "description": "Vælg eksportformatet, og upload derefter én pakke, som kan analyseres, før der skrives til nogen kurser.",
       "format_label": "Kildeformat",
-      "format_placeholder": "Vælg et format",
       "moodle": "Moodle-sikkerhedskopi (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Det valgte format skal passe til pakkefilen.",
@@ -7095,6 +7094,9 @@
       "items_created": "elementer skal oprettes",
       "items_updated": "elementer skal opdateres",
       "warnings_title": "Planadvarsler",
+      "already_imported": "Allerede importeret",
+      "already_imported_title": "Disse kurser findes allerede i dit arbejdsområde",
+      "already_imported_description": "Intet i filen er nyt eller ændret, så en ny import opretter ikke dubletter. Hvis kurserne ikke er live endnu, kan du gennemgå igangsættelsesmulighederne. Du kan også tilføje elever nedenfor.",
       "actions": {
         "create": "Opret",
         "update": "Opdater",
