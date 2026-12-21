@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RecordingCourseDossier from '$lib/components/homepage/recording-course-dossier.svelte';
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
   import UseCaseLayout from '$lib/components/use-case-layout.svelte';
   import { getUseCase } from '$lib/data/use-cases';
@@ -13,5 +14,9 @@
 <PrototypeHead />
 
 <main id="top" class="kit">
-  <UseCaseLayout {useCase} />
+  <UseCaseLayout {useCase}>
+    {#snippet afterFeatures()}
+      <RecordingCourseDossier initialSegmentId="certification" />
+    {/snippet}
+  </UseCaseLayout>
 </main>

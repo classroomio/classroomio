@@ -10,7 +10,14 @@
     { name: 'Kasia Nowak', avatar: '/home/images/av-f.jpg', score: 100 }
   ];
 
-  let activeIndex = $state(0);
+  let { initialSegmentId }: { initialSegmentId?: string } = $props();
+
+  const initialIndex = Math.max(
+    0,
+    recordingSegments.findIndex((recordingSegment) => recordingSegment.id === initialSegmentId)
+  );
+
+  let activeIndex = $state(initialIndex);
 
   const segment = $derived(recordingSegments[activeIndex]);
   const passRate = $derived(Math.round((segment.passed / segment.learners) * 100));
@@ -23,8 +30,8 @@
       <h2 class="h2">Anyone can say they ran the training. <span class="tone">Show who learned it.</span></h2>
     </div>
     <p class="sub">
-      Invite everyone on the call from the attendee list. Each person takes the quiz, gets a grade, and earns a
-      certificate when they pass. When someone asks who completed the training, you send them the report.
+      Invite everyone who was on the call by email. Each person takes the quiz, gets a grade, and earns a certificate
+      when they reach the pass mark you set. When someone asks who completed the training, you send them the report.
     </p>
   </div>
 
@@ -57,7 +64,7 @@
           </div>
           <span class="df-step">1 · Attendance</span>
           <h3>{segment.recordingTitle}</h3>
-          <p>{segment.learners} attendees invited from the call, each with their own record.</p>
+          <p>{segment.learners} people from the call invited by email, each with their own record.</p>
         </article>
 
         <article class="df-card">

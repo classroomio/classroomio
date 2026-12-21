@@ -4,7 +4,6 @@
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
-  import RecordingCourseDossier from '$lib/components/homepage/recording-course-dossier.svelte';
   import RecordingCourseReel from '$lib/components/homepage/recording-course-reel.svelte';
   import OnboardingLead from '$lib/components/homepage/onboarding-lead.svelte';
   import TrainingInTheTicket from '$lib/components/homepage/training-in-the-ticket.svelte';
@@ -464,9 +463,6 @@
 
   <CompaniesStrip />
 
-  <RecordingCourseDossier />
-  <RecordingCourseReel />
-
   <!-- FLOAT (silencio) -->
   <section class="float" id="float" aria-label="Why customer education">
     <div class="float-stick">
@@ -532,7 +528,7 @@
 
   <OnboardingLead />
   <TrainingInTheTicket />
-  <Academies />
+  <RecordingCourseReel />
 
   <!-- FEATURES · bento -->
   <section class="rails bx-sec block" id="distribute" aria-label="Key features">
@@ -2052,6 +2048,8 @@
       </div>
     </div>
   </section>
+
+  <Academies />
 
   <StoryCarousel toneWord="ClassroomIO." sectionClass="rails block" />
 

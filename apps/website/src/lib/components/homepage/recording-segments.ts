@@ -51,7 +51,7 @@ export const recordingSegments: RecordingSegment[] = [
     questionCount: 15,
     learners: 148,
     passed: 131,
-    proof: 'A verifiable certificate, issued only to people who reach the pass mark.',
+    proof: 'A verifiable certificate for each person who reaches the pass mark you require.',
     pitch: 'Add every live class to the course as a lesson, so students revise from it before the quiz.'
   },
   {
