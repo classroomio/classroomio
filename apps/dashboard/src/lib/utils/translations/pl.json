@@ -9823,6 +9823,7 @@
   "limit_reached": {
     "dismiss": "Nie teraz",
     "admin_only": "Poproś administratora organizacji o wprowadzenie tej zmiany.",
+    "addon_unavailable": "Ten dodatek jest obecnie niedostępny. Skontaktuj się z pomocą techniczną, aby wprowadzić tę zmianę.",
     "extra_organization_price": "Dodatkowa organizacja kosztuje ${price} miesięcznie, rozliczane co miesiąc.",
     "cta": {
       "upgrade": "Ulepsz plan",

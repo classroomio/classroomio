@@ -7,7 +7,7 @@
   import { goto } from '$app/navigation';
   import { currentOrgPath } from '$lib/utils/store/org';
   import { isMobileStore } from '@cio/ui/hooks/is-mobile.svelte';
-  import { isCourseCreationBlocked } from '../utils/course-limit-utils';
+  import { isResourceLimitReached } from '@cio/utils/plans';
 
   let {
     variant,
@@ -17,7 +17,7 @@
   } = $props();
 
   function onClick() {
-    if (isCourseCreationBlocked($currentOrgLimits.courses)) {
+    if (isResourceLimitReached($currentOrgLimits.courses)) {
       openLimitReachedPrompt('courses');
 
       return;

@@ -6,6 +6,7 @@ import {
   UPGRADE_CONFIRMATION_SLOW_POLL_MS,
   getUpgradeConfirmationPollDelay,
   getUpgradePlanAction,
+  isUpgradeConfirmed,
   needsEarlyAdopterSwitchConfirmation,
   type UpgradeOrgContext
 } from './upgrade-plan-utils';
@@ -152,5 +153,34 @@ describe('getUpgradeConfirmationPollDelay', () => {
     expect(getUpgradeConfirmationPollDelay(UPGRADE_CONFIRMATION_MAX_POLLS * 10)).toBe(
       UPGRADE_CONFIRMATION_SLOW_POLL_MS
     );
+  });
+});
+
+describe('isUpgradeConfirmed', () => {
+  const pending = {
+    hasOrg: true,
+    isConfirming: true,
+    isModalOpen: true,
+    alreadyCelebrated: false,
+    currentPlanName: 'GROWTH',
+    requestedPlan: null
+  };
+
+  it('confirms a pending checkout once the org is on a purchasable plan', () => {
+    expect(isUpgradeConfirmed(pending)).toBe(true);
+    expect(isUpgradeConfirmed({ ...pending, requestedPlan: 'GROWTH' })).toBe(true);
+  });
+
+  it('never confirms again after the celebration has fired', () => {
+    expect(isUpgradeConfirmed({ ...pending, alreadyCelebrated: true })).toBe(false);
+  });
+
+  it('waits for the org, the modal, a pending checkout, the requested plan and a purchasable plan', () => {
+    expect(isUpgradeConfirmed({ ...pending, hasOrg: false })).toBe(false);
+    expect(isUpgradeConfirmed({ ...pending, isConfirming: false })).toBe(false);
+    expect(isUpgradeConfirmed({ ...pending, isModalOpen: false })).toBe(false);
+    expect(isUpgradeConfirmed({ ...pending, requestedPlan: 'SCALE' })).toBe(false);
+    expect(isUpgradeConfirmed({ ...pending, currentPlanName: 'BASIC' })).toBe(false);
+    expect(isUpgradeConfirmed({ ...pending, currentPlanName: null })).toBe(false);
   });
 });

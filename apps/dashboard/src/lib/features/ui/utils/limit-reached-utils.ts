@@ -1,6 +1,5 @@
 import { ErrorCodes } from '@cio/utils/constants';
 import {
-  canBuyExtraStorage,
   getLimitReachedAction,
   isPlanLimitResource,
   type LimitReachedAction,
@@ -43,9 +42,26 @@ export function getLimitPromptAction(
   return getLimitReachedAction(resource ?? 'students', planName);
 }
 
-/** Whether the prompt also offers the extra-storage add-on: only for the storage limit on a plan that sells it. */
-export function canOfferExtraStorage(resource: PlanLimitResource | null, planName: string | null | undefined): boolean {
-  return resource === 'storageBytes' && canBuyExtraStorage(planName);
+export function isTemplateLimitError(error: LimitReachedErrorShape): boolean {
+  return error.code === ErrorCodes.UPGRADE_REQUIRED && error.field === 'templates';
+}
+
+export type LimitPromptBlockedReason = 'admin_only' | 'addon_unavailable';
+
+/** Why the prompt cannot offer its action: the viewer is not an admin, or the add-on it sells is not configured. */
+export function getLimitPromptBlockedReason({
+  action,
+  isAdmin,
+  isExtraOrganizationAddonConfigured
+}: {
+  action: LimitReachedAction;
+  isAdmin: boolean;
+  isExtraOrganizationAddonConfigured: boolean;
+}): LimitPromptBlockedReason | null {
+  if (action !== 'contact_sales' && !isAdmin) return 'admin_only';
+  if (action === 'buy_extra_organization' && !isExtraOrganizationAddonConfigured) return 'addon_unavailable';
+
+  return null;
 }
 
 /**

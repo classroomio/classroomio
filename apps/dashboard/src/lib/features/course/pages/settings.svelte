@@ -61,7 +61,7 @@
   import { uploadImage } from '$lib/utils/services/upload';
   import { copyToClipboard } from '$lib/utils/functions/formatYoutubeVideo';
   import { handleOpenWidget } from '$features/ui/course-landing-page/store';
-  import { currentOrgDomain, currentOrgPath, canUseCertificates } from '$lib/utils/store/org';
+  import { currentOrgDomain, currentOrgPath, canUseCertificates, canDownloadCourseContent } from '$lib/utils/store/org';
   import { page } from '$app/stores';
   import { NAVIGATION_SOURCE, NAVIGATION_SOURCE_PARAM, ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
   import { buildRoutePath } from '$lib/routing/route-path';
@@ -1277,8 +1277,8 @@
         <SettingsSeparator />
       {/if}
 
-      {#if !$canUseCertificates}
-        <UpgradeBanner>{$t('upgrade.download_lessons')}</UpgradeBanner>
+      {#if !$canDownloadCourseContent}
+        <UpgradeBanner visible>{$t('upgrade.download_lessons')}</UpgradeBanner>
       {:else}
         <Field.Field class="scroll-mt-24" orientation="horizontal">
           <Field.Content>
@@ -1300,8 +1300,8 @@
 
       <SettingsSeparator />
 
-      {#if !$canUseCertificates}
-        <UpgradeBanner>{$t('upgrade.download_course')}</UpgradeBanner>
+      {#if !$canDownloadCourseContent}
+        <UpgradeBanner visible>{$t('upgrade.download_course')}</UpgradeBanner>
       {:else}
         <Field.Field id="course-download" class="scroll-mt-24" orientation="horizontal">
           <Field.Content>

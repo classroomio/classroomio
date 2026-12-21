@@ -3,12 +3,19 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import { PricingCard } from '@cio/ui/custom/pricing-card';
   import { PricingToggle } from '@cio/ui/custom/pricing-toggle';
-  import { CLOUD_PLANS, CLOUD_PRICING_PLANS, PLAN, PLAN_NAMES, type BillingInterval } from '@cio/utils/plans';
+  import {
+    CLOUD_PLANS,
+    CLOUD_PRICING_PLANS,
+    PLAN,
+    PLAN_NAMES,
+    PURCHASABLE_PLAN_NAMES,
+    type BillingInterval
+  } from '@cio/utils/plans';
 
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryOrganization } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryOrganization, managedOrgs } from '$lib/utils/store/org';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
   import {
     UPGRADE_CONFIRMATION_PARAM,
@@ -16,6 +23,7 @@
     UPGRADE_PARAM,
     runUpgradeCheckoutHandoffs
   } from '$lib/utils/store/upgrade-modal';
+  import { getPrimaryOrgName } from '$features/org/utils/add-organization-utils';
   import { buildPolarPortalUrl } from '$features/settings/utils/billing-portal-utils';
   import PlanDowngradeDialog from './plan-downgrade-dialog.svelte';
   import { FREE_PLAN_KEY, getFreePlanCard } from './utils/plan-cards-utils';
@@ -43,13 +51,10 @@
     showEarlyAdopterWarning?: boolean;
   }
 
-  const PURCHASABLE_PLAN_NAMES = Object.keys(CLOUD_PLANS).filter(
-    (planName) => planName !== PLAN.ENTERPRISE
-  ) as CloudPlanName[];
-
-  let { showFree = false, plans = PURCHASABLE_PLAN_NAMES, showEarlyAdopterWarning = true }: Props = $props();
+  let { showFree = false, plans = [...PURCHASABLE_PLAN_NAMES], showEarlyAdopterWarning = true }: Props = $props();
 
   const planNames = $derived(plans);
+  const primaryName = $derived(getPrimaryOrgName($currentOrg, $managedOrgs));
   const freePlanCard = getFreePlanCard();
 
   let isLoadingPlan: string | null = $state(null);
@@ -287,7 +292,7 @@
   {/if}
   {#if $isSecondaryOrganization}
     <p class="ui:text-muted-foreground mb-4 text-center text-sm sm:mb-6">
-      {$t('account.organizations.secondary_billing_notice', { primaryName: $currentOrg.name })}
+      {$t('account.organizations.secondary_billing_notice', { primaryName })}
     </p>
   {/if}
   <div class="plan-grid-wrap w-full">

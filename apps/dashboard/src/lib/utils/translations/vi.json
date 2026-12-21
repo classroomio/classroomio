@@ -9823,6 +9823,7 @@
   "limit_reached": {
     "dismiss": "Để sau",
     "admin_only": "Hãy nhờ quản trị viên tổ chức thực hiện thay đổi này.",
+    "addon_unavailable": "Tiện ích bổ sung này hiện không khả dụng. Hãy liên hệ bộ phận hỗ trợ để thực hiện thay đổi này.",
     "extra_organization_price": "Một tổ chức bổ sung có giá ${price} mỗi tháng, thanh toán hằng tháng.",
     "cta": {
       "upgrade": "Nâng cấp gói",

@@ -1,6 +1,7 @@
 import {
   PLAN,
   PLAN_FEATURE,
+  PLAN_RANK,
   formatStorageBytes,
   getPlanLimit,
   hasPlanFeature,
@@ -39,15 +40,6 @@ export const DOWNGRADE_FEATURES: PlanFeature[] = [
   PLAN_FEATURE.AUDIT_LOGS,
   PLAN_FEATURE.SCIM
 ];
-
-const PLAN_RANK: Record<string, number> = {
-  [PLAN.BASIC]: 0,
-  [PLAN.STARTER]: 1,
-  [PLAN.EARLY_ADOPTER]: 1.5,
-  [PLAN.GROWTH]: 2,
-  [PLAN.SCALE]: 3,
-  [PLAN.ENTERPRISE]: 4
-};
 
 export type DowngradeLimitOverage = {
   resource: DowngradeLimitResource;

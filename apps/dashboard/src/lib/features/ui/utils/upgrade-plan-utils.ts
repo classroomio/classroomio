@@ -1,4 +1,4 @@
-import { PLAN, type BillingInterval } from '@cio/utils/plans';
+import { PLAN, PURCHASABLE_PLAN_NAMES, type BillingInterval } from '@cio/utils/plans';
 
 import { isPlanDowngrade } from './plan-downgrade-utils';
 
@@ -88,4 +88,22 @@ export function needsEarlyAdopterSwitchConfirmation(
   currentPlanName: string | null
 ): boolean {
   return currentPlanName === PLAN.EARLY_ADOPTER && (action.kind === 'checkout' || action.kind === 'change');
+}
+
+export type UpgradeConfirmationState = {
+  hasOrg: boolean;
+  isConfirming: boolean;
+  isModalOpen: boolean;
+  alreadyCelebrated: boolean;
+  currentPlanName: string | null;
+  requestedPlan: string | null;
+};
+
+/** True once, while a checkout confirmation is pending and the org has landed on a purchasable (and requested) plan. */
+export function isUpgradeConfirmed(state: UpgradeConfirmationState): boolean {
+  if (state.alreadyCelebrated) return false;
+  if (!state.hasOrg || !state.isConfirming || !state.isModalOpen) return false;
+  if (!(PURCHASABLE_PLAN_NAMES as readonly string[]).includes(state.currentPlanName ?? '')) return false;
+
+  return state.requestedPlan === null || state.requestedPlan === state.currentPlanName;
 }

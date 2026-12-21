@@ -7,6 +7,7 @@ import {
   buildAddOrganizationPath,
   findPrimaryManagedOrg,
   getListOrganizationsErrorMessage,
+  getPrimaryOrgName,
   hasAddOrganizationRequest,
   stripAddOrganizationParam
 } from './add-organization-utils';
@@ -26,6 +27,20 @@ describe('findPrimaryManagedOrg', () => {
 
   it('returns null when the user does not manage the primary org', () => {
     expect(findPrimaryManagedOrg(secondary, [secondary, unrelated])).toBeNull();
+  });
+});
+
+describe('getPrimaryOrgName', () => {
+  const named = { ...primary, name: 'Acme' } as AccountOrg;
+  const namedSecondary = { ...secondary, name: 'Acme Kids' } as AccountOrg;
+
+  it('names the primary org, not the secondary org itself', () => {
+    expect(getPrimaryOrgName(namedSecondary, [named, namedSecondary])).toBe('Acme');
+  });
+
+  it('is empty rather than the current org name when the primary is not managed', () => {
+    expect(getPrimaryOrgName(namedSecondary, [namedSecondary])).toBe('');
+    expect(getPrimaryOrgName(named, [named])).toBe('');
   });
 });
 

@@ -26,7 +26,8 @@
     type OrganizationSort,
     type OrganizationSortKey
   } from '$features/account/utils/organization-rows';
-  import { currentOrg, isPrimaryOrganization } from '$lib/utils/store/org';
+  import { getPrimaryOrgName } from '$features/org/utils/add-organization-utils';
+  import { currentOrg, isPrimaryOrganization, managedOrgs } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
 
@@ -34,9 +35,13 @@
   let searchQuery = $state('');
   let sort = $state<OrganizationSort>({ key: 'learners', direction: -1 });
 
-  $effect(() => {
-    if (!$currentOrg.id) return;
+  let loadedForOrgId: string | null = null;
 
+  $effect(() => {
+    const orgId = $currentOrg.id;
+    if (!orgId || orgId === loadedForOrgId) return;
+
+    loadedForOrgId = orgId;
     accountApi.listOrganizations();
     accountApi.loadUsage();
   });
@@ -77,9 +82,13 @@
   </Table.Head>
 {/snippet}
 
-{#if !$isPrimaryOrganization}
+{#if !$currentOrg.id}
+  <CompactLoader label={$t('common.loading')} />
+{:else if !$isPrimaryOrganization}
   <div class="ui:text-muted-foreground rounded border p-4">
-    {$t('account.organizations.secondary_billing_notice', { primaryName: $currentOrg.name })}
+    {$t('account.organizations.secondary_billing_notice', {
+      primaryName: getPrimaryOrgName($currentOrg, $managedOrgs)
+    })}
   </div>
 {:else}
   <div class="flex w-full max-w-3xl flex-col gap-5 px-2">

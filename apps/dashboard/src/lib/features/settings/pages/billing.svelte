@@ -4,7 +4,6 @@
   import PlanCards from '$features/ui/plan-cards.svelte';
   import PlanBanner from '../components/plan-banner.svelte';
 
-  const DASHBOARD_PLANS = ['STARTER', 'GROWTH', 'SCALE'] as const;
   const PLAN_CARDS_ID = 'plans';
 
   function showPlans() {
@@ -18,7 +17,7 @@
   {#if $isOrgAdmin && !$isSecondaryOrganization}
     <div id={PLAN_CARDS_ID} class="flex w-full scroll-mt-6 flex-col gap-4" data-testid="billing-plans">
       <p class="text-md font-medium">{$t('settings.billing.plans_heading')}</p>
-      <PlanCards showFree plans={DASHBOARD_PLANS} />
+      <PlanCards showFree />
     </div>
   {/if}
 </div>

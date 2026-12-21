@@ -4,9 +4,10 @@
   import { OrganizationsPage } from '$features/account';
   import CreateOrganizationButton from '$features/account/components/create-organization-button.svelte';
   import { accountApi } from '$features/account/api/account.svelte';
+  import { currentOrg } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
 
-  const limits = $derived(accountApi.limits);
+  const limits = $derived(accountApi.limitsFor($currentOrg.id));
 </script>
 
 <svelte:head>

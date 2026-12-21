@@ -14,6 +14,14 @@ export function findPrimaryManagedOrg(
   return managedOrgs.find((org) => org.id === currentOrg.parentOrganizationId) ?? null;
 }
 
+/** Name of the primary org billing is managed by, or an empty string when `currentOrg` is primary or its parent is not managed by the user. */
+export function getPrimaryOrgName(
+  currentOrg: Pick<AccountOrg, 'parentOrganizationId'>,
+  managedOrgs: AccountOrg[]
+): string {
+  return findPrimaryManagedOrg(currentOrg, managedOrgs)?.name ?? '';
+}
+
 export function buildAddOrganizationPath(siteName: string): string {
   return `/org/${siteName}?${ADD_ORGANIZATION_PARAM}=true`;
 }

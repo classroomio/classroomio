@@ -272,7 +272,22 @@ export function hasPlanFeature(planName: string | null | undefined, feature: Pla
   return getPlanEntitlements(planName).features[feature];
 }
 
-export const OFFERED_PLAN_ORDER = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE];
+export const PLAN_RANK: Record<string, number> = {
+  [PLAN.BASIC]: 0,
+  [PLAN.STARTER]: 1,
+  [PLAN.EARLY_ADOPTER]: 1.5,
+  [PLAN.GROWTH]: 2,
+  [PLAN.SCALE]: 3,
+  [PLAN.ENTERPRISE]: 4
+};
+
+export const PURCHASABLE_PLAN_NAMES = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE] as const;
+
+export const OFFERED_PLAN_ORDER = [...PURCHASABLE_PLAN_NAMES, PLAN.ENTERPRISE];
+
+export function isTopTierPlan(planName: string | null | undefined): boolean {
+  return (PLAN_RANK[planName || PLAN.BASIC] ?? 0) >= PLAN_RANK[PLAN.SCALE];
+}
 
 /** The cheapest plan on offer that includes `feature`, or null when no offered plan does. */
 export function getLowestPlanWithFeature(feature: PlanFeature): string | null {

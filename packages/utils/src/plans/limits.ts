@@ -36,6 +36,14 @@ export function isResourceLimitReached(usage: ResourceUsage | undefined): boolea
   return usage.used >= usage.limit;
 }
 
+/** Whole-number share of `limit` that `used` fills, capped at 100. No limit is 0%; a zero limit is full. */
+export function usagePercent(used: number, limit: number | null | undefined): number {
+  if (limit == null || !Number.isFinite(limit)) return 0;
+  if (limit <= 0) return 100;
+
+  return Math.min(100, Math.round((used / limit) * 100));
+}
+
 export function resourceLimitRemaining(usage: ResourceUsage | undefined): number | null {
   if (!usage || usage.limit === null) return null;
 

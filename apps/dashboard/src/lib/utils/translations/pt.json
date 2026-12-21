@@ -9823,6 +9823,7 @@
   "limit_reached": {
     "dismiss": "Agora não",
     "admin_only": "Peça a um administrador da organização para fazer esta alteração.",
+    "addon_unavailable": "Este complemento não está disponível no momento. Entre em contato com o suporte para fazer esta alteração.",
     "extra_organization_price": "Uma organização extra custa ${price} por mês, cobrados mensalmente.",
     "cta": {
       "upgrade": "Fazer upgrade do plano",

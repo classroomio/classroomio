@@ -9823,6 +9823,7 @@
   "limit_reached": {
     "dismiss": "Not now",
     "admin_only": "Ask an organization admin to make this change.",
+    "addon_unavailable": "This add-on isn't available right now. Contact support to make this change.",
     "extra_organization_price": "An extra organization is ${price} a month, billed monthly.",
     "cta": {
       "upgrade": "Upgrade plan",
