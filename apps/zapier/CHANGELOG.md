@@ -12,6 +12,7 @@ Two new actions for lessons and videos, and fewer failed Zaps.
 - Update trigger/compliance_status_changed: **Compliance Status Changed** has an optional **Status** filter.
 - Update trigger/new_certificate: **New Certificate** lists **Certificate File** before your first certificate, and **Certificate Download URL** is now **Certificate Page URL**, because it opens a page, not a file. Zaps that use it keep working.
 - Update trigger/new_payment_request: **New Payment Request** labels the details typed on the request **Name on Request** and **Email on Request**.
+- Fix create/post_cohort_announcement: **Post to Cohort Feed** keeps the line breaks you type in **Message**.
 - Fix create/remove_course_member: **Remove Student From Course** cancels a pending invite, and no longer fails when the student isn't in the course.
 - Fix create/send_course_invite: **Send Course Invite** skips admins and tutors instead of failing.
 

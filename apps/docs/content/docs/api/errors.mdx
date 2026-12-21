@@ -195,10 +195,10 @@ Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enr
 
 - Status `422`, `IMPORT_URL_NOT_ALLOWED`: the link isn't `https`, contains a username or password, uses a port other than 443, or points to a private or internal address.
 - Status `422`, `IMPORT_SOURCE_UNAVAILABLE`: the link answered with an error, or couldn't be reached in time.
-- Status `422`, `IMPORT_SOURCE_NOT_VIDEO`: the link returned a web page, such as a sign-in page, or a file that isn't an MP4, MOV, AVI or MKV video.
+- Status `422`, `IMPORT_SOURCE_NOT_VIDEO`: the link returned a web page, such as a sign-in page, or a file that isn't an MP4, MOV, AVI or MKV video, or — when the link passes the URL policy above — it is a Google Drive link that names no file. A Drive link that names no file but isn't `https` or uses a port other than 443 gets `IMPORT_URL_NOT_ALLOWED` instead.
 - Status `413`, `VALIDATION_ERROR`: the link declared a file larger than the maximum video file size.
 
-**Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file with **Anyone with the link**. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the fix for Drive and Zoom links.
+**Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file, or the folder it is in, with **Anyone with the link**; in a Google Workspace account, sharing only with people in your organization is not enough. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the likely cause: for Drive links that pass the URL policy above, whether Google asked to sign in, couldn't find the file, or the link names no file — a Drive link that fails the URL policy reports that policy problem instead; for Zoom links, the recording settings to change; for a file that isn't a video, only that it isn't one.
 
 A link that doesn't declare its size is accepted with `202`; the limit is enforced while the file downloads. A file that turns out too large fails in the background and its asset is removed, so check the accepted import with `POST /assets/{assetId}/complete`: it answers `200` once the download finishes, `409` while it is queued or still running, and `404` after a failed import removed the asset.
 

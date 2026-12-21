@@ -2,6 +2,7 @@ import { defineCreate, defineInputFields } from 'zapier-platform-core';
 
 import { apiRoute } from '../lib/api';
 import { cohortField, studentEmailField } from '../lib/fields';
+import { toHtmlContent } from '../lib/html';
 import { STUDENT_ROLE_ID } from '../lib/lookups';
 
 export const addCohortMember = defineCreate({
@@ -48,13 +49,20 @@ export const postCohortAnnouncement = defineCreate({
   operation: {
     inputFields: defineInputFields([
       cohortField,
-      { key: 'content', label: 'Message', type: 'text', required: true },
+      {
+        key: 'content',
+        label: 'Message',
+        type: 'text',
+        required: true,
+        helpText: 'As HTML or plain text. Line breaks you type are kept.'
+      },
       { key: 'isPinned', label: 'Pin Post', type: 'boolean', required: false }
     ]),
     perform: async (z, bundle) => {
+      const content = toHtmlContent(String(bundle.inputData.content));
       const response = await z.request({
         ...apiRoute('postCohortAnnouncement', { cohortId: String(bundle.inputData.cohortId) }),
-        body: { content: bundle.inputData.content, isPinned: bundle.inputData.isPinned === true }
+        body: { content, isPinned: bundle.inputData.isPinned === true }
       });
 
       return response.data.data;

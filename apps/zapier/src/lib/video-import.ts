@@ -7,7 +7,7 @@ import { readErrorReason } from './errors';
 export const MAX_VIDEO_LINKS = 4;
 
 export const videoUrlHelpText =
-  'A link that downloads the video without signing in, such as a Zoom recording download link or the Web Content Link of a Google Drive file shared with Anyone with the link. ClassroomIO downloads it on its own servers, so large recordings work. Several links separated by commas are imported as separate videos, up to 4.';
+  'A link that downloads the video without signing in, such as a Zoom recording download link or the Web Content Link of a Google Drive file shared with Anyone with the link, directly or through its folder. ClassroomIO downloads it on its own servers, so large recordings work. Several links separated by commas are imported as separate videos, up to 4.';
 
 export type ImportedVideos = {
   assetId: string;

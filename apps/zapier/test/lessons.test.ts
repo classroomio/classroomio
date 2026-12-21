@@ -77,7 +77,7 @@ describe('create_lesson', () => {
       .post(`${API}/courses/course-1/lessons`, {
         title: 'Week 1',
         sectionId: 'section-2',
-        isUnlocked: false
+        isUnlocked: true
       })
       .reply(201, lessonResponse())
       .post(`${API}/courses/course-1/lessons/lesson-9/blocks`, { type: 'note', content: '<p>Read this first</p>' })
@@ -108,12 +108,78 @@ describe('create_lesson', () => {
     expect(api.isDone()).toBe(true);
   });
 
+  it.each([false, 'false'])('holds the lesson back when Release to Students is %j', async (isUnlocked) => {
+    const api = nock(API_ORIGIN)
+      .post(`${API}/courses/course-1/lessons`, { title: 'Intro', sectionId: 'section-1', isUnlocked: false })
+      .reply(201, lessonResponse({ title: 'Intro', order: 1, sectionId: 'section-1', isUnlocked: false }));
+
+    await appTester(createLesson, {
+      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Intro', isUnlocked }
+    });
+
+    expect(api.isDone()).toBe(true);
+  });
+
+  it('releases the lesson when Release to Students is empty', async () => {
+    const api = nock(API_ORIGIN)
+      .post(`${API}/courses/course-1/lessons`, { title: 'Intro', sectionId: 'section-1', isUnlocked: true })
+      .reply(201, lessonResponse({ title: 'Intro', order: 1, sectionId: 'section-1', isUnlocked: true }));
+
+    await appTester(createLesson, {
+      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Intro', isUnlocked: '' }
+    });
+
+    expect(api.isDone()).toBe(true);
+  });
+
+  it.each(['maybe', 1])(
+    'refuses an unrecognised Release to Students value %j before creating anything',
+    async (isUnlocked) => {
+      const api = nock(API_ORIGIN).post(`${API}/courses/course-1/lessons`).reply(201, lessonResponse());
+
+      await expect(
+        appTester(createLesson, {
+          inputData: {
+            courseId: 'course-1',
+            sectionId: 'section-1',
+            title: 'Intro',
+            videoFile: `${FILE_ORIGIN}/recording.mp4`,
+            isUnlocked
+          }
+        })
+      ).rejects.toThrow('Release to Students must be true or false');
+      expect(api.isDone()).toBe(false);
+    }
+  );
+
+  it('keeps the line breaks of plain-text content', async () => {
+    const api = nock(API_ORIGIN)
+      .post(`${API}/courses/course-1/lessons`)
+      .reply(201, lessonResponse())
+      .post(`${API}/courses/course-1/lessons/lesson-9/blocks`, {
+        type: 'note',
+        content: '<p>Welcome &amp; hello<br>Read &lt;this&gt; first</p><p>Then watch the video</p>'
+      })
+      .reply(201, { success: true, data: { id: 'block-1' } });
+
+    await appTester(createLesson, {
+      inputData: {
+        courseId: 'course-1',
+        sectionId: 'section-1',
+        title: 'Week 1',
+        content: 'Welcome & hello\r\nRead <this> first\n\n\nThen watch the video\n'
+      }
+    });
+
+    expect(api.isDone()).toBe(true);
+  });
+
   it('adds a top-level lesson when the course has no sections', async () => {
     const api = nock(API_ORIGIN)
       .get(`${API}/courses/course-1/sections`)
       .query({ limit: '1' })
       .reply(200, { success: true, data: [], pagination: { total: 0 } })
-      .post(`${API}/courses/course-1/lessons`, { title: 'Recap', isUnlocked: false })
+      .post(`${API}/courses/course-1/lessons`, { title: 'Recap', isUnlocked: true })
       .reply(201, lessonResponse({ title: 'Recap', order: 5, sectionId: null }));
 
     const result = await appTester(createLesson, { inputData: { courseId: 'course-1', title: 'Recap' } });
@@ -138,6 +204,25 @@ describe('create_lesson', () => {
     expect(api.isDone()).toBe(true);
   });
 
+  it('does not release a lesson whose content was saved while the release was turned off', async () => {
+    const api = nock(API_ORIGIN)
+      .post(`${API}/courses/course-1/lessons`, {
+        title: 'Week 1',
+        sectionId: 'section-1',
+        isUnlocked: false
+      })
+      .reply(201, lessonResponse())
+      .post(`${API}/courses/course-1/lessons/lesson-9/blocks`, { type: 'note', content: '<p>Hello</p>' })
+      .reply(201, { success: true, data: { id: 'block-1' } });
+
+    const result = await appTester(createLesson, {
+      inputData: { courseId: 'course-1', sectionId: 'section-1', title: 'Week 1', content: 'Hello', isUnlocked: false }
+    });
+
+    expect(result).toMatchObject({ id: 'lesson-9', isUnlocked: false });
+    expect(api.isDone()).toBe(true);
+  });
+
   it('uploads the video and attaches it to the new lesson', async () => {
     const storage = mockVideoUpload();
     const api = nock(API_ORIGIN)
@@ -153,7 +238,7 @@ describe('create_lesson', () => {
       .post(`${API}/courses/course-1/lessons`, {
         title: 'Week 1',
         sectionId: 'section-1',
-        isUnlocked: false,
+        isUnlocked: true,
         videos: [{ type: 'upload', assetId: 'asset-1' }]
       })
       .reply(201, lessonResponse({ videos: [{ type: 'upload', assetId: 'asset-1' }] }));
@@ -187,7 +272,7 @@ describe('create_lesson', () => {
       .post(`${API}/courses/course-1/lessons`, {
         title: 'Week 1',
         sectionId: 'section-1',
-        isUnlocked: false,
+        isUnlocked: true,
         videos: [{ type: 'upload', assetId: 'asset-1' }]
       })
       .reply(400, { success: false, error: 'Lesson could not be created', code: 'VALIDATION_ERROR' });

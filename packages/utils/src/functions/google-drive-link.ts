@@ -20,11 +20,7 @@ function readFileId(url: URL): string | null {
   return candidate && DRIVE_ID_REGEX.test(candidate) ? candidate : null;
 }
 
-/**
- * The file id and resource key of a Google Drive file link, or null when the URL is not one.
- * Accepts `uc?id=`, `open?id=`, `/file/d/<id>/...` and `drive.usercontent.google.com/download?id=` links.
- */
-export function parseGoogleDriveFileLink(rawUrl: string): TGoogleDriveFileLink | null {
+function readDriveUrl(rawUrl: string): URL | null {
   let url: URL;
 
   try {
@@ -35,7 +31,22 @@ export function parseGoogleDriveFileLink(rawUrl: string): TGoogleDriveFileLink |
 
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   if (url.username || url.password) return null;
-  if (!DRIVE_HOSTS.has(readHost(url))) return null;
+
+  return DRIVE_HOSTS.has(readHost(url)) ? url : null;
+}
+
+/** True when the link is on a Google Drive host, whether or not it names a file. */
+export function isGoogleDriveHostLink(rawUrl: string): boolean {
+  return readDriveUrl(rawUrl) !== null;
+}
+
+/**
+ * The file id and resource key of a Google Drive file link, or null when the URL is not one.
+ * Accepts `uc?id=`, `open?id=`, `/file/d/<id>/...` and `drive.usercontent.google.com/download?id=` links.
+ */
+export function parseGoogleDriveFileLink(rawUrl: string): TGoogleDriveFileLink | null {
+  const url = readDriveUrl(rawUrl);
+  if (!url) return null;
 
   const fileId = readFileId(url);
   if (!fileId) return null;
