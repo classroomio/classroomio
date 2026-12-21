@@ -19,6 +19,7 @@
     "page_subtitle": "コースのコンテンツをワークスペースに取り込み、プランを確認して公開時期を選択します。",
     "back_to_courses": "コースに戻る",
     "entry_point": "コースをインポート",
+    "entry_subtitle": "他のプラットフォームから",
     "steps": {
       "source": "ソース",
       "plan": "プラン",

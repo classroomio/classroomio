@@ -19,6 +19,7 @@
     "page_subtitle": "Bring course content into your workspace, review the plan, and choose when to launch it.",
     "back_to_courses": "Back to courses",
     "entry_point": "Import courses",
+    "entry_subtitle": "From another platform",
     "steps": {
       "source": "Source",
       "plan": "Plan",

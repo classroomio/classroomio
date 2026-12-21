@@ -7031,6 +7031,7 @@
     "page_subtitle": "Kursinhalte in Ihren Arbeitsbereich übernehmen, den Plan prüfen und den Startzeitpunkt festlegen.",
     "back_to_courses": "Zurück zu den Kursen",
     "entry_point": "Kurse importieren",
+    "entry_subtitle": "Von einer anderen Plattform",
     "steps": {
       "source": "Quelle",
       "plan": "Plan",

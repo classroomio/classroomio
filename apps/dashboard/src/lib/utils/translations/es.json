@@ -7031,6 +7031,7 @@
     "page_subtitle": "Trae el contenido de tus cursos al espacio de trabajo, revisa el plan y elige cuándo iniciarlo.",
     "back_to_courses": "Volver a cursos",
     "entry_point": "Importar cursos",
+    "entry_subtitle": "Desde otra plataforma",
     "steps": {
       "source": "Origen",
       "plan": "Plan",

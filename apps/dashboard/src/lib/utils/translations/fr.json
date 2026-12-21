@@ -7031,6 +7031,7 @@
     "page_subtitle": "Importez le contenu de vos cours dans votre espace de travail, vérifiez le plan et choisissez quand le publier.",
     "back_to_courses": "Retour aux cours",
     "entry_point": "Importer des cours",
+    "entry_subtitle": "Depuis une autre plateforme",
     "steps": {
       "source": "Source",
       "plan": "Plan",

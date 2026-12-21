@@ -7031,6 +7031,7 @@
     "page_subtitle": "Flyt kursusindhold til dit arbejdsområde, gennemgå planen, og vælg, hvornår det skal igangsættes.",
     "back_to_courses": "Tilbage til kurser",
     "entry_point": "Importer kurser",
+    "entry_subtitle": "Fra en anden platform",
     "steps": {
       "source": "Kilde",
       "plan": "Plan",

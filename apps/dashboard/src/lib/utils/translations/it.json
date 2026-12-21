@@ -19,6 +19,7 @@
     "page_subtitle": "Importa i contenuti dei corsi nello spazio di lavoro, controlla il piano e scegli quando avviarli.",
     "back_to_courses": "Torna ai corsi",
     "entry_point": "Importa corsi",
+    "entry_subtitle": "Da un'altra piattaforma",
     "steps": {
       "source": "Origine",
       "plan": "Piano",
