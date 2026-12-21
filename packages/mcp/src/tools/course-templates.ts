@@ -97,7 +97,7 @@ export function registerCourseTemplateTools(server: McpServer, apiClient: Classr
 
   server.tool(
     'push_course_template_updates',
-    `Apply a template's latest changes to every course created from it, skipping copies that already have submissions; ${ORG_ADMIN_RULE}. Returns the copies updated and the ones skipped.`,
+    `Apply a template's latest changes to every course created from it, leaving untouched only the exercises that already have submissions; settings such as price, payment link and self-enrollment are never pushed; ${ORG_ADMIN_RULE}. Returns the copies updated and the ones skipped.`,
     shape(ZPushCourseTemplateUpdatesToolInput),
     UPDATE,
     async (args) => {

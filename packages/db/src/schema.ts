@@ -1080,7 +1080,8 @@ export const courseTemplateSettingSync = pgTable(
       .notNull()
       .references(() => course.id, { onDelete: 'cascade' }),
     settingKey: varchar('setting_key').notNull(),
-    syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'string' }).notNull()
+    syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'string' }).notNull(),
+    syncedValue: jsonb('synced_value').$type<{ value: unknown }>()
   },
   (table) => [primaryKey({ columns: [table.courseId, table.settingKey] })]
 );

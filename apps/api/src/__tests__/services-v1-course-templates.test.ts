@@ -17,7 +17,9 @@ const { PLATFORM_ORG_ID, mocks } = vi.hoisted(() => ({
     lockOrganizationForUpdate: vi.fn(),
     getOrganizationMemberRoleId: vi.fn(),
     getActiveOrganizationPlan: vi.fn(),
-    cloneCourse: vi.fn()
+    cloneCourse: vi.fn(),
+    getOrganizationById: vi.fn(),
+    upsertTemplateSettingSync: vi.fn()
   }
 }));
 
@@ -45,7 +47,8 @@ vi.mock('@db/queries', async () => {
     listTemplateHighlights: vi.fn().mockResolvedValue([]),
     lockOrganizationForUpdate: mocks.lockOrganizationForUpdate,
     setCourseTemplateShareScope: mocks.setCourseTemplateShareScope,
-    updateCourse: vi.fn()
+    updateCourse: vi.fn(),
+    upsertTemplateSettingSync: mocks.upsertTemplateSettingSync
   };
 });
 
@@ -64,6 +67,7 @@ vi.mock('@api/services/course/template-sharing-notify', () => ({
 
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan,
+  getOrganizationById: mocks.getOrganizationById,
   getOrganizationMemberRoleId: mocks.getOrganizationMemberRoleId
 }));
 
@@ -82,7 +86,8 @@ import {
   createCourseFromTemplateService,
   getCourseTemplateService,
   listCourseTemplatesService,
-  saveCourseAsTemplateService
+  saveCourseAsTemplateService,
+  setCourseTemplateSharingService
 } from '@api/services/v1/courses/templates';
 
 const ORG_ID = 'org-1';
@@ -281,6 +286,11 @@ describe('services/v1/courses/templates', () => {
           templateId: TEMPLATE_ID
         })
       );
+      expect(mocks.upsertTemplateSettingSync).toHaveBeenCalledWith(
+        'new-course',
+        expect.arrayContaining([expect.objectContaining({ settingKey: 'pricing' })]),
+        expect.any(String)
+      );
     });
 
     it("is a 404 for another organization's template and copies nothing", async () => {
@@ -299,6 +309,19 @@ describe('services/v1/courses/templates', () => {
       await expect(
         createCourseFromTemplateService(ORG_ID, ACTOR_ID, { templateId: TEMPLATE_ID }, { title: 'New' })
       ).resolves.toEqual({ id: 'new-course' });
+    });
+  });
+
+  describe('setCourseTemplateSharingService', () => {
+    it('names the organization, not the key, as the actor in the share email', async () => {
+      mocks.getOrganizationById.mockResolvedValue({ id: ORG_ID, name: 'Brightpath' });
+      mocks.setCourseTemplateShareScope.mockResolvedValue({ id: TEMPLATE_ID, templateShareScope: 'ACCOUNT' });
+
+      await setCourseTemplateSharingService(ORG_ID, ACTOR_ID, { templateId: TEMPLATE_ID }, { scope: 'ACCOUNT' });
+
+      expect(mocks.notifyTemplateShared).toHaveBeenCalledWith(
+        expect.objectContaining({ actorName: 'Brightpath', actorUserId: ACTOR_ID })
+      );
     });
   });
 

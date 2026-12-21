@@ -34,6 +34,7 @@ import { slugifyTitle } from '@cio/utils/validation';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { cloneCourse } from '@api/services/course/clone';
+import { seedTemplateSettingBaseline } from '@api/services/course/template-sync';
 import { notifyTemplateShared } from '@api/services/course/template-sharing-notify';
 
 async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db) {
@@ -195,6 +196,7 @@ export async function setTemplateSharing(
       templateTitle: course.title,
       templateUpdatedAt: course.updatedAt,
       sourceOrgId: orgId,
+      actorUserId: actor.userId,
       actorName: actor.name,
       action: scope === 'ACCOUNT' ? 'shared' : 'unshared'
     });
@@ -449,7 +451,7 @@ export async function createCourseFromTemplate(templateId: string, orgId: string
   await requireUsableTemplate(templateId, orgId);
   const slug = await generateUniqueCourseSlug(slugifyTitle(title));
 
-  return cloneCourse(templateId, {
+  const created = await cloneCourse(templateId, {
     title,
     userId,
     slug,
@@ -459,4 +461,7 @@ export async function createCourseFromTemplate(templateId: string, orgId: string
     templateId,
     setSourceIds: true
   });
+  await seedTemplateSettingBaseline(created.id, templateId);
+
+  return created;
 }

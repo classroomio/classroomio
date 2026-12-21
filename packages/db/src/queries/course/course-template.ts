@@ -368,15 +368,15 @@ export async function setCourseTemplateShareScope(
 ) {
   const [updated] = await dbClient
     .update(schema.course)
-    .set({ templateShareScope: scope, updatedAt: new Date().toISOString() })
+    .set({ templateShareScope: scope })
     .where(eq(schema.course.id, courseId))
     .returning({ id: schema.course.id, templateShareScope: schema.course.templateShareScope });
 
   return updated ?? null;
 }
 
-/** Every course created from a template, with the organization that owns the copy. */
-export async function listTemplateLinkedCopies(templateId: string, dbClient: DbOrTxClient = db) {
+/** Every course created from a template inside the template owner's account, with the organization that owns the copy. */
+export async function listTemplateLinkedCopies(templateId: string, familyRootId: string, dbClient: DbOrTxClient = db) {
   return await dbClient
     .select({
       courseId: schema.course.id,
@@ -391,7 +391,8 @@ export async function listTemplateLinkedCopies(templateId: string, dbClient: DbO
       and(
         eq(schema.course.templateId, templateId),
         eq(schema.course.isTemplate, false),
-        ne(schema.course.status, 'DELETED')
+        ne(schema.course.status, 'DELETED'),
+        familyScopeCondition(familyRootId)
       )
     );
 }

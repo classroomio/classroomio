@@ -48,4 +48,13 @@ describe('selectTemplatePushUnits', () => {
 
     expect(result).toEqual({ unitIds: [], settingKeys: [], skippedTitles: ['lesson-a'] });
   });
+
+  it('never pushes per-organization settings', () => {
+    const result = selectTemplatePushUnits({
+      units: [],
+      settings: [{ key: 'pricing' }, { key: 'selfEnrollment' }, { key: 'description' }] as never
+    });
+
+    expect(result.settingKeys).toEqual(['description']);
+  });
 });
