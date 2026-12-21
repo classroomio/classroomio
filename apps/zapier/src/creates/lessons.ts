@@ -39,7 +39,13 @@ async function findLastSectionId(z: ZObject, courseId: string): Promise<string |
   return (last.data as PaginatedBody<{ id: string }>).data[0]?.id;
 }
 
-async function addLessonNote(z: ZObject, courseId: string, lesson: TPublicApiLessonResponse, content: string) {
+async function addLessonNote(
+  z: ZObject,
+  courseId: string,
+  lesson: TPublicApiLessonResponse,
+  content: string,
+  releasePending: boolean
+) {
   const route = apiRoute('addLessonBlock', { courseId, lessonId: lesson.id });
   const html = toHtmlContent(content);
   const body = { type: 'note', content: html };
@@ -48,9 +54,33 @@ async function addLessonNote(z: ZObject, courseId: string, lesson: TPublicApiLes
     await z.request({ ...route, body });
   } catch (error) {
     const reason = readErrorReason(error);
+    const recovery = releasePending
+      ? 'Add the content in ClassroomIO and release the lesson there.'
+      : 'Add the content in ClassroomIO.';
 
     throw new z.errors.HaltedError(
-      `The lesson "${lesson.title}" was created, but its content could not be saved: ${reason}. Add the content in ClassroomIO.`
+      `The lesson "${lesson.title}" was created, but its content could not be saved: ${reason}. ${recovery}`
+    );
+  }
+}
+
+async function releaseLesson(
+  z: ZObject,
+  courseId: string,
+  lesson: TPublicApiLessonResponse
+): Promise<TPublicApiLessonResponse> {
+  const route = apiRoute('updateLesson', { courseId, lessonId: lesson.id });
+  const body = { isUnlocked: true };
+
+  try {
+    const response = await z.request({ ...route, body });
+
+    return response.data.data as TPublicApiLessonResponse;
+  } catch (error) {
+    const reason = readErrorReason(error);
+
+    throw new z.errors.HaltedError(
+      `The lesson "${lesson.title}" was created and its content saved, but it could not be released to students: ${reason}. Release it in ClassroomIO.`
     );
   }
 }
@@ -115,7 +145,9 @@ export const createLesson = defineCreate({
       const route = apiRoute('createLesson', { courseId });
       const title = String(bundle.inputData.title).trim();
       const videos = video ? [{ type: 'upload', assetId: video.assetId }] : undefined;
-      const body = { title, sectionId, isUnlocked, videos };
+      const content = readString(bundle.inputData.content);
+      const createdIsUnlocked = content ? false : isUnlocked;
+      const body = { title, sectionId, isUnlocked: createdIsUnlocked, videos };
 
       let response;
 
@@ -132,10 +164,15 @@ export const createLesson = defineCreate({
       }
 
       const lesson = response.data.data as TPublicApiLessonResponse;
-      const content = readString(bundle.inputData.content);
 
       if (content) {
-        await addLessonNote(z, courseId, lesson, content);
+        const releasePending = isUnlocked;
+
+        await addLessonNote(z, courseId, lesson, content, releasePending);
+
+        if (releasePending) {
+          return releaseLesson(z, courseId, lesson);
+        }
       }
 
       return lesson;

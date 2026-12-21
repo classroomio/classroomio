@@ -5,9 +5,8 @@ const OTHER_TAG_NAMES =
   'area|audio|bdi|bdo|canvas|data|defs|desc|dialog|ellipse|fieldset|g|hgroup|label|legend|line|map|marker|mask|menu|metadata|meter|output|path|pattern|picture|polygon|polyline|progress|rect|ruby|rp|rt|samp|search|slot|source|stop|svg|symbol|template|text|time|title|track|tspan|use|var|video|view|wbr|circle|clippath|image|lineargradient|radialgradient';
 const HTML_TAG = new RegExp(`<\\/?(${BLOCK_TAG_NAMES}|${INLINE_TAG_NAMES}|${OTHER_TAG_NAMES})(\\s[^>]*)?\\/?>`, 'i');
 const BLOCK_TAG = new RegExp(`^<\\/?(${BLOCK_TAG_NAMES})(?:\\s(?:[^>"']|"[^"]*"|'[^']*')*)?\\/?>$`, 'i');
-const RAW_ELEMENT =
-  /(<pre\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/pre\s*>|<svg\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/svg\s*>)/i;
-const RAW_ELEMENT_START = /^<(pre|svg)\b/i;
+const RAW_TAG_NAMES = new Set(['pre', 'svg']);
+const TAG_NAME = /^<(\/?)\s*([A-Za-z][A-Za-z0-9-]*)/;
 const LINE_BREAK_RUN = /[ \t]*\n(?:[ \t]*\n)*[ \t]*/g;
 
 function escapeHtml(text: string): string {
@@ -89,16 +88,52 @@ function tokenizeHtml(html: string): THtmlToken[] {
   return tokens;
 }
 
+type TTagName = { name: string; isClosing: boolean; isSelfClosing: boolean };
+
+function readTagName(tag: string): TTagName | null {
+  const match = TAG_NAME.exec(tag);
+
+  if (!match) return null;
+
+  return { name: match[2].toLowerCase(), isClosing: match[1] === '/', isSelfClosing: tag.endsWith('/>') };
+}
+
 function isBlockTag(token: THtmlToken | undefined): boolean {
-  return token?.kind === 'tag' && BLOCK_TAG.test(token.value);
+  if (token?.kind !== 'tag') return false;
+
+  return BLOCK_TAG.test(token.value) || readTagName(token.value)?.name === 'svg';
 }
 
 function keepTypedLineBreaks(html: string): string {
   const tokens = tokenizeHtml(html);
+  let rawTagName: string | null = null;
+  let rawDepth = 0;
 
   return tokens
     .map((token, tokenIndex) => {
-      if (token.kind !== 'text') return token.value;
+      if (token.kind === 'tag') {
+        const tagName = readTagName(token.value);
+
+        if (tagName && RAW_TAG_NAMES.has(tagName.name)) {
+          if (rawTagName === null) {
+            if (!tagName.isClosing && !tagName.isSelfClosing) {
+              rawTagName = tagName.name;
+              rawDepth = 1;
+            }
+          } else if (tagName.name === rawTagName) {
+            if (tagName.isClosing) {
+              rawDepth -= 1;
+              if (rawDepth === 0) rawTagName = null;
+            } else if (!tagName.isSelfClosing) {
+              rawDepth += 1;
+            }
+          }
+        }
+
+        return token.value;
+      }
+
+      if (rawTagName !== null) return token.value;
 
       const previousToken = tokens[tokenIndex - 1];
       const nextToken = tokens[tokenIndex + 1];
@@ -131,8 +166,5 @@ export function toHtmlContent(content: string): string {
 
   if (!HTML_TAG.test(normalized)) return plainTextToHtml(normalized);
 
-  return normalized
-    .split(RAW_ELEMENT)
-    .map((part) => (RAW_ELEMENT_START.test(part) ? part : keepTypedLineBreaks(part)))
-    .join('');
+  return keepTypedLineBreaks(normalized);
 }

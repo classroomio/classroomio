@@ -43,6 +43,24 @@ describe('toHtmlContent', () => {
     expect(toHtmlContent(content)).toBe(content);
   });
 
+  it('preserves the complete outer SVG when SVG elements are nested', () => {
+    expect(toHtmlContent('<svg><svg></svg><text>line one\nline two</text></svg>After\nmore')).toBe(
+      '<svg><svg></svg><text>line one\nline two</text></svg>After<br>more'
+    );
+  });
+
+  it('does not start an SVG diagram inside a quoted attribute value', () => {
+    expect(toHtmlContent('<a title="first\nvalue<svg>">Guide</a>\nNext\n<svg></svg>')).toBe(
+      '<a title="first\nvalue<svg>">Guide</a><br>Next\n<svg></svg>'
+    );
+  });
+
+  it('still converts line breaks after a self-closing SVG', () => {
+    expect(toHtmlContent('<svg/>Week 1\nRead the guide\nThen practice')).toBe(
+      '<svg/>Week 1<br>Read the guide<br>Then practice'
+    );
+  });
+
   it('leaves laid-out HTML and preformatted text unchanged', () => {
     const html = '<p>Hello</p>\n<p>World</p>\n<pre>line one\nline two</pre>';
 
