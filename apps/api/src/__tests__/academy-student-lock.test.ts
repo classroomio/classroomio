@@ -14,7 +14,11 @@ import {
   getStudentLockTargetBySiteName
 } from '@cio/db/queries/account';
 import { studentLockGate } from '@api/middlewares/student-lock';
-import { assertStudentLockAllows, isStudentLockActive } from '@api/services/account/student-lock';
+import {
+  assertStudentLockAllows,
+  clearStudentLockTargetCache,
+  isStudentLockActive
+} from '@api/services/account/student-lock';
 import { ROLE } from '@cio/utils/constants';
 
 const CHILD_ID = '11111111-1111-4111-8111-111111111111';
@@ -62,6 +66,7 @@ describe('assertStudentLockAllows', () => {
 
 describe('studentLockGate', () => {
   beforeEach(() => {
+    clearStudentLockTargetCache();
     vi.mocked(getStudentLockTargetById).mockReset();
     vi.mocked(getStudentLockTargetBySiteName).mockReset();
   });
@@ -112,6 +117,16 @@ describe('studentLockGate', () => {
     const response = await buildApp({}).request('/ping?siteName=child');
 
     expect(response.status).toBe(403);
+  });
+
+  it('looks the academy up once for repeated requests within the cache window', async () => {
+    vi.mocked(getStudentLockTargetById).mockResolvedValue({ id: CHILD_ID, studentLockAt: null });
+    const app = buildApp({ [CHILD_ID]: ROLE.STUDENT });
+
+    await app.request('/ping', { headers: { 'cio-org-id': CHILD_ID } });
+    await app.request('/ping', { headers: { 'cio-org-id': CHILD_ID } });
+
+    expect(getStudentLockTargetById).toHaveBeenCalledTimes(1);
   });
 
   it('skips the lookup for a header naming an academy the caller does not belong to', async () => {

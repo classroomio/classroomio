@@ -3,6 +3,7 @@ import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import { lockAccountRoot } from '@cio/db/queries/limits';
+import { assertVideoUploadPlan } from '../organization/plan-features';
 import { assertStorageCapacityOrThrow } from './storage-limit';
 import { startMediaJob } from '../jobs/media-jobs';
 import type {
@@ -62,6 +63,8 @@ import {
   deleteFromS3,
   generateTranscriptVttPresignedUrl,
   generateUploadPresignedUrl,
+  headDocumentObject,
+  headVideoObject,
   TRANSCRIPT_VTT_PRESIGN_SECONDS
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
@@ -490,7 +493,7 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
     thumbnailUrl: data.thumbnailUrl ?? null,
     durationSeconds: data.durationSeconds ?? null,
     aspectRatio: data.aspectRatio ?? null,
-    isExternal: data.isExternal,
+    isExternal: data.provider === 'upload' ? false : data.isExternal,
     status: 'active' as const,
     metadata: data.metadata ?? {},
     createdByProfileId: profileId
@@ -498,9 +501,30 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
 }
 
 function getStoredUploadBytes(data: TAssetCreateUpload): number {
-  if (data.isExternal || data.provider !== 'upload') return 0;
+  if (data.provider !== 'upload') return 0;
 
   return data.byteSize ?? 0;
+}
+
+/**
+ * For an uploaded video or document with a storage key, replaces the client-reported size with the size of the object
+ * in storage, so a missing or understated `byteSize` cannot dodge the storage limit.
+ */
+async function assertVideoUploadAllowed(orgId: string, data: Pick<TAssetCreateUpload, 'provider' | 'kind'>) {
+  if (data.provider !== 'upload' || data.kind !== 'video') return;
+
+  await assertVideoUploadPlan(orgId);
+}
+
+async function withMeasuredUploadBytes(data: TAssetCreateUpload): Promise<TAssetCreateUpload> {
+  if (data.provider !== 'upload' || !data.storageKey) return data;
+  if (data.kind !== 'video' && data.kind !== 'document') return data;
+
+  const head =
+    data.kind === 'video' ? await headVideoObject(data.storageKey) : await headDocumentObject(data.storageKey);
+  if (!head.exists) return data;
+
+  return { ...data, byteSize: head.byteSize };
 }
 
 async function reserveUploadCapacity(orgId: string, data: TAssetCreateUpload, dbClient: DbOrTxClient): Promise<void> {
@@ -533,8 +557,11 @@ function scheduleAssetBackgroundWork(orgId: string, profileId: string, asset: TA
   queueVimeoBackfill(asset);
 }
 
-export async function createAssetFromUploadService(orgId: string, profileId: string, data: TAssetCreateUpload) {
+export async function createAssetFromUploadService(orgId: string, profileId: string, input: TAssetCreateUpload) {
   try {
+    await assertVideoUploadAllowed(orgId, input);
+    const data = await withMeasuredUploadBytes(input);
+
     if (data.provider === 'upload' && data.storageKey) {
       await assertStorageKeyOwnedByOrg(orgId, data.storageKey);
     }
@@ -570,7 +597,9 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
       await assertStorageKeyOwnedByOrg(orgId, input.asset.storageKey);
     }
 
-    const assetValues = buildAssetValues(orgId, profileId, input.asset);
+    await assertVideoUploadAllowed(orgId, input.asset);
+    const measuredAsset = await withMeasuredUploadBytes(input.asset);
+    const assetValues = buildAssetValues(orgId, profileId, measuredAsset);
     const usageValues = {
       organizationId: orgId,
       targetType: input.attach.targetType,
@@ -581,7 +610,7 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
       createdByProfileId: profileId
     };
     const result = await db.transaction(async (tx) => {
-      await reserveUploadCapacity(orgId, input.asset, tx);
+      await reserveUploadCapacity(orgId, measuredAsset, tx);
 
       return createAssetAndUsage(assetValues, usageValues, tx);
     });
@@ -1482,6 +1511,7 @@ function contentTypeFor(path: string, overrides?: Record<string, string>): strin
 }
 
 export async function initHlsAssetService(orgId: string, profileId: string, data: TInitHlsAsset) {
+  await assertVideoUploadPlan(orgId);
   await assertStorageCapacityOrThrow(orgId, data.byteSize);
 
   try {
@@ -1562,6 +1592,41 @@ export async function batchPresignHlsService(
   }
 }
 
+async function sumHlsAssetBytes(bucket: string, prefix: string): Promise<number> {
+  const { ListObjectsV2Command } = await import('@aws-sdk/client-s3');
+  const client = getS3Client();
+
+  let total = 0;
+  let continuationToken: string | undefined;
+  do {
+    const list = await client.send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken })
+    );
+    total += (list.Contents ?? []).reduce((sum, entry) => sum + (entry.Size ?? 0), 0);
+    continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return total;
+}
+
+async function rejectHlsAssetOverLimit(
+  orgId: string,
+  assetId: string,
+  bucket: string,
+  prefix: string,
+  error: unknown
+): Promise<never> {
+  try {
+    await deleteHlsAssetObjects(bucket, prefix);
+  } catch (cleanupError) {
+    console.error('finalizeHlsAssetService: failed to delete rejected HLS objects', cleanupError);
+  }
+
+  await deleteAsset(assetId, orgId);
+
+  throw error;
+}
+
 export async function finalizeHlsAssetService(
   orgId: string,
   assetId: string,
@@ -1605,12 +1670,28 @@ export async function finalizeHlsAssetService(
       hls1080Status
     };
 
+    const measuredBytes = await sumHlsAssetBytes(config.bucketVideos, prefix);
+    if (measuredBytes <= 0) {
+      throw new AppError('No uploaded HLS files found for this asset', ErrorCodes.VALIDATION_ERROR, 409);
+    }
+
+    const reservedBytes = Number(asset.byteSize ?? 0);
+    try {
+      await assertStorageCapacityOrThrow(orgId, Math.max(0, measuredBytes - reservedBytes));
+    } catch (error) {
+      if (error instanceof AppError && error.code === ErrorCodes.STORAGE_LIMIT_REACHED) {
+        return await rejectHlsAssetOverLimit(orgId, assetId, config.bucketVideos, prefix, error);
+      }
+
+      throw error;
+    }
+
     const updated = await finalizeHlsAssetQuery(assetId, orgId, {
       manifestKey: data.manifestKey,
       audioKey: data.audioKey ?? null,
       durationSeconds: data.durationSeconds != null ? Math.round(data.durationSeconds) : null,
       aspectRatio: data.aspectRatio ?? null,
-      byteSize: data.byteSize,
+      byteSize: measuredBytes,
       thumbnailUrl,
       thumbnailCandidates,
       metadata

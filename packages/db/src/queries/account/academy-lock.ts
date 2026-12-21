@@ -159,3 +159,15 @@ export async function getStudentLockTargetByCourseId(courseId: string, dbClient:
 
   return row ?? null;
 }
+
+/** The organization that owns a cohort, found by the cohort id. */
+export async function getStudentLockTargetByCohortId(cohortId: string, dbClient: DbOrTxClient = db) {
+  const [row] = await dbClient
+    .select({ id: schema.organization.id, studentLockAt: schema.organization.studentLockAt })
+    .from(schema.cohort)
+    .innerJoin(schema.organization, eq(schema.cohort.organizationId, schema.organization.id))
+    .where(eq(schema.cohort.id, cohortId))
+    .limit(1);
+
+  return row ?? null;
+}

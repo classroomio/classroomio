@@ -3,6 +3,7 @@ import { Context, Next } from 'hono';
 import { ErrorCodes, handleError } from '@api/utils/errors';
 import { getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
 import { ROLE } from '@cio/utils/constants';
+import { assertOrgOpenToViewer } from '@api/services/account/student-lock';
 import { requireLearningPathContext } from './learning-path-context';
 
 /**
@@ -21,6 +22,8 @@ export const learningPathMemberMiddleware = async (c: Context, next: Next) => {
 
     const { context } = resolved;
     const { path, orgRoles, userId } = context;
+
+    await assertOrgOpenToViewer(path.organizationId, orgRoles?.[path.organizationId]);
 
     if (orgRoles?.[path.organizationId] === ROLE.ADMIN) {
       c.set('learningPath', path);

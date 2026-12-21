@@ -145,7 +145,7 @@ export type TAssetThumbnailSelect = z.infer<typeof ZAssetThumbnailSelect>;
 
 export const ZInitHlsAsset = z.object({
   fileName: z.string().min(1),
-  byteSize: z.coerce.number().int().min(0),
+  byteSize: z.coerce.number().int().min(1),
   mimeType: z.string().min(1),
   title: z.string().optional()
 });

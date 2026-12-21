@@ -94,8 +94,10 @@ export async function reconcileAccountAcademyLocks(rootId: string, now: Date = n
       idempotencyKey
     });
   } catch (error) {
+    console.error(`Failed to notify the owner of account ${rootId} about academy student locks:`, error);
     await rollBackNewLocks();
-    throw error;
+
+    return result;
   }
 
   if (!result.ownerNotified) await rollBackNewLocks();
@@ -112,10 +114,14 @@ export async function runOrganizationGraceCheck(): Promise<GraceCheckResult> {
   const marked: AccountLockResult[] = [];
 
   for (const rootId of rootIds) {
-    const result = await reconcileAccountAcademyLocks(rootId);
+    try {
+      const result = await reconcileAccountAcademyLocks(rootId);
 
-    if (result.excess > 0 || result.clearedAcademyIds.length > 0) {
-      marked.push(result);
+      if (result.excess > 0 || result.clearedAcademyIds.length > 0) {
+        marked.push(result);
+      }
+    } catch (error) {
+      console.error(`Academy lock reconcile failed for account ${rootId}:`, error);
     }
   }
 

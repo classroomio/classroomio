@@ -65,6 +65,11 @@ export async function assertOrgPlanFeature(
   }
 }
 
+/** Throws 403 UPGRADE_REQUIRED (field 'videoUpload') when the org's plan lacks video uploads. */
+export async function assertVideoUploadPlan(orgId: string, dbClient: DbOrTxClient = db): Promise<void> {
+  await assertOrgPlanFeature(orgId, PLAN_FEATURE.VIDEO_UPLOAD, 'Uploading videos requires a paid plan', dbClient);
+}
+
 /**
  * Throws 403 UPGRADE_REQUIRED (field 'scorm') unless the org is on Growth or above. Self-hosted deployments are
  * gated by their license instead.

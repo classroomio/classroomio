@@ -1,11 +1,11 @@
 import * as schema from '@db/schema';
 
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, gte, inArray, sql } from 'drizzle-orm';
 
-import { ROLE } from '@cio/utils/constants';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
 import { db } from '@cio/db/drizzle';
 import { listAccountOrgIds, listOrganizationActivity } from '@cio/db/queries/account';
+import { countStudentsByOrganization } from '@cio/db/queries/limits';
 import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 
 export type AccountUsage = {
@@ -30,20 +30,8 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
 
   const since = startOfCurrentMonth().toISOString();
 
-  const [learnerRows, tokenRows, activityRows, seats] = await Promise.all([
-    db
-      .select({
-        organizationId: schema.organizationmember.organizationId,
-        c: count()
-      })
-      .from(schema.organizationmember)
-      .where(
-        and(
-          inArray(schema.organizationmember.organizationId, orgIds),
-          eq(schema.organizationmember.roleId, ROLE.STUDENT)
-        )
-      )
-      .groupBy(schema.organizationmember.organizationId),
+  const [learnerByOrg, tokenRows, activityRows, seats] = await Promise.all([
+    countStudentsByOrganization(orgIds),
     db
       .select({
         orgId: schema.aiTokenUsage.orgId,
@@ -58,11 +46,6 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
 
   const activityByOrg = new Map(activityRows.map((row) => [row.organizationId, row]));
 
-  const learnerByOrg = new Map<string, number>();
-  for (const row of learnerRows) {
-    learnerByOrg.set(row.organizationId, row.c);
-  }
-
   const tokensByOrg = new Map<string, number>();
   for (const row of tokenRows) {
     if (row.orgId) tokensByOrg.set(row.orgId, Number(row.tokens) || 0);
@@ -76,12 +59,11 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
     tokensUsedThisMonth: tokensByOrg.get(orgId) ?? 0
   }));
 
-  const learnerCount = perOrganization.reduce((sum, row) => sum + row.learnerCount, 0);
   const tokensUsedThisMonth = perOrganization.reduce((sum, row) => sum + row.tokensUsedThisMonth, 0);
 
   return {
     organizationCount: orgIds.length,
-    learnerCount,
+    learnerCount: seats.used,
     learnerLimit: Number.isFinite(seats.limit) ? seats.limit : null,
     tokensUsedThisMonth,
     perOrganization
