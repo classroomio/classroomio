@@ -7,7 +7,6 @@ import {
   listAccountOrgIdsFor,
   lockAccountRoot
 } from '@cio/db/queries/limits';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { isPaymentBlocked } from '@cio/utils/plans';
 
 import { env } from '../../config/env';
@@ -71,9 +70,9 @@ export async function checkStudentCapacity(
 
   await lockAccountRoot(orgId, dbClient);
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
-  const paymentBlocked = isPaymentBlocked(activePlan);
   const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const activePlan = effective.plan;
+  const paymentBlocked = isPaymentBlocked(activePlan);
   const limit = effective.limits.students.limit;
 
   if (!paymentBlocked && !Number.isFinite(limit)) return null;

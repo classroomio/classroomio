@@ -36,7 +36,7 @@ import {
 } from '@cio/core/services/organization/supersede-invites';
 import type { TOrganizationInvite } from '@cio/db/types';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
 import { enqueueTransactionalEmail, enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs';
 import {
   addCohortMembers,
@@ -67,7 +67,7 @@ import {
   revokeActiveOrganizationInvitesByEmails,
   revokeOrganizationInvitesByIds
 } from '@cio/db/queries/organization';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { getOrganizationCanRemoveBranding, buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { recordOrganizationInviteAudits } from './invite';
 import {
   getCourseGroupIds,
@@ -319,8 +319,7 @@ async function enrollAudienceStudentProfilesInCourses(
   const loginUrl = getDashboardBaseUrl(organization);
 
   if (shouldSendEmail && toInsert.length > 0) {
-    const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
-    const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+    const branding = await buildOrgEmailBranding({ ...organization, id: orgId });
     const icsByGroupId = new Map(
       await Promise.all(courseGroups.map(async (cg) => [cg.groupId, await getWelcomeSessionIcs(cg.courseId)] as const))
     );
@@ -481,8 +480,7 @@ async function enrollAudienceStudentProfilesInCohorts(
   let emailsSent = 0;
 
   if (shouldSendEmail && toInsert.length > 0) {
-    const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
-    const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+    const branding = await buildOrgEmailBranding({ ...organization, id: orgId });
     const welcomePairs = toInsert.filter((pair) => profileEmailMap.get(pair.profileId));
     const outcomes = await enqueueTransactionalEmails(
       'studentCohortWelcome',
@@ -872,8 +870,7 @@ async function sendStudentOrgInvites(
   }
 
   const names = await resolveInviteAccessNames(orgId, issued);
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(orgId);
-  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+  const branding = await buildOrgEmailBranding({ ...organization, id: orgId });
   const emailOutcomes = await mapWithConcurrency(issued, EMAIL_SEND_CONCURRENCY, async (invite) => {
     const email = (invite.email ?? '').toLowerCase();
     const token = invites.tokenByEmail.get(email)!;

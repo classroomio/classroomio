@@ -166,7 +166,6 @@ export const ZSyncOrgAddon = z.object({
   orgId: z.uuid(),
   subscriptionId: z.string().min(1),
   productId: z.string().min(1),
-  productMetadata: z.record(z.string(), z.unknown()),
   seats: z.number().int().positive().nullable(),
   status: z.string().min(1),
   currentPeriodEnd: z.string().nullable(),

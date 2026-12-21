@@ -21,7 +21,7 @@ import {
   selectOrganizationInviteWithOrgByTokenHash,
   setLinkInviteRevoked
 } from '@cio/db/queries/organization';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { scheduleCourseRoleReconcile } from '@cio/core/services/organization/course-roles';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/emit';
@@ -47,7 +47,7 @@ import {
   setProfileFullnameIfUnset
 } from '@cio/db/queries/auth/profile';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { buildEmailBranding, buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
+import { buildEmailFromName, sanitizeEmailSubject } from '@cio/email';
 import { ensureComplianceEnrollmentRecordsForProfiles } from '../course/compliance';
 import { assertStudentCapacityOrThrow } from './student-limit';
 import { accountAlreadyHoldsTeamSeat, assertTeamMemberCapacityOrThrow } from './team-limit';
@@ -543,8 +543,7 @@ export async function inviteTeamMembers(
   const inviterProfile = invitedByProfileId ? await getProfileById(invitedByProfileId) : null;
   const inviterName = inviterProfile?.fullname?.trim() || undefined;
   const expiryLabel = getExpiryLabel(expiresAt);
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
-  const branding = buildEmailBranding({ ...organization, canRemoveBranding });
+  const branding = await buildOrgEmailBranding(organization);
   const from = buildEmailFromName(`${organization.name} (via ClassroomIO.com)`);
   const subject = sanitizeEmailSubject(`You have been invited to join ${organization.name} on ClassroomIO`);
   const failedEmails = new Set<string>();

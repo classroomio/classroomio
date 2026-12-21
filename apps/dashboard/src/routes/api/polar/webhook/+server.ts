@@ -9,7 +9,7 @@ import {
   TOKEN_PACK,
   getPlanForPolarProductId,
   getTranscriptionPackForProductId,
-  readAddonProductGrant
+  getAddonProductGrant
 } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
@@ -157,7 +157,6 @@ async function syncOrgAddon(type: string, data: SubscriptionData) {
     orgId,
     subscriptionId: data.id,
     productId,
-    productMetadata: data.product?.metadata ?? {},
     seats: data.seats ?? null,
     status: type === 'subscription.revoked' ? 'revoked' : data.status,
     currentPeriodEnd: data.currentPeriodEnd ?? null,
@@ -400,7 +399,7 @@ async function onPayload(payload: PolarWebhookPayload) {
     return;
   }
 
-  if (readAddonProductGrant(data.product?.metadata)) {
+  if (getAddonProductGrant(data.productId ?? data.product?.id)) {
     if (payload.type.startsWith('subscription.')) {
       await syncOrgAddon(payload.type, data);
     }

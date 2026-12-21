@@ -1,5 +1,5 @@
 import { Polar } from '@polar-sh/sdk';
-import { TRANSCRIPTION_PACK_CHECKOUT_KIND, getTranscriptionPack } from '@cio/utils/plans';
+import { getTranscriptionPack } from '@cio/utils/plans';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { canBuyTranscriptionMinutes, getAccountOrganizations } from '$features/settings/api/billing.server';
@@ -60,7 +60,6 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
     customerEmail: locals.user.email,
     successUrl: successUrl.toString(),
     metadata: {
-      kind: TRANSCRIPTION_PACK_CHECKOUT_KIND,
       orgId: access.orgId,
       orgSlug: access.orgSlug,
       triggeredBy: locals.user.id

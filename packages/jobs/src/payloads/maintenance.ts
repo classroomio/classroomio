@@ -68,7 +68,6 @@ export const ZAdmitMediaJobPayload = z.object({
   assetId: z.string().min(1),
   storageKey: z.string().min(1),
   triggeredByProfileId: z.string().min(1).nullable(),
-  withTranscription: z.boolean().optional(),
   kind: z.enum(['pipeline', 'transcription']).default('pipeline')
 });
 export type TAdmitMediaJobInput = z.input<typeof ZAdmitMediaJobPayload>;

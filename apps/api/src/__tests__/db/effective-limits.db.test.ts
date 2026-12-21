@@ -19,6 +19,7 @@ import { deleteSecondaryOrganization } from '@cio/db/queries/account';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
+import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -56,8 +57,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     return {
       orgId: childId,
       subscriptionId: `sub-${parentId}`,
-      productId: 'product-extra-org',
-      productMetadata: { feature: 'academies', amount: '1' },
+      productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
       seats,
       status,
       currentPeriodEnd: null,
@@ -373,8 +373,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     const storageEvent = (subscriptionId: string, status: string, seats: number | null) => ({
       ...addonEvent(status, seats),
       subscriptionId,
-      productId: 'product-extra-storage',
-      productMetadata: { feature: 'storageBytes', amount: String(oneTerabyte) }
+      productId: EXTRA_STORAGE_ADDON_PRODUCT_ID
     });
 
     const synced = await syncOrganizationAddon(storageEvent(`sub-storage-a-${parentId}`, 'active', 2));

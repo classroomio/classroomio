@@ -63,13 +63,3 @@ export function formatStorageBytes(bytes: number): string {
 
   return `${value} ${unit.label}`;
 }
-
-export const PLAN_LIMITS: Record<PlanLimitResource, Record<string, number>> = Object.fromEntries(
-  PLAN_LIMIT_RESOURCES.map((resource) => {
-    const limits = Object.fromEntries(
-      Object.values(PLAN).map((planName) => [planName, getPlanLimit(resource, planName)])
-    );
-
-    return [resource, limits];
-  })
-) as Record<PlanLimitResource, Record<string, number>>;

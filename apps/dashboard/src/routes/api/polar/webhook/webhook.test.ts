@@ -57,7 +57,13 @@ vi.mock('@cio/utils/plans', async () => {
   return { ...actual, getPlanForPolarProductId: mocks.getPlanForPolarProductId };
 });
 
-import { LEGACY_POLAR_PRODUCT_IDS, TRANSCRIPTION_PACKS, buildPolarProductPlanMap } from '@cio/utils/plans';
+import {
+  EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+  EXTRA_STORAGE_ADDON_PRODUCT_ID,
+  LEGACY_POLAR_PRODUCT_IDS,
+  TRANSCRIPTION_PACKS,
+  buildPolarProductPlanMap
+} from '@cio/utils/plans';
 import { POST } from './+server';
 
 const EA_MONTHLY_PRODUCT_ID = LEGACY_POLAR_PRODUCT_IDS.EARLY_ADOPTER.monthly;
@@ -185,23 +191,17 @@ describe('POST /api/polar/webhook plan resolution', () => {
 });
 
 describe('POST /api/polar/webhook add-on subscriptions', () => {
-  const ADDON_PRODUCT_METADATA = { feature: 'academies', amount: '1' };
-
-  function addonEvent(
-    type: string,
-    overrides: Record<string, unknown> = {},
-    productMetadata: object = ADDON_PRODUCT_METADATA
-  ) {
+  function addonEvent(type: string, overrides: Record<string, unknown> = {}) {
     return {
       type,
       data: {
         id: 'sub_addon',
         status: 'active',
-        productId: 'addon-product',
+        productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
         seats: 2,
         currentPeriodEnd: '2027-01-13T00:00:00.000Z',
         metadata: { orgId: 'org_1', triggeredBy: '2519', kind: 'addon' },
-        product: { id: 'addon-product', metadata: productMetadata },
+        product: { id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, metadata: {} },
         ...overrides
       }
     };
@@ -223,8 +223,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
       expect.objectContaining({
         orgId: 'org_1',
         subscriptionId: 'sub_addon',
-        productId: 'addon-product',
-        productMetadata: ADDON_PRODUCT_METADATA,
+        productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
         seats: 2,
         status: 'active',
         currentPeriodEnd: '2027-01-13T00:00:00.000Z'
@@ -235,19 +234,20 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     expect(mocks.updateOrgPlan).not.toHaveBeenCalled();
   });
 
-  it('syncs a 1 TB storage add-on subscription with the storage product metadata', async () => {
-    const storageMetadata = { feature: 'storageBytes', amount: '1099511627776' };
-
+  it('syncs a 1 TB storage add-on subscription by its product id', async () => {
     const response = await deliver(
-      addonEvent('subscription.created', { productId: 'storage-product', seats: 1 }, storageMetadata)
+      addonEvent('subscription.created', {
+        productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
+        product: { id: EXTRA_STORAGE_ADDON_PRODUCT_ID, metadata: {} },
+        seats: 1
+      })
     );
 
     expect(response.status).toBe(200);
     expect(mocks.syncAddon).toHaveBeenCalledWith(
       expect.objectContaining({
         orgId: 'org_1',
-        productId: 'storage-product',
-        productMetadata: storageMetadata,
+        productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
         seats: 1,
         status: 'active'
       })

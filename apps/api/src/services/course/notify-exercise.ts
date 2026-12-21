@@ -2,8 +2,8 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getCourseById, getCourseWithOrgData } from '@cio/db/queries/course';
 import { getExerciseById } from '@cio/db/queries/exercise';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { QUEUE_NAMES, enqueueNotifyCourseExercise, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
 
 const NOTIFY_DOMAIN = 'notify-course-exercise';
@@ -54,12 +54,11 @@ export async function notifyCourseExerciseService(courseId: string, exerciseId: 
   }
 
   const orgName = orgData.orgName || 'ClassroomIO';
-  const canRemoveBranding = await getOrganizationCanRemoveBranding(orgData.orgId);
-  const branding = buildEmailBranding({
+  const branding = await buildOrgEmailBranding({
+    id: orgData.orgId,
     name: orgData.orgName,
     avatarUrl: orgData.orgAvatarUrl,
-    theme: orgData.orgTheme,
-    canRemoveBranding
+    theme: orgData.orgTheme
   });
 
   const jobId = await enqueueNotifyCourseExercise({

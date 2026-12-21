@@ -7,7 +7,9 @@ import {
   computeEffectiveLimit,
   getLimitReachedAction,
   getPlanLimit,
-  readAddonProductGrant
+  EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+  EXTRA_STORAGE_ADDON_PRODUCT_ID,
+  getAddonProductGrant
 } from '../src/plans';
 
 describe('computeEffectiveLimit', () => {
@@ -72,26 +74,25 @@ describe('getLimitReachedAction', () => {
   });
 });
 
-describe('readAddonProductGrant', () => {
-  it('reads the feature and amount from product metadata', () => {
-    expect(readAddonProductGrant({ feature: 'academies', amount: '1' })).toEqual({
+describe('getAddonProductGrant', () => {
+  it('grants one organization per extra-organization unit', () => {
+    expect(getAddonProductGrant(EXTRA_ORGANIZATION_ADDON_PRODUCT_ID)).toEqual({
       limitKey: 'academies',
       amountPerUnit: 1
     });
   });
 
-  it('reads a 1 TB storage grant without losing precision', () => {
-    expect(readAddonProductGrant({ feature: 'storageBytes', amount: '1099511627776' })).toEqual({
+  it('grants the size the UI advertises per extra-storage unit', () => {
+    expect(getAddonProductGrant(EXTRA_STORAGE_ADDON_PRODUCT_ID)).toEqual({
       limitKey: 'storageBytes',
       amountPerUnit: EXTRA_STORAGE_ADDON.AMOUNT
     });
   });
 
-  it('refuses a product without a usable feature and amount', () => {
-    expect(readAddonProductGrant({ feature: 'academies' })).toBeNull();
-    expect(readAddonProductGrant({ amount: '1' })).toBeNull();
-    expect(readAddonProductGrant({ feature: 'academies', amount: '-3' })).toBeNull();
-    expect(readAddonProductGrant(null)).toBeNull();
+  it('grants nothing for any other product', () => {
+    expect(getAddonProductGrant('some-other-product')).toBeNull();
+    expect(getAddonProductGrant('')).toBeNull();
+    expect(getAddonProductGrant(null)).toBeNull();
   });
 });
 

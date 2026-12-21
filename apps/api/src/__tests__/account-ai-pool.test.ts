@@ -10,10 +10,6 @@ vi.mock('@cio/db/queries/agent', () => ({
   summarizePurchases: vi.fn()
 }));
 
-vi.mock('@cio/db/queries/organization', () => ({
-  getActiveOrganizationPlan: vi.fn()
-}));
-
 vi.mock('@cio/core/services/organization/effective-limits', () => ({
   getEffectiveOrgLimits: vi.fn()
 }));
@@ -21,13 +17,16 @@ vi.mock('@cio/core/services/organization/effective-limits', () => ({
 import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { getTokenBalance, recordTokenUsage } from '@cio/core/services/agent/usage';
 import { getMonthlyTokenUsage, getOrgCreditBalance, insertTokenUsageAndDrainCredits } from '@cio/db/queries/agent';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 
 const ROOT_ID = 'root-org';
 const CHILD_ID = 'child-org';
 
-function mockAccount(aiTokens: { planLimit: number; addonAmount: number; overrideAmount: number; limit: number }) {
+function mockAccount(
+  aiTokens: { planLimit: number; addonAmount: number; overrideAmount: number; limit: number },
+  payload: Record<string, unknown> | null = null
+) {
   vi.mocked(getEffectiveOrgLimits).mockResolvedValue({
+    plan: { planName: 'GROWTH', payload },
     planName: 'GROWTH',
     accountRootId: ROOT_ID,
     accountOrgIds: [ROOT_ID, CHILD_ID],
@@ -40,10 +39,6 @@ describe('account-wide AI pool', () => {
     vi.mocked(getMonthlyTokenUsage).mockReset();
     vi.mocked(getOrgCreditBalance).mockReset();
     vi.mocked(insertTokenUsageAndDrainCredits).mockReset();
-    vi.mocked(getActiveOrganizationPlan).mockResolvedValue({
-      planName: 'GROWTH',
-      payload: null
-    } as unknown as Awaited<ReturnType<typeof getActiveOrganizationPlan>>);
     mockAccount({ planLimit: 1_000, addonAmount: 0, overrideAmount: 0, limit: 1_000 });
   });
 
@@ -54,7 +49,7 @@ describe('account-wide AI pool', () => {
     const balance = await getTokenBalance(CHILD_ID);
 
     expect(getEffectiveOrgLimits).toHaveBeenCalledWith(CHILD_ID);
-    expect(getActiveOrganizationPlan).toHaveBeenCalledWith(ROOT_ID);
+    expect(getEffectiveOrgLimits).toHaveBeenCalledTimes(1);
     expect(vi.mocked(getMonthlyTokenUsage).mock.calls[0][0]).toEqual([ROOT_ID, CHILD_ID]);
     expect(vi.mocked(getOrgCreditBalance).mock.calls[0][0]).toEqual([ROOT_ID, CHILD_ID]);
     expect(balance).toEqual({ used: 400, allowance: 1_000, creditBalance: 50, remaining: 650 });
@@ -71,11 +66,7 @@ describe('account-wide AI pool', () => {
   });
 
   it('adds grants on top of a custom allowance stored on the root plan', async () => {
-    vi.mocked(getActiveOrganizationPlan).mockResolvedValue({
-      planName: 'GROWTH',
-      payload: { aiTokenAllowance: 5_000 }
-    } as unknown as Awaited<ReturnType<typeof getActiveOrganizationPlan>>);
-    mockAccount({ planLimit: 1_000, addonAmount: 500, overrideAmount: 0, limit: 1_500 });
+    mockAccount({ planLimit: 1_000, addonAmount: 500, overrideAmount: 0, limit: 1_500 }, { aiTokenAllowance: 5_000 });
     vi.mocked(getMonthlyTokenUsage).mockResolvedValue(0);
     vi.mocked(getOrgCreditBalance).mockResolvedValue(0);
 

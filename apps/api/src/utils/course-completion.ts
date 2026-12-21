@@ -5,8 +5,8 @@ import {
 } from '@cio/db/queries/course/course';
 import { setMemberCertificateEarned, setMemberCertificationEmailSent } from '@cio/db/queries/course/people';
 import { getProfileById } from '@cio/db/queries/auth';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
-import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 
 export function calcCourseProgressPercent(params: {
@@ -78,12 +78,11 @@ export function scheduleCertificationCompletionWork(params: {
         isCustomDomainVerified: courseRow.orgIsCustomDomainVerified
       });
       const certificateUrl = `${base}/courses/${courseId}/certificates`;
-      const canRemoveBranding = await getOrganizationCanRemoveBranding(courseRow.orgId);
-      const branding = buildEmailBranding({
+      const branding = await buildOrgEmailBranding({
+        id: courseRow.orgId,
         name: courseRow.orgName,
         avatarUrl: courseRow.orgAvatarUrl,
-        theme: courseRow.orgTheme,
-        canRemoveBranding
+        theme: courseRow.orgTheme
       });
 
       const enqueueResult = await enqueueTransactionalEmail('studentCourseCompletion', {

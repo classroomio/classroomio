@@ -15,6 +15,7 @@ import type { Context, Next } from 'hono';
 
 import { Hono } from '@api/utils/hono';
 import { internalAddonsRouter } from '@api/routes/internal/addons';
+import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const PARENT_ID = '22222222-2222-4222-8222-222222222222';
@@ -22,8 +23,7 @@ const PARENT_ID = '22222222-2222-4222-8222-222222222222';
 const validBody = {
   orgId: ORG_ID,
   subscriptionId: 'sub-1',
-  productId: 'product-1',
-  productMetadata: { feature: 'academies', amount: '1' },
+  productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
   seats: 2,
   status: 'active',
   currentPeriodEnd: '2027-01-01T00:00:00Z',
@@ -103,8 +103,7 @@ describe('POST /internal/addons/sync', () => {
       { Authorization: 'Bearer server-key' },
       {
         ...validBody,
-        productId: 'storage-product',
-        productMetadata: { feature: 'storageBytes', amount: '1099511627776' }
+        productId: EXTRA_STORAGE_ADDON_PRODUCT_ID
       }
     );
 
@@ -132,15 +131,13 @@ describe('POST /internal/addons/sync', () => {
     );
   });
 
-  it('refuses a product whose metadata grants nothing known', async () => {
-    const noMetadata = await syncRequest({ Authorization: 'Bearer server-key' }, { ...validBody, productMetadata: {} });
-    const unknownKey = await syncRequest(
+  it('refuses a product id that is not an add-on, whatever metadata the caller sends', async () => {
+    const response = await syncRequest(
       { Authorization: 'Bearer server-key' },
-      { ...validBody, productMetadata: { feature: 'adminAccess', amount: '1' } }
+      { ...validBody, productId: 'product-1', productMetadata: { feature: 'storageBytes', amount: '1099511627776' } }
     );
 
-    expect(noMetadata.status).toBe(400);
-    expect(unknownKey.status).toBe(400);
+    expect(response.status).toBe(400);
     expect(mocks.upsertOrganizationAddon).not.toHaveBeenCalled();
   });
 

@@ -54,7 +54,7 @@ describe('GET /api/polar/buy-transcription-minutes', () => {
       products: [pack.productId],
       customerEmail: 'admin@acme.test',
       successUrl: 'https://app.classroomio.com/org/acme/courses/1/lessons/2?minutes=success',
-      metadata: { kind: 'transcription_pack', orgId: ORG_ID, orgSlug: 'acme', triggeredBy: 'user-1' }
+      metadata: { orgId: ORG_ID, orgSlug: 'acme', triggeredBy: 'user-1' }
     });
   });
 

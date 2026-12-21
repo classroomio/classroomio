@@ -5,7 +5,6 @@ vi.mock('@cio/db/queries/account', () => ({
   createSecondaryOrganization: vi.fn(),
   deleteSecondaryOrganization: vi.fn(),
   getAccountPrimary: vi.fn(),
-  getActivePlanForPrimary: vi.fn(),
   listOrganizationsForAccount: vi.fn()
 }));
 vi.mock('@cio/db/queries/organization', () => ({
@@ -29,7 +28,6 @@ import {
   createSecondaryOrganization,
   deleteSecondaryOrganization,
   getAccountPrimary,
-  getActivePlanForPrimary,
   listOrganizationsForAccount
 } from '@cio/db/queries/account';
 import { checkSiteNameExists, getOrganizationMemberRoleId } from '@cio/db/queries/organization';
@@ -50,14 +48,13 @@ const child = { id: ACADEMY_ID, name: 'Second Academy', siteName: 'second', pare
 const input = { name: 'Second Academy', siteName: 'second' };
 
 const useAllowance = (limit: number) =>
-  vi.mocked(getEffectiveOrgLimits).mockResolvedValue({ limits: { academies: { limit } } } as never);
+  vi.mocked(getEffectiveOrgLimits).mockResolvedValue({ planName: 'GROWTH', limits: { academies: { limit } } } as never);
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(db.transaction).mockImplementation((async (callback: (tx: unknown) => unknown) => callback({})) as never);
   vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.ADMIN);
   vi.mocked(getAccountPrimary).mockResolvedValue(primary as never);
-  vi.mocked(getActivePlanForPrimary).mockResolvedValue('GROWTH');
   vi.mocked(listOrganizationsForAccount).mockResolvedValue([primary, child] as never);
   vi.mocked(countOrganizationsForAccount).mockResolvedValue(1);
   vi.mocked(getAccountUsage).mockResolvedValue({
