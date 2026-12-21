@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   cancelOrgPlan: vi.fn(),
   revoke: vi.fn(),
   recordTranscriptionPurchase: vi.fn(),
+  recordCreditPurchase: vi.fn(),
   refundTranscriptionPurchase: vi.fn(),
   env: { POLAR_WEBHOOK_SECRET: 'whsec_test', POLAR_ACCESS_TOKEN: undefined as string | undefined }
 }));
@@ -33,7 +34,7 @@ vi.mock('$features/org/api/org-plan.server', () => ({
 }));
 vi.mock('$features/org/api/org-addon.server', () => ({ OrgAddonApiServer: { sync: mocks.syncAddon } }));
 vi.mock('$features/agent/api/credit-purchase.server', () => ({
-  CreditPurchaseApiServer: { recordPurchase: vi.fn() }
+  CreditPurchaseApiServer: { recordPurchase: mocks.recordCreditPurchase }
 }));
 vi.mock('$features/settings/api/transcription-purchase.server', () => ({
   TranscriptionPurchaseApiServer: {
@@ -57,7 +58,13 @@ vi.mock('@cio/utils/plans', async () => {
   return { ...actual, getPlanForPolarProductId: mocks.getPlanForPolarProductId };
 });
 
-import { LEGACY_POLAR_PRODUCT_IDS, TRANSCRIPTION_PACKS, buildPolarProductPlanMap } from '@cio/utils/plans';
+import {
+  EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+  EXTRA_STORAGE_ADDON_PRODUCT_ID,
+  LEGACY_POLAR_PRODUCT_IDS,
+  TRANSCRIPTION_PACKS,
+  buildPolarProductPlanMap
+} from '@cio/utils/plans';
 import { POST } from './+server';
 
 const EA_MONTHLY_PRODUCT_ID = LEGACY_POLAR_PRODUCT_IDS.EARLY_ADOPTER.monthly;
@@ -75,7 +82,7 @@ function subscriptionEvent(
       status: 'active',
       customer_id: 'cus_1',
       checkout_id: 'chk_1',
-      productId: product.productId,
+      product_id: product.productId,
       product: product.nestedProductId ? { id: product.nestedProductId } : undefined,
       metadata
     }
@@ -197,11 +204,11 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
       data: {
         id: 'sub_addon',
         status: 'active',
-        productId: 'addon-product',
+        product_id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
         seats: 2,
-        currentPeriodEnd: '2027-01-13T00:00:00.000Z',
+        current_period_end: '2027-01-13T00:00:00.000Z',
         metadata: { orgId: 'org_1', triggeredBy: '2519', kind: 'addon' },
-        product: { id: 'addon-product', metadata: productMetadata },
+        product: { id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, metadata: productMetadata },
         ...overrides
       }
     };
@@ -223,7 +230,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
       expect.objectContaining({
         orgId: 'org_1',
         subscriptionId: 'sub_addon',
-        productId: 'addon-product',
+        productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
         productMetadata: ADDON_PRODUCT_METADATA,
         seats: 2,
         status: 'active',
@@ -239,14 +246,22 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     const storageMetadata = { feature: 'storageBytes', amount: '1099511627776' };
 
     const response = await deliver(
-      addonEvent('subscription.created', { productId: 'storage-product', seats: 1 }, storageMetadata)
+      addonEvent(
+        'subscription.created',
+        {
+          product_id: EXTRA_STORAGE_ADDON_PRODUCT_ID,
+          product: { id: EXTRA_STORAGE_ADDON_PRODUCT_ID, metadata: storageMetadata },
+          seats: 1
+        },
+        storageMetadata
+      )
     );
 
     expect(response.status).toBe(200);
     expect(mocks.syncAddon).toHaveBeenCalledWith(
       expect.objectContaining({
         orgId: 'org_1',
-        productId: 'storage-product',
+        productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
         productMetadata: storageMetadata,
         seats: 1,
         status: 'active'
@@ -272,6 +287,18 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
     expect(mocks.syncAddon).toHaveBeenCalledWith(expect.objectContaining({ status: 'revoked' }));
   });
 
+  it('does not treat a product outside the configured add-ons as an add-on, whatever its metadata grants', async () => {
+    const response = await deliver(
+      addonEvent('subscription.created', {
+        product_id: 'rogue-product',
+        product: { id: 'rogue-product', metadata: ADDON_PRODUCT_METADATA }
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.syncAddon).not.toHaveBeenCalled();
+  });
+
   it('fails the delivery so Polar retries when the API rejects the sync', async () => {
     mocks.syncAddon.mockResolvedValue(null);
 
@@ -290,7 +317,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
 
     await deliver(
       addonEvent('subscription.updated', {
-        productId: EA_MONTHLY_PRODUCT_ID,
+        product_id: EA_MONTHLY_PRODUCT_ID,
         product: { id: EA_MONTHLY_PRODUCT_ID, metadata: {} }
       })
     );
@@ -316,6 +343,7 @@ describe('POST /api/polar/webhook add-on subscriptions', () => {
 describe('POST /api/polar/webhook order.refunded', () => {
   beforeEach(() => {
     mocks.cancelOrgPlan.mockReset();
+    mocks.syncAddon.mockReset();
     mocks.revoke.mockReset();
     mocks.env.POLAR_ACCESS_TOKEN = 'polar_token';
   });
@@ -325,13 +353,18 @@ describe('POST /api/polar/webhook order.refunded', () => {
     data: {
       id: 'order_1',
       status: 'refunded',
+      billing_reason: 'subscription_create',
       subscription_id: 'sub_1',
       product_id: '41cf4c35-b6a9-4739-8d6f-4f402d5e5d54',
       metadata: { orgId: 'org_1' }
     }
   };
 
-  it('downgrades the organization and revokes the subscription', async () => {
+  function withData(overrides: Record<string, unknown>) {
+    return { ...refundedPlanOrder, data: { ...refundedPlanOrder.data, ...overrides } };
+  }
+
+  it('downgrades the organization and revokes the subscription when its first order is refunded', async () => {
     mocks.cancelOrgPlan.mockResolvedValue({ id: 'plan_1' });
 
     await deliver(refundedPlanOrder);
@@ -340,21 +373,123 @@ describe('POST /api/polar/webhook order.refunded', () => {
     expect(mocks.revoke).toHaveBeenCalledWith({ id: 'sub_1' });
   });
 
-  it('is a no-op on a repeat delivery', async () => {
+  it.each(['subscription_cycle', 'subscription_update'])(
+    'keeps the subscription running when a %s order is refunded',
+    async (billingReason) => {
+      const response = await deliver(withData({ billing_reason: billingReason }));
+
+      expect(response.status).toBe(200);
+      expect(mocks.cancelOrgPlan).not.toHaveBeenCalled();
+      expect(mocks.revoke).not.toHaveBeenCalled();
+    }
+  );
+
+  it('fails the delivery so Polar retries when the revoke call fails', async () => {
+    mocks.cancelOrgPlan.mockResolvedValue({ id: 'plan_1' });
+    mocks.revoke.mockRejectedValue(new Error('Polar down'));
+
+    await expect(deliver(refundedPlanOrder)).rejects.toThrow('Polar down');
+  });
+
+  it('treats an already canceled Polar subscription as revoked', async () => {
+    mocks.cancelOrgPlan.mockResolvedValue({ id: 'plan_1' });
+    mocks.revoke.mockRejectedValue(Object.assign(new Error('canceled'), { name: 'AlreadyCanceledSubscription' }));
+
+    const response = await deliver(refundedPlanOrder);
+
+    expect(response.status).toBe(200);
+  });
+
+  it('fails the delivery when the plan cannot be cancelled', async () => {
     mocks.cancelOrgPlan.mockResolvedValue(null);
 
-    await deliver(refundedPlanOrder);
-    await deliver(refundedPlanOrder);
+    await expect(deliver(refundedPlanOrder)).rejects.toThrow('cancellation');
+    expect(mocks.revoke).not.toHaveBeenCalled();
+  });
 
-    expect(mocks.cancelOrgPlan).toHaveBeenCalledTimes(2);
-    expect(mocks.revoke).toHaveBeenCalledTimes(2);
+  it('deactivates an add-on and revokes its subscription when its first order is refunded', async () => {
+    mocks.syncAddon.mockResolvedValue({ isActive: false, limitKey: 'academies', quantity: 1 });
+
+    await deliver(
+      withData({
+        product_id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+        product: { id: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, metadata: { feature: 'academies', amount: '1' } }
+      })
+    );
+
+    expect(mocks.syncAddon).toHaveBeenCalledWith(
+      expect.objectContaining({ orgId: 'org_1', subscriptionId: 'sub_1', status: 'revoked' })
+    );
+    expect(mocks.revoke).toHaveBeenCalledWith({ id: 'sub_1' });
+    expect(mocks.cancelOrgPlan).not.toHaveBeenCalled();
   });
 
   it('ignores a refunded order that belongs to no plan', async () => {
-    await deliver({ ...refundedPlanOrder, data: { ...refundedPlanOrder.data, product_id: 'unknown-product' } });
+    await deliver(withData({ product_id: 'unknown-product' }));
 
     expect(mocks.cancelOrgPlan).not.toHaveBeenCalled();
     expect(mocks.revoke).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/polar/webhook subscription failures', () => {
+  beforeEach(() => {
+    mocks.createOrgPlan.mockReset();
+    mocks.updateOrgPlan.mockReset();
+    mocks.cancelOrgPlan.mockReset();
+  });
+
+  it.each([
+    ['subscription.created', mocks.createOrgPlan],
+    ['subscription.canceled', mocks.updateOrgPlan],
+    ['subscription.revoked', mocks.cancelOrgPlan]
+  ])('fails %s so Polar retries when the API call fails', async (type, mock) => {
+    mock.mockResolvedValue(null);
+
+    await expect(
+      deliver(subscriptionEvent(type, ORG_METADATA, { productId: EA_MONTHLY_PRODUCT_ID }))
+    ).rejects.toThrow();
+  });
+
+  it('fails subscription.updated that is not active when the state cannot be recorded', async () => {
+    mocks.updateOrgPlan.mockResolvedValue(null);
+    const event = subscriptionEvent('subscription.updated', ORG_METADATA, { productId: EA_MONTHLY_PRODUCT_ID });
+
+    await expect(deliver({ ...event, data: { ...event.data, status: 'incomplete' } })).rejects.toThrow();
+  });
+
+  it('acknowledges a revoke for a subscription with no local plan', async () => {
+    mocks.cancelOrgPlan.mockResolvedValue('not_found');
+
+    const response = await deliver(
+      subscriptionEvent('subscription.revoked', ORG_METADATA, { productId: EA_MONTHLY_PRODUCT_ID })
+    );
+
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('POST /api/polar/webhook token packs', () => {
+  it('records the pack with the amount Polar charged, read from the snake_case payload', async () => {
+    mocks.recordCreditPurchase.mockReset();
+    mocks.recordCreditPurchase.mockResolvedValue({ recorded: true });
+
+    await deliver({
+      type: 'order.paid',
+      data: {
+        id: 'order_tokens_1',
+        status: 'paid',
+        total_amount: 1500,
+        net_amount: 1400,
+        currency: 'usd',
+        metadata: { kind: 'token_pack', orgId: 'org_1', quantity: '3' },
+        items: [{ quantity: 3, amount: 1400 }]
+      }
+    });
+
+    expect(mocks.recordCreditPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({ providerOrderId: 'order_tokens_1', quantity: 3, unitPriceCents: 500 })
+    );
   });
 });
 
@@ -368,8 +503,9 @@ describe('POST /api/polar/webhook transcription packs', () => {
       data: {
         id: 'order_pack_1',
         status: type === 'order.refunded' ? 'refunded' : 'paid',
-        productId: PACK.productId,
-        totalAmount: 1_000,
+        product_id: PACK.productId,
+        total_amount: 1_000,
+        net_amount: 900,
         currency: 'usd',
         metadata: { kind: 'transcription_pack', orgId: 'org_1', triggeredBy: BUYER, minutes: '99999' },
         ...overrides
@@ -401,7 +537,7 @@ describe('POST /api/polar/webhook transcription packs', () => {
   });
 
   it('does not treat an order for another product as a pack, whatever its metadata says', async () => {
-    await deliver(packOrder('order.paid', { productId: 'some-other-product' }));
+    await deliver(packOrder('order.paid', { product_id: 'some-other-product' }));
 
     expect(mocks.recordTranscriptionPurchase).not.toHaveBeenCalled();
   });

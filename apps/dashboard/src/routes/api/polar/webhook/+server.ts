@@ -9,7 +9,7 @@ import {
   TOKEN_PACK,
   getPlanForPolarProductId,
   getTranscriptionPackForProductId,
-  readAddonProductGrant
+  isAddonProductId
 } from '@cio/utils/plans';
 import type { TCreateOrgPlan, TEarlyAdopterSubscriptionEvent } from '@cio/utils/validation/organization';
 import type {
@@ -90,8 +90,8 @@ async function recordEarlyAdopterPurchase(type: string, data: SubscriptionData) 
     return;
   }
 
-  const customerId = data.customerId ?? data.customer_id;
-  const checkoutId = data.checkoutId ?? data.checkout_id;
+  const customerId = data.customer_id;
+  const checkoutId = data.checkout_id;
   const result = await OrgPlanApiServer.recordEarlyAdopterEvent({
     event,
     subscriptionId: data.id,
@@ -125,7 +125,7 @@ function getOrgPlanData(data: SubscriptionData): TCreateOrgPlan | null {
     return null;
   }
 
-  const productId = data.productId ?? data.product?.id;
+  const productId = data.product_id ?? data.product?.id;
   const productPlan = getPlanForPolarProductId(productId);
 
   if (!productPlan) {
@@ -152,7 +152,7 @@ async function syncOrgAddon(type: string, data: SubscriptionData) {
     return;
   }
 
-  const productId = data.productId ?? data.product?.id;
+  const productId = data.product_id ?? data.product?.id;
   const result = await OrgAddonApiServer.sync({
     orgId,
     subscriptionId: data.id,
@@ -160,7 +160,7 @@ async function syncOrgAddon(type: string, data: SubscriptionData) {
     productMetadata: data.product?.metadata ?? {},
     seats: data.seats ?? null,
     status: type === 'subscription.revoked' ? 'revoked' : data.status,
-    currentPeriodEnd: data.currentPeriodEnd ?? null,
+    currentPeriodEnd: data.current_period_end ?? null,
     payload: data as unknown as Record<string, unknown>
   });
 
@@ -190,19 +190,31 @@ async function recordPastDue(subscriptionId: string, data: SubscriptionData) {
   console.log('Subscription past due recorded', summarizePlanForLog(result.plan));
 }
 
+async function recordSubscriptionState(subscriptionId: string, data: SubscriptionData) {
+  const result = await OrgPlanApiServer.updateOrgPlan({
+    subscriptionId,
+    payload: data as unknown as Record<string, unknown>
+  });
+
+  if (!result) {
+    throw new Error('Subscription state request failed');
+  }
+
+  console.log('Subscription state recorded', summarizePlanForLog(result));
+}
+
 function isFullyRefunded(order: PolarOrderWebhookData) {
   return order.status === 'refunded';
 }
 
 function readOrderSubscriptionId(order: PolarOrderWebhookData): string | null {
-  const value = order.subscriptionId ?? order.subscription_id;
+  const value = order.subscription_id;
 
   return typeof value === 'string' && value ? value : null;
 }
 
 function readOrderProductId(order: PolarOrderWebhookData): string | null {
-  const nestedProduct = order.product as { id?: string } | null | undefined;
-  const value = order.productId ?? order.product_id ?? nestedProduct?.id;
+  const value = order.product_id ?? order.product?.id;
 
   return typeof value === 'string' && value ? value : null;
 }
@@ -225,7 +237,7 @@ async function recordTranscriptionPackOrder(order: PolarOrderWebhookData) {
 
   const triggeredByRaw = readMetadataText(order.metadata?.triggeredBy);
   const triggeredBy = triggeredByRaw && UUID_PATTERN.test(triggeredByRaw) ? triggeredByRaw : null;
-  const amountCents = order.totalAmount ?? order.amount ?? 0;
+  const amountCents = order.total_amount ?? 0;
   const result = await TranscriptionPurchaseApiServer.recordPurchase({
     orgId,
     triggeredBy,
@@ -244,33 +256,68 @@ async function recordTranscriptionPackOrder(order: PolarOrderWebhookData) {
 }
 
 /**
- * A refunded plan order ends the subscription it paid for: the local plan is deactivated through the same path a
- * revocation uses, and Polar is told to revoke, so the two systems cannot disagree. Token packs are not touched here,
- * and a repeat delivery finds no active plan row and changes nothing.
+ * A fully refunded first order of a plan or add-on subscription ends that subscription: the local row is deactivated
+ * through the same path a revocation uses, and Polar is told to revoke, so the two systems cannot disagree. A refunded
+ * renewal or proration order is a courtesy refund and leaves the subscription alone; its own canceled and revoked
+ * events decide its fate. A repeat delivery finds nothing active and changes nothing.
  */
-async function refundPlanOrder(order: PolarOrderWebhookData) {
+async function refundSubscriptionOrder(order: PolarOrderWebhookData) {
   const subscriptionId = readOrderSubscriptionId(order);
+  const productId = readOrderProductId(order);
+  const isAddon = isAddonProductId(productId);
 
-  if (!subscriptionId) return;
-  if (!getPlanForPolarProductId(readOrderProductId(order))) return;
+  if (!subscriptionId || (!isAddon && !getPlanForPolarProductId(productId))) return;
 
-  const cancelled = await OrgPlanApiServer.cancelOrgPlan({
-    subscriptionId,
-    payload: order as unknown as Record<string, unknown>
-  });
+  if (order.billing_reason !== 'subscription_create') {
+    console.log('Refunded renewal or proration order left the subscription running', order.id);
 
-  if (cancelled) {
-    console.log('Refunded plan order cancelled the organization plan', subscriptionId);
+    return;
+  }
+
+  if (isAddon) {
+    await deactivateRefundedAddon(order, subscriptionId, productId!);
+  } else {
+    const cancelled = await OrgPlanApiServer.cancelOrgPlan({
+      subscriptionId,
+      payload: order as unknown as Record<string, unknown>
+    });
+
+    if (!cancelled) {
+      throw new Error('Refunded plan cancellation request failed');
+    }
   }
 
   await revokePolarSubscription(subscriptionId);
 }
 
-async function revokePolarSubscription(subscriptionId: string) {
-  if (!env.POLAR_ACCESS_TOKEN) {
-    console.error('Refund revocation skipped: POLAR_ACCESS_TOKEN is not configured', subscriptionId);
+async function deactivateRefundedAddon(order: PolarOrderWebhookData, subscriptionId: string, productId: string) {
+  const orgId = readMetadataText(order.metadata?.orgId);
+
+  if (!orgId) {
+    console.error('refunded add-on order missing org metadata', order.id);
 
     return;
+  }
+
+  const result = await OrgAddonApiServer.sync({
+    orgId,
+    subscriptionId,
+    productId,
+    productMetadata: order.product?.metadata ?? {},
+    seats: null,
+    status: 'revoked',
+    currentPeriodEnd: null,
+    payload: order as unknown as Record<string, unknown>
+  });
+
+  if (!result) {
+    throw new Error('Refunded add-on deactivation request failed');
+  }
+}
+
+async function revokePolarSubscription(subscriptionId: string) {
+  if (!env.POLAR_ACCESS_TOKEN) {
+    throw new Error('Refund revocation failed: POLAR_ACCESS_TOKEN is not configured');
   }
 
   const polar = new Polar({ accessToken: env.POLAR_ACCESS_TOKEN, server: dev ? 'sandbox' : 'production' });
@@ -278,7 +325,13 @@ async function revokePolarSubscription(subscriptionId: string) {
   try {
     await polar.subscriptions.revoke({ id: subscriptionId });
   } catch (error) {
+    const errorName = (error as { name?: string } | null)?.name ?? '';
+
+    if (errorName === 'AlreadyCanceledSubscription' || errorName === 'ResourceNotFound') return;
+
     console.error('Failed to revoke the refunded Polar subscription', subscriptionId, error);
+
+    throw error;
   }
 }
 
@@ -316,7 +369,7 @@ async function onPayload(payload: PolarWebhookPayload) {
       }
 
       if (isFullyRefunded(refundedOrder)) {
-        await refundPlanOrder(refundedOrder);
+        await refundSubscriptionOrder(refundedOrder);
       }
 
       return;
@@ -349,7 +402,7 @@ async function onPayload(payload: PolarWebhookPayload) {
           : 1;
     const tokensPerUnit = Number(md.tokensPerUnit ?? '') || TOKEN_PACK.TOKENS_PER_UNIT;
     const tokens = quantity * tokensPerUnit;
-    const totalCents = order.totalAmount ?? order.amount ?? 0;
+    const totalCents = order.total_amount ?? 0;
     const unitPriceCents = quantity > 0 ? Math.round(totalCents / quantity) : totalCents;
 
     const triggeredByRaw = readMetadataText(md.triggeredBy);
@@ -400,7 +453,7 @@ async function onPayload(payload: PolarWebhookPayload) {
     return;
   }
 
-  if (readAddonProductGrant(data.product?.metadata)) {
+  if (isAddonProductId(data.product_id ?? data.product?.id)) {
     if (payload.type.startsWith('subscription.')) {
       await syncOrgAddon(payload.type, data);
     }
@@ -424,12 +477,13 @@ async function onPayload(payload: PolarWebhookPayload) {
           break;
         }
 
-        try {
-          const result = await OrgPlanApiServer.createOrgPlan(planData);
-          console.log('Subscription created', summarizePlanForLog(result));
-        } catch (error) {
-          console.error('Error creating org plan', error);
+        const result = await OrgPlanApiServer.createOrgPlan(planData);
+
+        if (!result) {
+          throw new Error('Organization plan creation request failed');
         }
+
+        console.log('Subscription created', summarizePlanForLog(result));
       }
 
       break;
@@ -454,15 +508,7 @@ async function onPayload(payload: PolarWebhookPayload) {
           throw error;
         }
       } else {
-        try {
-          const result = await OrgPlanApiServer.updateOrgPlan({
-            subscriptionId,
-            payload: data as unknown as Record<string, unknown>
-          });
-          console.log('Subscription state recorded', summarizePlanForLog(result));
-        } catch (error) {
-          console.error('Error recording subscription state', error);
-        }
+        await recordSubscriptionState(subscriptionId, data);
       }
 
       break;
@@ -494,26 +540,21 @@ async function onPayload(payload: PolarWebhookPayload) {
 
       break;
     case 'subscription.canceled':
-      try {
-        const result = await OrgPlanApiServer.updateOrgPlan({
-          subscriptionId,
-          payload: data as unknown as Record<string, unknown>
-        });
-        console.log('Subscription state recorded', summarizePlanForLog(result));
-      } catch (error) {
-        console.error('Error recording subscription state', error);
-      }
+      await recordSubscriptionState(subscriptionId, data);
 
       break;
     case 'subscription.revoked':
-      try {
+      {
         const result = await OrgPlanApiServer.cancelOrgPlan({
           subscriptionId,
           payload: data as unknown as Record<string, unknown>
         });
+
+        if (!result) {
+          throw new Error('Organization plan revocation request failed');
+        }
+
         console.log('Subscription revoked', summarizePlanForLog(result));
-      } catch (error) {
-        console.error('Error revoking org plan', error);
       }
 
       break;

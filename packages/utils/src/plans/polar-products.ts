@@ -87,6 +87,15 @@ export const EXTRA_STORAGE_ADDON = {
 /** Polar product for the extra-storage add-on, 1 TB per unit. Monthly only: each purchase is its own subscription. */
 export const EXTRA_STORAGE_ADDON_PRODUCT_ID = '83ffd0d3-ed5c-418a-b41c-315c23013d05';
 
+const ADDON_PRODUCT_IDS: ReadonlySet<string> = new Set([
+  EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
+  EXTRA_STORAGE_ADDON_PRODUCT_ID
+]);
+
+export function isAddonProductId(productId: string | null | undefined): boolean {
+  return typeof productId === 'string' && ADDON_PRODUCT_IDS.has(productId);
+}
+
 /** Plans that may buy the extra-storage add-on. */
 export const EXTRA_STORAGE_ADDON_PLANS: readonly string[] = [PLAN.STARTER, PLAN.GROWTH, PLAN.SCALE];
 

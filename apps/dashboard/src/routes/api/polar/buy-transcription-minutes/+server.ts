@@ -26,9 +26,17 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   }
 
   const orgId = url.searchParams.get('orgId');
+  if (!orgId) {
+    return jsonResponse({ success: false, error: 'Missing orgId' }, 400);
+  }
+
   const organizations = await getAccountOrganizations(cookies);
-  if (!organizations || !orgId) {
+  if (!organizations) {
     return jsonResponse({ success: false, error: 'Could not load your account' }, 502);
+  }
+
+  if (resolveTranscriptionCheckoutAccess(organizations, orgId, true).status === 'forbidden') {
+    return jsonResponse({ success: false, error: 'Only organization admins can buy transcription minutes' }, 403);
   }
 
   const canBuy = await canBuyTranscriptionMinutes(cookies, orgId);

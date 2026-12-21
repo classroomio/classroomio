@@ -10,7 +10,7 @@ export type ActiveLimitGrants = {
 };
 
 /**
- * Active limit grants for an account root: every Polar add-on subscription that is still active (amount per unit
+ * Active limit grants for an account root: every Polar add-on subscription that is still active and inside its paid period (amount per unit
  * times quantity) and every entitlement override that is in force. An override with an expiry counts until that date;
  * one without counts while the account root has an active paid plan. Ended grants are simply absent.
  */
@@ -26,7 +26,16 @@ export async function listActiveLimitGrants(
         quantity: schema.organizationAddon.quantity
       })
       .from(schema.organizationAddon)
-      .where(and(eq(schema.organizationAddon.orgId, accountRootId), eq(schema.organizationAddon.isActive, true))),
+      .where(
+        and(
+          eq(schema.organizationAddon.orgId, accountRootId),
+          eq(schema.organizationAddon.isActive, true),
+          or(
+            isNull(schema.organizationAddon.currentPeriodEnd),
+            gt(schema.organizationAddon.currentPeriodEnd, sql`now()`)
+          )
+        )
+      ),
     dbClient
       .select({ limitKey: schema.orgEntitlementOverride.limitKey, amount: schema.orgEntitlementOverride.amount })
       .from(schema.orgEntitlementOverride)
@@ -73,7 +82,31 @@ export type UpsertOrganizationAddonInput = {
   payload: Record<string, unknown>;
 };
 
-/** Records the state of an add-on subscription from a verified provider event, keyed on its subscription id. */
+function getPayloadModifiedAt(payload: Record<string, unknown>): string | null {
+  for (const key of ['modifiedAt', 'modified_at']) {
+    const value = payload[key];
+
+    if (typeof value === 'string' && !Number.isNaN(new Date(value).getTime())) return value;
+  }
+
+  return null;
+}
+
+function isNotNewerThanAddonEvent(payload: Record<string, unknown>) {
+  const eventModifiedAt = getPayloadModifiedAt(payload);
+
+  if (!eventModifiedAt) return sql`true`;
+
+  const storedModifiedAt = sql`coalesce(${schema.organizationAddon.payload}->>'modifiedAt', ${schema.organizationAddon.payload}->>'modified_at')`;
+
+  return sql`(${storedModifiedAt} is null or (${storedModifiedAt})::timestamptz <= ${eventModifiedAt}::timestamptz)`;
+}
+
+/**
+ * Records the state of an add-on subscription from a verified provider event, keyed on its subscription id. An event
+ * older than the stored state is ignored and the stored row is returned unchanged. Returns null when the subscription
+ * belongs to another organization.
+ */
 export async function upsertOrganizationAddon(input: UpsertOrganizationAddonInput, dbClient: DbOrTxClient = db) {
   const [row] = await dbClient
     .insert(schema.organizationAddon)
@@ -90,11 +123,24 @@ export async function upsertOrganizationAddon(input: UpsertOrganizationAddonInpu
         payload: input.payload,
         updatedAt: sql`now()`
       },
-      setWhere: eq(schema.organizationAddon.orgId, input.orgId)
+      setWhere: and(eq(schema.organizationAddon.orgId, input.orgId), isNotNewerThanAddonEvent(input.payload))
     })
     .returning();
 
-  return row ?? null;
+  if (row) return row;
+
+  const [existing] = await dbClient
+    .select()
+    .from(schema.organizationAddon)
+    .where(
+      and(
+        eq(schema.organizationAddon.subscriptionId, input.subscriptionId),
+        eq(schema.organizationAddon.orgId, input.orgId)
+      )
+    )
+    .limit(1);
+
+  return existing ?? null;
 }
 
 export type InsertOrgEntitlementOverrideInput = {

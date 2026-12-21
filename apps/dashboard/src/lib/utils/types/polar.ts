@@ -1,132 +1,45 @@
-interface BillingAddress {
-  line1: string | null;
-  line2: string | null;
-  postalCode: string | null;
-  city: string | null;
-  state: string | null;
-  country: string;
-}
-
-interface Customer {
-  createdAt: string;
-  modifiedAt: string | null;
+/**
+ * Shapes of the Polar webhook JSON exactly as Polar sends it: snake_case, signature-checked but not SDK-parsed.
+ * Only the fields the handlers read are typed.
+ */
+export interface PolarProductData {
   id: string;
-  metadata: Record<string, any>;
-  email: string;
-  emailVerified: boolean;
-  name: string;
-  billingAddress: BillingAddress;
-  taxId: string | null;
-  organizationId: string;
-  avatarUrl: string;
-}
-
-interface User {
-  id: string;
-  email: string;
-  publicName: string;
-  avatarUrl: string | null;
-  githubUsername: string | null;
-}
-
-interface Price {
-  createdAt: string;
-  modifiedAt: string | null;
-  id: string;
-  amountType: string;
-  isArchived: boolean;
-  productId: string;
-  priceCurrency: string;
-  priceAmount: number;
-  type: string;
-  recurringInterval: string;
-}
-
-interface Media {
-  id: string;
-  organizationId: string;
-  name: string;
-  path: string;
-  mimeType: string;
-  size: number;
-  storageVersion: string;
-  checksumEtag: string;
-  checksumSha256Base64: string;
-  checksumSha256Hex: string;
-  lastModifiedAt: string;
-  version: string | null;
-  service: string;
-  isUploaded: boolean;
-  createdAt: string;
-  sizeReadable: string;
-  publicUrl: string;
-}
-
-interface Product {
-  createdAt: string;
-  modifiedAt: string;
-  id: string;
-  name: string;
-  description: string;
-  isRecurring: boolean;
-  isArchived: boolean;
-  organizationId: string;
-  metadata: Record<string, any>;
-  prices: Price[];
-  benefits: any[];
-  medias: Media[];
-  attachedCustomFields: any[];
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface SubscriptionData {
-  createdAt: string;
-  modifiedAt: string | null;
   id: string;
-  amount: number;
-  currency: string;
-  recurringInterval: string;
-  seats?: number | null;
   status: string;
-  currentPeriodStart: string;
-  currentPeriodEnd: string;
-  cancelAtPeriodEnd: boolean;
-  canceledAt: string | null;
-  startedAt: string;
-  endsAt: string | null;
-  endedAt: string | null;
-  customerId: string;
+  modified_at?: string | null;
+  seats?: number | null;
+  current_period_end?: string | null;
   customer_id?: string;
-  productId: string;
-  priceId: string;
-  discountId: string | null;
-  checkoutId: string;
   checkout_id?: string;
-  customerCancellationReason: string | null;
-  customerCancellationComment: string | null;
-  metadata: {
+  product_id?: string;
+  metadata?: {
     orgId?: string;
     orgSlug?: string;
     triggeredBy?: string | number;
     kind?: string;
-  };
-  customFieldData: Record<string, any>;
-  customer: Customer;
-  userId: string;
-  user: User;
-  product: Product;
-  price: Price;
-  discount: any | null;
+  } | null;
+  customer?: { email?: string | null } | null;
+  product?: PolarProductData | null;
 }
+
+export type PolarBillingReason = 'purchase' | 'subscription_create' | 'subscription_cycle' | 'subscription_update';
 
 export interface PolarOrderWebhookData {
   id: string;
-  amount?: number;
-  totalAmount?: number;
-  currency?: string;
   status?: string;
-  metadata?: Record<string, string>;
-  items?: Array<{ quantity?: number; amount?: number }>;
-  [key: string]: unknown;
+  billing_reason?: PolarBillingReason | string;
+  net_amount?: number;
+  total_amount?: number;
+  currency?: string;
+  subscription_id?: string | null;
+  product_id?: string | null;
+  product?: PolarProductData | null;
+  metadata?: Record<string, string> | null;
+  items?: Array<{ quantity?: number; amount?: number; proration?: boolean }>;
 }
 
 export interface PolarOrderWebhookPayload {

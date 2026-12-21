@@ -5,6 +5,7 @@ import type {
   AddonCheckoutKey,
   BillingPortalAccess,
   PlanChangeAccess,
+  SubscribeAccess,
   TranscriptionCheckoutAccess
 } from './types';
 
@@ -71,6 +72,32 @@ export function resolvePlanChangeAccess(
   }
 
   return { status: 'allowed', subscriptionId: activePlan.subscriptionId, planName: activePlan.planName ?? null };
+}
+
+/**
+ * Decides whether the signed-in user may open a new plan checkout for `orgId`: only org admins of a primary
+ * organization that has no Polar subscription yet. An org that already subscribes changes plan instead, so a stale
+ * page can never start a second subscription.
+ */
+export function resolveSubscribeAccess(
+  organizations: BillingPortalOrganization[],
+  orgId: string | null
+): SubscribeAccess {
+  const organization = findAdminOrganization(organizations, orgId);
+  if (!organization?.siteName || !organization.memberId) {
+    return { status: 'forbidden' };
+  }
+
+  if (organization.parentOrganizationId) {
+    return { status: 'not-eligible' };
+  }
+
+  const activePlan = getActiveOrgPlan(organization.plans);
+  if (activePlan?.provider === 'polar' && activePlan.subscriptionId) {
+    return { status: 'has-subscription' };
+  }
+
+  return { status: 'allowed', orgId: organization.id, orgSlug: organization.siteName, memberId: organization.memberId };
 }
 
 /**

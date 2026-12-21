@@ -11,6 +11,7 @@ vi.mock('@cio/core/config/env', () => ({
 vi.mock('@cio/db/queries/account', () => ({ getAccountPrimary: mocks.getAccountPrimary }));
 vi.mock('@cio/db/queries/limits', () => ({ upsertOrganizationAddon: mocks.upsertOrganizationAddon }));
 
+import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 import type { Context, Next } from 'hono';
 
 import { Hono } from '@api/utils/hono';
@@ -22,7 +23,7 @@ const PARENT_ID = '22222222-2222-4222-8222-222222222222';
 const validBody = {
   orgId: ORG_ID,
   subscriptionId: 'sub-1',
-  productId: 'product-1',
+  productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
   productMetadata: { feature: 'academies', amount: '1' },
   seats: 2,
   status: 'active',
@@ -103,7 +104,7 @@ describe('POST /internal/addons/sync', () => {
       { Authorization: 'Bearer server-key' },
       {
         ...validBody,
-        productId: 'storage-product',
+        productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
         productMetadata: { feature: 'storageBytes', amount: '1099511627776' }
       }
     );
@@ -118,6 +119,23 @@ describe('POST /internal/addons/sync', () => {
         isActive: true
       })
     );
+  });
+
+  it('keeps a past-due add-on active, as a past-due plan keeps its access', async () => {
+    const response = await syncRequest({ Authorization: 'Bearer server-key' }, { ...validBody, status: 'past_due' });
+
+    expect(response.status).toBe(200);
+    expect(mocks.upsertOrganizationAddon).toHaveBeenCalledWith(expect.objectContaining({ isActive: true }));
+  });
+
+  it('refuses a product that is not a configured add-on even when its metadata grants a limit', async () => {
+    const response = await syncRequest(
+      { Authorization: 'Bearer server-key' },
+      { ...validBody, productId: 'some-other-product' }
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.upsertOrganizationAddon).not.toHaveBeenCalled();
   });
 
   it('defaults to one unit and treats a non-active subscription as ended', async () => {

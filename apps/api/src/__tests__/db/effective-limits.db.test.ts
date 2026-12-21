@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq, inArray, or } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { EXTRA_ORGANIZATION_ADDON_PRODUCT_ID, EXTRA_STORAGE_ADDON_PRODUCT_ID } from '@cio/utils/plans';
 import { syncOrganizationAddon } from '@api/services/organization/addon';
 import {
   createOrganizationForAccount,
@@ -56,7 +57,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     return {
       orgId: childId,
       subscriptionId: `sub-${parentId}`,
-      productId: 'product-extra-org',
+      productId: EXTRA_ORGANIZATION_ADDON_PRODUCT_ID,
       productMetadata: { feature: 'academies', amount: '1' },
       seats,
       status,
@@ -353,6 +354,23 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     await db.delete(schema.organization).where(eq(schema.organization.siteName, `third-${parentId.slice(0, 8)}`));
   });
 
+  it('ignores a late event older than the stored add-on state', async () => {
+    await setPlan('GROWTH');
+
+    await syncOrganizationAddon({ ...addonEvent('canceled', 1), payload: { modified_at: '2026-06-02T00:00:00Z' } });
+    await syncOrganizationAddon({ ...addonEvent('active', 1), payload: { modified_at: '2026-06-01T00:00:00Z' } });
+
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(3);
+  });
+
+  it('stops counting an add-on once its paid period has ended', async () => {
+    await setPlan('GROWTH');
+
+    await syncOrganizationAddon({ ...addonEvent('active', 1), currentPeriodEnd: '2020-01-01T00:00:00Z' });
+
+    expect((await getAccountOrganizationLimits(parentId)).allowance).toBe(3);
+  });
+
   it('sums two extra-organization subscriptions bought one after the other', async () => {
     await setPlan('GROWTH');
 
@@ -373,7 +391,7 @@ describe.skipIf(!shouldRun)('effective limits (database)', () => {
     const storageEvent = (subscriptionId: string, status: string, seats: number | null) => ({
       ...addonEvent(status, seats),
       subscriptionId,
-      productId: 'product-extra-storage',
+      productId: EXTRA_STORAGE_ADDON_PRODUCT_ID,
       productMetadata: { feature: 'storageBytes', amount: String(oneTerabyte) }
     });
 

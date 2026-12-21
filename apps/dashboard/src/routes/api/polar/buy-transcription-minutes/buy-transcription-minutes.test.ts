@@ -72,6 +72,18 @@ describe('GET /api/polar/buy-transcription-minutes', () => {
     expect(mocks.checkoutsCreate).not.toHaveBeenCalled();
   });
 
+  it('answers 400 when orgId is missing', async () => {
+    expect((await buyMinutes({ pack: '5h' })).status).toBe(400);
+    expect(mocks.getAccountOrganizations).not.toHaveBeenCalled();
+  });
+
+  it('checks the caller is an admin before asking the API about the plan', async () => {
+    mocks.getAccountOrganizations.mockResolvedValue([organization({ roleId: 3 })]);
+
+    expect((await buyMinutes({ pack: '5h', orgId: ORG_ID })).status).toBe(403);
+    expect(mocks.canBuyTranscriptionMinutes).not.toHaveBeenCalled();
+  });
+
   it('rejects tutors, students and orgs the caller is not an admin of', async () => {
     for (const roleId of [2, 3]) {
       mocks.getAccountOrganizations.mockResolvedValue([organization({ roleId })]);
