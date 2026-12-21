@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "O armazenamento de vídeo está cheio",
     "platform": "Plataforma",
     "home": "Início",
     "content": "Conteúdo",
@@ -4862,6 +4863,9 @@
       "limit_unlimited": "{used} usados",
       "limit_unlimited_hint": "Seu plano tem armazenamento ilimitado.",
       "limit_see_plans": "Ver planos",
+      "limit_full_hint": "Seu armazenamento de vídeo está cheio. Novos envios ficam bloqueados até você excluir arquivos ou adicionar armazenamento.",
+      "full_banner": "Seu armazenamento de vídeo está cheio, então novos envios estão bloqueados. Exclua arquivos ou adicione armazenamento para continuar enviando.",
+      "full_banner_action": "Resolver armazenamento",
       "add_storage": "Adicionar {amount} por ${price}/mês"
     },
     "common": {
@@ -9839,7 +9843,7 @@
       "templates": "Limite de modelos atingido",
       "courses": "Limite de cursos atingido",
       "aiTokens": "Créditos de IA esgotados",
-      "storageBytes": "Armazenamento cheio",
+      "storageBytes": "Você atingiu seu limite de vídeo",
       "feature": "Upgrade necessário"
     },
     "body": {
@@ -9849,7 +9853,7 @@
       "templates": "Você salvou o máximo de modelos que seu plano permite.",
       "courses": "Seu plano inclui um número limitado de cursos e você o atingiu. Mude para um plano pago para ter cursos ilimitados.",
       "aiTokens": "Os créditos de IA deste mês acabaram no seu plano.",
-      "storageBytes": "Este arquivo não cabe no armazenamento do seu plano. Exclua mídias para liberar espaço ou mude para um plano com mais armazenamento.",
+      "storageBytes": "Não há mais espaço no armazenamento de vídeo do seu plano para este envio. Exclua arquivos para liberar espaço ou adicione mais armazenamento.",
       "feature": "Isso não está incluído no seu plano atual."
     },
     "extra_storage_cta": "Adicionar {amount} de armazenamento",

@@ -1790,6 +1790,9 @@
       "limit_unlimited": "{used} used",
       "limit_unlimited_hint": "Your plan has unlimited storage.",
       "limit_see_plans": "See plans",
+      "limit_full_hint": "Your video storage is full. New uploads are blocked until you delete media or add storage.",
+      "full_banner": "Your video storage is full, so new uploads are blocked. Delete media or add storage to keep uploading.",
+      "full_banner_action": "Fix storage",
       "add_storage": "Add {amount} for ${price}/month"
     },
     "filters": {
@@ -2116,6 +2119,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Video storage is full",
     "platform": "Platform",
     "home": "Home",
     "content": "Content",
@@ -9839,7 +9843,7 @@
       "templates": "Template limit reached",
       "courses": "Course limit reached",
       "aiTokens": "AI credits used up",
-      "storageBytes": "Storage is full",
+      "storageBytes": "You've reached your video limit",
       "feature": "Upgrade required"
     },
     "body": {
@@ -9849,7 +9853,7 @@
       "templates": "You have saved the most templates your plan allows.",
       "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
       "aiTokens": "This month's AI credits are used up on your plan.",
-      "storageBytes": "This file doesn't fit in the storage on your plan. Delete media to free up space, or move to a plan with more storage.",
+      "storageBytes": "There's no room left in your plan's video storage for this upload. Delete media to free up space, or add more storage.",
       "feature": "This is not included in your current plan."
     },
     "extra_storage_cta": "Add {amount} storage",

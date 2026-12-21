@@ -4,10 +4,9 @@
   import { lessonVideoUpload, cancelVideoUpload } from '$features/course/components/lesson/store';
   import { lessonApi } from '$features/course/api';
   import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
-  import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
+  import { canUploadLessonMedia, currentOrgLimits, isStorageLimitReached } from '$lib/utils/store/org';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { splitFilesByStorage } from '$features/media/utils';
-  import { formatStorageBytes } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
@@ -109,15 +108,6 @@
     const storageUsage = $currentOrgLimits.storageBytes;
     const { overLimit } = splitFilesByStorage([videoFile], storageUsage, 0);
     if (overLimit.length > 0 && storageUsage?.limit != null) {
-      const storageLimitLabel = formatStorageBytes(storageUsage.limit);
-      const storageFullMessage = t.get('upgrade.storage_full', { limit: storageLimitLabel });
-
-      formRes = {
-        type: 'AUTHORIZATION_ERROR',
-        status: 403,
-        message: storageFullMessage
-      };
-      isLoaded = true;
       openLimitReachedPrompt('storageBytes');
       return;
     }
@@ -310,6 +300,14 @@
     }
   }
 
+  function interceptWhenStorageFull(event: Event) {
+    if (!$isStorageLimitReached) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    openLimitReachedPrompt('storageBytes');
+  }
+
   function onFileRejected({ reason }: { reason: FileRejectedReason }) {
     if (reason === 'File type not allowed') {
       formRes = {
@@ -385,7 +383,13 @@
       </div>
     </div>
   {:else}
-    <div class="h-full w-full {isDisabled ? 'pointer-events-none opacity-50' : ''}">
+    <div
+      class="h-full w-full {isDisabled ? 'pointer-events-none opacity-50' : ''}"
+      role="presentation"
+      data-testid="lesson-video-upload-zone"
+      onclickcapture={interceptWhenStorageFull}
+      ondropcapture={interceptWhenStorageFull}
+    >
       <FileDropZone.Root
         accept="video/*"
         maxFiles={1}

@@ -26,6 +26,7 @@ export * from './question';
 export { default as UploadWidget } from './upload-widget/upload-widget.svelte';
 export { default as PageLoadProgress } from './page-load-progress.svelte';
 export { default as PaymentFailedBanner } from './payment-failed-banner.svelte';
+export { default as StorageLimitBanner } from './storage-limit-banner.svelte';
 export { default as PoweredBy } from './powered-by.svelte';
 export { default as RefreshPageData } from './refresh-page-data.svelte';
 export { default as RoleBasedSecurity } from './role-based-security.svelte';

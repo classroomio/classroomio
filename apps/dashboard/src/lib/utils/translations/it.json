@@ -1711,6 +1711,9 @@
       "limit_unlimited": "{used} utilizzati",
       "limit_unlimited_hint": "Il tuo piano ha spazio illimitato.",
       "limit_see_plans": "Vedi i piani",
+      "limit_full_hint": "Il tuo spazio video è pieno. I nuovi caricamenti sono bloccati finché non elimini dei file o aggiungi spazio.",
+      "full_banner": "Il tuo spazio video è pieno, quindi i nuovi caricamenti sono bloccati. Elimina dei file o aggiungi spazio per continuare a caricare.",
+      "full_banner_action": "Risolvi lo spazio",
       "add_storage": "Aggiungi {amount} a ${price}/mese"
     },
     "filters": {
@@ -1968,6 +1971,7 @@
     "activities_label": "Attività"
   },
   "org_navigation": {
+    "storage_full": "Lo spazio video è pieno",
     "platform": "Piattaforma",
     "home": "Home",
     "content": "Contenuto",
@@ -9839,7 +9843,7 @@
       "templates": "Limite di modelli raggiunto",
       "courses": "Limite di corsi raggiunto",
       "aiTokens": "Crediti IA esauriti",
-      "storageBytes": "Spazio di archiviazione pieno",
+      "storageBytes": "Hai raggiunto il limite video",
       "feature": "Aggiornamento richiesto"
     },
     "body": {
@@ -9849,7 +9853,7 @@
       "templates": "Hai salvato il numero massimo di modelli consentito dal tuo piano.",
       "courses": "Il tuo piano include un numero limitato di corsi e lo hai raggiunto. Passa a un piano a pagamento per avere corsi illimitati.",
       "aiTokens": "I crediti IA di questo mese sono esauriti nel tuo piano.",
-      "storageBytes": "Questo file non entra nello spazio di archiviazione del tuo piano. Elimina dei contenuti multimediali per liberare spazio, oppure passa a un piano con più spazio.",
+      "storageBytes": "Non c'è più spazio nell'archiviazione video del tuo piano per questo caricamento. Elimina dei file per liberare spazio o aggiungi altro spazio.",
       "feature": "Questo non è incluso nel tuo piano attuale."
     },
     "extra_storage_cta": "Aggiungi {amount} di spazio",

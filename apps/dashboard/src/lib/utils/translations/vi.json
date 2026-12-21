@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Dung lượng video đã đầy",
     "platform": "Nền tảng",
     "home": "Trang chủ",
     "content": "Nội dung",
@@ -4862,6 +4863,9 @@
       "limit_unlimited": "Đã dùng {used}",
       "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
       "limit_see_plans": "Xem các gói",
+      "limit_full_hint": "Dung lượng video của bạn đã đầy. Các lần tải lên mới bị chặn cho đến khi bạn xóa tệp hoặc thêm dung lượng.",
+      "full_banner": "Dung lượng video của bạn đã đầy nên các lần tải lên mới bị chặn. Hãy xóa tệp hoặc thêm dung lượng để tiếp tục tải lên.",
+      "full_banner_action": "Xử lý dung lượng",
       "add_storage": "Thêm {amount} với ${price}/tháng"
     },
     "common": {
@@ -9839,7 +9843,7 @@
       "templates": "Đã đạt giới hạn mẫu",
       "courses": "Đã đạt giới hạn khóa học",
       "aiTokens": "Đã hết tín dụng AI",
-      "storageBytes": "Dung lượng lưu trữ đã đầy",
+      "storageBytes": "Bạn đã đạt giới hạn video",
       "feature": "Cần nâng cấp"
     },
     "body": {
@@ -9849,7 +9853,7 @@
       "templates": "Bạn đã lưu số mẫu tối đa mà gói của bạn cho phép.",
       "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
       "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
-      "storageBytes": "Tệp này không vừa với dung lượng lưu trữ của gói. Hãy xóa phương tiện để giải phóng dung lượng, hoặc chuyển sang gói có nhiều dung lượng hơn.",
+      "storageBytes": "Dung lượng video của gói không còn chỗ cho lần tải lên này. Hãy xóa bớt tệp để giải phóng dung lượng hoặc thêm dung lượng.",
       "feature": "Mục này không có trong gói hiện tại của bạn."
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",

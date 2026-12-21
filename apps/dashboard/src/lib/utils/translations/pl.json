@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Pamięć wideo jest pełna",
     "platform": "Platforma",
     "home": "Strona główna",
     "content": "Treść",
@@ -4862,6 +4863,9 @@
       "limit_unlimited": "Wykorzystano {used}",
       "limit_unlimited_hint": "Twój plan ma nielimitowane miejsce.",
       "limit_see_plans": "Zobacz plany",
+      "limit_full_hint": "Twoja pamięć wideo jest pełna. Nowe przesyłanie jest zablokowane, dopóki nie usuniesz plików lub nie dodasz pamięci.",
+      "full_banner": "Twoja pamięć wideo jest pełna, więc nowe przesyłanie jest zablokowane. Usuń pliki lub dodaj pamięć, aby kontynuować.",
+      "full_banner_action": "Napraw pamięć",
       "add_storage": "Dodaj {amount} za ${price}/mies."
     },
     "common": {
@@ -9839,7 +9843,7 @@
       "templates": "Osiągnięto limit szablonów",
       "courses": "Osiągnięto limit kursów",
       "aiTokens": "Kredyty AI wykorzystane",
-      "storageBytes": "Pamięć jest pełna",
+      "storageBytes": "Osiągnięto limit wideo",
       "feature": "Wymagane ulepszenie planu"
     },
     "body": {
@@ -9849,7 +9853,7 @@
       "templates": "Zapisano maksymalną liczbę szablonów dozwoloną przez Twój plan.",
       "courses": "Twój plan obejmuje ograniczoną liczbę kursów i została ona osiągnięta. Przejdź na plan płatny, aby mieć nieograniczoną liczbę kursów.",
       "aiTokens": "Kredyty AI na ten miesiąc zostały wykorzystane w Twoim planie.",
-      "storageBytes": "Ten plik nie mieści się w pamięci Twojego planu. Usuń multimedia, aby zwolnić miejsce, albo przejdź na plan z większą pamięcią.",
+      "storageBytes": "W pamięci wideo Twojego planu nie ma już miejsca na to przesłanie. Usuń pliki, aby zwolnić miejsce, lub dodaj więcej pamięci.",
       "feature": "To nie jest uwzględnione w Twoim obecnym planie."
     },
     "extra_storage_cta": "Dodaj {amount} miejsca",

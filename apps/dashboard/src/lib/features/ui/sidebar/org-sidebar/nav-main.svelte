@@ -1,10 +1,18 @@
 <script lang="ts">
-  import { currentOrgPath, currentOrg, isOrgAdmin, isFreePlan, isStudentLimitReached } from '$lib/utils/store/org';
+  import {
+    currentOrgPath,
+    currentOrg,
+    isOrgAdmin,
+    isFreePlan,
+    isStudentLimitReached,
+    isStorageLimitReached
+  } from '$lib/utils/store/org';
   import * as Collapsible from '@cio/ui/base/collapsible';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { t } from '$lib/utils/functions/translations';
   import { page } from '$app/state';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+  import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import { getOrgNavigationGroups } from '$features/ui/navigation/org-navigation';
   import { HoverableItem, ZapIcon } from '@cio/ui/custom/moving-icons';
   import { formatCompactCount } from '@cio/utils/functions';
@@ -18,7 +26,8 @@
       $t,
       page.url.pathname + page.url.search,
       {
-        students: $isStudentLimitReached
+        students: $isStudentLimitReached,
+        storageBytes: $isOrgAdmin === true && $isStorageLimitReached
       },
       orgNavCountsApi.counts
     )
@@ -107,6 +116,12 @@
                               </Sidebar.MenuBadge>
                             {:else if item.upgrade}
                               <ZapIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
+                            {:else if item.alert}
+                              <CircleAlertIcon
+                                class="ui:text-destructive ml-auto size-4"
+                                aria-label={$t('org_navigation.storage_full')}
+                                data-testid="org-nav-media-storage-alert"
+                              />
                             {:else if item.count}
                               <Sidebar.MenuBadge>{formatCompactCount(item.count)}</Sidebar.MenuBadge>
                             {/if}
