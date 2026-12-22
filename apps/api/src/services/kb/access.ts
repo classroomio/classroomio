@@ -1,4 +1,5 @@
 import { ROLE } from '@cio/utils/constants/roles';
+import { isKbPageSynced } from '@cio/db/queries/kb';
 import type { KbPageListRow, KbReaderScope } from '@cio/db/queries/kb';
 import type { TKbPageSharePermission } from '@db/types';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -135,5 +136,14 @@ export function assertKbPageThreadResolveAccess(params: {
 export function assertKbPageCommentAuthorAccess(params: { userId: string; authorId: string | null }): void {
   if (params.authorId !== params.userId) {
     throw new AppError('Forbidden', ErrorCodes.FORBIDDEN, 403);
+  }
+}
+
+/**
+ * Synced pages are edited in their source; content writes here are refused until the page is detached.
+ */
+export async function assertKbPageNotSynced(kbPageId: string): Promise<void> {
+  if (await isKbPageSynced(kbPageId)) {
+    throw new AppError('This page syncs from a source. Detach it to edit here.', ErrorCodes.KB_PAGE_SYNCED, 409);
   }
 }

@@ -6,6 +6,7 @@
   import GlobeIcon from '@lucide/svelte/icons/globe';
   import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
   import PencilIcon from '@lucide/svelte/icons/pencil';
+  import PlugIcon from '@lucide/svelte/icons/plug';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import SearchIcon from '@lucide/svelte/icons/search';
   import SquarePenIcon from '@lucide/svelte/icons/square-pen';
@@ -60,6 +61,7 @@
   const allPagesHref = $derived(resolve(`${$currentOrgPath}/kb`, {}));
   const reviewHref = $derived(`${allPagesHref}?tab=review`);
   const helpSiteHref = $derived(resolve(`${$currentOrgPath}/kb/site`, {}));
+  const sourcesHref = $derived(resolve(`${$currentOrgPath}/kb/sources`, {}));
   const templatesHref = $derived(resolve(`${$currentOrgPath}/kb/templates`, {}));
   const trashHref = $derived(resolve(`${$currentOrgPath}/kb/trash`, {}));
 
@@ -356,6 +358,12 @@
   </div>
 
   <div class="-mx-2 mt-1.5 border-t px-2 pt-1.5">
+    {#if $isOrgTeamMember}
+      <a href={sourcesHref} class={cn(navRowClass, page.url.pathname.includes('/kb/sources') && 'ui:bg-muted')}>
+        <PlugIcon size={16} class="ui:text-muted-foreground" />
+        <span>{$t('kb.sources.title')}</span>
+      </a>
+    {/if}
     <a href={templatesHref} class={cn(navRowClass, page.url.pathname.endsWith('/kb/templates') && 'ui:bg-muted')}>
       <LayoutTemplateIcon size={16} class="ui:text-muted-foreground" />
       <span>{$t('kb.sidebar.footer.templates')}</span>

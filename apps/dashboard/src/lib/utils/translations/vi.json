@@ -10398,6 +10398,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# người đọc} other {# người đọc}} thấy hữu ích · {notHelpful} người thì không"
+    },
+    "sources": {
+      "title": "Nguồn",
+      "lede": "Đưa trang từ các công cụ nhóm bạn đang viết vào đây. Trang được đồng bộ chỉ đọc ở đây, để mỗi trang chỉ được sửa ở một nơi.",
+      "pages_count": "{count} trang",
+      "list": {
+        "summary": "{account} · {count} trang vào {into}"
+      },
+      "empty": {
+        "title": "Chưa có nguồn nào",
+        "description": "Kết nối Notion hoặc Confluence để nhập trang và giữ chúng đồng bộ."
+      },
+      "status": {
+        "importing": "Đang nhập {done} trên {total}",
+        "preparing": "Đang chuẩn bị nhập…",
+        "checking": "Đang kiểm tra thay đổi…",
+        "failed": "Đồng bộ thất bại",
+        "connected": "Đã kết nối, chưa nhập gì",
+        "synced": "Đã đồng bộ {time}"
+      },
+      "add": {
+        "button": "Thêm nguồn",
+        "title": "Thêm một nguồn",
+        "description": "Chọn nơi nhóm bạn đang viết. Sau đó bạn chọn nội dung cần nhập.",
+        "hint_notion": "Trang bạn chia sẻ với ClassroomIO",
+        "hint_confluence": "Không gian trên trang Atlassian của bạn",
+        "not_set_up": "Chưa được thiết lập trên máy chủ này",
+        "coming_soon": "Sắp ra mắt",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Trang web",
+        "coming_upload": "Tải tệp lên",
+        "cancel": "Hủy",
+        "connecting": "Đang kết nối với {provider}…",
+        "approve": "Hãy cho phép truy cập trong cửa sổ vừa mở.",
+        "pick_title": "Chọn nội dung cần nhập từ {provider}",
+        "pick_description": "Bạn có thể đổi điều này sau trong cài đặt của nguồn.",
+        "nothing_shared": "Chưa có gì được chia sẻ với ClassroomIO.",
+        "import_into": "Nhập vào",
+        "new_space": "Không gian mới: {provider}",
+        "import": "Nhập {count} trang"
+      },
+      "settings": {
+        "more": "Thêm",
+        "open": "Mở {provider}",
+        "disconnect": "Ngắt kết nối",
+        "disconnect_note": "Ngắt kết nối vẫn giữ các trang và tách chúng ra, để bạn có thể sửa chúng ở đây.",
+        "disconnected": "Đã ngắt kết nối {provider}. Đã giữ và tách {count} trang.",
+        "sync_now": "Đồng bộ ngay",
+        "lede": "Đã đồng bộ {time}. Kiểm tra thay đổi {schedule}.",
+        "lede_hourly": "mỗi giờ",
+        "lede_daily": "mỗi ngày",
+        "lede_manual": "chỉ khi bạn đồng bộ",
+        "what_syncs": "Nội dung được đồng bộ",
+        "what_syncs_description": "Mỗi không gian {provider} được đưa vào một không gian của cơ sở kiến thức. Người đọc thấy nó theo cài đặt của không gian đó.",
+        "into": "vào",
+        "not_synced": "Không đồng bộ",
+        "how_changes_flow": "Cách thay đổi được truyền",
+        "how_changes_flow_description": "{provider} là nguồn chuẩn. Để sửa một trang đã đồng bộ ở đây, hãy tách nó; sau đó nó ngừng đồng bộ.",
+        "check_for_changes": "Kiểm tra thay đổi",
+        "schedule_hourly": "Mỗi giờ",
+        "schedule_daily": "Mỗi ngày",
+        "schedule_manual": "Chỉ khi tôi đồng bộ",
+        "skip_restricted": "Bỏ qua trang bị hạn chế",
+        "skip_restricted_description": "Trang bị hạn chế trong {provider} sẽ không được nhập.",
+        "notion_sharing": "Chỉ những trang bạn đã chia sẻ với ClassroomIO trong Notion mới được nhập.",
+        "activity": "Hoạt động",
+        "saved": "Đã lưu cài đặt đồng bộ"
+      },
+      "activity": {
+        "running": "Đang đồng bộ…",
+        "failed": "Thất bại: {error}",
+        "imported": "Đã nhập {count} trang",
+        "created": "Đã thêm {count} trang",
+        "updated": "{count} đã thay đổi",
+        "removed": "{count} đã xóa",
+        "skipped": "{count} đã bỏ qua",
+        "failed_pages": "{count} thất bại",
+        "no_changes": "Không có thay đổi",
+        "empty": "Chưa có gì được đồng bộ.",
+        "action_created": "đã thêm",
+        "action_updated": "đã thay đổi",
+        "action_moved": "đã di chuyển",
+        "action_removed": "đã xóa",
+        "action_skipped": "đã bỏ qua",
+        "action_failed": "thất bại"
+      },
+      "synced": {
+        "chip": "Đồng bộ từ {provider}",
+        "nudge": "Trang này được đồng bộ từ {provider}. Hãy sửa ở đó, hoặc tách nó ra để sửa ở đây.",
+        "detach": "Tách",
+        "detached": "Đã tách trang. Trang không còn đồng bộ và bạn có thể sửa ở đây.",
+        "edit_in": "Sửa trong {provider}"
+      },
+      "oauth": {
+        "title": "Đang kết nối",
+        "returning": "Đang quay lại ClassroomIO…",
+        "no_opener": "Bạn có thể đóng cửa sổ này và quay lại ClassroomIO."
+      }
     }
   }
 }

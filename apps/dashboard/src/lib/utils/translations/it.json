@@ -10285,6 +10285,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# lettore l'ha trovato} other {# lettori l'hanno trovato}} utile · {notHelpful} no"
+    },
+    "sources": {
+      "title": "Fonti",
+      "lede": "Porta qui le pagine dagli strumenti in cui il tuo team scrive già. Le pagine sincronizzate sono di sola lettura qui, così ogni pagina si modifica in un solo posto.",
+      "pages_count": "{count} pagine",
+      "list": {
+        "summary": "{account} · {count} pagine in {into}"
+      },
+      "empty": {
+        "title": "Ancora nessuna fonte",
+        "description": "Collega Notion o Confluence per importare le pagine e mantenerle sincronizzate."
+      },
+      "status": {
+        "importing": "Importazione {done} di {total}",
+        "preparing": "Preparazione dell'importazione…",
+        "checking": "Ricerca di modifiche…",
+        "failed": "Sincronizzazione non riuscita",
+        "connected": "Collegata, ancora nulla importato",
+        "synced": "Sincronizzata {time}"
+      },
+      "add": {
+        "button": "Aggiungi fonte",
+        "title": "Aggiungi una fonte",
+        "description": "Scegli dove scrive oggi il tuo team. Poi scegli cosa importare.",
+        "hint_notion": "Pagine che condividi con ClassroomIO",
+        "hint_confluence": "Spazi del tuo sito Atlassian",
+        "not_set_up": "Non configurato su questo server",
+        "coming_soon": "Prossimamente",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Sito web",
+        "coming_upload": "Carica file",
+        "cancel": "Annulla",
+        "connecting": "Connessione a {provider}…",
+        "approve": "Approva l'accesso nella finestra che si è aperta.",
+        "pick_title": "Scegli cosa importare da {provider}",
+        "pick_description": "Puoi cambiarlo più tardi nelle impostazioni della fonte.",
+        "nothing_shared": "Non è stato ancora condiviso nulla con ClassroomIO.",
+        "import_into": "Importa in",
+        "new_space": "Nuovo spazio: {provider}",
+        "import": "Importa {count} pagine"
+      },
+      "settings": {
+        "more": "Altro",
+        "open": "Apri {provider}",
+        "disconnect": "Disconnetti",
+        "disconnect_note": "Disconnettendo, le pagine restano e vengono scollegate, così puoi modificarle qui.",
+        "disconnected": "{provider} disconnesso. {count} pagine mantenute e scollegate.",
+        "sync_now": "Sincronizza ora",
+        "lede": "Sincronizzata {time}. Controlla le modifiche {schedule}.",
+        "lede_hourly": "ogni ora",
+        "lede_daily": "ogni giorno",
+        "lede_manual": "solo quando sincronizzi",
+        "what_syncs": "Cosa si sincronizza",
+        "what_syncs_description": "Ogni spazio di {provider} finisce in uno spazio della knowledge base. I lettori lo vedono secondo le impostazioni di quello spazio.",
+        "into": "in",
+        "not_synced": "Non sincronizzato",
+        "how_changes_flow": "Come scorrono le modifiche",
+        "how_changes_flow_description": "{provider} è la fonte di riferimento. Per modificare qui una pagina sincronizzata, scollegala; smetterà di sincronizzarsi.",
+        "check_for_changes": "Controlla le modifiche",
+        "schedule_hourly": "Ogni ora",
+        "schedule_daily": "Ogni giorno",
+        "schedule_manual": "Solo quando sincronizzo",
+        "skip_restricted": "Salta le pagine con restrizioni",
+        "skip_restricted_description": "Le pagine con restrizioni in {provider} non vengono importate.",
+        "notion_sharing": "Vengono importate solo le pagine che hai condiviso con ClassroomIO in Notion.",
+        "activity": "Attività",
+        "saved": "Impostazioni di sincronizzazione salvate"
+      },
+      "activity": {
+        "running": "Sincronizzazione…",
+        "failed": "Non riuscita: {error}",
+        "imported": "{count} pagine importate",
+        "created": "{count} pagine aggiunte",
+        "updated": "{count} modificate",
+        "removed": "{count} rimosse",
+        "skipped": "{count} saltate",
+        "failed_pages": "{count} non riuscite",
+        "no_changes": "Nessuna modifica",
+        "empty": "Non è stato ancora sincronizzato nulla.",
+        "action_created": "aggiunta",
+        "action_updated": "modificata",
+        "action_moved": "spostata",
+        "action_removed": "rimossa",
+        "action_skipped": "saltata",
+        "action_failed": "non riuscita"
+      },
+      "synced": {
+        "chip": "Sincronizzata da {provider}",
+        "nudge": "Questa pagina si sincronizza da {provider}. Modificala lì, oppure scollegala per modificarla qui.",
+        "detach": "Scollega",
+        "detached": "Pagina scollegata. Non si sincronizza più e puoi modificarla qui.",
+        "edit_in": "Modifica in {provider}"
+      },
+      "oauth": {
+        "title": "Connessione",
+        "returning": "Ritorno a ClassroomIO…",
+        "no_opener": "Puoi chiudere questa finestra e tornare a ClassroomIO."
+      }
     }
   }
 }

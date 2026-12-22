@@ -225,4 +225,108 @@ CREATE TABLE "kb_page_feedback" (
 	CONSTRAINT "kb_page_feedback_kb_page_visitor_key" UNIQUE("kb_page_id","visitor_key")
 );
 --> statement-breakpoint
-ALTER TABLE "kb_page_feedback" ADD CONSTRAINT "kb_page_feedback_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "kb_page_feedback" ADD CONSTRAINT "kb_page_feedback_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE TYPE "public"."kb_source_provider" AS ENUM('notion', 'confluence');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_status" AS ENUM('connected', 'importing', 'syncing', 'synced', 'error');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_schedule" AS ENUM('hourly', 'daily', 'manual');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_run_kind" AS ENUM('import', 'sync');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_run_trigger" AS ENUM('initial', 'manual', 'schedule');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_run_status" AS ENUM('queued', 'running', 'succeeded', 'failed');--> statement-breakpoint
+CREATE TYPE "public"."kb_source_run_item_action" AS ENUM('created', 'updated', 'moved', 'removed', 'skipped', 'failed');--> statement-breakpoint
+CREATE TABLE "kb_source" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"provider" "kb_source_provider" NOT NULL,
+	"account_name" varchar NOT NULL,
+	"account_url" varchar,
+	"external_account_id" varchar NOT NULL,
+	"access_token_encrypted" text NOT NULL,
+	"refresh_token_encrypted" text,
+	"token_expires_at" timestamp with time zone,
+	"status" "kb_source_status" DEFAULT 'connected' NOT NULL,
+	"schedule" "kb_source_schedule" DEFAULT 'daily' NOT NULL,
+	"skip_restricted" boolean DEFAULT true NOT NULL,
+	"flag_lessons" boolean DEFAULT true NOT NULL,
+	"last_synced_at" timestamp with time zone,
+	"next_sync_at" timestamp with time zone,
+	"last_error" text,
+	"created_by" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "kb_source_container" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"source_id" uuid NOT NULL,
+	"external_id" varchar NOT NULL,
+	"name" varchar NOT NULL,
+	"external_url" varchar,
+	"page_count" integer DEFAULT 0 NOT NULL,
+	"is_synced" boolean DEFAULT false NOT NULL,
+	"target_space_id" uuid,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_source_container_source_external_key" UNIQUE("source_id","external_id")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_page_source" (
+	"kb_page_id" uuid PRIMARY KEY NOT NULL,
+	"source_id" uuid NOT NULL,
+	"container_id" uuid,
+	"external_id" varchar NOT NULL,
+	"external_parent_id" varchar,
+	"external_url" varchar,
+	"external_path" varchar DEFAULT '' NOT NULL,
+	"external_version" varchar,
+	"content_hash" varchar,
+	"last_synced_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"detached_at" timestamp with time zone,
+	CONSTRAINT "kb_page_source_source_external_key" UNIQUE("source_id","external_id")
+);
+--> statement-breakpoint
+CREATE TABLE "kb_source_run" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"source_id" uuid NOT NULL,
+	"kind" "kb_source_run_kind" NOT NULL,
+	"trigger" "kb_source_run_trigger" NOT NULL,
+	"status" "kb_source_run_status" DEFAULT 'queued' NOT NULL,
+	"pages_total" integer DEFAULT 0 NOT NULL,
+	"pages_done" integer DEFAULT 0 NOT NULL,
+	"created_count" integer DEFAULT 0 NOT NULL,
+	"updated_count" integer DEFAULT 0 NOT NULL,
+	"removed_count" integer DEFAULT 0 NOT NULL,
+	"skipped_count" integer DEFAULT 0 NOT NULL,
+	"failed_count" integer DEFAULT 0 NOT NULL,
+	"error" text,
+	"triggered_by" uuid,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"started_at" timestamp with time zone,
+	"finished_at" timestamp with time zone
+);
+--> statement-breakpoint
+CREATE TABLE "kb_source_run_item" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"run_id" uuid NOT NULL,
+	"kb_page_id" uuid,
+	"external_id" varchar NOT NULL,
+	"title" varchar NOT NULL,
+	"action" "kb_source_run_item_action" NOT NULL,
+	"detail" text,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "kb_source" ADD CONSTRAINT "kb_source_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source" ADD CONSTRAINT "kb_source_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_container" ADD CONSTRAINT "kb_source_container_source_id_fkey" FOREIGN KEY ("source_id") REFERENCES "public"."kb_source"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_container" ADD CONSTRAINT "kb_source_container_target_space_id_fkey" FOREIGN KEY ("target_space_id") REFERENCES "public"."kb_space"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_source" ADD CONSTRAINT "kb_page_source_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_source" ADD CONSTRAINT "kb_page_source_source_id_fkey" FOREIGN KEY ("source_id") REFERENCES "public"."kb_source"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_source" ADD CONSTRAINT "kb_page_source_container_id_fkey" FOREIGN KEY ("container_id") REFERENCES "public"."kb_source_container"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_run" ADD CONSTRAINT "kb_source_run_source_id_fkey" FOREIGN KEY ("source_id") REFERENCES "public"."kb_source"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_run" ADD CONSTRAINT "kb_source_run_triggered_by_fkey" FOREIGN KEY ("triggered_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_run_item" ADD CONSTRAINT "kb_source_run_item_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "public"."kb_source_run"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_source_run_item" ADD CONSTRAINT "kb_source_run_item_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_kb_source_organization" ON "kb_source" USING btree ("organization_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_source_next_sync" ON "kb_source" USING btree ("next_sync_at");--> statement-breakpoint
+CREATE INDEX "idx_kb_source_run_source_created" ON "kb_source_run" USING btree ("source_id","created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "kb_source_run_one_active_key" ON "kb_source_run" USING btree ("source_id") WHERE "kb_source_run"."status" IN ('queued', 'running');--> statement-breakpoint
+CREATE INDEX "idx_kb_source_run_item_run" ON "kb_source_run_item" USING btree ("run_id");

@@ -5940,6 +5940,219 @@ export const kbPageShare = pgTable(
   ]
 );
 
+export const kbSourceProvider = pgEnum('kb_source_provider', ['notion', 'confluence']);
+
+export const kbSourceStatus = pgEnum('kb_source_status', ['connected', 'importing', 'syncing', 'synced', 'error']);
+
+export const kbSourceSchedule = pgEnum('kb_source_schedule', ['hourly', 'daily', 'manual']);
+
+export const kbSourceRunKind = pgEnum('kb_source_run_kind', ['import', 'sync']);
+
+export const kbSourceRunTrigger = pgEnum('kb_source_run_trigger', ['initial', 'manual', 'schedule']);
+
+export const kbSourceRunStatus = pgEnum('kb_source_run_status', ['queued', 'running', 'succeeded', 'failed']);
+
+export const kbSourceRunItemAction = pgEnum('kb_source_run_item_action', [
+  'created',
+  'updated',
+  'moved',
+  'removed',
+  'skipped',
+  'failed'
+]);
+
+export const kbSource = pgTable(
+  'kb_source',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    provider: kbSourceProvider().notNull(),
+    accountName: varchar('account_name').notNull(),
+    accountUrl: varchar('account_url'),
+    externalAccountId: varchar('external_account_id').notNull(),
+    accessTokenEncrypted: text('access_token_encrypted').notNull(),
+    refreshTokenEncrypted: text('refresh_token_encrypted'),
+    tokenExpiresAt: timestamp('token_expires_at', { withTimezone: true, mode: 'string' }),
+    status: kbSourceStatus().notNull().default('connected'),
+    schedule: kbSourceSchedule().notNull().default('daily'),
+    skipRestricted: boolean('skip_restricted').notNull().default(true),
+    flagLessons: boolean('flag_lessons').notNull().default(true),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' }),
+    nextSyncAt: timestamp('next_sync_at', { withTimezone: true, mode: 'string' }),
+    lastError: text('last_error'),
+    createdBy: uuid('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_source_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [profile.id],
+      name: 'kb_source_created_by_fkey'
+    }).onDelete('cascade'),
+    index('idx_kb_source_organization').on(table.organizationId),
+    index('idx_kb_source_next_sync').on(table.nextSyncAt)
+  ]
+);
+
+export const kbSourceContainer = pgTable(
+  'kb_source_container',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    sourceId: uuid('source_id').notNull(),
+    externalId: varchar('external_id').notNull(),
+    name: varchar().notNull(),
+    externalUrl: varchar('external_url'),
+    pageCount: integer('page_count').notNull().default(0),
+    isSynced: boolean('is_synced').notNull().default(false),
+    targetSpaceId: uuid('target_space_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sourceId],
+      foreignColumns: [kbSource.id],
+      name: 'kb_source_container_source_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.targetSpaceId],
+      foreignColumns: [kbSpace.id],
+      name: 'kb_source_container_target_space_id_fkey'
+    }).onDelete('set null'),
+    unique('kb_source_container_source_external_key').on(table.sourceId, table.externalId)
+  ]
+);
+
+export const kbPageSource = pgTable(
+  'kb_page_source',
+  {
+    kbPageId: uuid('kb_page_id').primaryKey().notNull(),
+    sourceId: uuid('source_id').notNull(),
+    containerId: uuid('container_id'),
+    externalId: varchar('external_id').notNull(),
+    externalParentId: varchar('external_parent_id'),
+    externalUrl: varchar('external_url'),
+    externalPath: varchar('external_path').notNull().default(''),
+    externalVersion: varchar('external_version'),
+    contentHash: varchar('content_hash'),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    detachedAt: timestamp('detached_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_source_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.sourceId],
+      foreignColumns: [kbSource.id],
+      name: 'kb_page_source_source_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.containerId],
+      foreignColumns: [kbSourceContainer.id],
+      name: 'kb_page_source_container_id_fkey'
+    }).onDelete('set null'),
+    unique('kb_page_source_source_external_key').on(table.sourceId, table.externalId)
+  ]
+);
+
+export const kbSourceRun = pgTable(
+  'kb_source_run',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    sourceId: uuid('source_id').notNull(),
+    kind: kbSourceRunKind().notNull(),
+    trigger: kbSourceRunTrigger().notNull(),
+    status: kbSourceRunStatus().notNull().default('queued'),
+    pagesTotal: integer('pages_total').notNull().default(0),
+    pagesDone: integer('pages_done').notNull().default(0),
+    createdCount: integer('created_count').notNull().default(0),
+    updatedCount: integer('updated_count').notNull().default(0),
+    removedCount: integer('removed_count').notNull().default(0),
+    skippedCount: integer('skipped_count').notNull().default(0),
+    failedCount: integer('failed_count').notNull().default(0),
+    error: text(),
+    triggeredBy: uuid('triggered_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.sourceId],
+      foreignColumns: [kbSource.id],
+      name: 'kb_source_run_source_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.triggeredBy],
+      foreignColumns: [profile.id],
+      name: 'kb_source_run_triggered_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_source_run_source_created').on(table.sourceId, table.createdAt),
+    uniqueIndex('kb_source_run_one_active_key')
+      .on(table.sourceId)
+      .where(sql`${table.status} IN ('queued', 'running')`)
+  ]
+);
+
+export const kbSourceRunItem = pgTable(
+  'kb_source_run_item',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    runId: uuid('run_id').notNull(),
+    kbPageId: uuid('kb_page_id'),
+    externalId: varchar('external_id').notNull(),
+    title: varchar().notNull(),
+    action: kbSourceRunItemAction().notNull(),
+    detail: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.runId],
+      foreignColumns: [kbSourceRun.id],
+      name: 'kb_source_run_item_run_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_source_run_item_kb_page_id_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_source_run_item_run').on(table.runId)
+  ]
+);
+
 export const kbPageTagAssignment = pgTable(
   'kb_page_tag_assignment',
   {

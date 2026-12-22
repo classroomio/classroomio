@@ -10270,6 +10270,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# okuyucu} other {# okuyucu}} bunu faydalı buldu · {notHelpful} bulmadı"
+    },
+    "sources": {
+      "title": "Kaynaklar",
+      "lede": "Ekibinizin zaten yazdığı araçlardan sayfaları buraya getirin. Eşitlenen sayfalar burada salt okunurdur, böylece her sayfa tek bir yerde düzenlenir.",
+      "pages_count": "{count} sayfa",
+      "list": {
+        "summary": "{account} · {count} sayfa, {into} içine"
+      },
+      "empty": {
+        "title": "Henüz kaynak yok",
+        "description": "Sayfaları içe aktarmak ve eşitli tutmak için Notion veya Confluence bağlayın."
+      },
+      "status": {
+        "importing": "{total} sayfanın {done} tanesi içe aktarılıyor",
+        "preparing": "İçe aktarma hazırlanıyor…",
+        "checking": "Değişiklikler denetleniyor…",
+        "failed": "Eşitleme başarısız",
+        "connected": "Bağlandı, henüz bir şey içe aktarılmadı",
+        "synced": "{time} eşitlendi"
+      },
+      "add": {
+        "button": "Kaynak ekle",
+        "title": "Kaynak ekle",
+        "description": "Ekibinizin bugün nerede yazdığını seçin. Sonra neyi içe aktaracağınızı seçersiniz.",
+        "hint_notion": "ClassroomIO ile paylaştığınız sayfalar",
+        "hint_confluence": "Atlassian sitenizdeki alanlar",
+        "not_set_up": "Bu sunucuda ayarlanmadı",
+        "coming_soon": "Yakında",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Web sitesi",
+        "coming_upload": "Dosya yükle",
+        "cancel": "İptal",
+        "connecting": "{provider} hizmetine bağlanılıyor…",
+        "approve": "Açılan pencerede erişimi onaylayın.",
+        "pick_title": "{provider} kaynağından neyi içe aktaracağınızı seçin",
+        "pick_description": "Bunu daha sonra kaynağın ayarlarından değiştirebilirsiniz.",
+        "nothing_shared": "Henüz ClassroomIO ile hiçbir şey paylaşılmadı.",
+        "import_into": "Şuraya aktar",
+        "new_space": "Yeni alan: {provider}",
+        "import": "{count} sayfayı içe aktar"
+      },
+      "settings": {
+        "more": "Daha fazla",
+        "open": "{provider} aç",
+        "disconnect": "Bağlantıyı kes",
+        "disconnect_note": "Bağlantıyı kesmek sayfaları korur ve ayırır, böylece onları burada düzenleyebilirsiniz.",
+        "disconnected": "{provider} bağlantısı kesildi. {count} sayfa korundu ve ayrıldı.",
+        "sync_now": "Şimdi eşitle",
+        "lede": "{time} eşitlendi. Değişiklikleri {schedule} denetler.",
+        "lede_hourly": "her saat",
+        "lede_daily": "her gün",
+        "lede_manual": "yalnızca siz eşitlediğinizde",
+        "what_syncs": "Neler eşitlenir",
+        "what_syncs_description": "Her {provider} alanı bilgi bankasında bir alana gelir. Okuyucular onu o alanın ayarlarına göre görür.",
+        "into": "içine",
+        "not_synced": "Eşitlenmiyor",
+        "how_changes_flow": "Değişiklikler nasıl akar",
+        "how_changes_flow_description": "Doğruluk kaynağı {provider}. Eşitlenen bir sayfayı burada değiştirmek için ayırın; ardından eşitlenmeyi bırakır.",
+        "check_for_changes": "Değişiklikleri denetle",
+        "schedule_hourly": "Her saat",
+        "schedule_daily": "Her gün",
+        "schedule_manual": "Yalnızca ben eşitlediğimde",
+        "skip_restricted": "Kısıtlı sayfaları atla",
+        "skip_restricted_description": "{provider} içinde kısıtlı olan sayfalar içe aktarılmaz.",
+        "notion_sharing": "Yalnızca Notion'da ClassroomIO ile paylaştığınız sayfalar içe aktarılır.",
+        "activity": "Etkinlik",
+        "saved": "Eşitleme ayarları kaydedildi"
+      },
+      "activity": {
+        "running": "Eşitleniyor…",
+        "failed": "Başarısız: {error}",
+        "imported": "{count} sayfa içe aktarıldı",
+        "created": "{count} sayfa eklendi",
+        "updated": "{count} değişti",
+        "removed": "{count} kaldırıldı",
+        "skipped": "{count} atlandı",
+        "failed_pages": "{count} başarısız",
+        "no_changes": "Değişiklik yok",
+        "empty": "Henüz hiçbir şey eşitlenmedi.",
+        "action_created": "eklendi",
+        "action_updated": "değişti",
+        "action_moved": "taşındı",
+        "action_removed": "kaldırıldı",
+        "action_skipped": "atlandı",
+        "action_failed": "başarısız"
+      },
+      "synced": {
+        "chip": "{provider} kaynağından eşitlendi",
+        "nudge": "Bu sayfa {provider} kaynağından eşitlenir. Orada düzenleyin ya da burada düzenlemek için ayırın.",
+        "detach": "Ayır",
+        "detached": "Sayfa ayrıldı. Artık eşitlenmiyor ve burada düzenleyebilirsiniz.",
+        "edit_in": "{provider} içinde düzenle"
+      },
+      "oauth": {
+        "title": "Bağlanılıyor",
+        "returning": "ClassroomIO'ya dönülüyor…",
+        "no_opener": "Bu pencereyi kapatıp ClassroomIO'ya dönebilirsiniz."
+      }
     }
   }
 }

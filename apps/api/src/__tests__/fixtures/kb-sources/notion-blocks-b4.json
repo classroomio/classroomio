@@ -1,0 +1,13 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "id": "b4a",
+      "type": "paragraph",
+      "has_children": false,
+      "paragraph": { "rich_text": [{ "plain_text": "Within a week" }] }
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}
