@@ -49,8 +49,14 @@ import {
   listActiveOrganizationRoles
 } from '@cio/db/queries/organization';
 import { verifyLessonBelongsToCourse } from '@cio/core/services/agent/chat-context';
-import { copyKbPageBlocks, createKbPageBlock, getKbPageBlocks } from '@cio/core/services/block/kb-page-block';
-import { db } from '@cio/db/drizzle';
+import {
+  copyKbPageBlocks,
+  createKbPageBlock,
+  fillEmptyKbPageBlocks,
+  getKbPageBlocks,
+  replaceKbPageText
+} from '@cio/core/services/block/kb-page-block';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { BASIC_ORGANIZATION_KB_PAGE_LIMIT, PLAN } from '@cio/utils/plans/constants';
 import type {
   TCreateKbPage,
@@ -83,10 +89,10 @@ const PRIVATE_PLACEMENT: KbPagePlacement = { visibility: 'private', spaceId: nul
 /**
  * Starts an organization page's block list with one Note holding `html`. Lesson notes keep their text body instead.
  */
-async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId: string) {
+async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId: string, dbClient?: DbOrTxClient) {
   if (!html) return;
 
-  await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId });
+  await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId }, dbClient);
 }
 
 async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
@@ -734,13 +740,14 @@ async function fillKbPageFromTemplate(params: {
   title: string | null;
   icon: string | null;
   coverImageUrl: string | null;
-  addBlocks: () => Promise<void>;
+  addBlocks: (tx: DbOrTxClient) => Promise<void>;
 }) {
   const { target } = params;
   const title = params.title ?? target.title;
   const icon = target.icon ?? params.icon;
   const coverImageUrl = target.coverImageUrl ?? params.coverImageUrl;
 
+  await fillEmptyKbPageBlocks(target.id, params.addBlocks);
   await updateKbPage(target.id, {
     title,
     icon,
@@ -748,7 +755,6 @@ async function fillKbPageFromTemplate(params: {
     updatedBy: params.userId,
     updatedAt: new Date().toISOString()
   });
-  await params.addBlocks();
 }
 
 async function mergeTemplateTags(organizationId: string, templateKbPageId: string, kbPageId: string) {
@@ -817,7 +823,7 @@ export async function createKbPageFromTemplateService(
       title: data.keepTitle ? null : template.title,
       icon: template.icon ?? null,
       coverImageUrl: template.coverImageUrl ?? null,
-      addBlocks: () => db.transaction((tx) => copyKbPageBlocks(template.id, target.id, ownerId, tx))
+      addBlocks: (tx) => copyKbPageBlocks(template.id, target.id, ownerId, tx)
     });
 
     const child = templateChildPlacement(target, ownerId);
@@ -836,8 +842,9 @@ export async function createKbPageFromTemplateService(
     }
 
     await mergeTemplateTags(organizationId, template.id, target.id);
+    const refreshedTarget = await refreshedKbPage(target.id);
 
-    return { ...(await refreshedKbPage(target.id)), canWrite: true };
+    return { ...refreshedTarget, canWrite: true };
   }
 
   await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
@@ -900,7 +907,7 @@ export async function createKbPageFromCourseTemplateService(
       title: data.keepTitle ? null : template.title,
       icon: template.emoji,
       coverImageUrl: null,
-      addBlocks: () => addKbPageNoteBlock(target.id, introHtml, ownerId)
+      addBlocks: (tx) => addKbPageNoteBlock(target.id, introHtml, ownerId, tx)
     });
 
     const child = templateChildPlacement(target, ownerId);
@@ -1162,10 +1169,6 @@ export async function restoreKbPageVersionService(
   const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
   assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
 
-  if (kbPage.origin === 'organization') {
-    throw new AppError('Restore a page block by block', ErrorCodes.VALIDATION_ERROR, 400);
-  }
-
   const version = await getKbPageVersionById(kbPageId, versionId);
 
   if (!version?.newContent) {
@@ -1173,6 +1176,13 @@ export async function restoreKbPageVersionService(
   }
 
   const restoredContent = version.newContent;
+
+  if (kbPage.origin === 'organization') {
+    await assertKbPageNotSynced(kbPageId);
+    await replaceKbPageText(kbPageId, restoredContent, { actorProfileId: userId });
+
+    return getRefreshedKbPage(kbPageId);
+  }
 
   await updateKbPage(kbPageId, {
     content: restoredContent,

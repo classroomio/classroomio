@@ -10242,9 +10242,9 @@
       "help_center": "Central de ajuda",
       "hero_title": "Como podemos ajudar?",
       "search_placeholder": "Pesquisar artigos",
-      "search_count": "Pesquisar em {count} artigos",
+      "search_count": "{count, plural, one {Pesquisar em # artigo} other {Pesquisar em # artigos}}",
       "no_results": "Nenhum artigo encontrado",
-      "article_count": "{count} artigos",
+      "article_count": "{count, plural, one {# artigo} other {# artigos}}",
       "articles": "Artigos",
       "articles_in_section": "Artigos nesta seção",
       "browse": "Explorar artigos",
@@ -10258,7 +10258,7 @@
       "searching": "Pesquisando…",
       "did_you_mean": "Você quis dizer",
       "hero_greeting": "Olá {name}, como podemos ajudar?",
-      "hero_subtitle": "Pesquise em {count} artigos ou explore um tema abaixo.",
+      "hero_subtitle": "{count, plural, one {Pesquise em # artigo ou explore um tema abaixo.} other {Pesquise em # artigos ou explore um tema abaixo.}}",
       "popular": "Populares:",
       "support_title": "Ainda precisa de ajuda?",
       "support_description": "Não encontrou o que procurava? Nossa equipe terá prazer em ajudar.",
@@ -10384,7 +10384,6 @@
       "description": "Publique sua base de conhecimento como um site que seus clientes e alunos podem pesquisar e ler.",
       "view_site": "Ver site",
       "saved": "Configurações do site de ajuda salvas",
-      "soon": "Em breve",
       "address": {
         "heading": "Endereço",
         "path": "Caminho",
@@ -10567,7 +10566,8 @@
       "lesson_notice": "“{title}” mudou depois que esta lição foi escrita a partir dela ({count, plural, =0 {página editada} one {# bloco alterado} other {# blocos alterados}}). Confira a lição e marque-a como revisada.",
       "open_page": "Abrir página",
       "mark_reviewed": "Marcar como revisada",
-      "notice_changed_in_source": "Alterada no {source} {time}."
+      "notice_changed_in_source": "Alterada no {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# aula cita uma versão anterior} other {# aulas citam uma versão anterior}}"
     }
   }
 }

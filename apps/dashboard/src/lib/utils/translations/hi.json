@@ -10242,9 +10242,9 @@
       "help_center": "सहायता केंद्र",
       "hero_title": "हम कैसे मदद कर सकते हैं?",
       "search_placeholder": "लेख खोजें",
-      "search_count": "{count} लेख खोजें",
+      "search_count": "{count, plural, one {# लेख खोजें} other {# लेख खोजें}}",
       "no_results": "कोई मेल खाता लेख नहीं",
-      "article_count": "{count} लेख",
+      "article_count": "{count, plural, one {# लेख} other {# लेख}}",
       "articles": "लेख",
       "articles_in_section": "इस अनुभाग के लेख",
       "browse": "लेख देखें",
@@ -10258,7 +10258,7 @@
       "searching": "खोज रहे हैं…",
       "did_you_mean": "क्या आपका मतलब था",
       "hero_greeting": "नमस्ते {name}, हम कैसे मदद कर सकते हैं?",
-      "hero_subtitle": "{count} लेख खोजें या नीचे कोई विषय देखें।",
+      "hero_subtitle": "{count, plural, one {# लेख खोजें या नीचे कोई विषय देखें।} other {# लेख खोजें या नीचे कोई विषय देखें।}}",
       "popular": "लोकप्रिय:",
       "support_title": "अब भी मदद चाहिए?",
       "support_description": "जो ढूंढ रहे हैं वह नहीं मिला? हमारी टीम मदद के लिए तैयार है।",
@@ -10384,7 +10384,6 @@
       "description": "अपने नॉलेज बेस को ऐसी साइट के रूप में प्रकाशित करें जिसे आपके ग्राहक और शिक्षार्थी खोज और पढ़ सकें।",
       "view_site": "साइट देखें",
       "saved": "सहायता साइट की सेटिंग सहेजी गईं",
-      "soon": "जल्द आ रहा है",
       "address": {
         "heading": "पता",
         "path": "पथ",
@@ -10567,7 +10566,8 @@
       "lesson_notice": "“{title}” इस पाठ के लिखे जाने के बाद बदल गया ({count, plural, =0 {पेज संपादित} one {# ब्लॉक बदला} other {# ब्लॉक बदले}})। पाठ जाँचें, फिर उसे समीक्षित चिह्नित करें।",
       "open_page": "पेज खोलें",
       "mark_reviewed": "समीक्षित चिह्नित करें",
-      "notice_changed_in_source": "{source} में {time} बदला गया।"
+      "notice_changed_in_source": "{source} में {time} बदला गया।",
+      "review_lessons_heading": "{count, plural, one {# पाठ पुराने संस्करण का हवाला देता है} other {# पाठ पुराने संस्करण का हवाला देते हैं}}"
     }
   }
 }

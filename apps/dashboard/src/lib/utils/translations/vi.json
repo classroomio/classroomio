@@ -10242,9 +10242,9 @@
       "help_center": "Trung tâm trợ giúp",
       "hero_title": "Chúng tôi có thể giúp gì?",
       "search_placeholder": "Tìm bài viết",
-      "search_count": "Tìm trong {count} bài viết",
+      "search_count": "{count, plural, other {Tìm trong # bài viết}}",
       "no_results": "Không có bài viết phù hợp",
-      "article_count": "{count} bài viết",
+      "article_count": "{count, plural, other {# bài viết}}",
       "articles": "Bài viết",
       "articles_in_section": "Bài viết trong mục này",
       "browse": "Duyệt bài viết",
@@ -10258,7 +10258,7 @@
       "searching": "Đang tìm…",
       "did_you_mean": "Có phải bạn muốn tìm",
       "hero_greeting": "Chào {name}, chúng tôi có thể giúp gì?",
-      "hero_subtitle": "Tìm trong {count} bài viết hoặc duyệt một chủ đề bên dưới.",
+      "hero_subtitle": "{count, plural, other {Tìm trong # bài viết hoặc duyệt một chủ đề bên dưới.}}",
       "popular": "Phổ biến:",
       "support_title": "Vẫn cần trợ giúp?",
       "support_description": "Không tìm thấy điều bạn cần? Đội ngũ của chúng tôi sẵn lòng hỗ trợ.",
@@ -10384,7 +10384,6 @@
       "description": "Xuất bản cơ sở kiến thức thành một trang web mà khách hàng và học viên có thể tìm kiếm và đọc.",
       "view_site": "Xem trang",
       "saved": "Đã lưu cài đặt trang trợ giúp",
-      "soon": "Sắp ra mắt",
       "address": {
         "heading": "Địa chỉ",
         "path": "Đường dẫn",
@@ -10567,7 +10566,8 @@
       "lesson_notice": "“{title}” đã thay đổi sau khi bài học này được viết từ nó ({count, plural, =0 {trang đã chỉnh sửa} one {# khối đã thay đổi} other {# khối đã thay đổi}}). Hãy kiểm tra bài học rồi đánh dấu đã xem lại.",
       "open_page": "Mở trang",
       "mark_reviewed": "Đánh dấu đã xem lại",
-      "notice_changed_in_source": "Đã thay đổi trong {source} {time}."
+      "notice_changed_in_source": "Đã thay đổi trong {source} {time}.",
+      "review_lessons_heading": "{count, plural, other {# bài học trích dẫn phiên bản cũ}}"
     }
   }
 }

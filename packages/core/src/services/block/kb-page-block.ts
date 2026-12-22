@@ -27,6 +27,7 @@ import {
   softDeleteBlocksWithoutPlacements,
   updateBlockDataIfVersion,
   updateKbPageBlockText,
+  recordKbPageBlockTextVersion,
   updatePlacement,
   type LessonBlockRow
 } from '@cio/db/queries/block';
@@ -98,7 +99,8 @@ async function syncKbPageFromBlocks(
   kbPageId: string,
   organizationId: string,
   actorProfileId: string | null,
-  dbClient: DbOrTxClient
+  dbClient: DbOrTxClient,
+  options: { recordVersion?: boolean } = {}
 ): Promise<void> {
   const rows = await listOwnerBlockRows({ kbPageId }, dbClient);
   await deleteAssetUsagesByTargetSlots('kb_page', kbPageId, Object.values(KB_PAGE_MEDIA_SLOTS), dbClient);
@@ -139,11 +141,20 @@ async function syncKbPageFromBlocks(
     .filter((html): html is string => typeof html === 'string' && html.length > 0)
     .join('\n');
 
-  await updateKbPageBlockText(
+  const { previousContent } = await updateKbPageBlockText(
     kbPageId,
     { content, plainText: htmlToPlainText(content), updatedBy: actorProfileId },
     dbClient
   );
+
+  const recordVersion = options.recordVersion ?? true;
+  if (recordVersion && actorProfileId && (previousContent ?? '') !== content) {
+    await recordKbPageBlockTextVersion(
+      kbPageId,
+      { oldContent: previousContent, newContent: content, changedBy: actorProfileId },
+      dbClient
+    );
+  }
 }
 
 /**
@@ -156,13 +167,34 @@ export async function getKbPageBlocks(kbPageId: string): Promise<LessonBlock[]> 
 }
 
 /**
+ * Runs `addBlocks` in one transaction that holds the page's block lock, only while the page has no blocks, so two
+ * concurrent fills cannot both add content.
+ * @throws AppError 409 when the page already has blocks.
+ */
+export async function fillEmptyKbPageBlocks(
+  kbPageId: string,
+  addBlocks: (tx: DbOrTxClient) => Promise<void>
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockOwnerBlockPositions({ kbPageId }, tx);
+    const existing = await listOwnerBlockRows({ kbPageId }, tx);
+
+    if (existing.length > 0) {
+      throw new AppError('Templates can only fill an empty page', ErrorCodes.VALIDATION_ERROR, 409);
+    }
+
+    await addBlocks(tx);
+  });
+}
+
+/**
  * Creates a block and places it on the kb page, at the end unless an anchor is given.
  * @throws AppError for an invalid payload, an unknown anchor or a missing page.
  */
 export async function createKbPageBlock(
   kbPageId: string,
   input: TBlockCreate,
-  options: BlockActor = {},
+  options: BlockActor & { recordVersion?: boolean } = {},
   dbClient?: DbOrTxClient
 ): Promise<LessonBlock> {
   const actorProfileId = options.actorProfileId ?? null;
@@ -183,7 +215,7 @@ export async function createKbPageBlock(
     }
 
     const placement = await createPlacement({ kbPageId, blockId: block.id, position }, tx);
-    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx);
+    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx, { recordVersion: options.recordVersion });
 
     return { placement, block };
   };
@@ -391,6 +423,7 @@ export async function copyKbPageBlocks(
  * Replaces every block on a kb page with the given ones, in order, inside one transaction.
  * Used by source sync, which rewrites a page whenever its source changes. `withinTransaction` runs first in the
  * same transaction, so the caller can lock and record its own state atomically with the new blocks.
+ * It records no page version: the caller records its own.
  */
 export async function replaceKbPageBlocks(
   kbPageId: string,
@@ -415,9 +448,9 @@ export async function replaceKbPageBlocks(
     );
 
     for (const input of inputs) {
-      await createKbPageBlock(kbPageId, input, { actorProfileId }, tx);
+      await createKbPageBlock(kbPageId, input, { actorProfileId, recordVersion: false }, tx);
     }
-    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx);
+    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx, { recordVersion: false });
   });
 }
 

@@ -5,13 +5,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { getKbPageById, listKbPageChildren } from '@cio/db/queries/kb';
-import { createKbPageBlock, getKbPageBlocks } from '@cio/core/services/block/kb-page-block';
+import { createKbPageBlock, getKbPageBlocks, updateKbPageBlockLocale } from '@cio/core/services/block/kb-page-block';
+import { getKbPageVersionHistory } from '@cio/db/queries/kb';
 import { ROLE } from '@cio/utils/constants/roles';
-import { createKbPageFromCourseTemplateService, createKbPageFromTemplateService } from '@api/services/kb/kb';
+import {
+  createKbPageFromCourseTemplateService,
+  createKbPageFromTemplateService,
+  restoreKbPageVersionService
+} from '@api/services/kb/kb';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
-describe.skipIf(!shouldRun)('Knowledge Base templates applied to an open page (database)', () => {
+describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (database)', () => {
   const runId = randomUUID().slice(0, 8);
   const orgA = randomUUID();
   const orgB = randomUUID();
@@ -173,6 +178,23 @@ describe.skipIf(!shouldRun)('Knowledge Base templates applied to an open page (d
     ).rejects.toMatchObject({ statusCode: 409 });
   });
 
+  it('lets only one of two simultaneous template fills add content', async () => {
+    const targetId = await createEmptySpacePage();
+    const applyTemplate = () =>
+      createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+        organizationId: orgA,
+        templateId: 'cohort_bootcamp',
+        targetKbPageId: targetId
+      });
+
+    const results = await Promise.allSettled([applyTemplate(), applyTemplate()]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: { statusCode: 409 } });
+    expect(await getKbPageBlocks(targetId)).toHaveLength(1);
+    expect(await listKbPageChildren(targetId)).toHaveLength(4);
+  });
+
   it('rejects a student and an admin of another organization', async () => {
     const targetId = await createEmptySpacePage();
 
@@ -201,5 +223,66 @@ describe.skipIf(!shouldRun)('Knowledge Base templates applied to an open page (d
     });
 
     expect(result.rootKbPage).toMatchObject({ spaceId: ids.handbook, visibility: 'team', parentId: null });
+  });
+
+  it('records block edits as page versions, merging quick edits by the same person', async () => {
+    const pageId = await createEmptySpacePage('History');
+    const block = await createKbPageBlock(
+      pageId,
+      { type: 'note', data: {}, content: '<p>First</p>' },
+      { actorProfileId: ids.admin }
+    );
+    const afterCreate = await getKbPageVersionHistory(pageId, 10);
+    expect(afterCreate).toHaveLength(1);
+    expect(afterCreate[0]).toMatchObject({ oldContent: '', newContent: '<p>First</p>', changeSource: 'blocks' });
+
+    const edited = await updateKbPageBlockLocale(
+      pageId,
+      block.id,
+      'en',
+      { content: '<p>Second</p>', expectedVersion: block.version },
+      { actorProfileId: ids.admin }
+    );
+    const afterEdit = await getKbPageVersionHistory(pageId, 10);
+    expect(afterEdit).toHaveLength(1);
+    expect(afterEdit[0]).toMatchObject({ oldContent: '', newContent: '<p>Second</p>' });
+
+    await updateKbPageBlockLocale(
+      pageId,
+      block.id,
+      'en',
+      { content: '<p>Third</p>', expectedVersion: edited.version },
+      { actorProfileId: ids.student }
+    );
+    const afterOtherAuthor = await getKbPageVersionHistory(pageId, 10);
+    expect(afterOtherAuthor).toHaveLength(2);
+    expect(afterOtherAuthor[0]).toMatchObject({
+      oldContent: '<p>Second</p>',
+      newContent: '<p>Third</p>',
+      changedBy: ids.student
+    });
+  });
+
+  it('restores a version of a block page into its text', async () => {
+    const pageId = await createEmptySpacePage('Restore');
+    const block = await createKbPageBlock(
+      pageId,
+      { type: 'note', data: {}, content: '<p>Original</p>' },
+      { actorProfileId: ids.admin }
+    );
+    const [original] = await getKbPageVersionHistory(pageId, 10);
+    await updateKbPageBlockLocale(
+      pageId,
+      block.id,
+      'en',
+      { content: '<p>Changed</p>', expectedVersion: block.version },
+      { actorProfileId: ids.student }
+    );
+
+    const restored = await restoreKbPageVersionService(orgA, ids.admin, ROLE.ADMIN, pageId, original.id);
+
+    expect(restored.content).toBe('<p>Original</p>');
+    const blocks = await getKbPageBlocks(pageId);
+    expect(blocks.map((item) => item.contents.en)).toEqual(['<p>Original</p>']);
   });
 });

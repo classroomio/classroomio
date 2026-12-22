@@ -173,6 +173,8 @@
   let showDeleteDialog = $state(false);
   let showConvertCourseDialog = $state(false);
   let showTemplatesDialog = $state(false);
+  let focusNoteBlockId: string | null = null;
+  let isCreatingFirstNote = false;
   let isDeleting = $state(false);
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let titleSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -243,7 +245,13 @@
   setNoteEditorExtras({
     extensions: [...commentExtensions, kbPageLinkExtension],
     bare: true,
-    onReady: (blockId, noteEditor) => noteEditors.set(blockId, noteEditor),
+    onReady: (blockId, noteEditor) => {
+      noteEditors.set(blockId, noteEditor);
+      if (blockId !== focusNoteBlockId) return;
+
+      focusNoteBlockId = null;
+      noteEditor.commands.focus('end');
+    },
     onDestroy: (blockId) => noteEditors.delete(blockId)
   });
 
@@ -418,9 +426,8 @@
     return resolve(`/courses/${lesson.courseId}/lessons/${lesson.lessonId}?mode=edit`, {});
   }
 
-  function handleReviewLessons() {
-    const lesson = pageLessons?.lessons.find((item) => item.isOutdated);
-    if (lesson) void goto(lessonEditorHref(lesson));
+  function handleOpenLesson(lesson: KbPageCitingLesson) {
+    void goto(lessonEditorHref(lesson));
   }
 
   async function handleConfirmLessons() {
@@ -668,9 +675,15 @@
     void goto(resolve(`${$currentOrgPath}/kb`, {}));
   }
 
-  function handleVersionRestore(restoredContent: string) {
-    content = restoredContent;
+  async function handleVersionRestore(restoredContent: string) {
     showVersionHistory = false;
+
+    if (!isBlockPage) {
+      content = restoredContent;
+      return;
+    }
+
+    await loadKbPage(kbPageId);
   }
 
   function handleEditorReady(nextEditor: TiptapEditor) {
@@ -678,14 +691,26 @@
     editorRoot = nextEditor.view.dom as HTMLElement;
   }
 
-  function dismissEmptyPagePicker() {
+  /** Leaves the picker for an empty note on block pages, so the author can start typing. */
+  async function dismissEmptyPagePicker() {
     emptyPagePickerDismissed = true;
-    editor?.commands.focus('end');
+
+    if (!isBlockPage) {
+      editor?.commands.focus('end');
+      return;
+    }
+
+    if (isCreatingFirstNote || kbPageBlockList.blocks.length > 0) return;
+
+    isCreatingFirstNote = true;
+    const note = await kbPageBlockList.insert('note', 0, { data: {}, content: '' }, KB_PAGE_BLOCK_LOCALE);
+    isCreatingFirstNote = false;
+    if (note) focusNoteBlockId = note.id;
   }
 
   async function handleEmptyPageOption(option: KbPageEmptyPageOption) {
     if (option === 'empty') {
-      dismissEmptyPagePicker();
+      await dismissEmptyPagePicker();
       return;
     }
 
@@ -933,7 +958,8 @@
     await kbApi.listSidebar();
   }
 
-  function openHistory() {
+  async function openHistory() {
+    await savePendingEdits();
     showVersionHistory = true;
   }
 
@@ -957,7 +983,7 @@
     }
 
     event.preventDefault();
-    dismissEmptyPagePicker();
+    void dismissEmptyPagePicker();
   }
 
   function handleStartComment() {
@@ -1268,12 +1294,10 @@
                 <FileDownIcon size={16} />
                 {$t('kb.page_menu.copy_markdown')}
               </DropdownMenu.Item>
-              {#if !isBlockPage}
-                <DropdownMenu.Item onclick={openHistory}>
-                  <HistoryIcon size={16} />
-                  {$t('kb.page_menu.view_history')}
-                </DropdownMenu.Item>
-              {/if}
+              <DropdownMenu.Item onclick={() => void openHistory()}>
+                <HistoryIcon size={16} />
+                {$t('kb.page_menu.view_history')}
+              </DropdownMenu.Item>
               {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
                 <DropdownMenu.Item onclick={handleToggleFavorite}>
                   <StarIcon size={16} class={isFavorited ? 'text-amber-500' : ''} />
@@ -1424,7 +1448,7 @@
                 <KbPageDriftNotice
                   lessons={pageLessons}
                   isConfirming={isConfirmingLessons}
-                  onReview={handleReviewLessons}
+                  onOpenLesson={handleOpenLesson}
                   onConfirm={handleConfirmLessons}
                 />
               {/if}
@@ -1523,7 +1547,7 @@
         lessons={pageLessons}
         lessonHref={lessonEditorHref}
         onCreateLesson={canUseLessons ? () => (showCreateLessonDialog = true) : undefined}
-        onViewHistory={isBlockPage ? undefined : openHistory}
+        onViewHistory={() => void openHistory()}
       >
         {#snippet sections()}
           {#if readerFeedback.helpful + readerFeedback.notHelpful > 0 || publicPageViews > 0}

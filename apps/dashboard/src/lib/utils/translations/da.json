@@ -10241,9 +10241,9 @@
       "help_center": "Hjælpecenter",
       "hero_title": "Hvordan kan vi hjælpe?",
       "search_placeholder": "Søg i artikler",
-      "search_count": "Søg i {count} artikler",
+      "search_count": "{count, plural, one {Søg i # artikel} other {Søg i # artikler}}",
       "no_results": "Ingen matchende artikler",
-      "article_count": "{count} artikler",
+      "article_count": "{count, plural, one {# artikel} other {# artikler}}",
       "articles": "Artikler",
       "articles_in_section": "Artikler i denne sektion",
       "browse": "Gennemse artikler",
@@ -10257,7 +10257,7 @@
       "searching": "Søger…",
       "did_you_mean": "Mente du",
       "hero_greeting": "Hej {name}, hvordan kan vi hjælpe?",
-      "hero_subtitle": "Søg i {count} artikler, eller gennemse et emne nedenfor.",
+      "hero_subtitle": "{count, plural, one {Søg i # artikel, eller gennemse et emne nedenfor.} other {Søg i # artikler, eller gennemse et emne nedenfor.}}",
       "popular": "Populære:",
       "support_title": "Brug for mere hjælp?",
       "support_description": "Kan du ikke finde det, du leder efter? Vores team hjælper gerne.",
@@ -10383,7 +10383,6 @@
       "description": "Udgiv din vidensbase som et site, dine kunder og elever kan søge i og læse.",
       "view_site": "Se site",
       "saved": "Indstillinger for hjælpesite er gemt",
-      "soon": "Kommer snart",
       "address": {
         "heading": "Adresse",
         "path": "Sti",
@@ -10566,7 +10565,8 @@
       "lesson_notice": "“{title}” er ændret, efter at denne lektion blev skrevet ud fra den ({count, plural, =0 {side redigeret} one {# blok ændret} other {# blokke ændret}}). Tjek lektionen, og markér den derefter som gennemgået.",
       "open_page": "Åbn side",
       "mark_reviewed": "Markér som gennemgået",
-      "notice_changed_in_source": "Ændret i {source} {time}."
+      "notice_changed_in_source": "Ændret i {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# lektion henviser til en ældre version} other {# lektioner henviser til en ældre version}}"
     }
   }
 }

@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TBlockPlacement, TNewBlockPlacement } from '@db/types';
-import { and, db, eq, inArray, isNull, sql } from '@db/drizzle';
+import { and, db, desc, eq, inArray, isNull, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 
 import type { LessonBlockRow } from './block';
@@ -295,14 +295,21 @@ export async function getKbPageBlockScope(
 }
 
 /**
- * Stores the search text of a kb page, derived from its blocks, and stamps `updated_at`.
+ * Stores the search text of a kb page, derived from its blocks, and stamps `updated_at`. Returns the text it
+ * replaced, so callers can record the change.
  */
 export async function updateKbPageBlockText(
   kbPageId: string,
   text: { content: string; plainText: string; updatedBy: string | null },
   dbClient: DbOrTxClient = db
-) {
+): Promise<{ previousContent: string | null }> {
   try {
+    const [previous] = await dbClient
+      .select({ content: schema.kbPage.content })
+      .from(schema.kbPage)
+      .where(eq(schema.kbPage.id, kbPageId))
+      .for('update');
+
     await dbClient
       .update(schema.kbPage)
       .set({
@@ -312,8 +319,61 @@ export async function updateKbPageBlockText(
         ...(text.updatedBy ? { updatedBy: text.updatedBy } : {})
       })
       .where(eq(schema.kbPage.id, kbPageId));
+
+    return { previousContent: previous?.content ?? null };
   } catch (error) {
     console.error('updateKbPageBlockText error:', error);
     throw new Error(`Failed to update kb page text: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Block edits by one person within this many minutes of their last one extend the same version. */
+export const KB_PAGE_BLOCK_VERSION_MERGE_MINUTES = 10;
+
+/**
+ * Records a block edit in a kb page's version history. A follow-up edit by the same person within
+ * `KB_PAGE_BLOCK_VERSION_MERGE_MINUTES` extends their last block version instead of adding one, so autosave
+ * does not flood the history.
+ */
+export async function recordKbPageBlockTextVersion(
+  kbPageId: string,
+  change: { oldContent: string | null; newContent: string; changedBy: string },
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    const mergeSince = sql`timezone('utc'::text, now()) - make_interval(mins => ${KB_PAGE_BLOCK_VERSION_MERGE_MINUTES})`;
+    const [latest] = await dbClient
+      .select({
+        id: schema.kbPageVersion.id,
+        changedBy: schema.kbPageVersion.changedBy,
+        changeSource: schema.kbPageVersion.changeSource,
+        isRecent: sql<boolean>`${schema.kbPageVersion.timestamp} > ${mergeSince}`
+      })
+      .from(schema.kbPageVersion)
+      .where(eq(schema.kbPageVersion.kbPageId, kbPageId))
+      .orderBy(desc(schema.kbPageVersion.timestamp), desc(schema.kbPageVersion.id))
+      .limit(1);
+
+    const canMerge =
+      latest && latest.changeSource === 'blocks' && latest.changedBy === change.changedBy && latest.isRecent;
+
+    if (canMerge) {
+      await dbClient
+        .update(schema.kbPageVersion)
+        .set({ newContent: change.newContent, timestamp: sql`timezone('utc'::text, now())` })
+        .where(eq(schema.kbPageVersion.id, latest.id));
+      return;
+    }
+
+    await dbClient.insert(schema.kbPageVersion).values({
+      kbPageId,
+      oldContent: change.oldContent,
+      newContent: change.newContent,
+      changedBy: change.changedBy,
+      changeSource: 'blocks'
+    });
+  } catch (error) {
+    console.error('recordKbPageBlockTextVersion error:', error);
+    throw new Error('Failed to record kb page version');
   }
 }

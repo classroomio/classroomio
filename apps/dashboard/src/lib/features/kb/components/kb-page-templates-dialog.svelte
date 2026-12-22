@@ -23,9 +23,16 @@
     if (applyingTemplateId) return;
 
     applyingTemplateId = templateId;
-    const saved = await beforeApply();
-    const applied = saved ? await run() : null;
-    applyingTemplateId = null;
+    let applied: unknown = null;
+
+    try {
+      const saved = await beforeApply();
+      applied = saved ? await run() : null;
+    } catch (error) {
+      console.error('Error applying template:', error);
+    } finally {
+      applyingTemplateId = null;
+    }
 
     if (!applied) {
       snackbar.error('kb.templates.apply_error');

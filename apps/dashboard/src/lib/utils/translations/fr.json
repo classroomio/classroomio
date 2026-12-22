@@ -10242,9 +10242,9 @@
       "help_center": "Centre d'aide",
       "hero_title": "Comment pouvons-nous vous aider ?",
       "search_placeholder": "Rechercher des articles",
-      "search_count": "Rechercher parmi {count} articles",
+      "search_count": "{count, plural, one {Rechercher parmi # article} other {Rechercher parmi # articles}}",
       "no_results": "Aucun article correspondant",
-      "article_count": "{count} articles",
+      "article_count": "{count, plural, one {# article} other {# articles}}",
       "articles": "Articles",
       "articles_in_section": "Articles de cette section",
       "browse": "Parcourir les articles",
@@ -10258,7 +10258,7 @@
       "searching": "Recherche…",
       "did_you_mean": "Vouliez-vous dire",
       "hero_greeting": "Bonjour {name}, comment pouvons-nous vous aider ?",
-      "hero_subtitle": "Recherchez parmi {count} articles ou parcourez un sujet ci-dessous.",
+      "hero_subtitle": "{count, plural, one {Recherchez parmi # article ou parcourez un sujet ci-dessous.} other {Recherchez parmi # articles ou parcourez un sujet ci-dessous.}}",
       "popular": "Populaires :",
       "support_title": "Besoin d'aide supplémentaire ?",
       "support_description": "Vous ne trouvez pas ce que vous cherchez ? Notre équipe est là pour vous aider.",
@@ -10384,7 +10384,6 @@
       "description": "Publiez votre base de connaissances sous forme de site que vos clients et apprenants peuvent consulter et parcourir.",
       "view_site": "Voir le site",
       "saved": "Paramètres du site d'aide enregistrés",
-      "soon": "Bientôt disponible",
       "address": {
         "heading": "Adresse",
         "path": "Chemin",
@@ -10567,7 +10566,8 @@
       "lesson_notice": "« {title} » a changé depuis la rédaction de cette leçon ({count, plural, =0 {page modifiée} one {# bloc modifié} other {# blocs modifiés}}). Vérifiez la leçon, puis marquez-la comme revue.",
       "open_page": "Ouvrir la page",
       "mark_reviewed": "Marquer comme revue",
-      "notice_changed_in_source": "Modifiée dans {source} {time}."
+      "notice_changed_in_source": "Modifiée dans {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# leçon cite une ancienne version} other {# leçons citent une ancienne version}}"
     }
   }
 }

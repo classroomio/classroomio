@@ -10242,9 +10242,9 @@
       "help_center": "Centro de ayuda",
       "hero_title": "¿Cómo podemos ayudarte?",
       "search_placeholder": "Buscar artículos",
-      "search_count": "Buscar en {count} artículos",
+      "search_count": "{count, plural, one {Buscar en # artículo} other {Buscar en # artículos}}",
       "no_results": "No hay artículos que coincidan",
-      "article_count": "{count} artículos",
+      "article_count": "{count, plural, one {# artículo} other {# artículos}}",
       "articles": "Artículos",
       "articles_in_section": "Artículos de esta sección",
       "browse": "Explorar artículos",
@@ -10258,7 +10258,7 @@
       "searching": "Buscando…",
       "did_you_mean": "Quizás quisiste decir",
       "hero_greeting": "Hola {name}, ¿cómo podemos ayudarte?",
-      "hero_subtitle": "Busca en {count} artículos o explora un tema a continuación.",
+      "hero_subtitle": "{count, plural, one {Busca en # artículo o explora un tema a continuación.} other {Busca en # artículos o explora un tema a continuación.}}",
       "popular": "Populares:",
       "support_title": "¿Aún necesitas ayuda?",
       "support_description": "¿No encuentras lo que buscas? Nuestro equipo te ayudará con gusto.",
@@ -10384,7 +10384,6 @@
       "description": "Publica tu base de conocimientos como un sitio que tus clientes y estudiantes pueden buscar y leer.",
       "view_site": "Ver sitio",
       "saved": "Configuración del sitio de ayuda guardada",
-      "soon": "Próximamente",
       "address": {
         "heading": "Dirección",
         "path": "Ruta",
@@ -10567,7 +10566,8 @@
       "lesson_notice": "«{title}» cambió después de escribir esta lección a partir de ella ({count, plural, =0 {página editada} one {# bloque modificado} other {# bloques modificados}}). Revisa la lección y márcala como revisada.",
       "open_page": "Abrir página",
       "mark_reviewed": "Marcar como revisada",
-      "notice_changed_in_source": "Cambió en {source} {time}."
+      "notice_changed_in_source": "Cambió en {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# lección cita una versión anterior} other {# lecciones citan una versión anterior}}"
     }
   }
 }

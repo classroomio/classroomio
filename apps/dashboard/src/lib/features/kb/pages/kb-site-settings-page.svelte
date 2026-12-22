@@ -2,7 +2,6 @@
   import { resolve } from '$app/paths';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import PaletteIcon from '@lucide/svelte/icons/palette';
-  import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
   import * as Field from '@cio/ui/base/field';
   import * as InputGroup from '@cio/ui/base/input-group';
@@ -183,9 +182,6 @@
                 <Field.Content>
                   <Field.Label for={`kb-site-${feature.key}`} class="font-medium">
                     {$t(feature.title)}
-                    {#if feature.key === 'askAi'}
-                      <Badge variant="secondary" class="font-normal">{$t('kb.site_settings.soon')}</Badge>
-                    {/if}
                   </Field.Label>
                   <Field.Description class="text-xs">{$t(feature.description)}</Field.Description>
                 </Field.Content>

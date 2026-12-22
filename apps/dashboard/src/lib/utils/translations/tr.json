@@ -10114,9 +10114,9 @@
       "help_center": "Yardım merkezi",
       "hero_title": "Nasıl yardımcı olabiliriz?",
       "search_placeholder": "Makalelerde ara",
-      "search_count": "{count} makalede ara",
+      "search_count": "{count, plural, one {# makalede ara} other {# makalede ara}}",
       "no_results": "Eşleşen makale yok",
-      "article_count": "{count} makale",
+      "article_count": "{count, plural, one {# makale} other {# makale}}",
       "articles": "Makaleler",
       "articles_in_section": "Bu bölümdeki makaleler",
       "browse": "Makalelere göz at",
@@ -10130,7 +10130,7 @@
       "searching": "Aranıyor…",
       "did_you_mean": "Bunu mu demek istediniz",
       "hero_greeting": "Merhaba {name}, nasıl yardımcı olabiliriz?",
-      "hero_subtitle": "{count} makalede arayın veya aşağıdan bir konuya göz atın.",
+      "hero_subtitle": "{count, plural, one {# makalede arayın veya aşağıdan bir konuya göz atın.} other {# makalede arayın veya aşağıdan bir konuya göz atın.}}",
       "popular": "Popüler:",
       "support_title": "Hâlâ yardıma mı ihtiyacınız var?",
       "support_description": "Aradığınızı bulamadınız mı? Ekibimiz yardımcı olmaktan memnuniyet duyar.",
@@ -10256,7 +10256,6 @@
       "description": "Bilgi bankanızı, müşterilerinizin ve öğrencilerinizin arayıp okuyabileceği bir site olarak yayınlayın.",
       "view_site": "Siteyi görüntüle",
       "saved": "Yardım sitesi ayarları kaydedildi",
-      "soon": "Yakında",
       "address": {
         "heading": "Adres",
         "path": "Yol",
@@ -10439,7 +10438,8 @@
       "lesson_notice": "“{title}” bu ders ondan yazıldıktan sonra değişti ({count, plural, =0 {sayfa düzenlendi} one {# blok değişti} other {# blok değişti}}). Dersi kontrol edin, ardından incelendi olarak işaretleyin.",
       "open_page": "Sayfayı aç",
       "mark_reviewed": "İncelendi olarak işaretle",
-      "notice_changed_in_source": "{source} içinde {time} değişti."
+      "notice_changed_in_source": "{source} içinde {time} değişti.",
+      "review_lessons_heading": "{count, plural, one {# ders eski bir sürüme atıf yapıyor} other {# ders eski bir sürüme atıf yapıyor}}"
     }
   }
 }
