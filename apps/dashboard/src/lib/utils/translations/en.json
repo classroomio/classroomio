@@ -10402,7 +10402,8 @@
     },
     "review": {
       "reason_expired": "Verification expired {time}",
-      "reason_lessons_outdated": "Changed · used in {count, plural, one {# lesson} other {# lessons}}"
+      "reason_lessons_outdated": "Changed · used in {count, plural, one {# lesson} other {# lessons}}",
+      "reason_lessons_outdated_source": "Changed in {source} · used in {count, plural, one {# lesson} other {# lessons}}"
     },
     "properties": {
       "draft": "Draft",
@@ -10684,7 +10685,8 @@
       "cite_error": "Could not cite the page",
       "lesson_notice": "“{title}” changed after this lesson was written from it ({count, plural, =0 {page edited} one {# block changed} other {# blocks changed}}). Check the lesson, then mark it reviewed.",
       "open_page": "Open page",
-      "mark_reviewed": "Mark reviewed"
+      "mark_reviewed": "Mark reviewed",
+      "notice_changed_in_source": "Changed in {source} {time}."
     }
   }
 }

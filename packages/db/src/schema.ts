@@ -5919,6 +5919,7 @@ export const kbPageCitation = pgTable(
     lessonId: uuid('lesson_id').notNull(),
     citedContentHash: varchar('cited_content_hash').notNull(),
     citedBlockHashes: jsonb('cited_block_hashes').$type<Record<string, string>>().default({}).notNull(),
+    citedSourceHash: varchar('cited_source_hash'),
     citedBy: uuid('cited_by'),
     citedAt: timestamp('cited_at', { withTimezone: true, mode: 'string' })
       .default(sql`timezone('utc'::text, now())`)

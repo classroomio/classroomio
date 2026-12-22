@@ -10117,7 +10117,8 @@
     },
     "review": {
       "reason_expired": "Verificering udløb {time}",
-      "reason_lessons_outdated": "Ændret · bruges i {count, plural, one {# lektion} other {# lektioner}}"
+      "reason_lessons_outdated": "Ændret · bruges i {count, plural, one {# lektion} other {# lektioner}}",
+      "reason_lessons_outdated_source": "Ændret i {source} · bruges i {count, plural, one {# lektion} other {# lektioner}}"
     },
     "properties": {
       "draft": "Kladde",
@@ -10540,7 +10541,8 @@
       "cite_error": "Kunne ikke citere siden",
       "lesson_notice": "“{title}” er ændret, efter at denne lektion blev skrevet ud fra den ({count, plural, =0 {side redigeret} one {# blok ændret} other {# blokke ændret}}). Tjek lektionen, og markér den derefter som gennemgået.",
       "open_page": "Åbn side",
-      "mark_reviewed": "Markér som gennemgået"
+      "mark_reviewed": "Markér som gennemgået",
+      "notice_changed_in_source": "Ændret i {source} {time}."
     }
   }
 }

@@ -1153,7 +1153,7 @@ export async function listKbPagesNeedingReviewService(organizationId: string, ro
 
   return kbPages.map((kbPage) => ({
     ...kbPage,
-    reasons: kbPageReviewReasons(kbPage, now, outdatedCounts.get(kbPage.id) ?? 0)
+    reasons: kbPageReviewReasons(kbPage, now, outdatedCounts.get(kbPage.id) ?? null)
   }));
 }
 

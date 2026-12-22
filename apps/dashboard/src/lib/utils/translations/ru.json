@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Проверка истекла {time}",
-      "reason_lessons_outdated": "Изменена · используется в {count, plural, one {# уроке} other {# уроках}}"
+      "reason_lessons_outdated": "Изменена · используется в {count, plural, one {# уроке} other {# уроках}}",
+      "reason_lessons_outdated_source": "Изменена в {source} · используется в {count, plural, one {# уроке} other {# уроках}}"
     },
     "properties": {
       "draft": "Черновик",
@@ -10541,7 +10542,8 @@
       "cite_error": "Не удалось сослаться на страницу",
       "lesson_notice": "«{title}» изменилась после того, как по ней был написан этот урок ({count, plural, =0 {страница отредактирована} one {изменён # блок} other {изменено блоков: #}}). Проверьте урок и отметьте его как проверенный.",
       "open_page": "Открыть страницу",
-      "mark_reviewed": "Отметить как проверенный"
+      "mark_reviewed": "Отметить как проверенный",
+      "notice_changed_in_source": "Изменена в {source} {time}."
     }
   }
 }

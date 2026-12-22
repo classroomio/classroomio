@@ -1,4 +1,6 @@
-import type { KbPageListRow } from '@cio/db/queries/kb';
+import type { KbPageListRow, KbPageSourceVersion } from '@cio/db/queries/kb';
+
+type KbPageSourceProvider = KbPageSourceVersion['provider'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -12,17 +14,20 @@ export function addKbVerificationDays(from: Date, days: number): Date {
  */
 export type KbPageReviewReason =
   | { kind: 'verification_expired'; since: string }
-  | { kind: 'lessons_outdated'; lessonCount: number };
+  | { kind: 'lessons_outdated'; lessonCount: number; source: KbPageSourceProvider | null };
+
+/** How many lessons were written from an earlier version, and the source it was synced from, if any. */
+export type KbPageOutdatedLessons = { lessonCount: number; source: KbPageSourceProvider | null };
 
 export function kbPageReviewReasons(
   kbPage: Pick<KbPageListRow, 'verifiedUntil'>,
   now: Date,
-  outdatedLessonCount = 0
+  outdatedLessons: KbPageOutdatedLessons | null = null
 ): KbPageReviewReason[] {
   const reasons: KbPageReviewReason[] = [];
 
-  if (outdatedLessonCount > 0) {
-    reasons.push({ kind: 'lessons_outdated', lessonCount: outdatedLessonCount });
+  if (outdatedLessons && outdatedLessons.lessonCount > 0) {
+    reasons.push({ kind: 'lessons_outdated', ...outdatedLessons });
   }
 
   if (kbPage.verifiedUntil && new Date(kbPage.verifiedUntil).getTime() < now.getTime()) {

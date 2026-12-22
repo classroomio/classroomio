@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Verifizierung abgelaufen {time}",
-      "reason_lessons_outdated": "Geändert · verwendet in {count, plural, one {# Lektion} other {# Lektionen}}"
+      "reason_lessons_outdated": "Geändert · verwendet in {count, plural, one {# Lektion} other {# Lektionen}}",
+      "reason_lessons_outdated_source": "Geändert in {source} · verwendet in {count, plural, one {# Lektion} other {# Lektionen}}"
     },
     "properties": {
       "draft": "Entwurf",
@@ -10541,7 +10542,8 @@
       "cite_error": "Seite konnte nicht zitiert werden",
       "lesson_notice": "„{title}“ hat sich geändert, nachdem diese Lektion daraus geschrieben wurde ({count, plural, =0 {Seite bearbeitet} one {# Block geändert} other {# Blöcke geändert}}). Prüfe die Lektion und markiere sie dann als geprüft.",
       "open_page": "Seite öffnen",
-      "mark_reviewed": "Als geprüft markieren"
+      "mark_reviewed": "Als geprüft markieren",
+      "notice_changed_in_source": "Geändert in {source} {time}."
     }
   }
 }

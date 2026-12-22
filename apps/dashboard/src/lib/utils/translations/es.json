@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Verificación caducada {time}",
-      "reason_lessons_outdated": "Cambió · usada en {count, plural, one {# lección} other {# lecciones}}"
+      "reason_lessons_outdated": "Cambió · usada en {count, plural, one {# lección} other {# lecciones}}",
+      "reason_lessons_outdated_source": "Cambió en {source} · usada en {count, plural, one {# lección} other {# lecciones}}"
     },
     "properties": {
       "draft": "Borrador",
@@ -10541,7 +10542,8 @@
       "cite_error": "No se pudo citar la página",
       "lesson_notice": "«{title}» cambió después de escribir esta lección a partir de ella ({count, plural, =0 {página editada} one {# bloque modificado} other {# bloques modificados}}). Revisa la lección y márcala como revisada.",
       "open_page": "Abrir página",
-      "mark_reviewed": "Marcar como revisada"
+      "mark_reviewed": "Marcar como revisada",
+      "notice_changed_in_source": "Cambió en {source} {time}."
     }
   }
 }

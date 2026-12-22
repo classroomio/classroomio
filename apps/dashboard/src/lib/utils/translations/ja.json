@@ -9920,7 +9920,8 @@
     },
     "review": {
       "reason_expired": "確認期限切れ {time}",
-      "reason_lessons_outdated": "変更あり · {count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用"
+      "reason_lessons_outdated": "変更あり · {count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用",
+      "reason_lessons_outdated_source": "{source} で変更 · {count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用"
     },
     "properties": {
       "draft": "下書き",
@@ -10350,7 +10351,8 @@
       "cite_error": "ページを引用できませんでした",
       "lesson_notice": "「{title}」はこのレッスンの作成後に変更されました（{count, plural, =0 {ページを編集} one {# 個のブロックを変更} other {# 個のブロックを変更}}）。レッスンを確認してから、確認済みにしてください。",
       "open_page": "ページを開く",
-      "mark_reviewed": "確認済みにする"
+      "mark_reviewed": "確認済みにする",
+      "notice_changed_in_source": "{source} で {time} に変更されました。"
     }
   }
 }

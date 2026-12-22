@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Weryfikacja wygasła {time}",
-      "reason_lessons_outdated": "Zmieniona · używana w {count, plural, one {# lekcji} other {# lekcjach}}"
+      "reason_lessons_outdated": "Zmieniona · używana w {count, plural, one {# lekcji} other {# lekcjach}}",
+      "reason_lessons_outdated_source": "Zmieniona w {source} · używana w {count, plural, one {# lekcji} other {# lekcjach}}"
     },
     "properties": {
       "draft": "Wersja robocza",
@@ -10541,7 +10542,8 @@
       "cite_error": "Nie udało się zacytować strony",
       "lesson_notice": "„{title}” zmieniła się po napisaniu tej lekcji ({count, plural, =0 {strona edytowana} one {zmieniono # blok} other {zmieniono # bloków}}). Sprawdź lekcję, a potem oznacz ją jako przejrzaną.",
       "open_page": "Otwórz stronę",
-      "mark_reviewed": "Oznacz jako przejrzaną"
+      "mark_reviewed": "Oznacz jako przejrzaną",
+      "notice_changed_in_source": "Zmieniona w {source} {time}."
     }
   }
 }

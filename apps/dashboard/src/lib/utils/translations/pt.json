@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Verificação expirou {time}",
-      "reason_lessons_outdated": "Alterada · usada em {count, plural, one {# lição} other {# lições}}"
+      "reason_lessons_outdated": "Alterada · usada em {count, plural, one {# lição} other {# lições}}",
+      "reason_lessons_outdated_source": "Alterada no {source} · usada em {count, plural, one {# lição} other {# lições}}"
     },
     "properties": {
       "draft": "Rascunho",
@@ -10541,7 +10542,8 @@
       "cite_error": "Não foi possível citar a página",
       "lesson_notice": "“{title}” mudou depois que esta lição foi escrita a partir dela ({count, plural, =0 {página editada} one {# bloco alterado} other {# blocos alterados}}). Confira a lição e marque-a como revisada.",
       "open_page": "Abrir página",
-      "mark_reviewed": "Marcar como revisada"
+      "mark_reviewed": "Marcar como revisada",
+      "notice_changed_in_source": "Alterada no {source} {time}."
     }
   }
 }

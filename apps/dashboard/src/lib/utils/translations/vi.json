@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Hết hạn xác minh {time}",
-      "reason_lessons_outdated": "Đã thay đổi · dùng trong {count, plural, one {# bài học} other {# bài học}}"
+      "reason_lessons_outdated": "Đã thay đổi · dùng trong {count, plural, one {# bài học} other {# bài học}}",
+      "reason_lessons_outdated_source": "Đã thay đổi trong {source} · dùng trong {count, plural, one {# bài học} other {# bài học}}"
     },
     "properties": {
       "draft": "Bản nháp",
@@ -10541,7 +10542,8 @@
       "cite_error": "Không thể trích dẫn trang",
       "lesson_notice": "“{title}” đã thay đổi sau khi bài học này được viết từ nó ({count, plural, =0 {trang đã chỉnh sửa} one {# khối đã thay đổi} other {# khối đã thay đổi}}). Hãy kiểm tra bài học rồi đánh dấu đã xem lại.",
       "open_page": "Mở trang",
-      "mark_reviewed": "Đánh dấu đã xem lại"
+      "mark_reviewed": "Đánh dấu đã xem lại",
+      "notice_changed_in_source": "Đã thay đổi trong {source} {time}."
     }
   }
 }

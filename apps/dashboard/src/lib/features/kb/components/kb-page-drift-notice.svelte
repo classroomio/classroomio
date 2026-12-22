@@ -3,6 +3,7 @@
   import { Button } from '@cio/ui/base/button';
   import { calDateDiff } from '$lib/utils/functions/date';
   import { t } from '$lib/utils/functions/translations';
+  import { kbSourceProviderName } from '../utils/kb-source-utils';
   import type { KbPageLessons } from '../utils/types';
 
   interface Props {
@@ -17,6 +18,7 @@
   const outdatedLessons = $derived(lessons.lessons.filter((lesson) => lesson.isOutdated));
   const courseTitles = $derived([...new Set(outdatedLessons.map((lesson) => lesson.courseTitle))]);
   const changedCount = $derived(lessons.changedBlockIds.length + lessons.removedBlockCount);
+  const changedTime = $derived(lessons.changedSince ? calDateDiff(lessons.changedSince) : '');
 </script>
 
 <div
@@ -28,10 +30,14 @@
   <div class="min-w-0 flex-1">
     <p>
       <b class="font-semibold">
-        {$t('kb.lessons.notice_changed', {
-          count: changedCount,
-          time: lessons.changedSince ? calDateDiff(lessons.changedSince) : ''
-        })}
+        {#if lessons.changedInSource}
+          {$t('kb.lessons.notice_changed_in_source', {
+            source: kbSourceProviderName(lessons.changedInSource),
+            time: changedTime
+          })}
+        {:else}
+          {$t('kb.lessons.notice_changed', { count: changedCount, time: changedTime })}
+        {/if}
       </b>
       {#if courseTitles.length > 0}
         {$t('kb.lessons.notice_lessons', { count: lessons.outdatedLessonCount, course: courseTitles.join(', ') })}
@@ -44,7 +50,12 @@
     </p>
     <div class="mt-2 flex flex-wrap gap-1.5">
       {#if outdatedLessons.length > 0}
-        <Button size="sm" variant="outline" class="h-7 bg-white px-2.5 text-[13px] dark:bg-transparent" onclick={onReview}>
+        <Button
+          size="sm"
+          variant="outline"
+          class="h-7 bg-white px-2.5 text-[13px] dark:bg-transparent"
+          onclick={onReview}
+        >
           {$t('kb.lessons.review_lessons')}
         </Button>
       {/if}

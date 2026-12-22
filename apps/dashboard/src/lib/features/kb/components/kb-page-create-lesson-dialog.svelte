@@ -91,9 +91,10 @@
       <Field.Field>
         <Field.Label>{$t('kb.lessons.course')}</Field.Label>
         <Select.Root type="single" value={courseId} onValueChange={handleCourseChange}>
-          <Select.Trigger class="h-9 w-full" disabled={isLoadingCourses}>
+          <Select.Trigger class="h-9 w-full max-w-none" disabled={isLoadingCourses}>
             <span class="truncate">
-              {selectedCourse?.title ?? (isLoadingCourses ? $t('kb.lessons.loading_courses') : $t('kb.lessons.pick_course'))}
+              {selectedCourse?.title ??
+                (isLoadingCourses ? $t('kb.lessons.loading_courses') : $t('kb.lessons.pick_course'))}
             </span>
           </Select.Trigger>
           <Select.Content class="max-h-72">
@@ -110,7 +111,7 @@
         <Field.Field>
           <Field.Label>{$t('kb.lessons.section')}</Field.Label>
           <Select.Root type="single" bind:value={sectionId}>
-            <Select.Trigger class="h-9 w-full">
+            <Select.Trigger class="h-9 w-full max-w-none">
               <span class="truncate">{selectedSection?.title || $t('kb.lessons.last_section')}</span>
             </Select.Trigger>
             <Select.Content class="max-h-72">

@@ -60,6 +60,7 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
   let otherOrganizationId = '';
   let groupId = '';
   let kbPageId = '';
+  let spaceId = '';
   let blockId = '';
   let academyCourse = { id: '', lessonId: '', sectionId: '' };
   let privateCourse = { id: '', lessonId: '' };
@@ -101,7 +102,13 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
       .returning();
     const [lesson] = await db
       .insert(schema.lesson)
-      .values({ title: `${label} lesson`, courseId: course.id, sectionId: section.id, order: 1, slug: `${label}-l-${suffix}` })
+      .values({
+        title: `${label} lesson`,
+        courseId: course.id,
+        sectionId: section.id,
+        order: 1,
+        slug: `${label}-l-${suffix}`
+      })
       .returning();
 
     return { id: course.id, lessonId: lesson.id, sectionId: section.id };
@@ -134,7 +141,10 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
     otherOrganizationId = otherOrganization.id;
     organizationIds.push(organizationId, otherOrganizationId);
 
-    const [group] = await db.insert(schema.group).values({ name: `kb-cite-${suffix}`, organizationId }).returning();
+    const [group] = await db
+      .insert(schema.group)
+      .values({ name: `kb-cite-${suffix}`, organizationId })
+      .returning();
     groupId = group.id;
     groupIds.push(groupId);
 
@@ -163,6 +173,7 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
       .insert(schema.kbSpace)
       .values({ organizationId, name: 'Help center', visibility: 'anyone' })
       .returning();
+    spaceId = space.id;
     const [kbPage] = await db
       .insert(schema.kbPage)
       .values({
@@ -214,14 +225,26 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
   it('lets a course tutor cite a page and rejects a student of the course', async () => {
     const path = `/course/${academyCourse.id}/lesson/${academyCourse.lessonId}/kb-citations`;
 
-    const studentResponse = await send(appAs(studentId, { [organizationId]: ROLE.STUDENT }), 'POST', path, organizationId, {
-      kbPageId
-    });
+    const studentResponse = await send(
+      appAs(studentId, { [organizationId]: ROLE.STUDENT }),
+      'POST',
+      path,
+      organizationId,
+      {
+        kbPageId
+      }
+    );
     expect(studentResponse.status).toBe(403);
 
-    const tutorResponse = await send(appAs(courseTutorId, { [organizationId]: ROLE.TUTOR }), 'POST', path, organizationId, {
-      kbPageId
-    });
+    const tutorResponse = await send(
+      appAs(courseTutorId, { [organizationId]: ROLE.TUTOR }),
+      'POST',
+      path,
+      organizationId,
+      {
+        kbPageId
+      }
+    );
     expect(tutorResponse.status).toBe(201);
     const body = await tutorResponse.json();
     expect(body.data.citations).toEqual([
@@ -299,6 +322,23 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
     } as never);
   });
 
+  it('does not flag lessons when the editor only gives a heading a new anchor id', async () => {
+    const admin = appAs(adminId, { [organizationId]: ROLE.ADMIN });
+    await db
+      .update(schema.blockLocale)
+      .set({ content: '<h2 id="first-anchor">Steps</h2><p>Isolate the energy source.</p>' })
+      .where(eq(schema.blockLocale.blockId, blockId));
+    await send(admin, 'POST', `/kb/${kbPageId}/lessons/confirm`, organizationId);
+
+    await db
+      .update(schema.blockLocale)
+      .set({ content: '<h2 id="second-anchor">Steps</h2><p>Isolate the energy source.</p>' })
+      .where(eq(schema.blockLocale.blockId, blockId));
+
+    const lessons = await (await send(admin, 'GET', `/kb/${kbPageId}/lessons`, organizationId)).json();
+    expect(lessons.data.outdatedLessonCount).toBe(0);
+  });
+
   it('flags citing lessons when the page changes, and "still right" clears it and tells the course team', async () => {
     await db
       .update(schema.blockLocale)
@@ -312,7 +352,7 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
 
     const review = await (await send(admin, 'GET', '/kb/review', organizationId)).json();
     const reviewed = review.data.find((kbPage: { id: string }) => kbPage.id === kbPageId);
-    expect(reviewed.reasons).toContainEqual({ kind: 'lessons_outdated', lessonCount: 3 });
+    expect(reviewed.reasons).toContainEqual({ kind: 'lessons_outdated', lessonCount: 3, source: null });
 
     const lessonPath = `/course/${academyCourse.id}/lesson/${academyCourse.lessonId}/kb-citations`;
     const tutor = appAs(courseTutorId, { [organizationId]: ROLE.TUTOR });
@@ -322,7 +362,59 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
     const confirmed = await send(admin, 'POST', `/kb/${kbPageId}/lessons/confirm`, organizationId);
     expect(confirmed.status).toBe(200);
     expect((await confirmed.json()).data.outdatedLessonCount).toBe(0);
-    expect(enqueuedEmails).toContainEqual({ template: 'kbPageLessonsConfirmed', to: `course-tutor-${suffix}@kb-cite.test` });
+    expect(enqueuedEmails).toContainEqual({
+      template: 'kbPageLessonsConfirmed',
+      to: `course-tutor-${suffix}@kb-cite.test`
+    });
+  });
+
+  it('flags lessons from a synced page when its source content hash changes, unless the source opts out', async () => {
+    const [syncedPage] = await db
+      .insert(schema.kbPage)
+      .values({
+        organizationId,
+        ownerId: adminId,
+        title: 'Synced runbook',
+        origin: 'organization',
+        visibility: 'team',
+        spaceId
+      })
+      .returning();
+    const [source] = await db
+      .insert(schema.kbSource)
+      .values({
+        organizationId,
+        provider: 'notion',
+        accountName: 'Ops wiki',
+        externalAccountId: `ws-${suffix}`,
+        accessTokenEncrypted: 'encrypted',
+        createdBy: adminId
+      })
+      .returning();
+    await db
+      .insert(schema.kbPageSource)
+      .values({ kbPageId: syncedPage.id, sourceId: source.id, externalId: `notion-${suffix}`, contentHash: 'v1' });
+
+    const tutor = appAs(courseTutorId, { [organizationId]: ROLE.TUTOR });
+    const citePath = `/course/${academyCourse.id}/lesson/${academyCourse.lessonId}/kb-citations`;
+    expect((await send(tutor, 'POST', citePath, organizationId, { kbPageId: syncedPage.id })).status).toBe(201);
+
+    await db
+      .update(schema.kbPageSource)
+      .set({ contentHash: 'v2' })
+      .where(eq(schema.kbPageSource.kbPageId, syncedPage.id));
+
+    const admin = appAs(adminId, { [organizationId]: ROLE.ADMIN });
+    const lessons = await (await send(admin, 'GET', `/kb/${syncedPage.id}/lessons`, organizationId)).json();
+    expect(lessons.data).toMatchObject({ outdatedLessonCount: 1, changedInSource: 'notion' });
+
+    const review = await (await send(admin, 'GET', '/kb/review', organizationId)).json();
+    const reviewed = review.data.find((kbPage: { id: string }) => kbPage.id === syncedPage.id);
+    expect(reviewed.reasons).toContainEqual({ kind: 'lessons_outdated', lessonCount: 1, source: 'notion' });
+
+    await db.update(schema.kbSource).set({ flagLessons: false }).where(eq(schema.kbSource.id, source.id));
+    const optedOut = await (await send(admin, 'GET', `/kb/${syncedPage.id}/lessons`, organizationId)).json();
+    expect(optedOut.data.outdatedLessonCount).toBe(0);
   });
 
   it('creates a lesson from a page only in a course the caller teaches, and cites the page', async () => {
@@ -361,12 +453,11 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
       .from(schema.blockPlacement)
       .innerJoin(schema.blockLocale, eq(schema.blockLocale.blockId, schema.blockPlacement.blockId))
       .where(eq(schema.blockPlacement.lessonId, lessonId));
-    expect(placements.map((placement) => placement.content)).toEqual(['<p>Isolate and lock out every energy source.</p>']);
+    expect(placements.map((placement) => placement.content)).toEqual([
+      '<p>Isolate and lock out every energy source.</p>'
+    ]);
 
-    const citations = await db
-      .select()
-      .from(schema.kbPageCitation)
-      .where(eq(schema.kbPageCitation.lessonId, lessonId));
+    const citations = await db.select().from(schema.kbPageCitation).where(eq(schema.kbPageCitation.lessonId, lessonId));
     expect(citations).toHaveLength(1);
     expect(citations[0].kbPageId).toBe(kbPageId);
   });

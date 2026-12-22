@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "सत्यापन समाप्त {time}",
-      "reason_lessons_outdated": "बदला गया · {count, plural, one {# पाठ} other {# पाठों}} में उपयोग"
+      "reason_lessons_outdated": "बदला गया · {count, plural, one {# पाठ} other {# पाठों}} में उपयोग",
+      "reason_lessons_outdated_source": "{source} में बदला गया · {count, plural, one {# पाठ} other {# पाठों}} में उपयोग"
     },
     "properties": {
       "draft": "ड्राफ़्ट",
@@ -10541,7 +10542,8 @@
       "cite_error": "पेज उद्धृत नहीं किया जा सका",
       "lesson_notice": "“{title}” इस पाठ के लिखे जाने के बाद बदल गया ({count, plural, =0 {पेज संपादित} one {# ब्लॉक बदला} other {# ब्लॉक बदले}})। पाठ जाँचें, फिर उसे समीक्षित चिह्नित करें।",
       "open_page": "पेज खोलें",
-      "mark_reviewed": "समीक्षित चिह्नित करें"
+      "mark_reviewed": "समीक्षित चिह्नित करें",
+      "notice_changed_in_source": "{source} में {time} बदला गया।"
     }
   }
 }

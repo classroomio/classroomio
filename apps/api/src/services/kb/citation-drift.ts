@@ -1,6 +1,7 @@
 import type { KbPageCitationRow, KbPageFingerprint } from '@cio/db/queries/kb';
 
-type CitationVersion = Pick<KbPageCitationRow, 'citedContentHash' | 'citedBlockHashes' | 'citedAt'>;
+type CitationVersion = Pick<KbPageCitationRow, 'citedContentHash' | 'citedBlockHashes' | 'citedAt'> &
+  Partial<Pick<KbPageCitationRow, 'citedSourceHash'>>;
 
 export type KbPageDrift = {
   /** Blocks on the page now that are new or different from the version at least one outdated lesson cited. */
@@ -11,8 +12,21 @@ export type KbPageDrift = {
   since: string | null;
 };
 
-/** True when the page's blocks changed after the lesson cited it. */
+/**
+ * True when the page changed after the lesson cited it. A synced page compares the content hash its source sync
+ * recorded, and never flags lessons when its source has "Flag lessons" off; other pages compare their blocks.
+ */
 export function isKbPageCitationOutdated(citation: CitationVersion, fingerprint: KbPageFingerprint): boolean {
+  const { source } = fingerprint;
+
+  if (source && !source.flagLessons) {
+    return false;
+  }
+
+  if (source?.contentHash && citation.citedSourceHash) {
+    return citation.citedSourceHash !== source.contentHash;
+  }
+
   return citation.citedContentHash !== fingerprint.contentHash;
 }
 

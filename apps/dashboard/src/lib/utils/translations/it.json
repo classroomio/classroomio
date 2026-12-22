@@ -10005,7 +10005,8 @@
     },
     "review": {
       "reason_expired": "Verifica scaduta {time}",
-      "reason_lessons_outdated": "Modificata · usata in {count, plural, one {# lezione} other {# lezioni}}"
+      "reason_lessons_outdated": "Modificata · usata in {count, plural, one {# lezione} other {# lezioni}}",
+      "reason_lessons_outdated_source": "Modificata in {source} · usata in {count, plural, one {# lezione} other {# lezioni}}"
     },
     "properties": {
       "draft": "Bozza",
@@ -10428,7 +10429,8 @@
       "cite_error": "Impossibile citare la pagina",
       "lesson_notice": "“{title}” è cambiata dopo che questa lezione è stata scritta ({count, plural, =0 {pagina modificata} one {# blocco modificato} other {# blocchi modificati}}). Controlla la lezione, poi segnala come rivista.",
       "open_page": "Apri pagina",
-      "mark_reviewed": "Segna come rivista"
+      "mark_reviewed": "Segna come rivista",
+      "notice_changed_in_source": "Modificata in {source} {time}."
     }
   }
 }

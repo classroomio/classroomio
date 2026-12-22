@@ -9990,7 +9990,8 @@
     },
     "review": {
       "reason_expired": "Doğrulama sona erdi {time}",
-      "reason_lessons_outdated": "Değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor"
+      "reason_lessons_outdated": "Değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor",
+      "reason_lessons_outdated_source": "{source} içinde değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor"
     },
     "properties": {
       "draft": "Taslak",
@@ -10413,7 +10414,8 @@
       "cite_error": "Sayfaya atıf yapılamadı",
       "lesson_notice": "“{title}” bu ders ondan yazıldıktan sonra değişti ({count, plural, =0 {sayfa düzenlendi} one {# blok değişti} other {# blok değişti}}). Dersi kontrol edin, ardından incelendi olarak işaretleyin.",
       "open_page": "Sayfayı aç",
-      "mark_reviewed": "İncelendi olarak işaretle"
+      "mark_reviewed": "İncelendi olarak işaretle",
+      "notice_changed_in_source": "{source} içinde {time} değişti."
     }
   }
 }

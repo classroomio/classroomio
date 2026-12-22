@@ -6,11 +6,22 @@ import { kbPageListSelect, type KbPageListRow } from './kb-page';
 
 type TBlockLocale = (typeof schema.locale.enumValues)[number];
 
-/** A page's blocks as hashes, in page order, and one hash over all of them. */
+/** The source a synced page comes from, with the content hash its last sync recorded. */
+export type KbPageSourceVersion = {
+  provider: (typeof schema.kbSourceProvider.enumValues)[number];
+  contentHash: string | null;
+  flagLessons: boolean;
+};
+
+/**
+ * A page's blocks as hashes, in page order, one hash over all of them, and for a synced page its source's content
+ * hash.
+ */
 export type KbPageFingerprint = {
   contentHash: string;
   blockHashes: Record<string, string>;
   blockOrder: string[];
+  source: KbPageSourceVersion | null;
 };
 
 export type KbPageCitationRow = {
@@ -20,6 +31,7 @@ export type KbPageCitationRow = {
   lessonId: string;
   citedContentHash: string;
   citedBlockHashes: Record<string, string>;
+  citedSourceHash: string | null;
   citedAt: string;
 };
 
@@ -50,11 +62,35 @@ const citationSelect = {
   lessonId: schema.kbPageCitation.lessonId,
   citedContentHash: schema.kbPageCitation.citedContentHash,
   citedBlockHashes: schema.kbPageCitation.citedBlockHashes,
+  citedSourceHash: schema.kbPageCitation.citedSourceHash,
   citedAt: schema.kbPageCitation.citedAt
 };
 
+/** The editor gives headings a fresh anchor id each time it saves, so anchors are left out of the fingerprint. */
+const HEADING_ANCHOR_PATTERN = '(<h[1-6])\\s+id="[^"]*"';
+
 function hashBlockList(blockHashes: string[]): string {
   return createHash('sha256').update(blockHashes.join(',')).digest('hex');
+}
+
+async function getKbPageSourceVersions(kbPageIds: string[]): Promise<Map<string, KbPageSourceVersion>> {
+  const rows = await db
+    .select({
+      kbPageId: schema.kbPageSource.kbPageId,
+      provider: schema.kbSource.provider,
+      contentHash: schema.kbPageSource.contentHash,
+      flagLessons: schema.kbSource.flagLessons
+    })
+    .from(schema.kbPageSource)
+    .innerJoin(schema.kbSource, eq(schema.kbSource.id, schema.kbPageSource.sourceId))
+    .where(and(inArray(schema.kbPageSource.kbPageId, kbPageIds), isNull(schema.kbPageSource.detachedAt)));
+
+  return new Map(
+    rows.map((row) => [
+      row.kbPageId,
+      { provider: row.provider, contentHash: row.contentHash, flagLessons: row.flagLessons }
+    ])
+  );
 }
 
 /**
@@ -73,7 +109,7 @@ export async function getKbPageFingerprints(
       .select({
         kbPageId: schema.blockPlacement.kbPageId,
         blockId: schema.block.id,
-        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || coalesce(${schema.blockLocale.content}, ''))`
+        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${HEADING_ANCHOR_PATTERN}, '\\1', 'g'))`
       })
       .from(schema.blockPlacement)
       .innerJoin(schema.block, eq(schema.blockPlacement.blockId, schema.block.id))
@@ -93,12 +129,15 @@ export async function getKbPageFingerprints(
       grouped.set(row.kbPageId, list);
     }
 
+    const sources = await getKbPageSourceVersions(kbPageIds);
+
     for (const kbPageId of kbPageIds) {
       const blocks = grouped.get(kbPageId) ?? [];
       const blockHashes = Object.fromEntries(blocks.map((block) => [block.blockId, block.hash]));
       const contentHash = hashBlockList(blocks.map((block) => block.hash));
+      const blockOrder = blocks.map((block) => block.blockId);
 
-      fingerprints.set(kbPageId, { contentHash, blockHashes, blockOrder: blocks.map((block) => block.blockId) });
+      fingerprints.set(kbPageId, { contentHash, blockHashes, blockOrder, source: sources.get(kbPageId) ?? null });
     }
 
     return fingerprints;
@@ -127,6 +166,7 @@ export async function upsertKbPageCitation(values: {
         citedBy: values.citedBy,
         citedContentHash: values.fingerprint.contentHash,
         citedBlockHashes: values.fingerprint.blockHashes,
+        citedSourceHash: values.fingerprint.source?.contentHash ?? null,
         citedAt: now
       })
       .onConflictDoUpdate({
@@ -134,6 +174,7 @@ export async function upsertKbPageCitation(values: {
         set: {
           citedContentHash: values.fingerprint.contentHash,
           citedBlockHashes: values.fingerprint.blockHashes,
+          citedSourceHash: values.fingerprint.source?.contentHash ?? null,
           citedAt: now
         }
       })
@@ -156,6 +197,7 @@ export async function rebaseKbPageCitations(citationIds: string[], fingerprint: 
       .set({
         citedContentHash: fingerprint.contentHash,
         citedBlockHashes: fingerprint.blockHashes,
+        citedSourceHash: fingerprint.source?.contentHash ?? null,
         citedAt: new Date().toISOString()
       })
       .where(inArray(schema.kbPageCitation.id, citationIds));
@@ -213,7 +255,10 @@ export async function listKbPageCitationsForLesson(lessonId: string): Promise<Kb
 }
 
 /** Lessons in active courses of the page's organization that cite the page. Callers filter by course access. */
-export async function listKbPageCitingLessons(organizationId: string, kbPageId: string): Promise<KbPageCitingLessonRow[]> {
+export async function listKbPageCitingLessons(
+  organizationId: string,
+  kbPageId: string
+): Promise<KbPageCitingLessonRow[]> {
   try {
     return await db
       .select({

@@ -29,6 +29,7 @@ import { ROLE } from '@cio/utils/constants/roles';
 import type { TCreateLessonFromKbPage } from '@cio/utils/validation/kb';
 import { isOrgTeamRole, resolveKbPageAccess } from './access';
 import { computeKbPageDrift, isKbPageCitationOutdated } from './citation-drift';
+import type { KbPageOutdatedLessons } from './verification';
 import { copyKbPageBlocksToLesson } from './convert-course';
 
 async function fingerprintKbPage(kbPageId: string): Promise<KbPageFingerprint> {
@@ -115,25 +116,29 @@ async function buildKbPageLessons(kbPage: KbPageListRow, organizationId: string,
     outdatedLessonCount,
     changedBlockIds: drift.changedBlockIds,
     removedBlockCount: drift.removedBlockCount,
-    changedSince: drift.since
+    changedSince: drift.since,
+    changedInSource: fingerprint.source?.provider ?? null
   };
 }
 
 /** For each page in the organization that changed after lessons cited it, how many of those lessons are outdated. */
-export async function countOutdatedLessonsByKbPage(organizationId: string): Promise<Map<string, number>> {
+export async function countOutdatedLessonsByKbPage(
+  organizationId: string
+): Promise<Map<string, KbPageOutdatedLessons>> {
   const citations = await listKbPageCitationsForOrganization(organizationId);
   const kbPageIds = [...new Set(citations.map((citation) => citation.kbPageId))];
   const fingerprints = await getKbPageFingerprints(kbPageIds, KB_PAGE_BLOCK_LOCALE);
-  const counts = new Map<string, number>();
+  const outdated = new Map<string, KbPageOutdatedLessons>();
 
   for (const citation of citations) {
     const fingerprint = fingerprints.get(citation.kbPageId);
     if (!fingerprint || !isKbPageCitationOutdated(citation, fingerprint)) continue;
 
-    counts.set(citation.kbPageId, (counts.get(citation.kbPageId) ?? 0) + 1);
+    const lessonCount = (outdated.get(citation.kbPageId)?.lessonCount ?? 0) + 1;
+    outdated.set(citation.kbPageId, { lessonCount, source: fingerprint.source?.provider ?? null });
   }
 
-  return counts;
+  return outdated;
 }
 
 /**
@@ -266,7 +271,13 @@ export async function createLessonFromKbPageService(
   );
 
   await copyKbPageBlocksToLesson(lesson.id, blocks, userId);
-  await upsertKbPageCitation({ organizationId, kbPageId: kbPage.id, lessonId: lesson.id, citedBy: userId, fingerprint });
+  await upsertKbPageCitation({
+    organizationId,
+    kbPageId: kbPage.id,
+    lessonId: lesson.id,
+    citedBy: userId,
+    fingerprint
+  });
 
   return { courseId: data.courseId, lessonId: lesson.id };
 }

@@ -405,6 +405,7 @@ CREATE TABLE "kb_page_citation" (
 	"lesson_id" uuid NOT NULL,
 	"cited_content_hash" varchar NOT NULL,
 	"cited_block_hashes" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"cited_source_hash" varchar,
 	"cited_by" uuid,
 	"cited_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
 	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,

@@ -10118,7 +10118,8 @@
     },
     "review": {
       "reason_expired": "Vérification expirée {time}",
-      "reason_lessons_outdated": "Modifiée · utilisée dans {count, plural, one {# leçon} other {# leçons}}"
+      "reason_lessons_outdated": "Modifiée · utilisée dans {count, plural, one {# leçon} other {# leçons}}",
+      "reason_lessons_outdated_source": "Modifiée dans {source} · utilisée dans {count, plural, one {# leçon} other {# leçons}}"
     },
     "properties": {
       "draft": "Brouillon",
@@ -10541,7 +10542,8 @@
       "cite_error": "Impossible de citer la page",
       "lesson_notice": "« {title} » a changé depuis la rédaction de cette leçon ({count, plural, =0 {page modifiée} one {# bloc modifié} other {# blocs modifiés}}). Vérifiez la leçon, puis marquez-la comme revue.",
       "open_page": "Ouvrir la page",
-      "mark_reviewed": "Marquer comme revue"
+      "mark_reviewed": "Marquer comme revue",
+      "notice_changed_in_source": "Modifiée dans {source} {time}."
     }
   }
 }
