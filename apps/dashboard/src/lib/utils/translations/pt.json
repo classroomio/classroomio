@@ -10216,6 +10216,187 @@
     },
     "slash": {
       "link_to_page": "Vincular a página"
+    },
+    "site": {
+      "help_center": "Central de ajuda",
+      "hero_title": "Como podemos ajudar?",
+      "search_placeholder": "Pesquisar artigos",
+      "search_count": "Pesquisar em {count} artigos",
+      "no_results": "Nenhum artigo encontrado",
+      "article_count": "{count} artigos",
+      "articles": "Artigos",
+      "articles_in_section": "Artigos nesta seção",
+      "browse": "Explorar artigos",
+      "back_to": "Voltar para {title}",
+      "show_path": "Mostrar caminho completo",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "empty_title": "Ainda não há artigos públicos",
+      "empty_description": "As páginas compartilhadas publicamente da base de conhecimento aparecem aqui.",
+      "academy_link": "Ir para a academia",
+      "searching": "Pesquisando…",
+      "did_you_mean": "Você quis dizer",
+      "hero_greeting": "Olá {name}, como podemos ajudar?",
+      "hero_subtitle": "Pesquise em {count} artigos ou explore um tema abaixo.",
+      "popular": "Populares:",
+      "support_title": "Ainda precisa de ajuda?",
+      "support_description": "Não encontrou o que procurava? Nossa equipe terá prazer em ajudar.",
+      "support_action": "Falar com o suporte",
+      "on_this_page": "Nesta página",
+      "verified_by": "Verificado por {name}",
+      "palette": {
+        "placeholder": "Pesquisar páginas de ajuda…",
+        "popular": "Populares",
+        "pages": "Páginas",
+        "open": "Abrir",
+        "close": "Fechar"
+      },
+      "feedback": {
+        "question": "Isso respondeu à sua pergunta?",
+        "yes": "Sim",
+        "no": "Não",
+        "thanks": "Obrigado. Sua resposta vai para o responsável pela página."
+      },
+      "learn": {
+        "title": "Aprenda isso em um curso",
+        "course": "{title} · {count, plural, one {# aula} other {# aulas}}",
+        "start": "Iniciar curso"
+      },
+      "members": {
+        "locked": "Entre para ver {count, plural, one {mais # página} other {mais # páginas}} para membros de {name}.",
+        "sign_in": "Entrar",
+        "badge": "Membros",
+        "members_only": "Somente membros"
+      }
+    },
+    "appearance": {
+      "page_title": "Aparência da central de ajuda - ClassroomIO",
+      "heading": "Aparência da central de ajuda",
+      "description": "Escolha a aparência das páginas públicas da base de conhecimento no site da sua academia.",
+      "open_site": "Abrir central de ajuda",
+      "save": "Salvar",
+      "saved": "Aparência da central de ajuda salva",
+      "save_invalid": "Verifique as configurações da central de ajuda e tente novamente",
+      "unsaved": "Alterações não salvas",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Central de ajuda",
+          "description": "Uma página inicial focada em pesquisa com cartões de temas. Ideal para a maioria das academias."
+        },
+        "docs": {
+          "title": "Documentação",
+          "description": "Uma barra lateral com todos os artigos, para material de referência detalhado."
+        },
+        "section": {
+          "title": "Foco na seção",
+          "description": "Mostra ao lado da página apenas os artigos da seção atual."
+        },
+        "page": {
+          "title": "Página",
+          "description": "Uma única página legível com capa e sem navegação lateral."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Igual ao site da academia",
+        "match_academy_description": "Usar o mesmo tema da sua página inicial.",
+        "custom_accent": "Cor de destaque personalizada",
+        "accent": "Cor de destaque"
+      },
+      "breadcrumbs": {
+        "heading": "Trilha de navegação",
+        "auto": {
+          "title": "Automático",
+          "description": "Trilha completa em telas largas, encurtada quando profunda, um link de voltar em celulares."
+        },
+        "full": {
+          "title": "Trilha completa",
+          "description": "Sempre mostrar todas as páginas superiores."
+        },
+        "collapsed": {
+          "title": "Recolhida",
+          "description": "Mostrar a central de ajuda e a página superior, com o meio recolhido."
+        },
+        "back": {
+          "title": "Link de voltar",
+          "description": "Mostrar apenas um link para a página superior."
+        }
+      },
+      "device": {
+        "desktop": "Prévia no computador",
+        "tablet": "Prévia no tablet",
+        "phone": "Prévia no celular"
+      },
+      "home": {
+        "heading": "Página inicial",
+        "hero": "Fundo do cabeçalho",
+        "hero_gradient": "Gradiente de destaque",
+        "hero_image": "Imagem de capa",
+        "hero_plain": "Simples",
+        "hero_image_pick": "Escolher uma capa",
+        "colorful_topics": "Colorir cada tema",
+        "colorful_topics_description": "Dê a cada cartão de tema sua própria cor para que os leitores o identifiquem rapidamente.",
+        "greeting": "Cumprimentar alunos conectados pelo nome",
+        "popular_searches": "Pesquisas populares",
+        "popular_searches_description": "Até 6 termos, separados por vírgulas. Aparecem como atalhos abaixo da caixa de pesquisa.",
+        "support_url": "Link de suporte",
+        "support_url_description": "Um link https:// ou mailto: para o cartão \"Ainda precisa de ajuda?\". Deixe vazio para ocultar o cartão.",
+        "support_url_invalid": "Use um link que comece com https:// ou mailto:",
+        "popular_searches_placeholder": "Reembolsos, Certificados, Redefinir senha",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Site de ajuda",
+      "heading": "Site de ajuda",
+      "description": "Publique sua base de conhecimento como um site que seus clientes e alunos podem pesquisar e ler.",
+      "view_site": "Ver site",
+      "saved": "Configurações do site de ajuda salvas",
+      "soon": "Em breve",
+      "address": {
+        "heading": "Endereço",
+        "path": "Caminho",
+        "url": "Seu site de ajuda:",
+        "path_invalid": "Use de 1 a 40 letras minúsculas, números ou hífens, e não um caminho que sua academia já usa, como courses ou login.",
+        "name": "Nome do site",
+        "name_description": "Exibido no cabeçalho do site ao lado do nome da sua academia.",
+        "custom_domain": "O site de ajuda fica no endereço da sua academia. Domínios personalizados virão depois."
+      },
+      "features": {
+        "heading": "No site",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Os leitores podem fazer uma pergunta. As respostas usam apenas páginas que esse leitor pode ver e incluem link para cada uma.",
+        "related_courses": "Cursos relacionados",
+        "related_courses_description": "Quando uma aula cita uma página, a página leva a esse curso.",
+        "show_updated": "Mostrar quando uma página foi atualizada pela última vez",
+        "show_updated_description": "Páginas verificadas também mostram quem as verificou."
+      },
+      "appearance": {
+        "heading": "Aparência",
+        "title": "Tema, layout e página inicial",
+        "description": "Escolha o tema, o layout, o cabeçalho e o link de suporte do seu site de ajuda.",
+        "edit": "Editar aparência"
+      },
+      "readers": {
+        "heading": "Quem pode ler cada espaço",
+        "description": "Cada espaço decide quem pode ler suas páginas. Espaços definidos como Qualquer pessoa são publicados no seu site de ajuda.",
+        "pages": "{count, plural, one {# página} other {# páginas}}",
+        "empty": "Ainda não há espaços.",
+        "open_kb": "Crie um na base de conhecimento",
+        "saved": "Leitores atualizados"
+      }
+    },
+    "public": {
+      "outline": "Páginas",
+      "subpages": "Nesta seção",
+      "updated": "Atualizado {time}",
+      "by": "por {name}",
+      "empty_title": "Nada aqui ainda",
+      "empty_description": "Esta página ainda não tem conteúdo publicado."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# leitor achou} other {# leitores acharam}} isto útil · {notHelpful} não"
     }
   }
 }

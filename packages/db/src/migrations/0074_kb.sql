@@ -214,4 +214,15 @@ DROP INDEX "idx_kb_page_public_search";--> statement-breakpoint
 CREATE INDEX "idx_kb_page_public_search" ON "kb_page" USING gin ((setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("plain_text", '')), 'B'))) WHERE "kb_page"."status" = 'published' AND "kb_page"."space_id" IS NOT NULL AND "kb_page"."deleted_at" IS NULL;
 --> statement-breakpoint
 ALTER TABLE "kb_page" ADD COLUMN "updated_by" uuid;--> statement-breakpoint
-ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE TABLE "kb_page_feedback" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"visitor_key" uuid NOT NULL,
+	"helpful" boolean NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_feedback_kb_page_visitor_key" UNIQUE("kb_page_id","visitor_key")
+);
+--> statement-breakpoint
+ALTER TABLE "kb_page_feedback" ADD CONSTRAINT "kb_page_feedback_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;

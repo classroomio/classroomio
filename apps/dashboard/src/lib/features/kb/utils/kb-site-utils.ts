@@ -1,6 +1,8 @@
 import type { OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page/types';
 import { themeStyle } from '@cio/ui/custom/org-landing-page/theme-style';
 import type { TKbSiteBreadcrumbStyle, TKbSiteSettings } from '@cio/utils/validation/kb';
+import { injectHeadingIds } from '@cio/ui/custom/page-outline/heading-utils';
+import type { PageOutlineItem } from '@cio/ui/custom/page-outline/types';
 
 export type KbSitePageItem = {
   id: string;
@@ -10,6 +12,7 @@ export type KbSitePageItem = {
   sortOrder: number;
   icon: string | null;
   excerpt: string;
+  spaceId?: string | null;
 };
 
 export type KbSiteNode = KbSitePageItem & { children: KbSiteNode[] };
@@ -222,4 +225,77 @@ export function getKbSiteSummary(excerpt: string): string {
   const [firstSentence] = excerpt.split(/(?<=[.!?])\s+/);
 
   return firstSentence ?? '';
+}
+
+/** The help site's root path on the academy domain, such as `/help`. */
+export function getKbSiteBasePath(settings: Pick<TKbSiteSettings, 'address'>): string {
+  return `/${settings.address.path}`;
+}
+
+const KB_SITE_PALETTE_LIMIT = 6;
+
+/**
+ * What the search palette lists before anything is typed: the most viewed pages, or the first pages
+ * in reading order while the site has no views yet.
+ */
+export function getKbSiteStarterPages(
+  index: KbSiteIndex,
+  popularPageIds: string[]
+): { kind: 'popular' | 'pages'; pages: KbSiteNode[] } {
+  const popular = popularPageIds
+    .map((kbPageId) => index.byId.get(kbPageId))
+    .filter((node): node is KbSiteNode => Boolean(node))
+    .slice(0, KB_SITE_PALETTE_LIMIT);
+
+  if (popular.length > 0) {
+    return { kind: 'popular', pages: popular };
+  }
+
+  const pages = flattenKbSiteIndex(index).slice(0, KB_SITE_PALETTE_LIMIT);
+
+  return { kind: 'pages', pages };
+}
+
+/** The top-level section a page sits in, shown beside palette results; null for a top-level page. */
+export function getKbSiteSectionTitle(index: KbSiteIndex, kbPageId: string): string | null {
+  const path = getKbSitePath(index, kbPageId);
+
+  return path.length > 1 ? path[0].title : null;
+}
+
+type KbSiteArticleBlock = { id: string; type: string; data: unknown; content: string | null };
+
+/**
+ * Gives every h1–h3 in a page's note blocks a unique id and collects them in reading order, so the
+ * article and its "On this page" column share the same anchors.
+ */
+export function prepareKbSiteArticle<Block extends KbSiteArticleBlock>(blocks: Block[]) {
+  const usedHeadingIds = new Set<string>();
+  const outline: PageOutlineItem[] = [];
+
+  const prepared = blocks.map((block) => {
+    if (!block.content) return { ...block, content: '' };
+
+    const injected = injectHeadingIds(block.content, usedHeadingIds);
+    outline.push(...injected.items);
+
+    return { ...block, content: injected.html };
+  });
+
+  return { blocks: prepared, outline };
+}
+
+/** What a help-site reader sees of member spaces: which spaces are member-only, and how many pages sign-in unlocks. */
+export function getKbSiteMemberAccess(site: {
+  readerScope: string;
+  hiddenMemberPageCount: number;
+  spaces: { id: string; visibility: string }[];
+}): { memberSpaceIds: string[]; lockedPageCount: number } {
+  if (site.readerScope === 'anonymous') {
+    return { memberSpaceIds: [], lockedPageCount: site.hiddenMemberPageCount };
+  }
+
+  const memberSpaceIds = site.spaces.filter((space) => space.visibility === 'members').map((space) => space.id);
+
+  return { memberSpaceIds, lockedPageCount: 0 };
 }

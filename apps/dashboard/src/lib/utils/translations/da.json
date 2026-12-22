@@ -10215,6 +10215,187 @@
     },
     "slash": {
       "link_to_page": "Link til side"
+    },
+    "site": {
+      "help_center": "Hjælpecenter",
+      "hero_title": "Hvordan kan vi hjælpe?",
+      "search_placeholder": "Søg i artikler",
+      "search_count": "Søg i {count} artikler",
+      "no_results": "Ingen matchende artikler",
+      "article_count": "{count} artikler",
+      "articles": "Artikler",
+      "articles_in_section": "Artikler i denne sektion",
+      "browse": "Gennemse artikler",
+      "back_to": "Tilbage til {title}",
+      "show_path": "Vis hele stien",
+      "previous": "Forrige",
+      "next": "Næste",
+      "empty_title": "Ingen offentlige artikler endnu",
+      "empty_description": "Sider, der deles offentligt fra vidensbasen, vises her.",
+      "academy_link": "Gå til akademiet",
+      "searching": "Søger…",
+      "did_you_mean": "Mente du",
+      "hero_greeting": "Hej {name}, hvordan kan vi hjælpe?",
+      "hero_subtitle": "Søg i {count} artikler, eller gennemse et emne nedenfor.",
+      "popular": "Populære:",
+      "support_title": "Brug for mere hjælp?",
+      "support_description": "Kan du ikke finde det, du leder efter? Vores team hjælper gerne.",
+      "support_action": "Kontakt support",
+      "on_this_page": "På denne side",
+      "verified_by": "Bekræftet af {name}",
+      "palette": {
+        "placeholder": "Søg i hjælpesider…",
+        "popular": "Populære",
+        "pages": "Sider",
+        "open": "Åbn",
+        "close": "Luk"
+      },
+      "feedback": {
+        "question": "Besvarede dette dit spørgsmål?",
+        "yes": "Ja",
+        "no": "Nej",
+        "thanks": "Tak. Dit svar sendes til sidens ejer."
+      },
+      "learn": {
+        "title": "Lær dette i et kursus",
+        "course": "{title} · {count, plural, one {# lektion} other {# lektioner}}",
+        "start": "Start kursus"
+      },
+      "members": {
+        "locked": "Log ind for at se {count, plural, one {# side mere} other {# sider mere}} for medlemmer af {name}.",
+        "sign_in": "Log ind",
+        "badge": "Medlemmer",
+        "members_only": "Kun for medlemmer"
+      }
+    },
+    "appearance": {
+      "page_title": "Hjælpecentrets udseende - ClassroomIO",
+      "heading": "Hjælpecentrets udseende",
+      "description": "Vælg, hvordan offentlige vidensbasesider ser ud på dit akademis website.",
+      "open_site": "Åbn hjælpecenter",
+      "save": "Gem",
+      "saved": "Hjælpecentrets udseende er gemt",
+      "save_invalid": "Tjek hjælpecentrets indstillinger, og prøv igen",
+      "unsaved": "Ikke-gemte ændringer",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Hjælpecenter",
+          "description": "En forside med søgning i fokus og emnekort. Bedst til de fleste akademier."
+        },
+        "docs": {
+          "title": "Dokumentation",
+          "description": "En sidebjælke med alle artikler, til omfattende referencemateriale."
+        },
+        "section": {
+          "title": "Sektionsfokus",
+          "description": "Viser kun artiklerne i den aktuelle sektion ved siden af siden."
+        },
+        "page": {
+          "title": "Side",
+          "description": "En enkelt letlæst side med forsidebillede og uden sidenavigation."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Som akademiets website",
+        "match_academy_description": "Brug samme tema som din landingsside.",
+        "custom_accent": "Egen accentfarve",
+        "accent": "Accentfarve"
+      },
+      "breadcrumbs": {
+        "heading": "Brødkrummer",
+        "auto": {
+          "title": "Auto",
+          "description": "Hele stien på brede skærme, forkortet ved dyb struktur, et tilbage-link på telefoner."
+        },
+        "full": {
+          "title": "Hele stien",
+          "description": "Vis altid alle overordnede sider."
+        },
+        "collapsed": {
+          "title": "Sammenfoldet",
+          "description": "Vis hjælpecentret og den overordnede side, med midten foldet sammen."
+        },
+        "back": {
+          "title": "Tilbage-link",
+          "description": "Vis kun et link til den overordnede side."
+        }
+      },
+      "device": {
+        "desktop": "Forhåndsvisning på computer",
+        "tablet": "Forhåndsvisning på tablet",
+        "phone": "Forhåndsvisning på telefon"
+      },
+      "home": {
+        "heading": "Forside",
+        "hero": "Baggrund i toppen",
+        "hero_gradient": "Accentgradient",
+        "hero_image": "Forsidebillede",
+        "hero_plain": "Ensfarvet",
+        "hero_image_pick": "Vælg et forsidebillede",
+        "colorful_topics": "Farv hvert emne",
+        "colorful_topics_description": "Giv hvert emnekort sin egen farve, så læserne hurtigt kan få øje på det.",
+        "greeting": "Hils på indloggede elever med navn",
+        "popular_searches": "Populære søgninger",
+        "popular_searches_description": "Op til 6 ord, adskilt af kommaer. De vises som genveje under søgefeltet.",
+        "support_url": "Supportlink",
+        "support_url_description": "Et https://- eller mailto:-link til kortet \"Brug for mere hjælp?\". Lad feltet være tomt for at skjule kortet.",
+        "support_url_invalid": "Brug et link, der starter med https:// eller mailto:",
+        "popular_searches_placeholder": "Refusioner, Certifikater, Nulstil adgangskode",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Hjælpesite",
+      "heading": "Hjælpesite",
+      "description": "Udgiv din vidensbase som et site, dine kunder og elever kan søge i og læse.",
+      "view_site": "Se site",
+      "saved": "Indstillinger for hjælpesite er gemt",
+      "soon": "Kommer snart",
+      "address": {
+        "heading": "Adresse",
+        "path": "Sti",
+        "url": "Dit hjælpesite:",
+        "path_invalid": "Brug 1 til 40 små bogstaver, tal eller bindestreger, og ikke en sti, dit akademi allerede bruger, som courses eller login.",
+        "name": "Sitenavn",
+        "name_description": "Vises i sitets top ved siden af dit akademis navn.",
+        "custom_domain": "Hjælpesitet ligger på dit akademis adresse. Egne domæner kommer senere."
+      },
+      "features": {
+        "heading": "På sitet",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Læsere kan stille et spørgsmål. Svarene bruger kun sider, som læseren kan se, og linker til hver af dem.",
+        "related_courses": "Relaterede kurser",
+        "related_courses_description": "Når en lektion henviser til en side, linker siden til det kursus.",
+        "show_updated": "Vis, hvornår en side sidst blev opdateret",
+        "show_updated_description": "Bekræftede sider viser også, hvem der bekræftede dem."
+      },
+      "appearance": {
+        "heading": "Udseende",
+        "title": "Tema, layout og forside",
+        "description": "Vælg tema, layout, top og supportlink for dit hjælpesite.",
+        "edit": "Rediger udseende"
+      },
+      "readers": {
+        "heading": "Hvem kan læse hvert område",
+        "description": "Hvert område bestemmer, hvem der kan læse dets sider. Områder sat til Alle udgives på dit hjælpesite.",
+        "pages": "{count, plural, one {# side} other {# sider}}",
+        "empty": "Ingen områder endnu.",
+        "open_kb": "Opret et i vidensbasen",
+        "saved": "Læsere opdateret"
+      }
+    },
+    "public": {
+      "outline": "Sider",
+      "subpages": "I denne sektion",
+      "updated": "Opdateret {time}",
+      "by": "af {name}",
+      "empty_title": "Intet her endnu",
+      "empty_description": "Denne side har intet udgivet indhold endnu."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# læser} other {# læsere}} fandt dette nyttigt · {notHelpful} gjorde ikke"
     }
   }
 }

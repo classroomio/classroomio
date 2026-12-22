@@ -15,11 +15,12 @@ class KbSiteApi extends BaseApiWithErrors {
   settings = $state<TKbSiteSettings>({ ...DEFAULT_KB_SITE_SETTINGS });
   settingsLoaded = $state(false);
   pages = $state<PublicKbSitePage[]>([]);
+  popularPageIds = $state<string[]>([]);
   previewPages = new SvelteMap<string, PublicKbPage | null>();
   isSaving = $state(false);
 
   async loadSettings() {
-    await this.execute<GetKbSiteSettingsRequest>({
+    const result = await this.execute<GetKbSiteSettingsRequest>({
       requestFn: () => classroomio.kb['site-settings'].$get(),
       logContext: 'loading help center settings',
       onSuccess: (result) => {
@@ -27,6 +28,8 @@ class KbSiteApi extends BaseApiWithErrors {
         this.settingsLoaded = true;
       }
     });
+
+    return Boolean(result);
   }
 
   /** Loads the published pages the preview renders, using the same public endpoint as the academy site. */
@@ -38,9 +41,11 @@ class KbSiteApi extends BaseApiWithErrors {
       logContext: 'loading help center pages',
       onSuccess: (result) => {
         this.pages = result.data.pages;
+        this.popularPageIds = result.data.popularPageIds;
       },
       onError: () => {
         this.pages = [];
+        this.popularPageIds = [];
       }
     });
   }
@@ -60,7 +65,7 @@ class KbSiteApi extends BaseApiWithErrors {
     });
   }
 
-  async saveSettings(settings: TKbSiteSettings) {
+  async saveSettings(settings: TKbSiteSettings, savedMessage = 'kb.appearance.saved') {
     const parsed = ZKbSiteSettings.safeParse(settings);
     if (!parsed.success) {
       snackbar.error('kb.appearance.save_invalid');
@@ -73,7 +78,7 @@ class KbSiteApi extends BaseApiWithErrors {
       logContext: 'saving help center settings',
       onSuccess: (response) => {
         this.settings = response.data;
-        snackbar.success('kb.appearance.saved');
+        snackbar.success(savedMessage);
       },
       onError: (error) => {
         snackbar.error(error.message);

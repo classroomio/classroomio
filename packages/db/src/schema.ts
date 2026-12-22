@@ -5875,6 +5875,34 @@ export const kbPageFavorite = pgTable(
   ]
 );
 
+/** One reader's answer to "Did this answer your question?" on a public page, keyed by an anonymous visitor id. */
+export const kbPageFeedback = pgTable(
+  'kb_page_feedback',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    visitorKey: uuid('visitor_key').notNull(),
+    helpful: boolean().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_feedback_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    unique('kb_page_feedback_kb_page_visitor_key').on(table.kbPageId, table.visitorKey)
+  ]
+);
+
 export const kbPageShare = pgTable(
   'kb_page_share',
   {

@@ -10,20 +10,22 @@
     ancestors: Crumb[];
     currentTitle: string;
     style: TKbSiteBreadcrumbStyle;
+    basePath: string;
+    rootLabel: string;
   };
 
-  let { ancestors, currentTitle, style }: Props = $props();
+  let { ancestors, currentTitle, style, basePath, rootLabel }: Props = $props();
 
   let expanded = $state(false);
 
-  const trail = $derived<Crumb[]>([{ title: $t('kb.site.help_center'), slug: '' }, ...ancestors]);
+  const trail = $derived<Crumb[]>([{ title: rootLabel, slug: '' }, ...ancestors]);
   const layouts = $derived(resolveKbSiteBreadcrumbLayout(style, trail.length));
   const parent = $derived(trail[trail.length - 1]);
 </script>
 
 {#snippet crumbLink(crumb: Crumb)}
   <a
-    href={crumb.slug ? `/kb/${crumb.slug}` : '/kb'}
+    href={crumb.slug ? `${basePath}/${crumb.slug}` : basePath}
     data-kb-link={crumb.slug}
     class="truncate hover:text-[var(--landing-fg)] hover:underline"
   >
@@ -34,7 +36,7 @@
 {#snippet render(layout: KbSiteBreadcrumbLayout)}
   {#if layout === 'back'}
     <a
-      href={parent.slug ? `/kb/${parent.slug}` : '/kb'}
+      href={parent.slug ? `${basePath}/${parent.slug}` : basePath}
       data-kb-link={parent.slug}
       class="inline-flex items-center gap-1.5 hover:text-[var(--landing-fg)]"
     >

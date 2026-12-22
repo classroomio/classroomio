@@ -9969,7 +9969,8 @@
           "sky": "Sky & space",
           "coast": "Coast"
         }
-      }
+      },
+      "reader_feedback": "{helpful, plural, one {# reader} other {# readers}} found this helpful · {notHelpful} did not"
     },
     "editor": {
       "page_title": "Edit page",
@@ -10241,7 +10242,33 @@
       "popular": "Popular:",
       "support_title": "Still need help?",
       "support_description": "Can't find what you're looking for? Our team is happy to help.",
-      "support_action": "Contact support"
+      "support_action": "Contact support",
+      "on_this_page": "On this page",
+      "verified_by": "Verified by {name}",
+      "palette": {
+        "placeholder": "Search help pages…",
+        "popular": "Popular",
+        "pages": "Pages",
+        "open": "Open",
+        "close": "Close"
+      },
+      "feedback": {
+        "question": "Did this answer your question?",
+        "yes": "Yes",
+        "no": "No",
+        "thanks": "Thanks. Your answer goes to the page owner."
+      },
+      "learn": {
+        "title": "Learn this in a course",
+        "course": "{title} · {count, plural, one {# lesson} other {# lessons}}",
+        "start": "Start course"
+      },
+      "members": {
+        "locked": "Sign in to see {count, plural, one {# more page} other {# more pages}} for members of {name}.",
+        "sign_in": "Sign in",
+        "badge": "Members",
+        "members_only": "Members only"
+      }
     },
     "appearance": {
       "page_title": "Help center appearance - ClassroomIO",
@@ -10473,6 +10500,46 @@
     },
     "slash": {
       "link_to_page": "Link to page"
+    },
+    "site_settings": {
+      "page_title": "Help site",
+      "heading": "Help site",
+      "description": "Publish your knowledge base as a site your customers and learners can search and read.",
+      "view_site": "View site",
+      "saved": "Help site settings saved",
+      "soon": "Coming soon",
+      "address": {
+        "heading": "Address",
+        "path": "Path",
+        "url": "Your help site:",
+        "path_invalid": "Use 1 to 40 lowercase letters, numbers or hyphens, and not a path your academy already uses, such as courses or login.",
+        "name": "Site name",
+        "name_description": "Shown in the site header next to your academy name.",
+        "custom_domain": "The help site lives on your academy address. Custom domains are coming later."
+      },
+      "features": {
+        "heading": "On the site",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Readers can ask a question. Answers use only pages that reader can see, and link to each one.",
+        "related_courses": "Related courses",
+        "related_courses_description": "When a lesson cites a page, the page links to that course.",
+        "show_updated": "Show when a page was last updated",
+        "show_updated_description": "Verified pages also show who verified them."
+      },
+      "appearance": {
+        "heading": "Appearance",
+        "title": "Theme, layout and home page",
+        "description": "Choose the theme, layout, hero and support link of your help site.",
+        "edit": "Edit appearance"
+      },
+      "readers": {
+        "heading": "Who can read each space",
+        "description": "Each space decides who can read its pages. Spaces set to Anyone are published on your help site.",
+        "pages": "{count, plural, one {# page} other {# pages}}",
+        "empty": "No spaces yet.",
+        "open_kb": "Create one in the Knowledge Base",
+        "saved": "Readers updated"
+      }
     }
   }
 }

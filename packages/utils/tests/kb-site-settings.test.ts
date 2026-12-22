@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KB_SITE_SETTINGS, normalizeKbSiteSettings } from '../src/validation/kb/site';
+import {
+  DEFAULT_KB_SITE_SETTINGS,
+  KB_SITE_RESERVED_PATHS,
+  isKbSitePathAvailable,
+  normalizeKbSiteSettings,
+  ZKbSiteSettings
+} from '../src/validation/kb/site';
 
 describe('normalizeKbSiteSettings', () => {
   it('returns the defaults for an empty record', () => {
@@ -14,7 +20,9 @@ describe('normalizeKbSiteSettings', () => {
       theme: null,
       accent: '#12ab9F',
       breadcrumbs: 'auto',
-      home: DEFAULT_KB_SITE_SETTINGS.home
+      home: DEFAULT_KB_SITE_SETTINGS.home,
+      address: DEFAULT_KB_SITE_SETTINGS.address,
+      features: DEFAULT_KB_SITE_SETTINGS.features
     });
   });
 
@@ -45,5 +53,56 @@ describe('normalizeKbSiteSettings', () => {
 
   it('rejects a hero image that is a url', () => {
     expect(normalizeKbSiteSettings({ home: { heroImage: 'https://evil.test/x.png' } }).home.heroImage).toBeNull();
+  });
+
+  it('keeps a valid address and lowercases the path', () => {
+    expect(normalizeKbSiteSettings({ address: { path: 'Docs', name: '  Halden Help  ' } }).address).toEqual({
+      path: 'docs',
+      name: 'Halden Help'
+    });
+  });
+
+  it('falls back to the default path for a reserved or malformed path', () => {
+    expect(normalizeKbSiteSettings({ address: { path: 'courses' } }).address.path).toBe('help');
+    expect(normalizeKbSiteSettings({ address: { path: '../admin' } }).address.path).toBe('help');
+  });
+
+  it('stores an empty name as null', () => {
+    expect(normalizeKbSiteSettings({ address: { path: 'help', name: '   ' } }).address.name).toBeNull();
+  });
+
+  it('keeps boolean features and defaults the rest', () => {
+    expect(normalizeKbSiteSettings({ features: { askAi: true, showUpdated: 'yes' } }).features).toEqual({
+      askAi: true,
+      relatedCourses: true,
+      showUpdated: true
+    });
+  });
+});
+
+describe('isKbSitePathAvailable', () => {
+  it('accepts short lowercase slugs', () => {
+    expect(isKbSitePathAvailable('help')).toBe(true);
+    expect(isKbSitePathAvailable('support-docs')).toBe(true);
+  });
+
+  it('rejects reserved routes, api prefixes and bad shapes', () => {
+    for (const path of KB_SITE_RESERVED_PATHS) {
+      expect(isKbSitePathAvailable(path)).toBe(false);
+    }
+    expect(isKbSitePathAvailable('apidocs')).toBe(false);
+    expect(isKbSitePathAvailable('-help')).toBe(false);
+    expect(isKbSitePathAvailable('help/me')).toBe(false);
+    expect(isKbSitePathAvailable('Help')).toBe(false);
+    expect(isKbSitePathAvailable('a'.repeat(41))).toBe(false);
+  });
+
+  it('rejects a reserved path when saving', () => {
+    const result = ZKbSiteSettings.safeParse({
+      ...DEFAULT_KB_SITE_SETTINGS,
+      address: { path: 'login', name: null }
+    });
+
+    expect(result.success).toBe(false);
   });
 });

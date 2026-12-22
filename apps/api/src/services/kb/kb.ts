@@ -30,6 +30,7 @@ import {
 } from '@cio/db/queries/kb';
 import { selectKbPageViewTotals } from '@cio/db/queries/marketing';
 import { getProfilesByIds } from '@cio/db/queries/auth';
+import { getKbPageFeedbackSummary } from '@cio/db/queries/kb/kb-page-feedback';
 import { addKbPageFavorite, isKbPageFavorited, removeKbPageFavorite } from '@cio/db/queries/kb/favorite';
 import {
   getKbPageSharePermission,
@@ -421,8 +422,18 @@ export async function getKbPageService(organizationId: string, userId: string, r
   const publicPageViews = viewRows.find((row) => row.kbPageId === kbPageId)?.views ?? 0;
   const linkedFrom = await listReadableBacklinks(organizationId, userId, roleId, kbPageId);
   const updatedByFullname = await getProfileFullname(kbPage.updatedBy);
+  const readerFeedback = await getKbPageFeedbackSummary(kbPageId);
 
-  return { ...kbPage, canWrite, children, isFavorited: favorited, publicPageViews, linkedFrom, updatedByFullname };
+  return {
+    ...kbPage,
+    canWrite,
+    children,
+    isFavorited: favorited,
+    publicPageViews,
+    linkedFrom,
+    updatedByFullname,
+    readerFeedback
+  };
 }
 
 export async function createKbPageService(ownerId: string, roleId: number, data: TCreateKbPage) {

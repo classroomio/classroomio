@@ -10103,6 +10103,187 @@
     },
     "slash": {
       "link_to_page": "Collega a pagina"
+    },
+    "site": {
+      "help_center": "Centro assistenza",
+      "hero_title": "Come possiamo aiutarti?",
+      "search_placeholder": "Cerca articoli",
+      "search_count": "Cerca tra {count} articoli",
+      "no_results": "Nessun articolo corrispondente",
+      "article_count": "{count} articoli",
+      "articles": "Articoli",
+      "articles_in_section": "Articoli in questa sezione",
+      "browse": "Sfoglia gli articoli",
+      "back_to": "Torna a {title}",
+      "show_path": "Mostra percorso completo",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "empty_title": "Ancora nessun articolo pubblico",
+      "empty_description": "Qui compaiono le pagine condivise pubblicamente dalla knowledge base.",
+      "academy_link": "Vai all'accademia",
+      "searching": "Ricerca in corso…",
+      "did_you_mean": "Forse cercavi",
+      "hero_greeting": "Ciao {name}, come possiamo aiutarti?",
+      "hero_subtitle": "Cerca tra {count} articoli o sfoglia un argomento qui sotto.",
+      "popular": "Popolari:",
+      "support_title": "Serve ancora aiuto?",
+      "support_description": "Non trovi quello che cerchi? Il nostro team è felice di aiutarti.",
+      "support_action": "Contatta l'assistenza",
+      "on_this_page": "In questa pagina",
+      "verified_by": "Verificato da {name}",
+      "palette": {
+        "placeholder": "Cerca nelle pagine di aiuto…",
+        "popular": "Popolari",
+        "pages": "Pagine",
+        "open": "Apri",
+        "close": "Chiudi"
+      },
+      "feedback": {
+        "question": "Questo ha risposto alla tua domanda?",
+        "yes": "Sì",
+        "no": "No",
+        "thanks": "Grazie. La tua risposta arriva al responsabile della pagina."
+      },
+      "learn": {
+        "title": "Impara con un corso",
+        "course": "{title} · {count, plural, one {# lezione} other {# lezioni}}",
+        "start": "Inizia il corso"
+      },
+      "members": {
+        "locked": "Accedi per vedere {count, plural, one {# altra pagina} other {# altre pagine}} per i membri di {name}.",
+        "sign_in": "Accedi",
+        "badge": "Membri",
+        "members_only": "Solo membri"
+      }
+    },
+    "appearance": {
+      "page_title": "Aspetto del centro assistenza - ClassroomIO",
+      "heading": "Aspetto del centro assistenza",
+      "description": "Scegli l'aspetto delle pagine pubbliche della knowledge base sul sito della tua accademia.",
+      "open_site": "Apri centro assistenza",
+      "save": "Salva",
+      "saved": "Aspetto del centro assistenza salvato",
+      "save_invalid": "Controlla le impostazioni del centro assistenza e riprova",
+      "unsaved": "Modifiche non salvate",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Centro assistenza",
+          "description": "Una home incentrata sulla ricerca con schede per argomento. Ideale per la maggior parte delle accademie."
+        },
+        "docs": {
+          "title": "Documentazione",
+          "description": "Una barra laterale con tutti gli articoli, per materiale di riferimento approfondito."
+        },
+        "section": {
+          "title": "Focus sulla sezione",
+          "description": "Mostra accanto alla pagina solo gli articoli della sezione corrente."
+        },
+        "page": {
+          "title": "Pagina",
+          "description": "Una singola pagina leggibile con copertina e senza navigazione laterale."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Come il sito dell'accademia",
+        "match_academy_description": "Usa lo stesso tema della tua landing page.",
+        "custom_accent": "Colore di accento personalizzato",
+        "accent": "Colore di accento"
+      },
+      "breadcrumbs": {
+        "heading": "Breadcrumb",
+        "auto": {
+          "title": "Automatico",
+          "description": "Percorso completo su schermi ampi, abbreviato se profondo, un link indietro sui telefoni."
+        },
+        "full": {
+          "title": "Percorso completo",
+          "description": "Mostra sempre tutte le pagine superiori."
+        },
+        "collapsed": {
+          "title": "Compresso",
+          "description": "Mostra il centro assistenza e la pagina superiore, con la parte centrale compressa."
+        },
+        "back": {
+          "title": "Link indietro",
+          "description": "Mostra solo un link alla pagina superiore."
+        }
+      },
+      "device": {
+        "desktop": "Anteprima desktop",
+        "tablet": "Anteprima tablet",
+        "phone": "Anteprima telefono"
+      },
+      "home": {
+        "heading": "Home page",
+        "hero": "Sfondo dell'intestazione",
+        "hero_gradient": "Sfumatura di accento",
+        "hero_image": "Immagine di copertina",
+        "hero_plain": "Semplice",
+        "hero_image_pick": "Scegli una copertina",
+        "colorful_topics": "Colora ogni argomento",
+        "colorful_topics_description": "Dai a ogni scheda argomento un colore proprio, così i lettori la riconoscono a colpo d'occhio.",
+        "greeting": "Saluta per nome gli studenti che hanno effettuato l'accesso",
+        "popular_searches": "Ricerche popolari",
+        "popular_searches_description": "Fino a 6 termini, separati da virgole. Compaiono come scorciatoie sotto la casella di ricerca.",
+        "support_url": "Link di assistenza",
+        "support_url_description": "Un link https:// o mailto: per la scheda \"Serve ancora aiuto?\". Lascia vuoto per nascondere la scheda.",
+        "support_url_invalid": "Usa un link che inizia con https:// o mailto:",
+        "popular_searches_placeholder": "Rimborsi, Certificati, Reimposta password",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Sito di assistenza",
+      "heading": "Sito di assistenza",
+      "description": "Pubblica la tua knowledge base come sito che clienti e studenti possono cercare e leggere.",
+      "view_site": "Visualizza sito",
+      "saved": "Impostazioni del sito di assistenza salvate",
+      "soon": "In arrivo",
+      "address": {
+        "heading": "Indirizzo",
+        "path": "Percorso",
+        "url": "Il tuo sito di assistenza:",
+        "path_invalid": "Usa da 1 a 40 lettere minuscole, numeri o trattini, e non un percorso già usato dalla tua accademia, come courses o login.",
+        "name": "Nome del sito",
+        "name_description": "Mostrato nell'intestazione del sito accanto al nome della tua accademia.",
+        "custom_domain": "Il sito di assistenza si trova all'indirizzo della tua accademia. I domini personalizzati arriveranno più avanti."
+      },
+      "features": {
+        "heading": "Sul sito",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "I lettori possono fare una domanda. Le risposte usano solo le pagine visibili a quel lettore e rimandano a ciascuna.",
+        "related_courses": "Corsi correlati",
+        "related_courses_description": "Quando una lezione cita una pagina, la pagina rimanda a quel corso.",
+        "show_updated": "Mostra quando una pagina è stata aggiornata l'ultima volta",
+        "show_updated_description": "Le pagine verificate mostrano anche chi le ha verificate."
+      },
+      "appearance": {
+        "heading": "Aspetto",
+        "title": "Tema, layout e home page",
+        "description": "Scegli tema, layout, intestazione e link di assistenza del tuo sito di assistenza.",
+        "edit": "Modifica aspetto"
+      },
+      "readers": {
+        "heading": "Chi può leggere ogni spazio",
+        "description": "Ogni spazio decide chi può leggere le sue pagine. Gli spazi impostati su Chiunque sono pubblicati sul tuo sito di assistenza.",
+        "pages": "{count, plural, one {# pagina} other {# pagine}}",
+        "empty": "Ancora nessuno spazio.",
+        "open_kb": "Creane uno nella knowledge base",
+        "saved": "Lettori aggiornati"
+      }
+    },
+    "public": {
+      "outline": "Pagine",
+      "subpages": "In questa sezione",
+      "updated": "Aggiornato {time}",
+      "by": "di {name}",
+      "empty_title": "Ancora niente qui",
+      "empty_description": "Questa pagina non ha ancora contenuti pubblicati."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# lettore l'ha trovato} other {# lettori l'hanno trovato}} utile · {notHelpful} no"
     }
   }
 }

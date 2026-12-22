@@ -120,6 +120,7 @@
   let detailsOpen = $state(false);
   let showMoveDialog = $state(false);
   let publicPageViews = $state(0);
+  let readerFeedback = $state({ helpful: 0, notHelpful: 0 });
   let canWrite = $state(true);
   let selectedTagIds = $state<string[]>([]);
   let isTagPopoverOpen = $state(false);
@@ -311,6 +312,7 @@
     kbPageParentId = kbPage.parentId ?? null;
     linkedFrom = kbPage.linkedFrom ?? [];
     publicPageViews = kbPage.publicPageViews ?? 0;
+    readerFeedback = kbPage.readerFeedback;
     canWrite = nextCanWrite;
 
     if (nextBlockList) {
@@ -1206,6 +1208,10 @@
               <span class="flex h-[26px] items-center px-1.5">
                 {$t('kb.page.public_views', { count: publicPageViews })}
               </span>
+            {/if}
+
+            {#if canWrite && readerFeedback.helpful + readerFeedback.notHelpful > 0}
+              <span class="flex h-[26px] items-center px-1.5">{$t('kb.page.reader_feedback', readerFeedback)}</span>
             {/if}
 
             {#if !canWrite && ownerFullname}

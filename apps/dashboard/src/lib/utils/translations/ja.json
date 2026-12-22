@@ -10025,6 +10025,187 @@
     },
     "slash": {
       "link_to_page": "ページにリンク"
+    },
+    "site": {
+      "help_center": "ヘルプセンター",
+      "hero_title": "どのようなご用件ですか？",
+      "search_placeholder": "記事を検索",
+      "search_count": "{count} 件の記事を検索",
+      "no_results": "一致する記事はありません",
+      "article_count": "{count} 件の記事",
+      "articles": "記事",
+      "articles_in_section": "このセクションの記事",
+      "browse": "記事を見る",
+      "back_to": "{title} に戻る",
+      "show_path": "フルパスを表示",
+      "previous": "前へ",
+      "next": "次へ",
+      "empty_title": "公開記事はまだありません",
+      "empty_description": "ナレッジベースから公開されたページがここに表示されます。",
+      "academy_link": "アカデミーへ",
+      "searching": "検索中…",
+      "did_you_mean": "もしかして",
+      "hero_greeting": "{name} さん、どのようなご用件ですか？",
+      "hero_subtitle": "{count} 件の記事を検索するか、下のトピックから探してください。",
+      "popular": "よく検索される語句:",
+      "support_title": "まだ解決しませんか？",
+      "support_description": "お探しの情報が見つかりませんか？チームがお手伝いします。",
+      "support_action": "サポートに問い合わせる",
+      "on_this_page": "このページの内容",
+      "verified_by": "{name} が確認済み",
+      "palette": {
+        "placeholder": "ヘルプページを検索…",
+        "popular": "人気",
+        "pages": "ページ",
+        "open": "開く",
+        "close": "閉じる"
+      },
+      "feedback": {
+        "question": "この記事で疑問は解決しましたか？",
+        "yes": "はい",
+        "no": "いいえ",
+        "thanks": "ありがとうございます。回答はページの所有者に届きます。"
+      },
+      "learn": {
+        "title": "コースで学ぶ",
+        "course": "{title} · {count, plural, one {# レッスン} other {# レッスン}}",
+        "start": "コースを始める"
+      },
+      "members": {
+        "locked": "サインインすると、{name} のメンバー向けページがさらに {count, plural, one {# 件} other {# 件}} 表示されます。",
+        "sign_in": "サインイン",
+        "badge": "メンバー",
+        "members_only": "メンバー限定"
+      }
+    },
+    "appearance": {
+      "page_title": "ヘルプセンターのデザイン - ClassroomIO",
+      "heading": "ヘルプセンターのデザイン",
+      "description": "アカデミーサイトに表示される公開ナレッジベースページの見た目を選びます。",
+      "open_site": "ヘルプセンターを開く",
+      "save": "保存",
+      "saved": "ヘルプセンターのデザインを保存しました",
+      "save_invalid": "ヘルプセンターの設定を確認して、もう一度お試しください",
+      "unsaved": "未保存の変更",
+      "layout": {
+        "heading": "レイアウト",
+        "hub": {
+          "title": "ヘルプセンター",
+          "description": "検索を中心にトピックカードを並べたホーム。ほとんどのアカデミーに最適です。"
+        },
+        "docs": {
+          "title": "ドキュメント",
+          "description": "すべての記事を並べたサイドバー。詳しいリファレンス向けです。"
+        },
+        "section": {
+          "title": "セクション表示",
+          "description": "現在のセクションの記事だけをページの横に表示します。"
+        },
+        "page": {
+          "title": "ページ",
+          "description": "カバー付きの読みやすい単一ページ。サイドナビゲーションはありません。"
+        }
+      },
+      "theme": {
+        "heading": "テーマ",
+        "match_academy": "アカデミーサイトに合わせる",
+        "match_academy_description": "ランディングページと同じテーマを使います。",
+        "custom_accent": "カスタムアクセントカラー",
+        "accent": "アクセントカラー"
+      },
+      "breadcrumbs": {
+        "heading": "パンくずリスト",
+        "auto": {
+          "title": "自動",
+          "description": "広い画面ではすべて表示、階層が深いと短縮、スマートフォンでは戻るリンク。"
+        },
+        "full": {
+          "title": "すべて表示",
+          "description": "常にすべての親ページを表示します。"
+        },
+        "collapsed": {
+          "title": "折りたたみ",
+          "description": "ヘルプセンターと親ページを表示し、間を折りたたみます。"
+        },
+        "back": {
+          "title": "戻るリンク",
+          "description": "親ページへのリンクだけを表示します。"
+        }
+      },
+      "device": {
+        "desktop": "デスクトップのプレビュー",
+        "tablet": "タブレットのプレビュー",
+        "phone": "スマートフォンのプレビュー"
+      },
+      "home": {
+        "heading": "ホームページ",
+        "hero": "ヒーローの背景",
+        "hero_gradient": "アクセントのグラデーション",
+        "hero_image": "カバー画像",
+        "hero_plain": "なし",
+        "hero_image_pick": "カバーを選択",
+        "colorful_topics": "トピックごとに色分け",
+        "colorful_topics_description": "トピックカードごとに色を付けて、ひと目で見分けられるようにします。",
+        "greeting": "ログイン中の受講者に名前で挨拶する",
+        "popular_searches": "よく検索される語句",
+        "popular_searches_description": "カンマ区切りで最大 6 語。検索ボックスの下にショートカットとして表示されます。",
+        "support_url": "サポートリンク",
+        "support_url_description": "「まだ解決しませんか？」カードに使う https:// または mailto: のリンク。空欄にするとカードを非表示にします。",
+        "support_url_invalid": "https:// または mailto: で始まるリンクを使ってください",
+        "popular_searches_placeholder": "返金, 修了証, パスワードのリセット",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "ヘルプサイト",
+      "heading": "ヘルプサイト",
+      "description": "ナレッジベースを、顧客や受講者が検索して読めるサイトとして公開します。",
+      "view_site": "サイトを表示",
+      "saved": "ヘルプサイトの設定を保存しました",
+      "soon": "近日公開",
+      "address": {
+        "heading": "アドレス",
+        "path": "パス",
+        "url": "ヘルプサイト:",
+        "path_invalid": "小文字、数字、ハイフンを 1〜40 文字で入力してください。courses や login など、アカデミーで使用中のパスは使えません。",
+        "name": "サイト名",
+        "name_description": "サイトのヘッダーでアカデミー名の横に表示されます。",
+        "custom_domain": "ヘルプサイトはアカデミーのアドレス上にあります。カスタムドメインは今後対応予定です。"
+      },
+      "features": {
+        "heading": "サイトの機能",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "読者は質問できます。回答にはその読者が閲覧できるページだけを使い、各ページへのリンクを示します。",
+        "related_courses": "関連コース",
+        "related_courses_description": "レッスンがページを引用すると、そのページからコースにリンクします。",
+        "show_updated": "ページの最終更新日時を表示",
+        "show_updated_description": "確認済みのページには確認者も表示されます。"
+      },
+      "appearance": {
+        "heading": "デザイン",
+        "title": "テーマ、レイアウト、ホームページ",
+        "description": "ヘルプサイトのテーマ、レイアウト、ヒーロー、サポートリンクを選びます。",
+        "edit": "デザインを編集"
+      },
+      "readers": {
+        "heading": "各スペースを閲覧できる人",
+        "description": "各スペースで、ページを閲覧できる人を決めます。「誰でも」に設定したスペースはヘルプサイトに公開されます。",
+        "pages": "{count, plural, one {# ページ} other {# ページ}}",
+        "empty": "まだスペースがありません。",
+        "open_kb": "ナレッジベースで作成する",
+        "saved": "閲覧者を更新しました"
+      }
+    },
+    "public": {
+      "outline": "ページ",
+      "subpages": "このセクション",
+      "updated": "{time} に更新",
+      "by": "作成者: {name}",
+      "empty_title": "まだ何もありません",
+      "empty_description": "このページには公開済みのコンテンツがまだありません。"
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# 人の読者} other {# 人の読者}}が役に立ったと回答 · {notHelpful} 人が役に立たなかったと回答"
     }
   }
 }

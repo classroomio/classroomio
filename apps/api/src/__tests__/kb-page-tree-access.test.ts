@@ -52,6 +52,10 @@ vi.mock('@api/services/kb/spaces', async (importOriginal) => ({
   getOrganizationKbSpace: queries.getOrganizationKbSpace
 }));
 
+vi.mock('@cio/db/queries/kb/kb-page-feedback', () => ({
+  getKbPageFeedbackSummary: vi.fn(async () => ({ helpful: 0, notHelpful: 0 }))
+}));
+
 vi.mock('@api/services/kb/tags', () => ({
   attachTagsToKbPages: queries.attachTagsToKbPages
 }));

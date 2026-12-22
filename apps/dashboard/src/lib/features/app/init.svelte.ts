@@ -20,7 +20,7 @@ import { activateLocale, handleLocaleChange } from '$lib/utils/functions/transla
 import { identifyPosthogUser } from '$lib/utils/services/posthog';
 import { identifyUserJotUser } from '$lib/utils/services/userjot';
 import { isOrgStudent } from '$lib/utils/store/app';
-import { isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
+import { isPublicRoute, isPublicRouteId } from '$lib/utils/functions/routes/isPublicRoute';
 import { isOnboardingIncomplete } from '$features/onboarding/utils/completeness';
 import { licenseApi } from '$features/license/api/license.svelte';
 import { logout } from '$lib/utils/functions/logout';
@@ -347,7 +347,7 @@ class AppInitApi extends BaseApi {
     }
 
     // This allows you to be on the landing page of an organization site and not be redirected
-    if (isPublicRoute(path) && (path !== '/' || isOrgSite)) {
+    if ((isPublicRoute(path) || isPublicRouteId(page.route.id)) && (path !== '/' || isOrgSite)) {
       console.log('no redirect is needed');
       return;
     }

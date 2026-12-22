@@ -687,6 +687,8 @@ export interface PublicKbPageView {
   plainText: string;
   updatedAt: string;
   ownerFullname: string | null;
+  verifiedUntil: string | null;
+  verifiedByFullname: string | null;
   org: {
     id: string;
     name: string;
@@ -712,6 +714,10 @@ export async function getPublicKbPageByOrgSiteAndSlug(
         plainText: schema.kbPage.plainText,
         updatedAt: schema.kbPage.updatedAt,
         ownerFullname: schema.profile.fullname,
+        verifiedUntil: schema.kbPage.verifiedUntil,
+        verifiedByFullname: sql<
+          string | null
+        >`(SELECT ${schema.profile.fullname} FROM ${schema.profile} WHERE ${schema.profile.id} = ${schema.kbPage.verifiedBy})`,
         orgId: schema.organization.id,
         orgName: schema.organization.name,
         orgSiteName: schema.organization.siteName,
@@ -743,6 +749,8 @@ export async function getPublicKbPageByOrgSiteAndSlug(
       plainText: row.plainText,
       updatedAt: row.updatedAt,
       ownerFullname: row.ownerFullname,
+      verifiedUntil: row.verifiedUntil,
+      verifiedByFullname: row.verifiedByFullname,
       org: {
         id: row.orgId,
         name: row.orgName,

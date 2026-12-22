@@ -52,6 +52,9 @@ export type GetPublicKbPageRequest = (typeof classroomio)['org-site']['kb'][':kb
 export type GetPublicKbPageSuccess = Extract<InferResponseType<GetPublicKbPageRequest>, { success: true }>;
 export type PublicKbPage = GetPublicKbPageSuccess['data'];
 
+export type SendKbPageFeedbackRequest = (typeof classroomio)['org-site']['kb'][':kbPageSlug']['feedback']['$post'];
+export type PublicKbRelatedCourse = PublicKbPage['relatedCourses'][number];
+
 export type GetPublicKbSiteRequest = (typeof classroomio)['org-site']['kb']['$get'];
 export type GetPublicKbSiteSuccess = Extract<InferResponseType<GetPublicKbSiteRequest>, { success: true }>;
 export type PublicKbSite = GetPublicKbSiteSuccess['data'];

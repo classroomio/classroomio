@@ -7,3 +7,4 @@ export * from './public-kb-page';
 export * from './kb-page-search';
 export * from './space';
 export * from './reader-scope';
+export * from './kb-page-feedback';
