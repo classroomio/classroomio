@@ -44,6 +44,7 @@ import { t } from '$lib/utils/functions/translations';
 import { slugifyForFilename } from '@cio/utils/functions';
 import { pathListScopeQuery, toPathListApiQuery } from '../utils/path-list-filters';
 import type { ListScope } from '$lib/utils/functions/list-scope';
+import { currentlyLearningFeed, myLearningFeed } from '$features/lms/api/enrolled.svelte';
 
 /** Staff workspace API: every request hits team-only endpoints (org admin or assigned tutor). Learner data lives in pathJourneyApi. */
 export class LearningPathApi extends BaseApiWithErrors {
@@ -401,7 +402,9 @@ export class LearningPathApi extends BaseApiWithErrors {
       logContext: 'setting learning path tags',
       onSuccess: (result) => {
         if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
-          this.currentPath = { ...this.currentPath, tagIds: result.data.map((tag) => tag.id) };
+          const savedTagIds = result.data.map((tag) => tag.id);
+
+          this.currentPath = { ...this.currentPath, tagIds: savedTagIds };
         }
       }
     });
@@ -821,9 +824,15 @@ class LearnerPathStore extends BaseApiWithErrors {
     if (!opened || !options.refresh) return;
 
     this.invalidateJourneyCache();
+
     if (this.pathContext?.courseId === courseId) {
       await this.loadPathContext(courseId, pathId);
     }
+
+    const certificatesRefreshed = this.listCertificates();
+    const learningRefreshed = Promise.all([myLearningFeed.refresh(), currentlyLearningFeed.refresh()]);
+
+    await Promise.all([certificatesRefreshed, learningRefreshed]);
   }
 
   async downloadCertificate(pathId: string, name: string, format: 'pdf' | 'png'): Promise<void> {

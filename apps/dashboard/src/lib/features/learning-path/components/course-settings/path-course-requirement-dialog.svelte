@@ -42,7 +42,7 @@
   const canSave = $derived((!needsProgress || minProgressPercent !== null) && (!needsExercise || Boolean(exerciseId)));
 
   onMount(async () => {
-    exercises = await pathCoursesApi.listCourseExercises(course.courseId);
+    exercises = await pathCoursesApi.listCourseExercises(pathId, course.courseId);
   });
 
   function handleOpenChange(isOpen: boolean) {
@@ -141,6 +141,10 @@
         integer
         allowEmpty
       />
+    {/if}
+
+    {#if pathCoursesApi.errors.general}
+      <p class="ui:text-destructive text-sm">{$t(pathCoursesApi.errors.general)}</p>
     {/if}
 
     <Dialog.Footer>

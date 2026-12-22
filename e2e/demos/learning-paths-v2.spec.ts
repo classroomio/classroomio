@@ -67,10 +67,84 @@ async function switchAccount(page: Page, credentials: { email: string; password:
   await signIn(page, credentials);
 }
 
+const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:3002';
+
+type ResetCourse = { courseId: string; title: string };
+type ResetMember = { id: string; email?: string | null; profile?: { email?: string | null } | null };
+type ResetRule = { id: string; kind: string };
+
+async function apiJson(page: Page, path: string, init?: { method?: string; body?: unknown }) {
+  const response = await page.request.fetch(`${API_BASE_URL}${path}`, {
+    method: init?.method ?? 'GET',
+    data: init?.body,
+    headers: { 'Content-Type': 'application/json' }
+  });
+  const text = await response.text();
+
+  return text ? (JSON.parse(text) as { data?: unknown }) : {};
+}
+
+/** Restores the seeded walkthrough state the spec overwrites, through the same API the dashboard uses. */
+async function resetWalkthroughBaseline(page: Page) {
+  const detail = await apiJson(page, `/learning-path/${PATH}`);
+  const courses = ((detail.data as { courses?: ResetCourse[] } | undefined)?.courses ?? []).map((course) => ({
+    courseId: course.courseId,
+    title: course.title
+  }));
+  const courseByTitle = new Map(courses.map((course) => [course.title, course.courseId]));
+
+  const resetCourseSettings = async (title: string, settings: Record<string, unknown>) => {
+    const courseId = courseByTitle.get(title);
+    if (!courseId) return;
+
+    await apiJson(page, `/learning-path/${PATH}/courses/${courseId}`, { method: 'PATCH', body: settings });
+  };
+
+  await resetCourseSettings('Modern Web Development with React', {
+    requirement: { kind: 'course_completion' },
+    dueKind: 'none',
+    dueDate: null,
+    dueDays: null
+  });
+  await resetCourseSettings('Data Science with Python and Pandas', { dueKind: 'none', dueDate: null, dueDays: null });
+  await resetCourseSettings('Testing JavaScript Apps', { isActive: true });
+
+  await apiJson(page, `/learning-path/${PATH}/settings`, {
+    method: 'PATCH',
+    body: { isPaused: false, replacesCourseCertificates: false }
+  });
+  await apiJson(page, `/learning-path/${PATH}/tags`, { method: 'PUT', body: { tagIds: [] } });
+  await apiJson(page, `/learning-path/${PATH}/invite-link`, { method: 'PATCH', body: { isRevoked: true } });
+
+  const rules = await apiJson(page, `/learning-path/${PATH}/enrollment-rules`);
+  const ruleItems = ((rules.data as ResetRule[] | undefined) ?? []).filter((rule) => rule.kind === 'COHORT');
+
+  for (const rule of ruleItems) {
+    await apiJson(page, `/learning-path/${PATH}/enrollment-rules/${rule.id}`, { method: 'DELETE' });
+  }
+
+  const members = await apiJson(page, `/learning-path/${PATH}/members?search=student@test.com&page=1&limit=20`);
+  const memberItems = (members.data as ResetMember[] | undefined) ?? [];
+  const studentMember = memberItems.find(
+    (member) => member.email === STUDENT.email || member.profile?.email === STUDENT.email
+  );
+
+  if (studentMember) {
+    await apiJson(page, `/learning-path/${PATH}/members/${studentMember.id}`, { method: 'DELETE' });
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await switchAccount(page, ADMIN);
+  await resetWalkthroughBaseline(page);
+});
+
+test.afterEach(async ({ page }) => {
+  await resetWalkthroughBaseline(page).catch(() => undefined);
+});
+
 test('learning paths v2 walkthrough', async ({ page }) => {
   test.setTimeout(15 * 60_000);
-
-  await switchAccount(page, ADMIN);
 
   await test.step('per-course rules: what counts as done, due dates, hide', async () => {
     await openPathPage(page);
@@ -191,7 +265,14 @@ test('learning paths v2 walkthrough', async ({ page }) => {
     await caption(page, 'Share link with a QR code');
     await page.getByTestId('path-header-share').click();
     const shareDialog = page.getByRole('dialog');
-    await shareDialog.getByRole('button', { name: 'Create invite link' }).click();
+    const createLinkButton = shareDialog.getByRole('button', { name: 'Create invite link' });
+
+    if (await createLinkButton.isVisible().catch(() => false)) {
+      await createLinkButton.click();
+    } else {
+      await shareDialog.getByRole('switch', { name: 'Link is active' }).click();
+    }
+
     await expect(shareDialog.getByRole('img', { name: /QR code for/ })).toBeVisible();
     await pause(page, 2000);
 

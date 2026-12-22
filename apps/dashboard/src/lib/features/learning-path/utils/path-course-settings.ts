@@ -54,11 +54,14 @@ export function dueLabel(course: LearningPathCourseItem): TTranslatedLabel | nul
   switch (course.dueKind) {
     case 'none':
       return null;
-    case 'absolute':
+    case 'absolute': {
+      const formattedDate = course.dueDate ? dayjs(course.dueDate).format('MMM D, YYYY') : '';
+
       return {
         key: 'learningPath.course_settings.chip.due_on',
-        params: { date: course.dueDate ? dayjs(course.dueDate).format('MMM D, YYYY') : '' }
+        params: { date: formattedDate }
       };
+    }
     case 'relative_to_enrolment':
       return { key: 'learningPath.course_settings.chip.due_after_enrolment', params: { days: course.dueDays ?? 0 } };
     case 'relative_to_unlock':

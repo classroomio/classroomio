@@ -79,8 +79,7 @@
         isDownloadable: path.certificate?.isDownloadable ?? false,
         theme: path.certificate?.design?.templateId || path.certificate?.theme,
         design: path.certificate?.design,
-        emailMessage: path.certificate?.emailMessage ?? undefined,
-        replacesCourseCertificates: path.certificate?.replacesCourseCertificates
+        emailMessage: path.certificate?.emailMessage ?? undefined
       }
     };
 

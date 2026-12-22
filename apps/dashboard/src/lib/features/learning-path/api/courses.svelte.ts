@@ -177,14 +177,20 @@ class PathCoursesApi extends BaseApiWithErrors {
     });
   }
 
-  /** The exercises of a course, for picking the one a path requires. */
-  async listCourseExercises(courseId: string): Promise<CourseExerciseOption[]> {
+  /** The exercises of a course in a path, for picking the one the path requires. */
+  async listCourseExercises(pathId: string, courseId: string): Promise<CourseExerciseOption[]> {
     const res = await this.execute<ListCourseExercisesRequest>({
-      requestFn: () => classroomio.course[':courseId']['exercise'].$get({ param: { courseId }, query: {} }),
-      logContext: 'listing course exercises for a learning path requirement'
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['courses'][':courseId']['exercises'].$get({
+          param: { pathId, courseId }
+        }),
+      logContext: 'listing path course exercises for a learning path requirement'
     });
 
-    return (res?.data ?? []).map((exercise) => ({ id: exercise.id, title: exercise.title }));
+    const exercises = res?.data ?? [];
+    const options = exercises.map((exercise) => ({ id: exercise.id, title: exercise.title }));
+
+    return options;
   }
 
   /**
@@ -222,6 +228,8 @@ class PathCoursesApi extends BaseApiWithErrors {
       onError: (error) => {
         if (error.field) {
           this.errors[error.field] = error.message;
+        } else {
+          this.errors = { ...this.errors, general: error.message };
         }
       }
     });

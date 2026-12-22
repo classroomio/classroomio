@@ -112,6 +112,10 @@
       <p class="ui:text-muted-foreground text-sm">{$t('learningPath.course_settings.due.reminder_hint')}</p>
     {/if}
 
+    {#if pathCoursesApi.errors.general}
+      <p class="ui:text-destructive text-sm">{$t(pathCoursesApi.errors.general)}</p>
+    {/if}
+
     <Dialog.Footer>
       <Button size="sm" variant="outline" onclick={() => handleOpenChange(false)}>
         {$t('learningPath.course_settings.cancel')}

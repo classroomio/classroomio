@@ -48,15 +48,20 @@ export function isPathSettingsDraftDirty(draft: PathSettingsDraft, snapshot: Pat
  * Builds the update payload from a draft. Tags are left out: they are saved through the tags endpoint.
  */
 export function toPathSettingsPayload(draft: PathSettingsDraft): UpdateLearningPathInput {
+  const trimmedName = draft.name.trim();
+  const trimmedDescription = draft.description.trim();
+  const trimmedCoverImage = draft.coverImage.trim();
   const coverImageAlt = draft.coverImageAlt.trim();
+  const trimmedWelcomeMessage = draft.welcomeEmailMessage.trim();
+  const trimmedSlug = draft.slug.trim();
 
   return {
-    name: draft.name.trim(),
-    description: draft.description.trim(),
-    coverImage: draft.coverImage ? draft.coverImage.trim() : null,
+    name: trimmedName,
+    description: trimmedDescription,
+    coverImage: trimmedCoverImage ? trimmedCoverImage : null,
     coverImageAlt: coverImageAlt || null,
-    welcomeEmailMessage: draft.welcomeEmailMessage.trim() ? draft.welcomeEmailMessage : null,
-    slug: draft.slug ? draft.slug.trim() : undefined,
+    welcomeEmailMessage: trimmedWelcomeMessage ? draft.welcomeEmailMessage : null,
+    slug: trimmedSlug ? trimmedSlug : undefined,
     selfEnrollment: draft.selfEnrollment,
     sequentialUnlock: draft.sequentialUnlock,
     isPublished: draft.isPublished,

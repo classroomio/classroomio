@@ -123,7 +123,8 @@ export type ListPathMembersRequestQuery = NonNullable<InferRequestType<ListPathM
 export type GetPathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$get'];
 export type CreatePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$post'];
 export type TogglePathInviteLinkRequest = (typeof classroomio)['learning-path'][':pathId']['invite-link']['$patch'];
-export type ListCourseExercisesRequest = (typeof classroomio.course)[':courseId']['exercise']['$get'];
+export type ListCourseExercisesRequest =
+  (typeof classroomio)['learning-path'][':pathId']['courses'][':courseId']['exercises']['$get'];
 export type UpdatePathCourseRequest =
   (typeof classroomio)['learning-path'][':pathId']['courses'][':courseId']['$patch'];
 export type MarkPathCourseOpenedRequest =
