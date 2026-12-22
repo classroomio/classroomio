@@ -9,7 +9,6 @@
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { kbApi } from '../api';
-  import KbPageSearchModal from '../components/kb-page-search-modal.svelte';
   import KbPageEditorPage from './kb-page-editor-page.svelte';
   import KbPagesList from '../components/kb-pages-list.svelte';
   import { parseKbPagesTab } from '../utils/kb-space-utils';
@@ -25,7 +24,6 @@
   }
 
   let { kbPageId = null, mode = 'workspace' }: Props = $props();
-  let showSearchModal = $state(false);
 
   function kbPageHref(targetKbPageId: string) {
     return resolve(`${$currentOrgPath}/kb/${targetKbPageId}`, {});
@@ -78,16 +76,6 @@
     if (params.get('create') === '1') {
       void handleCreateKbPage();
     }
-
-    const openSearch = () => {
-      showSearchModal = true;
-    };
-
-    window.addEventListener('kb:open-search', openSearch);
-
-    return () => {
-      window.removeEventListener('kb:open-search', openSearch);
-    };
   });
 </script>
 
@@ -137,5 +125,3 @@
     {/if}
   </section>
 </div>
-
-<KbPageSearchModal bind:open={showSearchModal} {kbPageHref} />

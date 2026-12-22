@@ -10144,6 +10144,78 @@
       "move_to_draft": "Zurück zum Entwurf",
       "unpublish_success": "Zurück zum Entwurf. Nur dein Team kann sie sehen.",
       "unpublish_error": "Seite konnte nicht zurück zum Entwurf verschoben werden"
+    },
+    "page_actions": {
+      "edited_by": "Bearbeitet {time} von {name}",
+      "edited": "Bearbeitet {time}",
+      "copy_link": "Link kopieren",
+      "link_copied": "Link kopiert",
+      "link_copy_error": "Der Link konnte nicht kopiert werden.",
+      "details": "Details",
+      "share": "Teilen",
+      "comments": "Kommentare"
+    },
+    "details": {
+      "heading": "Details",
+      "page": "Seite",
+      "space": "Bereich",
+      "who_can_read": "Wer lesen kann",
+      "from_space": "aus dem Bereich",
+      "owner": "Verantwortlich",
+      "updated": "Aktualisiert",
+      "audience_private": "Nur du",
+      "audience_shared": "Personen, mit denen sie geteilt ist",
+      "used_in_lessons": "In Lektionen verwendet",
+      "no_lessons": "Noch keine Lektion verweist auf diese Seite.",
+      "linked_from": "Verlinkt von",
+      "no_backlinks": "Keine anderen Seiten verlinken hierher.",
+      "activity": "Aktivität",
+      "edited_activity": "{name} hat bearbeitet · {time}",
+      "created_activity": "{name} hat erstellt · {time}",
+      "verified_activity": "{name} hat verifiziert · {time}",
+      "view_history": "Verlauf anzeigen",
+      "someone": "Jemand"
+    },
+    "page_menu": {
+      "move_to": "Verschieben nach…",
+      "duplicate": "Seite duplizieren",
+      "duplicate_title": "Kopie von {title}",
+      "duplicate_success": "Seite dupliziert",
+      "duplicate_error": "Die Seite konnte nicht dupliziert werden.",
+      "copy_markdown": "Als Markdown kopieren",
+      "markdown_copied": "Als Markdown kopiert",
+      "markdown_error": "Die Seite konnte nicht als Markdown kopiert werden.",
+      "unsaved_error": "Einige Änderungen sind noch nicht gespeichert. Warte, bis sie gespeichert sind, und versuche es erneut.",
+      "view_history": "Verlauf anzeigen",
+      "add_favorite": "Zu Favoriten hinzufügen",
+      "remove_favorite": "Aus Favoriten entfernen"
+    },
+    "move": {
+      "title": "Seite verschieben",
+      "search": "Auf eine Seite verschieben…",
+      "top_level": "Oberste Ebene",
+      "pages": "Seiten",
+      "empty": "Keine Seiten zum Verschieben",
+      "success": "Seite verschoben",
+      "error": "Die Seite konnte nicht verschoben werden."
+    },
+    "palette": {
+      "title": "Knowledge Base durchsuchen",
+      "placeholder": "Seiten suchen oder Befehl ausführen…",
+      "recent": "Zuletzt",
+      "pages": "Seiten",
+      "actions": "Aktionen",
+      "ask_section": "Fragen",
+      "ask": "Frage zu „{query}“",
+      "new_page": "Neue Seite",
+      "help_site_settings": "Hilfeseiten-Einstellungen",
+      "move": "Bewegen",
+      "open": "Öffnen",
+      "close": "Schließen",
+      "empty": "Keine Seiten oder Befehle gefunden."
+    },
+    "slash": {
+      "link_to_page": "Auf Seite verlinken"
     }
   }
 }

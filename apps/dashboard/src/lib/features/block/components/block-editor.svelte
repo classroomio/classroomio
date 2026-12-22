@@ -36,9 +36,12 @@
     spacingClass?: string;
     /** Off on surfaces without the course AI assistant, which hides every Ask AI entry point. */
     askAi?: boolean;
+    /** Block types pinned to the Add content row; the lesson set when omitted. */
+    dockTypes?: readonly TBlockType[];
+    showRail?: boolean;
   }
 
-  let { api, locale, host, spacingClass, askAi = true }: Props = $props();
+  let { api, locale, host, spacingClass, askAi = true, dockTypes, showRail = true }: Props = $props();
 
   setBlockEditHost(() => host);
 
@@ -183,7 +186,7 @@
   items={api.blocks}
   editable
   {spacingClass}
-  addChoices={getDockBlockChoices()}
+  addChoices={getDockBlockChoices(dockTypes)}
   addMoreChoices={getCatalogBlockChoices()}
   addMoreLabel={t.get('course.navItem.lessons.materials.blocks.all_blocks')}
   addSearchLabel={t.get('course.navItem.lessons.materials.blocks.search_blocks')}
@@ -208,6 +211,7 @@
   onAdd={handleAdd}
   onAddAi={askAi ? requestAiPrompt : undefined}
   onReorder={(blocks) => void api.reorder(blocks)}
+  {showRail}
 >
   {#snippet emptyAction()}
     <BlockEmptyAdd onSelect={(type) => add(type, 0)} showAi={askAi} />
@@ -248,7 +252,7 @@
     out:fade={{ duration: 100 }}
   >
     <div class="pointer-events-auto rounded-xl">
-      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} showAi={askAi} />
+      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} showAi={askAi} {dockTypes} />
     </div>
   </div>
 {/if}

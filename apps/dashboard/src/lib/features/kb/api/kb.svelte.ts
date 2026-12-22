@@ -55,7 +55,9 @@ import type {
   UnpublishKbPageRequest,
   UpdateKbPageOwnerRequest,
   VerifyKbPageRequest,
-  RemoveKbPageVerificationRequest
+  RemoveKbPageVerificationRequest,
+  DuplicateKbPageRequest,
+  GetKbPageMarkdownRequest
 } from '../utils/types';
 
 class KbApi extends BaseApiWithErrors {
@@ -365,6 +367,45 @@ class KbApi extends BaseApiWithErrors {
     });
 
     return updated;
+  }
+
+  async duplicateKbPage(kbPageId: string, title: string) {
+    let duplicated = null as KbPageResponseData<DuplicateKbPageRequest> | null;
+
+    await this.execute<DuplicateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].duplicate.$post({
+          param: { kbPageId },
+          json: { title }
+        }),
+      onSuccess: (result) => {
+        duplicated = result.data ?? null;
+      },
+      logContext: 'duplicateKbPage'
+    });
+
+    if (duplicated) {
+      void this.listSidebar();
+    }
+
+    return duplicated;
+  }
+
+  async getKbPageMarkdown(kbPageId: string) {
+    let markdown = null as string | null;
+
+    await this.execute<GetKbPageMarkdownRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].markdown.$get({
+          param: { kbPageId }
+        }),
+      onSuccess: (result) => {
+        markdown = result.data.markdown;
+      },
+      logContext: 'getKbPageMarkdown'
+    });
+
+    return markdown;
   }
 
   async getKbPageTags(kbPageId: string) {

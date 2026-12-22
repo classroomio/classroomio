@@ -9953,6 +9953,78 @@
       "space_picker": "スペース",
       "space_picker_empty": "スペースを選択",
       "space_hint": "非公開からスペースに移動したページは下書きになります。"
+    },
+    "page_actions": {
+      "edited_by": "{time}に{name}が編集",
+      "edited": "{time}に編集",
+      "copy_link": "リンクをコピー",
+      "link_copied": "リンクをコピーしました",
+      "link_copy_error": "リンクをコピーできませんでした。",
+      "details": "詳細",
+      "share": "共有",
+      "comments": "コメント"
+    },
+    "details": {
+      "heading": "詳細",
+      "page": "ページ",
+      "space": "スペース",
+      "who_can_read": "閲覧できる人",
+      "from_space": "スペースから",
+      "owner": "オーナー",
+      "updated": "更新",
+      "audience_private": "自分のみ",
+      "audience_shared": "共有された人",
+      "used_in_lessons": "使用しているレッスン",
+      "no_lessons": "このページを引用しているレッスンはまだありません。",
+      "linked_from": "リンク元",
+      "no_backlinks": "このページにリンクしているページはありません。",
+      "activity": "アクティビティ",
+      "edited_activity": "{name}が編集 · {time}",
+      "created_activity": "{name}が作成 · {time}",
+      "verified_activity": "{name}が確認 · {time}",
+      "view_history": "履歴を表示",
+      "someone": "誰か"
+    },
+    "page_menu": {
+      "move_to": "移動先…",
+      "duplicate": "ページを複製",
+      "duplicate_title": "{title} のコピー",
+      "duplicate_success": "ページを複製しました",
+      "duplicate_error": "このページを複製できませんでした。",
+      "copy_markdown": "Markdownとしてコピー",
+      "markdown_copied": "Markdownとしてコピーしました",
+      "markdown_error": "このページをMarkdownとしてコピーできませんでした。",
+      "unsaved_error": "まだ保存されていない変更があります。保存が完了してから、もう一度お試しください。",
+      "view_history": "履歴を表示",
+      "add_favorite": "お気に入りに追加",
+      "remove_favorite": "お気に入りから削除"
+    },
+    "move": {
+      "title": "ページを移動",
+      "search": "ページに移動…",
+      "top_level": "最上位",
+      "pages": "ページ",
+      "empty": "移動先のページがありません",
+      "success": "ページを移動しました",
+      "error": "このページを移動できませんでした。"
+    },
+    "palette": {
+      "title": "Knowledge Baseを検索",
+      "placeholder": "ページを検索、またはコマンドを実行…",
+      "recent": "最近",
+      "pages": "ページ",
+      "actions": "アクション",
+      "ask_section": "質問",
+      "ask": "「{query}」について質問",
+      "new_page": "新しいページ",
+      "help_site_settings": "ヘルプサイトの設定",
+      "move": "移動",
+      "open": "開く",
+      "close": "閉じる",
+      "empty": "一致するページやコマンドはありません。"
+    },
+    "slash": {
+      "link_to_page": "ページにリンク"
     }
   }
 }

@@ -10144,6 +10144,78 @@
       "move_to_draft": "ड्राफ़्ट में वापस ले जाएं",
       "unpublish_success": "ड्राफ़्ट में वापस। केवल आपकी टीम इसे देख सकती है।",
       "unpublish_error": "पेज को ड्राफ़्ट में वापस नहीं ले जाया जा सका"
+    },
+    "page_actions": {
+      "edited_by": "{time} {name} ने संपादित किया",
+      "edited": "{time} संपादित",
+      "copy_link": "लिंक कॉपी करें",
+      "link_copied": "लिंक कॉपी हो गया",
+      "link_copy_error": "लिंक कॉपी नहीं किया जा सका।",
+      "details": "विवरण",
+      "share": "साझा करें",
+      "comments": "टिप्पणियाँ"
+    },
+    "details": {
+      "heading": "विवरण",
+      "page": "पेज",
+      "space": "स्पेस",
+      "who_can_read": "कौन पढ़ सकता है",
+      "from_space": "स्पेस से",
+      "owner": "स्वामी",
+      "updated": "अपडेट किया गया",
+      "audience_private": "केवल आप",
+      "audience_shared": "जिनके साथ साझा किया गया",
+      "used_in_lessons": "पाठों में उपयोग",
+      "no_lessons": "अभी तक कोई पाठ इस पेज का हवाला नहीं देता।",
+      "linked_from": "यहाँ से लिंक",
+      "no_backlinks": "कोई अन्य पेज यहाँ लिंक नहीं करता।",
+      "activity": "गतिविधि",
+      "edited_activity": "{name} ने संपादित किया · {time}",
+      "created_activity": "{name} ने बनाया · {time}",
+      "verified_activity": "{name} ने सत्यापित किया · {time}",
+      "view_history": "इतिहास देखें",
+      "someone": "कोई"
+    },
+    "page_menu": {
+      "move_to": "यहाँ ले जाएँ…",
+      "duplicate": "पेज की प्रतिलिपि बनाएँ",
+      "duplicate_title": "{title} की प्रति",
+      "duplicate_success": "पेज की प्रतिलिपि बनी",
+      "duplicate_error": "इस पेज की प्रतिलिपि नहीं बन सकी।",
+      "copy_markdown": "Markdown के रूप में कॉपी करें",
+      "markdown_copied": "Markdown के रूप में कॉपी हुआ",
+      "markdown_error": "इस पेज को Markdown के रूप में कॉपी नहीं किया जा सका।",
+      "unsaved_error": "कुछ बदलाव अभी सहेजे नहीं गए हैं। उनके सहेजे जाने तक प्रतीक्षा करें, फिर दोबारा कोशिश करें।",
+      "view_history": "इतिहास देखें",
+      "add_favorite": "पसंदीदा में जोड़ें",
+      "remove_favorite": "पसंदीदा से हटाएँ"
+    },
+    "move": {
+      "title": "पेज ले जाएँ",
+      "search": "किसी पेज में ले जाएँ…",
+      "top_level": "सबसे ऊपरी स्तर",
+      "pages": "पेज",
+      "empty": "ले जाने के लिए कोई पेज नहीं",
+      "success": "पेज ले जाया गया",
+      "error": "इस पेज को नहीं ले जाया जा सका।"
+    },
+    "palette": {
+      "title": "Knowledge Base में खोजें",
+      "placeholder": "पेज खोजें या कमांड चलाएँ…",
+      "recent": "हाल के",
+      "pages": "पेज",
+      "actions": "कार्रवाइयाँ",
+      "ask_section": "पूछें",
+      "ask": "“{query}” के बारे में पूछें",
+      "new_page": "नया पेज",
+      "help_site_settings": "सहायता साइट सेटिंग्स",
+      "move": "चलें",
+      "open": "खोलें",
+      "close": "बंद करें",
+      "empty": "कोई पेज या कमांड मेल नहीं खाता।"
+    },
+    "slash": {
+      "link_to_page": "पेज से लिंक करें"
     }
   }
 }

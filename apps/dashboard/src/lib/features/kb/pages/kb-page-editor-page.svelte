@@ -1,22 +1,23 @@
 <script lang="ts">
   import BookOpenIcon from '@lucide/svelte/icons/book-open';
   import HistoryIcon from '@lucide/svelte/icons/history';
-  import MessageSquareIcon from '@lucide/svelte/icons/message-square';
-  import ShareIcon from '@lucide/svelte/icons/share-2';
+  import CopyIcon from '@lucide/svelte/icons/copy';
+  import FileDownIcon from '@lucide/svelte/icons/file-down';
+  import FolderInputIcon from '@lucide/svelte/icons/folder-input';
   import TrashIcon from '@lucide/svelte/icons/trash-2';
-  import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
   import LayoutTemplateIcon from '@lucide/svelte/icons/layout-template';
   import StarIcon from '@lucide/svelte/icons/star';
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import XIcon from '@lucide/svelte/icons/x';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { resolve } from '$app/paths';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import type { Content, TiptapEditor } from '@cio/ui/custom/editor';
-  import { KbPageCommentMark, TABLE_OF_CONTENTS_INITIAL_CONTENT } from '@cio/ui/custom/editor';
+  import { KbPageCommentMark, KbPageLinkMark, TABLE_OF_CONTENTS_INITIAL_CONTENT } from '@cio/ui/custom/editor';
   import { Badge } from '@cio/ui/base/badge';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
@@ -30,10 +31,11 @@
   import type { BlockEditHost, BlockVideoPlayerProps, BlockViewHost } from '$features/block/utils/types';
   import PublicBlockVideoPlayer from '$features/course/components/public/public-block-video-player.svelte';
   import {
-    DEFAULT_READING_DENSITY,
-    getReadingDensitySpacingClass
-  } from '$features/course/utils/lesson-reading-density';
-  import { createKbPageBlockOwner, KB_PAGE_BLOCK_LOCALE } from '../utils/kb-page-block-owner';
+    createKbPageBlockOwner,
+    KB_PAGE_BLOCK_LOCALE,
+    KB_PAGE_BLOCK_SPACING_CLASS,
+    KB_PAGE_DOCK_BLOCK_TYPES
+  } from '../utils/kb-page-block-owner';
   import { kbPageBlockApi } from '../api/kb-page-block.svelte';
   import { sidePanel } from '$features/side-panel';
   import { tagApi } from '$features/tag/api';
@@ -57,6 +59,18 @@
   import LockIcon from '@lucide/svelte/icons/lock';
   import { isOrgTeamMember } from '$lib/utils/store/org';
   import { kbPublishToastKey } from '../utils/kb-space-utils';
+  import KbPageActionRow from '../components/kb-page-action-row.svelte';
+  import KbPageDetailsPanel from '../components/kb-page-details-panel.svelte';
+  import KbPageMoveDialog from '../components/kb-page-move-dialog.svelte';
+  import { pageBreadcrumbs } from '$features/ui/navigation/page-breadcrumbs.svelte';
+  import {
+    listKbPageAncestors,
+    kbPageReaderLabelKey,
+    readKbPageSpace,
+    rememberRecentKbPage,
+    searchKbPages
+  } from '../utils/kb-page-navigation-utils';
+  import { displayKbPageTitle } from '../utils/kb-page-list-utils';
   import { KB_PAGE_COMMENTS_PANEL_ID, toggleKbPageCommentsPanel } from '../panel';
   import { kbPageCommentsBridge } from '../utils/kb-page-comments-bridge.svelte';
   import {
@@ -71,7 +85,7 @@
   import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
-  import type { KbPageCommentThread, KbPageDetail, KbPageShareVisibility } from '../utils/types';
+  import type { KbPageBacklink, KbPageCommentThread, KbPageDetail, KbPageShareVisibility } from '../utils/types';
 
   interface Props {
     kbPageId: string;
@@ -99,6 +113,12 @@
   let isTemplateKbPage = $state(false);
   let ownerFullname = $state<string | null>(null);
   let updatedAt = $state<string | null>(null);
+  let createdAt = $state<string | null>(null);
+  let updatedByFullname = $state<string | null>(null);
+  let kbPageParentId = $state<string | null>(null);
+  let linkedFrom = $state<KbPageBacklink[]>([]);
+  let detailsOpen = $state(false);
+  let showMoveDialog = $state(false);
   let publicPageViews = $state(0);
   let canWrite = $state(true);
   let selectedTagIds = $state<string[]>([]);
@@ -131,7 +151,7 @@
 
   let kbPageBlockList = $state.raw(new BlockListApi());
   const noteEditors = new SvelteMap<string, TiptapEditor>();
-  const blockSpacingClass = getReadingDensitySpacingClass(DEFAULT_READING_DENSITY);
+  const blockSpacingClass = KB_PAGE_BLOCK_SPACING_CLASS;
   const isBlockPage = $derived(kbPageOrigin === 'organization');
   const commentRoot = $derived(isBlockPage ? blocksRoot : editorRoot);
   const pageIsEmpty = $derived(isBlockPage ? kbPageBlockList.blocks.length === 0 : isKbPageContentEmpty(content));
@@ -163,9 +183,23 @@
   const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility !== 'private'));
   const commentsPanelOpen = $derived(sidePanel.activePanelId === KB_PAGE_COMMENTS_PANEL_ID);
   const commentExtensions = [KbPageCommentMark];
+  const kbPageLinkExtension = KbPageLinkMark.configure({
+    groupTitle: t.get('kb.slash.link_to_page'),
+    searchPages: (query) =>
+      searchKbPages(kbApi.sidebarKbPages, query, { excludeId: kbPageId, limit: 5 }).map((kbPage) => ({
+        id: kbPage.id,
+        title: displayKbPageTitle(kbPage.title),
+        href: kbPageHref(kbPage.id)
+      })),
+    onOpen: (target) => void goto(kbPageHref(target.id))
+  });
+
+  const DETAILS_OPEN_STORAGE_KEY = 'kb-page-details-open';
+
+  const breadcrumbTitle = $derived(title.trim() || defaultKbPageTitle);
 
   setNoteEditorExtras({
-    extensions: commentExtensions,
+    extensions: [...commentExtensions, kbPageLinkExtension],
     bare: true,
     onReady: (blockId, noteEditor) => noteEditors.set(blockId, noteEditor),
     onDestroy: (blockId) => noteEditors.delete(blockId)
@@ -272,6 +306,10 @@
     isTemplateKbPage = kbPage.isTemplate ?? false;
     ownerFullname = kbPage.ownerFullname;
     updatedAt = kbPage.updatedAt ?? null;
+    createdAt = kbPage.createdAt ?? null;
+    updatedByFullname = kbPage.updatedByFullname ?? null;
+    kbPageParentId = kbPage.parentId ?? null;
+    linkedFrom = kbPage.linkedFrom ?? [];
     publicPageViews = kbPage.publicPageViews ?? 0;
     canWrite = nextCanWrite;
 
@@ -285,10 +323,16 @@
     }
 
     isLoading = false;
+    rememberRecentKbPage($currentOrg.id, targetKbPageId);
     void orgApi.getOrgTeam();
     await kbPageCommentsApi.listThreads(kbPageId);
     focusThreadFromQuery();
   }
+
+  const kbPageSpace = $derived(kbPageDetail ? readKbPageSpace(kbPageDetail) : null);
+  const readerLabelKey = $derived(
+    kbPageDetail ? kbPageReaderLabelKey(kbPageDetail, kbPageOwnerId === $profile.id) : 'kb.details.audience_private'
+  );
 
   const canPublish = $derived(
     canWrite && $isOrgTeamMember && Boolean(kbPageDetail?.spaceId) && !kbPageDetail?.isTemplate
@@ -661,6 +705,122 @@
     return resolve(`${$currentOrgPath}/kb/${targetKbPageId}`, {});
   }
 
+  function readDetailsOpenPreference() {
+    try {
+      return window.localStorage.getItem(DETAILS_OPEN_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function toggleDetails() {
+    detailsOpen = !detailsOpen;
+
+    try {
+      window.localStorage.setItem(DETAILS_OPEN_STORAGE_KEY, detailsOpen ? '1' : '0');
+    } catch {
+      return;
+    }
+  }
+
+  async function writeToClipboard(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleCopyLink() {
+    const url = new URL(kbPageHref(kbPageId), window.location.origin).toString();
+    const copied = await writeToClipboard(url);
+
+    if (!copied) {
+      snackbar.error('kb.page_actions.link_copy_error');
+      return;
+    }
+
+    snackbar.success('kb.page_actions.link_copied');
+  }
+
+  /**
+   * Saves a pending title and block edits, and reports whether everything on the page reached the server.
+   */
+  async function savePendingEdits() {
+    if (titleSaveTimer) {
+      clearTimeout(titleSaveTimer);
+      titleSaveTimer = null;
+      await persistTitle(kbPageId, resolvePersistedTitle(title));
+    }
+
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await persistContent(kbPageId, content);
+    }
+
+    await kbPageBlockList.flush();
+
+    return !kbPageBlockList.hasFailedSave && !kbPageBlockList.hasPendingEdits;
+  }
+
+  async function handleDuplicate() {
+    const saved = await savePendingEdits();
+
+    if (!saved) {
+      snackbar.error('kb.page_menu.unsaved_error');
+      return;
+    }
+
+    const duplicateTitle = t.get('kb.page_menu.duplicate_title', { title: kbPageTitle });
+    const duplicated = await kbApi.duplicateKbPage(kbPageId, duplicateTitle);
+
+    if (!duplicated) {
+      snackbar.error('kb.page_menu.duplicate_error');
+      return;
+    }
+
+    snackbar.success('kb.page_menu.duplicate_success');
+    await goto(kbPageHref(duplicated.id));
+  }
+
+  async function handleCopyMarkdown() {
+    const saved = await savePendingEdits();
+
+    if (!saved) {
+      snackbar.error('kb.page_menu.unsaved_error');
+      return;
+    }
+
+    const markdown = await kbApi.getKbPageMarkdown(kbPageId);
+    const copied = markdown !== null && (await writeToClipboard(markdown));
+
+    if (!copied) {
+      snackbar.error('kb.page_menu.markdown_error');
+      return;
+    }
+
+    snackbar.success('kb.page_menu.markdown_copied');
+  }
+
+  async function handleMove(parentId: string | null) {
+    const updated = await kbApi.updateKbPage(kbPageId, { parentId });
+
+    if (!updated) {
+      snackbar.error(kbApi.error || 'kb.move.error');
+      return;
+    }
+
+    kbPageParentId = updated.parentId ?? null;
+    snackbar.success('kb.move.success');
+    await kbApi.listSidebar();
+  }
+
+  function openHistory() {
+    showVersionHistory = true;
+  }
+
   async function handleUnsetTemplate() {
     const updated = await kbApi.unsetTemplate(kbPageId);
 
@@ -861,6 +1021,32 @@
 
   $effect(() => {
     if (isLoading || loadError || !kbPageId) {
+      pageBreadcrumbs.clear();
+      return;
+    }
+
+    const ancestors = listKbPageAncestors(kbApi.sidebarKbPages, kbPageId);
+    const spaceCrumbs = kbPageSpace ? [{ label: kbPageSpace.name, href: resolve(`${$currentOrgPath}/kb`, {}) }] : [];
+    const ancestorCrumbs = ancestors.map((ancestor) => ({
+      label: displayKbPageTitle(ancestor.title),
+      href: kbPageHref(ancestor.id)
+    }));
+
+    pageBreadcrumbs.set([...spaceCrumbs, ...ancestorCrumbs, { label: breadcrumbTitle, href: kbPageHref(kbPageId) }]);
+  });
+
+  onMount(() => {
+    detailsOpen = readDetailsOpenPreference();
+    window.addEventListener('kb:toggle-details', toggleDetails);
+
+    return () => {
+      window.removeEventListener('kb:toggle-details', toggleDetails);
+      pageBreadcrumbs.clear();
+    };
+  });
+
+  $effect(() => {
+    if (isLoading || loadError || !kbPageId) {
       return;
     }
 
@@ -893,257 +1079,284 @@
   />
 {/snippet}
 
-<div class="flex min-h-0 w-full flex-1 overflow-hidden">
-  <div class="min-h-0 min-w-0 flex-1 overflow-y-auto">
-    {#if isLoading}
-      <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
-        <LoaderIcon size={18} class="mr-2 animate-spin" />
-        {$t('kb.editor.loading')}
-      </div>
-    {:else if loadError}
-      <p class="ui:text-destructive px-8 py-6 text-sm">{loadError}</p>
-    {:else}
-      <KbPagePageChrome
-        {title}
-        {kbPageId}
-        visibility={kbPageVisibility}
-        {updatedAt}
-        {coverImageUrl}
-        icon={pageIcon}
-        {canWrite}
-        {isSavingCover}
-        onTitleInput={scheduleTitleSave}
-        onTitleKeydown={handleTitleKeydown}
-        onCoverSelected={handleCoverSelected}
-        onIconChange={handleIconChange}
-        onCoverRemoved={handleCoverRemoved}
-        properties={kbPageDetail?.spaceId ? kbPagePropertyChips : undefined}
-      >
-        {#snippet actions()}
-          {#if isSaving}
-            <LoaderIcon size={16} class="ui:text-muted-foreground animate-spin" />
-          {/if}
+<div class="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+  {#if !isLoading && !loadError}
+    <KbPageActionRow
+      {updatedAt}
+      editorName={updatedByFullname ?? ownerFullname}
+      {isSaving}
+      canShare={canWrite && kbPageOrigin === 'organization'}
+      {canComment}
+      commentsOpen={commentsPanelOpen}
+      {detailsOpen}
+      onShare={() => (showShareDialog = true)}
+      onToggleComments={toggleCommentsPanel}
+      onCopyLink={handleCopyLink}
+      onToggleDetails={toggleDetails}
+    >
+      {#snippet primary()}
+        {#if canPublish && kbPageDetail?.status === 'draft'}
+          <Button size="sm" class="h-7 px-3 text-[13px]" loading={isPublishing} onclick={handlePublish}>
+            {$t('kb.publish.button')}
+          </Button>
+        {/if}
+      {/snippet}
+      {#snippet menu()}
+        {#if canWrite}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              {#snippet child({ props })}
+                <IconButton {...props} variant="ghost" size="icon-sm" aria-label={$t('kb.editor.more_actions')}>
+                  <EllipsisIcon size={16} />
+                </IconButton>
+              {/snippet}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="end" class="w-56">
+              {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
+                <DropdownMenu.Item onclick={() => (showMoveDialog = true)}>
+                  <FolderInputIcon size={16} />
+                  {$t('kb.page_menu.move_to')}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onclick={handleDuplicate}>
+                  <CopyIcon size={16} />
+                  {$t('kb.page_menu.duplicate')}
+                </DropdownMenu.Item>
+              {/if}
+              <DropdownMenu.Item onclick={handleCopyMarkdown}>
+                <FileDownIcon size={16} />
+                {$t('kb.page_menu.copy_markdown')}
+              </DropdownMenu.Item>
+              {#if !isBlockPage}
+                <DropdownMenu.Item onclick={openHistory}>
+                  <HistoryIcon size={16} />
+                  {$t('kb.page_menu.view_history')}
+                </DropdownMenu.Item>
+              {/if}
+              {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
+                <DropdownMenu.Item onclick={handleToggleFavorite}>
+                  <StarIcon size={16} class={isFavorited ? 'text-amber-500' : ''} />
+                  {isFavorited ? $t('kb.page_menu.remove_favorite') : $t('kb.page_menu.add_favorite')}
+                </DropdownMenu.Item>
+              {/if}
+              {#if canPublish && kbPageDetail?.status === 'published'}
+                <DropdownMenu.Item onclick={handleMoveToDraft}>
+                  <LockIcon size={16} />
+                  {$t('kb.publish.move_to_draft')}
+                </DropdownMenu.Item>
+              {/if}
+              <DropdownMenu.Separator />
+              {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
+                <DropdownMenu.Item onclick={handleConvertToTemplate}>
+                  <LayoutTemplateIcon size={16} />
+                  {$t('kb.editor.convert_to_template')}
+                </DropdownMenu.Item>
+              {/if}
+              {#if kbPageOrigin === 'organization' && isTemplateKbPage}
+                <DropdownMenu.Item onclick={handleUnsetTemplate}>
+                  <LayoutTemplateIcon size={16} />
+                  {$t('kb.templates.remove_template')}
+                </DropdownMenu.Item>
+              {/if}
+              {#if kbPageOrigin === 'organization'}
+                <DropdownMenu.Item onclick={() => (showConvertCourseDialog = true)}>
+                  <BookOpenIcon size={16} />
+                  {$t('kb.convert_course.button')}
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item class="text-red-600" onclick={() => (showDeleteDialog = true)}>
+                  <TrashIcon size={16} />
+                  {$t('kb.editor.delete')}
+                </DropdownMenu.Item>
+              {/if}
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        {/if}
+      {/snippet}
+    </KbPageActionRow>
+  {/if}
 
-          {#if canPublish && kbPageDetail?.status === 'draft'}
-            <Button size="sm" class="h-7 px-3 text-[13px]" loading={isPublishing} onclick={handlePublish}>
-              {$t('kb.publish.button')}
-            </Button>
-          {/if}
+  <div class="relative flex min-h-0 w-full flex-1 overflow-hidden">
+    <div class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      {#if isLoading}
+        <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
+          <LoaderIcon size={18} class="mr-2 animate-spin" />
+          {$t('kb.editor.loading')}
+        </div>
+      {:else if loadError}
+        <p class="ui:text-destructive px-8 py-6 text-sm">{loadError}</p>
+      {:else}
+        <KbPagePageChrome
+          {title}
+          {kbPageId}
+          visibility={kbPageVisibility}
+          ownerName={ownerFullname}
+          {coverImageUrl}
+          icon={pageIcon}
+          {canWrite}
+          {isSavingCover}
+          onTitleInput={scheduleTitleSave}
+          onTitleKeydown={handleTitleKeydown}
+          onCoverSelected={handleCoverSelected}
+          onIconChange={handleIconChange}
+          onCoverRemoved={handleCoverRemoved}
+          properties={kbPageDetail?.spaceId ? kbPagePropertyChips : undefined}
+        >
+          {#snippet meta()}
+            {#if kbPageOrigin === 'organization' && kbPageDetail?.spaceVisibility === 'anyone' && publicPageViews > 0}
+              <span class="flex h-[26px] items-center px-1.5">
+                {$t('kb.page.public_views', { count: publicPageViews })}
+              </span>
+            {/if}
 
-          {#if canWrite && kbPageOrigin === 'organization'}
-            <IconButton
-              variant="ghost"
-              size="icon"
-              aria-label={$t('kb.share.open')}
-              onclick={() => (showShareDialog = true)}
-            >
-              <ShareIcon size={16} />
-            </IconButton>
-          {/if}
+            {#if !canWrite && ownerFullname}
+              <span class="flex h-[26px] items-center px-1.5">{$t('kb.share.by_author', { name: ownerFullname })}</span>
+            {/if}
 
-          {#if canComment}
-            <IconButton
-              variant={commentsPanelOpen ? 'secondary' : 'ghost'}
-              size="icon"
-              aria-label={$t('kb.comments.heading')}
-              onclick={toggleCommentsPanel}
-            >
-              <MessageSquareIcon size={16} />
-            </IconButton>
-          {/if}
+            {#if !canWrite}
+              <span class="flex h-[26px] items-center px-1.5">{$t('kb.share.read_only_banner')}</span>
+            {/if}
 
-          {#if canWrite}
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger>
-                {#snippet child({ props })}
-                  <IconButton {...props} variant="ghost" size="icon" aria-label={$t('kb.editor.more_actions')}>
-                    <EllipsisVerticalIcon size={16} />
-                  </IconButton>
-                {/snippet}
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Content align="end">
-                {#if canWrite && kbPageOrigin === 'organization'}
-                  <DropdownMenu.Item onclick={() => (showConvertCourseDialog = true)}>
-                    <BookOpenIcon size={16} />
-                    {$t('kb.convert_course.button')}
-                  </DropdownMenu.Item>
+            {#if kbPageOrigin === 'organization' && canWrite}
+              <div class="flex flex-wrap items-center gap-1 px-1.5">
+                {#each selectedTagChips as tag (tag.id)}
+                  <Badge variant="secondary" class="h-[22px] gap-1 px-1.5 text-xs font-normal">
+                    <span
+                      class="inline-block h-2 w-2 rounded-full border"
+                      style={`background-color: ${tag.color}`}
+                      aria-hidden="true"
+                    ></span>
+                    <span>{tag.name}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      class="h-4 w-4"
+                      onclick={() => removeSelectedTag(tag.id)}
+                    >
+                      <XIcon />
+                    </Button>
+                  </Badge>
+                {/each}
+
+                <KbPageTagPicker
+                  tagGroups={tagApi.tagGroups}
+                  {selectedTagIds}
+                  bind:open={isTagPopoverOpen}
+                  onTagToggle={toggleTagSelection}
+                />
+
+                {#if isSavingTags}
+                  <LoaderIcon size={14} class="ui:text-muted-foreground animate-spin" />
                 {/if}
-                {#if !isBlockPage}
-                  <DropdownMenu.Item onclick={() => (showVersionHistory = true)}>
-                    <HistoryIcon size={16} />
-                    {$t('kb.editor.version_history.open')}
-                  </DropdownMenu.Item>
-                {/if}
-                {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
-                  <DropdownMenu.Item onclick={handleConvertToTemplate}>
-                    <LayoutTemplateIcon size={16} />
-                    {$t('kb.editor.convert_to_template')}
-                  </DropdownMenu.Item>
-                {/if}
-                {#if kbPageOrigin === 'organization' && isTemplateKbPage}
-                  <DropdownMenu.Item onclick={handleUnsetTemplate}>
-                    <LayoutTemplateIcon size={16} />
-                    {$t('kb.templates.remove_template')}
-                  </DropdownMenu.Item>
-                {/if}
-                {#if kbPageOrigin === 'organization' && canWrite && !isTemplateKbPage}
-                  <DropdownMenu.Item onclick={handleToggleFavorite}>
-                    <StarIcon size={16} class={isFavorited ? 'text-amber-500' : ''} />
-                    {isFavorited ? $t('kb.favorite.remove') : $t('kb.favorite.add')}
-                  </DropdownMenu.Item>
-                {/if}
-                {#if canPublish && kbPageDetail?.status === 'published'}
-                  <DropdownMenu.Item onclick={handleMoveToDraft}>
-                    <LockIcon size={16} />
-                    {$t('kb.publish.move_to_draft')}
-                  </DropdownMenu.Item>
-                {/if}
-                {#if kbPageOrigin === 'organization'}
-                  <DropdownMenu.Separator />
-                  <DropdownMenu.Item class="text-red-600" onclick={() => (showDeleteDialog = true)}>
-                    <TrashIcon size={16} />
-                    {$t('kb.editor.delete')}
-                  </DropdownMenu.Item>
-                {/if}
-              </DropdownMenu.Content>
-            </DropdownMenu.Root>
-          {/if}
-        {/snippet}
+              </div>
+            {/if}
+          {/snippet}
 
-        {#snippet meta()}
-          {#if kbPageOrigin === 'organization' && kbPageDetail?.spaceVisibility === 'anyone' && publicPageViews > 0}
-            <p class="ui:text-muted-foreground text-sm">
-              {$t('kb.page.public_views', { count: publicPageViews })}
-            </p>
-          {/if}
-
-          {#if !canWrite && ownerFullname}
-            <Badge variant="secondary" class="w-fit">{$t('kb.share.by_author', { name: ownerFullname })}</Badge>
-          {/if}
-
-          {#if !canWrite}
-            <p class="ui:text-muted-foreground text-sm">
-              {$t('kb.share.read_only_banner')}
-            </p>
-          {/if}
-
-          {#if kbPageOrigin === 'organization' && canWrite}
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="ui:text-muted-foreground text-sm font-medium">{$t('kb.tags.heading')}</span>
-
-              {#each selectedTagChips as tag (tag.id)}
-                <Badge variant="secondary" class="gap-1">
-                  <span
-                    class="inline-block h-2 w-2 rounded-full border"
-                    style={`background-color: ${tag.color}`}
-                    aria-hidden="true"
-                  ></span>
-                  <span>{tag.name}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    class="h-5 w-5"
-                    onclick={() => removeSelectedTag(tag.id)}
-                  >
-                    <XIcon />
-                  </Button>
-                </Badge>
-              {/each}
-
-              <KbPageTagPicker
-                tagGroups={tagApi.tagGroups}
-                {selectedTagIds}
-                bind:open={isTagPopoverOpen}
-                onTagToggle={toggleTagSelection}
+          {#snippet children()}
+            <div class="relative min-h-0 min-w-0 flex-1">
+              <input
+                bind:this={importInputRef}
+                type="file"
+                accept=".md,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                class="hidden"
+                onchange={handleImportInputChange}
               />
 
-              {#if isSavingTags}
-                <LoaderIcon size={14} class="ui:text-muted-foreground animate-spin" />
+              {#if showEmptyPagePicker}
+                <KbPageEmptyPagePicker onSelect={handleEmptyPageOption} class="min-h-[40vh]" />
+              {/if}
+
+              {#if isBlockPage}
+                <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canWrite}>
+                  {#key blockEditorKey}
+                    {#if canWrite}
+                      <BlockEditor
+                        api={kbPageBlockList}
+                        locale={KB_PAGE_BLOCK_LOCALE}
+                        host={blockEditHost}
+                        spacingClass={blockSpacingClass}
+                        askAi={false}
+                        dockTypes={KB_PAGE_DOCK_BLOCK_TYPES}
+                        showRail={false}
+                      />
+                    {:else}
+                      <BlockReader
+                        blocks={viewBlocks}
+                        host={blockViewHost}
+                        spacingClass={blockSpacingClass}
+                        showRail={false}
+                        emptyTitle={$t('kb.editor.empty_title')}
+                        emptyDescription={$t('kb.editor.empty_description')}
+                      />
+                    {/if}
+                  {/key}
+                </KbPageBlockSurface>
+              {:else}
+                <div class="kb-pages-editor-surface">
+                  <TextEditor
+                    {content}
+                    showToolBar={false}
+                    editable={canWrite}
+                    frameless
+                    extraExtensions={commentExtensions}
+                    editorClass="min-h-[50vh] px-0 py-0"
+                    onChange={scheduleContentSave}
+                    onReady={handleEditorReady}
+                    placeholder={$t('kb.editor.placeholder')}
+                  />
+                </div>
+              {/if}
+
+              {#if !showEmptyPagePicker}
+                <KbPageCommentSelection root={commentRoot} enabled={canComment} onComment={handleStartComment} />
+              {/if}
+
+              {#if kbPageOrigin === 'organization' && !showEmptyPagePicker}
+                <KbPageSubpages
+                  {kbPageId}
+                  children={childKbPages}
+                  {canWrite}
+                  {kbPageHref}
+                  onCreateChild={handleCreateSubpage}
+                />
+              {/if}
+
+              {#if isImporting}
+                <div class="ui:text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                  <LoaderIcon size={16} class="animate-spin" />
+                  {$t('kb.org.import')}
+                </div>
               {/if}
             </div>
-          {/if}
-        {/snippet}
+          {/snippet}
+        </KbPagePageChrome>
+      {/if}
+    </div>
 
-        {#snippet children()}
-          <div class="relative min-h-0 min-w-0 flex-1">
-            <input
-              bind:this={importInputRef}
-              type="file"
-              accept=".md,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              class="hidden"
-              onchange={handleImportInputChange}
-            />
-
-            {#if showEmptyPagePicker}
-              <KbPageEmptyPagePicker onSelect={handleEmptyPageOption} class="min-h-[40vh]" />
-            {/if}
-
-            {#if isBlockPage}
-              <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canWrite}>
-                {#key blockEditorKey}
-                  {#if canWrite}
-                    <BlockEditor
-                      api={kbPageBlockList}
-                      locale={KB_PAGE_BLOCK_LOCALE}
-                      host={blockEditHost}
-                      spacingClass={blockSpacingClass}
-                      askAi={false}
-                    />
-                  {:else}
-                    <BlockReader
-                      blocks={viewBlocks}
-                      host={blockViewHost}
-                      spacingClass={blockSpacingClass}
-                      showRail={false}
-                      emptyTitle={$t('kb.editor.empty_title')}
-                      emptyDescription={$t('kb.editor.empty_description')}
-                    />
-                  {/if}
-                {/key}
-              </KbPageBlockSurface>
-            {:else}
-              <div class="kb-pages-editor-surface">
-                <TextEditor
-                  {content}
-                  showToolBar={false}
-                  editable={canWrite}
-                  frameless
-                  extraExtensions={commentExtensions}
-                  editorClass="min-h-[50vh] px-0 py-0"
-                  onChange={scheduleContentSave}
-                  onReady={handleEditorReady}
-                  placeholder={$t('kb.editor.placeholder')}
-                />
-              </div>
-            {/if}
-
-            {#if !showEmptyPagePicker}
-              <KbPageCommentSelection root={commentRoot} enabled={canComment} onComment={handleStartComment} />
-            {/if}
-
-            {#if kbPageOrigin === 'organization' && !showEmptyPagePicker}
-              <KbPageSubpages
-                {kbPageId}
-                children={childKbPages}
-                {canWrite}
-                {kbPageHref}
-                onCreateChild={handleCreateSubpage}
-              />
-            {/if}
-
-            {#if isImporting}
-              <div class="ui:text-muted-foreground mt-2 flex items-center gap-2 text-sm">
-                <LoaderIcon size={16} class="animate-spin" />
-                {$t('kb.org.import')}
-              </div>
-            {/if}
-          </div>
-        {/snippet}
-      </KbPagePageChrome>
+    {#if detailsOpen && !isLoading && !loadError}
+      <KbPageDetailsPanel
+        space={kbPageSpace}
+        {readerLabelKey}
+        isDraft={Boolean(kbPageSpace) && kbPageDetail?.status !== 'published'}
+        ownerName={ownerFullname}
+        editorName={updatedByFullname}
+        {createdAt}
+        {updatedAt}
+        backlinks={linkedFrom}
+        {kbPageHref}
+        onViewHistory={isBlockPage ? undefined : openHistory}
+      />
     {/if}
   </div>
 </div>
+
+<KbPageMoveDialog
+  bind:open={showMoveDialog}
+  {kbPageId}
+  pages={kbApi.sidebarKbPages}
+  currentParentId={kbPageParentId}
+  onMove={handleMove}
+/>
 
 <KbPageConvertCourseDialog
   bind:open={showConvertCourseDialog}

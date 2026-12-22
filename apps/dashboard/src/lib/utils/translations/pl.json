@@ -10144,6 +10144,78 @@
       "move_to_draft": "Przywróć do wersji roboczej",
       "unpublish_success": "Przywrócono do wersji roboczej. Widzi ją tylko twój zespół.",
       "unpublish_error": "Nie udało się przywrócić strony do wersji roboczej"
+    },
+    "page_actions": {
+      "edited_by": "Edytowano {time} przez {name}",
+      "edited": "Edytowano {time}",
+      "copy_link": "Kopiuj link",
+      "link_copied": "Skopiowano link",
+      "link_copy_error": "Nie udało się skopiować linku.",
+      "details": "Szczegóły",
+      "share": "Udostępnij",
+      "comments": "Komentarze"
+    },
+    "details": {
+      "heading": "Szczegóły",
+      "page": "Strona",
+      "space": "Przestrzeń",
+      "who_can_read": "Kto może czytać",
+      "from_space": "z przestrzeni",
+      "owner": "Właściciel",
+      "updated": "Zaktualizowano",
+      "audience_private": "Tylko ty",
+      "audience_shared": "Osoby, którym udostępniono",
+      "used_in_lessons": "Używana w lekcjach",
+      "no_lessons": "Żadna lekcja jeszcze nie cytuje tej strony.",
+      "linked_from": "Linkują tutaj",
+      "no_backlinks": "Żadna inna strona tu nie linkuje.",
+      "activity": "Aktywność",
+      "edited_activity": "{name} edytował(a) · {time}",
+      "created_activity": "{name} utworzył(a) · {time}",
+      "verified_activity": "{name} zweryfikował(a) · {time}",
+      "view_history": "Pokaż historię",
+      "someone": "Ktoś"
+    },
+    "page_menu": {
+      "move_to": "Przenieś do…",
+      "duplicate": "Duplikuj stronę",
+      "duplicate_title": "Kopia: {title}",
+      "duplicate_success": "Zduplikowano stronę",
+      "duplicate_error": "Nie udało się zduplikować tej strony.",
+      "copy_markdown": "Kopiuj jako Markdown",
+      "markdown_copied": "Skopiowano jako Markdown",
+      "markdown_error": "Nie udało się skopiować tej strony jako Markdown.",
+      "unsaved_error": "Niektóre zmiany nie zostały jeszcze zapisane. Poczekaj na zapisanie i spróbuj ponownie.",
+      "view_history": "Pokaż historię",
+      "add_favorite": "Dodaj do ulubionych",
+      "remove_favorite": "Usuń z ulubionych"
+    },
+    "move": {
+      "title": "Przenieś stronę",
+      "search": "Przenieś do strony…",
+      "top_level": "Najwyższy poziom",
+      "pages": "Strony",
+      "empty": "Brak stron docelowych",
+      "success": "Przeniesiono stronę",
+      "error": "Nie udało się przenieść tej strony."
+    },
+    "palette": {
+      "title": "Szukaj w Knowledge Base",
+      "placeholder": "Szukaj stron lub uruchom polecenie…",
+      "recent": "Ostatnie",
+      "pages": "Strony",
+      "actions": "Akcje",
+      "ask_section": "Zapytaj",
+      "ask": "Zapytaj o „{query}”",
+      "new_page": "Nowa strona",
+      "help_site_settings": "Ustawienia centrum pomocy",
+      "move": "Przejdź",
+      "open": "Otwórz",
+      "close": "Zamknij",
+      "empty": "Brak pasujących stron lub poleceń."
+    },
+    "slash": {
+      "link_to_page": "Link do strony"
     }
   }
 }

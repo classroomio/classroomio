@@ -115,6 +115,10 @@ export const ZUpdateKbPage = z.object({
   icon: z.string().max(32).nullable().optional()
 });
 
+export const ZDuplicateKbPage = z.object({
+  title: z.string().min(1).max(500)
+});
+
 export const ZKbPageShareGrant = z.object({
   profileId: z.string().uuid(),
   permission: z.enum(['read', 'write'])
@@ -188,6 +192,7 @@ export type TListKbPagesQuery = z.infer<typeof ZListKbPagesQuery>;
 export type TCreateKbPageFromTemplate = z.infer<typeof ZCreateKbPageFromTemplate>;
 export type TCreateKbPage = z.infer<typeof ZCreateKbPage>;
 export type TUpdateKbPage = z.infer<typeof ZUpdateKbPage>;
+export type TDuplicateKbPage = z.infer<typeof ZDuplicateKbPage>;
 export type TKbPageTagAssignment = z.infer<typeof ZKbPageTagAssignment>;
 export type TReplaceKbPageShares = z.infer<typeof ZReplaceKbPageShares>;
 export type TKbPageShareGrant = z.infer<typeof ZKbPageShareGrant>;

@@ -45,6 +45,8 @@ export type CreateKbPageFromCourseTemplateRequest = (typeof classroomio.kb)['fro
 export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-template']['$post'];
 export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];
 export type ConvertKbPageToCourseRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$post'];
+export type DuplicateKbPageRequest = (typeof classroomio.kb)[':kbPageId']['duplicate']['$post'];
+export type GetKbPageMarkdownRequest = (typeof classroomio.kb)[':kbPageId']['markdown']['$get'];
 
 export type GetPublicKbPageRequest = (typeof classroomio)['org-site']['kb'][':kbPageSlug']['$get'];
 export type GetPublicKbPageSuccess = Extract<InferResponseType<GetPublicKbPageRequest>, { success: true }>;
@@ -115,6 +117,21 @@ export type TrashedKbPageItem = Extract<
 export type KbPageResponseData<TRequest> = Extract<InferResponseType<TRequest>, { success: true }>['data'];
 
 export type KbPageDetail = Extract<InferResponseType<GetKbPageRequest>, { success: true }>['data'];
+export type KbPageBacklink = KbPageDetail['linkedFrom'][number];
+
+/** The space a page belongs to. */
+export interface KbPageSpaceRef {
+  id: string;
+  name: string;
+  icon?: string | null;
+}
+
+export interface KbPaletteAction {
+  id: string;
+  label: string;
+  hint?: string;
+  run: () => void;
+}
 
 export type KbPageUsage = Extract<InferResponseType<KbPageUsageRequest>, { success: true }>['data'];
 

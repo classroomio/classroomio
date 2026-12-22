@@ -5638,6 +5638,7 @@ export const kbPage = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
       .default(sql`timezone('utc'::text, now())`)
       .notNull(),
+    updatedBy: uuid('updated_by'),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' })
   },
   (table) => [
@@ -5651,6 +5652,11 @@ export const kbPage = pgTable(
       foreignColumns: [profile.id],
       name: 'kb_page_owner_id_fkey'
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.updatedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_updated_by_fkey'
+    }).onDelete('set null'),
     foreignKey({
       columns: [table.courseId],
       foreignColumns: [course.id],

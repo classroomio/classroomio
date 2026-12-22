@@ -78,7 +78,7 @@ export type PublicKbSiteView = {
 
 const PUBLIC_KB_PAGE_EXCERPT_LENGTH = 160;
 
-async function listPublicKbPageRowsForOrganization(
+export async function listPublicKbPageRowsForOrganization(
   organizationId: string,
   scope: KbReaderScope
 ): Promise<PublicKbPageRow[]> {

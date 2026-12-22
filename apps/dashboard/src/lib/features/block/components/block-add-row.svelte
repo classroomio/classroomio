@@ -13,13 +13,15 @@
     /** Replaces opening the inline Ask AI panel, for a row that hands Ask AI off elsewhere. */
     onAi?: () => void;
     showAi?: boolean;
+    /** Block types pinned to the row; the lesson set when omitted. */
+    dockTypes?: readonly TBlockType[];
   }
 
-  let { onSelect, onAi, showAi = true }: Props = $props();
+  let { onSelect, onAi, showAi = true, dockTypes }: Props = $props();
 
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
-  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices());
+  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices(dockTypes));
   const moreChoices = $derived<AddBlockChoice[]>(getCatalogBlockChoices());
 
   let aiPanelOpen = $state(false);

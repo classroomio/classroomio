@@ -1,11 +1,18 @@
 import type { TLocale } from '@cio/db/types';
 import { ErrorCodes } from '@cio/utils/constants';
+import type { TBlockType } from '@cio/utils/validation/block';
 import type { BlockOwner, BlockRecord } from '$features/block/utils/types';
 import { hasErrorCode } from '$lib/utils/services/api';
 import { kbPageBlockApi } from '../api/kb-page-block.svelte';
 
 /** Kb pages are written in one locale; the page has no language switcher. */
 export const KB_PAGE_BLOCK_LOCALE: TLocale = 'en';
+
+/** The Add content row on a kb page, with Slides beside the lesson set. */
+export const KB_PAGE_DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'slides', 'image', 'html'];
+
+/** Blocks on a page sit close together so the page reads as one document. */
+export const KB_PAGE_BLOCK_SPACING_CLASS = 'gap-2';
 
 /**
  * Points a block list at one kb page's block endpoints. Pages have no per-placement settings, so

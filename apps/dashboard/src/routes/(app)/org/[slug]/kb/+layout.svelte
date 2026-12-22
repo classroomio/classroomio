@@ -4,6 +4,7 @@
   import { useSidebar } from '@cio/ui/base/sidebar';
   import KbPageListSidebar from '$features/kb/components/kb-page-list-sidebar.svelte';
   import { searchStore } from '$features/search/store/search-store.svelte';
+  import KbShortcuts from '$features/kb/components/kb-shortcuts.svelte';
   import { kbPageCommentsPanelDefinition } from '$features/kb/panel';
 
   let { children } = $props();
@@ -13,17 +14,6 @@
   sidePanel.register(kbPageCommentsPanelDefinition);
 
   let workspaceElement = $state<HTMLDivElement>();
-
-  function handleSearchShortcut(event: KeyboardEvent) {
-    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    searchStore.close();
-    window.dispatchEvent(new CustomEvent('kb:open-search'));
-  }
 
   onMount(() => {
     searchStore.close();
@@ -37,7 +27,7 @@
   });
 </script>
 
-<svelte:window onkeydown={handleSearchShortcut} />
+<KbShortcuts />
 
 <div
   bind:this={workspaceElement}
@@ -51,3 +41,13 @@
   </div>
   <SidePanelRail onWidthPreview={(width) => workspaceElement?.style.setProperty('--side-panel-width', `${width}px`)} />
 </div>
+
+<style>
+  .kb-workspace :global([data-slot='sidebar-menu-button']) {
+    height: 1.75rem;
+  }
+
+  .kb-workspace :global([data-slot='sidebar-group-label']) {
+    height: 1.75rem;
+  }
+</style>

@@ -10144,6 +10144,78 @@
       "move_to_draft": "Voltar para rascunho",
       "unpublish_success": "Voltou para rascunho. Só sua equipe pode vê-la.",
       "unpublish_error": "Não foi possível voltar a página para rascunho"
+    },
+    "page_actions": {
+      "edited_by": "Editado {time} por {name}",
+      "edited": "Editado {time}",
+      "copy_link": "Copiar link",
+      "link_copied": "Link copiado",
+      "link_copy_error": "Não foi possível copiar o link.",
+      "details": "Detalhes",
+      "share": "Compartilhar",
+      "comments": "Comentários"
+    },
+    "details": {
+      "heading": "Detalhes",
+      "page": "Página",
+      "space": "Espaço",
+      "who_can_read": "Quem pode ler",
+      "from_space": "do espaço",
+      "owner": "Responsável",
+      "updated": "Atualizado",
+      "audience_private": "Só você",
+      "audience_shared": "Pessoas com quem foi compartilhada",
+      "used_in_lessons": "Usada em aulas",
+      "no_lessons": "Nenhuma aula cita esta página ainda.",
+      "linked_from": "Vinculada em",
+      "no_backlinks": "Nenhuma outra página aponta para cá.",
+      "activity": "Atividade",
+      "edited_activity": "{name} editou · {time}",
+      "created_activity": "{name} criou · {time}",
+      "verified_activity": "{name} verificou · {time}",
+      "view_history": "Ver histórico",
+      "someone": "Alguém"
+    },
+    "page_menu": {
+      "move_to": "Mover para…",
+      "duplicate": "Duplicar página",
+      "duplicate_title": "Cópia de {title}",
+      "duplicate_success": "Página duplicada",
+      "duplicate_error": "Não foi possível duplicar esta página.",
+      "copy_markdown": "Copiar como Markdown",
+      "markdown_copied": "Copiada como Markdown",
+      "markdown_error": "Não foi possível copiar esta página como Markdown.",
+      "unsaved_error": "Algumas alterações ainda não foram salvas. Aguarde o salvamento e tente novamente.",
+      "view_history": "Ver histórico",
+      "add_favorite": "Adicionar aos favoritos",
+      "remove_favorite": "Remover dos favoritos"
+    },
+    "move": {
+      "title": "Mover página",
+      "search": "Mover para uma página…",
+      "top_level": "Nível superior",
+      "pages": "Páginas",
+      "empty": "Nenhuma página para onde mover",
+      "success": "Página movida",
+      "error": "Não foi possível mover esta página."
+    },
+    "palette": {
+      "title": "Pesquisar na Knowledge Base",
+      "placeholder": "Pesquise páginas ou execute um comando…",
+      "recent": "Recentes",
+      "pages": "Páginas",
+      "actions": "Ações",
+      "ask_section": "Perguntar",
+      "ask": "Perguntar sobre “{query}”",
+      "new_page": "Nova página",
+      "help_site_settings": "Configurações do site de ajuda",
+      "move": "Mover",
+      "open": "Abrir",
+      "close": "Fechar",
+      "empty": "Nenhuma página ou comando corresponde."
+    },
+    "slash": {
+      "link_to_page": "Vincular a página"
     }
   }
 }

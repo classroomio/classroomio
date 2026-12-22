@@ -139,7 +139,11 @@ async function syncKbPageFromBlocks(
     .filter((html): html is string => typeof html === 'string' && html.length > 0)
     .join('\n');
 
-  await updateKbPageBlockText(kbPageId, { content, plainText: htmlToPlainText(content) }, dbClient);
+  await updateKbPageBlockText(
+    kbPageId,
+    { content, plainText: htmlToPlainText(content), updatedBy: actorProfileId },
+    dbClient
+  );
 }
 
 /**
