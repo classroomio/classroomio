@@ -297,10 +297,10 @@ export async function hardDeleteKbPage(kbPageId: string): Promise<void> {
   }
 }
 
-/** Moves every descendant of a page to the page's visibility and space. */
+/** Moves every descendant of a page to the page's visibility and space, and to `status` when given. */
 export async function cascadeKbPagePlacement(
   kbPageId: string,
-  placement: Pick<TKbPage, 'visibility' | 'spaceId'>
+  placement: Pick<TKbPage, 'visibility' | 'spaceId'> & { status?: TKbPage['status'] }
 ): Promise<void> {
   try {
     const queue = [kbPageId];
@@ -321,7 +321,12 @@ export async function cascadeKbPagePlacement(
 
       await db
         .update(schema.kbPage)
-        .set({ visibility: placement.visibility, spaceId: placement.spaceId, updatedAt: new Date().toISOString() })
+        .set({
+          visibility: placement.visibility,
+          spaceId: placement.spaceId,
+          ...(placement.status ? { status: placement.status } : {}),
+          updatedAt: new Date().toISOString()
+        })
         .where(inArray(schema.kbPage.id, childIds));
 
       queue.push(...childIds);

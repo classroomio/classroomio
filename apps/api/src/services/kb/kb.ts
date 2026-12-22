@@ -22,6 +22,7 @@ import {
   wouldCreateCycle,
   cascadeKbPagePlacement,
   ensureKbPageSlug,
+  ensureKbSpaceSlugs,
   listKbPagesWithExpiredVerification,
   type KbPageListRow,
   type SidebarKbPageRow
@@ -261,8 +262,12 @@ export async function listKbPagesSidebarService(organizationId: string, userId: 
     kbPages.map((kbPage) => kbPage.id)
   );
 
-  const sidebarKbPages = kbPages.flatMap((kbPage) =>
+  const readableKbPages = kbPages.flatMap((kbPage) =>
     mapSidebarKbPage(kbPage, organizationId, userId, roleId, sharePermissions)
+  );
+  const readableIds = new Set(readableKbPages.map((kbPage) => kbPage.id));
+  const sidebarKbPages = readableKbPages.map((kbPage) =>
+    kbPage.parentId && !readableIds.has(kbPage.parentId) ? { ...kbPage, parentId: null } : kbPage
   );
   const { attachTagsToKbPages } = await import('./tags');
 
@@ -362,7 +367,21 @@ export async function permanentDeleteKbPageService(organizationId: string, userI
 
 export async function getKbPageService(organizationId: string, userId: string, roleId: number, kbPageId: string) {
   const { kbPage, canWrite } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
-  const children = await listKbPageChildren(kbPageId);
+  const childRows = await listKbPageChildren(kbPageId);
+  const childSharePermissions = await listSharePermissionsForKbPages(
+    userId,
+    childRows.map((child) => child.id)
+  );
+  const children = childRows.filter(
+    (child) =>
+      resolveKbPageAccess({
+        kbPage: child,
+        organizationId,
+        userId,
+        roleId,
+        sharePermission: childSharePermissions.get(child.id) ?? null
+      }).canRead
+  );
   const favorited = await isKbPageFavorited(userId, kbPageId);
   const viewRows = await selectKbPageViewTotals(organizationId, [kbPageId]);
   const publicPageViews = viewRows.find((row) => row.kbPageId === kbPageId)?.views ?? 0;
@@ -806,6 +825,10 @@ export async function updateKbPageService(
 
   if (nextSpaceId !== existing.spaceId) {
     await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId });
+
+    if (nextSpaceId) {
+      await ensureKbSpaceSlugs(organizationId, nextSpaceId);
+    }
   }
 
   if (contentChanged) {
@@ -868,10 +891,10 @@ export async function updateKbPageVisibilityService(
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  await cascadeKbPagePlacement(kbPageId, placement);
+  await cascadeKbPagePlacement(kbPageId, { ...placement, ...(leavesPrivate ? { status: 'draft' as const } : {}) });
 
-  if (updated.status === 'published' && placement.spaceId) {
-    await ensureKbPageSlug(organizationId, kbPageId);
+  if (placement.spaceId) {
+    await ensureKbSpaceSlugs(organizationId, placement.spaceId);
   }
 
   const kbPage = await getKbPageById(kbPageId);

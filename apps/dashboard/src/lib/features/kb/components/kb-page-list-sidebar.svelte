@@ -47,10 +47,12 @@
   const privateTree = $derived(buildKbPageTree(sections.private));
   const sharedTree = $derived(buildKbPageTree(sections.shared));
   const spaceTrees = $derived(
-    kbApi.spaces.map((space) => ({
-      space,
-      tree: buildKbPageTree(kbApi.sidebarKbPages.filter((kbPage) => kbPage.spaceId === space.id))
-    }))
+    kbApi.spaces.map((space) => {
+      const spaceKbPages = kbApi.sidebarKbPages.filter((kbPage) => kbPage.spaceId === space.id);
+      const tree = buildKbPageTree(spaceKbPages);
+
+      return { space, tree };
+    })
   );
   const reviewCount = $derived(kbApi.reviewKbPages.length);
   const currentKbPage = $derived(kbApi.sidebarKbPages.find((kbPage) => kbPage.id === selectedKbPageId) ?? null);
