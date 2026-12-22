@@ -4,13 +4,7 @@
   import CaptionsIcon from '@lucide/svelte/icons/captions';
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import { getMediaErrorName, getUrlFileExtension, sanitizeMediaErrorMessage } from '@cio/utils';
-  import type {
-    HlsCookieGrant,
-    MediaPlayerOptions,
-    VideoPlaybackError,
-    VideoTextTrack,
-    VideoType
-  } from '../types';
+  import type { HlsCookieGrant, MediaPlayerOptions, VideoPlaybackError, VideoTextTrack, VideoType } from '../types';
   import { getYoutubeVideoId, isHlsPathTokenUrl, isYoutubeUrl } from '../utils';
   import { reportVideoPlaybackError } from '../playback-error-reporter';
   import { syncPictureInPictureControls, togglePictureInPicture } from '../picture-in-picture';
@@ -385,6 +379,8 @@
       if (!isYouTube) {
         loadedSrc = null;
       }
+    } catch {
+      return;
     } finally {
       reloadInFlight = false;
     }

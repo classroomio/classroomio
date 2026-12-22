@@ -1,47 +1,16 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+import { testAlias } from './vitest.shared';
 
 export default defineConfig({
   plugins: [svelte()],
   resolve: {
-    alias: [
-      // The `sveltekit()` vite plugin is not active under vitest, so kit aliases are declared here.
-      { find: '$lib', replacement: path.resolve(currentDir, 'src/lib') },
-      { find: '$features', replacement: path.resolve(currentDir, 'src/lib/features') },
-      { find: '$mail', replacement: path.resolve(currentDir, 'src/mail') },
-      { find: '$app/state', replacement: path.resolve(currentDir, 'src/test/app-state.ts') },
-      { find: /^@cio\/ui$/, replacement: path.resolve(currentDir, '../../packages/ui/src') },
-      {
-        find: /^@cio\/ui\/(.*)$/,
-        replacement: `${path.resolve(currentDir, '../../packages/ui/src')}/$1`
-      },
-      {
-        find: /^@cio\/question-types$/,
-        replacement: path.resolve(currentDir, '../../packages/question-types/src/index.ts')
-      },
-      {
-        find: /^@cio\/question-types\/(.*)$/,
-        replacement: `${path.resolve(currentDir, '../../packages/question-types/src')}/$1`
-      },
-      { find: /^@cio\/utils$/, replacement: path.resolve(currentDir, '../../packages/utils/src/index.ts') },
-      { find: /^@cio\/utils\/(.*)$/, replacement: `${path.resolve(currentDir, '../../packages/utils/src')}/$1` },
-      {
-        find: /^@cio\/certificates$/,
-        replacement: path.resolve(currentDir, '../../packages/certificates/src/index.ts')
-      },
-      {
-        find: /^@cio\/certificates\/(.*)$/,
-        replacement: `${path.resolve(currentDir, '../../packages/certificates/src')}/$1`
-      }
-    ]
+    alias: testAlias
   },
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/**/*.test.ts']
+    include: ['src/**/*.test.ts'],
+    exclude: ['src/**/*.component.test.ts']
   }
 });

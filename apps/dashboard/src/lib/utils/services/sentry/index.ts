@@ -36,6 +36,7 @@ export const reportVideoPlaybackError = (error: VideoPlaybackError): void => {
   const event = toVideoPlaybackSentryEvent(error);
 
   Sentry.withScope((scope) => {
+    scope.clearBreadcrumbs();
     scope.setLevel('error');
     scope.setTags(event.tags);
     scope.setContext('video_playback', event.context);
