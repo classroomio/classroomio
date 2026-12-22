@@ -40,7 +40,7 @@ const shape = (schema: { shape: unknown }) => schema.shape as unknown as ZodRawS
 export function registerCourseSubmissionTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'list_course_submissions',
-    `List students' exercise submissions for a course, newest first, without their answers; ${COURSE_TEAM_RULE}. Each item's presentedOrder is the question order supplied for that attempt, normalized when the submission was created and returned as stored on reads; it may contain question ids for questions later deleted from the exercise, including when all recorded questions were deleted; it is null when no order was sent or none of its question ids belong to the exercise, and its options map can be incomplete. Use get_course_submission to read answers.`,
+    `List students' exercise submissions for a course, newest first, without their answers; ${COURSE_TEAM_RULE}. Each item's presentedOrder is the question order supplied for that attempt, normalized when the submission was created and returned as stored on reads; it may contain question ids for questions later deleted from the exercise, including when all recorded questions were deleted; it is null when no order was sent or when none of its recorded question ids matched the exercise at submission creation, and its options map can be incomplete. Use get_course_submission to read answers.`,
     shape(ZListCourseSubmissionsToolInput),
     READ_ONLY,
     async (args) => {
@@ -51,7 +51,7 @@ export function registerCourseSubmissionTools(server: McpServer, apiClient: Clas
 
   server.tool(
     'get_course_submission',
-    `Get one submission with the student's answers and the points given for each; ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers. presentedOrder lists the question ids, and per question the option ids, in the order supplied at submission, normalized when the submission was created and returned as stored on reads; it may contain question ids for questions later deleted from the exercise, including when all recorded questions were deleted; it is null when no order was sent or none of its question ids belong to the exercise, and its options map can be incomplete.`,
+    `Get one submission with the student's answers and the points given for each; ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers. presentedOrder lists the question ids, and per question the option ids, in the order supplied at submission, normalized when the submission was created and returned as stored on reads; it may contain question ids for questions later deleted from the exercise, including when all recorded questions were deleted; it is null when no order was sent or when none of its recorded question ids matched the exercise at submission creation, and its options map can be incomplete.`,
     shape(ZGetCourseSubmissionToolInput),
     READ_ONLY,
     async (args) => {

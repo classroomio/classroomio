@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readExerciseAutosave, resumeSavedAttemptOrder } from './exercise-autosave';
+import type { QuestionnaireMetaData } from '$features/course/components/exercise/store';
 import type { Exercise } from './types';
 
 const EXERCISE_ID = 'exercise-1';
@@ -40,8 +40,21 @@ function saveAttempt(presentedOrder: unknown) {
   localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, JSON.stringify({ presentedOrder }));
 }
 
-beforeEach(() => {
+const loadExerciseAutosave = () => import('./exercise-autosave');
+type ExerciseAutosaveModule = Awaited<ReturnType<typeof loadExerciseAutosave>>;
+
+let readExerciseAutosave: ExerciseAutosaveModule['readExerciseAutosave'];
+let writeExerciseAutosave: ExerciseAutosaveModule['writeExerciseAutosave'];
+let resumeSavedAttemptOrder: ExerciseAutosaveModule['resumeSavedAttemptOrder'];
+
+beforeEach(async () => {
+  vi.resetModules();
   vi.stubGlobal('localStorage', createStorage());
+
+  const exerciseAutosave = await loadExerciseAutosave();
+  readExerciseAutosave = exerciseAutosave.readExerciseAutosave;
+  writeExerciseAutosave = exerciseAutosave.writeExerciseAutosave;
+  resumeSavedAttemptOrder = exerciseAutosave.resumeSavedAttemptOrder;
 });
 
 afterEach(() => {
@@ -52,19 +65,47 @@ describe('readExerciseAutosave', () => {
   it('returns null for missing or unreadable saved state', () => {
     expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
 
-    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, '{not json');
-    expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
+    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}-learner-a`, '{not json');
+    expect(readExerciseAutosave(EXERCISE_ID, 'learner-a')).toBeNull();
   });
 
-  it('migrates a legacy exercise-only autosave to the profile-scoped key on read', () => {
+  it('does not return a legacy exercise-only autosave to a profile', () => {
     const profileId = 'learner-a';
     const draft = { presentedOrder: { questions: [1, 2], options: { '2': [20, 21] } } };
     const serializedDraft = JSON.stringify(draft);
     localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, serializedDraft);
 
-    expect(readExerciseAutosave(EXERCISE_ID, profileId)).toEqual(draft);
-    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`)).toBe(serializedDraft);
-    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}`)).toBeNull();
+    expect(readExerciseAutosave(EXERCISE_ID, profileId)).toBeNull();
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}`)).toBe(serializedDraft);
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`)).toBeNull();
+  });
+
+  it('returns the same snapshot on repeated reads even when storage is rewritten underneath', () => {
+    const profileId = 'learner-a';
+    const draft = { presentedOrder: { questions: [1, 2], options: { '2': [20, 21] } } };
+    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`, JSON.stringify(draft));
+
+    const firstRead = readExerciseAutosave(EXERCISE_ID, profileId);
+
+    localStorage.setItem(
+      `autosave-exercise-${EXERCISE_ID}-${profileId}`,
+      JSON.stringify({ presentedOrder: { questions: [2, 1], options: {} } })
+    );
+
+    const secondRead = readExerciseAutosave(EXERCISE_ID, profileId);
+
+    expect(firstRead).toEqual(draft);
+    expect(secondRead).toBe(firstRead);
+  });
+
+  it('returns the written metadata after writeExerciseAutosave', () => {
+    const profileId = 'learner-a';
+    const metadata = { presentedOrder: { questions: [1, 2], options: { '2': [20, 21] } } };
+
+    writeExerciseAutosave(EXERCISE_ID, metadata as unknown as QuestionnaireMetaData, profileId);
+
+    expect(readExerciseAutosave(EXERCISE_ID, profileId)).toEqual(metadata);
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`)).toBe(JSON.stringify(metadata));
   });
 });
 

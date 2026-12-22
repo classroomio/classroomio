@@ -12,47 +12,60 @@ function getExerciseAutosaveKey(exerciseId: string, profileId?: string) {
   return profileId ? `autosave-exercise-${exerciseId}-${profileId}` : `autosave-exercise-${exerciseId}`;
 }
 
+const cachedAutosaveSnapshots = new Map<string, Partial<QuestionnaireMetaData> | null>();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', () => {
+    cachedAutosaveSnapshots.clear();
+  });
+}
+
 /** The take state saved in this browser for an exercise, or null when there is none or it cannot be read. */
 export function readExerciseAutosave(exerciseId: string, profileId?: string): Partial<QuestionnaireMetaData> | null {
   if (typeof localStorage === 'undefined') return null;
 
-  try {
-    const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
-    const scopedValue = localStorage.getItem(scopedKey);
-    if (scopedValue !== null) {
-      const saved = JSON.parse(scopedValue);
+  const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
+  if (cachedAutosaveSnapshots.has(scopedKey)) {
+    return cachedAutosaveSnapshots.get(scopedKey) ?? null;
+  }
 
-      return saved && typeof saved === 'object' ? saved : null;
+  try {
+    const savedValue = localStorage.getItem(scopedKey);
+    if (savedValue === null) {
+      cachedAutosaveSnapshots.set(scopedKey, null);
+
+      return null;
     }
 
-    if (!profileId) return null;
+    const saved = JSON.parse(savedValue);
+    const snapshot = saved && typeof saved === 'object' ? saved : null;
+    cachedAutosaveSnapshots.set(scopedKey, snapshot);
 
-    const legacyKey = getExerciseAutosaveKey(exerciseId);
-    const legacyValue = localStorage.getItem(legacyKey);
-    if (legacyValue === null) return null;
-
-    const saved = JSON.parse(legacyValue);
-    if (!saved || typeof saved !== 'object') return null;
-
-    localStorage.setItem(scopedKey, legacyValue);
-    localStorage.removeItem(legacyKey);
-
-    return saved;
+    return snapshot;
   } catch {
+    cachedAutosaveSnapshots.set(scopedKey, null);
+
     return null;
   }
 }
 
 export function writeExerciseAutosave(exerciseId: string, metadata: QuestionnaireMetaData, profileId?: string) {
-  localStorage.setItem(getExerciseAutosaveKey(exerciseId, profileId), JSON.stringify(metadata));
+  const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
+
+  localStorage.setItem(scopedKey, JSON.stringify(metadata));
+  cachedAutosaveSnapshots.set(scopedKey, metadata);
 }
 
 export function clearExerciseAutosave(exerciseId: string, profileId?: string) {
-  localStorage.removeItem(getExerciseAutosaveKey(exerciseId, profileId));
+  const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
+
+  localStorage.removeItem(scopedKey);
 
   if (profileId) {
     localStorage.removeItem(getExerciseAutosaveKey(exerciseId));
   }
+
+  cachedAutosaveSnapshots.set(scopedKey, null);
 }
 
 function sectionDisplayKeys(exercise: Exercise, questions: readonly Exercise['questions'][number][]): string[] {

@@ -818,7 +818,10 @@
     const stillActiveTake = exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
     if (!stillActiveTake) return;
 
-    const isUnshuffledExercise = !$questionnaire.randomizeQuestionOrder && !$questionnaire.randomizeOptionOrder;
+    const isUnshuffledExercise =
+      !$questionnaire.randomizeQuestionOrder &&
+      !$questionnaire.randomizeOptionOrder &&
+      !$questionnaireMetaData.presentedOrder;
     if (!freshExercise && !isUnshuffledExercise) return;
 
     clearExerciseAutosave(requestedExerciseId, autosaveProfileId());
