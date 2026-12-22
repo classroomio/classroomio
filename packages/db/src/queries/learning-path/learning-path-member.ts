@@ -740,6 +740,21 @@ export async function updateMemberProgress(
  * Locks a member row until the transaction ends, so progress syncs of one member run one at a time.
  * Returns the row as committed by any sync that held the lock before, or null if the member was removed.
  */
+export async function lockLearningPathMemberSources(
+  learningPathId: string,
+  profileId: string,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  try {
+    await dbClient.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`learning-path-member:${learningPathId}:${profileId}`}))`
+    );
+  } catch (error) {
+    console.error('lockLearningPathMemberSources error:', error);
+    throw new Error(`Failed to lock learning path member: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function lockMemberForProgressSync(
   memberId: string,
   dbClient: DbOrTxClient

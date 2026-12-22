@@ -80,7 +80,6 @@ const PATH_ROW = {
   createdAt: AT,
   updatedAt: AT,
   coverImageAlt: null,
-  isPrivate: false,
   pausedAt: null,
   showAuthors: false,
   showDuration: true,

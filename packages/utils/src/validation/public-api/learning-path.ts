@@ -124,9 +124,6 @@ export const ZPublicApiUpdateLearningPath = z
       'Hero video: { "url": "https://..." } for a video link, { "assetId": "<uuid>" } for a media library video, or null to remove it'
     ),
     coverImageAlt: updatableSettings.coverImageAlt.describe('Alt text for the cover image; null clears it'),
-    isPrivate: updatableSettings.isPrivate.describe(
-      'Hide the path from the public catalog; learners join only through an invite link or staff'
-    ),
     isPaused: updatableSettings.isPaused.describe(
       'Pause access: members keep their progress but cannot open the path or its courses until it is resumed'
     ),

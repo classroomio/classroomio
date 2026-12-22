@@ -179,6 +179,35 @@ describe('ClassroomIoApiClient learning paths', () => {
     });
   });
 
+  it('exportLearningPathReportCsv returns the CSV file with its name and content type', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('student,course\nAda,Intro', {
+        status: 200,
+        headers: {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="report-1.csv"'
+        }
+      })
+    );
+
+    const file = await createClient().exportLearningPathReportCsv(PATH_ID);
+
+    expect(file).toEqual({ fileName: 'report-1.csv', mimeType: 'text/csv', csv: 'student,course\nAda,Intro' });
+    expect(recordedRequest(fetchMock)).toMatchObject({
+      method: 'GET',
+      pathname: `${PATH_ROOT}/report/export`
+    });
+  });
+
+  it('exportLearningPathReportCsv surfaces a failed export as an API error', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: false, error: 'Nope', code: 'FORBIDDEN' }, 403));
+
+    await expect(createClient().exportLearningPathReportCsv(PATH_ID)).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN'
+    });
+  });
+
   it('downloadLearningPathCertificate surfaces a failed download as an API error', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: false, error: 'No certificate', code: 'NOT_FOUND' }, 404));
 
@@ -554,6 +583,39 @@ describe('learning path tools', () => {
     const result = await tools.get('list_org_learning_paths')!.handler({});
 
     expect(JSON.parse(result.content[0].text!)).toEqual({ data: [{ id: PATH_ID }], pagination });
+  });
+
+  it('export_learning_path_report with csv format returns the report file as a resource', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('student,course\nAda,Intro', {
+        status: 200,
+        headers: { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="report-1.csv"' }
+      })
+    );
+    const tools = registerTools(createClient());
+
+    const result = await tools.get('export_learning_path_report')!.handler({ pathId: PATH_ID, format: 'csv' });
+
+    expect(result.content).toEqual([
+      {
+        type: 'resource',
+        resource: {
+          uri: `classroomio://learning-paths/${PATH_ID}/report-1.csv`,
+          mimeType: 'text/csv',
+          text: 'student,course\nAda,Intro'
+        }
+      }
+    ]);
+    expect(recordedRequest(fetchMock).pathname).toBe(`${PATH_ROOT}/report/export`);
+  });
+
+  it('export_learning_path_report rejects an unknown format before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools.get('export_learning_path_report')!.handler({ pathId: PATH_ID, format: 'xml' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('download_learning_path_certificate returns a PNG as image content', async () => {

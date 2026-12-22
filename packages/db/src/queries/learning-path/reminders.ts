@@ -112,7 +112,14 @@ export async function listPathCourseReminderCandidates(
  * reminder was for, so a due date moved mid-scan keeps its fresh reminder state.
  */
 export async function recordPathCourseReminderSent(
-  input: { memberCourseId: string; dueAt: string; kind: string; sentAt: string; isOverdue: boolean },
+  input: {
+    memberCourseId: string;
+    dueAt: string;
+    kind: string;
+    sentAt: string;
+    isOverdue: boolean;
+    expectedOverdueReminderCount: number;
+  },
   dbClient: DbOrTxClient = db
 ): Promise<void> {
   try {
@@ -122,6 +129,7 @@ export async function recordPathCourseReminderSent(
         last_reminder_sent_at = ${input.sentAt},
         overdue_reminder_count = overdue_reminder_count + ${input.isOverdue ? 1 : 0}
       WHERE id = ${input.memberCourseId} AND due_at = ${input.dueAt}
+        AND overdue_reminder_count = ${input.expectedOverdueReminderCount}
     `);
   } catch (error) {
     console.error('recordPathCourseReminderSent error:', error);

@@ -57,7 +57,8 @@ vi.mock('@cio/db/drizzle', () => ({
 }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
-  addMemberSource: vi.fn().mockResolvedValue(undefined),
+  addMemberSource: vi.fn().mockResolvedValue(true),
+  lockLearningPathMemberSources: vi.fn().mockResolvedValue(undefined),
   enrollMember: mocks.enrollMember,
   getLearningPathById: mocks.getLearningPathById,
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,

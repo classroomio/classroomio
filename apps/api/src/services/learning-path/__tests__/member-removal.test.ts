@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   removeMember: vi.fn(),
   revokeLearningPathGrants: vi.fn(),
   listLiveMemberSources: vi.fn(),
+  lockLearningPathMemberSources: vi.fn(),
   getPathMemberDetail: vi.fn()
 }));
 
@@ -31,6 +32,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   removeMember: mocks.removeMember,
   revokeLearningPathGrants: mocks.revokeLearningPathGrants,
   listLiveMemberSources: mocks.listLiveMemberSources,
+  lockLearningPathMemberSources: mocks.lockLearningPathMemberSources,
   getPathMemberDetail: mocks.getPathMemberDetail
 }));
 
@@ -49,6 +51,7 @@ describe('removePathMemberService', () => {
     mocks.resolveLearningPath.mockResolvedValue({ id: PATH_ID, organizationId: ORG_ID });
     mocks.assertCanManageLearningPath.mockResolvedValue(undefined);
     mocks.listLiveMemberSources.mockResolvedValue(new Map());
+    mocks.lockLearningPathMemberSources.mockResolvedValue(undefined);
   });
 
   it('soft-removes the member and revokes their path grants in one transaction', async () => {

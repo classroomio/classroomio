@@ -1564,6 +1564,24 @@ export class ClassroomIoApiClient {
     return this.request(`${learningPathPath(pathId)}/report`, { method: 'GET' });
   }
 
+  async exportLearningPathReportCsv(pathId: string) {
+    const response = await this.send(`${learningPathPath(pathId)}/report/export`, { method: 'GET' });
+
+    if (!response.ok) {
+      const errorPayload = (await response.json().catch(() => null)) as ApiFailure | null;
+      throw toApiError(response.status, errorPayload);
+    }
+
+    const csv = await response.text();
+    const contentType = response.headers.get('content-type') ?? '';
+    const mimeType = contentType.split(';')[0].trim() || 'text/csv';
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const fileNameMatch = /filename="([^"]+)"/.exec(disposition);
+    const fileName = fileNameMatch?.[1] ?? 'learning-path-report.csv';
+
+    return { fileName, mimeType, csv };
+  }
+
   async listLearningPathEnrollmentRules(pathId: string) {
     return this.request(`${learningPathPath(pathId)}/enrollment-rules`, { method: 'GET' });
   }

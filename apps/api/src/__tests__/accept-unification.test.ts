@@ -192,6 +192,7 @@ import { selectCourseInviteAcceptBundleByTokenHash } from '@cio/db/queries/cours
 import { getCourseWithRelations } from '@cio/db/queries/course';
 import { addGroupMember, getGroupMemberByGroupAndProfile } from '@cio/db/queries/group';
 import { getInviteLinkByTokenHash, lockInviteLinkForAccept } from '@cio/db/queries/invite-link';
+import { hashInviteToken } from '@api/utils/invite-token';
 
 const ORG_ID = 'org-1';
 const USER = { id: 'user-1', email: 'Learner@Example.com' };
@@ -537,7 +538,19 @@ describe('resource link acceptance through the shared binding', () => {
       expect.objectContaining({ orgId: ORG_ID, trigger: 'invite-link' })
     );
     expect(enrollMembership).toHaveBeenCalled();
+    expect(lockInviteLinkForAccept).toHaveBeenCalledWith(expect.anything(), 'link-1', hashInviteToken('token-1'));
     expect(result).toMatchObject({ organizationId: ORG_ID, fulfilled: { courses: [], cohorts: [] } });
+  });
+
+  it('rejects when the token was rotated before the lock, so the old token no longer matches', async () => {
+    vi.mocked(lockInviteLinkForAccept).mockResolvedValue(null);
+
+    await expect(acceptInviteLink('token-1', USER as never)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      statusCode: 404
+    });
+    expect(bindProfileInOrg).not.toHaveBeenCalled();
+    expect(enrollMembership).not.toHaveBeenCalled();
   });
 });
 

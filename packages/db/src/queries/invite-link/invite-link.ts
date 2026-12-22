@@ -130,10 +130,11 @@ export async function setInviteLinkRevoked(
 export async function rotateInviteLinkToken(
   target: TInviteLinkTarget,
   roleId: number,
-  token: { token: string; tokenHash: string }
+  token: { token: string; tokenHash: string },
+  dbClient: DbOrTxClient = db
 ): Promise<TInviteLink | null> {
   try {
-    const [updated] = await db
+    const [updated] = await dbClient
       .update(schema.inviteLink)
       .set({
         token: token.token,
@@ -150,6 +151,26 @@ export async function rotateInviteLinkToken(
   } catch (error) {
     console.error('rotateInviteLinkToken error:', error);
     throw new Error(`Failed to rotate invite link: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function lockInviteLinkByTarget(
+  dbClient: DbOrTxClient,
+  target: TInviteLinkTarget,
+  roleId: number
+): Promise<TInviteLink | null> {
+  try {
+    const [row] = await dbClient
+      .select()
+      .from(schema.inviteLink)
+      .where(and(targetCondition(target), eq(schema.inviteLink.roleId, roleId)))
+      .limit(1)
+      .for('update');
+
+    return row ?? null;
+  } catch (error) {
+    console.error('lockInviteLinkByTarget error:', error);
+    throw new Error(`Failed to lock invite link: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -286,12 +307,16 @@ export async function getInviteLinkByTokenHash(
 }
 
 /** Locks the row so a concurrent revoke cannot slip past the accept check. */
-export async function lockInviteLinkForAccept(dbClient: DbOrTxClient, inviteId: string): Promise<TInviteLink | null> {
+export async function lockInviteLinkForAccept(
+  dbClient: DbOrTxClient,
+  inviteId: string,
+  tokenHash: string
+): Promise<TInviteLink | null> {
   try {
     const [row] = await dbClient
       .select()
       .from(schema.inviteLink)
-      .where(eq(schema.inviteLink.id, inviteId))
+      .where(and(eq(schema.inviteLink.id, inviteId), eq(schema.inviteLink.tokenHash, tokenHash)))
       .limit(1)
       .for('update');
 

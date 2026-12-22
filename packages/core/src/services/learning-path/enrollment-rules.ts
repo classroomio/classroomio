@@ -4,7 +4,10 @@ import {
   getCourseIdsInPath,
   getLearningPathById,
   getMemberByPathAndProfile,
+  getEnrollmentRule,
   listLiveEnrollmentRules,
+  listRemovedEnrollmentRulesWithLiveSources,
+  lockLearningPathMemberSources,
   listRuleMembers,
   listRuleMembersToRevoke,
   listRuleProfilesToEnroll,
@@ -19,7 +22,7 @@ import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import { ROLE } from '@cio/utils/constants';
 
 import { assertBulkStudentCapacity, ensureBulkComplianceRecords } from './bulk-enroll';
-import { enrollProfileCore } from './enroll-profile-core';
+import { enrollProfileCore, EnrollmentRuleRemovedError } from './enroll-profile-core';
 import { mapWithConcurrency } from './fanout';
 import { buildLearningPathLoginUrl } from './path-invite-utils';
 import { syncLearningPathMembersProgress } from './progress-sync';
@@ -73,12 +76,18 @@ async function enrollRuleTargets(
   rule: TLiveEnrollmentRule,
   path: TLearningPath,
   organization: TOrganization
-): Promise<{ enrolledProfileIds: string[]; failed: number }> {
+): Promise<{ enrolledProfileIds: string[]; failed: number; ruleRemoved: boolean }> {
   const enrolledProfileIds: string[] = [];
   let failed = 0;
+  let ruleRemoved = false;
   let afterProfileId: string | null = null;
 
-  while (true) {
+  while (!ruleRemoved) {
+    if (!(await getEnrollmentRule(path.id, rule.id))) {
+      ruleRemoved = true;
+      break;
+    }
+
     const targets = await listRuleProfilesToEnroll(rule, { afterProfileId, limit: RULE_ENROLL_PAGE_SIZE });
     if (targets.length === 0) break;
 
@@ -100,15 +109,22 @@ async function enrollRuleTargets(
           await sendRuleWelcomeEmail(path, organization, target);
         }
       } catch (error) {
+        if (error instanceof EnrollmentRuleRemovedError) {
+          ruleRemoved = true;
+          return;
+        }
+
         failed += 1;
         console.error('enrollRuleTargets error', { ruleId: rule.id, profileId: target.profileId }, error);
       }
     });
 
+    if (ruleRemoved) break;
+
     afterProfileId = targets[targets.length - 1].profileId;
   }
 
-  return { enrolledProfileIds, failed };
+  return { enrolledProfileIds, failed, ruleRemoved };
 }
 
 /**
@@ -124,6 +140,7 @@ async function revokeRuleSources(
   for (const member of members) {
     try {
       const removed = await db.transaction(async (tx) => {
+        await lockLearningPathMemberSources(rule.learningPathId, member.profileId, tx);
         await revokeRuleMemberSource(member.memberId, rule.id, tx);
 
         if ((await countLiveMemberSources(member.memberId, tx)) > 0) return false;
@@ -154,7 +171,12 @@ export async function syncEnrollmentRule(rule: TLiveEnrollmentRule): Promise<TEn
   const organization = path ? await getOrganizationById(path.organizationId) : null;
   if (!path || !organization) return EMPTY_RESULT;
 
-  const { enrolledProfileIds, failed: enrollFailed } = await enrollRuleTargets(rule, path, organization);
+  const { enrolledProfileIds, failed: enrollFailed, ruleRemoved } = await enrollRuleTargets(rule, path, organization);
+
+  if (ruleRemoved) {
+    return { enrolled: enrolledProfileIds.length, revoked: 0, removed: 0, failed: enrollFailed };
+  }
+
   const leavers = await listRuleMembersToRevoke(rule);
   const revoked = await revokeRuleSources(rule, leavers);
 
@@ -196,6 +218,21 @@ export async function syncEnrollmentRules(
     }
   }
 
+  const isUnfilteredSweep = !filter.ruleId && !filter.learningPathId && !filter.cohortId && !filter.organizationId;
+
+  if (isUnfilteredSweep) {
+    const removedRules = await listRemovedEnrollmentRulesWithLiveSources();
+
+    for (const rule of removedRules) {
+      try {
+        total = addResults(total, await revokeRemovedEnrollmentRule(rule));
+      } catch (error) {
+        total = addResults(total, { ...EMPTY_RESULT, failed: 1 });
+        console.error('syncEnrollmentRules removed-rule cleanup error', { ruleId: rule.id }, error);
+      }
+    }
+  }
+
   return total;
 }
 
@@ -206,6 +243,10 @@ export async function revokeRemovedEnrollmentRule(rule: {
 }): Promise<TEnrollmentRuleSyncResult> {
   const members = await listRuleMembers(rule.id);
   const revoked = await revokeRuleSources(rule, members);
+
+  if (revoked.failed > 0) {
+    throw new Error(`Failed to revoke enrollment rule ${rule.id} from ${revoked.failed} member(s)`);
+  }
 
   return { enrolled: 0, ...revoked };
 }

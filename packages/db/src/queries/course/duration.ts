@@ -49,18 +49,27 @@ export async function getCourseDurationInputs(
         JOIN ${schema.block} b ON b.id = bp.block_id AND b.deleted_at IS NULL
       ),
       video AS (
-        SELECT pb.course_id, SUM(COALESCE(a.duration_seconds, 0)) AS seconds
-        FROM placed_blocks pb
-        JOIN ${schema.asset} a ON a.id::text = pb.data->>'assetId'
-        WHERE pb.type = 'video'
-        GROUP BY pb.course_id
+        SELECT course_id, SUM(seconds) AS seconds FROM (
+          SELECT pb.course_id, COALESCE(a.duration_seconds, 0) AS seconds
+          FROM placed_blocks pb
+          JOIN ${schema.asset} a ON a.id::text = pb.data->>'assetId'
+          WHERE pb.type = 'video'
+          UNION ALL
+          SELECT pb.course_id, COALESCE(a.duration_seconds, 0) AS seconds
+          FROM placed_blocks pb
+          JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(pb.data->'tabs') = 'array' THEN pb.data->'tabs' ELSE '[]'::jsonb END
+          ) AS tab ON tab->'media'->>'kind' = 'video'
+          JOIN ${schema.asset} a ON a.id::text = tab->'media'->'data'->>'assetId'
+          WHERE pb.type = 'tabs'
+        ) video_sources GROUP BY course_id
       ),
       block_text AS (
-        SELECT DISTINCT ON (pb.block_id) pb.course_id,
+        SELECT DISTINCT ON (pb.course_id, pb.block_id) pb.course_id,
           trim(regexp_replace(COALESCE(bl.content, ''), '<[^>]*>', ' ', 'g')) AS plain
         FROM placed_blocks pb
         JOIN ${schema.blockLocale} bl ON bl.block_id = pb.block_id
-        ORDER BY pb.block_id, (bl.locale = 'en') DESC, bl.locale
+        ORDER BY pb.course_id, pb.block_id, (bl.locale = 'en') DESC, bl.locale
       ),
       text_words AS (
         SELECT course_id,
@@ -86,12 +95,17 @@ export async function getCourseDurationInputs(
     `);
 
     for (const row of rows) {
-      inputs.set(row.course_id, {
+      const videoSeconds = Number(row.video_seconds ?? 0);
+      const words = Number(row.words ?? 0);
+      const questions = Number(row.questions ?? 0);
+      const durationInputs: TCourseDurationInputs = {
         estimatedMinutes: row.estimated_minutes,
-        videoSeconds: Number(row.video_seconds ?? 0),
-        words: Number(row.words ?? 0),
-        questions: Number(row.questions ?? 0)
-      });
+        videoSeconds,
+        words,
+        questions
+      };
+
+      inputs.set(row.course_id, durationInputs);
     }
 
     return inputs;

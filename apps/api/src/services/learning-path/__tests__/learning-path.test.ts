@@ -21,12 +21,12 @@ const mocks = vi.hoisted(() => ({
   getMemberByPathAndProfile: vi.fn(),
   pathHasPrivateCourse: vi.fn(),
   lockLearningPathStateForUpdate: vi.fn(),
+  lockLearningPathMemberSources: vi.fn(),
   createLearningPath: vi.fn(),
   listLearningPaths: vi.fn(),
   updateLearningPath: vi.fn(),
   deleteLearningPath: vi.fn(),
   getCourseIdsInPath: vi.fn(),
-  getLinkedCourseIdsInPath: vi.fn(),
   reorderLearningPathCourses: vi.fn(),
   isCourseTeamMemberOrOrgAdmin: vi.fn(),
   getPathsContainingCourseForMember: vi.fn(),
@@ -101,12 +101,12 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,
   pathHasPrivateCourse: mocks.pathHasPrivateCourse,
   lockLearningPathStateForUpdate: mocks.lockLearningPathStateForUpdate,
+  lockLearningPathMemberSources: mocks.lockLearningPathMemberSources,
   createLearningPath: mocks.createLearningPath,
   listLearningPaths: mocks.listLearningPaths,
   updateLearningPath: mocks.updateLearningPath,
   deleteLearningPath: mocks.deleteLearningPath,
   getCourseIdsInPath: mocks.getCourseIdsInPath,
-  getLinkedCourseIdsInPath: mocks.getLinkedCourseIdsInPath,
   reorderLearningPathCourses: mocks.reorderLearningPathCourses,
   getPathsContainingCourseForMember: mocks.getPathsContainingCourseForMember,
   hasLiveNonPathGrant: mocks.hasLiveNonPathGrant,
@@ -258,7 +258,8 @@ describe('learning-path services', () => {
     );
     mocks.pathHasPrivateCourse.mockResolvedValue(false);
     mocks.lockLearningPathStateForUpdate.mockResolvedValue(null);
-    mocks.addMemberSource.mockResolvedValue(undefined);
+    mocks.lockLearningPathMemberSources.mockResolvedValue(undefined);
+    mocks.addMemberSource.mockResolvedValue(true);
     mocks.getLearningPathTagIds.mockResolvedValue([]);
     mocks.getLearningPathTagsByPathIds.mockImplementation(
       async (pathIds: string[]) => new Map(pathIds.map((id) => [id, []]))
@@ -837,7 +838,6 @@ describe('learning-path services', () => {
 
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.certificate.replacesCourseCertificates).toBe(false);
-    });
     });
   });
 

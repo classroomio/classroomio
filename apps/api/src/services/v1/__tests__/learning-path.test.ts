@@ -248,9 +248,13 @@ describe('v1 learning path services', () => {
 
     await updatePublicApiLearningPathService(ORG_ID, 'actor-1', { pathId: PATH_ID }, payload);
 
-    expect(mocks.updateLearningPathService).toHaveBeenCalledWith(PATH_ID, 'actor-1', payload, {
-      [ORG_ID]: ROLE.ADMIN
-    });
+    expect(mocks.updateLearningPathService).toHaveBeenCalledWith(
+      PATH_ID,
+      'actor-1',
+      payload,
+      { [ORG_ID]: ROLE.ADMIN },
+      { eventSource: 'public_api', publishCourses: true }
+    );
   });
 
   it('sets course rules, groups and tags on org paths only', async () => {

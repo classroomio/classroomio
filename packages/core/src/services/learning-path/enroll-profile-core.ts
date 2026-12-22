@@ -5,7 +5,8 @@ import {
   enrollMember,
   initializeMemberCourseProgress,
   listLearningPathCourses,
-  ensureLearningPathCourseGrants
+  ensureLearningPathCourseGrants,
+  lockLearningPathMemberSources
 } from '@cio/db/queries/learning-path';
 import {
   createOrganizationMember,
@@ -41,6 +42,16 @@ export interface EnrollCorePath {
   id: string;
   sequentialUnlock: boolean;
   organizationId: string;
+}
+
+export class EnrollmentRuleRemovedError extends Error {
+  readonly ruleId: string;
+
+  constructor(ruleId: string) {
+    super(`Enrollment rule ${ruleId} is no longer live`);
+    this.name = 'EnrollmentRuleRemovedError';
+    this.ruleId = ruleId;
+  }
 }
 
 export interface EnrollCoreInput {
@@ -84,6 +95,8 @@ export async function enrollProfileCore(
   assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
+  await lockLearningPathMemberSources(path.id, input.profileId, tx);
+
   const member = options?.enqueuedAt
     ? await enrollBulkMember(
         {
@@ -112,7 +125,14 @@ export async function enrollProfileCore(
     return null;
   }
 
-  await addMemberSource({ memberId: member.id, source: input.source ?? 'DIRECT', ruleId: input.ruleId }, tx);
+  const sourceLive = await addMemberSource(
+    { memberId: member.id, source: input.source ?? 'DIRECT', ruleId: input.ruleId },
+    tx
+  );
+
+  if (sourceLive === false) {
+    throw new EnrollmentRuleRemovedError(input.ruleId ?? '');
+  }
 
   if (member.roleId === ROLE.STUDENT) {
     const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(path.organizationId, input.profileId, tx);

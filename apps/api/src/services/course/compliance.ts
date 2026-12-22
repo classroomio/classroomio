@@ -564,7 +564,9 @@ export async function syncComplianceProgressForMember(
   }
 
   const evaluation = await evaluateCourseCertification(courseId, profileId);
-  if (!evaluation.eligibleForCertificate) {
+  const deadlinePassed = evaluation.blockers?.some((blocker) => blocker.code === 'CERT_DEADLINE_PASSED') ?? false;
+
+  if (!evaluation.hasCompletedAllContent || deadlinePassed) {
     return {
       status: 'in_progress',
       completed: false

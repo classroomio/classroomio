@@ -154,19 +154,27 @@ describe('certificate plan gate', () => {
     mocks.transaction.mockImplementation(async (callback: (t: unknown) => Promise<unknown>) => callback(tx));
     mocks.getLearningPathById.mockResolvedValue(mockPath);
     mocks.getMemberByPathAndProfile.mockResolvedValue(mockMember);
+    mocks.listLearningPathCourses.mockResolvedValue([pathCourse('c-1', 1)]);
     mocks.getCourseCompletionStatsForProfile.mockResolvedValue(courseStats(true));
-    mocks.evaluateMemberPathCourses.mockImplementation(async () => {
-      const stats = await mocks.getCourseCompletionStatsForProfile();
+    mocks.evaluateMemberPathCourses.mockImplementation(
+      async (pathArg: { id: string }, memberArg: { profileId: string }) => {
+        const slots = await mocks.listLearningPathCourses(pathArg.id);
+        const states = [];
 
-      return [
-        {
-          slot: { id: 's-1', courseId: 'c-1' },
-          pathCourse: { courseId: 'c-1' },
-          isMet: stats.isComplete,
-          isDone: stats.isComplete
+        for (const slot of slots) {
+          const stats = await mocks.getCourseCompletionStatsForProfile(slot.courseId, memberArg.profileId);
+
+          states.push({
+            slot: { id: slot.id, courseId: slot.courseId },
+            pathCourse: { courseId: slot.courseId },
+            isMet: stats.isComplete,
+            isDone: stats.isComplete
+          });
         }
-      ];
-    });
+
+        return states;
+      }
+    );
     mocks.getOrganizationById.mockResolvedValue({ id: 'org-1', name: 'Org' });
     mocks.getActiveOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.markMemberCompleted.mockResolvedValue(true);

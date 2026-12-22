@@ -108,7 +108,9 @@ describe('syncComplianceProgressForMember', () => {
     vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue('member-1');
     vi.mocked(getLatestComplianceRecordsByProfiles).mockResolvedValue([buildActiveRecord()] as never);
     vi.mocked(evaluateCourseCertification).mockResolvedValue({
-      eligibleForCertificate: true
+      eligibleForCertificate: true,
+      hasCompletedAllContent: true,
+      blockers: []
     } as never);
   });
 
@@ -139,7 +141,9 @@ describe('syncComplianceProgressForMember', () => {
 
   it('stays in progress when certification is not yet eligible', async () => {
     vi.mocked(evaluateCourseCertification).mockResolvedValue({
-      eligibleForCertificate: false
+      eligibleForCertificate: false,
+      hasCompletedAllContent: false,
+      blockers: [{ code: 'CERT_PROGRESS' }]
     } as never);
 
     const result = await syncComplianceProgressForMember('course-1', 'profile-1', 'lesson');
@@ -229,7 +233,9 @@ describe('syncComplianceProgressFromSubmission', () => {
     vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue('member-1');
     vi.mocked(getLatestComplianceRecordsByProfiles).mockResolvedValue([buildActiveRecord()] as never);
     vi.mocked(evaluateCourseCertification).mockResolvedValue({
-      eligibleForCertificate: true
+      eligibleForCertificate: true,
+      hasCompletedAllContent: true,
+      blockers: []
     } as never);
   });
 

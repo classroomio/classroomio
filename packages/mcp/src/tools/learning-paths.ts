@@ -88,7 +88,12 @@ export const ZUpdateLearningPathCourseToolInput = ZPublicApiLearningPathCoursePa
   dueDate: z.string().datetime({ offset: true }).nullable().optional(),
   dueDays: z.number().int().min(1).max(3650).nullable().optional()
 });
-export const ZExportLearningPathReportToolInput = ZPublicApiLearningPathParam;
+export const ZExportLearningPathReportToolInput = ZPublicApiLearningPathParam.extend({
+  format: z
+    .enum(['json', 'csv'])
+    .default('json')
+    .describe('json (default): the report rows as JSON; csv: the report file, the same table as the dashboard export')
+});
 export const ZListLearningPathEnrollmentRulesToolInput = ZPublicApiLearningPathParam;
 export const ZAddLearningPathEnrollmentRuleToolInput = z.object({
   pathId: ZPublicApiLearningPathId,
@@ -444,15 +449,32 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
     }
   );
 
-  registerJsonTool(
+  server.tool(
     'export_learning_path_report',
-    `The learning path report: one row per student and visible course with status, completion date, due date, overdue, blocked on a required exercise, and how the student was enrolled. ${PATH_TEAM_RULE}`,
-    ZExportLearningPathReportToolInput,
+    `The learning path report: one row per student and visible course with status, completion date, due date, overdue, blocked on a required exercise, and how the student was enrolled. Set format to "csv" to receive the same table as a CSV file. ${PATH_TEAM_RULE}`,
+    toolShape(ZExportLearningPathReportToolInput),
     READ_ONLY,
     async (args) => {
-      const { pathId } = ZExportLearningPathReportToolInput.parse(args);
+      const { pathId, format } = ZExportLearningPathReportToolInput.parse(args);
 
-      return apiClient.getLearningPathReport(pathId);
+      if (format === 'csv') {
+        const file = await apiClient.exportLearningPathReportCsv(pathId);
+
+        return {
+          content: [
+            {
+              type: 'resource' as const,
+              resource: {
+                uri: `classroomio://learning-paths/${encodeURIComponent(pathId)}/${file.fileName}`,
+                mimeType: file.mimeType,
+                text: file.csv
+              }
+            }
+          ]
+        };
+      }
+
+      return jsonContent(await apiClient.getLearningPathReport(pathId));
     }
   );
 

@@ -119,7 +119,9 @@ describe('syncComplianceProgressFromSubmission', () => {
     ] as unknown as Awaited<ReturnType<typeof getLatestComplianceRecordsByProfiles>>);
 
     vi.mocked(evaluateCourseCertification).mockResolvedValue({
-      eligibleForCertificate: true
+      eligibleForCertificate: true,
+      hasCompletedAllContent: true,
+      blockers: []
     } as unknown as Awaited<ReturnType<typeof evaluateCourseCertification>>);
 
     vi.mocked(getExerciseMaxPoints).mockResolvedValue(100);

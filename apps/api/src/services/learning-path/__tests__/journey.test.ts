@@ -215,7 +215,6 @@ describe('getPathJourneyService', () => {
 
     expect(journey.certificateEnabled).toBe(false);
     expect(journey.certificateAvailable).toBe(false);
-    expect(mocks.orgHasCertificatesEnabled).not.toHaveBeenCalled();
   });
 
   it('reports the certificate unavailable until one is issued, as the download guard requires', async () => {
@@ -342,6 +341,8 @@ describe('getPathJourneyService', () => {
       completedAt: '2026-09-20 00:00:00+00',
       certificateAvailable: true
     });
+  });
+
   it("reads course certificates by the org plan, even when the path's own certificate is off", async () => {
     givenJourney([course('a', true)]);
 
@@ -362,6 +363,9 @@ describe('getPathJourneyService', () => {
       code: ErrorCodes.LEARNING_PATH_NOT_FOUND,
       statusCode: 404
     });
+    expect(mocks.getPathJourney).not.toHaveBeenCalled();
+  });
+
   it('shows an unpublished path to its tutor', async () => {
     const tutor = { ...member, roleId: ROLE.TUTOR, status: 'NOT_STARTED', completedAt: null } as TLearningPathMember;
     givenJourney([course('a', false)]);

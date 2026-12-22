@@ -602,7 +602,8 @@ export async function countMissingCohortCourseEnrollmentGrants(
 /**
  * Whether a course certificate should be withheld because the learner reaches the course only
  * through learning paths that award the path certificate instead: no live non-path grant, at least
- * one live path grant on an active path, and every such path has `replacesCourseCertificates` on.
+ * one live path grant on an active path, and every such path has `replacesCourseCertificates` on
+ * and a downloadable certificate to award instead.
  */
 export async function pathCertificatesReplaceCourseCertificate(
   courseId: string,
@@ -618,6 +619,7 @@ export async function pathCertificatesReplaceCourseCertificate(
           WHERE g.source = 'LEARNING_PATH'
             AND lp.status = 'ACTIVE'
             AND COALESCE((lp.certificate->>'replacesCourseCertificates')::boolean, false)
+            AND COALESCE((lp.certificate->>'isDownloadable')::boolean, false)
         )::int AS replacing
       FROM ${schema.courseEnrollmentGrant} g
       LEFT JOIN ${schema.learningPath} lp ON lp.id = g.learning_path_id

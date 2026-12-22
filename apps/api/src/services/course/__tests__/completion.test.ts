@@ -204,6 +204,6 @@ describe('evaluateCourseCertification', () => {
     expect(mocks.claimMemberCompleted).toHaveBeenCalledWith(GROUP_MEMBER_ID, expect.any(String));
     expect(mocks.claimMemberCertificateEarned).not.toHaveBeenCalled();
     expect(trackedEvents()).toEqual(['course_completed']);
-    expect(result).toMatchObject({ certificateEarnedAt: null, isNewCompletion: false });
+    expect(result).toMatchObject({ eligibleForCertificate: false, certificateEarnedAt: null, isNewCompletion: false });
   });
 });

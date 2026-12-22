@@ -18,7 +18,6 @@ import {
   requirementNeedsExercise,
   resolvePathCourseRequirement,
   resolveRequiredPassThreshold,
-  sequentialUnlockStates,
   type TLearningPathCourseRequirement
 } from '@cio/utils/functions/learning-path-course-rules';
 
@@ -222,50 +221,63 @@ export async function evaluateMemberPathCourses(
   );
 
   const courseIds = slots.map((slot) => slot.courseId);
-  const [statsByCourseId, exerciseOutcomes] = await Promise.all([
+  const [statsByCourseId, exerciseOutcomes, nonPathGrantCourseIds] = await Promise.all([
     listCourseCompletionStatsForProfile(courseIds, member.profileId, dbClient),
-    getRequiredExerciseOutcomes(member.profileId, exerciseChecks, dbClient)
+    getRequiredExerciseOutcomes(member.profileId, exerciseChecks, dbClient),
+    listCourseIdsWithLiveNonPathGrant(courseIds, member.profileId, dbClient)
   ]);
+  const nowIso = new Date().toISOString();
+  let previousMet = true;
 
-  const evaluated = resolved.map(({ slot, requirement, requiredPassThreshold }) => {
+  return resolved.map(({ slot, requirement, requiredPassThreshold }) => {
     const stats = statsByCourseId.get(slot.courseId)!;
-    const progressPercent = courseProgressPercent(stats);
     const cached = cachedBySlot.get(slot.id) ?? null;
     const requiredExercise = requirement.exerciseId ? (exerciseOutcomes.get(requirement.exerciseId) ?? null) : null;
-    const isMet = isPathCourseRequirementMet(requirement, {
-      isCourseComplete: stats.isComplete,
+    const opened = Boolean(cached?.openedAt);
+    const hasNonPathGrant = nonPathGrantCourseIds?.has(slot.courseId) ?? false;
+    const orderUnlocked = path.sequentialUnlock ? previousMet : true;
+    const unlockedByOrderOrGrant = orderUnlocked || hasNonPathGrant || stats.isRecordedComplete;
+    const requirementMet = isPathCourseRequirementMet(requirement, {
+      isCourseComplete: stats.isRecordedComplete,
       progressPercent: exactCourseProgressPercent(stats),
       requiredExercisePassed: requiredExercise?.passed ?? false,
-      opened: Boolean(cached?.openedAt)
+      opened
     });
+    let isMet = requirementMet;
 
-    return { slot, stats, progressPercent, requirement, requiredPassThreshold, requiredExercise, isMet, cached };
-  });
+    if (hasNoRequiredItems(stats)) {
+      const reached = unlockedByOrderOrGrant || opened;
 
-  const unlockStates = sequentialUnlockStates(
-    evaluated.map((state) => state.isMet),
-    path.sequentialUnlock
-  );
-  const nowIso = new Date().toISOString();
+      isMet = reached && (requirementMet || requirement.kind === 'course_completion');
+    }
 
-  return evaluated.map((state, index) => {
-    const isUnlocked = unlockStates[index] || state.isMet;
-    const unlockedAt = isUnlocked ? (state.cached?.unlockedAt ?? nowIso) : null;
+    const isUnlocked = unlockedByOrderOrGrant || isMet;
+    const progressPercent = hasNoRequiredItems(stats) ? (isMet ? 100 : 0) : courseProgressPercent(stats);
+    const unlockedAt = isUnlocked ? (cached?.unlockedAt ?? nowIso) : null;
     const dueAt = computePathCourseDueAt(
       {
-        dueKind: state.slot.dueKind,
-        dueDate: state.slot.dueDate,
-        dueDays: state.slot.dueDays,
-        activeSince: state.slot.activeSince
+        dueKind: slot.dueKind,
+        dueDate: slot.dueDate,
+        dueDays: slot.dueDays,
+        activeSince: slot.activeSince
       },
       { enrolledAt: member.enrolledAt, unlockedAt }
     );
 
+    previousMet = previousMet && isMet;
+
     return {
-      ...state,
-      pathCourse: state.slot,
-      isDone: state.isMet,
-      status: requirementStatus(state.isMet, state.progressPercent, isUnlocked),
+      slot,
+      stats,
+      progressPercent,
+      requirement,
+      requiredPassThreshold,
+      requiredExercise,
+      isMet,
+      cached,
+      pathCourse: slot,
+      isDone: isMet,
+      status: requirementStatus(isMet, progressPercent, isUnlocked),
       isUnlocked,
       dueAt
     };

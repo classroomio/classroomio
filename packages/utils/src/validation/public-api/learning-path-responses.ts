@@ -67,7 +67,6 @@ export const ZPublicApiLearningPath = z
       .describe('The landing page copy, in the shape PATCH accepts.'),
     createdByProfileId: z.string().nullable().optional(),
     coverImageAlt: z.string().nullable().describe('Alt text for the cover image'),
-    isPrivate: z.boolean().describe('Hidden from the public catalog; reachable by invite link or staff only'),
     pausedAt: z.string().nullable().describe('When access was paused; null while learners can open the path'),
     showAuthors: z.boolean(),
     showDuration: z.boolean(),

@@ -279,19 +279,6 @@ async function recordMemberPathState(
   const activityPatch = recordActivity ? { lastActivityAt: nowIso } : {};
   const progress: TMemberPathProgress = { completedCourseCount: completedCount, currentCourseId, ...activityPatch };
 
-  if (states.length === 0) {
-    await updateMemberProgress(
-      member.id,
-      { ...progress, status: 'NOT_STARTED', completedAt: null, progressPercent: 0 },
-      dbClient
-    );
-
-    return {
-      result: { isComplete: false, completedAt: null, certificateId: null, progressPercent: 0 },
-      firstCompletion: null
-    };
-  }
-
   if (isComplete || member.status === 'COMPLETED') {
     const certificatesEnabled = await orgHasCertificatesEnabled(path.organizationId, dbClient);
     const issuesCertificate = certificatesEnabled && Boolean(path.certificate?.isDownloadable);

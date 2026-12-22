@@ -69,7 +69,13 @@ import {
   insertGroupMembersOnConflictDoNothing,
   promoteStudentGroupMembers
 } from '@cio/db/queries/group';
-import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
+import {
+  grantCourseAccess,
+  listEnrollmentRulesByCohort,
+  removeEnrollmentRule,
+  revokeCohortGrants
+} from '@cio/db/queries/learning-path';
+import { revokeRemovedEnrollmentRule } from '@cio/core/services/learning-path/enrollment-rules';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
@@ -436,6 +442,16 @@ export async function updateCohort(cohortId: string, data: TUpdateCohort) {
 
 export async function deleteCohort(cohortId: string) {
   try {
+    const rules = await listEnrollmentRulesByCohort(cohortId);
+
+    for (const rule of rules) {
+      await removeEnrollmentRule(rule.id);
+    }
+
+    for (const rule of rules) {
+      await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId });
+    }
+
     const deleted = await deleteCohortQuery(cohortId);
     if (!deleted) {
       throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);

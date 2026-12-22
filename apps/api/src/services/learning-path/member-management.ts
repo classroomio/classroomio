@@ -7,6 +7,7 @@ import {
   getLinkedCourseIdsInPath,
   getPathCourseRequirementStats,
   listLiveMemberSources,
+  lockLearningPathMemberSources,
   getMemberById,
   getMemberByPathAndProfile,
   getPathAnalyticsStudents,
@@ -715,6 +716,10 @@ export async function removePathMemberService(
 
       if (member.roleId === ROLE.TUTOR) {
         assertOnlyAdminsCanAssignTutors([member], path.organizationId, orgRoles);
+      }
+
+      if (member.profileId) {
+        await lockLearningPathMemberSources(path.id, member.profileId, tx);
       }
 
       const sources = await listLiveMemberSources([member.id], tx);

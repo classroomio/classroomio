@@ -6,8 +6,13 @@ import { db } from '@cio/db/drizzle';
 import {
   addMemberSource,
   listLiveEnrollmentRules,
+  listRemovedEnrollmentRulesWithLiveSources,
+  listRuleMembers,
   listRuleMembersToRevoke,
-  listRuleProfilesToEnroll
+  listRuleProfilesToEnroll,
+  lockLiveEnrollmentRuleForShare,
+  removeEnrollmentRule,
+  revokeRuleMemberSource
 } from '@cio/db/queries/learning-path';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
@@ -92,5 +97,35 @@ describe.skipIf(!shouldRun)('learning path enrollment rule targets (database)', 
     await addMemberSource({ memberId: member.id, source: 'RULE', ruleId });
 
     expect(await listRuleMembersToRevoke(await loadRule())).toEqual([]);
+  });
+  it('refuses a RULE source for a removed rule and lists it for cleanup while sources live', async () => {
+    const lateProfileId = randomUUID();
+    await createStudent(lateProfileId, 'ACTIVE');
+    const [member] = await db
+      .insert(schema.learningPathMember)
+      .values({ learningPathId: pathId, profileId: lateProfileId, roleId: ROLE.STUDENT })
+      .returning();
+
+    expect(await addMemberSource({ memberId: member.id, source: 'RULE', ruleId })).toBe(true);
+
+    await removeEnrollmentRule(ruleId);
+
+    expect(await lockLiveEnrollmentRuleForShare(ruleId, db)).toBe(false);
+    expect(await addMemberSource({ memberId: member.id, source: 'RULE', ruleId })).toBe(false);
+    expect(await listRuleMembers(ruleId)).toHaveLength(1);
+    expect(await listRemovedEnrollmentRulesWithLiveSources()).toEqual(
+      expect.arrayContaining([{ id: ruleId, learningPathId: pathId }])
+    );
+
+    await revokeRuleMemberSource(member.id, ruleId);
+
+    expect(await listRemovedEnrollmentRulesWithLiveSources()).not.toEqual(
+      expect.arrayContaining([{ id: ruleId, learningPathId: pathId }])
+    );
+
+    await db.delete(schema.learningPathMember).where(eq(schema.learningPathMember.id, member.id));
+    await db.delete(schema.organizationmember).where(eq(schema.organizationmember.profileId, lateProfileId));
+    await db.delete(schema.profile).where(eq(schema.profile.id, lateProfileId));
+    await db.delete(schema.user).where(eq(schema.user.id, lateProfileId));
   });
 });

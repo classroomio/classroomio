@@ -68,7 +68,8 @@ async function sendReminder(
     dueAt: candidate.dueAt,
     kind,
     sentAt: now.toISOString(),
-    isOverdue: reminder.kind === 'overdue'
+    isOverdue: reminder.kind === 'overdue',
+    expectedOverdueReminderCount: candidate.overdueReminderCount
   });
 
   return true;

@@ -23,7 +23,9 @@ const mocks = vi.hoisted(() => ({
   setPublicApiLearningPathInviteLinkRevokedService: vi.fn(),
   getPublicApiLearningPathAnalyticsService: vi.fn(),
   listPublicApiLearningPathCertificatesService: vi.fn(),
-  downloadPublicApiLearningPathCertificateService: vi.fn()
+  downloadPublicApiLearningPathCertificateService: vi.fn(),
+  getPublicApiLearningPathReportService: vi.fn(),
+  exportPublicApiLearningPathReportService: vi.fn()
 }));
 
 vi.mock('@api/services/v1/learning-paths', () => ({
@@ -47,7 +49,9 @@ vi.mock('@api/services/v1/learning-paths', () => ({
   setPublicApiLearningPathInviteLinkRevokedService: mocks.setPublicApiLearningPathInviteLinkRevokedService,
   getPublicApiLearningPathAnalyticsService: mocks.getPublicApiLearningPathAnalyticsService,
   listPublicApiLearningPathCertificatesService: mocks.listPublicApiLearningPathCertificatesService,
-  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService
+  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService,
+  getPublicApiLearningPathReportService: mocks.getPublicApiLearningPathReportService,
+  exportPublicApiLearningPathReportService: mocks.exportPublicApiLearningPathReportService
 }));
 
 import { v1LearningPathsRouter } from './index';
@@ -87,6 +91,24 @@ function createTestApp(keyScopes: string[] = []) {
 describe('v1 learning-paths routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('GET report/export downloads the report as a CSV file', async () => {
+    mocks.exportPublicApiLearningPathReportService.mockResolvedValue({
+      fileName: 'learning-path-report.csv',
+      mimeType: 'text/csv',
+      csv: 'student,course\nAda,Intro'
+    });
+
+    const response = await createTestApp().request(`/${PATH_ID}/report/export`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/csv');
+    expect(response.headers.get('content-disposition')).toContain('learning-path-report.csv');
+    expect(await response.text()).toBe('student,course\nAda,Intro');
+    expect(mocks.exportPublicApiLearningPathReportService).toHaveBeenCalledWith('org-1', 'actor-1', {
+      pathId: PATH_ID
+    });
   });
 
   it('PATCH updates a path', async () => {

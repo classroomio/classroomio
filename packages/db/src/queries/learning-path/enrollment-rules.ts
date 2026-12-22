@@ -24,6 +24,22 @@ export interface TLearningPathEnrollmentRuleItem {
   memberCount: number;
 }
 
+export async function lockLiveEnrollmentRuleForShare(ruleId: string, dbClient: DbOrTxClient): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.learningPathEnrollmentRule.id })
+      .from(schema.learningPathEnrollmentRule)
+      .where(and(eq(schema.learningPathEnrollmentRule.id, ruleId), isNull(schema.learningPathEnrollmentRule.removedAt)))
+      .limit(1)
+      .for('share');
+
+    return Boolean(row);
+  } catch (error) {
+    console.error('lockLiveEnrollmentRuleForShare error:', error);
+    throw new Error(`Failed to lock enrollment rule: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export interface TLiveEnrollmentRule extends TLearningPathEnrollmentRule {
   organizationId: string;
   sequentialUnlock: boolean;
@@ -173,6 +189,62 @@ export async function listLiveEnrollmentRules(
     console.error('listLiveEnrollmentRules error:', error);
     throw new Error(
       `Failed to list live enrollment rules: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Removed rules that still hold live sources on live members, so their revocation can be retried. */
+export async function listRemovedEnrollmentRulesWithLiveSources(
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; learningPathId: string }>> {
+  try {
+    const rows = await dbClient.execute<{ id: string; learning_path_id: string }>(sql`
+      SELECT rule.id, rule.learning_path_id
+      FROM ${schema.learningPathEnrollmentRule} rule
+      WHERE rule.removed_at IS NOT NULL
+        AND EXISTS (
+          SELECT 1
+          FROM ${schema.learningPathMemberSource} source
+          JOIN ${schema.learningPathMember} member ON member.id = source.learning_path_member_id
+          WHERE source.rule_id = rule.id AND source.revoked_at IS NULL AND member.removed_at IS NULL
+        )
+    `);
+
+    return rows.map((row) => ({ id: row.id, learningPathId: row.learning_path_id }));
+  } catch (error) {
+    console.error('listRemovedEnrollmentRulesWithLiveSources error:', error);
+    throw new Error(
+      `Failed to list removed enrollment rules: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** A cohort's rules that are live, or removed but still holding live sources, for deleting the cohort. */
+export async function listEnrollmentRulesByCohort(
+  cohortId: string,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; learningPathId: string }>> {
+  try {
+    const rows = await dbClient.execute<{ id: string; learning_path_id: string }>(sql`
+      SELECT rule.id, rule.learning_path_id
+      FROM ${schema.learningPathEnrollmentRule} rule
+      WHERE rule.cohort_id = ${cohortId}
+        AND (
+          rule.removed_at IS NULL
+          OR EXISTS (
+            SELECT 1
+            FROM ${schema.learningPathMemberSource} source
+            JOIN ${schema.learningPathMember} member ON member.id = source.learning_path_member_id
+            WHERE source.rule_id = rule.id AND source.revoked_at IS NULL AND member.removed_at IS NULL
+          )
+        )
+    `);
+
+    return rows.map((row) => ({ id: row.id, learningPathId: row.learning_path_id }));
+  } catch (error) {
+    console.error('listEnrollmentRulesByCohort error:', error);
+    throw new Error(
+      `Failed to list cohort enrollment rules: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
@@ -338,8 +410,14 @@ export async function countMembersOnlyThroughRule(ruleId: string, dbClient: DbOr
 export async function addMemberSource(
   input: { memberId: string; source: TLearningPathMemberSourceKind; ruleId?: string | null },
   dbClient: DbOrTxClient = db
-): Promise<void> {
+): Promise<boolean> {
   try {
+    if (input.source === 'RULE') {
+      const ruleLive = input.ruleId ? await lockLiveEnrollmentRuleForShare(input.ruleId, dbClient) : false;
+
+      if (!ruleLive) return false;
+    }
+
     await dbClient
       .insert(schema.learningPathMemberSource)
       .values({
@@ -348,6 +426,8 @@ export async function addMemberSource(
         ruleId: input.source === 'RULE' ? (input.ruleId ?? null) : null
       })
       .onConflictDoNothing();
+
+    return true;
   } catch (error) {
     console.error('addMemberSource error:', error);
     throw new Error(`Failed to add member source: ${error instanceof Error ? error.message : 'Unknown error'}`);
