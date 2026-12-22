@@ -10,18 +10,18 @@ import { ZPublicApiPaginationQuery } from './pagination';
 export const PUBLIC_API_QUESTION_TYPES_NOTE =
   'Question types: 1 single choice, 2 multiple choice, 3 paragraph, 4 true/false, 5 short answer, 6 numeric, 7 fill in the blank, 8 file upload, 9 ordering, 10 link, 11 word bank, 12 star rating, 13 video recording, 14 thumbs up/down. True/false is auto-graded with settings.correctValue (boolean); thumbs up/down is open-ended and not auto-graded. File upload, ordering, link, star rating and video recording need a paid plan (403 UPGRADE_REQUIRED on Basic). PUBLIC courses only accept auto-graded types.';
 
-/** Authoring guidance for MCP tools that write questions; options are rendered in the order they are sent. */
+/** Authoring guidance for MCP tools that write questions; options may shuffle for students when the exercise enables it. */
 export const PUBLIC_API_QUESTION_AUTHORING_NOTE =
   'Write exercises the way a good teacher would. Students see options in the order you send them unless randomizeOptionOrder is on for the exercise, in which case eligible options shuffle for each student, so vary which position holds the correct answer from question to question instead of putting it first. Mix question types to fit what each question tests (true/false, single and multiple choice, numeric, fill in the blank, ordering, and so on), within the types the course and plan allow, rather than making every question single choice. For an ordering question, put the correct sequence in settings.items, using the exact option labels, and send the options scrambled; without settings.items the option order is treated as the answer.';
 
 const OPTIONS_DESCRIPTION =
-  'Shown to students in this order; vary where the correct option sits across questions instead of always listing it first.';
+  'Shown in this order unless option shuffling is on or the question is Ordering. Vary where the correct option sits.';
 
 const ADDED_OPTIONS_DESCRIPTION =
-  'New options are shown after the existing ones, in the order sent. Vary where the correct option sits across questions.';
+  'New options follow existing ones in the order sent, unless option shuffling is on. Vary where the correct option sits.';
 
 const UPDATE_QUESTION_OPTIONS_DESCRIPTION =
-  'Options with an id edit or delete that option; new options (no id) are shown after existing ones, in the order sent. Vary where the correct option sits.';
+  'Options with an id edit or delete that option; new options follow in order sent, unless option shuffling is on.';
 
 const QUESTION_TYPE_DESCRIPTION = 'Question type id from 1 to 14; the Question types guide lists each type.';
 

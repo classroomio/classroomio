@@ -271,9 +271,13 @@ describe('content reads respect student access', () => {
     await expect(execute({ exerciseId: 'exercise-1' }, {} as never)).rejects.toThrow('locked');
 
     expect(getExercise).not.toHaveBeenCalled();
+  });
+});
+
 describe('shuffled exercises', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(assertEnrolledStudentContentAccess).mockResolvedValue(undefined);
     vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue('member-1');
   });
 
