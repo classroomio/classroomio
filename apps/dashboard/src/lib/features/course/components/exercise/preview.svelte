@@ -23,7 +23,6 @@
     isLoading?: boolean;
     /** Optional AI grading copy keyed by question id. */
     reasons?: Record<string, string>;
-    /** Badge text by question id, shown next to each question number. */
     questionBadges?: Record<string, string>;
   }
 

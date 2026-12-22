@@ -38,19 +38,50 @@ export function getAttemptResultsOrder(
   return { questions: writtenQuestionIds, options: {} };
 }
 
-/** "Seen as #n" labels by question id, numbered among the given questions. Empty without a recorded order. */
+/**
+ * "Seen as #n" labels by question id, numbered as the student saw them: within their section for a sectioned
+ * exercise, across the whole exercise otherwise. Positions come from the recorded order, so a deleted question
+ * leaves its gap and a question added after the attempt gets no label. Empty without a recorded order.
+ */
 export function getSeenAsBadges(
   questions: readonly OrderedQuestion[],
   order: PresentedOrder | null
 ): Record<string, string> {
-  const positions = getSeenPositions(questions, order);
+  if (!order) return {};
 
-  return Object.fromEntries(
-    Object.entries(positions).map(([questionId, position]) => [
-      questionId,
-      t.get('course.navItem.lessons.exercises.all_exercises.seen_as', { number: position })
-    ])
-  );
+  const hasSections = questions.some((question) => Boolean(question.exerciseSectionId));
+  const recordedIndexById = new Map(order.questions.map((questionId, index) => [String(questionId), index]));
+  const positions: Record<string, number> = {};
+
+  if (!hasSections) {
+    Object.assign(positions, getSeenPositions(questions, order));
+  } else {
+    const questionsBySection = new Map<string, OrderedQuestion[]>();
+    for (const question of questions) {
+      const sectionKey = question.exerciseSectionId ?? '';
+      questionsBySection.set(sectionKey, [...(questionsBySection.get(sectionKey) ?? []), question]);
+    }
+
+    for (const sectionQuestions of questionsBySection.values()) {
+      const recordedIndices = sectionQuestions
+        .map((question) => recordedIndexById.get(String(question.id)))
+        .filter((index): index is number => index !== undefined);
+      if (recordedIndices.length === 0) continue;
+
+      const firstRecordedIndex = Math.min(...recordedIndices);
+      for (const question of sectionQuestions) {
+        const recordedIndex = recordedIndexById.get(String(question.id));
+        if (recordedIndex !== undefined) positions[String(question.id)] = recordedIndex - firstRecordedIndex + 1;
+      }
+    }
+  }
+
+  const badges: Record<string, string> = {};
+  for (const [questionId, position] of Object.entries(positions)) {
+    badges[questionId] = t.get('course.navItem.lessons.exercises.all_exercises.seen_as', { number: position });
+  }
+
+  return badges;
 }
 
 function byOrder(left: { order?: number | null }, right: { order?: number | null }) {

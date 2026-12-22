@@ -124,8 +124,13 @@ describe('getSeenPositions', () => {
     expect(getSeenPositions(questions, { questions: [3, 1, 2], options: {} })).toEqual({ '3': 1, '1': 2, '2': 3 });
   });
 
-  it('numbers within the given questions only', () => {
-    expect(getSeenPositions(questions.slice(0, 2), { questions: [3, 2, 1], options: {} })).toEqual({ '2': 1, '1': 2 });
+  it('reports recorded positions and leaves out questions absent from the record', () => {
+    expect(getSeenPositions(questions.slice(0, 2), { questions: [3, 2, 1], options: {} })).toEqual({ '2': 2, '1': 3 });
+    expect(getSeenPositions([...questions, { id: 4, order: 4 }], { questions: [3, 2, 1], options: {} })).toEqual({
+      '3': 1,
+      '2': 2,
+      '1': 3
+    });
   });
 
   it('returns an empty map without a record', () => {
@@ -142,5 +147,21 @@ describe('isShuffleSafe', () => {
     expect(isShuffleSafe({ options: [{ label: 'Only' }] })).toBe(false);
     expect(isShuffleSafe({ options: [{ label: 'Red' }, { label: 'All of these' }] })).toBe(false);
     expect(isShuffleSafe({ options: [{ label: '1 to 5' }, { label: '6 to 10' }] })).toBe(false);
+  });
+
+  it('refuses a lone "Both of the above" and localized position references', () => {
+    expect(isShuffleSafe({ options: [{ label: 'Red' }, { label: 'Blue' }, { label: 'Both of the above' }] })).toBe(
+      false
+    );
+    expect(isShuffleSafe({ options: [{ label: 'Roma' }, { label: 'Milano' }, { label: 'Tutte le precedenti' }] })).toBe(
+      false
+    );
+    expect(isShuffleSafe({ options: [{ label: 'Paris' }, { label: 'Todas las anteriores' }] })).toBe(false);
+  });
+
+  it('refuses partially enumerated option sets', () => {
+    expect(isShuffleSafe({ options: [{ label: '1. Roma' }, { label: '2. Milano' }, { label: 'Nessuna' }] })).toBe(
+      false
+    );
   });
 });

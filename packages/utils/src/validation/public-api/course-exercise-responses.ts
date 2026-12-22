@@ -24,7 +24,7 @@ export const ZPublicApiCourseExerciseResponse = z.object({
   randomizeOptionOrder: z
     .boolean()
     .describe(
-      'Each student sees single and multiple choice options shuffled, except questions with an option like "All of the above" or numbered options in order'
+      'Each student sees choice options shuffled, except questions with "All/Both of the above" or numerically ordered options'
     ),
   sectionDisplayMode: z.string().nullable().describe('one_question | all_questions'),
   completionPolicy: z.string().describe('submitted | passed | none'),
@@ -123,7 +123,7 @@ const presentedOrder = z
   })
   .nullable()
   .describe(
-    'The order this attempt was shown in; null when the exercise did not shuffle, the order was not sent, or none of its question ids belong to the exercise'
+    'Order this attempt was shown in; null when no order was sent or none of its ids belong to the exercise. Options may be incomplete.'
   );
 
 export const ZPublicApiCourseSubmissionListItemResponse = z.object({

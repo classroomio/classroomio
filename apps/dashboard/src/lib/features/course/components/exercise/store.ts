@@ -45,7 +45,6 @@ export interface QuestionnaireMetaData {
   exerciseId: string | null;
   currentSectionIndex: number;
   sectionPhase: 'overview' | 'questions';
-  /** The order this attempt is shown in; null when the exercise does not shuffle or the viewer is not a student. */
   presentedOrder: PresentedOrder | null;
 }
 

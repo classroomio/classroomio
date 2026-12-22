@@ -263,17 +263,9 @@ export const ZExerciseListQuery = z.object({
 });
 export type TExerciseListQuery = z.infer<typeof ZExerciseListQuery>;
 
-const PRESENTED_ORDER_MAX_IDS = 1000;
-
-/** The order a student was shown the questions and options in; checked against the exercise before it is stored. */
 export const ZPresentedOrder = z.object({
-  questions: z.array(z.number().int()).min(1).max(PRESENTED_ORDER_MAX_IDS),
-  options: z
-    .record(z.string(), z.array(z.number().int()).max(PRESENTED_ORDER_MAX_IDS))
-    .refine((options) => Object.keys(options).length <= PRESENTED_ORDER_MAX_IDS, {
-      message: `At most ${PRESENTED_ORDER_MAX_IDS} questions can have an option order`
-    })
-    .default({})
+  questions: z.array(z.number().int()).min(1),
+  options: z.record(z.string(), z.array(z.number().int())).default({})
 });
 export type TPresentedOrder = z.infer<typeof ZPresentedOrder>;
 

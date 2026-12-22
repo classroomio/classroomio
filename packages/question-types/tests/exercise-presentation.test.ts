@@ -45,6 +45,17 @@ function ids(items: Array<{ id?: number | string | null }>) {
   return items.map((item) => Number(item.id));
 }
 
+describe('mulberry32', () => {
+  it('gives two generators with the same seed an identical sequence', () => {
+    const first = mulberry32(42);
+    const second = mulberry32(42);
+    const firstValues = Array.from({ length: 8 }, () => first());
+    const secondValues = Array.from({ length: 8 }, () => second());
+
+    expect(firstValues).toEqual(secondValues);
+  });
+});
+
 describe('presentExercise', () => {
   it('records the option order of every shuffled question, even one that came out unchanged', () => {
     const keepOrder = () => 0.999;
@@ -111,6 +122,64 @@ describe('presentExercise', () => {
     }
   });
 
+  it('records questions in section display order when sections were reordered', () => {
+    const questions = [
+      question(1, { exerciseSectionId: 'a' }),
+      question(2, { exerciseSectionId: 'a' }),
+      question(3, { exerciseSectionId: 'b' }),
+      question(4, { exerciseSectionId: 'b' })
+    ];
+    const sections = [
+      { id: 'b', order: 0, questions: questions.slice(2) },
+      { id: 'a', order: 1, questions: questions.slice(0, 2) }
+    ];
+
+    const { presentedOrder } = presentExercise(
+      { questions, sections },
+      { randomizeQuestionOrder: false, randomizeOptionOrder: true, random: mulberry32(3) }
+    );
+
+    expect(presentedOrder?.questions.slice(0, 2).sort((left, right) => left - right)).toEqual([3, 4]);
+    expect(presentedOrder?.questions.slice(2).sort((left, right) => left - right)).toEqual([1, 2]);
+  });
+
+  it('keeps a referential section first question after the last question of the section before it', () => {
+    const questions = [
+      question(1, { exerciseSectionId: 'a' }),
+      question(2, { exerciseSectionId: 'a' }),
+      question(3, { exerciseSectionId: 'a' }),
+      question(4, { exerciseSectionId: 'b', title: 'Using your answer to the previous question, double it.' }),
+      question(5, { exerciseSectionId: 'b' })
+    ];
+    const sections = [
+      { id: 'a', order: 0, questions: questions.slice(0, 3) },
+      { id: 'b', order: 1, questions: questions.slice(3) }
+    ];
+
+    for (let seed = 1; seed <= 30; seed++) {
+      const order = presentExercise({ questions, sections }, { ...ON, random: mulberry32(seed) }).presentedOrder
+        ?.questions;
+
+      expect(order?.[order.indexOf(3) + 1]).toBe(4);
+    }
+  });
+
+  it('does not shuffle a section whose questions refer to a numbered question', () => {
+    const questions = [
+      question(1),
+      question(2, { title: 'What is 2 + 2?' }),
+      question(3, { title: 'Using Question 1, explain why.' }),
+      question(4),
+      question(5)
+    ];
+
+    for (let seed = 1; seed <= 30; seed++) {
+      const order = ids(presentExercise({ questions }, { ...ON, random: mulberry32(seed) }).exercise.questions ?? []);
+
+      expect(order).toEqual([1, 2, 3, 4, 5]);
+    }
+  });
+
   it('keeps a question that refers to the previous one right after it', () => {
     const questions = [
       question(1),
@@ -166,7 +235,9 @@ describe('presentExercise', () => {
   it.each([
     ['all of the above', ['Red', 'Blue', 'Green', 'All of the above']],
     ['none of the above', ['Red', 'Blue', 'None of the above', 'Green']],
+    ['both of the above', ['Red', 'Blue', 'Both of the above']],
     ['both A and B', ['Red', 'Blue', 'Both A and B', 'Green']],
+    ['localized position references', ['Roma', 'Milano', 'Tutte le precedenti']],
     ['numeric ranges', ['0-10', '11-20', '21-30', '31-40']]
   ])('does not shuffle options with %s', (_, labels) => {
     const questions = [radio(1, labels)];
@@ -174,7 +245,7 @@ describe('presentExercise', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const { exercise: presented } = presentExercise({ questions }, { ...ON, random: mulberry32(seed) });
 
-      expect(ids(presented.questions?.[0].options ?? [])).toEqual([100, 101, 102, 103]);
+      expect(ids(presented.questions?.[0].options ?? [])).toEqual(labels.map((_, index) => 100 + index));
     }
   });
 
@@ -226,6 +297,25 @@ describe('presentExercise', () => {
       expect(ids(presentedQuestion?.options ?? [])).not.toEqual([10, 11, 12]);
       expect(presentedQuestion?.settings?.items).toEqual(presentedQuestion?.options?.map((option) => option.label));
       expect(presentedOrder).toBeNull();
+    }
+  });
+
+  it('never starts an ordering question in the correct sequence, even when its options arrive scrambled', () => {
+    const ordering = question(1, {
+      questionTypeId: QUESTION_TYPE_IDS.ORDERING,
+      options: [
+        { id: 10, label: 'Second', isCorrect: false },
+        { id: 11, label: 'First', isCorrect: false }
+      ],
+      settings: { items: ['First', 'Second'] }
+    });
+
+    for (let seed = 1; seed <= 50; seed++) {
+      const presentedQuestion = presentExercise({ questions: [ordering] }, { ...OFF, random: mulberry32(seed) })
+        .exercise.questions?.[0];
+
+      expect(ids(presentedQuestion?.options ?? [])).not.toEqual([11, 10]);
+      expect(presentedQuestion?.settings?.items).toEqual(['Second', 'First']);
     }
   });
 

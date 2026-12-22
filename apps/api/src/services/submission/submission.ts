@@ -581,6 +581,7 @@ export async function listSubmissionsForGrading(courseId: string) {
           name: q.name,
           order: q.order,
           points: q.points,
+          exerciseSectionId: q.exerciseSectionId ?? null,
           questionTypeId: q.questionTypeId,
           settings: q.settings ?? {},
           options: (q.options || []).map((opt: any) => ({
@@ -837,15 +838,12 @@ async function emitExerciseCompletionIfReached(submission: TSubmission, wasCompl
 
 type ExerciseWithRelations = Awaited<ReturnType<typeof getExerciseWithRelationsOptimized>>;
 
-/** The order to store on a new submission: null unless the exercise shuffles and the order matches its questions. */
+/** The order to store on a new submission: the supplied attempt order checked against the exercise, or null. */
 function resolveStoredPresentedOrder(
   exerciseWithRelations: ExerciseWithRelations,
   presentedOrder: PresentedOrder | undefined
 ): PresentedOrder | null {
-  const { exercise, questions } = exerciseWithRelations;
-  if (!exercise.randomizeQuestionOrder && !exercise.randomizeOptionOrder) return null;
-
-  return normalizePresentedOrder(presentedOrder, questions);
+  return normalizePresentedOrder(presentedOrder, exerciseWithRelations.questions);
 }
 
 export async function createSubmissionService(

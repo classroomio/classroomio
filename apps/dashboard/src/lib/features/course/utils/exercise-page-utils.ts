@@ -220,12 +220,12 @@ export function getExerciseServerState(exerciseId: string) {
 }
 
 export async function refreshExercisePageData(courseId: string, exerciseId: string) {
-  await exerciseApi.get(courseId, exerciseId);
+  const freshExercise = await exerciseApi.get(courseId, exerciseId);
 
   const activeExerciseId = get(questionnaireMetaData).exerciseId;
-  if (activeExerciseId !== exerciseId || exerciseApi.exercise?.id !== exerciseId) return null;
+  if (!freshExercise || activeExerciseId !== exerciseId) return null;
 
-  reconcileExercisePageData(exerciseApi.exercise, exerciseId);
+  reconcileExercisePageData(freshExercise, exerciseId);
 
-  return exerciseApi.exercise;
+  return freshExercise;
 }

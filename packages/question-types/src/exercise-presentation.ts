@@ -27,7 +27,7 @@ export type PresentableQuestion = {
 
 export type PresentableExercise<Q extends PresentableQuestion> = {
   questions?: Q[] | null;
-  sections?: Array<{ id: string; questions?: Q[] | null }> | null;
+  sections?: Array<{ id: string; order?: number | null; questions?: Q[] | null }> | null;
 };
 
 export type ExercisePresentationSettings = {
@@ -36,7 +36,6 @@ export type ExercisePresentationSettings = {
   random?: RandomSource;
 };
 
-/** Settings keys that hold or reveal a question's correct answer. */
 export const ANSWER_KEY_SETTING_KEYS = [
   'correctValue',
   'tolerance',
@@ -51,7 +50,6 @@ export const ANSWER_KEY_SETTING_KEYS = [
 export type QuestionAnswerKey = {
   questionId: number;
   correctOptionIds: number[];
-  /** Option ids in the written order. For ORDERING this is the correct order. */
   optionOrder: number[];
   settings: Record<string, unknown>;
 };
@@ -64,13 +62,27 @@ const QUESTION_REFERENCE_PATTERNS = [
   /\bquestions?\s*(?:no\.?|number|#)?\s*\d+\b/
 ];
 
-/** True when a question's text points at another question, e.g. "Using your answer to the previous question". */
-export function isQuestionReferential(title: string | null | undefined): boolean {
-  const text = String(title ?? '')
+const NUMBERED_QUESTION_REFERENCE = /\bquestions?\s*(?:no\.?|number|#)?\s*(\d+)\b/;
+
+function questionTitleText(title: string | null | undefined): string {
+  return String(title ?? '')
     .replace(/<[^>]*>/g, ' ')
     .toLowerCase();
+}
+
+/** True when a question's text points at another question, e.g. "Using your answer to the previous question". */
+export function isQuestionReferential(title: string | null | undefined): boolean {
+  const text = questionTitleText(title);
 
   return QUESTION_REFERENCE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+function hasNumberedQuestionReference(title: string | null | undefined): boolean {
+  return NUMBERED_QUESTION_REFERENCE.test(questionTitleText(title));
+}
+
+function refersToPreviousQuestion(title: string | null | undefined): boolean {
+  return isQuestionReferential(title) && !hasNumberedQuestionReference(title);
 }
 
 /** The word bank chips a student picks from: every correct answer plus every distractor, blanks left out. */
@@ -95,16 +107,55 @@ function sameSequence<T>(left: readonly T[], right: readonly T[], keyOf: (item: 
   return left.length === right.length && left.every((item, index) => keyOf(item) === keyOf(right[index]));
 }
 
-/** Shuffles until the result differs from the input, falling back to a rotation. */
-function scramble<T>(items: readonly T[], random: RandomSource, keyOf: (item: T) => unknown): T[] {
+/** Shuffles until the result differs from the sequence to avoid, falling back to a rotation. */
+function scramble<T>(
+  items: readonly T[],
+  random: RandomSource,
+  keyOf: (item: T) => unknown,
+  avoid: readonly T[] = items
+): T[] {
   if (items.length < 2) return [...items];
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = shuffled(items, random);
-    if (!sameSequence(candidate, items, keyOf)) return candidate;
+    if (!sameSequence(candidate, avoid, keyOf)) return candidate;
   }
 
-  return [...items.slice(1), items[0]];
+  for (let rotation = 1; rotation < items.length; rotation++) {
+    const candidate = [...items.slice(rotation), ...items.slice(0, rotation)];
+    if (!sameSequence(candidate, avoid, keyOf)) return candidate;
+  }
+
+  return [...items];
+}
+
+function normalizeOrderingLabel(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
+}
+
+function orderingOptionsByItems<O extends PresentableOption>(
+  options: readonly O[],
+  items: readonly unknown[]
+): O[] | null {
+  if (options.length === 0 || items.length !== options.length) return null;
+
+  const optionsByLabel = new Map<string, O[]>();
+  for (const option of options) {
+    const label = normalizeOrderingLabel(option.label);
+    optionsByLabel.set(label, [...(optionsByLabel.get(label) ?? []), option]);
+  }
+
+  const ordered: O[] = [];
+  for (const item of items) {
+    const candidates = optionsByLabel.get(normalizeOrderingLabel(item));
+    if (!candidates || candidates.length === 0) return null;
+
+    ordered.push(candidates.shift() as O);
+  }
+
+  return ordered;
 }
 
 function buildReferenceBlocks<Q extends PresentableQuestion>(questions: Q[]): { lead: Q[] | null; blocks: Q[][] } {
@@ -124,17 +175,73 @@ function buildReferenceBlocks<Q extends PresentableQuestion>(questions: Q[]): { 
   return { lead, blocks };
 }
 
-function shuffleQuestionsWithinSections<Q extends PresentableQuestion>(written: Q[], random: RandomSource): Q[] {
+function sectionDisplayKeys<Q extends PresentableQuestion>(
+  sections: PresentableExercise<Q>['sections'],
+  written: readonly Q[]
+): string[] {
+  const writtenKeys: string[] = [];
+  for (const question of written) {
+    const sectionKey = question.exerciseSectionId ?? '';
+    if (!writtenKeys.includes(sectionKey)) writtenKeys.push(sectionKey);
+  }
+
+  if (!sections || sections.length === 0) return writtenKeys;
+
+  const sectionIds = new Set(sections.map((section) => section.id));
+  const orderedSectionIds = sections
+    .map((section, index) => ({ id: section.id, order: section.order ?? index, index }))
+    .sort((left, right) => left.order - right.order || left.index - right.index)
+    .map((section) => section.id)
+    .filter((sectionId) => writtenKeys.includes(sectionId));
+  const unsectionedKey = writtenKeys.includes('') ? [''] : [];
+  const otherWrittenKeys = writtenKeys.filter((sectionKey) => sectionKey !== '' && !sectionIds.has(sectionKey));
+
+  return [...orderedSectionIds, ...otherWrittenKeys, ...unsectionedKey];
+}
+
+function shuffleQuestionsWithinSections<Q extends PresentableQuestion>(
+  written: Q[],
+  random: RandomSource,
+  displayKeys: readonly string[] = []
+): Q[] {
   const slotsBySection = new Map<string, number[]>();
   written.forEach((question, index) => {
     const sectionKey = question.exerciseSectionId ?? '';
     slotsBySection.set(sectionKey, [...(slotsBySection.get(sectionKey) ?? []), index]);
   });
 
+  const orderedKeys = displayKeys.length > 0 ? displayKeys : [...slotsBySection.keys()];
+  const nextKeyByKey = new Map<string, string>();
+  orderedKeys.forEach((sectionKey, index) => {
+    const nextKey = orderedKeys[index + 1];
+    if (nextKey !== undefined) nextKeyByKey.set(sectionKey, nextKey);
+  });
+
   const displayed = [...written];
-  for (const slots of slotsBySection.values()) {
-    const { lead, blocks } = buildReferenceBlocks(slots.map((slot) => written[slot]));
-    const arranged = [...(lead ?? []), ...shuffled(blocks, random).flat()];
+  for (const [sectionKey, slots] of slotsBySection.entries()) {
+    const group = slots.map((slot) => written[slot]);
+    const hasNumberedReference = group.some((question) => hasNumberedQuestionReference(question.title));
+
+    let arranged: Q[];
+    if (hasNumberedReference) {
+      arranged = group;
+    } else {
+      const { lead, blocks } = buildReferenceBlocks(group);
+      const nextSectionKey = nextKeyByKey.get(sectionKey);
+      const nextGroup = nextSectionKey === undefined ? undefined : slotsBySection.get(nextSectionKey);
+      const nextGroupQuestions = nextGroup?.map((slot) => written[slot]) ?? [];
+      const pinLastBlock = nextGroupQuestions.length > 0 && refersToPreviousQuestion(nextGroupQuestions[0].title);
+      const shuffledBlocks = shuffled(blocks, random);
+
+      if (pinLastBlock && shuffledBlocks.length > 1) {
+        const lastBlock = blocks[blocks.length - 1];
+        const blocksBeforeLast = shuffledBlocks.filter((block) => block !== lastBlock);
+        arranged = [...(lead ?? []), ...blocksBeforeLast.flat(), ...lastBlock];
+      } else {
+        arranged = [...(lead ?? []), ...shuffledBlocks.flat()];
+      }
+    }
+
     slots.forEach((slot, index) => {
       displayed[slot] = arranged[index];
     });
@@ -163,8 +270,9 @@ export function stripQuestionAnswerKey<Q extends PresentableQuestion>(
   let options = [...(question.options ?? [])];
 
   if (key === QUESTION_TYPE_KEY.ORDERING) {
-    options = scramble(options, random, (option) => option.id);
     const items = Array.isArray(settings.items) ? settings.items : [];
+    const correctOptions = orderingOptionsByItems(options, items) ?? options;
+    options = scramble(options, random, (option) => option.id, correctOptions);
     if (options.length > 0) {
       studentSettings.items = options.map((option) => String(option.label ?? ''));
     } else if (items.length > 0) {
@@ -176,10 +284,12 @@ export function stripQuestionAnswerKey<Q extends PresentableQuestion>(
     studentSettings.bank = shuffled(buildWordBankChipLabels(settings.correctAnswers, settings.distractors), random);
   }
 
+  const studentOptions = options.map((option) => ({ ...option, isCorrect: false }));
+
   return {
     ...question,
     settings: studentSettings,
-    options: options.map((option) => ({ ...option, isCorrect: false }))
+    options: studentOptions
   };
 }
 
@@ -202,7 +312,10 @@ export function presentExercise<Q extends PresentableQuestion, E extends Present
 ): { exercise: E; presentedOrder: PresentedOrder | null } {
   const random = settings.random ?? Math.random;
   const written = [...(exercise.questions ?? [])].sort(compareWrittenQuestionOrder);
-  const arranged = settings.randomizeQuestionOrder ? shuffleQuestionsWithinSections(written, random) : written;
+  const displayKeys = sectionDisplayKeys(exercise.sections, written);
+  const arranged = settings.randomizeQuestionOrder
+    ? shuffleQuestionsWithinSections(written, random, displayKeys)
+    : written;
   const slotOrders = getSlotOrders(written);
 
   const presentedOptions: Record<string, number[]> = {};
@@ -226,13 +339,12 @@ export function presentExercise<Q extends PresentableQuestion, E extends Present
     questions: questions.filter((question) => question.exerciseSectionId === section.id)
   }));
 
+  const displayedQuestions = displayKeys.flatMap((sectionKey) =>
+    questions.filter((question) => (question.exerciseSectionId ?? '') === sectionKey)
+  );
+  const displayedQuestionIds = displayedQuestions.map(toQuestionId).filter((id): id is number => id !== null);
   const isShuffled = settings.randomizeQuestionOrder || settings.randomizeOptionOrder;
-  const presentedOrder = isShuffled
-    ? {
-        questions: questions.map(toQuestionId).filter((id): id is number => id !== null),
-        options: presentedOptions
-      }
-    : null;
+  const presentedOrder = isShuffled ? { questions: displayedQuestionIds, options: presentedOptions } : null;
 
   return { exercise: { ...exercise, questions, sections }, presentedOrder };
 }

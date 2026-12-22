@@ -20,14 +20,16 @@
         attemptCountByStudent.set(studentId, attempt);
         if (!submission.presentedOrder) return [];
 
+        const order = submission.presentedOrder.questions.map((questionId) =>
+          writtenQuestionNumbers.get(String(questionId))
+        );
+
         return [
           {
             id: submission.id,
             student: submission.groupmember?.profile.fullname ?? '',
             attempt,
-            order: submission.presentedOrder.questions
-              .map((questionId) => writtenQuestionNumbers.get(String(questionId)))
-              .filter((questionNumber) => questionNumber !== undefined)
+            order
           }
         ];
       })
@@ -63,7 +65,7 @@
               <Table.Cell class="whitespace-nowrap">{row.student}</Table.Cell>
               <Table.Cell class="tabular-nums">{row.attempt}</Table.Cell>
               {#each row.order as questionNumber, position (position)}
-                <Table.Cell class="text-center tabular-nums">{questionNumber}</Table.Cell>
+                <Table.Cell class="text-center tabular-nums">{questionNumber ?? ''}</Table.Cell>
               {/each}
             </Table.Row>
           {/each}

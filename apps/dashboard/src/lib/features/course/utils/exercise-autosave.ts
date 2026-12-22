@@ -1,4 +1,10 @@
-import { applyPresentedOrder, parsePresentedOrder, type PresentedOrder } from '@cio/question-types';
+import {
+  applyPresentedOrder,
+  isOptionShuffleQuestionType,
+  isShuffleSafe,
+  parsePresentedOrder,
+  type PresentedOrder
+} from '@cio/question-types';
 import type { QuestionnaireMetaData } from '$features/course/components/exercise/store';
 import type { Exercise } from '$features/course/utils/types';
 
@@ -42,17 +48,33 @@ export function resumeSavedAttemptOrder(
   const savedOrder = parsePresentedOrder(readExerciseAutosave(exerciseId)?.presentedOrder);
   if (!savedOrder) return { exercise, presentedOrder: freshOrder };
 
+  const freshQuestions = exercise.questions ?? [];
+  const freshQuestionById = new Map(freshQuestions.map((question) => [String(question.id), question]));
+  const optionsByQuestionId: Record<string, number[]> = { ...freshOrder.options };
+  for (const [questionId, savedOptionIds] of Object.entries(savedOrder.options)) {
+    const freshQuestion = freshQuestionById.get(questionId);
+    const remainsShuffleSafe =
+      freshQuestion !== undefined &&
+      isOptionShuffleQuestionType(freshQuestion.questionTypeId) &&
+      isShuffleSafe({ options: freshQuestion.options ?? [] });
+    if (remainsShuffleSafe) optionsByQuestionId[questionId] = savedOptionIds;
+  }
+
   const resumedOrder: PresentedOrder = {
     questions: savedOrder.questions,
-    options: { ...freshOrder.options, ...savedOrder.options }
+    options: optionsByQuestionId
   };
-  const questions = applyPresentedOrder(exercise.questions ?? [], resumedOrder);
+  const questions = applyPresentedOrder(freshQuestions, resumedOrder);
   const displayedQuestionIds = questions.map((question) => Number(question.id)).filter(Number.isInteger);
-  const displayedOptions = Object.fromEntries(
-    displayedQuestionIds
-      .filter((questionId) => resumedOrder.options[String(questionId)])
-      .map((questionId) => [String(questionId), resumedOrder.options[String(questionId)]])
-  );
+  const displayedOptions: Record<string, number[]> = {};
+  for (const question of questions) {
+    const questionId = String(question.id);
+    if (!resumedOrder.options[questionId] || !question.options) continue;
+
+    displayedOptions[questionId] = question.options
+      .map((option) => Number(option.id))
+      .filter((optionId) => Number.isInteger(optionId));
+  }
 
   return {
     exercise: { ...exercise, questions },

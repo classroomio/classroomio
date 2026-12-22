@@ -35,11 +35,34 @@ describe('getSubmissionPresentedOrder', () => {
 });
 
 describe('getSeenAsBadges', () => {
-  it('labels each question with the position the student saw it in', () => {
+  it('labels each question with the position the student saw it in, within its section', () => {
     expect(getSeenAsBadges(questions.slice(0, 3), { questions: [3, 1, 2], options: {} })).toEqual({
       '3': 'course.navItem.lessons.exercises.all_exercises.seen_as:1',
-      '1': 'course.navItem.lessons.exercises.all_exercises.seen_as:2',
+      '1': 'course.navItem.lessons.exercises.all_exercises.seen_as:1',
       '2': 'course.navItem.lessons.exercises.all_exercises.seen_as:3'
+    });
+  });
+
+  it('keeps recorded positions across the exercise when it has no sections, leaving gaps for deleted questions', () => {
+    const flatQuestions = [
+      { id: 1, order: 1, exerciseSectionId: null },
+      { id: 3, order: 3, exerciseSectionId: null }
+    ];
+
+    expect(getSeenAsBadges(flatQuestions, { questions: [1, 2, 3], options: {} })).toEqual({
+      '1': 'course.navItem.lessons.exercises.all_exercises.seen_as:1',
+      '3': 'course.navItem.lessons.exercises.all_exercises.seen_as:3'
+    });
+  });
+
+  it('gives no label to a question added after the attempt', () => {
+    const flatQuestions = [
+      { id: 1, order: 1, exerciseSectionId: null },
+      { id: 4, order: 4, exerciseSectionId: null }
+    ];
+
+    expect(getSeenAsBadges(flatQuestions, { questions: [1, 2, 3], options: {} })).toEqual({
+      '1': 'course.navItem.lessons.exercises.all_exercises.seen_as:1'
     });
   });
 

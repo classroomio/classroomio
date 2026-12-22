@@ -71,7 +71,6 @@
     isFetchingExercise?: boolean;
     /** Current user's submissions (ordered by attempt) */
     mySubmissions?: SubmissionListItem[];
-    /** Answer key for the results screen, sent once the student has submitted. */
     myAnswerKey?: ExerciseAnswerKey | null;
   }
 
@@ -87,6 +86,7 @@
   const platformMaxFileSizeMb = uploadLimits.exerciseFileMb;
 
   let isSubmitting = $state(false);
+  let isLoadingNewAttempt = $state(false);
   /** When true, do not re-apply a past submission over a fresh take (Try again). */
   let skipHydrateFromSubmissions = $state(false);
   let isLoadingAutoSavedData = $state(false);
@@ -145,6 +145,8 @@
   }
 
   function handleStart() {
+    if (isLoadingNewAttempt) return;
+
     questionnaireMetaData.update((m) => ({
       ...m,
       currentQuestionIndex: 1,
@@ -279,7 +281,7 @@
   }
 
   async function onSubmit(id, value) {
-    if (!courseApi.course?.id) return;
+    if (!courseApi.course?.id || isLoadingNewAttempt) return;
 
     const { answers } = $questionnaireMetaData;
     const questions = hasSectionedExercise ? currentSectionQuestions : $questionnaire.questions;
@@ -772,21 +774,24 @@
   }
 
   async function tryAgain() {
-    if (!$questionnaire.allowMultipleAttempts) return;
+    if (!$questionnaire.allowMultipleAttempts || isLoadingNewAttempt) return;
+
+    isLoadingNewAttempt = true;
+    const freshExercise = await loadNewAttempt();
+    isLoadingNewAttempt = false;
+    if (!freshExercise) return;
+
     clearExerciseAutosave(exerciseId);
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
     resetStudentExerciseTake();
-    await loadNewAttempt();
+    hydrateExercisePageData(freshExercise, exerciseId);
   }
 
   async function loadNewAttempt() {
-    if (!courseApi.course?.id) return;
+    if (!courseApi.course?.id) return null;
 
-    await exerciseApi.get(courseApi.course.id, exerciseId);
-    if (exerciseApi.exercise?.id !== exerciseId) return;
-
-    hydrateExercisePageData(exerciseApi.exercise, exerciseId);
+    return exerciseApi.get(courseApi.course.id, exerciseId);
   }
 
   function applyMySubmission(submission: SubmissionListItem) {
@@ -932,7 +937,7 @@
               $t('course.navItem.lessons.exercises.all_exercises.view_mode.no_description')}
           />
 
-          <Button onclick={handleStart} type="button" class="float-right my-5">
+          <Button onclick={handleStart} type="button" class="float-right my-5" disabled={isLoadingNewAttempt}>
             {$t('course.navItem.lessons.exercises.all_exercises.view_mode.start')}
           </Button>
         </div>
@@ -992,7 +997,13 @@
                         </p>
                       </div>
                       {#if $questionnaire.allowMultipleAttempts && !didCurrentAttemptPass}
-                        <Button type="button" variant="outline" onclick={tryAgain} class="shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onclick={tryAgain}
+                          class="shrink-0"
+                          disabled={isLoadingNewAttempt}
+                        >
                           {$t('course.navItem.lessons.exercises.all_exercises.view_mode.try_again')}
                         </Button>
                       {/if}
@@ -1078,7 +1089,7 @@
         <RoleBasedSecurity allowedRoles={[3]}>
           {#if $questionnaire.allowMultipleAttempts && !shouldShowPassedCompletionResult}
             <div class="mt-4">
-              <Button type="button" variant="secondary" onclick={tryAgain}>
+              <Button type="button" variant="secondary" onclick={tryAgain} disabled={isLoadingNewAttempt}>
                 {$t('course.navItem.lessons.exercises.all_exercises.view_mode.try_again')}
               </Button>
             </div>

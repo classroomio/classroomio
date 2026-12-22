@@ -44,7 +44,9 @@ export class ExerciseApi extends BaseApiWithErrors {
   /**
    * Gets an exercise by ID
    */
-  async get(courseId: string, exerciseId: string) {
+  async get(courseId: string, exerciseId: string): Promise<Exercise | null> {
+    let fetchedExercise: Exercise | null = null;
+
     await this.execute<GetExerciseRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].exercise[':exerciseId'].$get({
@@ -53,7 +55,8 @@ export class ExerciseApi extends BaseApiWithErrors {
       logContext: 'fetching exercise',
       onSuccess: (response) => {
         if (response.data) {
-          this.exercise = response.data as unknown as Exercise;
+          fetchedExercise = response.data as unknown as Exercise;
+          this.exercise = fetchedExercise;
           this.success = true;
           this.errors = {};
         }
@@ -62,6 +65,8 @@ export class ExerciseApi extends BaseApiWithErrors {
         snackbar.error('Failed to fetch exercise');
       }
     });
+
+    return fetchedExercise?.id === exerciseId ? fetchedExercise : null;
   }
 
   /**

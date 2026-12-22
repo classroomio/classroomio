@@ -351,13 +351,13 @@ export const updateExerciseParam = z
       .boolean()
       .optional()
       .describe(
-        'Show each student the questions in a new random order on every attempt. Questions only move inside their own exercise section, and a question that refers to the previous one stays right after it. Teachers still see the written order.'
+        'Show each student the questions in a new random order on every attempt. Questions only move inside their own exercise section. A question that refers to the previous one stays right after it, and a section containing a numbered reference ("Question 1") stays in written order. Teachers still see the written order.'
       ),
     randomizeOptionOrder: z
       .boolean()
       .optional()
       .describe(
-        'Shuffle single and multiple choice options for each student. A question with an option like "All of the above", "None of the above" or "Both A and B", or with options numbered in order, keeps its written option order. True/false, star and thumbs options never move.'
+        'Shuffle single and multiple choice options for each student. A question with an option like "All of the above", "None of the above" or "Both of the above" (in any language), or with numbered options in order, keeps its written option order. True/false, star and thumbs options never move.'
       ),
     completionPolicy: z
       .enum(['submitted', 'passed', 'none'])

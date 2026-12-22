@@ -3,10 +3,24 @@ export type ShuffleCheckOption = { label?: string | null };
 const POSITION_REFERENTIAL = [
   /\ball of the (above|below)\b/,
   /\bnone of the (above|below)\b/,
+  /\bboth of the (above|below)\b/,
   /\b(all|none|both|any) of these\b/,
   /\bboth\b.*\band\b/,
   /^(answers?\s+)?[a-d]\s+and\s+[a-d]\b/,
-  /^[a-d],\s*[a-d]/
+  /^[a-d],\s*[a-d]/,
+  /^\s*\d+\s*[.)]\s+\S/,
+  /alle ovenst(å|a)ende|ingen af ovenst(å|a)ende|begge ovenst(å|a)ende/,
+  /alle oben genannten|keines der oben genannten|beide oben genannten|alle oben|keiner der oben/,
+  /todas las (anteriores|de arriba)|todos los anteriores|ninguna de las anteriores|ambas (anteriores|de arriba)/,
+  /toutes les (r[ée]ponses )?(ci-dessus|pr[ée]c[ée]dentes)|tous les ci-dessus|aucune des (r[ée]ponses )?(ci-dessus|pr[ée]c[ée]dentes)|les deux ci-dessus/,
+  /उपरोक्त सभी|ऊपर के सभी|सभी उपरोक्त|उपरोक्त में से कोई नहीं/,
+  /tutte le (opzioni |risposte )?(precedenti|superiori)|tutti i precedenti|nessuna delle precedenti|entrambi i precedenti/,
+  /上記すべて|上記のすべて|すべて上記|上記いずれでも/,
+  /wszystkie powyższe|żadne z powyższych|oba powyższe|żadna z powyższych/,
+  /todas as (anteriores|opções anteriores|respostas anteriores|acima)|nenhuma das anteriores|ambas as anteriores/,
+  /все вышеперечисленное|все перечисленное выше|ни один из (вышеперечисленных|перечисленных выше)|ни одна из перечисленных выше/,
+  /yukarıdakilerin hepsi|yukarıdakilerden hiçbiri|yukarıda belirtilenlerin hepsi/,
+  /tất cả các đáp án trên|tất cả ở trên|không có đáp án nào ở trên/
 ];
 
 /** True when an option's text points at other positions, e.g. "All of the above" or "Both A and B". */

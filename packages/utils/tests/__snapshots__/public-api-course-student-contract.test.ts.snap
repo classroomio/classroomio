@@ -93,7 +93,7 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
       "type": "array",
     },
     "presentedOrder": {
-      "description": "Order the student saw: question ids, and option ids per question id. Stored only when the exercise shuffles; unknown ids are dropped. Never used for grading.",
+      "description": "Order the student saw: question ids, and option ids per question id. Unknown ids are dropped and missing ones added in written order. Never used for grading.",
       "properties": {
         "options": {
           "additionalProperties": {
@@ -102,7 +102,6 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
               "minimum": -9007199254740991,
               "type": "integer",
             },
-            "maxItems": 1000,
             "type": "array",
           },
           "default": {},
@@ -117,7 +116,6 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
             "minimum": -9007199254740991,
             "type": "integer",
           },
-          "maxItems": 1000,
           "minItems": 1,
           "type": "array",
         },

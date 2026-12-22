@@ -748,7 +748,7 @@ exports[`public API course exercise request contract > ZPublicApiUpdateCourseExe
       "type": "array",
     },
     "randomizeOptionOrder": {
-      "description": "Shuffle single and multiple choice options per student. A question with an option like "All of the above", or numbered options, keeps its written order.",
+      "description": "Shuffle choice options per student. Questions with "All/Both of the above" or numerically ordered options keep written order.",
       "type": "boolean",
     },
     "randomizeQuestionOrder": {
@@ -1340,7 +1340,7 @@ exports[`public API exercise question and section contract > ZPublicApiCourseExe
       "type": "array",
     },
     "randomizeOptionOrder": {
-      "description": "Each student sees single and multiple choice options shuffled, except questions with an option like "All of the above" or numbered options in order",
+      "description": "Each student sees choice options shuffled, except questions with "All/Both of the above" or numerically ordered options",
       "type": "boolean",
     },
     "randomizeQuestionOrder": {

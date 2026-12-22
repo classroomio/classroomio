@@ -1,7 +1,6 @@
 import { QUESTION_TYPE_KEY } from './question-type-keys';
 import { QUESTION_TYPE_ID_TO_KEY } from './question-type-registry';
 
-/** The order a student saw: question ids in display order, and option ids per question whose options moved. */
 export type PresentedOrder = {
   questions: number[];
   options: Record<string, number[]>;
@@ -169,17 +168,23 @@ export function applyPresentedOrder<T extends OrderableQuestion>(
   });
 }
 
-/** Maps each question id to the 1-based position the student saw it in, among the given questions. */
+/**
+ * Maps each question id to the 1-based position it holds in the recorded order. Questions absent from the
+ * record get no position, so later deletions keep the recorded positions of the questions that remain.
+ */
 export function getSeenPositions(
   questions: readonly OrderableQuestion[],
   order: PresentedOrder | null | undefined
 ): Record<string, number> {
   if (!order) return {};
 
+  const recordedPositionById = new Map(order.questions.map((questionId, index) => [String(questionId), index + 1]));
   const positions: Record<string, number> = {};
-  sortByRecordedRank(questions, order.questions).forEach((question, index) => {
-    positions[String(question.id)] = index + 1;
-  });
+
+  for (const question of questions) {
+    const position = recordedPositionById.get(String(question.id));
+    if (position !== undefined) positions[String(question.id)] = position;
+  }
 
   return positions;
 }

@@ -227,7 +227,7 @@ describe('createSubmissionService presented order', () => {
     expect(storedSubmission().presentedOrder).toEqual({ questions: [8, 7], options: { '7': [71, 70] } });
   });
 
-  it('stores no order when the exercise does not shuffle', async () => {
+  it('keeps the attempt order when the switches were turned off after it started', async () => {
     mockShuffledExercise({ randomizeQuestionOrder: false, randomizeOptionOrder: false });
 
     await submitAnswers([{ questionId: 7, optionId: 70 }], {
@@ -235,7 +235,7 @@ describe('createSubmissionService presented order', () => {
       presentedOrder: { questions: [8, 7], options: {} }
     });
 
-    expect(storedSubmission().presentedOrder).toBeNull();
+    expect(storedSubmission().presentedOrder).toEqual({ questions: [8, 7], options: {} });
   });
 
   it('stores no order for a record that matches none of the questions', async () => {

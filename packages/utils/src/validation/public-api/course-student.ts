@@ -43,7 +43,7 @@ export const ZPublicApiCreateStudentSubmission = z.object({
       'One entry per answered question. File-upload and video-recording questions cannot be answered through the API.'
     ),
   presentedOrder: ZPresentedOrder.optional().describe(
-    'Order the student saw: question ids, and option ids per question id. Stored only when the exercise shuffles; unknown ids are dropped. Never used for grading.'
+    'Order the student saw: question ids, and option ids per question id. Unknown ids are dropped and missing ones added in written order. Never used for grading.'
   )
 });
 export type TPublicApiCreateStudentSubmission = z.infer<typeof ZPublicApiCreateStudentSubmission>;

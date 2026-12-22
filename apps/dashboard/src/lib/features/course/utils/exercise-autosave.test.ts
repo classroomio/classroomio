@@ -23,12 +23,13 @@ function buildExercise(presentedOrder: unknown): Exercise {
       {
         id: 2,
         order: 1,
+        questionTypeId: 1,
         options: [
           { id: 21, label: 'b' },
           { id: 20, label: 'a' }
         ]
       },
-      { id: 1, order: 2, options: [] }
+      { id: 1, order: 2, questionTypeId: 1, options: [] }
     ]
   };
 
@@ -97,5 +98,41 @@ describe('resumeSavedAttemptOrder', () => {
 
     expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([1, 2, 3]);
     expect(resumed.presentedOrder).toEqual({ questions: [1, 2, 3], options: { '2': [21, 20] } });
+  });
+
+  it('records options added since the attempt started in their displayed order', () => {
+    saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
+    const exercise = buildExercise({ questions: [2, 1], options: {} }) as unknown as {
+      questions: Array<{ id: number; options: Array<{ id: number; label: string }> }>;
+    };
+    exercise.questions[0].options = [
+      { id: 23, label: 'd' },
+      { id: 21, label: 'b' },
+      { id: 22, label: 'c' },
+      { id: 20, label: 'a' }
+    ];
+
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+    const resumedQuestion = (resumed.exercise.questions ?? []).find((question) => question.id === 2);
+
+    expect(resumedQuestion?.options?.map((option) => option.id)).toEqual([20, 21, 23, 22]);
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: { '2': [20, 21, 23, 22] } });
+  });
+
+  it('does not restore a saved option order for options that are no longer shuffle-safe', () => {
+    saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
+    const exercise = buildExercise({ questions: [2, 1], options: {} }) as unknown as {
+      questions: Array<{ id: number; options: Array<{ id: number; label: string }> }>;
+    };
+    exercise.questions[0].options = [
+      { id: 21, label: '2. b' },
+      { id: 20, label: '1. a' }
+    ];
+
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+    const resumedQuestion = (resumed.exercise.questions ?? []).find((question) => question.id === 2);
+
+    expect(resumedQuestion?.options?.map((option) => option.id)).toEqual([21, 20]);
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: {} });
   });
 });

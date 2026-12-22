@@ -206,13 +206,13 @@ Scoring constants (`src/question-scoring-rules.ts`):
 Shuffle helpers (`src/seeded-random.ts`, `src/option-shuffle-safety.ts`):
 
 - `RandomSource`, `mulberry32(seed)`, `hashSeed(input)`, `shuffled(items, random)`
-- `isShuffleSafe({ options })`: false with fewer than two options, when any option refers to other options ("All of the above", "Both A and B"), or when every option contains a number and those first numbers run in ascending or descending order
+- `isShuffleSafe({ options })`: false with fewer than two options, when any option refers to other options ("All of the above", "Both of the above", in any supported language), when every option contains a number and those first numbers run in ascending or descending order, or when any option is enumerated (such as "1. First")
 
 Student copy and answer key (`src/exercise-presentation.ts`):
 
-- `presentExercise(exercise, { randomizeQuestionOrder, randomizeOptionOrder, random? })`: the copy an enrolled student takes, with questions shuffled inside their section, options shuffled when safe, Ordering questions and Word bank chips scrambled, each question taking the `order` value of the slot it is shown in, and the answer key removed, plus the `presentedOrder` it used. `random` defaults to `Math.random`; pass `mulberry32(seed)` for a repeatable order.
+- `presentExercise(exercise, { randomizeQuestionOrder, randomizeOptionOrder, random? })`: the copy an enrolled student takes, with questions shuffled inside their section, options shuffled when safe, Ordering questions and Word bank chips scrambled (Ordering never in the correct order when a different order is possible), each question taking the `order` value of the slot it is shown in, and the answer key removed, plus the `presentedOrder` it used. `random` defaults to `Math.random`; pass `mulberry32(seed)` for a repeatable order.
 - `extractExerciseAnswerKey(questions)` and `applyExerciseAnswerKey(questions, key)`: the key removed from the student copy, and putting it back for the results screen.
-- `isQuestionReferential(title)`: questions that point at another question stay after the one written before them.
+- `isQuestionReferential(title)`: questions that point at another question stay after the one written before them; a section containing a numbered reference (such as "Question 1") is not shuffled.
 
 Recorded order (`src/presented-order.ts`):
 

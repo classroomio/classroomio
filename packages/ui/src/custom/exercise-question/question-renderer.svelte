@@ -45,7 +45,6 @@
     questionNumber?: number;
     /** When false, the badge uses muted styling (e.g. question lists). Defaults to true. */
     questionNumberActive?: boolean;
-    /** Small outlined badge after the title in non-edit modes, e.g. "Seen as #4". */
     questionBadge?: string;
     /** Shown beneath the title input in edit mode when validation fails. */
     titleError?: string | null;

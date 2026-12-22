@@ -12,7 +12,7 @@ export const PUBLIC_API_QUESTION_TYPES_NOTE =
 
 /** Authoring guidance for MCP tools that write questions; options are rendered in the order they are sent. */
 export const PUBLIC_API_QUESTION_AUTHORING_NOTE =
-  'Write exercises the way a good teacher would. Options are shown to students in the order you send them, so vary which position holds the correct answer from question to question instead of putting it first. Mix question types to fit what each question tests (true/false, single and multiple choice, numeric, fill in the blank, ordering, and so on), within the types the course and plan allow, rather than making every question single choice. For an ordering question, put the correct sequence in settings.items, using the exact option labels, and send the options scrambled; without settings.items the option order is the answer and students see it already solved.';
+  'Write exercises the way a good teacher would. Students see options in the order you send them unless randomizeOptionOrder is on for the exercise, in which case eligible options shuffle for each student, so vary which position holds the correct answer from question to question instead of putting it first. Mix question types to fit what each question tests (true/false, single and multiple choice, numeric, fill in the blank, ordering, and so on), within the types the course and plan allow, rather than making every question single choice. For an ordering question, put the correct sequence in settings.items, using the exact option labels, and send the options scrambled; without settings.items the option order is treated as the answer.';
 
 const OPTIONS_DESCRIPTION =
   'Shown to students in this order; vary where the correct option sits across questions instead of always listing it first.';
@@ -287,7 +287,7 @@ export const ZPublicApiUpdateCourseExercise = z
       .boolean()
       .optional()
       .describe(
-        'Shuffle single and multiple choice options per student. A question with an option like "All of the above", or numbered options, keeps its written order.'
+        'Shuffle choice options per student. Questions with "All/Both of the above" or numerically ordered options keep written order.'
       ),
     slug: ZSlug.optional(),
     questions: z
