@@ -35,12 +35,12 @@ Shuffling applies to students taking the exercise inside their course. A Public 
 
 On the exercise's **Submissions** tab, select **Individual** and choose a student. When the attempt has a recorded order, **Original order** and **Shuffled order** appear at the right of the badges row.
 
-- **Original order** lists the questions as you wrote them. A **Seen as #n** label on each question gives the position the student saw it in. Questions added after the attempt have no label, and a question deleted after the attempt leaves its number empty, so later questions keep the numbers the student saw. If you add sections to an exercise that had none, the numbers on earlier attempts restart in each section.
+- **Original order** lists the questions as you wrote them. A **Seen as #n** label on each question gives the position the student saw it in. Questions added after the attempt was submitted have no label, though one added while the student had the exercise open can show a number they never saw. A question deleted after the attempt leaves its number empty, so later questions keep the numbers the student saw. The exception is an attempt submitted through the API without section starting points: in an exercise with sections, its numbers count from the first remaining question in each section. If you add sections to an exercise that had none, the numbers on earlier attempts restart in each section.
 - **Shuffled order** lists the questions, and their options, as the student saw them.
 
 ![Individual submissions view with Original order selected and a Seen as label on each question](./images/shuffle-exercise-questions/individual-order-tabs.webp)
 
-When you grade from the course **Submissions** page, the grading window has the same choice under **Order:** in **Details**, labelled **Original** and **Shuffled**. In an exercise with sections, both views count **Seen as** positions within each section, as the student saw them.
+When you grade from the course **Submissions** page, the grading window has the same choice under **Order:** in **Details**, labelled **Original** and **Shuffled**. **Seen as** labels appear in the original order and are numbered the same way as in the **Individual** view: within each section when the exercise has sections.
 
 ![Grading window with the Order choice in Details and Seen as labels on the questions](./images/shuffle-exercise-questions/grading-modal-order.webp)
 

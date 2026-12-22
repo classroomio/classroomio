@@ -187,6 +187,15 @@ describe('resumeSavedAttemptOrder', () => {
     expect(resumed.presentedOrder).toEqual({ questions: [1, 3, 2], options: {}, sectionOffsets: { a: 0, b: 2 } });
   });
 
+  it('records section offsets when the exercise has sections but every question is outside them', () => {
+    saveAttempt({ questions: [1, 2], options: {}, sectionOffsets: { '': 0 } });
+    const exercise = { ...buildExercise({ questions: [2, 1], options: {} }), sections: [{ id: 'a', order: 0 }] };
+
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID, { profileId: PROFILE_ID });
+
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: {}, sectionOffsets: { '': 0 } });
+  });
+
   it('uses the fresh order when nothing was saved in this browser', () => {
     const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [2, 1], options: {} }), EXERCISE_ID);
 
