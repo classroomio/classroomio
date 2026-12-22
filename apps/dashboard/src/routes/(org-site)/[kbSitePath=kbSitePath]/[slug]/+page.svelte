@@ -4,6 +4,7 @@
   import KbSiteArticleBody from '$features/kb/components/site/kb-site-article-body.svelte';
   import KbSiteView from '$features/kb/components/site/kb-site-view.svelte';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '$features/kb/utils/kb-page-covers';
+  import { getKbSiteMemberAccess, prepareKbSiteArticle } from '$features/kb/utils/kb-site-utils';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { profile, user } from '$lib/utils/store/user';
@@ -11,6 +12,9 @@
   let { data } = $props();
 
   const kbPage = $derived(data.kbPage);
+  const article = $derived(prepareKbSiteArticle(kbPage.blocks));
+  const memberAccess = $derived(getKbSiteMemberAccess(data.site));
+  const membersOnly = $derived(Boolean(kbPage.spaceId) && memberAccess.memberSpaceIds.includes(kbPage.spaceId!));
   const coverUrl = $derived(kbPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(kbPage.id).id));
 
   const authAction = $derived(
@@ -30,8 +34,14 @@
   />
 {/snippet}
 
-{#snippet article()}
-  <KbSiteArticleBody {kbPage} />
+{#snippet articleBody()}
+  <KbSiteArticleBody
+    {kbPage}
+    blocks={article.blocks}
+    siteName={data.site.org.siteName ?? ''}
+    features={data.site.settings.features}
+    {membersOnly}
+  />
 {/snippet}
 
 <KbSiteView
@@ -42,10 +52,15 @@
   settings={data.site.settings}
   landingTheme={data.landingTheme}
   pages={data.site.pages}
+  basePath={data.basePath}
+  popularPageIds={data.site.popularPageIds}
+  memberSpaceIds={memberAccess.memberSpaceIds}
+  lockedPageCount={memberAccess.lockedPageCount}
+  outline={article.outline}
   currentSlug={kbPage.slug}
   {coverUrl}
   articleHasContent={kbPage.blocks.length > 0}
-  {article}
+  article={articleBody}
   {authAction}
   {learnerAccount}
   {footer}

@@ -10174,7 +10174,8 @@
       "created_activity": "{name} hat erstellt · {time}",
       "verified_activity": "{name} hat verifiziert · {time}",
       "view_history": "Verlauf anzeigen",
-      "someone": "Jemand"
+      "someone": "Jemand",
+      "help_site_readers": "Leser der Hilfeseite"
     },
     "page_menu": {
       "move_to": "Verschieben nach…",
@@ -10216,6 +10217,187 @@
     },
     "slash": {
       "link_to_page": "Auf Seite verlinken"
+    },
+    "site": {
+      "help_center": "Hilfecenter",
+      "hero_title": "Wie können wir helfen?",
+      "search_placeholder": "Artikel durchsuchen",
+      "search_count": "{count} Artikel durchsuchen",
+      "no_results": "Keine passenden Artikel",
+      "article_count": "{count} Artikel",
+      "articles": "Artikel",
+      "articles_in_section": "Artikel in diesem Bereich",
+      "browse": "Artikel durchstöbern",
+      "back_to": "Zurück zu {title}",
+      "show_path": "Vollständigen Pfad anzeigen",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "empty_title": "Noch keine öffentlichen Artikel",
+      "empty_description": "Öffentlich geteilte Seiten aus der Wissensdatenbank erscheinen hier.",
+      "academy_link": "Zur Akademie",
+      "searching": "Suche läuft…",
+      "did_you_mean": "Meinten Sie",
+      "hero_greeting": "Hallo {name}, wie können wir helfen?",
+      "hero_subtitle": "Durchsuchen Sie {count} Artikel oder wählen Sie unten ein Thema.",
+      "popular": "Beliebt:",
+      "support_title": "Brauchen Sie noch Hilfe?",
+      "support_description": "Nicht gefunden, wonach Sie suchen? Unser Team hilft gern.",
+      "support_action": "Support kontaktieren",
+      "on_this_page": "Auf dieser Seite",
+      "verified_by": "Geprüft von {name}",
+      "palette": {
+        "placeholder": "Hilfeseiten durchsuchen…",
+        "popular": "Beliebt",
+        "pages": "Seiten",
+        "open": "Öffnen",
+        "close": "Schließen"
+      },
+      "feedback": {
+        "question": "Hat das Ihre Frage beantwortet?",
+        "yes": "Ja",
+        "no": "Nein",
+        "thanks": "Danke. Ihre Antwort geht an den Seiteninhaber."
+      },
+      "learn": {
+        "title": "In einem Kurs lernen",
+        "course": "{title} · {count, plural, one {# Lektion} other {# Lektionen}}",
+        "start": "Kurs starten"
+      },
+      "members": {
+        "locked": "Melde dich an, um {count, plural, one {# weitere Seite} other {# weitere Seiten}} für Mitglieder von {name} zu sehen.",
+        "sign_in": "Anmelden",
+        "badge": "Mitglieder",
+        "members_only": "Nur für Mitglieder"
+      }
+    },
+    "appearance": {
+      "page_title": "Design des Hilfecenters - ClassroomIO",
+      "heading": "Design des Hilfecenters",
+      "description": "Legen Sie fest, wie öffentliche Seiten der Wissensdatenbank auf Ihrer Akademie-Website aussehen.",
+      "open_site": "Hilfecenter öffnen",
+      "save": "Speichern",
+      "saved": "Design des Hilfecenters gespeichert",
+      "save_invalid": "Prüfen Sie die Einstellungen des Hilfecenters und versuchen Sie es erneut",
+      "unsaved": "Ungespeicherte Änderungen",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Hilfecenter",
+          "description": "Eine Startseite mit Suche und Themenkarten. Ideal für die meisten Akademien."
+        },
+        "docs": {
+          "title": "Dokumentation",
+          "description": "Eine Seitenleiste mit allen Artikeln, für umfangreiches Nachschlagematerial."
+        },
+        "section": {
+          "title": "Bereichsfokus",
+          "description": "Zeigt neben der Seite nur die Artikel des aktuellen Bereichs."
+        },
+        "page": {
+          "title": "Seite",
+          "description": "Eine einzelne, gut lesbare Seite mit Titelbild und ohne Seitennavigation."
+        }
+      },
+      "theme": {
+        "heading": "Design",
+        "match_academy": "Wie Akademie-Website",
+        "match_academy_description": "Dasselbe Design wie Ihre Landingpage verwenden.",
+        "custom_accent": "Eigene Akzentfarbe",
+        "accent": "Akzentfarbe"
+      },
+      "breadcrumbs": {
+        "heading": "Brotkrumen",
+        "auto": {
+          "title": "Automatisch",
+          "description": "Voller Pfad auf breiten Bildschirmen, gekürzt bei tiefer Verschachtelung, ein Zurück-Link auf Smartphones."
+        },
+        "full": {
+          "title": "Voller Pfad",
+          "description": "Immer alle übergeordneten Seiten anzeigen."
+        },
+        "collapsed": {
+          "title": "Eingeklappt",
+          "description": "Hilfecenter und übergeordnete Seite anzeigen, die Mitte eingeklappt."
+        },
+        "back": {
+          "title": "Zurück-Link",
+          "description": "Nur einen Link zur übergeordneten Seite anzeigen."
+        }
+      },
+      "device": {
+        "desktop": "Desktop-Vorschau",
+        "tablet": "Tablet-Vorschau",
+        "phone": "Smartphone-Vorschau"
+      },
+      "home": {
+        "heading": "Startseite",
+        "hero": "Hero-Hintergrund",
+        "hero_gradient": "Akzentverlauf",
+        "hero_image": "Titelbild",
+        "hero_plain": "Schlicht",
+        "hero_image_pick": "Titelbild wählen",
+        "colorful_topics": "Jedes Thema einfärben",
+        "colorful_topics_description": "Geben Sie jeder Themenkarte eine eigene Farbe, damit Leser sie auf einen Blick erkennen.",
+        "greeting": "Angemeldete Lernende mit Namen begrüßen",
+        "popular_searches": "Beliebte Suchbegriffe",
+        "popular_searches_description": "Bis zu 6 Begriffe, durch Kommas getrennt. Sie erscheinen als Kurzlinks unter dem Suchfeld.",
+        "support_url": "Support-Link",
+        "support_url_description": "Ein https://- oder mailto:-Link für die Karte „Brauchen Sie noch Hilfe?“. Leer lassen, um die Karte auszublenden.",
+        "support_url_invalid": "Verwenden Sie einen Link, der mit https:// oder mailto: beginnt",
+        "popular_searches_placeholder": "Rückerstattungen, Zertifikate, Passwort zurücksetzen",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Hilfe-Website",
+      "heading": "Hilfe-Website",
+      "description": "Veröffentlichen Sie Ihre Wissensdatenbank als Website, die Kunden und Lernende durchsuchen und lesen können.",
+      "view_site": "Website ansehen",
+      "saved": "Einstellungen der Hilfe-Website gespeichert",
+      "soon": "Demnächst",
+      "address": {
+        "heading": "Adresse",
+        "path": "Pfad",
+        "url": "Ihre Hilfe-Website:",
+        "path_invalid": "Verwenden Sie 1 bis 40 Kleinbuchstaben, Ziffern oder Bindestriche und keinen Pfad, den Ihre Akademie bereits nutzt, etwa courses oder login.",
+        "name": "Website-Name",
+        "name_description": "Wird in der Kopfzeile neben dem Namen Ihrer Akademie angezeigt.",
+        "custom_domain": "Die Hilfe-Website liegt unter Ihrer Akademie-Adresse. Eigene Domains folgen später."
+      },
+      "features": {
+        "heading": "Auf der Website",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Leser können eine Frage stellen. Antworten nutzen nur Seiten, die der Leser sehen kann, und verlinken jede davon.",
+        "related_courses": "Verwandte Kurse",
+        "related_courses_description": "Wenn eine Lektion eine Seite zitiert, verlinkt die Seite auf diesen Kurs.",
+        "show_updated": "Anzeigen, wann eine Seite zuletzt aktualisiert wurde",
+        "show_updated_description": "Geprüfte Seiten zeigen auch, wer sie geprüft hat."
+      },
+      "appearance": {
+        "heading": "Design",
+        "title": "Design, Layout und Startseite",
+        "description": "Wählen Sie Design, Layout, Hero und Support-Link Ihrer Hilfe-Website.",
+        "edit": "Design bearbeiten"
+      },
+      "readers": {
+        "heading": "Wer kann jeden Bereich lesen",
+        "description": "Jeder Bereich legt fest, wer seine Seiten lesen kann. Bereiche mit „Alle“ werden auf deiner Hilfeseite veröffentlicht.",
+        "pages": "{count, plural, one {# Seite} other {# Seiten}}",
+        "empty": "Noch keine Bereiche.",
+        "open_kb": "Erstelle einen in der Wissensdatenbank",
+        "saved": "Leser aktualisiert"
+      }
+    },
+    "public": {
+      "outline": "Seiten",
+      "subpages": "In diesem Bereich",
+      "updated": "Aktualisiert {time}",
+      "by": "von {name}",
+      "empty_title": "Hier ist noch nichts",
+      "empty_description": "Diese Seite hat noch keine veröffentlichten Inhalte."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# Leser fand} other {# Leser fanden}} das hilfreich · {notHelpful} nicht"
     }
   }
 }

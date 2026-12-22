@@ -137,3 +137,16 @@ export function kbShortAge(value: string | null | undefined, now = new Date(), l
 
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }
+
+/** How many pages each space holds, keyed by space id. */
+export function countKbSpacePages(kbPages: Pick<SidebarKbPageItem, 'spaceId'>[]): Map<string, number> {
+  const counts = new Map<string, number>();
+
+  for (const kbPage of kbPages) {
+    if (!kbPage.spaceId) continue;
+
+    counts.set(kbPage.spaceId, (counts.get(kbPage.spaceId) ?? 0) + 1);
+  }
+
+  return counts;
+}

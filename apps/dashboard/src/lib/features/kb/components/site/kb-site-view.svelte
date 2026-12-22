@@ -12,6 +12,8 @@
   import { pickDefaultKbPageEmoji } from '../../utils/kb-page-emoji';
   import { kbPageCoverUrl } from '../../utils/kb-page-covers';
   import MessageCircleIcon from '@lucide/svelte/icons/message-circle';
+  import SearchIcon from '@lucide/svelte/icons/search';
+  import type { PageOutlineItem } from '@cio/ui';
   import {
     buildKbSiteIndex,
     buildKbSiteThemeStyle,
@@ -28,7 +30,11 @@
   } from '../../utils/kb-site-utils';
   import KbSiteBreadcrumbs from './kb-site-breadcrumbs.svelte';
   import KbSiteSearch from './kb-site-search.svelte';
+  import KbSiteSearchPalette from './kb-site-search-palette.svelte';
+  import KbSiteToc from './kb-site-toc.svelte';
   import KbSiteTree from './kb-site-tree.svelte';
+  import KbSiteMemberNote from './kb-site-member-note.svelte';
+  import LockIcon from '@lucide/svelte/icons/lock';
 
   type Props = {
     orgName: string;
@@ -37,6 +43,12 @@
     settings: TKbSiteSettings;
     landingTheme: string | null;
     pages: KbSitePageItem[];
+    basePath: string;
+    popularPageIds?: string[];
+    memberSpaceIds?: string[];
+    lockedPageCount?: number;
+    outline?: PageOutlineItem[];
+    shortcuts?: boolean;
     currentSlug?: string | null;
     coverUrl?: string | null;
     articleHasContent?: boolean;
@@ -54,6 +66,12 @@
     settings,
     landingTheme,
     pages,
+    basePath,
+    popularPageIds = [],
+    memberSpaceIds = [],
+    lockedPageCount = 0,
+    outline = [],
+    shortcuts = true,
     currentSlug = null,
     coverUrl = null,
     articleHasContent = true,
@@ -85,6 +103,17 @@
     'radial-gradient(60% 80% at 15% 0%, color-mix(in oklab, var(--landing-accent) 22%, transparent), transparent 70%), radial-gradient(50% 70% at 90% 100%, color-mix(in oklab, var(--landing-accent) 14%, transparent), transparent 70%), var(--landing-card-soft)';
 
   let heroSearch = $state<{ searchFor: (term: string) => void }>();
+  let paletteOpen = $state(false);
+  const siteLabel = $derived(settings.address.name ?? $t('kb.site.help_center'));
+  const isMac = $derived(typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform));
+
+  function handleWindowKeydown(event: KeyboardEvent) {
+    if (!shortcuts) return;
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+
+    event.preventDefault();
+    paletteOpen = !paletteOpen;
+  }
   const layout = $derived(settings.layout);
   const isCollection = $derived(
     !!current && path.length === 1 && current.children.length > 0 && (layout === 'hub' || layout === 'section')
@@ -99,6 +128,10 @@
       .map((word) => word.charAt(0).toUpperCase())
       .join('')
   );
+
+  function isMembersOnly(node: KbSiteNode) {
+    return Boolean(node.spaceId) && memberSpaceIds.includes(node.spaceId!);
+  }
 
   function iconFor(node: KbSiteNode) {
     return node.icon ?? pickDefaultKbPageEmoji(node.id);
@@ -119,7 +152,7 @@
   }
 
   function hrefFor(node: KbSiteNode) {
-    return `/kb/${node.slug}`;
+    return `${basePath}/${node.slug}`;
   }
 </script>
 
@@ -127,8 +160,8 @@
   <header
     class="sticky top-0 z-30 border-b border-[var(--landing-border)] bg-[color-mix(in_oklab,var(--landing-card)_90%,transparent)] backdrop-blur-md"
   >
-    <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 @3xl:px-8">
-      <a href="/kb" data-kb-link="" class="flex min-w-0 items-center gap-2.5">
+    <div class="mx-auto flex h-14 max-w-7xl items-center gap-4 px-5 @3xl:px-8">
+      <a href={basePath} data-kb-link="" class="flex min-w-0 items-center gap-2.5">
         {#if logoUrl}
           <img src={logoUrl} alt="" class="size-7 shrink-0 rounded-md object-cover" />
         {:else}
@@ -140,13 +173,16 @@
         {/if}
         <span class="truncate text-sm font-semibold">{orgName}</span>
         <span class="h-4 w-px shrink-0 bg-[var(--landing-border)]" aria-hidden="true"></span>
-        <span class="shrink-0 text-sm text-[var(--landing-fg-muted)]">{$t('kb.site.help_center')}</span>
+        <span class="shrink-0 text-sm text-[var(--landing-fg-muted)]">{siteLabel}</span>
       </a>
 
-      <div class="ml-auto flex shrink-0 items-center gap-3">
+      <div class="hidden flex-1 justify-center @3xl:flex">
         {#if current}
-          <div class="hidden w-72 @3xl:block"><KbSiteSearch {siteName} {index} pageCount={pages.length} /></div>
+          {@render searchTrigger()}
         {/if}
+      </div>
+
+      <div class="ml-auto flex shrink-0 items-center gap-3">
         <a
           href="/"
           class="hidden items-center gap-1 text-sm text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)] @2xl:inline-flex"
@@ -172,15 +208,47 @@
       </div>
     </div>
     {#if current}
-      <div class="border-t border-[var(--landing-border)] px-5 py-2 @3xl:hidden">
-        <KbSiteSearch {siteName} {index} pageCount={pages.length} />
-      </div>
+      <div class="border-t border-[var(--landing-border)] px-5 py-2 @3xl:hidden">{@render searchTrigger()}</div>
     {/if}
   </header>
 {/snippet}
 
+{#snippet searchTrigger()}
+  <button
+    type="button"
+    class="flex h-8 w-full max-w-sm items-center gap-2 rounded-md border border-[var(--landing-border)] bg-[var(--landing-card)] px-2.5 text-left text-[13px] text-[var(--landing-fg-muted)] transition-colors hover:border-[color-mix(in_oklab,var(--landing-fg)_25%,transparent)]"
+    aria-haspopup="dialog"
+    onclick={() => (paletteOpen = true)}
+  >
+    <SearchIcon class="custom size-3.5 shrink-0" />
+    <span class="flex-1 truncate">{$t('kb.site.search_placeholder')}</span>
+    <kbd class="rounded border border-[var(--landing-border)] px-1 font-sans text-[10px] leading-4">
+      {isMac ? '⌘K' : 'Ctrl K'}
+    </kbd>
+  </button>
+{/snippet}
+
 {#snippet pageIcon(node: KbSiteNode, size: string)}
   <span class={cn('leading-none', size)} aria-hidden="true">{iconFor(node)}</span>
+{/snippet}
+
+{#snippet membersBadge(node: KbSiteNode)}
+  {#if isMembersOnly(node)}
+    <span
+      class="inline-flex items-center gap-1 rounded-full border border-[var(--landing-border)] px-1.5 py-px text-[11px] font-normal text-[var(--landing-fg-muted)]"
+    >
+      <LockIcon class="custom size-3" />
+      {$t('kb.site.members.badge')}
+    </span>
+  {/if}
+{/snippet}
+
+{#snippet memberNote(extraClass: string)}
+  {#if lockedPageCount > 0}
+    <div class={extraClass}>
+      <KbSiteMemberNote count={lockedPageCount} {orgName} signInHref={authAction?.href ?? null} />
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet emptyState()}
@@ -207,7 +275,10 @@
           {@render pageIcon(root, 'text-2xl')}
         </span>
         <span class="min-w-0">
-          <span class="block font-semibold group-hover:text-[var(--kb-topic)]">{root.title}</span>
+          <span class="flex flex-wrap items-center gap-2 font-semibold group-hover:text-[var(--kb-topic)]">
+            {root.title}
+            {@render membersBadge(root)}
+          </span>
           {#if root.excerpt}
             <span class="mt-1 line-clamp-2 block text-sm text-[var(--landing-fg-muted)]"
               >{getKbSiteSummary(root.excerpt)}</span
@@ -239,7 +310,7 @@
       {$t('kb.site.hero_subtitle', { count: pages.length })}
     </p>
     <div class="mt-8 flex justify-center text-left text-[var(--landing-fg)]">
-      <KbSiteSearch bind:this={heroSearch} {siteName} {index} pageCount={pages.length} variant="hero" />
+      <KbSiteSearch bind:this={heroSearch} {siteName} {index} {basePath} pageCount={pages.length} variant="hero" />
     </div>
     {#if homeSettings.popularSearches.length > 0}
       <div class="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm">
@@ -295,8 +366,8 @@
     {@render emptyState()}
   {:else if layout === 'page'}
     <div class="mx-auto max-w-3xl px-6 py-14">
-      <h1 class="text-3xl font-semibold tracking-tight">{$t('kb.site.help_center')}</h1>
-      <div class="mt-6"><KbSiteSearch {siteName} {index} pageCount={pages.length} /></div>
+      <h1 class="text-3xl font-semibold tracking-tight">{siteLabel}</h1>
+      <div class="mt-6"><KbSiteSearch {siteName} {index} {basePath} pageCount={pages.length} /></div>
       <ul class="mt-10 flex flex-col gap-8">
         {#each index.roots as root (root.id)}
           <li>
@@ -307,6 +378,7 @@
             >
               {@render pageIcon(root, 'text-xl')}
               {root.title}
+              {@render membersBadge(root)}
             </a>
             {#if root.children.length > 0}
               <ul class="mt-2 flex flex-col gap-1 border-l border-[var(--landing-border)] pl-4">
@@ -326,32 +398,40 @@
           </li>
         {/each}
       </ul>
+      {@render memberNote('mt-10')}
     </div>
   {:else}
     {@render hero()}
     {#if layout === 'docs'}
       <div class="mx-auto flex max-w-7xl gap-10 px-6 py-10 @3xl:px-8">
         <aside class="hidden w-60 shrink-0 @4xl:block">
-          <KbSiteTree roots={index.roots} activePath={[]} />
+          <KbSiteTree roots={index.roots} activePath={[]} {basePath} />
+          {@render memberNote('mt-4')}
         </aside>
-        <div class="min-w-0 flex-1">{@render collectionCards()}</div>
+        <div class="min-w-0 flex-1">
+          {@render collectionCards()}
+          {@render memberNote('mt-6 @4xl:hidden')}
+        </div>
       </div>
     {:else}
-      <div class="mx-auto max-w-6xl px-6 py-10 @3xl:px-8">{@render collectionCards()}</div>
+      <div class="mx-auto max-w-6xl px-6 py-10 @3xl:px-8">
+        {@render collectionCards()}
+        {@render memberNote('mt-6')}
+      </div>
     {/if}
   {/if}
 {/snippet}
 
 {#snippet titleBlock(node: KbSiteNode, showIcon: boolean)}
   {#if showIcon}
-    <div class="mb-3">{@render pageIcon(node, 'text-4xl')}</div>
+    <div class="mb-2">{@render pageIcon(node, 'text-3xl')}</div>
   {/if}
-  <h1 class="text-3xl leading-tight font-semibold tracking-tight">{node.title}</h1>
+  <h1 class="text-[28px] leading-tight font-semibold tracking-tight">{node.title}</h1>
 {/snippet}
 
 {#snippet childLinks(node: KbSiteNode)}
   {#if node.children.length > 0}
-    <section class="mt-12 border-t border-[var(--landing-border)] pt-6">
+    <section class="mt-10 border-t border-[var(--landing-border)] pt-5">
       <h2 class="mb-3 text-xs font-medium tracking-wide text-[var(--landing-fg-muted)] uppercase">
         {$t('kb.public.subpages')}
       </h2>
@@ -378,7 +458,7 @@
 
 {#snippet pager()}
   {#if previousPage || nextPage}
-    <nav class="mt-12 grid gap-3 @2xl:grid-cols-2">
+    <nav class="mt-10 grid gap-3 @2xl:grid-cols-2">
       {#if previousPage}
         <a
           href={hrefFor(previousPage)}
@@ -412,7 +492,7 @@
     <details class="group mt-5 rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)]">
       <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm">
         <ChevronRightIcon class="custom size-4 transition-transform group-open:rotate-90" />
-        <span class="truncate font-medium">{parent?.title ?? $t('kb.site.help_center')}</span>
+        <span class="truncate font-medium">{parent?.title ?? siteLabel}</span>
         <span class="ml-auto shrink-0 text-xs text-[var(--landing-fg-muted)]">
           {$t('kb.site.article_count', { count: siblings.length })}
         </span>
@@ -437,12 +517,18 @@
 {/snippet}
 
 {#snippet crumbs(node: KbSiteNode)}
-  <KbSiteBreadcrumbs {ancestors} currentTitle={node.title} style={settings.breadcrumbs} />
+  <KbSiteBreadcrumbs
+    {ancestors}
+    currentTitle={node.title}
+    style={settings.breadcrumbs}
+    {basePath}
+    rootLabel={siteLabel}
+  />
 {/snippet}
 
 {#snippet body()}
   {#if article}
-    <div class="mt-4">{@render article()}</div>
+    <div class="mt-2">{@render article()}</div>
   {/if}
 {/snippet}
 
@@ -508,63 +594,76 @@
   </section>
 {/snippet}
 
+{#snippet tocColumn()}
+  {#if outline.length > 0}
+    <aside class="sticky top-20 hidden h-fit max-h-[calc(100vh-6rem)] w-52 shrink-0 overflow-y-auto @6xl:block">
+      <KbSiteToc items={outline} />
+    </aside>
+  {/if}
+{/snippet}
+
 {#snippet articleView(node: KbSiteNode)}
   {#if layout === 'docs'}
-    <div class="mx-auto flex max-w-7xl gap-10 px-6 py-8 @3xl:px-8">
-      <aside class="sticky top-6 hidden h-fit max-h-[calc(100vh-3rem)] w-60 shrink-0 overflow-y-auto @4xl:block">
-        <KbSiteTree roots={index.roots} activePath={path} />
+    <div class="mx-auto flex max-w-7xl gap-10 px-6 py-6 @3xl:px-8">
+      <aside class="sticky top-20 hidden h-fit max-h-[calc(100vh-6rem)] w-56 shrink-0 overflow-y-auto @4xl:block">
+        <KbSiteTree roots={index.roots} activePath={path} {basePath} />
+        {@render memberNote('mt-4')}
       </aside>
       <article class="min-w-0 flex-1">
-        <details class="group mb-5 rounded-lg border border-[var(--landing-border)] @4xl:hidden">
-          <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-medium">
+        <details class="group mb-4 rounded-lg border border-[var(--landing-border)] @4xl:hidden">
+          <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-medium">
             <ChevronRightIcon class="custom size-4 transition-transform group-open:rotate-90" />
             {$t('kb.site.browse')}
           </summary>
           <div class="border-t border-[var(--landing-border)] p-3">
-            <KbSiteTree roots={index.roots} activePath={path} />
+            <KbSiteTree roots={index.roots} activePath={path} {basePath} />
           </div>
         </details>
         <div class="max-w-3xl">
           {@render crumbs(node)}
-          <div class="mt-6">{@render titleBlock(node, false)}</div>
+          <div class="mt-3">{@render titleBlock(node, false)}</div>
           {@render body()}
           {@render childLinks(node)}
           {@render pager()}
         </div>
       </article>
+      {@render tocColumn()}
     </div>
   {:else if layout === 'section'}
     {@const parent = index.parentOf.get(node.id) ?? null}
     {@const siblings = getKbSiteSiblings(index, node.id)}
-    <div class="mx-auto flex max-w-6xl gap-12 px-6 py-8 @3xl:px-8">
+    <div class="mx-auto flex max-w-6xl gap-12 px-6 py-6 @3xl:px-8">
       <article class="min-w-0 flex-1">
         {@render crumbs(node)}
         <div class="@3xl:hidden">{@render sectionSheet(node)}</div>
-        <div class="mt-6">{@render titleBlock(node, true)}</div>
+        <div class="mt-3">{@render titleBlock(node, true)}</div>
         {@render body()}
         {@render childLinks(node)}
       </article>
-      <aside class="sticky top-6 hidden h-fit w-64 shrink-0 @3xl:block">
+      <aside class="sticky top-20 hidden h-fit w-60 shrink-0 @3xl:block">
+        {#if outline.length > 0}
+          <div class="mb-6"><KbSiteToc items={outline} /></div>
+        {/if}
         {#if parent}
           <a
             href={hrefFor(parent)}
             data-kb-link={parent.slug}
-            class="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
+            class="mb-3 inline-flex items-center gap-1.5 text-[13px] text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
           >
             <ArrowUpIcon class="custom size-3.5" />
             {parent.title}
           </a>
         {/if}
-        <h2 class="mb-2 text-xs font-medium tracking-wide text-[var(--landing-fg-muted)] uppercase">
+        <h2 class="mb-2 text-xs font-semibold text-[var(--landing-fg)]">
           {$t('kb.site.articles_in_section')}
         </h2>
-        <ul class="flex flex-col gap-0.5 border-l border-[var(--landing-border)]">
+        <ul class="flex flex-col border-l border-[var(--landing-border)]">
           {#each siblings as sibling (sibling.id)}
             <li>
               <a
                 href={hrefFor(sibling)}
                 data-kb-link={sibling.slug}
-                class="-ml-px block border-l-2 border-transparent py-1.5 pl-3 text-sm hover:text-[var(--landing-fg)]"
+                class="-ml-px block border-l border-transparent py-1 pl-3 text-[13px] hover:text-[var(--landing-fg)]"
                 class:border-[var(--landing-accent)]={sibling.id === node.id}
                 class:font-medium={sibling.id === node.id}
                 class:text-[var(--landing-fg-muted)]={sibling.id !== node.id}
@@ -581,28 +680,38 @@
     </div>
   {:else if layout === 'page'}
     {#if coverUrl}
-      <img src={coverUrl} alt="" class="h-44 w-full object-cover @3xl:h-56" />
+      <img src={coverUrl} alt="" class="h-40 w-full object-cover @3xl:h-52" />
     {/if}
-    <div class="mx-auto max-w-3xl px-6 pb-8 @3xl:px-8">
-      <div class={cn('relative mb-4', coverUrl ? '-mt-8' : 'mt-10')}>{@render pageIcon(node, 'text-6xl')}</div>
-      {@render crumbs(node)}
-      <div class="mt-4">{@render titleBlock(node, false)}</div>
-      {@render body()}
-      {@render childLinks(node)}
+    <div class="mx-auto flex max-w-6xl gap-12 px-6 pb-8 @3xl:px-8">
+      <div class="mx-auto max-w-3xl min-w-0 flex-1">
+        <div class={cn('relative mb-3', coverUrl ? '-mt-8' : 'mt-8')}>{@render pageIcon(node, 'text-5xl')}</div>
+        {@render crumbs(node)}
+        <div class="mt-3">{@render titleBlock(node, false)}</div>
+        {@render body()}
+        {@render childLinks(node)}
+      </div>
+      {#if outline.length > 0}
+        <div class="pt-10">{@render tocColumn()}</div>
+      {/if}
     </div>
   {:else}
-    <div class="mx-auto max-w-3xl px-6 py-8 @3xl:px-8">
-      {@render crumbs(node)}
-      {#if path.length > 1}
-        {@render sectionSheet(node)}
-      {/if}
-      <div class="mt-6">{@render titleBlock(node, true)}</div>
-      {@render body()}
-      {@render childLinks(node)}
-      {@render pager()}
+    <div class="mx-auto flex max-w-6xl gap-12 px-6 py-6 @3xl:px-8">
+      <div class="mx-auto max-w-3xl min-w-0 flex-1">
+        {@render crumbs(node)}
+        {#if path.length > 1}
+          {@render sectionSheet(node)}
+        {/if}
+        <div class="mt-4">{@render titleBlock(node, true)}</div>
+        {@render body()}
+        {@render childLinks(node)}
+        {@render pager()}
+      </div>
+      {@render tocColumn()}
     </div>
   {/if}
 {/snippet}
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <div
   class={cn('@container min-h-full bg-[var(--landing-card)] text-[var(--landing-fg)]', className)}
@@ -625,4 +734,6 @@
   {#if footer}
     {@render footer()}
   {/if}
+
+  <KbSiteSearchPalette bind:open={paletteOpen} {siteName} {index} {basePath} {popularPageIds} />
 </div>

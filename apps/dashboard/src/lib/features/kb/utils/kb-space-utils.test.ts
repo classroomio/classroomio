@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countKbSpacePages,
   filterKbPagesForTab,
   groupKbPagesBySpace,
   kbPageAncestorTitles,
@@ -86,5 +87,20 @@ describe('page lists', () => {
     expect(kbShortAge('2026-12-22T11:55:00.000Z', now)).toBe('5m');
     expect(kbShortAge('2026-12-22T09:00:00.000Z', now)).toBe('3h');
     expect(kbShortAge('2026-12-18T12:00:00.000Z', now)).toBe('4d');
+  });
+});
+
+describe('countKbSpacePages', () => {
+  it('counts pages per space and skips pages outside a space', () => {
+    const counts = countKbSpacePages([
+      { spaceId: 'help' },
+      { spaceId: 'help' },
+      { spaceId: 'team' },
+      { spaceId: null }
+    ]);
+
+    expect(counts.get('help')).toBe(2);
+    expect(counts.get('team')).toBe(1);
+    expect(counts.size).toBe(2);
   });
 });

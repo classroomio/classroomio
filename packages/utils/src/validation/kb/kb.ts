@@ -188,6 +188,12 @@ export const ZPublicKbSearchQuery = ZPublicKbPageQuery.extend({
   q: z.string().trim().min(1).max(100)
 });
 
+export const ZPublicKbPageFeedback = z.object({
+  visitorKey: z.uuid(),
+  helpful: z.boolean()
+});
+
+export type TPublicKbPageFeedback = z.infer<typeof ZPublicKbPageFeedback>;
 export type TListKbPagesQuery = z.infer<typeof ZListKbPagesQuery>;
 export type TCreateKbPageFromTemplate = z.infer<typeof ZCreateKbPageFromTemplate>;
 export type TCreateKbPage = z.infer<typeof ZCreateKbPage>;

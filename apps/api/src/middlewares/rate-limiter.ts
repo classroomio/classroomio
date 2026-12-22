@@ -221,3 +221,11 @@ export const signOutRateLimiter = createRateLimiter({
   maxRequests: 20,
   keyGenerator: endpointKeyGenerator('sign-out')
 });
+
+/**
+ * Help site "Did this answer your question?" budget: 30 answers per minute per user, or per IP when signed out.
+ */
+export const kbPageFeedbackRateLimiter = createRateLimiter({
+  maxRequests: 30,
+  keyGenerator: endpointKeyGenerator('kb-page-feedback')
+});

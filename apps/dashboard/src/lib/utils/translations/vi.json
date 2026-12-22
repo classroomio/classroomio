@@ -10174,7 +10174,8 @@
       "created_activity": "{name} đã tạo · {time}",
       "verified_activity": "{name} đã xác minh · {time}",
       "view_history": "Xem lịch sử",
-      "someone": "Ai đó"
+      "someone": "Ai đó",
+      "help_site_readers": "Người đọc trang trợ giúp"
     },
     "page_menu": {
       "move_to": "Chuyển đến…",
@@ -10216,6 +10217,187 @@
     },
     "slash": {
       "link_to_page": "Liên kết tới trang"
+    },
+    "site": {
+      "help_center": "Trung tâm trợ giúp",
+      "hero_title": "Chúng tôi có thể giúp gì?",
+      "search_placeholder": "Tìm bài viết",
+      "search_count": "Tìm trong {count} bài viết",
+      "no_results": "Không có bài viết phù hợp",
+      "article_count": "{count} bài viết",
+      "articles": "Bài viết",
+      "articles_in_section": "Bài viết trong mục này",
+      "browse": "Duyệt bài viết",
+      "back_to": "Quay lại {title}",
+      "show_path": "Hiện đường dẫn đầy đủ",
+      "previous": "Trước",
+      "next": "Tiếp",
+      "empty_title": "Chưa có bài viết công khai",
+      "empty_description": "Các trang được chia sẻ công khai từ cơ sở kiến thức sẽ hiển thị ở đây.",
+      "academy_link": "Đến học viện",
+      "searching": "Đang tìm…",
+      "did_you_mean": "Có phải bạn muốn tìm",
+      "hero_greeting": "Chào {name}, chúng tôi có thể giúp gì?",
+      "hero_subtitle": "Tìm trong {count} bài viết hoặc duyệt một chủ đề bên dưới.",
+      "popular": "Phổ biến:",
+      "support_title": "Vẫn cần trợ giúp?",
+      "support_description": "Không tìm thấy điều bạn cần? Đội ngũ của chúng tôi sẵn lòng hỗ trợ.",
+      "support_action": "Liên hệ hỗ trợ",
+      "on_this_page": "Trên trang này",
+      "verified_by": "Đã xác minh bởi {name}",
+      "palette": {
+        "placeholder": "Tìm trang trợ giúp…",
+        "popular": "Phổ biến",
+        "pages": "Trang",
+        "open": "Mở",
+        "close": "Đóng"
+      },
+      "feedback": {
+        "question": "Bài viết này có trả lời câu hỏi của bạn không?",
+        "yes": "Có",
+        "no": "Không",
+        "thanks": "Cảm ơn. Câu trả lời của bạn được gửi đến chủ sở hữu trang."
+      },
+      "learn": {
+        "title": "Học nội dung này trong một khóa học",
+        "course": "{title} · {count, plural, one {# bài học} other {# bài học}}",
+        "start": "Bắt đầu khóa học"
+      },
+      "members": {
+        "locked": "Đăng nhập để xem thêm {count, plural, one {# trang} other {# trang}} dành cho thành viên của {name}.",
+        "sign_in": "Đăng nhập",
+        "badge": "Thành viên",
+        "members_only": "Chỉ thành viên"
+      }
+    },
+    "appearance": {
+      "page_title": "Giao diện trung tâm trợ giúp - ClassroomIO",
+      "heading": "Giao diện trung tâm trợ giúp",
+      "description": "Chọn cách các trang cơ sở kiến thức công khai hiển thị trên trang web học viện của bạn.",
+      "open_site": "Mở trung tâm trợ giúp",
+      "save": "Lưu",
+      "saved": "Đã lưu giao diện trung tâm trợ giúp",
+      "save_invalid": "Kiểm tra cài đặt trung tâm trợ giúp và thử lại",
+      "unsaved": "Thay đổi chưa lưu",
+      "layout": {
+        "heading": "Bố cục",
+        "hub": {
+          "title": "Trung tâm trợ giúp",
+          "description": "Trang chủ ưu tiên tìm kiếm với các thẻ chủ đề. Phù hợp nhất với đa số học viện."
+        },
+        "docs": {
+          "title": "Tài liệu",
+          "description": "Thanh bên liệt kê mọi bài viết, dành cho tài liệu tham khảo chuyên sâu."
+        },
+        "section": {
+          "title": "Tập trung theo mục",
+          "description": "Chỉ hiển thị các bài viết trong mục hiện tại bên cạnh trang."
+        },
+        "page": {
+          "title": "Trang",
+          "description": "Một trang dễ đọc có ảnh bìa và không có điều hướng bên."
+        }
+      },
+      "theme": {
+        "heading": "Chủ đề",
+        "match_academy": "Giống trang web học viện",
+        "match_academy_description": "Dùng cùng chủ đề với trang đích của bạn.",
+        "custom_accent": "Màu nhấn tùy chỉnh",
+        "accent": "Màu nhấn"
+      },
+      "breadcrumbs": {
+        "heading": "Đường dẫn điều hướng",
+        "auto": {
+          "title": "Tự động",
+          "description": "Đường dẫn đầy đủ trên màn hình rộng, rút gọn khi sâu, liên kết quay lại trên điện thoại."
+        },
+        "full": {
+          "title": "Đường dẫn đầy đủ",
+          "description": "Luôn hiển thị mọi trang cha."
+        },
+        "collapsed": {
+          "title": "Thu gọn",
+          "description": "Hiển thị trung tâm trợ giúp và trang cha, thu gọn phần giữa."
+        },
+        "back": {
+          "title": "Liên kết quay lại",
+          "description": "Chỉ hiển thị liên kết đến trang cha."
+        }
+      },
+      "device": {
+        "desktop": "Xem trước trên máy tính",
+        "tablet": "Xem trước trên máy tính bảng",
+        "phone": "Xem trước trên điện thoại"
+      },
+      "home": {
+        "heading": "Trang chủ",
+        "hero": "Nền phần đầu trang",
+        "hero_gradient": "Chuyển màu nhấn",
+        "hero_image": "Ảnh bìa",
+        "hero_plain": "Trơn",
+        "hero_image_pick": "Chọn ảnh bìa",
+        "colorful_topics": "Tô màu từng chủ đề",
+        "colorful_topics_description": "Gán cho mỗi thẻ chủ đề một màu riêng để người đọc nhận ra ngay.",
+        "greeting": "Chào học viên đã đăng nhập bằng tên",
+        "popular_searches": "Tìm kiếm phổ biến",
+        "popular_searches_description": "Tối đa 6 từ khóa, phân tách bằng dấu phẩy. Chúng hiển thị dưới dạng lối tắt bên dưới ô tìm kiếm.",
+        "support_url": "Liên kết hỗ trợ",
+        "support_url_description": "Liên kết https:// hoặc mailto: cho thẻ \"Vẫn cần trợ giúp?\". Để trống để ẩn thẻ.",
+        "support_url_invalid": "Dùng liên kết bắt đầu bằng https:// hoặc mailto:",
+        "popular_searches_placeholder": "Hoàn tiền, Chứng chỉ, Đặt lại mật khẩu",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Trang trợ giúp",
+      "heading": "Trang trợ giúp",
+      "description": "Xuất bản cơ sở kiến thức thành một trang web mà khách hàng và học viên có thể tìm kiếm và đọc.",
+      "view_site": "Xem trang",
+      "saved": "Đã lưu cài đặt trang trợ giúp",
+      "soon": "Sắp ra mắt",
+      "address": {
+        "heading": "Địa chỉ",
+        "path": "Đường dẫn",
+        "url": "Trang trợ giúp của bạn:",
+        "path_invalid": "Dùng từ 1 đến 40 chữ thường, số hoặc dấu gạch ngang, và không trùng đường dẫn học viện đã dùng, như courses hoặc login.",
+        "name": "Tên trang",
+        "name_description": "Hiển thị ở đầu trang cạnh tên học viện của bạn.",
+        "custom_domain": "Trang trợ giúp nằm trên địa chỉ học viện của bạn. Tên miền tùy chỉnh sẽ có sau."
+      },
+      "features": {
+        "heading": "Trên trang",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Người đọc có thể đặt câu hỏi. Câu trả lời chỉ dùng các trang người đọc đó xem được và liên kết đến từng trang.",
+        "related_courses": "Khóa học liên quan",
+        "related_courses_description": "Khi một bài học trích dẫn một trang, trang đó liên kết đến khóa học ấy.",
+        "show_updated": "Hiển thị thời điểm trang được cập nhật lần cuối",
+        "show_updated_description": "Các trang đã xác minh cũng hiển thị người xác minh."
+      },
+      "appearance": {
+        "heading": "Giao diện",
+        "title": "Chủ đề, bố cục và trang chủ",
+        "description": "Chọn chủ đề, bố cục, phần đầu trang và liên kết hỗ trợ cho trang trợ giúp của bạn.",
+        "edit": "Chỉnh sửa giao diện"
+      },
+      "readers": {
+        "heading": "Ai có thể đọc từng không gian",
+        "description": "Mỗi không gian quyết định ai có thể đọc các trang của nó. Không gian đặt là Bất kỳ ai sẽ được đăng trên trang trợ giúp của bạn.",
+        "pages": "{count, plural, one {# trang} other {# trang}}",
+        "empty": "Chưa có không gian nào.",
+        "open_kb": "Tạo một không gian trong Cơ sở kiến thức",
+        "saved": "Đã cập nhật người đọc"
+      }
+    },
+    "public": {
+      "outline": "Trang",
+      "subpages": "Trong mục này",
+      "updated": "Cập nhật {time}",
+      "by": "bởi {name}",
+      "empty_title": "Chưa có gì ở đây",
+      "empty_description": "Trang này chưa có nội dung được xuất bản."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# người đọc} other {# người đọc}} thấy hữu ích · {notHelpful} người thì không"
     }
   }
 }

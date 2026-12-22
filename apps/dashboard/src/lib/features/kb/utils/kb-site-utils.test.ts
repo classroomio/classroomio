@@ -12,6 +12,10 @@ import {
   suggestKbSitePages,
   getKbSiteTopicColor,
   getKbSiteSummary,
+  getKbSiteBasePath,
+  getKbSiteMemberAccess,
+  getKbSiteStarterPages,
+  prepareKbSiteArticle,
   type KbSitePageItem
 } from './kb-site-utils';
 
@@ -122,5 +126,64 @@ describe('getKbSiteSummary', () => {
   it('keeps the first sentence', () => {
     expect(getKbSiteSummary('Set up your account. Start here New to the academy?')).toBe('Set up your account.');
     expect(getKbSiteSummary('No full stop')).toBe('No full stop');
+  });
+});
+
+describe('getKbSiteStarterPages', () => {
+  const index = buildKbSiteIndex([
+    { id: 'billing', parentId: null, title: 'Billing', slug: 'billing', sortOrder: 0, icon: null, excerpt: '' },
+    { id: 'refunds', parentId: 'billing', title: 'Refunds', slug: 'refunds', sortOrder: 0, icon: null, excerpt: '' }
+  ]);
+
+  it('lists popular pages that are on the site', () => {
+    expect(getKbSiteStarterPages(index, ['gone', 'refunds'])).toEqual({
+      kind: 'popular',
+      pages: [index.byId.get('refunds')]
+    });
+  });
+
+  it('falls back to reading order without views', () => {
+    expect(getKbSiteStarterPages(index, []).pages.map((node) => node.id)).toEqual(['billing', 'refunds']);
+  });
+});
+
+describe('prepareKbSiteArticle', () => {
+  it('gives headings unique ids across blocks and lists them in order', () => {
+    const { blocks, outline } = prepareKbSiteArticle([
+      { id: 'a', type: 'note', data: {}, content: '<h2>Setup</h2><p>One</p>' },
+      { id: 'b', type: 'video', data: {}, content: null },
+      { id: 'c', type: 'note', data: {}, content: '<h2>Setup</h2><h3>Details</h3>' }
+    ]);
+
+    expect(outline.map((item) => item.id)).toEqual(['setup', 'setup-2', 'details']);
+    expect(blocks[0].content).toContain('id="setup"');
+    expect(blocks[1].content).toBe('');
+  });
+});
+
+describe('getKbSiteBasePath', () => {
+  it('builds the root path from the address', () => {
+    expect(getKbSiteBasePath({ address: { path: 'docs', name: null } })).toBe('/docs');
+  });
+});
+
+describe('getKbSiteMemberAccess', () => {
+  const spaces = [
+    { id: 'help', visibility: 'anyone' },
+    { id: 'handbook', visibility: 'members' }
+  ];
+
+  it('tells a visitor how many member pages sign-in unlocks', () => {
+    expect(getKbSiteMemberAccess({ readerScope: 'anonymous', hiddenMemberPageCount: 3, spaces })).toEqual({
+      memberSpaceIds: [],
+      lockedPageCount: 3
+    });
+  });
+
+  it('marks member spaces for a signed-in member', () => {
+    expect(getKbSiteMemberAccess({ readerScope: 'member', hiddenMemberPageCount: 0, spaces })).toEqual({
+      memberSpaceIds: ['handbook'],
+      lockedPageCount: 0
+    });
   });
 });

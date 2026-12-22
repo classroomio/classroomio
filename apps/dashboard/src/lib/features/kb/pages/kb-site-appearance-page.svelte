@@ -41,7 +41,7 @@
   import KbSiteArticleBody from '../components/site/kb-site-article-body.svelte';
   import KbSiteView from '../components/site/kb-site-view.svelte';
   import { KB_PAGE_COVERS, kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
-  import { resolveKbSiteTheme } from '../utils/kb-site-utils';
+  import { getKbSiteBasePath, prepareKbSiteArticle, resolveKbSiteTheme } from '../utils/kb-site-utils';
 
   type PreviewDevice = 'desktop' | 'tablet' | 'phone';
 
@@ -70,7 +70,9 @@
   const previewCoverUrl = $derived(
     previewPage ? (previewPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(previewPage.id).id)) : null
   );
-  const publicSiteUrl = $derived(`${$currentOrgDomain}/kb`);
+  const previewBasePath = $derived(getKbSiteBasePath(kbSiteApi.settings));
+  const publicSiteUrl = $derived(`${$currentOrgDomain}${previewBasePath}`);
+  const previewArticle = $derived(previewPage ? prepareKbSiteArticle(previewPage.blocks) : null);
   const previewOptions = $derived([
     { value: '', label: $t('kb.site.help_center') },
     ...kbSiteApi.pages.map((page) => ({ value: page.slug, label: page.title }))
@@ -472,7 +474,13 @@
         >
           {#snippet article()}
             {#if previewPage}
-              <KbSiteArticleBody kbPage={previewPage} />
+              <KbSiteArticleBody
+                kbPage={previewPage}
+                blocks={previewArticle?.blocks ?? []}
+                siteName={siteName ?? ''}
+                features={draft.features}
+                preview
+              />
             {/if}
           {/snippet}
           <KbSiteView
@@ -482,6 +490,10 @@
             settings={draft}
             {landingTheme}
             pages={kbSiteApi.pages}
+            basePath={previewBasePath}
+            popularPageIds={kbSiteApi.popularPageIds}
+            outline={previewArticle?.outline ?? []}
+            shortcuts={false}
             currentSlug={previewSlug}
             coverUrl={previewCoverUrl}
             articleHasContent={(previewPage?.blocks.length ?? 0) > 0}

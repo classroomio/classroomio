@@ -1,5 +1,11 @@
-import { ZPublicKbPageBySlugParam, ZPublicKbPageQuery, ZPublicKbSearchQuery } from '@cio/utils/validation/kb';
-import { getPublicKbPageService } from '@api/services/kb/public-kb-page';
+import {
+  ZPublicKbPageBySlugParam,
+  ZPublicKbPageFeedback,
+  ZPublicKbPageQuery,
+  ZPublicKbSearchQuery
+} from '@cio/utils/validation/kb';
+import { kbPageFeedbackRateLimiter } from '@api/middlewares/rate-limiter';
+import { getPublicKbPageService, recordPublicKbPageFeedbackService } from '@api/services/kb/public-kb-page';
 import { getPublicKbSiteService, searchPublicKbSiteService } from '@api/services/kb/site';
 import { Hono } from '@api/utils/hono';
 import { handleError } from '@api/utils/errors';
@@ -61,6 +67,42 @@ export const publicKbPageRouter = new Hono()
         return c.json({ success: true as const, data: kbPage });
       } catch (error) {
         return handleError(c, error, 'Failed to load public page');
+      }
+    }
+  )
+  .post(
+    '/:kbPageSlug/feedback',
+    kbPageFeedbackRateLimiter,
+    zValidator('param', ZPublicKbPageBySlugParam),
+    zValidator('query', ZPublicKbPageQuery),
+    zValidator('json', ZPublicKbPageFeedback),
+    async (c) => {
+      try {
+        const { kbPageSlug } = c.req.valid('param');
+        const { siteName } = c.req.valid('query');
+        const { visitorKey, helpful } = c.req.valid('json');
+        const recorded = await recordPublicKbPageFeedbackService(
+          siteName,
+          kbPageSlug,
+          visitorKey,
+          helpful,
+          c.get('orgRoles')
+        );
+
+        if (!recorded) {
+          return c.json(
+            {
+              success: false as const,
+              error: 'Public page not found',
+              code: 'KB_PAGE_NOT_FOUND'
+            },
+            404
+          );
+        }
+
+        return c.json({ success: true as const, data: { helpful } });
+      } catch (error) {
+        return handleError(c, error, 'Failed to record page feedback');
       }
     }
   );

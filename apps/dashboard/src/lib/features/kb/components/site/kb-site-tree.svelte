@@ -5,9 +5,10 @@
   type Props = {
     roots: KbSiteNode[];
     activePath: KbSiteNode[];
+    basePath: string;
   };
 
-  let { roots, activePath }: Props = $props();
+  let { roots, activePath, basePath }: Props = $props();
 
   const activeIds = $derived(new Set(activePath.map((node) => node.id)));
   const activeId = $derived(activePath[activePath.length - 1]?.id ?? null);
@@ -19,9 +20,9 @@
       {@const open = activeIds.has(node.id) && node.children.length > 0}
       <li>
         <a
-          href={`/kb/${node.slug}`}
+          href={`${basePath}/${node.slug}`}
           data-kb-link={node.slug}
-          class="flex items-center gap-1 rounded-md py-1.5 pr-2 text-sm hover:bg-[var(--landing-card-soft)]"
+          class="flex items-center gap-1 rounded-md py-1 pr-2 text-[13px] hover:bg-[var(--landing-card-soft)]"
           class:font-medium={node.id === activeId}
           class:text-[var(--landing-accent)]={node.id === activeId}
           style:padding-left={`${0.25 + depth * 0.75}rem`}
@@ -42,11 +43,11 @@
   </ul>
 {/snippet}
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-4">
   {#each roots as root (root.id)}
     <div>
       <a
-        href={`/kb/${root.slug}`}
+        href={`${basePath}/${root.slug}`}
         data-kb-link={root.slug}
         class="mb-1 block px-1 text-xs font-semibold tracking-wide text-[var(--landing-fg-muted)] uppercase hover:text-[var(--landing-fg)]"
         class:text-[var(--landing-accent)]={root.id === activeId}

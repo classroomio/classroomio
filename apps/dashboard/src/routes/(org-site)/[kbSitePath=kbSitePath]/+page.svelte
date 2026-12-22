@@ -2,11 +2,14 @@
   import { OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
   import { appInitApi } from '$features/app/init.svelte';
   import KbSiteView from '$features/kb/components/site/kb-site-view.svelte';
+  import { getKbSiteMemberAccess } from '$features/kb/utils/kb-site-utils';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { profile, user } from '$lib/utils/store/user';
 
   let { data } = $props();
+
+  const memberAccess = $derived(getKbSiteMemberAccess(data.site));
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({ org: data.org, locals: data.locals, user: $user, appInitApi })
@@ -33,6 +36,10 @@
   settings={data.site.settings}
   landingTheme={data.landingTheme}
   pages={data.site.pages}
+  basePath={data.basePath}
+  popularPageIds={data.site.popularPageIds}
+  memberSpaceIds={memberAccess.memberSpaceIds}
+  lockedPageCount={memberAccess.lockedPageCount}
   {authAction}
   {learnerAccount}
   {footer}

@@ -12,10 +12,11 @@
     siteName: string;
     index: KbSiteIndex;
     pageCount: number;
+    basePath: string;
     variant?: 'hero' | 'compact';
   };
 
-  let { siteName, index, pageCount, variant = 'compact' }: Props = $props();
+  let { siteName, index, pageCount, basePath, variant = 'compact' }: Props = $props();
 
   const searchApi = new KbSiteSearchApi();
   const debounced = new DebouncedSearch({ delayMs: 200, onApply: (value) => searchApi.search(siteName, value) });
@@ -135,7 +136,7 @@
       {#each searchApi.results as result, resultIndex (result.id)}
         {@const collection = collectionTitle(result.id)}
         <a
-          href={`/kb/${result.slug}`}
+          href={`${basePath}/${result.slug}`}
           data-kb-link={result.slug}
           role="option"
           aria-selected={resultIndex === activeIndex}
@@ -175,7 +176,7 @@
           <p class="px-4 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{$t('kb.site.did_you_mean')}</p>
           {#each suggestions as suggestion (suggestion.id)}
             <a
-              href={`/kb/${suggestion.slug}`}
+              href={`${basePath}/${suggestion.slug}`}
               data-kb-link={suggestion.slug}
               class="flex items-center gap-3 px-4 py-2 text-sm text-[var(--landing-fg)] hover:bg-[var(--landing-card-soft)]"
               onclick={handleResultClick}

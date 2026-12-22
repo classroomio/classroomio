@@ -10046,7 +10046,8 @@
       "created_activity": "{name} oluşturdu · {time}",
       "verified_activity": "{name} doğruladı · {time}",
       "view_history": "Geçmişi görüntüle",
-      "someone": "Biri"
+      "someone": "Biri",
+      "help_site_readers": "Yardım sitesi okuyucuları"
     },
     "page_menu": {
       "move_to": "Şuraya taşı…",
@@ -10088,6 +10089,187 @@
     },
     "slash": {
       "link_to_page": "Sayfaya bağlantı ver"
+    },
+    "site": {
+      "help_center": "Yardım merkezi",
+      "hero_title": "Nasıl yardımcı olabiliriz?",
+      "search_placeholder": "Makalelerde ara",
+      "search_count": "{count} makalede ara",
+      "no_results": "Eşleşen makale yok",
+      "article_count": "{count} makale",
+      "articles": "Makaleler",
+      "articles_in_section": "Bu bölümdeki makaleler",
+      "browse": "Makalelere göz at",
+      "back_to": "{title} sayfasına dön",
+      "show_path": "Tam yolu göster",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "empty_title": "Henüz herkese açık makale yok",
+      "empty_description": "Bilgi bankasından herkese açık paylaşılan sayfalar burada görünür.",
+      "academy_link": "Akademiye git",
+      "searching": "Aranıyor…",
+      "did_you_mean": "Bunu mu demek istediniz",
+      "hero_greeting": "Merhaba {name}, nasıl yardımcı olabiliriz?",
+      "hero_subtitle": "{count} makalede arayın veya aşağıdan bir konuya göz atın.",
+      "popular": "Popüler:",
+      "support_title": "Hâlâ yardıma mı ihtiyacınız var?",
+      "support_description": "Aradığınızı bulamadınız mı? Ekibimiz yardımcı olmaktan memnuniyet duyar.",
+      "support_action": "Destekle iletişime geç",
+      "on_this_page": "Bu sayfada",
+      "verified_by": "{name} tarafından doğrulandı",
+      "palette": {
+        "placeholder": "Yardım sayfalarında ara…",
+        "popular": "Popüler",
+        "pages": "Sayfalar",
+        "open": "Aç",
+        "close": "Kapat"
+      },
+      "feedback": {
+        "question": "Bu, sorunuzu yanıtladı mı?",
+        "yes": "Evet",
+        "no": "Hayır",
+        "thanks": "Teşekkürler. Yanıtınız sayfa sahibine iletilir."
+      },
+      "learn": {
+        "title": "Bunu bir kursta öğrenin",
+        "course": "{title} · {count, plural, one {# ders} other {# ders}}",
+        "start": "Kursa başla"
+      },
+      "members": {
+        "locked": "{name} üyelerine özel {count, plural, one {# sayfa daha} other {# sayfa daha}} görmek için giriş yapın.",
+        "sign_in": "Giriş yap",
+        "badge": "Üyeler",
+        "members_only": "Yalnızca üyeler"
+      }
+    },
+    "appearance": {
+      "page_title": "Yardım merkezi görünümü - ClassroomIO",
+      "heading": "Yardım merkezi görünümü",
+      "description": "Herkese açık bilgi bankası sayfalarının akademi sitenizde nasıl görüneceğini seçin.",
+      "open_site": "Yardım merkezini aç",
+      "save": "Kaydet",
+      "saved": "Yardım merkezi görünümü kaydedildi",
+      "save_invalid": "Yardım merkezi ayarlarını kontrol edip tekrar deneyin",
+      "unsaved": "Kaydedilmemiş değişiklikler",
+      "layout": {
+        "heading": "Düzen",
+        "hub": {
+          "title": "Yardım merkezi",
+          "description": "Konu kartlarıyla arama odaklı bir ana sayfa. Çoğu akademi için en iyisi."
+        },
+        "docs": {
+          "title": "Dokümanlar",
+          "description": "Tüm makaleleri içeren bir kenar çubuğu, kapsamlı başvuru içerikleri için."
+        },
+        "section": {
+          "title": "Bölüm odağı",
+          "description": "Sayfanın yanında yalnızca geçerli bölümün makalelerini gösterir."
+        },
+        "page": {
+          "title": "Sayfa",
+          "description": "Kapaklı, yan gezinmesi olmayan tek ve okunaklı bir sayfa."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Akademi sitesiyle aynı",
+        "match_academy_description": "Açılış sayfanızla aynı temayı kullanın.",
+        "custom_accent": "Özel vurgu rengi",
+        "accent": "Vurgu rengi"
+      },
+      "breadcrumbs": {
+        "heading": "İçerik haritası",
+        "auto": {
+          "title": "Otomatik",
+          "description": "Geniş ekranlarda tam yol, derinleşince kısaltılmış, telefonlarda geri bağlantısı."
+        },
+        "full": {
+          "title": "Tam yol",
+          "description": "Her zaman tüm üst sayfaları göster."
+        },
+        "collapsed": {
+          "title": "Daraltılmış",
+          "description": "Yardım merkezini ve üst sayfayı göster, aradakileri daralt."
+        },
+        "back": {
+          "title": "Geri bağlantısı",
+          "description": "Yalnızca üst sayfaya bir bağlantı göster."
+        }
+      },
+      "device": {
+        "desktop": "Masaüstü önizlemesi",
+        "tablet": "Tablet önizlemesi",
+        "phone": "Telefon önizlemesi"
+      },
+      "home": {
+        "heading": "Ana sayfa",
+        "hero": "Hero arka planı",
+        "hero_gradient": "Vurgu gradyanı",
+        "hero_image": "Kapak görseli",
+        "hero_plain": "Düz",
+        "hero_image_pick": "Kapak seç",
+        "colorful_topics": "Her konuyu renklendir",
+        "colorful_topics_description": "Okuyucuların bir bakışta fark etmesi için her konu kartına kendi rengini verin.",
+        "greeting": "Giriş yapmış öğrencileri adlarıyla karşıla",
+        "popular_searches": "Popüler aramalar",
+        "popular_searches_description": "Virgülle ayrılmış en fazla 6 terim. Arama kutusunun altında kısayol olarak görünürler.",
+        "support_url": "Destek bağlantısı",
+        "support_url_description": "\"Hâlâ yardıma mı ihtiyacınız var?\" kartı için bir https:// veya mailto: bağlantısı. Kartı gizlemek için boş bırakın.",
+        "support_url_invalid": "https:// veya mailto: ile başlayan bir bağlantı kullanın",
+        "popular_searches_placeholder": "İadeler, Sertifikalar, Şifre sıfırlama",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Yardım sitesi",
+      "heading": "Yardım sitesi",
+      "description": "Bilgi bankanızı, müşterilerinizin ve öğrencilerinizin arayıp okuyabileceği bir site olarak yayınlayın.",
+      "view_site": "Siteyi görüntüle",
+      "saved": "Yardım sitesi ayarları kaydedildi",
+      "soon": "Yakında",
+      "address": {
+        "heading": "Adres",
+        "path": "Yol",
+        "url": "Yardım siteniz:",
+        "path_invalid": "1 ile 40 arasında küçük harf, rakam veya kısa çizgi kullanın; courses veya login gibi akademinizin zaten kullandığı bir yol olmasın.",
+        "name": "Site adı",
+        "name_description": "Site başlığında akademi adınızın yanında gösterilir.",
+        "custom_domain": "Yardım sitesi akademi adresinizde yer alır. Özel alan adları daha sonra gelecek."
+      },
+      "features": {
+        "heading": "Sitede",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Okuyucular soru sorabilir. Yanıtlar yalnızca o okuyucunun görebildiği sayfaları kullanır ve her birine bağlantı verir.",
+        "related_courses": "İlgili kurslar",
+        "related_courses_description": "Bir ders bir sayfaya atıf yaptığında, sayfa o kursa bağlantı verir.",
+        "show_updated": "Sayfanın son güncellenme zamanını göster",
+        "show_updated_description": "Doğrulanmış sayfalar, onları kimin doğruladığını da gösterir."
+      },
+      "appearance": {
+        "heading": "Görünüm",
+        "title": "Tema, düzen ve ana sayfa",
+        "description": "Yardım sitenizin temasını, düzenini, hero alanını ve destek bağlantısını seçin.",
+        "edit": "Görünümü düzenle"
+      },
+      "readers": {
+        "heading": "Her alanı kimler okuyabilir",
+        "description": "Her alan, sayfalarını kimin okuyabileceğine karar verir. Herkes olarak ayarlanan alanlar yardım sitenizde yayınlanır.",
+        "pages": "{count, plural, one {# sayfa} other {# sayfa}}",
+        "empty": "Henüz alan yok.",
+        "open_kb": "Bilgi bankasında bir tane oluşturun",
+        "saved": "Okuyucular güncellendi"
+      }
+    },
+    "public": {
+      "outline": "Sayfalar",
+      "subpages": "Bu bölümde",
+      "updated": "{time} güncellendi",
+      "by": "{name} tarafından",
+      "empty_title": "Burada henüz bir şey yok",
+      "empty_description": "Bu sayfanın henüz yayınlanmış içeriği yok."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# okuyucu} other {# okuyucu}} bunu faydalı buldu · {notHelpful} bulmadı"
     }
   }
 }

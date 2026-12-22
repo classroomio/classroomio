@@ -10174,7 +10174,8 @@
       "created_activity": "{name} utworzył(a) · {time}",
       "verified_activity": "{name} zweryfikował(a) · {time}",
       "view_history": "Pokaż historię",
-      "someone": "Ktoś"
+      "someone": "Ktoś",
+      "help_site_readers": "Czytelnicy witryny pomocy"
     },
     "page_menu": {
       "move_to": "Przenieś do…",
@@ -10216,6 +10217,187 @@
     },
     "slash": {
       "link_to_page": "Link do strony"
+    },
+    "site": {
+      "help_center": "Centrum pomocy",
+      "hero_title": "Jak możemy pomóc?",
+      "search_placeholder": "Szukaj artykułów",
+      "search_count": "Przeszukaj artykuły ({count})",
+      "no_results": "Brak pasujących artykułów",
+      "article_count": "Artykuły: {count}",
+      "articles": "Artykuły",
+      "articles_in_section": "Artykuły w tej sekcji",
+      "browse": "Przeglądaj artykuły",
+      "back_to": "Wróć do {title}",
+      "show_path": "Pokaż pełną ścieżkę",
+      "previous": "Poprzedni",
+      "next": "Następny",
+      "empty_title": "Brak publicznych artykułów",
+      "empty_description": "Tu pojawiają się strony udostępnione publicznie z bazy wiedzy.",
+      "academy_link": "Przejdź do akademii",
+      "searching": "Wyszukiwanie…",
+      "did_you_mean": "Czy chodziło Ci o",
+      "hero_greeting": "Cześć {name}, jak możemy pomóc?",
+      "hero_subtitle": "Przeszukaj artykuły ({count}) lub wybierz temat poniżej.",
+      "popular": "Popularne:",
+      "support_title": "Nadal potrzebujesz pomocy?",
+      "support_description": "Nie możesz znaleźć tego, czego szukasz? Nasz zespół chętnie pomoże.",
+      "support_action": "Skontaktuj się z pomocą",
+      "on_this_page": "Na tej stronie",
+      "verified_by": "Zweryfikowane przez {name}",
+      "palette": {
+        "placeholder": "Szukaj stron pomocy…",
+        "popular": "Popularne",
+        "pages": "Strony",
+        "open": "Otwórz",
+        "close": "Zamknij"
+      },
+      "feedback": {
+        "question": "Czy to odpowiada na Twoje pytanie?",
+        "yes": "Tak",
+        "no": "Nie",
+        "thanks": "Dziękujemy. Twoja odpowiedź trafi do właściciela strony."
+      },
+      "learn": {
+        "title": "Naucz się tego na kursie",
+        "course": "{title} · {count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
+        "start": "Rozpocznij kurs"
+      },
+      "members": {
+        "locked": "Zaloguj się, aby zobaczyć {count, plural, one {# dodatkową stronę} few {# dodatkowe strony} many {# dodatkowych stron} other {# dodatkowej strony}} dla członków {name}.",
+        "sign_in": "Zaloguj się",
+        "badge": "Członkowie",
+        "members_only": "Tylko dla członków"
+      }
+    },
+    "appearance": {
+      "page_title": "Wygląd centrum pomocy - ClassroomIO",
+      "heading": "Wygląd centrum pomocy",
+      "description": "Wybierz, jak publiczne strony bazy wiedzy wyglądają na stronie Twojej akademii.",
+      "open_site": "Otwórz centrum pomocy",
+      "save": "Zapisz",
+      "saved": "Zapisano wygląd centrum pomocy",
+      "save_invalid": "Sprawdź ustawienia centrum pomocy i spróbuj ponownie",
+      "unsaved": "Niezapisane zmiany",
+      "layout": {
+        "heading": "Układ",
+        "hub": {
+          "title": "Centrum pomocy",
+          "description": "Strona główna z wyszukiwarką i kartami tematów. Najlepsza dla większości akademii."
+        },
+        "docs": {
+          "title": "Dokumentacja",
+          "description": "Pasek boczny ze wszystkimi artykułami, dla obszernych materiałów referencyjnych."
+        },
+        "section": {
+          "title": "Widok sekcji",
+          "description": "Obok strony pokazuje tylko artykuły z bieżącej sekcji."
+        },
+        "page": {
+          "title": "Strona",
+          "description": "Jedna czytelna strona z okładką i bez nawigacji bocznej."
+        }
+      },
+      "theme": {
+        "heading": "Motyw",
+        "match_academy": "Jak strona akademii",
+        "match_academy_description": "Użyj tego samego motywu co strona główna.",
+        "custom_accent": "Własny kolor akcentu",
+        "accent": "Kolor akcentu"
+      },
+      "breadcrumbs": {
+        "heading": "Okruszki",
+        "auto": {
+          "title": "Automatycznie",
+          "description": "Pełna ścieżka na szerokich ekranach, skrócona przy głębokim zagnieżdżeniu, link wstecz na telefonach."
+        },
+        "full": {
+          "title": "Pełna ścieżka",
+          "description": "Zawsze pokazuj wszystkie strony nadrzędne."
+        },
+        "collapsed": {
+          "title": "Zwinięte",
+          "description": "Pokaż centrum pomocy i stronę nadrzędną, ze zwiniętym środkiem."
+        },
+        "back": {
+          "title": "Link wstecz",
+          "description": "Pokaż tylko link do strony nadrzędnej."
+        }
+      },
+      "device": {
+        "desktop": "Podgląd na komputerze",
+        "tablet": "Podgląd na tablecie",
+        "phone": "Podgląd na telefonie"
+      },
+      "home": {
+        "heading": "Strona główna",
+        "hero": "Tło nagłówka",
+        "hero_gradient": "Gradient akcentu",
+        "hero_image": "Obraz okładki",
+        "hero_plain": "Jednolite",
+        "hero_image_pick": "Wybierz okładkę",
+        "colorful_topics": "Koloruj każdy temat",
+        "colorful_topics_description": "Nadaj każdej karcie tematu własny kolor, aby czytelnicy od razu ją rozpoznali.",
+        "greeting": "Witaj zalogowanych uczniów po imieniu",
+        "popular_searches": "Popularne wyszukiwania",
+        "popular_searches_description": "Do 6 haseł oddzielonych przecinkami. Pojawiają się jako skróty pod polem wyszukiwania.",
+        "support_url": "Link do pomocy",
+        "support_url_description": "Link https:// lub mailto: dla karty „Nadal potrzebujesz pomocy?”. Zostaw puste, aby ukryć kartę.",
+        "support_url_invalid": "Użyj linku zaczynającego się od https:// lub mailto:",
+        "popular_searches_placeholder": "Zwroty, Certyfikaty, Resetowanie hasła",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Witryna pomocy",
+      "heading": "Witryna pomocy",
+      "description": "Opublikuj bazę wiedzy jako witrynę, którą klienci i uczniowie mogą przeszukiwać i czytać.",
+      "view_site": "Zobacz witrynę",
+      "saved": "Zapisano ustawienia witryny pomocy",
+      "soon": "Wkrótce",
+      "address": {
+        "heading": "Adres",
+        "path": "Ścieżka",
+        "url": "Twoja witryna pomocy:",
+        "path_invalid": "Użyj od 1 do 40 małych liter, cyfr lub łączników, i nie ścieżki używanej już przez akademię, np. courses lub login.",
+        "name": "Nazwa witryny",
+        "name_description": "Wyświetlana w nagłówku obok nazwy Twojej akademii.",
+        "custom_domain": "Witryna pomocy działa pod adresem Twojej akademii. Własne domeny pojawią się później."
+      },
+      "features": {
+        "heading": "W witrynie",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Czytelnicy mogą zadać pytanie. Odpowiedzi korzystają tylko ze stron, które ten czytelnik widzi, i linkują do każdej z nich.",
+        "related_courses": "Powiązane kursy",
+        "related_courses_description": "Gdy lekcja cytuje stronę, strona linkuje do tego kursu.",
+        "show_updated": "Pokazuj, kiedy strona była ostatnio aktualizowana",
+        "show_updated_description": "Zweryfikowane strony pokazują też, kto je zweryfikował."
+      },
+      "appearance": {
+        "heading": "Wygląd",
+        "title": "Motyw, układ i strona główna",
+        "description": "Wybierz motyw, układ, nagłówek i link do pomocy w witrynie pomocy.",
+        "edit": "Edytuj wygląd"
+      },
+      "readers": {
+        "heading": "Kto może czytać każdą przestrzeń",
+        "description": "Każda przestrzeń decyduje, kto może czytać jej strony. Przestrzenie ustawione na Każdy są publikowane w Twoim centrum pomocy.",
+        "pages": "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}}",
+        "empty": "Brak przestrzeni.",
+        "open_kb": "Utwórz ją w bazie wiedzy",
+        "saved": "Czytelnicy zaktualizowani"
+      }
+    },
+    "public": {
+      "outline": "Strony",
+      "subpages": "W tej sekcji",
+      "updated": "Zaktualizowano {time}",
+      "by": "autor: {name}",
+      "empty_title": "Nic tu jeszcze nie ma",
+      "empty_description": "Ta strona nie ma jeszcze opublikowanej treści."
+    },
+    "page": {
+      "reader_feedback": "Pomocne dla: {helpful, plural, one {# czytelnik} few {# czytelnicy} many {# czytelników} other {# czytelnika}} · niepomocne: {notHelpful}"
     }
   }
 }

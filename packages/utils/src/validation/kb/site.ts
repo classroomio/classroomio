@@ -19,6 +19,96 @@ export const KB_SITE_THEMES = [
 export const KB_SITE_HERO_STYLES = ['gradient', 'image', 'plain'] as const;
 export const KB_SITE_MAX_POPULAR_SEARCHES = 6;
 
+export const KB_SITE_DEFAULT_PATH = 'help';
+export const KB_SITE_NAME_MAX_LENGTH = 60;
+
+/**
+ * First path segments the academy site already serves, so a help site address can never shadow them.
+ * Keep in step with the dashboard's top-level routes and static folders and the tenant router prefixes.
+ */
+export const KB_SITE_RESERVED_PATHS = [
+  '404',
+  'activity',
+  'api',
+  'ask',
+  'auth-failed',
+  'claim',
+  'cohorts',
+  'course',
+  'courses',
+  'csp-report',
+  'dashboard',
+  'discussions',
+  'embeds',
+  'fonts',
+  'forgot',
+  'hls',
+  'home',
+  'images',
+  'ingest',
+  'invite',
+  'join-academy',
+  'js',
+  'kb',
+  'learning-paths',
+  'lms',
+  'login',
+  'logout',
+  'mcp',
+  'oauth',
+  'onboarding',
+  'org',
+  'organizations',
+  'pages',
+  'paths',
+  'people',
+  'profile',
+  'proxy',
+  'reset',
+  'signup',
+  'student-home',
+  't',
+  'verify',
+  'verify-email-error',
+  'widget-preview',
+  'widgets',
+  'zohoverify'
+] as const;
+
+const KB_SITE_PATH_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
+/** Whether a path segment can be a help site address: a short lowercase slug the academy does not already use. */
+export function isKbSitePathAvailable(path: string): boolean {
+  if (!KB_SITE_PATH_PATTERN.test(path)) return false;
+  if (path.startsWith('api')) return false;
+
+  return !(KB_SITE_RESERVED_PATHS as readonly string[]).includes(path);
+}
+
+export const ZKbSitePath = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine(isKbSitePathAvailable, { message: 'kb.site_settings.address.path_invalid' });
+
+/** Where the help site lives on the academy domain, and the name its header shows next to the academy name. */
+export const ZKbSiteAddress = z.object({
+  path: ZKbSitePath,
+  name: z
+    .string()
+    .trim()
+    .max(KB_SITE_NAME_MAX_LENGTH)
+    .nullable()
+    .transform((name) => name || null)
+});
+
+/** What the public site shows besides the pages. Ask AI is stored now and read by the Ask AI feature. */
+export const ZKbSiteFeatures = z.object({
+  askAi: z.boolean(),
+  relatedCourses: z.boolean(),
+  showUpdated: z.boolean()
+});
+
 export const ZKbSiteLayout = z.enum(KB_SITE_LAYOUTS);
 export const ZKbSiteHeroStyle = z.enum(KB_SITE_HERO_STYLES);
 export const ZKbSiteBreadcrumbStyle = z.enum(KB_SITE_BREADCRUMB_STYLES);
@@ -57,7 +147,9 @@ export const ZKbSiteSettings = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/)
     .nullable(),
   breadcrumbs: ZKbSiteBreadcrumbStyle,
-  home: ZKbSiteHome
+  home: ZKbSiteHome,
+  address: ZKbSiteAddress,
+  features: ZKbSiteFeatures
 });
 
 export type TKbSiteLayout = z.infer<typeof ZKbSiteLayout>;
@@ -65,6 +157,8 @@ export type TKbSiteBreadcrumbStyle = z.infer<typeof ZKbSiteBreadcrumbStyle>;
 export type TKbSiteTheme = z.infer<typeof ZKbSiteTheme>;
 export type TKbSiteHeroStyle = z.infer<typeof ZKbSiteHeroStyle>;
 export type TKbSiteHome = z.infer<typeof ZKbSiteHome>;
+export type TKbSiteAddress = z.infer<typeof ZKbSiteAddress>;
+export type TKbSiteFeatures = z.infer<typeof ZKbSiteFeatures>;
 export type TKbSiteSettings = z.infer<typeof ZKbSiteSettings>;
 
 export const DEFAULT_KB_SITE_HOME: TKbSiteHome = {
@@ -76,13 +170,49 @@ export const DEFAULT_KB_SITE_HOME: TKbSiteHome = {
   supportUrl: null
 };
 
+export const DEFAULT_KB_SITE_ADDRESS: TKbSiteAddress = {
+  path: KB_SITE_DEFAULT_PATH,
+  name: null
+};
+
+export const DEFAULT_KB_SITE_FEATURES: TKbSiteFeatures = {
+  askAi: false,
+  relatedCourses: true,
+  showUpdated: true
+};
+
 export const DEFAULT_KB_SITE_SETTINGS: TKbSiteSettings = {
   layout: 'hub',
   theme: null,
   accent: null,
   breadcrumbs: 'auto',
-  home: DEFAULT_KB_SITE_HOME
+  home: DEFAULT_KB_SITE_HOME,
+  address: DEFAULT_KB_SITE_ADDRESS,
+  features: DEFAULT_KB_SITE_FEATURES
 };
+
+function normalizeKbSiteAddress(value: unknown): TKbSiteAddress {
+  const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const path = ZKbSitePath.safeParse(record.path);
+  const name = ZKbSiteAddress.shape.name.safeParse(record.name);
+
+  return {
+    path: path.success ? path.data : DEFAULT_KB_SITE_ADDRESS.path,
+    name: name.success ? name.data : DEFAULT_KB_SITE_ADDRESS.name
+  };
+}
+
+function normalizeKbSiteFeatures(value: unknown): TKbSiteFeatures {
+  const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const pick = (key: keyof TKbSiteFeatures) =>
+    typeof record[key] === 'boolean' ? (record[key] as boolean) : DEFAULT_KB_SITE_FEATURES[key];
+
+  return {
+    askAi: pick('askAi'),
+    relatedCourses: pick('relatedCourses'),
+    showUpdated: pick('showUpdated')
+  };
+}
 
 function normalizeKbSiteHome(value: unknown): TKbSiteHome {
   const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -120,6 +250,8 @@ export function normalizeKbSiteSettings(value: unknown): TKbSiteSettings {
     theme: theme.success ? theme.data : DEFAULT_KB_SITE_SETTINGS.theme,
     accent: accent.success ? accent.data : DEFAULT_KB_SITE_SETTINGS.accent,
     breadcrumbs: breadcrumbs.success ? breadcrumbs.data : DEFAULT_KB_SITE_SETTINGS.breadcrumbs,
-    home: normalizeKbSiteHome(record.home)
+    home: normalizeKbSiteHome(record.home),
+    address: normalizeKbSiteAddress(record.address),
+    features: normalizeKbSiteFeatures(record.features)
   };
 }

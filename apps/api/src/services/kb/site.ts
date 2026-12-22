@@ -2,6 +2,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getActiveOrganizationPlan, getOrganizationById, updateOrganization } from '@cio/db/queries/organization';
 import { getOrganizationIdBySiteName, getPublicKbSiteByOrgSiteName } from '@cio/db/queries/kb/public-kb-page';
 import { searchPublicKbPages } from '@cio/db/queries/kb/kb-page-search';
+import { listMostViewedKbPageIds } from '@cio/db/queries/kb/kb-page-feedback';
 import { isFreeLandingPageTheme } from '@cio/utils/constants';
 import { hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { normalizeKbSiteSettings, type TKbSiteSettings } from '@cio/utils/validation/kb';
@@ -79,14 +80,30 @@ export async function getPublicKbSiteService(siteName: string, orgRoles: KbReade
     landingTheme: site.org.landingTheme
   };
 
+  const popularPageIds = await listPopularPublicKbPageIds(
+    site.org.id,
+    site.pages.map((page) => page.id)
+  );
+
   return {
     org,
     settings,
     pages: site.pages,
     spaces: site.spaces,
     readerScope: site.readerScope,
-    hiddenMemberPageCount: site.hiddenMemberPageCount
+    hiddenMemberPageCount: site.hiddenMemberPageCount,
+    popularPageIds
   };
+}
+
+const KB_SITE_POPULAR_WINDOW_DAYS = 30;
+const KB_SITE_POPULAR_LIMIT = 6;
+
+/** The most viewed pages of the last 30 days that are on the help site, busiest first. */
+async function listPopularPublicKbPageIds(organizationId: string, publicPageIds: string[]) {
+  const since = new Date(Date.now() - KB_SITE_POPULAR_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  return listMostViewedKbPageIds(organizationId, publicPageIds, since, KB_SITE_POPULAR_LIMIT);
 }
 
 /** Searches the pages the reader may see on an academy's help site. Unknown sites return no results. */

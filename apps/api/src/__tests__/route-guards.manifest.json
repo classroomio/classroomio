@@ -469,6 +469,7 @@
   "org-site/public-kb-page.ts GET /": "(none)",
   "org-site/public-kb-page.ts GET /:kbPageSlug": "(none)",
   "org-site/public-kb-page.ts GET /search/pages": "(none)",
+  "org-site/public-kb-page.ts POST /:kbPageSlug/feedback": "kbPageFeedbackRateLimiter",
   "org-site/verify.ts GET /:code": "use:verifyRateLimiter",
   "organization/ai-tutor.ts GET /": "authMiddleware,orgMemberMiddleware",
   "organization/ai-tutor.ts PUT /": "authMiddleware,orgAdminMiddleware",
