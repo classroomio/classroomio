@@ -10208,7 +10208,7 @@
     },
     "palette": {
       "title": "Knowledge Base durchsuchen",
-      "placeholder": "Seiten suchen oder Befehl ausführen…",
+      "placeholder": "Seiten suchen, Befehl ausführen oder eine Frage stellen…",
       "recent": "Zuletzt",
       "pages": "Seiten",
       "actions": "Aktionen",
@@ -10219,7 +10219,17 @@
       "move": "Bewegen",
       "open": "Öffnen",
       "close": "Schließen",
-      "empty": "Keine Seiten oder Befehle gefunden."
+      "empty": "Keine Seiten oder Befehle gefunden.",
+      "ask_prefix": "Fragen:",
+      "ask_hint": "Antworten aus deinen Seiten",
+      "ask_footer": "Frag alles mit einem Fragezeichen",
+      "thinking": "Antwort wird gesucht",
+      "sources": "Quellen",
+      "closest_pages": "Ähnlichste Seiten",
+      "draft": "Entwurf",
+      "no_answer": "Keine deiner Seiten beantwortet das. Die ähnlichsten stehen unten. Wenn öfter danach gefragt wird, lohnt sich vielleicht eine Seite.",
+      "no_answer_empty": "Keine deiner Seiten beantwortet das. Wenn öfter danach gefragt wird, lohnt sich vielleicht eine Seite.",
+      "ask_error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal."
     },
     "slash": {
       "link_to_page": "Auf Seite verlinken"
@@ -10274,6 +10284,16 @@
         "sign_in": "Anmelden",
         "badge": "Mitglieder",
         "members_only": "Nur für Mitglieder"
+      },
+      "ask": {
+        "prefix": "Fragen:",
+        "footer": "Antworten stammen nur aus diesen Hilfeseiten",
+        "thinking": "Antwort wird gesucht",
+        "sources": "Quellen",
+        "no_answer": "Ich konnte das in den Hilfeseiten von {name} nicht finden.",
+        "contact_support": "Support kontaktieren",
+        "contact_support_hint": "Eine Person antwortet dir.",
+        "error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal."
       }
     },
     "appearance": {

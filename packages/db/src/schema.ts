@@ -4967,6 +4967,8 @@ export const courseEnrollmentGrant = pgTable(
 
 // ─── AI Token Usage ──────────────────────────────────────────────────────────
 
+export const aiUsageSource = pgEnum('ai_usage_source', ['course_ai', 'kb_ask_team', 'kb_ask_public']);
+
 export const aiTokenUsage = pgTable(
   'ai_token_usage',
   {
@@ -4978,8 +4980,9 @@ export const aiTokenUsage = pgTable(
       cache: 1
     }),
     orgId: uuid('org_id').notNull(),
-    userId: uuid('user_id').notNull(),
-    courseId: uuid('course_id').notNull(),
+    userId: uuid('user_id'),
+    courseId: uuid('course_id'),
+    source: aiUsageSource('source').notNull(),
     promptTokens: integer('prompt_tokens').notNull(),
     completionTokens: integer('completion_tokens').notNull(),
     costUnits: integer('cost_units'),
@@ -5566,6 +5569,8 @@ export const kbPageSharePermission = pgEnum('kb_page_share_permission', ['read',
 export const kbSpaceVisibility = pgEnum('kb_space_visibility', ['team', 'members', 'anyone']);
 
 export const kbPageStatus = pgEnum('kb_page_status', ['draft', 'published']);
+
+export const kbReaderScope = pgEnum('kb_reader_scope', ['anonymous', 'member', 'team']);
 
 export const kbSpace = pgTable(
   'kb_space',
@@ -6232,6 +6237,36 @@ export const kbPageTagAssignment = pgTable(
     index('idx_kb_page_tag_assignment_tag_id').on(table.tagId),
     index('idx_kb_page_tag_assignment_kb_page_id').on(table.kbPageId),
     unique('kb_page_tag_assignment_tag_kb_page_key').on(table.tagId, table.kbPageId)
+  ]
+);
+
+export const kbUnansweredQuestion = pgTable(
+  'kb_unanswered_question',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    question: text().notNull(),
+    readerScope: kbReaderScope('reader_scope').notNull(),
+    askedBy: uuid('asked_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_unanswered_question_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.askedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_unanswered_question_asked_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_unanswered_question_org_created').on(table.organizationId, table.createdAt)
   ]
 );
 

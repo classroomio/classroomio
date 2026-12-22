@@ -194,6 +194,13 @@ export const ZPublicKbPageFeedback = z.object({
 });
 
 export type TPublicKbPageFeedback = z.infer<typeof ZPublicKbPageFeedback>;
+
+export const KB_ASK_QUESTION_MAX_LENGTH = 300;
+
+export const ZKbAsk = z.object({
+  question: z.string().trim().min(2).max(KB_ASK_QUESTION_MAX_LENGTH)
+});
+
 export type TListKbPagesQuery = z.infer<typeof ZListKbPagesQuery>;
 export type TCreateKbPageFromTemplate = z.infer<typeof ZCreateKbPageFromTemplate>;
 export type TCreateKbPage = z.infer<typeof ZCreateKbPage>;
@@ -210,6 +217,7 @@ export type TConvertKbPageCourseLessonPart = z.infer<typeof ZConvertKbPageCourse
 export type TPublicKbPageBySlugParam = z.infer<typeof ZPublicKbPageBySlugParam>;
 export type TPublicKbPageQuery = z.infer<typeof ZPublicKbPageQuery>;
 export type TPublicKbSearchQuery = z.infer<typeof ZPublicKbSearchQuery>;
+export type TKbAsk = z.infer<typeof ZKbAsk>;
 export type TKbPageListScope = z.infer<typeof ZKbPageListScope>;
 export type TKbPageShareVisibility = z.infer<typeof ZKbPageShareVisibility>;
 export type TKbPageVideoAnchor = z.infer<typeof ZKbPageVideoAnchor>;

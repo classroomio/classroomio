@@ -9,7 +9,12 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { ErrorCodes } from '@api/utils/errors';
 import { RedisRateLimiter, type RateLimitResult } from '@api/utils/redis/limiter';
 import { isHlsPathTokenPath } from './cors';
-import { userKeyGenerator, activityRuntimeKeyGenerator, endpointKeyGenerator } from '../utils/redis/key-generators';
+import {
+  userKeyGenerator,
+  activityRuntimeKeyGenerator,
+  endpointKeyGenerator,
+  extractClientIp
+} from '../utils/redis/key-generators';
 import { isActivityContentPath } from '@cio/core/config/activity-content';
 import { env } from '@cio/core/config/env';
 import { secretsMatch } from '@api/utils/secret-compare';
@@ -228,4 +233,23 @@ export const signOutRateLimiter = createRateLimiter({
 export const kbPageFeedbackRateLimiter = createRateLimiter({
   maxRequests: 30,
   keyGenerator: endpointKeyGenerator('kb-page-feedback')
+});
+
+/**
+ * Help site Ask AI budget per visitor: 10 questions per minute per IP. Refuses when Redis cannot decide, because each
+ * question calls a paid model.
+ */
+export const kbSiteAskIpRateLimiter = createRateLimiter({
+  maxRequests: 10,
+  keyGenerator: (c) => `kb_site_ask_ip:${extractClientIp(c)}`,
+  failClosed: true,
+  scope: 'route'
+});
+
+/** Help site Ask AI budget per site: 120 questions per minute across all visitors of one help site. */
+export const kbSiteAskSiteRateLimiter = createRateLimiter({
+  maxRequests: 120,
+  keyGenerator: (c) => `kb_site_ask_site:${c.req.query('siteName') ?? ''}`,
+  failClosed: true,
+  scope: 'route'
 });

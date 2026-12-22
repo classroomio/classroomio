@@ -10,3 +10,4 @@ export * from './reader-scope';
 export * from './kb-page-feedback';
 export * from './kb-source';
 export * from './citation';
+export * from './kb-ask';

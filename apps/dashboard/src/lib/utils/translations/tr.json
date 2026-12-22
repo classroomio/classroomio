@@ -10080,7 +10080,7 @@
     },
     "palette": {
       "title": "Knowledge Base'de ara",
-      "placeholder": "Sayfa arayın veya komut çalıştırın…",
+      "placeholder": "Sayfalarda ara, komut çalıştır veya soru sor…",
       "recent": "Son kullanılanlar",
       "pages": "Sayfalar",
       "actions": "Eylemler",
@@ -10091,7 +10091,17 @@
       "move": "Gezin",
       "open": "Aç",
       "close": "Kapat",
-      "empty": "Eşleşen sayfa veya komut yok."
+      "empty": "Eşleşen sayfa veya komut yok.",
+      "ask_prefix": "Sor:",
+      "ask_hint": "Sayfalarınızdan yanıtlar",
+      "ask_footer": "Soru işaretiyle her şeyi sorun",
+      "thinking": "Yanıt aranıyor",
+      "sources": "Kaynaklar",
+      "closest_pages": "En yakın sayfalar",
+      "draft": "Taslak",
+      "no_answer": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. En yakın olanlar aşağıda. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
+      "no_answer_empty": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
+      "ask_error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
     },
     "slash": {
       "link_to_page": "Sayfaya bağlantı ver"
@@ -10146,6 +10156,16 @@
         "sign_in": "Giriş yap",
         "badge": "Üyeler",
         "members_only": "Yalnızca üyeler"
+      },
+      "ask": {
+        "prefix": "Sor:",
+        "footer": "Yanıtlar yalnızca bu yardım sayfalarından gelir",
+        "thinking": "Yanıt aranıyor",
+        "sources": "Kaynaklar",
+        "no_answer": "Bunu {name} yardım sayfalarında bulamadım.",
+        "contact_support": "Destekle iletişime geç",
+        "contact_support_hint": "Bir kişi yanıt verecek.",
+        "error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
       }
     },
     "appearance": {
