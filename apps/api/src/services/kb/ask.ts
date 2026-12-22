@@ -10,7 +10,7 @@ import { getOrganizationById } from '@cio/db/queries/organization';
 import { normalizeKbSiteSettings } from '@cio/utils/validation/kb';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { resolveKbReaderScope } from './access';
-import { isKbSiteAskAiEnabled, resolveKbSiteReader, type KbReaderOrgRoles } from './site';
+import { resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 
 const MAX_CANDIDATES = 6;
 const MAX_CLOSEST = 3;
@@ -155,15 +155,13 @@ export async function askKbSiteService(
   }
 
   const organization = await getOrganizationById(reader.organizationId);
-  const storedSite = organization?.settings?.kb?.site;
+  const siteSettings = normalizeKbSiteSettings(organization?.settings?.kb?.site);
 
-  if (!isKbSiteAskAiEnabled(storedSite)) {
+  if (!siteSettings.features.askAi) {
     throw new AppError('Ask AI is off for this help center', ErrorCodes.KB_ASK_DISABLED, 403);
   }
 
   await enforceTokenBalance(reader.organizationId);
-
-  const supportUrl = normalizeKbSiteSettings(storedSite).home.supportUrl;
 
   return answerKbQuestion({
     organizationId: reader.organizationId,
@@ -171,6 +169,6 @@ export async function askKbSiteService(
     scope: reader.scope,
     userId: reader.scope === 'anonymous' ? null : userId,
     includeOwnPages: false,
-    supportUrl
+    supportUrl: siteSettings.home.supportUrl
   });
 }

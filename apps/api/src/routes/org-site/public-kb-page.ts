@@ -5,28 +5,17 @@ import {
   ZPublicKbPageQuery,
   ZPublicKbSearchQuery
 } from '@cio/utils/validation/kb';
-import { createRateLimiter, kbPageFeedbackRateLimiter } from '@api/middlewares/rate-limiter';
-import { extractClientIp } from '@api/utils/redis/key-generators';
+import {
+  kbPageFeedbackRateLimiter,
+  kbSiteAskIpRateLimiter,
+  kbSiteAskSiteRateLimiter
+} from '@api/middlewares/rate-limiter';
 import { askKbSiteService } from '@api/services/kb/ask';
 import { getPublicKbPageService, recordPublicKbPageFeedbackService } from '@api/services/kb/public-kb-page';
 import { getPublicKbSiteService, searchPublicKbSiteService } from '@api/services/kb/site';
 import { Hono } from '@api/utils/hono';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
-
-const kbSiteAskIpRateLimiter = createRateLimiter({
-  maxRequests: 10,
-  keyGenerator: (c) => `kb_site_ask_ip:${extractClientIp(c)}`,
-  failClosed: true,
-  scope: 'route'
-});
-
-const kbSiteAskSiteRateLimiter = createRateLimiter({
-  maxRequests: 120,
-  keyGenerator: (c) => `kb_site_ask_site:${c.req.query('siteName') ?? ''}`,
-  failClosed: true,
-  scope: 'route'
-});
 
 export const publicKbPageRouter = new Hono()
   .post(

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Context, Next } from 'hono';
 
 vi.mock('@api/middlewares/rate-limiter', () => ({
-  kbPageFeedbackRateLimiter: async (_c: Context, next: Next) => next()
+  kbPageFeedbackRateLimiter: async (_c: Context, next: Next) => next(),
+  kbSiteAskIpRateLimiter: async (_c: Context, next: Next) => next(),
+  kbSiteAskSiteRateLimiter: async (_c: Context, next: Next) => next()
 }));
 
 vi.mock('@api/services/kb/public-kb-page', () => ({

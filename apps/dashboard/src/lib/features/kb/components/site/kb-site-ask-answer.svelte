@@ -1,6 +1,5 @@
 <script lang="ts">
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
-  import { goto } from '$app/navigation';
   import { t } from '$lib/utils/functions/translations';
   import type { KbAskApi } from '../../api/kb-ask.svelte';
   import type { KbAskAnswerPage } from '../../utils/types';
@@ -19,17 +18,14 @@
     'mx-0.5 inline-flex size-4 items-center justify-center rounded bg-[var(--landing-card-soft)] align-[1px] text-[10px] font-semibold text-[var(--landing-fg)] ring-1 ring-[var(--landing-border)] hover:bg-[var(--landing-accent)] hover:text-[var(--landing-accent-fg)]';
 
   const answer = $derived(askApi.answer);
+  const sourceLinks: HTMLAnchorElement[] = $state([]);
 
   function pageHref(kbPage: KbAskAnswerPage) {
     return `${basePath}/${kbPage.slug}`;
   }
 
   function openCitation(sourceIndex: number) {
-    const kbPage = answer?.sources[sourceIndex];
-    if (!kbPage) return;
-
-    onNavigate?.();
-    void goto(pageHref(kbPage));
+    sourceLinks[sourceIndex]?.click();
   }
 </script>
 
@@ -79,6 +75,7 @@
   <p class="px-4 pt-1 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{$t('kb.site.ask.sources')}</p>
   {#each answer.sources as kbPage, sourceIndex (kbPage.id)}
     <a
+      bind:this={sourceLinks[sourceIndex]}
       href={pageHref(kbPage)}
       data-kb-link={kbPage.slug}
       class="flex items-center gap-2.5 px-4 py-2 text-sm text-[var(--landing-fg)] hover:bg-[var(--landing-card-soft)]"

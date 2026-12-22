@@ -115,6 +115,7 @@
     paletteOpen = !paletteOpen;
   }
   const layout = $derived(settings.layout);
+  const askAi = $derived(settings.features.askAi);
   const isCollection = $derived(
     !!current && path.length === 1 && current.children.length > 0 && (layout === 'hub' || layout === 'section')
   );
@@ -310,7 +311,16 @@
       {$t('kb.site.hero_subtitle', { count: pages.length })}
     </p>
     <div class="mt-8 flex justify-center text-left text-[var(--landing-fg)]">
-      <KbSiteSearch bind:this={heroSearch} {siteName} {index} {basePath} pageCount={pages.length} variant="hero" />
+      <KbSiteSearch
+        bind:this={heroSearch}
+        {siteName}
+        {index}
+        {basePath}
+        pageCount={pages.length}
+        {askAi}
+        {orgName}
+        variant="hero"
+      />
     </div>
     {#if homeSettings.popularSearches.length > 0}
       <div class="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm">
@@ -367,7 +377,7 @@
   {:else if layout === 'page'}
     <div class="mx-auto max-w-3xl px-6 py-14">
       <h1 class="text-3xl font-semibold tracking-tight">{siteLabel}</h1>
-      <div class="mt-6"><KbSiteSearch {siteName} {index} {basePath} pageCount={pages.length} /></div>
+      <div class="mt-6"><KbSiteSearch {siteName} {index} {basePath} pageCount={pages.length} {askAi} {orgName} /></div>
       <ul class="mt-10 flex flex-col gap-8">
         {#each index.roots as root (root.id)}
           <li>
@@ -735,5 +745,5 @@
     {@render footer()}
   {/if}
 
-  <KbSiteSearchPalette bind:open={paletteOpen} {siteName} {index} {basePath} {popularPageIds} />
+  <KbSiteSearchPalette bind:open={paletteOpen} {siteName} {index} {basePath} {popularPageIds} {askAi} {orgName} />
 </div>

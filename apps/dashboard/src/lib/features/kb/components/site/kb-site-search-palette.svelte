@@ -3,10 +3,14 @@
   import CornerDownLeftIcon from '@lucide/svelte/icons/corner-down-left';
   import FileTextIcon from '@lucide/svelte/icons/file-text';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import { Spinner } from '@cio/ui/base/spinner';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
   import { t } from '$lib/utils/functions/translations';
   import { KbSiteSearchApi } from '../../api/kb-site-search.svelte';
+  import { KbAskApi } from '../../api/kb-ask.svelte';
+  import { isKbAskQuestion } from '../../utils/kb-ask-utils';
+  import KbSiteAskAnswer from './kb-site-ask-answer.svelte';
   import {
     getKbSiteSectionTitle,
     getKbSiteStarterPages,
@@ -21,13 +25,16 @@
     index: KbSiteIndex;
     basePath: string;
     popularPageIds: string[];
+    askAi?: boolean;
+    orgName?: string;
   };
 
-  let { open = $bindable(), siteName, index, basePath, popularPageIds }: Props = $props();
+  let { open = $bindable(), siteName, index, basePath, popularPageIds, askAi = false, orgName = '' }: Props = $props();
 
   type PaletteRow = { id: string; slug: string; title: string; icon: string | null; snippet: string | null };
 
   const searchApi = new KbSiteSearchApi();
+  const askApi = new KbAskApi();
   const debounced = new DebouncedSearch({ delayMs: 150, onApply: (value) => searchApi.search(siteName, value) });
 
   let activeIndex = $state(0);
@@ -35,6 +42,9 @@
   let listElement = $state<HTMLDivElement | null>(null);
 
   const query = $derived(debounced.draft.trim());
+  const showAsk = $derived(askAi && isKbAskQuestion(query));
+  const isAnswering = $derived(askApi.question !== null && askApi.question === query);
+  const askOffset = $derived(showAsk ? 1 : 0);
   const isWaiting = $derived(query.length > 0 && (searchApi.isLoading || query !== debounced.applied));
   const starter = $derived(getKbSiteStarterPages(index, popularPageIds));
   const rows = $derived.by((): PaletteRow[] => {
@@ -70,7 +80,12 @@
     returnFocusElement = null;
     debounced.reset();
     searchApi.results = [];
+    askApi.clear();
     activeIndex = 0;
+  }
+
+  function ask() {
+    void askApi.askSite(siteName, query);
   }
 
   function handleInput(event: Event) {
@@ -81,6 +96,11 @@
   function handleDialogKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.preventDefault();
+      if (isAnswering) {
+        askApi.clear();
+        return;
+      }
+
       close();
     } else if (event.key === 'Tab') {
       event.preventDefault();
@@ -89,7 +109,9 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    const count = rows.length || suggestions.length;
+    if (isAnswering) return;
+
+    const count = (rows.length || suggestions.length) + askOffset;
     if (!count) return;
 
     if (event.key === 'ArrowDown') {
@@ -100,7 +122,12 @@
       activeIndex = (activeIndex - 1 + count) % count;
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      listElement?.querySelectorAll('a')[activeIndex]?.click();
+      if (showAsk && activeIndex === 0) {
+        ask();
+        return;
+      }
+
+      listElement?.querySelectorAll('a')[activeIndex - askOffset]?.click();
     }
   }
 
@@ -114,10 +141,10 @@
     data-kb-link={item.slug}
     role="option"
     tabindex="-1"
-    aria-selected={rowIndex === activeIndex}
+    aria-selected={rowIndex + askOffset === activeIndex}
     class="flex items-start gap-2.5 rounded-md px-2.5 py-2"
-    class:bg-[var(--landing-card-soft)]={rowIndex === activeIndex}
-    onmouseenter={() => (activeIndex = rowIndex)}
+    class:bg-[var(--landing-card-soft)]={rowIndex + askOffset === activeIndex}
+    onmouseenter={() => (activeIndex = rowIndex + askOffset)}
     onclick={close}
   >
     {#if item.icon}
@@ -185,23 +212,44 @@
       </div>
 
       <div bind:this={listElement} id="kb-site-palette-list" role="listbox" class="overflow-y-auto p-1.5">
-        {#if rows.length > 0}
-          <p class="px-2.5 pt-1.5 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{sectionLabel}</p>
-          {#each rows as item, rowIndex (item.id)}
-            {@render row(item, rowIndex)}
-          {/each}
-        {:else if query}
-          <p class="px-2.5 py-3 text-sm text-[var(--landing-fg-muted)]">
-            {isWaiting ? $t('kb.site.searching') : $t('kb.site.no_results')}
-          </p>
-          {#if suggestions.length > 0}
-            <p class="px-2.5 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{$t('kb.site.did_you_mean')}</p>
-            {#each suggestions as suggestion, rowIndex (suggestion.id)}
-              {@render row({ ...suggestion, snippet: null }, rowIndex)}
-            {/each}
-          {/if}
+        {#if isAnswering}
+          <KbSiteAskAnswer {askApi} {orgName} {basePath} onNavigate={close} />
         {:else}
-          <p class="px-2.5 py-3 text-sm text-[var(--landing-fg-muted)]">{$t('kb.site.empty_title')}</p>
+          {#if showAsk}
+            <button
+              type="button"
+              role="option"
+              tabindex="-1"
+              aria-selected={activeIndex === 0}
+              class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-[var(--landing-fg)]"
+              class:bg-[var(--landing-card-soft)]={activeIndex === 0}
+              onmouseenter={() => (activeIndex = 0)}
+              onclick={ask}
+            >
+              <SparklesIcon class="custom size-4 shrink-0 text-[var(--landing-accent)]" />
+              <span class="truncate">{$t('kb.site.ask.prefix')} <b class="font-semibold">{query}</b></span>
+            </button>
+          {/if}
+          {#if rows.length > 0}
+            <p class="px-2.5 pt-1.5 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{sectionLabel}</p>
+            {#each rows as item, rowIndex (item.id)}
+              {@render row(item, rowIndex)}
+            {/each}
+          {:else if query}
+            {#if !showAsk}
+              <p class="px-2.5 py-3 text-sm text-[var(--landing-fg-muted)]">
+                {isWaiting ? $t('kb.site.searching') : $t('kb.site.no_results')}
+              </p>
+            {/if}
+            {#if suggestions.length > 0}
+              <p class="px-2.5 pb-1 text-xs font-medium text-[var(--landing-fg-muted)]">{$t('kb.site.did_you_mean')}</p>
+              {#each suggestions as suggestion, rowIndex (suggestion.id)}
+                {@render row({ ...suggestion, snippet: null }, rowIndex)}
+              {/each}
+            {/if}
+          {:else}
+            <p class="px-2.5 py-3 text-sm text-[var(--landing-fg-muted)]">{$t('kb.site.empty_title')}</p>
+          {/if}
         {/if}
       </div>
 
@@ -218,6 +266,9 @@
           <kbd class="inline-flex h-5 items-center rounded border border-[var(--landing-border)] px-1.5">esc</kbd>
           {$t('kb.site.palette.close')}
         </span>
+        {#if askAi}
+          <span class="ml-auto truncate">{$t('kb.site.ask.footer')}</span>
+        {/if}
       </div>
     </div>
   </div>

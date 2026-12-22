@@ -34,7 +34,6 @@
   siteName={data.site.org.siteName ?? ''}
   logoUrl={data.site.org.avatarUrl}
   settings={data.site.settings}
-  askAi={data.site.askAi}
   landingTheme={data.landingTheme}
   pages={data.site.pages}
   basePath={data.basePath}
