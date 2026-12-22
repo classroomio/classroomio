@@ -898,10 +898,10 @@ export async function createSubmissionService(
       getCourseById(courseId)
     ]);
     const course = courseRows[0];
-    const answerKey = getAnswerKeyFromQuestionRows(exerciseWithRelations.questions);
 
     const questionById = toQuestionModelsById(exerciseWithRelations.questions);
     const answerByQuestionId = decodeSubmissionAnswers(questionById, answers, options);
+    const answerKey = getAnswerKeyFromQuestionRows(exerciseWithRelations.questions, new Set(answerByQuestionId.keys()));
     const alreadySubmitted = await hasSubmission(exerciseId, submittedBy);
     const wasCompleteBefore = await wasExerciseCompleteForMember(exerciseId, submittedBy);
 

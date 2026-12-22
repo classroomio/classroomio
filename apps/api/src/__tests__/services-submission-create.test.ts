@@ -253,14 +253,13 @@ describe('createSubmissionService presented order', () => {
     expect(storedSubmission().presentedOrder).toBeNull();
   });
 
-  it('returns the answer key with the new submission', async () => {
+  it('returns the answer key for the answered questions with the new submission', async () => {
     mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
 
     const submission = await submitAnswers([{ questionId: 7, optionId: 70 }]);
 
     expect(submission.answerKey.questions).toEqual([
-      { questionId: 7, correctOptionIds: [70], optionOrder: [70, 71], settings: {} },
-      { questionId: 8, correctOptionIds: [80], optionOrder: [80, 81], settings: {} }
+      { questionId: 7, correctOptionIds: [70], optionOrder: [70, 71], settings: {} }
     ]);
   });
 });
