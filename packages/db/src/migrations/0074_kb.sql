@@ -397,4 +397,23 @@ WHERE consent."user_id" = token."user_id"
   AND token."expires_at" > now()
   AND token."scopes" @> ARRAY['course:read', 'course:exercise:read', 'cohort:read', 'course:member:read', 'course:certificate:read', 'analytics:read', 'course:submission:read', 'audience:read', 'team:read', 'organization:read']::text[]
   AND NOT token."scopes" && ARRAY['course:write', 'course:tag:write', 'course:exercise:write', 'cohort:write', 'course:member:write', 'course:certificate:write', 'media:write', 'course:submission:write', 'course:student:write', 'audience:write', 'team:write', 'organization:write', 'organization:domain:write', 'learning_path:write', 'kb:write', 'course_import:draft:create', 'course_import:draft:update', 'course_import:draft:publish']::text[]
-  AND NOT 'kb:read' = ANY(token."scopes");
+  AND NOT 'kb:read' = ANY(token."scopes");--> statement-breakpoint
+CREATE TABLE "kb_page_citation" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"lesson_id" uuid NOT NULL,
+	"cited_content_hash" varchar NOT NULL,
+	"cited_block_hashes" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"cited_by" uuid,
+	"cited_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_citation_lesson_kb_page_key" UNIQUE("lesson_id","kb_page_id")
+);
+--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "public"."lesson"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_cited_by_fkey" FOREIGN KEY ("cited_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_kb_page_citation_kb_page" ON "kb_page_citation" USING btree ("kb_page_id");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_citation_org" ON "kb_page_citation" USING btree ("organization_id");

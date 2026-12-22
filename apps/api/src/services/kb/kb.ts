@@ -26,6 +26,7 @@ import {
   ensureKbSpaceSlugs,
   listKbPagesWithExpiredVerification,
   getKbPageSyncedFrom,
+  listKbPagesByIds,
   type KbPageListRow,
   type SidebarKbPageRow
 } from '@cio/db/queries/kb';
@@ -73,6 +74,7 @@ import { htmlToMarkdown } from '@api/utils/html-to-markdown';
 import { htmlToPlainText } from './plain-text';
 import { ensureDefaultKbSpace, getOrganizationKbSpace } from './spaces';
 import { addKbVerificationDays, kbPageReviewReasons } from './verification';
+import { countOutdatedLessonsByKbPage } from './citations';
 
 type KbPagePlacement = Pick<TKbPage, 'visibility' | 'spaceId'>;
 
@@ -1138,9 +1140,21 @@ export async function listKbPagesNeedingReviewService(organizationId: string, ro
   }
 
   const now = new Date();
-  const kbPages = await listKbPagesWithExpiredVerification(organizationId, now.toISOString());
+  const expiredKbPages = await listKbPagesWithExpiredVerification(organizationId, now.toISOString());
+  const outdatedCounts = await countOutdatedLessonsByKbPage(organizationId);
+  const expiredIds = new Set(expiredKbPages.map((kbPage) => kbPage.id));
+  const changedKbPages = await listKbPagesByIds(
+    organizationId,
+    [...outdatedCounts.keys()].filter((kbPageId) => !expiredIds.has(kbPageId))
+  );
+  const kbPages = [...changedKbPages, ...expiredKbPages].filter(
+    (kbPage) => kbPage.origin === 'organization' && !kbPage.isTemplate && kbPage.spaceId
+  );
 
-  return kbPages.map((kbPage) => ({ ...kbPage, reasons: kbPageReviewReasons(kbPage, now) }));
+  return kbPages.map((kbPage) => ({
+    ...kbPage,
+    reasons: kbPageReviewReasons(kbPage, now, outdatedCounts.get(kbPage.id) ?? 0)
+  }));
 }
 
 export async function getOrganizationKbPageUsageService(organizationId: string, ownerId: string) {

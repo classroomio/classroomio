@@ -10401,7 +10401,8 @@
       "private_readers": "Only you"
     },
     "review": {
-      "reason_expired": "Verification expired {time}"
+      "reason_expired": "Verification expired {time}",
+      "reason_lessons_outdated": "Changed · used in {count, plural, one {# lesson} other {# lessons}}"
     },
     "properties": {
       "draft": "Draft",
@@ -10644,6 +10645,46 @@
         "returning": "Returning to ClassroomIO…",
         "no_opener": "You can close this window and go back to ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Used in {count, plural, one {# lesson} other {# lessons}}",
+      "outdated_dot": "Written from an earlier version",
+      "hidden_count": "{count, plural, one {# more lesson in a course you can't open} other {# more lessons in courses you can't open}}",
+      "create_from_page": "Create a lesson from this page",
+      "notice_changed": "{count, plural, =0 {This page changed} one {# block changed} other {# blocks changed}} since lessons cited it {time}.",
+      "notice_lessons": "{count, plural, one {# lesson in {course} was} other {# lessons in {course} were}} written from the earlier version.",
+      "notice_lessons_other_courses": "{count, plural, one {# lesson in a course you can't open was} other {# lessons in courses you can't open were}} written from the earlier version.",
+      "notice_highlighted": "The change is highlighted below.",
+      "review_lessons": "Review lessons",
+      "still_right": "Lessons are still right",
+      "confirm_success": "Marked as still right. The course team was told.",
+      "confirm_error": "Could not mark the lessons as still right",
+      "create_title": "Create a lesson from this page",
+      "create_description": "Draft a lesson from a copy of this page's blocks. The lesson stays linked to the page, so it goes to review when the page changes.",
+      "course": "Course",
+      "pick_course": "Pick a course",
+      "loading_courses": "Loading courses…",
+      "no_courses": "No courses you can edit",
+      "section": "Section",
+      "last_section": "End of the course",
+      "lesson_title": "Lesson title",
+      "create_hint": "You can edit the lesson after it is created.",
+      "create_button": "Create lesson",
+      "create_success": "Lesson created from the page",
+      "create_error": "Could not create the lesson",
+      "sources_title": "Sources",
+      "sources_description": "Knowledge Base pages this lesson was written from. When one changes, the lesson is flagged for review.",
+      "page_changed": "Page changed",
+      "remove_source": "Remove source",
+      "no_sources": "This lesson doesn't cite any pages yet.",
+      "hidden_sources": "{count, plural, one {# more page you can't open} other {# more pages you can't open}}",
+      "cite_page": "Cite a page",
+      "search_pages": "Search pages",
+      "no_pages_found": "No pages found",
+      "cite_error": "Could not cite the page",
+      "lesson_notice": "“{title}” changed after this lesson was written from it ({count, plural, =0 {page edited} one {# block changed} other {# blocks changed}}). Check the lesson, then mark it reviewed.",
+      "open_page": "Open page",
+      "mark_reviewed": "Mark reviewed"
     }
   }
 }

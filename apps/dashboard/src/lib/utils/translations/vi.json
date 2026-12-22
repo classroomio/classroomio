@@ -10117,7 +10117,8 @@
       "private_readers": "Chỉ bạn"
     },
     "review": {
-      "reason_expired": "Hết hạn xác minh {time}"
+      "reason_expired": "Hết hạn xác minh {time}",
+      "reason_lessons_outdated": "Đã thay đổi · dùng trong {count, plural, one {# bài học} other {# bài học}}"
     },
     "properties": {
       "draft": "Bản nháp",
@@ -10501,6 +10502,46 @@
         "returning": "Đang quay lại ClassroomIO…",
         "no_opener": "Bạn có thể đóng cửa sổ này và quay lại ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Dùng trong {count, plural, one {# bài học} other {# bài học}}",
+      "outdated_dot": "Được viết từ phiên bản trước",
+      "hidden_count": "{count, plural, one {Thêm # bài học trong khóa học bạn không mở được} other {Thêm # bài học trong các khóa học bạn không mở được}}",
+      "create_from_page": "Tạo bài học từ trang này",
+      "notice_changed": "{count, plural, =0 {Trang này đã thay đổi} one {# khối đã thay đổi} other {# khối đã thay đổi}} kể từ khi các bài học trích dẫn nó {time}.",
+      "notice_lessons": "{count, plural, one {# bài học trong {course}} other {# bài học trong {course}}} được viết từ phiên bản trước.",
+      "notice_lessons_other_courses": "{count, plural, one {# bài học trong khóa học bạn không mở được} other {# bài học trong các khóa học bạn không mở được}} được viết từ phiên bản trước.",
+      "notice_highlighted": "Thay đổi được tô sáng bên dưới.",
+      "review_lessons": "Xem lại bài học",
+      "still_right": "Bài học vẫn đúng",
+      "confirm_success": "Đã đánh dấu là vẫn đúng. Nhóm khóa học đã được thông báo.",
+      "confirm_error": "Không thể đánh dấu bài học là vẫn đúng",
+      "create_title": "Tạo bài học từ trang này",
+      "create_description": "Tạo bản nháp bài học từ bản sao các khối của trang này. Bài học vẫn liên kết với trang nên sẽ được đưa vào xem lại khi trang thay đổi.",
+      "course": "Khóa học",
+      "pick_course": "Chọn khóa học",
+      "loading_courses": "Đang tải khóa học…",
+      "no_courses": "Không có khóa học nào bạn có thể chỉnh sửa",
+      "section": "Phần",
+      "last_section": "Cuối khóa học",
+      "lesson_title": "Tiêu đề bài học",
+      "create_hint": "Bạn có thể chỉnh sửa bài học sau khi tạo.",
+      "create_button": "Tạo bài học",
+      "create_success": "Đã tạo bài học từ trang",
+      "create_error": "Không thể tạo bài học",
+      "sources_title": "Nguồn",
+      "sources_description": "Các trang trong cơ sở kiến thức mà bài học này được viết từ đó. Khi một trang thay đổi, bài học được đánh dấu để xem lại.",
+      "page_changed": "Trang đã thay đổi",
+      "remove_source": "Xóa nguồn",
+      "no_sources": "Bài học này chưa trích dẫn trang nào.",
+      "hidden_sources": "{count, plural, one {Thêm # trang bạn không mở được} other {Thêm # trang bạn không mở được}}",
+      "cite_page": "Trích dẫn trang",
+      "search_pages": "Tìm trang",
+      "no_pages_found": "Không tìm thấy trang",
+      "cite_error": "Không thể trích dẫn trang",
+      "lesson_notice": "“{title}” đã thay đổi sau khi bài học này được viết từ nó ({count, plural, =0 {trang đã chỉnh sửa} one {# khối đã thay đổi} other {# khối đã thay đổi}}). Hãy kiểm tra bài học rồi đánh dấu đã xem lại.",
+      "open_page": "Mở trang",
+      "mark_reviewed": "Đánh dấu đã xem lại"
     }
   }
 }

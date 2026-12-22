@@ -3,12 +3,13 @@ import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/
 import type { KbReaderScope } from '@cio/db/queries/kb';
 import { getPublicKbPageByOrgSiteAndSlug } from '@cio/db/queries/kb/kb-page';
 import { upsertKbPageFeedback } from '@cio/db/queries/kb/kb-page-feedback';
+import { listAcademyCoursesCitingKbPage } from '@cio/db/queries/kb/citation';
 import {
   getPublicKbPagePageByOrgSiteAndSlug,
   listPublicKbPageRowsForOrganization
 } from '@cio/db/queries/kb/public-kb-page';
 import { toPublicBlockData } from '@cio/utils/validation/block';
-import { resolveKbSiteReader, type KbReaderOrgRoles } from './site';
+import { getKbSiteSettingsService, resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 import { resolvePublicKbPageLinks } from './public-kb-page-links';
 
 async function loadReadableSlugsById(organizationId: string, scope: KbReaderScope): Promise<Map<string, string>> {
@@ -17,7 +18,7 @@ async function loadReadableSlugsById(organizationId: string, scope: KbReaderScop
   return new Map(rows.map((row) => [row.id, row.slug]));
 }
 
-/** A course whose lessons cite the page. Filled once lessons can cite pages. */
+/** A course on the organization's academy with a lesson written from the page. */
 export type PublicKbRelatedCourse = {
   id: string;
   title: string;
@@ -61,7 +62,16 @@ export async function getPublicKbPageService(siteName: string, kbPageSlug: strin
       return [{ id: block.id, type: block.type, data, content }];
     });
 
-    const relatedCourses: PublicKbRelatedCourse[] = [];
+    const siteSettings = await getKbSiteSettingsService(reader.organizationId);
+    const citingCourses = siteSettings.features.relatedCourses
+      ? await listAcademyCoursesCitingKbPage(reader.organizationId, kbPage.id)
+      : [];
+    const relatedCourses: PublicKbRelatedCourse[] = citingCourses.map((course) => ({
+      id: course.id,
+      title: course.title,
+      slug: course.slug,
+      lessonCount: course.lessonCount
+    }));
 
     return { ...kbPage, blocks: publicBlocks, relatedCourses };
   } catch (error) {

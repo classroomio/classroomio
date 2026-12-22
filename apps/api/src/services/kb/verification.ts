@@ -8,15 +8,26 @@ export function addKbVerificationDays(from: Date, days: number): Date {
 }
 
 /**
- * Why a page needs review. Verification expiry is the only reason today; the sources work adds a
- * "changed in source · used in N lessons" kind.
+ * Why a page needs review: its verification expired, or it changed after lessons were written from it.
  */
-export type KbPageReviewReason = { kind: 'verification_expired'; since: string };
+export type KbPageReviewReason =
+  | { kind: 'verification_expired'; since: string }
+  | { kind: 'lessons_outdated'; lessonCount: number };
 
-export function kbPageReviewReasons(kbPage: Pick<KbPageListRow, 'verifiedUntil'>, now: Date): KbPageReviewReason[] {
-  if (!kbPage.verifiedUntil || new Date(kbPage.verifiedUntil).getTime() >= now.getTime()) {
-    return [];
+export function kbPageReviewReasons(
+  kbPage: Pick<KbPageListRow, 'verifiedUntil'>,
+  now: Date,
+  outdatedLessonCount = 0
+): KbPageReviewReason[] {
+  const reasons: KbPageReviewReason[] = [];
+
+  if (outdatedLessonCount > 0) {
+    reasons.push({ kind: 'lessons_outdated', lessonCount: outdatedLessonCount });
   }
 
-  return [{ kind: 'verification_expired', since: kbPage.verifiedUntil }];
+  if (kbPage.verifiedUntil && new Date(kbPage.verifiedUntil).getTime() < now.getTime()) {
+    reasons.push({ kind: 'verification_expired', since: kbPage.verifiedUntil });
+  }
+
+  return reasons;
 }

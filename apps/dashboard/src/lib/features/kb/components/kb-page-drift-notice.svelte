@@ -1,0 +1,56 @@
+<script lang="ts">
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+  import { Button } from '@cio/ui/base/button';
+  import { calDateDiff } from '$lib/utils/functions/date';
+  import { t } from '$lib/utils/functions/translations';
+  import type { KbPageLessons } from '../utils/types';
+
+  interface Props {
+    lessons: KbPageLessons;
+    isConfirming?: boolean;
+    onReview: () => void;
+    onConfirm: () => void;
+  }
+
+  let { lessons, isConfirming = false, onReview, onConfirm }: Props = $props();
+
+  const outdatedLessons = $derived(lessons.lessons.filter((lesson) => lesson.isOutdated));
+  const courseTitles = $derived([...new Set(outdatedLessons.map((lesson) => lesson.courseTitle))]);
+  const changedCount = $derived(lessons.changedBlockIds.length + lessons.removedBlockCount);
+</script>
+
+<div
+  class="mt-3 mb-1 flex gap-2.5 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2.5 text-[13px] leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+  role="status"
+  data-testid="kb-page-drift-notice"
+>
+  <TriangleAlertIcon size={16} class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+  <div class="min-w-0 flex-1">
+    <p>
+      <b class="font-semibold">
+        {$t('kb.lessons.notice_changed', {
+          count: changedCount,
+          time: lessons.changedSince ? calDateDiff(lessons.changedSince) : ''
+        })}
+      </b>
+      {#if courseTitles.length > 0}
+        {$t('kb.lessons.notice_lessons', { count: lessons.outdatedLessonCount, course: courseTitles.join(', ') })}
+      {:else}
+        {$t('kb.lessons.notice_lessons_other_courses', { count: lessons.outdatedLessonCount })}
+      {/if}
+      {#if lessons.changedBlockIds.length > 0}
+        {$t('kb.lessons.notice_highlighted')}
+      {/if}
+    </p>
+    <div class="mt-2 flex flex-wrap gap-1.5">
+      {#if outdatedLessons.length > 0}
+        <Button size="sm" variant="outline" class="h-7 bg-white px-2.5 text-[13px] dark:bg-transparent" onclick={onReview}>
+          {$t('kb.lessons.review_lessons')}
+        </Button>
+      {/if}
+      <Button size="sm" variant="ghost" class="h-7 px-2.5 text-[13px]" loading={isConfirming} onclick={onConfirm}>
+        {$t('kb.lessons.still_right')}
+      </Button>
+    </div>
+  </div>
+</div>

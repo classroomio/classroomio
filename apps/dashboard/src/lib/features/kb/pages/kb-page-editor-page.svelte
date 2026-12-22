@@ -44,7 +44,7 @@
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { kbApi, kbPageCommentsApi, kbSourcesApi } from '../api';
+  import { kbApi, kbCitationsApi, kbPageCommentsApi, kbSourcesApi } from '../api';
   import KbPageSyncedChip from '../components/sources/kb-page-synced-chip.svelte';
   import KbPageSyncedNotice from '../components/sources/kb-page-synced-notice.svelte';
   import { kbSourceProviderName } from '../utils/kb-source-utils';
@@ -66,6 +66,9 @@
   import KbPageActionRow from '../components/kb-page-action-row.svelte';
   import KbPageDetailsPanel from '../components/kb-page-details-panel.svelte';
   import KbPageMoveDialog from '../components/kb-page-move-dialog.svelte';
+  import KbPageDriftNotice from '../components/kb-page-drift-notice.svelte';
+  import KbPageCreateLessonDialog from '../components/kb-page-create-lesson-dialog.svelte';
+  import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import { pageBreadcrumbs } from '$features/ui/navigation/page-breadcrumbs.svelte';
   import {
     listKbPageAncestors,
@@ -91,6 +94,7 @@
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
   import type {
     KbPageBacklink,
+    KbPageCitingLesson,
     KbPageCommentThread,
     KbPageDetail,
     KbPageShareVisibility,
@@ -362,6 +366,9 @@
     }
 
     isLoading = false;
+    if (kbPage.origin === 'organization' && !kbPage.isTemplate && $isOrgTeamMember) {
+      void kbCitationsApi.loadPageLessons(targetKbPageId);
+    }
     rememberRecentKbPage($currentOrg.id, targetKbPageId);
     void orgApi.getOrgTeam();
     await kbPageCommentsApi.listThreads(kbPageId);
@@ -376,6 +383,41 @@
   const canPublish = $derived(
     canWrite && $isOrgTeamMember && Boolean(kbPageDetail?.spaceId) && !kbPageDetail?.isTemplate
   );
+
+  const canUseLessons = $derived(isBlockPage && !isTemplateKbPage && $isOrgTeamMember);
+  const pageLessons = $derived(
+    canUseLessons && kbCitationsApi.pageLessonsKbPageId === kbPageId ? kbCitationsApi.pageLessons : null
+  );
+  const hasOutdatedLessons = $derived((pageLessons?.outdatedLessonCount ?? 0) > 0);
+  let showCreateLessonDialog = $state(false);
+  let isConfirmingLessons = $state(false);
+
+  function lessonEditorHref(lesson: Pick<KbPageCitingLesson, 'courseId' | 'lessonId'>) {
+    return resolve(`/courses/${lesson.courseId}/lessons/${lesson.lessonId}?mode=edit`, {});
+  }
+
+  function handleReviewLessons() {
+    const lesson = pageLessons?.lessons.find((item) => item.isOutdated);
+    if (lesson) void goto(lessonEditorHref(lesson));
+  }
+
+  async function handleConfirmLessons() {
+    isConfirmingLessons = true;
+    const confirmed = await kbCitationsApi.confirmPageLessons(kbPageId);
+    isConfirmingLessons = false;
+
+    if (!confirmed) {
+      snackbar.error('kb.lessons.confirm_error');
+      return;
+    }
+
+    snackbar.success('kb.lessons.confirm_success');
+    void kbApi.listReview();
+  }
+
+  function openDetails() {
+    if (!detailsOpen) toggleDetails();
+  }
 
   function applyKbPageDetail(updated: KbPageDetail) {
     kbPageDetail = { ...updated, children: kbPageDetail?.children ?? [] };
@@ -1110,8 +1152,23 @@
         {#if syncedFrom}
           <KbPageSyncedChip {syncedFrom} />
         {/if}
+        {@render usedInLessonsChip()}
       {/snippet}
     </KbPageProperties>
+  {/if}
+{/snippet}
+
+{#snippet usedInLessonsChip()}
+  {#if pageLessons && pageLessons.lessonCount > 0}
+    <button
+      type="button"
+      class="ui:hover:bg-muted ui:hover:text-foreground inline-flex h-[26px] items-center gap-1.5 rounded-md px-1.5 whitespace-nowrap"
+      onclick={openDetails}
+      data-testid="kb-page-used-in-chip"
+    >
+      <BookOpenIcon size={14} />
+      {$t('kb.lessons.used_in', { count: pageLessons.lessonCount })}
+    </button>
   {/if}
 {/snippet}
 
@@ -1205,6 +1262,12 @@
                 <DropdownMenu.Item onclick={handleUnsetTemplate}>
                   <LayoutTemplateIcon size={16} />
                   {$t('kb.templates.remove_template')}
+                </DropdownMenu.Item>
+              {/if}
+              {#if canUseLessons}
+                <DropdownMenu.Item onclick={() => (showCreateLessonDialog = true)}>
+                  <GraduationCapIcon size={16} />
+                  {$t('kb.lessons.create_from_page')}
                 </DropdownMenu.Item>
               {/if}
               {#if kbPageOrigin === 'organization'}
@@ -1322,12 +1385,26 @@
                 onchange={handleImportInputChange}
               />
 
+              {#if pageLessons && hasOutdatedLessons}
+                <KbPageDriftNotice
+                  lessons={pageLessons}
+                  isConfirming={isConfirmingLessons}
+                  onReview={handleReviewLessons}
+                  onConfirm={handleConfirmLessons}
+                />
+              {/if}
+
               {#if showEmptyPagePicker}
                 <KbPageEmptyPagePicker onSelect={handleEmptyPageOption} class="min-h-[40vh]" />
               {/if}
 
               {#if isBlockPage}
-                <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canEditContent}>
+                <KbPageBlockSurface
+                  bind:ref={blocksRoot}
+                  hidden={showEmptyPagePicker}
+                  editing={canEditContent}
+                  changedBlockIds={hasOutdatedLessons ? (pageLessons?.changedBlockIds ?? []) : []}
+                >
                   {#key blockEditorKey}
                     {#if canEditContent}
                       <BlockEditor
@@ -1404,6 +1481,9 @@
         {updatedAt}
         backlinks={linkedFrom}
         {kbPageHref}
+        lessons={pageLessons}
+        lessonHref={lessonEditorHref}
+        onCreateLesson={canUseLessons ? () => (showCreateLessonDialog = true) : undefined}
         onViewHistory={isBlockPage ? undefined : openHistory}
       >
         {#snippet sections()}
@@ -1431,6 +1511,8 @@
   currentParentId={kbPageParentId}
   onMove={handleMove}
 />
+
+<KbPageCreateLessonDialog bind:open={showCreateLessonDialog} {kbPageId} kbPageTitle={displayKbPageTitle(title)} />
 
 <KbPageConvertCourseDialog
   bind:open={showConvertCourseDialog}

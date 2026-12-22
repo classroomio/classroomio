@@ -10116,7 +10116,8 @@
       "private_readers": "Kun dig"
     },
     "review": {
-      "reason_expired": "Verificering udløb {time}"
+      "reason_expired": "Verificering udløb {time}",
+      "reason_lessons_outdated": "Ændret · bruges i {count, plural, one {# lektion} other {# lektioner}}"
     },
     "properties": {
       "draft": "Kladde",
@@ -10500,6 +10501,46 @@
         "returning": "Vender tilbage til ClassroomIO…",
         "no_opener": "Du kan lukke dette vindue og gå tilbage til ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Bruges i {count, plural, one {# lektion} other {# lektioner}}",
+      "outdated_dot": "Skrevet ud fra en tidligere version",
+      "hidden_count": "{count, plural, one {# lektion mere i et kursus, du ikke kan åbne} other {# lektioner mere i kurser, du ikke kan åbne}}",
+      "create_from_page": "Opret en lektion fra denne side",
+      "notice_changed": "{count, plural, =0 {Siden er ændret} one {# blok er ændret} other {# blokke er ændret}}, siden lektioner citerede den {time}.",
+      "notice_lessons": "{count, plural, one {# lektion i {course} blev} other {# lektioner i {course} blev}} skrevet ud fra den tidligere version.",
+      "notice_lessons_other_courses": "{count, plural, one {# lektion i et kursus, du ikke kan åbne, blev} other {# lektioner i kurser, du ikke kan åbne, blev}} skrevet ud fra den tidligere version.",
+      "notice_highlighted": "Ændringen er fremhævet nedenfor.",
+      "review_lessons": "Gennemgå lektioner",
+      "still_right": "Lektionerne er stadig rigtige",
+      "confirm_success": "Markeret som stadig rigtige. Kursusteamet har fået besked.",
+      "confirm_error": "Kunne ikke markere lektionerne som stadig rigtige",
+      "create_title": "Opret en lektion fra denne side",
+      "create_description": "Lav et udkast til en lektion ud fra en kopi af sidens blokke. Lektionen forbliver knyttet til siden og sendes til gennemgang, når siden ændres.",
+      "course": "Kursus",
+      "pick_course": "Vælg et kursus",
+      "loading_courses": "Indlæser kurser…",
+      "no_courses": "Ingen kurser, du kan redigere",
+      "section": "Afsnit",
+      "last_section": "Slutningen af kurset",
+      "lesson_title": "Lektionens titel",
+      "create_hint": "Du kan redigere lektionen, når den er oprettet.",
+      "create_button": "Opret lektion",
+      "create_success": "Lektion oprettet fra siden",
+      "create_error": "Kunne ikke oprette lektionen",
+      "sources_title": "Kilder",
+      "sources_description": "Sider i vidensbasen, som denne lektion er skrevet ud fra. Når en af dem ændres, markeres lektionen til gennemgang.",
+      "page_changed": "Side ændret",
+      "remove_source": "Fjern kilde",
+      "no_sources": "Denne lektion citerer endnu ingen sider.",
+      "hidden_sources": "{count, plural, one {# side mere, du ikke kan åbne} other {# sider mere, du ikke kan åbne}}",
+      "cite_page": "Citér en side",
+      "search_pages": "Søg i sider",
+      "no_pages_found": "Ingen sider fundet",
+      "cite_error": "Kunne ikke citere siden",
+      "lesson_notice": "“{title}” er ændret, efter at denne lektion blev skrevet ud fra den ({count, plural, =0 {side redigeret} one {# blok ændret} other {# blokke ændret}}). Tjek lektionen, og markér den derefter som gennemgået.",
+      "open_page": "Åbn side",
+      "mark_reviewed": "Markér som gennemgået"
     }
   }
 }

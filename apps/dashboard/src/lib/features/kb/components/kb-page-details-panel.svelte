@@ -2,11 +2,12 @@
   import BookOpenIcon from '@lucide/svelte/icons/book-open';
   import FileTextIcon from '@lucide/svelte/icons/file-text';
   import HistoryIcon from '@lucide/svelte/icons/history';
+  import PlusIcon from '@lucide/svelte/icons/plus';
   import type { Snippet } from 'svelte';
   import { calDateDiff } from '$lib/utils/functions/date';
   import { t } from '$lib/utils/functions/translations';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
-  import type { KbPageBacklink, KbPageSpaceRef } from '../utils/types';
+  import type { KbPageBacklink, KbPageCitingLesson, KbPageLessons, KbPageSpaceRef } from '../utils/types';
 
   interface Props {
     space: KbPageSpaceRef | null;
@@ -20,6 +21,10 @@
     verifiedByName?: string | null;
     backlinks: KbPageBacklink[];
     kbPageHref: (kbPageId: string) => string;
+    /** Lessons written from the page; null while loading or when lessons don't apply to the page. */
+    lessons?: KbPageLessons | null;
+    lessonHref?: (lesson: KbPageCitingLesson) => string;
+    onCreateLesson?: () => void;
     onViewHistory?: () => void;
     /** Extra sections from other features, such as the page's source. */
     sections?: Snippet;
@@ -37,6 +42,9 @@
     verifiedByName = null,
     backlinks,
     kbPageHref,
+    lessons = null,
+    lessonHref,
+    onCreateLesson,
     onViewHistory,
     sections
   }: Props = $props();
@@ -87,12 +95,51 @@
 
   {@render sections?.()}
 
-  <section class="ui:border-border/60 border-t px-4 py-4">
+  <section class="ui:border-border/60 border-t px-4 py-4" data-testid="kb-page-used-in-lessons">
     <h4 class="ui:text-muted-foreground mb-2 text-xs font-medium">{$t('kb.details.used_in_lessons')}</h4>
-    <p class="ui:text-muted-foreground flex items-center gap-2">
-      <BookOpenIcon size={14} class="shrink-0" />
-      {$t('kb.details.no_lessons')}
-    </p>
+    {#if lessons && lessons.lessons.length > 0}
+      {#each lessons.lessons as lesson (lesson.citationId)}
+        <a
+          href={lessonHref?.(lesson)}
+          class="ui:hover:bg-accent -mx-1.5 flex items-start gap-2 rounded-md px-1.5 py-[5px]"
+          data-testid="kb-page-citing-lesson"
+        >
+          <BookOpenIcon size={14} class="ui:text-muted-foreground mt-[3px] shrink-0" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate">{lesson.lessonTitle}</span>
+            <small class="ui:text-muted-foreground truncate text-xs">{lesson.courseTitle}</small>
+          </span>
+          {#if lesson.isOutdated}
+            <span
+              class="mt-[7px] size-1.5 shrink-0 rounded-full bg-amber-500"
+              title={$t('kb.lessons.outdated_dot')}
+              aria-label={$t('kb.lessons.outdated_dot')}
+            ></span>
+          {/if}
+        </a>
+      {/each}
+    {:else if !lessons || lessons.hiddenLessonCount === 0}
+      <p class="ui:text-muted-foreground flex items-center gap-2">
+        <BookOpenIcon size={14} class="shrink-0" />
+        {$t('kb.details.no_lessons')}
+      </p>
+    {/if}
+    {#if lessons && lessons.hiddenLessonCount > 0}
+      <p class="ui:text-muted-foreground mt-1 text-xs">
+        {$t('kb.lessons.hidden_count', { count: lessons.hiddenLessonCount })}
+      </p>
+    {/if}
+    {#if onCreateLesson}
+      <button
+        type="button"
+        class="ui:hover:bg-accent -mx-1.5 mt-1 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 py-[5px] text-left"
+        onclick={onCreateLesson}
+        data-testid="kb-page-create-lesson"
+      >
+        <PlusIcon size={14} class="ui:text-muted-foreground" />
+        {$t('kb.lessons.create_from_page')}
+      </button>
+    {/if}
   </section>
 
   <section class="ui:border-border/60 border-t px-4 py-4" data-testid="kb-page-backlinks">

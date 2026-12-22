@@ -10117,7 +10117,8 @@
       "private_readers": "Só você"
     },
     "review": {
-      "reason_expired": "Verificação expirou {time}"
+      "reason_expired": "Verificação expirou {time}",
+      "reason_lessons_outdated": "Alterada · usada em {count, plural, one {# lição} other {# lições}}"
     },
     "properties": {
       "draft": "Rascunho",
@@ -10501,6 +10502,46 @@
         "returning": "Voltando ao ClassroomIO…",
         "no_opener": "Você pode fechar esta janela e voltar ao ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Usada em {count, plural, one {# lição} other {# lições}}",
+      "outdated_dot": "Escrita a partir de uma versão anterior",
+      "hidden_count": "{count, plural, one {Mais # lição em um curso que você não pode abrir} other {Mais # lições em cursos que você não pode abrir}}",
+      "create_from_page": "Criar uma lição a partir desta página",
+      "notice_changed": "{count, plural, =0 {Esta página mudou} one {# bloco mudou} other {# blocos mudaram}} desde que lições a citaram {time}.",
+      "notice_lessons": "{count, plural, one {# lição de {course} foi escrita} other {# lições de {course} foram escritas}} a partir da versão anterior.",
+      "notice_lessons_other_courses": "{count, plural, one {# lição de um curso que você não pode abrir foi escrita} other {# lições de cursos que você não pode abrir foram escritas}} a partir da versão anterior.",
+      "notice_highlighted": "A alteração está destacada abaixo.",
+      "review_lessons": "Revisar lições",
+      "still_right": "As lições continuam corretas",
+      "confirm_success": "Marcadas como corretas. A equipe do curso foi avisada.",
+      "confirm_error": "Não foi possível marcar as lições como corretas",
+      "create_title": "Criar uma lição a partir desta página",
+      "create_description": "Crie um rascunho de lição com uma cópia dos blocos desta página. A lição fica vinculada à página e vai para revisão quando a página muda.",
+      "course": "Curso",
+      "pick_course": "Escolha um curso",
+      "loading_courses": "Carregando cursos…",
+      "no_courses": "Nenhum curso que você possa editar",
+      "section": "Seção",
+      "last_section": "Fim do curso",
+      "lesson_title": "Título da lição",
+      "create_hint": "Você pode editar a lição depois de criá-la.",
+      "create_button": "Criar lição",
+      "create_success": "Lição criada a partir da página",
+      "create_error": "Não foi possível criar a lição",
+      "sources_title": "Fontes",
+      "sources_description": "Páginas da base de conhecimento a partir das quais esta lição foi escrita. Quando uma muda, a lição é sinalizada para revisão.",
+      "page_changed": "Página alterada",
+      "remove_source": "Remover fonte",
+      "no_sources": "Esta lição ainda não cita nenhuma página.",
+      "hidden_sources": "{count, plural, one {Mais # página que você não pode abrir} other {Mais # páginas que você não pode abrir}}",
+      "cite_page": "Citar uma página",
+      "search_pages": "Pesquisar páginas",
+      "no_pages_found": "Nenhuma página encontrada",
+      "cite_error": "Não foi possível citar a página",
+      "lesson_notice": "“{title}” mudou depois que esta lição foi escrita a partir dela ({count, plural, =0 {página editada} one {# bloco alterado} other {# blocos alterados}}). Confira a lição e marque-a como revisada.",
+      "open_page": "Abrir página",
+      "mark_reviewed": "Marcar como revisada"
     }
   }
 }

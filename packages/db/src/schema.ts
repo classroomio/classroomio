@@ -5903,6 +5903,57 @@ export const kbPageFeedback = pgTable(
   ]
 );
 
+/**
+ * A lesson written from a kb page. The block hashes record the page as it was when the lesson cited it, so a later
+ * edit or sync shows which blocks changed and puts the lesson up for review.
+ */
+export const kbPageCitation = pgTable(
+  'kb_page_citation',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    citedContentHash: varchar('cited_content_hash').notNull(),
+    citedBlockHashes: jsonb('cited_block_hashes').$type<Record<string, string>>().default({}).notNull(),
+    citedBy: uuid('cited_by'),
+    citedAt: timestamp('cited_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_page_citation_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_citation_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'kb_page_citation_lesson_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.citedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_citation_cited_by_fkey'
+    }).onDelete('set null'),
+    unique('kb_page_citation_lesson_kb_page_key').on(table.lessonId, table.kbPageId),
+    index('idx_kb_page_citation_kb_page').on(table.kbPageId),
+    index('idx_kb_page_citation_org').on(table.organizationId)
+  ]
+);
+
 export const kbPageShare = pgTable(
   'kb_page_share',
   {

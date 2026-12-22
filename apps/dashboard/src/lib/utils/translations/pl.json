@@ -10117,7 +10117,8 @@
       "private_readers": "Tylko ty"
     },
     "review": {
-      "reason_expired": "Weryfikacja wygasła {time}"
+      "reason_expired": "Weryfikacja wygasła {time}",
+      "reason_lessons_outdated": "Zmieniona · używana w {count, plural, one {# lekcji} other {# lekcjach}}"
     },
     "properties": {
       "draft": "Wersja robocza",
@@ -10501,6 +10502,46 @@
         "returning": "Powrót do ClassroomIO…",
         "no_opener": "Możesz zamknąć to okno i wrócić do ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Używana w {count, plural, one {# lekcji} other {# lekcjach}}",
+      "outdated_dot": "Napisana na podstawie wcześniejszej wersji",
+      "hidden_count": "{count, plural, one {Jeszcze # lekcja w kursie, którego nie możesz otworzyć} other {Jeszcze # lekcji w kursach, których nie możesz otworzyć}}",
+      "create_from_page": "Utwórz lekcję z tej strony",
+      "notice_changed": "{count, plural, =0 {Ta strona się zmieniła} one {Zmienił się # blok} other {Zmieniło się # bloków}} od czasu, gdy lekcje ją zacytowały {time}.",
+      "notice_lessons": "{count, plural, one {# lekcja w kursie {course} została napisana} other {# lekcji w kursie {course} zostało napisanych}} na podstawie wcześniejszej wersji.",
+      "notice_lessons_other_courses": "{count, plural, one {# lekcja w kursie, którego nie możesz otworzyć, została napisana} other {# lekcji w kursach, których nie możesz otworzyć, zostało napisanych}} na podstawie wcześniejszej wersji.",
+      "notice_highlighted": "Zmiana jest wyróżniona poniżej.",
+      "review_lessons": "Przejrzyj lekcje",
+      "still_right": "Lekcje są nadal poprawne",
+      "confirm_success": "Oznaczono jako nadal poprawne. Zespół kursu został powiadomiony.",
+      "confirm_error": "Nie udało się oznaczyć lekcji jako nadal poprawnych",
+      "create_title": "Utwórz lekcję z tej strony",
+      "create_description": "Utwórz szkic lekcji z kopii bloków tej strony. Lekcja pozostaje powiązana ze stroną i trafia do przeglądu, gdy strona się zmieni.",
+      "course": "Kurs",
+      "pick_course": "Wybierz kurs",
+      "loading_courses": "Ładowanie kursów…",
+      "no_courses": "Brak kursów, które możesz edytować",
+      "section": "Sekcja",
+      "last_section": "Koniec kursu",
+      "lesson_title": "Tytuł lekcji",
+      "create_hint": "Lekcję możesz edytować po jej utworzeniu.",
+      "create_button": "Utwórz lekcję",
+      "create_success": "Utworzono lekcję ze strony",
+      "create_error": "Nie udało się utworzyć lekcji",
+      "sources_title": "Źródła",
+      "sources_description": "Strony bazy wiedzy, na podstawie których napisano tę lekcję. Gdy któraś się zmieni, lekcja zostanie oznaczona do przeglądu.",
+      "page_changed": "Strona zmieniona",
+      "remove_source": "Usuń źródło",
+      "no_sources": "Ta lekcja nie cytuje jeszcze żadnych stron.",
+      "hidden_sources": "{count, plural, one {Jeszcze # strona, której nie możesz otworzyć} other {Jeszcze # stron, których nie możesz otworzyć}}",
+      "cite_page": "Zacytuj stronę",
+      "search_pages": "Szukaj stron",
+      "no_pages_found": "Nie znaleziono stron",
+      "cite_error": "Nie udało się zacytować strony",
+      "lesson_notice": "„{title}” zmieniła się po napisaniu tej lekcji ({count, plural, =0 {strona edytowana} one {zmieniono # blok} other {zmieniono # bloków}}). Sprawdź lekcję, a potem oznacz ją jako przejrzaną.",
+      "open_page": "Otwórz stronę",
+      "mark_reviewed": "Oznacz jako przejrzaną"
     }
   }
 }

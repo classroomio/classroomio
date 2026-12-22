@@ -64,7 +64,11 @@ export function isKbPageNeedingReview(kbPage: Pick<SidebarKbPageItem, 'verifiedU
 export function kbReviewReasonText(
   reason: KbPageReviewReason,
   now = new Date()
-): { key: string; values: Record<string, string> } {
+): { key: string; values: Record<string, string | number> } {
+  if (reason.kind === 'lessons_outdated') {
+    return { key: 'kb.review.reason_lessons_outdated', values: { count: reason.lessonCount } };
+  }
+
   const since = toKbDate(reason.since) ?? now;
 
   return { key: 'kb.review.reason_expired', values: { time: calDateDiff(since) } };
