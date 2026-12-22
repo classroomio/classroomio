@@ -27,9 +27,20 @@ function toLessonBlockInput(
     throw new AppError('Block not found in this page', ErrorCodes.BLOCK_NOT_FOUND, 404);
   }
 
+  return toLessonBlockCopy(block);
+}
+
+function toLessonBlockCopy(block: LessonBlock): TBlockCreate {
   const content = block.contents[KB_PAGE_BLOCK_LOCALE] ?? undefined;
 
   return { type: block.type, data: block.data, content } as TBlockCreate;
+}
+
+/** Copies whole kb page blocks into a lesson, in page order. */
+export async function copyKbPageBlocksToLesson(lessonId: string, blocks: LessonBlock[], userId: string) {
+  for (const block of blocks) {
+    await createLessonBlock(lessonId, toLessonBlockCopy(block), { actorProfileId: userId });
+  }
 }
 
 async function createLessonFromParts(params: {

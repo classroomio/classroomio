@@ -9989,7 +9989,9 @@
       "private_readers": "Yalnızca sen"
     },
     "review": {
-      "reason_expired": "Doğrulama sona erdi {time}"
+      "reason_expired": "Doğrulama sona erdi {time}",
+      "reason_lessons_outdated": "Değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor",
+      "reason_lessons_outdated_source": "{source} içinde değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor"
     },
     "properties": {
       "draft": "Taslak",
@@ -10373,6 +10375,47 @@
         "returning": "ClassroomIO'ya dönülüyor…",
         "no_opener": "Bu pencereyi kapatıp ClassroomIO'ya dönebilirsiniz."
       }
+    },
+    "lessons": {
+      "used_in": "{count, plural, one {# derste} other {# derste}} kullanılıyor",
+      "outdated_dot": "Önceki bir sürümden yazıldı",
+      "hidden_count": "{count, plural, one {Açamadığınız bir kursta # ders daha} other {Açamadığınız kurslarda # ders daha}}",
+      "create_from_page": "Bu sayfadan ders oluştur",
+      "notice_changed": "Dersler bu sayfaya {time} atıf yaptığından beri {count, plural, =0 {sayfa değişti} one {# blok değişti} other {# blok değişti}}.",
+      "notice_lessons": "{course} kursundaki {count, plural, one {# ders} other {# ders}} önceki sürümden yazıldı.",
+      "notice_lessons_other_courses": "Açamadığınız kurslardaki {count, plural, one {# ders} other {# ders}} önceki sürümden yazıldı.",
+      "notice_highlighted": "Değişiklik aşağıda vurgulandı.",
+      "review_lessons": "Dersleri incele",
+      "still_right": "Dersler hâlâ doğru",
+      "confirm_success": "Hâlâ doğru olarak işaretlendi. Kurs ekibine bildirildi.",
+      "confirm_error": "Dersler hâlâ doğru olarak işaretlenemedi",
+      "create_title": "Bu sayfadan ders oluştur",
+      "create_description": "Bu sayfanın bloklarının bir kopyasından taslak ders oluşturun. Ders sayfaya bağlı kalır ve sayfa değiştiğinde incelemeye düşer.",
+      "course": "Kurs",
+      "pick_course": "Bir kurs seçin",
+      "loading_courses": "Kurslar yükleniyor…",
+      "no_courses": "Düzenleyebileceğiniz kurs yok",
+      "section": "Bölüm",
+      "last_section": "Kursun sonu",
+      "lesson_title": "Ders başlığı",
+      "create_hint": "Dersi oluşturduktan sonra düzenleyebilirsiniz.",
+      "create_button": "Ders oluştur",
+      "create_success": "Ders sayfadan oluşturuldu",
+      "create_error": "Ders oluşturulamadı",
+      "sources_title": "Kaynaklar",
+      "sources_description": "Bu dersin yazıldığı bilgi bankası sayfaları. Biri değiştiğinde ders inceleme için işaretlenir.",
+      "page_changed": "Sayfa değişti",
+      "remove_source": "Kaynağı kaldır",
+      "no_sources": "Bu ders henüz hiçbir sayfaya atıf yapmıyor.",
+      "hidden_sources": "{count, plural, one {Açamadığınız # sayfa daha} other {Açamadığınız # sayfa daha}}",
+      "cite_page": "Sayfaya atıf yap",
+      "search_pages": "Sayfa ara",
+      "no_pages_found": "Sayfa bulunamadı",
+      "cite_error": "Sayfaya atıf yapılamadı",
+      "lesson_notice": "“{title}” bu ders ondan yazıldıktan sonra değişti ({count, plural, =0 {sayfa düzenlendi} one {# blok değişti} other {# blok değişti}}). Dersi kontrol edin, ardından incelendi olarak işaretleyin.",
+      "open_page": "Sayfayı aç",
+      "mark_reviewed": "İncelendi olarak işaretle",
+      "notice_changed_in_source": "{source} içinde {time} değişti."
     }
   }
 }

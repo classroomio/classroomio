@@ -10117,7 +10117,9 @@
       "private_readers": "Vous seul"
     },
     "review": {
-      "reason_expired": "Vérification expirée {time}"
+      "reason_expired": "Vérification expirée {time}",
+      "reason_lessons_outdated": "Modifiée · utilisée dans {count, plural, one {# leçon} other {# leçons}}",
+      "reason_lessons_outdated_source": "Modifiée dans {source} · utilisée dans {count, plural, one {# leçon} other {# leçons}}"
     },
     "properties": {
       "draft": "Brouillon",
@@ -10501,6 +10503,47 @@
         "returning": "Retour à ClassroomIO…",
         "no_opener": "Vous pouvez fermer cette fenêtre et revenir à ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Utilisée dans {count, plural, one {# leçon} other {# leçons}}",
+      "outdated_dot": "Rédigée à partir d'une version antérieure",
+      "hidden_count": "{count, plural, one {# autre leçon dans un cours que vous ne pouvez pas ouvrir} other {# autres leçons dans des cours que vous ne pouvez pas ouvrir}}",
+      "create_from_page": "Créer une leçon à partir de cette page",
+      "notice_changed": "{count, plural, =0 {Cette page a changé} one {# bloc a changé} other {# blocs ont changé}} depuis que des leçons l'ont citée {time}.",
+      "notice_lessons": "{count, plural, one {# leçon de {course} a été rédigée} other {# leçons de {course} ont été rédigées}} à partir de la version précédente.",
+      "notice_lessons_other_courses": "{count, plural, one {# leçon d'un cours que vous ne pouvez pas ouvrir a été rédigée} other {# leçons de cours que vous ne pouvez pas ouvrir ont été rédigées}} à partir de la version précédente.",
+      "notice_highlighted": "La modification est surlignée ci-dessous.",
+      "review_lessons": "Revoir les leçons",
+      "still_right": "Les leçons sont toujours justes",
+      "confirm_success": "Marquées comme toujours justes. L'équipe du cours a été prévenue.",
+      "confirm_error": "Impossible de marquer les leçons comme toujours justes",
+      "create_title": "Créer une leçon à partir de cette page",
+      "create_description": "Rédigez une leçon à partir d'une copie des blocs de cette page. La leçon reste liée à la page et passe en revue quand la page change.",
+      "course": "Cours",
+      "pick_course": "Choisir un cours",
+      "loading_courses": "Chargement des cours…",
+      "no_courses": "Aucun cours modifiable",
+      "section": "Section",
+      "last_section": "Fin du cours",
+      "lesson_title": "Titre de la leçon",
+      "create_hint": "Vous pourrez modifier la leçon après sa création.",
+      "create_button": "Créer la leçon",
+      "create_success": "Leçon créée à partir de la page",
+      "create_error": "Impossible de créer la leçon",
+      "sources_title": "Sources",
+      "sources_description": "Pages de la base de connaissances à partir desquelles cette leçon a été rédigée. Quand l'une d'elles change, la leçon est signalée pour revue.",
+      "page_changed": "Page modifiée",
+      "remove_source": "Retirer la source",
+      "no_sources": "Cette leçon ne cite encore aucune page.",
+      "hidden_sources": "{count, plural, one {# autre page que vous ne pouvez pas ouvrir} other {# autres pages que vous ne pouvez pas ouvrir}}",
+      "cite_page": "Citer une page",
+      "search_pages": "Rechercher des pages",
+      "no_pages_found": "Aucune page trouvée",
+      "cite_error": "Impossible de citer la page",
+      "lesson_notice": "« {title} » a changé depuis la rédaction de cette leçon ({count, plural, =0 {page modifiée} one {# bloc modifié} other {# blocs modifiés}}). Vérifiez la leçon, puis marquez-la comme revue.",
+      "open_page": "Ouvrir la page",
+      "mark_reviewed": "Marquer comme revue",
+      "notice_changed_in_source": "Modifiée dans {source} {time}."
     }
   }
 }

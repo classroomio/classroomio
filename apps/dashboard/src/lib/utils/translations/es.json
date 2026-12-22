@@ -10117,7 +10117,9 @@
       "private_readers": "Solo tú"
     },
     "review": {
-      "reason_expired": "Verificación caducada {time}"
+      "reason_expired": "Verificación caducada {time}",
+      "reason_lessons_outdated": "Cambió · usada en {count, plural, one {# lección} other {# lecciones}}",
+      "reason_lessons_outdated_source": "Cambió en {source} · usada en {count, plural, one {# lección} other {# lecciones}}"
     },
     "properties": {
       "draft": "Borrador",
@@ -10501,6 +10503,47 @@
         "returning": "Volviendo a ClassroomIO…",
         "no_opener": "Puedes cerrar esta ventana y volver a ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Usada en {count, plural, one {# lección} other {# lecciones}}",
+      "outdated_dot": "Escrita a partir de una versión anterior",
+      "hidden_count": "{count, plural, one {# lección más en un curso que no puedes abrir} other {# lecciones más en cursos que no puedes abrir}}",
+      "create_from_page": "Crear una lección a partir de esta página",
+      "notice_changed": "{count, plural, =0 {Esta página cambió} one {# bloque cambió} other {# bloques cambiaron}} desde que las lecciones la citaron {time}.",
+      "notice_lessons": "{count, plural, one {# lección de {course} se escribió} other {# lecciones de {course} se escribieron}} a partir de la versión anterior.",
+      "notice_lessons_other_courses": "{count, plural, one {# lección de un curso que no puedes abrir se escribió} other {# lecciones de cursos que no puedes abrir se escribieron}} a partir de la versión anterior.",
+      "notice_highlighted": "El cambio está resaltado abajo.",
+      "review_lessons": "Revisar lecciones",
+      "still_right": "Las lecciones siguen siendo correctas",
+      "confirm_success": "Marcadas como correctas. Se avisó al equipo del curso.",
+      "confirm_error": "No se pudieron marcar las lecciones como correctas",
+      "create_title": "Crear una lección a partir de esta página",
+      "create_description": "Crea un borrador de lección con una copia de los bloques de esta página. La lección queda vinculada a la página y pasa a revisión cuando la página cambia.",
+      "course": "Curso",
+      "pick_course": "Elige un curso",
+      "loading_courses": "Cargando cursos…",
+      "no_courses": "No hay cursos que puedas editar",
+      "section": "Sección",
+      "last_section": "Final del curso",
+      "lesson_title": "Título de la lección",
+      "create_hint": "Puedes editar la lección después de crearla.",
+      "create_button": "Crear lección",
+      "create_success": "Lección creada a partir de la página",
+      "create_error": "No se pudo crear la lección",
+      "sources_title": "Fuentes",
+      "sources_description": "Páginas de la base de conocimiento a partir de las que se escribió esta lección. Cuando una cambia, la lección se marca para revisión.",
+      "page_changed": "Página modificada",
+      "remove_source": "Quitar fuente",
+      "no_sources": "Esta lección todavía no cita ninguna página.",
+      "hidden_sources": "{count, plural, one {# página más que no puedes abrir} other {# páginas más que no puedes abrir}}",
+      "cite_page": "Citar una página",
+      "search_pages": "Buscar páginas",
+      "no_pages_found": "No se encontraron páginas",
+      "cite_error": "No se pudo citar la página",
+      "lesson_notice": "«{title}» cambió después de escribir esta lección a partir de ella ({count, plural, =0 {página editada} one {# bloque modificado} other {# bloques modificados}}). Revisa la lección y márcala como revisada.",
+      "open_page": "Abrir página",
+      "mark_reviewed": "Marcar como revisada",
+      "notice_changed_in_source": "Cambió en {source} {time}."
     }
   }
 }

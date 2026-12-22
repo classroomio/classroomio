@@ -6,10 +6,35 @@
     ref?: HTMLElement;
     hidden?: boolean;
     editing?: boolean;
+    /** Blocks to highlight because they changed since lessons cited the page. */
+    changedBlockIds?: string[];
     children: Snippet;
   }
 
-  let { ref = $bindable(), hidden = false, editing = false, children }: Props = $props();
+  let { ref = $bindable(), hidden = false, editing = false, changedBlockIds = [], children }: Props = $props();
+
+  function markChangedBlocks(root: HTMLElement, blockIds: Set<string>) {
+    for (const element of root.querySelectorAll<HTMLElement>('[data-block-item]')) {
+      const isChanged = blockIds.has(element.dataset.blockId ?? '');
+      if (isChanged !== element.hasAttribute('data-kb-changed')) {
+        element.toggleAttribute('data-kb-changed', isChanged);
+      }
+    }
+  }
+
+  $effect(() => {
+    const root = ref;
+    const blockIds = new Set(changedBlockIds);
+    if (!root) return;
+
+    markChangedBlocks(root, blockIds);
+    if (blockIds.size === 0) return;
+
+    const observer = new MutationObserver(() => markChangedBlocks(root, blockIds));
+    observer.observe(root, { childList: true, subtree: true });
+
+    return () => observer.disconnect();
+  });
 </script>
 
 <div
@@ -20,6 +45,12 @@
 </div>
 
 <style>
+  :global(.kb-pages-block-surface [data-block-item][data-kb-changed]) {
+    background: rgb(254 243 199 / 0.55);
+    box-shadow: inset 3px 0 0 rgb(245 158 11);
+    border-radius: 6px;
+  }
+
   :global(.kb-pages-block-surface [data-block-item]) {
     background: transparent;
     border-radius: 0;

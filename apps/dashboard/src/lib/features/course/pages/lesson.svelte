@@ -28,6 +28,7 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
+  import LessonKbReviewNotice from '$features/kb/components/lesson-kb-review-notice.svelte';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -500,6 +501,11 @@
         />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
+          {#if !$isCourseLearnerView}
+            <RoleBasedSecurity allowedRoles={[1, 2]}>
+              <LessonKbReviewNotice {courseId} {lessonId} />
+            </RoleBasedSecurity>
+          {/if}
           <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
 
           <!-- {#if mode === MODES.view}

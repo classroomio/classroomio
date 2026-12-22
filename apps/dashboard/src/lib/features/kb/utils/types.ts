@@ -174,3 +174,21 @@ export type KbSourceDraft = {
   flagLessons: boolean;
   containers: { externalId: string; isSynced: boolean; targetSpaceId: string | null }[];
 };
+export type ListKbPageLessonsRequest = (typeof classroomio.kb)[':kbPageId']['lessons']['$get'];
+export type CreateLessonFromKbPageRequest = (typeof classroomio.kb)[':kbPageId']['lessons']['$post'];
+export type ConfirmKbPageLessonsRequest = (typeof classroomio.kb)[':kbPageId']['lessons']['confirm']['$post'];
+export type KbPageLessons = Extract<InferResponseType<ListKbPageLessonsRequest>, { success: true }>['data'];
+export type KbPageCitingLesson = KbPageLessons['lessons'][number];
+
+type LessonKbCitationsRoute = (typeof classroomio.course)[':courseId']['lesson'][':lessonId']['kb-citations'];
+export type ListLessonKbCitationsRequest = LessonKbCitationsRoute['$get'];
+export type CiteKbPageRequest = LessonKbCitationsRoute['$post'];
+export type RemoveLessonKbCitationRequest = LessonKbCitationsRoute[':citationId']['$delete'];
+export type MarkLessonKbCitationReviewedRequest = LessonKbCitationsRoute[':citationId']['reviewed']['$post'];
+export type LessonKbCitations = Extract<InferResponseType<ListLessonKbCitationsRequest>, { success: true }>['data'];
+export type LessonKbCitation = LessonKbCitations['citations'][number];
+
+export interface KbLessonTargetSection {
+  id: string;
+  title: string;
+}

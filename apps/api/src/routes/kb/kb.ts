@@ -25,7 +25,8 @@ import {
   ZUpdateKbPageOwner,
   ZUpdateKbSpace,
   ZVerifyKbPage,
-  ZDuplicateKbPage
+  ZDuplicateKbPage,
+  ZCreateLessonFromKbPage
 } from '@cio/utils/validation/kb';
 import {
   createKbSpaceService,
@@ -78,6 +79,11 @@ import {
   listKbPagesNeedingReviewService
 } from '@api/services/kb/kb';
 import { createAiKbPageCommentReviewService } from '@api/services/kb/ai-comments';
+import {
+  confirmKbPageLessonsService,
+  createLessonFromKbPageService,
+  listKbPageLessonsService
+} from '@api/services/kb/citations';
 import { convertKbPageToCourseService } from '@api/services/kb/convert-course';
 import { getKbPageTagsService, replaceKbPageTagsService } from '@api/services/kb/tags';
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -506,6 +512,56 @@ export const kbRouter = new Hono()
         return c.json({ success: true, data }, 201);
       } catch (error) {
         return handleError(c, error, 'Failed to duplicate page');
+      }
+    }
+  )
+  .get('/:kbPageId/lessons', authMiddleware, orgMemberMiddleware, zValidator('param', ZKbPageIdParam), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const organizationId = c.get('orgId')!;
+      const { kbPageId } = c.req.valid('param');
+      const data = await listKbPageLessonsService(organizationId, user.id, c.get('userRole')!, kbPageId);
+
+      return c.json({ success: true, data });
+    } catch (error) {
+      return handleError(c, error, 'Failed to list lessons that cite the page');
+    }
+  })
+  .post(
+    '/:kbPageId/lessons',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    zValidator('json', ZCreateLessonFromKbPage),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const organizationId = c.get('orgId')!;
+        const { kbPageId } = c.req.valid('param');
+        const body = c.req.valid('json');
+        const data = await createLessonFromKbPageService(organizationId, user.id, c.get('userRole')!, kbPageId, body);
+
+        return c.json({ success: true, data }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to create a lesson from the page');
+      }
+    }
+  )
+  .post(
+    '/:kbPageId/lessons/confirm',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const organizationId = c.get('orgId')!;
+        const { kbPageId } = c.req.valid('param');
+        const data = await confirmKbPageLessonsService(organizationId, user.id, c.get('userRole')!, kbPageId);
+
+        return c.json({ success: true, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to mark lessons as still right');
       }
     }
   )

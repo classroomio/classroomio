@@ -10004,7 +10004,9 @@
       "private_readers": "Solo tu"
     },
     "review": {
-      "reason_expired": "Verifica scaduta {time}"
+      "reason_expired": "Verifica scaduta {time}",
+      "reason_lessons_outdated": "Modificata · usata in {count, plural, one {# lezione} other {# lezioni}}",
+      "reason_lessons_outdated_source": "Modificata in {source} · usata in {count, plural, one {# lezione} other {# lezioni}}"
     },
     "properties": {
       "draft": "Bozza",
@@ -10388,6 +10390,47 @@
         "returning": "Ritorno a ClassroomIO…",
         "no_opener": "Puoi chiudere questa finestra e tornare a ClassroomIO."
       }
+    },
+    "lessons": {
+      "used_in": "Usata in {count, plural, one {# lezione} other {# lezioni}}",
+      "outdated_dot": "Scritta da una versione precedente",
+      "hidden_count": "{count, plural, one {Altra # lezione in un corso che non puoi aprire} other {Altre # lezioni in corsi che non puoi aprire}}",
+      "create_from_page": "Crea una lezione da questa pagina",
+      "notice_changed": "{count, plural, =0 {Questa pagina è cambiata} one {# blocco è cambiato} other {# blocchi sono cambiati}} da quando le lezioni l'hanno citata {time}.",
+      "notice_lessons": "{count, plural, one {# lezione di {course} è stata scritta} other {# lezioni di {course} sono state scritte}} dalla versione precedente.",
+      "notice_lessons_other_courses": "{count, plural, one {# lezione di un corso che non puoi aprire è stata scritta} other {# lezioni di corsi che non puoi aprire sono state scritte}} dalla versione precedente.",
+      "notice_highlighted": "La modifica è evidenziata qui sotto.",
+      "review_lessons": "Rivedi le lezioni",
+      "still_right": "Le lezioni sono ancora corrette",
+      "confirm_success": "Segnate come ancora corrette. Il team del corso è stato avvisato.",
+      "confirm_error": "Impossibile segnare le lezioni come ancora corrette",
+      "create_title": "Crea una lezione da questa pagina",
+      "create_description": "Crea una bozza di lezione da una copia dei blocchi di questa pagina. La lezione resta collegata alla pagina e va in revisione quando la pagina cambia.",
+      "course": "Corso",
+      "pick_course": "Scegli un corso",
+      "loading_courses": "Caricamento dei corsi…",
+      "no_courses": "Nessun corso che puoi modificare",
+      "section": "Sezione",
+      "last_section": "Fine del corso",
+      "lesson_title": "Titolo della lezione",
+      "create_hint": "Puoi modificare la lezione dopo averla creata.",
+      "create_button": "Crea lezione",
+      "create_success": "Lezione creata dalla pagina",
+      "create_error": "Impossibile creare la lezione",
+      "sources_title": "Fonti",
+      "sources_description": "Pagine della knowledge base da cui è stata scritta questa lezione. Quando una cambia, la lezione viene segnalata per la revisione.",
+      "page_changed": "Pagina modificata",
+      "remove_source": "Rimuovi fonte",
+      "no_sources": "Questa lezione non cita ancora nessuna pagina.",
+      "hidden_sources": "{count, plural, one {Altra # pagina che non puoi aprire} other {Altre # pagine che non puoi aprire}}",
+      "cite_page": "Cita una pagina",
+      "search_pages": "Cerca pagine",
+      "no_pages_found": "Nessuna pagina trovata",
+      "cite_error": "Impossibile citare la pagina",
+      "lesson_notice": "“{title}” è cambiata dopo che questa lezione è stata scritta ({count, plural, =0 {pagina modificata} one {# blocco modificato} other {# blocchi modificati}}). Controlla la lezione, poi segnala come rivista.",
+      "open_page": "Apri pagina",
+      "mark_reviewed": "Segna come rivista",
+      "notice_changed_in_source": "Modificata in {source} {time}."
     }
   }
 }

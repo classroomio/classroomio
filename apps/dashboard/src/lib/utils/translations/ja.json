@@ -9919,7 +9919,9 @@
       "private_readers": "自分のみ"
     },
     "review": {
-      "reason_expired": "確認期限切れ {time}"
+      "reason_expired": "確認期限切れ {time}",
+      "reason_lessons_outdated": "変更あり · {count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用",
+      "reason_lessons_outdated_source": "{source} で変更 · {count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用"
     },
     "properties": {
       "draft": "下書き",
@@ -10310,6 +10312,47 @@
         "returning": "ClassroomIO に戻っています…",
         "no_opener": "このウィンドウを閉じて ClassroomIO に戻れます。"
       }
+    },
+    "lessons": {
+      "used_in": "{count, plural, one {# 件のレッスン} other {# 件のレッスン}}で使用",
+      "outdated_dot": "以前のバージョンをもとに作成",
+      "hidden_count": "{count, plural, one {開けないコースにさらに # 件のレッスン} other {開けないコースにさらに # 件のレッスン}}",
+      "create_from_page": "このページからレッスンを作成",
+      "notice_changed": "レッスンが {time} に引用してから{count, plural, =0 {このページが変更されました} one {# 個のブロックが変更されました} other {# 個のブロックが変更されました}}。",
+      "notice_lessons": "{course} の {count, plural, one {# 件のレッスン} other {# 件のレッスン}}は以前のバージョンをもとに作成されています。",
+      "notice_lessons_other_courses": "開けないコースの {count, plural, one {# 件のレッスン} other {# 件のレッスン}}は以前のバージョンをもとに作成されています。",
+      "notice_highlighted": "変更箇所は下でハイライトされています。",
+      "review_lessons": "レッスンを確認",
+      "still_right": "レッスンは今も正しい",
+      "confirm_success": "今も正しいとマークしました。コースチームに通知しました。",
+      "confirm_error": "レッスンを今も正しいとマークできませんでした",
+      "create_title": "このページからレッスンを作成",
+      "create_description": "このページのブロックのコピーからレッスンの下書きを作成します。レッスンはページにリンクされたままになり、ページが変わるとレビュー対象になります。",
+      "course": "コース",
+      "pick_course": "コースを選択",
+      "loading_courses": "コースを読み込み中…",
+      "no_courses": "編集できるコースがありません",
+      "section": "セクション",
+      "last_section": "コースの最後",
+      "lesson_title": "レッスンのタイトル",
+      "create_hint": "作成後にレッスンを編集できます。",
+      "create_button": "レッスンを作成",
+      "create_success": "ページからレッスンを作成しました",
+      "create_error": "レッスンを作成できませんでした",
+      "sources_title": "出典",
+      "sources_description": "このレッスンのもとになったナレッジベースのページです。いずれかが変わると、レッスンがレビュー対象になります。",
+      "page_changed": "ページが変更されました",
+      "remove_source": "出典を削除",
+      "no_sources": "このレッスンはまだページを引用していません。",
+      "hidden_sources": "{count, plural, one {開けないページがさらに # 件} other {開けないページがさらに # 件}}",
+      "cite_page": "ページを引用",
+      "search_pages": "ページを検索",
+      "no_pages_found": "ページが見つかりません",
+      "cite_error": "ページを引用できませんでした",
+      "lesson_notice": "「{title}」はこのレッスンの作成後に変更されました（{count, plural, =0 {ページを編集} one {# 個のブロックを変更} other {# 個のブロックを変更}}）。レッスンを確認してから、確認済みにしてください。",
+      "open_page": "ページを開く",
+      "mark_reviewed": "確認済みにする",
+      "notice_changed_in_source": "{source} で {time} に変更されました。"
     }
   }
 }

@@ -12,6 +12,12 @@ describe('kb page link sanitizing', () => {
     expect(sanitized).toContain('href="/org/acme/kb/8f000000-2000-4000-8000-000000000001"');
   });
 
+  it('keeps heading anchor ids, so the editor does not mint new ones each time a page opens', () => {
+    const sanitized = sanitizeHtml('<h2 id="install" data-toc-id="install">Install</h2>');
+
+    expect(sanitized).toBe('<h2 id="install" data-toc-id="install">Install</h2>');
+  });
+
   it('still drops other data attributes', () => {
     expect(sanitizeHtml('<a data-evil="1" href="/x">x</a>')).not.toContain('data-evil');
   });

@@ -1,5 +1,6 @@
 import { calDateDiff } from '$lib/utils/functions/date';
 import type { KbPageReviewReason, KbSpace, KbSpaceVisibility, SidebarKbPageItem } from './types';
+import { kbSourceProviderName } from './kb-source-utils';
 
 /** Parses API timestamps, including Postgres text like `2026-12-12 13:08:40.974+00`. */
 export function toKbDate(value: string | null | undefined): Date | null {
@@ -64,7 +65,18 @@ export function isKbPageNeedingReview(kbPage: Pick<SidebarKbPageItem, 'verifiedU
 export function kbReviewReasonText(
   reason: KbPageReviewReason,
   now = new Date()
-): { key: string; values: Record<string, string> } {
+): { key: string; values: Record<string, string | number> } {
+  if (reason.kind === 'lessons_outdated' && reason.source) {
+    return {
+      key: 'kb.review.reason_lessons_outdated_source',
+      values: { count: reason.lessonCount, source: kbSourceProviderName(reason.source) }
+    };
+  }
+
+  if (reason.kind === 'lessons_outdated') {
+    return { key: 'kb.review.reason_lessons_outdated', values: { count: reason.lessonCount } };
+  }
+
   const since = toKbDate(reason.since) ?? now;
 
   return { key: 'kb.review.reason_expired', values: { time: calDateDiff(since) } };

@@ -65,7 +65,8 @@ const SERVICE_BOUND_ID_PARAMS: Record<string, string> = {
   userId: 'getUserCourseAnalytics requires the user to be a member of the course',
   certificateId: 'certificate manage services reject a certificate whose course_id is not the course in the URL',
   activityId: 'activity services load the activity with getActivity(courseId, activityId)',
-  assetId: 'html page services resolve the page in the lesson organization library and 404 for any other organization'
+  assetId: 'html page services resolve the page in the lesson organization library and 404 for any other organization',
+  citationId: 'kb citation queries filter on the lesson, which lessonInCourseMiddleware binds to the course'
 };
 
 function listCourseRoutes(): TRoute[] {
