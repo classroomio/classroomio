@@ -33,8 +33,9 @@
   } from '$features/course/components/activity/courses-from-packages-dialog.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { currentOrg } from '$lib/utils/store/org';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
 
   const initialFilters = parseMediaListFilters(page.url.searchParams);
@@ -89,13 +90,12 @@
     await Promise.all(
       packages.map(async (asset) => {
         const details = await packageApi.get(asset.id);
-        if (requestId !== assetsRequestId) return;
+        if (!details || requestId !== assetsRequestId) return;
 
-        const current = details?.currentVersion ?? null;
-        const moduleCount = details ? details.units.filter((unit) => unit.unitType === 'sco').length : null;
+        const moduleCount = details.units.filter((unit) => unit.unitType === 'sco').length;
         scormMeta = {
           ...scormMeta,
-          [asset.id]: { moduleCount, ready: current?.status === 'ready' }
+          [asset.id]: { moduleCount, ready: details.currentVersion?.status === 'ready' }
         };
       })
     );
@@ -122,10 +122,11 @@
     searchBox.sync(filters.search);
   });
 
-  onMount(() => {
-    if (mediaApi.assets.length > 0) {
-      void loadScormMeta(assetsRequestId, mediaApi.assets);
-    }
+  $effect(() => {
+    const listedAssets = mediaApi.assets;
+    if (!$currentOrg.id) return;
+
+    untrack(() => void loadScormMeta(assetsRequestId, listedAssets));
   });
 
   onDestroy(() => {
@@ -212,7 +213,6 @@
 
       if (mediaApi.pagination?.page === nextPage) {
         updateLoadedPagesQuery(nextPage);
-        await loadScormMeta(assetsRequestId, mediaApi.assets);
       }
     } finally {
       isLoadingMore = false;
