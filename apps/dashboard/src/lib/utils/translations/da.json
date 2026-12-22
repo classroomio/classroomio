@@ -10207,7 +10207,7 @@
     },
     "palette": {
       "title": "Søg i Knowledge Base",
-      "placeholder": "Søg efter sider eller kør en kommando…",
+      "placeholder": "Søg i sider, kør en kommando eller stil et spørgsmål…",
       "recent": "Seneste",
       "pages": "Sider",
       "actions": "Handlinger",
@@ -10218,7 +10218,17 @@
       "move": "Flyt",
       "open": "Åbn",
       "close": "Luk",
-      "empty": "Ingen sider eller kommandoer matcher."
+      "empty": "Ingen sider eller kommandoer matcher.",
+      "ask_prefix": "Spørg:",
+      "ask_hint": "Svar fra dine sider",
+      "ask_footer": "Spørg om hvad som helst med et spørgsmålstegn",
+      "thinking": "Finder et svar",
+      "sources": "Kilder",
+      "closest_pages": "Nærmeste sider",
+      "draft": "Kladde",
+      "no_answer": "Ingen af dine sider besvarer dette. De nærmeste står nedenfor. Hvis folk bliver ved med at spørge, kan det være en side værd.",
+      "no_answer_empty": "Ingen af dine sider besvarer dette. Hvis folk bliver ved med at spørge, kan det være en side værd.",
+      "ask_error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt."
     },
     "slash": {
       "link_to_page": "Link til side"
@@ -10273,6 +10283,16 @@
         "sign_in": "Log ind",
         "badge": "Medlemmer",
         "members_only": "Kun for medlemmer"
+      },
+      "ask": {
+        "prefix": "Spørg:",
+        "footer": "Svar kommer kun fra disse hjælpesider",
+        "thinking": "Finder et svar",
+        "sources": "Kilder",
+        "no_answer": "Jeg kunne ikke finde dette på {name}s hjælpesider.",
+        "contact_support": "Kontakt support",
+        "contact_support_hint": "En person svarer dig.",
+        "error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt."
       }
     },
     "appearance": {

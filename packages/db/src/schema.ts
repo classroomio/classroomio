@@ -5567,6 +5567,8 @@ export const kbSpaceVisibility = pgEnum('kb_space_visibility', ['team', 'members
 
 export const kbPageStatus = pgEnum('kb_page_status', ['draft', 'published']);
 
+export const kbReaderScope = pgEnum('kb_reader_scope', ['anonymous', 'member', 'team']);
+
 export const kbSpace = pgTable(
   'kb_space',
   {
@@ -6232,6 +6234,36 @@ export const kbPageTagAssignment = pgTable(
     index('idx_kb_page_tag_assignment_tag_id').on(table.tagId),
     index('idx_kb_page_tag_assignment_kb_page_id').on(table.kbPageId),
     unique('kb_page_tag_assignment_tag_kb_page_key').on(table.tagId, table.kbPageId)
+  ]
+);
+
+export const kbUnansweredQuestion = pgTable(
+  'kb_unanswered_question',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    question: text().notNull(),
+    readerScope: kbReaderScope('reader_scope').notNull(),
+    askedBy: uuid('asked_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_unanswered_question_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.askedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_unanswered_question_asked_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_unanswered_question_org_created').on(table.organizationId, table.createdAt)
   ]
 );
 

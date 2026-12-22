@@ -1,17 +1,52 @@
 import {
+  ZKbAsk,
   ZPublicKbPageBySlugParam,
   ZPublicKbPageFeedback,
   ZPublicKbPageQuery,
   ZPublicKbSearchQuery
 } from '@cio/utils/validation/kb';
-import { kbPageFeedbackRateLimiter } from '@api/middlewares/rate-limiter';
+import { createRateLimiter, kbPageFeedbackRateLimiter } from '@api/middlewares/rate-limiter';
+import { extractClientIp } from '@api/utils/redis/key-generators';
+import { askKbSiteService } from '@api/services/kb/ask';
 import { getPublicKbPageService, recordPublicKbPageFeedbackService } from '@api/services/kb/public-kb-page';
 import { getPublicKbSiteService, searchPublicKbSiteService } from '@api/services/kb/site';
 import { Hono } from '@api/utils/hono';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
+const kbSiteAskIpRateLimiter = createRateLimiter({
+  maxRequests: 10,
+  keyGenerator: (c) => `kb_site_ask_ip:${extractClientIp(c)}`,
+  failClosed: true,
+  scope: 'route'
+});
+
+const kbSiteAskSiteRateLimiter = createRateLimiter({
+  maxRequests: 120,
+  keyGenerator: (c) => `kb_site_ask_site:${c.req.query('siteName') ?? ''}`,
+  failClosed: true,
+  scope: 'route'
+});
+
 export const publicKbPageRouter = new Hono()
+  .post(
+    '/ask',
+    zValidator('query', ZPublicKbPageQuery),
+    kbSiteAskIpRateLimiter,
+    kbSiteAskSiteRateLimiter,
+    zValidator('json', ZKbAsk),
+    async (c) => {
+      try {
+        const { siteName } = c.req.valid('query');
+        const { question } = c.req.valid('json');
+        const data = await askKbSiteService(siteName, question, c.get('orgRoles'), c.get('user')?.id ?? null);
+
+        return c.json({ success: true as const, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to answer the question');
+      }
+    }
+  )
   .get('/', zValidator('query', ZPublicKbPageQuery), async (c) => {
     try {
       const { siteName } = c.req.valid('query');

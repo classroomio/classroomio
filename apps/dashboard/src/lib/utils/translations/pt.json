@@ -10208,7 +10208,7 @@
     },
     "palette": {
       "title": "Pesquisar na Knowledge Base",
-      "placeholder": "Pesquise páginas ou execute um comando…",
+      "placeholder": "Pesquise páginas, execute um comando ou faça uma pergunta…",
       "recent": "Recentes",
       "pages": "Páginas",
       "actions": "Ações",
@@ -10219,7 +10219,17 @@
       "move": "Mover",
       "open": "Abrir",
       "close": "Fechar",
-      "empty": "Nenhuma página ou comando corresponde."
+      "empty": "Nenhuma página ou comando corresponde.",
+      "ask_prefix": "Perguntar:",
+      "ask_hint": "Respostas das suas páginas",
+      "ask_footer": "Pergunte qualquer coisa com um ponto de interrogação",
+      "thinking": "Procurando uma resposta",
+      "sources": "Fontes",
+      "closest_pages": "Páginas mais próximas",
+      "draft": "Rascunho",
+      "no_answer": "Nenhuma das suas páginas responde a isto. As mais próximas estão abaixo. Se as pessoas continuarem perguntando, talvez valha uma página.",
+      "no_answer_empty": "Nenhuma das suas páginas responde a isto. Se as pessoas continuarem perguntando, talvez valha uma página.",
+      "ask_error": "Não foi possível obter uma resposta agora. Tente novamente em instantes."
     },
     "slash": {
       "link_to_page": "Vincular a página"
@@ -10274,6 +10284,16 @@
         "sign_in": "Entrar",
         "badge": "Membros",
         "members_only": "Somente membros"
+      },
+      "ask": {
+        "prefix": "Perguntar:",
+        "footer": "As respostas vêm apenas destas páginas de ajuda",
+        "thinking": "Procurando uma resposta",
+        "sources": "Fontes",
+        "no_answer": "Não encontrei isto nas páginas de ajuda de {name}.",
+        "contact_support": "Falar com o suporte",
+        "contact_support_hint": "Uma pessoa vai responder.",
+        "error": "Não foi possível obter uma resposta agora. Tente novamente em instantes."
       }
     },
     "appearance": {

@@ -26,8 +26,12 @@ import {
   ZUpdateKbSpace,
   ZVerifyKbPage,
   ZDuplicateKbPage,
-  ZCreateLessonFromKbPage
+  ZCreateLessonFromKbPage,
+  ZKbAsk
 } from '@cio/utils/validation/kb';
+import { askKbService } from '@api/services/kb/ask';
+import { createRateLimiter } from '@api/middlewares/rate-limiter';
+import { endpointKeyGenerator } from '@api/utils/redis/key-generators';
 import {
   createKbSpaceService,
   listKbSpacesService,
@@ -97,8 +101,25 @@ import { subscribeKbPageCommentEvents } from '@cio/core/utils/redis/kb-page-comm
 import { kbPageBlockRouter } from './kb-page-block';
 import { kbSourceRouter } from './kb-source';
 
+const kbAskRateLimiter = createRateLimiter({
+  maxRequests: 20,
+  keyGenerator: endpointKeyGenerator('kb-ask'),
+  scope: 'route'
+});
+
 export const kbRouter = new Hono()
   .route('/sources', kbSourceRouter)
+  .post('/ask', authMiddleware, orgMemberMiddleware, kbAskRateLimiter, zValidator('json', ZKbAsk), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const { question } = c.req.valid('json');
+      const data = await askKbService(c.get('orgId')!, user.id, c.get('userRole')!, question);
+
+      return c.json({ success: true as const, data });
+    } catch (error) {
+      return handleError(c, error, 'Failed to answer the question');
+    }
+  })
   .get('/site-settings', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
       const data = await getKbSiteSettingsService(c.get('orgId')!);

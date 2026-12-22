@@ -10208,7 +10208,7 @@
     },
     "palette": {
       "title": "Buscar en la Knowledge Base",
-      "placeholder": "Busca páginas o ejecuta un comando…",
+      "placeholder": "Busca páginas, ejecuta un comando o haz una pregunta…",
       "recent": "Recientes",
       "pages": "Páginas",
       "actions": "Acciones",
@@ -10219,7 +10219,17 @@
       "move": "Mover",
       "open": "Abrir",
       "close": "Cerrar",
-      "empty": "Ninguna página o comando coincide."
+      "empty": "Ninguna página o comando coincide.",
+      "ask_prefix": "Preguntar:",
+      "ask_hint": "Respuestas de tus páginas",
+      "ask_footer": "Pregunta lo que quieras con un signo de interrogación",
+      "thinking": "Buscando una respuesta",
+      "sources": "Fuentes",
+      "closest_pages": "Páginas más cercanas",
+      "draft": "Borrador",
+      "no_answer": "Ninguna de tus páginas responde esto. Las más cercanas están abajo. Si la gente sigue preguntando, quizá valga la pena una página.",
+      "no_answer_empty": "Ninguna de tus páginas responde esto. Si la gente sigue preguntando, quizá valga la pena una página.",
+      "ask_error": "No se pudo obtener una respuesta ahora. Inténtalo de nuevo en un momento."
     },
     "slash": {
       "link_to_page": "Enlazar a página"
@@ -10274,6 +10284,16 @@
         "sign_in": "Iniciar sesión",
         "badge": "Miembros",
         "members_only": "Solo miembros"
+      },
+      "ask": {
+        "prefix": "Preguntar:",
+        "footer": "Las respuestas provienen solo de estas páginas de ayuda",
+        "thinking": "Buscando una respuesta",
+        "sources": "Fuentes",
+        "no_answer": "No encontré esto en las páginas de ayuda de {name}.",
+        "contact_support": "Contactar con soporte",
+        "contact_support_hint": "Una persona te responderá.",
+        "error": "No se pudo obtener una respuesta ahora. Inténtalo de nuevo en un momento."
       }
     },
     "appearance": {
