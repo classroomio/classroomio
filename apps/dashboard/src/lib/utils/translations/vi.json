@@ -10208,7 +10208,7 @@
     },
     "palette": {
       "title": "Tìm trong Knowledge Base",
-      "placeholder": "Tìm trang hoặc chạy lệnh…",
+      "placeholder": "Tìm trang, chạy lệnh hoặc đặt câu hỏi…",
       "recent": "Gần đây",
       "pages": "Trang",
       "actions": "Thao tác",
@@ -10219,7 +10219,17 @@
       "move": "Di chuyển",
       "open": "Mở",
       "close": "Đóng",
-      "empty": "Không có trang hoặc lệnh nào khớp."
+      "empty": "Không có trang hoặc lệnh nào khớp.",
+      "ask_prefix": "Hỏi:",
+      "ask_hint": "Câu trả lời từ các trang của bạn",
+      "ask_footer": "Hỏi bất cứ điều gì với dấu chấm hỏi",
+      "thinking": "Đang tìm câu trả lời",
+      "sources": "Nguồn",
+      "closest_pages": "Các trang gần nhất",
+      "draft": "Bản nháp",
+      "no_answer": "Không trang nào của bạn trả lời được câu này. Các trang gần nhất ở bên dưới. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
+      "no_answer_empty": "Không trang nào của bạn trả lời được câu này. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
+      "ask_error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
     },
     "slash": {
       "link_to_page": "Liên kết tới trang"
@@ -10274,6 +10284,16 @@
         "sign_in": "Đăng nhập",
         "badge": "Thành viên",
         "members_only": "Chỉ thành viên"
+      },
+      "ask": {
+        "prefix": "Hỏi:",
+        "footer": "Câu trả lời chỉ lấy từ các trang trợ giúp này",
+        "thinking": "Đang tìm câu trả lời",
+        "sources": "Nguồn",
+        "no_answer": "Tôi không tìm thấy điều này trong các trang trợ giúp của {name}.",
+        "contact_support": "Liên hệ hỗ trợ",
+        "contact_support_hint": "Một người sẽ trả lời bạn.",
+        "error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
       }
     },
     "appearance": {

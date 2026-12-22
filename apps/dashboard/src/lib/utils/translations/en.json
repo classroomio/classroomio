@@ -10272,6 +10272,16 @@
         "sign_in": "Sign in",
         "badge": "Members",
         "members_only": "Members only"
+      },
+      "ask": {
+        "prefix": "Ask:",
+        "footer": "Answers come only from these help pages",
+        "thinking": "Finding an answer",
+        "sources": "Sources",
+        "no_answer": "I couldn't find this in {name}'s help pages.",
+        "contact_support": "Contact support",
+        "contact_support_hint": "A person will reply.",
+        "error": "Couldn't get an answer right now. Try again in a moment."
       }
     },
     "appearance": {
@@ -10492,7 +10502,7 @@
     },
     "palette": {
       "title": "Search the Knowledge Base",
-      "placeholder": "Search pages or run a command…",
+      "placeholder": "Search pages, run a command, or ask a question…",
       "recent": "Recent",
       "pages": "Pages",
       "actions": "Actions",
@@ -10503,7 +10513,17 @@
       "move": "Move",
       "open": "Open",
       "close": "Close",
-      "empty": "No pages or commands match."
+      "empty": "No pages or commands match.",
+      "ask_prefix": "Ask:",
+      "ask_hint": "Answers from your pages",
+      "ask_footer": "Ask anything with a question mark",
+      "thinking": "Finding an answer",
+      "sources": "Sources",
+      "closest_pages": "Closest pages",
+      "draft": "Draft",
+      "no_answer": "None of your pages answer this. The closest are below. If people keep asking, it might be worth a page.",
+      "no_answer_empty": "None of your pages answer this. If people keep asking, it might be worth a page.",
+      "ask_error": "Couldn't get an answer right now. Try again in a moment."
     },
     "slash": {
       "link_to_page": "Link to page"

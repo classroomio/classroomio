@@ -417,4 +417,22 @@ ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_kb_page_id_fkey"
 ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "public"."lesson"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "kb_page_citation" ADD CONSTRAINT "kb_page_citation_cited_by_fkey" FOREIGN KEY ("cited_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_kb_page_citation_kb_page" ON "kb_page_citation" USING btree ("kb_page_id");--> statement-breakpoint
-CREATE INDEX "idx_kb_page_citation_org" ON "kb_page_citation" USING btree ("organization_id");
+CREATE INDEX "idx_kb_page_citation_org" ON "kb_page_citation" USING btree ("organization_id");--> statement-breakpoint
+CREATE TYPE "public"."kb_reader_scope" AS ENUM('anonymous', 'member', 'team');--> statement-breakpoint
+CREATE TABLE "kb_unanswered_question" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"question" text NOT NULL,
+	"reader_scope" "kb_reader_scope" NOT NULL,
+	"asked_by" uuid,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "kb_unanswered_question" ADD CONSTRAINT "kb_unanswered_question_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_unanswered_question" ADD CONSTRAINT "kb_unanswered_question_asked_by_fkey" FOREIGN KEY ("asked_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_kb_unanswered_question_org_created" ON "kb_unanswered_question" USING btree ("organization_id","created_at");--> statement-breakpoint
+CREATE TYPE "public"."ai_usage_source" AS ENUM('course_ai', 'kb_ask_team', 'kb_ask_public');--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "user_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "course_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ADD COLUMN "source" "ai_usage_source" DEFAULT 'course_ai' NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "source" DROP DEFAULT;

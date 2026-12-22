@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { db } from '@db/drizzle';
@@ -16,6 +16,7 @@ export interface UsageLeaderboardRow {
 /**
  * Aggregate ai_token_usage by user for an org since a given date.
  * Joins to profile for display fields. Returns rows sorted by tokens DESC.
+ * Anonymous usage (no user, such as public help-site answers) has no leaderboard row.
  */
 export async function aggregateTokenUsageByUser(orgId: string, since: Date): Promise<UsageLeaderboardRow[]> {
   try {
@@ -31,7 +32,13 @@ export async function aggregateTokenUsageByUser(orgId: string, since: Date): Pro
       })
       .from(schema.aiTokenUsage)
       .leftJoin(schema.profile, eq(schema.profile.id, schema.aiTokenUsage.userId))
-      .where(and(eq(schema.aiTokenUsage.orgId, orgId), gte(schema.aiTokenUsage.createdAt, since.toISOString())))
+      .where(
+        and(
+          eq(schema.aiTokenUsage.orgId, orgId),
+          gte(schema.aiTokenUsage.createdAt, since.toISOString()),
+          isNotNull(schema.aiTokenUsage.userId)
+        )
+      )
       .groupBy(schema.aiTokenUsage.userId, schema.profile.fullname, schema.profile.email, schema.profile.avatarUrl)
       .orderBy(
         desc(
@@ -39,11 +46,9 @@ export async function aggregateTokenUsageByUser(orgId: string, since: Date): Pro
         )
       );
 
-    return rows.map((row) => ({
-      ...row,
-      tokens: Number(row.tokens),
-      requests: Number(row.requests)
-    }));
+    return rows.flatMap((row) =>
+      row.userId ? [{ ...row, userId: row.userId, tokens: Number(row.tokens), requests: Number(row.requests) }] : []
+    );
   } catch (error) {
     console.error('aggregateTokenUsageByUser error:', error);
     throw new Error('Failed to aggregate token usage by user');

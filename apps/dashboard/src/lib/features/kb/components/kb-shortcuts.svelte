@@ -6,7 +6,6 @@
   import { t } from '$lib/utils/functions/translations';
   import { searchStore } from '$features/search/store/search-store.svelte';
   import { kbApi } from '../api';
-  import { KB_ASK_ENABLED } from '../utils/kb-flags';
   import type { KbPaletteAction } from '../utils/types';
   import KbPageSearchModal from './kb-page-search-modal.svelte';
 
@@ -88,10 +87,4 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<KbPageSearchModal
-  bind:open={paletteOpen}
-  {kbPageHref}
-  {actions}
-  askEnabled={KB_ASK_ENABLED}
-  onAsk={(question) => window.dispatchEvent(new CustomEvent('kb:ask', { detail: { question } }))}
-/>
+<KbPageSearchModal bind:open={paletteOpen} {kbPageHref} {actions} />

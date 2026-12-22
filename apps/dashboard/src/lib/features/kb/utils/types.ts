@@ -64,6 +64,11 @@ export type SearchPublicKbRequest = (typeof classroomio)['org-site']['kb']['sear
 export type SearchPublicKbSuccess = Extract<InferResponseType<SearchPublicKbRequest>, { success: true }>;
 export type PublicKbSearchHit = SearchPublicKbSuccess['data'][number];
 
+export type AskKbRequest = typeof classroomio.kb.ask.$post;
+export type AskKbSiteRequest = (typeof classroomio)['org-site']['kb']['ask']['$post'];
+export type KbAskAnswer = Extract<InferResponseType<AskKbRequest>, { success: true }>['data'];
+export type KbAskAnswerPage = KbAskAnswer['sources'][number];
+
 export type GetKbSiteSettingsRequest = (typeof classroomio.kb)['site-settings']['$get'];
 export type UpdateKbSiteSettingsRequest = (typeof classroomio.kb)['site-settings']['$put'];
 

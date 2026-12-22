@@ -1,10 +1,16 @@
 import {
+  ZKbAsk,
   ZPublicKbPageBySlugParam,
   ZPublicKbPageFeedback,
   ZPublicKbPageQuery,
   ZPublicKbSearchQuery
 } from '@cio/utils/validation/kb';
-import { kbPageFeedbackRateLimiter } from '@api/middlewares/rate-limiter';
+import {
+  kbPageFeedbackRateLimiter,
+  kbSiteAskIpRateLimiter,
+  kbSiteAskSiteRateLimiter
+} from '@api/middlewares/rate-limiter';
+import { askKbSiteService } from '@api/services/kb/ask';
 import { getPublicKbPageService, recordPublicKbPageFeedbackService } from '@api/services/kb/public-kb-page';
 import { getPublicKbSiteService, searchPublicKbSiteService } from '@api/services/kb/site';
 import { Hono } from '@api/utils/hono';
@@ -12,6 +18,24 @@ import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 export const publicKbPageRouter = new Hono()
+  .post(
+    '/ask',
+    zValidator('query', ZPublicKbPageQuery),
+    kbSiteAskIpRateLimiter,
+    kbSiteAskSiteRateLimiter,
+    zValidator('json', ZKbAsk),
+    async (c) => {
+      try {
+        const { siteName } = c.req.valid('query');
+        const { question } = c.req.valid('json');
+        const data = await askKbSiteService(siteName, question, c.get('orgRoles'), c.get('user')?.id ?? null);
+
+        return c.json({ success: true as const, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to answer the question');
+      }
+    }
+  )
   .get('/', zValidator('query', ZPublicKbPageQuery), async (c) => {
     try {
       const { siteName } = c.req.valid('query');

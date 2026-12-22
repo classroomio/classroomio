@@ -10208,7 +10208,7 @@
     },
     "palette": {
       "title": "Rechercher dans la Knowledge Base",
-      "placeholder": "Rechercher des pages ou lancer une commande…",
+      "placeholder": "Rechercher des pages, lancer une commande ou poser une question…",
       "recent": "Récents",
       "pages": "Pages",
       "actions": "Actions",
@@ -10219,7 +10219,17 @@
       "move": "Naviguer",
       "open": "Ouvrir",
       "close": "Fermer",
-      "empty": "Aucune page ni commande ne correspond."
+      "empty": "Aucune page ni commande ne correspond.",
+      "ask_prefix": "Demander :",
+      "ask_hint": "Réponses tirées de vos pages",
+      "ask_footer": "Posez n’importe quelle question avec un point d’interrogation",
+      "thinking": "Recherche d’une réponse",
+      "sources": "Sources",
+      "closest_pages": "Pages les plus proches",
+      "draft": "Brouillon",
+      "no_answer": "Aucune de vos pages ne répond à cela. Les plus proches sont ci-dessous. Si la question revient souvent, une page serait peut-être utile.",
+      "no_answer_empty": "Aucune de vos pages ne répond à cela. Si la question revient souvent, une page serait peut-être utile.",
+      "ask_error": "Impossible d’obtenir une réponse pour le moment. Réessayez dans un instant."
     },
     "slash": {
       "link_to_page": "Lier à une page"
@@ -10274,6 +10284,16 @@
         "sign_in": "Se connecter",
         "badge": "Membres",
         "members_only": "Réservé aux membres"
+      },
+      "ask": {
+        "prefix": "Demander :",
+        "footer": "Les réponses proviennent uniquement de ces pages d’aide",
+        "thinking": "Recherche d’une réponse",
+        "sources": "Sources",
+        "no_answer": "Je n’ai pas trouvé cela dans les pages d’aide de {name}.",
+        "contact_support": "Contacter le support",
+        "contact_support_hint": "Une personne vous répondra.",
+        "error": "Impossible d’obtenir une réponse pour le moment. Réessayez dans un instant."
       }
     },
     "appearance": {
