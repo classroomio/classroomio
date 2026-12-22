@@ -15,7 +15,7 @@ export const v1KbSearchRouter = new Hono().get(
     tags: [KB_SEARCH_TAG],
     responses: {
       200: jsonResponse(
-        'Matching pages with a highlighted snippet; students only see published member pages and their own',
+        'Matching pages with a highlighted snippet; students see their own pages and published pages in member and public spaces',
         KbSearchResponse
       ),
       400: errorResponses.badRequest,

@@ -121,7 +121,7 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 
 `course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the organization.
 
-`kb:read` covers Knowledge Base spaces, pages, search and help center settings, and `kb:write` creating and changing them. Which pages a caller sees still follows their role: students read only published pages in member and public spaces, and nobody reads another person's private pages.
+`kb:read` covers Knowledge Base spaces, pages, search and help center settings, and `kb:write` creating and changing them. Which pages a caller sees still follows their role: students read published pages in member and public spaces and their own pages, and other people's private pages are readable only when shared with the caller.
 
 ### New permissions
 

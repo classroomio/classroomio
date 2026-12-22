@@ -129,7 +129,10 @@ export const v1KbPagesRouter = new Hono()
       tags: [KB_PAGES_TAG],
       responses: {
         200: jsonResponse('Page updated', KbPageDetailResponse),
-        400: { description: 'Invalid body, a parent in another space or privacy, or a move under its own subpage' },
+        400: {
+          description:
+            'Invalid body, a private parent for a page in a space (or the reverse), or a move under its own subpage'
+        },
         401: errorResponses.unauthorized,
         403: kbForbiddenResponses.pageWrite,
         404: kbPageNotFoundResponse,
