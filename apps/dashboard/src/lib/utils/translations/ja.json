@@ -10207,6 +10207,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# 人の読者} other {# 人の読者}}が役に立ったと回答 · {notHelpful} 人が役に立たなかったと回答"
+    },
+    "sources": {
+      "title": "ソース",
+      "lede": "チームがすでに書いているツールからページを取り込みます。同期したページはここでは閲覧のみなので、各ページは1か所で編集されます。",
+      "pages_count": "{count} ページ",
+      "list": {
+        "summary": "{account} · {count} ページを {into} へ"
+      },
+      "empty": {
+        "title": "ソースはまだありません",
+        "description": "Notion または Confluence を接続して、ページを取り込み同期を保ちます。"
+      },
+      "status": {
+        "importing": "{total} 件中 {done} 件を取り込み中",
+        "preparing": "取り込みを準備しています…",
+        "checking": "変更を確認しています…",
+        "failed": "同期に失敗しました",
+        "connected": "接続済み、まだ何も取り込まれていません",
+        "synced": "{time}に同期"
+      },
+      "add": {
+        "button": "ソースを追加",
+        "title": "ソースを追加",
+        "description": "チームが今書いている場所を選んでください。次に取り込む内容を選びます。",
+        "hint_notion": "ClassroomIO と共有したページ",
+        "hint_confluence": "Atlassian サイトのスペース",
+        "not_set_up": "このサーバーでは未設定です",
+        "coming_soon": "近日公開",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "ウェブサイト",
+        "coming_upload": "ファイルをアップロード",
+        "cancel": "キャンセル",
+        "connecting": "{provider} に接続しています…",
+        "approve": "開いたウィンドウでアクセスを許可してください。",
+        "pick_title": "{provider} から取り込む内容を選択",
+        "pick_description": "これは後でソースの設定から変更できます。",
+        "nothing_shared": "まだ ClassroomIO と共有されているものはありません。",
+        "import_into": "取り込み先",
+        "new_space": "新しいスペース: {provider}",
+        "import": "{count} ページを取り込む"
+      },
+      "settings": {
+        "more": "その他",
+        "open": "{provider} を開く",
+        "disconnect": "接続を解除",
+        "disconnect_note": "接続を解除してもページは残り、切り離されるのでここで編集できます。",
+        "disconnected": "{provider} の接続を解除しました。{count} ページを残して切り離しました。",
+        "sync_now": "今すぐ同期",
+        "lede": "{time}に同期しました。{schedule}変更を確認します。",
+        "lede_hourly": "1時間ごとに",
+        "lede_daily": "毎日",
+        "lede_manual": "同期したときだけ",
+        "what_syncs": "同期する内容",
+        "what_syncs_description": "{provider} の各スペースはナレッジベースのスペースに入ります。閲覧者にはそのスペースの設定に従って表示されます。",
+        "into": "へ",
+        "not_synced": "同期しない",
+        "how_changes_flow": "変更の流れ",
+        "how_changes_flow_description": "正となるのは {provider} です。同期したページをここで変更するには切り離してください。以後は同期されません。",
+        "check_for_changes": "変更を確認",
+        "schedule_hourly": "1時間ごと",
+        "schedule_daily": "毎日",
+        "schedule_manual": "同期したときだけ",
+        "skip_restricted": "制限付きページをスキップ",
+        "skip_restricted_description": "{provider} で制限されているページは取り込まれません。",
+        "notion_sharing": "Notion で ClassroomIO と共有したページだけが取り込まれます。",
+        "activity": "アクティビティ",
+        "saved": "同期設定を保存しました"
+      },
+      "activity": {
+        "running": "同期しています…",
+        "failed": "失敗: {error}",
+        "imported": "{count} ページを取り込みました",
+        "created": "{count} ページを追加",
+        "updated": "{count} 件変更",
+        "removed": "{count} 件削除",
+        "skipped": "{count} 件スキップ",
+        "failed_pages": "{count} 件失敗",
+        "no_changes": "変更なし",
+        "empty": "まだ何も同期されていません。",
+        "action_created": "追加",
+        "action_updated": "変更",
+        "action_moved": "移動",
+        "action_removed": "削除",
+        "action_skipped": "スキップ",
+        "action_failed": "失敗"
+      },
+      "synced": {
+        "chip": "{provider} から同期",
+        "nudge": "このページは {provider} から同期されています。そちらで編集するか、切り離してここで編集してください。",
+        "detach": "切り離す",
+        "detached": "ページを切り離しました。今後は同期されず、ここで編集できます。",
+        "edit_in": "{provider} で編集"
+      },
+      "oauth": {
+        "title": "接続中",
+        "returning": "ClassroomIO に戻っています…",
+        "no_opener": "このウィンドウを閉じて ClassroomIO に戻れます。"
+      }
     }
   }
 }

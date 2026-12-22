@@ -386,3 +386,38 @@ export async function copyKbPageBlocks(
 
   await syncKbPageFromBlocks(toKbPageId, organizationId, actorProfileId, dbClient);
 }
+
+/**
+ * Replaces every block on a kb page with the given ones, in order, inside one transaction.
+ * Used by source sync, which rewrites a page whenever its source changes. `withinTransaction` runs first in the
+ * same transaction, so the caller can lock and record its own state atomically with the new blocks.
+ */
+export async function replaceKbPageBlocks(
+  kbPageId: string,
+  inputs: TBlockCreate[],
+  options: BlockActor & { withinTransaction?: (tx: DbOrTxClient) => Promise<void> } = {}
+): Promise<void> {
+  const actorProfileId = options.actorProfileId ?? null;
+
+  await db.transaction(async (tx) => {
+    await options.withinTransaction?.(tx);
+    const organizationId = await requireKbPageOrganization(kbPageId, tx);
+    await lockOwnerBlockPositions({ kbPageId }, tx);
+
+    const existing = await listOwnerBlockRows({ kbPageId }, tx);
+    await deletePlacements(
+      existing.map((row) => row.placement.id),
+      tx
+    );
+    await softDeleteBlocksWithoutPlacements(
+      existing.map((row) => row.block.id),
+      tx
+    );
+
+    for (const input of inputs) {
+      await createKbPageBlock(kbPageId, input, { actorProfileId }, tx);
+    }
+
+    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx);
+  });
+}

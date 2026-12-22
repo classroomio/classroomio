@@ -28,7 +28,9 @@ vi.mock('@cio/db/queries/kb', async (importOriginal) => ({
   updateKbPage: queries.updateKbPage,
   cascadeKbPagePlacement: queries.cascadeKbPagePlacement,
   ensureKbSpaceSlugs: queries.ensureKbSpaceSlugs,
-  listPublicKbPageSlugsForOrganization: queries.listPublicKbPageSlugsForOrganization
+  listPublicKbPageSlugsForOrganization: queries.listPublicKbPageSlugsForOrganization,
+  getKbPageSyncedFrom: vi.fn(async () => null),
+  isKbPageSynced: vi.fn(async () => false)
 }));
 
 vi.mock('@cio/db/queries/kb/share', async (importOriginal) => ({

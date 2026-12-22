@@ -1,0 +1,7 @@
+{
+  "results": [
+    { "id": "1001", "key": "OPS", "name": "Field Operations", "_links": { "webui": "/spaces/OPS" } },
+    { "id": "1002", "key": "FIN", "name": "Finance", "_links": { "webui": "/spaces/FIN" } }
+  ],
+  "_links": {}
+}

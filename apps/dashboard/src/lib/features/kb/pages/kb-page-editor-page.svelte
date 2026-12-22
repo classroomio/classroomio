@@ -14,6 +14,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { resolve } from '$app/paths';
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import type { Content, TiptapEditor } from '@cio/ui/custom/editor';
@@ -43,7 +44,10 @@
   import { profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { kbApi, kbPageCommentsApi } from '../api';
+  import { kbApi, kbPageCommentsApi, kbSourcesApi } from '../api';
+  import KbPageSyncedChip from '../components/sources/kb-page-synced-chip.svelte';
+  import KbPageSyncedNotice from '../components/sources/kb-page-synced-notice.svelte';
+  import { kbSourceProviderName } from '../utils/kb-source-utils';
   import { orgApi } from '$features/org/api/org.svelte';
   import type { MentionItem } from '@cio/ui/custom/mention-popover';
   import KbPageShareDialog from '../components/kb-page-share-dialog.svelte';
@@ -85,7 +89,13 @@
   import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
-  import type { KbPageBacklink, KbPageCommentThread, KbPageDetail, KbPageShareVisibility } from '../utils/types';
+  import type {
+    KbPageBacklink,
+    KbPageCommentThread,
+    KbPageDetail,
+    KbPageShareVisibility,
+    KbPageSyncedFrom
+  } from '../utils/types';
 
   interface Props {
     kbPageId: string;
@@ -122,6 +132,31 @@
   let publicPageViews = $state(0);
   let readerFeedback = $state({ helpful: 0, notHelpful: 0 });
   let canWrite = $state(true);
+  let syncedFrom = $state<KbPageSyncedFrom | null>(null);
+  let showSyncedNudge = $state(false);
+  let isDetaching = $state(false);
+  const canEditContent = $derived(canWrite && !syncedFrom);
+
+  const SYNCED_EDIT_KEYS = new Set(['Backspace', 'Delete', 'Enter']);
+
+  function handleSyncedKeydown(event: KeyboardEvent) {
+    if (!syncedFrom || event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (event.key.length === 1 || SYNCED_EDIT_KEYS.has(event.key)) {
+      showSyncedNudge = true;
+    }
+  }
+
+  async function handleDetachFromSource() {
+    isDetaching = true;
+    const detached = await kbSourcesApi.detachPage(kbPageId);
+    isDetaching = false;
+    if (!detached) return;
+
+    syncedFrom = null;
+    showSyncedNudge = false;
+    blockEditorKey += 1;
+  }
   let selectedTagIds = $state<string[]>([]);
   let isTagPopoverOpen = $state(false);
   let showShareDialog = $state(false);
@@ -168,7 +203,7 @@
   );
 
   const showEmptyPagePicker = $derived(
-    canWrite && isBlockPage && !isLoading && !loadError && pageIsEmpty && !emptyPagePickerDismissed
+    canEditContent && isBlockPage && !isLoading && !loadError && pageIsEmpty && !emptyPagePickerDismissed
   );
 
   const mentionItems = $derived.by((): MentionItem[] =>
@@ -314,6 +349,8 @@
     publicPageViews = kbPage.publicPageViews ?? 0;
     readerFeedback = kbPage.readerFeedback;
     canWrite = nextCanWrite;
+    syncedFrom = kbPage.syncedFrom ?? null;
+    showSyncedNudge = false;
 
     if (nextBlockList) {
       kbPageBlockList = nextBlockList;
@@ -1068,7 +1105,13 @@
 
 {#snippet kbPagePropertyChips()}
   {#if kbPageDetail}
-    <KbPageProperties kbPage={kbPageDetail} canEdit={canPublish} onChange={applyKbPageDetail} />
+    <KbPageProperties kbPage={kbPageDetail} canEdit={canPublish} onChange={applyKbPageDetail}>
+      {#snippet extra()}
+        {#if syncedFrom}
+          <KbPageSyncedChip {syncedFrom} />
+        {/if}
+      {/snippet}
+    </KbPageProperties>
   {/if}
 {/snippet}
 
@@ -1097,7 +1140,12 @@
       onToggleDetails={toggleDetails}
     >
       {#snippet primary()}
-        {#if canPublish && kbPageDetail?.status === 'draft'}
+        {#if syncedFrom?.externalUrl}
+          <Button size="sm" class="h-7 px-3 text-[13px]" href={syncedFrom.externalUrl} target="_blank" rel="noopener">
+            <ExternalLinkIcon size={14} />
+            {$t('kb.sources.synced.edit_in', { provider: kbSourceProviderName(syncedFrom.provider) })}
+          </Button>
+        {:else if canPublish && kbPageDetail?.status === 'draft'}
           <Button size="sm" class="h-7 px-3 text-[13px]" loading={isPublishing} onclick={handlePublish}>
             {$t('kb.publish.button')}
           </Button>
@@ -1194,7 +1242,7 @@
           ownerName={ownerFullname}
           {coverImageUrl}
           icon={pageIcon}
-          {canWrite}
+          canWrite={canEditContent}
           {isSavingCover}
           onTitleInput={scheduleTitleSave}
           onTitleKeydown={handleTitleKeydown}
@@ -1255,7 +1303,17 @@
           {/snippet}
 
           {#snippet children()}
-            <div class="relative min-h-0 min-w-0 flex-1">
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <div
+              class="relative min-h-0 min-w-0 flex-1 outline-none"
+              tabindex={syncedFrom ? -1 : undefined}
+              onkeydown={handleSyncedKeydown}
+              role="presentation"
+            >
+              {#if syncedFrom && showSyncedNudge}
+                <KbPageSyncedNotice {syncedFrom} canDetach={canWrite} {isDetaching} onDetach={handleDetachFromSource} />
+              {/if}
+
               <input
                 bind:this={importInputRef}
                 type="file"
@@ -1269,9 +1327,9 @@
               {/if}
 
               {#if isBlockPage}
-                <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canWrite}>
+                <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canEditContent}>
                   {#key blockEditorKey}
-                    {#if canWrite}
+                    {#if canEditContent}
                       <BlockEditor
                         api={kbPageBlockList}
                         locale={KB_PAGE_BLOCK_LOCALE}
@@ -1298,7 +1356,7 @@
                   <TextEditor
                     {content}
                     showToolBar={false}
-                    editable={canWrite}
+                    editable={canEditContent}
                     frameless
                     extraExtensions={commentExtensions}
                     editorClass="min-h-[50vh] px-0 py-0"
@@ -1317,7 +1375,7 @@
                 <KbPageSubpages
                   {kbPageId}
                   children={childKbPages}
-                  {canWrite}
+                  canWrite={canEditContent}
                   {kbPageHref}
                   onCreateChild={handleCreateSubpage}
                 />

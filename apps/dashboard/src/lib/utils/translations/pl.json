@@ -10398,6 +10398,105 @@
     },
     "page": {
       "reader_feedback": "Pomocne dla: {helpful, plural, one {# czytelnik} few {# czytelnicy} many {# czytelników} other {# czytelnika}} · niepomocne: {notHelpful}"
+    },
+    "sources": {
+      "title": "Źródła",
+      "lede": "Przenieś strony z narzędzi, w których Twój zespół już pisze. Zsynchronizowane strony są tutaj tylko do odczytu, więc każdą stronę edytuje się w jednym miejscu.",
+      "pages_count": "{count} stron",
+      "list": {
+        "summary": "{account} · {count} stron do {into}"
+      },
+      "empty": {
+        "title": "Brak źródeł",
+        "description": "Połącz Notion lub Confluence, aby importować strony i utrzymywać je w synchronizacji."
+      },
+      "status": {
+        "importing": "Importowanie {done} z {total}",
+        "preparing": "Przygotowywanie importu…",
+        "checking": "Sprawdzanie zmian…",
+        "failed": "Synchronizacja nie powiodła się",
+        "connected": "Połączono, jeszcze nic nie zaimportowano",
+        "synced": "Zsynchronizowano {time}"
+      },
+      "add": {
+        "button": "Dodaj źródło",
+        "title": "Dodaj źródło",
+        "description": "Wybierz, gdzie Twój zespół pisze dziś. Potem wybierzesz, co zaimportować.",
+        "hint_notion": "Strony udostępnione ClassroomIO",
+        "hint_confluence": "Przestrzenie w Twojej witrynie Atlassian",
+        "not_set_up": "Nie skonfigurowano na tym serwerze",
+        "coming_soon": "Wkrótce",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Strona internetowa",
+        "coming_upload": "Prześlij pliki",
+        "cancel": "Anuluj",
+        "connecting": "Łączenie z {provider}…",
+        "approve": "Zatwierdź dostęp w oknie, które się otworzyło.",
+        "pick_title": "Wybierz, co zaimportować z {provider}",
+        "pick_description": "Możesz to później zmienić w ustawieniach źródła.",
+        "nothing_shared": "Nic nie zostało jeszcze udostępnione ClassroomIO.",
+        "import_into": "Importuj do",
+        "new_space": "Nowa przestrzeń: {provider}",
+        "import": "Importuj {count} stron"
+      },
+      "settings": {
+        "more": "Więcej",
+        "open": "Otwórz {provider}",
+        "disconnect": "Rozłącz",
+        "disconnect_note": "Rozłączenie zachowuje strony i je odłącza, dzięki czemu możesz je tutaj edytować.",
+        "disconnected": "Rozłączono {provider}. Zachowano i odłączono {count} stron.",
+        "sync_now": "Synchronizuj teraz",
+        "lede": "Zsynchronizowano {time}. Sprawdza zmiany {schedule}.",
+        "lede_hourly": "co godzinę",
+        "lede_daily": "codziennie",
+        "lede_manual": "tylko gdy synchronizujesz",
+        "what_syncs": "Co jest synchronizowane",
+        "what_syncs_description": "Każda przestrzeń {provider} trafia do przestrzeni bazy wiedzy. Czytelnicy widzą ją zgodnie z ustawieniami tej przestrzeni.",
+        "into": "do",
+        "not_synced": "Nie synchronizowane",
+        "how_changes_flow": "Jak przepływają zmiany",
+        "how_changes_flow_description": "{provider} jest źródłem prawdy. Aby zmienić tutaj zsynchronizowaną stronę, odłącz ją; wtedy przestaje się synchronizować.",
+        "check_for_changes": "Sprawdzaj zmiany",
+        "schedule_hourly": "Co godzinę",
+        "schedule_daily": "Codziennie",
+        "schedule_manual": "Tylko gdy synchronizuję",
+        "skip_restricted": "Pomijaj strony z ograniczeniami",
+        "skip_restricted_description": "Strony z ograniczeniami w {provider} nie są importowane.",
+        "notion_sharing": "Importowane są tylko strony udostępnione ClassroomIO w Notion.",
+        "activity": "Aktywność",
+        "saved": "Zapisano ustawienia synchronizacji"
+      },
+      "activity": {
+        "running": "Synchronizowanie…",
+        "failed": "Niepowodzenie: {error}",
+        "imported": "Zaimportowano {count} stron",
+        "created": "Dodano {count} stron",
+        "updated": "Zmieniono {count}",
+        "removed": "Usunięto {count}",
+        "skipped": "Pominięto {count}",
+        "failed_pages": "Nieudane: {count}",
+        "no_changes": "Brak zmian",
+        "empty": "Jeszcze nic nie zsynchronizowano.",
+        "action_created": "dodano",
+        "action_updated": "zmieniono",
+        "action_moved": "przeniesiono",
+        "action_removed": "usunięto",
+        "action_skipped": "pominięto",
+        "action_failed": "niepowodzenie"
+      },
+      "synced": {
+        "chip": "Synchronizowane z {provider}",
+        "nudge": "Ta strona synchronizuje się z {provider}. Edytuj ją tam albo odłącz, aby edytować tutaj.",
+        "detach": "Odłącz",
+        "detached": "Strona odłączona. Nie synchronizuje się już i możesz ją tutaj edytować.",
+        "edit_in": "Edytuj w {provider}"
+      },
+      "oauth": {
+        "title": "Łączenie",
+        "returning": "Powrót do ClassroomIO…",
+        "no_opener": "Możesz zamknąć to okno i wrócić do ClassroomIO."
+      }
     }
   }
 }

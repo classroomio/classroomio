@@ -25,6 +25,7 @@ import {
   ensureKbPageSlug,
   ensureKbSpaceSlugs,
   listKbPagesWithExpiredVerification,
+  getKbPageSyncedFrom,
   type KbPageListRow,
   type SidebarKbPageRow
 } from '@cio/db/queries/kb';
@@ -67,7 +68,7 @@ import { KB_PAGE_VERIFICATION_DAYS } from '@cio/utils/validation/kb';
 import { resolveSlugCollision } from '@cio/utils/validation/shared/slug';
 import { getCourseTemplateById } from '@cio/utils/constants/kb-page-course-templates';
 import type { TKbPage, TPlan } from '@db/types';
-import { assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
+import { assertKbPageNotSynced, assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
 import { htmlToMarkdown } from '@api/utils/html-to-markdown';
 import { htmlToPlainText } from './plain-text';
 import { ensureDefaultKbSpace, getOrganizationKbSpace } from './spaces';
@@ -423,6 +424,7 @@ export async function getKbPageService(organizationId: string, userId: string, r
   const linkedFrom = await listReadableBacklinks(organizationId, userId, roleId, kbPageId);
   const updatedByFullname = await getProfileFullname(kbPage.updatedBy);
   const readerFeedback = await getKbPageFeedbackSummary(kbPageId);
+  const syncedFrom = await getKbPageSyncedFrom(kbPageId);
 
   return {
     ...kbPage,
@@ -432,7 +434,8 @@ export async function getKbPageService(organizationId: string, userId: string, r
     publicPageViews,
     linkedFrom,
     updatedByFullname,
-    readerFeedback
+    readerFeedback,
+    syncedFrom
   };
 }
 
@@ -821,6 +824,10 @@ export async function updateKbPageService(
 
   if (data.content !== undefined && existing.origin === 'organization') {
     throw new AppError('Edit a page through its blocks', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  if (data.title !== undefined && data.title !== existing.title) {
+    await assertKbPageNotSynced(kbPageId);
   }
 
   const nextContent = data.content ?? existing.content;

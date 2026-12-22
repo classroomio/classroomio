@@ -8,3 +8,4 @@ export * from './kb-page-search';
 export * from './space';
 export * from './reader-scope';
 export * from './kb-page-feedback';
+export * from './kb-source';

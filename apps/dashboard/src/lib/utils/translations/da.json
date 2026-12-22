@@ -10397,6 +10397,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# læser} other {# læsere}} fandt dette nyttigt · {notHelpful} gjorde ikke"
+    },
+    "sources": {
+      "title": "Kilder",
+      "lede": "Hent sider fra de værktøjer, dit team allerede skriver i. Synkroniserede sider er skrivebeskyttede her, så hver side redigeres ét sted.",
+      "pages_count": "{count} sider",
+      "list": {
+        "summary": "{account} · {count} sider i {into}"
+      },
+      "empty": {
+        "title": "Ingen kilder endnu",
+        "description": "Forbind Notion eller Confluence for at importere sider og holde dem synkroniseret."
+      },
+      "status": {
+        "importing": "Importerer {done} af {total}",
+        "preparing": "Forbereder import…",
+        "checking": "Søger efter ændringer…",
+        "failed": "Synkronisering mislykkedes",
+        "connected": "Forbundet, intet importeret endnu",
+        "synced": "Synkroniseret {time}"
+      },
+      "add": {
+        "button": "Tilføj kilde",
+        "title": "Tilføj en kilde",
+        "description": "Vælg, hvor dit team skriver i dag. Derefter vælger du, hvad der skal importeres.",
+        "hint_notion": "Sider, du deler med ClassroomIO",
+        "hint_confluence": "Områder på dit Atlassian-site",
+        "not_set_up": "Ikke sat op på denne server",
+        "coming_soon": "Kommer snart",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Websted",
+        "coming_upload": "Upload filer",
+        "cancel": "Annuller",
+        "connecting": "Forbinder til {provider}…",
+        "approve": "Godkend adgang i vinduet, der åbnede.",
+        "pick_title": "Vælg, hvad der skal importeres fra {provider}",
+        "pick_description": "Du kan ændre det senere i kildens indstillinger.",
+        "nothing_shared": "Intet er delt med ClassroomIO endnu.",
+        "import_into": "Importer til",
+        "new_space": "Nyt område: {provider}",
+        "import": "Importer {count} sider"
+      },
+      "settings": {
+        "more": "Mere",
+        "open": "Åbn {provider}",
+        "disconnect": "Afbryd forbindelse",
+        "disconnect_note": "Når forbindelsen afbrydes, beholdes siderne og frakobles, så du kan redigere dem her.",
+        "disconnected": "{provider} afbrudt. {count} sider beholdt og frakoblet.",
+        "sync_now": "Synkroniser nu",
+        "lede": "Synkroniseret {time}. Søger efter ændringer {schedule}.",
+        "lede_hourly": "hver time",
+        "lede_daily": "hver dag",
+        "lede_manual": "kun når du synkroniserer",
+        "what_syncs": "Hvad der synkroniseres",
+        "what_syncs_description": "Hvert {provider}-område havner i et område i vidensbasen. Læsere ser det efter det områdes indstillinger.",
+        "into": "i",
+        "not_synced": "Ikke synkroniseret",
+        "how_changes_flow": "Sådan flyder ændringer",
+        "how_changes_flow_description": "{provider} er den autoritative kilde. For at ændre en synkroniseret side her skal du frakoble den; så stopper den med at synkronisere.",
+        "check_for_changes": "Søg efter ændringer",
+        "schedule_hourly": "Hver time",
+        "schedule_daily": "Hver dag",
+        "schedule_manual": "Kun når jeg synkroniserer",
+        "skip_restricted": "Spring begrænsede sider over",
+        "skip_restricted_description": "Sider med begrænsninger i {provider} importeres ikke.",
+        "notion_sharing": "Kun sider, du har delt med ClassroomIO i Notion, importeres.",
+        "activity": "Aktivitet",
+        "saved": "Synkroniseringsindstillinger gemt"
+      },
+      "activity": {
+        "running": "Synkroniserer…",
+        "failed": "Mislykkedes: {error}",
+        "imported": "{count} sider importeret",
+        "created": "{count} sider tilføjet",
+        "updated": "{count} ændret",
+        "removed": "{count} fjernet",
+        "skipped": "{count} sprunget over",
+        "failed_pages": "{count} mislykkedes",
+        "no_changes": "Ingen ændringer",
+        "empty": "Intet er synkroniseret endnu.",
+        "action_created": "tilføjet",
+        "action_updated": "ændret",
+        "action_moved": "flyttet",
+        "action_removed": "fjernet",
+        "action_skipped": "sprunget over",
+        "action_failed": "mislykkedes"
+      },
+      "synced": {
+        "chip": "Synkroniseret fra {provider}",
+        "nudge": "Denne side synkroniseres fra {provider}. Rediger den dér, eller frakobl den for at redigere her.",
+        "detach": "Frakobl",
+        "detached": "Siden er frakoblet. Den synkroniseres ikke længere, og du kan redigere den her.",
+        "edit_in": "Rediger i {provider}"
+      },
+      "oauth": {
+        "title": "Forbinder",
+        "returning": "Vender tilbage til ClassroomIO…",
+        "no_opener": "Du kan lukke dette vindue og gå tilbage til ClassroomIO."
+      }
     }
   }
 }

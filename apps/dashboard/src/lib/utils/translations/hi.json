@@ -10398,6 +10398,105 @@
     },
     "page": {
       "reader_feedback": "{helpful, plural, one {# पाठक} other {# पाठकों}} को यह उपयोगी लगा · {notHelpful} को नहीं"
+    },
+    "sources": {
+      "title": "स्रोत",
+      "lede": "उन टूल से पेज लाएँ जिनमें आपकी टीम पहले से लिखती है। सिंक किए गए पेज यहाँ केवल पढ़ने के लिए हैं, ताकि हर पेज एक ही जगह संपादित हो।",
+      "pages_count": "{count} पेज",
+      "list": {
+        "summary": "{account} · {count} पेज {into} में"
+      },
+      "empty": {
+        "title": "अभी कोई स्रोत नहीं",
+        "description": "पेज आयात करने और उन्हें सिंक रखने के लिए Notion या Confluence जोड़ें।"
+      },
+      "status": {
+        "importing": "{total} में से {done} आयात हो रहे हैं",
+        "preparing": "आयात की तैयारी हो रही है…",
+        "checking": "बदलावों की जाँच हो रही है…",
+        "failed": "सिंक विफल रहा",
+        "connected": "जुड़ा हुआ, अभी कुछ आयात नहीं हुआ",
+        "synced": "{time} सिंक हुआ"
+      },
+      "add": {
+        "button": "स्रोत जोड़ें",
+        "title": "एक स्रोत जोड़ें",
+        "description": "चुनें कि आपकी टीम आज कहाँ लिखती है। इसके बाद आप चुनेंगे कि क्या आयात करना है।",
+        "hint_notion": "ClassroomIO के साथ साझा किए गए पेज",
+        "hint_confluence": "आपकी Atlassian साइट के स्पेस",
+        "not_set_up": "इस सर्वर पर सेट नहीं है",
+        "coming_soon": "जल्द आ रहा है",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "वेबसाइट",
+        "coming_upload": "फ़ाइलें अपलोड करें",
+        "cancel": "रद्द करें",
+        "connecting": "{provider} से जुड़ रहे हैं…",
+        "approve": "खुली हुई विंडो में पहुँच की अनुमति दें।",
+        "pick_title": "चुनें कि {provider} से क्या आयात करना है",
+        "pick_description": "आप इसे बाद में स्रोत की सेटिंग में बदल सकते हैं।",
+        "nothing_shared": "अभी तक ClassroomIO के साथ कुछ साझा नहीं किया गया।",
+        "import_into": "इसमें आयात करें",
+        "new_space": "नया स्पेस: {provider}",
+        "import": "{count} पेज आयात करें"
+      },
+      "settings": {
+        "more": "और",
+        "open": "{provider} खोलें",
+        "disconnect": "डिस्कनेक्ट करें",
+        "disconnect_note": "डिस्कनेक्ट करने पर पेज रहते हैं और अलग हो जाते हैं, ताकि आप उन्हें यहाँ संपादित कर सकें।",
+        "disconnected": "{provider} डिस्कनेक्ट हुआ। {count} पेज रखे गए और अलग किए गए।",
+        "sync_now": "अभी सिंक करें",
+        "lede": "{time} सिंक हुआ। बदलावों की जाँच {schedule} होती है।",
+        "lede_hourly": "हर घंटे",
+        "lede_daily": "हर दिन",
+        "lede_manual": "सिर्फ़ जब आप सिंक करें",
+        "what_syncs": "क्या सिंक होता है",
+        "what_syncs_description": "हर {provider} स्पेस नॉलेज बेस के एक स्पेस में आता है। पाठक उसे उस स्पेस की सेटिंग के अनुसार देखते हैं।",
+        "into": "में",
+        "not_synced": "सिंक नहीं होता",
+        "how_changes_flow": "बदलाव कैसे आते हैं",
+        "how_changes_flow_description": "{provider} ही सही स्रोत है। यहाँ किसी सिंक किए गए पेज को बदलने के लिए उसे अलग करें; फिर वह सिंक होना बंद कर देता है।",
+        "check_for_changes": "बदलावों की जाँच करें",
+        "schedule_hourly": "हर घंटे",
+        "schedule_daily": "हर दिन",
+        "schedule_manual": "सिर्फ़ जब मैं सिंक करूँ",
+        "skip_restricted": "प्रतिबंधित पेज छोड़ें",
+        "skip_restricted_description": "{provider} में प्रतिबंधित पेज आयात नहीं होते।",
+        "notion_sharing": "केवल वही पेज आयात होते हैं जिन्हें आपने Notion में ClassroomIO के साथ साझा किया है।",
+        "activity": "गतिविधि",
+        "saved": "सिंक सेटिंग सहेजी गईं"
+      },
+      "activity": {
+        "running": "सिंक हो रहा है…",
+        "failed": "विफल: {error}",
+        "imported": "{count} पेज आयात हुए",
+        "created": "{count} पेज जोड़े गए",
+        "updated": "{count} बदले",
+        "removed": "{count} हटाए गए",
+        "skipped": "{count} छोड़े गए",
+        "failed_pages": "{count} विफल",
+        "no_changes": "कोई बदलाव नहीं",
+        "empty": "अभी तक कुछ सिंक नहीं हुआ।",
+        "action_created": "जोड़ा गया",
+        "action_updated": "बदला गया",
+        "action_moved": "स्थानांतरित",
+        "action_removed": "हटाया गया",
+        "action_skipped": "छोड़ा गया",
+        "action_failed": "विफल"
+      },
+      "synced": {
+        "chip": "{provider} से सिंक किया गया",
+        "nudge": "यह पेज {provider} से सिंक होता है। इसे वहीं संपादित करें, या यहाँ संपादित करने के लिए अलग करें।",
+        "detach": "अलग करें",
+        "detached": "पेज अलग किया गया। यह अब सिंक नहीं होता और आप इसे यहाँ संपादित कर सकते हैं।",
+        "edit_in": "{provider} में संपादित करें"
+      },
+      "oauth": {
+        "title": "जुड़ रहे हैं",
+        "returning": "ClassroomIO पर लौट रहे हैं…",
+        "no_opener": "आप यह विंडो बंद करके ClassroomIO पर लौट सकते हैं।"
+      }
     }
   }
 }

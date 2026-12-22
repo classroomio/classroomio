@@ -48,6 +48,14 @@ const envSchema = z.object({
   ZOHO_TOKEN: z.string().optional(),
   TRUSTED_ORIGINS: z.string().optional(),
   PRIVATE_SERVER_KEY: z.string().optional(),
+  /** Notion public integration used by knowledge base sources. */
+  NOTION_OAUTH_CLIENT_ID: z.string().optional(),
+  NOTION_OAUTH_CLIENT_SECRET: z.string().optional(),
+  /** Atlassian OAuth 2.0 (3LO) app used by knowledge base Confluence sources. */
+  ATLASSIAN_OAUTH_CLIENT_ID: z.string().optional(),
+  ATLASSIAN_OAUTH_CLIENT_SECRET: z.string().optional(),
+  /** Redirect URI registered with Notion and Atlassian. Defaults to the dashboard's /oauth/kb-source page. */
+  KB_SOURCES_OAUTH_REDIRECT_URL: z.string().optional(),
   PROJECT_ID_VERCEL: z.string().optional(),
   TEAM_ID_VERCEL: z.string().optional(),
   UNSPLASH_API_KEY: z.string().optional(),

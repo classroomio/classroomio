@@ -89,8 +89,10 @@ import { zValidator } from '@hono/zod-validator';
 import { streamSSE } from 'hono/streaming';
 import { subscribeKbPageCommentEvents } from '@cio/core/utils/redis/kb-page-comments-pubsub';
 import { kbPageBlockRouter } from './kb-page-block';
+import { kbSourceRouter } from './kb-source';
 
 export const kbRouter = new Hono()
+  .route('/sources', kbSourceRouter)
   .get('/site-settings', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
       const data = await getKbSiteSettingsService(c.get('orgId')!);

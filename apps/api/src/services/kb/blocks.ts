@@ -19,7 +19,7 @@ import type {
   TPlacementMove
 } from '@cio/utils/validation/block';
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { assertKbPageWriteAccess } from './access';
+import { assertKbPageNotSynced, assertKbPageWriteAccess } from './access';
 import { getReadableKbPage } from './kb';
 import { syncKbPagePlainText } from './plain-text';
 
@@ -45,6 +45,7 @@ async function requireBlockPage(actor: KbPageBlockActor) {
 async function requireWritableBlockPage(actor: KbPageBlockActor) {
   const { kbPage, sharePermission } = await requireBlockPage(actor);
   assertKbPageWriteAccess({ ...actor, kbPage, sharePermission });
+  await assertKbPageNotSynced(actor.kbPageId);
 }
 
 export async function listKbPageBlocksService(actor: KbPageBlockActor) {

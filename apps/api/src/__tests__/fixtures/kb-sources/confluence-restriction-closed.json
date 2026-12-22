@@ -1,0 +1,4 @@
+{
+  "operation": "read",
+  "restrictions": { "user": { "results": [{ "accountId": "abc" }], "size": 1 }, "group": { "results": [], "size": 0 } }
+}

@@ -144,3 +144,33 @@ export type KbPageVersionHistory = Extract<
   InferResponseType<GetKbPageVersionHistoryRequest>,
   { success: true }
 >['data'];
+
+type KbSourcesRoute = (typeof classroomio.kb)['sources'];
+export type ListKbSourcesRequest = KbSourcesRoute['$get'];
+export type GetKbSourceRequest = KbSourcesRoute[':sourceId']['$get'];
+export type UpdateKbSourceRequest = KbSourcesRoute[':sourceId']['$put'];
+export type DeleteKbSourceRequest = KbSourcesRoute[':sourceId']['$delete'];
+export type ImportKbSourceRequest = KbSourcesRoute[':sourceId']['import']['$post'];
+export type SyncKbSourceRequest = KbSourcesRoute[':sourceId']['sync']['$post'];
+export type RefreshKbSourceContainersRequest = KbSourcesRoute[':sourceId']['containers']['refresh']['$post'];
+export type StartKbSourceOAuthRequest = KbSourcesRoute['oauth']['start']['$post'];
+export type CompleteKbSourceOAuthRequest = KbSourcesRoute['oauth']['complete']['$post'];
+export type DetachKbPageRequest = KbSourcesRoute['pages'][':kbPageId']['detach']['$post'];
+
+export type KbSourceList = Extract<InferResponseType<ListKbSourcesRequest>, { success: true }>['data'];
+export type KbSourceListItem = KbSourceList['sources'][number];
+export type KbSourceProviderStatus = KbSourceList['providers'][number];
+export type KbSourceDetail = Extract<InferResponseType<GetKbSourceRequest>, { success: true }>['data'];
+export type KbSourceContainer = KbSourceDetail['containers'][number];
+export type KbSourceRun = KbSourceDetail['runs'][number];
+export type KbSourceProvider = KbSourceListItem['provider'];
+export type KbSourceSchedule = KbSourceListItem['schedule'];
+export type KbPageSyncedFrom = NonNullable<KbPageResponseDataForSync['syncedFrom']>;
+type KbPageResponseDataForSync = Extract<InferResponseType<GetKbPageRequest>, { success: true }>['data'];
+
+export type KbSourceDraft = {
+  schedule: KbSourceSchedule;
+  skipRestricted: boolean;
+  flagLessons: boolean;
+  containers: { externalId: string; isSynced: boolean; targetSpaceId: string | null }[];
+};

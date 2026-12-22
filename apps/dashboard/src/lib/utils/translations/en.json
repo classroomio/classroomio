@@ -10541,6 +10541,105 @@
         "open_kb": "Create one in the Knowledge Base",
         "saved": "Readers updated"
       }
+    },
+    "sources": {
+      "title": "Sources",
+      "lede": "Bring in pages from the tools your team already writes in. Synced pages stay read-only here, so each page has one place where it is edited.",
+      "pages_count": "{count} pages",
+      "list": {
+        "summary": "{account} · {count} pages into {into}"
+      },
+      "empty": {
+        "title": "No sources yet",
+        "description": "Connect Notion or Confluence to import pages and keep them in sync."
+      },
+      "status": {
+        "importing": "Importing {done} of {total}",
+        "preparing": "Preparing import…",
+        "checking": "Checking for changes…",
+        "failed": "Sync failed",
+        "connected": "Connected, nothing imported yet",
+        "synced": "Synced {time}"
+      },
+      "add": {
+        "button": "Add source",
+        "title": "Add a source",
+        "description": "Pick where your team writes today. You choose what to import next.",
+        "hint_notion": "Pages you share with ClassroomIO",
+        "hint_confluence": "Spaces on your Atlassian site",
+        "not_set_up": "Not set up on this server",
+        "coming_soon": "Coming soon",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Website",
+        "coming_upload": "Upload files",
+        "cancel": "Cancel",
+        "connecting": "Connecting to {provider}…",
+        "approve": "Approve access in the window that opened.",
+        "pick_title": "Choose what to import from {provider}",
+        "pick_description": "You can change this later in the source's settings.",
+        "nothing_shared": "Nothing was shared with ClassroomIO yet.",
+        "import_into": "Import into",
+        "new_space": "New space: {provider}",
+        "import": "Import {count} pages"
+      },
+      "settings": {
+        "more": "More",
+        "open": "Open {provider}",
+        "disconnect": "Disconnect",
+        "disconnect_note": "Disconnecting keeps the pages and detaches them, so you can edit them here.",
+        "disconnected": "{provider} disconnected. {count} pages kept and detached.",
+        "sync_now": "Sync now",
+        "lede": "Synced {time}. Checks for changes {schedule}.",
+        "lede_hourly": "every hour",
+        "lede_daily": "every day",
+        "lede_manual": "only when you sync",
+        "what_syncs": "What syncs",
+        "what_syncs_description": "Each {provider} space lands in a knowledge base space. Readers see it according to that space's settings.",
+        "into": "into",
+        "not_synced": "Not synced",
+        "how_changes_flow": "How changes flow",
+        "how_changes_flow_description": "{provider} is the source of truth. To change a synced page here, detach it; it then stops syncing.",
+        "check_for_changes": "Check for changes",
+        "schedule_hourly": "Every hour",
+        "schedule_daily": "Every day",
+        "schedule_manual": "Only when I sync",
+        "skip_restricted": "Skip restricted pages",
+        "skip_restricted_description": "Pages restricted in {provider} are not imported.",
+        "notion_sharing": "Only pages you shared with ClassroomIO in Notion are imported.",
+        "activity": "Activity",
+        "saved": "Sync settings saved"
+      },
+      "activity": {
+        "running": "Syncing…",
+        "failed": "Failed: {error}",
+        "imported": "{count} pages imported",
+        "created": "{count} pages added",
+        "updated": "{count} changed",
+        "removed": "{count} removed",
+        "skipped": "{count} skipped",
+        "failed_pages": "{count} failed",
+        "no_changes": "No changes",
+        "empty": "Nothing has synced yet.",
+        "action_created": "added",
+        "action_updated": "changed",
+        "action_moved": "moved",
+        "action_removed": "removed",
+        "action_skipped": "skipped",
+        "action_failed": "failed"
+      },
+      "synced": {
+        "chip": "Synced from {provider}",
+        "nudge": "This page syncs from {provider}. Edit it there, or detach it to edit here.",
+        "detach": "Detach",
+        "detached": "Page detached. It no longer syncs and you can edit it here.",
+        "edit_in": "Edit in {provider}"
+      },
+      "oauth": {
+        "title": "Connecting",
+        "returning": "Returning to ClassroomIO…",
+        "no_opener": "You can close this window and go back to ClassroomIO."
+      }
     }
   }
 }
