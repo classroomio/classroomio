@@ -1,7 +1,13 @@
 import * as z from 'zod';
 
 import { BLOCK_TYPES } from '../block';
-import { KB_PAGE_STATUSES, KB_SPACE_VISIBILITIES, ZKbSiteSettings } from '../kb';
+import {
+  KB_PAGE_STATUSES,
+  KB_SOURCE_PROVIDERS,
+  KB_SOURCE_SCHEDULES,
+  KB_SPACE_VISIBILITIES,
+  ZKbSiteSettings
+} from '../kb';
 
 // Response shapes for OpenAPI docs only; handlers don't validate against them. Timestamps are Postgres text, not strict ISO.
 export const ZPublicApiKbSpaceResponse = z.object({
@@ -62,7 +68,18 @@ export const ZPublicApiKbPageDetailResponse = ZPublicApiKbPageResponse.extend({
   publicPageViews: z.number().int().describe('Views of the page on the help center'),
   readerFeedback: z
     .object({ helpful: z.number().int(), notHelpful: z.number().int() })
-    .describe('Help center readers who answered whether the page was helpful')
+    .describe('Help center readers who answered whether the page was helpful'),
+  syncedFrom: z
+    .object({
+      sourceId: z.uuid(),
+      provider: z.enum(KB_SOURCE_PROVIDERS),
+      accountName: z.string(),
+      externalUrl: z.string().nullable(),
+      externalPath: z.string(),
+      lastSyncedAt: z.string()
+    })
+    .nullable()
+    .describe('The Notion or Confluence page this one syncs from; null for pages written here or detached')
 });
 
 export const ZPublicApiKbSearchHitResponse = z.object({
@@ -78,3 +95,92 @@ export const ZPublicApiKbSearchHitResponse = z.object({
 export const ZPublicApiKbSiteSettingsResponse = ZKbSiteSettings;
 
 export const ZPublicApiKbDeletedPageResponse = z.object({ id: z.uuid() });
+
+const KB_SOURCE_STATUSES = ['connected', 'importing', 'syncing', 'synced', 'error'] as const;
+const KB_SOURCE_RUN_KINDS = ['import', 'sync'] as const;
+const KB_SOURCE_RUN_STATUSES = ['queued', 'running', 'succeeded', 'failed'] as const;
+
+const ZPublicApiKbSourceActiveRun = z
+  .object({
+    id: z.uuid(),
+    kind: z.enum(KB_SOURCE_RUN_KINDS),
+    status: z.enum(KB_SOURCE_RUN_STATUSES),
+    pagesTotal: z.number().int(),
+    pagesDone: z.number().int()
+  })
+  .nullable()
+  .describe('The import or sync in progress, if any');
+
+const ZPublicApiKbSourceBase = z.object({
+  id: z.uuid(),
+  provider: z.enum(KB_SOURCE_PROVIDERS),
+  accountName: z.string().describe('The connected Notion workspace or Confluence site'),
+  accountUrl: z.string().nullable(),
+  status: z.enum(KB_SOURCE_STATUSES),
+  schedule: z.enum(KB_SOURCE_SCHEDULES),
+  skipRestricted: z.boolean().describe('Pages restricted in the source are not imported'),
+  flagLessons: z.boolean(),
+  lastSyncedAt: z.string().nullable(),
+  nextSyncAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+  pageCount: z.number().int().describe('Pages that sync from this source, not counting the trash'),
+  activeRun: ZPublicApiKbSourceActiveRun,
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
+
+export const ZPublicApiKbSourceResponse = ZPublicApiKbSourceBase.extend({
+  syncedContainerNames: z.array(z.string()).describe('Names of the Notion pages or Confluence spaces being synced')
+});
+
+export const ZPublicApiKbSourceDetailResponse = ZPublicApiKbSourceBase.extend({
+  containers: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        externalId: z.string(),
+        name: z.string(),
+        externalUrl: z.string().nullable(),
+        pageCount: z.number().int(),
+        isSynced: z.boolean(),
+        targetSpaceId: z.uuid().nullable()
+      })
+    )
+    .describe('Notion pages or Confluence spaces in the account, and where each one syncs to'),
+  runs: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        kind: z.enum(KB_SOURCE_RUN_KINDS),
+        trigger: z.enum(['initial', 'manual', 'schedule']),
+        status: z.enum(KB_SOURCE_RUN_STATUSES),
+        pagesTotal: z.number().int(),
+        createdCount: z.number().int(),
+        updatedCount: z.number().int(),
+        removedCount: z.number().int(),
+        skippedCount: z.number().int(),
+        failedCount: z.number().int(),
+        error: z.string().nullable(),
+        createdAt: z.string(),
+        finishedAt: z.string().nullable(),
+        items: z.array(
+          z.object({
+            id: z.uuid(),
+            kbPageId: z.uuid().nullable(),
+            title: z.string(),
+            action: z.enum(['created', 'updated', 'moved', 'removed', 'skipped', 'failed']),
+            detail: z.string().nullable()
+          })
+        )
+      })
+    )
+    .describe('The 20 most recent imports and syncs, newest first, with what happened to each page')
+});
+
+export const ZPublicApiKbSourceDisconnectResponse = z.object({
+  detachedPages: z.number().int().describe('Synced pages that stay and become editable')
+});
+
+export const ZPublicApiKbPageDetachResponse = z.object({
+  kbPageId: z.uuid()
+});

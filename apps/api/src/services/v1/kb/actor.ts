@@ -1,4 +1,5 @@
 import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
+import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { isOrgTeamRole, resolveKbReaderScope } from '@api/services/kb/access';
 import { assertAutomationActor } from '../shared';
@@ -33,6 +34,16 @@ export async function resolveKbApiTeamActor(organizationId: string, actorId: str
       ErrorCodes.ORG_TEAM_NOT_AUTHORIZED,
       403
     );
+  }
+
+  return actor;
+}
+
+/** Like `resolveKbApiActor`, but the key creator must be an org admin. */
+export async function resolveKbApiAdminActor(organizationId: string, actorId: string | null): Promise<KbApiActor> {
+  const actor = await resolveKbApiActor(organizationId, actorId);
+  if (actor.roleId !== ROLE.ADMIN) {
+    throw new AppError('Automation actor must be an organization admin', ErrorCodes.ORG_TEAM_NOT_AUTHORIZED, 403);
   }
 
   return actor;

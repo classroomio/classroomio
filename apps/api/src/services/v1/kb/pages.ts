@@ -7,7 +7,7 @@ import type {
   TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
 import { getKbPageByIdIncludingDeleted, listKbPagesForActor, type KbPageListRow } from '@cio/db/queries/kb';
-import { isOrgTeamRole, resolveKbPageAccess } from '@api/services/kb/access';
+import { assertKbPageNotSynced, isOrgTeamRole, resolveKbPageAccess } from '@api/services/kb/access';
 import { listKbPageBlocksService, replaceKbPageTextService } from '@api/services/kb/blocks';
 import {
   createKbPageService,
@@ -104,7 +104,8 @@ async function getPublicApiKbPageForActor(actor: KbApiActor, kbPageId: string) {
     blocks: blocks.map(toPublicKbBlock),
     children,
     publicPageViews: kbPage.publicPageViews,
-    readerFeedback: kbPage.readerFeedback
+    readerFeedback: kbPage.readerFeedback,
+    syncedFrom: kbPage.syncedFrom
   };
 }
 
@@ -142,7 +143,8 @@ export async function createPublicApiKbPageService(
 
 /**
  * Applies the fields of a page update in order: the move, then title and icon, then the body. Each step checks
- * write access itself, so a failure leaves the earlier steps applied.
+ * write access itself, so a failure leaves the earlier steps applied. A page synced from a source refuses a body or
+ * title change before anything is written.
  */
 export async function updatePublicApiKbPageService(
   orgId: string,
@@ -152,6 +154,11 @@ export async function updatePublicApiKbPageService(
 ) {
   const actor = await resolveKbApiActor(orgId, actorId);
   const { kbPage } = await requireReadableKnowledgeBasePage(actor, params.pageId);
+  const changesSyncedContent =
+    payload.content !== undefined || (payload.title !== undefined && payload.title !== kbPage.title);
+  if (changesSyncedContent) {
+    await assertKbPageNotSynced(kbPage.id);
+  }
 
   if (payload.spaceId !== undefined) {
     const placement = payload.spaceId

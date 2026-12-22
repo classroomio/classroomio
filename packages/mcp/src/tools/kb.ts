@@ -4,6 +4,7 @@ import {
   ZPublicApiKbPageParam,
   ZPublicApiKbPagesQuery,
   ZPublicApiKbSearchQuery,
+  ZPublicApiKbSourceParam,
   ZPublicApiKbSpaceParam,
   ZPublicApiReorderKbSpaces,
   ZPublicApiUpdateKbPage,
@@ -22,6 +23,7 @@ import { DESTRUCTIVE, READ_ONLY, WRITE, WRITE_IDEMPOTENT, jsonContent, withNotes
 const MEMBER_RULE = 'The API key creator must be an org member and sees only what they can read in the dashboard.';
 const TEAM_RULE = 'The API key creator must be an org admin or tutor, otherwise 403.';
 const PAGE_WRITE_RULE = 'The API key creator must be able to edit the page, otherwise 404.';
+const ADMIN_RULE = 'The API key creator must be an org admin, otherwise 403.';
 const PAGE_TEAM_RULE =
   'The API key creator must be an admin or tutor who can edit the page, and the page must be in a space.';
 
@@ -50,6 +52,7 @@ export const ZSetKbPageOwnerToolInput = ZPublicApiUpdateKbPageOwner.extend({
 });
 export const ZSearchKnowledgeToolInput = ZPublicApiKbSearchQuery;
 export const ZUpdateKbSiteSettingsToolInput = ZPublicApiUpdateKbSiteSettings;
+export const ZKbSourceToolInput = ZPublicApiKbSourceParam;
 
 const shape = (schema: { shape: object }) => schema.shape as unknown as ZodRawShapeCompat;
 
@@ -216,5 +219,45 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
     shape(ZUpdateKbSiteSettingsToolInput),
     WRITE_IDEMPOTENT,
     async (args) => jsonContent(await apiClient.updateKbSiteSettings(ZUpdateKbSiteSettingsToolInput.parse(args)))
+  );
+
+  server.tool(
+    'detach_kb_page',
+    `Stop syncing a Knowledge Base page from Notion or Confluence so it can be edited here; later syncs leave it alone. A synced page refuses title and content edits with 409 KB_PAGE_SYNCED until it is detached. ${PAGE_WRITE_RULE}`,
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.detachKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'list_kb_sources',
+    `List the Notion and Confluence sources that sync pages into the Knowledge Base, with status, schedule, page counts and any import or sync in progress. ${TEAM_RULE}`,
+    shape(ZListKbSpacesToolInput),
+    READ_ONLY,
+    async () => jsonContent(await apiClient.listKbSources())
+  );
+
+  server.tool(
+    'get_kb_source',
+    `Get a Knowledge Base source with the Notion pages or Confluence spaces it syncs, where each lands, and its 20 most recent runs with the pages each created, updated, removed, skipped or failed. ${TEAM_RULE}`,
+    shape(ZKbSourceToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.getKbSource(ZKbSourceToolInput.parse(args).sourceId))
+  );
+
+  server.tool(
+    'sync_kb_source',
+    `Start a sync of a Knowledge Base source now; it runs in the background, so poll get_kb_source for activeRun. Returns 409 KB_SOURCE_RUN_ACTIVE while another run is going. ${ADMIN_RULE}`,
+    shape(ZKbSourceToolInput),
+    WRITE,
+    async (args) => jsonContent(await apiClient.syncKbSource(ZKbSourceToolInput.parse(args).sourceId))
+  );
+
+  server.tool(
+    'disconnect_kb_source',
+    `Disconnect a Knowledge Base source and delete its stored credential. Every synced page stays and becomes editable; reconnecting needs the dashboard. ${ADMIN_RULE}`,
+    shape(ZKbSourceToolInput),
+    DESTRUCTIVE,
+    async (args) => jsonContent(await apiClient.disconnectKbSource(ZKbSourceToolInput.parse(args).sourceId))
   );
 }

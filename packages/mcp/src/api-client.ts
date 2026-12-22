@@ -2030,6 +2030,26 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/kb/site-settings', { method: 'PATCH', body: payload });
   }
 
+  async detachKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/source`, { method: 'DELETE' });
+  }
+
+  async listKbSources() {
+    return this.request('/public-api/v1/kb/sources', { method: 'GET' });
+  }
+
+  async getKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}`, { method: 'GET' });
+  }
+
+  async syncKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}/sync`, { method: 'POST' });
+  }
+
+  async disconnectKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}`, { method: 'DELETE' });
+  }
+
   private async request<TResponse>(path: string, options: RequestOptions): Promise<TResponse> {
     const json = await this.requestRaw<TResponse>(path, options);
     return json.data;

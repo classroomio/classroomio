@@ -43,9 +43,9 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
   'webhook:subscription:write': 'Create and delete webhook subscriptions',
-  'kb:read': 'Read Knowledge Base spaces, pages, search results and help center settings',
+  'kb:read': 'Read Knowledge Base spaces, pages, search results, help center settings and sources',
   'kb:write':
-    'Create and edit Knowledge Base spaces and pages, publish and verify pages, and update help center settings'
+    'Create and edit Knowledge Base spaces and pages, publish and verify pages, update help center settings, sync or disconnect sources, and detach synced pages'
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;
@@ -480,7 +480,12 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/kb/pages/{pageId}/owner': "Change a page's owner",
   'GET /public-api/v1/kb/search': 'Search Knowledge Base pages',
   'GET /public-api/v1/kb/site-settings': 'Get help center settings',
-  'PATCH /public-api/v1/kb/site-settings': 'Update help center settings'
+  'PATCH /public-api/v1/kb/site-settings': 'Update help center settings',
+  'DELETE /public-api/v1/kb/pages/{pageId}/source': 'Detach a page from its source',
+  'GET /public-api/v1/kb/sources': 'List Knowledge Base sources',
+  'GET /public-api/v1/kb/sources/{sourceId}': 'Get a Knowledge Base source',
+  'POST /public-api/v1/kb/sources/{sourceId}/sync': 'Sync a source now',
+  'DELETE /public-api/v1/kb/sources/{sourceId}': 'Disconnect a source'
 };
 
 const OPERATION_TAGS = [
@@ -611,7 +616,7 @@ const OPERATION_TAGS = [
   {
     name: 'Knowledge Base Pages',
     description:
-      'List, read, create, edit, publish, verify, hand over, trash and restore Knowledge Base pages. Editing single blocks, comments, tags, sharing, templates and version history stay in the app.'
+      'List, read, create, edit, publish, verify, hand over, trash, restore and detach Knowledge Base pages. Editing single blocks, comments, tags, sharing, templates and version history stay in the app.'
   },
   {
     name: 'Knowledge Base Spaces',
@@ -619,6 +624,11 @@ const OPERATION_TAGS = [
   },
   { name: 'Knowledge Base Search', description: 'Full-text search over the Knowledge Base pages the caller can read.' },
   { name: 'Knowledge Base Help Center', description: 'Read and change how the public help center looks.' },
+  {
+    name: 'Knowledge Base Sources',
+    description:
+      'List the Notion and Confluence connections that sync pages into the Knowledge Base, sync one now or disconnect it. Connecting an account and choosing what to import stay in the app.'
+  },
   {
     name: 'Enrolled',
     description:

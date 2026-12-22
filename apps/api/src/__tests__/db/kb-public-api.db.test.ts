@@ -18,7 +18,12 @@ import {
   searchPublicApiKbPagesService,
   updatePublicApiKbPageService,
   updatePublicApiKbSiteSettingsService,
-  updatePublicApiKbSpaceService
+  updatePublicApiKbSpaceService,
+  detachPublicApiKbPageService,
+  disconnectPublicApiKbSourceService,
+  getPublicApiKbSourceService,
+  listPublicApiKbSourcesService,
+  syncPublicApiKbSourceService
 } from '@api/services/v1/kb';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
@@ -375,6 +380,114 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
 
       const read = await getPublicApiKbSiteSettingsService(orgA, ids.adminA);
       expect(read).toMatchObject({ layout: 'section', home: { greeting: false, colorfulTopics: false } });
+    });
+  });
+
+  describe('sources', () => {
+    const SECRET = `secret-token-${runId}`;
+
+    beforeAll(async () => {
+      const [source] = await db
+        .insert(schema.kbSource)
+        .values({
+          organizationId: orgA,
+          provider: 'notion',
+          accountName: 'Acme Notion',
+          externalAccountId: `acct-${runId}`,
+          accessTokenEncrypted: SECRET,
+          refreshTokenEncrypted: SECRET,
+          status: 'synced',
+          createdBy: ids.adminA
+        })
+        .returning();
+      ids.source = source.id;
+      ids.syncedPage = await createPage({ title: 'Synced from Notion', visibility: 'team', spaceId: ids.teamSpace });
+      await db.insert(schema.kbPageSource).values({
+        kbPageId: ids.syncedPage,
+        sourceId: source.id,
+        externalId: `notion-page-${runId}`,
+        externalUrl: 'https://notion.so/acme/synced',
+        externalPath: 'Handbook'
+      });
+    });
+
+    it('lists and reads sources for admins and tutors without any credential', async () => {
+      const sources = await listPublicApiKbSourcesService(orgA, ids.tutorA);
+      const detail = await getPublicApiKbSourceService(orgA, ids.tutorA, { sourceId: ids.source });
+
+      expect(sources).toHaveLength(1);
+      expect(sources[0]).toMatchObject({ id: ids.source, provider: 'notion', pageCount: 1, activeRun: null });
+      expect(detail).toMatchObject({ id: ids.source, containers: [], runs: [] });
+      for (const payload of [sources, detail]) {
+        expect(JSON.stringify(payload)).not.toContain(SECRET);
+        expect(JSON.stringify(payload)).not.toMatch(/token|externalAccountId/i);
+      }
+    });
+
+    it('keeps students, outsiders and other organizations away from sources', async () => {
+      await expectStatus(listPublicApiKbSourcesService(orgA, ids.studentA), 403);
+      await expectStatus(listPublicApiKbSourcesService(orgA, ids.adminB), 403);
+      await expectStatus(getPublicApiKbSourceService(orgB, ids.adminB, { sourceId: ids.source }), 404);
+      expect(await listPublicApiKbSourcesService(orgB, ids.adminB)).toEqual([]);
+    });
+
+    it('lets only an admin start a sync, and refuses one while a run is active', async () => {
+      await expectStatus(syncPublicApiKbSourceService(orgA, ids.tutorA, { sourceId: ids.source }), 403);
+      await expectStatus(syncPublicApiKbSourceService(orgB, ids.adminB, { sourceId: ids.source }), 404);
+
+      await db
+        .insert(schema.kbSourceRun)
+        .values({ sourceId: ids.source, kind: 'sync', trigger: 'manual', status: 'running' });
+      await expect(syncPublicApiKbSourceService(orgA, ids.adminA, { sourceId: ids.source })).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'KB_SOURCE_RUN_ACTIVE'
+      });
+    });
+
+    it('shows where a synced page comes from, refuses edits, and detaches it for an editor', async () => {
+      const page = await getPublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.syncedPage });
+      expect(page.syncedFrom).toMatchObject({ sourceId: ids.source, provider: 'notion', externalPath: 'Handbook' });
+
+      await expectStatus(
+        updatePublicApiKbPageService(
+          orgA,
+          ids.tutorA,
+          { pageId: ids.syncedPage },
+          { icon: '📘', content: '<p>Edited here</p>' }
+        ),
+        409
+      );
+      const untouched = await getPublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.syncedPage });
+      expect(untouched.icon).toBeNull();
+      await expectStatus(
+        updatePublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.syncedPage }, { title: 'Edited here' }),
+        409
+      );
+      await expectStatus(detachPublicApiKbPageService(orgA, ids.studentA, { pageId: ids.syncedPage }), 404);
+      await expectStatus(detachPublicApiKbPageService(orgB, ids.adminB, { pageId: ids.syncedPage }), 404);
+
+      expect(await detachPublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.syncedPage })).toEqual({
+        kbPageId: ids.syncedPage
+      });
+      await expectStatus(detachPublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.syncedPage }), 400);
+
+      const edited = await updatePublicApiKbPageService(
+        orgA,
+        ids.tutorA,
+        { pageId: ids.syncedPage },
+        { title: 'Edited here' }
+      );
+      expect(edited).toMatchObject({ title: 'Edited here', syncedFrom: null });
+    });
+
+    it('lets only an admin of the organization disconnect a source', async () => {
+      await expectStatus(disconnectPublicApiKbSourceService(orgA, ids.tutorA, { sourceId: ids.source }), 403);
+      await expectStatus(disconnectPublicApiKbSourceService(orgB, ids.adminB, { sourceId: ids.source }), 404);
+
+      expect(await disconnectPublicApiKbSourceService(orgA, ids.adminA, { sourceId: ids.source })).toEqual({
+        detachedPages: 0
+      });
+      expect(await listPublicApiKbSourcesService(orgA, ids.adminA)).toEqual([]);
     });
   });
 });

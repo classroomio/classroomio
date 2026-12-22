@@ -4,6 +4,11 @@ vi.mock('@api/services/v1/kb', () => ({
   createPublicApiKbPageService: vi.fn(),
   createPublicApiKbSpaceService: vi.fn(),
   deletePublicApiKbPageService: vi.fn(),
+  detachPublicApiKbPageService: vi.fn(),
+  disconnectPublicApiKbSourceService: vi.fn(),
+  getPublicApiKbSourceService: vi.fn(),
+  listPublicApiKbSourcesService: vi.fn(),
+  syncPublicApiKbSourceService: vi.fn(),
   getPublicApiKbPageService: vi.fn(),
   getPublicApiKbSiteSettingsService: vi.fn(),
   getPublicApiKbSpaceService: vi.fn(),
@@ -50,6 +55,7 @@ import { v1KbRouter } from '@api/routes/v1/kb';
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
 const SPACE_ID = '22222222-2222-4222-8222-222222222222';
 const OWNER_ID = '33333333-3333-4333-8333-333333333333';
+const SOURCE_ID = '44444444-4444-4444-8444-444444444444';
 
 function buildApp(scopes: string[], type: 'api' | 'mcp' = 'api') {
   const apiKey = { id: 'api-key', organizationId: 'org-1', type, scopes } as unknown as TOrganizationApiKey;
@@ -80,7 +86,9 @@ const READ_ROUTES: Array<[string, string]> = [
   ['GET', '/pages'],
   ['GET', `/pages/${PAGE_ID}`],
   ['GET', '/search?q=refund'],
-  ['GET', '/site-settings']
+  ['GET', '/site-settings'],
+  ['GET', '/sources'],
+  ['GET', `/sources/${SOURCE_ID}`]
 ];
 
 const WRITE_ROUTES: Array<[string, string, unknown]> = [
@@ -96,7 +104,10 @@ const WRITE_ROUTES: Array<[string, string, unknown]> = [
   ['PUT', `/pages/${PAGE_ID}/verification`, { duration: '90d' }],
   ['DELETE', `/pages/${PAGE_ID}/verification`, undefined],
   ['PUT', `/pages/${PAGE_ID}/owner`, { ownerId: OWNER_ID }],
-  ['PATCH', '/site-settings', { layout: 'docs' }]
+  ['PATCH', '/site-settings', { layout: 'docs' }],
+  ['DELETE', `/pages/${PAGE_ID}/source`, undefined],
+  ['POST', `/sources/${SOURCE_ID}/sync`, undefined],
+  ['DELETE', `/sources/${SOURCE_ID}`, undefined]
 ];
 
 describe('v1 Knowledge Base routes', () => {
@@ -233,6 +244,18 @@ describe('v1 Knowledge Base routes', () => {
 
       expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(expect.anything(), 'read', 'pending GET');
       expect(JSON.stringify(vi.mocked(completeMcpAutomationUsage).mock.calls[0])).toContain('search_knowledge');
+    });
+
+    it.each([
+      ['GET', '/sources', 'list_kb_sources'],
+      ['GET', `/sources/${SOURCE_ID}`, 'get_kb_source'],
+      ['POST', `/sources/${SOURCE_ID}/sync`, 'sync_kb_source'],
+      ['DELETE', `/sources/${SOURCE_ID}`, 'disconnect_kb_source'],
+      ['DELETE', `/pages/${PAGE_ID}/source`, 'detach_kb_page']
+    ])('meters MCP %s %s as %s', async (method, path, toolName) => {
+      await send(buildApp(['kb:read', 'kb:write'], 'mcp'), method, path);
+
+      expect(JSON.stringify(vi.mocked(completeMcpAutomationUsage).mock.calls[0])).toContain(toolName);
     });
   });
 });

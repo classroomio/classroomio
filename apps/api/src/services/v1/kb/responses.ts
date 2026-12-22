@@ -3,7 +3,11 @@ import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import type { KbPageListRow } from '@cio/db/queries/kb';
 import type { TKbSpace } from '@db/types';
+import type { getKbSourceService, listKbSourcesService } from '@api/services/kb/sources';
 import { kbPageReviewReasons } from '@api/services/kb/verification';
+
+type KbSourceRow = Awaited<ReturnType<typeof listKbSourcesService>>['sources'][number];
+type KbSourceDetail = Awaited<ReturnType<typeof getKbSourceService>>;
 
 export function toPublicKbSpace(space: TKbSpace) {
   return {
@@ -71,4 +75,37 @@ export function toPublicKbBlock(block: LessonBlock) {
     data,
     content
   };
+}
+
+/** The fields of a source a caller may see. Credentials are never selected, and this list keeps it that way. */
+function toPublicKbSourceBase(source: KbSourceRow | KbSourceDetail) {
+  return {
+    id: source.id,
+    provider: source.provider,
+    accountName: source.accountName,
+    accountUrl: source.accountUrl,
+    status: source.status,
+    schedule: source.schedule,
+    skipRestricted: source.skipRestricted,
+    flagLessons: source.flagLessons,
+    lastSyncedAt: source.lastSyncedAt,
+    nextSyncAt: source.nextSyncAt,
+    lastError: source.lastError,
+    pageCount: source.pageCount,
+    activeRun: source.activeRun,
+    createdAt: source.createdAt,
+    updatedAt: source.updatedAt
+  };
+}
+
+export function toPublicKbSource(source: KbSourceRow) {
+  const base = toPublicKbSourceBase(source);
+
+  return { ...base, syncedContainerNames: source.syncedContainerNames };
+}
+
+export function toPublicKbSourceDetail(source: KbSourceDetail) {
+  const base = toPublicKbSourceBase(source);
+
+  return { ...base, containers: source.containers, runs: source.runs };
 }

@@ -38,6 +38,11 @@ export const ZPublicApiKbPageParam = z.object({
 });
 export type TPublicApiKbPageParam = z.infer<typeof ZPublicApiKbPageParam>;
 
+export const ZPublicApiKbSourceParam = z.object({
+  sourceId: z.uuid()
+});
+export type TPublicApiKbSourceParam = z.infer<typeof ZPublicApiKbSourceParam>;
+
 export const ZPublicApiCreateKbSpace = z.object({
   name: spaceName,
   icon: spaceIcon.optional(),

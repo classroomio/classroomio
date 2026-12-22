@@ -9,6 +9,7 @@ import {
 import {
   createPublicApiKbPageService,
   deletePublicApiKbPageService,
+  detachPublicApiKbPageService,
   getPublicApiKbPageService,
   listPublicApiKbPagesService,
   publishPublicApiKbPageService,
@@ -31,6 +32,7 @@ import {
   KB_PAGE_TEAM_WRITE_RULE,
   KB_PAGE_WRITE_RULE,
   KbDeletedPageResponse,
+  KbPageDetachResponse,
   KbPageDetailResponse,
   KbPageListResponse,
   kbForbiddenResponses,
@@ -138,7 +140,7 @@ export const v1KbPagesRouter = new Hono()
         404: kbPageNotFoundResponse,
         409: {
           description:
-            'content was sent for a page with media or interactive blocks (KB_PAGE_HAS_RICH_BLOCKS), or a block changed meanwhile'
+            'Page has non-text blocks (KB_PAGE_HAS_RICH_BLOCKS), a block changed meanwhile, or it syncs from a source (KB_PAGE_SYNCED)'
         },
         429: mcpRateLimitResponse
       }
@@ -350,6 +352,31 @@ export const v1KbPagesRouter = new Hono()
         return c.json({ success: true, data: page }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to change page owner');
+      }
+    }
+  )
+  .delete(
+    '/:pageId/source',
+    describeRoute({
+      description: `Stop syncing a page from Notion or Confluence so it can be edited here; ${KB_PAGE_WRITE_RULE}.`,
+      tags: [KB_PAGES_TAG],
+      responses: {
+        200: jsonResponse('Page detached from its source', KbPageDetachResponse),
+        400: { description: 'The page does not sync from a source (KB_PAGE_NOT_SYNCED)' },
+        401: errorResponses.unauthorized,
+        403: kbForbiddenResponses.pageWrite,
+        404: kbPageNotFoundResponse,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiKbPageParam),
+    async (c) => {
+      try {
+        const result = await detachPublicApiKbPageService(c.get('orgId')!, c.get('actorId'), c.req.valid('param'));
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to detach page');
       }
     }
   );

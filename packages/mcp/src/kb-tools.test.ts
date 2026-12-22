@@ -11,6 +11,7 @@ const BASE = 'https://api.example.com/public-api/v1/kb';
 const PAGE_ID = '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11';
 const SPACE_ID = '4a1e9b4f-7054-4c6c-8b3b-1e8b1d4c2f22';
 const OWNER_ID = '5b2fac50-8165-4d7d-9c4c-2f9c2e5d3a33';
+const SOURCE_ID = '6c3fbd61-9276-4e8e-8d5d-3a0d3f6e4b44';
 
 async function connect() {
   const requests: Recorded[] = [];
@@ -54,11 +55,17 @@ describe('Knowledge Base MCP tools', () => {
       'get_kb_space',
       'list_kb_pages',
       'get_kb_page',
-      'get_kb_site_settings'
+      'get_kb_site_settings',
+      'list_kb_sources',
+      'get_kb_source'
     ]) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true });
     }
     expect(byName.get('delete_kb_page')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(byName.get('disconnect_kb_source')?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: true
+    });
     expect(byName.get('update_kb_page')?.annotations).toMatchObject({ readOnlyHint: false });
   });
 
@@ -71,6 +78,11 @@ describe('Knowledge Base MCP tools', () => {
       undefined
     ],
     ['list_kb_spaces', {}, 'GET', '/spaces', undefined],
+    ['list_kb_sources', {}, 'GET', '/sources', undefined],
+    ['get_kb_source', { sourceId: SOURCE_ID }, 'GET', `/sources/${SOURCE_ID}`, undefined],
+    ['sync_kb_source', { sourceId: SOURCE_ID }, 'POST', `/sources/${SOURCE_ID}/sync`, undefined],
+    ['disconnect_kb_source', { sourceId: SOURCE_ID }, 'DELETE', `/sources/${SOURCE_ID}`, undefined],
+    ['detach_kb_page', { pageId: PAGE_ID }, 'DELETE', `/pages/${PAGE_ID}/source`, undefined],
     ['get_kb_space', { spaceId: SPACE_ID }, 'GET', `/spaces/${SPACE_ID}`, undefined],
     ['create_kb_space', { name: 'Support' }, 'POST', '/spaces', { name: 'Support', visibility: 'team' }],
     [

@@ -273,7 +273,12 @@ export const MCP_TOOL_CREDIT_COST = {
   set_kb_page_owner: 1,
   search_knowledge: 0,
   get_kb_site_settings: 0,
-  update_kb_site_settings: 1
+  update_kb_site_settings: 1,
+  detach_kb_page: 1,
+  list_kb_sources: 0,
+  get_kb_source: 0,
+  sync_kb_source: 1,
+  disconnect_kb_source: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -393,7 +398,9 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_kb_pages' ||
     toolName === 'get_kb_page' ||
     toolName === 'search_knowledge' ||
-    toolName === 'get_kb_site_settings'
+    toolName === 'get_kb_site_settings' ||
+    toolName === 'list_kb_sources' ||
+    toolName === 'get_kb_source'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }
