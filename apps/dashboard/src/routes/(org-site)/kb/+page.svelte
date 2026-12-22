@@ -1,0 +1,39 @@
+<script lang="ts">
+  import { OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
+  import { appInitApi } from '$features/app/init.svelte';
+  import KbSiteView from '$features/kb/components/site/kb-site-view.svelte';
+  import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
+  import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
+  import { profile, user } from '$lib/utils/store/user';
+
+  let { data } = $props();
+
+  const authAction = $derived(
+    resolveOrgLandingAuthAction({ org: data.org, locals: data.locals, user: $user, appInitApi })
+  );
+  const learnerAccount = $derived(
+    resolveOrgLandingLearnerAccount({ org: data.org, locals: data.locals, user: $user, profile: $profile, appInitApi })
+  );
+</script>
+
+{#snippet footer()}
+  <OrgLandingPageFooter
+    orgName={data.org?.name ?? ''}
+    logoUrl={data.org?.avatarUrl ?? null}
+    footer={data.footer}
+    variant={data.theme}
+  />
+{/snippet}
+
+<KbSiteView
+  class="min-h-screen"
+  orgName={data.site.org.name}
+  siteName={data.site.org.siteName ?? ''}
+  logoUrl={data.site.org.avatarUrl}
+  settings={data.site.settings}
+  landingTheme={data.landingTheme}
+  pages={data.site.pages}
+  {authAction}
+  {learnerAccount}
+  {footer}
+/>

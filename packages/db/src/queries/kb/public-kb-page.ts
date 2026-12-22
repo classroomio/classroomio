@@ -44,7 +44,25 @@ type PublicKbPageRow = {
   title: string;
   slug: string;
   sortOrder: number;
+  icon: string | null;
+  excerpt: string;
 };
+
+export type PublicKbSitePage = PublicKbPageRow;
+
+export type PublicKbSiteView = {
+  org: {
+    id: string;
+    name: string;
+    siteName: string | null;
+    avatarUrl: string | null;
+    landingTheme: string | null;
+    kbSite: unknown;
+  };
+  pages: PublicKbSitePage[];
+};
+
+const PUBLIC_KB_PAGE_EXCERPT_LENGTH = 160;
 
 async function listPublicKbPageRowsForOrganization(organizationId: string): Promise<PublicKbPageRow[]> {
   const rows = await db
@@ -53,7 +71,9 @@ async function listPublicKbPageRowsForOrganization(organizationId: string): Prom
       parentId: schema.kbPage.parentId,
       title: schema.kbPage.title,
       slug: schema.kbPage.slug,
-      sortOrder: schema.kbPage.sortOrder
+      sortOrder: schema.kbPage.sortOrder,
+      icon: schema.kbPage.icon,
+      excerpt: sql<string>`left(${schema.kbPage.plainText}, ${PUBLIC_KB_PAGE_EXCERPT_LENGTH})`
     })
     .from(schema.kbPage)
     .where(
@@ -74,7 +94,9 @@ async function listPublicKbPageRowsForOrganization(organizationId: string): Prom
       parentId: row.parentId,
       title: row.title,
       slug: row.slug!,
-      sortOrder: row.sortOrder
+      sortOrder: row.sortOrder,
+      icon: row.icon,
+      excerpt: row.excerpt ?? ''
     }));
 }
 
@@ -94,7 +116,7 @@ function findRootId(rows: Map<string, PublicKbPageRow>, kbPageId: string): strin
       return null;
     }
 
-    if (!row.parentId) {
+    if (!row.parentId || !rows.has(row.parentId)) {
       return row.id;
     }
 
@@ -276,7 +298,9 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
       parentId: meta.parentId,
       title: kbPage.title,
       slug: kbPage.slug,
-      sortOrder: 0
+      sortOrder: 0,
+      icon: kbPage.icon,
+      excerpt: ''
     });
   }
 
@@ -325,5 +349,58 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
     breadcrumbs,
     children,
     outline
+  };
+}
+
+/**
+ * Loads everything the public help center needs before a page is opened: the org's branding, its
+ * stored site settings and every public page. A public page whose parent is not public is a root.
+ */
+export async function getOrganizationIdBySiteName(siteName: string): Promise<string | null> {
+  const [org] = await db
+    .select({ id: schema.organization.id })
+    .from(schema.organization)
+    .where(eq(schema.organization.siteName, siteName))
+    .limit(1);
+
+  return org?.id ?? null;
+}
+
+export async function getPublicKbSiteByOrgSiteName(siteName: string): Promise<PublicKbSiteView | null> {
+  const [org] = await db
+    .select({
+      id: schema.organization.id,
+      name: schema.organization.name,
+      siteName: schema.organization.siteName,
+      avatarUrl: schema.organization.avatarUrl,
+      settings: schema.organization.settings,
+      landingpage: schema.organization.landingpage
+    })
+    .from(schema.organization)
+    .where(eq(schema.organization.siteName, siteName))
+    .limit(1);
+
+  if (!org) {
+    return null;
+  }
+
+  const rows = await listPublicKbPageRowsForOrganization(org.id);
+  const publicIds = new Set(rows.map((row) => row.id));
+  const pages = rows.map((row) => ({
+    ...row,
+    parentId: row.parentId && publicIds.has(row.parentId) ? row.parentId : null
+  }));
+  const landingTheme = (org.landingpage as { theme?: unknown } | null)?.theme;
+
+  return {
+    org: {
+      id: org.id,
+      name: org.name,
+      siteName: org.siteName,
+      avatarUrl: org.avatarUrl,
+      landingTheme: typeof landingTheme === 'string' ? landingTheme : null,
+      kbSite: org.settings?.kb?.site ?? null
+    },
+    pages
   };
 }

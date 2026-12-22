@@ -28,6 +28,22 @@ export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId'
 export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];
 export type ConvertKbPageToCourseRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$post'];
 
+export type GetPublicKbPageRequest = (typeof classroomio)['org-site']['kb'][':kbPageSlug']['$get'];
+export type GetPublicKbPageSuccess = Extract<InferResponseType<GetPublicKbPageRequest>, { success: true }>;
+export type PublicKbPage = GetPublicKbPageSuccess['data'];
+
+export type GetPublicKbSiteRequest = (typeof classroomio)['org-site']['kb']['$get'];
+export type GetPublicKbSiteSuccess = Extract<InferResponseType<GetPublicKbSiteRequest>, { success: true }>;
+export type PublicKbSite = GetPublicKbSiteSuccess['data'];
+export type PublicKbSitePage = PublicKbSite['pages'][number];
+
+export type SearchPublicKbRequest = (typeof classroomio)['org-site']['kb']['search']['pages']['$get'];
+export type SearchPublicKbSuccess = Extract<InferResponseType<SearchPublicKbRequest>, { success: true }>;
+export type PublicKbSearchHit = SearchPublicKbSuccess['data'][number];
+
+export type GetKbSiteSettingsRequest = (typeof classroomio.kb)['site-settings']['$get'];
+export type UpdateKbSiteSettingsRequest = (typeof classroomio.kb)['site-settings']['$put'];
+
 type KbPageBlocksRoute = (typeof classroomio.kb)[':kbPageId']['blocks'];
 export type ListKbPageBlocksRequest = KbPageBlocksRoute['$get'];
 export type CreateKbPageBlockRequest = KbPageBlocksRoute['$post'];

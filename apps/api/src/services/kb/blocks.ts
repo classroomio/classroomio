@@ -21,6 +21,7 @@ import type {
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertKbPageWriteAccess } from './access';
 import { getReadableKbPage } from './kb';
+import { syncKbPagePlainText } from './plain-text';
 
 interface KbPageBlockActor {
   organizationId: string;
@@ -55,13 +56,19 @@ export async function listKbPageBlocksService(actor: KbPageBlockActor) {
 export async function createKbPageBlockService(actor: KbPageBlockActor, input: TBlockCreate) {
   await requireWritableBlockPage(actor);
 
-  return createKbPageBlock(actor.kbPageId, input, { actorProfileId: actor.userId });
+  const created = await createKbPageBlock(actor.kbPageId, input, { actorProfileId: actor.userId });
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return created;
 }
 
 export async function updateKbPageBlockService(actor: KbPageBlockActor, blockId: string, input: TBlockUpdate) {
   await requireWritableBlockPage(actor);
 
-  return updateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+  const updated = await updateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return updated;
 }
 
 export async function updateKbPageBlockLocaleService(
@@ -72,25 +79,39 @@ export async function updateKbPageBlockLocaleService(
 ) {
   await requireWritableBlockPage(actor);
 
-  return updateKbPageBlockLocale(actor.kbPageId, blockId, locale, input, { actorProfileId: actor.userId });
+  const updated = await updateKbPageBlockLocale(actor.kbPageId, blockId, locale, input, {
+    actorProfileId: actor.userId
+  });
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return updated;
 }
 
 export async function moveKbPagePlacementService(actor: KbPageBlockActor, placementId: string, anchor: TPlacementMove) {
   await requireWritableBlockPage(actor);
 
-  return moveKbPagePlacement(actor.kbPageId, placementId, anchor);
+  const moved = await moveKbPagePlacement(actor.kbPageId, placementId, anchor);
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return moved;
 }
 
 export async function removeKbPagePlacementService(actor: KbPageBlockActor, placementId: string) {
   await requireWritableBlockPage(actor);
 
-  return removeKbPagePlacement(actor.kbPageId, placementId, { actorProfileId: actor.userId });
+  const removed = await removeKbPagePlacement(actor.kbPageId, placementId, { actorProfileId: actor.userId });
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return removed;
 }
 
 export async function duplicateKbPageBlockService(actor: KbPageBlockActor, blockId: string, input: TBlockDuplicate) {
   await requireWritableBlockPage(actor);
 
-  return duplicateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+  const duplicated = await duplicateKbPageBlock(actor.kbPageId, blockId, input, { actorProfileId: actor.userId });
+  await syncKbPagePlainText(actor.kbPageId);
+
+  return duplicated;
 }
 
 /**

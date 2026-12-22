@@ -106,14 +106,14 @@ export async function listAccessibleKbPages(params: {
     if (scope === 'mine') {
       conditions.push(eq(schema.kbPage.ownerId, params.userId));
     } else if (scope === 'team') {
-      conditions.push(eq(schema.kbPage.visibility, 'team'));
+      conditions.push(ne(schema.kbPage.visibility, 'private'));
       conditions.push(eq(schema.kbPage.origin, 'organization'));
       conditions.push(ne(schema.kbPage.ownerId, params.userId));
     } else {
       conditions.push(
         or(
           eq(schema.kbPage.ownerId, params.userId),
-          and(eq(schema.kbPage.visibility, 'team'), eq(schema.kbPage.origin, 'organization'))
+          and(ne(schema.kbPage.visibility, 'private'), eq(schema.kbPage.origin, 'organization'))
         )!
       );
     }
@@ -582,6 +582,8 @@ export interface PublicKbPageView {
   id: string;
   slug: string;
   title: string;
+  icon: string | null;
+  coverImageUrl: string | null;
   content: string;
   plainText: string;
   updatedAt: string;
@@ -604,6 +606,8 @@ export async function getPublicKbPageByOrgSiteAndSlug(
         id: schema.kbPage.id,
         slug: schema.kbPage.slug,
         title: schema.kbPage.title,
+        icon: schema.kbPage.icon,
+        coverImageUrl: schema.kbPage.coverImageUrl,
         content: schema.kbPage.content,
         plainText: schema.kbPage.plainText,
         updatedAt: schema.kbPage.updatedAt,
@@ -636,6 +640,8 @@ export async function getPublicKbPageByOrgSiteAndSlug(
       id: row.id,
       slug: row.slug,
       title: row.title,
+      icon: row.icon,
+      coverImageUrl: row.coverImageUrl,
       content: row.content,
       plainText: row.plainText,
       updatedAt: row.updatedAt,

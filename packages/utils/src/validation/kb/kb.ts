@@ -131,6 +131,10 @@ export const ZPublicKbPageQuery = z.object({
   siteName: z.string().min(1).max(200)
 });
 
+export const ZPublicKbSearchQuery = ZPublicKbPageQuery.extend({
+  q: z.string().trim().min(1).max(100)
+});
+
 export type TListKbPagesQuery = z.infer<typeof ZListKbPagesQuery>;
 export type TCreateKbPageFromTemplate = z.infer<typeof ZCreateKbPageFromTemplate>;
 export type TCreateKbPage = z.infer<typeof ZCreateKbPage>;
@@ -145,6 +149,7 @@ export type TConvertKbPageCourseLesson = z.infer<typeof ZConvertKbPageCourseLess
 export type TConvertKbPageCourseLessonPart = z.infer<typeof ZConvertKbPageCourseLessonPart>;
 export type TPublicKbPageBySlugParam = z.infer<typeof ZPublicKbPageBySlugParam>;
 export type TPublicKbPageQuery = z.infer<typeof ZPublicKbPageQuery>;
+export type TPublicKbSearchQuery = z.infer<typeof ZPublicKbSearchQuery>;
 export type TKbPageListScope = z.infer<typeof ZKbPageListScope>;
 export type TKbPageShareVisibility = z.infer<typeof ZKbPageShareVisibility>;
 export type TKbPageVideoAnchor = z.infer<typeof ZKbPageVideoAnchor>;

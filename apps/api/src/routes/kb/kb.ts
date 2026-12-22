@@ -17,8 +17,11 @@ import {
   ZUpdateKbPage,
   ZUpdateKbPageComment,
   ZUpdateKbPageCommentThread,
-  ZUpdateKbPageVisibility
+  ZUpdateKbPageVisibility,
+  ZKbSiteSettings
 } from '@cio/utils/validation/kb';
+import { getKbSiteSettingsService, updateKbSiteSettingsService } from '@api/services/kb/site';
+import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { importKbPageService } from '@api/services/kb/import';
 import {
   assertKbPageCommentStreamAccess,
@@ -67,6 +70,31 @@ import { subscribeKbPageCommentEvents } from '@cio/core/utils/redis/kb-page-comm
 import { kbPageBlockRouter } from './kb-page-block';
 
 export const kbRouter = new Hono()
+  .get('/site-settings', authMiddleware, orgMemberMiddleware, async (c) => {
+    try {
+      const data = await getKbSiteSettingsService(c.get('orgId')!);
+
+      return c.json({ success: true as const, data });
+    } catch (error) {
+      return handleError(c, error, 'Failed to load help center settings');
+    }
+  })
+  .put(
+    '/site-settings',
+    authMiddleware,
+    orgMemberMiddleware,
+    orgAdminMiddleware,
+    zValidator('json', ZKbSiteSettings),
+    async (c) => {
+      try {
+        const data = await updateKbSiteSettingsService(c.get('orgId')!, c.req.valid('json'));
+
+        return c.json({ success: true as const, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to save help center settings');
+      }
+    }
+  )
   .get('/usage', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
       const user = c.get('user')!;

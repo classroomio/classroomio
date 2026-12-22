@@ -3159,6 +3159,12 @@ export const organization = pgTable(
       };
       kb?: {
         defaultVisibility?: 'private' | 'team';
+        site?: {
+          layout?: string;
+          theme?: string | null;
+          accent?: string | null;
+          breadcrumbs?: string;
+        };
       };
       analytics?: {
         studentTarget?: number | null;
@@ -5628,6 +5634,12 @@ export const kbPage = pgTable(
     index('idx_kb_page_origin').on(table.origin),
     index('idx_kb_page_visibility').on(table.organizationId, table.visibility),
     index('idx_kb_page_is_template').on(table.organizationId, table.isTemplate),
+    index('idx_kb_page_public_search')
+      .using(
+        'gin',
+        sql`(setweight(to_tsvector('english', coalesce(${table.title}, '')), 'A') || setweight(to_tsvector('english', coalesce(${table.plainText}, '')), 'B'))`
+      )
+      .where(sql`${table.visibility} = 'public' AND ${table.deletedAt} IS NULL`),
     uniqueIndex('kb_page_owner_lesson_capture_key')
       .on(table.ownerId, table.lessonId)
       .where(sql`${table.origin} = 'lesson_capture' AND ${table.deletedAt} IS NULL`),

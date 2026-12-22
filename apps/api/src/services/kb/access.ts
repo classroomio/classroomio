@@ -32,7 +32,7 @@ export function resolveKbPageAccess(params: {
     return { canRead: true, canWrite: false };
   }
 
-  if (kbPage.origin === 'organization' && kbPage.visibility === 'team') {
+  if (kbPage.origin === 'organization' && kbPage.visibility !== 'private') {
     return {
       canRead: true,
       canWrite: isOrgTeamRole(roleId)

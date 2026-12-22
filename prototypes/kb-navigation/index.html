@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knowledge Base navigation · Prototype map · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; font-family: Geist, system-ui, sans-serif; color: var(--foreground); }
+      main { max-width: 720px; margin: 64px auto; padding: 0 24px; }
+      h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 8px; }
+      p { color: var(--muted-foreground); line-height: 1.6; }
+      a.card { display: block; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 14px 0; color: inherit; text-decoration: none; }
+      a.card:hover { border-color: var(--primary); }
+      a.card b { display: block; margin-bottom: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Knowledge Base navigation</h1>
+      <p>Two explorations: how the dashboard sidebar copes with many pages, and how the public knowledge base can lay out nested pages, breadcrumbs and themes.</p>
+      <a class="card" href="sidebar.html"><b>Dashboard sidebar at scale</b>Current behaviour vs a 5-per-section limit with a “See all” panel, compact tabs, and a depth cap that opens deep branches in the panel.</a>
+      <a class="card" href="triggers.html"><b>Where appearance opens</b>Five entry points: KB sidebar footer, share dialog, Landing Page card, first-publish prompt, and an admin bar on the public site.</a>
+      <a class="card" href="help-center.html"><b>Public knowledge base appearance</b>Four layouts (Help center, Docs, Section focus, Page), four themes, accent colours, breadcrumb styles, and desktop / tablet / phone previews.</a>
+    </main>
+  </body>
+</html>

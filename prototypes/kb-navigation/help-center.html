@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Public knowledge base appearance · ClassroomIO</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="tokens.css" />
+<style>
+  body { margin:0; font-family:Geist,system-ui,sans-serif; background:var(--muted); color:var(--foreground); font-size:14px; height:100vh; display:flex; overflow:hidden; }
+  .panel { width:340px; flex:none; background:var(--background); border-right:1px solid var(--border); overflow:auto; padding:20px 20px 40px; }
+  .panel h1 { font-size:17px; margin:0 0 4px; letter-spacing:-.01em; }
+  .panel > p { color:var(--muted-foreground); margin:0 0 18px; font-size:13px; line-height:1.5; }
+  .field { margin:20px 0; }
+  .field > label { display:block; font-weight:550; margin-bottom:8px; font-size:13px; }
+  .field .help { color:var(--muted-foreground); font-size:12px; margin-top:6px; line-height:1.45; }
+  .layouts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .opt { border:1px solid var(--border); border-radius:10px; padding:8px; cursor:pointer; background:var(--background); text-align:left; font:inherit; color:inherit; }
+  .opt:hover { border-color:color-mix(in oklab,var(--primary) 40%,var(--border)); }
+  .opt.on { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); }
+  .opt b { display:block; font-size:12.5px; font-weight:550; margin-top:6px; }
+  .opt small { color:var(--muted-foreground); font-size:11px; line-height:1.3; display:block; }
+  .wire { height:58px; border-radius:6px; background:var(--muted); display:flex; gap:3px; padding:5px; }
+  .wire i { display:block; background:#d9dbe0; border-radius:2px; }
+  .themes { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .sw { height:46px; border-radius:7px; display:flex; align-items:flex-end; padding:6px; gap:4px; }
+  .sw span { height:6px; border-radius:3px; }
+  .accents { display:flex; gap:8px; }
+  .dot { width:26px; height:26px; border-radius:999px; border:2px solid #fff; box-shadow:0 0 0 1px var(--border); cursor:pointer; }
+  .dot.on { box-shadow:0 0 0 2px var(--foreground); }
+  .seg { display:flex; border:1px solid var(--border); border-radius:8px; padding:2px; gap:2px; }
+  .seg button { flex:1; border:0; background:transparent; padding:6px 4px; border-radius:6px; font:inherit; font-size:12.5px; color:var(--muted-foreground); cursor:pointer; }
+  .seg button.on { background:var(--secondary); color:var(--foreground); font-weight:550; }
+  .stage { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .stage-bar { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--background); }
+  .stage-bar .url { flex:1; max-width:520px; margin:0 auto; border:1px solid var(--border); border-radius:999px; padding:5px 14px; color:var(--muted-foreground); font-size:12.5px; background:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .canvas { flex:1; display:grid; place-items:center; overflow:hidden; position:relative; }
+  .device { background:#fff; border-radius:12px; box-shadow:0 30px 60px -30px rgb(0 0 0 / .35), 0 0 0 1px rgb(0 0 0 / .06); overflow:hidden; transform-origin:center center; position:absolute; }
+  .device.phone { border-radius:44px; box-shadow:0 0 0 10px #111, 0 30px 60px -20px rgb(0 0 0 / .5); }
+  .device iframe { border:0; width:100%; height:100%; display:block; background:#fff; }
+  .editor-bar { display:flex; align-items:center; gap:10px; margin:-20px -20px 18px; padding:10px 12px; border-bottom:1px solid var(--border); position:sticky; top:-20px; background:var(--background); z-index:2; }
+  .icon-close { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; background:var(--secondary); color:var(--foreground); text-decoration:none; }
+  .dirty { color:var(--muted-foreground); font-size:12px; margin-left:auto; }
+  .save { border:1px solid var(--border); background:var(--background); border-radius:8px; padding:6px 14px; font:inherit; font-weight:550; cursor:pointer; }
+  .save.ready { background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); }
+  .match { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; font-weight:500; font-size:13px; }
+  .match small { display:block; color:var(--muted-foreground); font-weight:400; font-size:12px; margin-top:2px; }
+  .match input { margin-top:3px; accent-color:var(--primary); }
+  .themes.disabled, .accents.disabled { opacity:.45; pointer-events:none; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--foreground); color:var(--background); padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .note { font-size:12px; color:var(--muted-foreground); line-height:1.5; border-top:1px solid var(--border); padding-top:14px; margin-top:24px; }
+  .note b { color:var(--foreground); }
+</style>
+</head>
+<body>
+<aside class="panel">
+  <div class="editor-bar">
+    <a class="icon-close" id="close" href="triggers.html" aria-label="Close">✕</a>
+    <span class="dirty" id="dirty"></span>
+    <button class="save" id="save">Save</button>
+  </div>
+  <h1>Help center appearance</h1>
+  <p>Pick how public pages appear on your academy site. Changes preview on the right on desktop, tablet and phone.</p>
+
+  <div class="field"><label>Layout</label><div class="layouts" id="layouts"></div><div class="help" id="layout-help"></div></div>
+  <div class="field">
+    <label>Theme</label>
+    <label class="match"><input type="checkbox" id="match" /> <span>Match academy site<small>Uses your Landing Page theme (Quartz) and brand color</small></span></label>
+    <div class="themes" id="themes"></div>
+  </div>
+  <div class="field"><label>Accent color</label><div class="accents" id="accents"></div></div>
+  <div class="field"><label>Breadcrumbs</label><div class="seg" id="crumbs"></div><div class="help" id="crumbs-help"></div></div>
+
+  <div class="note"><b>Prototype only.</b> Content and navigation are mock data in <code>site.html</code>. Click through pages inside the preview; your place is kept when you change a setting.</div>
+</aside>
+<section class="stage">
+  <div class="stage-bar">
+    <div class="seg" id="devices" style="width:260px"></div>
+    <div class="url" id="url"></div>
+    <div class="seg" id="jump" style="width:260px"></div>
+  </div>
+  <div class="canvas" id="canvas"><div class="device" id="device"><iframe id="frame" title="Help center preview"></iframe></div></div>
+</section>
+<script>
+const LAYOUTS = [
+  { id:'hub', name:'Help center', blurb:'Collection cards, then breadcrumbs only', help:'Like Intercom and Help Scout. Best for customer support: search first, no tree. Deep pages rely on breadcrumbs and “In this section” cards.', wire:'<i style="flex:1;height:14px;margin:auto 0 auto"></i>' },
+  { id:'docs', name:'Docs', blurb:'Left tree, breadcrumbs, on-this-page', help:'Like Stripe, GitHub and Mintlify. Best for long reference material. The tree opens only along the current path; on phones it moves into a menu drawer.', wire:'<i style="width:22%"></i><i style="flex:1"></i><i style="width:16%"></i>' },
+  { id:'section', name:'Section focus', blurb:'Only this section’s articles on the right', help:'Like Zendesk Guide. Shows siblings, not the whole tree, so depth never crowds the rail. “↑ Parent” climbs one level; on phones the list becomes a collapsible sheet.', wire:'<i style="flex:1"></i><i style="width:28%"></i>' },
+  { id:'minimal', name:'Page', blurb:'Cover, icon, inline subpages', help:'Like Notion Sites. Reads like the editor: no navigation chrome, subpages listed inline, breadcrumbs collapse in the middle.', wire:'<i style="flex:1;height:18px"></i>' },
+];
+const THEMES = [
+  { id:'classic', name:'Classic', bg:'#fff', bars:['#111','#1d4ed8','#e5e7eb'] },
+  { id:'editorial', name:'Editorial', bg:'#fbf8f3', bars:['#24201b','#b4532a','#e9e1d5'] },
+  { id:'bold', name:'Bold', bg:'#7c3aed', bars:['#fff','#fff','#c4b5fd'] },
+  { id:'midnight', name:'Midnight', bg:'#0d0f14', bars:['#e8eaf0','#60a5fa','#222733'] },
+];
+const ACCENTS = ['', '#1d4ed8', '#0f766e', '#be123c', '#b45309', '#7c3aed'];
+const CRUMBS = [
+  { id:'auto', name:'Auto', help:'Full trail on desktop, collapses past three levels, and becomes a single “← Parent” link on phones.' },
+  { id:'full', name:'Full', help:'Every ancestor, always. Wraps onto two lines on deep pages.' },
+  { id:'collapsed', name:'Collapsed', help:'Home / Collection / … / Parent / Page. The … opens the hidden levels.' },
+  { id:'back', name:'Back link', help:'Only “← Parent”. Cleanest on phones; loses the sense of where you are on desktop.' },
+];
+const DEVICES = [ { id:'desktop', name:'Desktop', w:1280, h:800 }, { id:'tablet', name:'Tablet', w:820, h:1100 }, { id:'mobile', name:'Phone', w:390, h:800 } ];
+const JUMPS = [ { id:'', name:'Home' }, { id:'courses-and-lessons', name:'Collection' }, { id:'troubleshooting-buffering', name:'Deep page' } ];
+const qs = new URLSearchParams(location.search);
+const state = { match: qs.get('match') !== '0', layout: qs.get('layout')||'hub', theme: qs.get('theme')||'classic', accent: qs.get('accent')||'', crumbs: qs.get('crumbs')||'auto', device: qs.get('device')||'desktop', page: qs.get('page') ?? '' };
+let dirty = false;
+if (qs.get('from')) document.getElementById('close').href = 'triggers.html?trigger=' + qs.get('from');
+
+function opt(list, key, render) { return list.map(o => render(o, state[key] === o.id)).join(''); }
+function renderPanel() {
+  document.getElementById('match').checked = state.match;
+  document.getElementById('themes').classList.toggle('disabled', state.match);
+  document.getElementById('accents').classList.toggle('disabled', state.match);
+  document.getElementById('dirty').textContent = dirty ? 'Unsaved changes' : '';
+  document.getElementById('save').classList.toggle('ready', dirty);
+  document.getElementById('layouts').innerHTML = opt(LAYOUTS,'layout',(o,on)=>'<button class="opt'+(on?' on':'')+'" data-k="layout" data-v="'+o.id+'"><div class="wire">'+o.wire+'</div><b>'+o.name+'</b><small>'+o.blurb+'</small></button>');
+  document.getElementById('layout-help').textContent = LAYOUTS.find(l=>l.id===state.layout).help;
+  document.getElementById('themes').innerHTML = opt(THEMES,'theme',(o,on)=>'<button class="opt'+(on?' on':'')+'" data-k="theme" data-v="'+o.id+'"><div class="sw" style="background:'+o.bg+';border:1px solid #0001">'+o.bars.map((b,i)=>'<span style="background:'+b+';width:'+[40,22,30][i]+'%"></span>').join('')+'</div><b>'+o.name+'</b></button>');
+  document.getElementById('accents').innerHTML = ACCENTS.map(a=>'<span class="dot'+(state.accent===a?' on':'')+'" data-k="accent" data-v="'+a+'" title="'+(a||'Theme default')+'" style="background:'+(a||'conic-gradient(#1d4ed8,#b4532a,#7c3aed,#60a5fa,#1d4ed8)')+'"></span>').join('');
+  document.getElementById('crumbs').innerHTML = opt(CRUMBS,'crumbs',(o,on)=>'<button class="'+(on?'on':'')+'" data-k="crumbs" data-v="'+o.id+'">'+o.name+'</button>');
+  document.getElementById('crumbs-help').textContent = CRUMBS.find(c=>c.id===state.crumbs).help;
+  document.getElementById('devices').innerHTML = opt(DEVICES,'device',(o,on)=>'<button class="'+(on?'on':'')+'" data-k="device" data-v="'+o.id+'">'+o.name+'</button>');
+  document.getElementById('jump').innerHTML = JUMPS.map(j=>'<button class="'+(state.page===j.id?'on':'')+'" data-k="page" data-v="'+j.id+'">'+j.name+'</button>').join('');
+}
+function src() {
+  const p = new URLSearchParams({ layout:state.layout, theme:state.match ? 'classic' : state.theme, crumbs:state.crumbs });
+  if (state.accent && !state.match) p.set('accent', state.accent);
+  return 'site.html?'+p+'#/'+state.page;
+}
+function fit() {
+  const d = DEVICES.find(x=>x.id===state.device);
+  const device = document.getElementById('device');
+  const canvas = document.getElementById('canvas').getBoundingClientRect();
+  device.style.width = d.w+'px'; device.style.height = d.h+'px';
+  device.classList.toggle('phone', d.id==='mobile');
+  const scale = Math.min(1, (canvas.width-48)/d.w, (canvas.height-48)/d.h);
+  device.style.transform = 'scale('+scale+')';
+}
+function load() {
+  document.getElementById('frame').src = src();
+  document.getElementById('url').textContent = 'udemy-test.classroomio.com/kb'+(state.page?'/'+state.page:'');
+  renderPanel(); fit();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-k]'); if (!t) return;
+  state[t.dataset.k] = t.dataset.v;
+  if (t.dataset.k !== 'device' && t.dataset.k !== 'page') dirty = true;
+  load();
+});
+document.getElementById('match').addEventListener('change', (e) => { state.match = e.target.checked; dirty = true; load(); });
+document.getElementById('save').addEventListener('click', () => {
+  dirty = false; renderPanel();
+  const toast = document.getElementById('toast'); toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1800);
+});
+addEventListener('message', e => { if (e.data && 'kbPage' in e.data) { state.page = e.data.kbPage; document.getElementById('url').textContent = 'udemy-test.classroomio.com/kb'+(state.page?'/'+state.page:''); renderPanel(); } });
+addEventListener('resize', fit);
+load();
+</script>
+<div class="toast" id="toast">Help center appearance saved</div>
+</body>
+</html>

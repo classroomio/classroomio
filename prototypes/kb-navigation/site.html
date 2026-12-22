@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Help center · Udemy Test Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Newsreader:opsz,wght@6..72,400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#fff; --fg:#111; --muted:#6b6b6b; --line:#e8e8e8; --soft:#f6f6f7; --card:#fff; --accent:#1d4ed8; --accent-soft:color-mix(in oklab,var(--accent) 10%,transparent); --hero:#f6f7fb; --hero-fg:var(--fg); --font:Geist,system-ui,sans-serif; --head:Geist,system-ui,sans-serif; --head-weight:650; --radius:12px; }
+  [data-theme=editorial] { --bg:#fbf8f3; --fg:#24201b; --muted:#7a7166; --line:#e9e1d5; --soft:#f3ede3; --card:#fffdf9; --accent:#b4532a; --hero:#f3ede3; --head:Newsreader,Georgia,serif; --head-weight:560; --radius:6px; }
+  [data-theme=bold] { --bg:#fff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f1f5f9; --card:#fff; --accent:#7c3aed; --hero:var(--accent); --hero-fg:#fff; --font:'Plus Jakarta Sans',system-ui,sans-serif; --head:'Plus Jakarta Sans',system-ui,sans-serif; --head-weight:750; --radius:16px; }
+  [data-theme=midnight] { --bg:#0d0f14; --fg:#e8eaf0; --muted:#8a91a3; --line:#222733; --soft:#161a22; --card:#131720; --accent:#60a5fa; --hero:#121621; --hero-fg:var(--fg); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--font); background:var(--bg); color:var(--fg); font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  button { font:inherit; color:inherit; }
+  h1,h2,h3 { font-family:var(--head); font-weight:var(--head-weight); letter-spacing:-.015em; line-height:1.2; }
+  .top { position:sticky; top:0; z-index:20; background:color-mix(in oklab,var(--bg) 92%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .top-in { max-width:1200px; margin:0 auto; height:60px; display:flex; align-items:center; gap:14px; padding:0 20px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:13px; font-weight:700; }
+  .brand small { color:var(--muted); font-weight:400; }
+  .top-search { margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:999px; padding:0 14px; height:36px; width:260px; color:var(--muted); font-size:13.5px; background:var(--card); }
+  .top-link { color:var(--muted); font-size:14px; }
+  .menu-btn { display:none; border:1px solid var(--line); background:var(--card); border-radius:8px; height:34px; padding:0 10px; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 20px; }
+  .hero { background:var(--hero); color:var(--hero-fg); padding:64px 20px 56px; text-align:center; }
+  .hero h1 { font-size:40px; margin:0 0 18px; }
+  .hero-search { max-width:560px; margin:0 auto; display:flex; align-items:center; gap:10px; height:52px; border-radius:999px; background:var(--card); color:var(--muted); padding:0 20px; border:1px solid var(--line); box-shadow:0 8px 30px -12px rgb(0 0 0 / .18); text-align:left; }
+  .hero p { margin:14px 0 0; opacity:.8; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:40px 0 64px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:22px; display:block; transition:border-color .12s, transform .12s; }
+  .card:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .card .em { font-size:26px; }
+  .card h3 { margin:12px 0 4px; font-size:17px; }
+  .card p { margin:0; color:var(--muted); font-size:13.5px; }
+  .card .n { margin-top:12px; color:var(--muted); font-size:12.5px; }
+  .crumbs { display:flex; align-items:center; flex-wrap:wrap; gap:6px; color:var(--muted); font-size:13px; margin:28px 0 10px; position:relative; }
+  .crumbs a:hover { color:var(--accent); }
+  .crumbs .sep { opacity:.5; }
+  .crumbs .cur { color:var(--fg); }
+  .crumbs .ell { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:0 7px; cursor:pointer; line-height:20px; color:var(--muted); }
+  .crumb-pop { position:absolute; top:26px; left:40px; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 30px -10px rgb(0 0 0 / .25); padding:6px; min-width:220px; display:none; z-index:10; }
+  .crumb-pop.open { display:block; }
+  .crumb-pop a { display:block; padding:6px 10px; border-radius:6px; color:var(--fg); }
+  .crumb-pop a:hover { background:var(--soft); }
+  .back { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-size:14px; margin:24px 0 8px; font-weight:500; }
+  .article { min-width:0; }
+  .article h1 { font-size:34px; margin:6px 0 10px; }
+  .article .lede { color:var(--muted); font-size:17px; margin:0 0 8px; }
+  .article .meta { color:var(--muted); font-size:13px; margin-bottom:28px; }
+  .article h2 { font-size:22px; margin:36px 0 10px; scroll-margin-top:80px; }
+  .article p { margin:0 0 14px; }
+  .callout { border:1px solid var(--line); background:var(--soft); border-radius:var(--radius); padding:14px 16px; font-size:14px; margin:18px 0; }
+  .kids { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:28px 0; }
+  .kid { border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; background:var(--card); display:flex; gap:10px; align-items:flex-start; }
+  .kid:hover { border-color:var(--accent); }
+  .kid b { font-weight:550; display:block; }
+  .kid span.d { color:var(--muted); font-size:13px; }
+  .pn { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:40px 0 20px; }
+  .pn a { border:1px solid var(--line); border-radius:var(--radius); padding:12px 16px; font-size:14px; background:var(--card); }
+  .pn a small { display:block; color:var(--muted); font-size:12px; }
+  .pn a.next { text-align:right; }
+  .feedback { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding:20px 0 60px; }
+  .feedback button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 12px; cursor:pointer; }
+  .layout-docs { display:grid; grid-template-columns:250px minmax(0,1fr) 210px; gap:48px; }
+  .layout-section { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:56px; max-width:1040px; margin:0 auto; }
+  .layout-hub { max-width:760px; margin:0 auto; }
+  .layout-min { max-width:720px; margin:0 auto; }
+  .tree { position:sticky; top:60px; align-self:start; max-height:calc(100vh - 60px); overflow:auto; padding:24px 0 40px; font-size:14px; }
+  .tree .grp { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:18px 8px 6px; font-weight:600; }
+  .tree a { display:flex; align-items:center; gap:6px; padding:5px 8px; border-radius:7px; color:var(--muted); }
+  .tree a:hover { color:var(--fg); background:var(--soft); }
+  .tree a.on { color:var(--accent); background:var(--accent-soft); font-weight:550; }
+  .tree a.anc { color:var(--fg); }
+  .tree .ch { width:12px; font-size:9px; opacity:.6; flex:none; }
+  .tree .sub { margin-left:12px; padding-left:8px; border-left:1px solid var(--line); }
+  .toc { position:sticky; top:60px; align-self:start; padding:30px 0; font-size:13px; }
+  .toc b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:8px; }
+  .toc a { display:block; color:var(--muted); padding:4px 0 4px 12px; border-left:1px solid var(--line); }
+  .toc a.on { color:var(--accent); border-color:var(--accent); }
+  .rail { position:sticky; top:60px; align-self:start; padding-top:70px; font-size:14px; }
+  .rail h4 { margin:0 0 10px; font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  .rail a { display:block; padding:6px 0; color:var(--muted); border-bottom:1px solid var(--line); }
+  .rail a.on { color:var(--fg); font-weight:550; }
+  .rail .up { color:var(--accent); border:0; margin-bottom:8px; }
+  .coll-head { display:flex; gap:16px; align-items:center; margin:8px 0 28px; }
+  .coll-head .em { font-size:36px; width:64px; height:64px; display:grid; place-items:center; border-radius:var(--radius); background:var(--soft); }
+  .coll-head h1 { margin:0; font-size:30px; }
+  .coll-head p { margin:2px 0 0; color:var(--muted); }
+  .list { border:1px solid var(--line); border-radius:var(--radius); background:var(--card); margin-bottom:22px; overflow:hidden; }
+  .list h3 { margin:0; padding:14px 18px; font-size:15px; border-bottom:1px solid var(--line); background:var(--soft); }
+  .list a { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); }
+  .list a:last-child { border-bottom:0; }
+  .list a:hover { color:var(--accent); }
+  .list a .indent { color:var(--muted); margin-right:8px; }
+  .cover { height:200px; background:linear-gradient(120deg,color-mix(in oklab,var(--accent) 55%,#fff),color-mix(in oklab,var(--accent) 85%,#000)); }
+  .min-icon { font-size:54px; margin-top:-34px; line-height:1; position:relative; }
+  .pagelinks a { display:flex; gap:8px; padding:6px 4px; border-radius:6px; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px; }
+  .pagelinks a:hover { background:var(--soft); }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:26px 20px; text-align:center; }
+  .drawer-bg { position:fixed; inset:0; background:rgb(0 0 0 / .35); z-index:40; display:none; }
+  .drawer { position:fixed; top:0; bottom:0; left:0; width:84%; max-width:320px; background:var(--bg); z-index:41; transform:translateX(-100%); transition:transform .2s; overflow:auto; padding:10px 14px 30px; }
+  .drawer.open { transform:none; } .drawer-bg.open { display:block; }
+  .sheet { display:none; }
+  @media (max-width: 1100px) { .layout-docs { grid-template-columns:230px minmax(0,1fr); } .layout-docs .toc { display:none; } }
+  @media (max-width: 860px) {
+    .layout-docs, .layout-section { grid-template-columns:minmax(0,1fr); gap:0; }
+    .layout-docs > .tree, .layout-section > .rail { display:none; }
+    .menu-btn { display:inline-flex; align-items:center; gap:6px; }
+    .top-search { display:none; }
+    .grid { grid-template-columns:1fr 1fr; }
+    .sheet { display:block; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); margin:16px 0 28px; }
+    .sheet summary { padding:12px 16px; cursor:pointer; font-weight:550; font-size:14px; list-style:none; display:flex; justify-content:space-between; }
+    .sheet summary::after { content:'▾'; color:var(--muted); }
+    .sheet a { display:block; padding:9px 16px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+    .sheet a.on { color:var(--accent); font-weight:550; }
+  }
+  @media (max-width: 560px) {
+    body { font-size:15px; }
+    .hero { padding:40px 16px 36px; } .hero h1 { font-size:28px; }
+    .grid { grid-template-columns:1fr; gap:10px; margin:22px 0 40px; }
+    .card { padding:16px; display:flex; gap:14px; align-items:center; } .card h3 { margin:0; } .card p, .card .n { display:none; } .card .em { font-size:22px; }
+    .article h1 { font-size:27px; } .kids, .pn { grid-template-columns:1fr; }
+    .top-in { padding:0 14px; } .brand small { display:none; } .top-link { display:none; }
+    .cover { height:130px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const layout = params.get('layout') || 'docs';
+const crumbStyle = params.get('crumbs') || 'auto';
+document.documentElement.dataset.theme = params.get('theme') || 'classic';
+if (params.get('accent')) document.documentElement.style.setProperty('--accent', params.get('accent'));
+
+const slugify = (text) => text.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const N = (title, icon, desc, children = []) => ({ id: slugify(title), title, icon, desc, children });
+const tree = [
+  N('Getting started','🚀','Set up your account and take your first course.',[
+    N('Create your account','👤','Sign up with email or Google.'),
+    N('Enroll in a course','📝','Join free and paid courses.'),
+    N('Find your way around','🧭','A tour of your learner dashboard.',[
+      N('Your dashboard','🏠','What each card on the home page means.'),
+      N('Notifications','🔔','Choose what we email you about.')])]),
+  N('Courses & lessons','🎓','Watch lessons, submit exercises, earn certificates.',[
+    N('Watching lessons','▶️','Everything about the lesson player.',[
+      N('Video playback','🎬','Quality, offline and picture-in-picture.',[
+        N('Captions and speed','💬','Turn on subtitles and change playback speed.',[
+          N('Troubleshooting buffering','🛠','Fix videos that stall or stutter.')])])]),
+    N('Exercises and quizzes','✏️','How submissions and grading work.'),
+    N('Certificates','🏅','Download and share your certificate.')]),
+  N('Live sessions','🎥','Join cohorts and catch up on recordings.',[
+    N('Join a live session','📡','Links, reminders and time zones.'),
+    N('Recordings','📼','Where replays appear and how long they stay.')]),
+  N('Billing & refunds','💳','Payments, invoices and refunds.',[
+    N('Payment methods','💳','Cards, PayPal and bank transfer.'),
+    N('Refunds','↩️','When you can get your money back.',[
+      N('Refund policy by region','🌍','Local consumer rules we follow.',[
+        N('EU and UK','🇪🇺','14-day cooling-off period.'),
+        N('United States','🇺🇸','30-day satisfaction guarantee.')])])]),
+  N('Account & privacy','🔒','Passwords, data and deleting your account.',[
+    N('Reset your password','🔑','Get back in when you forget it.'),
+    N('Delete your account','🗑','What gets removed and what we keep.')]),
+];
+const byId = {}; const parentOf = {};
+(function index(nodes, parent){ nodes.forEach(n=>{ byId[n.id]=n; parentOf[n.id]=parent; index(n.children, n); }); })(tree, null);
+const pathTo = (id) => { const out=[]; let n=byId[id]; while(n){ out.unshift(n); n=parentOf[n.id]; } return out; };
+const countAll = (n) => n.children.reduce((a,c)=>a+1+countAll(c),0);
+const flat = []; (function walk(ns){ ns.forEach(n=>{ flat.push(n); walk(n.children); }); })(tree);
+const isMobile = () => innerWidth <= 560;
+
+function link(n, label) { return '<a href="#/'+n.id+'">'+(label ?? n.title)+'</a>'; }
+function crumbs(id) {
+  const path = pathTo(id); const home = '<a href="#/">Help center</a>';
+  const style = crumbStyle === 'auto' ? (isMobile() ? 'back' : (path.length > 3 ? 'collapsed' : 'full')) : crumbStyle;
+  if (style === 'back') {
+    const parent = path.length > 1 ? path[path.length-2] : null;
+    return parent ? '<a class="back" href="#/'+parent.id+'">← '+parent.title+'</a>' : '<a class="back" href="#/">← Help center</a>';
+  }
+  const items = path.slice(0,-1);
+  const sep = '<span class="sep">/</span>';
+  if (style === 'collapsed' && items.length > 2) {
+    const hidden = items.slice(1,-1);
+    return '<nav class="crumbs" aria-label="Breadcrumb">'+home+sep+link(items[0])+sep+'<button class="ell" data-ell aria-label="Show '+hidden.length+' more">…</button><div class="crumb-pop" id="crumb-pop">'+hidden.map(h=>link(h)).join('')+'</div>'+sep+link(items.at(-1))+sep+'<span class="cur">'+path.at(-1).title+'</span></nav>';
+  }
+  return '<nav class="crumbs" aria-label="Breadcrumb">'+[home,...items.map(n=>link(n)),'<span class="cur">'+path.at(-1).title+'</span>'].join(sep)+'</nav>';
+}
+const headings = ['Before you start','Step by step','If something goes wrong'];
+function body(n) {
+  const lower = n.title.toLowerCase();
+  return '<h1>'+n.title+'</h1><p class="lede">'+n.desc+'</p><div class="meta">Updated 3 days ago · 2 min read</div>'
+   + '<h2 id="h0">'+headings[0]+'</h2><p>This guide covers '+lower+' on the Udemy Test Academy. Make sure you are signed in on the device you plan to use, and that your browser is up to date.</p>'
+   + '<div class="callout">💡 Most learners finish this in under two minutes. You can come back to this page from the help button in any lesson.</div>'
+   + '<h2 id="h1">'+headings[1]+'</h2><p>Open your dashboard and choose the course you are working on. The option you need sits in the top-right menu of the lesson page. Changes save on their own, so there is nothing else to confirm.</p><p>If you manage a team account, your admin may have turned this option off for everyone. Ask them, or reply to any email from the academy.</p>'
+   + '<h2 id="h2">'+headings[2]+'</h2><p>Refresh the page and try again. If the problem stays, send us the page address and a screenshot from the chat bubble and we will reply within one working day.</p>';
+}
+function kidsGrid(n) {
+  if (!n.children.length) return '';
+  return '<h2>In this section</h2><div class="kids">'+n.children.map(c=>'<a class="kid" href="#/'+c.id+'"><span>'+c.icon+'</span><span><b>'+c.title+'</b><span class="d">'+c.desc+'</span></span></a>').join('')+'</div>';
+}
+function prevNext(n) {
+  const i = flat.indexOf(n); const prev = flat[i-1], next = flat[i+1];
+  return '<div class="pn">'+(prev?'<a href="#/'+prev.id+'"><small>Previous</small>'+prev.title+'</a>':'<span></span>')+(next?'<a class="next" href="#/'+next.id+'"><small>Next</small>'+next.title+'</a>':'')+'</div>';
+}
+const feedback = '<div class="feedback">Was this helpful? <button>👍 Yes</button><button>👎 No</button></div>';
+function treeHTML(nodes, activePath, depth=0) {
+  return nodes.map(n => {
+    const onPath = activePath.includes(n); const active = activePath.at(-1) === n;
+    const open = onPath && n.children.length;
+    return '<a href="#/'+n.id+'" class="'+(active?'on':onPath?'anc':'')+'"><span class="ch">'+(n.children.length?(open?'▼':'▶'):'')+'</span>'+n.title+'</a>' + (open ? '<div class="sub">'+treeHTML(n.children, activePath, depth+1)+'</div>' : '');
+  }).join('');
+}
+function docsTree(activePath) {
+  return tree.map(root => '<div class="grp">'+root.title+'</div>'+treeHTML(root.children, activePath)).join('');
+}
+function sectionSheet(n) {
+  const parent = parentOf[n.id]; const sibs = parent ? parent.children : tree;
+  return '<details class="sheet"><summary>'+(parent?parent.title:'Help center')+' · '+sibs.length+(sibs.length===1?' article':' articles')+'</summary>'+sibs.map(s=>'<a class="'+(s===n?'on':'')+'" href="#/'+s.id+'">'+s.title+'</a>').join('')+'</details>';
+}
+function home() {
+  const cards = tree.map(c=>'<a class="card" href="#/'+c.id+'"><div class="em">'+c.icon+'</div><div><h3>'+c.title+'</h3><p>'+c.desc+'</p><div class="n">'+countAll(c)+' articles</div></div></a>').join('');
+  return '<section class="hero"><h1>How can we help?</h1><div class="hero-search">⌕ Search '+flat.length+' articles</div><p>Popular: Refunds · Certificates · Captions and speed</p></section><div class="wrap"><div class="grid">'+cards+'</div></div>';
+}
+function collection(n) {
+  const leaves = n.children.filter(c => !c.children.length);
+  const branches = n.children.filter(c => c.children.length);
+  const leafList = leaves.length ? '<div class="list"><h3>Articles</h3>'+leaves.map(r=>'<a href="#/'+r.id+'"><span>'+r.title+'</span><span>›</span></a>').join('')+'</div>' : '';
+  const groups = leafList + branches.map(c => {
+    const rows = flatDesc(c);
+    return '<div class="list"><h3><a href="#/'+c.id+'" style="padding:0;border:0;display:inline">'+c.icon+' '+c.title+'</a></h3>'+rows.map(r=>'<a href="#/'+r.id+'"><span><span class="indent">'+'· '.repeat(Math.max(0,depthIn(r,c)-1))+'</span>'+r.title+'</span><span>›</span></a>').join('')+'</div>';
+  }).join('');
+  return '<div class="wrap"><div class="layout-hub">'+crumbs(n.id)+'<div class="coll-head"><div class="em">'+n.icon+'</div><div><h1>'+n.title+'</h1><p>'+n.desc+' · '+countAll(n)+' articles</p></div></div>'+groups+'</div></div>';
+}
+function flatDesc(n){ return n.children.flatMap(c=>[c,...flatDesc(c)]); }
+function depthIn(r, root){ let d=0, x=r; while(x && x!==root){ x=parentOf[x.id]; d++; } return d; }
+function article(n) {
+  const path = pathTo(n.id);
+  if (layout === 'docs') {
+    return '<div class="wrap"><div class="layout-docs"><aside class="tree">'+docsTree(path)+'</aside><article class="article">'+crumbs(n.id)+body(n)+kidsGrid(n)+prevNext(n)+feedback+'</article><aside class="toc"><b>On this page</b>'+headings.map((h,i)=>'<a class="'+(i===0?'on':'')+'" href="#">'+h+'</a>').join('')+'</aside></div></div>';
+  }
+  if (layout === 'section') {
+    const parent = parentOf[n.id]; const sibs = parent ? parent.children : tree;
+    const rail = '<aside class="rail">'+(parent?'<a class="up" href="#/'+parent.id+'">↑ '+parent.title+'</a>':'')+'<h4>Articles in this section</h4>'+sibs.map(s=>'<a class="'+(s===n?'on':'')+'" href="#/'+s.id+'">'+s.title+(s.children.length?' <small>('+countAll(s)+')</small>':'')+'</a>').join('')+'</aside>';
+    return '<div class="wrap"><div class="layout-section"><article class="article">'+crumbs(n.id)+sectionSheet(n)+body(n)+kidsGrid(n)+feedback+'</article>'+rail+'</div></div>';
+  }
+  if (layout === 'minimal') {
+    const kids = n.children.length ? '<div class="pagelinks" style="margin:22px 0">'+n.children.map(c=>'<a href="#/'+c.id+'">'+c.icon+' '+c.title+'</a>').join('')+'</div>' : '';
+    return '<div class="cover"></div><div class="wrap"><div class="layout-min"><div class="min-icon">'+n.icon+'</div>'+crumbs(n.id)+'<article class="article">'+body(n)+kids+feedback+'</article></div></div>';
+  }
+  return '<div class="wrap"><div class="layout-hub">'+crumbs(n.id)+'<article class="article">'+sectionSheet(n)+body(n)+kidsGrid(n)+prevNext(n)+feedback+'</article></div></div>';
+}
+function topbar() {
+  const showMenu = layout === 'docs';
+  return '<header class="top"><div class="top-in">'+(showMenu?'<button class="menu-btn" data-menu>☰</button>':'')+'<a class="brand" href="#/"><span class="logo">UT</span>Udemy Test <small>Help center</small></a><div class="top-search">⌕ Search articles <span style="margin-left:auto">/</span></div><a class="top-link" href="#">Courses</a><a class="top-link" href="#">Sign in</a></div></header>';
+}
+function render() {
+  const id = location.hash.replace('#/','');
+  const n = byId[id];
+  let html = topbar();
+  if (!n) html += home();
+  else if (!parentOf[n.id] && (layout === 'hub' || layout === 'section')) html += collection(n);
+  else html += article(n);
+  html += '<footer>© Udemy Test Academy · Powered by ClassroomIO</footer>';
+  if (layout === 'docs') html += '<div class="drawer-bg" data-close></div><nav class="drawer" id="drawer"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 4px"><b>Help center</b><button class="menu-btn" style="display:inline-flex" data-close>✕</button></div><div class="tree" style="position:static;max-height:none;padding-top:0">'+docsTree(n?pathTo(n.id):[])+'</div></nav>';
+  document.getElementById('app').innerHTML = html;
+  scrollTo(0,0);
+  parent.postMessage({ kbPage: id }, '*');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-ell]')) { document.getElementById('crumb-pop').classList.toggle('open'); return; }
+  if (e.target.closest('[data-menu]')) { document.getElementById('drawer').classList.add('open'); document.querySelector('.drawer-bg').classList.add('open'); return; }
+  if (e.target.closest('[data-close]') || e.target.closest('.drawer a')) { document.getElementById('drawer')?.classList.remove('open'); document.querySelector('.drawer-bg')?.classList.remove('open'); }
+});
+addEventListener('hashchange', render);
+addEventListener('resize', () => { if (crumbStyle==='auto') render(); });
+render();
+</script>
+</body>
+</html>

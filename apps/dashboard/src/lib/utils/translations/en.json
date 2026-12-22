@@ -9939,6 +9939,7 @@
       "cover_remove_error": "Could not remove cover.",
       "updated_ago": "Updated {time}",
       "visibility_private": "Private · only visible to you",
+      "visibility_shared_with_you": "Private · shared with you",
       "visibility_team": "Organization · visible to admins and tutors",
       "visibility_public": "Public · on your academy site",
       "public_views": "{count, plural, one {# public page view} other {# public page views}}",
@@ -10199,6 +10200,118 @@
       "people_heading": "People with access",
       "permission_read": "Can view",
       "permission_write": "Can edit"
+    },
+    "public": {
+      "outline": "Pages",
+      "subpages": "In this section",
+      "updated": "Updated {time}",
+      "by": "by {name}",
+      "empty_title": "Nothing here yet",
+      "empty_description": "This page has no published content yet."
+    },
+    "site": {
+      "help_center": "Help center",
+      "hero_title": "How can we help?",
+      "search_placeholder": "Search articles",
+      "search_count": "Search {count} articles",
+      "no_results": "No matching articles",
+      "article_count": "{count} articles",
+      "articles": "Articles",
+      "articles_in_section": "Articles in this section",
+      "browse": "Browse articles",
+      "back_to": "Back to {title}",
+      "show_path": "Show full path",
+      "previous": "Previous",
+      "next": "Next",
+      "empty_title": "No public articles yet",
+      "empty_description": "Pages shared publicly from the knowledge base appear here.",
+      "academy_link": "Go to academy",
+      "searching": "Searching…",
+      "did_you_mean": "Did you mean",
+      "hero_greeting": "Hi {name}, how can we help?",
+      "hero_subtitle": "Search {count} articles or browse a topic below.",
+      "popular": "Popular:",
+      "support_title": "Still need help?",
+      "support_description": "Can't find what you're looking for? Our team is happy to help.",
+      "support_action": "Contact support"
+    },
+    "appearance": {
+      "page_title": "Help center appearance - ClassroomIO",
+      "heading": "Help center appearance",
+      "description": "Choose how public knowledge base pages look on your academy site.",
+      "open_site": "Open help center",
+      "save": "Save",
+      "saved": "Help center appearance saved",
+      "save_invalid": "Check the help center settings and try again",
+      "unsaved": "Unsaved changes",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Help center",
+          "description": "A search-first home with topic cards. Best for most academies."
+        },
+        "docs": {
+          "title": "Docs",
+          "description": "A sidebar with every article, for deep reference material."
+        },
+        "section": {
+          "title": "Section focus",
+          "description": "Shows only the articles in the current section beside the page."
+        },
+        "page": {
+          "title": "Page",
+          "description": "A single readable page with a cover and no side navigation."
+        }
+      },
+      "theme": {
+        "heading": "Theme",
+        "match_academy": "Match academy site",
+        "match_academy_description": "Use the same theme as your landing page.",
+        "custom_accent": "Custom accent color",
+        "accent": "Accent color"
+      },
+      "breadcrumbs": {
+        "heading": "Breadcrumbs",
+        "auto": {
+          "title": "Auto",
+          "description": "Full trail on wide screens, shortened when deep, a back link on phones."
+        },
+        "full": {
+          "title": "Full trail",
+          "description": "Always show every parent page."
+        },
+        "collapsed": {
+          "title": "Collapsed",
+          "description": "Show the help center and the parent page, with the middle folded."
+        },
+        "back": {
+          "title": "Back link",
+          "description": "Show only a link to the parent page."
+        }
+      },
+      "device": {
+        "desktop": "Desktop preview",
+        "tablet": "Tablet preview",
+        "phone": "Phone preview"
+      },
+      "home": {
+        "heading": "Home page",
+        "hero": "Hero background",
+        "hero_gradient": "Accent gradient",
+        "hero_image": "Cover image",
+        "hero_plain": "Plain",
+        "hero_image_pick": "Choose a cover",
+        "colorful_topics": "Colour each topic",
+        "colorful_topics_description": "Give every topic card its own colour so readers spot it at a glance.",
+        "greeting": "Greet signed-in learners by name",
+        "popular_searches": "Popular searches",
+        "popular_searches_description": "Up to 6 terms, separated by commas. They appear as shortcuts under the search box.",
+        "support_url": "Support link",
+        "support_url_description": "An https:// or mailto: link for the \"Still need help?\" card. Leave empty to hide the card.",
+        "support_url_invalid": "Use a link that starts with https:// or mailto:",
+        "popular_searches_placeholder": "Refunds, Certificates, Reset password",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
     }
   }
 }

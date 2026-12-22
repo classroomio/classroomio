@@ -61,7 +61,9 @@
       ? t.get('kb.page.visibility_team')
       : visibility === 'public'
         ? t.get('kb.page.visibility_public')
-        : t.get('kb.page.visibility_private')
+        : canWrite
+          ? t.get('kb.page.visibility_private')
+          : t.get('kb.page.visibility_shared_with_you')
   );
 
   const defaultCover = $derived(pickDefaultKbPageCover(kbPageId));
@@ -87,11 +89,29 @@
     title;
     titleRef?.dispatchEvent(new Event('input'));
   });
+
+  let focusedKbPageId = '';
+
+  $effect(() => {
+    if (!titleRef || !canWrite || title || kbPageId === focusedKbPageId) return;
+
+    focusedKbPageId = kbPageId;
+    titleRef.focus();
+  });
 </script>
 
 <article class={cn('flex min-h-full w-full flex-col', className)}>
   <div class="group/cover relative w-full shrink-0">
-    <img src={coverImageUrl ?? kbPageCoverUrl(defaultCover.id)} alt="" class="bg-muted h-48 w-full object-cover" />
+    <div class="ui:bg-muted h-48 w-full">
+      {#key coverImageUrl ?? defaultCover.id}
+        <img
+          src={coverImageUrl ?? kbPageCoverUrl(defaultCover.id)}
+          alt=""
+          class="kb-page-cover h-48 w-full object-cover"
+          onload={(event) => event.currentTarget.classList.add('is-loaded')}
+        />
+      {/key}
+    </div>
 
     {#if actions}
       <div
@@ -189,3 +209,14 @@
     onRemove={() => onCoverRemoved?.()}
   />
 {/if}
+
+<style>
+  .kb-page-cover {
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .kb-page-cover:global(.is-loaded) {
+    opacity: 1;
+  }
+</style>

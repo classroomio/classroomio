@@ -3,6 +3,7 @@ import type { TLocale } from '@cio/db/types';
 import type { AccountOrg } from '$features/app/types';
 import type { LmsDestinationKey } from '@cio/utils/lms';
 import type { TStudentHomeDestination } from '@cio/utils/validation/organization';
+import type { TKbSiteSettings } from '@cio/utils/validation/kb';
 
 export type GetOrganizationRequest = typeof classroomio.organization.$get;
 export type GetOrganizationResponse = InferResponseType<GetOrganizationRequest> | null;
@@ -197,7 +198,7 @@ export interface TOrgUpdateForm {
     signup?: { inviteOnly?: boolean };
     language?: { locale?: TLocale; enforced?: boolean };
     emailNotifications?: Record<string, boolean>;
-    kb?: { defaultVisibility?: 'private' | 'team' };
+    kb?: { defaultVisibility?: 'private' | 'team'; site?: Partial<TKbSiteSettings> };
   };
 }
 

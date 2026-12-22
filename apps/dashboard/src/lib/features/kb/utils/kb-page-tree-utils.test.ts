@@ -55,6 +55,18 @@ describe('partitionSidebarSections', () => {
     expect(sections.workspace.map((kbPage) => kbPage.id)).toEqual(['team-1']);
     expect(sections.private).toEqual([]);
   });
+
+  it('routes public pages to workspace for owners and teammates', () => {
+    const kbPages = [
+      makeKbPage({ id: 'public-mine', visibility: 'public', ownerId: 'user-1' }),
+      makeKbPage({ id: 'public-theirs', visibility: 'public', ownerId: 'user-2' })
+    ];
+    const sections = partitionSidebarSections(kbPages, 'user-1');
+
+    expect(sections.workspace.map((kbPage) => kbPage.id)).toEqual(['public-mine', 'public-theirs']);
+    expect(sections.private).toEqual([]);
+    expect(sections.shared).toEqual([]);
+  });
 });
 
 describe('buildKbPageTree', () => {

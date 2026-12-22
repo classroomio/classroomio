@@ -74,6 +74,27 @@ describe('resolveKbPageAccess', () => {
     ).toEqual({ canRead: true, canWrite: false });
   });
 
+  it('keeps team write access when a page is published', () => {
+    const kbPage = makeKbPage({ ownerId: 'owner-1', visibility: 'public' });
+
+    expect(
+      resolveKbPageAccess({
+        kbPage,
+        organizationId: 'org-1',
+        userId: 'tutor-1',
+        roleId: ROLE.TUTOR
+      })
+    ).toEqual({ canRead: true, canWrite: true });
+    expect(
+      resolveKbPageAccess({
+        kbPage,
+        organizationId: 'org-1',
+        userId: 'student-1',
+        roleId: ROLE.STUDENT
+      })
+    ).toEqual({ canRead: true, canWrite: false });
+  });
+
   it('allows share write grants for non-owners', () => {
     const kbPage = makeKbPage({ ownerId: 'owner-1', visibility: 'private' });
 

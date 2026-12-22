@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Where help center appearance opens · ClassroomIO</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="tokens.css" />
+<style>
+  body { margin:0; font-family:Geist,system-ui,sans-serif; color:var(--foreground); background:var(--background); font-size:14px; }
+  a { color:inherit; text-decoration:none; }
+  .bar { position:sticky; top:0; z-index:50; display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--background); }
+  .bar b { font-weight:600; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; padding:2px; gap:2px; }
+  .seg button { border:0; background:transparent; padding:5px 10px; border-radius:6px; font:inherit; font-size:13px; color:var(--muted-foreground); cursor:pointer; }
+  .seg button.on { background:var(--secondary); color:var(--foreground); font-weight:500; }
+  .why { margin-left:auto; color:var(--muted-foreground); font-size:12.5px; max-width:460px; line-height:1.4; }
+  .scene { display:none; height:calc(100vh - 53px); position:relative; overflow:hidden; }
+  .scene.on { display:flex; }
+  .rail { width:48px; border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:14px; }
+  .rail span { width:18px; height:18px; border-radius:5px; background:var(--muted); }
+  .rail span.on { background:color-mix(in oklab,var(--primary) 25%,transparent); }
+  .side { width:256px; border-right:1px solid var(--border); background:var(--sidebar); display:flex; flex-direction:column; }
+  .side-head { padding:14px 16px 6px; font-weight:600; }
+  .side-body { flex:1; padding:4px 8px; overflow:auto; }
+  .side-foot { border-top:1px solid var(--border); padding:6px 8px; position:relative; }
+  .row { display:flex; align-items:center; gap:8px; height:32px; padding:0 8px; border-radius:7px; white-space:nowrap; cursor:pointer; }
+  .row:hover, .row.hl { background:var(--sidebar-accent); }
+  .row .ico { width:16px; text-align:center; }
+  .row .t { flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .sec-h { padding:14px 8px 4px; font-size:12px; color:var(--muted-foreground); font-weight:500; }
+  .badge { font-size:11px; padding:1px 7px; border-radius:999px; background:color-mix(in oklab,#16a34a 14%,transparent); color:#15803d; font-weight:550; }
+  .main { flex:1; overflow:auto; position:relative; }
+  .cover { height:150px; background:linear-gradient(120deg,#c7a07a,#8a5a3b); }
+  .doc { max-width:720px; margin:-32px auto 0; padding:0 40px; }
+  .doc .em { font-size:52px; }
+  .doc h1 { font-size:30px; margin:10px 0 6px; letter-spacing:-.02em; }
+  .doc p { color:var(--muted-foreground); line-height:1.65; }
+  .pop { position:absolute; background:var(--popover); border:1px solid var(--border); border-radius:12px; box-shadow:0 16px 40px -12px rgb(0 0 0 / .28); padding:6px; width:280px; z-index:5; }
+  .pop .hd { padding:10px 10px 8px; border-bottom:1px solid var(--border); margin-bottom:4px; }
+  .pop .hd b { display:flex; align-items:center; gap:8px; }
+  .pop .hd small { color:var(--muted-foreground); display:block; margin-top:3px; }
+  .pop a { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; }
+  .pop a:hover { background:var(--secondary); }
+  .pop a.primary { color:var(--primary); font-weight:550; }
+  .ring { box-shadow:0 0 0 3px color-mix(in oklab,var(--primary) 35%,transparent); border-radius:8px; }
+  .overlay { position:absolute; inset:0; background:rgb(0 0 0 / .35); display:grid; place-items:center; z-index:10; }
+  .dialog { width:480px; background:var(--background); border-radius:14px; box-shadow:0 30px 60px -20px rgb(0 0 0 / .4); padding:22px; }
+  .dialog h2 { margin:0 0 4px; font-size:18px; }
+  .dialog > p { margin:0 0 16px; color:var(--muted-foreground); }
+  .opt { display:flex; gap:12px; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .opt.sel { border-color:var(--primary); }
+  .radio { width:16px; height:16px; border-radius:999px; border:1.5px solid var(--muted-foreground); margin-top:2px; flex:none; }
+  .opt.sel .radio { border:5px solid var(--primary); }
+  .opt small { color:var(--muted-foreground); display:block; }
+  .url { display:flex; align-items:center; gap:8px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; background:var(--muted); font-size:12.5px; margin:12px 0 4px; }
+  .url span { flex:1; }
+  .cta-link { display:inline-flex; gap:6px; align-items:center; color:var(--primary); font-weight:550; font-size:13px; margin-top:10px; padding:6px 8px; margin-left:-8px; border-radius:8px; }
+  .cta-link:hover { background:color-mix(in oklab,var(--primary) 8%,transparent); }
+  .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; }
+  .btn { border:1px solid var(--border); background:var(--background); border-radius:8px; padding:6px 12px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .btn.secondary { background:var(--secondary); border-color:transparent; }
+  .btn.primary { background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); }
+  .btn.left { margin-right:auto; }
+  .page { padding:32px 40px; max-width:1120px; }
+  .page h1 { font-size:24px; margin:0 0 4px; letter-spacing:-.01em; font-weight:550; }
+  .page .sub { color:var(--muted-foreground); margin:0 0 24px; }
+  .cards { display:grid; grid-template-columns:1.6fr 1fr; gap:20px; }
+  .box { border:1px solid var(--border); border-radius:14px; padding:20px; }
+  .box h3 { margin:0 0 6px; font-size:17px; }
+  .box p { color:var(--muted-foreground); margin:0 0 16px; line-height:1.5; }
+  .kv { display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; color:var(--muted-foreground); text-transform:uppercase; letter-spacing:.04em; }
+  .kv span:last-child { color:var(--foreground); text-transform:none; letter-spacing:0; }
+  .thumb { border:1px solid var(--border); border-radius:12px; overflow:hidden; height:270px; background:var(--muted); position:relative; }
+  .thumb iframe { border:0; width:1280px; height:800px; transform:scale(.875); transform-origin:0 0; pointer-events:none; }
+  .new { border-color:color-mix(in oklab,var(--primary) 45%,var(--border)); box-shadow:0 0 0 4px color-mix(in oklab,var(--primary) 8%,transparent); }
+  .tag-new { font-size:11px; padding:1px 7px; border-radius:999px; background:color-mix(in oklab,var(--primary) 12%,transparent); color:var(--primary); font-weight:600; margin-left:8px; vertical-align:middle; }
+  .site { flex:1; position:relative; }
+  .site iframe { border:0; width:100%; height:100%; }
+  .admin-pill { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; padding:6px 6px 6px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 14px 30px -10px rgb(0 0 0 / .5); font-size:13px; }
+  .admin-pill .btn { border-radius:999px; background:#2a2a2a; color:#fff; border-color:#2a2a2a; }
+  .admin-pill .btn.primary { background:#fff; color:#111; border-color:#fff; }
+  .hint { position:absolute; background:#111; color:#fff; font-size:12px; padding:6px 10px; border-radius:8px; z-index:20; max-width:240px; line-height:1.4; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Where appearance opens</b>
+  <div class="seg" id="tabs"></div>
+  <span class="why" id="why"></span>
+</div>
+
+<!-- 1. KB sidebar footer -->
+<section class="scene" data-scene="sidebar">
+  <div class="rail"><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <aside class="side">
+    <div class="side-head">Knowledge Base</div>
+    <div class="side-body">
+      <div class="row"><span class="ico">⌕</span><span class="t">Search</span></div>
+      <div class="row"><span class="ico">＋</span><span class="t">New page</span></div>
+      <div class="sec-h">Organization</div>
+      <div class="row"><span class="ico">🌐</span><span class="t">Instructor playbook</span></div>
+      <div class="row"><span class="ico">📘</span><span class="t">Academy handbook</span></div>
+      <div class="row"><span class="ico">🚀</span><span class="t">React course launch</span></div>
+    </div>
+    <div class="side-foot">
+      <div class="row hl ring"><span class="ico">🌐</span><span class="t">Public site</span><span class="badge">Live</span></div>
+      <div class="row"><span class="ico">▦</span><span class="t">Templates</span></div>
+      <div class="row"><span class="ico">🗑</span><span class="t">Trash</span></div>
+      <div class="pop" style="left:262px;bottom:60px">
+        <div class="hd"><b>🌐 Help center <span class="badge">Live</span></b><small>6 public pages · udemy-test.classroomio.com/kb</small></div>
+        <a class="primary" href="help-center.html?from=sidebar">🎨 Customize appearance</a>
+        <a href="site.html?layout=hub" target="_blank">↗ Open public site</a>
+        <a href="#">🔗 Copy link</a>
+        <a href="#">🌐 Manage public pages</a>
+      </div>
+    </div>
+  </aside>
+  <main class="main"><div class="cover"></div><div class="doc"><div class="em">🧭</div><h1>Instructor playbook</h1><p>Admins always have a way back to the public site from the place they write: one row above Templates and Trash, with a live badge once any page is public. Before the first page is published it reads “Public site · Off” and the popover explains how to publish.</p></div></main>
+</section>
+
+<!-- 2. Share dialog -->
+<section class="scene" data-scene="share">
+  <div class="rail"><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <aside class="side"><div class="side-head">Knowledge Base</div><div class="side-body"><div class="sec-h">Organization</div><div class="row hl"><span class="ico">🧭</span><span class="t">Instructor playbook</span></div></div></aside>
+  <main class="main"><div class="cover"></div><div class="doc"><div class="em">🧭</div><h1>Instructor playbook</h1></div>
+    <div class="overlay"><div class="dialog">
+      <h2>Share page</h2><p>Choose who can access this page.</p>
+      <div class="opt"><span class="radio"></span><div><b>Only you</b><small>Only you can view and edit this page.</small></div></div>
+      <div class="opt"><span class="radio"></span><div><b>Organization</b><small>All admins and tutors in Udemy Test can view and edit.</small></div></div>
+      <div class="opt sel"><span class="radio"></span><div><b>Anyone with the link</b><small>Your team can still edit. Anyone can read it on your help center.</small></div></div>
+      <div class="url"><span>udemy-test.classroomio.com/kb/instructor-playbook</span><button class="btn secondary">Copy</button></div>
+      <a class="cta-link ring" href="help-center.html?from=share">🎨 Customize how public pages look →</a>
+      <div class="foot"><button class="btn">Cancel</button><button class="btn primary">Save</button></div>
+    </div></div>
+  </main>
+</section>
+
+<!-- 3. Landing page -->
+<section class="scene" data-scene="landing">
+  <div class="rail"><span></span><span></span><span></span><span></span><span class="on"></span></div>
+  <main class="main"><div class="page">
+    <h1>Landing Page</h1><p class="sub">Shape the marketing page people see before they sign up or enroll.</p>
+    <div class="cards">
+      <div class="box"><h3>Current theme</h3><p>Quartz · Hero “Become a Certified AI Engineer” · 1 navigation link</p><button class="btn primary">Customize landing page →</button></div>
+      <div class="box new"><h3>Help center <span class="tag-new">New</span></h3><p>Your public knowledge base pages, on the same domain.</p>
+        <div class="kv"><span>Layout</span><span>Help center</span></div>
+        <div class="kv"><span>Theme</span><span>Matches academy site</span></div>
+        <div class="kv"><span>Public pages</span><span>6</span></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><a class="btn primary ring" href="help-center.html?from=landing">Customize help center →</a><a class="btn" href="site.html?layout=hub" target="_blank">View ↗</a></div>
+      </div>
+    </div>
+    <h3 style="margin:28px 0 12px;font-size:16px">Help center preview</h3>
+    <div class="thumb"><iframe src="site.html?layout=hub" title="Help center preview" tabindex="-1"></iframe></div>
+  </div></main>
+</section>
+
+<!-- 4. First publish -->
+<section class="scene" data-scene="first">
+  <div class="rail"><span></span><span></span><span></span><span class="on"></span><span></span></div>
+  <aside class="side"><div class="side-head">Knowledge Base</div><div class="side-body"><div class="sec-h">Organization</div><div class="row hl"><span class="ico">🌐</span><span class="t">Instructor playbook</span></div></div></aside>
+  <main class="main"><div class="cover"></div><div class="doc"><div class="em">🧭</div><h1>Instructor playbook</h1></div>
+    <div class="overlay"><div class="dialog" style="width:520px">
+      <div class="thumb" style="height:200px;margin-bottom:16px"><iframe src="site.html?layout=hub#/" title="Help center preview" tabindex="-1" style="transform:scale(.372)"></iframe></div>
+      <h2>Your help center is live 🎉</h2>
+      <p>“Instructor playbook” is the first public page on <b>udemy-test.classroomio.com/kb</b>. It uses the Help center layout and matches your academy site. You can change that any time.</p>
+      <div class="foot"><button class="btn secondary left">🔗 Copy link</button><button class="btn">Later</button><a class="btn primary ring" href="help-center.html?from=first">Choose a look</a></div>
+    </div></div>
+  </main>
+</section>
+
+<!-- 5. Admin on the public site -->
+<section class="scene" data-scene="public">
+  <div class="site"><iframe src="site.html?layout=hub#/troubleshooting-buffering" title="Public page"></iframe>
+    <div class="admin-pill ring">Viewing as admin <a class="btn" href="#">✎ Edit page</a><a class="btn primary" href="help-center.html?from=public&page=troubleshooting-buffering">🎨 Customize</a></div>
+  </div>
+</section>
+
+<script>
+const SCENES = [
+  { id:'sidebar', name:'1 · KB sidebar', why:'Always there. One “Public site” row in the kb sidebar footer, visible to admins, opens a small hub: customize, open site, copy link, manage public pages.' },
+  { id:'share', name:'2 · Share dialog', why:'In context. The moment someone picks “Anyone with the link” they see the URL and a link to change how it will look.' },
+  { id:'landing', name:'3 · Landing Page', why:'Where site design already lives. A Help center card next to the landing theme, so the whole public site is managed in one place.' },
+  { id:'first', name:'4 · First publish', why:'Once only. After the first page in an org goes public, a short “live” dialog offers Choose a look. Later dismisses it for good.' },
+  { id:'public', name:'5 · On the public site', why:'Admins browsing their own help center get a floating bar with Edit page and Customize. Learners never see it.' },
+];
+const params = new URLSearchParams(location.search);
+let current = params.get('trigger') || 'sidebar';
+function render() {
+  document.getElementById('tabs').innerHTML = SCENES.map(s => '<button class="'+(s.id===current?'on':'')+'" data-s="'+s.id+'">'+s.name+'</button>').join('');
+  document.querySelectorAll('.scene').forEach(el => el.classList.toggle('on', el.dataset.scene === current));
+  document.getElementById('why').textContent = SCENES.find(s => s.id === current).why;
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-s]'); if (t) { current = t.dataset.s; render(); } });
+render();
+</script>
+</body>
+</html>

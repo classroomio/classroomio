@@ -30,7 +30,7 @@
 
   const privateRootKbPages = $derived(
     kbApi.sidebarKbPages.filter(
-      (kbPage) => kbPage.ownerId === $profile.id && !kbPage.parentId && kbPage.visibility !== 'team'
+      (kbPage) => kbPage.ownerId === $profile.id && !kbPage.parentId && kbPage.visibility === 'private'
     )
   );
 

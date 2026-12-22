@@ -116,7 +116,7 @@
     </Card.Content>
 
     <Card.Footer class="mt-auto flex flex-wrap gap-2 border-t-0 pt-0">
-      {#if kbPage.visibility === 'team' && kbPage.ownerId !== $profile.id}
+      {#if kbPage.visibility !== 'private' && kbPage.ownerId !== $profile.id}
         <Badge variant="secondary">{$t('kb.list.shared_with_team')}</Badge>
       {/if}
 

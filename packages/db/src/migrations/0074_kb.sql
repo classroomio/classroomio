@@ -143,6 +143,7 @@ CREATE INDEX "idx_kb_page_lesson_id" ON "kb_page" USING btree ("lesson_id");--> 
 CREATE INDEX "idx_kb_page_origin" ON "kb_page" USING btree ("origin");--> statement-breakpoint
 CREATE INDEX "idx_kb_page_visibility" ON "kb_page" USING btree ("organization_id","visibility");--> statement-breakpoint
 CREATE INDEX "idx_kb_page_is_template" ON "kb_page" USING btree ("organization_id","is_template");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_public_search" ON "kb_page" USING gin ((setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("plain_text", '')), 'B'))) WHERE "kb_page"."visibility" = 'public' AND "kb_page"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "kb_page_owner_lesson_capture_key" ON "kb_page" USING btree ("owner_id","lesson_id") WHERE "kb_page"."origin" = 'lesson_capture' AND "kb_page"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "kb_page_org_slug_key" ON "kb_page" USING btree ("organization_id","slug") WHERE "kb_page"."deleted_at" IS NULL AND "kb_page"."slug" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "idx_kb_page_comment_thread_id_created" ON "kb_page_comment" USING btree ("thread_id","created_at");--> statement-breakpoint

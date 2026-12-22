@@ -100,7 +100,7 @@ export async function listKbPagesSharedWithUser(organizationId: string, profileI
         and(
           eq(schema.kbPage.organizationId, organizationId),
           eq(schema.kbPageShare.profileId, profileId),
-          ne(schema.kbPage.visibility, 'team'),
+          eq(schema.kbPage.visibility, 'private'),
           ne(schema.kbPage.ownerId, profileId),
           eq(schema.kbPage.origin, 'organization'),
           eq(schema.kbPage.isTemplate, false),

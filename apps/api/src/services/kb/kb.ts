@@ -58,6 +58,7 @@ import { resolveSlugCollision, slugifyTitle } from '@cio/utils/validation/shared
 import { getCourseTemplateById } from '@cio/utils/constants/kb-page-course-templates';
 import type { TPlan } from '@db/types';
 import { assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
+import { htmlToPlainText } from './plain-text';
 
 /**
  * Starts an organization page's block list with one Note holding `html`. Lesson notes keep their text body instead.
@@ -68,22 +69,10 @@ async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId
   await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId });
 }
 
-function htmlToPlainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
   const activePlan = await getActiveOrganizationPlan(orgId);
-  const planName = activePlan?.planName;
 
-  if (planName === PLAN.EARLY_ADOPTER || planName === PLAN.ENTERPRISE || planName === PLAN.BASIC) {
-    return planName;
-  }
-
-  return 'BASIC';
+  return activePlan?.planName ?? 'BASIC';
 }
 
 async function getOrganizationKbPageDefaultVisibility(organizationId: string): Promise<'private' | 'team'> {
@@ -375,7 +364,7 @@ export async function createKbPageService(ownerId: string, roleId: number, data:
     });
 
     visibility = parent.visibility;
-    kbPageOwnerId = parent.visibility === 'team' ? parent.ownerId : ownerId;
+    kbPageOwnerId = parent.visibility === 'private' ? ownerId : parent.ownerId;
     parentId = parent.id;
     sortOrder = data.sortOrder ?? (await getMaxChildSortOrder(parent.id)) + 1;
   }
@@ -727,7 +716,7 @@ export async function updateKbPageService(
         throw new AppError('Cannot move page under its own descendant', ErrorCodes.VALIDATION_ERROR, 400);
       }
 
-      if (parent.visibility === 'team') {
+      if (parent.visibility !== 'private') {
         nextOwnerId = parent.ownerId;
       }
     }

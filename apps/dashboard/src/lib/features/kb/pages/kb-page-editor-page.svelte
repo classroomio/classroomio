@@ -50,6 +50,7 @@
   import KbPageCommentSelection from '../components/kb-page-comment-selection.svelte';
   import KbPageEmptyPagePicker, { type KbPageEmptyPageOption } from '../components/kb-page-empty-page-picker.svelte';
   import KbPageConvertCourseDialog from '../components/kb-page-convert-course-dialog.svelte';
+  import KbPageBlockSurface from '../components/kb-page-block-surface.svelte';
   import KbPageSubpages from '../components/kb-page-subpages.svelte';
   import KbPagePageChrome from '../components/kb-page-page-chrome.svelte';
   import { KB_PAGE_COMMENTS_PANEL_ID, toggleKbPageCommentsPanel } from '../panel';
@@ -64,6 +65,7 @@
   } from '../utils/comment-utils';
   import { connectKbPageCommentStream } from '../utils/comment-stream';
   import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
+  import { kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
   import type { KbPageCommentThread, KbPageShareVisibility } from '../utils/types';
 
@@ -71,7 +73,10 @@
     kbPageId: string;
   }
 
-  let { kbPageId }: Props = $props();
+  let { kbPageId: requestedKbPageId }: Props = $props();
+
+  let kbPageId = $state('');
+  let loadRequestId = 0;
 
   let title = $state('');
   let content = $state('');
@@ -118,7 +123,7 @@
   let blocksRoot = $state<HTMLElement | undefined>();
   let blockEditorKey = $state(0);
 
-  const kbPageBlockList = new BlockListApi();
+  let kbPageBlockList = $state.raw(new BlockListApi());
   const noteEditors = new SvelteMap<string, TiptapEditor>();
   const blockSpacingClass = getReadingDensitySpacingClass(DEFAULT_READING_DENSITY);
   const isBlockPage = $derived(kbPageOrigin === 'organization');
@@ -149,7 +154,7 @@
       }))
   );
 
-  const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility === 'team'));
+  const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility !== 'private'));
   const commentsPanelOpen = $derived(sidePanel.activePanelId === KB_PAGE_COMMENTS_PANEL_ID);
   const commentExtensions = [KbPageCommentMark];
 
@@ -175,6 +180,28 @@
     await kbPageBlockList.load(createKbPageBlockOwner(kbPageId));
     blockEditorKey += 1;
   }
+
+  async function loadBlockList(targetKbPageId: string) {
+    const nextBlockList = new BlockListApi();
+    await Promise.all([kbPageBlockList.flush(), nextBlockList.load(createKbPageBlockOwner(targetKbPageId))]);
+
+    return nextBlockList;
+  }
+
+  /** Resolves once the cover is cached or after `timeoutMs`, so the page and its cover appear together. */
+  function preloadCover(url: string, timeoutMs = 600) {
+    return new Promise<void>((resolve) => {
+      const image = new Image();
+      const timer = setTimeout(resolve, timeoutMs);
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      image.onload = done;
+      image.onerror = done;
+      image.src = url;
+    });
+  }
   const defaultKbPageTitle = $derived(t.get('kb.org.new_page_title'));
   const kbPageTitle = $derived(resolvePersistedTitle(title));
 
@@ -192,18 +219,38 @@
     return storedTitle;
   }
 
-  async function loadKbPage() {
-    isLoading = true;
-    loadError = null;
+  async function loadKbPage(targetKbPageId: string) {
+    const requestId = ++loadRequestId;
+    const hasPageOnScreen = Boolean(kbPageId) && !loadError;
+    if (!hasPageOnScreen) {
+      isLoading = true;
+    }
 
-    const kbPage = await kbApi.getKbPage(kbPageId);
+    const kbPage = await kbApi.getKbPage(targetKbPageId);
+    if (requestId !== loadRequestId) return;
 
     if (!kbPage) {
       loadError = t.get('kb.editor.load_error');
+      kbPageId = targetKbPageId;
       isLoading = false;
       return;
     }
 
+    const nextCanWrite = kbPage.canWrite ?? kbPage.ownerId === $profile.id;
+    const coverUrl = kbPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(kbPage.id).id);
+    const blockListPromise = kbPage.origin === 'organization' ? loadBlockList(targetKbPageId) : Promise.resolve(null);
+    const tagIdsPromise =
+      kbPage.origin === 'organization' && nextCanWrite
+        ? Promise.all([tagApi.getTagGroups(), kbApi.getKbPageTags(targetKbPageId)]).then(([, tags]) =>
+            tags.map((tag) => tag.id)
+          )
+        : Promise.resolve(null);
+    const [nextBlockList, nextTagIds] = await Promise.all([blockListPromise, tagIdsPromise, preloadCover(coverUrl)]);
+    if (requestId !== loadRequestId) return;
+
+    kbPageId = targetKbPageId;
+    loadError = null;
+    emptyPagePickerDismissed = false;
     title = normalizeTitleForDisplay(kbPage.title);
     content = kbPage.content;
     coverImageUrl = kbPage.coverImageUrl ?? null;
@@ -219,15 +266,15 @@
     ownerFullname = kbPage.ownerFullname;
     updatedAt = kbPage.updatedAt ?? null;
     publicPageViews = kbPage.publicPageViews ?? 0;
-    canWrite = kbPage.canWrite ?? kbPage.ownerId === $profile.id;
+    canWrite = nextCanWrite;
 
-    if (kbPage.origin === 'organization') {
-      await loadBlocks();
+    if (nextBlockList) {
+      kbPageBlockList = nextBlockList;
+      blockEditorKey += 1;
     }
 
-    if (kbPage.origin === 'organization' && canWrite) {
-      await tagApi.getTagGroups();
-      selectedTagIds = (await kbApi.getKbPageTags(kbPageId)).map((tag) => tag.id);
+    if (nextTagIds) {
+      selectedTagIds = nextTagIds;
     }
 
     isLoading = false;
@@ -358,15 +405,15 @@
       .filter((tag): tag is NonNullable<typeof tag> => Boolean(tag));
   });
 
-  async function persistContent(nextContent: string) {
+  async function persistContent(targetKbPageId: string, nextContent: string) {
     isSaving = true;
-    await kbApi.updateKbPage(kbPageId, { content: nextContent });
+    await kbApi.updateKbPage(targetKbPageId, { content: nextContent });
     isSaving = false;
   }
 
-  async function persistTitle(nextTitle: string) {
+  async function persistTitle(targetKbPageId: string, nextTitle: string) {
     isSaving = true;
-    await kbApi.updateKbPage(kbPageId, { title: nextTitle });
+    await kbApi.updateKbPage(targetKbPageId, { title: nextTitle });
     isSaving = false;
   }
 
@@ -380,8 +427,9 @@
       clearTimeout(saveTimer);
     }
 
+    const targetKbPageId = kbPageId;
     saveTimer = setTimeout(() => {
-      void persistContent(html);
+      void persistContent(targetKbPageId, html);
     }, 800);
   }
 
@@ -399,8 +447,9 @@
       clearTimeout(titleSaveTimer);
     }
 
+    const targetKbPageId = kbPageId;
     titleSaveTimer = setTimeout(() => {
-      void persistTitle(persistedTitle);
+      void persistTitle(targetKbPageId, persistedTitle);
     }, 500);
   }
 
@@ -759,12 +808,11 @@
   });
 
   $effect(() => {
-    if (!kbPageId || !$currentOrg.id) {
+    if (!requestedKbPageId || !$currentOrg.id) {
       return;
     }
 
-    emptyPagePickerDismissed = false;
-    void loadKbPage();
+    void loadKbPage(requestedKbPageId);
   });
 
   $effect(() => {
@@ -969,7 +1017,7 @@
             {/if}
 
             {#if isBlockPage}
-              <div bind:this={blocksRoot} class={showEmptyPagePicker ? 'sr-only' : 'kb-pages-block-surface'}>
+              <KbPageBlockSurface bind:ref={blocksRoot} hidden={showEmptyPagePicker} editing={canWrite}>
                 {#key blockEditorKey}
                   {#if canWrite}
                     <BlockEditor
@@ -990,7 +1038,7 @@
                     />
                   {/if}
                 {/key}
-              </div>
+              </KbPageBlockSurface>
             {:else}
               <div class="kb-pages-editor-surface">
                 <TextEditor
@@ -1079,53 +1127,3 @@
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
-
-<style>
-  :global(.kb-pages-block-surface [data-block-item]) {
-    background: transparent;
-    border-radius: 0;
-  }
-
-  :global(.kb-pages-block-surface) {
-    margin-inline: -1.5rem;
-  }
-
-  @media (min-width: 640px) {
-    :global(.kb-pages-block-surface) {
-      margin-inline: -2rem;
-    }
-  }
-
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child:has([data-block-id], svg)) {
-    position: absolute;
-    top: 0.125rem;
-    left: -3.5rem;
-    width: 3.25rem;
-    justify-content: flex-end;
-    gap: 0;
-    padding: 0;
-    opacity: 0;
-    transition: opacity 120ms;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item]:hover > div:first-child),
-  :global(.kb-pages-block-surface [data-block-item]:focus-within > div:first-child) {
-    opacity: 1;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child span) {
-    display: none;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child > div:last-child) {
-    margin-left: 0;
-  }
-
-  :global(.kb-pages-block-surface [class*='ui:mb-4'][class*='ui:rounded-lg'][class*='ui:border']) {
-    display: none;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item] [class*='min-h-[250px]']) {
-    min-height: 0;
-  }
-</style>

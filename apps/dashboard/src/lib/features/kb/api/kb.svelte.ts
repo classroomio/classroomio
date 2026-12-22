@@ -48,6 +48,7 @@ import type {
 class KbApi extends BaseApiWithErrors {
   kbPages = $state<KbPageListItem[]>([]);
   sidebarKbPages = $state<SidebarKbPageItem[]>([]);
+  isSidebarLoaded = $state(false);
   trashedKbPages = $state<TrashedKbPageItem[]>([]);
   templates = $state<KbPageTemplates>([]);
   usage = $state<KbPageUsage | null>(null);
@@ -114,6 +115,7 @@ class KbApi extends BaseApiWithErrors {
         this.sidebarKbPages = [];
       }
     });
+    this.isSidebarLoaded = true;
   }
 
   async listTrash() {
@@ -240,7 +242,7 @@ class KbApi extends BaseApiWithErrors {
     });
 
     if (created) {
-      await this.listSidebar();
+      void this.listSidebar();
     }
 
     return created;

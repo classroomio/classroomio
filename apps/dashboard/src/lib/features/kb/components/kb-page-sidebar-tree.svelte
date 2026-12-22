@@ -1,8 +1,10 @@
 <script lang="ts">
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
   import FileTextIcon from '@lucide/svelte/icons/file-text';
+  import GlobeIcon from '@lucide/svelte/icons/globe';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import { cn } from '@cio/ui/tools';
+  import { t } from '$lib/utils/functions/translations';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
   import type { KbPageTreeNode } from '../utils/kb-page-tree-utils';
   import KbPageSidebarTree from './kb-page-sidebar-tree.svelte';
@@ -23,7 +25,11 @@
     <Sidebar.MenuButton isActive={selectedKbPageId === node.id}>
       {#snippet child({ props })}
         <a href={kbPageHref(node.id)} {...props}>
-          <FileTextIcon />
+          {#if node.visibility === 'public'}
+            <GlobeIcon aria-label={$t('kb.page.visibility_public')} />
+          {:else}
+            <FileTextIcon />
+          {/if}
           <span>{displayKbPageTitle(node.title)}</span>
         </a>
       {/snippet}

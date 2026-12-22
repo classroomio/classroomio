@@ -46,14 +46,14 @@ export function partitionSidebarSections(kbPages: SidebarKbPageItem[], userId: s
   const favoriteIds = new Set(favorites.map((kbPage) => kbPage.id));
 
   const privateKbPages = kbPages.filter(
-    (kbPage) => kbPage.ownerId === userId && kbPage.visibility !== 'team' && !favoriteIds.has(kbPage.id)
+    (kbPage) => kbPage.ownerId === userId && kbPage.visibility === 'private' && !favoriteIds.has(kbPage.id)
   );
 
   const shared = kbPages.filter(
-    (kbPage) => kbPage.ownerId !== userId && kbPage.visibility !== 'team' && !favoriteIds.has(kbPage.id)
+    (kbPage) => kbPage.ownerId !== userId && kbPage.visibility === 'private' && !favoriteIds.has(kbPage.id)
   );
 
-  const workspace = kbPages.filter((kbPage) => kbPage.visibility === 'team' && !favoriteIds.has(kbPage.id));
+  const workspace = kbPages.filter((kbPage) => kbPage.visibility !== 'private' && !favoriteIds.has(kbPage.id));
 
   return { favorites, private: privateKbPages, shared, workspace };
 }

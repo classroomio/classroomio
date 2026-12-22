@@ -132,7 +132,7 @@
   </Sidebar.Header>
 
   <Sidebar.Content>
-    {#if kbApi.isLoading}
+    {#if !kbApi.isSidebarLoaded}
       <div class="flex justify-center py-8">
         <Spinner />
       </div>

@@ -2,3 +2,4 @@ export { default as MyNotesPage } from './my-notes-page.svelte';
 export { default as OrgKbPage } from './org-kb-page.svelte';
 export { default as KbPageEditorPage } from './kb-page-editor-page.svelte';
 export { default as KbWorkspacePage } from './kb-workspace-page.svelte';
+export { default as KbSiteAppearancePage } from './kb-site-appearance-page.svelte';

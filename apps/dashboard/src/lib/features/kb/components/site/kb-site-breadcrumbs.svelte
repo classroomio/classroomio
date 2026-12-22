@@ -1,0 +1,78 @@
+<script lang="ts">
+  import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+  import type { TKbSiteBreadcrumbStyle } from '@cio/utils/validation/kb';
+  import { t } from '$lib/utils/functions/translations';
+  import { resolveKbSiteBreadcrumbLayout, type KbSiteBreadcrumbLayout } from '../../utils/kb-site-utils';
+
+  type Crumb = { title: string; slug: string };
+
+  type Props = {
+    ancestors: Crumb[];
+    currentTitle: string;
+    style: TKbSiteBreadcrumbStyle;
+  };
+
+  let { ancestors, currentTitle, style }: Props = $props();
+
+  let expanded = $state(false);
+
+  const trail = $derived<Crumb[]>([{ title: $t('kb.site.help_center'), slug: '' }, ...ancestors]);
+  const layouts = $derived(resolveKbSiteBreadcrumbLayout(style, trail.length));
+  const parent = $derived(trail[trail.length - 1]);
+</script>
+
+{#snippet crumbLink(crumb: Crumb)}
+  <a
+    href={crumb.slug ? `/kb/${crumb.slug}` : '/kb'}
+    data-kb-link={crumb.slug}
+    class="truncate hover:text-[var(--landing-fg)] hover:underline"
+  >
+    {crumb.title}
+  </a>
+{/snippet}
+
+{#snippet render(layout: KbSiteBreadcrumbLayout)}
+  {#if layout === 'back'}
+    <a
+      href={parent.slug ? `/kb/${parent.slug}` : '/kb'}
+      data-kb-link={parent.slug}
+      class="inline-flex items-center gap-1.5 hover:text-[var(--landing-fg)]"
+    >
+      <ArrowLeftIcon class="custom size-3.5" />
+      {$t('kb.site.back_to', { title: parent.title })}
+    </a>
+  {:else}
+    {@const hidesMiddle = layout === 'collapsed' && !expanded && trail.length > 2}
+    {@const visible = hidesMiddle ? [trail[0], trail[trail.length - 1]] : trail}
+    <ol class="flex min-w-0 flex-wrap items-center gap-1.5">
+      {#each visible as crumb, crumbIndex (crumb.slug)}
+        {#if crumbIndex > 0}<li aria-hidden="true">/</li>{/if}
+        {#if hidesMiddle && crumbIndex === 1}
+          <li>
+            <button
+              type="button"
+              class="rounded px-1 hover:bg-[var(--landing-card-soft)]"
+              aria-label={$t('kb.site.show_path')}
+              onclick={() => (expanded = true)}
+            >
+              …
+            </button>
+          </li>
+          <li aria-hidden="true">/</li>
+        {/if}
+        <li class="min-w-0">{@render crumbLink(crumb)}</li>
+      {/each}
+      <li aria-hidden="true">/</li>
+      <li class="truncate text-[var(--landing-fg)]" aria-current="page">{currentTitle}</li>
+    </ol>
+  {/if}
+{/snippet}
+
+<nav aria-label="breadcrumb" class="text-sm text-[var(--landing-fg-muted)]">
+  {#if layouts.wide === layouts.narrow}
+    {@render render(layouts.wide)}
+  {:else}
+    <div class="hidden @3xl:block">{@render render(layouts.wide)}</div>
+    <div class="@3xl:hidden">{@render render(layouts.narrow)}</div>
+  {/if}
+</nav>
