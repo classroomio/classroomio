@@ -1,3 +1,4 @@
+import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { createLessonBlock } from '@cio/core/services/block/block';
 import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
@@ -37,9 +38,14 @@ function toLessonBlockCopy(block: LessonBlock): TBlockCreate {
 }
 
 /** Copies whole kb page blocks into a lesson, in page order. */
-export async function copyKbPageBlocksToLesson(lessonId: string, blocks: LessonBlock[], userId: string) {
+export async function copyKbPageBlocksToLesson(
+  lessonId: string,
+  blocks: LessonBlock[],
+  userId: string,
+  attribution: TBlockChangeAttribution = {}
+) {
   for (const block of blocks) {
-    await createLessonBlock(lessonId, toLessonBlockCopy(block), { actorProfileId: userId });
+    await createLessonBlock(lessonId, toLessonBlockCopy(block), { actorProfileId: userId, ...attribution });
   }
 }
 

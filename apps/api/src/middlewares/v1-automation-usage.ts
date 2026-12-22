@@ -104,7 +104,18 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/kb/pages/:pageId/verification': { PUT: 'verify_kb_page', DELETE: 'remove_kb_page_verification' },
   '/public-api/v1/kb/pages/:pageId/owner': { PUT: 'set_kb_page_owner' },
   '/public-api/v1/kb/pages/:pageId/source': { DELETE: 'detach_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/lessons': { GET: 'list_kb_page_lessons', POST: 'create_lesson_from_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/lessons/confirm': { POST: 'confirm_kb_page_lessons' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations': {
+    GET: 'list_lesson_kb_citations',
+    POST: 'cite_kb_page_in_lesson'
+  },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId': { DELETE: 'uncite_kb_page_in_lesson' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId/reviewed': {
+    POST: 'mark_lesson_kb_citation_reviewed'
+  },
   '/public-api/v1/kb/search': { GET: 'search_knowledge' },
+  '/public-api/v1/kb/ask': { POST: 'ask_knowledge' },
   '/public-api/v1/kb/site-settings': { GET: 'get_kb_site_settings', PATCH: 'update_kb_site_settings' },
   '/public-api/v1/kb/sources': { GET: 'list_kb_sources' },
   '/public-api/v1/kb/sources/:sourceId': { GET: 'get_kb_source', DELETE: 'disconnect_kb_source' },

@@ -1,8 +1,12 @@
 import * as z from 'zod';
 
 import {
+  ZPublicApiKbAskResponse,
   ZPublicApiKbDeletedPageResponse,
   ZPublicApiKbPageDetachResponse,
+  ZPublicApiKbPageLessonsResponse,
+  ZPublicApiLessonFromKbPageResponse,
+  ZPublicApiLessonKbCitationsResponse,
   ZPublicApiKbPageDetailResponse,
   ZPublicApiKbPageResponse,
   ZPublicApiKbSearchHitResponse,
@@ -59,3 +63,8 @@ export const KbPageDetachResponse = itemResponse(ZPublicApiKbPageDetachResponse)
 export const KbSourcesResponse = itemResponse(z.array(ZPublicApiKbSourceResponse));
 export const KbSourceDetailResponse = itemResponse(ZPublicApiKbSourceDetailResponse);
 export const KbSourceDisconnectResponse = itemResponse(ZPublicApiKbSourceDisconnectResponse);
+export const KbPageLessonsResponse = itemResponse(ZPublicApiKbPageLessonsResponse);
+export const LessonFromKbPageResponse = itemResponse(ZPublicApiLessonFromKbPageResponse);
+export const LessonKbCitationsResponse = itemResponse(ZPublicApiLessonKbCitationsResponse);
+export const KB_CITATIONS_TAG = 'Knowledge Base Citations';
+export const KbAskResponse = itemResponse(ZPublicApiKbAskResponse);

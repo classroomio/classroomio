@@ -184,3 +184,64 @@ export const ZPublicApiKbSourceDisconnectResponse = z.object({
 export const ZPublicApiKbPageDetachResponse = z.object({
   kbPageId: z.uuid()
 });
+
+export const ZPublicApiKbPageLessonsResponse = z.object({
+  lessons: z
+    .array(
+      z.object({
+        citationId: z.uuid(),
+        lessonId: z.uuid(),
+        lessonTitle: z.string(),
+        courseId: z.uuid(),
+        courseTitle: z.string(),
+        citedAt: z.string(),
+        isOutdated: z.boolean().describe('The page changed after the lesson cited it')
+      })
+    )
+    .describe('Citing lessons in courses the key creator teaches; an org admin sees all'),
+  lessonCount: z.number().int().describe('Every lesson that cites the page'),
+  hiddenLessonCount: z.number().int().describe('Citing lessons in courses the key creator does not teach'),
+  outdatedLessonCount: z.number().int(),
+  changedBlockIds: z.array(z.string()).describe('Page blocks changed since the oldest outdated citation'),
+  removedBlockCount: z.number().int(),
+  changedSince: z.string().nullable(),
+  changedInSource: z.enum(KB_SOURCE_PROVIDERS).nullable().describe('Set when the change came from a synced source')
+});
+
+export const ZPublicApiLessonFromKbPageResponse = z.object({
+  courseId: z.uuid(),
+  lessonId: z.uuid()
+});
+
+export const ZPublicApiLessonKbCitationsResponse = z.object({
+  citations: z.array(
+    z.object({
+      id: z.uuid(),
+      kbPageId: z.uuid(),
+      kbPageTitle: z.string(),
+      kbPageIcon: z.string().nullable(),
+      citedAt: z.string(),
+      isOutdated: z.boolean(),
+      changedBlockCount: z.number().int()
+    })
+  ),
+  hiddenCount: z.number().int().describe('Cited pages the key creator cannot read')
+});
+
+const ZPublicApiKbAskPage = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  slug: z.string().nullable(),
+  icon: z.string().nullable(),
+  spaceName: z.string().nullable(),
+  isDraft: z.boolean()
+});
+
+export const ZPublicApiKbAskResponse = z.object({
+  question: z.string(),
+  answered: z.boolean().describe('False when no readable page answers the question'),
+  answer: z.string().nullable().describe('The answer, with [1], [2] markers pointing at sources in order'),
+  sources: z.array(ZPublicApiKbAskPage).describe('The pages the answer cites'),
+  closestPages: z.array(ZPublicApiKbAskPage).describe('For admins and tutors, the nearest pages when unanswered'),
+  supportUrl: z.string().nullable()
+});

@@ -96,7 +96,8 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Knowledge Base Spaces', label: 'Spaces' },
       { tag: 'Knowledge Base Search', label: 'Search' },
       { tag: 'Knowledge Base Help Center', label: 'Help Center' },
-      { tag: 'Knowledge Base Sources', label: 'Sources' }
+      { tag: 'Knowledge Base Sources', label: 'Sources' },
+      { tag: 'Knowledge Base Citations', label: 'Citations' }
     ]
   },
   {

@@ -23,7 +23,12 @@ const ROUTES_OF_UNMAPPED_TOOLS: Record<string, readonly TToolRoute[]> = {
 /** Tools whose scopes the route rules can't derive, listed with the scopes their endpoint checks. */
 const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> = {
   update_course_landing_page: ['course:write'],
-  set_course_private: ['course:write', 'course:tag:write']
+  set_course_private: ['course:write', 'course:tag:write'],
+  create_lesson_from_kb_page: ['kb:write', 'course:write'],
+  list_lesson_kb_citations: ['course:read', 'kb:read'],
+  cite_kb_page_in_lesson: ['course:write', 'kb:read'],
+  uncite_kb_page_in_lesson: ['course:write', 'kb:read'],
+  mark_lesson_kb_citation_reviewed: ['course:write', 'kb:read']
 };
 
 function addRouteScope(scopesByTool: Map<string, Set<TOrganizationApiKeyScope>>, tool: string, route: TToolRoute) {

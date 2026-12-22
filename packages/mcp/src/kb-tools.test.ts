@@ -12,6 +12,9 @@ const PAGE_ID = '3f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e11';
 const SPACE_ID = '4a1e9b4f-7054-4c6c-8b3b-1e8b1d4c2f22';
 const OWNER_ID = '5b2fac50-8165-4d7d-9c4c-2f9c2e5d3a33';
 const SOURCE_ID = '6c3fbd61-9276-4e8e-8d5d-3a0d3f6e4b44';
+const COURSE_ID = '7d4ace72-a387-4f9f-9e6e-4b1e4a7f5c55';
+const LESSON_ID = '8e5bdf83-b498-4a0a-8f7f-5c2f5b8a6d66';
+const CITATION_ID = '9f6ce094-c5a9-4b1b-9a8a-6d3a6c9b7e77';
 
 async function connect() {
   const requests: Recorded[] = [];
@@ -56,6 +59,7 @@ describe('Knowledge Base MCP tools', () => {
       'list_kb_pages',
       'get_kb_page',
       'get_kb_site_settings',
+      'ask_knowledge',
       'list_kb_sources',
       'get_kb_source'
     ]) {
@@ -77,12 +81,22 @@ describe('Knowledge Base MCP tools', () => {
       `/search?q=refund+policy&spaceId=${SPACE_ID}&limit=10`,
       undefined
     ],
+    ['ask_knowledge', { question: 'How do refunds work?' }, 'POST', '/ask', { question: 'How do refunds work?' }],
     ['list_kb_spaces', {}, 'GET', '/spaces', undefined],
     ['list_kb_sources', {}, 'GET', '/sources', undefined],
     ['get_kb_source', { sourceId: SOURCE_ID }, 'GET', `/sources/${SOURCE_ID}`, undefined],
     ['sync_kb_source', { sourceId: SOURCE_ID }, 'POST', `/sources/${SOURCE_ID}/sync`, undefined],
     ['disconnect_kb_source', { sourceId: SOURCE_ID }, 'DELETE', `/sources/${SOURCE_ID}`, undefined],
     ['detach_kb_page', { pageId: PAGE_ID }, 'DELETE', `/pages/${PAGE_ID}/source`, undefined],
+    ['list_kb_page_lessons', { pageId: PAGE_ID }, 'GET', `/pages/${PAGE_ID}/lessons`, undefined],
+    ['confirm_kb_page_lessons', { pageId: PAGE_ID }, 'POST', `/pages/${PAGE_ID}/lessons/confirm`, undefined],
+    [
+      'create_lesson_from_kb_page',
+      { pageId: PAGE_ID, courseId: COURSE_ID, title: 'Lockout' },
+      'POST',
+      `/pages/${PAGE_ID}/lessons`,
+      { courseId: COURSE_ID, title: 'Lockout' }
+    ],
     ['get_kb_space', { spaceId: SPACE_ID }, 'GET', `/spaces/${SPACE_ID}`, undefined],
     ['create_kb_space', { name: 'Support' }, 'POST', '/spaces', { name: 'Support', visibility: 'team' }],
     [
@@ -162,5 +176,25 @@ describe('Knowledge Base MCP tools', () => {
 
     expect(result.isError).toBe(true);
     expect(requests).toEqual([]);
+  });
+
+  it.each([
+    ['list_lesson_kb_citations', {}, 'GET', '', undefined],
+    ['cite_kb_page_in_lesson', { pageId: PAGE_ID }, 'POST', '', { pageId: PAGE_ID }],
+    ['uncite_kb_page_in_lesson', { citationId: CITATION_ID }, 'DELETE', `/${CITATION_ID}`, undefined],
+    ['mark_lesson_kb_citation_reviewed', { citationId: CITATION_ID }, 'POST', `/${CITATION_ID}/reviewed`, undefined]
+  ])('calls the lesson citation route for %s', async (name, args, method, path, body) => {
+    const { client, requests } = await connect();
+
+    const result = await client.callTool({ name, arguments: { courseId: COURSE_ID, lessonId: LESSON_ID, ...args } });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([
+      {
+        url: `https://api.example.com/public-api/v1/courses/${COURSE_ID}/lessons/${LESSON_ID}/kb-citations${path}`,
+        method,
+        body
+      }
+    ]);
   });
 });
