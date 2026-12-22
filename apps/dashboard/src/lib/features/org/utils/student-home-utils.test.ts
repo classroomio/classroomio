@@ -54,7 +54,11 @@ describe('buildStudentHomePageOptions', () => {
       customization: { dashboard: {} }
     });
 
-    expect(options).toHaveLength(8);
+    expect(options).toHaveLength(9);
+    expect(options.find((option) => option.key === 'my_notes')).toMatchObject({
+      disabled: false,
+      disabledReason: null
+    });
     expect(options.find((option) => option.key === 'mylearning')).toMatchObject({
       label: 'lms_navigation.my_learning',
       disabled: false,
