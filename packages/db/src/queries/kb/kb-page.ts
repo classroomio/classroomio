@@ -1,14 +1,19 @@
-import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import type { KbPageVideoAnchor } from '../../schema';
-import type { TNewKbPage, TNewKbPageVersion, TKbPage } from '../../types';
+import type { TNewKbPage, TNewKbPageVersion, TKbPage, TKbSpaceVisibility } from '../../types';
 import type { TKbPageListScope } from '@cio/utils/validation/kb';
+import { kbPageReadableByReaderCondition, type KbReaderScope } from './reader-scope';
 
 export type KbPageListRow = TKbPage & {
   courseTitle: string | null;
   lessonTitle: string | null;
   ownerFullname: string | null;
+  ownerAvatarUrl: string | null;
+  spaceName: string | null;
+  spaceIcon: string | null;
+  spaceVisibility: TKbSpaceVisibility | null;
 };
 
 export const kbPageListSelect = {
@@ -31,12 +36,21 @@ export const kbPageListSelect = {
   sortOrder: schema.kbPage.sortOrder,
   coverImageUrl: schema.kbPage.coverImageUrl,
   icon: schema.kbPage.icon,
+  spaceId: schema.kbPage.spaceId,
+  status: schema.kbPage.status,
+  verifiedUntil: schema.kbPage.verifiedUntil,
+  verifiedAt: schema.kbPage.verifiedAt,
+  verifiedBy: schema.kbPage.verifiedBy,
   createdAt: schema.kbPage.createdAt,
   updatedAt: schema.kbPage.updatedAt,
   deletedAt: schema.kbPage.deletedAt,
   courseTitle: schema.course.title,
   lessonTitle: schema.lesson.title,
-  ownerFullname: schema.profile.fullname
+  ownerFullname: schema.profile.fullname,
+  ownerAvatarUrl: schema.profile.avatarUrl,
+  spaceName: schema.kbSpace.name,
+  spaceIcon: schema.kbSpace.icon,
+  spaceVisibility: schema.kbSpace.visibility
 };
 
 export type SidebarKbPageRow = KbPageListRow & {
@@ -153,7 +167,8 @@ export async function listAccessibleKbPages(params: {
       .from(schema.kbPage)
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
-      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id));
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id));
 
     if (params.tagId) {
       return query
@@ -194,6 +209,7 @@ export async function listKbPagesForSidebar(params: {
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .leftJoin(
         schema.kbPageFavorite,
         and(eq(schema.kbPageFavorite.kbPageId, schema.kbPage.id), eq(schema.kbPageFavorite.profileId, params.userId))
@@ -224,6 +240,7 @@ export async function listKbPageChildren(kbPageId: string): Promise<KbPageListRo
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(and(eq(schema.kbPage.parentId, kbPageId), isNull(schema.kbPage.deletedAt)))
       .orderBy(asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt));
   } catch (error) {
@@ -240,6 +257,7 @@ export async function listTrashedKbPages(ownerId: string, organizationId: string
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(
         and(
           eq(schema.kbPage.organizationId, organizationId),
@@ -279,7 +297,11 @@ export async function hardDeleteKbPage(kbPageId: string): Promise<void> {
   }
 }
 
-export async function cascadeKbPageVisibility(kbPageId: string, visibility: TKbPage['visibility']): Promise<void> {
+/** Moves every descendant of a page to the page's visibility and space. */
+export async function cascadeKbPagePlacement(
+  kbPageId: string,
+  placement: Pick<TKbPage, 'visibility' | 'spaceId'>
+): Promise<void> {
   try {
     const queue = [kbPageId];
 
@@ -299,14 +321,14 @@ export async function cascadeKbPageVisibility(kbPageId: string, visibility: TKbP
 
       await db
         .update(schema.kbPage)
-        .set({ visibility, updatedAt: new Date().toISOString() })
+        .set({ visibility: placement.visibility, spaceId: placement.spaceId, updatedAt: new Date().toISOString() })
         .where(inArray(schema.kbPage.id, childIds));
 
       queue.push(...childIds);
     }
   } catch (error) {
-    console.error('cascadeKbPageVisibility error:', error);
-    throw new Error('Failed to cascade page visibility');
+    console.error('cascadeKbPagePlacement error:', error);
+    throw new Error('Failed to move child pages');
   }
 }
 
@@ -372,6 +394,7 @@ export async function getKbPageById(kbPageId: string): Promise<KbPageListRow | n
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(and(eq(schema.kbPage.id, kbPageId), isNull(schema.kbPage.deletedAt)))
       .limit(1);
 
@@ -390,6 +413,7 @@ export async function getKbPageByIdIncludingDeleted(kbPageId: string): Promise<K
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(eq(schema.kbPage.id, kbPageId))
       .limit(1);
 
@@ -450,6 +474,7 @@ export async function listKbPageTemplates(organizationId: string): Promise<KbPag
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(
         and(
           eq(schema.kbPage.organizationId, organizationId),
@@ -484,6 +509,11 @@ export async function updateKbPage(
       | 'coverImageUrl'
       | 'icon'
       | 'ownerId'
+      | 'spaceId'
+      | 'status'
+      | 'verifiedUntil'
+      | 'verifiedAt'
+      | 'verifiedBy'
       | 'updatedAt'
     >
   >
@@ -578,6 +608,36 @@ export async function listPublicKbPageSlugsForOrganization(
   }
 }
 
+/** Organization pages in a space whose verification ran out before `now`, oldest expiry first. */
+export async function listKbPagesWithExpiredVerification(
+  organizationId: string,
+  now: string = new Date().toISOString()
+): Promise<KbPageListRow[]> {
+  try {
+    return db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, organizationId),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, false),
+          isNull(schema.kbPage.deletedAt),
+          isNotNull(schema.kbPage.spaceId),
+          lt(schema.kbPage.verifiedUntil, now)
+        )
+      )
+      .orderBy(asc(schema.kbPage.verifiedUntil));
+  } catch (error) {
+    console.error('listKbPagesWithExpiredVerification error:', error);
+    throw new Error('Failed to list pages that need review');
+  }
+}
+
 export interface PublicKbPageView {
   id: string;
   slug: string;
@@ -598,7 +658,8 @@ export interface PublicKbPageView {
 
 export async function getPublicKbPageByOrgSiteAndSlug(
   siteName: string,
-  kbPageSlug: string
+  kbPageSlug: string,
+  scope: KbReaderScope
 ): Promise<PublicKbPageView | null> {
   try {
     const [row] = await db
@@ -624,10 +685,7 @@ export async function getPublicKbPageByOrgSiteAndSlug(
         and(
           eq(schema.organization.siteName, siteName),
           eq(schema.kbPage.slug, kbPageSlug),
-          eq(schema.kbPage.visibility, 'public'),
-          eq(schema.kbPage.origin, 'organization'),
-          eq(schema.kbPage.isTemplate, false),
-          isNull(schema.kbPage.deletedAt)
+          kbPageReadableByReaderCondition(scope)
         )
       )
       .limit(1);

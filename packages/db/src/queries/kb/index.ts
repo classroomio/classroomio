@@ -5,3 +5,5 @@ export * from './favorite';
 export * from './share';
 export * from './public-kb-page';
 export * from './kb-page-search';
+export * from './space';
+export * from './reader-scope';

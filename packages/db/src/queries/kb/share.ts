@@ -96,6 +96,7 @@ export async function listKbPagesSharedWithUser(organizationId: string, profileI
       .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
       .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
       .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
       .where(
         and(
           eq(schema.kbPage.organizationId, organizationId),

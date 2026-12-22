@@ -16,6 +16,7 @@
   import { orgApi } from '$features/org/api/org.svelte';
   import { kbApi } from '../api';
   import { buildPublicKbPageUrl } from '../utils/kb-page-public-url';
+  import { kbSpaceReaderLabelKey } from '../utils/kb-space-utils';
   import type { KbPageShareVisibility } from '../utils/types';
 
   type ShareGrant = {
@@ -30,6 +31,7 @@
     kbPageTitle?: string;
     ownerId?: string;
     visibility?: KbPageShareVisibility;
+    spaceId?: string | null;
     kbPageSlug?: string | null;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -41,6 +43,7 @@
     kbPageTitle = '',
     ownerId = '',
     visibility = 'private',
+    spaceId = null,
     kbPageSlug = null,
     open = $bindable(false),
     onOpenChange,
@@ -48,6 +51,7 @@
   }: Props = $props();
 
   let selectedVisibility = $state<KbPageShareVisibility>('private');
+  let selectedSpaceId = $state('');
   let slugValue = $state('');
   let savedSlug = $state<string | null>(null);
   let isSaving = $state(false);
@@ -63,15 +67,16 @@
     },
     {
       value: 'team' as const,
-      label: t.get('kb.share.team_label'),
-      description: t.get('kb.share.team_description', { orgName: $currentOrg.name })
-    },
-    {
-      value: 'public' as const,
-      label: t.get('kb.share.public_label'),
-      description: t.get('kb.share.public_description')
+      label: t.get('kb.share.space_label'),
+      description: t.get('kb.share.space_description')
     }
   ]);
+
+  const selectedSpace = $derived(kbApi.spaces.find((space) => space.id === selectedSpaceId) ?? null);
+  const showsOnHelpSite = $derived(
+    selectedVisibility === 'team' && Boolean(selectedSpace) && selectedSpace?.visibility !== 'team'
+  );
+  const canSave = $derived(selectedVisibility === 'private' || Boolean(selectedSpace));
 
   const availableMembers = $derived(
     orgApi.teamMembers.filter(
@@ -121,8 +126,9 @@
 
   async function handleSave() {
     isSaving = true;
-    const slug = selectedVisibility === 'public' ? slugValue.trim() || slugifyTitle(kbPageTitle) : undefined;
-    const updated = await kbApi.updateKbPageVisibility(kbPageId, selectedVisibility, slug);
+    const slug = showsOnHelpSite ? slugValue.trim() || slugifyTitle(kbPageTitle) : undefined;
+    const targetSpaceId = selectedVisibility === 'team' ? selectedSpaceId : undefined;
+    const updated = await kbApi.updateKbPageVisibility(kbPageId, selectedVisibility, targetSpaceId, slug);
 
     if (!updated) {
       isSaving = false;
@@ -168,6 +174,7 @@
     }
 
     selectedVisibility = visibility;
+    selectedSpaceId = spaceId ?? kbApi.spaces[0]?.id ?? '';
     savedSlug = kbPageSlug;
     slugValue = kbPageSlug ?? slugifyTitle(kbPageTitle);
     void orgApi.getOrgTeam();
@@ -268,7 +275,31 @@
       </div>
     {/if}
 
-    {#if selectedVisibility === 'public'}
+    {#if selectedVisibility === 'team'}
+      <div class="space-y-1">
+        <Label>{$t('kb.share.space_picker')}</Label>
+        <Select.Root type="single" bind:value={selectedSpaceId}>
+          <Select.Trigger class="h-9 w-full">
+            {#if selectedSpace}
+              <span>{selectedSpace.icon ?? '📁'} {selectedSpace.name}</span>
+              <span class="ui:text-muted-foreground ml-auto text-xs">
+                {$t(kbSpaceReaderLabelKey(selectedSpace.visibility))}
+              </span>
+            {:else}
+              {$t('kb.share.space_picker_empty')}
+            {/if}
+          </Select.Trigger>
+          <Select.Content>
+            {#each kbApi.spaces as space (space.id)}
+              <Select.Item value={space.id}>{space.icon ?? '📁'} {space.name}</Select.Item>
+            {/each}
+          </Select.Content>
+        </Select.Root>
+        <p class="ui:text-muted-foreground text-xs">{$t('kb.share.space_hint')}</p>
+      </div>
+    {/if}
+
+    {#if showsOnHelpSite}
       <div class="space-y-2 pb-2">
         <Label for="kb-page-public-slug">{$t('kb.share.public_slug_label')}</Label>
         <Input id="kb-page-public-slug" bind:value={slugValue} placeholder={slugifyTitle(kbPageTitle)} />
@@ -276,7 +307,7 @@
       </div>
     {/if}
 
-    {#if publicUrl}
+    {#if publicUrl && showsOnHelpSite}
       <div class="ui:bg-muted/30 flex items-center gap-2 rounded-lg border px-3 py-2">
         <p class="min-w-0 flex-1 truncate text-xs">{publicUrl}</p>
         <Button size="icon-sm" variant="secondary" onclick={handleCopyLink}>
@@ -287,7 +318,7 @@
 
     <Dialog.Footer>
       <Button variant="secondary" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
-      <Button loading={isSaving} onclick={handleSave}>{$t('kb.share.save')}</Button>
+      <Button loading={isSaving} disabled={!canSave} onclick={handleSave}>{$t('kb.share.save')}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

@@ -18,8 +18,20 @@ import {
   ZUpdateKbPageComment,
   ZUpdateKbPageCommentThread,
   ZUpdateKbPageVisibility,
-  ZKbSiteSettings
+  ZKbSiteSettings,
+  ZCreateKbSpace,
+  ZKbSpaceIdParam,
+  ZReorderKbSpaces,
+  ZUpdateKbPageOwner,
+  ZUpdateKbSpace,
+  ZVerifyKbPage
 } from '@cio/utils/validation/kb';
+import {
+  createKbSpaceService,
+  listKbSpacesService,
+  reorderKbSpacesService,
+  updateKbSpaceService
+} from '@api/services/kb/spaces';
 import { getKbSiteSettingsService, updateKbSiteSettingsService } from '@api/services/kb/site';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { importKbPageService } from '@api/services/kb/import';
@@ -54,7 +66,13 @@ import {
   unsetKbPageTemplateService,
   unfavoriteKbPageService,
   updateKbPageService,
-  updateKbPageVisibilityService
+  updateKbPageVisibilityService,
+  publishKbPageService,
+  unpublishKbPageService,
+  updateKbPageOwnerService,
+  verifyKbPageService,
+  removeKbPageVerificationService,
+  listKbPagesNeedingReviewService
 } from '@api/services/kb/kb';
 import { createAiKbPageCommentReviewService } from '@api/services/kb/ai-comments';
 import { convertKbPageToCourseService } from '@api/services/kb/convert-course';
@@ -238,6 +256,147 @@ export const kbRouter = new Hono()
         return c.json({ success: true, data }, 201);
       } catch (error) {
         return handleError(c, error, 'Failed to create page from course template');
+      }
+    }
+  )
+  .get('/spaces', authMiddleware, orgMemberMiddleware, async (c) => {
+    try {
+      const data = await listKbSpacesService(c.get('orgId')!, c.get('userRole')!);
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list spaces');
+    }
+  })
+  .post('/spaces', authMiddleware, orgMemberMiddleware, zValidator('json', ZCreateKbSpace), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const data = await createKbSpaceService(c.get('orgId')!, user.id, c.get('userRole')!, c.req.valid('json'));
+
+      return c.json({ success: true as const, data }, 201);
+    } catch (error) {
+      return handleError(c, error, 'Failed to create space');
+    }
+  })
+  .put('/spaces/order', authMiddleware, orgMemberMiddleware, zValidator('json', ZReorderKbSpaces), async (c) => {
+    try {
+      const data = await reorderKbSpacesService(c.get('orgId')!, c.get('userRole')!, c.req.valid('json'));
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to reorder spaces');
+    }
+  })
+  .put(
+    '/spaces/:spaceId',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbSpaceIdParam),
+    zValidator('json', ZUpdateKbSpace),
+    async (c) => {
+      try {
+        const { spaceId } = c.req.valid('param');
+        const data = await updateKbSpaceService(c.get('orgId')!, c.get('userRole')!, spaceId, c.req.valid('json'));
+
+        return c.json({ success: true as const, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to update space');
+      }
+    }
+  )
+  .get('/review', authMiddleware, orgMemberMiddleware, async (c) => {
+    try {
+      const data = await listKbPagesNeedingReviewService(c.get('orgId')!, c.get('userRole')!);
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list pages that need review');
+    }
+  })
+  .post('/:kbPageId/publish', authMiddleware, orgMemberMiddleware, zValidator('param', ZKbPageIdParam), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const { kbPageId } = c.req.valid('param');
+      const data = await publishKbPageService(c.get('orgId')!, user.id, c.get('userRole')!, kbPageId);
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to publish page');
+    }
+  })
+  .post('/:kbPageId/unpublish', authMiddleware, orgMemberMiddleware, zValidator('param', ZKbPageIdParam), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const { kbPageId } = c.req.valid('param');
+      const data = await unpublishKbPageService(c.get('orgId')!, user.id, c.get('userRole')!, kbPageId);
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to move page back to draft');
+    }
+  })
+  .put(
+    '/:kbPageId/owner',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    zValidator('json', ZUpdateKbPageOwner),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const { kbPageId } = c.req.valid('param');
+        const data = await updateKbPageOwnerService(
+          c.get('orgId')!,
+          user.id,
+          c.get('userRole')!,
+          kbPageId,
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true as const, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to change page owner');
+      }
+    }
+  )
+  .put(
+    '/:kbPageId/verification',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    zValidator('json', ZVerifyKbPage),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const { kbPageId } = c.req.valid('param');
+        const data = await verifyKbPageService(
+          c.get('orgId')!,
+          user.id,
+          c.get('userRole')!,
+          kbPageId,
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true as const, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to verify page');
+      }
+    }
+  )
+  .delete(
+    '/:kbPageId/verification',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const { kbPageId } = c.req.valid('param');
+        const data = await removeKbPageVerificationService(c.get('orgId')!, user.id, c.get('userRole')!, kbPageId);
+
+        return c.json({ success: true as const, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to remove page verification');
       }
     }
   )

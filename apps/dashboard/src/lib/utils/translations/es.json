@@ -10022,7 +10022,11 @@
       "copy_success": "Enlace copiado",
       "open": "Compartir",
       "save": "Guardar",
-      "team_label": "Organización"
+      "space_label": "En un espacio",
+      "space_description": "El espacio decide quién puede leer la página.",
+      "space_picker": "Espacio",
+      "space_picker_empty": "Elige un espacio",
+      "space_hint": "Una página movida de Privado a un espacio empieza como borrador."
     },
     "sidebar": {
       "footer": {
@@ -10032,7 +10036,15 @@
       "sections": {
         "organization": "Organización",
         "workspace": "Organización"
-      }
+      },
+      "all_pages": "Todas las páginas",
+      "needs_review": "Por revisar",
+      "help_site": "Sitio de ayuda",
+      "spaces": "Espacios",
+      "collapse": "Contraer",
+      "expand": "Expandir",
+      "add_inside": "Añadir una subpágina",
+      "private_empty": "Páginas que solo tú ves"
     },
     "tags": {
       "add": "Agregar etiqueta",
@@ -10051,6 +10063,87 @@
         "pinned": "Fijado"
       }
     },
-    "workspace_page_title": "Documentos"
+    "workspace_page_title": "Documentos",
+    "spaces": {
+      "new": "Nuevo espacio",
+      "options": "Opciones del espacio",
+      "who_can_read": "Quién puede leer",
+      "rename": "Renombrar",
+      "empty": "Aún no hay páginas",
+      "create_title": "Nuevo espacio",
+      "edit_title": "Ajustes del espacio",
+      "dialog_description": "Las páginas de un espacio heredan del espacio quién puede leerlas.",
+      "name_label": "Nombre",
+      "name_placeholder": "p. ej. Centro de ayuda",
+      "icon_label": "Icono del espacio",
+      "readers_label": "Quién puede leer",
+      "create": "Crear espacio",
+      "save_error": "No se pudo guardar el espacio",
+      "create_success": "Espacio creado",
+      "update_success": "Espacio actualizado",
+      "readers": {
+        "team": {
+          "label": "Solo el equipo",
+          "hint": "Administradores y tutores"
+        },
+        "members": {
+          "label": "Miembros",
+          "hint": "Cualquiera con cuenta en tu academia"
+        },
+        "anyone": {
+          "label": "Cualquiera",
+          "hint": "Publicado en tu sitio de ayuda"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Todas las páginas",
+        "review": "Por revisar",
+        "drafts": "Borradores"
+      },
+      "empty": {
+        "review_title": "Nada por revisar",
+        "review_body": "Las páginas aparecen aquí cuando su verificación caduca.",
+        "drafts_title": "Sin borradores",
+        "drafts_body": "Las páginas nuevas empiezan como borradores. Solo tu equipo las ve hasta que publiques.",
+        "all_title": "Aún no hay páginas",
+        "all_body": "Crea una página en un espacio para empezar."
+      },
+      "private_readers": "Solo tú"
+    },
+    "review": {
+      "reason_expired": "Verificación caducada {time}"
+    },
+    "properties": {
+      "draft": "Borrador",
+      "on_help_site": "En el sitio de ayuda",
+      "members_can_read": "Los miembros pueden leer",
+      "team_only": "Solo el equipo",
+      "owner": "Responsable",
+      "owner_fallback": "el responsable",
+      "owner_note": "Se pide al responsable que vuelva a verificar cuando caduque la verificación.",
+      "owner_error": "No se pudo cambiar el responsable",
+      "verified_until": "Verificada hasta el {date}",
+      "verification_expired": "Verificación caducada {time}",
+      "verify": "Verificar",
+      "verify_for": "Verificar esta página por",
+      "verify_30d": "30 días",
+      "verify_90d": "90 días",
+      "verify_180d": "6 meses",
+      "verify_remove": "Quitar verificación",
+      "verify_note": "Verificada indica a los lectores que la página está al día. Al caducar, pasa a Por revisar y se pide a {name} que la revise.",
+      "verify_error": "No se pudo actualizar la verificación"
+    },
+    "publish": {
+      "button": "Publicar",
+      "toast_site": "Publicada en tu sitio de ayuda",
+      "toast_members": "Publicada. Los miembros pueden leerla.",
+      "toast_team": "Publicada para tu equipo",
+      "error": "No se pudo publicar la página",
+      "move_to_draft": "Volver a borrador",
+      "unpublish_success": "Vuelta a borrador. Solo tu equipo puede verla.",
+      "unpublish_error": "No se pudo volver la página a borrador"
+    }
   }
 }

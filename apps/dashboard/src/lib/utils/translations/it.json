@@ -9909,7 +9909,11 @@
       "copy_success": "Collegamento copiato",
       "open": "Condividere",
       "save": "Salva",
-      "team_label": "Organizzazione"
+      "space_label": "In uno spazio",
+      "space_description": "Lo spazio decide chi può leggere la pagina.",
+      "space_picker": "Spazio",
+      "space_picker_empty": "Scegli uno spazio",
+      "space_hint": "Una pagina spostata da Privato a uno spazio inizia come bozza."
     },
     "sidebar": {
       "footer": {
@@ -9919,7 +9923,15 @@
       "sections": {
         "organization": "Organizzazione",
         "workspace": "Organizzazione"
-      }
+      },
+      "all_pages": "Tutte le pagine",
+      "needs_review": "Da rivedere",
+      "help_site": "Sito di assistenza",
+      "spaces": "Spazi",
+      "collapse": "Comprimi",
+      "expand": "Espandi",
+      "add_inside": "Aggiungi una sottopagina",
+      "private_empty": "Pagine visibili solo a te"
     },
     "tags": {
       "add": "Aggiungi etichetta",
@@ -9938,6 +9950,87 @@
         "pinned": "Appuntato"
       }
     },
-    "workspace_page_title": "Documenti"
+    "workspace_page_title": "Documenti",
+    "spaces": {
+      "new": "Nuovo spazio",
+      "options": "Opzioni spazio",
+      "who_can_read": "Chi può leggere",
+      "rename": "Rinomina",
+      "empty": "Ancora nessuna pagina",
+      "create_title": "Nuovo spazio",
+      "edit_title": "Impostazioni spazio",
+      "dialog_description": "Le pagine di uno spazio ereditano dallo spazio chi può leggerle.",
+      "name_label": "Nome",
+      "name_placeholder": "es. Centro assistenza",
+      "icon_label": "Icona spazio",
+      "readers_label": "Chi può leggere",
+      "create": "Crea spazio",
+      "save_error": "Impossibile salvare lo spazio",
+      "create_success": "Spazio creato",
+      "update_success": "Spazio aggiornato",
+      "readers": {
+        "team": {
+          "label": "Solo team",
+          "hint": "Admin e tutor"
+        },
+        "members": {
+          "label": "Membri",
+          "hint": "Chiunque abbia un account nella tua accademia"
+        },
+        "anyone": {
+          "label": "Chiunque",
+          "hint": "Pubblicato sul tuo sito di assistenza"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tutte le pagine",
+        "review": "Da rivedere",
+        "drafts": "Bozze"
+      },
+      "empty": {
+        "review_title": "Niente da rivedere",
+        "review_body": "Le pagine compaiono qui quando la verifica scade.",
+        "drafts_title": "Nessuna bozza",
+        "drafts_body": "Le nuove pagine iniziano come bozze. Solo il tuo team le vede finché non pubblichi.",
+        "all_title": "Ancora nessuna pagina",
+        "all_body": "Crea una pagina in uno spazio per iniziare."
+      },
+      "private_readers": "Solo tu"
+    },
+    "review": {
+      "reason_expired": "Verifica scaduta {time}"
+    },
+    "properties": {
+      "draft": "Bozza",
+      "on_help_site": "Sul sito di assistenza",
+      "members_can_read": "I membri possono leggere",
+      "team_only": "Solo team",
+      "owner": "Responsabile",
+      "owner_fallback": "il responsabile",
+      "owner_note": "Al responsabile viene chiesto di riverificare quando la verifica scade.",
+      "owner_error": "Impossibile cambiare il responsabile",
+      "verified_until": "Verificata fino al {date}",
+      "verification_expired": "Verifica scaduta {time}",
+      "verify": "Verifica",
+      "verify_for": "Verifica questa pagina per",
+      "verify_30d": "30 giorni",
+      "verify_90d": "90 giorni",
+      "verify_180d": "6 mesi",
+      "verify_remove": "Rimuovi verifica",
+      "verify_note": "Verificata indica ai lettori che la pagina è aggiornata. Alla scadenza passa in Da rivedere e a {name} viene chiesto di controllarla.",
+      "verify_error": "Impossibile aggiornare la verifica"
+    },
+    "publish": {
+      "button": "Pubblica",
+      "toast_site": "Pubblicata sul tuo sito di assistenza",
+      "toast_members": "Pubblicata. I membri possono leggerla.",
+      "toast_team": "Pubblicata per il tuo team",
+      "error": "Impossibile pubblicare la pagina",
+      "move_to_draft": "Riporta in bozza",
+      "unpublish_success": "Riportata in bozza. Solo il tuo team può vederla.",
+      "unpublish_error": "Impossibile riportare la pagina in bozza"
+    }
   }
 }

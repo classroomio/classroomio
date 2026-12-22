@@ -21,6 +21,24 @@ export type GetKbPageVersionHistoryRequest = (typeof classroomio.kb)[':kbPageId'
 export type RestoreKbPageVersionRequest =
   (typeof classroomio.kb)[':kbPageId']['versions'][':versionId']['restore']['$post'];
 
+export type ListKbSpacesRequest = typeof classroomio.kb.spaces.$get;
+export type CreateKbSpaceRequest = typeof classroomio.kb.spaces.$post;
+export type UpdateKbSpaceRequest = (typeof classroomio.kb.spaces)[':spaceId']['$put'];
+export type ReorderKbSpacesRequest = typeof classroomio.kb.spaces.order.$put;
+export type ListKbReviewRequest = typeof classroomio.kb.review.$get;
+export type PublishKbPageRequest = (typeof classroomio.kb)[':kbPageId']['publish']['$post'];
+export type UnpublishKbPageRequest = (typeof classroomio.kb)[':kbPageId']['unpublish']['$post'];
+export type UpdateKbPageOwnerRequest = (typeof classroomio.kb)[':kbPageId']['owner']['$put'];
+export type VerifyKbPageRequest = (typeof classroomio.kb)[':kbPageId']['verification']['$put'];
+export type RemoveKbPageVerificationRequest = (typeof classroomio.kb)[':kbPageId']['verification']['$delete'];
+
+export type KbSpace = Extract<InferResponseType<ListKbSpacesRequest>, { success: true }>['data'][number];
+export type KbSpaceVisibility = KbSpace['visibility'];
+export type KbReviewPage = Extract<InferResponseType<ListKbReviewRequest>, { success: true }>['data'][number];
+export type KbPageReviewReason = KbReviewPage['reasons'][number];
+export type KbPageStatus = 'draft' | 'published';
+export type KbPageVerificationDuration = '30d' | '90d' | '180d';
+
 export type ListKbPageTemplatesRequest = (typeof classroomio.kb)['templates']['$get'];
 export type CreateKbPageFromTemplateRequest = (typeof classroomio.kb)['from-template']['$post'];
 export type CreateKbPageFromCourseTemplateRequest = (typeof classroomio.kb)['from-course-template']['$post'];
@@ -54,7 +72,7 @@ export type RemoveKbPagePlacementRequest = KbPageBlocksRoute['placements'][':pla
 
 export type KbPageTemplates = Extract<InferResponseType<ListKbPageTemplatesRequest>, { success: true }>['data'];
 
-export type KbPageShareVisibility = 'private' | 'team' | 'public';
+export type KbPageShareVisibility = 'private' | 'team';
 export type KbPageListScope = 'mine' | 'team' | 'all';
 
 export type KbPageVersionHistoryItem = Extract<

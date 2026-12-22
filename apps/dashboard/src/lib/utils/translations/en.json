@@ -9941,7 +9941,6 @@
       "visibility_private": "Private · only visible to you",
       "visibility_shared_with_you": "Private · shared with you",
       "visibility_team": "Organization · visible to admins and tutors",
-      "visibility_public": "Public · on your academy site",
       "public_views": "{count, plural, one {# public page view} other {# public page views}}",
       "icon_picker": {
         "search": "Search emoji",
@@ -10160,7 +10159,15 @@
       "footer": {
         "templates": "Templates",
         "trash": "Trash"
-      }
+      },
+      "all_pages": "All pages",
+      "needs_review": "Needs review",
+      "help_site": "Help site",
+      "spaces": "Spaces",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "add_inside": "Add a page inside",
+      "private_empty": "Pages only you can see"
     },
     "trash": {
       "title": "Trash",
@@ -10184,10 +10191,6 @@
       "description": "Choose who on your team can access this page.",
       "private_label": "Only you",
       "private_description": "Only you can view and edit this page.",
-      "team_label": "Organization",
-      "team_description": "All admins and tutors in {orgName} can view and collaborate on this page.",
-      "public_label": "Anyone with the link",
-      "public_description": "Anyone with the link can view this page. It will appear on your public academy site.",
       "public_slug_label": "Public link slug",
       "public_slug_hint": "Used in the public URL for this page.",
       "copy_success": "Link copied",
@@ -10199,7 +10202,12 @@
       "save_error": "Could not update sharing.",
       "people_heading": "People with access",
       "permission_read": "Can view",
-      "permission_write": "Can edit"
+      "permission_write": "Can edit",
+      "space_label": "In a space",
+      "space_description": "The space decides who can read the page.",
+      "space_picker": "Space",
+      "space_picker_empty": "Pick a space",
+      "space_hint": "A page moved into a space from Private starts as a draft."
     },
     "public": {
       "outline": "Pages",
@@ -10312,6 +10320,87 @@
         "popular_searches_placeholder": "Refunds, Certificates, Reset password",
         "support_url_placeholder": "mailto:support@example.com"
       }
+    },
+    "spaces": {
+      "new": "New space",
+      "options": "Space options",
+      "who_can_read": "Who can read",
+      "rename": "Rename",
+      "empty": "No pages yet",
+      "create_title": "New space",
+      "edit_title": "Space settings",
+      "dialog_description": "Pages in a space inherit who can read them from the space.",
+      "name_label": "Name",
+      "name_placeholder": "e.g. Help center",
+      "icon_label": "Space icon",
+      "readers_label": "Who can read",
+      "create": "Create space",
+      "save_error": "Could not save the space",
+      "create_success": "Space created",
+      "update_success": "Space updated",
+      "readers": {
+        "team": {
+          "label": "Team only",
+          "hint": "Admins and tutors"
+        },
+        "members": {
+          "label": "Members",
+          "hint": "Anyone with an account in your academy"
+        },
+        "anyone": {
+          "label": "Anyone",
+          "hint": "Published on your help site"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "All pages",
+        "review": "Needs review",
+        "drafts": "Drafts"
+      },
+      "empty": {
+        "review_title": "Nothing needs review",
+        "review_body": "Pages show up here when their verification expires.",
+        "drafts_title": "No drafts",
+        "drafts_body": "New pages start as drafts. Only your team can see them until you publish.",
+        "all_title": "No pages yet",
+        "all_body": "Create a page in a space to get started."
+      },
+      "private_readers": "Only you"
+    },
+    "review": {
+      "reason_expired": "Verification expired {time}"
+    },
+    "properties": {
+      "draft": "Draft",
+      "on_help_site": "On help site",
+      "members_can_read": "Members can read",
+      "team_only": "Team only",
+      "owner": "Owner",
+      "owner_fallback": "the owner",
+      "owner_note": "The owner is asked to re-verify when verification expires.",
+      "owner_error": "Could not change the owner",
+      "verified_until": "Verified until {date}",
+      "verification_expired": "Verification expired {time}",
+      "verify": "Verify",
+      "verify_for": "Verify this page for",
+      "verify_30d": "30 days",
+      "verify_90d": "90 days",
+      "verify_180d": "6 months",
+      "verify_remove": "Remove verification",
+      "verify_note": "Verified tells readers this page is current. When it expires, the page goes to Needs review and {name} is asked to check it.",
+      "verify_error": "Could not update verification"
+    },
+    "publish": {
+      "button": "Publish",
+      "toast_site": "Published to your help site",
+      "toast_members": "Published. Members can read it.",
+      "toast_team": "Published to your team",
+      "error": "Could not publish the page",
+      "move_to_draft": "Move back to draft",
+      "unpublish_success": "Moved back to draft. Only your team can see it.",
+      "unpublish_error": "Could not move the page back to draft"
     }
   }
 }

@@ -4,8 +4,6 @@
   import { onMount } from 'svelte';
   import { Empty } from '@cio/ui/custom/empty';
   import { Button } from '@cio/ui/base/button';
-  import PlusIcon from '@lucide/svelte/icons/plus';
-  import FileTextIcon from '@lucide/svelte/icons/file-text';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -13,6 +11,9 @@
   import { kbApi } from '../api';
   import KbPageSearchModal from '../components/kb-page-search-modal.svelte';
   import KbPageEditorPage from './kb-page-editor-page.svelte';
+  import KbPagesList from '../components/kb-pages-list.svelte';
+  import { parseKbPagesTab } from '../utils/kb-space-utils';
+  import { page } from '$app/state';
   import KbPageTemplatesPage from './kb-page-templates-page.svelte';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
 
@@ -24,24 +25,14 @@
   }
 
   let { kbPageId = null, mode = 'workspace' }: Props = $props();
-  let isCreating = $state(false);
-  let hasCheckedRedirect = $state(false);
   let showSearchModal = $state(false);
-
-  const privateRootKbPages = $derived(
-    kbApi.sidebarKbPages.filter(
-      (kbPage) => kbPage.ownerId === $profile.id && !kbPage.parentId && kbPage.visibility === 'private'
-    )
-  );
 
   function kbPageHref(targetKbPageId: string) {
     return resolve(`${$currentOrgPath}/kb/${targetKbPageId}`, {});
   }
 
   async function handleCreateKbPage() {
-    isCreating = true;
     const kbPage = await kbApi.createOrganizationKbPage(t.get('kb.org.new_page_title'));
-    isCreating = false;
 
     if (!kbPage) {
       return;
@@ -79,20 +70,6 @@
     if (mode === 'trash') {
       kbApi.listTrash();
     }
-  });
-
-  $effect(() => {
-    if (mode !== 'workspace' || kbPageId || kbApi.isLoading || hasCheckedRedirect) {
-      return;
-    }
-
-    if (privateRootKbPages.length === 0) {
-      hasCheckedRedirect = true;
-      return;
-    }
-
-    hasCheckedRedirect = true;
-    void goto(kbPageHref(privateRootKbPages[0].id));
   });
 
   onMount(() => {
@@ -155,23 +132,8 @@
       <KbPageTemplatesPage />
     {:else if kbPageId}
       <KbPageEditorPage {kbPageId} />
-    {:else if kbApi.isLoading}
-      <div class="ui:text-muted-foreground flex flex-1 items-center justify-center text-sm">
-        {$t('kb.editor.loading')}
-      </div>
     {:else}
-      <div class="flex flex-1 items-center justify-center p-6">
-        <Empty
-          title={$t('kb.workspace.empty_title')}
-          description={$t('kb.workspace.empty_description')}
-          icon={FileTextIcon}
-        >
-          <Button loading={isCreating} onclick={handleCreateKbPage}>
-            <PlusIcon size={16} />
-            {$t('kb.workspace.create_page')}
-          </Button>
-        </Empty>
-      </div>
+      <KbPagesList tab={parseKbPagesTab(page.url.searchParams.get('tab'))} />
     {/if}
   </section>
 </div>

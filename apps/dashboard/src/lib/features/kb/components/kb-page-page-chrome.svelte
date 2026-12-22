@@ -24,6 +24,7 @@
     isSavingCover?: boolean;
     actions?: Snippet;
     meta?: Snippet;
+    properties?: Snippet;
     children?: Snippet;
     onTitleInput?: (event: Event) => void;
     onTitleKeydown?: (event: KeyboardEvent) => void;
@@ -44,6 +45,7 @@
     isSavingCover = false,
     actions,
     meta,
+    properties,
     children,
     onTitleInput,
     onTitleKeydown,
@@ -59,11 +61,9 @@
   const visibilityLabel = $derived(
     visibility === 'team'
       ? t.get('kb.page.visibility_team')
-      : visibility === 'public'
-        ? t.get('kb.page.visibility_public')
-        : canWrite
-          ? t.get('kb.page.visibility_private')
-          : t.get('kb.page.visibility_shared_with_you')
+      : canWrite
+        ? t.get('kb.page.visibility_private')
+        : t.get('kb.page.visibility_shared_with_you')
   );
 
   const defaultCover = $derived(pickDefaultKbPageCover(kbPageId));
@@ -180,14 +180,18 @@
       onkeydown={onTitleKeydown}
     ></textarea>
 
-    <p class="ui:text-muted-foreground mt-3 flex items-center gap-2 text-xs">
-      <UserAvatar class="size-4" />
-      {#if updatedAt}
-        <span>{$t('kb.page.updated_ago', { time: calDateDiff(updatedAt) })}</span>
-        <span aria-hidden="true">·</span>
-      {/if}
-      <span>{visibilityLabel}</span>
-    </p>
+    {#if properties}
+      <div class="mt-2">{@render properties()}</div>
+    {:else}
+      <p class="ui:text-muted-foreground mt-3 flex items-center gap-2 text-xs">
+        <UserAvatar class="size-4" />
+        {#if updatedAt}
+          <span>{$t('kb.page.updated_ago', { time: calDateDiff(updatedAt) })}</span>
+          <span aria-hidden="true">·</span>
+        {/if}
+        <span>{visibilityLabel}</span>
+      </p>
+    {/if}
 
     {#if meta}
       <div class="mt-4 flex flex-col gap-3">

@@ -5,6 +5,27 @@ import { searchPublicKbPages } from '@cio/db/queries/kb/kb-page-search';
 import { isFreeLandingPageTheme } from '@cio/utils/constants';
 import { hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { normalizeKbSiteSettings, type TKbSiteSettings } from '@cio/utils/validation/kb';
+import type { KbReaderScope } from '@cio/db/queries/kb';
+import { resolveKbSiteReaderScope } from './access';
+
+/** The caller's organization roles from the session, keyed by organization id. Empty for anonymous readers. */
+export type KbReaderOrgRoles = Record<string, number> | undefined;
+
+/**
+ * The help-site reader scope for a site: a signed-in member of the site's organization reads member pages,
+ * everyone else reads public pages only. Returns null when the site does not exist.
+ */
+export async function resolveKbSiteReader(
+  siteName: string,
+  orgRoles: KbReaderOrgRoles
+): Promise<{ organizationId: string; scope: KbReaderScope } | null> {
+  const organizationId = await getOrganizationIdBySiteName(siteName);
+  if (!organizationId) {
+    return null;
+  }
+
+  return { organizationId, scope: resolveKbSiteReaderScope(orgRoles?.[organizationId]) };
+}
 
 export async function getKbSiteSettingsService(organizationId: string): Promise<TKbSiteSettings> {
   const organization = await getOrganizationById(organizationId);
@@ -38,8 +59,13 @@ export async function updateKbSiteSettingsService(organizationId: string, data: 
   return normalizeKbSiteSettings(updated.settings?.kb?.site);
 }
 
-export async function getPublicKbSiteService(siteName: string) {
-  const site = await getPublicKbSiteByOrgSiteName(siteName);
+export async function getPublicKbSiteService(siteName: string, orgRoles: KbReaderOrgRoles) {
+  const reader = await resolveKbSiteReader(siteName, orgRoles);
+  if (!reader) {
+    return null;
+  }
+
+  const site = await getPublicKbSiteByOrgSiteName(siteName, reader.scope);
   if (!site) {
     return null;
   }
@@ -53,15 +79,22 @@ export async function getPublicKbSiteService(siteName: string) {
     landingTheme: site.org.landingTheme
   };
 
-  return { org, settings, pages: site.pages };
+  return {
+    org,
+    settings,
+    pages: site.pages,
+    spaces: site.spaces,
+    readerScope: site.readerScope,
+    hiddenMemberPageCount: site.hiddenMemberPageCount
+  };
 }
 
-/** Searches an academy's public pages. Unknown sites return no results rather than an error. */
-export async function searchPublicKbSiteService(siteName: string, query: string) {
-  const organizationId = await getOrganizationIdBySiteName(siteName);
-  if (!organizationId) {
+/** Searches the pages the reader may see on an academy's help site. Unknown sites return no results. */
+export async function searchPublicKbSiteService(siteName: string, query: string, orgRoles: KbReaderOrgRoles) {
+  const reader = await resolveKbSiteReader(siteName, orgRoles);
+  if (!reader) {
     return [];
   }
 
-  return searchPublicKbPages(organizationId, query);
+  return searchPublicKbPages(reader.organizationId, query, reader.scope);
 }

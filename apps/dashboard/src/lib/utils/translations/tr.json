@@ -9900,7 +9900,11 @@
       "cancel": "İptal",
       "copy_success": "Bağlantı kopyalandı",
       "save": "Kaydet",
-      "team_label": "Kuruluş"
+      "space_label": "Bir alanda",
+      "space_description": "Sayfayı kimin okuyabileceğine alan karar verir.",
+      "space_picker": "Alan",
+      "space_picker_empty": "Bir alan seç",
+      "space_hint": "Özel'den bir alana taşınan sayfa taslak olarak başlar."
     },
     "sidebar": {
       "footer": {
@@ -9910,7 +9914,15 @@
       "sections": {
         "organization": "Kuruluş",
         "workspace": "Kuruluş"
-      }
+      },
+      "all_pages": "Tüm sayfalar",
+      "needs_review": "İnceleme gerekli",
+      "help_site": "Yardım sitesi",
+      "spaces": "Alanlar",
+      "collapse": "Daralt",
+      "expand": "Genişlet",
+      "add_inside": "Alt sayfa ekle",
+      "private_empty": "Yalnızca senin gördüğün sayfalar"
     },
     "tags": {
       "add": "Etiket ekle",
@@ -9923,6 +9935,87 @@
     },
     "trash": {
       "restore": "Geri Yükle"
+    },
+    "spaces": {
+      "new": "Yeni alan",
+      "options": "Alan seçenekleri",
+      "who_can_read": "Kimler okuyabilir",
+      "rename": "Yeniden adlandır",
+      "empty": "Henüz sayfa yok",
+      "create_title": "Yeni alan",
+      "edit_title": "Alan ayarları",
+      "dialog_description": "Bir alandaki sayfalar okuma iznini alandan devralır.",
+      "name_label": "Ad",
+      "name_placeholder": "ör. Yardım merkezi",
+      "icon_label": "Alan simgesi",
+      "readers_label": "Kimler okuyabilir",
+      "create": "Alan oluştur",
+      "save_error": "Alan kaydedilemedi",
+      "create_success": "Alan oluşturuldu",
+      "update_success": "Alan güncellendi",
+      "readers": {
+        "team": {
+          "label": "Yalnızca ekip",
+          "hint": "Yöneticiler ve eğitmenler"
+        },
+        "members": {
+          "label": "Üyeler",
+          "hint": "Akademinde hesabı olan herkes"
+        },
+        "anyone": {
+          "label": "Herkes",
+          "hint": "Yardım sitende yayınlanır"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tüm sayfalar",
+        "review": "İnceleme gerekli",
+        "drafts": "Taslaklar"
+      },
+      "empty": {
+        "review_title": "İncelenecek bir şey yok",
+        "review_body": "Doğrulaması sona eren sayfalar burada görünür.",
+        "drafts_title": "Taslak yok",
+        "drafts_body": "Yeni sayfalar taslak olarak başlar. Yayınlayana kadar yalnızca ekibin görür.",
+        "all_title": "Henüz sayfa yok",
+        "all_body": "Başlamak için bir alanda sayfa oluştur."
+      },
+      "private_readers": "Yalnızca sen"
+    },
+    "review": {
+      "reason_expired": "Doğrulama sona erdi {time}"
+    },
+    "properties": {
+      "draft": "Taslak",
+      "on_help_site": "Yardım sitesinde",
+      "members_can_read": "Üyeler okuyabilir",
+      "team_only": "Yalnızca ekip",
+      "owner": "Sahip",
+      "owner_fallback": "sahibi",
+      "owner_note": "Doğrulama sona erdiğinde sahibinden yeniden doğrulaması istenir.",
+      "owner_error": "Sahip değiştirilemedi",
+      "verified_until": "{date} tarihine kadar doğrulandı",
+      "verification_expired": "Doğrulama sona erdi {time}",
+      "verify": "Doğrula",
+      "verify_for": "Bu sayfayı doğrulama süresi",
+      "verify_30d": "30 gün",
+      "verify_90d": "90 gün",
+      "verify_180d": "6 ay",
+      "verify_remove": "Doğrulamayı kaldır",
+      "verify_note": "Doğrulandı, okuyuculara sayfanın güncel olduğunu gösterir. Süresi dolunca sayfa İnceleme gerekli'ye taşınır ve {name} kontrol etmesi istenir.",
+      "verify_error": "Doğrulama güncellenemedi"
+    },
+    "publish": {
+      "button": "Yayınla",
+      "toast_site": "Yardım sitende yayınlandı",
+      "toast_members": "Yayınlandı. Üyeler okuyabilir.",
+      "toast_team": "Ekibin için yayınlandı",
+      "error": "Sayfa yayınlanamadı",
+      "move_to_draft": "Taslağa geri al",
+      "unpublish_success": "Taslağa geri alındı. Yalnızca ekibin görebilir.",
+      "unpublish_error": "Sayfa taslağa geri alınamadı"
     }
   }
 }

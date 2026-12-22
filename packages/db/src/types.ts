@@ -367,3 +367,7 @@ export type TKbPageShare = typeof schema.kbPageShare.$inferSelect;
 export type TNewKbPageShare = typeof schema.kbPageShare.$inferInsert;
 export type TKbPageSharePermission = (typeof schema.kbPageSharePermission.enumValues)[number];
 export type TKbPageOrigin = (typeof schema.kbPageOrigin.enumValues)[number];
+export type TKbSpace = typeof schema.kbSpace.$inferSelect;
+export type TNewKbSpace = typeof schema.kbSpace.$inferInsert;
+export type TKbSpaceVisibility = (typeof schema.kbSpaceVisibility.enumValues)[number];
+export type TKbPageStatus = (typeof schema.kbPageStatus.enumValues)[number];

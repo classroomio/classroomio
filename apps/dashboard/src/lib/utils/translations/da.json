@@ -10021,7 +10021,11 @@
       "copy_success": "Linket er kopieret",
       "open": "Del",
       "save": "Gem",
-      "team_label": "Organisation"
+      "space_label": "I et område",
+      "space_description": "Området bestemmer, hvem der kan læse siden.",
+      "space_picker": "Område",
+      "space_picker_empty": "Vælg et område",
+      "space_hint": "En side flyttet fra Privat til et område starter som kladde."
     },
     "sidebar": {
       "footer": {
@@ -10031,7 +10035,15 @@
       "sections": {
         "organization": "Organisation",
         "workspace": "Organisation"
-      }
+      },
+      "all_pages": "Alle sider",
+      "needs_review": "Skal gennemgås",
+      "help_site": "Hjælpeside",
+      "spaces": "Områder",
+      "collapse": "Skjul",
+      "expand": "Udvid",
+      "add_inside": "Tilføj en underside",
+      "private_empty": "Sider kun du kan se"
     },
     "tags": {
       "add": "Tilføj tag",
@@ -10050,6 +10062,87 @@
         "pinned": "Fastgjort"
       }
     },
-    "workspace_page_title": "Dokumenter"
+    "workspace_page_title": "Dokumenter",
+    "spaces": {
+      "new": "Nyt område",
+      "options": "Områdeindstillinger",
+      "who_can_read": "Hvem kan læse",
+      "rename": "Omdøb",
+      "empty": "Ingen sider endnu",
+      "create_title": "Nyt område",
+      "edit_title": "Områdeindstillinger",
+      "dialog_description": "Sider i et område arver læseadgang fra området.",
+      "name_label": "Navn",
+      "name_placeholder": "f.eks. Hjælpecenter",
+      "icon_label": "Områdeikon",
+      "readers_label": "Hvem kan læse",
+      "create": "Opret område",
+      "save_error": "Området kunne ikke gemmes",
+      "create_success": "Område oprettet",
+      "update_success": "Område opdateret",
+      "readers": {
+        "team": {
+          "label": "Kun team",
+          "hint": "Administratorer og undervisere"
+        },
+        "members": {
+          "label": "Medlemmer",
+          "hint": "Alle med en konto i dit akademi"
+        },
+        "anyone": {
+          "label": "Alle",
+          "hint": "Udgivet på din hjælpeside"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Alle sider",
+        "review": "Skal gennemgås",
+        "drafts": "Kladder"
+      },
+      "empty": {
+        "review_title": "Intet skal gennemgås",
+        "review_body": "Sider vises her, når deres verificering udløber.",
+        "drafts_title": "Ingen kladder",
+        "drafts_body": "Nye sider starter som kladder. Kun dit team kan se dem, indtil du udgiver.",
+        "all_title": "Ingen sider endnu",
+        "all_body": "Opret en side i et område for at komme i gang."
+      },
+      "private_readers": "Kun dig"
+    },
+    "review": {
+      "reason_expired": "Verificering udløb {time}"
+    },
+    "properties": {
+      "draft": "Kladde",
+      "on_help_site": "På hjælpesiden",
+      "members_can_read": "Medlemmer kan læse",
+      "team_only": "Kun team",
+      "owner": "Ejer",
+      "owner_fallback": "ejeren",
+      "owner_note": "Ejeren bliver bedt om at verificere igen, når verificeringen udløber.",
+      "owner_error": "Ejeren kunne ikke ændres",
+      "verified_until": "Verificeret til {date}",
+      "verification_expired": "Verificering udløb {time}",
+      "verify": "Verificer",
+      "verify_for": "Verificer siden i",
+      "verify_30d": "30 dage",
+      "verify_90d": "90 dage",
+      "verify_180d": "6 måneder",
+      "verify_remove": "Fjern verificering",
+      "verify_note": "Verificeret fortæller læsere, at siden er aktuel. Når det udløber, flyttes siden til Skal gennemgås, og {name} bliver bedt om at tjekke den.",
+      "verify_error": "Verificeringen kunne ikke opdateres"
+    },
+    "publish": {
+      "button": "Udgiv",
+      "toast_site": "Udgivet på din hjælpeside",
+      "toast_members": "Udgivet. Medlemmer kan læse den.",
+      "toast_team": "Udgivet til dit team",
+      "error": "Siden kunne ikke udgives",
+      "move_to_draft": "Flyt tilbage til kladde",
+      "unpublish_success": "Flyttet tilbage til kladde. Kun dit team kan se den.",
+      "unpublish_error": "Siden kunne ikke flyttes tilbage til kladde"
+    }
   }
 }

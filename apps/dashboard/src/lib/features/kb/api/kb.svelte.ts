@@ -42,13 +42,29 @@ import type {
   GetKbPageSharesRequest,
   ReplaceKbPageSharesRequest,
   CreateKbPageFromCourseTemplateRequest,
-  KbPageResponseData
+  KbPageResponseData,
+  KbSpace,
+  KbSpaceVisibility,
+  KbReviewPage,
+  KbPageVerificationDuration,
+  ListKbSpacesRequest,
+  CreateKbSpaceRequest,
+  UpdateKbSpaceRequest,
+  ListKbReviewRequest,
+  PublishKbPageRequest,
+  UnpublishKbPageRequest,
+  UpdateKbPageOwnerRequest,
+  VerifyKbPageRequest,
+  RemoveKbPageVerificationRequest
 } from '../utils/types';
 
 class KbApi extends BaseApiWithErrors {
   kbPages = $state<KbPageListItem[]>([]);
   sidebarKbPages = $state<SidebarKbPageItem[]>([]);
   isSidebarLoaded = $state(false);
+  spaces = $state<KbSpace[]>([]);
+  reviewKbPages = $state<KbReviewPage[]>([]);
+  isReviewLoaded = $state(false);
   trashedKbPages = $state<TrashedKbPageItem[]>([]);
   templates = $state<KbPageTemplates>([]);
   usage = $state<KbPageUsage | null>(null);
@@ -218,7 +234,7 @@ class KbApi extends BaseApiWithErrors {
     return kbPage;
   }
 
-  async createOrganizationKbPage(title: string, parentId?: string | null) {
+  async createOrganizationKbPage(title: string, parentId?: string | null, spaceId?: string | null) {
     const org = get(currentOrg);
     if (!org.id) return null;
 
@@ -232,7 +248,8 @@ class KbApi extends BaseApiWithErrors {
             title,
             content: '',
             origin: 'organization',
-            ...(parentId ? { parentId } : {})
+            ...(parentId ? { parentId } : {}),
+            ...(spaceId && !parentId ? { spaceId } : {})
           }
         }),
       onSuccess: (result) => {
@@ -385,14 +402,14 @@ class KbApi extends BaseApiWithErrors {
     return tags;
   }
 
-  async updateKbPageVisibility(kbPageId: string, visibility: 'private' | 'team' | 'public', slug?: string) {
+  async updateKbPageVisibility(kbPageId: string, visibility: 'private' | 'team', spaceId?: string, slug?: string) {
     let updated = null as KbPageResponseData<UpdateKbPageVisibilityRequest> | null;
 
     await this.execute<UpdateKbPageVisibilityRequest>({
       requestFn: () =>
         classroomio.kb[':kbPageId'].visibility.$put({
           param: { kbPageId },
-          json: { visibility, ...(slug ? { slug } : {}) }
+          json: { visibility, ...(spaceId ? { spaceId } : {}), ...(slug ? { slug } : {}) }
         }),
       onSuccess: (result) => {
         updated = result.data ?? null;
@@ -607,6 +624,150 @@ class KbApi extends BaseApiWithErrors {
     });
 
     return restored;
+  }
+
+  async listSpaces() {
+    await this.execute<ListKbSpacesRequest>({
+      requestFn: () => classroomio.kb.spaces.$get(),
+      onSuccess: (result) => {
+        this.spaces = result.data;
+      },
+      logContext: 'listKbSpaces'
+    });
+  }
+
+  async createSpace(fields: { name: string; icon?: string | null; visibility: KbSpaceVisibility }) {
+    let created = null as KbSpace | null;
+
+    await this.execute<CreateKbSpaceRequest>({
+      requestFn: () => classroomio.kb.spaces.$post({ json: fields }),
+      onSuccess: (result) => {
+        created = result.data;
+        this.spaces = [...this.spaces, result.data];
+      },
+      logContext: 'createKbSpace'
+    });
+
+    return created;
+  }
+
+  async updateSpace(spaceId: string, fields: { name?: string; icon?: string | null; visibility?: KbSpaceVisibility }) {
+    let updated = null as KbSpace | null;
+
+    await this.execute<UpdateKbSpaceRequest>({
+      requestFn: () => classroomio.kb.spaces[':spaceId'].$put({ param: { spaceId }, json: fields }),
+      onSuccess: (result) => {
+        updated = result.data;
+        this.spaces = this.spaces.map((space) => (space.id === spaceId ? result.data : space));
+      },
+      logContext: 'updateKbSpace'
+    });
+
+    if (updated) {
+      void this.listSidebar();
+    }
+
+    return updated;
+  }
+
+  async listReview() {
+    await this.execute<ListKbReviewRequest>({
+      requestFn: () => classroomio.kb.review.$get(),
+      onSuccess: (result) => {
+        this.reviewKbPages = result.data;
+      },
+      logContext: 'listKbReview',
+      onError: () => {
+        this.reviewKbPages = [];
+      }
+    });
+    this.isReviewLoaded = true;
+  }
+
+  /** Re-reads the lists that show status, owner and verification after a page changes. */
+  private refreshPageLists() {
+    void this.listSidebar();
+    void this.listReview();
+  }
+
+  async publishKbPage(kbPageId: string) {
+    let published = null as KbPageResponseData<PublishKbPageRequest> | null;
+
+    await this.execute<PublishKbPageRequest>({
+      requestFn: () => classroomio.kb[':kbPageId'].publish.$post({ param: { kbPageId } }),
+      onSuccess: (result) => {
+        published = result.data;
+      },
+      logContext: 'publishKbPage'
+    });
+
+    if (published) this.refreshPageLists();
+
+    return published;
+  }
+
+  async unpublishKbPage(kbPageId: string) {
+    let drafted = null as KbPageResponseData<UnpublishKbPageRequest> | null;
+
+    await this.execute<UnpublishKbPageRequest>({
+      requestFn: () => classroomio.kb[':kbPageId'].unpublish.$post({ param: { kbPageId } }),
+      onSuccess: (result) => {
+        drafted = result.data;
+      },
+      logContext: 'unpublishKbPage'
+    });
+
+    if (drafted) this.refreshPageLists();
+
+    return drafted;
+  }
+
+  async updateKbPageOwner(kbPageId: string, ownerId: string) {
+    let updated = null as KbPageResponseData<UpdateKbPageOwnerRequest> | null;
+
+    await this.execute<UpdateKbPageOwnerRequest>({
+      requestFn: () => classroomio.kb[':kbPageId'].owner.$put({ param: { kbPageId }, json: { ownerId } }),
+      onSuccess: (result) => {
+        updated = result.data;
+      },
+      logContext: 'updateKbPageOwner'
+    });
+
+    if (updated) this.refreshPageLists();
+
+    return updated;
+  }
+
+  async verifyKbPage(kbPageId: string, duration: KbPageVerificationDuration) {
+    let verified = null as KbPageResponseData<VerifyKbPageRequest> | null;
+
+    await this.execute<VerifyKbPageRequest>({
+      requestFn: () => classroomio.kb[':kbPageId'].verification.$put({ param: { kbPageId }, json: { duration } }),
+      onSuccess: (result) => {
+        verified = result.data;
+      },
+      logContext: 'verifyKbPage'
+    });
+
+    if (verified) this.refreshPageLists();
+
+    return verified;
+  }
+
+  async removeKbPageVerification(kbPageId: string) {
+    let updated = null as KbPageResponseData<RemoveKbPageVerificationRequest> | null;
+
+    await this.execute<RemoveKbPageVerificationRequest>({
+      requestFn: () => classroomio.kb[':kbPageId'].verification.$delete({ param: { kbPageId } }),
+      onSuccess: (result) => {
+        updated = result.data;
+      },
+      logContext: 'removeKbPageVerification'
+    });
+
+    if (updated) this.refreshPageLists();
+
+    return updated;
   }
 }
 

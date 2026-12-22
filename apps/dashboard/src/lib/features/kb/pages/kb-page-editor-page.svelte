@@ -53,6 +53,10 @@
   import KbPageBlockSurface from '../components/kb-page-block-surface.svelte';
   import KbPageSubpages from '../components/kb-page-subpages.svelte';
   import KbPagePageChrome from '../components/kb-page-page-chrome.svelte';
+  import KbPageProperties from '../components/kb-page-properties.svelte';
+  import LockIcon from '@lucide/svelte/icons/lock';
+  import { isOrgTeamMember } from '$lib/utils/store/org';
+  import { kbPublishToastKey } from '../utils/kb-space-utils';
   import { KB_PAGE_COMMENTS_PANEL_ID, toggleKbPageCommentsPanel } from '../panel';
   import { kbPageCommentsBridge } from '../utils/kb-page-comments-bridge.svelte';
   import {
@@ -67,7 +71,7 @@
   import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
-  import type { KbPageCommentThread, KbPageShareVisibility } from '../utils/types';
+  import type { KbPageCommentThread, KbPageDetail, KbPageShareVisibility } from '../utils/types';
 
   interface Props {
     kbPageId: string;
@@ -86,6 +90,8 @@
   let kbPageOrigin = $state<'organization' | 'lesson_capture' | null>(null);
   let kbPageVisibility = $state<KbPageShareVisibility>('private');
   let kbPageSlug = $state<string | null>(null);
+  let kbPageDetail = $state<KbPageDetail | null>(null);
+  let isPublishing = $state(false);
   let convertedCourseId = $state<string | null>(null);
   let isFavorited = $state(false);
   let childKbPages = $state<Array<{ id: string; title: string; sortOrder?: number; updatedAt?: string }>>([]);
@@ -256,7 +262,8 @@
     coverImageUrl = kbPage.coverImageUrl ?? null;
     pageIcon = kbPage.icon ?? null;
     kbPageOrigin = kbPage.origin;
-    kbPageVisibility = kbPage.visibility === 'public' ? 'public' : kbPage.visibility === 'team' ? 'team' : 'private';
+    kbPageVisibility = kbPage.visibility === 'private' ? 'private' : 'team';
+    kbPageDetail = kbPage;
     kbPageSlug = kbPage.slug ?? null;
     convertedCourseId = kbPage.convertedCourseId ?? null;
     isFavorited = kbPage.isFavorited ?? false;
@@ -281,6 +288,43 @@
     void orgApi.getOrgTeam();
     await kbPageCommentsApi.listThreads(kbPageId);
     focusThreadFromQuery();
+  }
+
+  const canPublish = $derived(
+    canWrite && $isOrgTeamMember && Boolean(kbPageDetail?.spaceId) && !kbPageDetail?.isTemplate
+  );
+
+  function applyKbPageDetail(updated: KbPageDetail) {
+    kbPageDetail = { ...updated, children: kbPageDetail?.children ?? [] };
+    kbPageSlug = updated.slug ?? null;
+  }
+
+  async function handlePublish() {
+    if (!kbPageDetail) return;
+
+    isPublishing = true;
+    const published = await kbApi.publishKbPage(kbPageId);
+    isPublishing = false;
+
+    if (!published) {
+      snackbar.error('kb.publish.error');
+      return;
+    }
+
+    applyKbPageDetail(published as KbPageDetail);
+    snackbar.success(kbPublishToastKey(published.spaceVisibility));
+  }
+
+  async function handleMoveToDraft() {
+    const drafted = await kbApi.unpublishKbPage(kbPageId);
+
+    if (!drafted) {
+      snackbar.error('kb.publish.unpublish_error');
+      return;
+    }
+
+    applyKbPageDetail(drafted as KbPageDetail);
+    snackbar.success('kb.publish.unpublish_success');
   }
 
   function focusThreadFromQuery() {
@@ -834,6 +878,12 @@
 
 <svelte:document onvisibilitychange={handleDocumentVisibilityChange} />
 
+{#snippet kbPagePropertyChips()}
+  {#if kbPageDetail}
+    <KbPageProperties kbPage={kbPageDetail} canEdit={canPublish} onChange={applyKbPageDetail} />
+  {/if}
+{/snippet}
+
 {#snippet kbPageVideoPlayer(props: BlockVideoPlayerProps)}
   <PublicBlockVideoPlayer
     block={props.block}
@@ -867,10 +917,17 @@
         onCoverSelected={handleCoverSelected}
         onIconChange={handleIconChange}
         onCoverRemoved={handleCoverRemoved}
+        properties={kbPageDetail?.spaceId ? kbPagePropertyChips : undefined}
       >
         {#snippet actions()}
           {#if isSaving}
             <LoaderIcon size={16} class="ui:text-muted-foreground animate-spin" />
+          {/if}
+
+          {#if canPublish && kbPageDetail?.status === 'draft'}
+            <Button size="sm" class="h-7 px-3 text-[13px]" loading={isPublishing} onclick={handlePublish}>
+              {$t('kb.publish.button')}
+            </Button>
           {/if}
 
           {#if canWrite && kbPageOrigin === 'organization'}
@@ -935,6 +992,12 @@
                     {isFavorited ? $t('kb.favorite.remove') : $t('kb.favorite.add')}
                   </DropdownMenu.Item>
                 {/if}
+                {#if canPublish && kbPageDetail?.status === 'published'}
+                  <DropdownMenu.Item onclick={handleMoveToDraft}>
+                    <LockIcon size={16} />
+                    {$t('kb.publish.move_to_draft')}
+                  </DropdownMenu.Item>
+                {/if}
                 {#if kbPageOrigin === 'organization'}
                   <DropdownMenu.Separator />
                   <DropdownMenu.Item class="text-red-600" onclick={() => (showDeleteDialog = true)}>
@@ -948,7 +1011,7 @@
         {/snippet}
 
         {#snippet meta()}
-          {#if kbPageOrigin === 'organization' && kbPageVisibility === 'public' && publicPageViews > 0}
+          {#if kbPageOrigin === 'organization' && kbPageDetail?.spaceVisibility === 'anyone' && publicPageViews > 0}
             <p class="ui:text-muted-foreground text-sm">
               {$t('kb.page.public_views', { count: publicPageViews })}
             </p>
@@ -1098,12 +1161,10 @@
   {kbPageTitle}
   ownerId={kbPageOwnerId}
   visibility={kbPageVisibility}
+  spaceId={kbPageDetail?.spaceId ?? null}
   {kbPageSlug}
   bind:open={showShareDialog}
-  onVisibilityChange={(visibility, slug) => {
-    kbPageVisibility = visibility;
-    kbPageSlug = slug ?? null;
-  }}
+  onVisibilityChange={() => loadKbPage(kbPageId)}
 />
 
 <KbPageVersionHistory

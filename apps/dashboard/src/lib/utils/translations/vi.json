@@ -10022,7 +10022,11 @@
       "copy_success": "Đã sao chép liên kết",
       "open": "Chia sẻ",
       "save": "Lưu",
-      "team_label": "Tổ chức"
+      "space_label": "Trong không gian",
+      "space_description": "Không gian quyết định ai có thể đọc trang.",
+      "space_picker": "Không gian",
+      "space_picker_empty": "Chọn không gian",
+      "space_hint": "Trang chuyển từ Riêng tư vào không gian sẽ bắt đầu là bản nháp."
     },
     "sidebar": {
       "footer": {
@@ -10032,7 +10036,15 @@
       "sections": {
         "organization": "Tổ chức",
         "workspace": "Tổ chức"
-      }
+      },
+      "all_pages": "Tất cả trang",
+      "needs_review": "Cần xem lại",
+      "help_site": "Trang trợ giúp",
+      "spaces": "Không gian",
+      "collapse": "Thu gọn",
+      "expand": "Mở rộng",
+      "add_inside": "Thêm trang con",
+      "private_empty": "Trang chỉ bạn thấy"
     },
     "tags": {
       "add": "Thêm thẻ",
@@ -10051,6 +10063,87 @@
         "pinned": "Đã ghim"
       }
     },
-    "workspace_page_title": "Tài liệu"
+    "workspace_page_title": "Tài liệu",
+    "spaces": {
+      "new": "Không gian mới",
+      "options": "Tùy chọn không gian",
+      "who_can_read": "Ai có thể đọc",
+      "rename": "Đổi tên",
+      "empty": "Chưa có trang nào",
+      "create_title": "Không gian mới",
+      "edit_title": "Cài đặt không gian",
+      "dialog_description": "Trang trong không gian kế thừa quyền đọc từ không gian.",
+      "name_label": "Tên",
+      "name_placeholder": "vd: Trung tâm trợ giúp",
+      "icon_label": "Biểu tượng không gian",
+      "readers_label": "Ai có thể đọc",
+      "create": "Tạo không gian",
+      "save_error": "Không thể lưu không gian",
+      "create_success": "Đã tạo không gian",
+      "update_success": "Đã cập nhật không gian",
+      "readers": {
+        "team": {
+          "label": "Chỉ nhóm",
+          "hint": "Quản trị viên và trợ giảng"
+        },
+        "members": {
+          "label": "Thành viên",
+          "hint": "Bất kỳ ai có tài khoản trong học viện"
+        },
+        "anyone": {
+          "label": "Bất kỳ ai",
+          "hint": "Xuất bản trên trang trợ giúp"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tất cả trang",
+        "review": "Cần xem lại",
+        "drafts": "Bản nháp"
+      },
+      "empty": {
+        "review_title": "Không có gì cần xem lại",
+        "review_body": "Trang xuất hiện ở đây khi hết hạn xác minh.",
+        "drafts_title": "Không có bản nháp",
+        "drafts_body": "Trang mới bắt đầu là bản nháp. Chỉ nhóm của bạn thấy cho đến khi xuất bản.",
+        "all_title": "Chưa có trang nào",
+        "all_body": "Tạo một trang trong không gian để bắt đầu."
+      },
+      "private_readers": "Chỉ bạn"
+    },
+    "review": {
+      "reason_expired": "Hết hạn xác minh {time}"
+    },
+    "properties": {
+      "draft": "Bản nháp",
+      "on_help_site": "Trên trang trợ giúp",
+      "members_can_read": "Thành viên có thể đọc",
+      "team_only": "Chỉ nhóm",
+      "owner": "Người phụ trách",
+      "owner_fallback": "người phụ trách",
+      "owner_note": "Người phụ trách sẽ được yêu cầu xác minh lại khi hết hạn.",
+      "owner_error": "Không thể đổi người phụ trách",
+      "verified_until": "Đã xác minh đến {date}",
+      "verification_expired": "Hết hạn xác minh {time}",
+      "verify": "Xác minh",
+      "verify_for": "Xác minh trang này trong",
+      "verify_30d": "30 ngày",
+      "verify_90d": "90 ngày",
+      "verify_180d": "6 tháng",
+      "verify_remove": "Gỡ xác minh",
+      "verify_note": "Đã xác minh cho người đọc biết trang còn cập nhật. Khi hết hạn, trang chuyển sang Cần xem lại và {name} sẽ được yêu cầu kiểm tra.",
+      "verify_error": "Không thể cập nhật xác minh"
+    },
+    "publish": {
+      "button": "Xuất bản",
+      "toast_site": "Đã xuất bản lên trang trợ giúp",
+      "toast_members": "Đã xuất bản. Thành viên có thể đọc.",
+      "toast_team": "Đã xuất bản cho nhóm",
+      "error": "Không thể xuất bản trang",
+      "move_to_draft": "Chuyển về bản nháp",
+      "unpublish_success": "Đã chuyển về bản nháp. Chỉ nhóm của bạn thấy.",
+      "unpublish_error": "Không thể chuyển trang về bản nháp"
+    }
   }
 }

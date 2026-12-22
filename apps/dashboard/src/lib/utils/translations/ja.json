@@ -9854,5 +9854,105 @@
     },
     "extra_storage_cta": "{amount} のストレージを追加",
     "extra_storage_price": "ストレージを追加することもできます：追加 {amount} ごとに月額 ${price}、毎月請求されます。"
+  },
+  "kb": {
+    "sidebar": {
+      "all_pages": "すべてのページ",
+      "needs_review": "要レビュー",
+      "help_site": "ヘルプサイト",
+      "spaces": "スペース",
+      "collapse": "折りたたむ",
+      "expand": "展開",
+      "add_inside": "サブページを追加",
+      "private_empty": "自分だけが見られるページ"
+    },
+    "spaces": {
+      "new": "新しいスペース",
+      "options": "スペースのオプション",
+      "who_can_read": "閲覧できる人",
+      "rename": "名前を変更",
+      "empty": "ページはまだありません",
+      "create_title": "新しいスペース",
+      "edit_title": "スペース設定",
+      "dialog_description": "スペース内のページは閲覧権限をスペースから引き継ぎます。",
+      "name_label": "名前",
+      "name_placeholder": "例: ヘルプセンター",
+      "icon_label": "スペースのアイコン",
+      "readers_label": "閲覧できる人",
+      "create": "スペースを作成",
+      "save_error": "スペースを保存できませんでした",
+      "create_success": "スペースを作成しました",
+      "update_success": "スペースを更新しました",
+      "readers": {
+        "team": {
+          "label": "チームのみ",
+          "hint": "管理者とチューター"
+        },
+        "members": {
+          "label": "メンバー",
+          "hint": "アカデミーにアカウントを持つ全員"
+        },
+        "anyone": {
+          "label": "全員",
+          "hint": "ヘルプサイトで公開"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "すべてのページ",
+        "review": "要レビュー",
+        "drafts": "下書き"
+      },
+      "empty": {
+        "review_title": "レビューが必要なページはありません",
+        "review_body": "確認期限が切れたページがここに表示されます。",
+        "drafts_title": "下書きはありません",
+        "drafts_body": "新しいページは下書きから始まります。公開するまでチームだけが閲覧できます。",
+        "all_title": "ページはまだありません",
+        "all_body": "スペースにページを作成して始めましょう。"
+      },
+      "private_readers": "自分のみ"
+    },
+    "review": {
+      "reason_expired": "確認期限切れ {time}"
+    },
+    "properties": {
+      "draft": "下書き",
+      "on_help_site": "ヘルプサイトで公開中",
+      "members_can_read": "メンバーが閲覧可",
+      "team_only": "チームのみ",
+      "owner": "オーナー",
+      "owner_fallback": "オーナー",
+      "owner_note": "確認期限が切れると、オーナーに再確認が依頼されます。",
+      "owner_error": "オーナーを変更できませんでした",
+      "verified_until": "{date} まで確認済み",
+      "verification_expired": "確認期限切れ {time}",
+      "verify": "確認済みにする",
+      "verify_for": "確認の有効期間",
+      "verify_30d": "30日",
+      "verify_90d": "90日",
+      "verify_180d": "6か月",
+      "verify_remove": "確認を解除",
+      "verify_note": "確認済みは、ページが最新であることを読者に示します。期限が切れるとページは要レビューに移り、{name} に確認が依頼されます。",
+      "verify_error": "確認を更新できませんでした"
+    },
+    "publish": {
+      "button": "公開",
+      "toast_site": "ヘルプサイトに公開しました",
+      "toast_members": "公開しました。メンバーが閲覧できます。",
+      "toast_team": "チームに公開しました",
+      "error": "ページを公開できませんでした",
+      "move_to_draft": "下書きに戻す",
+      "unpublish_success": "下書きに戻しました。チームだけが閲覧できます。",
+      "unpublish_error": "ページを下書きに戻せませんでした"
+    },
+    "share": {
+      "space_label": "スペース内",
+      "space_description": "スペースによってページの閲覧者が決まります。",
+      "space_picker": "スペース",
+      "space_picker_empty": "スペースを選択",
+      "space_hint": "非公開からスペースに移動したページは下書きになります。"
+    }
   }
 }

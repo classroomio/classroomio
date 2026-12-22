@@ -2,13 +2,17 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { getPublicKbPagePageByOrgSiteAndSlug } from '@cio/db/queries/kb/public-kb-page';
 import { toPublicBlockData } from '@cio/utils/validation/block';
+import { resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 
 /**
- * Loads a public page with the blocks an anonymous reader may see. Types without a public projection are left out.
+ * Loads a help-site page the reader may see, with its public blocks. Types without a public projection are left out.
  */
-export async function getPublicKbPageService(siteName: string, kbPageSlug: string) {
+export async function getPublicKbPageService(siteName: string, kbPageSlug: string, orgRoles: KbReaderOrgRoles) {
   try {
-    const kbPage = await getPublicKbPagePageByOrgSiteAndSlug(siteName, kbPageSlug);
+    const reader = await resolveKbSiteReader(siteName, orgRoles);
+    if (!reader) return null;
+
+    const kbPage = await getPublicKbPagePageByOrgSiteAndSlug(siteName, kbPageSlug, reader.scope);
     if (!kbPage) return null;
 
     const blocks = await getKbPageBlocks(kbPage.id);

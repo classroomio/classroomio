@@ -164,3 +164,51 @@ ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_id_fkey" F
 ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_position_unique" UNIQUE("kb_page_id","position");--> statement-breakpoint
 ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_kb_page_block_unique" UNIQUE("kb_page_id","block_id");--> statement-breakpoint
 ALTER TABLE "block_placement" ADD CONSTRAINT "block_placement_one_owner_check" CHECK (num_nonnulls("block_placement"."lesson_id", "block_placement"."kb_page_id") = 1);
+--> statement-breakpoint
+CREATE TYPE "public"."kb_space_visibility" AS ENUM('team', 'members', 'anyone');--> statement-breakpoint
+CREATE TYPE "public"."kb_page_status" AS ENUM('draft', 'published');--> statement-breakpoint
+CREATE TABLE "kb_space" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"name" varchar NOT NULL,
+	"icon" varchar,
+	"visibility" "kb_space_visibility" DEFAULT 'team' NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_by" uuid,
+	"created_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "kb_space" ADD CONSTRAINT "kb_space_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_space" ADD CONSTRAINT "kb_space_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_kb_space_org_sort" ON "kb_space" USING btree ("organization_id","sort_order");--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "space_id" uuid;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "status" "kb_page_status" DEFAULT 'draft' NOT NULL;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "verified_until" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "verified_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "verified_by" uuid;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_space_id_fkey" FOREIGN KEY ("space_id") REFERENCES "public"."kb_space"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_verified_by_fkey" FOREIGN KEY ("verified_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_kb_page_space_parent_sort" ON "kb_page" USING btree ("space_id","parent_id","sort_order");--> statement-breakpoint
+CREATE INDEX "idx_kb_page_org_verified_until" ON "kb_page" USING btree ("organization_id","verified_until") WHERE "kb_page"."verified_until" IS NOT NULL AND "kb_page"."deleted_at" IS NULL;--> statement-breakpoint
+UPDATE "kb_page" SET "status" = 'published';--> statement-breakpoint
+INSERT INTO "kb_space" ("organization_id", "name", "icon", "visibility", "sort_order")
+SELECT DISTINCT "organization_id", 'Team', '👥', 'team'::"kb_space_visibility", 0
+FROM "kb_page"
+WHERE "origin" = 'organization' AND "visibility" = 'team' AND "is_template" = false;--> statement-breakpoint
+INSERT INTO "kb_space" ("organization_id", "name", "icon", "visibility", "sort_order")
+SELECT DISTINCT "organization_id", 'Help center', '🌐', 'anyone'::"kb_space_visibility", 1
+FROM "kb_page"
+WHERE "origin" = 'organization' AND "visibility" = 'public' AND "is_template" = false;--> statement-breakpoint
+UPDATE "kb_page" SET "space_id" = "kb_space"."id"
+FROM "kb_space"
+WHERE "kb_space"."organization_id" = "kb_page"."organization_id"
+	AND "kb_page"."origin" = 'organization'
+	AND "kb_page"."is_template" = false
+	AND (
+		("kb_page"."visibility" = 'team' AND "kb_space"."visibility" = 'team')
+		OR ("kb_page"."visibility" = 'public' AND "kb_space"."visibility" = 'anyone')
+	);--> statement-breakpoint
+UPDATE "kb_page" SET "visibility" = 'team' WHERE "visibility" = 'public';--> statement-breakpoint
+DROP INDEX "idx_kb_page_public_search";--> statement-breakpoint
+CREATE INDEX "idx_kb_page_public_search" ON "kb_page" USING gin ((setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("plain_text", '')), 'B'))) WHERE "kb_page"."status" = 'published' AND "kb_page"."space_id" IS NOT NULL AND "kb_page"."deleted_at" IS NULL;

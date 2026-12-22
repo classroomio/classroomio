@@ -20,8 +20,9 @@ import {
   softDeleteKbPage,
   updateKbPage,
   wouldCreateCycle,
-  cascadeKbPageVisibility,
-  ensurePublicSlugsForSubtree,
+  cascadeKbPagePlacement,
+  ensureKbPageSlug,
+  listKbPagesWithExpiredVerification,
   type KbPageListRow,
   type SidebarKbPageRow
 } from '@cio/db/queries/kb';
@@ -38,7 +39,8 @@ import { getKbPageTagsForOrganization, replaceKbPageTagAssignments } from '@cio/
 import {
   getActiveOrganizationPlan,
   getOrganizationById,
-  getOrganizationMemberIdByOrgAndProfile
+  getOrganizationMemberIdByOrgAndProfile,
+  listActiveOrganizationRoles
 } from '@cio/db/queries/organization';
 import { verifyLessonBelongsToCourse } from '@cio/core/services/agent/chat-context';
 import { copyKbPageBlocks, createKbPageBlock } from '@cio/core/services/block/kb-page-block';
@@ -52,13 +54,22 @@ import type {
   TKbPageOrigin,
   TReplaceKbPageShares,
   TUpdateKbPage,
-  TUpdateKbPageVisibility
+  TUpdateKbPageOwner,
+  TUpdateKbPageVisibility,
+  TVerifyKbPage
 } from '@cio/utils/validation/kb';
-import { resolveSlugCollision, slugifyTitle } from '@cio/utils/validation/shared/slug';
+import { KB_PAGE_VERIFICATION_DAYS } from '@cio/utils/validation/kb';
+import { resolveSlugCollision } from '@cio/utils/validation/shared/slug';
 import { getCourseTemplateById } from '@cio/utils/constants/kb-page-course-templates';
-import type { TPlan } from '@db/types';
+import type { TKbPage, TPlan } from '@db/types';
 import { assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
 import { htmlToPlainText } from './plain-text';
+import { ensureDefaultKbSpace, getOrganizationKbSpace } from './spaces';
+import { addKbVerificationDays, kbPageReviewReasons } from './verification';
+
+type KbPagePlacement = Pick<TKbPage, 'visibility' | 'spaceId'>;
+
+const PRIVATE_PLACEMENT: KbPagePlacement = { visibility: 'private', spaceId: null };
 
 /**
  * Starts an organization page's block list with one Note holding `html`. Lesson notes keep their text body instead.
@@ -75,11 +86,48 @@ async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
   return activePlan?.planName ?? 'BASIC';
 }
 
-async function getOrganizationKbPageDefaultVisibility(organizationId: string): Promise<'private' | 'team'> {
-  const organization = await getOrganizationById(organizationId);
-  const defaultVisibility = organization?.settings?.kb?.defaultVisibility;
+/**
+ * Where a new organization page goes when the caller names no space: a picked space, else the org default. A team
+ * default puts the page in the first space; students always get a private page.
+ */
+async function resolveNewKbPagePlacement(params: {
+  organizationId: string;
+  userId: string;
+  roleId: number;
+  spaceId?: string;
+}): Promise<KbPagePlacement> {
+  if (params.spaceId) {
+    if (!isOrgTeamRole(params.roleId)) {
+      throw new AppError('Only admins and tutors can add pages to a space', ErrorCodes.FORBIDDEN, 403);
+    }
 
-  return defaultVisibility === 'team' ? 'team' : 'private';
+    const space = await getOrganizationKbSpace(params.organizationId, params.spaceId);
+
+    return { visibility: 'team', spaceId: space.id };
+  }
+
+  if (!isOrgTeamRole(params.roleId)) {
+    return PRIVATE_PLACEMENT;
+  }
+
+  const organization = await getOrganizationById(params.organizationId);
+  if (organization?.settings?.kb?.defaultVisibility !== 'team') {
+    return PRIVATE_PLACEMENT;
+  }
+
+  const space = await ensureDefaultKbSpace(params.organizationId, params.userId);
+
+  return { visibility: 'team', spaceId: space.id };
+}
+
+function assertKbPagePublishable(kbPage: KbPageListRow, roleId: number) {
+  if (!isOrgTeamRole(roleId)) {
+    throw new AppError('Only admins and tutors can publish pages', ErrorCodes.FORBIDDEN, 403);
+  }
+
+  if (kbPage.origin !== 'organization' || kbPage.isTemplate || !kbPage.spaceId) {
+    throw new AppError('Only pages in a space can be published', ErrorCodes.VALIDATION_ERROR, 400);
+  }
 }
 
 export async function assertOrganizationKbPageCreationAllowed(organizationId: string, ownerId: string): Promise<void> {
@@ -159,10 +207,7 @@ function mapSidebarKbPage(
   const sharePermission = sharePermissions.get(kbPage.id) ?? null;
   const access = resolveKbPageAccess({ kbPage, organizationId, userId, roleId, sharePermission });
 
-  return {
-    ...kbPage,
-    canWrite: access.canWrite
-  };
+  return access.canRead ? [{ ...kbPage, canWrite: access.canWrite }] : [];
 }
 
 async function validateShareGrantees(organizationId: string, grants: KbPageShareGrant[]) {
@@ -216,7 +261,7 @@ export async function listKbPagesSidebarService(organizationId: string, userId: 
     kbPages.map((kbPage) => kbPage.id)
   );
 
-  const sidebarKbPages = kbPages.map((kbPage) =>
+  const sidebarKbPages = kbPages.flatMap((kbPage) =>
     mapSidebarKbPage(kbPage, organizationId, userId, roleId, sharePermissions)
   );
   const { attachTagsToKbPages } = await import('./tags');
@@ -349,8 +394,15 @@ export async function createKbPageService(ownerId: string, roleId: number, data:
   }
 
   const plainText = htmlToPlainText(data.content ?? '');
-  let visibility: 'private' | 'team' | 'public' =
-    data.origin === 'organization' ? await getOrganizationKbPageDefaultVisibility(data.organizationId) : 'private';
+  let placement =
+    data.origin === 'organization' && !data.parentId
+      ? await resolveNewKbPagePlacement({
+          organizationId: data.organizationId,
+          userId: ownerId,
+          roleId,
+          spaceId: data.spaceId
+        })
+      : PRIVATE_PLACEMENT;
   let kbPageOwnerId = ownerId;
   let parentId: string | null = data.parentId ?? null;
   let sortOrder = data.sortOrder ?? 0;
@@ -363,7 +415,7 @@ export async function createKbPageService(ownerId: string, roleId: number, data:
       parentId: data.parentId
     });
 
-    visibility = parent.visibility;
+    placement = { visibility: parent.visibility, spaceId: parent.spaceId };
     kbPageOwnerId = parent.visibility === 'private' ? ownerId : parent.ownerId;
     parentId = parent.id;
     sortOrder = data.sortOrder ?? (await getMaxChildSortOrder(parent.id)) + 1;
@@ -376,7 +428,9 @@ export async function createKbPageService(ownerId: string, roleId: number, data:
     content: data.content ?? '',
     plainText,
     origin: data.origin,
-    visibility,
+    visibility: placement.visibility,
+    spaceId: placement.spaceId,
+    status: 'draft',
     isTemplate: false,
     courseId: data.courseId ?? null,
     lessonId: data.lessonId ?? null,
@@ -502,7 +556,7 @@ async function copyTemplateKbPageTree(params: {
   sourceKbPageId: string;
   organizationId: string;
   ownerId: string;
-  visibility: 'private' | 'team' | 'public';
+  placement: KbPagePlacement;
   parentId?: string | null;
   sortOrder?: number;
 }): Promise<KbPageListRow> {
@@ -519,7 +573,9 @@ async function copyTemplateKbPageTree(params: {
     content: source.content,
     plainText: source.plainText,
     origin: 'organization',
-    visibility: params.visibility,
+    visibility: params.placement.visibility,
+    spaceId: params.placement.spaceId,
+    status: 'draft',
     isTemplate: false,
     courseId: null,
     lessonId: null,
@@ -539,7 +595,7 @@ async function copyTemplateKbPageTree(params: {
       sourceKbPageId: child.id,
       organizationId: params.organizationId,
       ownerId: params.ownerId,
-      visibility: params.visibility,
+      placement: params.placement,
       parentId: kbPage.id,
       sortOrder: index
     });
@@ -577,12 +633,12 @@ export async function createKbPageFromTemplateService(
 
   await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
 
-  const visibility = await getOrganizationKbPageDefaultVisibility(organizationId);
+  const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId });
   const copied = await copyTemplateKbPageTree({
     sourceKbPageId: template.id,
     organizationId,
     ownerId,
-    visibility
+    placement
   });
 
   const templateTags = await getKbPageTagsForOrganization(organizationId, template.id);
@@ -615,7 +671,7 @@ export async function createKbPageFromCourseTemplateService(
 
   await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
 
-  const visibility = await getOrganizationKbPageDefaultVisibility(organizationId);
+  const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId });
   const plainText = htmlToPlainText(template.introHtml ?? '');
 
   const rootKbPage = await createKbPage({
@@ -625,7 +681,9 @@ export async function createKbPageFromCourseTemplateService(
     content: template.introHtml ?? '',
     plainText,
     origin: 'organization',
-    visibility,
+    visibility: placement.visibility,
+    spaceId: placement.spaceId,
+    status: 'draft',
     isTemplate: false,
     courseId: null,
     lessonId: null,
@@ -646,7 +704,9 @@ export async function createKbPageFromCourseTemplateService(
       content: '',
       plainText: '',
       origin: 'organization',
-      visibility,
+      visibility: placement.visibility,
+      spaceId: placement.spaceId,
+      status: 'draft',
       isTemplate: false,
       courseId: null,
       lessonId: null,
@@ -698,6 +758,7 @@ export async function updateKbPageService(
   const nextIcon = data.icon !== undefined ? data.icon : existing.icon;
   const contentChanged = data.content !== undefined && data.content !== existing.content;
   let nextOwnerId = existing.ownerId;
+  let nextSpaceId = existing.spaceId;
 
   if (data.parentId !== undefined && data.parentId !== existing.parentId) {
     if (data.parentId) {
@@ -719,6 +780,8 @@ export async function updateKbPageService(
       if (parent.visibility !== 'private') {
         nextOwnerId = parent.ownerId;
       }
+
+      nextSpaceId = parent.spaceId;
     }
   }
 
@@ -733,11 +796,16 @@ export async function updateKbPageService(
     coverImageUrl: nextCoverImageUrl,
     icon: nextIcon,
     ownerId: nextOwnerId,
+    spaceId: nextSpaceId,
     updatedAt: new Date().toISOString()
   });
 
   if (!updated) {
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
+  }
+
+  if (nextSpaceId !== existing.spaceId) {
+    await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId });
   }
 
   if (contentChanged) {
@@ -781,18 +849,18 @@ export async function updateKbPageVisibilityService(
     throw new AppError('Templates cannot be shared', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  let nextSlug = existing.slug ?? null;
-
-  if (data.visibility === 'public') {
-    const takenSlugs = await listPublicKbPageSlugsForOrganization(organizationId, kbPageId);
-    const requestedSlug = data.slug?.trim();
-    const baseSlug = requestedSlug || slugifyTitle(existing.title);
-    nextSlug = resolveSlugCollision(baseSlug, takenSlugs);
-  }
+  const targetSpace = data.spaceId ? await getOrganizationKbSpace(organizationId, data.spaceId) : null;
+  const placement: KbPagePlacement =
+    data.visibility === 'private' || !targetSpace ? PRIVATE_PLACEMENT : { visibility: 'team', spaceId: targetSpace.id };
+  const leavesPrivate = existing.visibility === 'private' && placement.visibility === 'team';
+  const takenSlugs = data.slug ? await listPublicKbPageSlugsForOrganization(organizationId, kbPageId) : [];
+  const nextSlug = data.slug ? resolveSlugCollision(data.slug.trim(), takenSlugs) : undefined;
 
   const updated = await updateKbPage(kbPageId, {
-    visibility: data.visibility,
-    ...(data.visibility === 'public' ? { slug: nextSlug ?? undefined } : {}),
+    ...placement,
+    ...(leavesPrivate ? { status: 'draft' as const } : {}),
+    ...(nextSlug ? { slug: nextSlug } : {}),
+    parentId: existing.spaceId === placement.spaceId ? existing.parentId : null,
     updatedAt: new Date().toISOString()
   });
 
@@ -800,10 +868,10 @@ export async function updateKbPageVisibilityService(
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  await cascadeKbPageVisibility(kbPageId, data.visibility);
+  await cascadeKbPagePlacement(kbPageId, placement);
 
-  if (data.visibility === 'public') {
-    await ensurePublicSlugsForSubtree(organizationId, kbPageId);
+  if (updated.status === 'published' && placement.spaceId) {
+    await ensureKbPageSlug(organizationId, kbPageId);
   }
 
   const kbPage = await getKbPageById(kbPageId);
@@ -876,6 +944,116 @@ export async function restoreKbPageVersionService(
   }
 
   return { ...updatedKbPage, canWrite: true };
+}
+
+async function getRefreshedKbPage(kbPageId: string) {
+  const kbPage = await getKbPageById(kbPageId);
+
+  if (!kbPage) {
+    throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
+  }
+
+  return { ...kbPage, canWrite: true };
+}
+
+/** Publishes a draft in a space. Readers of the space see it at once; later edits go live without a new publish. */
+export async function publishKbPageService(organizationId: string, userId: string, roleId: number, kbPageId: string) {
+  const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
+  assertKbPagePublishable(kbPage, roleId);
+
+  if (kbPage.status !== 'published') {
+    await updateKbPage(kbPageId, { status: 'published', updatedAt: new Date().toISOString() });
+  }
+
+  await ensureKbPageSlug(organizationId, kbPageId);
+
+  return getRefreshedKbPage(kbPageId);
+}
+
+/** Moves a published page back to draft, so only the team can read it. */
+export async function unpublishKbPageService(organizationId: string, userId: string, roleId: number, kbPageId: string) {
+  const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
+  assertKbPagePublishable(kbPage, roleId);
+
+  if (kbPage.status !== 'draft') {
+    await updateKbPage(kbPageId, { status: 'draft', updatedAt: new Date().toISOString() });
+  }
+
+  return getRefreshedKbPage(kbPageId);
+}
+
+/** Hands an organization page to another admin or tutor of the same organization. */
+export async function updateKbPageOwnerService(
+  organizationId: string,
+  userId: string,
+  roleId: number,
+  kbPageId: string,
+  data: TUpdateKbPageOwner
+) {
+  const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
+  assertKbPagePublishable(kbPage, roleId);
+
+  const [nextOwner] = await listActiveOrganizationRoles(organizationId, [data.ownerId]);
+  if (!nextOwner || !isOrgTeamRole(nextOwner.roleId)) {
+    throw new AppError('The owner must be an admin or tutor', ErrorCodes.VALIDATION_ERROR, 400, 'ownerId');
+  }
+
+  await updateKbPage(kbPageId, { ownerId: data.ownerId, updatedAt: new Date().toISOString() });
+
+  return getRefreshedKbPage(kbPageId);
+}
+
+export async function verifyKbPageService(
+  organizationId: string,
+  userId: string,
+  roleId: number,
+  kbPageId: string,
+  data: TVerifyKbPage
+) {
+  const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
+  assertKbPagePublishable(kbPage, roleId);
+
+  const now = new Date();
+  const verifiedUntil = addKbVerificationDays(now, KB_PAGE_VERIFICATION_DAYS[data.duration]);
+
+  await updateKbPage(kbPageId, {
+    verifiedAt: now.toISOString(),
+    verifiedUntil: verifiedUntil.toISOString(),
+    verifiedBy: userId
+  });
+
+  return getRefreshedKbPage(kbPageId);
+}
+
+export async function removeKbPageVerificationService(
+  organizationId: string,
+  userId: string,
+  roleId: number,
+  kbPageId: string
+) {
+  const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
+  assertKbPagePublishable(kbPage, roleId);
+
+  await updateKbPage(kbPageId, { verifiedAt: null, verifiedUntil: null, verifiedBy: null });
+
+  return getRefreshedKbPage(kbPageId);
+}
+
+/** Pages the team should look at, each with the reasons it needs review. */
+export async function listKbPagesNeedingReviewService(organizationId: string, roleId: number) {
+  if (!isOrgTeamRole(roleId)) {
+    throw new AppError('Forbidden', ErrorCodes.FORBIDDEN, 403);
+  }
+
+  const now = new Date();
+  const kbPages = await listKbPagesWithExpiredVerification(organizationId, now.toISOString());
+
+  return kbPages.map((kbPage) => ({ ...kbPage, reasons: kbPageReviewReasons(kbPage, now) }));
 }
 
 export async function getOrganizationKbPageUsageService(organizationId: string, ownerId: string) {
