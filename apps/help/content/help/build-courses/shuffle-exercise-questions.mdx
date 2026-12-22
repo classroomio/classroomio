@@ -15,7 +15,7 @@ To give each student their own order, open the exercise's **Settings** tab, turn
 3. Turn on **Shuffle answer options** to change the order of the options in **Single answer** and **Multiple answers** questions.
 4. Select **Save settings**.
 
-The switches take effect the next time a student opens the exercise. A student who resumes an attempt in the same browser keeps its shuffled order while either switch is on, once that order has been saved. Saving happens in sections that show one question at a time, after the student answers a question and moves to the next one in the same section; before that, and in sections that show all questions at once, a reload can show a new order. If you turn both switches off, a resumed attempt sees the order you wrote. If shuffling was off when the attempt started, a reload shows a new shuffled order. Attempts submitted before you turned shuffling on have no recorded order.
+The switches take effect the next time a student opens the exercise. A student who resumes an attempt in the same browser keeps its shuffled order while either switch is on, once that order has been saved. Saving happens in sections that show one question at a time, after the student answers a question and moves to the next one in the same section; before that, and in sections that show all questions at once, a reload can show a new order. If you turn both switches off, an attempt already in progress in that browser keeps its saved order until it is submitted, so the question the student was on stays the same; new attempts after that see the written order. If shuffling was off when the attempt started, a reload shows a new shuffled order. Attempts submitted before you turned shuffling on have no recorded order.
 
 Shuffling applies to students taking the exercise inside their course. A Public course's open pages never shuffle: anyone reading an exercise there, signed in or not, sees the order you wrote, and **Ordering** questions there are not scrambled.
 
@@ -23,7 +23,7 @@ Shuffling applies to students taking the exercise inside their course. A Public 
 
 - Questions move only within their own exercise section. Sections keep their order, so section routing and section subtotals still work.
 - A question whose text contains words such as "previous question", "last answer", or "above" stays directly after the question written before it, and they move as one block. A question like that at the start of a section stays first, and the question written last in the section before it stays last there too, so the two still sit together. A question that names another by number, such as "question 3", keeps its whole section in the order you wrote. This is a word match, so any question containing "above" stays with the question before it.
-- Options move only in **Single answer** and **Multiple answers** questions. A question keeps its written option order when one of its options reads like "All of the above", "None of the above", or "Both of the above" (in any language), or when its options are numbered in order, such as "0–10", "11–20", "21–30", "Option 1", "Option 2", or a partly numbered list like "1. First", "2. Second", "None".
+- Options move only in **Single answer** and **Multiple answers** questions. A question keeps its written option order when one of its options reads like "All of the above", "None of the above", or "Both of the above" (and comparable phrases in several other languages), or when its options are numbered in order, such as "0–10", "11–20", "21–30", "Option 1", "Option 2", or a partly numbered list like "1. First", "2. Second", "None".
 - **True/False**, **Star rating**, and **Thumbs up/down** options never move.
 - **Ordering** questions always start scrambled for students taking the exercise in their course, never in the correct order when a different order is possible, whether or not the switches are on.
 - Question numbers follow the order the student sees.
@@ -35,7 +35,7 @@ Shuffling applies to students taking the exercise inside their course. A Public 
 
 On the exercise's **Submissions** tab, select **Individual** and choose a student. When the attempt has a recorded order, **Original order** and **Shuffled order** appear at the right of the badges row.
 
-- **Original order** lists the questions as you wrote them. A **Seen as #n** label on each question gives the position the student saw it in. Questions added after the attempt have no label, and a question deleted after the attempt leaves its number empty, so later questions keep the numbers the student saw.
+- **Original order** lists the questions as you wrote them. A **Seen as #n** label on each question gives the position the student saw it in. Questions added after the attempt have no label, and a question deleted after the attempt leaves its number empty, so later questions keep the numbers the student saw — except when the first question the student saw in a section was deleted, where the remaining questions in that section are numbered from the first remaining one.
 - **Shuffled order** lists the questions, and their options, as the student saw them.
 
 ![Individual submissions view with Original order selected and a Seen as label on each question](./images/shuffle-exercise-questions/individual-order-tabs.webp)

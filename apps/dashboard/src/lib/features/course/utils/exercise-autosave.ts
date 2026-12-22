@@ -33,24 +33,47 @@ export function clearExerciseAutosave(exerciseId: string) {
   localStorage.removeItem(getExerciseAutosaveKey(exerciseId));
 }
 
+function sectionDisplayKeys(exercise: Exercise, questions: readonly Exercise['questions'][number][]): string[] {
+  const writtenKeys: string[] = [];
+  for (const question of questions) {
+    const sectionKey = question.exerciseSectionId ?? '';
+    if (!writtenKeys.includes(sectionKey)) writtenKeys.push(sectionKey);
+  }
+
+  const sections = exercise.sections ?? [];
+  if (sections.length === 0) return writtenKeys;
+
+  const sectionIds = new Set(sections.map((section) => section.id));
+  const orderedSectionIds = sections
+    .map((section, index) => ({ id: section.id, order: section.order ?? index, index }))
+    .sort((left, right) => left.order - right.order || left.index - right.index)
+    .map((section) => section.id)
+    .filter((sectionId) => writtenKeys.includes(sectionId));
+  const unsectionedKey = writtenKeys.includes('') ? [''] : [];
+  const otherWrittenKeys = writtenKeys.filter((sectionKey) => sectionKey !== '' && !sectionIds.has(sectionKey));
+
+  return [...orderedSectionIds, ...otherWrittenKeys, ...unsectionedKey];
+}
+
 /**
- * For a shuffled exercise, keeps the order of an attempt already in progress in this browser: the saved order is
- * re-applied to the fresh payload by id. Questions added since go last, in the fresh payload's order, and the
- * returned order describes exactly what is displayed. Without a saved attempt the payload's own order is kept.
+ * Keeps the order of an attempt already in progress in this browser: the saved order is re-applied to the fresh
+ * payload by id, including when shuffling was turned off after the attempt started, so the saved cursor still
+ * points at the question it was saved on. Questions added since go last inside their section, in the fresh
+ * payload's order, and the returned order describes exactly what is displayed in the student view. Without a
+ * saved attempt the payload's own order is kept.
  */
 export function resumeSavedAttemptOrder(
   exercise: Exercise,
   exerciseId: string
 ): { exercise: Exercise; presentedOrder: PresentedOrder | null } {
   const freshOrder = parsePresentedOrder(exercise.presentedOrder);
-  if (!freshOrder) return { exercise, presentedOrder: null };
-
   const savedOrder = parsePresentedOrder(readExerciseAutosave(exerciseId)?.presentedOrder);
+  if (!savedOrder && !freshOrder) return { exercise, presentedOrder: null };
   if (!savedOrder) return { exercise, presentedOrder: freshOrder };
 
   const freshQuestions = exercise.questions ?? [];
   const freshQuestionById = new Map(freshQuestions.map((question) => [String(question.id), question]));
-  const optionsByQuestionId: Record<string, number[]> = { ...freshOrder.options };
+  const optionsByQuestionId: Record<string, number[]> = { ...(freshOrder?.options ?? {}) };
   for (const [questionId, savedOptionIds] of Object.entries(savedOrder.options)) {
     const freshQuestion = freshQuestionById.get(questionId);
     const remainsShuffleSafe =
@@ -65,7 +88,10 @@ export function resumeSavedAttemptOrder(
     options: optionsByQuestionId
   };
   const questions = applyPresentedOrder(freshQuestions, resumedOrder);
-  const displayedQuestionIds = questions.map((question) => Number(question.id)).filter(Number.isInteger);
+  const displayedQuestions = sectionDisplayKeys(exercise, questions).flatMap((sectionKey) =>
+    questions.filter((question) => (question.exerciseSectionId ?? '') === sectionKey)
+  );
+  const displayedQuestionIds = displayedQuestions.map((question) => Number(question.id)).filter(Number.isInteger);
   const displayedOptions: Record<string, number[]> = {};
   for (const question of questions) {
     const questionId = String(question.id);

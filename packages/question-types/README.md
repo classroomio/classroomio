@@ -206,7 +206,7 @@ Scoring constants (`src/question-scoring-rules.ts`):
 Shuffle helpers (`src/seeded-random.ts`, `src/option-shuffle-safety.ts`):
 
 - `RandomSource`, `mulberry32(seed)`, `hashSeed(input)`, `shuffled(items, random)`
-- `isShuffleSafe({ options })`: false with fewer than two options, when any option refers to other options ("All of the above", "Both of the above", in any supported language), when every option contains a number and those first numbers run in ascending or descending order, or when any option is enumerated (such as "1. First")
+- `isShuffleSafe({ options })`: false with fewer than two options, when any option refers to other options ("All of the above", "Both of the above", and comparable phrases in several other languages), when every option contains a number and those first numbers run in ascending or descending order, or when any option is enumerated (such as "1. First")
 
 Student copy and answer key (`src/exercise-presentation.ts`):
 

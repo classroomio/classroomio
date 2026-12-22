@@ -776,22 +776,27 @@
   async function tryAgain() {
     if (!$questionnaire.allowMultipleAttempts || isLoadingNewAttempt) return;
 
-    isLoadingNewAttempt = true;
-    const freshExercise = await loadNewAttempt();
-    isLoadingNewAttempt = false;
-    if (!freshExercise) return;
+    const requestedExerciseId = exerciseId;
+    const requestedCourseId = courseApi.course?.id;
+    if (!requestedCourseId) return;
 
-    clearExerciseAutosave(exerciseId);
+    isLoadingNewAttempt = true;
+    const freshExercise = await loadNewAttempt(requestedCourseId, requestedExerciseId);
+    isLoadingNewAttempt = false;
+
+    const stillActiveTake =
+      freshExercise !== null && exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
+    if (!stillActiveTake) return;
+
+    clearExerciseAutosave(requestedExerciseId);
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
     resetStudentExerciseTake();
-    hydrateExercisePageData(freshExercise, exerciseId);
+    hydrateExercisePageData(freshExercise, requestedExerciseId);
   }
 
-  async function loadNewAttempt() {
-    if (!courseApi.course?.id) return null;
-
-    return exerciseApi.get(courseApi.course.id, exerciseId);
+  async function loadNewAttempt(courseId: string, requestedExerciseId: string) {
+    return exerciseApi.get(courseId, requestedExerciseId);
   }
 
   function applyMySubmission(submission: SubmissionListItem) {

@@ -55,6 +55,18 @@ describe('getSeenAsBadges', () => {
     });
   });
 
+  it('numbers from the first remaining question when the first seen in a section was deleted', () => {
+    const sectionQuestions = [
+      { id: 2, order: 2, exerciseSectionId: 'a' },
+      { id: 3, order: 3, exerciseSectionId: 'a' }
+    ];
+
+    expect(getSeenAsBadges(sectionQuestions, { questions: [1, 2, 3], options: {} })).toEqual({
+      '2': 'course.navItem.lessons.exercises.all_exercises.seen_as:1',
+      '3': 'course.navItem.lessons.exercises.all_exercises.seen_as:2'
+    });
+  });
+
   it('gives no label to a question added after the attempt', () => {
     const flatQuestions = [
       { id: 1, order: 1, exerciseSectionId: null },

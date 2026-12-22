@@ -63,6 +63,8 @@ import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureExerciseSubmitted } from '@api/services/product-events';
 import { getAnswerKeyFromQuestionRows, getExerciseAnswerKey } from '@cio/core/services/exercise/answer-key';
+import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { ContentType } from '@cio/utils/constants';
 
 type SubmissionGradingState = 'queued' | 'processing' | 'awaiting_manual' | 'completed' | 'failed';
 type SubmissionOverallStatus = 'auto_graded' | 'manual_required' | 'hybrid';
@@ -410,14 +412,49 @@ export type ExerciseSubmissionsOverview = {
   mySubmission: Awaited<ReturnType<typeof listSubmissionsByExercise>>;
   allSubmissions: Awaited<ReturnType<typeof listSubmissionsByExercise>>;
   canGrade: boolean;
-  /** The exercise's answer key, present once the caller has submitted at least once. */
+  /** The caller's answer key for the questions they attempted, while they can still read the exercise. */
   myAnswerKey: ExerciseAnswerKey | null;
 };
 
 /**
- * Students receive only their own submissions, with the answer key once they have submitted. Graders also receive
- * every submission in the exercise.
+ * Students receive only their own submissions, with their answer key for attempted questions while they can
+ * still read the exercise. Graders also receive every submission in the exercise.
  */
+/**
+ * The caller's own answer key for reviewing their submissions: only for questions they attempted, and only
+ * while they can still read the exercise. Null when they have not submitted or can no longer access it.
+ */
+async function getMyAnswerKey(
+  courseId: string,
+  exerciseId: string,
+  profileId: string,
+  mySubmission: SubmissionWithDetails[]
+): Promise<ExerciseAnswerKey | null> {
+  if (mySubmission.length === 0) return null;
+
+  const attemptedQuestionIds = new Set<number>();
+  for (const submission of mySubmission) {
+    for (const answer of submission.answers ?? []) {
+      const questionId = Number(answer.questionId);
+      if (Number.isInteger(questionId)) attemptedQuestionIds.add(questionId);
+    }
+  }
+  if (attemptedQuestionIds.size === 0) return null;
+
+  try {
+    await assertEnrolledStudentContentAccess({
+      courseId,
+      profileId,
+      contentId: exerciseId,
+      type: ContentType.Exercise
+    });
+  } catch {
+    return null;
+  }
+
+  return getExerciseAnswerKey(exerciseId, attemptedQuestionIds);
+}
+
 export async function listExerciseSubmissionsOverview(
   courseId: string,
   exerciseId: string,
@@ -430,7 +467,7 @@ export async function listExerciseSubmissionsOverview(
     ]);
 
     const mySubmission = groupMemberId ? await listSubmissionsByExercise(courseId, exerciseId, groupMemberId) : [];
-    const myAnswerKey = mySubmission.length > 0 ? await getExerciseAnswerKey(exerciseId) : null;
+    const myAnswerKey = await getMyAnswerKey(courseId, exerciseId, profileId, mySubmission);
 
     if (!canGrade) {
       return { mySubmission, allSubmissions: [], canGrade: false, myAnswerKey };

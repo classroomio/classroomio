@@ -45,7 +45,7 @@ export class ExerciseApi extends BaseApiWithErrors {
    * Gets an exercise by ID
    */
   async get(courseId: string, exerciseId: string): Promise<Exercise | null> {
-    let fetchedExercise: Exercise | null = null;
+    let fetchedExercise = null as Exercise | null;
 
     await this.execute<GetExerciseRequest>({
       requestFn: () =>

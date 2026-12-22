@@ -58,14 +58,43 @@ describe('readExerciseAutosave', () => {
 });
 
 describe('resumeSavedAttemptOrder', () => {
-  it('keeps the payload as served when the exercise is not shuffled', () => {
-    saveAttempt({ questions: [1, 2], options: {} });
+  it('keeps the payload as served when the exercise is not shuffled and nothing was saved', () => {
     const exercise = buildExercise(null);
 
     const resumed = resumeSavedAttemptOrder(exercise, EXERCISE_ID);
 
     expect(resumed.presentedOrder).toBeNull();
     expect(resumed.exercise).toBe(exercise);
+  });
+
+  it('keeps the saved attempt order when shuffling was turned off after the attempt started', () => {
+    saveAttempt({ questions: [2, 1], options: { '2': [20, 21] } });
+
+    const resumed = resumeSavedAttemptOrder(buildExercise(null), EXERCISE_ID);
+
+    expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([2, 1]);
+    expect(resumed.presentedOrder).toEqual({ questions: [2, 1], options: { '2': [20, 21] } });
+  });
+
+  it('records resumed questions in section display order', () => {
+    saveAttempt({ questions: [1, 2], options: {} });
+    const exercise = {
+      id: EXERCISE_ID,
+      presentedOrder: { questions: [1, 2], options: {} },
+      sections: [
+        { id: 'a', order: 0 },
+        { id: 'b', order: 1 }
+      ],
+      questions: [
+        { id: 2, order: 2, questionTypeId: 1, exerciseSectionId: 'b', options: [] },
+        { id: 3, order: 3, questionTypeId: 1, exerciseSectionId: 'a', options: [] },
+        { id: 1, order: 1, questionTypeId: 1, exerciseSectionId: 'a', options: [] }
+      ]
+    };
+
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 3, 2], options: {} });
   });
 
   it('uses the fresh order when nothing was saved in this browser', () => {

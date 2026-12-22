@@ -263,7 +263,7 @@ export const updateExerciseSchema = {
         .boolean()
         .optional()
         .describe(
-          'Shuffle single and multiple choice options for each student. A question with an option like "All of the above", "None of the above" or "Both of the above" (in any language), or with numbered options in order, keeps its written option order. True/false, star and thumbs options never move.'
+          'Shuffle single and multiple choice options for each student. A question with an option like "All of the above", "None of the above", "Both of the above" or comparable phrases in several other languages, or with numbered options in order, keeps its written option order. True/false, star and thumbs options never move.'
         ),
       completionPolicy: z
         .enum(['submitted', 'passed', 'none'])

@@ -119,11 +119,11 @@ const presentedOrder = z
     questions: z.array(z.number()).describe('Question ids in the order the student saw them'),
     options: z
       .record(z.string(), z.array(z.number()))
-      .describe('Option ids in the order the student saw them, keyed by question id; only shuffled questions')
+      .describe('Option ids in the order supplied, keyed by question id; only questions with a recorded option order')
   })
   .nullable()
   .describe(
-    'Order this attempt was shown in; null when no order was sent or none of its ids belong to the exercise. Options may be incomplete.'
+    'Order this attempt was shown in; null when no order was sent or none of its question ids belong to the exercise. Options may be incomplete.'
   );
 
 export const ZPublicApiCourseSubmissionListItemResponse = z.object({

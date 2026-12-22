@@ -41,18 +41,22 @@ vi.mock('@cio/core/utils/s3', () => ({
   generateDocumentDownloadPresignedUrls: vi.fn(),
   generateVideoDownloadPresignedUrls: vi.fn()
 }));
+vi.mock('@api/services/course/access', () => ({ assertEnrolledStudentContentAccess: vi.fn() }));
 vi.mock('@api/services/course/compliance', () => ({ syncComplianceProgressFromSubmission: vi.fn() }));
 vi.mock('@api/services/course/completion', () => ({ evaluateCourseCertification: vi.fn() }));
 
 import {
   createSubmission,
+  getSubmissionsByCourseIdWithDetails,
   hasSubmission,
   insertQuestionAnswersBatch,
   lockSubmissionAttempt
 } from '@cio/db/queries/submission';
 import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getCourseById } from '@cio/db/queries/course';
-import { createSubmissionService } from '@api/services/submission/submission';
+import { canAccessCourseSubmissions, getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
+import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission/submission';
 
 const COURSE_ID = 'course-1';
 const EXERCISE_ID = 'exercise-1';
@@ -258,5 +262,42 @@ describe('createSubmissionService presented order', () => {
       { questionId: 7, correctOptionIds: [70], optionOrder: [70, 71], settings: {} },
       { questionId: 8, correctOptionIds: [80], optionOrder: [80, 81], settings: {} }
     ]);
+  });
+});
+
+describe('listExerciseSubmissionsOverview answer key', () => {
+  const PROFILE_ID = 'profile-1';
+
+  const mockOwnSubmission = () => {
+    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID as never);
+    vi.mocked(canAccessCourseSubmissions).mockResolvedValue(false as never);
+    vi.mocked(getSubmissionsByCourseIdWithDetails).mockResolvedValue([
+      { id: 'submission-1', createdAt: '2026-12-01T00:00:00Z', answers: [{ questionId: 7 }, { questionId: 8 }] }
+    ] as never);
+    mockExercise(
+      true,
+      { id: 7, questionTypeId: 1, optionIds: [70, 71] },
+      { id: 8, questionTypeId: 1, optionIds: [80, 81] },
+      { id: 9, questionTypeId: 1, optionIds: [90, 91] }
+    );
+  };
+
+  it('releases only the attempted questions while the student can still read the exercise', async () => {
+    mockOwnSubmission();
+    vi.mocked(assertEnrolledStudentContentAccess).mockResolvedValue(undefined);
+
+    const overview = await listExerciseSubmissionsOverview(COURSE_ID, EXERCISE_ID, PROFILE_ID);
+
+    expect(overview.myAnswerKey?.questions.map((question) => question.questionId)).toEqual([7, 8]);
+  });
+
+  it('releases no answer key when the student can no longer read the exercise', async () => {
+    mockOwnSubmission();
+    vi.mocked(assertEnrolledStudentContentAccess).mockRejectedValue(new Error('Course not found'));
+
+    const overview = await listExerciseSubmissionsOverview(COURSE_ID, EXERCISE_ID, PROFILE_ID);
+
+    expect(overview.myAnswerKey).toBeNull();
+    expect(overview.mySubmission).toHaveLength(1);
   });
 });
