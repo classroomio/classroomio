@@ -11,21 +11,27 @@ const mocks = vi.hoisted(() => ({
   getOrganizationById: vi.fn()
 }));
 
-vi.mock('@cio/db/queries/kb', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@cio/db/queries/kb')>()),
-  searchKbPagesForAsk: mocks.searchKbPagesForAsk,
-  insertKbUnansweredQuestion: mocks.insertKbUnansweredQuestion
-}));
+vi.mock('@cio/db/queries/kb', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/db/queries/kb')>();
 
-vi.mock('@cio/db/queries/kb/public-kb-page', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@cio/db/queries/kb/public-kb-page')>()),
-  getOrganizationIdBySiteName: mocks.getOrganizationIdBySiteName
-}));
+  return {
+    ...original,
+    searchKbPagesForAsk: mocks.searchKbPagesForAsk,
+    insertKbUnansweredQuestion: mocks.insertKbUnansweredQuestion
+  };
+});
 
-vi.mock('@cio/db/queries/organization', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@cio/db/queries/organization')>()),
-  getOrganizationById: mocks.getOrganizationById
-}));
+vi.mock('@cio/db/queries/kb/public-kb-page', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/db/queries/kb/public-kb-page')>();
+
+  return { ...original, getOrganizationIdBySiteName: mocks.getOrganizationIdBySiteName };
+});
+
+vi.mock('@cio/db/queries/organization', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/db/queries/organization')>();
+
+  return { ...original, getOrganizationById: mocks.getOrganizationById };
+});
 
 vi.mock('@cio/core/services/agent/kb-ask-answer', () => ({
   generateKbAskAnswer: mocks.generateKbAskAnswer
@@ -101,7 +107,7 @@ describe('askKbService (team app)', () => {
     const result = await askKbService(ORG_ID, USER_ID, ROLE.TUTOR, 'how do I deploy?');
 
     expect(mocks.searchKbPagesForAsk).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: ORG_ID, scope: 'team', userId: USER_ID })
+      expect.objectContaining({ organizationId: ORG_ID, scope: 'team', ownerId: USER_ID })
     );
     expect(result.answered).toBe(true);
     expect(result.sources).toEqual([expect.objectContaining({ id: 'a', isDraft: true })]);
@@ -168,7 +174,7 @@ describe('askKbSiteService (help site)', () => {
     const result = await askKbSiteService('acme', 'can I get a refund?', {}, null);
 
     expect(mocks.searchKbPagesForAsk).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: ORG_ID, scope: 'anonymous', userId: null })
+      expect.objectContaining({ organizationId: ORG_ID, scope: 'anonymous', ownerId: null })
     );
     expect(result.sources.map((page) => page.id)).toEqual(['public']);
   });
@@ -179,7 +185,7 @@ describe('askKbSiteService (help site)', () => {
 
     await askKbSiteService('acme', 'where are the docs?', { [ORG_ID]: ROLE.ADMIN }, USER_ID);
 
-    expect(mocks.searchKbPagesForAsk).toHaveBeenCalledWith(expect.objectContaining({ scope: 'member' }));
+    expect(mocks.searchKbPagesForAsk).toHaveBeenCalledWith(expect.objectContaining({ scope: 'member', ownerId: null }));
   });
 
   it('treats a signed-in user of another organization as anonymous', async () => {
@@ -189,7 +195,7 @@ describe('askKbSiteService (help site)', () => {
     await askKbSiteService('acme', 'where are the docs?', { 'other-org': ROLE.ADMIN }, USER_ID);
 
     expect(mocks.searchKbPagesForAsk).toHaveBeenCalledWith(
-      expect.objectContaining({ scope: 'anonymous', userId: null })
+      expect.objectContaining({ scope: 'anonymous', ownerId: null })
     );
   });
 

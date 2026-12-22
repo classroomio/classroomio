@@ -56,8 +56,10 @@ describe.skipIf(!shouldRun)('Ask AI only retrieves pages the reader may read (da
     });
   };
 
-  const titlesFor = async (scope: 'anonymous' | 'member' | 'team', userId: string | null = null) => {
-    const rows = await searchKbPagesForAsk({ organizationId, question, scope, userId, limit: 50 });
+  const filler = 'Our onboarding covers accounts, billing and course setup. '.repeat(120);
+
+  const titlesFor = async (scope: 'anonymous' | 'member' | 'team', ownerId: string | null = null) => {
+    const rows = await searchKbPagesForAsk({ organizationId, question, scope, ownerId, limit: 50 });
 
     return rows.map((row) => row.title).sort();
   };
@@ -88,6 +90,25 @@ describe.skipIf(!shouldRun)('Ask AI only retrieves pages the reader may read (da
       visibility: 'private',
       ownerId: colleagueId
     });
+    await createPage({
+      orgId: organizationId,
+      spaceId: null,
+      title: 'Colleague private note',
+      status: 'draft',
+      visibility: 'private',
+      ownerId: colleagueId
+    });
+    await db.insert(schema.kbPage).values({
+      organizationId: otherOrganizationId,
+      ownerId: authorId,
+      title: 'Long guide',
+      slug: `long-guide-${suffix}`,
+      plainText: `${filler} Escalations go to the duty manager on call. ${filler}`,
+      origin: 'organization',
+      visibility: 'team',
+      spaceId: otherOrgSpace,
+      status: 'published'
+    });
     await createPage({ orgId: otherOrganizationId, spaceId: otherOrgSpace, title: 'Other org', status: 'published' });
   });
 
@@ -108,7 +129,7 @@ describe.skipIf(!shouldRun)('Ask AI only retrieves pages the reader may read (da
   });
 
   it('gives a signed-in member published Anyone and Members pages, never Team pages or drafts', async () => {
-    expect(await titlesFor('member', authorId)).toEqual(['Anyone published', 'Members published']);
+    expect(await titlesFor('member')).toEqual(['Anyone published', 'Members published']);
   });
 
   it('gives the team drafts and team spaces, but not a colleague’s private page', async () => {
@@ -121,7 +142,27 @@ describe.skipIf(!shouldRun)('Ask AI only retrieves pages the reader may read (da
     ]);
   });
 
-  it('gives the owner of a private page that page', async () => {
-    expect(await titlesFor('team', colleagueId)).toContain('Colleague private');
+  it('gives the owner their own private pages, including notes outside any space', async () => {
+    const titles = await titlesFor('team', colleagueId);
+
+    expect(titles).toContain('Colleague private');
+    expect(titles).toContain('Colleague private note');
+  });
+
+  it('sends the passage that matches the question from deep inside a long page', async () => {
+    const rows = await searchKbPagesForAsk({
+      organizationId: otherOrganizationId,
+      question: 'who handles escalations?',
+      scope: 'anonymous'
+    });
+
+    expect(rows[0]?.title).toBe('Long guide');
+    expect(rows[0]?.plainText).toContain('Escalations go to the duty manager');
+    expect(rows[0]?.plainText.length).toBeLessThan(5000);
+  });
+
+  it('never gives a member or visitor a private page, even their own', async () => {
+    expect(await titlesFor('member')).not.toContain('Colleague private note');
+    expect(await titlesFor('anonymous')).not.toContain('Colleague private note');
   });
 });

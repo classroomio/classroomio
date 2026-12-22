@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isKbAskQuestion, splitKbAskAnswer } from './kb-ask-utils';
+import { canAskKb, isKbAskQuestion, splitKbAskAnswer } from './kb-ask-utils';
 
 describe('isKbAskQuestion', () => {
   it.each([
@@ -10,9 +10,20 @@ describe('isKbAskQuestion', () => {
     ['refund policy', false],
     ['onboarding', false],
     ['   ', false],
-    ['showcase', false]
+    ['showcase', false],
+    ['?', false],
+    [`what ${'x'.repeat(300)}?`, false]
   ])('%s -> %s', (query, expected) => {
     expect(isKbAskQuestion(query)).toBe(expected);
+  });
+});
+
+describe('canAskKb', () => {
+  it('accepts 2 to 300 characters', () => {
+    expect(canAskKb('a')).toBe(false);
+    expect(canAskKb('ab')).toBe(true);
+    expect(canAskKb('x'.repeat(300))).toBe(true);
+    expect(canAskKb('x'.repeat(301))).toBe(false);
   });
 });
 

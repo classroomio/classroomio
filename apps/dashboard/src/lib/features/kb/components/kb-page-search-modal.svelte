@@ -14,7 +14,7 @@
   import { kbApi } from '../api';
   import { KbAskApi } from '../api/kb-ask.svelte';
   import type { KbAskAnswerPage, KbPaletteAction, SidebarKbPageItem } from '../utils/types';
-  import { isKbAskQuestion } from '../utils/kb-ask-utils';
+  import { canAskKb, isKbAskQuestion } from '../utils/kb-ask-utils';
   import KbAskAnswerText from './kb-ask-answer-text.svelte';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
   import {
@@ -202,10 +202,10 @@
       <div class="ui:text-muted-foreground ui:px-3 ui:py-8 ui:text-center ui:text-sm">
         {$t('kb.editor.loading')}
       </div>
-    {:else if pageResults.length === 0 && actionResults.length === 0 && !trimmedQuery}
+    {:else if pageResults.length === 0 && actionResults.length === 0 && !canAskKb(trimmedQuery)}
       <Command.Empty>{$t('kb.palette.empty')}</Command.Empty>
     {:else}
-      {#if trimmedQuery && isQuestion}
+      {#if isQuestion}
         <Command.Group>
           <Command.Item value="ask" onSelect={handleAsk}>
             <SparklesIcon class="ui:size-4 ui:text-muted-foreground" />
@@ -250,7 +250,7 @@
         </Command.Group>
       {/if}
 
-      {#if trimmedQuery && !isQuestion}
+      {#if canAskKb(trimmedQuery) && !isQuestion}
         <Command.Group heading={$t('kb.palette.ask_section')}>
           <Command.Item value="ask" onSelect={handleAsk}>
             <SparklesIcon class="ui:size-4 ui:text-muted-foreground" />

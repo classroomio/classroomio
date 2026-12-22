@@ -86,17 +86,19 @@ export function resolveKbAskCitations(
 
 /**
  * Answers a question from the pages `scope` may read, citing them. A question nothing answers is logged for the
- * organization's content gaps. `userId` is the asker when signed in.
+ * organization's content gaps. `userId` is the asker when signed in; `includeOwnPages` adds their own private pages.
  */
 export async function answerKbQuestion(params: {
   organizationId: string;
   question: string;
   scope: KbReaderScope;
   userId: string | null;
+  includeOwnPages: boolean;
   supportUrl: string | null;
 }): Promise<KbAskResult> {
   const { organizationId, question, scope, userId, supportUrl } = params;
-  const candidates = await searchKbPagesForAsk({ organizationId, question, scope, userId, limit: MAX_CANDIDATES });
+  const ownerId = params.includeOwnPages ? userId : null;
+  const candidates = await searchKbPagesForAsk({ organizationId, question, scope, ownerId, limit: MAX_CANDIDATES });
   const closestPages = scope === 'team' ? candidates.slice(0, MAX_CLOSEST).map(toAskPage) : [];
   const unanswered: KbAskResult = { question, answered: false, answer: null, sources: [], closestPages, supportUrl };
 
@@ -132,6 +134,7 @@ export async function askKbService(organizationId: string, userId: string, roleI
     question,
     scope: resolveKbReaderScope(roleId),
     userId,
+    includeOwnPages: true,
     supportUrl: null
   });
 }
@@ -167,6 +170,7 @@ export async function askKbSiteService(
     question,
     scope: reader.scope,
     userId: reader.scope === 'anonymous' ? null : userId,
+    includeOwnPages: false,
     supportUrl
   });
 }
