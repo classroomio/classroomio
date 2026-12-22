@@ -6,7 +6,11 @@
   import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
   import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
-  import { splitFilesByStorage } from '$features/media/utils';
+  import {
+    getMediaUploadVideoAcceptAttribute,
+    splitFilesByStorage,
+    withCanonicalVideoType
+  } from '$features/media/utils';
   import { formatStorageBytes } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { VideoUploader } from '$lib/utils/services/courses/presign';
@@ -40,6 +44,9 @@
    * back to raw-MP4 upload (no R2 + tenant-router edge dependency).
    */
   const hlsEnabled = $derived(publicEnv.PUBLIC_IS_SELFHOSTED !== 'true');
+  const selectFileKey = $derived(hlsEnabled ? `${ADD_VIDEO}.select_file` : `${ADD_VIDEO}.select_file_self_hosted`);
+  const formatKey = $derived(hlsEnabled ? `${ADD_VIDEO}.format` : `${ADD_VIDEO}.format_self_hosted`);
+  const videoAcceptAttribute = $derived(getMediaUploadVideoAcceptAttribute(hlsEnabled));
 
   let formRes: {
     url?: string;
@@ -206,12 +213,13 @@
     }
 
     try {
-      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(videoFile);
+      const sourceFile = withCanonicalVideoType(videoFile);
+      const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(sourceFile);
 
       const [, thumbnailResult] = await Promise.all([
         videoUploader.uploadFile({
           url: presignedUrl,
-          file: videoFile
+          file: sourceFile
         }),
         mediaUploader.uploadVideoThumbnail(videoFile)
       ]);
@@ -249,7 +257,7 @@
         fileKey,
         videoUrl: formRes.url!,
         fileName: videoFile.name,
-        mimeType: videoFile.type,
+        mimeType: sourceFile.type,
         byteSize: videoFile.size,
         thumbnailUrl,
         durationSeconds: normalizedDurationSeconds
@@ -387,7 +395,7 @@
   {:else}
     <div class="h-full w-full {isDisabled ? 'pointer-events-none opacity-50' : ''}">
       <FileDropZone.Root
-        accept="video/*"
+        accept={videoAcceptAttribute}
         maxFiles={1}
         fileCount={0}
         maxFileSize={maxVideoSize}
@@ -395,7 +403,7 @@
         {onFileRejected}
       >
         <FileDropZone.Trigger
-          label={$t(`${ADD_VIDEO}.select_file`)}
+          label={$t(selectFileKey)}
           formatMaxFiles={(count) => $t(`${ADD_VIDEO}.max_files`, { count })}
           formatMaxFilesAndSize={(size) => $t(`${ADD_VIDEO}.max_files_and_size`, { size })}
           formatMaxSize={() => $t(`${ADD_VIDEO}.size`)}
@@ -431,7 +439,7 @@
           {formRes.message}
         {:else}
           {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-          {$t(`${ADD_VIDEO}.format`)}
+          {$t(formatKey)}
         {/if}
       </p>
     </span>
