@@ -71,4 +71,31 @@
   :global(.kb-pages-block-surface [data-block-item] [class*='min-h-[250px]']) {
     min-height: 0;
   }
+
+  :global(.kb-pages-block-surface .tiptap) {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  :global(.kb-pages-block-surface .tiptap h1) {
+    margin-top: 1.75rem;
+    font-size: 26px;
+    line-height: 1.3;
+  }
+
+  :global(.kb-pages-block-surface .tiptap h2) {
+    margin-top: 1.625rem;
+    font-size: 22px;
+    line-height: 1.35;
+  }
+
+  :global(.kb-pages-block-surface .tiptap h3) {
+    margin-top: 1rem;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  :global(.kb-pages-block-surface .tiptap > :first-child) {
+    margin-top: 0;
+  }
 </style>

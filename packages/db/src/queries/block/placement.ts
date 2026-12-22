@@ -299,13 +299,18 @@ export async function getKbPageBlockScope(
  */
 export async function updateKbPageBlockText(
   kbPageId: string,
-  text: { content: string; plainText: string },
+  text: { content: string; plainText: string; updatedBy: string | null },
   dbClient: DbOrTxClient = db
 ) {
   try {
     await dbClient
       .update(schema.kbPage)
-      .set({ content: text.content, plainText: text.plainText, updatedAt: new Date().toISOString() })
+      .set({
+        content: text.content,
+        plainText: text.plainText,
+        updatedAt: new Date().toISOString(),
+        ...(text.updatedBy ? { updatedBy: text.updatedBy } : {})
+      })
       .where(eq(schema.kbPage.id, kbPageId));
   } catch (error) {
     console.error('updateKbPageBlockText error:', error);

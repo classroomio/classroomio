@@ -10144,6 +10144,78 @@
       "move_to_draft": "Repasser en brouillon",
       "unpublish_success": "Repassée en brouillon. Seule votre équipe peut la voir.",
       "unpublish_error": "Impossible de repasser la page en brouillon"
+    },
+    "page_actions": {
+      "edited_by": "Modifié {time} par {name}",
+      "edited": "Modifié {time}",
+      "copy_link": "Copier le lien",
+      "link_copied": "Lien copié",
+      "link_copy_error": "Impossible de copier le lien.",
+      "details": "Détails",
+      "share": "Partager",
+      "comments": "Commentaires"
+    },
+    "details": {
+      "heading": "Détails",
+      "page": "Page",
+      "space": "Espace",
+      "who_can_read": "Qui peut lire",
+      "from_space": "de l’espace",
+      "owner": "Responsable",
+      "updated": "Mis à jour",
+      "audience_private": "Vous seul",
+      "audience_shared": "Personnes avec qui elle est partagée",
+      "used_in_lessons": "Utilisée dans des leçons",
+      "no_lessons": "Aucune leçon ne cite encore cette page.",
+      "linked_from": "Liée depuis",
+      "no_backlinks": "Aucune autre page ne pointe ici.",
+      "activity": "Activité",
+      "edited_activity": "{name} a modifié · {time}",
+      "created_activity": "{name} a créé · {time}",
+      "verified_activity": "{name} a vérifié · {time}",
+      "view_history": "Voir l’historique",
+      "someone": "Quelqu’un"
+    },
+    "page_menu": {
+      "move_to": "Déplacer vers…",
+      "duplicate": "Dupliquer la page",
+      "duplicate_title": "Copie de {title}",
+      "duplicate_success": "Page dupliquée",
+      "duplicate_error": "Impossible de dupliquer cette page.",
+      "copy_markdown": "Copier en Markdown",
+      "markdown_copied": "Copiée en Markdown",
+      "markdown_error": "Impossible de copier cette page en Markdown.",
+      "unsaved_error": "Certaines modifications ne sont pas encore enregistrées. Attendez qu’elles le soient, puis réessayez.",
+      "view_history": "Voir l’historique",
+      "add_favorite": "Ajouter aux favoris",
+      "remove_favorite": "Retirer des favoris"
+    },
+    "move": {
+      "title": "Déplacer la page",
+      "search": "Déplacer vers une page…",
+      "top_level": "Niveau supérieur",
+      "pages": "Pages",
+      "empty": "Aucune page de destination",
+      "success": "Page déplacée",
+      "error": "Impossible de déplacer cette page."
+    },
+    "palette": {
+      "title": "Rechercher dans la Knowledge Base",
+      "placeholder": "Rechercher des pages ou lancer une commande…",
+      "recent": "Récents",
+      "pages": "Pages",
+      "actions": "Actions",
+      "ask_section": "Demander",
+      "ask": "Demander à propos de « {query} »",
+      "new_page": "Nouvelle page",
+      "help_site_settings": "Paramètres du site d’aide",
+      "move": "Naviguer",
+      "open": "Ouvrir",
+      "close": "Fermer",
+      "empty": "Aucune page ni commande ne correspond."
+    },
+    "slash": {
+      "link_to_page": "Lier à une page"
     }
   }
 }

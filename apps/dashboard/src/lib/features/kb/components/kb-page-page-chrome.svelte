@@ -2,7 +2,6 @@
   import ImageIcon from '@lucide/svelte/icons/image';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
-  import { calDateDiff } from '$lib/utils/functions/date';
   import { cn } from '@cio/ui/tools';
   import { Button } from '@cio/ui/base/button';
   import { t } from '$lib/utils/functions/translations';
@@ -18,11 +17,10 @@
     kbPageId?: string;
     icon?: string | null;
     visibility?: KbPageShareVisibility;
-    updatedAt?: string | null;
+    ownerName?: string | null;
     coverImageUrl?: string | null;
     canWrite?: boolean;
     isSavingCover?: boolean;
-    actions?: Snippet;
     meta?: Snippet;
     properties?: Snippet;
     children?: Snippet;
@@ -39,11 +37,10 @@
     kbPageId = '',
     icon = null,
     visibility = 'private',
-    updatedAt = null,
+    ownerName = null,
     coverImageUrl = null,
     canWrite = false,
     isSavingCover = false,
-    actions,
     meta,
     properties,
     children,
@@ -102,34 +99,26 @@
 
 <article class={cn('flex min-h-full w-full flex-col', className)}>
   <div class="group/cover relative w-full shrink-0">
-    <div class="ui:bg-muted h-48 w-full">
+    <div class="ui:bg-muted h-36 w-full">
       {#key coverImageUrl ?? defaultCover.id}
         <img
           src={coverImageUrl ?? kbPageCoverUrl(defaultCover.id)}
           alt=""
-          class="kb-page-cover h-48 w-full object-cover"
+          class="kb-page-cover h-36 w-full object-cover"
           onload={(event) => event.currentTarget.classList.add('is-loaded')}
         />
       {/key}
     </div>
 
-    {#if actions}
-      <div
-        class="[&_button]:bg-background/70 absolute top-3 right-4 z-20 flex items-center gap-1.5 [&_button]:backdrop-blur-sm"
-      >
-        {@render actions()}
-      </div>
-    {/if}
-
     {#if canWrite}
       <div
-        class="absolute right-4 bottom-3 flex items-center gap-2 opacity-0 transition-opacity group-hover/cover:opacity-100 focus-within:opacity-100"
+        class="absolute right-4 bottom-2.5 flex items-center gap-1.5 opacity-0 transition-opacity group-hover/cover:opacity-100 focus-within:opacity-100"
       >
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          class="bg-background/90 backdrop-blur-sm"
+          class="bg-background/90 h-7 backdrop-blur-sm"
           loading={isSavingCover}
           onclick={() => (showCoverPicker = true)}
         >
@@ -141,7 +130,7 @@
             type="button"
             variant="secondary"
             size="sm"
-            class="bg-background/90 backdrop-blur-sm"
+            class="bg-background/90 h-7 backdrop-blur-sm"
             loading={isSavingCover}
             onclick={() => onCoverRemoved?.()}
           >
@@ -153,18 +142,18 @@
     {/if}
   </div>
 
-  <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pb-24 md:px-10">
-    <div class="relative z-10 -mt-10 mb-2 w-fit">
+  <div class="mx-auto flex w-full max-w-[760px] flex-1 flex-col px-6 pb-40 md:px-[72px]">
+    <div class="relative z-10 -mt-8 mb-2 w-fit">
       {#if canWrite}
         <KbPageEmojiPicker selected={icon} onSelect={(next) => onIconChange?.(next)}>
           <span
-            class="ui:hover:bg-muted -ml-1 flex size-[4.5rem] items-center justify-center rounded-xl text-6xl leading-none transition-colors"
+            class="ui:hover:bg-muted -ml-1 flex size-14 items-center justify-center rounded-lg text-[44px] leading-none transition-colors"
           >
             {displayIcon}
           </span>
         </KbPageEmojiPicker>
       {:else}
-        <span class="block text-6xl leading-none">{displayIcon}</span>
+        <span class="block text-[44px] leading-none">{displayIcon}</span>
       {/if}
     </div>
 
@@ -174,32 +163,28 @@
       value={title}
       readonly={!canWrite}
       rows={1}
-      class="placeholder:ui:text-muted-foreground/45 w-full resize-none border-0 bg-transparent p-0 text-3xl leading-[1.2] font-semibold tracking-tight shadow-none outline-none focus:ring-0"
+      class="placeholder:ui:text-muted-foreground/45 mb-2.5 w-full resize-none border-0 bg-transparent p-0 text-[32px] leading-[1.2] font-bold tracking-tight shadow-none outline-none focus:ring-0"
       placeholder={$t('kb.org.new_page_title')}
       oninput={onTitleInput}
       onkeydown={onTitleKeydown}
     ></textarea>
 
     {#if properties}
-      <div class="mt-2">{@render properties()}</div>
+      <div class="mb-7">{@render properties()}</div>
     {:else}
-      <p class="ui:text-muted-foreground mt-3 flex items-center gap-2 text-xs">
-        <UserAvatar class="size-4" />
-        {#if updatedAt}
-          <span>{$t('kb.page.updated_ago', { time: calDateDiff(updatedAt) })}</span>
-          <span aria-hidden="true">·</span>
-        {/if}
-        <span>{visibilityLabel}</span>
-      </p>
-    {/if}
-
-    {#if meta}
-      <div class="mt-4 flex flex-col gap-3">
-        {@render meta()}
+      <div class="ui:text-muted-foreground -mx-1.5 mb-7 flex flex-wrap items-center gap-0.5 text-[13px]">
+        <span class="flex h-[26px] items-center gap-1.5 px-1.5">
+          <UserAvatar class="size-[18px]" />
+          {#if ownerName}
+            <span>{ownerName}</span>
+          {/if}
+        </span>
+        <span class="flex h-[26px] items-center px-1.5">{visibilityLabel}</span>
+        {@render meta?.()}
       </div>
     {/if}
 
-    <div class="mt-8 flex min-h-0 flex-1 flex-col">
+    <div class="flex min-h-0 flex-1 flex-col">
       {@render children?.()}
     </div>
   </div>

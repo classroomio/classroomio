@@ -24,7 +24,8 @@ import {
   ZReorderKbSpaces,
   ZUpdateKbPageOwner,
   ZUpdateKbSpace,
-  ZVerifyKbPage
+  ZVerifyKbPage,
+  ZDuplicateKbPage
 } from '@cio/utils/validation/kb';
 import {
   createKbSpaceService,
@@ -50,7 +51,9 @@ import {
   createKbPageFromTemplateService,
   createKbPageFromCourseTemplateService,
   deleteKbPageService,
+  duplicateKbPageService,
   favoriteKbPageService,
+  getKbPageMarkdownService,
   getKbPageService,
   getKbPageVersionHistoryService,
   getOrganizationKbPageUsageService,
@@ -484,6 +487,38 @@ export const kbRouter = new Hono()
       }
     }
   )
+  .post(
+    '/:kbPageId/duplicate',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    zValidator('json', ZDuplicateKbPage),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const organizationId = c.get('orgId')!;
+        const { kbPageId } = c.req.valid('param');
+        const body = c.req.valid('json');
+        const data = await duplicateKbPageService(organizationId, user.id, c.get('userRole')!, kbPageId, body);
+
+        return c.json({ success: true, data }, 201);
+      } catch (error) {
+        return handleError(c, error, 'Failed to duplicate page');
+      }
+    }
+  )
+  .get('/:kbPageId/markdown', authMiddleware, orgMemberMiddleware, zValidator('param', ZKbPageIdParam), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const organizationId = c.get('orgId')!;
+      const { kbPageId } = c.req.valid('param');
+      const data = await getKbPageMarkdownService(organizationId, user.id, c.get('userRole')!, kbPageId);
+
+      return c.json({ success: true, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to export page as Markdown');
+    }
+  })
   .post(
     '/:kbPageId/convert-to-template',
     authMiddleware,

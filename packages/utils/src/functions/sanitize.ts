@@ -36,6 +36,7 @@ export const ADD_ATTR = [
   'rel',
   'data-comment-id',
   'data-kb-page-comment',
+  'data-kb-page-link',
   'data-callout'
 ] as const;
 

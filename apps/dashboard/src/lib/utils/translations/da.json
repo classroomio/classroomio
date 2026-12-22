@@ -10143,6 +10143,78 @@
       "move_to_draft": "Flyt tilbage til kladde",
       "unpublish_success": "Flyttet tilbage til kladde. Kun dit team kan se den.",
       "unpublish_error": "Siden kunne ikke flyttes tilbage til kladde"
+    },
+    "page_actions": {
+      "edited_by": "Redigeret {time} af {name}",
+      "edited": "Redigeret {time}",
+      "copy_link": "Kopiér link",
+      "link_copied": "Link kopieret",
+      "link_copy_error": "Linket kunne ikke kopieres.",
+      "details": "Detaljer",
+      "share": "Del",
+      "comments": "Kommentarer"
+    },
+    "details": {
+      "heading": "Detaljer",
+      "page": "Side",
+      "space": "Område",
+      "who_can_read": "Hvem kan læse",
+      "from_space": "fra området",
+      "owner": "Ejer",
+      "updated": "Opdateret",
+      "audience_private": "Kun dig",
+      "audience_shared": "Personer, den er delt med",
+      "used_in_lessons": "Brugt i lektioner",
+      "no_lessons": "Ingen lektioner henviser til denne side endnu.",
+      "linked_from": "Linket fra",
+      "no_backlinks": "Ingen andre sider linker hertil.",
+      "activity": "Aktivitet",
+      "edited_activity": "{name} redigerede · {time}",
+      "created_activity": "{name} oprettede · {time}",
+      "verified_activity": "{name} bekræftede · {time}",
+      "view_history": "Vis historik",
+      "someone": "Nogen"
+    },
+    "page_menu": {
+      "move_to": "Flyt til…",
+      "duplicate": "Duplikér side",
+      "duplicate_title": "Kopi af {title}",
+      "duplicate_success": "Side duplikeret",
+      "duplicate_error": "Siden kunne ikke duplikeres.",
+      "copy_markdown": "Kopiér som Markdown",
+      "markdown_copied": "Kopieret som Markdown",
+      "markdown_error": "Siden kunne ikke kopieres som Markdown.",
+      "unsaved_error": "Nogle ændringer er ikke gemt endnu. Vent, til de er gemt, og prøv igen.",
+      "view_history": "Vis historik",
+      "add_favorite": "Føj til favoritter",
+      "remove_favorite": "Fjern fra favoritter"
+    },
+    "move": {
+      "title": "Flyt side",
+      "search": "Flyt til en side…",
+      "top_level": "Øverste niveau",
+      "pages": "Sider",
+      "empty": "Ingen sider at flytte til",
+      "success": "Side flyttet",
+      "error": "Siden kunne ikke flyttes."
+    },
+    "palette": {
+      "title": "Søg i Knowledge Base",
+      "placeholder": "Søg efter sider eller kør en kommando…",
+      "recent": "Seneste",
+      "pages": "Sider",
+      "actions": "Handlinger",
+      "ask_section": "Spørg",
+      "ask": "Spørg om “{query}”",
+      "new_page": "Ny side",
+      "help_site_settings": "Indstillinger for hjælpesiden",
+      "move": "Flyt",
+      "open": "Åbn",
+      "close": "Luk",
+      "empty": "Ingen sider eller kommandoer matcher."
+    },
+    "slash": {
+      "link_to_page": "Link til side"
     }
   }
 }

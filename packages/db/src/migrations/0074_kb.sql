@@ -212,3 +212,6 @@ WHERE "kb_space"."organization_id" = "kb_page"."organization_id"
 UPDATE "kb_page" SET "visibility" = 'team' WHERE "visibility" = 'public';--> statement-breakpoint
 DROP INDEX "idx_kb_page_public_search";--> statement-breakpoint
 CREATE INDEX "idx_kb_page_public_search" ON "kb_page" USING gin ((setweight(to_tsvector('english', coalesce("title", '')), 'A') || setweight(to_tsvector('english', coalesce("plain_text", '')), 'B'))) WHERE "kb_page"."status" = 'published' AND "kb_page"."space_id" IS NOT NULL AND "kb_page"."deleted_at" IS NULL;
+--> statement-breakpoint
+ALTER TABLE "kb_page" ADD COLUMN "updated_by" uuid;--> statement-breakpoint
+ALTER TABLE "kb_page" ADD CONSTRAINT "kb_page_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;

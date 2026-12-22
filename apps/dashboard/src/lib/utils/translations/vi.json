@@ -10144,6 +10144,78 @@
       "move_to_draft": "Chuyển về bản nháp",
       "unpublish_success": "Đã chuyển về bản nháp. Chỉ nhóm của bạn thấy.",
       "unpublish_error": "Không thể chuyển trang về bản nháp"
+    },
+    "page_actions": {
+      "edited_by": "{name} đã sửa {time}",
+      "edited": "Đã sửa {time}",
+      "copy_link": "Sao chép liên kết",
+      "link_copied": "Đã sao chép liên kết",
+      "link_copy_error": "Không thể sao chép liên kết.",
+      "details": "Chi tiết",
+      "share": "Chia sẻ",
+      "comments": "Bình luận"
+    },
+    "details": {
+      "heading": "Chi tiết",
+      "page": "Trang",
+      "space": "Không gian",
+      "who_can_read": "Ai có thể đọc",
+      "from_space": "từ không gian",
+      "owner": "Chủ sở hữu",
+      "updated": "Cập nhật",
+      "audience_private": "Chỉ bạn",
+      "audience_shared": "Những người được chia sẻ",
+      "used_in_lessons": "Dùng trong bài học",
+      "no_lessons": "Chưa có bài học nào trích dẫn trang này.",
+      "linked_from": "Được liên kết từ",
+      "no_backlinks": "Không có trang nào khác liên kết tới đây.",
+      "activity": "Hoạt động",
+      "edited_activity": "{name} đã sửa · {time}",
+      "created_activity": "{name} đã tạo · {time}",
+      "verified_activity": "{name} đã xác minh · {time}",
+      "view_history": "Xem lịch sử",
+      "someone": "Ai đó"
+    },
+    "page_menu": {
+      "move_to": "Chuyển đến…",
+      "duplicate": "Nhân bản trang",
+      "duplicate_title": "Bản sao của {title}",
+      "duplicate_success": "Đã nhân bản trang",
+      "duplicate_error": "Không thể nhân bản trang này.",
+      "copy_markdown": "Sao chép dạng Markdown",
+      "markdown_copied": "Đã sao chép dạng Markdown",
+      "markdown_error": "Không thể sao chép trang này dạng Markdown.",
+      "unsaved_error": "Một số thay đổi chưa được lưu. Hãy đợi lưu xong rồi thử lại.",
+      "view_history": "Xem lịch sử",
+      "add_favorite": "Thêm vào mục yêu thích",
+      "remove_favorite": "Bỏ khỏi mục yêu thích"
+    },
+    "move": {
+      "title": "Chuyển trang",
+      "search": "Chuyển vào một trang…",
+      "top_level": "Cấp cao nhất",
+      "pages": "Trang",
+      "empty": "Không có trang để chuyển vào",
+      "success": "Đã chuyển trang",
+      "error": "Không thể chuyển trang này."
+    },
+    "palette": {
+      "title": "Tìm trong Knowledge Base",
+      "placeholder": "Tìm trang hoặc chạy lệnh…",
+      "recent": "Gần đây",
+      "pages": "Trang",
+      "actions": "Thao tác",
+      "ask_section": "Hỏi",
+      "ask": "Hỏi về “{query}”",
+      "new_page": "Trang mới",
+      "help_site_settings": "Cài đặt trang trợ giúp",
+      "move": "Di chuyển",
+      "open": "Mở",
+      "close": "Đóng",
+      "empty": "Không có trang hoặc lệnh nào khớp."
+    },
+    "slash": {
+      "link_to_page": "Liên kết tới trang"
     }
   }
 }

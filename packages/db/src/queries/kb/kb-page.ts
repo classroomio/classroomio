@@ -43,6 +43,7 @@ export const kbPageListSelect = {
   verifiedBy: schema.kbPage.verifiedBy,
   createdAt: schema.kbPage.createdAt,
   updatedAt: schema.kbPage.updatedAt,
+  updatedBy: schema.kbPage.updatedBy,
   deletedAt: schema.kbPage.deletedAt,
   courseTitle: schema.course.title,
   lessonTitle: schema.lesson.title,
@@ -410,6 +411,38 @@ export async function getKbPageById(kbPageId: string): Promise<KbPageListRow | n
   }
 }
 
+/**
+ * Organization pages whose text holds an inline link to the page, marked by `data-kb-page-link="<id>"`.
+ * Callers filter the rows by what the reader may open.
+ */
+export async function listKbPagesLinkingTo(organizationId: string, kbPageId: string): Promise<KbPageListRow[]> {
+  const linkMarker = `%data-kb-page-link="${kbPageId}"%`;
+
+  try {
+    return await db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
+      .where(
+        and(
+          eq(schema.kbPage.organizationId, organizationId),
+          eq(schema.kbPage.origin, 'organization'),
+          eq(schema.kbPage.isTemplate, false),
+          ne(schema.kbPage.id, kbPageId),
+          isNull(schema.kbPage.deletedAt),
+          ilike(schema.kbPage.content, linkMarker)
+        )
+      )
+      .orderBy(asc(schema.kbPage.title));
+  } catch (error) {
+    console.error('listKbPagesLinkingTo error:', error);
+    throw new Error('Failed to list linking pages');
+  }
+}
+
 export async function getKbPageByIdIncludingDeleted(kbPageId: string): Promise<KbPageListRow | null> {
   try {
     const [row] = await db
@@ -509,6 +542,7 @@ export async function updateKbPage(
       | 'isPinned'
       | 'isTemplate'
       | 'convertedCourseId'
+      | 'updatedBy'
       | 'parentId'
       | 'sortOrder'
       | 'coverImageUrl'

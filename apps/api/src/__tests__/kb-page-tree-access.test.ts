@@ -5,6 +5,7 @@ import type { KbPageListRow } from '@cio/db/queries/kb';
 const queries = vi.hoisted(() => ({
   getKbPageById: vi.fn(),
   listKbPageChildren: vi.fn(),
+  listKbPagesLinkingTo: vi.fn(),
   listKbPagesForSidebar: vi.fn(),
   updateKbPage: vi.fn(),
   cascadeKbPagePlacement: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@cio/db/queries/kb', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@cio/db/queries/kb')>()),
   getKbPageById: queries.getKbPageById,
   listKbPageChildren: queries.listKbPageChildren,
+  listKbPagesLinkingTo: queries.listKbPagesLinkingTo,
   listKbPagesForSidebar: queries.listKbPagesForSidebar,
   updateKbPage: queries.updateKbPage,
   cascadeKbPagePlacement: queries.cascadeKbPagePlacement,
@@ -84,6 +86,7 @@ function makeKbPage(overrides: Partial<KbPageListRow> = {}): KbPageListRow {
     verifiedUntil: null,
     verifiedAt: null,
     verifiedBy: null,
+    updatedBy: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     deletedAt: null,
@@ -106,6 +109,7 @@ beforeEach(() => {
   queries.selectKbPageViewTotals.mockResolvedValue([]);
   queries.attachTagsToKbPages.mockImplementation(async (_organizationId: string, kbPages: unknown[]) => kbPages);
   queries.listPublicKbPageSlugsForOrganization.mockResolvedValue([]);
+  queries.listKbPagesLinkingTo.mockResolvedValue([]);
 });
 
 describe('getKbPageService children', () => {

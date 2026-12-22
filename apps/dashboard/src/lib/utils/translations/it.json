@@ -10031,6 +10031,78 @@
       "move_to_draft": "Riporta in bozza",
       "unpublish_success": "Riportata in bozza. Solo il tuo team può vederla.",
       "unpublish_error": "Impossibile riportare la pagina in bozza"
+    },
+    "page_actions": {
+      "edited_by": "Modificata {time} da {name}",
+      "edited": "Modificata {time}",
+      "copy_link": "Copia link",
+      "link_copied": "Link copiato",
+      "link_copy_error": "Impossibile copiare il link.",
+      "details": "Dettagli",
+      "share": "Condividi",
+      "comments": "Commenti"
+    },
+    "details": {
+      "heading": "Dettagli",
+      "page": "Pagina",
+      "space": "Spazio",
+      "who_can_read": "Chi può leggere",
+      "from_space": "dallo spazio",
+      "owner": "Responsabile",
+      "updated": "Aggiornata",
+      "audience_private": "Solo tu",
+      "audience_shared": "Persone con cui è condivisa",
+      "used_in_lessons": "Usata nelle lezioni",
+      "no_lessons": "Nessuna lezione cita ancora questa pagina.",
+      "linked_from": "Collegata da",
+      "no_backlinks": "Nessun’altra pagina rimanda qui.",
+      "activity": "Attività",
+      "edited_activity": "{name} ha modificato · {time}",
+      "created_activity": "{name} ha creato · {time}",
+      "verified_activity": "{name} ha verificato · {time}",
+      "view_history": "Vedi cronologia",
+      "someone": "Qualcuno"
+    },
+    "page_menu": {
+      "move_to": "Sposta in…",
+      "duplicate": "Duplica pagina",
+      "duplicate_title": "Copia di {title}",
+      "duplicate_success": "Pagina duplicata",
+      "duplicate_error": "Impossibile duplicare questa pagina.",
+      "copy_markdown": "Copia come Markdown",
+      "markdown_copied": "Copiata come Markdown",
+      "markdown_error": "Impossibile copiare questa pagina come Markdown.",
+      "unsaved_error": "Alcune modifiche non sono ancora salvate. Attendi il salvataggio e riprova.",
+      "view_history": "Vedi cronologia",
+      "add_favorite": "Aggiungi ai preferiti",
+      "remove_favorite": "Rimuovi dai preferiti"
+    },
+    "move": {
+      "title": "Sposta pagina",
+      "search": "Sposta in una pagina…",
+      "top_level": "Livello principale",
+      "pages": "Pagine",
+      "empty": "Nessuna pagina di destinazione",
+      "success": "Pagina spostata",
+      "error": "Impossibile spostare questa pagina."
+    },
+    "palette": {
+      "title": "Cerca nella Knowledge Base",
+      "placeholder": "Cerca pagine o esegui un comando…",
+      "recent": "Recenti",
+      "pages": "Pagine",
+      "actions": "Azioni",
+      "ask_section": "Chiedi",
+      "ask": "Chiedi di “{query}”",
+      "new_page": "Nuova pagina",
+      "help_site_settings": "Impostazioni del sito di assistenza",
+      "move": "Sposta",
+      "open": "Apri",
+      "close": "Chiudi",
+      "empty": "Nessuna pagina o comando corrisponde."
+    },
+    "slash": {
+      "link_to_page": "Collega a pagina"
     }
   }
 }

@@ -10016,6 +10016,78 @@
       "move_to_draft": "Taslağa geri al",
       "unpublish_success": "Taslağa geri alındı. Yalnızca ekibin görebilir.",
       "unpublish_error": "Sayfa taslağa geri alınamadı"
+    },
+    "page_actions": {
+      "edited_by": "{time} {name} tarafından düzenlendi",
+      "edited": "{time} düzenlendi",
+      "copy_link": "Bağlantıyı kopyala",
+      "link_copied": "Bağlantı kopyalandı",
+      "link_copy_error": "Bağlantı kopyalanamadı.",
+      "details": "Ayrıntılar",
+      "share": "Paylaş",
+      "comments": "Yorumlar"
+    },
+    "details": {
+      "heading": "Ayrıntılar",
+      "page": "Sayfa",
+      "space": "Alan",
+      "who_can_read": "Kimler okuyabilir",
+      "from_space": "alandan",
+      "owner": "Sahibi",
+      "updated": "Güncellendi",
+      "audience_private": "Yalnızca siz",
+      "audience_shared": "Paylaşılan kişiler",
+      "used_in_lessons": "Derslerde kullanılıyor",
+      "no_lessons": "Henüz hiçbir ders bu sayfaya atıf yapmıyor.",
+      "linked_from": "Bağlantı veren sayfalar",
+      "no_backlinks": "Başka hiçbir sayfa buraya bağlantı vermiyor.",
+      "activity": "Etkinlik",
+      "edited_activity": "{name} düzenledi · {time}",
+      "created_activity": "{name} oluşturdu · {time}",
+      "verified_activity": "{name} doğruladı · {time}",
+      "view_history": "Geçmişi görüntüle",
+      "someone": "Biri"
+    },
+    "page_menu": {
+      "move_to": "Şuraya taşı…",
+      "duplicate": "Sayfayı çoğalt",
+      "duplicate_title": "{title} kopyası",
+      "duplicate_success": "Sayfa çoğaltıldı",
+      "duplicate_error": "Bu sayfa çoğaltılamadı.",
+      "copy_markdown": "Markdown olarak kopyala",
+      "markdown_copied": "Markdown olarak kopyalandı",
+      "markdown_error": "Bu sayfa Markdown olarak kopyalanamadı.",
+      "unsaved_error": "Bazı değişiklikler henüz kaydedilmedi. Kaydedilmelerini bekleyip tekrar deneyin.",
+      "view_history": "Geçmişi görüntüle",
+      "add_favorite": "Favorilere ekle",
+      "remove_favorite": "Favorilerden çıkar"
+    },
+    "move": {
+      "title": "Sayfayı taşı",
+      "search": "Bir sayfaya taşı…",
+      "top_level": "En üst düzey",
+      "pages": "Sayfalar",
+      "empty": "Taşınacak sayfa yok",
+      "success": "Sayfa taşındı",
+      "error": "Bu sayfa taşınamadı."
+    },
+    "palette": {
+      "title": "Knowledge Base'de ara",
+      "placeholder": "Sayfa arayın veya komut çalıştırın…",
+      "recent": "Son kullanılanlar",
+      "pages": "Sayfalar",
+      "actions": "Eylemler",
+      "ask_section": "Sor",
+      "ask": "“{query}” hakkında sor",
+      "new_page": "Yeni sayfa",
+      "help_site_settings": "Yardım sitesi ayarları",
+      "move": "Gezin",
+      "open": "Aç",
+      "close": "Kapat",
+      "empty": "Eşleşen sayfa veya komut yok."
+    },
+    "slash": {
+      "link_to_page": "Sayfaya bağlantı ver"
     }
   }
 }

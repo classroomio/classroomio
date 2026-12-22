@@ -13,7 +13,7 @@ const BLOCKS_KEY = 'course.navItem.lessons.materials.blocks';
 
 const NEW_BLOCK_TYPES: readonly TBlockType[] = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
 
-const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
+export const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
 const BLOCK_GROUPS: Record<TBlockType, string> = {
   note: 'text',
@@ -55,10 +55,10 @@ export function getAddBlockChoices(): AddBlockChoice[] {
 /**
  * The few choices pinned to the add bar and the empty lesson: the common types, then the newest ones.
  */
-export function getDockBlockChoices(): AddBlockChoice[] {
+export function getDockBlockChoices(dockTypes: readonly TBlockType[] = DOCK_BLOCK_TYPES): AddBlockChoice[] {
   const choices = getAddBlockChoices();
 
-  return DOCK_BLOCK_TYPES.flatMap((type) => choices.filter((choice) => choice.type === type));
+  return dockTypes.flatMap((type) => choices.filter((choice) => choice.type === type));
 }
 
 /**

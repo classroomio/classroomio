@@ -10401,6 +10401,78 @@
       "move_to_draft": "Move back to draft",
       "unpublish_success": "Moved back to draft. Only your team can see it.",
       "unpublish_error": "Could not move the page back to draft"
+    },
+    "page_actions": {
+      "edited_by": "Edited {time} by {name}",
+      "edited": "Edited {time}",
+      "copy_link": "Copy link",
+      "link_copied": "Link copied",
+      "link_copy_error": "Could not copy the link.",
+      "details": "Details",
+      "share": "Share",
+      "comments": "Comments"
+    },
+    "details": {
+      "heading": "Details",
+      "page": "Page",
+      "space": "Space",
+      "who_can_read": "Who can read",
+      "from_space": "from space",
+      "owner": "Owner",
+      "updated": "Updated",
+      "audience_private": "Only you",
+      "audience_shared": "People it's shared with",
+      "used_in_lessons": "Used in lessons",
+      "no_lessons": "No lessons cite this page yet.",
+      "linked_from": "Linked from",
+      "no_backlinks": "No other pages link here.",
+      "activity": "Activity",
+      "edited_activity": "{name} edited · {time}",
+      "created_activity": "{name} created · {time}",
+      "verified_activity": "{name} verified · {time}",
+      "view_history": "View history",
+      "someone": "Someone"
+    },
+    "page_menu": {
+      "move_to": "Move to…",
+      "duplicate": "Duplicate page",
+      "duplicate_title": "Copy of {title}",
+      "duplicate_success": "Page duplicated",
+      "duplicate_error": "Could not duplicate this page.",
+      "copy_markdown": "Copy as Markdown",
+      "markdown_copied": "Copied as Markdown",
+      "markdown_error": "Could not copy this page as Markdown.",
+      "unsaved_error": "Some edits are not saved yet. Wait for them to save, then try again.",
+      "view_history": "View history",
+      "add_favorite": "Add to favorites",
+      "remove_favorite": "Remove from favorites"
+    },
+    "move": {
+      "title": "Move page",
+      "search": "Move to a page…",
+      "top_level": "Top level",
+      "pages": "Pages",
+      "empty": "No pages to move into",
+      "success": "Page moved",
+      "error": "Could not move this page."
+    },
+    "palette": {
+      "title": "Search the Knowledge Base",
+      "placeholder": "Search pages or run a command…",
+      "recent": "Recent",
+      "pages": "Pages",
+      "actions": "Actions",
+      "ask_section": "Ask",
+      "ask": "Ask about “{query}”",
+      "new_page": "New page",
+      "help_site_settings": "Help site settings",
+      "move": "Move",
+      "open": "Open",
+      "close": "Close",
+      "empty": "No pages or commands match."
+    },
+    "slash": {
+      "link_to_page": "Link to page"
     }
   }
 }

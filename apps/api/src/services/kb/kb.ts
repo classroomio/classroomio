@@ -13,6 +13,7 @@ import {
   listAccessibleKbPages,
   listKbPageChildren,
   listKbPagesForSidebar,
+  listKbPagesLinkingTo,
   listKbPageTemplates,
   listPublicKbPageSlugsForOrganization,
   listTrashedKbPages,
@@ -28,6 +29,7 @@ import {
   type SidebarKbPageRow
 } from '@cio/db/queries/kb';
 import { selectKbPageViewTotals } from '@cio/db/queries/marketing';
+import { getProfilesByIds } from '@cio/db/queries/auth';
 import { addKbPageFavorite, isKbPageFavorited, removeKbPageFavorite } from '@cio/db/queries/kb/favorite';
 import {
   getKbPageSharePermission,
@@ -51,6 +53,7 @@ import type {
   TCreateKbPage,
   TCreateKbPageFromCourseTemplate,
   TCreateKbPageFromTemplate,
+  TDuplicateKbPage,
   TListKbPagesQuery,
   TKbPageOrigin,
   TReplaceKbPageShares,
@@ -64,6 +67,7 @@ import { resolveSlugCollision } from '@cio/utils/validation/shared/slug';
 import { getCourseTemplateById } from '@cio/utils/constants/kb-page-course-templates';
 import type { TKbPage, TPlan } from '@db/types';
 import { assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
+import { htmlToMarkdown } from '@api/utils/html-to-markdown';
 import { htmlToPlainText } from './plain-text';
 import { ensureDefaultKbSpace, getOrganizationKbSpace } from './spaces';
 import { addKbVerificationDays, kbPageReviewReasons } from './verification';
@@ -365,6 +369,36 @@ export async function permanentDeleteKbPageService(organizationId: string, userI
   return { id: kbPageId };
 }
 
+/**
+ * Pages that link to this one and that the reader may open, for the page's Linked from list.
+ */
+const MAX_BACKLINKS = 50;
+
+async function listReadableBacklinks(organizationId: string, userId: string, roleId: number, kbPageId: string) {
+  const candidates = await listKbPagesLinkingTo(organizationId, kbPageId);
+  const sharePermissions = await listSharePermissionsForKbPages(
+    userId,
+    candidates.map((candidate) => candidate.id)
+  );
+
+  return candidates
+    .filter((candidate) => {
+      const sharePermission = sharePermissions.get(candidate.id) ?? null;
+
+      return resolveKbPageAccess({ kbPage: candidate, organizationId, userId, roleId, sharePermission }).canRead;
+    })
+    .slice(0, MAX_BACKLINKS)
+    .map((candidate) => ({ id: candidate.id, title: candidate.title, icon: candidate.icon }));
+}
+
+async function getProfileFullname(profileId: string | null) {
+  if (!profileId) return null;
+
+  const [editor] = await getProfilesByIds([profileId]);
+
+  return editor?.fullname ?? null;
+}
+
 export async function getKbPageService(organizationId: string, userId: string, roleId: number, kbPageId: string) {
   const { kbPage, canWrite } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
   const childRows = await listKbPageChildren(kbPageId);
@@ -385,8 +419,10 @@ export async function getKbPageService(organizationId: string, userId: string, r
   const favorited = await isKbPageFavorited(userId, kbPageId);
   const viewRows = await selectKbPageViewTotals(organizationId, [kbPageId]);
   const publicPageViews = viewRows.find((row) => row.kbPageId === kbPageId)?.views ?? 0;
+  const linkedFrom = await listReadableBacklinks(organizationId, userId, roleId, kbPageId);
+  const updatedByFullname = await getProfileFullname(kbPage.updatedBy);
 
-  return { ...kbPage, canWrite, children, isFavorited: favorited, publicPageViews };
+  return { ...kbPage, canWrite, children, isFavorited: favorited, publicPageViews, linkedFrom, updatedByFullname };
 }
 
 export async function createKbPageService(ownerId: string, roleId: number, data: TCreateKbPage) {
@@ -571,13 +607,15 @@ export async function unsetKbPageTemplateService(
   return { ...refreshed, canWrite: true };
 }
 
-async function copyTemplateKbPageTree(params: {
+async function copyKbPageTree(params: {
   sourceKbPageId: string;
+  title?: string;
   organizationId: string;
   ownerId: string;
   placement: KbPagePlacement;
   parentId?: string | null;
   sortOrder?: number;
+  canCopyChild?: (child: KbPageListRow) => Promise<boolean>;
 }): Promise<KbPageListRow> {
   const source = await getKbPageById(params.sourceKbPageId);
 
@@ -588,7 +626,7 @@ async function copyTemplateKbPageTree(params: {
   const kbPage = await createKbPage({
     organizationId: params.organizationId,
     ownerId: params.ownerId,
-    title: source.title,
+    title: params.title ?? source.title,
     content: source.content,
     plainText: source.plainText,
     origin: 'organization',
@@ -608,16 +646,23 @@ async function copyTemplateKbPageTree(params: {
   await db.transaction((tx) => copyKbPageBlocks(source.id, kbPage.id, params.ownerId, tx));
 
   const children = await listKbPageChildren(params.sourceKbPageId);
+  let copiedChildCount = 0;
 
-  for (const [index, child] of children.entries()) {
-    await copyTemplateKbPageTree({
+  for (const child of children) {
+    if (params.canCopyChild && !(await params.canCopyChild(child))) {
+      continue;
+    }
+
+    await copyKbPageTree({
       sourceKbPageId: child.id,
       organizationId: params.organizationId,
       ownerId: params.ownerId,
       placement: params.placement,
       parentId: kbPage.id,
-      sortOrder: index
+      sortOrder: copiedChildCount,
+      canCopyChild: params.canCopyChild
     });
+    copiedChildCount += 1;
   }
 
   const refreshed = await getKbPageById(kbPage.id);
@@ -653,7 +698,7 @@ export async function createKbPageFromTemplateService(
   await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
 
   const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId });
-  const copied = await copyTemplateKbPageTree({
+  const copied = await copyKbPageTree({
     sourceKbPageId: template.id,
     organizationId,
     ownerId,
@@ -816,6 +861,7 @@ export async function updateKbPageService(
     icon: nextIcon,
     ownerId: nextOwnerId,
     spaceId: nextSpaceId,
+    updatedBy: userId,
     updatedAt: new Date().toISOString()
   });
 
@@ -1093,3 +1139,78 @@ export async function getOrganizationKbPageUsageService(organizationId: string, 
 }
 
 export type { TKbPageOrigin, KbPageListRow };
+
+/**
+ * Copies a page with its blocks and the sub-pages the caller can read next to the original. The copy keeps the
+ * original's parent, space and audience, and starts as a draft.
+ */
+export async function duplicateKbPageService(
+  organizationId: string,
+  userId: string,
+  roleId: number,
+  kbPageId: string,
+  data: TDuplicateKbPage
+) {
+  const { kbPage: source, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  assertKbPageWriteAccess({ kbPage: source, organizationId, userId, roleId, sharePermission });
+
+  if (source.origin !== 'organization' || source.isTemplate) {
+    throw new AppError('Only workspace pages can be duplicated', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  const isPrivate = source.visibility === 'private';
+  const keepsParent = !isPrivate || source.ownerId === userId;
+  const ownerId = isPrivate ? userId : source.ownerId;
+  await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
+
+  const canCopyChild = async (child: KbPageListRow) => {
+    const childSharePermission = await getKbPageSharePermission(child.id, userId);
+    const childAccess = resolveKbPageAccess({
+      kbPage: child,
+      organizationId,
+      userId,
+      roleId,
+      sharePermission: childSharePermission
+    });
+
+    return childAccess.canRead;
+  };
+  const copied = await copyKbPageTree({
+    sourceKbPageId: source.id,
+    title: data.title,
+    organizationId,
+    ownerId,
+    placement: isPrivate ? PRIVATE_PLACEMENT : { visibility: source.visibility, spaceId: source.spaceId },
+    parentId: keepsParent ? source.parentId : null,
+    sortOrder: source.sortOrder + 1,
+    canCopyChild
+  });
+
+  const sourceTags = await getKbPageTagsForOrganization(organizationId, source.id);
+
+  if (sourceTags.length > 0) {
+    await replaceKbPageTagAssignments(
+      copied.id,
+      sourceTags.map((tag) => tag.id)
+    );
+  }
+
+  return { ...copied, canWrite: true };
+}
+
+/**
+ * The page's text as Markdown under its title. Media blocks have no text and are left out.
+ */
+export async function getKbPageMarkdownService(
+  organizationId: string,
+  userId: string,
+  roleId: number,
+  kbPageId: string
+) {
+  const { kbPage } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
+  const body = htmlToMarkdown(kbPage.content);
+  const heading = `# ${kbPage.title}`;
+  const markdown = body ? `${heading}\n\n${body}\n` : `${heading}\n`;
+
+  return { markdown };
+}

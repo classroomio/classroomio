@@ -18,8 +18,16 @@
 <Popover.Root bind:open>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <Button {...props} type="button" variant="outline" size="icon" aria-label={$t('kb.tags.add')}>
-        <PlusIcon size={16} />
+      <Button
+        {...props}
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="ui:text-muted-foreground h-[26px] gap-1 px-1.5 text-[13px] font-normal"
+        aria-label={$t('kb.tags.add')}
+      >
+        <PlusIcon size={14} />
+        {$t('kb.tags.heading')}
       </Button>
     {/snippet}
   </Popover.Trigger>

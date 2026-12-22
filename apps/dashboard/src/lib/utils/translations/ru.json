@@ -10144,6 +10144,78 @@
       "move_to_draft": "Вернуть в черновик",
       "unpublish_success": "Возвращено в черновик. Видит только ваша команда.",
       "unpublish_error": "Не удалось вернуть страницу в черновик"
+    },
+    "page_actions": {
+      "edited_by": "Изменено {time}, {name}",
+      "edited": "Изменено {time}",
+      "copy_link": "Копировать ссылку",
+      "link_copied": "Ссылка скопирована",
+      "link_copy_error": "Не удалось скопировать ссылку.",
+      "details": "Сведения",
+      "share": "Поделиться",
+      "comments": "Комментарии"
+    },
+    "details": {
+      "heading": "Сведения",
+      "page": "Страница",
+      "space": "Раздел",
+      "who_can_read": "Кто может читать",
+      "from_space": "из раздела",
+      "owner": "Владелец",
+      "updated": "Обновлено",
+      "audience_private": "Только вы",
+      "audience_shared": "Те, с кем поделились",
+      "used_in_lessons": "Используется в уроках",
+      "no_lessons": "Пока ни один урок не ссылается на эту страницу.",
+      "linked_from": "Ссылаются сюда",
+      "no_backlinks": "Другие страницы сюда не ссылаются.",
+      "activity": "Активность",
+      "edited_activity": "{name} изменил(а) · {time}",
+      "created_activity": "{name} создал(а) · {time}",
+      "verified_activity": "{name} проверил(а) · {time}",
+      "view_history": "История изменений",
+      "someone": "Кто-то"
+    },
+    "page_menu": {
+      "move_to": "Переместить в…",
+      "duplicate": "Дублировать страницу",
+      "duplicate_title": "Копия: {title}",
+      "duplicate_success": "Страница продублирована",
+      "duplicate_error": "Не удалось дублировать страницу.",
+      "copy_markdown": "Копировать как Markdown",
+      "markdown_copied": "Скопировано как Markdown",
+      "markdown_error": "Не удалось скопировать страницу как Markdown.",
+      "unsaved_error": "Некоторые изменения ещё не сохранены. Дождитесь сохранения и попробуйте снова.",
+      "view_history": "История изменений",
+      "add_favorite": "Добавить в избранное",
+      "remove_favorite": "Убрать из избранного"
+    },
+    "move": {
+      "title": "Переместить страницу",
+      "search": "Переместить на страницу…",
+      "top_level": "Верхний уровень",
+      "pages": "Страницы",
+      "empty": "Некуда переместить",
+      "success": "Страница перемещена",
+      "error": "Не удалось переместить страницу."
+    },
+    "palette": {
+      "title": "Поиск по Knowledge Base",
+      "placeholder": "Найдите страницу или выполните команду…",
+      "recent": "Недавние",
+      "pages": "Страницы",
+      "actions": "Действия",
+      "ask_section": "Спросить",
+      "ask": "Спросить о «{query}»",
+      "new_page": "Новая страница",
+      "help_site_settings": "Настройки справочного сайта",
+      "move": "Перейти",
+      "open": "Открыть",
+      "close": "Закрыть",
+      "empty": "Нет подходящих страниц или команд."
+    },
+    "slash": {
+      "link_to_page": "Ссылка на страницу"
     }
   }
 }
