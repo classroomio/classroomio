@@ -64,7 +64,7 @@ Report the PR URL, then proceed immediately to [Watch & address PR comments](#5-
 
 ## 5. Watch & address PR comments
 
-After creating a PR or pushing new commits, watch for comments and CI status on that PR (`gh pr view`, `gh pr checks`, and review comments/threads via `gh api`) instead of acting on stale state. Automated reviewers (e.g. CodeRabbit, Greptile, Bugbot, docs fact-check) and CI checks take time to post, so wait and re-check until reviews have posted and active blockers are handled. Work blockers in order: merge conflicts → active unresolved comments → failing CI.
+After creating a PR or pushing new commits, watch for comments and CI status on that PR (`gh pr view`, `gh pr checks`, and review comments/threads via `gh api`) instead of acting on stale state. Automated reviewers (e.g. CodeRabbit, Greptile, Bugbot, docs fact-check) and CI checks take time to post, so keep re-checking while they are running and active blockers are handled. Stop watching as soon as any of these is true: the PR is merged or closed; its checks are disabled or skipped, so no reviewer or CI run is expected; or 15 minutes pass with no new comment, review or check result (restart the 15 minutes after each push). When you stop, report which expected reviews and checks never arrived. Work blockers in order: merge conflicts → active unresolved comments → failing CI.
 
 **Comments** (human and automated reviewers): filter out resolved threads; read only the comment body and minimal diff context needed. Then auto-fix or ask the user:
 
