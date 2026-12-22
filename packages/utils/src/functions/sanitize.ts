@@ -37,7 +37,8 @@ export const ADD_ATTR = [
   'data-comment-id',
   'data-kb-page-comment',
   'data-kb-page-link',
-  'data-callout'
+  'data-callout',
+  'data-toc-id'
 ] as const;
 
 export const ALLOWED_URI_REGEXP =
