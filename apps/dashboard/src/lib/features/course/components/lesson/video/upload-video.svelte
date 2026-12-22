@@ -12,7 +12,12 @@
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
   import { encodeAndUploadHls, cleanupAbortedHlsUpload, type HlsEncodeProgress } from './hls-encoder';
-  import { VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS, VideoSourceError, type VideoSourceProblem } from './video-source';
+  import {
+    openVideoSource,
+    VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS,
+    VideoSourceError,
+    type VideoSourceProblem
+  } from './video-source';
   import { env as publicEnv } from '$env/dynamic/public';
   import { Button } from '@cio/ui/base/button';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -217,6 +222,10 @@
     }
 
     try {
+      const source = await openVideoSource(videoFile);
+
+      source.dispose();
+
       const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(videoFile);
 
       const [, thumbnailResult] = await Promise.all([
@@ -295,7 +304,9 @@
     } catch (err: any) {
       console.error('Error uploading video', err, '\n\n', err.response);
 
-      if ($lessonVideoUpload.isCancelled) {
+      if (err instanceof VideoSourceError) {
+        showInvalidSource(err.problem);
+      } else if ($lessonVideoUpload.isCancelled) {
         formRes = {
           type: 'CANCELLED',
           status: 0,
