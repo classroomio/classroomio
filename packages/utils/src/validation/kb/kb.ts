@@ -73,10 +73,29 @@ export const ZListKbPagesQuery = z.object({
     .transform((value) => (value === undefined ? undefined : value === 'true'))
 });
 
-export const ZCreateKbPageFromTemplate = z.object({
-  organizationId: z.string().uuid(),
-  templateKbPageId: z.string().uuid()
+/**
+ * Where a template lands: `targetKbPageId` fills that empty page in place, otherwise a new page is created in
+ * `spaceId` (or the default placement when it is omitted).
+ */
+const ZKbTemplateDestination = z.object({
+  targetKbPageId: z.uuid().optional(),
+  spaceId: z.uuid().optional(),
+  keepTitle: z.boolean().optional()
 });
+
+function hasOneDestination(value: z.infer<typeof ZKbTemplateDestination>) {
+  return !(value.targetKbPageId && value.spaceId);
+}
+
+const TEMPLATE_DESTINATION_MESSAGE = 'Pass either targetKbPageId or spaceId, not both';
+
+export const ZCreateKbPageFromTemplate = z
+  .object({
+    organizationId: z.string().uuid(),
+    templateKbPageId: z.string().uuid()
+  })
+  .extend(ZKbTemplateDestination.shape)
+  .refine(hasOneDestination, { message: TEMPLATE_DESTINATION_MESSAGE });
 
 export const ZKbPageIdParam = z.object({
   kbPageId: z.string().uuid()
@@ -128,17 +147,20 @@ export const ZReplaceKbPageShares = z.object({
   grants: z.array(ZKbPageShareGrant).max(100).default([])
 });
 
-export const ZCreateKbPageFromCourseTemplate = z.object({
-  organizationId: z.string().uuid(),
-  templateId: z.enum([
-    'cohort_bootcamp',
-    'self_paced_video',
-    'single_workshop',
-    'semester_course',
-    'certification_prep',
-    'blank_course'
-  ])
-});
+export const ZCreateKbPageFromCourseTemplate = z
+  .object({
+    organizationId: z.string().uuid(),
+    templateId: z.enum([
+      'cohort_bootcamp',
+      'self_paced_video',
+      'single_workshop',
+      'semester_course',
+      'certification_prep',
+      'blank_course'
+    ])
+  })
+  .extend(ZKbTemplateDestination.shape)
+  .refine(hasOneDestination, { message: TEMPLATE_DESTINATION_MESSAGE });
 
 export const ZKbPageTagAssignment = z.object({
   tagIds: z.array(z.uuid()).max(100).default([])

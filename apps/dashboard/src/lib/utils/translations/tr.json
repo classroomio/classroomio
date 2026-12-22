@@ -9935,7 +9935,11 @@
     "templates": {
       "browse": "Göz at şablonlar",
       "heading": "Şablonlar",
-      "use_template": "Şablonu kullan"
+      "use_template": "Şablonu kullan",
+      "apply_title": "Bu sayfada şablon kullan",
+      "apply_description": "Şablon bu boş sayfayı içeriği ve alt sayfalarıyla doldurur. Başlıksız bir sayfa şablonun başlığını da alır.",
+      "apply_success": "Şablon bu sayfaya uygulandı",
+      "apply_error": "Şablon uygulanamadı. Şablonlar yalnızca boş bir sayfayı doldurabilir."
     },
     "trash": {
       "restore": "Geri Yükle"

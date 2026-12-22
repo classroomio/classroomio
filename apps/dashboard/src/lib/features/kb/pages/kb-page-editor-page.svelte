@@ -56,6 +56,7 @@
   import KbPageCommentSelection from '../components/kb-page-comment-selection.svelte';
   import KbPageEmptyPagePicker, { type KbPageEmptyPageOption } from '../components/kb-page-empty-page-picker.svelte';
   import KbPageConvertCourseDialog from '../components/kb-page-convert-course-dialog.svelte';
+  import KbPageTemplatesDialog from '../components/kb-page-templates-dialog.svelte';
   import KbPageBlockSurface from '../components/kb-page-block-surface.svelte';
   import KbPageSubpages from '../components/kb-page-subpages.svelte';
   import KbPagePageChrome from '../components/kb-page-page-chrome.svelte';
@@ -171,6 +172,7 @@
   let showVersionHistory = $state(false);
   let showDeleteDialog = $state(false);
   let showConvertCourseDialog = $state(false);
+  let showTemplatesDialog = $state(false);
   let isDeleting = $state(false);
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let titleSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -606,8 +608,12 @@
 
   async function persistTitle(targetKbPageId: string, nextTitle: string) {
     isSaving = true;
-    await kbApi.updateKbPage(targetKbPageId, { title: nextTitle });
+    const updated = await kbApi.updateKbPage(targetKbPageId, { title: nextTitle });
     isSaving = false;
+
+    if (!updated) {
+      await kbApi.listSidebar();
+    }
   }
 
   function scheduleContentSave(nextContent: Content) {
@@ -635,6 +641,7 @@
     const nextTitle = input.value;
     title = nextTitle;
     const persistedTitle = resolvePersistedTitle(nextTitle);
+    kbApi.setSidebarKbPageTitle(kbPageId, persistedTitle);
 
     if (titleSaveTimer) {
       clearTimeout(titleSaveTimer);
@@ -690,11 +697,15 @@
     }
 
     if (option === 'templates') {
-      await goto(resolve(`${$currentOrgPath}/kb/templates`, {}));
+      showTemplatesDialog = true;
       return;
     }
 
     importInputRef?.click();
+  }
+
+  async function handleTemplateApplied() {
+    await Promise.all([loadKbPage(kbPageId), kbApi.listSidebar()]);
   }
 
   async function handleImportFile(file: File) {
@@ -1419,7 +1430,11 @@
               {/if}
 
               {#if showEmptyPagePicker}
-                <KbPageEmptyPagePicker onSelect={handleEmptyPageOption} class="min-h-[40vh]" />
+                <KbPageEmptyPagePicker
+                  onSelect={handleEmptyPageOption}
+                  paused={showTemplatesDialog}
+                  class="min-h-[40vh]"
+                />
               {/if}
 
               {#if isBlockPage}
@@ -1537,6 +1552,14 @@
 />
 
 <KbPageCreateLessonDialog bind:open={showCreateLessonDialog} {kbPageId} kbPageTitle={displayKbPageTitle(title)} />
+
+<KbPageTemplatesDialog
+  bind:open={showTemplatesDialog}
+  {kbPageId}
+  keepTitle={title.trim() !== ''}
+  beforeApply={savePendingEdits}
+  onApplied={handleTemplateApplied}
+/>
 
 <KbPageConvertCourseDialog
   bind:open={showConvertCourseDialog}

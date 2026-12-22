@@ -10056,7 +10056,11 @@
     "templates": {
       "browse": "Gennemse skabeloner",
       "heading": "Skabeloner",
-      "use_template": "Brug skabelon"
+      "use_template": "Brug skabelon",
+      "apply_title": "Brug en skabelon på denne side",
+      "apply_description": "Skabelonen udfylder denne tomme side med indhold og undersider. En side uden titel får også skabelonens titel.",
+      "apply_success": "Skabelonen er anvendt på siden",
+      "apply_error": "Skabelonen kunne ikke anvendes. Skabeloner kan kun udfylde en tom side."
     },
     "trash": {
       "restore": "Gendan"

@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Durchsuchen Sie Vorlagen",
       "heading": "Vorlagen",
-      "use_template": "Vorlage verwenden"
+      "use_template": "Vorlage verwenden",
+      "apply_title": "Vorlage auf dieser Seite verwenden",
+      "apply_description": "Die Vorlage füllt diese leere Seite mit ihrem Inhalt und ihren Unterseiten. Eine Seite ohne Titel übernimmt auch den Titel der Vorlage.",
+      "apply_success": "Vorlage auf diese Seite angewendet",
+      "apply_error": "Die Vorlage konnte nicht angewendet werden. Vorlagen können nur eine leere Seite füllen."
     },
     "trash": {
       "restore": "Wiederherstellen"

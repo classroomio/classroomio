@@ -9944,7 +9944,11 @@
     "templates": {
       "browse": "Sfoglia i modelli",
       "heading": "Modelli",
-      "use_template": "Usa il modello"
+      "use_template": "Usa il modello",
+      "apply_title": "Usa un modello in questa pagina",
+      "apply_description": "Il modello riempie questa pagina vuota con il suo contenuto e le sottopagine. Una pagina senza titolo prende anche il titolo del modello.",
+      "apply_success": "Modello applicato a questa pagina",
+      "apply_error": "Impossibile applicare il modello. I modelli possono riempire solo una pagina vuota."
     },
     "trash": {
       "restore": "Ripristinare"

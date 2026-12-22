@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { currentOrgPath } from '$lib/utils/store/org';
@@ -34,7 +35,8 @@
     if (isCreating) return;
 
     isCreating = true;
-    const created = await kbApi.createOrganizationKbPage(t.get('kb.org.new_page_title'));
+    const spaceId = kbApi.newKbPageSpaceId(page.params.kbPageId ?? null);
+    const created = await kbApi.createOrganizationKbPage(t.get('kb.org.new_page_title'), null, spaceId);
     isCreating = false;
 
     if (created) await goto(kbPageHref(created.id));

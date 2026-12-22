@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Przeglądaj szablony",
       "heading": "Szablony",
-      "use_template": "Użyj szablonu"
+      "use_template": "Użyj szablonu",
+      "apply_title": "Użyj szablonu na tej stronie",
+      "apply_description": "Szablon wypełnia tę pustą stronę swoją treścią i podstronami. Strona bez tytułu przejmuje też tytuł szablonu.",
+      "apply_success": "Szablon zastosowano do tej strony",
+      "apply_error": "Nie udało się zastosować szablonu. Szablon może wypełnić tylko pustą stronę."
     },
     "trash": {
       "restore": "Przywróć"

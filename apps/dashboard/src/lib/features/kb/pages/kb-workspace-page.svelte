@@ -30,7 +30,8 @@
   }
 
   async function handleCreateKbPage() {
-    const kbPage = await kbApi.createOrganizationKbPage(t.get('kb.org.new_page_title'));
+    const spaceId = kbApi.newKbPageSpaceId(kbPageId);
+    const kbPage = await kbApi.createOrganizationKbPage(t.get('kb.org.new_page_title'), null, spaceId);
 
     if (!kbPage) {
       return;

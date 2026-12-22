@@ -9,6 +9,7 @@ import {
   kbShortAge,
   kbVerificationState,
   parseKbPagesTab,
+  resolveNewKbPageSpaceId,
   toKbDate
 } from './kb-space-utils';
 import type { KbSpace } from './types';
@@ -102,5 +103,30 @@ describe('countKbSpacePages', () => {
     expect(counts.get('help')).toBe(2);
     expect(counts.get('team')).toBe(1);
     expect(counts.size).toBe(2);
+  });
+});
+
+describe('resolveNewKbPageSpaceId', () => {
+  const kbPages = [
+    { id: 'private-page', spaceId: null },
+    { id: 'handbook-page', spaceId: 'handbook' },
+    { id: 'guides-page', spaceId: 'guides' },
+    { id: 'gone-space-page', spaceId: 'deleted-space' }
+  ];
+  const spaceIds = ['guides', 'handbook'];
+
+  it('uses the open page space', () => {
+    expect(resolveNewKbPageSpaceId(kbPages, spaceIds, ['handbook-page', 'guides-page'])).toBe('handbook');
+  });
+
+  it('skips private pages and unknown spaces to find a recent page in a space', () => {
+    expect(resolveNewKbPageSpaceId(kbPages, spaceIds, [null, 'private-page', 'gone-space-page', 'handbook-page'])).toBe(
+      'handbook'
+    );
+  });
+
+  it('falls back to the first space, then to none', () => {
+    expect(resolveNewKbPageSpaceId(kbPages, spaceIds, ['private-page'])).toBe('guides');
+    expect(resolveNewKbPageSpaceId(kbPages, [], ['handbook-page'])).toBeNull();
   });
 });

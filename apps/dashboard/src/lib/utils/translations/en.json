@@ -10067,7 +10067,11 @@
           "title": "Lesson plan",
           "description": "Objectives, activities, and assessment for one lesson."
         }
-      }
+      },
+      "apply_title": "Use a template on this page",
+      "apply_description": "The template fills this empty page with its content and sub-pages. An untitled page also takes the template's title.",
+      "apply_success": "Template applied to this page",
+      "apply_error": "Could not apply the template. Templates can only fill an empty page."
     },
     "workspace": {
       "empty_title": "No page selected",

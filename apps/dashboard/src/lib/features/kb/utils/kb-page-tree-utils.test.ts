@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildKbPageTree, partitionSidebarSections } from './kb-page-tree-utils';
+import {
+  buildKbPageTree,
+  kbSpaceCollapsedKey,
+  partitionSidebarSections,
+  revealKbPageInTree
+} from './kb-page-tree-utils';
 import type { SidebarKbPageItem } from '../utils/types';
 
 function makeKbPage(overrides: Partial<SidebarKbPageItem> = {}): SidebarKbPageItem {
@@ -81,5 +86,28 @@ describe('buildKbPageTree', () => {
     expect(tree).toHaveLength(1);
     expect(tree[0]?.id).toBe('parent');
     expect(tree[0]?.children[0]?.id).toBe('child');
+  });
+});
+
+describe('revealKbPageInTree', () => {
+  const kbPages = [
+    { id: 'intro', parentId: null, spaceId: 'handbook' },
+    { id: 'friendly', parentId: 'intro', spaceId: 'handbook' },
+    { id: 'deep', parentId: 'friendly', spaceId: 'handbook' }
+  ];
+
+  it('opens every ancestor and the collapsed space of the page', () => {
+    const next = revealKbPageInTree(kbPages, 'deep', new Set([kbSpaceCollapsedKey('handbook'), 'other']));
+
+    expect(next).toEqual(new Set(['other', 'friendly', 'intro']));
+  });
+
+  it('returns null when the page is already visible, so a collapse the user made is not undone', () => {
+    expect(revealKbPageInTree(kbPages, 'friendly', new Set(['intro']))).toBeNull();
+    expect(revealKbPageInTree(kbPages, 'intro', new Set())).toBeNull();
+  });
+
+  it('ignores pages that are not in the sidebar', () => {
+    expect(revealKbPageInTree(kbPages, 'missing', new Set())).toBeNull();
   });
 });

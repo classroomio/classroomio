@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Procure modelos",
       "heading": "Modelos",
-      "use_template": "Usar modelo"
+      "use_template": "Usar modelo",
+      "apply_title": "Usar um modelo nesta página",
+      "apply_description": "O modelo preenche esta página vazia com o seu conteúdo e subpáginas. Uma página sem título também recebe o título do modelo.",
+      "apply_success": "Modelo aplicado a esta página",
+      "apply_error": "Não foi possível aplicar o modelo. Os modelos só podem preencher uma página vazia."
     },
     "trash": {
       "restore": "Restaurar"

@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Duyệt mẫu",
       "heading": "Mẫu",
-      "use_template": "Sử dụng mẫu"
+      "use_template": "Sử dụng mẫu",
+      "apply_title": "Dùng mẫu cho trang này",
+      "apply_description": "Mẫu sẽ điền nội dung và các trang con vào trang trống này. Trang chưa có tiêu đề cũng sẽ lấy tiêu đề của mẫu.",
+      "apply_success": "Đã áp dụng mẫu cho trang này",
+      "apply_error": "Không thể áp dụng mẫu. Mẫu chỉ có thể điền vào một trang trống."
     },
     "trash": {
       "restore": "Khôi phục"

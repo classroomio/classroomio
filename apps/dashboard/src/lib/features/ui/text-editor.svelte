@@ -36,6 +36,7 @@
     class?: string;
     editorClass?: string;
     frameless?: boolean;
+    showDragHandle?: boolean;
     onChange?: (content: HTMLContent) => void;
     onReady?: (editor: TiptapEditor) => void;
     onEditorDestroy?: () => void;
@@ -58,6 +59,7 @@
     class: className = '',
     editorClass = '',
     frameless = false,
+    showDragHandle = true,
     placeholder = 'Welcome to ClassroomIO',
     onChange,
     onReady,
@@ -98,6 +100,7 @@
     class={className}
     {editorClass}
     {frameless}
+    {showDragHandle}
     {placeholder}
     onContentChange={onChange}
     onEditorReady={onReady}

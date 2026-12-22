@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Parcourir les modèles",
       "heading": "Modèles",
-      "use_template": "Utiliser un modèle"
+      "use_template": "Utiliser un modèle",
+      "apply_title": "Utiliser un modèle sur cette page",
+      "apply_description": "Le modèle remplit cette page vide avec son contenu et ses sous-pages. Une page sans titre prend aussi le titre du modèle.",
+      "apply_success": "Modèle appliqué à cette page",
+      "apply_error": "Impossible d'appliquer le modèle. Un modèle ne peut remplir qu'une page vide."
     },
     "trash": {
       "restore": "Restaurer"

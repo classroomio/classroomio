@@ -1,4 +1,4 @@
-import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import { classroomio, type InferRequestType, type InferResponseType } from '$lib/utils/services/api';
 
 export type ListKbPagesRequest = typeof classroomio.kb.$get;
 export type ListKbPagesSidebarRequest = typeof classroomio.kb.sidebar.$get;
@@ -41,6 +41,10 @@ export type KbPageVerificationDuration = '30d' | '90d' | '180d';
 
 export type ListKbPageTemplatesRequest = (typeof classroomio.kb)['templates']['$get'];
 export type CreateKbPageFromTemplateRequest = (typeof classroomio.kb)['from-template']['$post'];
+export type KbTemplateDestination = Pick<
+  InferRequestType<CreateKbPageFromTemplateRequest>['json'],
+  'targetKbPageId' | 'spaceId' | 'keepTitle'
+>;
 export type CreateKbPageFromCourseTemplateRequest = (typeof classroomio.kb)['from-course-template']['$post'];
 export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-template']['$post'];
 export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];

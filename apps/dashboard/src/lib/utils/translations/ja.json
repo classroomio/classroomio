@@ -10373,6 +10373,12 @@
       "open_page": "ページを開く",
       "mark_reviewed": "確認済みにする",
       "notice_changed_in_source": "{source} で {time} に変更されました。"
+    },
+    "templates": {
+      "apply_title": "このページでテンプレートを使う",
+      "apply_description": "テンプレートがこの空のページに内容とサブページを入れます。タイトルのないページにはテンプレートのタイトルも付きます。",
+      "apply_success": "このページにテンプレートを適用しました",
+      "apply_error": "テンプレートを適用できませんでした。テンプレートは空のページにのみ適用できます。"
     }
   }
 }

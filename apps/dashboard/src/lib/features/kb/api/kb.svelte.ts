@@ -6,7 +6,9 @@ import {
   type InferResponseType
 } from '$lib/utils/services/api';
 import type { TConvertKbPageToCourse, TCreateKbPageFromCourseTemplate } from '@cio/utils/validation/kb';
-import { currentOrg } from '$lib/utils/store/org';
+import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
+import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
+import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
 import { get } from 'svelte/store';
 import type {
   KbPageListItem,
@@ -29,6 +31,7 @@ import type {
   ListKbPagesSidebarRequest,
   ListTrashedKbPagesRequest,
   KbPageTemplates,
+  KbTemplateDestination,
   KbPageUsageRequest,
   RestoreKbPageVersionRequest,
   UnsetKbPageTemplateRequest,
@@ -113,6 +116,29 @@ class KbApi extends BaseApiWithErrors {
         this.kbPages = [];
       }
     });
+  }
+
+  /**
+   * The space a new page goes into for a team member: the open page's, else the last opened page's, else the first
+   * space. Students always get a private page.
+   */
+  newKbPageSpaceId(currentKbPageId: string | null = null) {
+    const org = get(currentOrg);
+    if (!org.id || !get(isOrgTeamMember)) return null;
+
+    const spaceIds = this.spaces.map((space) => space.id);
+    const recentKbPageIds = readRecentKbPageIds(org.id);
+
+    return resolveNewKbPageSpaceId(this.sidebarKbPages, spaceIds, [currentKbPageId, ...recentKbPageIds]);
+  }
+
+  /** Shows a title in every sidebar section and page list as soon as it is typed, before the save lands. */
+  setSidebarKbPageTitle(kbPageId: string, title: string) {
+    for (const kbPage of [...this.sidebarKbPages, ...this.kbPages]) {
+      if (kbPage.id === kbPageId && kbPage.title !== title) {
+        kbPage.title = title;
+      }
+    }
   }
 
   async refreshList() {
@@ -569,7 +595,7 @@ class KbApi extends BaseApiWithErrors {
     return result;
   }
 
-  async createKbPageFromTemplate(templateKbPageId: string) {
+  async createKbPageFromTemplate(templateKbPageId: string, destination: KbTemplateDestination = {}) {
     const org = get(currentOrg);
     if (!org.id) return null;
 
@@ -580,7 +606,8 @@ class KbApi extends BaseApiWithErrors {
         classroomio.kb['from-template'].$post({
           json: {
             organizationId: org.id,
-            templateKbPageId
+            templateKbPageId,
+            ...destination
           }
         }),
       onSuccess: (result) => {
@@ -592,7 +619,10 @@ class KbApi extends BaseApiWithErrors {
     return created;
   }
 
-  async createFromCourseTemplate(templateId: TCreateKbPageFromCourseTemplate['templateId']) {
+  async createFromCourseTemplate(
+    templateId: TCreateKbPageFromCourseTemplate['templateId'],
+    destination: KbTemplateDestination = {}
+  ) {
     const org = get(currentOrg);
     if (!org.id) return null;
 
@@ -603,7 +633,8 @@ class KbApi extends BaseApiWithErrors {
         classroomio.kb['from-course-template'].$post({
           json: {
             organizationId: org.id,
-            templateId
+            templateId,
+            ...destination
           }
         }),
       onSuccess: (response) => {

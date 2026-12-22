@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Explorar plantillas",
       "heading": "Plantillas",
-      "use_template": "Usar plantilla"
+      "use_template": "Usar plantilla",
+      "apply_title": "Usar una plantilla en esta página",
+      "apply_description": "La plantilla rellena esta página vacía con su contenido y subpáginas. Una página sin título también toma el título de la plantilla.",
+      "apply_success": "Plantilla aplicada a esta página",
+      "apply_error": "No se pudo aplicar la plantilla. Las plantillas solo pueden rellenar una página vacía."
     },
     "trash": {
       "restore": "Restaurar"
