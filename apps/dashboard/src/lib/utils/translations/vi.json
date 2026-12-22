@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Xem các khóa học đã hoàn thành",
       "sort_recent": "Hoạt động gần đây",
       "sort_enrolled": "Ngày đăng ký",
+      "sort_due": "Due date",
       "load_error_title": "Không thể tải nội dung học tập của bạn",
       "load_error_description": "Đã xảy ra lỗi khi tải các khóa học và lộ trình học tập của bạn.",
       "load_more_error": "Không thể tải thêm mục.",

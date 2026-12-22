@@ -31,7 +31,6 @@
   import { toCourseLibraryItem } from '../utils/course-library';
   import {
     DEFAULT_MY_LEARNING_FILTERS,
-    DEFAULT_MY_LEARNING_SORT,
     buildMyLearningSearchParams,
     hasActiveMyLearningFilters,
     isUnfilteredMyLearning,
@@ -58,7 +57,8 @@
     recent: 'learningPath.my_learning.sort_recent',
     name: 'courses.course_filter.name',
     progress: 'learningPath.progress.label',
-    enrolled: 'learningPath.my_learning.sort_enrolled'
+    enrolled: 'learningPath.my_learning.sort_enrolled',
+    due: 'learningPath.my_learning.sort_due'
   };
 
   let view = $state<LearningPathView>('grid');
@@ -185,25 +185,6 @@
   function pathHref(path: EnrolledPath) {
     return `/lms/paths/${path.publicId ?? path.id}`;
   }
-
-  function entryDueTime(entry: EnrolledItem): number {
-    if (entry.kind !== 'learning_path' || !entry.data.nextDueAt) return Number.POSITIVE_INFINITY;
-
-    return new Date(entry.data.nextDueAt).getTime();
-  }
-
-  function sortByNextDue(entries: EnrolledItem[]): EnrolledItem[] {
-    return entries
-      .map((entry, index) => ({ entry, index, dueTime: entryDueTime(entry) }))
-      .sort((left, right) => left.dueTime - right.dueTime || left.index - right.index)
-      .map(({ entry }) => entry);
-  }
-
-  const sortedItems = $derived.by(() => {
-    if (!items || filters.sort !== DEFAULT_MY_LEARNING_SORT) return items;
-
-    return sortByNextDue(items);
-  });
 
   const courseCardLabels = $derived<CourseCardLabels>({
     courseBadge: $t('learningPath.badge.course'),
@@ -365,7 +346,7 @@
     {:else}
       {#if view === 'grid'}
         <div class="grid-cols-cards grid gap-4 ps-2">
-          {#each sortedItems as item (itemKey(item))}
+          {#each items as item (itemKey(item))}
             {#if item.kind === 'learning_path'}
               <LearningPathCard
                 isLMS
@@ -405,7 +386,7 @@
         </div>
       {:else}
         <div class="flex flex-col divide-y rounded-md border">
-          {#each sortedItems as item (itemKey(item))}
+          {#each items as item (itemKey(item))}
             {#if item.kind === 'learning_path'}
               <LearningPathRow
                 pathId={item.data.id}

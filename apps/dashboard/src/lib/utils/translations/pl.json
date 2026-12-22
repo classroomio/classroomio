@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Zobacz ukończone kursy",
       "sort_recent": "Ostatnia aktywność",
       "sort_enrolled": "Data zapisu",
+      "sort_due": "Due date",
       "load_error_title": "Nie udało się wczytać Twojej nauki",
       "load_error_description": "Coś poszło nie tak podczas wczytywania Twoich kursów i ścieżek nauki.",
       "load_more_error": "Nie udało się wczytać kolejnych elementów.",

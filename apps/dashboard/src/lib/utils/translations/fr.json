@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Voir les cours terminés",
       "sort_recent": "Activité récente",
       "sort_enrolled": "Date d'inscription",
+      "sort_due": "Due date",
       "load_error_title": "Impossible de charger votre apprentissage",
       "load_error_description": "Une erreur s'est produite lors du chargement de vos cours et parcours d'apprentissage.",
       "load_more_error": "Impossible de charger plus d'éléments.",

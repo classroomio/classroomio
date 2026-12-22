@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Tamamlanan Kursları Görüntüle",
       "sort_recent": "Son etkinlik",
       "sort_enrolled": "Kayıt tarihi",
+      "sort_due": "Due date",
       "load_error_title": "Öğrenme içeriğiniz yüklenemedi",
       "load_error_description": "Kurslarınız ve öğrenme yollarınız yüklenirken bir sorun oluştu.",
       "load_more_error": "Daha fazla öğe yüklenemedi.",

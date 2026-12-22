@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Se gennemførte kurser",
       "sort_recent": "Seneste aktivitet",
       "sort_enrolled": "Tilmeldingsdato",
+      "sort_due": "Due date",
       "load_error_title": "Din læring kunne ikke indlæses",
       "load_error_description": "Noget gik galt under indlæsning af dine kurser og læringsforløb.",
       "load_more_error": "Kunne ikke indlæse flere elementer.",

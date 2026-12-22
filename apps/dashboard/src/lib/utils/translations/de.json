@@ -9172,6 +9172,7 @@
       "view_completed_courses": "Abgeschlossene Kurse anzeigen",
       "sort_recent": "Letzte Aktivität",
       "sort_enrolled": "Einschreibedatum",
+      "sort_due": "Due date",
       "load_error_title": "Dein Lernbereich konnte nicht geladen werden",
       "load_error_description": "Beim Laden deiner Kurse und Lernpfade ist etwas schiefgegangen.",
       "load_more_error": "Weitere Einträge konnten nicht geladen werden.",

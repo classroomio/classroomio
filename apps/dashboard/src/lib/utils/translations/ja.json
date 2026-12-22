@@ -8143,6 +8143,7 @@
       "view_completed_courses": "修了したコースを見る",
       "sort_recent": "最近のアクティビティ",
       "sort_enrolled": "登録日",
+      "sort_due": "Due date",
       "load_error_title": "学習内容を読み込めませんでした",
       "load_error_description": "コースと学習パスの読み込み中に問題が発生しました。",
       "load_more_error": "これ以上の項目を読み込めませんでした。",

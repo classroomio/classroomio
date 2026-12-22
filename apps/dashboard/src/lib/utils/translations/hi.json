@@ -9172,6 +9172,7 @@
       "view_completed_courses": "पूर्ण किए गए कोर्स देखें",
       "sort_recent": "हाल की गतिविधि",
       "sort_enrolled": "नामांकन की तारीख",
+      "sort_due": "Due date",
       "load_error_title": "आपकी सीखने की सामग्री लोड नहीं हो सकी",
       "load_error_description": "आपके कोर्स और लर्निंग पाथ लोड करते समय कुछ गड़बड़ हो गई।",
       "load_more_error": "और आइटम लोड नहीं हो सके।",

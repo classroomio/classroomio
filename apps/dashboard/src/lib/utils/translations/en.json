@@ -8143,6 +8143,7 @@
       "view_completed_courses": "View Completed Courses",
       "sort_recent": "Recent activity",
       "sort_enrolled": "Date enrolled",
+      "sort_due": "Due date",
       "load_error_title": "Couldn't load your learning",
       "load_error_description": "Something went wrong while loading your courses and learning paths.",
       "load_more_error": "Couldn't load more items.",
