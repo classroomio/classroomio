@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   insertKbUnansweredQuestion: vi.fn(),
   generateKbAskAnswer: vi.fn(),
   enforceTokenBalance: vi.fn(),
+  recordTokenUsage: vi.fn(),
   getOrganizationIdBySiteName: vi.fn(),
   getOrganizationById: vi.fn()
 }));
@@ -38,7 +39,8 @@ vi.mock('@cio/core/services/agent/kb-ask-answer', () => ({
 }));
 
 vi.mock('@cio/core/services/agent/usage', () => ({
-  enforceTokenBalance: mocks.enforceTokenBalance
+  enforceTokenBalance: mocks.enforceTokenBalance,
+  recordTokenUsage: mocks.recordTokenUsage
 }));
 
 const { askKbService, askKbSiteService, resolveKbAskCitations } = await import('@api/services/kb/ask');
@@ -114,6 +116,31 @@ describe('askKbService (team app)', () => {
     expect(mocks.enforceTokenBalance).toHaveBeenCalledWith(ORG_ID);
   });
 
+  it('records the answer against the asker with no course, as team Ask usage', async () => {
+    mocks.searchKbPagesForAsk.mockResolvedValue([candidate('a')]);
+    mocks.generateKbAskAnswer.mockResolvedValue(modelAnswer('Do it this way [1].', [1]));
+
+    await askKbService(ORG_ID, USER_ID, ROLE.ADMIN, 'how do I deploy?');
+
+    expect(mocks.recordTokenUsage).toHaveBeenCalledWith(
+      ORG_ID,
+      USER_ID,
+      null,
+      { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      'test',
+      'kb_ask_team'
+    );
+  });
+
+  it('records usage even when the model finds no answer', async () => {
+    mocks.searchKbPagesForAsk.mockResolvedValue([candidate('a')]);
+    mocks.generateKbAskAnswer.mockResolvedValue(modelAnswer('', [], false));
+
+    await askKbService(ORG_ID, USER_ID, ROLE.ADMIN, 'what is our parking policy?');
+
+    expect(mocks.recordTokenUsage).toHaveBeenCalledOnce();
+  });
+
   it('searches as a member for students in the app', async () => {
     mocks.searchKbPagesForAsk.mockResolvedValue([]);
 
@@ -156,6 +183,7 @@ describe('askKbService (team app)', () => {
 
     expect(result.answered).toBe(false);
     expect(mocks.generateKbAskAnswer).not.toHaveBeenCalled();
+    expect(mocks.recordTokenUsage).not.toHaveBeenCalled();
     expect(mocks.insertKbUnansweredQuestion).toHaveBeenCalledOnce();
   });
 });
@@ -177,6 +205,17 @@ describe('askKbSiteService (help site)', () => {
       expect.objectContaining({ organizationId: ORG_ID, scope: 'anonymous', ownerId: null })
     );
     expect(result.sources.map((page) => page.id)).toEqual(['public']);
+    expect(mocks.recordTokenUsage).toHaveBeenCalledWith(ORG_ID, null, null, expect.anything(), 'test', 'kb_ask_public');
+  });
+
+  it('records a signed-in member as public Ask usage with no user', async () => {
+    mocks.getOrganizationById.mockResolvedValue(siteWith({ askAi: true }));
+    mocks.searchKbPagesForAsk.mockResolvedValue([candidate('members')]);
+    mocks.generateKbAskAnswer.mockResolvedValue(modelAnswer('Yes [1].', [1]));
+
+    await askKbSiteService('acme', 'when are office hours?', { [ORG_ID]: ROLE.STUDENT }, USER_ID);
+
+    expect(mocks.recordTokenUsage).toHaveBeenCalledWith(ORG_ID, null, null, expect.anything(), 'test', 'kb_ask_public');
   });
 
   it('searches a signed-in team member as a member on the help site, never as the team', async () => {

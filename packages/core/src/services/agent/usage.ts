@@ -8,7 +8,7 @@ import {
   insertTokenUsageAndDrainCredits,
   summarizePurchases
 } from '@cio/db/queries/agent';
-import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
+import type { AiUsageSource, UsageLeaderboardRow } from '@cio/db/queries/agent';
 
 import { AppError } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
@@ -132,13 +132,17 @@ export function computePurchasedTokenOverflow(params: {
   return Math.max(0, params.requestTokens - allowanceRemainingBefore);
 }
 
-/** Record token usage after an LLM call; drains purchased credits when usage exceeds plan allowance. */
+/**
+ * Record token usage after an LLM call; drains purchased credits when usage exceeds plan allowance.
+ * `userId` is null for an anonymous caller and `courseId` is null for usage outside a course.
+ */
 export async function recordTokenUsage(
   orgId: string,
-  userId: string,
-  courseId: string,
+  userId: string | null,
+  courseId: string | null,
   usage: TokenUsage,
-  model: string
+  model: string,
+  source: AiUsageSource = 'course_ai'
 ): Promise<void> {
   const costUnits = computeCostUnits(usage.promptTokens, usage.completionTokens, model);
   const pool = await getAccountAiPool(orgId);
@@ -149,6 +153,7 @@ export async function recordTokenUsage(
     creditOrgId: pool.accountRootId,
     userId,
     courseId,
+    source,
     promptTokens: usage.promptTokens,
     completionTokens: usage.completionTokens,
     costUnits,
@@ -187,6 +192,7 @@ export async function recordFlatCostUnits(
     creditOrgId: pool.accountRootId,
     userId,
     courseId,
+    source: 'course_ai',
     promptTokens: 0,
     completionTokens: 0,
     costUnits,

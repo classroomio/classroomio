@@ -430,4 +430,9 @@ CREATE TABLE "kb_unanswered_question" (
 --> statement-breakpoint
 ALTER TABLE "kb_unanswered_question" ADD CONSTRAINT "kb_unanswered_question_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "kb_unanswered_question" ADD CONSTRAINT "kb_unanswered_question_asked_by_fkey" FOREIGN KEY ("asked_by") REFERENCES "public"."profile"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "idx_kb_unanswered_question_org_created" ON "kb_unanswered_question" USING btree ("organization_id","created_at");
+CREATE INDEX "idx_kb_unanswered_question_org_created" ON "kb_unanswered_question" USING btree ("organization_id","created_at");--> statement-breakpoint
+CREATE TYPE "public"."ai_usage_source" AS ENUM('course_ai', 'kb_ask_team', 'kb_ask_public');--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "user_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "course_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ADD COLUMN "source" "ai_usage_source" DEFAULT 'course_ai' NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_token_usage" ALTER COLUMN "source" DROP DEFAULT;

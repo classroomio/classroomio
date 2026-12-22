@@ -4967,6 +4967,8 @@ export const courseEnrollmentGrant = pgTable(
 
 // ─── AI Token Usage ──────────────────────────────────────────────────────────
 
+export const aiUsageSource = pgEnum('ai_usage_source', ['course_ai', 'kb_ask_team', 'kb_ask_public']);
+
 export const aiTokenUsage = pgTable(
   'ai_token_usage',
   {
@@ -4978,8 +4980,9 @@ export const aiTokenUsage = pgTable(
       cache: 1
     }),
     orgId: uuid('org_id').notNull(),
-    userId: uuid('user_id').notNull(),
-    courseId: uuid('course_id').notNull(),
+    userId: uuid('user_id'),
+    courseId: uuid('course_id'),
+    source: aiUsageSource('source').notNull(),
     promptTokens: integer('prompt_tokens').notNull(),
     completionTokens: integer('completion_tokens').notNull(),
     costUnits: integer('cost_units'),

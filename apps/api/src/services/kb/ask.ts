@@ -1,5 +1,6 @@
 import { generateKbAskAnswer } from '@cio/core/services/agent/kb-ask-answer';
-import { enforceTokenBalance } from '@cio/core/services/agent/usage';
+import { enforceTokenBalance, recordTokenUsage } from '@cio/core/services/agent/usage';
+import type { AiUsageSource } from '@cio/db/queries/agent';
 import {
   insertKbUnansweredQuestion,
   searchKbPagesForAsk,
@@ -87,6 +88,7 @@ export function resolveKbAskCitations(
 /**
  * Answers a question from the pages `scope` may read, citing them. A question nothing answers is logged for the
  * organization's content gaps. `userId` is the asker when signed in; `includeOwnPages` adds their own private pages.
+ * Every model call is recorded against the organization's AI pool under `usage.source`, attributed to `usage.userId`.
  */
 export async function answerKbQuestion(params: {
   organizationId: string;
@@ -95,8 +97,9 @@ export async function answerKbQuestion(params: {
   userId: string | null;
   includeOwnPages: boolean;
   supportUrl: string | null;
+  usage: { source: AiUsageSource; userId: string | null };
 }): Promise<KbAskResult> {
-  const { organizationId, question, scope, userId, supportUrl } = params;
+  const { organizationId, question, scope, userId, supportUrl, usage } = params;
   const ownerId = params.includeOwnPages ? userId : null;
   const candidates = await searchKbPagesForAsk({ organizationId, question, scope, ownerId, limit: MAX_CANDIDATES });
   const closestPages = scope === 'team' ? candidates.slice(0, MAX_CLOSEST).map(toAskPage) : [];
@@ -112,6 +115,8 @@ export async function answerKbQuestion(params: {
     question,
     candidates.map((candidate) => ({ title: candidate.title, text: candidate.plainText }))
   );
+  await recordTokenUsage(organizationId, usage.userId, null, modelAnswer.usage, modelAnswer.modelName, usage.source);
+
   const cited = resolveKbAskCitations(modelAnswer.answer, modelAnswer.citations, candidates.length);
 
   if (!modelAnswer.answered || cited.sourceIndexes.length === 0 || !cited.text) {
@@ -135,7 +140,8 @@ export async function askKbService(organizationId: string, userId: string, roleI
     scope: resolveKbReaderScope(roleId),
     userId,
     includeOwnPages: true,
-    supportUrl: null
+    supportUrl: null,
+    usage: { source: 'kb_ask_team', userId }
   });
 }
 
@@ -169,6 +175,7 @@ export async function askKbSiteService(
     scope: reader.scope,
     userId: reader.scope === 'anonymous' ? null : userId,
     includeOwnPages: false,
-    supportUrl: siteSettings.home.supportUrl
+    supportUrl: siteSettings.home.supportUrl,
+    usage: { source: 'kb_ask_public', userId: null }
   });
 }
