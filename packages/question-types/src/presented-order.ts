@@ -103,10 +103,29 @@ function knownIdsOf(items: readonly { id?: number | string | null }[] | null | u
   return (items ?? []).map((item) => toId(item.id)).filter((id): id is number => id !== null);
 }
 
+/** Section starts recounted over the kept ids only. A section with no kept question loses its entry. */
+function recountSectionOffsets(
+  sectionOffsets: Record<string, number>,
+  recordedIds: readonly number[],
+  keptIds: readonly number[]
+): Record<string, number> | undefined {
+  const keptIndices = keptIds.map((id) => recordedIds.indexOf(id));
+  const sections = Object.entries(sectionOffsets).sort(([, leftStart], [, rightStart]) => leftStart - rightStart);
+  const recounted: Record<string, number> = {};
+
+  sections.forEach(([sectionId, start], sectionIndex) => {
+    const end = sections[sectionIndex + 1]?.[1] ?? recordedIds.length;
+    const hasKeptQuestion = keptIndices.some((index) => index >= start && index < end);
+    if (hasKeptQuestion) recounted[sectionId] = keptIndices.filter((index) => index < start).length;
+  });
+
+  return Object.keys(recounted).length > 0 ? recounted : undefined;
+}
+
 /**
  * Checks a recorded order against the exercise: unknown and repeated ids are dropped, ids the record misses are
- * appended in written order, and option orders are kept only for single and multiple choice questions.
- * Returns null when the record matches none of the exercise's questions.
+ * appended in written order, section starts are moved to match, and option orders are kept only for single and
+ * multiple choice questions. Returns null when the record matches none of the exercise's questions.
  */
 export function normalizePresentedOrder(
   order: PresentedOrder | null | undefined,
@@ -128,8 +147,13 @@ export function normalizePresentedOrder(
     if (optionOrder.ids.length > 0) options[String(questionId)] = optionOrder.ids;
   }
 
-  return order.sectionOffsets
-    ? { questions: questionOrder.ids, options, sectionOffsets: order.sectionOffsets }
+  const matchedIds = questionOrder.ids.slice(0, questionOrder.matchedCount);
+  const sectionOffsets = order.sectionOffsets
+    ? recountSectionOffsets(order.sectionOffsets, order.questions, matchedIds)
+    : undefined;
+
+  return sectionOffsets
+    ? { questions: questionOrder.ids, options, sectionOffsets }
     : { questions: questionOrder.ids, options };
 }
 

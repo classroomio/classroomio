@@ -8,8 +8,12 @@ import {
 import type { QuestionnaireMetaData } from '$features/course/components/exercise/store';
 import type { Exercise } from '$features/course/utils/types';
 
-function getExerciseAutosaveKey(exerciseId: string, profileId?: string) {
-  return profileId ? `autosave-exercise-${exerciseId}-${profileId}` : `autosave-exercise-${exerciseId}`;
+function getExerciseAutosaveKey(exerciseId: string, profileId: string) {
+  return `autosave-exercise-${exerciseId}-${profileId}`;
+}
+
+function getOwnerlessAutosaveKey(exerciseId: string) {
+  return `autosave-exercise-${exerciseId}`;
 }
 
 const cachedAutosaveSnapshots = new Map<string, Partial<QuestionnaireMetaData> | null>();
@@ -20,9 +24,15 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/** The take state saved in this browser for an exercise, or null when there is none or it cannot be read. */
-export function readExerciseAutosave(exerciseId: string, profileId?: string): Partial<QuestionnaireMetaData> | null {
-  if (typeof localStorage === 'undefined') return null;
+/**
+ * The take state this learner saved in this browser for an exercise, or null when there is none, it cannot be read
+ * or the learner is not known.
+ */
+export function readExerciseAutosave(
+  exerciseId: string,
+  profileId: string | undefined
+): Partial<QuestionnaireMetaData> | null {
+  if (!profileId || typeof localStorage === 'undefined') return null;
 
   const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
   if (cachedAutosaveSnapshots.has(scopedKey)) {
@@ -49,22 +59,28 @@ export function readExerciseAutosave(exerciseId: string, profileId?: string): Pa
   }
 }
 
-export function writeExerciseAutosave(exerciseId: string, metadata: QuestionnaireMetaData, profileId?: string) {
+/** Saves the learner's take state in this browser. Does nothing when the learner is not known. */
+export function writeExerciseAutosave(
+  exerciseId: string,
+  metadata: QuestionnaireMetaData,
+  profileId: string | undefined
+) {
+  if (!profileId) return;
+
   const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
 
   localStorage.setItem(scopedKey, JSON.stringify(metadata));
   cachedAutosaveSnapshots.set(scopedKey, metadata);
 }
 
-export function clearExerciseAutosave(exerciseId: string, profileId?: string) {
+/** Removes the learner's saved take state, and any ownerless one an older build left for the exercise. */
+export function clearExerciseAutosave(exerciseId: string, profileId: string | undefined) {
+  localStorage.removeItem(getOwnerlessAutosaveKey(exerciseId));
+  if (!profileId) return;
+
   const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
 
   localStorage.removeItem(scopedKey);
-
-  if (profileId) {
-    localStorage.removeItem(getExerciseAutosaveKey(exerciseId));
-  }
-
   cachedAutosaveSnapshots.set(scopedKey, null);
 }
 

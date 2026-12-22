@@ -23,8 +23,9 @@ export function getSubmissionPresentedOrder(
 }
 
 /**
- * The order to show a past attempt in on the results screen: the order recorded on it, or else the written order
- * from the answer key. Null when neither is known.
+ * The order to show a past attempt in on the results screen: the order recorded on it, or else the order of the
+ * answer key's entries, which is the written order unless the key was merged from two that each have questions the
+ * other lacks. Null when neither is known.
  */
 export function getAttemptResultsOrder(
   submission: { presentedOrder?: unknown } | null | undefined,
@@ -39,9 +40,38 @@ export function getAttemptResultsOrder(
 }
 
 /**
- * "Seen as #n" labels by question id, numbered as the student saw them: within their section for a sectioned
- * exercise, across the whole exercise otherwise. Positions come from the recorded order, so a deleted question
- * leaves its gap and a question added after the attempt gets no label. Empty without a recorded order.
+ * Every entry of the latest answer key, plus the entries only the earlier key has, each placed right after the entry
+ * it followed there. Null when neither is known.
+ */
+export function mergeAnswerKeys(
+  latestKey: ExerciseAnswerKey | null,
+  earlierKey: ExerciseAnswerKey | null
+): ExerciseAnswerKey | null {
+  if (!latestKey) return earlierKey;
+  if (!earlierKey) return latestKey;
+
+  const mergedEntries = [...latestKey.questions];
+  let previousIndex = -1;
+  for (const earlierEntry of earlierKey.questions) {
+    const latestIndex = mergedEntries.findIndex((entry) => entry.questionId === earlierEntry.questionId);
+    if (latestIndex >= 0) {
+      previousIndex = latestIndex;
+      continue;
+    }
+
+    previousIndex += 1;
+    mergedEntries.splice(previousIndex, 0, earlierEntry);
+  }
+
+  return { questions: mergedEntries };
+}
+
+/**
+ * "Seen as #n" labels by question id, numbered as the student saw them: within the section they saw it in for a
+ * sectioned exercise, across the whole exercise otherwise. Positions come from the recorded order, so a deleted
+ * question leaves its gap and a question added after the attempt gets no label. An order recorded without section
+ * starts is numbered from the first question left in each section when the exercise has sections now, and across the
+ * whole exercise otherwise. Empty without a recorded order.
  */
 export function getSeenAsBadges(
   questions: readonly OrderedQuestion[],
@@ -51,9 +81,18 @@ export function getSeenAsBadges(
 
   const hasSections = questions.some((question) => Boolean(question.exerciseSectionId));
   const recordedIndexById = new Map(order.questions.map((questionId, index) => [String(questionId), index]));
+  const sectionStarts = Object.values(order.sectionOffsets ?? {});
   const positions: Record<string, number> = {};
 
-  if (!hasSections) {
+  if (sectionStarts.length > 0) {
+    for (const question of questions) {
+      const recordedIndex = recordedIndexById.get(String(question.id));
+      if (recordedIndex === undefined) continue;
+
+      const seenSectionStart = Math.max(0, ...sectionStarts.filter((start) => start <= recordedIndex));
+      positions[String(question.id)] = recordedIndex - seenSectionStart + 1;
+    }
+  } else if (!hasSections) {
     Object.assign(positions, getSeenPositions(questions, order));
   } else {
     const questionsBySection = new Map<string, OrderedQuestion[]>();
@@ -62,17 +101,16 @@ export function getSeenAsBadges(
       questionsBySection.set(sectionKey, [...(questionsBySection.get(sectionKey) ?? []), question]);
     }
 
-    for (const [sectionKey, sectionQuestions] of questionsBySection.entries()) {
+    for (const sectionQuestions of questionsBySection.values()) {
       const recordedIndices = sectionQuestions
         .map((question) => recordedIndexById.get(String(question.id)))
         .filter((index): index is number => index !== undefined);
       if (recordedIndices.length === 0) continue;
 
-      const recordedOffset = order.sectionOffsets?.[sectionKey];
-      const sectionBase = recordedOffset !== undefined ? recordedOffset : Math.min(...recordedIndices);
+      const firstRecordedIndex = Math.min(...recordedIndices);
       for (const question of sectionQuestions) {
         const recordedIndex = recordedIndexById.get(String(question.id));
-        if (recordedIndex !== undefined) positions[String(question.id)] = recordedIndex - sectionBase + 1;
+        if (recordedIndex !== undefined) positions[String(question.id)] = recordedIndex - firstRecordedIndex + 1;
       }
     }
   }

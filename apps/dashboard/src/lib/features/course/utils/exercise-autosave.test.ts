@@ -4,6 +4,7 @@ import type { QuestionnaireMetaData } from '$features/course/components/exercise
 import type { Exercise } from './types';
 
 const EXERCISE_ID = 'exercise-1';
+const PROFILE_ID = 'learner-a';
 
 function createStorage() {
   const values = new Map<string, string>();
@@ -37,7 +38,7 @@ function buildExercise(presentedOrder: unknown): Exercise {
 }
 
 function saveAttempt(presentedOrder: unknown) {
-  localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, JSON.stringify({ presentedOrder }));
+  localStorage.setItem(`autosave-exercise-${EXERCISE_ID}-${PROFILE_ID}`, JSON.stringify({ presentedOrder }));
 }
 
 const loadExerciseAutosave = () => import('./exercise-autosave');
@@ -63,7 +64,7 @@ afterEach(() => {
 
 describe('readExerciseAutosave', () => {
   it('returns null for missing or unreadable saved state', () => {
-    expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
+    expect(readExerciseAutosave(EXERCISE_ID, PROFILE_ID)).toBeNull();
 
     localStorage.setItem(`autosave-exercise-${EXERCISE_ID}-learner-a`, '{not json');
     expect(readExerciseAutosave(EXERCISE_ID, 'learner-a')).toBeNull();
@@ -78,6 +79,19 @@ describe('readExerciseAutosave', () => {
     expect(readExerciseAutosave(EXERCISE_ID, profileId)).toBeNull();
     expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}`)).toBe(serializedDraft);
     expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`)).toBeNull();
+  });
+
+  it('never reads or writes an ownerless draft when no profile is known', () => {
+    const legacyDraft = JSON.stringify({ presentedOrder: { questions: [2, 1], options: {} } });
+    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, legacyDraft);
+
+    expect(readExerciseAutosave(EXERCISE_ID, undefined)).toBeNull();
+
+    writeExerciseAutosave(EXERCISE_ID, { answers: {} } as unknown as QuestionnaireMetaData, undefined);
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}`)).toBe(legacyDraft);
+
+    const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [1, 2], options: {} }), EXERCISE_ID);
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: {} });
   });
 
   it('returns the same snapshot on repeated reads even when storage is rewritten underneath', () => {
@@ -122,7 +136,7 @@ describe('resumeSavedAttemptOrder', () => {
   it('keeps the saved attempt order when shuffling was turned off after the attempt started', () => {
     saveAttempt({ questions: [2, 1], options: { '2': [20, 21] } });
 
-    const resumed = resumeSavedAttemptOrder(buildExercise(null), EXERCISE_ID);
+    const resumed = resumeSavedAttemptOrder(buildExercise(null), EXERCISE_ID, { profileId: PROFILE_ID });
 
     expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([2, 1]);
     expect(resumed.presentedOrder).toEqual({ questions: [2, 1], options: { '2': [20, 21] } });
@@ -132,7 +146,7 @@ describe('resumeSavedAttemptOrder', () => {
     saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
     const exercise = buildExercise(null);
 
-    const resumed = resumeSavedAttemptOrder(exercise, EXERCISE_ID, { restoreSavedOrder: false });
+    const resumed = resumeSavedAttemptOrder(exercise, EXERCISE_ID, { restoreSavedOrder: false, profileId: PROFILE_ID });
 
     expect(resumed.presentedOrder).toBeNull();
     expect(resumed.exercise).toBe(exercise);
@@ -168,7 +182,7 @@ describe('resumeSavedAttemptOrder', () => {
       ]
     };
 
-    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID, { profileId: PROFILE_ID });
 
     expect(resumed.presentedOrder).toEqual({ questions: [1, 3, 2], options: {}, sectionOffsets: { a: 0, b: 2 } });
   });
@@ -183,7 +197,9 @@ describe('resumeSavedAttemptOrder', () => {
   it('re-applies the order of the attempt already in progress', () => {
     saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
 
-    const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [2, 1], options: {} }), EXERCISE_ID);
+    const resumed = resumeSavedAttemptOrder(buildExercise({ questions: [2, 1], options: {} }), EXERCISE_ID, {
+      profileId: PROFILE_ID
+    });
     const [firstQuestion, secondQuestion] = resumed.exercise.questions ?? [];
 
     expect(resumed.presentedOrder).toEqual({ questions: [1, 2], options: { '2': [20, 21] } });
@@ -198,7 +214,8 @@ describe('resumeSavedAttemptOrder', () => {
 
     const resumed = resumeSavedAttemptOrder(
       { ...exercise, questions: [{ id: 3, order: 3, options: [] }, ...(exercise.questions ?? [])] } as Exercise,
-      EXERCISE_ID
+      EXERCISE_ID,
+      { profileId: PROFILE_ID }
     );
 
     expect(resumed.exercise.questions?.map((question) => question.id)).toEqual([1, 2, 3]);
@@ -217,7 +234,7 @@ describe('resumeSavedAttemptOrder', () => {
       { id: 20, label: 'a' }
     ];
 
-    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID, { profileId: PROFILE_ID });
     const resumedQuestion = (resumed.exercise.questions ?? []).find((question) => question.id === 2);
 
     expect(resumedQuestion?.options?.map((option) => option.id)).toEqual([20, 21, 23, 22]);
@@ -234,7 +251,7 @@ describe('resumeSavedAttemptOrder', () => {
       { id: 20, label: '1. a' }
     ];
 
-    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
+    const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID, { profileId: PROFILE_ID });
     const resumedQuestion = (resumed.exercise.questions ?? []).find((question) => question.id === 2);
 
     expect(resumedQuestion?.options?.map((option) => option.id)).toEqual([21, 20]);

@@ -55,7 +55,7 @@
     writeExerciseAutosave
   } from '$features/course/utils/exercise-autosave';
   import { hydrateExercisePageData } from '$features/course/utils/exercise-page-utils';
-  import { getAttemptResultsOrder } from '$features/course/utils/presented-order-utils';
+  import { getAttemptResultsOrder, mergeAnswerKeys } from '$features/course/utils/presented-order-utils';
   import axios from 'axios';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
@@ -115,17 +115,7 @@
   /** Submissions created in this session — the `mySubmissions` prop only refreshes on page load. */
   let localSubmissions = $state<SubmissionListItem[]>([]);
   let submittedAnswerKey = $state<ExerciseAnswerKey | null>(null);
-  const resultsAnswerKey = $derived.by(() => {
-    if (!submittedAnswerKey) return myAnswerKey;
-    if (!myAnswerKey) return submittedAnswerKey;
-
-    const entryByQuestionId = new Map(myAnswerKey.questions.map((entry) => [entry.questionId, entry]));
-    for (const entry of submittedAnswerKey.questions) {
-      entryByQuestionId.set(entry.questionId, entry);
-    }
-
-    return { questions: [...entryByQuestionId.values()] };
-  });
+  const resultsAnswerKey = $derived(mergeAnswerKeys(submittedAnswerKey, myAnswerKey));
 
   const submissionList = $derived.by(() => {
     const loadedSubmissions = Array.isArray(mySubmissions) ? mySubmissions : [];
@@ -218,7 +208,7 @@
 
     if (exerciseApi.success && submitResult?.data) {
       skipHydrateFromSubmissions = false;
-      submittedAnswerKey = submitResult.data.answerKey;
+      submittedAnswerKey = mergeAnswerKeys(submitResult.data.answerKey, submittedAnswerKey);
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
       localSubmissions = [...localSubmissions, sub];
       selectedTryIndex = submissionList.length - 1;

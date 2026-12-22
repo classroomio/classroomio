@@ -53,6 +53,16 @@ describe('normalizePresentedOrder', () => {
     });
   });
 
+  it('moves section starts to match the ids that were kept', () => {
+    const order = { questions: [99, 3, 98, 1, 2], options: {}, sectionOffsets: { a: 0, gone: 2, b: 3 } };
+
+    expect(normalizePresentedOrder(order, questions)).toEqual({
+      questions: [3, 1, 2],
+      options: {},
+      sectionOffsets: { a: 0, b: 1 }
+    });
+  });
+
   it('returns null when nothing in the record belongs to the exercise', () => {
     expect(normalizePresentedOrder({ questions: [98, 99], options: {} }, questions)).toBeNull();
     expect(normalizePresentedOrder(null, questions)).toBeNull();

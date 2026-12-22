@@ -8,7 +8,8 @@ import {
   getAttemptResultsOrder,
   getSeenAsBadges,
   getSubmissionPresentedOrder,
-  getWrittenQuestionNumbers
+  getWrittenQuestionNumbers,
+  mergeAnswerKeys
 } from './presented-order-utils';
 
 const questions = [
@@ -67,6 +68,39 @@ describe('getSeenAsBadges', () => {
     });
   });
 
+  it('keeps the position a question was seen in after it moves to another section', () => {
+    const sectionQuestions = [
+      { id: 3, order: 1, exerciseSectionId: 'b' },
+      { id: 2, order: 2, exerciseSectionId: 'b' },
+      { id: 4, order: 3, exerciseSectionId: 'b' }
+    ];
+    const order = { questions: [1, 2, 3, 4], options: {}, sectionOffsets: { a: 0, b: 2 } };
+
+    expect(getSeenAsBadges(sectionQuestions, order)).toEqual({
+      '2': 'course.navItem.lessons.exercises.all_exercises.seen_as:2',
+      '3': 'course.navItem.lessons.exercises.all_exercises.seen_as:1',
+      '4': 'course.navItem.lessons.exercises.all_exercises.seen_as:2'
+    });
+  });
+
+  it('keeps recorded positions for unsectioned questions the editor groups under a generated section', () => {
+    const groupedQuestions = [{ id: 4, order: 4, exerciseSectionId: 'generated-untitled-section' }];
+    const order = { questions: [1, 2, 3, 4], options: {}, sectionOffsets: { a: 0, '': 2 } };
+
+    expect(getSeenAsBadges(groupedQuestions, order)).toEqual({
+      '4': 'course.navItem.lessons.exercises.all_exercises.seen_as:2'
+    });
+  });
+
+  it('keeps section positions after every section was removed from the exercise', () => {
+    const flatQuestions = [{ id: 4, order: 4, exerciseSectionId: null }];
+    const order = { questions: [1, 2, 3, 4], options: {}, sectionOffsets: { a: 0, b: 2 } };
+
+    expect(getSeenAsBadges(flatQuestions, order)).toEqual({
+      '4': 'course.navItem.lessons.exercises.all_exercises.seen_as:2'
+    });
+  });
+
   it('numbers from the first remaining question when offsets are absent', () => {
     const sectionQuestions = [
       { id: 2, order: 2, exerciseSectionId: 'a' },
@@ -116,6 +150,44 @@ describe('getAttemptResultsOrder', () => {
 
   it('returns null when neither is known', () => {
     expect(getAttemptResultsOrder(null, null)).toBeNull();
+  });
+});
+
+describe('mergeAnswerKeys', () => {
+  const entry = (questionId: number, correctOptionId: number) => ({
+    questionId,
+    correctOptionIds: [correctOptionId],
+    optionOrder: [],
+    settings: {}
+  });
+
+  it('keeps entries from earlier attempts that the latest attempt skipped', () => {
+    const latestKey = { questions: [entry(1, 11)] };
+    const earlierKey = { questions: [entry(1, 10), entry(2, 20)] };
+
+    expect(mergeAnswerKeys(latestKey, earlierKey)).toEqual({ questions: [entry(1, 11), entry(2, 20)] });
+  });
+
+  it('keeps the written order of the latest key', () => {
+    const latestKey = { questions: [entry(1, 10), entry(2, 20), entry(3, 30)] };
+    const earlierKey = { questions: [entry(1, 10), entry(3, 30)] };
+
+    expect(mergeAnswerKeys(latestKey, earlierKey)).toEqual(latestKey);
+  });
+
+  it('puts entries only the earlier key has back in their written place', () => {
+    const latestKey = { questions: [entry(2, 20), entry(4, 40)] };
+    const earlierKey = { questions: [entry(1, 10), entry(2, 20), entry(3, 30), entry(4, 40)] };
+
+    expect(mergeAnswerKeys(latestKey, earlierKey)).toEqual(earlierKey);
+  });
+
+  it('returns the only known key, or null when neither is known', () => {
+    const answerKey = { questions: [entry(1, 10)] };
+
+    expect(mergeAnswerKeys(answerKey, null)).toBe(answerKey);
+    expect(mergeAnswerKeys(null, answerKey)).toBe(answerKey);
+    expect(mergeAnswerKeys(null, null)).toBeNull();
   });
 });
 
