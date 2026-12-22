@@ -139,8 +139,8 @@ function feedRowIsCompleteSql(): SQL {
 function enrolledFeedSql(orgId: string, profileId: string): SQL {
   return sql`
     WITH member_paths AS (
-      SELECT lpm.learning_path_id, lp.name, lpm.enrolled_at, lpm.completed_at, lpm.status AS member_status,
-        lp.sequential_unlock
+      SELECT lpm.id AS member_id, lpm.learning_path_id, lp.name, lpm.enrolled_at, lpm.completed_at,
+        lpm.status AS member_status, lp.sequential_unlock
       FROM ${schema.learningPathMember} lpm
       JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id
       WHERE lpm.profile_id = ${profileId}
@@ -151,7 +151,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         AND lp.is_published
     ),
     path_courses AS (
-      SELECT mp.learning_path_id, mp.sequential_unlock, lpc.course_id, lpc."order", lpc.added_at, c.title
+      SELECT mp.learning_path_id, mp.member_id, mp.sequential_unlock, lpc.id AS path_course_id, lpc.course_id,
+        lpc."order", lpc.added_at, c.title
       FROM member_paths mp
       JOIN ${schema.learningPathCourse} lpc ON lpc.learning_path_id = mp.learning_path_id
       JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
@@ -245,12 +246,15 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         NULL::int AS compliance_cycle_number,
         NULL::timestamptz AS compliance_due_date,
         NULL::timestamptz AS compliance_valid_until,
-        NULL::boolean AS compliance_complete
+        NULL::boolean AS compliance_complete,
+        MIN(lpmc.due_at) FILTER (WHERE lpmc.completed_at IS NULL) AS next_due_at
       FROM member_paths mp
       LEFT JOIN path_courses pc ON pc.learning_path_id = mp.learning_path_id
       LEFT JOIN course_progress cp ON cp.course_id = pc.course_id
       LEFT JOIN path_course_states pcs
         ON pcs.learning_path_id = pc.learning_path_id AND pcs.course_id = pc.course_id
+      LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+        ON lpmc.learning_path_member_id = mp.member_id AND lpmc.learning_path_course_id = pc.path_course_id
       GROUP BY mp.learning_path_id, mp.name, mp.enrolled_at, mp.completed_at, mp.member_status
       UNION ALL
       SELECT 'course',
@@ -274,7 +278,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         lc.cycle_number,
         lc.due_date,
         lc.valid_until,
-        ${complianceCycleIsCompleteSql(sql`lc`)}
+        ${complianceCycleIsCompleteSql(sql`lc`)},
+        lc.due_date
       FROM granted_courses gc
       JOIN ${schema.course} c ON c.id = gc.course_id
       JOIN course_progress cp ON cp.course_id = gc.course_id
@@ -312,7 +317,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       compliance_status AS feed_compliance_status,
       compliance_cycle_number AS feed_compliance_cycle_number,
       compliance_due_date AS feed_compliance_due_date,
-      compliance_valid_until AS feed_compliance_valid_until
+      compliance_valid_until AS feed_compliance_valid_until,
+      next_due_at AS feed_next_due_at
     FROM scored_rows
   `;
 }
@@ -335,7 +341,7 @@ function pathNextDueAtSql(profileId: string): SQL<string | null> {
 }
 
 type TFeedOrderColumns = Record<
-  'title' | 'progress' | 'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId',
+  'title' | 'progress' | 'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId' | 'nextDueAt',
   SQL.Aliased
 >;
 
@@ -358,6 +364,10 @@ function buildFeedOrderBy(columns: TFeedOrderColumns, sort: TEnrolledSortBy, ord
 
   if (sort === 'enrolled') {
     return [sql`${columns.enrolledAt} ${direction}`, asc(columns.kind), asc(columns.itemId)];
+  }
+
+  if (sort === 'due') {
+    return [sql`${columns.nextDueAt} ${direction} NULLS LAST`, ...tiebreakers];
   }
 
   return [sql`${columns.lastProgressAt} ${direction} NULLS LAST`, ...tiebreakers];
@@ -399,7 +409,8 @@ export async function getEnrolled(
         complianceStatus: sql<string | null>`feed_compliance_status`.as('feed_compliance_status'),
         complianceCycleNumber: sql<number | null>`feed_compliance_cycle_number`.as('feed_compliance_cycle_number'),
         complianceDueDate: sql<string | null>`feed_compliance_due_date`.as('feed_compliance_due_date'),
-        complianceValidUntil: sql<string | null>`feed_compliance_valid_until`.as('feed_compliance_valid_until')
+        complianceValidUntil: sql<string | null>`feed_compliance_valid_until`.as('feed_compliance_valid_until'),
+        nextDueAt: sql<string | null>`feed_next_due_at`.as('feed_next_due_at')
       })
       .as(enrolledFeedSql(orgId, profileId));
 

@@ -47,6 +47,7 @@ exports[`public API enrolled request contract > ZPublicApiEnrolledQuery keeps it
         "name",
         "progress",
         "enrolled",
+        "due",
       ],
       "type": "string",
     },
