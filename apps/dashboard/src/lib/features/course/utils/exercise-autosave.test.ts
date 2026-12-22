@@ -55,6 +55,17 @@ describe('readExerciseAutosave', () => {
     localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, '{not json');
     expect(readExerciseAutosave(EXERCISE_ID)).toBeNull();
   });
+
+  it('migrates a legacy exercise-only autosave to the profile-scoped key on read', () => {
+    const profileId = 'learner-a';
+    const draft = { presentedOrder: { questions: [1, 2], options: { '2': [20, 21] } } };
+    const serializedDraft = JSON.stringify(draft);
+    localStorage.setItem(`autosave-exercise-${EXERCISE_ID}`, serializedDraft);
+
+    expect(readExerciseAutosave(EXERCISE_ID, profileId)).toEqual(draft);
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}-${profileId}`)).toBe(serializedDraft);
+    expect(localStorage.getItem(`autosave-exercise-${EXERCISE_ID}`)).toBeNull();
+  });
 });
 
 describe('resumeSavedAttemptOrder', () => {

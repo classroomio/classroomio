@@ -115,7 +115,17 @@
   /** Submissions created in this session — the `mySubmissions` prop only refreshes on page load. */
   let localSubmissions = $state<SubmissionListItem[]>([]);
   let submittedAnswerKey = $state<ExerciseAnswerKey | null>(null);
-  const resultsAnswerKey = $derived(submittedAnswerKey ?? myAnswerKey);
+  const resultsAnswerKey = $derived.by(() => {
+    if (!submittedAnswerKey) return myAnswerKey;
+    if (!myAnswerKey) return submittedAnswerKey;
+
+    const entryByQuestionId = new Map(myAnswerKey.questions.map((entry) => [entry.questionId, entry]));
+    for (const entry of submittedAnswerKey.questions) {
+      entryByQuestionId.set(entry.questionId, entry);
+    }
+
+    return { questions: [...entryByQuestionId.values()] };
+  });
 
   const submissionList = $derived.by(() => {
     const loadedSubmissions = Array.isArray(mySubmissions) ? mySubmissions : [];
@@ -805,15 +815,17 @@
     const freshExercise = await loadNewAttempt(requestedCourseId, requestedExerciseId);
     isLoadingNewAttempt = false;
 
-    const stillActiveTake =
-      freshExercise !== null && exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
+    const stillActiveTake = exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
     if (!stillActiveTake) return;
+
+    const isUnshuffledExercise = !$questionnaire.randomizeQuestionOrder && !$questionnaire.randomizeOptionOrder;
+    if (!freshExercise && !isUnshuffledExercise) return;
 
     clearExerciseAutosave(requestedExerciseId, autosaveProfileId());
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
     resetStudentExerciseTake();
-    hydrateExercisePageData(freshExercise, requestedExerciseId);
+    if (freshExercise) hydrateExercisePageData(freshExercise, requestedExerciseId);
   }
 
   async function loadNewAttempt(courseId: string, requestedExerciseId: string) {

@@ -118,14 +118,14 @@ const presentedOrder = z
   .object({
     questions: z
       .array(z.number())
-      .describe('Question ids in the order supplied at submission, normalized against the exercise'),
+      .describe('Question ids in the order supplied at submission, normalized when the submission was created'),
     options: z
       .record(z.string(), z.array(z.number()))
       .describe('Option ids in the order supplied, keyed by question id; only questions with a recorded option order')
   })
   .nullable()
   .describe(
-    'Order supplied at submission, normalized against the exercise; null when no order was sent or no question ids match. Options may be incomplete.'
+    'Order supplied at submission, normalized at creation and returned as stored; null when none was sent or matched. Options may be incomplete.'
   );
 
 export const ZPublicApiCourseSubmissionListItemResponse = z.object({

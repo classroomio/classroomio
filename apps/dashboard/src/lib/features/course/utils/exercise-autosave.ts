@@ -17,9 +17,27 @@ export function readExerciseAutosave(exerciseId: string, profileId?: string): Pa
   if (typeof localStorage === 'undefined') return null;
 
   try {
-    const saved = JSON.parse(localStorage.getItem(getExerciseAutosaveKey(exerciseId, profileId)) ?? 'null');
+    const scopedKey = getExerciseAutosaveKey(exerciseId, profileId);
+    const scopedValue = localStorage.getItem(scopedKey);
+    if (scopedValue !== null) {
+      const saved = JSON.parse(scopedValue);
 
-    return saved && typeof saved === 'object' ? saved : null;
+      return saved && typeof saved === 'object' ? saved : null;
+    }
+
+    if (!profileId) return null;
+
+    const legacyKey = getExerciseAutosaveKey(exerciseId);
+    const legacyValue = localStorage.getItem(legacyKey);
+    if (legacyValue === null) return null;
+
+    const saved = JSON.parse(legacyValue);
+    if (!saved || typeof saved !== 'object') return null;
+
+    localStorage.setItem(scopedKey, legacyValue);
+    localStorage.removeItem(legacyKey);
+
+    return saved;
   } catch {
     return null;
   }
@@ -31,6 +49,10 @@ export function writeExerciseAutosave(exerciseId: string, metadata: Questionnair
 
 export function clearExerciseAutosave(exerciseId: string, profileId?: string) {
   localStorage.removeItem(getExerciseAutosaveKey(exerciseId, profileId));
+
+  if (profileId) {
+    localStorage.removeItem(getExerciseAutosaveKey(exerciseId));
+  }
 }
 
 function sectionDisplayKeys(exercise: Exercise, questions: readonly Exercise['questions'][number][]): string[] {
