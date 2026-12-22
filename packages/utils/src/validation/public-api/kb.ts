@@ -1,0 +1,150 @@
+import * as z from 'zod';
+
+import {
+  KB_PAGE_STATUSES,
+  KB_PAGE_VERIFICATION_DURATIONS,
+  KB_SPACE_VISIBILITIES,
+  ZKbSiteHome,
+  ZKbSiteAddress,
+  ZKbSiteFeatures,
+  ZKbSiteSettings
+} from '../kb';
+import { ZPublicApiPaginationQuery } from './pagination';
+
+const atLeastOneField = (value: object) => Object.values(value).some((field) => field !== undefined);
+const queryBoolean = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .transform((value) => value === true || value === 'true');
+
+const spaceName = z.string().trim().min(1).max(120).describe('Space name shown in the sidebar and on the help center');
+const spaceIcon = z.string().max(32).nullable().describe('An emoji shown next to the name; null removes it');
+const spaceVisibility = z
+  .enum(KB_SPACE_VISIBILITIES)
+  .describe('Who can read published pages: team (admins and tutors), members (signed-in members) or anyone');
+const pageTitle = z.string().trim().min(1).max(500).describe('Page title');
+const pageContent = z
+  .string()
+  .max(500_000)
+  .describe('Page body as HTML; it is stored as one text block and sanitized like the editor');
+const pageIcon = z.string().max(32).nullable().describe('An emoji shown before the title; null removes it');
+
+export const ZPublicApiKbSpaceParam = z.object({
+  spaceId: z.uuid()
+});
+export type TPublicApiKbSpaceParam = z.infer<typeof ZPublicApiKbSpaceParam>;
+
+export const ZPublicApiKbPageParam = z.object({
+  pageId: z.uuid()
+});
+export type TPublicApiKbPageParam = z.infer<typeof ZPublicApiKbPageParam>;
+
+export const ZPublicApiKbSourceParam = z.object({
+  sourceId: z.uuid()
+});
+export type TPublicApiKbSourceParam = z.infer<typeof ZPublicApiKbSourceParam>;
+
+export const ZPublicApiCreateKbSpace = z.object({
+  name: spaceName,
+  icon: spaceIcon.optional(),
+  visibility: spaceVisibility.default('team')
+});
+export type TPublicApiCreateKbSpace = z.infer<typeof ZPublicApiCreateKbSpace>;
+
+export const ZPublicApiUpdateKbSpace = z
+  .object({
+    name: spaceName.optional(),
+    icon: spaceIcon.optional(),
+    visibility: spaceVisibility.optional()
+  })
+  .refine(atLeastOneField, { message: 'At least one field is required' })
+  .describe('Only the fields you send change');
+export type TPublicApiUpdateKbSpace = z.infer<typeof ZPublicApiUpdateKbSpace>;
+
+export const ZPublicApiReorderKbSpaces = z.object({
+  spaceIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(200)
+    .describe('Space ids in their new order, normally every space; spaces you leave out keep their stored position')
+});
+export type TPublicApiReorderKbSpaces = z.infer<typeof ZPublicApiReorderKbSpaces>;
+
+export const ZPublicApiKbPagesQuery = ZPublicApiPaginationQuery.extend({
+  spaceId: z.uuid().optional().describe('Only pages in this space'),
+  status: z.enum(KB_PAGE_STATUSES).optional().describe('Only drafts or only published pages'),
+  needsReview: queryBoolean
+    .optional()
+    .describe('true returns only pages in a space whose verification has expired; needs an admin or tutor'),
+  inTrash: queryBoolean.optional().describe("true returns the key creator's own pages in the trash instead")
+});
+export type TPublicApiKbPagesQuery = z.infer<typeof ZPublicApiKbPagesQuery>;
+
+export const ZPublicApiCreateKbPage = z
+  .object({
+    title: pageTitle,
+    content: pageContent.optional(),
+    spaceId: z
+      .uuid()
+      .optional()
+      .describe('Space to add the page to; without spaceId or parentId it follows the organization default'),
+    parentId: z.uuid().optional().describe('Nest the page under this page; it takes the parent page space'),
+    icon: pageIcon.optional()
+  })
+  .refine((value) => !(value.spaceId && value.parentId), {
+    message: 'Send spaceId or parentId, not both',
+    path: ['parentId']
+  });
+export type TPublicApiCreateKbPage = z.infer<typeof ZPublicApiCreateKbPage>;
+
+export const ZPublicApiUpdateKbPage = z
+  .object({
+    title: pageTitle.optional(),
+    content: pageContent
+      .optional()
+      .describe('Replaces the page body; refused with 409 when the page holds blocks other than text'),
+    spaceId: z
+      .uuid()
+      .nullable()
+      .optional()
+      .describe('Move the page and its subpages to this space; null makes it a private page of its owner'),
+    parentId: z.uuid().nullable().optional().describe('Nest the page under this page; null moves it to the top level'),
+    icon: pageIcon.optional()
+  })
+  .refine(atLeastOneField, { message: 'At least one field is required' })
+  .refine((value) => !(value.spaceId !== undefined && value.parentId), {
+    message: 'Send spaceId or a parentId, not both',
+    path: ['parentId']
+  })
+  .describe('Only the fields you send change');
+export type TPublicApiUpdateKbPage = z.infer<typeof ZPublicApiUpdateKbPage>;
+
+export const ZPublicApiVerifyKbPage = z.object({
+  duration: z.enum(KB_PAGE_VERIFICATION_DURATIONS).describe('How long the page stays verified: 30, 90 or 180 days')
+});
+export type TPublicApiVerifyKbPage = z.infer<typeof ZPublicApiVerifyKbPage>;
+
+export const ZPublicApiUpdateKbPageOwner = z.object({
+  ownerId: z.uuid().describe('Profile id of an admin or tutor of the organization')
+});
+export type TPublicApiUpdateKbPageOwner = z.infer<typeof ZPublicApiUpdateKbPageOwner>;
+
+export const ZPublicApiKbSearchQuery = z.object({
+  q: z.string().trim().min(1).max(200).describe('Words to look for in page titles and text'),
+  spaceId: z.uuid().optional().describe('Only search this space'),
+  limit: z.coerce.number().int().min(1).max(50).default(10).describe('Most results to return, 1-50. Default: 10.')
+});
+export type TPublicApiKbSearchQuery = z.infer<typeof ZPublicApiKbSearchQuery>;
+
+export const ZPublicApiUpdateKbSiteSettings = ZKbSiteSettings.partial()
+  .extend({
+    home: ZKbSiteHome.partial().optional().describe('Home page fields to change; the others keep their value'),
+    address: ZKbSiteAddress.partial()
+      .optional()
+      .describe('Help site path on the academy domain (e.g. help) and the name shown in its header'),
+    features: ZKbSiteFeatures.partial()
+      .optional()
+      .describe('Toggles for Ask AI, related courses and the last-updated date on pages')
+  })
+  .refine(atLeastOneField, { message: 'At least one field is required' })
+  .describe('Only the fields you send change; null theme follows the landing page theme');
+export type TPublicApiUpdateKbSiteSettings = z.infer<typeof ZPublicApiUpdateKbSiteSettings>;

@@ -8089,6 +8089,10 @@
         "read": "Kuruluşunuzdaki son olayları görme",
         "write": "Kuruluşunuzdaki olayları gerçekleştikleri anda alma"
       },
+      "knowledge_base": {
+        "read": "Bilgi bankası sayfalarını ve yardım merkezi ayarlarını görüntüleme",
+        "write": "Bilgi bankası sayfaları ve alanları oluşturma, düzenleme ve yayınlama"
+      },
       "learning_paths": {
         "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
         "write": "Öğrenme yollarını ve üyelerini oluşturun ve yönetin"

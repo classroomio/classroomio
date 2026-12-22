@@ -8853,6 +8853,10 @@
         "read": "Consulter les événements récents dans votre organisation",
         "write": "Recevoir des événements en temps réel dans votre organisation"
       },
+      "knowledge_base": {
+        "read": "Voir les pages de la base de connaissances et les réglages du centre d'aide",
+        "write": "Créer, modifier et publier les pages et espaces de la base de connaissances"
+      },
       "learning_paths": {
         "read": "Consulter les parcours d'apprentissage et leurs membres",
         "write": "Créer et gérer des parcours d'apprentissage et leurs membres"

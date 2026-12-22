@@ -52,6 +52,11 @@ describe('summarizeOAuthScopes', () => {
     ]);
   });
 
+  it('reports Knowledge Base access as its own area', () => {
+    expect(summarizeOAuthScopes(['kb:read'])).toEqual([{ group: 'knowledge_base', access: 'read' }]);
+    expect(summarizeOAuthScopes(['kb:read', 'kb:write'])).toEqual([{ group: 'knowledge_base', access: 'write' }]);
+  });
+
   it('ignores scopes that are not an area, such as offline_access', () => {
     expect(summarizeOAuthScopes(['offline_access', 'openid'])).toEqual([]);
   });

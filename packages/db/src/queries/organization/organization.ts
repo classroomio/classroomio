@@ -426,6 +426,20 @@ export const getOrganizationByCustomDomain = async (customDomain: string): Promi
  * @param id Organization ID
  * @returns Organization or null if not found
  */
+/**
+ * Reads an organization and locks its row until the transaction ends, so a settings merge cannot race another one.
+ */
+export const getOrganizationByIdForUpdate = async (id: string, tx: DbOrTxClient): Promise<TOrganization | null> => {
+  const [organization] = await tx
+    .select()
+    .from(schema.organization)
+    .where(eq(schema.organization.id, id))
+    .limit(1)
+    .for('update');
+
+  return organization ?? null;
+};
+
 export const getOrganizationById = async (id: string, dbClient: DbOrTxClient = db): Promise<TOrganization | null> => {
   const [organization] = await dbClient
     .select()

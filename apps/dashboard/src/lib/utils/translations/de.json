@@ -8853,6 +8853,10 @@
         "read": "Aktuelle Ereignisse in Ihrer Organisation einsehen",
         "write": "Ereignisse in Ihrer Organisation empfangen, sobald sie eintreten"
       },
+      "knowledge_base": {
+        "read": "Wissensdatenbank-Seiten und Hilfecenter-Einstellungen ansehen",
+        "write": "Seiten und Bereiche der Wissensdatenbank erstellen, bearbeiten und veröffentlichen"
+      },
       "learning_paths": {
         "read": "Lernpfade und ihre Mitglieder ansehen",
         "write": "Lernpfade und ihre Mitglieder erstellen und verwalten"

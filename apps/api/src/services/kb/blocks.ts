@@ -5,6 +5,7 @@ import {
   getKbPageBlocks,
   moveKbPagePlacement,
   removeKbPagePlacement,
+  replaceKbPageText,
   updateKbPageBlock,
   updateKbPageBlockLocale
 } from '@cio/core/services/block/kb-page-block';
@@ -104,6 +105,18 @@ export async function removeKbPagePlacementService(actor: KbPageBlockActor, plac
   await syncKbPagePlainText(actor.kbPageId);
 
   return removed;
+}
+
+/**
+ * Makes `html` the whole written body of a text-only page in one transaction.
+ * @throws AppError 409 KB_PAGE_HAS_RICH_BLOCKS for a page with media or interactive blocks, 409 BLOCK_VERSION_CONFLICT
+ *   when a block changed during the call.
+ */
+export async function replaceKbPageTextService(actor: KbPageBlockActor, html: string) {
+  await requireWritableBlockPage(actor);
+
+  await replaceKbPageText(actor.kbPageId, html, { actorProfileId: actor.userId });
+  await syncKbPagePlainText(actor.kbPageId);
 }
 
 export async function duplicateKbPageBlockService(actor: KbPageBlockActor, blockId: string, input: TBlockDuplicate) {
