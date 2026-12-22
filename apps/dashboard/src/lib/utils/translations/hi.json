@@ -10174,7 +10174,8 @@
       "created_activity": "{name} ने बनाया · {time}",
       "verified_activity": "{name} ने सत्यापित किया · {time}",
       "view_history": "इतिहास देखें",
-      "someone": "कोई"
+      "someone": "कोई",
+      "help_site_readers": "सहायता साइट के पाठक"
     },
     "page_menu": {
       "move_to": "यहाँ ले जाएँ…",

@@ -10046,7 +10046,8 @@
       "created_activity": "{name} oluşturdu · {time}",
       "verified_activity": "{name} doğruladı · {time}",
       "view_history": "Geçmişi görüntüle",
-      "someone": "Biri"
+      "someone": "Biri",
+      "help_site_readers": "Yardım sitesi okuyucuları"
     },
     "page_menu": {
       "move_to": "Şuraya taşı…",

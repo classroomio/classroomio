@@ -10174,7 +10174,8 @@
       "created_activity": "{name} đã tạo · {time}",
       "verified_activity": "{name} đã xác minh · {time}",
       "view_history": "Xem lịch sử",
-      "someone": "Ai đó"
+      "someone": "Ai đó",
+      "help_site_readers": "Người đọc trang trợ giúp"
     },
     "page_menu": {
       "move_to": "Chuyển đến…",

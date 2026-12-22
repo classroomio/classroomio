@@ -9983,7 +9983,8 @@
       "created_activity": "{name}が作成 · {time}",
       "verified_activity": "{name}が確認 · {time}",
       "view_history": "履歴を表示",
-      "someone": "誰か"
+      "someone": "誰か",
+      "help_site_readers": "ヘルプサイトの読者"
     },
     "page_menu": {
       "move_to": "移動先…",

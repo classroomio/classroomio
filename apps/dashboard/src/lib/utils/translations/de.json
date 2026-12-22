@@ -10174,7 +10174,8 @@
       "created_activity": "{name} hat erstellt · {time}",
       "verified_activity": "{name} hat verifiziert · {time}",
       "view_history": "Verlauf anzeigen",
-      "someone": "Jemand"
+      "someone": "Jemand",
+      "help_site_readers": "Leser der Hilfeseite"
     },
     "page_menu": {
       "move_to": "Verschieben nach…",

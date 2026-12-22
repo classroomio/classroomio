@@ -10174,7 +10174,8 @@
       "created_activity": "{name} создал(а) · {time}",
       "verified_activity": "{name} проверил(а) · {time}",
       "view_history": "История изменений",
-      "someone": "Кто-то"
+      "someone": "Кто-то",
+      "help_site_readers": "Читатели справочного сайта"
     },
     "page_menu": {
       "move_to": "Переместить в…",

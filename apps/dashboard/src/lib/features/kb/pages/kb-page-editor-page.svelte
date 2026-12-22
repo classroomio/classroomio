@@ -1210,10 +1210,6 @@
               </span>
             {/if}
 
-            {#if canWrite && readerFeedback.helpful + readerFeedback.notHelpful > 0}
-              <span class="flex h-[26px] items-center px-1.5">{$t('kb.page.reader_feedback', readerFeedback)}</span>
-            {/if}
-
             {#if !canWrite && ownerFullname}
               <span class="flex h-[26px] items-center px-1.5">{$t('kb.share.by_author', { name: ownerFullname })}</span>
             {/if}
@@ -1351,7 +1347,21 @@
         backlinks={linkedFrom}
         {kbPageHref}
         onViewHistory={isBlockPage ? undefined : openHistory}
-      />
+      >
+        {#snippet sections()}
+          {#if readerFeedback.helpful + readerFeedback.notHelpful > 0 || publicPageViews > 0}
+            <section class="ui:border-border/60 border-t px-4 py-4">
+              <h4 class="ui:text-muted-foreground mb-2 text-xs font-medium">{$t('kb.details.help_site_readers')}</h4>
+              {#if publicPageViews > 0}
+                <p>{$t('kb.page.public_views', { count: publicPageViews })}</p>
+              {/if}
+              {#if readerFeedback.helpful + readerFeedback.notHelpful > 0}
+                <p>{$t('kb.page.reader_feedback', readerFeedback)}</p>
+              {/if}
+            </section>
+          {/if}
+        {/snippet}
+      </KbPageDetailsPanel>
     {/if}
   </div>
 </div>

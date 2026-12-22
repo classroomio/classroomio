@@ -10061,7 +10061,8 @@
       "created_activity": "{name} ha creato · {time}",
       "verified_activity": "{name} ha verificato · {time}",
       "view_history": "Vedi cronologia",
-      "someone": "Qualcuno"
+      "someone": "Qualcuno",
+      "help_site_readers": "Lettori del sito di assistenza"
     },
     "page_menu": {
       "move_to": "Sposta in…",

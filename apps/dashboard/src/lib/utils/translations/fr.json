@@ -10174,7 +10174,8 @@
       "created_activity": "{name} a créé · {time}",
       "verified_activity": "{name} a vérifié · {time}",
       "view_history": "Voir l’historique",
-      "someone": "Quelqu’un"
+      "someone": "Quelqu’un",
+      "help_site_readers": "Lecteurs du site d'aide"
     },
     "page_menu": {
       "move_to": "Déplacer vers…",

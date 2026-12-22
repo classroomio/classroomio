@@ -10458,7 +10458,8 @@
       "created_activity": "{name} created · {time}",
       "verified_activity": "{name} verified · {time}",
       "view_history": "View history",
-      "someone": "Someone"
+      "someone": "Someone",
+      "help_site_readers": "Help site readers"
     },
     "page_menu": {
       "move_to": "Move to…",

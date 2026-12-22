@@ -10173,7 +10173,8 @@
       "created_activity": "{name} oprettede · {time}",
       "verified_activity": "{name} bekræftede · {time}",
       "view_history": "Vis historik",
-      "someone": "Nogen"
+      "someone": "Nogen",
+      "help_site_readers": "Læsere på hjælpesiden"
     },
     "page_menu": {
       "move_to": "Flyt til…",
