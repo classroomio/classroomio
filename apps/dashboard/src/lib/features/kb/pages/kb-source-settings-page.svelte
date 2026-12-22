@@ -19,7 +19,7 @@
   import { calDateDiff } from '$lib/utils/functions/date';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
-  import { kbSourcesApi } from '../api';
+  import { kbApi, kbSourcesApi } from '../api';
   import KbSourceGlyph from '../components/sources/kb-source-glyph.svelte';
   import KbSourceSpaceSelect from '../components/sources/kb-source-space-select.svelte';
   import KbSourceStatus from '../components/sources/kb-source-status.svelte';
@@ -66,6 +66,7 @@
     if (!$currentOrg.id || key === loadedKey) return;
 
     loadedKey = key;
+    if (!kbApi.isSidebarLoaded) void kbApi.listSidebar();
     draft = null;
     kbSourcesApi.loadSource(sourceId).then(() => {
       if (kbSourcesApi.source?.id === sourceId) draft = toDraft(kbSourcesApi.source);

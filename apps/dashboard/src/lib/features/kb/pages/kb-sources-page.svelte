@@ -8,7 +8,7 @@
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg, currentOrgPath, isOrgAdmin } from '$lib/utils/store/org';
-  import { kbSourcesApi } from '../api';
+  import { kbApi, kbSourcesApi } from '../api';
   import KbSourceAddDialog from '../components/sources/kb-source-add-dialog.svelte';
   import KbSourceGlyph from '../components/sources/kb-source-glyph.svelte';
   import KbSourceStatus from '../components/sources/kb-source-status.svelte';
@@ -27,6 +27,7 @@
     if (!orgId || orgId === loadedOrgId) return;
 
     loadedOrgId = orgId;
+    if (!kbApi.isSidebarLoaded) void kbApi.listSidebar();
     kbSourcesApi.isListLoaded = false;
     kbSourcesApi.loadSources();
   });
