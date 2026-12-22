@@ -13,7 +13,7 @@ export const v1KbSiteSettingsRouter = new Hono()
     '/',
     describeRoute({
       description:
-        'Read how the public help center looks: layout, theme, accent, breadcrumbs and home page; the key creator must be an org member.',
+        'Read the help center settings: address, layout, theme, accent, breadcrumbs, home page and feature toggles; the key creator must be an org member.',
       tags: [KB_SITE_TAG],
       responses: {
         200: jsonResponse('Help center settings, with defaults for anything never saved', KbSiteSettingsResponse),

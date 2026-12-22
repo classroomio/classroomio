@@ -100,7 +100,7 @@ export const v1KbPagesRouter = new Hono()
   .get(
     '/:pageId',
     describeRoute({
-      description: `Get a Knowledge Base page with its blocks in reading order; ${KB_MEMBER_RULE}.`,
+      description: `Get a Knowledge Base page with its blocks, help center views and reader feedback counts; ${KB_MEMBER_RULE}.`,
       tags: [KB_PAGES_TAG],
       responses: {
         200: jsonResponse('Page returned', KbPageDetailResponse),

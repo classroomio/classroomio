@@ -200,6 +200,19 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       await expectStatus(getPublicApiKbPageService(orgA, ids.studentA, { pageId: ids.memberDraft }), 404);
     });
 
+    it('returns help center reader feedback counts with a page', async () => {
+      await db.insert(schema.kbPageFeedback).values([
+        { kbPageId: ids.memberPublished, visitorKey: randomUUID(), helpful: true },
+        { kbPageId: ids.memberPublished, visitorKey: randomUUID(), helpful: true },
+        { kbPageId: ids.memberPublished, visitorKey: randomUUID(), helpful: false }
+      ]);
+
+      const page = await getPublicApiKbPageService(orgA, ids.tutorA, { pageId: ids.memberPublished });
+
+      expect(page.readerFeedback).toEqual({ helpful: 2, notHelpful: 1 });
+      expect(page.publicPageViews).toBe(0);
+    });
+
     it('searches only what the key creator can read', async () => {
       const adminSecret = await searchPublicApiKbPagesService(orgA, ids.adminA, { q: 'secret', limit: 10 });
       const tutorSecret = await searchPublicApiKbPagesService(orgA, ids.tutorA, { q: 'secret', limit: 10 });
@@ -338,6 +351,20 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(updated).toMatchObject({ layout: 'docs', home: { greeting: false, colorfulTopics: true } });
       expect(read).toEqual(updated);
       await expectStatus(getPublicApiKbSiteSettingsService(orgA, ids.outsider), 403);
+    });
+
+    it('changes the help site address and feature toggles field by field', async () => {
+      const updated = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, {
+        address: { path: 'Support' },
+        features: { askAi: true }
+      });
+
+      expect(updated.address).toEqual({ path: 'support', name: null });
+      expect(updated.features).toEqual({ askAi: true, relatedCourses: true, showUpdated: true });
+
+      const renamed = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { address: { name: 'Help desk' } });
+      expect(renamed.address).toEqual({ path: 'support', name: 'Help desk' });
+      expect(renamed.features.askAi).toBe(true);
     });
 
     it('keeps both of two help center updates sent at the same time', async () => {

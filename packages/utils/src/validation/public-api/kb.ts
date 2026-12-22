@@ -5,6 +5,8 @@ import {
   KB_PAGE_VERIFICATION_DURATIONS,
   KB_SPACE_VISIBILITIES,
   ZKbSiteHome,
+  ZKbSiteAddress,
+  ZKbSiteFeatures,
   ZKbSiteSettings
 } from '../kb';
 import { ZPublicApiPaginationQuery } from './pagination';
@@ -130,7 +132,13 @@ export type TPublicApiKbSearchQuery = z.infer<typeof ZPublicApiKbSearchQuery>;
 
 export const ZPublicApiUpdateKbSiteSettings = ZKbSiteSettings.partial()
   .extend({
-    home: ZKbSiteHome.partial().optional().describe('Home page fields to change; the others keep their value')
+    home: ZKbSiteHome.partial().optional().describe('Home page fields to change; the others keep their value'),
+    address: ZKbSiteAddress.partial()
+      .optional()
+      .describe('Help site path on the academy domain (e.g. help) and the name shown in its header'),
+    features: ZKbSiteFeatures.partial()
+      .optional()
+      .describe('Toggles for Ask AI, related courses and the last-updated date on pages')
   })
   .refine(atLeastOneField, { message: 'At least one field is required' })
   .describe('Only the fields you send change; null theme follows the landing page theme');

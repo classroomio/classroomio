@@ -102,7 +102,9 @@ async function getPublicApiKbPageForActor(actor: KbApiActor, kbPageId: string) {
     ...publicPage,
     plainText: kbPage.plainText,
     blocks: blocks.map(toPublicKbBlock),
-    children
+    children,
+    publicPageViews: kbPage.publicPageViews,
+    readerFeedback: kbPage.readerFeedback
   };
 }
 

@@ -115,7 +115,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'get_kb_page',
-    `Get a Knowledge Base page with its blocks in reading order and its subpages. ${MEMBER_RULE}`,
+    `Get a Knowledge Base page with its blocks in reading order, its subpages, help center views and reader feedback counts. ${MEMBER_RULE}`,
     shape(ZKbPageToolInput),
     READ_ONLY,
     async (args) => jsonContent(await apiClient.getKbPage(ZKbPageToolInput.parse(args).pageId))
@@ -204,7 +204,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'get_kb_site_settings',
-    'Read how the public help center looks: layout, theme, accent, breadcrumbs and home page. The API key creator must be an org member.',
+    'Read the help center settings: address (path and name), layout, theme, accent, breadcrumbs, home page and feature toggles. The API key creator must be an org member.',
     shape(ZListKbSpacesToolInput),
     READ_ONLY,
     async () => jsonContent(await apiClient.getKbSiteSettings())
@@ -212,7 +212,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'update_kb_site_settings',
-    'Change help center settings; fields you leave out keep their value. The API key creator must be an org admin, and paid themes need a paid plan.',
+    'Change help center settings, including its address path and name and the Ask AI, related courses and last-updated toggles; fields you leave out keep their value. Set who reads each space with update_kb_space. The API key creator must be an org admin, and paid themes need a paid plan.',
     shape(ZUpdateKbSiteSettingsToolInput),
     WRITE_IDEMPOTENT,
     async (args) => jsonContent(await apiClient.updateKbSiteSettings(ZUpdateKbSiteSettingsToolInput.parse(args)))

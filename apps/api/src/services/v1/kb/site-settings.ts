@@ -9,6 +9,10 @@ export async function getPublicApiKbSiteSettingsService(orgId: string, actorId: 
   return getKbSiteSettingsService(orgId);
 }
 
+function withoutUndefined(value: object) {
+  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined));
+}
+
 /** Merges the sent fields over the saved help center settings, with the dashboard's plan rule for themes. */
 export async function updatePublicApiKbSiteSettingsService(
   orgId: string,
@@ -17,13 +21,23 @@ export async function updatePublicApiKbSiteSettingsService(
 ) {
   await assertOrgAdmin(orgId, actorId);
 
-  const { home, ...fields } = payload;
-  const definedFields = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
-  const definedHome = Object.fromEntries(Object.entries(home ?? {}).filter(([, value]) => value !== undefined));
+  const { home, address, features, ...fields } = payload;
+  const definedFields = withoutUndefined(fields);
+  const definedHome = withoutUndefined(home ?? {});
+  const definedAddress = withoutUndefined(address ?? {});
+  const definedFeatures = withoutUndefined(features ?? {});
 
   return mergeKbSiteSettingsService(orgId, (current) => {
     const mergedHome = { ...current.home, ...definedHome };
+    const mergedAddress = { ...current.address, ...definedAddress };
+    const mergedFeatures = { ...current.features, ...definedFeatures };
 
-    return ZKbSiteSettings.parse({ ...current, ...definedFields, home: mergedHome });
+    return ZKbSiteSettings.parse({
+      ...current,
+      ...definedFields,
+      home: mergedHome,
+      address: mergedAddress,
+      features: mergedFeatures
+    });
   });
 }

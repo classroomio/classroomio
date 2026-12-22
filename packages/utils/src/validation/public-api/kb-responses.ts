@@ -58,7 +58,11 @@ export const ZPublicApiKbPageDetailResponse = ZPublicApiKbPageResponse.extend({
   blocks: z.array(ZPublicApiKbBlockResponse).describe('The page content in reading order'),
   children: z
     .array(z.object({ id: z.uuid(), title: z.string(), icon: z.string().nullable(), status: z.enum(KB_PAGE_STATUSES) }))
-    .describe('Subpages the key creator may read')
+    .describe('Subpages the key creator may read'),
+  publicPageViews: z.number().int().describe('Views of the page on the help center'),
+  readerFeedback: z
+    .object({ helpful: z.number().int(), notHelpful: z.number().int() })
+    .describe('Help center readers who answered whether the page was helpful')
 });
 
 export const ZPublicApiKbSearchHitResponse = z.object({

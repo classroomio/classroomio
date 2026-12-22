@@ -117,7 +117,20 @@ describe('Knowledge Base MCP tools', () => {
       { ownerId: OWNER_ID }
     ],
     ['get_kb_site_settings', {}, 'GET', '/site-settings', undefined],
-    ['update_kb_site_settings', { home: { greeting: false } }, 'PATCH', '/site-settings', { home: { greeting: false } }]
+    [
+      'update_kb_site_settings',
+      { home: { greeting: false } },
+      'PATCH',
+      '/site-settings',
+      { home: { greeting: false } }
+    ],
+    [
+      'update_kb_site_settings',
+      { address: { path: 'support' }, features: { askAi: true } },
+      'PATCH',
+      '/site-settings',
+      { address: { path: 'support' }, features: { askAi: true } }
+    ]
   ])('%s calls %s %s', async (name, args, method, path, body) => {
     const { client, requests } = await connect();
 

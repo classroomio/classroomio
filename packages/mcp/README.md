@@ -471,7 +471,7 @@ They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes nee
 | `update_kb_space` | write, idempotent | name, icon or `visibility`; only the fields you send change |
 | `reorder_kb_spaces` | write, idempotent | space ids in their new order |
 | `list_kb_pages` | read | paged, newest change first, without page content; filters `spaceId`, `status` (`draft` or `published`), `needsReview` (team only) and `inTrash` (the key creator's own trashed pages) |
-| `get_kb_page` | read | the page with `blocks` in reading order (each with `type`, `data` and the HTML `content` of text blocks), `plainText` and readable subpages |
+| `get_kb_page` | read | the page with `blocks` in reading order (each with `type`, `data` and the HTML `content` of text blocks), `plainText`, readable subpages, `publicPageViews` and `readerFeedback` (`helpful` and `notHelpful` answers from help center readers) |
 | `create_kb_page` | write | a draft with `title`, optional HTML `content`, `icon`, and `spaceId` or `parentId`; without either, an admin or tutor's page goes to the first space when the organization's default page visibility is team, otherwise it stays private |
 | `update_kb_page` | write, idempotent | `title`, `icon`, HTML `content`, `spaceId` (null makes it private) or `parentId`; `content` replaces the body of a text-only page and returns 409 `KB_PAGE_HAS_RICH_BLOCKS` for a page with image, video or other blocks |
 | `delete_kb_page` | destructive | moves the page to the trash |
@@ -479,8 +479,8 @@ They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes nee
 | `publish_kb_page` / `unpublish_kb_page` | write, idempotent | only pages in a space; publishing shows the page to the space readers, and on the help center when its space is open to members or anyone |
 | `verify_kb_page` / `remove_kb_page_verification` | write, idempotent | verified for `30d`, `90d` or `180d` as the key creator; an expired verification puts the page in `needsReview` |
 | `set_kb_page_owner` | write, idempotent | hands a page in a space to another admin or tutor |
-| `get_kb_site_settings` | read | help center layout, theme, accent, breadcrumbs and home page |
-| `update_kb_site_settings` | write, idempotent | only the fields you send change, `home` field by field; a paid theme on a free plan returns 403 `UPGRADE_REQUIRED` |
+| `get_kb_site_settings` | read | help center `address` (`path` and `name`), layout, theme, accent, breadcrumbs, home page and `features` (`askAi`, `relatedCourses`, `showUpdated`) |
+| `update_kb_site_settings` | write, idempotent | only the fields you send change, `home`, `address` and `features` field by field; `address.path` is lowercased, and a reserved path or one that is not a 1–40 character slug of lowercase letters, digits and hyphens returns 400, and a paid theme on a free plan returns 403 `UPGRADE_REQUIRED`. Who reads each space on the help site is the space `visibility`, set with `update_kb_space` |
 
 Who the key acts as, with the dashboard's rules checked against the key creator's current role on every call:
 
