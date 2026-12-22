@@ -106,3 +106,14 @@ pnpm --filter @cio/api claim:email-only-memberships -- --execute --org=<orgId>
 ```
 
 Only members that still have claimable rows are visited, in batches of 500, with progress printed about every 30 seconds. A member archived or relinked after their batch was read is skipped and counted as skipped (no longer active) in the summary. Re-running is safe and finds nothing to do. Run it once in production after deploying the invites-and-membership changes.
+
+# Knowledge Base demo seed
+
+`seed-kb-demo.ts` fills the local `udemy-test` organization with Knowledge Base demo data for walkthroughs and screenshots. It calls the real KB services and runs the real Confluence sync engine against an in-memory connector, so no Atlassian account or network access is needed.
+
+```bash
+pnpm --filter @cio/db db:setup:seed
+pnpm --filter @cio/api seed:kb-demo
+```
+
+It creates four spaces (Team handbook, Help center, Student handbook and a Confluence-synced Field Operations space), pages with owners, drafts, verified and expired pages, links, a comment thread, feedback, a deleted page in Trash, a Confluence source with three runs, help site settings, and a published course, Customer Support Academy, whose lessons cite KB pages (including citations whose page has changed since). Run it on a freshly seeded database. If the demo pages already exist it prints a message and changes nothing.
