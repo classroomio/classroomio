@@ -254,7 +254,26 @@ export const MCP_TOOL_CREDIT_COST = {
   create_courses_from_scorm_packages: 1,
   create_scorm_package_version: 1,
   process_scorm_package_version: 1,
-  set_scorm_package_current_version: 1
+  set_scorm_package_current_version: 1,
+  list_kb_spaces: 0,
+  get_kb_space: 0,
+  create_kb_space: 1,
+  update_kb_space: 1,
+  reorder_kb_spaces: 1,
+  list_kb_pages: 0,
+  get_kb_page: 0,
+  create_kb_page: 1,
+  update_kb_page: 1,
+  delete_kb_page: 1,
+  restore_kb_page: 1,
+  publish_kb_page: 1,
+  unpublish_kb_page: 1,
+  verify_kb_page: 1,
+  remove_kb_page_verification: 1,
+  set_kb_page_owner: 1,
+  search_knowledge: 0,
+  get_kb_site_settings: 0,
+  update_kb_site_settings: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -368,7 +387,13 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path_invite_link' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'list_learning_path_certificates' ||
-    toolName === 'download_learning_path_certificate'
+    toolName === 'download_learning_path_certificate' ||
+    toolName === 'list_kb_spaces' ||
+    toolName === 'get_kb_space' ||
+    toolName === 'list_kb_pages' ||
+    toolName === 'get_kb_page' ||
+    toolName === 'search_knowledge' ||
+    toolName === 'get_kb_site_settings'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

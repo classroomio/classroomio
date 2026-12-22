@@ -154,7 +154,17 @@ import type {
   TPublicApiReorderPathCourses,
   TPublicApiSetLearningPathInviteLinkRevoked,
   TPublicApiUpdateLearningPath,
-  TPublicApiUpdateLearningPathMemberRole
+  TPublicApiUpdateLearningPathMemberRole,
+  TPublicApiCreateKbPage,
+  TPublicApiCreateKbSpace,
+  TPublicApiKbPagesQuery,
+  TPublicApiKbSearchQuery,
+  TPublicApiReorderKbSpaces,
+  TPublicApiUpdateKbPage,
+  TPublicApiUpdateKbPageOwner,
+  TPublicApiUpdateKbSiteSettings,
+  TPublicApiUpdateKbSpace,
+  TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
 
 type ApiSuccess<T> = {
@@ -216,6 +226,8 @@ const toQuerySuffix = (query: Record<string, string | number | boolean | undefin
 };
 
 const learningPathPath = (pathId: string) => `/public-api/v1/learning-paths/${encodeURIComponent(pathId)}`;
+const kbSpacePath = (spaceId: string) => `/public-api/v1/kb/spaces/${encodeURIComponent(spaceId)}`;
+const kbPagePath = (pageId: string) => `/public-api/v1/kb/pages/${encodeURIComponent(pageId)}`;
 
 const toAnalyticsQuerySuffix = (query: { include?: string[]; days?: number; limit?: number }) => {
   const searchParams = new URLSearchParams();
@@ -1940,6 +1952,82 @@ export class ClassroomIoApiClient {
     if (!response.ok) {
       throw new ClassroomIoApiError(`Upload to storage failed with status ${response.status}`, response.status);
     }
+  }
+
+  async listKbSpaces() {
+    return this.request('/public-api/v1/kb/spaces', { method: 'GET' });
+  }
+
+  async getKbSpace(spaceId: string) {
+    return this.request(kbSpacePath(spaceId), { method: 'GET' });
+  }
+
+  async createKbSpace(payload: TPublicApiCreateKbSpace) {
+    return this.request('/public-api/v1/kb/spaces', { method: 'POST', body: payload });
+  }
+
+  async updateKbSpace(spaceId: string, payload: TPublicApiUpdateKbSpace) {
+    return this.request(kbSpacePath(spaceId), { method: 'PATCH', body: payload });
+  }
+
+  async reorderKbSpaces(payload: TPublicApiReorderKbSpaces) {
+    return this.request('/public-api/v1/kb/spaces/order', { method: 'PUT', body: payload });
+  }
+
+  async listKbPages(query: Partial<TPublicApiKbPagesQuery> = {}) {
+    return this.requestPaginated(`/public-api/v1/kb/pages${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getKbPage(pageId: string) {
+    return this.request(kbPagePath(pageId), { method: 'GET' });
+  }
+
+  async createKbPage(payload: TPublicApiCreateKbPage) {
+    return this.request('/public-api/v1/kb/pages', { method: 'POST', body: payload });
+  }
+
+  async updateKbPage(pageId: string, payload: TPublicApiUpdateKbPage) {
+    return this.request(kbPagePath(pageId), { method: 'PATCH', body: payload });
+  }
+
+  async deleteKbPage(pageId: string) {
+    return this.request(kbPagePath(pageId), { method: 'DELETE' });
+  }
+
+  async restoreKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/restore`, { method: 'POST' });
+  }
+
+  async publishKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/publish`, { method: 'POST' });
+  }
+
+  async unpublishKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/unpublish`, { method: 'POST' });
+  }
+
+  async verifyKbPage(pageId: string, payload: TPublicApiVerifyKbPage) {
+    return this.request(`${kbPagePath(pageId)}/verification`, { method: 'PUT', body: payload });
+  }
+
+  async removeKbPageVerification(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/verification`, { method: 'DELETE' });
+  }
+
+  async setKbPageOwner(pageId: string, payload: TPublicApiUpdateKbPageOwner) {
+    return this.request(`${kbPagePath(pageId)}/owner`, { method: 'PUT', body: payload });
+  }
+
+  async searchKnowledge(query: TPublicApiKbSearchQuery) {
+    return this.request(`/public-api/v1/kb/search${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getKbSiteSettings() {
+    return this.request('/public-api/v1/kb/site-settings', { method: 'GET' });
+  }
+
+  async updateKbSiteSettings(payload: TPublicApiUpdateKbSiteSettings) {
+    return this.request('/public-api/v1/kb/site-settings', { method: 'PATCH', body: payload });
   }
 
   private async request<TResponse>(path: string, options: RequestOptions): Promise<TResponse> {

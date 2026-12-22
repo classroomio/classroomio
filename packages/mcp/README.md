@@ -438,6 +438,61 @@ Keys never escalate past their creator's org role.
 
 Not covered, on purpose: certificate previews (UI-only), and a learner's own actions such as self-enrolling or downloading their own certificate. A key acts as its creator, an admin or tutor.
 
+Knowledge Base tools:
+
+- `search_knowledge`
+- `list_kb_spaces`
+- `get_kb_space`
+- `create_kb_space`
+- `update_kb_space`
+- `reorder_kb_spaces`
+- `list_kb_pages`
+- `get_kb_page`
+- `create_kb_page`
+- `update_kb_page`
+- `delete_kb_page`
+- `restore_kb_page`
+- `publish_kb_page`
+- `unpublish_kb_page`
+- `verify_kb_page`
+- `remove_kb_page_verification`
+- `set_kb_page_owner`
+- `get_kb_site_settings`
+- `update_kb_site_settings`
+
+They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes need `kb:write` and cost one credit each. MCP keys have both by default.
+
+| Tool | Access | Notes |
+| --- | --- | --- |
+| `search_knowledge` | read | full-text search over titles and page text, best match first, with a `<mark>`-highlighted `snippet`; `q`, optional `spaceId`, `limit` up to 50 |
+| `list_kb_spaces` | read | spaces in sidebar order with `visibility` (`team`, `members` or `anyone`) |
+| `get_kb_space` | read | one space; 404 for a space the key creator cannot see |
+| `create_kb_space` | write | `name`, `icon`, `visibility` (default `team`) |
+| `update_kb_space` | write, idempotent | name, icon or `visibility`; only the fields you send change |
+| `reorder_kb_spaces` | write, idempotent | space ids in their new order |
+| `list_kb_pages` | read | paged, newest change first, without page content; filters `spaceId`, `status` (`draft` or `published`), `needsReview` (team only) and `inTrash` (the key creator's own trashed pages) |
+| `get_kb_page` | read | the page with `blocks` in reading order (each with `type`, `data` and the HTML `content` of text blocks), `plainText` and readable subpages |
+| `create_kb_page` | write | a draft with `title`, optional HTML `content`, `icon`, and `spaceId` or `parentId`; without either it goes to the organization default space or stays private |
+| `update_kb_page` | write, idempotent | `title`, `icon`, HTML `content`, `spaceId` (null makes it private) or `parentId`; `content` replaces the body of a text-only page and returns 409 `KB_PAGE_HAS_RICH_BLOCKS` for a page with image, video or other blocks |
+| `delete_kb_page` | destructive | moves the page to the trash |
+| `restore_kb_page` | write, idempotent | brings a page back from the trash; only its owner can |
+| `publish_kb_page` / `unpublish_kb_page` | write, idempotent | only pages in a space; publishing shows the page to the space readers and gives it a help center address |
+| `verify_kb_page` / `remove_kb_page_verification` | write, idempotent | verified for `30d`, `90d` or `180d` as the key creator; an expired verification puts the page in `needsReview` |
+| `set_kb_page_owner` | write, idempotent | hands a page in a space to another admin or tutor |
+| `get_kb_site_settings` | read | help center layout, theme, accent, breadcrumbs and home page |
+| `update_kb_site_settings` | write, idempotent | only the fields you send change, `home` field by field; a paid theme on a free plan returns 403 `UPGRADE_REQUIRED` |
+
+Who the key acts as, with the dashboard's rules checked against the key creator's current role on every call:
+
+- Admins and tutors read every space and every page in a space, drafts included. Students read published pages in member and public spaces. Everyone reads their own private pages; private pages of other people never appear in lists or search, and `get_kb_page` returns one only when its owner shared it with the key creator.
+- Creating, updating, reordering spaces, publishing, verifying, changing owners and moving pages between spaces need an admin or tutor. Students can create and edit their own private pages.
+- Help center settings: any member can read them; only an org admin can change them.
+- Pages a student cannot read, and pages in another organization, return 404.
+
+Existing MCP keys that hold the default scope set were given `kb:read` and `kb:write`; a key created with a narrower scope list is left unchanged. Connections made by signing in (OAuth) that were approved with changes allowed were given both, read-only connections were given `kb:read`.
+
+Not covered yet: page blocks one by one (add, move, edit a media block), comments, tags, favourites, sharing a private page, templates, version history, import, convert to course, permanent delete, and help center feedback counts.
+
 ## Auth Model
 
 The package expects an existing org-scoped ClassroomIO automation key. New MCP keys can no longer be created, so use the hosted server at `https://mcp.classroomio.com` unless you already have a key. The hosted server uses the permissions you approve when you sign in and your role in the organization instead of key scopes.

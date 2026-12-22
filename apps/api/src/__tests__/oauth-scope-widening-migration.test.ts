@@ -59,85 +59,105 @@ const OAUTH_SCOPE_WIDENINGS = [
   {
     tag: '0065_learning_path_scope_access',
     added: ['learning_path:read', 'learning_path:write']
+  },
+  {
+    tag: '0074_kb',
+    added: ['kb:read', 'kb:write']
   }
 ];
 
 const OAUTH_FULL_BASELINE = OAUTH_LAUNCH_SCOPES.filter((scope) => !RETIRED_SCOPES.includes(scope));
 const OAUTH_READ_BASELINE = getReadOnlyOAuthScopes(OAUTH_FULL_BASELINE);
-const DATA_CHANGE_SCOPES = [...OAUTH_API_SCOPES, ...RETIRED_SCOPES].filter(isOAuthDataChangeScope);
 
-describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added }) => {
-  const statements = readMigrationStatements(tag);
-  const clientStatement = findStatement(statements, 'UPDATE "oauth_client"');
-  const [fullConsent, readOnlyConsent] = findStatements(statements, 'UPDATE "oauth_consent"');
-  const [fullToken, readOnlyToken] = findStatements(statements, 'UPDATE "oauth_refresh_token"');
-  const readOnlyAdded = getReadOnlyOAuthScopes(added);
+/** Scopes that did not exist yet when widening `index` was written: those a later widening adds. */
+function scopesAddedAfter(index: number): string[] {
+  return OAUTH_SCOPE_WIDENINGS.slice(index + 1).flatMap((widening) => widening.added);
+}
 
-  it('has one client statement, two consent statements and two refresh token statements', () => {
-    expect(findStatements(statements, 'UPDATE "oauth_consent"')).toHaveLength(2);
-    expect(findStatements(statements, 'UPDATE "oauth_refresh_token"')).toHaveLength(2);
-  });
+describe.each(OAUTH_SCOPE_WIDENINGS.map((widening, index) => ({ ...widening, index })))(
+  '$tag',
+  ({ tag, added, index }) => {
+    const laterScopes = scopesAddedAfter(index);
+    const OAUTH_SCOPES_THEN = OAUTH_SCOPES.filter((scope) => !laterScopes.includes(scope));
+    const DATA_CHANGE_SCOPES = [...OAUTH_API_SCOPES, ...RETIRED_SCOPES]
+      .filter(isOAuthDataChangeScope)
+      .filter((scope) => !laterScopes.includes(scope));
+    const statements = readMigrationStatements(tag);
+    const clientStatement = findStatement(statements, 'UPDATE "oauth_client"');
+    const [fullConsent, readOnlyConsent] = findStatements(statements, 'UPDATE "oauth_consent"');
+    const [fullToken, readOnlyToken] = findStatements(statements, 'UPDATE "oauth_refresh_token"');
+    const readOnlyAdded = getReadOnlyOAuthScopes(added);
 
-  it('raises dynamically registered clients to the full current scope catalogue', () => {
-    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(OAUTH_SCOPES);
-    expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(OAUTH_SCOPES);
-  });
+    it('has one client statement, two consent statements and two refresh token statements', () => {
+      expect(findStatements(statements, 'UPDATE "oauth_consent"')).toHaveLength(2);
+      expect(findStatements(statements, 'UPDATE "oauth_refresh_token"')).toHaveLength(2);
+    });
 
-  it('gives full-access consents every new scope, only where the client allows them', () => {
-    expect(textArrayScopesAfter(fullConsent, 'SET "scopes" =')).toEqual(added);
-    expect(textArrayScopesAfter(fullConsent, 'client."scopes" @>')).toEqual(added);
-    expect(textArrayScopesAfter(fullConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(textArrayScopesAfter(fullConsent, 'AND NOT consent."scopes" @>')).toEqual(added);
-  });
+    it('raises dynamically registered clients to the full current scope catalogue', () => {
+      expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(OAUTH_SCOPES_THEN);
+      expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+      expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(OAUTH_SCOPES_THEN);
+    });
 
-  it('gives read-only consents only the new read scopes, only where the client allows them', () => {
-    expect(textArrayScopesAfter(readOnlyConsent, 'SET "scopes" =')).toEqual(readOnlyAdded);
-    expect(readOnlyConsent).toContain(`'${readOnlyAdded.join(',')}' = ANY(client."scopes")`);
-    expect(textArrayScopesAfter(readOnlyConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
-    expect(textArrayScopesAfter(readOnlyConsent, 'AND NOT consent."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
-  });
+    it('gives full-access consents every new scope, only where the client allows them', () => {
+      expect(textArrayScopesAfter(fullConsent, 'SET "scopes" =')).toEqual(added);
+      expect(textArrayScopesAfter(fullConsent, 'client."scopes" @>')).toEqual(added);
+      expect(textArrayScopesAfter(fullConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+      expect(textArrayScopesAfter(fullConsent, 'AND NOT consent."scopes" @>')).toEqual(added);
+    });
 
-  it('gives live full-access refresh tokens what their consent now holds', () => {
-    expect(textArrayScopesAfter(fullToken, 'SET "scopes" =')).toEqual(added);
-    expect(textArrayScopesAfter(fullToken, 'AND consent."scopes" @>')).toEqual(added);
-    expect(textArrayScopesAfter(fullToken, 'AND token."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(fullToken).toContain('token."revoked" IS NULL');
-    expect(fullToken).toContain('token."expires_at" > now()');
-  });
+    it('gives read-only consents only the new read scopes, only where the client allows them', () => {
+      expect(textArrayScopesAfter(readOnlyConsent, 'SET "scopes" =')).toEqual(readOnlyAdded);
+      expect(readOnlyConsent).toContain(`'${readOnlyAdded.join(',')}' = ANY(client."scopes")`);
+      expect(textArrayScopesAfter(readOnlyConsent, 'AND consent."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
+      expect(textArrayScopesAfter(readOnlyConsent, 'AND NOT consent."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
+    });
 
-  it('gives live read-only refresh tokens only the new read scopes', () => {
-    expect(textArrayScopesAfter(readOnlyToken, 'SET "scopes" =')).toEqual(readOnlyAdded);
-    expect(textArrayScopesAfter(readOnlyToken, 'AND token."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
-    expect(textArrayScopesAfter(readOnlyToken, 'AND NOT token."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
-    expect(readOnlyToken).toContain('token."revoked" IS NULL');
-    expect(readOnlyToken).toContain('token."expires_at" > now()');
-  });
+    it('gives live full-access refresh tokens what their consent now holds', () => {
+      expect(textArrayScopesAfter(fullToken, 'SET "scopes" =')).toEqual(added);
+      expect(textArrayScopesAfter(fullToken, 'AND consent."scopes" @>')).toEqual(added);
+      expect(textArrayScopesAfter(fullToken, 'AND token."scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+      expect(fullToken).toContain('token."revoked" IS NULL');
+      expect(fullToken).toContain('token."expires_at" > now()');
+    });
 
-  it('matches refresh tokens to their consent on user, client and organization', () => {
-    for (const token of [fullToken, readOnlyToken]) {
-      expect(token).toContain('consent."user_id" = token."user_id"');
-      expect(token).toContain('consent."client_id" = token."client_id"');
-      expect(token).toContain('consent."reference_id" = token."reference_id"');
-    }
-  });
+    it('gives live read-only refresh tokens only the new read scopes', () => {
+      expect(textArrayScopesAfter(readOnlyToken, 'SET "scopes" =')).toEqual(readOnlyAdded);
+      expect(textArrayScopesAfter(readOnlyToken, 'AND token."scopes" @>')).toEqual(OAUTH_READ_BASELINE);
+      expect(textArrayScopesAfter(readOnlyToken, 'AND NOT token."scopes" &&')).toEqual(DATA_CHANGE_SCOPES);
+      expect(readOnlyToken).toContain('token."revoked" IS NULL');
+      expect(readOnlyToken).toContain('token."expires_at" > now()');
+    });
 
-  it('widens the client, then consents, then refresh tokens, so a token never outgrows its consent or client', () => {
-    const position = (statement: string) => statements.indexOf(statement);
+    it('matches refresh tokens to their consent on user, client and organization', () => {
+      for (const token of [fullToken, readOnlyToken]) {
+        expect(token).toContain('consent."user_id" = token."user_id"');
+        expect(token).toContain('consent."client_id" = token."client_id"');
+        expect(token).toContain('consent."reference_id" = token."reference_id"');
+      }
+    });
 
-    expect(position(clientStatement)).toBeLessThan(position(fullConsent));
-    expect(position(fullConsent)).toBeLessThan(position(readOnlyConsent));
-    expect(position(readOnlyConsent)).toBeLessThan(position(fullToken));
-    expect(position(fullToken)).toBeLessThan(position(readOnlyToken));
-  });
+    it('widens the client, then consents, then refresh tokens, so a token never outgrows its consent or client', () => {
+      const position = (statement: string) => statements.indexOf(statement);
 
-  it('leaves grant timestamps and access tokens alone', () => {
-    for (const statement of statements) {
-      expect(statement).not.toMatch(/created_at|updated_at/);
-      expect(statement).not.toContain('oauth_access_token');
-    }
-  });
-});
+      expect(position(clientStatement)).toBeLessThan(position(fullConsent));
+      expect(position(fullConsent)).toBeLessThan(position(readOnlyConsent));
+      expect(position(readOnlyConsent)).toBeLessThan(position(fullToken));
+      expect(position(fullToken)).toBeLessThan(position(readOnlyToken));
+    });
+
+    it('leaves grant timestamps and access tokens alone', () => {
+      const grantStatements = statements.filter((statement) =>
+        /^UPDATE "(?:oauth_|organization_api_key)/.test(statement)
+      );
+
+      for (const statement of grantStatements) {
+        expect(statement).not.toMatch(/created_at|updated_at/);
+        expect(statement).not.toContain('oauth_access_token');
+      }
+    });
+  }
+);
 
 describe('0065_learning_path_scope_access', () => {
   it('gives read-only grants learning_path:read and full grants both learning path scopes', () => {

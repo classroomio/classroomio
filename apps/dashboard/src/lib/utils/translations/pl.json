@@ -8853,6 +8853,10 @@
         "read": "Wyświetlanie ostatnich zdarzeń w Twojej organizacji",
         "write": "Odbieranie zdarzeń w Twojej organizacji na bieżąco"
       },
+      "knowledge_base": {
+        "read": "Wyświetlanie stron bazy wiedzy i ustawień centrum pomocy",
+        "write": "Tworzenie, edytowanie i publikowanie stron i przestrzeni bazy wiedzy"
+      },
       "learning_paths": {
         "read": "Przeglądać ścieżki nauki i ich członków",
         "write": "Tworzyć ścieżki nauki i ich członków oraz zarządzać nimi"

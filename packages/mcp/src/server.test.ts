@@ -483,7 +483,8 @@ describe('academy tools', () => {
 
 describe('course tools', () => {
   it('has no draft tools and only publish_course publishes', async () => {
-    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const { tools: allTools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const tools = allTools.filter((tool) => !tool.name.includes('_kb_'));
     const names = tools.map((tool) => tool.name);
 
     expect(names.filter((name) => name.includes('draft'))).toEqual([]);

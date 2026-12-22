@@ -69,3 +69,5 @@ export * from './scorm-package';
 export * from './scorm-package-responses';
 export * from './webhook-delivery';
 export * from './transcription';
+export * from './kb';
+export * from './kb-responses';

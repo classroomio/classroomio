@@ -62,6 +62,11 @@ const SCOPE_BACKFILLS = [
     tag: '0065_learning_path_scope_access',
     added: LEARNING_PATH_SCOPES,
     retiredInPredicate: []
+  },
+  {
+    tag: '0074_kb',
+    added: ['kb:read', 'kb:write'],
+    retiredInPredicate: []
   }
 ];
 

@@ -115,10 +115,13 @@ Tokens carry the same scopes as automation keys. `public_api:*` is never granted
 | Organization          | `organization:read`, `organization:write`, `organization:domain:write` |
 | Analytics and media   | `analytics:read`, `media:write`                                        |
 | Webhook subscriptions | `webhook:subscription:read`, `webhook:subscription:write`              |
+| Knowledge Base        | `kb:read`, `kb:write`                                                  |
 
 `analytics:read` covers everything under Analytics in the dashboard (Academy, Marketing, Compliance), the organization overview, and course, cohort, learning path and student analytics. Which of those a caller can read still depends on their role in the organization.
 
 `course:read` also opens `GET /enrolled`, the connecting user's own unfinished courses and learning paths in the organization.
+
+`kb:read` covers Knowledge Base spaces, pages, search and help center settings, and `kb:write` creating and changing them. Which pages a caller sees still follows their role: students read only published pages in member and public spaces, and nobody reads another person's private pages.
 
 ### New permissions
 

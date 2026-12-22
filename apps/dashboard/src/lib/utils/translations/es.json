@@ -8853,6 +8853,10 @@
         "read": "Ver los eventos recientes de tu organización",
         "write": "Recibir eventos en tu organización en cuanto ocurren"
       },
+      "knowledge_base": {
+        "read": "Ver páginas de la base de conocimientos y la configuración del centro de ayuda",
+        "write": "Crear, editar y publicar páginas y espacios de la base de conocimientos"
+      },
       "learning_paths": {
         "read": "Ver rutas de aprendizaje y sus miembros",
         "write": "Crear y gestionar rutas de aprendizaje y sus miembros"

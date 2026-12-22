@@ -9771,6 +9771,10 @@
       "webhooks": {
         "read": "See recent events in your organization",
         "write": "Receive events as they happen in your organization"
+      },
+      "knowledge_base": {
+        "read": "View Knowledge Base pages and help center settings",
+        "write": "Create, edit and publish Knowledge Base pages and spaces"
       }
     },
     "connect": {

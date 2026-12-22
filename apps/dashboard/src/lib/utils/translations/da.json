@@ -8853,6 +8853,10 @@
         "read": "Se seneste hændelser i din organisation",
         "write": "Modtag hændelser i din organisation, efterhånden som de sker"
       },
+      "knowledge_base": {
+        "read": "Se vidensbasesider og indstillinger for hjælpecenteret",
+        "write": "Opret, rediger og udgiv vidensbasesider og -områder"
+      },
       "learning_paths": {
         "read": "Se læringsforløb og deres medlemmer",
         "write": "Oprette og administrere læringsforløb og deres medlemmer"

@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import type { KbPageVideoAnchor } from '../../schema';
-import type { TNewKbPage, TNewKbPageVersion, TKbPage, TKbSpaceVisibility } from '../../types';
+import type { TNewKbPage, TNewKbPageVersion, TKbPage, TKbPageStatus, TKbSpaceVisibility } from '../../types';
 import type { TKbPageListScope } from '@cio/utils/validation/kb';
 import { kbPageReadableByReaderCondition, type KbReaderScope } from './reader-scope';
 
@@ -765,3 +765,82 @@ export async function getPublicKbPageByOrgSiteAndSlug(
 }
 
 export type { KbPageVideoAnchor };
+
+export type KbPageActorListFilters = {
+  organizationId: string;
+  userId: string;
+  scope: KbReaderScope;
+  spaceId?: string;
+  status?: TKbPageStatus;
+  verificationExpiredBefore?: string;
+  inTrash?: boolean;
+  limit: number;
+  offset: number;
+};
+
+/**
+ * Organization pages one person may list: their own pages plus the space pages their reader scope covers.
+ * Pages in the trash are listed only for their owner. Pages shared one by one are not listed.
+ */
+function kbPageActorListCondition(filters: KbPageActorListFilters): SQL {
+  const conditions: SQL[] = [
+    eq(schema.kbPage.organizationId, filters.organizationId),
+    eq(schema.kbPage.origin, 'organization'),
+    eq(schema.kbPage.isTemplate, false)
+  ];
+
+  if (filters.inTrash) {
+    conditions.push(eq(schema.kbPage.ownerId, filters.userId), isNotNull(schema.kbPage.deletedAt));
+  } else {
+    conditions.push(
+      isNull(schema.kbPage.deletedAt),
+      or(eq(schema.kbPage.ownerId, filters.userId), kbPageReadableByReaderCondition(filters.scope))!
+    );
+  }
+
+  if (filters.spaceId) {
+    conditions.push(eq(schema.kbPage.spaceId, filters.spaceId));
+  }
+
+  if (filters.status) {
+    conditions.push(eq(schema.kbPage.status, filters.status));
+  }
+
+  if (filters.verificationExpiredBefore) {
+    conditions.push(
+      isNotNull(schema.kbPage.spaceId),
+      lt(schema.kbPage.verifiedUntil, filters.verificationExpiredBefore)
+    );
+  }
+
+  return and(...conditions)!;
+}
+
+/** One page of the organization pages a person may list, most recently updated first, with the total count. */
+export async function listKbPagesForActor(
+  filters: KbPageActorListFilters
+): Promise<{ rows: KbPageListRow[]; total: number }> {
+  try {
+    const condition = kbPageActorListCondition(filters);
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.kbPage)
+      .where(condition);
+    const rows = await db
+      .select(kbPageListSelect)
+      .from(schema.kbPage)
+      .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+      .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+      .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
+      .where(condition)
+      .orderBy(desc(schema.kbPage.updatedAt), asc(schema.kbPage.id))
+      .limit(filters.limit)
+      .offset(filters.offset);
+
+    return { rows, total: countRow?.count ?? 0 };
+  } catch (error) {
+    console.error('listKbPagesForActor error:', error);
+    throw new Error('Failed to list pages');
+  }
+}

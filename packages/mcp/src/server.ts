@@ -28,6 +28,7 @@ import { registerLearningPathTools } from './tools/learning-paths';
 import { registerOrganizationTools } from './tools/organization';
 import { registerScormPackageTools } from './tools/scorm-packages';
 import { registerTagTools } from './tools/tags';
+import { registerKbTools } from './tools/kb';
 import { registerTeamTools } from './tools/team';
 import { registerWebhookDeliveryTools } from './tools/webhook-deliveries';
 import { registerImageUploadTools } from './tools/image-upload';
@@ -91,6 +92,7 @@ export function createMcpServer(apiClient: ClassroomIoApiClient, options: Create
   registerEmailTemplateTools(server, apiClient);
   registerLandingPageTools(server, apiClient);
   registerTagTools(server, apiClient);
+  registerKbTools(server, apiClient);
   registerDomainTools(server, apiClient);
   registerAcademyTools(server, apiClient);
   registerImageUploadTools(server, apiClient);

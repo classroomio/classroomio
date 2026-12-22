@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
-import type { TLocale } from '../../types';
+import type { TKbPageStatus, TLocale } from '../../types';
 import { kbPageReadableByReaderCondition, type KbReaderScope } from './reader-scope';
 
 export type PublicKbSearchHit = {
@@ -108,4 +108,77 @@ export async function listKbPageBlockContents(kbPageId: string, locale: TLocale)
 
 export async function updateKbPagePlainText(kbPageId: string, plainText: string) {
   await db.update(schema.kbPage).set({ plainText }).where(eq(schema.kbPage.id, kbPageId));
+}
+
+export type KbPageActorSearchHit = {
+  id: string;
+  title: string;
+  icon: string | null;
+  status: TKbPageStatus;
+  spaceId: string | null;
+  spaceName: string | null;
+  snippet: string;
+};
+
+/**
+ * Full-text search over the organization pages one person may read: their own live pages plus the space pages
+ * their reader scope covers (drafts only for the team). Ranked like the help center search.
+ */
+export async function searchKbPagesForActor(params: {
+  organizationId: string;
+  userId: string;
+  scope: KbReaderScope;
+  query: string;
+  spaceId?: string;
+  limit: number;
+}): Promise<KbPageActorSearchHit[]> {
+  const tsQueries = buildKbSearchTsQuery(params.query);
+  if (!tsQueries) {
+    return [];
+  }
+
+  const tsQuery = sql`to_tsquery(${SEARCH_CONFIG}, ${tsQueries.any})`;
+  const allTermsQuery = sql`to_tsquery(${SEARCH_CONFIG}, ${tsQueries.all})`;
+  const titlePattern = `%${escapeLikePattern(params.query.trim())}%`;
+  const titleMatch = sql`${schema.kbPage.title} ILIKE ${titlePattern}`;
+  const allTermsBonus = sql`CASE WHEN ${kbPageSearchVector} @@ ${allTermsQuery} THEN 1 ELSE 0 END`;
+  const titleBonus = sql`CASE WHEN ${titleMatch} THEN 1 ELSE 0 END`;
+  const rank = sql<number>`ts_rank(${kbPageSearchVector}, ${tsQuery}) + ${allTermsBonus} + ${titleBonus}`;
+  const headlineOptions = `MaxWords=28, MinWords=12, ShortWord=2, MaxFragments=1, StartSel=${KB_SEARCH_HIGHLIGHT_START}, StopSel=${KB_SEARCH_HIGHLIGHT_END}`;
+  const snippet = sql<string>`ts_headline(${SEARCH_CONFIG}, left(${schema.kbPage.plainText}, 4000), ${tsQuery}, ${headlineOptions})`;
+  const conditions: SQL[] = [
+    eq(schema.kbPage.organizationId, params.organizationId),
+    eq(schema.kbPage.origin, 'organization'),
+    eq(schema.kbPage.isTemplate, false),
+    isNull(schema.kbPage.deletedAt),
+    or(eq(schema.kbPage.ownerId, params.userId), kbPageReadableByReaderCondition(params.scope))!,
+    sql`(${kbPageSearchVector} @@ ${tsQuery} OR ${titleMatch})`
+  ];
+
+  if (params.spaceId) {
+    conditions.push(eq(schema.kbPage.spaceId, params.spaceId));
+  }
+
+  try {
+    const rows = await db
+      .select({
+        id: schema.kbPage.id,
+        title: schema.kbPage.title,
+        icon: schema.kbPage.icon,
+        status: schema.kbPage.status,
+        spaceId: schema.kbPage.spaceId,
+        spaceName: schema.kbSpace.name,
+        snippet
+      })
+      .from(schema.kbPage)
+      .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
+      .where(and(...conditions))
+      .orderBy(desc(rank), asc(schema.kbPage.title))
+      .limit(params.limit);
+
+    return rows.map((row) => ({ ...row, snippet: row.snippet ?? '' }));
+  } catch (error) {
+    console.error('searchKbPagesForActor error:', error);
+    throw new Error('Failed to search pages');
+  }
 }

@@ -8843,6 +8843,10 @@
         "read": "Visualizza gli eventi recenti nella tua organizzazione",
         "write": "Ricevi gli eventi della tua organizzazione non appena si verificano"
       },
+      "knowledge_base": {
+        "read": "Visualizzare le pagine della knowledge base e le impostazioni del centro assistenza",
+        "write": "Creare, modificare e pubblicare pagine e spazi della knowledge base"
+      },
       "learning_paths": {
         "read": "Visualizzare i percorsi di apprendimento e i relativi membri",
         "write": "Creare e gestire percorsi di apprendimento e i relativi membri"

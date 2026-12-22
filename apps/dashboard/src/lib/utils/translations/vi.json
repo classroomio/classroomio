@@ -8853,6 +8853,10 @@
         "read": "Xem các sự kiện gần đây trong tổ chức của bạn",
         "write": "Nhận sự kiện ngay khi chúng xảy ra trong tổ chức của bạn"
       },
+      "knowledge_base": {
+        "read": "Xem các trang cơ sở kiến thức và cài đặt trung tâm trợ giúp",
+        "write": "Tạo, chỉnh sửa và xuất bản các trang và không gian cơ sở kiến thức"
+      },
       "learning_paths": {
         "read": "Xem lộ trình học tập và các thành viên của họ",
         "write": "Tạo và quản lý lộ trình học tập cũng như các thành viên của họ"

@@ -42,7 +42,10 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:write': 'Update organization settings',
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
-  'webhook:subscription:write': 'Create and delete webhook subscriptions'
+  'webhook:subscription:write': 'Create and delete webhook subscriptions',
+  'kb:read': 'Read Knowledge Base spaces, pages, search results and help center settings',
+  'kb:write':
+    'Create and edit Knowledge Base spaces and pages, publish and verify pages, and update help center settings'
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;
@@ -458,7 +461,26 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths"
+  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths",
+  'GET /public-api/v1/kb/spaces': 'List Knowledge Base spaces',
+  'POST /public-api/v1/kb/spaces': 'Create a space',
+  'PUT /public-api/v1/kb/spaces/order': 'Reorder spaces',
+  'GET /public-api/v1/kb/spaces/{spaceId}': 'Get a space',
+  'PATCH /public-api/v1/kb/spaces/{spaceId}': 'Update a space',
+  'GET /public-api/v1/kb/pages': 'List Knowledge Base pages',
+  'POST /public-api/v1/kb/pages': 'Create a page',
+  'GET /public-api/v1/kb/pages/{pageId}': 'Get a page with its blocks',
+  'PATCH /public-api/v1/kb/pages/{pageId}': 'Update a page',
+  'DELETE /public-api/v1/kb/pages/{pageId}': 'Move a page to the trash',
+  'POST /public-api/v1/kb/pages/{pageId}/restore': 'Restore a page from the trash',
+  'POST /public-api/v1/kb/pages/{pageId}/publish': 'Publish a page',
+  'POST /public-api/v1/kb/pages/{pageId}/unpublish': 'Move a page back to draft',
+  'PUT /public-api/v1/kb/pages/{pageId}/verification': 'Verify a page',
+  'DELETE /public-api/v1/kb/pages/{pageId}/verification': "Remove a page's verification",
+  'PUT /public-api/v1/kb/pages/{pageId}/owner': "Change a page's owner",
+  'GET /public-api/v1/kb/search': 'Search Knowledge Base pages',
+  'GET /public-api/v1/kb/site-settings': 'Get help center settings',
+  'PATCH /public-api/v1/kb/site-settings': 'Update help center settings'
 };
 
 const OPERATION_TAGS = [
@@ -586,6 +608,17 @@ const OPERATION_TAGS = [
     name: 'Learning Path Certificates',
     description: 'List the certificates a learning path issued and download them for a member.'
   },
+  {
+    name: 'Knowledge Base Pages',
+    description:
+      'List, read, create, edit, publish, verify, hand over, trash and restore Knowledge Base pages. Editing single blocks, comments, tags, sharing, templates and version history stay in the app.'
+  },
+  {
+    name: 'Knowledge Base Spaces',
+    description: 'List, create, rename and reorder Knowledge Base spaces, and choose who can read each one.'
+  },
+  { name: 'Knowledge Base Search', description: 'Full-text search over the Knowledge Base pages the caller can read.' },
+  { name: 'Knowledge Base Help Center', description: 'Read and change how the public help center looks.' },
   {
     name: 'Enrolled',
     description:

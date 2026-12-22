@@ -1,0 +1,220 @@
+import {
+  ZPublicApiCreateKbPage,
+  ZPublicApiCreateKbSpace,
+  ZPublicApiKbPageParam,
+  ZPublicApiKbPagesQuery,
+  ZPublicApiKbSearchQuery,
+  ZPublicApiKbSpaceParam,
+  ZPublicApiReorderKbSpaces,
+  ZPublicApiUpdateKbPage,
+  ZPublicApiUpdateKbPageOwner,
+  ZPublicApiUpdateKbSiteSettings,
+  ZPublicApiUpdateKbSpace,
+  ZPublicApiVerifyKbPage
+} from '@cio/utils/validation/public-api';
+
+import type { ClassroomIoApiClient } from '../api-client';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+
+import { DESTRUCTIVE, READ_ONLY, WRITE, WRITE_IDEMPOTENT, jsonContent, withNotes } from './tool-text';
+
+const MEMBER_RULE = 'The API key creator must be an org member and sees only what they can read in the dashboard.';
+const TEAM_RULE = 'The API key creator must be an org admin or tutor, otherwise 403.';
+const PAGE_WRITE_RULE = 'The API key creator must be able to edit the page, otherwise 404.';
+const PAGE_TEAM_RULE =
+  'The API key creator must be an admin or tutor who can edit the page, and the page must be in a space.';
+
+export const ZListKbSpacesToolInput = ZPublicApiKbSpaceParam.pick({});
+export const ZGetKbSpaceToolInput = ZPublicApiKbSpaceParam;
+export const ZCreateKbSpaceToolInput = ZPublicApiCreateKbSpace;
+export const ZUpdateKbSpaceToolInput = ZPublicApiUpdateKbSpace.safeExtend({
+  spaceId: ZPublicApiKbSpaceParam.shape.spaceId
+});
+export const ZReorderKbSpacesToolInput = ZPublicApiReorderKbSpaces;
+export const ZListKbPagesToolInput = ZPublicApiKbPagesQuery;
+export const ZKbPageToolInput = ZPublicApiKbPageParam;
+export const ZCreateKbPageToolInput = ZPublicApiCreateKbPage;
+export const ZUpdateKbPageToolInput = ZPublicApiUpdateKbPage.safeExtend({
+  pageId: ZPublicApiKbPageParam.shape.pageId,
+  content: withNotes(ZPublicApiUpdateKbPage.shape.content.unwrap(), [
+    'Read the page with get_kb_page first: a page with image, video or other non-text blocks returns 409 KB_PAGE_HAS_RICH_BLOCKS.'
+  ]).optional()
+});
+export const ZVerifyKbPageToolInput = ZPublicApiVerifyKbPage.extend({ pageId: ZPublicApiKbPageParam.shape.pageId });
+export const ZSetKbPageOwnerToolInput = ZPublicApiUpdateKbPageOwner.extend({
+  pageId: ZPublicApiKbPageParam.shape.pageId,
+  ownerId: withNotes(ZPublicApiUpdateKbPageOwner.shape.ownerId, [
+    'Find admin and tutor profile ids with list_team_members.'
+  ])
+});
+export const ZSearchKnowledgeToolInput = ZPublicApiKbSearchQuery;
+export const ZUpdateKbSiteSettingsToolInput = ZPublicApiUpdateKbSiteSettings;
+
+const shape = (schema: { shape: object }) => schema.shape as unknown as ZodRawShapeCompat;
+
+export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClient) {
+  server.tool(
+    'search_knowledge',
+    `Search the organization's Knowledge Base pages by title and text, best match first, with a highlighted snippet. ${MEMBER_RULE} Open a hit with get_kb_page.`,
+    shape(ZSearchKnowledgeToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.searchKnowledge(ZSearchKnowledgeToolInput.parse(args)))
+  );
+
+  server.tool(
+    'list_kb_spaces',
+    `List Knowledge Base spaces in sidebar order with who can read each. ${MEMBER_RULE}`,
+    shape(ZListKbSpacesToolInput),
+    READ_ONLY,
+    async () => jsonContent(await apiClient.listKbSpaces())
+  );
+
+  server.tool(
+    'get_kb_space',
+    `Get one Knowledge Base space. ${MEMBER_RULE}`,
+    shape(ZGetKbSpaceToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.getKbSpace(ZGetKbSpaceToolInput.parse(args).spaceId))
+  );
+
+  server.tool(
+    'create_kb_space',
+    `Create a Knowledge Base space. ${TEAM_RULE}`,
+    shape(ZCreateKbSpaceToolInput),
+    WRITE,
+    async (args) => jsonContent(await apiClient.createKbSpace(ZCreateKbSpaceToolInput.parse(args)))
+  );
+
+  server.tool(
+    'update_kb_space',
+    `Rename a Knowledge Base space, change its icon, or change who can read it. ${TEAM_RULE}`,
+    shape(ZUpdateKbSpaceToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { spaceId, ...payload } = ZUpdateKbSpaceToolInput.parse(args);
+      return jsonContent(await apiClient.updateKbSpace(spaceId, payload));
+    }
+  );
+
+  server.tool(
+    'reorder_kb_spaces',
+    `Set the sidebar order of Knowledge Base spaces. ${TEAM_RULE}`,
+    shape(ZReorderKbSpacesToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.reorderKbSpaces(ZReorderKbSpacesToolInput.parse(args)))
+  );
+
+  server.tool(
+    'list_kb_pages',
+    `List Knowledge Base pages without their content, newest change first; filter by space, status, needsReview or inTrash. ${MEMBER_RULE}`,
+    shape(ZListKbPagesToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.listKbPages(ZListKbPagesToolInput.parse(args)))
+  );
+
+  server.tool(
+    'get_kb_page',
+    `Get a Knowledge Base page with its blocks in reading order and its subpages. ${MEMBER_RULE}`,
+    shape(ZKbPageToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.getKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'create_kb_page',
+    `Create a draft Knowledge Base page with an HTML body, in a space or under a parent page. ${MEMBER_RULE} Students can only create private pages.`,
+    shape(ZCreateKbPageToolInput),
+    WRITE,
+    async (args) => jsonContent(await apiClient.createKbPage(ZCreateKbPageToolInput.parse(args)))
+  );
+
+  server.tool(
+    'update_kb_page',
+    `Change a Knowledge Base page's title, icon, HTML body, space or parent; only the fields you send change. ${PAGE_WRITE_RULE}`,
+    shape(ZUpdateKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pageId, ...payload } = ZUpdateKbPageToolInput.parse(args);
+      return jsonContent(await apiClient.updateKbPage(pageId, payload));
+    }
+  );
+
+  server.tool(
+    'delete_kb_page',
+    `Move a Knowledge Base page to the trash; its owner can bring it back with restore_kb_page. ${PAGE_WRITE_RULE}`,
+    shape(ZKbPageToolInput),
+    DESTRUCTIVE,
+    async (args) => jsonContent(await apiClient.deleteKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'restore_kb_page',
+    'Bring a Knowledge Base page back from the trash; the API key creator must own it. Find trashed pages with list_kb_pages inTrash=true.',
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.restoreKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'publish_kb_page',
+    `Publish a draft Knowledge Base page so the readers of its space see it. ${PAGE_TEAM_RULE}`,
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.publishKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'unpublish_kb_page',
+    `Move a published Knowledge Base page back to draft so only the team can read it. ${PAGE_TEAM_RULE}`,
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.unpublishKbPage(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'verify_kb_page',
+    `Mark a Knowledge Base page as verified by the API key creator for 30, 90 or 180 days. ${PAGE_TEAM_RULE}`,
+    shape(ZVerifyKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pageId, ...payload } = ZVerifyKbPageToolInput.parse(args);
+      return jsonContent(await apiClient.verifyKbPage(pageId, payload));
+    }
+  );
+
+  server.tool(
+    'remove_kb_page_verification',
+    `Remove a Knowledge Base page's verification. ${PAGE_TEAM_RULE}`,
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.removeKbPageVerification(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'set_kb_page_owner',
+    `Hand a Knowledge Base page to another admin or tutor. ${PAGE_TEAM_RULE}`,
+    shape(ZSetKbPageOwnerToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { pageId, ...payload } = ZSetKbPageOwnerToolInput.parse(args);
+      return jsonContent(await apiClient.setKbPageOwner(pageId, payload));
+    }
+  );
+
+  server.tool(
+    'get_kb_site_settings',
+    'Read how the public help center looks: layout, theme, accent, breadcrumbs and home page. The API key creator must be an org member.',
+    shape(ZListKbSpacesToolInput),
+    READ_ONLY,
+    async () => jsonContent(await apiClient.getKbSiteSettings())
+  );
+
+  server.tool(
+    'update_kb_site_settings',
+    'Change help center settings; fields you leave out keep their value. The API key creator must be an org admin, and paid themes need a paid plan.',
+    shape(ZUpdateKbSiteSettingsToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.updateKbSiteSettings(ZUpdateKbSiteSettingsToolInput.parse(args)))
+  );
+}
