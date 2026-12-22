@@ -14,11 +14,14 @@
     MEDIA_UPLOAD_MAX_FILES,
     getMediaUploadAcceptAttribute,
     getMediaUploadExtensions,
-    getMediaUploadSummary
+    getMediaUploadSummary,
+    isMediaUploadInFlight,
+    splitFilesByStorage
   } from '$features/media/utils';
   import type { MediaUploadKind, MediaUploadRejection, MediaUploadSizeLimits } from '$features/media/utils';
   import { locale, t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
+  import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
 
   import MediaUploadList from './media-upload-list.svelte';
 
@@ -69,16 +72,27 @@
   }
 
   async function handleFilesPicked(files: File[]) {
-    if ($isFreePlan) {
-      snackbar.error($t('upgrade.required'));
+    if (!$canUploadLessonMedia) {
+      openLimitReachedPrompt(null);
       return;
     }
 
-    const rejections = mediaUploadManager.add(files, sizeLimits, kind);
+    const pendingBytes = mediaUploadManager.items
+      .filter(isMediaUploadInFlight)
+      .reduce((total, item) => total + item.file.size, 0);
+    const storageUsage = $currentOrgLimits.storageBytes;
+    const { accepted, overLimit } = splitFilesByStorage(files, storageUsage, pendingBytes);
+
+    const rejections = mediaUploadManager.add(accepted, sizeLimits, kind);
     const messages = rejections.map(rejectionMessage);
     const uniqueMessages = messages.filter((message, index) => messages.indexOf(message) === index);
 
     for (const message of uniqueMessages) snackbar.error(message);
+
+    if (overLimit.length === 0) return;
+
+    mediaUploadManager.closeDialog();
+    openLimitReachedPrompt('storageBytes');
   }
 
   function handleFileRejected(rejected: { reason: FileRejectedReason; file: File }) {
@@ -101,7 +115,7 @@
   {/if}
 
   {#if mediaUploadManager.remainingSlots > 0}
-    <div class={$isFreePlan ? 'pointer-events-none opacity-50' : ''}>
+    <div class={!$canUploadLessonMedia ? 'pointer-events-none opacity-50' : ''}>
       <FileDropZone.Root
         accept={acceptAttribute}
         maxFileSize={maxBytes}

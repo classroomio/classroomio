@@ -1,10 +1,11 @@
 <script lang="ts">
   import { lessonDocUpload } from '../store';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { t } from '$lib/utils/functions/translations';
   import { Button } from '@cio/ui/base/button';
   import { UpgradeBanner } from '$features/ui';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia } from '$lib/utils/store/org';
   import * as Tabs from '@cio/ui/base/tabs';
   import { MediaModal } from '@cio/ui/custom/media-modal';
   import LibraryIcon from '@lucide/svelte/icons/library';
@@ -41,7 +42,7 @@
       : 'media_manager.upload.add_media.document.description'
   );
 
-  let isDisabled = $derived($isFreePlan);
+  let isDisabled = $derived(!$canUploadLessonMedia);
 
   let cardLabels: UploadFileCardLabels = $derived({
     queued: $t(`${keyPrefix}.queued`),
@@ -71,8 +72,8 @@
   }
 
   async function handleFilesUpload(files: File[]) {
-    if ($isFreePlan) {
-      snackbar.error($t('upgrade.required'));
+    if (!$canUploadLessonMedia) {
+      openLimitReachedPrompt(null);
       return;
     }
 

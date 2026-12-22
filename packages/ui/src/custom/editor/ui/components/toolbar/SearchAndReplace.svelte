@@ -14,6 +14,7 @@
   import { cn } from '$src/tools';
   import { slide } from 'svelte/transition';
   import EdraToolTip from '../EdraToolTip.svelte';
+  import { onEditorEventDeferred } from '../../../utils';
 
   interface Props {
     editor: Editor;
@@ -38,11 +39,8 @@
     };
 
     syncSearchState();
-    editor.on('transaction', syncSearchState);
 
-    return () => {
-      editor.off('transaction', syncSearchState);
-    };
+    return onEditorEventDeferred(editor, 'transaction', syncSearchState);
   });
 
   function updateSearchTerm(clearIndex: boolean = false) {

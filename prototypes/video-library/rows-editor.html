@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Landing page · Video rows · Loopwise Academy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="video-proto.css" />
+    <link rel="stylesheet" href="rows-public.css" />
+    <link rel="stylesheet" href="rows.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+    <style>
+      .split { grid-template-columns: minmax(0, 470px) minmax(0, 1fr); }
+      .save-bar { position: sticky; bottom: 0; margin: 18px auto 0; max-width: 470px; display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--popover); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 12px 32px -10px rgb(0 0 0 / .3); z-index: 20; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">L</div><div class="brand-name">Loopwise Academy</div></div>
+        <div class="nav-label">Workspace</div>
+        <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Dashboard</a>
+        <a class="nav-item" href="rows-media-tags.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Media</a>
+        <div class="nav-label">Settings</div>
+        <a class="nav-item active" href="rows-editor.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Landing page</a>
+        <div class="sidebar-foot"><div class="avatar">RB</div><div class="who"><div class="nm">Rotimi Best</div><div class="rl">Admin</div></div></div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <div class="crumbs"><a href="#">Settings</a><span class="sep">/</span><a href="#">Landing page</a><span class="sep">/</span><span class="here">Video rows</span></div>
+          <div class="top-actions">
+            <a class="btn btn-outline btn-sm" href="rows-landing.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>Open live page</a>
+            <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="wrap" style="max-width: 1280px">
+            <div class="page-head">
+              <div>
+                <h1 class="page-title">Video rows</h1>
+                <p class="page-sub">Add as many rows as you like to your home page. Each row has its own layout and its own videos, picked from your media library.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="add-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Add row</button>
+            </div>
+
+            <div class="split">
+              <div>
+                <div id="rows"></div>
+                <div class="save-bar" id="savebar" hidden>
+                  <span class="badge badge-warning">Unsaved changes</span>
+                  <span style="margin-left: auto; display: flex; gap: 8px">
+                    <button class="btn btn-secondary btn-sm" id="discard">Discard</button>
+                    <button class="btn btn-primary btn-sm" id="save">Save changes</button>
+                  </span>
+                </div>
+                <div style="margin-top: 18px; display: flex; gap: 8px; align-items: center">
+                  <a class="btn btn-ghost btn-sm" href="index.html">← Map</a>
+                  <button class="btn btn-ghost btn-sm" id="reset" title="Restore the demo rows and tags">Reset demo data</button>
+                </div>
+              </div>
+
+              <div class="preview-frame">
+                <div class="preview-bar">
+                  <span class="dots"><i></i><i></i><i></i></span>
+                  <span>academy.loopwise.com</span>
+                  <span style="margin-left: auto" class="badge badge-muted">Live preview</span>
+                </div>
+                <div class="pv vr-compact">
+                  <div class="pv-nav"><span class="lg">L</span><a href="#">Courses</a><a class="on" href="#">Videos</a><a href="#">Help centre</a><span style="margin-left: auto; font-size: 11px; color: var(--landing-fg-muted)">Sign in</span></div>
+                  <div class="pv-stub">↑ Hero and Courses</div>
+                  <div class="pv-rows" id="preview"></div>
+                  <div class="pv-stub" style="border-top: 1px solid var(--landing-border); border-bottom: 0">↓ Links, Embed, FAQ, Footer</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="scrim" id="picker" hidden>
+      <div class="dialog dialog-xl">
+        <div class="dialog-head">
+          <h2 class="dialog-title" id="picker-title">Add videos</h2>
+          <p class="dialog-desc">Everything in your media library. Adding a draft video publishes it when you save.</p>
+        </div>
+        <div class="dialog-body">
+          <div class="pfilters">
+            <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input" id="p-q" placeholder="Search videos…" /></div>
+            <select class="select" id="p-orient" style="width: auto"><option value="any">Any shape</option><option value="h">Landscape 16:9</option><option value="v">Vertical 9:16</option></select>
+          </div>
+          <div class="pfilters" style="margin-bottom: 10px"><div class="seg-toggle" id="p-seg"></div></div>
+          <div class="ptags" id="p-tags"></div>
+          <div class="pgrid" id="p-grid"></div>
+        </div>
+        <div class="dialog-foot">
+          <span class="pfoot-info" id="p-info"></span>
+          <button class="btn btn-outline btn-sm" id="p-cancel">Cancel</button>
+          <button class="btn btn-primary btn-sm" id="p-add">Add videos</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="rows-data.js"></script>
+    <script src="rows-render.js"></script>
+    <script>
+      const { esc } = VRRender;
+      const ICON = {
+        chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m9 18 6-6-6-6"/></svg>',
+        dots: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>',
+        up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m18 15-6-6-6 6"/></svg>',
+        down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+        x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        grip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6 9 17l-5-5"/></svg>',
+        play: '<svg class="pl" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>'
+      };
+
+      const WIRE = {
+        carousel: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="9" width="17" height="12" rx="1.5" opacity=".9"/><rect x="23" y="9" width="17" height="12" rx="1.5" opacity=".9"/><rect x="43" y="9" width="17" height="12" rx="1.5" opacity=".45"/><rect x="3" y="24" width="12" height="2" rx="1" opacity=".5"/><rect x="23" y="24" width="12" height="2" rx="1" opacity=".5"/><rect x="3" y="3" width="14" height="2.5" rx="1.2"/></g></svg>',
+        grid: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="4" width="17" height="12" rx="1.5" opacity=".9"/><rect x="23" y="4" width="17" height="12" rx="1.5" opacity=".9"/><rect x="43" y="4" width="14" height="12" rx="1.5" opacity=".9"/><rect x="3" y="21" width="17" height="12" rx="1.5" opacity=".9"/><rect x="23" y="21" width="17" height="12" rx="1.5" opacity=".9"/><rect x="43" y="21" width="14" height="12" rx="1.5" opacity=".9"/></g></svg>',
+        wide: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="3" width="54" height="23" rx="1.5" opacity=".9"/><rect x="3" y="29" width="12" height="7" rx="1" opacity=".5"/><rect x="18" y="29" width="12" height="7" rx="1" opacity=".5"/><rect x="33" y="29" width="12" height="7" rx="1" opacity=".5"/><rect x="48" y="29" width="9" height="7" rx="1" opacity=".5"/></g></svg>',
+        spotlight: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="4" width="34" height="30" rx="1.5" opacity=".9"/><rect x="40" y="4" width="17" height="8" rx="1.2" opacity=".5"/><rect x="40" y="15" width="17" height="8" rx="1.2" opacity=".5"/><rect x="40" y="26" width="17" height="8" rx="1.2" opacity=".5"/></g></svg>',
+        list: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="4" width="16" height="9" rx="1.2" opacity=".9"/><rect x="22" y="5" width="26" height="2.4" rx="1.2"/><rect x="22" y="9.5" width="18" height="2" rx="1" opacity=".5"/><rect x="3" y="15" width="16" height="9" rx="1.2" opacity=".9"/><rect x="22" y="16" width="26" height="2.4" rx="1.2"/><rect x="22" y="20.5" width="18" height="2" rx="1" opacity=".5"/><rect x="3" y="26" width="16" height="9" rx="1.2" opacity=".9"/><rect x="22" y="27" width="26" height="2.4" rx="1.2"/><rect x="22" y="31.5" width="18" height="2" rx="1" opacity=".5"/></g></svg>',
+        shorts: '<svg viewBox="0 0 60 38"><g fill="currentColor"><rect x="3" y="3" width="11" height="32" rx="1.5" opacity=".9"/><rect x="17" y="3" width="11" height="32" rx="1.5" opacity=".9"/><rect x="31" y="3" width="11" height="32" rx="1.5" opacity=".9"/><rect x="45" y="3" width="11" height="32" rx="1.5" opacity=".45"/></g></svg>'
+      };
+
+      let draft = VR.clone(VR.state.rows);
+      let extraPublished = {};
+      let openId = draft[0] ? draft[0].id : null;
+      let menuId = null;
+      let savedSnapshot = JSON.stringify(draft);
+      let dragFrom = null;
+      const picker = { open: false, rowId: null, selected: new Set(), filter: 'all', tag: '', q: '', orient: 'any' };
+
+      const $ = (id) => document.getElementById(id);
+      const vids = () => VR.videos(extraPublished);
+      const rowById = (id) => draft.find((row) => row.id === id);
+      const isDirty = () => JSON.stringify(draft) !== savedSnapshot || Object.keys(extraPublished).length > 0;
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+      function paintPreview() {
+        $('preview').innerHTML = VRRender.renderRows(draft, vids(), { showEmpty: true });
+        const open = $('preview').querySelector(`[data-row="${openId}"]`);
+        if (open) open.classList.add('is-open');
+        $('savebar').hidden = !isDirty();
+      }
+
+      function layoutNote(row) {
+        const items = VR.resolve(row, vids());
+        const landscape = items.filter((item) => item.aspect === '16:9').length;
+        const vertical = items.length - landscape;
+        if (row.layout === 'shorts' && landscape > 0) {
+          return `<p class="note-line"><b>${plural(landscape, 'landscape video', 'landscape videos')}</b> will be cropped into the 9:16 frame. Shorts rows work best with vertical videos.</p>`;
+        }
+        if (row.layout !== 'shorts' && vertical > 0) {
+          return `<p class="note-line"><b>${plural(vertical, 'vertical video', 'vertical videos')}</b> will sit pillarboxed inside the 16:9 frame.</p>`;
+        }
+        return '';
+      }
+
+      function pinHtml(row, video, index) {
+        const draftBadge = video.published ? '' : '<span class="badge badge-warning">Draft · publishes on save</span>';
+        return `<div class="pin" draggable="true" data-i="${index}"><span class="grip">${ICON.grip}</span><span class="mini" style="background:${video.grad}">${ICON.play.replace('class="pl"', '')}</span><span class="nm">${esc(video.title)}</span>${draftBadge}<span class="meta">${video.dur}</span><button class="icon-btn" data-act="unpin" data-i="${index}" aria-label="Remove">${ICON.x}</button></div>`;
+      }
+
+      function bodyHtml(row) {
+        const all = vids();
+        const tiles = VR.LAYOUTS.map(
+          (layout) => `<button class="lt ${row.layout === layout.id ? 'on' : ''}" data-act="layout" data-v="${layout.id}">${WIRE[layout.id]}<span class="ln">${layout.name}</span><span class="lh">${layout.hint}</span></button>`
+        ).join('');
+
+        let sourceHtml;
+        if (row.source === 'pick') {
+          const items = row.ids.map((id) => all.find((video) => video.id === id)).filter(Boolean);
+          const list = items.length
+            ? `<div class="pin-list" id="pins">${items.map((video, index) => pinHtml(row, video, index)).join('')}</div>`
+            : `<div class="callout callout-info" style="margin: 0">No videos in this row yet. An empty row is hidden on your live site.</div>`;
+          sourceHtml = `${list}<button class="btn btn-outline btn-sm" style="margin-top: 10px" data-act="open-picker">${ICON.plus}Add from library</button>`;
+        } else {
+          const chips = VR.allTags()
+            .map((tag) => `<button class="tchip ${row.tags.includes(tag.id) ? 'on' : ''}" data-act="tag" data-v="${tag.id}">${esc(tag.name)}</button>`)
+            .join('');
+          const count = VR.resolve(row, all).length;
+          sourceHtml = `<span class="label" style="display:block; margin-bottom:8px">Show the newest published videos tagged with any of</span><div class="tagpick">${chips}</div><div class="field" style="max-width: 200px"><label class="label">Maximum videos</label><select class="select" data-f="limit">${[3, 4, 6, 8, 12].map((n) => `<option ${row.limit === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><p class="note-line">Resolves to <b>${plural(count, 'video', 'videos')}</b> right now${row.tags.length === 0 ? ' (no tag chosen, so every published video)' : ''}. New videos tagged this way appear automatically.</p>`;
+        }
+
+        return `<div class="rbody">
+          <div class="field"><label class="label">Row title</label><input class="input" data-f="title" value="${esc(row.title)}" /></div>
+          <div class="field"><label class="label">Description <span class="text-muted">(optional)</span></label><input class="input" data-f="desc" value="${esc(row.desc)}" /></div>
+          <div class="field"><span class="label">Layout</span><div class="ltiles">${tiles}</div>${layoutNote(row)}</div>
+          <div class="field"><span class="label">Videos</span>
+            <div class="seg-toggle" style="margin-bottom: 12px"><button class="${row.source === 'pick' ? 'on' : ''}" data-act="source" data-v="pick">Hand-picked</button><button class="${row.source === 'tag' ? 'on' : ''}" data-act="source" data-v="tag">By tag</button></div>
+            <div>${sourceHtml}</div>
+          </div>
+          <div class="frow" style="margin-top: 16px"><label class="switch"><input type="checkbox" data-f="seeAll" ${row.seeAll ? 'checked' : ''} /><span class="track"></span><span class="knob"></span></label><span class="grow" style="font-size: 13.5px">Show a "See all" link to the Videos page</span></div>
+        </div>`;
+      }
+
+      function menuHtml(row, index) {
+        return `<div class="menu"><button data-act="move" data-v="-1" ${index === 0 ? 'disabled' : ''}>${ICON.up}Move up</button><button data-act="move" data-v="1" ${index === draft.length - 1 ? 'disabled' : ''}>${ICON.down}Move down</button><button data-act="dup">${ICON.copy}Duplicate</button><button class="danger" data-act="del">${ICON.trash}Delete row</button></div>`;
+      }
+
+      function paintRows() {
+        const all = vids();
+        if (draft.length === 0) {
+          $('rows').innerHTML = `<div class="card card-pad" style="text-align:center; padding: 38px 20px"><p style="margin: 0 0 12px; font-size: 14px; color: var(--muted-foreground)">No video rows yet. Your home page shows no videos until you add one.</p><button class="btn btn-primary btn-sm" data-act="add">${ICON.plus}Add row</button></div>`;
+          paintPreview();
+          return;
+        }
+        $('rows').innerHTML = draft
+          .map((row, index) => {
+            const open = row.id === openId;
+            const layout = VR.LAYOUTS.find((item) => item.id === row.layout);
+            const count = VR.resolve(row, all).length;
+            return `<div class="rcard ${open ? 'open' : ''}" data-id="${row.id}"><div class="rhead" data-act="toggle">${ICON.chev}<span class="rt">${esc(row.title || 'Untitled row')}</span><span class="badge badge-muted">${layout.name}</span><span class="rs">${plural(count, 'video', 'videos')}</span><button class="icon-btn" data-act="menu" aria-label="Row actions">${ICON.dots}</button>${menuId === row.id ? menuHtml(row, index) : ''}</div>${open ? bodyHtml(row) : ''}</div>`;
+          })
+          .join('');
+        paintPreview();
+      }
+
+      $('rows').addEventListener('click', (event) => {
+        const target = event.target.closest('[data-act]');
+        const card = event.target.closest('.rcard');
+        if (!target) return;
+        const act = target.dataset.act;
+        const row = card ? rowById(card.dataset.id) : null;
+        if (act === 'menu') { event.stopPropagation(); menuId = menuId === row.id ? null : row.id; paintRows(); return; }
+        menuId = null;
+        if (act === 'toggle') { openId = openId === row.id ? null : row.id; paintRows(); return; }
+        if (act === 'add') { addRow(); return; }
+        if (act === 'layout') { row.layout = target.dataset.v; }
+        if (act === 'source') { row.source = target.dataset.v; }
+        if (act === 'tag') { const tags = new Set(row.tags); tags.has(target.dataset.v) ? tags.delete(target.dataset.v) : tags.add(target.dataset.v); row.tags = [...tags]; }
+        if (act === 'unpin') { row.ids.splice(Number(target.dataset.i), 1); }
+        if (act === 'open-picker') { openPicker(row); return; }
+        if (act === 'dup') { const copy = VR.clone(row); copy.id = VR.newRow().id; copy.title = row.title + ' copy'; draft.splice(draft.indexOf(row) + 1, 0, copy); openId = copy.id; }
+        if (act === 'del') { draft.splice(draft.indexOf(row), 1); if (openId === row.id) openId = draft[0] ? draft[0].id : null; }
+        if (act === 'move') { const from = draft.indexOf(row); const to = from + Number(target.dataset.v); draft.splice(to, 0, draft.splice(from, 1)[0]); }
+        paintRows();
+      });
+
+      $('rows').addEventListener('input', (event) => {
+        const field = event.target.dataset.f;
+        if (!field) return;
+        const row = rowById(event.target.closest('.rcard').dataset.id);
+        if (field === 'seeAll') row.seeAll = event.target.checked;
+        else if (field === 'limit') { row.limit = Number(event.target.value); paintRows(); return; }
+        else {
+          row[field] = event.target.value;
+          if (field === 'title') event.target.closest('.rcard').querySelector('.rt').textContent = row.title || 'Untitled row';
+        }
+        paintPreview();
+      });
+
+      $('rows').addEventListener('dragstart', (event) => {
+        const pin = event.target.closest('.pin');
+        if (!pin) return;
+        dragFrom = Number(pin.dataset.i);
+        pin.classList.add('dragging');
+      });
+      $('rows').addEventListener('dragover', (event) => {
+        const pin = event.target.closest('.pin');
+        if (!pin || dragFrom === null) return;
+        event.preventDefault();
+        document.querySelectorAll('.pin.over').forEach((node) => node.classList.remove('over'));
+        pin.classList.add('over');
+      });
+      $('rows').addEventListener('drop', (event) => {
+        const pin = event.target.closest('.pin');
+        if (!pin || dragFrom === null) return;
+        const row = rowById(pin.closest('.rcard').dataset.id);
+        row.ids.splice(Number(pin.dataset.i), 0, row.ids.splice(dragFrom, 1)[0]);
+        dragFrom = null;
+        paintRows();
+      });
+      $('rows').addEventListener('dragend', () => { dragFrom = null; paintRows(); });
+
+      document.addEventListener('click', (event) => {
+        if (menuId && !event.target.closest('.menu') && !event.target.closest('[data-act="menu"]')) { menuId = null; paintRows(); }
+      });
+
+      function addRow() {
+        const row = VR.newRow();
+        draft.push(row);
+        openId = row.id;
+        paintRows();
+      }
+      $('add-row').onclick = addRow;
+
+      $('save').onclick = () => {
+        VR.state.rows = VR.clone(draft);
+        Object.assign(VR.state.published, extraPublished);
+        VR.save();
+        extraPublished = {};
+        savedSnapshot = JSON.stringify(draft);
+        paintRows();
+      };
+      $('discard').onclick = () => {
+        draft = VR.clone(VR.state.rows);
+        extraPublished = {};
+        openId = draft[0] ? draft[0].id : null;
+        paintRows();
+      };
+      $('reset').onclick = () => { VR.reset(); location.reload(); };
+
+      /* ---------- picker ---------- */
+      function openPicker(row) {
+        picker.open = true;
+        picker.rowId = row.id;
+        picker.selected = new Set();
+        picker.filter = 'all';
+        picker.tag = '';
+        picker.q = '';
+        picker.orient = row.layout === 'shorts' ? 'v' : 'any';
+        $('p-q').value = '';
+        $('p-orient').value = picker.orient;
+        $('picker-title').textContent = `Add videos to “${row.title || 'Untitled row'}”`;
+        $('picker').hidden = false;
+        paintPicker();
+      }
+      const closePicker = () => { picker.open = false; $('picker').hidden = true; };
+
+      function pickerData() {
+        const row = rowById(picker.rowId);
+        const all = vids();
+        const decorated = all.map((video) => ({ video, usage: VR.usage(video, draft, all) }));
+        const counts = {
+          all: decorated.length,
+          unused: decorated.filter((item) => item.usage.rows.length === 0 && item.usage.lessons === 0).length,
+          landing: decorated.filter((item) => item.usage.rows.length > 0).length,
+          lessons: decorated.filter((item) => item.usage.lessons > 0).length
+        };
+        const shown = decorated.filter(({ video, usage }) => {
+          if (picker.filter === 'unused' && (usage.rows.length > 0 || usage.lessons > 0)) return false;
+          if (picker.filter === 'landing' && usage.rows.length === 0) return false;
+          if (picker.filter === 'lessons' && usage.lessons === 0) return false;
+          if (picker.tag === '__none' && video.tags.length > 0) return false;
+          if (picker.tag && picker.tag !== '__none' && !video.tags.includes(picker.tag)) return false;
+          if (picker.orient === 'h' && video.aspect !== '16:9') return false;
+          if (picker.orient === 'v' && video.aspect !== '9:16') return false;
+          if (picker.q && !video.title.toLowerCase().includes(picker.q.toLowerCase())) return false;
+          return true;
+        });
+        return { row, all, counts, shown };
+      }
+
+      function pthumb(video) {
+        const vertical = video.aspect === '9:16';
+        const inner = vertical ? `<i class="pane" style="background:${video.grad}"></i>` : '';
+        const style = vertical ? '' : `style="background:${video.grad}"`;
+        return `<div class="pthumb ${vertical ? 'v' : ''}" ${style}>${inner}${ICON.play}<span class="o">${video.aspect}</span><span class="d">${video.dur}</span></div>`;
+      }
+
+      function paintPicker() {
+        const { row, counts, shown } = pickerData();
+        const segs = [['all', 'All'], ['unused', 'Not used anywhere'], ['landing', 'On landing page'], ['lessons', 'In lessons']];
+        $('p-seg').innerHTML = segs.map(([id, label]) => `<button class="${picker.filter === id ? 'on' : ''}" data-f="${id}">${label} <span class="ct">${counts[id]}</span></button>`).join('');
+        const tagBtns = [['', 'Any tag'], ...VR.allTags().map((tag) => [tag.id, tag.name]), ['__none', 'Untagged']];
+        $('p-tags').innerHTML = tagBtns.map(([id, label]) => `<button class="tchip ${picker.tag === id ? 'on' : ''}" data-t="${id}">${esc(label)}</button>`).join('');
+
+        $('p-grid').innerHTML = shown.length
+          ? shown.map(({ video, usage }) => {
+              const inRow = row.ids.includes(video.id);
+              const sel = picker.selected.has(video.id);
+              const badges = [];
+              if (inRow) badges.push('<span class="badge badge-secondary">Already in this row</span>');
+              else if (usage.rows.length === 0 && usage.lessons === 0) badges.push('<span class="badge badge-outline">Not used anywhere</span>');
+              if (usage.rows.length) badges.push(`<span class="badge badge-primary-soft">On landing · ${plural(usage.rows.length, 'row', 'rows')}</span>`);
+              if (usage.lessons) badges.push(`<span class="badge badge-warning">In ${plural(usage.lessons, 'lesson', 'lessons')}</span>`);
+              if (!video.published) badges.push('<span class="badge badge-muted">Draft</span>');
+              const tags = video.tags.map((id) => `<span class="tchip" style="${VR.tagStyle(id)}"><span class="sw"></span>${esc(VR.tag(id).name)}</span>`).join('');
+              return `<label class="pcard ${sel ? 'sel' : ''} ${inRow ? 'dis' : ''}" data-id="${video.id}"><input type="checkbox" ${sel ? 'checked' : ''} ${inRow ? 'disabled' : ''} />${pthumb(video)}<span class="pcheck">${ICON.check}</span><div class="pbody"><span class="t">${esc(video.title)}</span><div class="pbadges">${badges.join('')}</div>${tags ? `<div class="pbadges">${tags}</div>` : ''}</div></label>`;
+            }).join('')
+          : '<div class="pempty">No videos match these filters.</div>';
+
+        const drafts = [...picker.selected].filter((id) => !vids().find((video) => video.id === id).published).length;
+        $('p-info').textContent = picker.selected.size
+          ? `${picker.selected.size} selected${drafts ? ` · ${drafts} will be published` : ''}`
+          : row.layout === 'shorts' ? 'Shorts rows work best with vertical videos.' : `${shown.length} shown`;
+        $('p-add').textContent = picker.selected.size ? `Add ${plural(picker.selected.size, 'video', 'videos')}` : 'Add videos';
+        $('p-add').disabled = picker.selected.size === 0;
+        $('p-add').style.opacity = picker.selected.size ? '' : '.5';
+      }
+
+      $('p-seg').addEventListener('click', (event) => { const btn = event.target.closest('button'); if (btn) { picker.filter = btn.dataset.f; paintPicker(); } });
+      $('p-tags').addEventListener('click', (event) => { const btn = event.target.closest('button'); if (btn) { picker.tag = btn.dataset.t; paintPicker(); } });
+      $('p-q').addEventListener('input', (event) => { picker.q = event.target.value; paintPicker(); });
+      $('p-orient').addEventListener('change', (event) => { picker.orient = event.target.value; paintPicker(); });
+      $('p-grid').addEventListener('change', (event) => {
+        const id = event.target.closest('.pcard').dataset.id;
+        event.target.checked ? picker.selected.add(id) : picker.selected.delete(id);
+        paintPicker();
+      });
+      $('p-cancel').onclick = closePicker;
+      $('picker').addEventListener('click', (event) => { if (event.target === $('picker')) closePicker(); });
+      $('p-add').onclick = () => {
+        const row = rowById(picker.rowId);
+        const all = vids();
+        picker.selected.forEach((id) => {
+          row.ids.push(id);
+          if (!all.find((video) => video.id === id).published) extraPublished[id] = true;
+        });
+        closePicker();
+        paintRows();
+      };
+
+      VRRender.bind($('preview'), () => ({ rows: draft, vids: vids() }));
+      $('theme').onclick = () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.cioTheme = dark ? 'dark' : 'light';
+      };
+      paintRows();
+    </script>
+  </body>
+</html>

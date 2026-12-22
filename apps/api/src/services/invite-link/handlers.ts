@@ -35,7 +35,8 @@ import {
 } from '@api/services/course/path-gate';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { getOrganizationCanRemoveBranding, buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -133,7 +134,7 @@ async function sendCohortWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, cohortId, cohortName, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const branding = buildEmailBranding(organization);
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCohortWelcome', {
@@ -161,7 +162,7 @@ async function sendCourseWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, course, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const branding = buildEmailBranding(organization);
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCourseWelcome', {
@@ -485,12 +486,15 @@ const learningPathHandler: InviteLinkHandler = {
         props: { path: 'learning-path', learningPathId: learningPath.id, source: 'invite-link' }
       });
 
+      const canRemoveBranding = await getOrganizationCanRemoveBranding(context.organization.id);
+
       await sendLearningPathWelcomeEmail({
         organization: context.organization,
         learningPath,
         profileId,
         email,
-        idempotencyKey: `invite-link-learning-path-welcome:${learningPath.id}:${profileId}`
+        idempotencyKey: `invite-link-learning-path-welcome:${learningPath.id}:${profileId}`,
+        canRemoveBranding
       });
     }
 

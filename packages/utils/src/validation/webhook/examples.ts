@@ -1,10 +1,14 @@
 import { WEBHOOK_API_VERSION, type TWebhookEventType } from '../../constants/webhook';
+import { DEFAULT_SESSION_DURATION_MINUTES, getLiveSessionEndsAt } from '../../functions/live-session';
 import type { TWebhookEventData } from './events';
 
 export type TWebhookExampleOrganization = { id: string; name: string | null; siteName: string | null };
 
 export const WEBHOOK_EXAMPLE_CREATED_AT = '2026-10-01T09:00:00.000Z';
 export const WEBHOOK_EXAMPLE_ID_PREFIX = 'evt_example_';
+
+const EXAMPLE_SESSION_STARTS_AT = '2026-11-01T10:00:00.000Z';
+const EXAMPLE_SESSION_ENDS_AT = getLiveSessionEndsAt(EXAMPLE_SESSION_STARTS_AT, DEFAULT_SESSION_DURATION_MINUTES);
 
 export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebhookEventData<TEvent> } = {
   'organization.invite.created': {
@@ -849,8 +853,10 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
   'lesson.session.scheduled': {
     courseId: '000000c1-0000-4000-8000-0000000000c1',
     lessonId: '000000f3-0000-4000-8000-0000000000f3',
-    startsAt: '2026-11-01T10:00:00.000Z',
+    startsAt: EXAMPLE_SESSION_STARTS_AT,
     previousStartsAt: '2026-10-25T10:00:00.000Z',
+    durationMinutes: DEFAULT_SESSION_DURATION_MINUTES,
+    endsAt: EXAMPLE_SESSION_ENDS_AT,
     callUrl: 'https://meet.example.com/abc',
     actorProfileId: '000000b2-0000-4000-8000-0000000000b2',
     course: {

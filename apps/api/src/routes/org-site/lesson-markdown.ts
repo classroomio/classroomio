@@ -1,3 +1,4 @@
+import { assertCourseSlugOpenToViewer } from '@api/services/account/student-lock';
 import { ZPublicCourseItemParam } from '@cio/utils/validation/course';
 import { getPublicLessonMarkdownService } from '@api/services/course/public-course';
 
@@ -30,6 +31,7 @@ export const lessonMarkdownRouter = new Hono().get(
   async (c) => {
     try {
       const { courseSlug, itemSlug } = c.req.valid('param');
+      await assertCourseSlugOpenToViewer(courseSlug, c.get('orgRoles'));
       const markdown = await getPublicLessonMarkdownService(courseSlug, itemSlug);
 
       if (markdown == null) {

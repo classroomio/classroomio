@@ -505,6 +505,20 @@
       "when": 1797496624162,
       "tag": "0071_html_asset_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797500334884,
+      "tag": "0072_zapier_lesson_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797537301309,
+      "tag": "0073_plan_model_starter_growth_scale",
+      "breakpoints": true
     }
   ]
 }

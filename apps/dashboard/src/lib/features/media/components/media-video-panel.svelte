@@ -7,7 +7,7 @@
   import { ADD_MEDIA_LINK_PROVIDERS, ADD_MEDIA_VIDEO_SUBTITLE_KEYS, ADD_MEDIA_VIDEO_TABS } from '$features/media/utils';
   import type { AddMediaVideoTab } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia } from '$lib/utils/store/org';
 
   import MediaLinkForm from './media-link-form.svelte';
 
@@ -56,7 +56,7 @@
     <Tabs.List class="h-auto flex-wrap justify-start">
       {#each tabs as item (item.value)}
         <Tabs.Trigger value={item.value} disabled={locked && tab !== item.value} class="flex-none px-3 py-1.5">
-          {#if $isFreePlan && item.value === 'upload'}
+          {#if !$canUploadLessonMedia && item.value === 'upload'}
             <ZapIcon class="filled" />
           {:else}
             <item.icon class={item.iconClass} />

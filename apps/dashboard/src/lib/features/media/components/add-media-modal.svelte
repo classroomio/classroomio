@@ -1,22 +1,16 @@
 <script lang="ts">
   import { Progress } from '@cio/ui/base/progress';
+  import { formatStorageBytes, usagePercent } from '@cio/utils/plans';
   import { ListPanel, type ListPanelItem } from '@cio/ui/custom/list-panel';
   import { MediaModal, MediaPanelHeader } from '@cio/ui/custom/media-modal';
 
   import { snackbar } from '$features/ui/snackbar/store';
   import { mediaApi, mediaUploadManager } from '$features/media/api';
-  import {
-    ADD_MEDIA_KIND_ICONS,
-    ADD_MEDIA_KINDS,
-    ADD_MEDIA_STORAGE_LIMIT_BYTES,
-    ADD_MEDIA_STORAGE_LIMIT_GB,
-    formatBytes,
-    getStorageUsagePercent,
-    resolveMediaUploadSizeLimits
-  } from '$features/media/utils';
+  import { ADD_MEDIA_KIND_ICONS, ADD_MEDIA_KINDS, resolveMediaUploadSizeLimits } from '$features/media/utils';
   import type { MediaUploadKind } from '$features/media/utils';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
-  import { locale, t } from '$lib/utils/functions/translations';
+  import { t } from '$lib/utils/functions/translations';
+  import { currentOrgLimits } from '$lib/utils/store/org';
 
   import MediaUploadPanel from './media-upload-panel.svelte';
   import MediaVideoPanel from './media-video-panel.svelte';
@@ -27,7 +21,8 @@
   let selectedKind = $state<string>('video');
 
   const isOpen = $derived(mediaUploadManager.view === 'dialog');
-  const internalBytes = $derived(mediaApi.storageSummary?.internalBytes);
+  const storageUsage = $derived($currentOrgLimits.storageBytes);
+  const usedBytes = $derived(storageUsage?.used ?? mediaApi.storageSummary?.internalBytes);
   const kindItems = $derived<ListPanelItem[]>(
     ADD_MEDIA_KINDS.map((kind) => ({
       value: kind,
@@ -36,15 +31,9 @@
       icon: ADD_MEDIA_KIND_ICONS[kind]
     }))
   );
-  const storagePercent = $derived(getStorageUsagePercent(internalBytes ?? 0, ADD_MEDIA_STORAGE_LIMIT_BYTES));
-  const storagePercentLabel = $derived(
-    new Intl.NumberFormat($locale || 'en', { maximumFractionDigits: 1 }).format(storagePercent)
-  );
-  const storageLimitLabel = $derived(
-    new Intl.NumberFormat($locale || 'en', { style: 'unit', unit: 'gigabyte', unitDisplay: 'short' }).format(
-      ADD_MEDIA_STORAGE_LIMIT_GB
-    )
-  );
+  const storageLimit = $derived(storageUsage?.limit ?? 0);
+  const storagePercent = $derived(usagePercent(usedBytes ?? 0, storageLimit));
+
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) return;
 
@@ -72,7 +61,7 @@
     listLabel={$t('media_manager.upload.add_media.types_label')}
     class="md:h-full"
     panel={kindPanel}
-    footer={internalBytes == null ? undefined : storageFooter}
+    footer={usedBytes == null ? undefined : storageFooter}
   />
 </MediaModal>
 
@@ -95,20 +84,24 @@
 {#snippet storageFooter()}
   <div class="flex items-baseline justify-between gap-2">
     <p class="ui:text-muted-foreground text-xs">{$t('media_manager.upload.add_media.storage.label')}</p>
-    <p class="ui:text-muted-foreground text-[11px] tabular-nums">
-      {$t('media_manager.upload.add_media.storage.limit', {
-        percent: storagePercentLabel,
-        limit: storageLimitLabel
-      })}
-    </p>
+    {#if storageLimit > 0}
+      <p class="ui:text-muted-foreground text-[11px] tabular-nums">
+        {$t('media_manager.upload.add_media.storage.limit', {
+          percent: storagePercent,
+          limit: formatStorageBytes(storageLimit)
+        })}
+      </p>
+    {/if}
   </div>
-  <Progress
-    value={storagePercent}
-    class="mt-2 h-1.5"
-    aria-label={$t('media_manager.upload.add_media.storage.label')}
-    data-testid="media-storage-bar"
-  />
+  {#if storageLimit > 0}
+    <Progress
+      value={storagePercent}
+      class="mt-2 h-1.5"
+      aria-label={$t('media_manager.upload.add_media.storage.label')}
+      data-testid="media-storage-bar"
+    />
+  {/if}
   <p class="mt-2 text-sm font-semibold">
-    {$t('media_manager.upload.add_media.storage.used', { size: formatBytes(internalBytes) })}
+    {$t('media_manager.upload.add_media.storage.used', { size: formatStorageBytes(usedBytes ?? 0) })}
   </p>
 {/snippet}

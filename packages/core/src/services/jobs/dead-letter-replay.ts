@@ -6,8 +6,10 @@ import {
   JOB_NAMES,
   QUEUE_NAMES,
   ZAdmitMediaJobPayload,
+  ZAssetStorageCleanupPayload,
   ZHlsEncodePayload,
   enqueueAdmitMediaJob,
+  enqueueAssetStorageCleanup,
   enqueueHlsEncode,
   getQueue
 } from '@cio/jobs';
@@ -17,7 +19,7 @@ type Replayer = (row: TDeadLetterJob) => Promise<string>;
 async function replayAdmitMediaJob(row: TDeadLetterJob): Promise<string> {
   const payload = ZAdmitMediaJobPayload.parse(row.payload ?? {});
 
-  return enqueueAdmitMediaJob({ ...payload, withTranscription: payload.withTranscription ?? false });
+  return enqueueAdmitMediaJob(payload);
 }
 
 async function replayHlsEncode(row: TDeadLetterJob): Promise<string> {
@@ -51,10 +53,25 @@ async function replayHlsEncode(row: TDeadLetterJob): Promise<string> {
   return enqueueHlsEncode(payload);
 }
 
+/**
+ * Queues a saved storage cleanup again from its stored payload. Deleting is idempotent, so files already gone are
+ * fine, and the job id is derived from the row so a repeated replay adds nothing while the first job is still held.
+ */
+async function replayAssetStorageCleanup(row: TDeadLetterJob): Promise<string> {
+  const parsed = ZAssetStorageCleanupPayload.safeParse(row.payload ?? {});
+  if (!parsed.success) {
+    throw new AppError('Dead-letter row has no storage cleanup to replay', ErrorCodes.VALIDATION_ERROR, 422);
+  }
+
+  return enqueueAssetStorageCleanup(parsed.data, { jobId: `dead-letter-${row.id}` });
+}
+
 const REPLAYERS: Record<string, Replayer> = {
   [`${QUEUE_NAMES.maintenance}:${JOB_NAMES.maintenance.admitMediaJob}`]: replayAdmitMediaJob,
   'org-media-job-cap:enqueue-media-post-processing': replayAdmitMediaJob,
-  [`${QUEUE_NAMES.mediaHls}:${JOB_NAMES.mediaHls.hlsEncode}`]: replayHlsEncode
+  [`${QUEUE_NAMES.mediaHls}:${JOB_NAMES.mediaHls.hlsEncode}`]: replayHlsEncode,
+  [`${QUEUE_NAMES.storageCleanup}:${JOB_NAMES.storageCleanup.assetStorageCleanup}`]: replayAssetStorageCleanup,
+  [`${QUEUE_NAMES.maintenance}:${JOB_NAMES.maintenance.assetStorageCleanup}`]: replayAssetStorageCleanup
 };
 
 function isReplayable(row: Pick<TDeadLetterJob, 'queueName' | 'jobName'>): boolean {

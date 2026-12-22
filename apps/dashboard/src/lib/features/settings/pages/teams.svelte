@@ -5,10 +5,19 @@
   import CopyIcon from '@lucide/svelte/icons/copy';
 
   import { profile } from '$lib/utils/store/user';
-  import { getAppOrigin, isFreePlan, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
+  import {
+    getAppOrigin,
+    canInviteTeamMembers,
+    isTeamMemberLimitReached,
+    currentOrg,
+    currentOrgLimits,
+    isOrgAdmin
+  } from '$lib/utils/store/org';
   import { orgApi } from '$features/org/api/org.svelte';
+  import { resourceLimitRemaining } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import type { OrganizationTeamMembers, TeamInviteConfirmation } from '$features/org/utils/types';
   import { ROLE } from '@cio/utils/constants';
   import { ROLE_LABEL } from '$lib/utils/constants/roles';
@@ -37,13 +46,26 @@
     nextRoleId: number;
   } | null>(null);
 
+  const canManageTeam = $derived($canInviteTeamMembers);
+  const teamSeatUsage = $derived($currentOrgLimits.teamMembers);
+  const canAddTeamMembers = $derived($canInviteTeamMembers && !$isTeamMemberLimitReached);
+  const remainingSeats = $derived(resourceLimitRemaining(teamSeatUsage));
+  const seatsLeftLabel = $derived(
+    remainingSeats === null ? '' : $t('settings.teams.seats_left', { count: remainingSeats })
+  );
+  const seatsUsedLabel = $derived(
+    teamSeatUsage && teamSeatUsage.limit !== null
+      ? $t('settings.teams.seats', { used: teamSeatUsage.used, limit: teamSeatUsage.limit })
+      : ''
+  );
+
   function buildLinkInviteUrl(token: string): string {
     return `${getAppOrigin()}/invite/link/${encodeURIComponent(token)}`;
   }
 
   async function onCopyInviteLink() {
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canAddTeamMembers) {
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -61,8 +83,8 @@
 
   async function onSendInvite() {
     // Prevent free plan users from bypassing UI restrictions
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canAddTeamMembers) {
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -79,8 +101,8 @@
   async function sendTeamInvites(emails: string[], selectedRoleId: number, confirmedStudentEmails: string[] = []) {
     if (isSendingInvite || !$isOrgAdmin) return;
 
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canAddTeamMembers) {
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -139,8 +161,8 @@
   }
 
   function requestRemoval(members: OrganizationTeamMembers) {
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canManageTeam) {
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -187,8 +209,8 @@
   }
 
   function requestRoleChange(member: { id: number; email: string; roleId: number }, nextRole: string) {
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canManageTeam) {
+      openLimitReachedPrompt('teamMembers');
       return;
     }
 
@@ -213,8 +235,8 @@
   async function approveRoleChange() {
     if (!pendingRoleChange || isUpdatingRole) return;
 
-    if ($isFreePlan) {
-      snackbar.error('upgrade.required');
+    if (!canManageTeam) {
+      openLimitReachedPrompt('teamMembers');
       pendingRoleChange = null;
       roleSelectVersion += 1;
       return;
@@ -265,6 +287,17 @@
   });
 </script>
 
+{#snippet seatCount(label: string, testId: string)}
+  {#if label}
+    <span
+      class={['text-sm font-normal', hasSeatAvailable ? 'ui:text-muted-foreground' : 'text-red-500']}
+      data-testid={testId}
+    >
+      {label}
+    </span>
+  {/if}
+{/snippet}
+
 {#if $isOrgAdmin === false}
   <Empty
     title={$t('settings.teams.permission.title')}
@@ -277,7 +310,10 @@
 
   <Field.Group class="w-full max-w-3xl! px-2">
     <Field.Set>
-      <Field.Legend>{$t('course.navItem.people.teams.add')}</Field.Legend>
+      <Field.Legend class="flex items-baseline gap-2">
+        {$t('course.navItem.people.teams.add')}
+        {@render seatCount(seatsLeftLabel, 'team-seats-left')}
+      </Field.Legend>
       <Field.Description class="mb-5">{$t('course.navItem.people.teams.add_team')}</Field.Description>
 
       <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-start">
@@ -286,7 +322,7 @@
             placeholder={$t('course.navItem.people.teams.placeholder')}
             bind:value={emailsStr}
             class="w-full"
-            disabled={$isFreePlan || isSendingInvite}
+            disabled={!canAddTeamMembers || isSendingInvite}
             oninput={() => {
               errorMessage = '';
               orgApi.clearError('emails');
@@ -298,7 +334,7 @@
         </Field.Field>
 
         <div class="w-full lg:w-64">
-          <Select.Root type="single" bind:value={role} disabled={$isFreePlan || isSendingInvite}>
+          <Select.Root type="single" bind:value={role} disabled={!canAddTeamMembers || isSendingInvite}>
             <Select.Trigger id="invite-role" class="w-full max-w-none">
               <p>{role ? $t(ROLE_LABEL[role]) : $t('course.navItem.people.teams.link_invite.select_role')}</p>
             </Select.Trigger>
@@ -314,7 +350,7 @@
             class="h-auto justify-start"
             onclick={onCopyInviteLink}
             loading={orgApi.isLoading}
-            disabled={orgApi.isLoading || $isFreePlan}
+            disabled={orgApi.isLoading || !canAddTeamMembers}
           >
             <CopyIcon size={14} />
             {$t('course.navItem.people.teams.link_invite.copy_invite_link')}
@@ -326,7 +362,7 @@
             variant="default"
             onclick={onSendInvite}
             loading={isSendingInvite}
-            disabled={orgApi.isLoading || $isFreePlan}
+            disabled={orgApi.isLoading || !canAddTeamMembers}
           >
             {$t('course.navItem.people.teams.send_invite')}
           </Button>
@@ -337,13 +373,16 @@
     <Field.Separator />
 
     <Field.Set>
-      <Field.Legend>{$t('course.navItem.people.teams.members')}</Field.Legend>
+      <Field.Legend class="flex items-baseline gap-2">
+        {$t('course.navItem.people.teams.members')}
+        {@render seatCount(seatsUsedLabel, 'team-seats-count')}
+      </Field.Legend>
       <TeamMembersTable
         members={orgApi.teamMembers}
         currentProfileId={$profile.id}
         loading={orgApi.isLoading}
         canManage={isTeamMemberAdmin(orgApi.teamMembers, $profile.id)}
-        disabled={$isFreePlan || isUpdatingRole || isRemoving || pendingRoleChange !== null}
+        disabled={!canManageTeam || isUpdatingRole || isRemoving || pendingRoleChange !== null}
         {roleSelectVersion}
         onRequestRoleChange={requestRoleChange}
         onRemoveMembers={requestRemoval}

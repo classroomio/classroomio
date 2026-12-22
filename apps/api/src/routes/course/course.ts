@@ -1,3 +1,4 @@
+import { assertCourseSlugOpenToViewer } from '@api/services/account/student-lock';
 import type { TCertificateDownloadRequest } from '@cio/utils/validation/course';
 import { assertCourseHeroVideoInOrg, resolveCourseLandingPageHeroVideo } from '@api/services/assets/hero-video';
 import {
@@ -71,7 +72,7 @@ import { generateCoursePdf } from '@api/utils/course';
 import { getCourseById, getCourseOrganizationId } from '@db/queries';
 import { ROLE } from '@cio/utils/constants';
 import { AppError, ErrorCodes, handleError } from '@api/utils/errors';
-import { invalidCourseIdHook } from '@api/utils/id-validation';
+import { invalidCourseIdHook, invalidIdParamHook } from '@api/utils/id-validation';
 import { invitesRouter } from '@api/routes/course/invite';
 import { katexRouter } from '@api/routes/course/katex';
 import { blockLibraryRouter } from '@api/routes/course/block-library';
@@ -128,6 +129,7 @@ export const courseRouter = new Hono()
   .get('/slug/:slug', zValidator('param', ZCourseGetBySlugParam), async (c) => {
     try {
       const { slug } = c.req.valid('param');
+      await assertCourseSlugOpenToViewer(slug, c.get('orgRoles'));
       const course = await getCourseLandingPage(slug);
 
       return c.json(
@@ -269,7 +271,7 @@ export const courseRouter = new Hono()
   .get(
     '/:courseId',
     courseMemberOrGraderMiddleware,
-    zValidator('param', ZCourseGetParam),
+    zValidator('param', ZCourseGetParam, invalidIdParamHook),
     zValidator('query', ZCourseGetQuery),
     async (c) => {
       try {
@@ -304,7 +306,7 @@ export const courseRouter = new Hono()
     '/:courseId/landing-page',
     authOrAutomationKeyMiddleware,
     courseTeamMemberOrAutomationKeyMiddleware(['course:write']),
-    zValidator('param', ZCourseUpdateParam),
+    zValidator('param', ZCourseUpdateParam, invalidIdParamHook),
     zValidator('json', ZCourseLandingPageUpdateValidated),
     async (c) => {
       try {
@@ -344,7 +346,7 @@ export const courseRouter = new Hono()
     '/:courseId',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseUpdateParam),
+    zValidator('param', ZCourseUpdateParam, invalidIdParamHook),
     zValidator('json', ZCourseUpdate),
     async (c) => {
       try {
@@ -439,7 +441,7 @@ export const courseRouter = new Hono()
     '/:courseId',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseDeleteParam),
+    zValidator('param', ZCourseDeleteParam, invalidIdParamHook),
     async (c) => {
       try {
         const { courseId } = c.req.valid('param');
@@ -477,7 +479,7 @@ export const courseRouter = new Hono()
     '/:courseId/progress',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZCourseProgressParam),
+    zValidator('param', ZCourseProgressParam, invalidIdParamHook),
     zValidator('query', ZCourseProgressQuery),
     async (c) => {
       try {
@@ -506,7 +508,7 @@ export const courseRouter = new Hono()
     '/:courseId/certification-evaluation',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZCourseProgressParam),
+    zValidator('param', ZCourseProgressParam, invalidIdParamHook),
     async (c) => {
       try {
         const { courseId } = c.req.valid('param');
@@ -529,7 +531,7 @@ export const courseRouter = new Hono()
     '/:courseId/download/certificate',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZCourseDownloadParam),
+    zValidator('param', ZCourseDownloadParam, invalidIdParamHook),
     zValidator('json', ZCertificateDownloadRequest),
     async (c) => {
       try {
@@ -550,7 +552,7 @@ export const courseRouter = new Hono()
     '/:courseId/download/certificate/png',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZCourseDownloadParam),
+    zValidator('param', ZCourseDownloadParam, invalidIdParamHook),
     zValidator('json', ZCertificateDownloadRequest),
     async (c) => {
       try {
@@ -571,7 +573,7 @@ export const courseRouter = new Hono()
     '/:courseId/download/content',
     authMiddleware,
     courseMemberMiddleware,
-    zValidator('param', ZCourseDownloadParam),
+    zValidator('param', ZCourseDownloadParam, invalidIdParamHook),
     zValidator('json', ZCourseDownloadContent),
     async (c) => {
       try {

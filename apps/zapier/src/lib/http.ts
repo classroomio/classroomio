@@ -8,7 +8,7 @@ import { publicApiResource } from './config';
 
 const USER_AGENT = `ClassroomIO-Zapier/${packageJson.version}`;
 const PLAN_REQUIRED_MESSAGE =
-  "This ClassroomIO organization's plan doesn't include Zapier. Upgrade to Early Adopter or Enterprise to resume your Zaps.";
+  "This ClassroomIO organization's plan doesn't include Zapier. Upgrade to Growth, Scale or Enterprise to resume your Zaps.";
 const READ_ONLY_CONNECTION_MESSAGE =
   'This ClassroomIO connection is read-only, so it cannot make changes. Reconnect ClassroomIO and leave "Allow Zapier to make changes" on to use this action.';
 const DEFAULT_RETRY_AFTER_SECONDS = 60;

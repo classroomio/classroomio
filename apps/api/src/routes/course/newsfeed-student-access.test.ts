@@ -70,19 +70,21 @@ function jsonRequest(method: string, body: unknown) {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
+const FEED_ID = '22222222-2222-4222-8222-222222222222';
+
 const courseRequests = [
   { name: 'GET /', path: '/course-1/newsfeed', init: { method: 'GET' } },
-  { name: 'GET /:feedId', path: '/course-1/newsfeed/feed-1', init: { method: 'GET' } },
+  { name: 'GET /:feedId', path: `/course-1/newsfeed/${FEED_ID}`, init: { method: 'GET' } },
   {
     name: 'PUT /:feedId/react',
-    path: '/course-1/newsfeed/feed-1/react',
+    path: `/course-1/newsfeed/${FEED_ID}/react`,
     init: jsonRequest('PUT', { reaction: { clap: ['profile-1'], smile: [], thumbsup: [], thumbsdown: [] } })
   },
-  { name: 'GET /:feedId/comments', path: '/course-1/newsfeed/feed-1/comments', init: { method: 'GET' } },
+  { name: 'GET /:feedId/comments', path: `/course-1/newsfeed/${FEED_ID}/comments`, init: { method: 'GET' } },
   {
     name: 'POST /:feedId/comment',
-    path: '/course-1/newsfeed/feed-1/comment',
-    init: jsonRequest('POST', { courseNewsfeedId: 'feed-1', content: 'Hello' })
+    path: `/course-1/newsfeed/${FEED_ID}/comment`,
+    init: jsonRequest('POST', { courseNewsfeedId: FEED_ID, content: 'Hello' })
   }
 ];
 

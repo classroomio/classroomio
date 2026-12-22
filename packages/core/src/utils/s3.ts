@@ -1,13 +1,19 @@
 import { Readable } from 'node:stream';
 
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   DeleteObjectCommandInput,
   GetObjectCommand,
   GetObjectCommandInput,
   HeadObjectCommand,
+  ListMultipartUploadsCommand,
   PutObjectCommand,
-  PutObjectCommandInput
+  PutObjectCommandInput,
+  UploadPartCommand,
+  type CompletedPart
 } from '@aws-sdk/client-s3';
 
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -39,9 +45,12 @@ export async function getFromS3(
   }
 }
 
-export async function deleteFromS3(params: DeleteObjectCommandInput): Promise<{ success: boolean; error?: string }> {
+export async function deleteFromS3(
+  params: DeleteObjectCommandInput,
+  signal?: AbortSignal
+): Promise<{ success: boolean; error?: string }> {
   try {
-    await getS3Client().send(new DeleteObjectCommand(params));
+    await getS3Client().send(new DeleteObjectCommand(params), { abortSignal: signal });
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -318,10 +327,186 @@ export async function generateVideoUploadPresignedUrl(
   return generateUploadPresignedUrl(fileKey, config.bucketVideos, contentType, contentLength);
 }
 
-/** Remove a video object, used to drop an upload that broke its declared size. */
+/** S3 parts must be at least 5 MiB except the last; 16 MiB keeps memory per upload small. */
+export const MULTIPART_PART_BYTES = 16 * 1024 * 1024;
+
+/**
+ * How long a cleanup request may take before it is abandoned, so a storage service that stops answering cannot hold a
+ * worker or request.
+ */
+const STORAGE_CLEANUP_TIMEOUT_MS = 15_000;
+
+type TErrorAwareBody = AsyncIterable<Buffer> & {
+  on?: (event: 'error', listener: (error: unknown) => void) => unknown;
+  removeListener?: (event: 'error', listener: (error: unknown) => void) => unknown;
+  destroy?: () => void;
+};
+
+/** A signal that abandons one cleanup request after {@link STORAGE_CLEANUP_TIMEOUT_MS}; the storage client itself never times out. */
+export function cleanupAbortSignal(): AbortSignal {
+  return AbortSignal.timeout(STORAGE_CLEANUP_TIMEOUT_MS);
+}
+
+/**
+ * Streams a body of unknown length into the videos bucket as a multipart upload, holding at most one
+ * part in memory. Every part but the last is exactly {@link MULTIPART_PART_BYTES}, which R2 requires.
+ * Tries to abort the multipart upload when the body or a part fails, and logs an abort that fails. `signal` stops
+ * a request to storage that never answers. Cleanup requests use their own bounded signal.
+ * Returns the number of bytes written.
+ */
+export async function uploadStreamToVideoBucket(
+  key: string,
+  body: AsyncIterable<Buffer>,
+  contentType: string,
+  signal?: AbortSignal
+): Promise<number> {
+  const config = getStorageConfig();
+  const client = getS3Client();
+  const bucket = config.bucketVideos;
+  const errorAwareBody = body as TErrorAwareBody;
+  let bodyError: unknown;
+  let hasBodyError = false;
+  const recordBodyError = (error: unknown) => {
+    if (!hasBodyError) {
+      hasBodyError = true;
+      bodyError = error;
+    }
+  };
+  const releaseBody = () => {
+    if (typeof errorAwareBody.destroy === 'function') {
+      errorAwareBody.destroy();
+    }
+  };
+  const detachBodyListener = () => {
+    if (typeof errorAwareBody.removeListener === 'function') {
+      errorAwareBody.removeListener('error', recordBodyError);
+    }
+  };
+
+  if (typeof errorAwareBody.on === 'function') {
+    errorAwareBody.on('error', recordBodyError);
+  }
+
+  let created: { UploadId?: string };
+
+  try {
+    created = await client.send(
+      new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
+      { abortSignal: signal }
+    );
+  } catch (error) {
+    releaseBody();
+    detachBodyListener();
+    throw hasBodyError ? bodyError : error;
+  }
+
+  const uploadId = created.UploadId;
+
+  if (!uploadId) {
+    releaseBody();
+    detachBodyListener();
+    throw hasBodyError ? bodyError : new Error(`Storage did not start a multipart upload for ${key}`);
+  }
+
+  const parts: CompletedPart[] = [];
+  let pending: Buffer[] = [];
+  let pendingBytes = 0;
+  let totalBytes = 0;
+
+  const uploadPart = async (partBody: Buffer) => {
+    const partNumber = parts.length + 1;
+    const uploaded = await client.send(
+      new UploadPartCommand({ Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber, Body: partBody }),
+      { abortSignal: signal }
+    );
+    parts.push({ ETag: uploaded.ETag, PartNumber: partNumber });
+  };
+
+  try {
+    if (hasBodyError) throw bodyError;
+
+    for await (const chunk of body) {
+      pending.push(chunk);
+      pendingBytes += chunk.length;
+      totalBytes += chunk.length;
+
+      while (pendingBytes >= MULTIPART_PART_BYTES) {
+        const buffered = Buffer.concat(pending, pendingBytes);
+        pending = [buffered.subarray(MULTIPART_PART_BYTES)];
+        pendingBytes = buffered.length - MULTIPART_PART_BYTES;
+        await uploadPart(buffered.subarray(0, MULTIPART_PART_BYTES));
+      }
+    }
+
+    if (pendingBytes > 0 || parts.length === 0) {
+      await uploadPart(Buffer.concat(pending, pendingBytes));
+    }
+
+    await client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: bucket,
+        Key: key,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: parts }
+      }),
+      { abortSignal: signal }
+    );
+
+    return totalBytes;
+  } catch (error) {
+    const abortSignal = cleanupAbortSignal();
+    await client
+      .send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }), { abortSignal })
+      .catch((abortError) => console.error('uploadStreamToVideoBucket abort error:', { key, error: abortError }));
+
+    throw error;
+  } finally {
+    detachBodyListener();
+  }
+}
+
+/**
+ * Aborts multipart uploads to the videos bucket that were started under `keyPrefix` and never finished,
+ * such as by a worker stopped mid upload. Storage keeps, and bills for, their parts until they are aborted.
+ */
+export async function abortUnfinishedVideoUploads(keyPrefix: string): Promise<void> {
+  const { bucketVideos: bucket } = getStorageConfig();
+  const client = getS3Client();
+  let keyMarker: string | undefined;
+  let uploadIdMarker: string | undefined;
+  let hasMore = true;
+
+  while (hasMore) {
+    const listAbortSignal = cleanupAbortSignal();
+    const page = await client.send(
+      new ListMultipartUploadsCommand({
+        Bucket: bucket,
+        Prefix: keyPrefix,
+        KeyMarker: keyMarker,
+        UploadIdMarker: uploadIdMarker
+      }),
+      { abortSignal: listAbortSignal }
+    );
+
+    for (const { Key, UploadId } of page.Uploads ?? []) {
+      const abortSignal = cleanupAbortSignal();
+      await client.send(new AbortMultipartUploadCommand({ Bucket: bucket, Key, UploadId }), { abortSignal });
+    }
+
+    keyMarker = page.NextKeyMarker;
+    uploadIdMarker = page.NextUploadIdMarker;
+    hasMore = page.IsTruncated === true && keyMarker !== undefined;
+  }
+}
+
+/** Remove a video object no asset uses, such as an oversized upload or a file an import left. Throws when storage does not confirm the delete. */
 export async function deleteVideoObject(key: string): Promise<void> {
   const config = getStorageConfig();
-  await deleteFromS3({ Bucket: config.bucketVideos, Key: key });
+  const result = await deleteFromS3({ Bucket: config.bucketVideos, Key: key }, cleanupAbortSignal());
+
+  if (!result.success) {
+    throw new Error(result.error ?? `Failed to delete video object ${key}`);
+  }
 }
 
 /**
@@ -330,9 +515,13 @@ export async function deleteVideoObject(key: string): Promise<void> {
  * @param contentType MIME type of the document file
  * @returns Presigned URL for upload
  */
-export async function generateDocumentUploadPresignedUrl(fileKey: string, contentType: string): Promise<string> {
+export async function generateDocumentUploadPresignedUrl(
+  fileKey: string,
+  contentType: string,
+  contentLength?: number
+): Promise<string> {
   const config = getStorageConfig();
-  return generateUploadPresignedUrl(fileKey, config.bucketDocuments, contentType);
+  return generateUploadPresignedUrl(fileKey, config.bucketDocuments, contentType, contentLength);
 }
 
 export const SCORM_UPLOAD_CONTENT_TYPE = 'application/zip';

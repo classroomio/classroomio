@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getAssetById: vi.fn(),
   enqueueAdmitMediaJob: vi.fn(),
   enqueueHlsEncode: vi.fn(),
+  enqueueAssetStorageCleanup: vi.fn(),
   getJob: vi.fn()
 }));
 
@@ -36,6 +37,7 @@ vi.mock('@cio/jobs', async (importOriginal) => {
     ...actual,
     enqueueAdmitMediaJob: mocks.enqueueAdmitMediaJob,
     enqueueHlsEncode: mocks.enqueueHlsEncode,
+    enqueueAssetStorageCleanup: mocks.enqueueAssetStorageCleanup,
     getQueue: () => ({ getJob: mocks.getJob })
   };
 });
@@ -81,6 +83,14 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.markDeadLetterReplayed).toHaveBeenCalledWith(ROW_ID);
   });
 
+  it('drops the retired withTranscription flag from a stored admit payload', async () => {
+    mocks.getDeadLetterJobById.mockResolvedValue(admitRow);
+
+    await replayDeadLetterJobService(ROW_ID);
+
+    expect(mocks.enqueueAdmitMediaJob.mock.calls[0][0]).not.toHaveProperty('withTranscription');
+  });
+
   it('replays the enqueue-failure rows the upload path writes', async () => {
     mocks.getDeadLetterJobById.mockResolvedValue({
       ...admitRow,
@@ -93,7 +103,7 @@ describe('replayDeadLetterJobService', () => {
     expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledOnce();
   });
 
-  it('replays a legacy enqueue-failure row with transcription off when it never recorded the choice', async () => {
+  it('replays a legacy enqueue-failure row that never recorded a transcription choice', async () => {
     const { withTranscription: _omitted, ...legacyPayload } = admitRow.payload;
     mocks.getDeadLetterJobById.mockResolvedValue({
       ...admitRow,
@@ -104,7 +114,10 @@ describe('replayDeadLetterJobService', () => {
 
     await replayDeadLetterJobService(ROW_ID);
 
-    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(expect.objectContaining({ withTranscription: false }));
+    expect(mocks.enqueueAdmitMediaJob).toHaveBeenCalledWith(
+      expect.objectContaining({ assetId: legacyPayload.assetId })
+    );
+    expect(mocks.enqueueAdmitMediaJob).not.toHaveBeenCalledWith(expect.objectContaining({ withTranscription: true }));
   });
 
   it('rebuilds an HLS encode from the asset when the row only stored the asset id, clearing a failed job first', async () => {
@@ -149,6 +162,44 @@ describe('replayDeadLetterJobService', () => {
     await replayDeadLetterJobService(ROW_ID);
 
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each(['storage-cleanup', 'maintenance'])(
+    'queues a saved storage cleanup from a %s row again under an id derived from the row',
+    async (queueName) => {
+      const cleanup = {
+        organizationId: ORG_ID,
+        assetId: ASSET_ID,
+        prefixes: [{ bucket: 'videos', prefix: `${ASSET_ID}/` }],
+        keys: [{ bucket: 'videos', key: `${ASSET_ID}/import-run-1.mp4` }],
+        unfinishedVideoUploadPrefixes: [`${ASSET_ID}/import-run-1`]
+      };
+      mocks.getDeadLetterJobById.mockResolvedValue({
+        ...admitRow,
+        queueName,
+        jobName: 'asset-storage-cleanup',
+        payload: cleanup
+      });
+      mocks.enqueueAssetStorageCleanup.mockResolvedValue(`dead-letter-${ROW_ID}`);
+
+      await expect(replayDeadLetterJobService(ROW_ID)).resolves.toEqual({ jobId: `dead-letter-${ROW_ID}` });
+
+      expect(mocks.enqueueAssetStorageCleanup).toHaveBeenCalledWith(cleanup, { jobId: `dead-letter-${ROW_ID}` });
+      expect(mocks.markDeadLetterReplayed).toHaveBeenCalledWith(ROW_ID);
+    }
+  );
+
+  it('refuses a storage cleanup row whose payload is not a cleanup', async () => {
+    mocks.getDeadLetterJobById.mockResolvedValue({
+      ...admitRow,
+      queueName: 'storage-cleanup',
+      jobName: 'asset-storage-cleanup',
+      payload: { assetId: ASSET_ID }
+    });
+
+    await expect(replayDeadLetterJobService(ROW_ID)).rejects.toMatchObject({ statusCode: 422 });
+    expect(mocks.enqueueAssetStorageCleanup).not.toHaveBeenCalled();
+    expect(mocks.markDeadLetterReplayed).not.toHaveBeenCalled();
   });
 
   it('rejects a row that was already replayed without enqueueing again', async () => {

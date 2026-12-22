@@ -15,6 +15,9 @@ function buildApp() {
     .get('/boom', () => {
       throw new Error('boom');
     })
+    .get('/bad-id', () => {
+      throw Object.assign(new Error('Failed query'), { cause: { code: '22P02' } });
+    })
     .onError(handleAppError);
 }
 
@@ -44,6 +47,17 @@ describe('handleAppError', () => {
 
     expect(response.status).toBe(400);
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('answers a Postgres invalid input syntax error (22P02) with 400 and does not report it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const response = await buildApp().request('/bad-id');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ success: false, code: 'VALIDATION_ERROR' });
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('reports unexpected errors and answers 500', async () => {

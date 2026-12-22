@@ -28,6 +28,7 @@ export * from './student-learning-path-completion';
 export * from './student-learning-path-invite';
 export * from './cohort-goal-reminder';
 export * from './quiz-assigned';
+export * from './template-shared';
 export * from './session';
 export * from './submission-received';
 export * from './submission-graded';
@@ -40,6 +41,7 @@ export * from './payment-failed';
 export * from './content-report-alert';
 export * from './webhook-failing';
 export * from './webhook-disabled';
+export * from './academy-student-lock';
 
 import type { newsfeedCommentEmail, newsfeedPostEmail } from './newsfeed';
 
@@ -60,6 +62,7 @@ import type { studentLearningPathCompletionEmail } from './student-learning-path
 import type { studentLearningPathInviteEmail } from './student-learning-path-invite';
 import type { cohortGoalReminderEmail } from './cohort-goal-reminder';
 import type { quizAssignedEmail } from './quiz-assigned';
+import type { templateSharedEmail } from './template-shared';
 import type { sessionReminderEmail, sessionUpdatedEmail } from './session';
 import type { submissionReceivedEmail } from './submission-received';
 import type { submissionGradedEmail } from './submission-graded';
@@ -72,6 +75,7 @@ import type { paymentFailedEmail } from './payment-failed';
 import type { contentReportAlertEmail } from './content-report-alert';
 import type { webhookFailingEmail } from './webhook-failing';
 import type { webhookDisabledEmail } from './webhook-disabled';
+import type { academyStudentLockEmail } from './academy-student-lock';
 import type { teacherCourseWelcomeEmail } from './teacher-course-welcome';
 import type { teacherStudentBuyRequestEmail } from './teacher-student-buy-request';
 import type { teacherStudentJoinedEmail } from './teacher-student-joined';
@@ -108,6 +112,7 @@ export type EmailSchemas = {
   studentLearningPathInvite: typeof studentLearningPathInviteEmail.template.schema;
   cohortGoalReminder: typeof cohortGoalReminderEmail.template.schema;
   quizAssigned: typeof quizAssignedEmail.template.schema;
+  templateShared: typeof templateSharedEmail.template.schema;
   sessionReminder: typeof sessionReminderEmail.template.schema;
   sessionUpdated: typeof sessionUpdatedEmail.template.schema;
   submissionReceived: typeof submissionReceivedEmail.template.schema;
@@ -121,4 +126,5 @@ export type EmailSchemas = {
   contentReportAlert: typeof contentReportAlertEmail.template.schema;
   webhookFailing: typeof webhookFailingEmail.template.schema;
   webhookDisabled: typeof webhookDisabledEmail.template.schema;
+  academyStudentLock: typeof academyStudentLockEmail.template.schema;
 };

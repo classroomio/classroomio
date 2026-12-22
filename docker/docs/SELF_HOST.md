@@ -107,7 +107,8 @@ effectively required: without SMTP (or Zoho) configured, signup verification, pa
 invites silently don't send (see [Email](#email)). Google OAuth, Unsplash, and `LICENSE_KEY` stay
 off until you set them. If you raise the `UPLOAD_MAX_*_MB` vars (documents, images, videos,
 assignment files, SCORM packages; full list in [`.env.example`](../../.env.example)), set the same values on both
-`api` and `dashboard`, and raise your reverse-proxy body-size limit to match. Videos default to
+`api` and `dashboard` (and the SCORM and video limits on `jobs`; compose passes them all from `.env`), and raise
+your reverse-proxy body-size limit to match. Videos default to
 1 GB, so the proxy has to allow uploads that large even if you change nothing.
 
 ### SCORM packages
@@ -195,7 +196,7 @@ Container names: `cio-postgres`, `cio-redis`, `cio-api`, `cio-dashboard`, `cio-j
 
 An S3-compatible store ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)) is included by default as the `storage` service. The startup script auto-configures env vars, starts it, and creates the `videos`, `documents`, and `media` buckets. `media` is public-read; the other two need the key pair or a presigned URL.
 
-- **S3 API Endpoint (Port 9000):** `http://localhost:9000` (used for `OBJECT_STORAGE_ENDPOINT` and browser presigned uploads). This is the only published port: SeaweedFS's internal master/volume/filer ports have no auth and stay on the compose network.
+- **S3 API Endpoint (Port 9000):** `http://localhost:9000` from the host, used for `OBJECT_STORAGE_PUBLIC_ENDPOINT` and browser presigned uploads. Containers, including the jobs worker, reach it as `http://storage:9000` (`OBJECT_STORAGE_ENDPOINT`). This is the only published port: SeaweedFS's internal master/volume/filer ports have no auth and stay on the compose network.
 - **No web console.** Browse buckets with any S3 client (`rclone`, AWS CLI) using `OBJECT_STORAGE_ACCESS_KEY_ID` / `OBJECT_STORAGE_SECRET_ACCESS_KEY` from `.env`.
 - **CORS:** all origins are allowed, so browser presigned uploads work from any dashboard origin.
 - **App version:** browser uploads to the bundled store need app images built after the SeaweedFS switch. If you pin an older `CIO_VERSION`, uploads fail with `BadDigest`; upgrade the pin.
@@ -218,7 +219,9 @@ The `jobs` service (`cio-jobs`) is a BullMQ worker that processes everything Cla
 asynchronously:
 
 - **Video processing:** probe, thumbnails, audio extraction, transcoding
-- **Transcription / captions:** via OpenAI Whisper (needs `OPENAI_API_KEY`)
+- **Video imports:** downloads videos from a link for `POST /public-api/v1/assets/import`
+- **Transcription / captions:** via AssemblyAI (needs `ASSEMBLYAI_API_KEY`)
+- **Storage cleanup:** deletes the stored files of deleted media and what a video import left behind
 - **AI course generation:** the "generate a course with AI" agent
 - **Emails:** invites, notifications, and other non-auth emails
 - **Audience bulk actions:** archive, unarchive or delete of more than 1,000 students

@@ -1,10 +1,10 @@
 ---
 title: Upload files to your media library
-description: Upload videos, documents, images, and SCORM packages to the media library, minimize the uploader, and keep working while the files finish.
+description: Upload videos, documents, and SCORM packages to the media library, minimize the uploader, and keep working while the files finish.
 last_reviewed: '2026-12-17'
 ---
 
-Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. Choose up to 5 videos, documents, images, or SCORM packages, then minimize the uploader and keep working: the uploads continue in the bottom-right corner of every dashboard page. The same dialog adds YouTube, Vimeo, and embed links to the library.
+Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. Choose up to 5 videos, documents, images, or SCORM packages, then minimize the uploader and keep working: the uploads continue in the bottom-right corner of every dashboard page. Images upload too, but are not listed in the library. The same dialog adds YouTube, Vimeo, and embed links to the library.
 
 Pages you add to HTML lesson blocks are also saved to the media library as **HTML** files. Pick one again from the **Library** tab of an HTML block, or rename it from the block: the new name shows in every block and in the library. Images you add to image blocks, in the dashboard or through an AI client, also appear in the library as **Image** files. Images linked from another website, such as an Unsplash photo, are not added. Deleting an image from the library removes it from the library only; image blocks that use it keep showing it.
 
@@ -17,6 +17,7 @@ Uploading files requires a paid plan. Adding YouTube, Vimeo, or embed links does
 - **File types:** MP4, MOV, AVI, and MKV videos; PDF, DOCX, DOC, CSV, XLSX, XLS, IPYNB, and PY documents; JPG, PNG, WEBP, and GIF images; and SCORM 1.2 or 2004 packages exported as a ZIP.
 - **How many:** up to 5 files can be in progress at a time. When one finishes, you can add another.
 - **Size:** videos can be up to 1 GB each, documents and images up to 5 MB each, and SCORM packages up to 500 MB each. A self-hosted deployment can set different limits; the **Add media** dialog shows the limits that apply to you inside each upload area.
+- **Storage:** on ClassroomIO Cloud, uploaded videos, documents, SCORM packages, HTML pages and images used in image blocks count toward your plan's storage: none on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. Starter, Growth, and Scale can add 1 TB at a time for $50 a month each. A self-hosted deployment has no plan storage quota. **Settings → Billing** shows how much you have used. Video links such as YouTube do not count.
 
 Files uploaded here go to the media library only. Add a video or document to a lesson from the **Library** tab of a video or document block, and attach a SCORM package from the **Library** tab of the **Add package** dialog. Uploaded images are stored but not added to the media library, so they are not listed on the **Media** page and can't be picked later.
 
@@ -24,7 +25,7 @@ Files uploaded here go to the media library only. Add a video or document to a l
 
 ### 1. Open the uploader
 
-Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. The list on the left shows the kinds of media you can add here: **Video**, **Document**, **Image**, and **SCORM package**. Select a kind to open it on the right. The bottom of the list shows the internal storage your organization uses, with a bar and a percentage that compare it with 50 GB.
+Open **Media** in the sidebar and select **Upload files** to open the **Add media** dialog. The list on the left shows the kinds of media you can add here: **Video**, **Document**, **Image**, and **SCORM package**. Select a kind to open it on the right. The bottom of the list shows the internal storage used, counted across your primary and additional organizations. When your plan has a storage limit, a bar and a percentage show how much of it is used.
 
 ### 2. Choose your files
 
@@ -61,9 +62,9 @@ A finished file shows **Completed**, and the uploader's title changes to the num
 
 A failed file shows **Failed** with the reason. Select **Try again** on its row to restart that file, or **Remove file** to drop it. The other files are not affected. A SCORM package that fails its check shows why, for example a ZIP with no SCORM manifest.
 
-If a file is rejected before it starts, check its type and size against [Before you start](#before-you-start).
+If a file is rejected before it starts, check its type and size against [Before you start](#before-you-start). If you see **Storage is full**, the file doesn't fit in your plan's storage: delete media you no longer use from the **Media** page, add storage, or upgrade your plan. On Starter, Growth, and Scale, admins of the primary organization can select **Add 1 TB storage** in that message, or **Add 1 TB for $50/month** on the storage meter. The action is not shown in an additional organization, so switch to the primary organization first; see [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing#add-storage). The usage figure the uploader checks does not update when you delete media, so reload the dashboard before retrying a large file.
 
-A video card on the **Media** page that shows **Upload not finished** has no file yet: it is still uploading, or its upload stopped. This includes a student's exercise video recording whose upload has not completed. It cannot be added to a lesson until the upload finishes. If a file you uploaded stopped, delete the card and upload the file again. Leave a student's recording in place; it updates when their upload completes.
+A video card on the **Media** page that shows **Upload not finished** has no file yet: it is still uploading, its upload stopped, or it is being imported from a link, for example by Zapier. This includes a student's exercise video recording whose upload has not completed. It cannot be added to a lesson until the upload finishes. If a file you uploaded stopped, delete the card and upload the file again. Leave a student's recording in place; it updates when their upload completes. Leave an importing video in place too: it updates when the download finishes, and is removed if the download fails.
 
 ## Add a video link instead
 

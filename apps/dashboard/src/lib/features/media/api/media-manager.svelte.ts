@@ -1,3 +1,4 @@
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
 import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
@@ -229,7 +230,9 @@ export class MediaApi extends BaseApiWithErrors {
         asset = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });
@@ -266,7 +269,9 @@ export class MediaApi extends BaseApiWithErrors {
         createdData = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });
@@ -689,7 +694,7 @@ export class MediaApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Enqueue extract-audio + Whisper for an existing upload. */
+  /** Enqueue extract-audio + transcription for an existing upload. */
   async generateTranscript(assetId: string): Promise<boolean> {
     let ok = false;
     await this.execute<StartAssetTranscriptionRequest>({
@@ -700,6 +705,16 @@ export class MediaApi extends BaseApiWithErrors {
         snackbar.success('snackbar.media_manager.transcription_started');
       },
       onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_DISABLED)) {
+          snackbar.error('snackbar.media_manager.transcription_disabled');
+          return;
+        }
+
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_MINUTES_EXHAUSTED)) {
+          snackbar.error('snackbar.media_manager.transcription_minutes_exhausted');
+          return;
+        }
+
         snackbar.error(
           hasErrorCode(error, ErrorCodes.CONFLICT)
             ? 'snackbar.media_manager.transcription_already_running'

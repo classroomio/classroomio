@@ -29,6 +29,10 @@ export const ZCreateDocumentUploadToolInput = ZPublicApiCreateDocumentUpload;
 
 export const ZUpdateAssetToolInput = ZPublicApiAssetParam.extend(ZPublicApiUpdateAsset.shape);
 
+export const ZCompleteVideoUploadToolInput = z.object({
+  assetId: z.string().uuid().describe('The assetId returned when the video upload was reserved.')
+});
+
 export const ZAssetThumbnailsToolInput = z.object({
   assetId: z.string().uuid().describe('The video asset id, as on a video block.')
 });
@@ -102,6 +106,17 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
   );
 
   server.tool(
+    'complete_video_upload',
+    'Start processing a reserved video once its bytes are uploaded: thumbnails and adaptive-bitrate encoding. Uploads are not transcribed on their own; call transcribe_video for that. The video then appears in the media library whether or not a lesson uses it. upload_video already does this; call it again with the same assetId when a completion failed, including a 503 that says processing could not be queued. Safe to repeat, and never upload the file again after it is reserved.',
+    ZCompleteVideoUploadToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const { assetId } = ZCompleteVideoUploadToolInput.parse(args);
+      return jsonContent(await apiClient.completeAssetUpload(assetId));
+    }
+  );
+
+  server.tool(
     'get_asset_thumbnails',
     "Get a video's current thumbnail, the generated frames to choose from, and whether new frames can be generated (false for YouTube, Vimeo and other linked videos).",
     ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
@@ -114,12 +129,23 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'regenerate_asset_thumbnails',
-    'Cut new thumbnail frames from an uploaded video in the background. Call get_asset_thumbnails after a few seconds to read the new candidates, then pick one with set_asset_thumbnail. Fails for videos that are not uploads, and with 409 while another job runs on this same video; otherwise it runs immediately, with no organization-wide wait.',
+    'Cut new thumbnail frames from an uploaded video in the background; needs the Growth plan or above (403 UPGRADE_REQUIRED on Free, Starter and Early Adopter). Call get_asset_thumbnails after a few seconds to read the new candidates, then pick one with set_asset_thumbnail. Fails for videos that are not uploads, and with 409 while another job runs on this same video; otherwise it runs immediately, with no organization-wide wait.',
     ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => {
       const { assetId } = ZAssetThumbnailsToolInput.parse(args);
       return jsonContent(await apiClient.regenerateAssetThumbnails(assetId));
+    }
+  );
+
+  server.tool(
+    'transcribe_video',
+    "Transcribe an uploaded video, or fetch a YouTube video's captions, in the background; the API key creator must be an org admin or tutor. An upload uses transcription minutes on every call, including a video that already has a transcript, so check before calling it again. Fails with 403 TRANSCRIPTION_DISABLED while transcription is off for the organization (turn it on with update_transcription_settings), 402 TRANSCRIPTION_MINUTES_EXHAUSTED when the account has fewer minutes left than the video needs (minutes are bought in the dashboard), and 409 while another job runs on this video.",
+    ZAssetThumbnailsToolInput.shape as unknown as ZodRawShapeCompat,
+    CREATE,
+    async (args) => {
+      const { assetId } = ZAssetThumbnailsToolInput.parse(args);
+      return jsonContent(await apiClient.transcribeVideo(assetId));
     }
   );
 

@@ -420,6 +420,7 @@ export interface PaginatedInvitedCourseMembersOptions {
   page: number;
   limit: number;
   search?: string;
+  email?: string;
   roleId?: number;
   /** Row offset that overrides `page` when a caller pages across several lists. */
   offset?: number;
@@ -447,10 +448,12 @@ export async function getPaginatedInvitedCourseMembers(
   options: PaginatedInvitedCourseMembersOptions,
   dbClient: DbOrTxClient = db
 ): Promise<PaginatedInvitedCourseMembersResult> {
-  const { page, limit, search, roleId } = options;
+  const { page, limit, search, email, roleId } = options;
   const searchTerm = search?.trim() ? `%${search.trim()}%` : null;
+  const normalizedEmail = email?.trim().toLowerCase() ?? null;
   const filters = [
     ...(searchTerm ? [sql`deduped.email ILIKE ${searchTerm}`] : []),
+    ...(normalizedEmail ? [sql`lower(deduped.email) = ${normalizedEmail}`] : []),
     ...(roleId ? [sql`deduped."roleId" = ${roleId}`] : [])
   ];
   const filter = filters.length > 0 ? sql`WHERE ${sql.join(filters, sql` AND `)}` : sql``;

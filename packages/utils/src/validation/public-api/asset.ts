@@ -17,7 +17,7 @@ export const ZPublicApiCreateAsset = z.object({
     .number()
     .int()
     .positive()
-    .describe('Size of the file in bytes. Checked against the organization upload limit.')
+    .describe("Size of the file in bytes. Checked against the server's maximum video file size.")
 });
 export type TPublicApiCreateAsset = z.infer<typeof ZPublicApiCreateAsset>;
 
@@ -39,7 +39,7 @@ export const ZPublicApiCreateDocumentUpload = z.object({
     .number()
     .int()
     .positive()
-    .describe('Size of the file in bytes. Checked against the organization document limit.')
+    .describe("Size of the file in bytes. Checked against the server's maximum document file size.")
 });
 export type TPublicApiCreateDocumentUpload = z.infer<typeof ZPublicApiCreateDocumentUpload>;
 
@@ -53,6 +53,50 @@ export const ZPublicApiAssetUploadResponse = z.object({
   expiresAt: z.string().describe('ISO timestamp after which uploadUrl stops working.')
 });
 export type TPublicApiAssetUploadResponse = z.infer<typeof ZPublicApiAssetUploadResponse>;
+
+export const ZPublicApiCompleteAssetUploadResponse = z.object({
+  assetId: z.string().uuid(),
+  status: z
+    .string()
+    .describe('processing until the adaptive-bitrate encode finishes, then active. The video plays in the meantime.'),
+  hlsStatus: z.string().describe('Where the encode is: pending, converting, ready, failed or skipped.')
+});
+export type TPublicApiCompleteAssetUploadResponse = z.infer<typeof ZPublicApiCompleteAssetUploadResponse>;
+
+export const PUBLIC_API_IMPORT_URL_MAX_LENGTH = 2048;
+
+export const ZPublicApiImportVideo = z.object({
+  url: z
+    .string()
+    .trim()
+    .min(1)
+    .max(PUBLIC_API_IMPORT_URL_MAX_LENGTH)
+    .url()
+    .refine((value) => /^https?:\/\//i.test(value), 'Use an http or https link')
+    .describe(
+      'A link that downloads the video without signing in, such as a Zoom link or a Google Drive file shared with Anyone with the link, including through its folder.'
+    ),
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .optional()
+    .describe("Shown in the media library. Defaults to the downloaded file's name.")
+});
+export type TPublicApiImportVideo = z.infer<typeof ZPublicApiImportVideo>;
+
+export const ZPublicApiImportVideoResponse = z.object({
+  assetId: z.string().uuid().describe('Reference this when attaching the asset to a lesson once it is ready.'),
+  title: z.string(),
+  status: z
+    .string()
+    .describe('processing while the video downloads and encodes, then active. A failed download removes the asset.'),
+  hlsStatus: z
+    .string()
+    .describe('none until the download finishes, then pending, converting, ready, failed or skipped.')
+});
+export type TPublicApiImportVideoResponse = z.infer<typeof ZPublicApiImportVideoResponse>;
 
 export const ZPublicApiAssetThumbnails = z.object({
   assetId: z.string().uuid(),

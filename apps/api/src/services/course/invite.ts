@@ -19,8 +19,10 @@ import type { TCourseInviteAcceptBundle, TCourseInviteListItem } from '@cio/db/q
 import {
   getOrganizationMemberIdByOrgAndProfile,
   listLiveStudentOrgInvitesForEmail,
+  listOpenStudentOrgInvitesForEmail,
   selectOrganizationInviteWithOrgByInviteId
 } from '@cio/db/queries/organization';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { getCourseIdsByCohortIds } from '@cio/db/queries/cohort/cohort';
 import {
   parseCohortIdsFromInviteMetadata,
@@ -61,7 +63,7 @@ import {
 } from '@cio/core/services/webhook/emit';
 import { getCourseTeachers } from '@cio/db/queries/course/people';
 import { getProfileById } from '@cio/db/queries/auth';
-import { buildEmailFromName, buildEmailBranding, type EmailBranding } from '@cio/email';
+import { buildEmailFromName, type EmailBranding } from '@cio/email';
 import { enqueueTransactionalEmail, enqueueTransactionalEmails } from '@api/services/jobs';
 import { getProfileByEmail, markUserAndProfileEmailVerified } from '@cio/db/queries/auth';
 import { generateSlug } from '@cio/utils/functions';
@@ -585,7 +587,8 @@ export async function resolveCourseInviteContext(courseId: string): Promise<TCou
 
   const courseTitle = course[0].title;
   const courseSlug = course[0].slug ?? (await ensureCourseSlug(course[0].id, courseTitle));
-  const branding = buildEmailBranding({
+  const branding = await buildOrgEmailBranding({
+    id: courseOrgData.orgId,
     name: courseOrgData.orgName,
     avatarUrl: courseOrgData.orgAvatarUrl,
     theme: courseOrgData.orgTheme
@@ -1052,13 +1055,20 @@ export async function enrollInCourse(
 
   const fulfilled = await buildFulfilledSummary(org.id, bindResult, [courseId]);
 
+  const branding = await buildOrgEmailBranding({
+    id: org.id,
+    name: org.name,
+    avatarUrl: org.avatarUrl,
+    theme: org.theme
+  });
+
   await sendStudentJoinEmails({
     courseId,
     courseName: title,
     orgName: org.name,
     organizationId: org.id,
     org: { siteName: org.siteName, customDomain: org.customDomain, isCustomDomainVerified: org.isCustomDomainVerified },
-    branding: buildEmailBranding({ name: org.name, avatarUrl: org.avatarUrl, theme: org.theme }),
+    branding,
     studentId: user.id,
     studentEmail: normalizedEmail,
     welcomeEmailMessage: courseMetadata?.welcomeEmailMessage
@@ -1187,8 +1197,9 @@ export async function getStudentInviteAuditTrail(courseId: string, inviteId: str
 }
 
 /**
- * Removes this course from a pending student's organization invite, following a replaced invite id to the live
- * invite for the same email. The invite keeps its other courses and cohorts and is revoked only when nothing is left.
+ * Removes this course from a pending student's organization invite, following a replaced invite id to the open
+ * invite (expired included) for the same email. The invite keeps its other courses and cohorts and is revoked
+ * only when nothing is left.
  */
 async function revokeCourseFromOrganizationInvite(courseId: string, inviteId: string, revokedByProfileId: string) {
   const orgId = await getOrgIdByCourseId(courseId);
@@ -1205,8 +1216,8 @@ async function revokeCourseFromOrganizationInvite(courseId: string, inviteId: st
     throw new AppError('This invitation was already accepted', ErrorCodes.CONFLICT, 409);
   }
 
-  const liveInvites = await listLiveStudentOrgInvitesForEmail(orgId, orgInvite.email);
-  const carriesCourse = liveInvites.some((invite) =>
+  const openInvites = await listOpenStudentOrgInvitesForEmail(orgId, orgInvite.email);
+  const carriesCourse = openInvites.some((invite) =>
     parseCourseIdsFromInviteMetadata(invite.metadata).includes(courseId)
   );
   if (carriesCourse) {
@@ -1584,6 +1595,13 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
   await ensureComplianceEnrollmentRecordsForProfiles([result.courseId], [user.id]);
 
   if (!result.alreadyJoined) {
+    const branding = await buildOrgEmailBranding({
+      id: result.organizationId,
+      name: result.orgName,
+      avatarUrl: result.orgAvatarUrl,
+      theme: result.orgTheme
+    });
+
     await sendStudentJoinEmails({
       courseId: result.courseId,
       courseName: result.courseName,
@@ -1594,11 +1612,7 @@ async function acceptStudentInviteWith(options: InviteAcceptOptions, user: TAuth
         customDomain: result.orgCustomDomain,
         isCustomDomainVerified: result.orgIsCustomDomainVerified
       },
-      branding: buildEmailBranding({
-        name: result.orgName,
-        avatarUrl: result.orgAvatarUrl,
-        theme: result.orgTheme
-      }),
+      branding,
       studentId: user.id,
       studentEmail: normalizedEmail,
       welcomeEmailMessage: result.welcomeEmailMessage

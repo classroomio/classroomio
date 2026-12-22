@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { MEDIA_UPLOAD_MAX_FILE_BYTES } from './constants';
 import {
+  THUMBNAIL_REGENERATE_ACCESS,
   getMediaUploadAcceptAttribute,
   getMediaUploadExtensions,
   getMediaUploadOverallProgress,
   getMediaUploadSummary,
-  getStorageUsagePercent,
+  getThumbnailRegenerateAccess,
   isMediaUploadInFlight,
   pickUploadsToStart,
   resolveMediaUpload,
-  resolveMediaUploadSizeLimits
+  resolveMediaUploadSizeLimits,
+  splitFilesByStorage
 } from './media-upload-utils';
 import type { MediaUploadItem } from './types';
 
@@ -186,14 +188,6 @@ describe('isMediaUploadInFlight', () => {
   });
 });
 
-describe('getStorageUsagePercent', () => {
-  it('returns the share of the limit that is used, capped at 100', () => {
-    expect(getStorageUsagePercent(5, 50)).toBe(10);
-    expect(getStorageUsagePercent(80, 50)).toBe(100);
-    expect(getStorageUsagePercent(0, 50)).toBe(0);
-  });
-});
-
 describe('getMediaUploadAcceptAttribute', () => {
   it('accepts only video types for videos', () => {
     const accept = getMediaUploadAcceptAttribute('video').split(',');
@@ -260,5 +254,51 @@ describe('getMediaUploadSummary', () => {
       key: 'media_manager.upload.summary.completed',
       values: { count: 3 }
     });
+  });
+});
+
+describe('splitFilesByStorage', () => {
+  const MEGABYTE = 1024 ** 2;
+  const fileOfSize = (name: string, bytes: number) => ({ name, size: bytes }) as File;
+
+  it('accepts files while they fit and refuses the ones that do not', () => {
+    const small = fileOfSize('small.pdf', 30 * MEGABYTE);
+    const large = fileOfSize('large.mp4', 80 * MEGABYTE);
+    const tiny = fileOfSize('tiny.pdf', 10 * MEGABYTE);
+
+    const result = splitFilesByStorage([small, large, tiny], { used: 50 * MEGABYTE, limit: 100 * MEGABYTE }, 0);
+
+    expect(result.accepted).toEqual([small, tiny]);
+    expect(result.overLimit).toEqual([large]);
+  });
+
+  it('counts uploads already in progress against the space left', () => {
+    const file = fileOfSize('lesson.mp4', 30 * MEGABYTE);
+
+    const result = splitFilesByStorage([file], { used: 50 * MEGABYTE, limit: 100 * MEGABYTE }, 25 * MEGABYTE);
+
+    expect(result.overLimit).toEqual([file]);
+  });
+
+  it('lets everything through on an unlimited plan or before usage has loaded', () => {
+    const file = fileOfSize('huge.mp4', 5000 * MEGABYTE);
+
+    expect(splitFilesByStorage([file], { used: 0, limit: null }, 0).accepted).toEqual([file]);
+    expect(splitFilesByStorage([file], undefined, 0).accepted).toEqual([file]);
+  });
+});
+
+describe('getThumbnailRegenerateAccess', () => {
+  it('hides regeneration for videos with no uploaded file, whatever the plan', () => {
+    expect(getThumbnailRegenerateAccess(false, true)).toBe(THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE);
+    expect(getThumbnailRegenerateAccess(false, false)).toBe(THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE);
+  });
+
+  it('locks regeneration behind an upgrade when the plan lacks it', () => {
+    expect(getThumbnailRegenerateAccess(true, false)).toBe(THUMBNAIL_REGENERATE_ACCESS.LOCKED);
+  });
+
+  it('offers regeneration for uploaded videos on plans that include it', () => {
+    expect(getThumbnailRegenerateAccess(true, true)).toBe(THUMBNAIL_REGENERATE_ACCESS.AVAILABLE);
   });
 });

@@ -245,6 +245,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PATCH /public-api/v1/organization': 'Update the organization',
   'GET /public-api/v1/organization/customization': 'Get the LMS customization',
   'PATCH /public-api/v1/organization/customization': 'Update the LMS customization',
+  'GET /public-api/v1/organization/transcription': 'Get transcription settings and minutes',
+  'PATCH /public-api/v1/organization/transcription': 'Turn transcription on or off',
   'GET /public-api/v1/organization/email-templates': 'List student email templates',
   'GET /public-api/v1/organization/email-templates/{emailId}/{locale}': 'Get a student email template',
   'PUT /public-api/v1/organization/email-templates/{emailId}/{locale}': 'Save a student email template',
@@ -258,6 +260,9 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
   'POST /public-api/v1/organization/domain/custom/refresh': 'Refresh custom domain status',
   'DELETE /public-api/v1/organization/domain/custom': 'Remove the custom domain',
+  'GET /public-api/v1/organization/academies': 'List organizations in the account',
+  'POST /public-api/v1/organization/academies': 'Create an organization',
+  'DELETE /public-api/v1/organization/academies/{academyId}': 'Delete an organization',
   'GET /public-api/v1/courses': 'List courses',
   'POST /public-api/v1/courses': 'Create a course',
   'GET /public-api/v1/courses/{courseId}': 'Get a course',
@@ -336,6 +341,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/course-templates': 'List course templates',
   'GET /public-api/v1/course-templates/{templateId}': 'Get a course template',
   'POST /public-api/v1/course-templates/{templateId}/courses': 'Create a course from a template',
+  'PUT /public-api/v1/course-templates/{templateId}/sharing': 'Share a template with the account',
+  'POST /public-api/v1/course-templates/{templateId}/push-updates': 'Push template updates to its copies',
   'POST /public-api/v1/courses/{courseId}/template': 'Save a course as a template',
   'GET /public-api/v1/courses/{courseId}/submissions': 'List course submissions',
   'GET /public-api/v1/courses/{courseId}/submissions/{submissionId}': 'Get a submission',
@@ -364,10 +371,13 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/assets/{assetId}': 'Get a library asset',
   'PATCH /public-api/v1/assets/{assetId}': 'Update a library asset',
   'DELETE /public-api/v1/assets/{assetId}': 'Delete a library asset',
+  'POST /public-api/v1/assets/{assetId}/complete': 'Complete a video upload',
+  'POST /public-api/v1/assets/import': 'Import a video from a link',
   'POST /public-api/v1/assets/images': 'Reserve an image upload',
   'POST /public-api/v1/assets/documents': 'Reserve a document upload',
   'GET /public-api/v1/assets/{assetId}/thumbnails': 'Get video thumbnails',
   'POST /public-api/v1/assets/{assetId}/thumbnails/regenerate': 'Regenerate video thumbnails',
+  'POST /public-api/v1/assets/{assetId}/transcribe': 'Transcribe a video',
   'PUT /public-api/v1/assets/{assetId}/thumbnail': 'Set the video thumbnail',
   'GET /public-api/v1/cohorts': 'List cohorts',
   'POST /public-api/v1/cohorts': 'Create a cohort',
@@ -474,12 +484,21 @@ const OPERATION_TAGS = [
     description: 'Create tag groups and tags. Set them on a course with tagIds or addTagIds on the course update.'
   },
   {
+    name: 'Organization Academies',
+    description:
+      "List, create and delete the organizations of the account. Only the primary organization's key may call these, and the key creator must be an admin of it."
+  },
+  {
     name: 'Organization Domain',
     description: 'Manage where your site is served: its subdomain, favicon and custom domain.'
   },
   {
     name: 'Organization Customization',
     description: 'Turn LMS features on or off for students, and set the dashboard banner and login background.'
+  },
+  {
+    name: 'Organization Transcription',
+    description: 'Turn video transcription on or off, and read the transcription minutes the account has left.'
   },
   { name: 'Courses', description: 'Create, update, delete, and clone courses.' },
   { name: 'Course Structure', description: 'Export, read, and sync a course structure snapshot.' },

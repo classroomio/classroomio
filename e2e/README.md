@@ -21,7 +21,7 @@ These ship in the app shell or shared UI and do not require call-site props.
 | `auth-login-password` | Login password input |
 | `auth-login-submit` | Login submit button |
 | `org-nav-{path}` | Org sidebar links (derived from route path, e.g. `org-nav-courses`) |
-| `org-switcher-trigger` | Org / workspace switcher |
+| `org-switcher-trigger` | Organization switcher |
 | `app-sidebar-trigger` | Toggle sidebar: collapse or expand it on desktop, open or close the sheet below 768px (Cmd/Ctrl+B does the same outside text fields) |
 | `app-notifications-trigger` | Header notifications |
 | `app-user-menu-trigger` | Footer profile menu |
@@ -72,7 +72,7 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `media-link-input-{youtube\|vimeo\|embed}` | Links box on the **YouTube**, **Vimeo** or **Embed link** tab of the **Add media** dialog |
 | `media-link-add-{youtube\|vimeo\|embed}` | **Add video** button on that tab |
 | `media-vimeo-domain-hint` | Line on the **Vimeo** tab with the site's domain to copy into Vimeo's privacy settings |
-| `media-storage-bar` | Internal storage bar under the type list in the **Add media** dialog |
+| `media-storage-bar` | Internal storage bar under the type list in the **Add media** dialog; absent when the plan has no storage or unlimited storage |
 | `media-upload-list` | List of files in the **Add media** dialog and the minimized uploader |
 | `media-upload-tray` | Minimized media uploader (bottom-right, every `(app)` route) |
 | `media-upload-tray-title` | Minimized uploader status line |

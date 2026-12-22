@@ -128,6 +128,11 @@ export const ZPublicApiCourseResponse = z.object({
   isTemplate: z.boolean(),
   templateId: z.string().uuid().nullable(),
   publicForAll: z.boolean(),
+  templateShareScope: z
+    .enum(['ORGANIZATION', 'ACCOUNT'])
+    .describe(
+      'ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can'
+    ),
   seedKey: z.string().nullable(),
   createdVia: z
     .enum(CREATED_VIA_VALUES)

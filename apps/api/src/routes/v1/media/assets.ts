@@ -4,14 +4,19 @@ import {
   ZPublicApiAssetThumbnails,
   ZPublicApiAssetsQuery,
   ZPublicApiAssetUploadResponse,
+  ZPublicApiCompleteAssetUploadResponse,
   ZPublicApiCreateAsset,
   ZPublicApiCreateDocumentUpload,
+  ZPublicApiImportVideo,
+  ZPublicApiImportVideoResponse,
   ZPublicApiRegenerateThumbnailsResponse,
   ZPublicApiSelectAssetThumbnail,
+  ZPublicApiTranscribeAssetResponse,
   ZPublicApiUpdateAsset
 } from '@cio/utils/validation/public-api';
 
 import {
+  completePublicApiVideoUploadService,
   createPublicApiAssetUploadService,
   createPublicApiDocumentUploadService,
   deletePublicApiAssetService,
@@ -24,6 +29,8 @@ import {
   regeneratePublicApiAssetThumbnailsService,
   selectPublicApiAssetThumbnailService
 } from '@api/services/v1/media/thumbnails';
+import { transcribePublicApiAssetService } from '@api/services/v1/media/transcription';
+import { importPublicApiVideoService } from '@api/services/v1/media/import';
 
 import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
@@ -32,10 +39,13 @@ import { MEDIA_ADMIN_RULE, MEDIA_TEAM_RULE, MEDIA_WRITE_RULE } from './docs';
 import { errorResponses, itemResponse, jsonResponse, paginatedResponse } from '@api/utils/openapi/responses';
 
 const AssetUploadResponse = itemResponse(ZPublicApiAssetUploadResponse);
+const CompleteAssetUploadResponse = itemResponse(ZPublicApiCompleteAssetUploadResponse);
 const AssetThumbnailsResponse = itemResponse(ZPublicApiAssetThumbnails);
+const TranscribeAssetResponse = itemResponse(ZPublicApiTranscribeAssetResponse);
 const RegenerateThumbnailsResponse = itemResponse(ZPublicApiRegenerateThumbnailsResponse);
 const AssetResponse = itemResponse(ZPublicApiAsset);
 const ASSET_NOT_FOUND = { description: 'No asset with this id in the organization' };
+const ImportVideoResponse = itemResponse(ZPublicApiImportVideoResponse);
 
 export const v1AssetsRouter = new Hono()
   .get(
@@ -73,7 +83,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the upload limit' }
       }
     }),
@@ -92,6 +105,75 @@ export const v1AssetsRouter = new Hono()
     }
   )
   .post(
+    '/import',
+    describeRoute({
+      description: `Download a video from a link that needs no sign-in into the media library, in the background; ${MEDIA_WRITE_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        202: jsonResponse('Link checked and download queued', ImportVideoResponse),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
+        413: { description: 'The linked file exceeds the maximum video file size' },
+        422: {
+          description: 'The link is not allowed, cannot be downloaded without signing in, or does not point to a video'
+        },
+        429: { description: 'The organization already has the maximum number of imports running' },
+        503: { description: 'The background job queue is unavailable' }
+      }
+    }),
+    validator('json', ZPublicApiImportVideo),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const payload = c.req.valid('json');
+        const result = await importPublicApiVideoService(orgId, actorId, payload);
+
+        return c.json({ success: true, data: result }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to import the video');
+      }
+    }
+  )
+  .post(
+    '/:assetId/complete',
+    describeRoute({
+      description: `Mark a reserved video uploaded for streaming and the media library. Safe to repeat if processing could not be queued; ${MEDIA_WRITE_RULE}.`,
+      tags: ['Public API Assets'],
+      responses: {
+        200: jsonResponse('Upload completed and processing queued', CompleteAssetUploadResponse),
+        400: { description: 'The asset is not an uploaded video' },
+        401: errorResponses.unauthorized,
+        403: { description: 'Automation key is missing the media:write scope' },
+        404: { description: 'No asset with this id in the organization' },
+        409: { description: 'No file has been uploaded to the asset yet, or the video is still being imported' },
+        413: { description: 'The uploaded file exceeds the upload limit' },
+        503: {
+          description:
+            'The upload was recorded but media processing or the encode could not be queued; call complete again with the same assetId'
+        }
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await completePublicApiVideoUploadService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param').assetId
+        );
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to complete the video upload');
+      }
+    }
+  )
+  .post(
     '/documents',
     describeRoute({
       description: `Reserve a document for a document block and get a URL to upload its bytes to; ${MEDIA_WRITE_RULE}.`,
@@ -103,7 +185,10 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description:
+            "Automation key is missing the media:write scope, or the organization has reached its plan's storage limit (STORAGE_LIMIT_REACHED)"
+        },
         413: { description: 'Declared byteSize exceeds the document limit' }
       }
     }),
@@ -148,7 +233,7 @@ export const v1AssetsRouter = new Hono()
   .post(
     '/:assetId/thumbnails/regenerate',
     describeRoute({
-      description: `Cut new thumbnail frames from an uploaded video, in the background; ${MEDIA_WRITE_RULE}.`,
+      description: `Cut new thumbnail frames from an uploaded video, in the background, on Growth plans and above; ${MEDIA_WRITE_RULE}.`,
       tags: ['Public API Assets'],
       responses: {
         202: jsonResponse(
@@ -157,7 +242,9 @@ export const v1AssetsRouter = new Hono()
         ),
         400: errorResponses.badRequest,
         401: errorResponses.unauthorized,
-        403: { description: 'Automation key is missing the media:write scope' },
+        403: {
+          description: 'Automation key is missing the media:write scope, or UPGRADE_REQUIRED: the plan is below Growth'
+        },
         404: { description: 'No video with this id in the organization' },
         409: { description: 'A media job is already running for this video' }
       }
@@ -174,6 +261,44 @@ export const v1AssetsRouter = new Hono()
         return c.json({ success: true, data: result }, 202);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to regenerate the video thumbnails');
+      }
+    }
+  )
+  .post(
+    '/:assetId/transcribe',
+    describeRoute({
+      description:
+        'Transcribe a video in the background, using transcription minutes each time; the key creator must be an org admin or tutor.',
+      tags: ['Public API Assets'],
+      responses: {
+        202: jsonResponse('Transcription queued: read the asset again once the job is done', TranscribeAssetResponse),
+        400: { description: 'The asset is not a video that can be transcribed' },
+        401: errorResponses.unauthorized,
+        402: {
+          description:
+            'TRANSCRIPTION_MINUTES_EXHAUSTED: the account has fewer minutes left than the video needs. Buy more in the dashboard'
+        },
+        403: {
+          description:
+            'Missing the media:write scope, the key creator is not an org admin or tutor, or TRANSCRIPTION_DISABLED: transcription is off'
+        },
+        404: { description: 'No video with this id in the organization' },
+        409: { description: 'A media job is already running for this video' },
+        503: { description: 'Transcription is not configured on this server' }
+      }
+    }),
+    validator('param', ZPublicApiAssetParam),
+    async (c) => {
+      try {
+        const result = await transcribePublicApiAssetService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param').assetId
+        );
+
+        return c.json({ success: true, data: result }, 202);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to start the transcription');
       }
     }
   )

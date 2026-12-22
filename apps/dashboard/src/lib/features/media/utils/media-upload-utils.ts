@@ -4,6 +4,7 @@ import {
   getFileUploadAcceptAttribute,
   resolveFileUploadMimeType
 } from '@cio/utils/file-upload';
+import type { ResourceUsage } from '@cio/utils/plans';
 
 import {
   MEDIA_UPLOAD_IMAGE_TYPES,
@@ -108,13 +109,6 @@ export function isMediaUploadInFlight(item: MediaUploadItem): boolean {
   return item.status === 'queued' || isMediaUploadActive(item);
 }
 
-/** How much of the storage limit is used, from 0 to 100. */
-export function getStorageUsagePercent(usedBytes: number, limitBytes: number): number {
-  if (limitBytes <= 0) return 0;
-
-  return Math.min((Math.max(usedBytes, 0) / limitBytes) * 100, 100);
-}
-
 /** Average progress across every listed file, from 0 to 100. Reaches 100 only once every file is done. */
 export function getMediaUploadOverallProgress(items: MediaUploadItem[]): number {
   if (items.length === 0) return 0;
@@ -160,4 +154,55 @@ export function pickUploadsToStart(
   }
 
   return picked;
+}
+
+/**
+ * Splits picked files into those that fit in the organization's remaining storage and those that do not, counting
+ * files already queued or uploading against the space left. An unlimited plan or missing usage lets every file through.
+ */
+export function splitFilesByStorage(
+  files: File[],
+  storageUsage: ResourceUsage | undefined,
+  pendingBytes: number
+): { accepted: File[]; overLimit: File[] } {
+  if (!storageUsage || storageUsage.limit === null) return { accepted: files, overLimit: [] };
+
+  let remainingBytes = storageUsage.limit - storageUsage.used - pendingBytes;
+  const accepted: File[] = [];
+  const overLimit: File[] = [];
+
+  for (const file of files) {
+    if (file.size > remainingBytes) {
+      overLimit.push(file);
+      continue;
+    }
+
+    remainingBytes -= file.size;
+    accepted.push(file);
+  }
+
+  return { accepted, overLimit };
+}
+
+export const THUMBNAIL_REGENERATE_ACCESS = {
+  UNAVAILABLE: 'unavailable',
+  LOCKED: 'locked',
+  AVAILABLE: 'available'
+} as const;
+
+export type ThumbnailRegenerateAccess = (typeof THUMBNAIL_REGENERATE_ACCESS)[keyof typeof THUMBNAIL_REGENERATE_ACCESS];
+
+/**
+ * How the Manage thumbnails dialog offers regeneration: unavailable for videos with no uploaded file to cut frames
+ * from, locked behind an upgrade when the plan lacks the feature, otherwise available.
+ */
+export function getThumbnailRegenerateAccess(
+  hasSourceFile: boolean,
+  planAllowsRegeneration: boolean
+): ThumbnailRegenerateAccess {
+  if (!hasSourceFile) return THUMBNAIL_REGENERATE_ACCESS.UNAVAILABLE;
+
+  if (!planAllowsRegeneration) return THUMBNAIL_REGENERATE_ACCESS.LOCKED;
+
+  return THUMBNAIL_REGENERATE_ACCESS.AVAILABLE;
 }

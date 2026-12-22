@@ -256,6 +256,10 @@ export default defineConfig({
                 root: '/build-courses/add-or-upload-a-video'
               },
               {
+                label: 'Turn on video transcription and buy minutes',
+                root: '/build-courses/turn-on-video-transcription-and-buy-minutes'
+              },
+              {
                 label: 'Add slides and presentations',
                 root: '/build-courses/add-slides-and-presentations'
               },

@@ -37,9 +37,14 @@
     "format": "prettier --write .",
     "dev:media-hls": "tsx watch src/workers/media-hls.ts",
     "start:media-hls": "node dist/workers/media-hls.js",
+    "dev:media-import": "tsx watch src/workers/media-import.ts",
+    "start:media-import": "node dist/workers/media-import.js",
+    "dev:storage-cleanup": "tsx watch src/workers/storage-cleanup.ts",
+    "start:storage-cleanup": "node dist/workers/storage-cleanup.js",
     "dev:youtube-captions": "tsx watch src/workers/youtube-captions.ts",
     "start:youtube-captions": "node dist/workers/youtube-captions.js",
-    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js"
+    "backfill:hls-retry": "node dist/scripts/backfill-hls-retry.js",
+    "reconcile:reaped-media-jobs": "node dist/scripts/reconcile-reaped-media-jobs.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.388.0",
@@ -51,10 +56,10 @@
     "@cio/email": "workspace:*",
     "@cio/jobs": "workspace:*",
     "@cio/utils": "workspace:*",
+    "@sentry/node": "^10.53.1",
     "bullmq": "^5.76.5",
     "dotenv": "^16.3.1",
     "ioredis": "^5.4.1",
-    "openai": "^6.36.0",
     "yauzl": "3.4.0"
   },
   "devDependencies": {

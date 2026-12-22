@@ -27,7 +27,7 @@ steps below mirror it.
   proxy terminates HTTPS and issues the certificate.
 - An **SMTP provider** for signup verification, password reset, and invite emails. See
   [Configuration → Email (SMTP)](/self-hosted/configuration/email).
-- *Optional:* an **OpenAI API key** (transcription + AI course generation) and Google OAuth / Unsplash
+- *Optional:* an **AssemblyAI API key** (uploaded-video transcription), an **OpenAI API key** (AI course generation) and Google OAuth / Unsplash
   keys. See [Configuration → Integrations](/self-hosted/configuration/integrations).
 
 :::note[Two secrets to generate first]
@@ -189,8 +189,11 @@ SCORM packages are served from a separate content hostname. Add one DNS **A reco
 `content.yourdomain.com`, add it as a Dokploy domain routed to the `api` service, and set
 `SCORM_CONTENT_ORIGIN=https://content.yourdomain.com` plus `ACTIVITY_SIGNING_SECRET`
 (`openssl rand -hex 32`). `OBJECT_STORAGE_BUCKET_SCORM` defaults to `scorm`;
-`UPLOAD_MAX_SCORM_MB` defaults to 500 (set the same value wherever the API and dashboard read
-env). Without `SCORM_CONTENT_ORIGIN` the feature stays off. See
+`UPLOAD_MAX_SCORM_MB` defaults to 500. Set the same value on the `api`, `dashboard` and `jobs`
+services, and set `UPLOAD_MAX_VIDEO_MB` (default 1024) on `api`, `dashboard` and `jobs` too: the
+jobs worker enforces both limits, for SCORM packages and for videos imported from a link. See
+[Upload file size limits](/self-hosted/configuration/storage#upload-file-size-limits). Without
+`SCORM_CONTENT_ORIGIN` the feature stays off. See
 [SCORM packages](/self-hosted/scorm).
 
 :::warning[The storage volume is your durability boundary]

@@ -1,6 +1,9 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { describe, expect, it } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ORG_ANALYTICS_TOOLS } from '@cio/utils/constants/analytics-pages';
 import { ClassroomIoApiClient } from './api-client';
@@ -48,6 +51,31 @@ describe('createMcpServer', () => {
     expect(result.isError).toBe(true);
     expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toEqual({
       error: 'Student limit reached',
+      code: 'UPGRADE_REQUIRED',
+      status: 403
+    });
+  });
+
+  it.each([
+    ['invite_team_members', { emails: ['new@example.com'], roleId: 2 }],
+    ['update_team_member', { memberId: 7, roleId: 1 }]
+  ])('returns the team-member limit from %s as an upgrade error', async (name, args) => {
+    const refuse = async () =>
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: 'This organization has reached its 2-member team limit',
+          code: 'UPGRADE_REQUIRED'
+        }),
+        { status: 403 }
+      );
+    const client = await connect({ includeLocalFileTools: false }, refuse);
+
+    const result = await client.callTool({ name, arguments: args });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toEqual({
+      error: 'This organization has reached its 2-member team limit',
       code: 'UPGRADE_REQUIRED',
       status: 403
     });
@@ -138,6 +166,137 @@ describe('createMcpServer', () => {
     expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
       url: 'https://media.example.com/a.png'
     });
+  });
+
+  it('serves complete_video_upload remotely and posts to the asset completion endpoint', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const requests: { url: string; method?: string }[] = [];
+    const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), method: init?.method });
+      const data = { assetId, status: 'processing', hlsStatus: 'pending' };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+
+    const result = await client.callTool({ name: 'complete_video_upload', arguments: { assetId } });
+
+    expect(result.isError).toBeFalsy();
+    expect(requests).toEqual([
+      { url: `https://api.example.com/public-api/v1/assets/${assetId}/complete`, method: 'POST' }
+    ]);
+  });
+
+  it('uploads a local video and completes it so it is processed without a lesson', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const calls: string[] = [];
+    const api = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(`${init?.method} ${url}`);
+      const data = url.endsWith('/complete')
+        ? { assetId, status: 'processing', hlsStatus: 'pending' }
+        : { assetId, uploadUrl: 'https://storage.example.com/upload', expiresAt: '2026-11-26T00:00:00Z' };
+
+      return new Response(JSON.stringify({ success: true, data }), { status: url.endsWith('/complete') ? 200 : 201 });
+    };
+    const storage = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${init?.method} ${String(input)}`);
+
+      return new Response(null, { status: 200 });
+    });
+    vi.stubGlobal('fetch', storage);
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+
+      expect(result.isError).toBeFalsy();
+      expect(calls).toEqual([
+        'POST https://api.example.com/public-api/v1/assets',
+        'PUT https://storage.example.com/upload',
+        `POST https://api.example.com/public-api/v1/assets/${assetId}/complete`
+      ]);
+      expect(JSON.parse((result.content as { text: string }[])[0]!.text)).toMatchObject({
+        assetId,
+        status: 'processing',
+        hlsStatus: 'pending'
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('returns the assetId when an uploaded video cannot be completed, so it is not uploaded twice', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const api = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/complete')
+        ? new Response(JSON.stringify({ success: false, error: 'Unavailable' }), { status: 503 })
+        : new Response(
+            JSON.stringify({ success: true, data: { assetId, uploadUrl: 'https://storage.example.com/upload' } }),
+            { status: 201 }
+          );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+      const [content] = result.content as { text: string }[];
+
+      expect(result.isError).toBe(true);
+      expect(content!.text).toContain(assetId);
+      expect(content!.text).toContain('complete_video_upload');
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('still returns the uploaded asset when processing could not be queued yet', async () => {
+    const assetId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const directory = await mkdtemp(join(tmpdir(), 'cio-mcp-video-'));
+    const filePath = join(directory, 'welcome.mp4');
+    await writeFile(filePath, Buffer.from('fake-video-bytes'));
+    const api = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/complete')
+        ? new Response(
+            JSON.stringify({
+              success: false,
+              error: 'The video was uploaded, but its media processing could not be queued.',
+              code: 'MEDIA_PROCESSING_NOT_QUEUED'
+            }),
+            { status: 503 }
+          )
+        : new Response(
+            JSON.stringify({ success: true, data: { assetId, uploadUrl: 'https://storage.example.com/upload' } }),
+            { status: 201 }
+          );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 }))
+    );
+
+    try {
+      const client = await connect({ includeLocalFileTools: true }, api as typeof fetch);
+      const result = await client.callTool({ name: 'upload_video', arguments: { filePath } });
+      const [content] = result.content as { text: string }[];
+
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse(content!.text)).toMatchObject({ assetId, processingQueued: false });
+      expect(content!.text).toContain('complete_video_upload');
+    } finally {
+      vi.unstubAllGlobals();
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   it('reads, regenerates and sets video thumbnails through the asset thumbnail endpoints', async () => {
@@ -275,6 +434,51 @@ describe('createMcpServer', () => {
       );
     }
   );
+});
+
+describe('academy tools', () => {
+  it('registers list, create and delete, and marks delete as destructive', async () => {
+    const { tools } = await (await connect({ includeLocalFileTools: false })).listTools();
+    const byName = (name: string) => tools.find((candidate) => candidate.name === name);
+
+    expect(byName('list_academies')?.annotations).toMatchObject({ readOnlyHint: true });
+    expect(byName('create_academy')?.inputSchema.required).toEqual(expect.arrayContaining(['name', 'siteName']));
+    expect(byName('delete_academy')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+  });
+
+  it('calls the academies endpoints and returns a limit error with its code', async () => {
+    const calls: { method?: string; url: string; body?: string }[] = [];
+    const respond = async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ method: init?.method, url: String(url), body: init?.body as string | undefined });
+      if (init?.method === 'POST') {
+        return new Response(JSON.stringify({ success: false, error: 'Limit', code: 'ORGANIZATION_LIMIT_REACHED' }), {
+          status: 409
+        });
+      }
+      return new Response(JSON.stringify({ success: true, data: {} }), { status: 200 });
+    };
+    const client = await connect({ includeLocalFileTools: false }, respond as typeof fetch);
+    const academyId = '2f1d0b8e-1c1c-4b6e-9a0a-5d0f6f0f6f0f';
+
+    await client.callTool({ name: 'list_academies', arguments: {} });
+    await client.callTool({ name: 'delete_academy', arguments: { academyId } });
+    const created = await client.callTool({
+      name: 'create_academy',
+      arguments: { name: 'Second Academy', siteName: 'second' }
+    });
+
+    expect(calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
+      'GET /public-api/v1/organization/academies',
+      `DELETE /public-api/v1/organization/academies/${academyId}`,
+      'POST /public-api/v1/organization/academies'
+    ]);
+    expect(JSON.parse(calls[2]!.body!)).toEqual({ name: 'Second Academy', siteName: 'second' });
+    expect(created.isError).toBe(true);
+    expect(JSON.parse((created.content as { text: string }[])[0]!.text)).toMatchObject({
+      code: 'ORGANIZATION_LIMIT_REACHED',
+      status: 409
+    });
+  });
 });
 
 describe('course tools', () => {

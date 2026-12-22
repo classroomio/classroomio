@@ -76,9 +76,6 @@ export const ADD_MEDIA_KIND_ICONS: Record<MediaUploadKind, Component> = {
   scorm: PackageIcon
 };
 
-export const ADD_MEDIA_STORAGE_LIMIT_GB = 50;
-export const ADD_MEDIA_STORAGE_LIMIT_BYTES = ADD_MEDIA_STORAGE_LIMIT_GB * 1024 * 1024 * 1024;
-
 export const ADD_MEDIA_VIDEO_TABS: { value: AddMediaVideoTab; title: string; icon: Component; iconClass: string }[] = [
   {
     value: 'upload',
