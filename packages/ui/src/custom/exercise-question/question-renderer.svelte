@@ -26,6 +26,7 @@
   import { dedupe } from '@cio/utils';
   import NumberBadge from '$src/base/number-badge/number-badge.svelte';
   import QuestionTitle from './question-title.svelte';
+  import { EmptyTimeSlot } from '../empty-time-slot';
   import { YoutubeLinkForm } from '../youtube-link-form';
   import { ImageLightbox, ZoomableHtmlContent, ZoomableImage, type LightboxImage } from '../image-lightbox';
   import { getQuestionLightboxLabels } from './lightbox-labels';
@@ -50,6 +51,8 @@
     exerciseTitle?: string;
     /** Muted text at the end of the title row in non-edit modes, such as the time spent on the question. */
     meta?: string;
+    /** Shows an empty time slot with this explanation when there is no `meta`. */
+    emptyTimeHint?: string;
   }
 
   let {
@@ -62,7 +65,8 @@
     questionNumberActive = true,
     titleError = null,
     exerciseTitle = '',
-    meta
+    meta,
+    emptyTimeHint
   }: Props = $props();
 
   const Renderer = $derived(getExerciseQuestionRenderer(contract.question.questionType, contract.mode));
@@ -487,7 +491,7 @@
 
   {#if contract.mode !== 'edit'}
     <div class="ui:mb-4 ui:space-y-3">
-      {#if questionNumber !== undefined || meta}
+      {#if questionNumber !== undefined || meta || emptyTimeHint}
         <div class="ui:flex ui:items-center ui:gap-2">
           {#if questionNumber !== undefined}
             <NumberBadge number={questionNumber} active={questionNumberActive} />
@@ -497,6 +501,8 @@
           {/if}
           {#if meta}
             <span class="ui:ml-auto ui:shrink-0 ui:text-sm ui:text-muted-foreground ui:tabular-nums">{meta}</span>
+          {:else if emptyTimeHint}
+            <EmptyTimeSlot hint={emptyTimeHint} class="ui:ml-auto" testId="question-empty-time" />
           {/if}
         </div>
       {:else if contract.question.title.trim().length > 0}

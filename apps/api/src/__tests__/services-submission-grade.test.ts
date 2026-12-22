@@ -51,7 +51,11 @@ import { getProfileByGroupMemberId } from '@cio/db/queries/course/people';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression';
 import { evaluateCourseCertification } from '@api/services/course/completion';
-import { updateSubmissionGradesBatch, updateSubmissionService } from '@api/services/submission/submission';
+import {
+  listSubmissionsForGrading,
+  updateSubmissionGradesBatch,
+  updateSubmissionService
+} from '@api/services/submission/submission';
 
 const COURSE_ID = 'course-1';
 const SUBMISSION_ID = 'submission-1';
@@ -136,5 +140,36 @@ describe('certificate check after grading', () => {
       'course.submission.status_changed',
       expect.anything()
     );
+  });
+});
+
+describe('listSubmissionsForGrading', () => {
+  it('returns question times and what decides whether the exercise is timed', async () => {
+    vi.mocked(getSubmissionsForGrading).mockResolvedValue([
+      {
+        ...(submissionRow('completed') as object),
+        createdAt: '2026-12-01T10:00:00.000Z',
+        exercise: {
+          id: 'exercise-1',
+          title: 'Quiz',
+          sectionDisplayMode: 'all_questions',
+          questions: [
+            { id: 1, questionTypeId: 1, exerciseSectionId: 'section-1' },
+            { id: 2, questionTypeId: 1, exerciseSectionId: null }
+          ]
+        },
+        answers: [
+          { questionId: 1, timeSpentSeconds: 48 },
+          { questionId: 2, timeSpentSeconds: null }
+        ]
+      }
+    ] as never);
+
+    const { submissionIdData } = await listSubmissionsForGrading(COURSE_ID);
+    const data = submissionIdData[SUBMISSION_ID];
+
+    expect(data.sectionDisplayMode).toBe('all_questions');
+    expect(data.questions.map((question: any) => question.exerciseSectionId)).toEqual(['section-1', null]);
+    expect(data.questionAnswers.map((answer: any) => answer.timeSpentSeconds)).toEqual([48, null]);
   });
 });

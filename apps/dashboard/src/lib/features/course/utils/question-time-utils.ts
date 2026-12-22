@@ -4,6 +4,8 @@ import { QUESTION_TIME_MIN_STUDENTS } from '@cio/utils/constants/question-time';
 import { STATUS } from '$features/course/components/exercise/constants';
 import { formatDuration } from './duration-utils';
 
+export const QUESTION_TIME_COACH_MARK_KEY = 'classroomio:question-time-coach-mark-seen';
+
 export type QuestionTimeSubmission = {
   id: string;
   statusId: number;
@@ -13,6 +15,8 @@ export type QuestionTimeSubmission = {
   groupmember: { profile: { id: string } } | null;
   answers: Array<{ questionId: number | string; timeSpentSeconds?: number | null }>;
 };
+
+export type QuestionTimeSummary = { timedCount: number; medianSeconds: number | null };
 
 /**
  * True when a saved exercise checkpoint came from another tab or instance after the one this instance loaded or last
@@ -84,10 +88,10 @@ export function bestGradedAttempts(submissions: QuestionTimeSubmission[]): Quest
 }
 
 /**
- * Median recorded seconds per question id, read from each student's best graded attempt. A question is left out until
- * at least `QUESTION_TIME_MIN_STUDENTS` students have a recorded time for it.
+ * Timed student count and median recorded seconds per question id, read from each student's best graded attempt. The
+ * median is null until at least `QUESTION_TIME_MIN_STUDENTS` students have a recorded time for the question.
  */
-export function medianQuestionTimes(submissions: QuestionTimeSubmission[]): Map<string, number> {
+export function summarizeQuestionTimes(submissions: QuestionTimeSubmission[]): Map<string, QuestionTimeSummary> {
   const timesByQuestionId = new Map<string, number[]>();
 
   for (const submission of bestGradedAttempts(submissions)) {
@@ -101,11 +105,11 @@ export function medianQuestionTimes(submissions: QuestionTimeSubmission[]): Map<
     }
   }
 
-  const medianByQuestionId = new Map<string, number>();
+  const summaryByQuestionId = new Map<string, QuestionTimeSummary>();
   for (const [questionId, times] of timesByQuestionId) {
     const medianSeconds = times.length >= QUESTION_TIME_MIN_STUDENTS ? median(times) : null;
-    if (medianSeconds !== null) medianByQuestionId.set(questionId, medianSeconds);
+    summaryByQuestionId.set(questionId, { timedCount: times.length, medianSeconds });
   }
 
-  return medianByQuestionId;
+  return summaryByQuestionId;
 }

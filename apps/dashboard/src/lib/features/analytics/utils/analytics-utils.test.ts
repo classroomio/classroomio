@@ -48,6 +48,7 @@ import {
   percentOf,
   pivotStudentExercises,
   questionHint,
+  hardestQuestionEmptyTime,
   hardestQuestionMedianTime,
   rangeOptions,
   scopeEmptyState,
@@ -1084,6 +1085,17 @@ describe('analytics-utils', () => {
       expect(hardestQuestionMedianTime(170.5, 12)).toBe('2m 51s');
       expect(hardestQuestionMedianTime(9, 4)).toBeUndefined();
       expect(hardestQuestionMedianTime(null, 0)).toBeUndefined();
+
+      expect(hardestQuestionEmptyTime(undefined, 2, mockTranslate)).toEqual({
+        label: 'analytics.question_hint.empty_time_label',
+        hint: 'analytics.question_hint.empty_time_hint:required=5:timed=2'
+      });
+      expect(hardestQuestionEmptyTime('Credits', 0, mockTranslate)).toEqual({
+        label: 'analytics.question_hint.with_empty_time_label:hint=Credits',
+        hint: 'analytics.question_hint.empty_time_hint:required=5:timed=0'
+      });
+      expect(hardestQuestionEmptyTime('Credits', 5, mockTranslate)).toBeUndefined();
+      expect(hardestQuestionEmptyTime('Credits', null, mockTranslate)).toBeUndefined();
 
       expect(latestScore(resultOf([{ best_score_pct__value: 60 }, { best_score_pct__value: null }]))).toBe(60);
 

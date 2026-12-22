@@ -4133,7 +4133,6 @@
               "complete_section": "Bölümü tamamla",
               "show_more": "Daha fazlasını göster",
               "show_less": "Daha az göster",
-              "time_tracking_notice": "Öğretmeninizin bu alıştırmayı geliştirebilmesi için her soruda ne kadar zaman harcadığınızı kaydediyoruz. Notunuzu asla etkilemez.",
               "foreign_draft_warning": "Bu alıştırma başka bir sekmede de açık, bu yüzden bu sekme ilerlemenizi kaydetmiyor. Diğer sekmeden devam etmek için yeniden yükleyin veya kaydetmeyi burada devralın.",
               "take_over_draft": "Devral"
             },
@@ -4147,12 +4146,16 @@
                 "other": "Diğer",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Medyan {time}"
+                "median_time": "Medyan {time}",
+                "median_time_empty": "Medyan süre, {required} öğrencinin notlandırılmış en iyi denemesinde kayıtlı süre olduğunda burada görünür. Şu ana kadar: {timed}."
               },
               "individual": {
                 "heading": "Bireysel",
                 "answers": "Bireysel Yanıtlar",
                 "answers_for": "{name}'in yanıtları",
+                "time_coach_title": "🎉 Yeni! Harcanan süreyi takip edin",
+                "time_coach_description": "Artık bir öğrencinin bir soruda ne kadar zaman harcadığını görebilirsiniz. Bu, insanların hangi soruda en çok zaman harcadığını anlamak için analizlerde kullanışlıdır.",
+                "time_empty": "Bu soru için süre kaydedilmedi. Yeni denemelerde yanıtlanan soruların süresi burada görünür.",
                 "no": "Yanıt yok sağlandı",
                 "student_avatar": "Student",
                 "attempts_count": "{count} deneme",
@@ -4169,6 +4172,7 @@
                 "optional": "İsteğe bağlı"
               },
               "submissions": "Gönderimler",
+              "new_badge": "Yeni",
               "loading_submissions": "Lyükleniyor gönderimler...",
               "empty_title": "Henüz gönderim yok",
               "empty_description": "Öğrenciler bu alıştırmayı tamamladığında gönderimler burada görünecek."
@@ -4932,6 +4936,7 @@
           "early": "Early",
           "late": "Late",
           "total_grade": "Toplam not",
+          "time_spent": "Harcanan süre",
           "student": "Student",
           "status": "Status",
           "add_comment": "Yorum ekle",
@@ -8227,7 +8232,10 @@
       "context_and_answer": "{context} · en yaygın yanlış cevap: {answer}",
       "answer": "En yaygın yanlış cevap: {answer}",
       "with_median_time": "{hint} · medyan süre {time}",
-      "median_time": "Medyan süre {time}"
+      "median_time": "Medyan süre {time}",
+      "with_empty_time_label": "{hint} · medyan süre",
+      "empty_time_label": "Medyan süre",
+      "empty_time_hint": "Medyan süre, {required} öğrencinin notlandırılmış en iyi denemesinde kayıtlı süre olduğunda burada görünür. Şu ana kadar: {timed}. Hepsi aynı anda gösterilen soruların süresi ölçülmez."
     },
     "chips": {
       "label": "Bu kontrol paneli hakkında",

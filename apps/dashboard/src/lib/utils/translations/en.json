@@ -4291,7 +4291,6 @@
               "back": "Back",
               "begin_section": "Start section",
               "complete_section": "Complete section",
-              "time_tracking_notice": "We record how long you spend on each question so your teacher can improve this exercise. It never affects your grade.",
               "foreign_draft_warning": "This exercise is also open in another tab, so this tab is not saving your progress. Reload to continue from the other tab, or take over saving here.",
               "take_over_draft": "Take over"
             },
@@ -4305,12 +4304,16 @@
                 "other": "Other",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Median {time}"
+                "median_time": "Median {time}",
+                "median_time_empty": "The median time shows here once {required} students have a recorded time in their best graded attempt. {timed} so far."
               },
               "individual": {
                 "heading": "Individual",
                 "answers": "Individual Answers",
                 "answers_for": "{name}'s answers",
+                "time_coach_title": "🎉 New! Track time spent",
+                "time_coach_description": "You can now see how long a student spent on a question. It's useful in analytics to understand which questions students spend the most time on.",
+                "time_empty": "No time was recorded for this question. Times show here for questions answered in new attempts.",
                 "no": "No answer was provided",
                 "student_avatar": "Student",
                 "attempts_count": "{count} attempts",
@@ -4327,6 +4330,7 @@
                 "no_submission_description": "Submissions will appear here once this student completes the exercise."
               },
               "submissions": "Submissions",
+              "new_badge": "New",
               "loading_submissions": "Loading submissions...",
               "empty_title": "No submissions yet",
               "empty_description": "Submissions will appear here when students complete this exercise."
@@ -5080,6 +5084,7 @@
           "early": "Early",
           "late": "Late",
           "total_grade": "Total grade",
+          "time_spent": "Time spent",
           "student": "Student",
           "status": "Status",
           "add_comment": "Add comment",
@@ -9063,7 +9068,10 @@
       "context_and_answer": "{context} · most common wrong answer: {answer}",
       "answer": "Most common wrong answer: {answer}",
       "with_median_time": "{hint} · median time {time}",
-      "median_time": "Median time {time}"
+      "median_time": "Median time {time}",
+      "with_empty_time_label": "{hint} · median time",
+      "empty_time_label": "Median time",
+      "empty_time_hint": "The median time shows here once {required} students have a recorded time in their best graded attempt. {timed} so far. Questions shown all at once are not timed."
     },
     "chips": {
       "label": "About this dashboard",

@@ -567,6 +567,7 @@ export async function listSubmissionsForGrading(courseId: string) {
         feedback: submission.feedback,
         isEarly,
         title: submission.exercise.title,
+        sectionDisplayMode: submission.exercise.sectionDisplayMode,
         student: submission.groupmember?.profile || null,
         questions: (submission.exercise.questions || []).map((q: any) => ({
           id: q.id,
@@ -575,6 +576,7 @@ export async function listSubmissionsForGrading(courseId: string) {
           order: q.order,
           points: q.points,
           questionTypeId: q.questionTypeId,
+          exerciseSectionId: q.exerciseSectionId ?? null,
           settings: q.settings ?? {},
           options: (q.options || []).map((opt: any) => ({
             id: opt.id,
@@ -587,7 +589,8 @@ export async function listSubmissionsForGrading(courseId: string) {
         answers: enrichedFormattedAnswers,
         questionAnswers: (submission.answers || []).map((answer: any) => ({
           questionId: answer.questionId,
-          answerData: answer.answerData
+          answerData: answer.answerData,
+          timeSpentSeconds: answer.timeSpentSeconds ?? null
         })),
         questionAnswerByPoint
       };

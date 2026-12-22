@@ -1091,12 +1091,6 @@
             {/if}
           </div>
 
-          {#if isQuestionTimingOn}
-            <p class="ui:text-muted-foreground mx-2 mt-2 text-sm">
-              {$t('course.navItem.lessons.exercises.all_exercises.view_mode.time_tracking_notice')}
-            </p>
-          {/if}
-
           <ExerciseDescription
             class="mt-3 p-2"
             content={$questionnaire.description ||

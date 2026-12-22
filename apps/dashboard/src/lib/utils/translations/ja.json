@@ -4291,7 +4291,6 @@
               "back": "戻る",
               "begin_section": "スタートセクション",
               "complete_section": "完全なセクション",
-              "time_tracking_notice": "教師がこの演習を改善できるよう、各質問に費やした時間を記録します。成績には決して影響しません。",
               "foreign_draft_warning": "この課題は別のタブでも開かれているため、このタブでは進捗が保存されていません。別のタブから続けるには再読み込みするか、ここで保存を引き継いでください。",
               "take_over_draft": "引き継ぐ"
             },
@@ -4305,12 +4304,16 @@
                 "other": "その他",
                 "unknown_student": "不明な学生",
                 "no_file": "ファイルがありません",
-                "median_time": "中央値 {time}"
+                "median_time": "中央値 {time}",
+                "median_time_empty": "採点済みの最高の受験に時間が記録されている学生が{required}人に達すると、ここに所要時間の中央値が表示されます。現在: {timed}人。"
               },
               "individual": {
                 "heading": "個人",
                 "answers": "個別の回答",
                 "answers_for": "{name} さんの回答",
+                "time_coach_title": "🎉 新しい! 所要時間を追跡",
+                "time_coach_description": "学生が質問にどれくらい時間を使ったかを確認できるようになりました。これは、どの質問に最も時間が使われているかを分析するのに役立ちます。",
+                "time_empty": "この質問の時間は記録されていません。新しい受験で回答された質問の時間がここに表示されます。",
                 "no": "答えは提供されませんでした",
                 "student_avatar": "学生",
                 "attempts_count": "{count} 回の試行",
@@ -4327,6 +4330,7 @@
                 "no_submission_description": "この生徒が演習を完了すると、提出物がここに表示されます。"
               },
               "submissions": "提出物",
+              "new_badge": "新しい",
               "loading_submissions": "提出物を読み込んでいます...",
               "empty_title": "まだ提出はありません",
               "empty_description": "学生がこの演習を完了すると、提出物がここに表示されます。"
@@ -5080,6 +5084,7 @@
           "early": "早い",
           "late": "期限超過",
           "total_grade": "総合成績",
+          "time_spent": "所要時間",
           "student": "学生",
           "status": "ステータス",
           "add_comment": "コメントを追加",
@@ -9063,7 +9068,10 @@
       "context_and_answer": "{context} · 最も一般的な間違った答え: {answer}",
       "answer": "最も一般的な間違った答え: {answer}",
       "with_median_time": "{hint} · 所要時間の中央値 {time}",
-      "median_time": "所要時間の中央値 {time}"
+      "median_time": "所要時間の中央値 {time}",
+      "with_empty_time_label": "{hint} · 所要時間の中央値",
+      "empty_time_label": "所要時間の中央値",
+      "empty_time_hint": "採点済みの最高の受験に時間が記録されている学生が{required}人に達すると、ここに所要時間の中央値が表示されます。現在: {timed}人。一度にすべて表示される質問の時間は計測されません。"
     },
     "chips": {
       "label": "このダッシュボードについて",

@@ -1871,6 +1871,7 @@
           "early": "Cedo",
           "late": "Tarde",
           "total_grade": "Nota total",
+          "time_spent": "Tempo gasto",
           "student": "Aluno",
           "status": "Status",
           "add_comment": "Adicionar comentário",
@@ -2104,6 +2105,9 @@
                 "no": "Nenhuma resposta foi fornecida",
                 "student_avatar": "Aluno",
                 "answers_for": "Respostas de {name}",
+                "time_coach_title": "🎉 Novo! Acompanhe o tempo gasto",
+                "time_coach_description": "Agora você pode ver quanto tempo um aluno gastou em uma questão. Isso é útil nas análises para entender em qual questão as pessoas gastam mais tempo.",
+                "time_empty": "Nenhum tempo foi registrado para esta pergunta. O tempo aparece aqui para perguntas respondidas em novas tentativas.",
                 "attempts_count": "{count} tentativas",
                 "attempt_label": "Tentativa {number}",
                 "date_unknown": "Data desconhecida",
@@ -2126,8 +2130,10 @@
                 "attempts": "Tentativas",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Mediana {time}"
+                "median_time": "Mediana {time}",
+                "median_time_empty": "O tempo mediano aparece aqui quando {required} alunos tiverem um tempo registrado na melhor tentativa avaliada. Até agora: {timed}."
               },
+              "new_badge": "Novo",
               "loading_submissions": "Carregando envios...",
               "empty_title": "Ainda não há envios",
               "empty_description": "Os envios aparecerão aqui quando os alunos concluírem este exercício."
@@ -2171,7 +2177,6 @@
               "close_instructions": "Fechar instruções",
               "show_more": "Mostrar mais",
               "show_less": "Mostrar menos",
-              "time_tracking_notice": "Registramos quanto tempo você gasta em cada questão para que seu professor possa melhorar este exercício. Isso nunca afeta sua nota.",
               "foreign_draft_warning": "Este exercício também está aberto em outra guia, por isso esta guia não está salvando o seu progresso. Recarregue para continuar na outra guia ou assuma o salvamento aqui.",
               "take_over_draft": "Assumir"
             },
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · resposta errada mais comum: {answer}",
       "answer": "Resposta errada mais comum: {answer}",
       "with_median_time": "{hint} · tempo mediano {time}",
-      "median_time": "Tempo mediano {time}"
+      "median_time": "Tempo mediano {time}",
+      "with_empty_time_label": "{hint} · tempo mediano",
+      "empty_time_label": "Tempo mediano",
+      "empty_time_hint": "O tempo mediano aparece aqui quando {required} alunos tiverem um tempo registrado na melhor tentativa avaliada. Até agora: {timed}. O tempo não é medido em perguntas exibidas todas de uma vez."
     },
     "chips": {
       "label": "Sobre este painel",

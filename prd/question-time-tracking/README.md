@@ -14,7 +14,7 @@ Let a teacher see roughly how long students spend on a question, as a quiet hint
 
 ## Principle
 
-Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. If there is no timing data, every screen looks exactly as it does today, except the start-screen notice, which shows only when the exercise has at least one timed question (an exercise made entirely of all-at-once sections has none, so it shows no notice).
+Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. Where a time could appear but none is available, a small dashed slot with a timer icon stands in for it and its tooltip says why. An exercise made only of all-at-once sections shows no slot. The only other addition is the start-screen notice, which shows only when the exercise has at least one timed question (an exercise made entirely of all-at-once sections has none, so it shows no notice).
 
 ## What changes
 
@@ -29,7 +29,7 @@ Add the least possible to screens that already exist. No new tabs, sections, tab
 
 1. Time counts only while the question is on screen and the tab is visible, cumulative across revisits, capped at 1 hour per question (client and server).
 2. It is analytics only. It never feeds grading, pass or fail, completion or certificates.
-3. No data is `null`, never `0`. A question with no timing shows nothing.
+3. No data is `null`, never `0`. A question with no recorded time shows the empty slot in Individual, Summary, the grading modal and Hardest questions, never `0s`. The copy says the time was not recorded, because an old attempt can never gain one. Hardest questions cannot tell all-at-once questions apart, so its tooltip says they are not timed.
 4. Teacher-facing numbers are medians, not means. The analytics metric already supports a median aggregation.
 5. Summary and Analytics both read each student's best graded attempt. Individual shows the selected attempt.
 6. Summary and Analytics show a median only once at least 5 students have timing for that question (Analytics counts them with the `is_timed` metric).

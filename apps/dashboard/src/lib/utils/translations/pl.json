@@ -1871,6 +1871,7 @@
           "early": "Wcześnie",
           "late": "Późno",
           "total_grade": "Całkowita ocena",
+          "time_spent": "Czas poświęcony",
           "student": "Uczeń",
           "status": "Status",
           "add_comment": "Dodaj komentarz",
@@ -2104,6 +2105,9 @@
                 "no": "Nie udzielono żadnej odpowiedzi",
                 "student_avatar": "Uczeń",
                 "answers_for": "Odpowiedzi: {name}",
+                "time_coach_title": "🎉 Nowy! Śledź spędzony czas",
+                "time_coach_description": "Możesz teraz zobaczyć, ile czasu uczeń poświęcił na pytanie. Jest to przydatne w analizach, aby zrozumieć, na które pytanie ludzie poświęcają najwięcej czasu.",
+                "time_empty": "Nie zapisano czasu dla tego pytania. Czas pojawia się tutaj dla pytań, na które udzielono odpowiedzi w nowych próbach.",
                 "attempts_count": "{count} próby",
                 "attempt_label": "Próba {number}",
                 "date_unknown": "Data nieznana",
@@ -2126,8 +2130,10 @@
                 "attempts": "Próby",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Mediana {time}"
+                "median_time": "Mediana {time}",
+                "median_time_empty": "Mediana czasu pojawi się tutaj, gdy liczba uczniów z zapisanym czasem w najlepszej ocenionej próbie osiągnie {required}. Na razie: {timed}."
               },
+              "new_badge": "Nowy",
               "loading_submissions": "Ładowanie zgłoszeń...",
               "empty_title": "Nie ma jeszcze żadnych zgłoszeń",
               "empty_description": "Przesłane materiały pojawią się tutaj, gdy uczniowie ukończą to ćwiczenie."
@@ -2171,7 +2177,6 @@
               "close_instructions": "Zamknij instrukcje",
               "show_more": "Pokaż więcej",
               "show_less": "Pokaż mniej",
-              "time_tracking_notice": "Rejestrujemy, ile czasu poświęcasz na każde pytanie, aby Twój nauczyciel mógł ulepszyć to ćwiczenie. To nigdy nie wpływa na twoją ocenę.",
               "foreign_draft_warning": "To ćwiczenie jest też otwarte w innej karcie, więc ta karta nie zapisuje Twoich postępów. Załaduj ponownie, aby kontynuować w innej karcie, lub przejmij zapisywanie tutaj.",
               "take_over_draft": "Przejmij"
             },
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · najczęstsza błędna odpowiedź: {answer}",
       "answer": "Najczęstsza błędna odpowiedź: {answer}",
       "with_median_time": "{hint} · mediana czasu {time}",
-      "median_time": "Mediana czasu {time}"
+      "median_time": "Mediana czasu {time}",
+      "with_empty_time_label": "{hint} · mediana czasu",
+      "empty_time_label": "Mediana czasu",
+      "empty_time_hint": "Mediana czasu pojawi się tutaj, gdy liczba uczniów z zapisanym czasem w najlepszej ocenionej próbie osiągnie {required}. Na razie: {timed}. Czas nie jest mierzony dla pytań wyświetlanych wszystkie naraz."
     },
     "chips": {
       "label": "O tym panelu",

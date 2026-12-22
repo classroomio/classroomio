@@ -976,6 +976,9 @@
               {$t('course.navItem.lessons.exercises.all_exercises.analytics.submissions')}
 
               <Badge variant="outline">{submissions.length}</Badge>
+              <Badge class="ui:text-primary ui:bg-primary/10 ui:border-transparent">
+                {$t('course.navItem.lessons.exercises.all_exercises.analytics.new_badge')}
+              </Badge>
             </UnderlineTabs.Trigger>
           </UnderlineTabs.List>
           <UnderlineTabs.Content value="questions" class="mx-auto w-full md:max-w-3xl">

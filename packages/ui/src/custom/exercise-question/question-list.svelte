@@ -12,6 +12,8 @@
     showContainer?: boolean;
     /** Muted header text per question key (see `getExerciseQuestionContractKey`), such as a median time. */
     metaByKey?: Record<string, string>;
+    /** Explanation per question key for a missing time, shown as an empty time slot when the key has no meta. */
+    emptyTimeHintByKey?: Record<string, string>;
   }
 
   let {
@@ -20,7 +22,8 @@
     onQuestionChange = () => {},
     itemClass = '',
     showContainer = true,
-    metaByKey = {}
+    metaByKey = {},
+    emptyTimeHintByKey = {}
   }: Props = $props();
 </script>
 
@@ -46,6 +49,7 @@
       questionNumber={index + 1}
       questionNumberActive={false}
       meta={metaByKey[questionKey]}
+      emptyTimeHint={emptyTimeHintByKey[questionKey]}
       {showContainer}
     />
   </div>

@@ -13,7 +13,12 @@
   import { getExerciseQuestionContractKey } from '@cio/question-types';
   import { toExerciseQuestionModel } from '../question-type-utils';
   import { getExerciseSectionDisplayTitle } from '$features/course/utils/exercise-section-utils';
-  import { medianQuestionTimes, questionTimeLabel } from '$features/course/utils/question-time-utils';
+  import {
+    isQuestionTimingEnabled,
+    questionTimeLabel,
+    summarizeQuestionTimes
+  } from '$features/course/utils/question-time-utils';
+  import { QUESTION_TIME_MIN_STUDENTS } from '@cio/utils/constants/question-time';
 
   interface Props {
     isLoading?: boolean;
@@ -87,21 +92,36 @@
     [...($questionnaire.sections ?? [])].filter((section) => !section.deletedAt).sort((a, b) => a.order - b.order)
   );
   const hasSectionGroups = $derived(activeSections.length > 0);
-  const medianTimeLabelByKey = $derived.by(() => {
-    const medianByQuestionId = medianQuestionTimes($submissions);
-    const labels: Record<string, string> = {};
+  const isTimed = $derived(isQuestionTimingEnabled(hasSectionGroups, $questionnaire.sectionDisplayMode));
+  const questionTimes = $derived.by(() => {
+    const summaryByQuestionId = summarizeQuestionTimes($submissions);
+    const medianLabelByKey: Record<string, string> = {};
+    const emptyHintByKey: Record<string, string> = {};
 
     for (const question of $questionnaire.questions) {
-      const time = questionTimeLabel(medianByQuestionId.get(String(question.id)));
-      if (!time) continue;
-
+      const summary = summaryByQuestionId.get(String(question.id));
+      const time = questionTimeLabel(summary?.medianSeconds);
       const questionKey = getExerciseQuestionContractKey(toExerciseQuestionModel(question));
-      labels[questionKey] = $t('course.navItem.lessons.exercises.all_exercises.analytics.summary.median_time', {
-        time
-      });
+
+      if (time) {
+        medianLabelByKey[questionKey] = $t(
+          'course.navItem.lessons.exercises.all_exercises.analytics.summary.median_time',
+          {
+            time
+          }
+        );
+      } else if (isTimed) {
+        emptyHintByKey[questionKey] = $t(
+          'course.navItem.lessons.exercises.all_exercises.analytics.summary.median_time_empty',
+          {
+            required: QUESTION_TIME_MIN_STUDENTS,
+            timed: summary?.timedCount ?? 0
+          }
+        );
+      }
     }
 
-    return labels;
+    return { medianLabelByKey, emptyHintByKey };
   });
 
   function getSectionPoints(questions: Question[]) {
@@ -149,7 +169,8 @@
                 labels: submissionLabels,
                 disabled: true
               }}
-              metaByKey={medianTimeLabelByKey}
+              metaByKey={questionTimes.medianLabelByKey}
+              emptyTimeHintByKey={questionTimes.emptyHintByKey}
             />
           </section>
         {/each}
@@ -163,7 +184,8 @@
           labels: submissionLabels,
           disabled: true
         }}
-        metaByKey={medianTimeLabelByKey}
+        metaByKey={questionTimes.medianLabelByKey}
+        emptyTimeHintByKey={questionTimes.emptyHintByKey}
       />
     {/if}
   </div>

@@ -3,6 +3,7 @@
 
   import {
     formatPercent,
+    hardestQuestionEmptyTime,
     hardestQuestionMedianTime,
     numberCell,
     questionHint,
@@ -28,13 +29,12 @@
       const value = numberCell(row, 'correct_pct__avg');
       const context = textCell(row, 'question_context__value');
       const wrongAnswer = textCell(row, 'wrong_answer__mode');
-      const medianTime = hardestQuestionMedianTime(
-        numberCell(row, 'time_spent_seconds__median'),
-        numberCell(row, 'is_timed__count_if')
-      );
+      const timedCount = numberCell(row, 'is_timed__count_if');
+      const medianTime = hardestQuestionMedianTime(numberCell(row, 'time_spent_seconds__median'), timedCount);
       const hint = questionHint(context, wrongAnswer, $t, medianTime);
+      const emptyTime = hardestQuestionEmptyTime(hint, timedCount, $t);
 
-      return { key, label, value, display: formatPercent(value), hint, tone: correctnessTone(value) };
+      return { key, label, value, display: formatPercent(value), hint, emptyTime, tone: correctnessTone(value) };
     })
   );
 </script>

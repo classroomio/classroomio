@@ -1871,6 +1871,7 @@
           "early": "Temprano",
           "late": "tarde",
           "total_grade": "Nota total",
+          "time_spent": "Tiempo empleado",
           "student": "Estudiante",
           "status": "Estado",
           "add_comment": "Añadir comentario",
@@ -2104,6 +2105,9 @@
                 "no": "No se proporcionó respuesta",
                 "student_avatar": "Estudiante",
                 "answers_for": "Respuestas de {name}",
+                "time_coach_title": "🎉 Nuevo! Registrar el tiempo dedicado",
+                "time_coach_description": "Ahora puedes ver cuánto tiempo dedicó un estudiante a una pregunta. Es útil en los análisis para entender en qué pregunta pasan más tiempo las personas.",
+                "time_empty": "No se registró el tiempo de esta pregunta. Aquí aparece el tiempo de las preguntas respondidas en los nuevos intentos.",
                 "attempts_count": "{count} intentos",
                 "attempt_label": "Intento {number}",
                 "date_unknown": "Fecha desconocida",
@@ -2126,8 +2130,10 @@
                 "attempts": "Intentos",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Mediana {time}"
+                "median_time": "Mediana {time}",
+                "median_time_empty": "El tiempo mediano aparecerá aquí cuando {required} estudiantes tengan un tiempo registrado en su mejor intento calificado. Hasta ahora: {timed}."
               },
+              "new_badge": "Nuevo",
               "loading_submissions": "Cargando envíos...",
               "empty_title": "Aún no hay presentaciones",
               "empty_description": "Los envíos aparecerán aquí cuando los estudiantes completen este ejercicio."
@@ -2171,7 +2177,6 @@
               "close_instructions": "Cerrar instrucciones",
               "show_more": "Mostrar más",
               "show_less": "Mostrar menos",
-              "time_tracking_notice": "Registramos cuánto tiempo dedicas a cada pregunta para que tu profesor pueda mejorar este ejercicio. Nunca afecta tu calificación.",
               "foreign_draft_warning": "Este ejercicio también está abierto en otra pestaña, por lo que esta pestaña no está guardando tu progreso. Recarga para continuar desde la otra pestaña o toma el control del guardado aquí.",
               "take_over_draft": "Tomar el control"
             },
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · respuesta incorrecta más común: {answer}",
       "answer": "Respuesta incorrecta más común: {answer}",
       "with_median_time": "{hint} · tiempo mediano {time}",
-      "median_time": "Tiempo mediano {time}"
+      "median_time": "Tiempo mediano {time}",
+      "with_empty_time_label": "{hint} · tiempo mediano",
+      "empty_time_label": "Tiempo mediano",
+      "empty_time_hint": "El tiempo mediano aparecerá aquí cuando {required} estudiantes tengan un tiempo registrado en su mejor intento calificado. Hasta ahora: {timed}. No se mide el tiempo de las preguntas que se muestran todas a la vez."
     },
     "chips": {
       "label": "Acerca de este panel de control",

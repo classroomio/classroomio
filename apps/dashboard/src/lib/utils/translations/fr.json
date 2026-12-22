@@ -1871,6 +1871,7 @@
           "early": "Tôt",
           "late": "En retard",
           "total_grade": "Note totale",
+          "time_spent": "Temps passé",
           "student": "Étudiant",
           "status": "Statut",
           "add_comment": "Ajouter un commentaire",
@@ -2104,6 +2105,9 @@
                 "no": "Aucune réponse n'a été fournie",
                 "student_avatar": "Étudiant",
                 "answers_for": "Réponses de {name}",
+                "time_coach_title": "🎉 Nouveau! Suivre le temps passé",
+                "time_coach_description": "Vous pouvez désormais voir combien de temps un étudiant a passé sur une question. C'est utile dans les analyses pour comprendre à quelle question les gens consacrent le plus de temps.",
+                "time_empty": "Aucun temps n'a été enregistré pour cette question. Le temps s'affiche ici pour les questions répondues lors des nouvelles tentatives.",
                 "attempts_count": "{count} tentatives",
                 "attempt_label": "Tentative {number}",
                 "date_unknown": "Date inconnue",
@@ -2126,8 +2130,10 @@
                 "attempts": "Tentatives",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Médiane {time}"
+                "median_time": "Médiane {time}",
+                "median_time_empty": "Le temps médian s'affichera ici dès que {required} étudiants auront un temps enregistré dans leur meilleure tentative notée. Pour l'instant : {timed}."
               },
+              "new_badge": "Nouveau",
               "loading_submissions": "Chargement des soumissions...",
               "empty_title": "Aucune soumission pour l'instant",
               "empty_description": "Les soumissions apparaîtront ici lorsque les étudiants auront terminé cet exercice."
@@ -2171,7 +2177,6 @@
               "close_instructions": "Fermer les instructions",
               "show_more": "Afficher plus",
               "show_less": "Afficher moins",
-              "time_tracking_notice": "Nous enregistrons le temps que vous consacrez à chaque question afin que votre professeur puisse améliorer cet exercice. Cela n’affecte jamais votre note.",
               "foreign_draft_warning": "Cet exercice est aussi ouvert dans un autre onglet, donc cet onglet n'enregistre pas votre progression. Rechargez pour continuer depuis l'autre onglet, ou prenez en charge l'enregistrement ici.",
               "take_over_draft": "Prendre en charge"
             },
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · Réponse incorrecte la plus fréquente : {answer}",
       "answer": "Réponse incorrecte la plus fréquente : {answer}",
       "with_median_time": "{hint} · temps médian {time}",
-      "median_time": "Temps médian {time}"
+      "median_time": "Temps médian {time}",
+      "with_empty_time_label": "{hint} · temps médian",
+      "empty_time_label": "Temps médian",
+      "empty_time_hint": "Le temps médian s'affichera ici dès que {required} étudiants auront un temps enregistré dans leur meilleure tentative notée. Pour l'instant : {timed}. Le temps n'est pas mesuré pour les questions affichées toutes en même temps."
     },
     "chips": {
       "label": "À propos de ce tableau de bord",

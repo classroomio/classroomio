@@ -203,7 +203,7 @@
       </div>
 
       <div class="space-y-3 rounded-md border p-4">
-        <p class="text-sm font-semibold">Review card without a recorded time (unchanged)</p>
+        <p class="text-sm font-semibold">Review card without a recorded time</p>
         <ExerciseQuestion.QuestionRenderer
           showContainer={false}
           contract={{
@@ -215,6 +215,24 @@
           }}
           questionNumber={2}
           questionNumberActive={false}
+          emptyTimeHint="No time was recorded for this question. Times show here for questions answered in new attempts."
+        />
+      </div>
+
+      <div class="space-y-3 rounded-md border p-4">
+        <p class="text-sm font-semibold">Chart card still waiting for a median (Submissions → Summary)</p>
+        <ExerciseQuestion.QuestionList
+          contract={{
+            mode: 'submission',
+            questions: [RADIO_FIXTURE.question],
+            submissions: questionTimeSubmissions,
+            labels: QUESTION_LABELS,
+            disabled: true
+          }}
+          emptyTimeHintByKey={{
+            'q-radio':
+              'The median time shows here once 5 students have a recorded time in their best graded attempt. 2 so far.'
+          }}
         />
       </div>
 

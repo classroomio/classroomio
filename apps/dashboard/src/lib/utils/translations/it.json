@@ -4125,7 +4125,6 @@
               "back": "Indietro",
               "begin_section": "Sezione iniziale",
               "complete_section": "Sezione completa",
-              "time_tracking_notice": "Registriamo il tempo che dedichi a ciascuna domanda in modo che il tuo insegnante possa migliorare questo esercizio. Non influisce mai sul tuo voto.",
               "foreign_draft_warning": "Questo esercizio è aperto anche in un'altra scheda, quindi questa scheda non sta salvando i tuoi progressi. Ricarica per continuare dall'altra scheda, oppure prendi il controllo del salvataggio qui.",
               "take_over_draft": "Prendi il controllo"
             },
@@ -4139,12 +4138,16 @@
                 "other": "Altro",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Mediana {time}"
+                "median_time": "Mediana {time}",
+                "median_time_empty": "Il tempo mediano comparirà qui quando {required} studenti avranno un tempo registrato nel loro miglior tentativo valutato. Finora: {timed}."
               },
               "individual": {
                 "heading": "Individuale",
                 "answers": "Risposte individuali",
                 "answers_for": "{name}le risposte",
+                "time_coach_title": "🎉 Nuovo! Traccia il tempo trascorso",
+                "time_coach_description": "Ora puoi vedere quanto tempo uno studente ha trascorso su una domanda. È utile nelle analisi per capire a quale domanda le persone dedicano più tempo.",
+                "time_empty": "Per questa domanda non è stato registrato alcun tempo. Il tempo compare qui per le domande a cui si risponde nei nuovi tentativi.",
                 "no": "Non è stata fornita alcuna risposta",
                 "student_avatar": "Studente",
                 "attempts_count": "{count} tentativi",
@@ -4161,6 +4164,7 @@
                 "optional": "Facoltativo"
               },
               "submissions": "Presentazioni",
+              "new_badge": "Nuovo",
               "loading_submissions": "Caricamento invii...",
               "empty_title": "Nessuna presentazione ancora",
               "empty_description": "I contributi verranno visualizzati qui quando gli studenti completeranno l'esercizio."
@@ -4932,6 +4936,7 @@
           "early": "Presto",
           "late": "Tardi",
           "total_grade": "Voto totale",
+          "time_spent": "Tempo impiegato",
           "student": "Studente",
           "status": "Stato",
           "add_comment": "Aggiungi commento",
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · la risposta errata più comune: {answer}",
       "answer": "Risposta errata più comune: {answer}",
       "with_median_time": "{hint} · tempo mediano {time}",
-      "median_time": "Tempo mediano {time}"
+      "median_time": "Tempo mediano {time}",
+      "with_empty_time_label": "{hint} · tempo mediano",
+      "empty_time_label": "Tempo mediano",
+      "empty_time_hint": "Il tempo mediano comparirà qui quando {required} studenti avranno un tempo registrato nel loro miglior tentativo valutato. Finora: {timed}. Il tempo non viene misurato per le domande mostrate tutte insieme."
     },
     "chips": {
       "label": "Informazioni su questa dashboard",

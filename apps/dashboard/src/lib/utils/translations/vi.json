@@ -1871,6 +1871,7 @@
           "early": "Sớm",
           "late": "Muộn",
           "total_grade": "Tổng điểm",
+          "time_spent": "Thời gian đã dành",
           "student": "Học viên",
           "status": "Trạng thái",
           "add_comment": "Thêm nhận xét",
@@ -2104,6 +2105,9 @@
                 "no": "Không có câu trả lời nào được đưa ra",
                 "student_avatar": "Học viên",
                 "answers_for": "Câu trả lời của {name}",
+                "time_coach_title": "🎉 Mới! Theo dõi thời gian đã dành",
+                "time_coach_description": "Giờ bạn có thể xem một học sinh đã dành bao lâu cho một câu hỏi. Điều này hữu ích trong phân tích để hiểu câu hỏi nào mọi người dành nhiều thời gian nhất.",
+                "time_empty": "Không có thời gian nào được ghi lại cho câu hỏi này. Thời gian hiển thị ở đây cho các câu hỏi được trả lời trong những lần làm mới.",
                 "attempts_count": "{count} lần làm",
                 "attempt_label": "Lần làm {number}",
                 "date_unknown": "Không rõ ngày",
@@ -2126,8 +2130,10 @@
                 "attempts": "Lần làm",
                 "unknown_student": "Unknown student",
                 "no_file": "No file",
-                "median_time": "Trung vị {time}"
+                "median_time": "Trung vị {time}",
+                "median_time_empty": "Thời gian trung vị sẽ hiển thị ở đây khi có {required} học viên có thời gian được ghi lại trong bài làm đã chấm điểm tốt nhất của họ. Hiện có: {timed}."
               },
+              "new_badge": "Mới",
               "loading_submissions": "Đang tải nội dung gửi...",
               "empty_title": "Chưa có bài nộp nào",
               "empty_description": "Bài nộp sẽ xuất hiện ở đây khi học sinh hoàn thành bài tập này."
@@ -2171,7 +2177,6 @@
               "close_instructions": "Đóng hướng dẫn",
               "show_more": "Hiển thị thêm",
               "show_less": "Hiển thị ít hơn",
-              "time_tracking_notice": "Chúng tôi ghi lại thời gian bạn dành cho mỗi câu hỏi để giáo viên của bạn có thể cải thiện bài tập này. Nó không bao giờ ảnh hưởng đến điểm số của bạn.",
               "foreign_draft_warning": "Bài tập này cũng đang mở ở một tab khác, nên tab này không lưu tiến trình của bạn. Tải lại để tiếp tục từ tab kia, hoặc đảm nhận việc lưu tại đây.",
               "take_over_draft": "Tiếp quản"
             },
@@ -8109,7 +8114,10 @@
       "context_and_answer": "{context} · câu trả lời sai phổ biến nhất: {answer}",
       "answer": "Câu trả lời sai phổ biến nhất: {answer}",
       "with_median_time": "{hint} · thời gian trung vị {time}",
-      "median_time": "Thời gian trung vị {time}"
+      "median_time": "Thời gian trung vị {time}",
+      "with_empty_time_label": "{hint} · thời gian trung vị",
+      "empty_time_label": "Thời gian trung vị",
+      "empty_time_hint": "Thời gian trung vị sẽ hiển thị ở đây khi có {required} học viên có thời gian được ghi lại trong bài làm đã chấm điểm tốt nhất của họ. Hiện có: {timed}. Các câu hỏi hiển thị cùng một lúc không được tính thời gian."
     },
     "chips": {
       "label": "Giới thiệu về trang tổng quan này",

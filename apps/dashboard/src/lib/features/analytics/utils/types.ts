@@ -131,6 +131,8 @@ export type HbarItem = {
   value: number | null;
   display: string;
   hint?: string;
+  /** Replaces `hint` with `label` and an empty time slot while a median time is not available. */
+  emptyTime?: { label: string; hint: string };
   tone?: AnalyticsTone;
 };
 

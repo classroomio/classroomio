@@ -3,6 +3,7 @@
   import { ExerciseQuestion } from '@cio/ui';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
   import { Badge } from '@cio/ui/base/badge';
+  import QuestionTimeCoachMark from './question-time-coach-mark.svelte';
   import * as Select from '@cio/ui/base/select';
   import { Empty } from '@cio/ui/custom/empty';
   import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
@@ -22,7 +23,7 @@
     type ExerciseSubmissionStudentGroup
   } from '$features/course/utils/exercise-progression-utils';
   import type { SubmissionListItem } from '$features/course/utils/types';
-  import { questionTimeLabel } from '$features/course/utils/question-time-utils';
+  import { isQuestionTimingEnabled, questionTimeLabel } from '$features/course/utils/question-time-utils';
 
   interface Props {
     isLoading?: boolean;
@@ -143,6 +144,11 @@
     [...($questionnaire.sections ?? [])].filter((section) => !section.deletedAt).sort((a, b) => a.order - b.order)
   );
   const hasSectionGroups = $derived(activeSections.length > 0);
+  const emptyTimeHint = $derived(
+    isQuestionTimingEnabled(hasSectionGroups, $questionnaire.sectionDisplayMode)
+      ? $t('course.navItem.lessons.exercises.all_exercises.analytics.individual.time_empty')
+      : undefined
+  );
 
   function toNumericQuestionId(question: Question): number | null {
     const numericId = Number(question.id);
@@ -173,6 +179,10 @@
     const answer = submission.answers?.find((item) => item.questionId === questionId);
 
     return questionTimeLabel(answer?.timeSpentSeconds);
+  }
+
+  function submissionHasTimedAnswers(submission: SubmissionListItem): boolean {
+    return submission.answers?.some((answer) => questionTimeLabel(answer.timeSpentSeconds) !== undefined) ?? false;
   }
 
   function getSectionScore(submission: SubmissionListItem, questions: Question[]) {
@@ -406,7 +416,7 @@
               />
 
               {#each sectionQuestions as q, i (`${q.id}-${i}`)}
-                <div class="pb-4">
+                <div class="relative pb-4">
                   <ExerciseQuestion.QuestionRenderer
                     contract={{
                       mode: 'review',
@@ -418,7 +428,15 @@
                     questionNumber={i + 1}
                     questionNumberActive={false}
                     meta={getQuestionTimeLabel(selectedSubmission, q)}
+                    {emptyTimeHint}
                   />
+                  {#if sectionIndex === 0 && i === 0 && submissionHasTimedAnswers(selectedSubmission)}
+                    <QuestionTimeCoachMark
+                      class="ui:top-10"
+                      arrowClass="ui:right-6"
+                      testId="question-time-coach-mark"
+                    />
+                  {/if}
                 </div>
               {/each}
 
@@ -431,7 +449,7 @@
         </div>
       {:else if $questionnaire.questions}
         {#each $questionnaire.questions as q, i (`${q.id}-${i}`)}
-          <div class="pb-4">
+          <div class="relative pb-4">
             <ExerciseQuestion.QuestionRenderer
               contract={{
                 mode: 'review',
@@ -443,7 +461,11 @@
               questionNumber={i + 1}
               questionNumberActive={false}
               meta={getQuestionTimeLabel(selectedSubmission, q)}
+              {emptyTimeHint}
             />
+            {#if i === 0 && submissionHasTimedAnswers(selectedSubmission)}
+              <QuestionTimeCoachMark class="ui:top-10" arrowClass="ui:right-6" testId="question-time-coach-mark" />
+            {/if}
           </div>
         {/each}
       {/if}

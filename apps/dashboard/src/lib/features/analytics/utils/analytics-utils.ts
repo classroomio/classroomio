@@ -1306,6 +1306,25 @@ export function hardestQuestionMedianTime(medianSeconds: number | null, timedCou
   return questionTimeLabel(medianSeconds);
 }
 
+/** What stands in for the median time while too few students have a recorded time. Undefined when the count is unknown. */
+export function hardestQuestionEmptyTime(
+  questionHint: string | undefined,
+  timedCount: number | null,
+  translate: Translate
+): HbarItem['emptyTime'] {
+  if (timedCount === null || timedCount >= QUESTION_TIME_MIN_STUDENTS) return undefined;
+
+  const label = questionHint
+    ? translate('analytics.question_hint.with_empty_time_label', { hint: questionHint })
+    : translate('analytics.question_hint.empty_time_label');
+  const hint = translate('analytics.question_hint.empty_time_hint', {
+    required: QUESTION_TIME_MIN_STUDENTS,
+    timed: timedCount
+  });
+
+  return { label, hint };
+}
+
 export function formatShortDate(value: AnalyticsCell | undefined, locale?: string): string {
   if (typeof value !== 'string') return '–';
 

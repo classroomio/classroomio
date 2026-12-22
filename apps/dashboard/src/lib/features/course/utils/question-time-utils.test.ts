@@ -5,8 +5,8 @@ import {
   hasNewerForeignCheckpoint,
   isQuestionTimingEnabled,
   median,
-  medianQuestionTimes,
   questionTimeLabel,
+  summarizeQuestionTimes,
   type QuestionTimeSubmission
 } from './question-time-utils';
 
@@ -110,7 +110,7 @@ describe('bestGradedAttempts', () => {
   });
 });
 
-describe('medianQuestionTimes', () => {
+describe('summarizeQuestionTimes', () => {
   it('reads the median from best graded attempts once five students have a time', () => {
     const submissions = [
       attempt('s1', { 1: 10, 2: 100 }),
@@ -121,21 +121,21 @@ describe('medianQuestionTimes', () => {
       attempt('s1', { 1: 999 }, { id: 's1-worse', total: 2 })
     ];
 
-    const medians = medianQuestionTimes(submissions);
+    const summaries = summarizeQuestionTimes(submissions);
 
-    expect(medians.get('1')).toBe(30);
-    expect(medians.has('2')).toBe(false);
+    expect(summaries.get('1')).toEqual({ timedCount: 5, medianSeconds: 30 });
+    expect(summaries.get('2')).toEqual({ timedCount: 3, medianSeconds: null });
   });
 
-  it('shows nothing for fewer than five timed students', () => {
+  it('counts the timed students but gives no median below five', () => {
     const submissions = ['s1', 's2', 's3', 's4'].map((studentId) => attempt(studentId, { 1: 12 }));
 
-    expect(medianQuestionTimes(submissions).size).toBe(0);
+    expect(summarizeQuestionTimes(submissions).get('1')).toEqual({ timedCount: 4, medianSeconds: null });
   });
 
   it('ignores ungraded attempts', () => {
     const submissions = ['s1', 's2', 's3', 's4', 's5'].map((studentId) => attempt(studentId, { 1: 12 }, UNGRADED));
 
-    expect(medianQuestionTimes(submissions).size).toBe(0);
+    expect(summarizeQuestionTimes(submissions).size).toBe(0);
   });
 });
