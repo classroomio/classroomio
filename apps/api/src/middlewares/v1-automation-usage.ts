@@ -115,6 +115,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     POST: 'mark_lesson_kb_citation_reviewed'
   },
   '/public-api/v1/kb/search': { GET: 'search_knowledge' },
+  '/public-api/v1/kb/ask': { POST: 'ask_knowledge' },
   '/public-api/v1/kb/site-settings': { GET: 'get_kb_site_settings', PATCH: 'update_kb_site_settings' },
   '/public-api/v1/kb/sources': { GET: 'list_kb_sources' },
   '/public-api/v1/kb/sources/:sourceId': { GET: 'get_kb_source', DELETE: 'disconnect_kb_source' },

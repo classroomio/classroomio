@@ -7,6 +7,7 @@ import {
   ZPublicApiCreateKbSpace,
   ZPublicApiKbPageParam,
   ZPublicApiKbPagesQuery,
+  ZPublicApiKbAsk,
   ZPublicApiKbSearchQuery,
   ZPublicApiKbSourceParam,
   ZPublicApiKbSpaceParam,
@@ -57,6 +58,7 @@ export const ZSetKbPageOwnerToolInput = ZPublicApiUpdateKbPageOwner.extend({
   ])
 });
 export const ZSearchKnowledgeToolInput = ZPublicApiKbSearchQuery;
+export const ZAskKnowledgeToolInput = ZPublicApiKbAsk;
 export const ZUpdateKbSiteSettingsToolInput = ZPublicApiUpdateKbSiteSettings;
 export const ZKbSourceToolInput = ZPublicApiKbSourceParam;
 export const ZCreateLessonFromKbPageToolInput = ZPublicApiCreateLessonFromKbPage.extend({
@@ -75,6 +77,14 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
     shape(ZSearchKnowledgeToolInput),
     READ_ONLY,
     async (args) => jsonContent(await apiClient.searchKnowledge(ZSearchKnowledgeToolInput.parse(args)))
+  );
+
+  server.tool(
+    'ask_knowledge',
+    `Ask the organization's Knowledge Base a question and get an answer written only from pages the key creator can read, with [n] markers pointing at the cited sources. When nothing answers it, answered is false and admins and tutors get the closest pages. Each question uses the organization's AI credits, costs 1 MCP credit, and is limited to 20 a minute per key and 120 per organization. ${MEMBER_RULE}`,
+    shape(ZAskKnowledgeToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.askKnowledge(ZAskKnowledgeToolInput.parse(args)))
   );
 
   server.tool(

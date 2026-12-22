@@ -43,7 +43,8 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
   'webhook:subscription:write': 'Create and delete webhook subscriptions',
-  'kb:read': 'Read Knowledge Base spaces, pages, search results, help center settings, sources and citing lessons',
+  'kb:read':
+    'Read Knowledge Base spaces, pages, search results, help center settings, sources and citing lessons, and ask questions answered from those pages',
   'kb:write':
     "Create and edit Knowledge Base spaces and pages, publish and verify pages, update help center settings, sync or disconnect sources, detach synced pages, create a lesson from a page (with course:write) and mark a page's lessons as still right"
 };
@@ -479,6 +480,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'DELETE /public-api/v1/kb/pages/{pageId}/verification': "Remove a page's verification",
   'PUT /public-api/v1/kb/pages/{pageId}/owner': "Change a page's owner",
   'GET /public-api/v1/kb/search': 'Search Knowledge Base pages',
+  'POST /public-api/v1/kb/ask': 'Ask the Knowledge Base',
   'GET /public-api/v1/kb/site-settings': 'Get help center settings',
   'PATCH /public-api/v1/kb/site-settings': 'Update help center settings',
   'DELETE /public-api/v1/kb/pages/{pageId}/source': 'Detach a page from its source',
@@ -630,7 +632,11 @@ const OPERATION_TAGS = [
     name: 'Knowledge Base Spaces',
     description: 'List, create, rename and reorder Knowledge Base spaces, and choose who can read each one.'
   },
-  { name: 'Knowledge Base Search', description: 'Full-text search over the Knowledge Base pages the caller can read.' },
+  {
+    name: 'Knowledge Base Search',
+    description:
+      'Full-text search over the Knowledge Base pages the caller can read, and Ask: an AI answer from those pages with citations.'
+  },
   { name: 'Knowledge Base Help Center', description: 'Read and change how the public help center looks.' },
   {
     name: 'Knowledge Base Sources',

@@ -165,6 +165,7 @@ import type {
   TPublicApiUpdateKbSiteSettings,
   TPublicApiCreateLessonFromKbPage,
   TPublicApiCiteKbPage,
+  TPublicApiKbAsk,
   TPublicApiUpdateKbSpace,
   TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
@@ -2024,6 +2025,10 @@ export class ClassroomIoApiClient {
 
   async searchKnowledge(query: TPublicApiKbSearchQuery) {
     return this.request(`/public-api/v1/kb/search${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async askKnowledge(payload: TPublicApiKbAsk) {
+    return this.request('/public-api/v1/kb/ask', { method: 'POST', body: payload });
   }
 
   async getKbSiteSettings() {

@@ -464,6 +464,7 @@ Knowledge Base tools:
 - `get_kb_source`
 - `sync_kb_source`
 - `disconnect_kb_source`
+- `ask_knowledge`
 - `list_kb_page_lessons`
 - `confirm_kb_page_lessons`
 - `create_lesson_from_kb_page`
@@ -472,11 +473,12 @@ Knowledge Base tools:
 - `uncite_kb_page_in_lesson`
 - `mark_lesson_kb_citation_reviewed`
 
-They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes need `kb:write` and cost one credit each. MCP keys have both by default.
+They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes need `kb:write` and cost one credit each. `ask_knowledge` needs only `kb:read` but costs one credit, because it calls a paid model. MCP keys have both by default.
 
 | Tool | Access | Notes |
 | --- | --- | --- |
 | `search_knowledge` | read | full-text search over titles and page text, best match first, with a `<mark>`-highlighted `snippet`; `q`, optional `spaceId`, `limit` up to 50 |
+| `ask_knowledge` | read | `question` (2–300 characters) answered only from pages the key creator can read, as `answer` with `[n]` markers and the cited `sources`; when nothing answers it, `answered` is false and admins and tutors get `closestPages`. Each question costs 1 MCP credit like a write, uses the organization's AI credits (recorded as AI usage source `kb_ask_team`, attributed to the key creator), fails with 402 `TOKEN_LIMIT_REACHED` when they run out, and is limited to 20 a minute per key and 120 per organization. Unanswered questions are logged for the organization's content gaps |
 | `list_kb_spaces` | read | spaces in sidebar order with `visibility` (`team`, `members` or `anyone`) |
 | `get_kb_space` | read | one space; 404 for a space the key creator cannot see |
 | `create_kb_space` | write | `name`, `icon`, `visibility` (default `team`) |

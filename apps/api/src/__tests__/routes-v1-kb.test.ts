@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@api/middlewares/rate-limiter')>()),
+  createRateLimiter: () => async (_c: unknown, next: () => Promise<void>) => next()
+}));
+
 vi.mock('@api/services/v1/kb', () => ({
+  askPublicApiKbService: vi.fn(),
   createPublicApiKbPageService: vi.fn(),
   createPublicApiKbSpaceService: vi.fn(),
   deletePublicApiKbPageService: vi.fn(),
@@ -315,6 +321,33 @@ describe('v1 Knowledge Base routes', () => {
       expect(resolveMcpToolNameForRequest('POST', `${lessonPath}/${CITATION_ID}/reviewed`)).toBe(
         'mark_lesson_kb_citation_reviewed'
       );
+    });
+  });
+
+  describe('ask', () => {
+    it('lets a kb:read key ask, passing the org, the key creator and the question', async () => {
+      const response = await send(buildApp(['kb:read']), 'POST', '/ask', { question: 'How do refunds work?' });
+
+      expect(response.status).toBe(200);
+      expect(getPublicApiRouteScope('POST', '/public-api/v1/kb/ask')).toBe('kb:read');
+      expect(kbServices.askPublicApiKbService).toHaveBeenCalledWith('org-1', 'actor-1', {
+        question: 'How do refunds work?'
+      });
+    });
+
+    it('refuses keys without kb:read and questions that are too short or too long', async () => {
+      expect((await send(buildApp(['course:read']), 'POST', '/ask', { question: 'Refunds?' })).status).toBe(403);
+      expect((await send(buildApp(['kb:read']), 'POST', '/ask', { question: 'x' })).status).toBe(400);
+      expect((await send(buildApp(['kb:read']), 'POST', '/ask', { question: 'x'.repeat(301) })).status).toBe(400);
+      expect(kbServices.askPublicApiKbService).not.toHaveBeenCalled();
+    });
+
+    it('meters an MCP ask as the write-billed tool ask_knowledge, since it calls a paid model', async () => {
+      await send(buildApp(['kb:read'], 'mcp'), 'POST', '/ask', { question: 'How do refunds work?' });
+
+      expect([...MCP_TOOL_SCOPES.get('ask_knowledge')!]).toEqual(['kb:read']);
+      expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(expect.anything(), 'write', 'pending POST');
+      expect(JSON.stringify(vi.mocked(completeMcpAutomationUsage).mock.calls[0])).toContain('ask_knowledge');
     });
   });
 });

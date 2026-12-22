@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import {
+  ZPublicApiKbAskResponse,
   ZPublicApiKbDeletedPageResponse,
   ZPublicApiKbPageDetachResponse,
   ZPublicApiKbPageLessonsResponse,
@@ -66,3 +67,4 @@ export const KbPageLessonsResponse = itemResponse(ZPublicApiKbPageLessonsRespons
 export const LessonFromKbPageResponse = itemResponse(ZPublicApiLessonFromKbPageResponse);
 export const LessonKbCitationsResponse = itemResponse(ZPublicApiLessonKbCitationsResponse);
 export const KB_CITATIONS_TAG = 'Knowledge Base Citations';
+export const KbAskResponse = itemResponse(ZPublicApiKbAskResponse);

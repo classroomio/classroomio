@@ -280,6 +280,7 @@ export const MCP_TOOL_CREDIT_COST = {
   sync_kb_source: 1,
   disconnect_kb_source: 1,
   list_kb_page_lessons: 0,
+  ask_knowledge: 1,
   create_lesson_from_kb_page: 1,
   confirm_kb_page_lessons: 1,
   list_lesson_kb_citations: 0,

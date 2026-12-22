@@ -44,6 +44,7 @@ const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
 const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
 const KB_PATH = /^(?:\/public-api\/v1)?\/kb(?:\/|$)/;
+const KB_ASK_PATH = /^(?:\/public-api\/v1)?\/kb\/ask\/?$/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -151,6 +152,11 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 
   if (TAG_PATH.test(path)) {
     return isRead ? 'course:read' : 'course:tag:write';
+  }
+
+  // Ask posts a question but only reads pages, so it stays a read like search.
+  if (KB_ASK_PATH.test(path) && method === 'POST') {
+    return 'kb:read';
   }
 
   if (KB_PATH.test(path)) {

@@ -227,3 +227,21 @@ export const ZPublicApiLessonKbCitationsResponse = z.object({
   ),
   hiddenCount: z.number().int().describe('Cited pages the key creator cannot read')
 });
+
+const ZPublicApiKbAskPage = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  slug: z.string().nullable(),
+  icon: z.string().nullable(),
+  spaceName: z.string().nullable(),
+  isDraft: z.boolean()
+});
+
+export const ZPublicApiKbAskResponse = z.object({
+  question: z.string(),
+  answered: z.boolean().describe('False when no readable page answers the question'),
+  answer: z.string().nullable().describe('The answer, with [1], [2] markers pointing at sources in order'),
+  sources: z.array(ZPublicApiKbAskPage).describe('The pages the answer cites'),
+  closestPages: z.array(ZPublicApiKbAskPage).describe('For admins and tutors, the nearest pages when unanswered'),
+  supportUrl: z.string().nullable()
+});

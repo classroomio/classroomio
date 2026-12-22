@@ -5,6 +5,7 @@ import {
   KB_PAGE_VERIFICATION_DURATIONS,
   KB_SPACE_VISIBILITIES,
   ZKbSiteHome,
+  KB_ASK_QUESTION_MAX_LENGTH,
   ZKbSiteAddress,
   ZKbSiteFeatures,
   ZKbSiteSettings
@@ -166,3 +167,13 @@ export const ZPublicApiLessonKbCitationParam = ZPublicApiCourseLessonParam.exten
   citationId: z.uuid()
 });
 export type TPublicApiLessonKbCitationParam = z.infer<typeof ZPublicApiLessonKbCitationParam>;
+
+export const ZPublicApiKbAsk = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(2)
+    .max(KB_ASK_QUESTION_MAX_LENGTH)
+    .describe('A question in plain words, answered only from pages the key creator can read')
+});
+export type TPublicApiKbAsk = z.infer<typeof ZPublicApiKbAsk>;

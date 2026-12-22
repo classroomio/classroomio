@@ -59,6 +59,7 @@ describe('Knowledge Base MCP tools', () => {
       'list_kb_pages',
       'get_kb_page',
       'get_kb_site_settings',
+      'ask_knowledge',
       'list_kb_sources',
       'get_kb_source'
     ]) {
@@ -80,6 +81,7 @@ describe('Knowledge Base MCP tools', () => {
       `/search?q=refund+policy&spaceId=${SPACE_ID}&limit=10`,
       undefined
     ],
+    ['ask_knowledge', { question: 'How do refunds work?' }, 'POST', '/ask', { question: 'How do refunds work?' }],
     ['list_kb_spaces', {}, 'GET', '/spaces', undefined],
     ['list_kb_sources', {}, 'GET', '/sources', undefined],
     ['get_kb_source', { sourceId: SOURCE_ID }, 'GET', `/sources/${SOURCE_ID}`, undefined],

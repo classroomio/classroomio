@@ -871,6 +871,8 @@
   "v1/index.ts MOUNT /tags v1TagsRouter": "(mount)",
   "v1/index.ts MOUNT /team v1TeamRouter": "(mount)",
   "v1/index.ts MOUNT /webhooks v1WebhooksRouter": "(mount)",
+  "v1/kb/ask.ts POST /": "inherited:use:createAuthenticationFailureRateLimiter,inherited:use:automationKeyOrOAuthMiddleware,inherited:use:publicApiScopesMiddleware,inherited:use:createRateLimiter,inherited:use:v1AutomationUsageMiddleware,askKeyRateLimiter,askOrgRateLimiter",
+  "v1/kb/index.ts MOUNT /ask v1KbAskRouter": "(mount)",
   "v1/kb/index.ts MOUNT /pages v1KbPagesRouter": "(mount)",
   "v1/kb/index.ts MOUNT /search v1KbSearchRouter": "(mount)",
   "v1/kb/index.ts MOUNT /site-settings v1KbSiteSettingsRouter": "(mount)",
