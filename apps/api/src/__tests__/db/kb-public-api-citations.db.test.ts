@@ -229,7 +229,12 @@ describe.skipIf(!shouldRun)('Knowledge Base citations public API (database)', ()
     );
     await expectStatus(createPublicApiLessonFromKbPageService(orgId, studentId, { pageId: kbPageId }, payload), 403);
 
-    const created = await createPublicApiLessonFromKbPageService(orgId, tutorAId, { pageId: kbPageId }, payload);
+    const created = await createPublicApiLessonFromKbPageService(orgId, tutorAId, { pageId: kbPageId }, payload, {
+      source: 'mcp',
+      clientName: 'Claude'
+    });
+    const [createdLesson] = await db.select().from(schema.lesson).where(eq(schema.lesson.id, created.lessonId));
+    expect(createdLesson.createdVia).toBe('mcp');
     const citations = await listPublicApiLessonKbCitationsService(orgId, tutorAId, {
       courseId: courseA.id,
       lessonId: created.lessonId
@@ -249,10 +254,9 @@ describe.skipIf(!shouldRun)('Knowledge Base citations public API (database)', ()
       404
     );
 
-    await removePublicApiLessonKbCitationService(orgId, tutorAId, {
-      ...lesson,
-      citationId: (await listPublicApiLessonKbCitationsService(orgId, tutorAId, lesson)).citations[0].id
-    });
+    const listed = await listPublicApiLessonKbCitationsService(orgId, tutorAId, lesson);
+    const citationId = listed.citations[0].id;
+    await removePublicApiLessonKbCitationService(orgId, tutorAId, { ...lesson, citationId });
     expect((await listPublicApiLessonKbCitationsService(orgId, tutorAId, lesson)).citations).toEqual([]);
 
     const cited = await citePublicApiKbPageInLessonService(orgId, tutorAId, lesson, { pageId: kbPageId });

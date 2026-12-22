@@ -30,6 +30,7 @@ import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses, jsonResponse } from '@api/utils/openapi/responses';
 import { requirePublicApiScopes } from '@api/middlewares/public-api-scopes';
+import { getChangeAttribution } from '@api/utils/change-attribution';
 import { mcpRateLimitResponse } from '../courses/docs';
 import {
   KB_MEMBER_RULE,
@@ -441,7 +442,8 @@ export const v1KbPagesRouter = new Hono()
           c.get('orgId')!,
           c.get('actorId'),
           c.req.valid('param'),
-          c.req.valid('json')
+          c.req.valid('json'),
+          getChangeAttribution(c)
         );
 
         return c.json({ success: true, data: lesson }, 201);

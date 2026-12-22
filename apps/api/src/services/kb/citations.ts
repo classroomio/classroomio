@@ -1,3 +1,4 @@
+import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
@@ -255,7 +256,8 @@ export async function createLessonFromKbPageService(
   userId: string,
   roleId: number,
   kbPageId: string,
-  data: TCreateLessonFromKbPage
+  data: TCreateLessonFromKbPage,
+  attribution: TBlockChangeAttribution = {}
 ) {
   const kbPage = await getCitableKbPage(organizationId, userId, roleId, kbPageId);
   const courseOrganizationId = await getCourseOrganizationId(data.courseId);
@@ -266,14 +268,15 @@ export async function createLessonFromKbPageService(
 
   const blocks = await loadKbPageBlocks(kbPageId);
   const fingerprint = await fingerprintKbPage(kbPageId);
+  const createdVia = attribution.source ? (attribution.source === 'mcp' ? 'mcp' : 'public_api') : undefined;
   const lesson = await createLesson(
     data.courseId,
     { title: data.title, courseId: data.courseId, sectionId: data.sectionId ?? undefined },
-    { actorProfileId: userId }
+    { actorProfileId: userId, createdVia, ...attribution }
   );
 
   try {
-    await copyKbPageBlocksToLesson(lesson.id, blocks, userId);
+    await copyKbPageBlocksToLesson(lesson.id, blocks, userId, attribution);
     await upsertKbPageCitation({
       organizationId,
       kbPageId: kbPage.id,

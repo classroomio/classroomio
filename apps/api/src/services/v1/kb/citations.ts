@@ -1,3 +1,4 @@
+import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-version';
 import type {
   TPublicApiCiteKbPage,
   TPublicApiCourseLessonParam,
@@ -44,11 +45,12 @@ export async function createPublicApiLessonFromKbPageService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiKbPageParam,
-  payload: TPublicApiCreateLessonFromKbPage
+  payload: TPublicApiCreateLessonFromKbPage,
+  attribution: TBlockChangeAttribution = {}
 ) {
   const actor = await resolveKbApiTeamActor(orgId, actorId);
 
-  return createLessonFromKbPageService(orgId, actor.userId, actor.roleId, params.pageId, payload);
+  return createLessonFromKbPageService(orgId, actor.userId, actor.roleId, params.pageId, payload, attribution);
 }
 
 async function resolveLessonCitationActor(orgId: string, actorId: string | null, params: TPublicApiCourseLessonParam) {
