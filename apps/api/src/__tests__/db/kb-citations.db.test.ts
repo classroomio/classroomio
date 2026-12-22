@@ -368,6 +368,29 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
     });
   });
 
+  it('never lets a tutor mark lessons in courses they do not teach as still right', async () => {
+    await db
+      .update(schema.blockLocale)
+      .set({ content: '<p>Isolate, lock out and tag every energy source.</p>' })
+      .where(eq(schema.blockLocale.blockId, blockId));
+    enqueuedEmails.length = 0;
+
+    const otherTutor = appAs(otherTutorId, { [organizationId]: ROLE.TUTOR });
+    const confirmed = await send(otherTutor, 'POST', `/kb/${kbPageId}/lessons/confirm`, organizationId);
+    expect(confirmed.status).toBe(200);
+
+    const admin = appAs(adminId, { [organizationId]: ROLE.ADMIN });
+    const lessons = await (await send(admin, 'GET', `/kb/${kbPageId}/lessons`, organizationId)).json();
+    expect(lessons.data.outdatedLessonCount).toBe(3);
+    expect(enqueuedEmails).toEqual([]);
+
+    await db
+      .update(schema.blockLocale)
+      .set({ content: '<p>Isolate and lock out every energy source.</p>' })
+      .where(eq(schema.blockLocale.blockId, blockId));
+    await send(admin, 'POST', `/kb/${kbPageId}/lessons/confirm`, organizationId);
+  });
+
   it('flags lessons from a synced page when its source content hash changes, unless the source opts out', async () => {
     const [syncedPage] = await db
       .insert(schema.kbPage)

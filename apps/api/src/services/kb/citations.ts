@@ -4,6 +4,7 @@ import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
 import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { loadKbPageBlocks } from '@cio/core/services/block/block-view';
 import { createLesson } from '@cio/core/services/lesson/lesson';
+import { deleteLesson } from '@cio/db/queries/lesson';
 import {
   deleteKbPageCitation,
   getKbPageById,
@@ -230,7 +231,8 @@ export async function confirmKbPageLessonsService(
   const kbPage = await getCitableKbPage(organizationId, userId, roleId, kbPageId);
   const citingLessons = await listKbPageCitingLessons(organizationId, kbPageId);
   const fingerprint = await fingerprintKbPage(kbPageId);
-  const outdated = citingLessons.filter((lesson) => isKbPageCitationOutdated(lesson, fingerprint));
+  const editableLessons = await filterLessonsByCourseAccess(citingLessons, userId, roleId);
+  const outdated = editableLessons.filter((lesson) => isKbPageCitationOutdated(lesson, fingerprint));
 
   await rebaseKbPageCitations(
     outdated.map((lesson) => lesson.id),
@@ -270,14 +272,19 @@ export async function createLessonFromKbPageService(
     { actorProfileId: userId }
   );
 
-  await copyKbPageBlocksToLesson(lesson.id, blocks, userId);
-  await upsertKbPageCitation({
-    organizationId,
-    kbPageId: kbPage.id,
-    lessonId: lesson.id,
-    citedBy: userId,
-    fingerprint
-  });
+  try {
+    await copyKbPageBlocksToLesson(lesson.id, blocks, userId);
+    await upsertKbPageCitation({
+      organizationId,
+      kbPageId: kbPage.id,
+      lessonId: lesson.id,
+      citedBy: userId,
+      fingerprint
+    });
+  } catch (error) {
+    await deleteLesson(lesson.id);
+    throw error;
+  }
 
   return { courseId: data.courseId, lessonId: lesson.id };
 }

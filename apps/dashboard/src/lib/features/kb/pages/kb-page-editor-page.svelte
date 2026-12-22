@@ -10,7 +10,7 @@
   import StarIcon from '@lucide/svelte/icons/star';
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import XIcon from '@lucide/svelte/icons/x';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { resolve } from '$app/paths';
@@ -389,6 +389,26 @@
     canUseLessons && kbCitationsApi.pageLessonsKbPageId === kbPageId ? kbCitationsApi.pageLessons : null
   );
   const hasOutdatedLessons = $derived((pageLessons?.outdatedLessonCount ?? 0) > 0);
+  const LESSONS_REFRESH_DELAY_MS = 1500;
+  let lessonsRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let lessonsRefreshBlocks: unknown = null;
+
+  $effect(() => {
+    const blocks = kbPageBlockList.blocks;
+    const isSaving = kbPageBlockList.hasPendingEdits;
+    if (!canUseLessons || !kbPageBlockList.isReady || isSaving) return;
+
+    const isFirstSettle = lessonsRefreshBlocks === null;
+    lessonsRefreshBlocks = blocks;
+    const citedPageId = untrack(() => (pageLessons && pageLessons.lessonCount > 0 ? kbPageId : null));
+    if (isFirstSettle || !citedPageId) return;
+
+    if (lessonsRefreshTimer) clearTimeout(lessonsRefreshTimer);
+    lessonsRefreshTimer = setTimeout(() => {
+      lessonsRefreshTimer = null;
+      void kbCitationsApi.loadPageLessons(citedPageId);
+    }, LESSONS_REFRESH_DELAY_MS);
+  });
   let showCreateLessonDialog = $state(false);
   let isConfirmingLessons = $state(false);
 
@@ -535,6 +555,10 @@
 
     if (titleSaveTimer) {
       clearTimeout(titleSaveTimer);
+    }
+
+    if (lessonsRefreshTimer) {
+      clearTimeout(lessonsRefreshTimer);
     }
   });
 

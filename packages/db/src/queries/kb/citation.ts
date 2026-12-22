@@ -191,14 +191,17 @@ export async function upsertKbPageCitation(values: {
 export async function rebaseKbPageCitations(citationIds: string[], fingerprint: KbPageFingerprint): Promise<void> {
   if (citationIds.length === 0) return;
 
+  const citedAt = new Date().toISOString();
+  const citedSourceHash = fingerprint.source?.contentHash ?? null;
+
   try {
     await db
       .update(schema.kbPageCitation)
       .set({
         citedContentHash: fingerprint.contentHash,
         citedBlockHashes: fingerprint.blockHashes,
-        citedSourceHash: fingerprint.source?.contentHash ?? null,
-        citedAt: new Date().toISOString()
+        citedSourceHash,
+        citedAt
       })
       .where(inArray(schema.kbPageCitation.id, citationIds));
   } catch (error) {

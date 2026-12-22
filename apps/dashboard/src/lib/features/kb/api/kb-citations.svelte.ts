@@ -22,6 +22,7 @@ class KbCitationsApi extends BaseApiWithErrors {
   lessonCitations = $state<LessonKbCitations | null>(null);
   lessonCitationsLessonId = $state<string | null>(null);
   targetCourseSections = $state<KbLessonTargetSection[]>([]);
+  private targetCourseId = '';
 
   async loadPageLessons(kbPageId: string) {
     if (this.pageLessonsKbPageId !== kbPageId) {
@@ -74,10 +75,13 @@ class KbCitationsApi extends BaseApiWithErrors {
   /** Sections of the course a new lesson from a page goes into, for the Create lesson dialog. */
   async loadTargetCourseSections(courseId: string) {
     this.targetCourseSections = [];
+    this.targetCourseId = courseId;
 
     await this.execute<GetCourseRequest>({
       requestFn: () => classroomio.course[':courseId'].$get({ param: { courseId }, query: {} }),
       onSuccess: (result) => {
+        if (this.targetCourseId !== courseId) return;
+
         const content = result.data?.content;
         this.targetCourseSections = content?.grouped
           ? content.sections.map((section) => ({ id: section.id, title: section.title ?? '' }))
