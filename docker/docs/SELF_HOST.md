@@ -341,6 +341,25 @@ docker compose --env-file .env -p classroomio -f docker-compose.yaml --profile s
 Your compose file predates the switch to SeaweedFS. See
 [Migrating from the old bundled MinIO](#migrating-from-the-old-bundled-minio).
 
+### `column "time_spent_seconds" does not exist`
+
+First check that database setup has run on this release. If every API container has
+`SKIP_DB_SETUP=true`, run it once:
+
+```bash
+docker exec cio-api pnpm --filter @cio/db db:setup
+```
+
+If the error remains, the tables were created without a migration history (by the old
+`drizzle-kit push` workflow or the earlier Supabase setup), and `db:setup` first ran on a release that
+already includes question times. Setup then records every migration in that release as applied, so it
+never adds the column, and restarting does not help. Other changes made since the tables were last
+synced can be missing for the same reason. Add the column by hand:
+
+```bash
+docker exec cio-postgres psql -U postgres classroomio -c 'ALTER TABLE question_answer ADD COLUMN IF NOT EXISTS time_spent_seconds integer CHECK (time_spent_seconds IS NULL OR time_spent_seconds BETWEEN 1 AND 3600)'
+```
+
 ### SMTP Errors in Logs
 
 `ECONNREFUSED 127.0.0.1:465` means SMTP is not configured. This does not block startup; configure SMTP or Zoho when you need email.

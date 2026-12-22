@@ -2,7 +2,7 @@
 
 ## Status
 
-- Implemented ([#1730](https://github.com/classroomio/classroomio/issues/1730)). The open questions below are still open; v1 ships with the disclosure line only and a median only.
+- Implemented ([#1730](https://github.com/classroomio/classroomio/issues/1730)). The open questions below are still open; v1 ships with a median only.
 
 ## Prototype
 
@@ -14,22 +14,22 @@ Let a teacher see roughly how long students spend on a question, as a quiet hint
 
 ## Principle
 
-Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. Where a time could appear but none is available, a small dashed slot with a timer icon stands in for it and its tooltip says why. An exercise made only of all-at-once sections shows no slot. The only other addition is the start-screen notice, which shows only when the exercise has at least one timed question (an exercise made entirely of all-at-once sections has none, so it shows no notice).
+Add the least possible to screens that already exist. No new tabs, sections, tables, charts, flags or settings pages. Where a time could appear but none is available, a small dashed slot with a timer icon stands in for it and its tooltip says why. An exercise made only of all-at-once sections shows no slot.
 
 ## What changes
 
 | Screen | Change |
 | --- | --- |
-| Student exercise start | One muted line, shown only when at least one question is timed: time per question is recorded and never affects the grade. No timer, no countdown, nothing during the quiz. |
-| Submissions → Individual | A muted time in each question card header (for example `48s`). |
-| Submissions → Summary | A muted median in each existing chart card header (for example `Median 45s`). The separate "Time per question" section from the first slice is removed. |
-| Analytics → Hardest questions | `median time 9s` added to the existing hint line that already shows the most common wrong answer. |
+| Submissions → Individual | A muted time in each question card header (for example `48s`), or the empty slot. A one-time coach mark points at the first time, and the **Submissions** tab has a **New** badge. |
+| Submissions → Summary | A muted median in each existing chart card header (for example `Median 45s`), or the empty slot. The separate "Time per question" section from the first slice is removed. |
+| Course Submissions → grading modal | The same time or empty slot per question, and a **Time spent** total when any time was recorded. |
+| Analytics → Hardest questions | `median time 9s`, or the empty slot, added to the existing hint line that already shows the most common wrong answer. |
 
 ## The Rule
 
 1. Time counts only while the question is on screen and the tab is visible, cumulative across revisits, capped at 1 hour per question (client and server).
 2. It is analytics only. It never feeds grading, pass or fail, completion or certificates.
-3. No data is `null`, never `0`. A question with no recorded time shows the empty slot in Individual, Summary, the grading modal and Hardest questions, never `0s`. The copy says the time was not recorded, because an old attempt can never gain one. Hardest questions cannot tell all-at-once questions apart, so its tooltip says they are not timed.
+3. No data is `null`, never `0`. A question with no recorded time shows the empty slot in Individual, Summary, the grading modal and Hardest questions, never `0s`. The copy says the time was not recorded, because an old attempt, or a question the student left unanswered, can never gain one. Hardest questions cannot tell all-at-once questions apart, so its tooltip says they are not timed.
 4. Teacher-facing numbers are medians, not means. The analytics metric already supports a median aggregation.
 5. Summary and Analytics both read each student's best graded attempt. Individual shows the selected attempt.
 6. Summary and Analytics show a median only once at least 5 students have timing for that question (Analytics counts them with the `is_timed` metric).
@@ -48,7 +48,7 @@ Per `AGENTS.md`, the implementation shipped all of this together: `timeSpentSeco
 
 ## Privacy
 
-Time is behavioural data, so students are told (the start-screen line). It follows the same retention, export and deletion paths as `question_answer`. Students never see other students' times.
+Time follows the same retention, export and deletion paths as `question_answer`. Students never see other students' times.
 
 ## Non-Goals
 
@@ -59,5 +59,5 @@ Time is behavioural data, so students are told (the start-screen line). It follo
 
 ## Open Questions
 
-1. Is a tracking on/off setting needed for some orgs (for example compliance training), or is the disclosure line enough for v1?
+1. Is a tracking on/off setting needed for some orgs (for example compliance training)?
 2. Should Summary show the median only, or also a spread?

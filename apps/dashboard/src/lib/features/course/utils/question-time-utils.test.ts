@@ -4,6 +4,7 @@ import {
   bestGradedAttempts,
   hasNewerForeignCheckpoint,
   isQuestionTimingEnabled,
+  isSameCheckpoint,
   median,
   questionTimeLabel,
   summarizeQuestionTimes,
@@ -46,21 +47,38 @@ describe('isQuestionTimingEnabled', () => {
   });
 });
 
+function savedBy(ownerId: unknown, savedAt: unknown) {
+  return { questionTimeCheckpointOwnerId: ownerId, questionTimeCheckpointSavedAt: savedAt };
+}
+
 describe('hasNewerForeignCheckpoint', () => {
   it('flags a checkpoint another instance saved after this one last wrote', () => {
-    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(true);
+    expect(hasNewerForeignCheckpoint(savedBy('other-tab', 200), 'this-tab', 100)).toBe(true);
   });
 
   it('allows writing over our own checkpoint and over an older foreign one', () => {
-    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 'this-tab' }, 'this-tab', 100)).toBe(false);
-    expect(hasNewerForeignCheckpoint({ savedAt: 50, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(false);
-    expect(hasNewerForeignCheckpoint({ savedAt: 100, ownerId: 'other-tab' }, 'this-tab', 100)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy('this-tab', 200), 'this-tab', 100)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy('other-tab', 50), 'this-tab', 100)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy('other-tab', 100), 'this-tab', 100)).toBe(false);
   });
 
   it('allows writing when the saved checkpoint has no owner or timestamp', () => {
-    expect(hasNewerForeignCheckpoint({ savedAt: undefined, ownerId: undefined }, 'this-tab', 0)).toBe(false);
-    expect(hasNewerForeignCheckpoint({ savedAt: Number.NaN, ownerId: 'other-tab' }, 'this-tab', 0)).toBe(false);
-    expect(hasNewerForeignCheckpoint({ savedAt: 200, ownerId: 42 }, 'this-tab', 0)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy(undefined, undefined), 'this-tab', 0)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy('other-tab', Number.NaN), 'this-tab', 0)).toBe(false);
+    expect(hasNewerForeignCheckpoint(savedBy(42, 200), 'this-tab', 0)).toBe(false);
+  });
+});
+
+describe('isSameCheckpoint', () => {
+  it('needs both the owner and the save time to match', () => {
+    expect(isSameCheckpoint(savedBy('tab-a', 200), savedBy('tab-a', 200))).toBe(true);
+    expect(isSameCheckpoint(savedBy('tab-b', 200), savedBy('tab-a', 200))).toBe(false);
+    expect(isSameCheckpoint(savedBy('tab-a', 201), savedBy('tab-a', 200))).toBe(false);
+  });
+
+  it('is false when either checkpoint is missing', () => {
+    expect(isSameCheckpoint(null, savedBy('tab-a', 200))).toBe(false);
+    expect(isSameCheckpoint(null, null)).toBe(false);
   });
 });
 

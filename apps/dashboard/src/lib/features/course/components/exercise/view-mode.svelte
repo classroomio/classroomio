@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { beforeNavigate } from '$app/navigation';
   import { get } from 'svelte/store';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
@@ -56,7 +57,12 @@
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
   import type { TExerciseSubmissionCreate } from '@cio/utils/validation/exercise';
   import { QuestionTimer } from '$features/course/utils/question-timer';
-  import { hasNewerForeignCheckpoint, isQuestionTimingEnabled } from '$features/course/utils/question-time-utils';
+  import {
+    hasNewerForeignCheckpoint,
+    isQuestionTimingEnabled,
+    isSameCheckpoint,
+    type QuestionTimeCheckpoint
+  } from '$features/course/utils/question-time-utils';
   import { profile } from '$lib/utils/store/user';
 
   interface Props {
@@ -90,8 +96,9 @@
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random()}`;
   let lastWrittenCheckpointSavedAt = 0;
-  let warnedForeignCheckpointSavedAt = 0;
+  let warnedForeignCheckpoint: QuestionTimeCheckpoint | null = null;
   let takeGeneration = 0;
+  let lastSignedInProfileId = '';
 
   $effect(() => {
     void $questionnaireMetaData.comment;
@@ -165,7 +172,9 @@
     if (!courseApi.course?.id || isSubmitting) return;
 
     isSubmitting = true;
+    const submittedCourseId = courseApi.course.id;
     const submittedExerciseId = exerciseId;
+    const { completionPolicy, passThreshold } = get(questionnaire);
     const submittedTakeGeneration = takeGeneration;
     const submittedCheckpoint = readSavedCheckpoint(submittedExerciseId);
 
@@ -193,59 +202,71 @@
       return;
     }
 
-    const submitResult = await exerciseApi.submit(courseApi.course.id, submittedExerciseId, answersForApi);
+    const submitResult = await exerciseApi.submit(submittedCourseId, submittedExerciseId, answersForApi);
+
+    const isSubmittedTakeOpen = submittedTakeGeneration === takeGeneration;
 
     if (exerciseApi.success && submitResult?.data) {
-      if (submittedTakeGeneration === takeGeneration) {
-        const savedCheckpoint = readSavedCheckpoint(submittedExerciseId);
-        const isSubmittedCheckpoint =
-          savedCheckpoint !== null &&
-          submittedCheckpoint !== null &&
-          savedCheckpoint.questionTimeCheckpointSavedAt === submittedCheckpoint.questionTimeCheckpointSavedAt &&
-          savedCheckpoint.questionTimeCheckpointOwnerId === submittedCheckpoint.questionTimeCheckpointOwnerId;
-        if (isSubmittedCheckpoint) {
-          localStorage.removeItem(`autosave-exercise-${submittedExerciseId}`);
-        }
-        questionTimer.reset();
-        takeGeneration++;
+      if (submittedCheckpoint && isSameCheckpoint(readSavedCheckpoint(submittedExerciseId), submittedCheckpoint)) {
+        localStorage.removeItem(`autosave-exercise-${submittedExerciseId}`);
       }
-      skipHydrateFromSubmissions = false;
+
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
-      localSubmissions = [...localSubmissions, sub];
-      selectedTryIndex = submissionList.length - 1;
-      if (sub.gradingState === 'completed' && sub.statusId === STATUS.GRADED && Array.isArray(sub.answers)) {
-        applyMySubmission(sub);
-      } else {
-        questionnaireMetaData.update((m) => ({
-          ...m,
-          status: 1,
-          totalPossibleGrade,
-          grades: {},
-          comment: '',
-          isFinished: true,
-          exerciseId
-        }));
+      if (submittedExerciseId === exerciseId) {
+        localSubmissions = [...localSubmissions, sub];
       }
+      if (isSubmittedTakeOpen) {
+        showSubmittedTake(sub, totalPossibleGrade);
+      }
+
       const shouldMarkComplete = shouldCompleteExerciseFromSubmission({
-        completionPolicy: $questionnaire.completionPolicy,
-        passThreshold: $questionnaire.passThreshold,
+        completionPolicy,
+        passThreshold,
         totalPossiblePoints: totalPossibleGrade,
         submission: sub
       });
 
-      courseApi.updateContentItem(exerciseId, ContentType.Exercise, { isComplete: shouldMarkComplete });
+      courseApi.updateContentItem(submittedExerciseId, ContentType.Exercise, { isComplete: shouldMarkComplete });
 
       if (shouldMarkComplete) {
         toggleConfetti();
         setTimeout(toggleConfetti, 3000);
       }
 
-      if (shouldMarkComplete && courseApi.course?.id) {
-        await openCourseCompletionIfDone(courseApi.course.id);
+      if (shouldMarkComplete && courseApi.course?.id === submittedCourseId) {
+        await openCourseCompletionIfDone(submittedCourseId);
       }
     }
 
-    isSubmitting = false;
+    if (isSubmittedTakeOpen) {
+      isSubmitting = false;
+    }
+  }
+
+  function showSubmittedTake(submission: SubmissionListItem & { gradingState?: string }, totalPossibleGrade: number) {
+    questionTimer.reset();
+    takeGeneration++;
+    skipHydrateFromSubmissions = false;
+    selectedTryIndex = submissionList.length - 1;
+
+    if (
+      submission.gradingState === 'completed' &&
+      submission.statusId === STATUS.GRADED &&
+      Array.isArray(submission.answers)
+    ) {
+      applyMySubmission(submission);
+      return;
+    }
+
+    questionnaireMetaData.update((m) => ({
+      ...m,
+      status: 1,
+      totalPossibleGrade,
+      grades: {},
+      comment: '',
+      isFinished: true,
+      exerciseId
+    }));
   }
 
   function evaluateSectionAfterBehavior() {
@@ -364,8 +385,16 @@
     }).format(value);
   }
 
+  /** Logging out empties the profile before the page closes, so the last signed-in learner still owns the draft. */
+  function getDraftProfileId(): string {
+    lastSignedInProfileId = get(profile).id || lastSignedInProfileId;
+
+    return lastSignedInProfileId;
+  }
+
   function getAutoSavedData() {
     isLoadingAutoSavedData = true;
+    const currentProfileId = getDraftProfileId();
 
     const stringifiedQuestionnaireMetaData = localStorage.getItem(`autosave-exercise-${exerciseId}`);
 
@@ -382,7 +411,6 @@
         if (typeof questionTimeCheckpointSavedAt === 'number' && Number.isFinite(questionTimeCheckpointSavedAt)) {
           lastWrittenCheckpointSavedAt = questionTimeCheckpointSavedAt;
         }
-        const currentProfileId = get(profile).id;
         const canRestoreQuestionTime = currentProfileId !== '' && questionTimeCheckpointProfileId === currentProfileId;
         questionTimer.restore(canRestoreQuestionTime ? questionTimeMs : undefined);
         questionnaireMetaData.update((metaData) => ({ ...savedMetaData, exerciseId: metaData.exerciseId }));
@@ -750,20 +778,14 @@
     const existingCheckpoint = readSavedCheckpoint();
     if (
       existingCheckpoint &&
-      hasNewerForeignCheckpoint(
-        {
-          savedAt: existingCheckpoint.questionTimeCheckpointSavedAt,
-          ownerId: existingCheckpoint.questionTimeCheckpointOwnerId
-        },
-        checkpointOwnerId,
-        lastWrittenCheckpointSavedAt
-      )
+      hasNewerForeignCheckpoint(existingCheckpoint, checkpointOwnerId, lastWrittenCheckpointSavedAt)
     ) {
       return false;
     }
 
     const questionnaireState = get(questionnaireMetaData);
-    const savedAt = Date.now();
+    const draftProfileId = getDraftProfileId();
+    const savedAt = Math.max(Date.now(), lastWrittenCheckpointSavedAt + 1);
     try {
       localStorage.setItem(
         `autosave-exercise-${exerciseId}`,
@@ -772,7 +794,7 @@
           questionTimeMs: questionTimer.snapshot(),
           questionTimeCheckpointSavedAt: savedAt,
           questionTimeCheckpointOwnerId: checkpointOwnerId,
-          questionTimeCheckpointProfileId: get(profile).id || undefined
+          questionTimeCheckpointProfileId: draftProfileId || undefined
         })
       );
     } catch {
@@ -789,43 +811,31 @@
     const savedCheckpoint = readSavedCheckpoint();
     if (!savedCheckpoint) return;
 
-    const foreignSavedAt = savedCheckpoint.questionTimeCheckpointSavedAt;
-    const hasNewerForeignDraft = hasNewerForeignCheckpoint(
-      { savedAt: foreignSavedAt, ownerId: savedCheckpoint.questionTimeCheckpointOwnerId },
-      checkpointOwnerId,
-      lastWrittenCheckpointSavedAt
-    );
-    if (!hasNewerForeignDraft) return;
-    if (!forceWarning && foreignSavedAt === warnedForeignCheckpointSavedAt) return;
+    if (!hasNewerForeignCheckpoint(savedCheckpoint, checkpointOwnerId, lastWrittenCheckpointSavedAt)) return;
+    if (!forceWarning && isSameCheckpoint(savedCheckpoint, warnedForeignCheckpoint)) return;
 
-    warnedForeignCheckpointSavedAt = foreignSavedAt as number;
+    warnedForeignCheckpoint = savedCheckpoint;
     const warnedExerciseId = exerciseId;
-    const warnedSavedAt = foreignSavedAt as number;
     snackbar.error(t.get('course.navItem.lessons.exercises.all_exercises.view_mode.foreign_draft_warning'), undefined, {
       label: t.get('course.navItem.lessons.exercises.all_exercises.view_mode.take_over_draft'),
-      onClick: () => takeOverCheckpointSaving(warnedExerciseId, warnedSavedAt)
+      onClick: () => takeOverCheckpointSaving(warnedExerciseId, savedCheckpoint)
     });
   }
 
-  function takeOverCheckpointSaving(warnedExerciseId: string, warnedSavedAt: number) {
+  function takeOverCheckpointSaving(warnedExerciseId: string, warnedCheckpoint: QuestionTimeCheckpoint) {
     if (warnedExerciseId !== exerciseId) return;
 
-    const savedCheckpoint = readSavedCheckpoint(warnedExerciseId);
-    if (savedCheckpoint?.questionTimeCheckpointSavedAt !== warnedSavedAt) {
+    if (!isSameCheckpoint(readSavedCheckpoint(warnedExerciseId), warnedCheckpoint)) {
       warnIfNewerForeignCheckpoint(true);
 
       return;
     }
 
-    lastWrittenCheckpointSavedAt = warnedSavedAt;
+    lastWrittenCheckpointSavedAt = Number(warnedCheckpoint.questionTimeCheckpointSavedAt);
     writeAutosaveCheckpoint();
   }
 
-  function readSavedCheckpoint(checkpointExerciseId: string = exerciseId): {
-    questionTimeCheckpointSavedAt?: unknown;
-    questionTimeCheckpointOwnerId?: unknown;
-    questionTimeCheckpointProfileId?: unknown;
-  } | null {
+  function readSavedCheckpoint(checkpointExerciseId: string = exerciseId): QuestionTimeCheckpoint | null {
     const savedCheckpoint = localStorage.getItem(`autosave-exercise-${checkpointExerciseId}`);
     if (!savedCheckpoint) return null;
 
@@ -838,46 +848,12 @@
     }
   }
 
-  function saveOutgoingExerciseCheckpoint(outgoingExerciseId: string) {
-    if (preview || !outgoingExerciseId) return;
-
-    const timerSnapshot = questionTimer.snapshot();
-    if (!Object.keys(timerSnapshot).length) return;
-
-    const existingCheckpoint = readSavedCheckpoint(outgoingExerciseId);
-    if (!existingCheckpoint) return;
-
-    const hasNewerForeignDraft = hasNewerForeignCheckpoint(
-      {
-        savedAt: existingCheckpoint.questionTimeCheckpointSavedAt,
-        ownerId: existingCheckpoint.questionTimeCheckpointOwnerId
-      },
-      checkpointOwnerId,
-      lastWrittenCheckpointSavedAt
-    );
-    if (hasNewerForeignDraft) return;
-
-    const currentProfileId = get(profile).id;
-    const savedAt = Date.now();
-    try {
-      localStorage.setItem(
-        `autosave-exercise-${outgoingExerciseId}`,
-        JSON.stringify({
-          ...existingCheckpoint,
-          questionTimeMs: timerSnapshot,
-          questionTimeCheckpointSavedAt: savedAt,
-          questionTimeCheckpointOwnerId: checkpointOwnerId,
-          questionTimeCheckpointProfileId: currentProfileId || existingCheckpoint.questionTimeCheckpointProfileId
-        })
-      );
-    } catch {
-      return;
-    }
-    lastWrittenCheckpointSavedAt = savedAt;
-  }
-
   function checkpointQuestionTimer() {
-    if (preview || !exerciseId || isSubmitting || !timedQuestionKey) return;
+    const isOwnTakeOpen = Boolean(exerciseId) && exerciseId === prevExerciseId;
+    if (preview || !isOwnTakeOpen || isSubmitting || get(questionnaireMetaData).isFinished) return;
+
+    const hasRecordedTime = Object.keys(questionTimer.snapshot()).length > 0;
+    if (!hasRecordedTime) return;
 
     writeAutosaveCheckpoint();
   }
@@ -896,7 +872,11 @@
   }
 
   onMount(syncQuestionTimerVisibility);
-  onDestroy(checkpointQuestionTimer);
+  beforeNavigate(checkpointQuestionTimer);
+  onDestroy(() => {
+    checkpointQuestionTimer();
+    takeGeneration++;
+  });
 
   $effect(() => {
     const finished = isFinished;
@@ -985,7 +965,6 @@
   $effect(() => {
     if (prevExerciseId === exerciseId) return;
     if (prevExerciseId) {
-      saveOutgoingExerciseCheckpoint(prevExerciseId);
       takeGeneration++;
       isSubmitting = false;
       alreadyCheckedAutoSavedData = false;

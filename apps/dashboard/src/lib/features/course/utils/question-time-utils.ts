@@ -18,19 +18,40 @@ export type QuestionTimeSubmission = {
 
 export type QuestionTimeSummary = { timedCount: number; medianSeconds: number | null };
 
+/** The parts of a saved exercise draft that say who wrote it, for whom and when. Read from storage, so unverified. */
+export type QuestionTimeCheckpoint = {
+  questionTimeCheckpointSavedAt?: unknown;
+  questionTimeCheckpointOwnerId?: unknown;
+  questionTimeCheckpointProfileId?: unknown;
+};
+
 /**
  * True when a saved exercise checkpoint came from another tab or instance after the one this instance loaded or last
  * wrote, so this instance must not overwrite it with its older draft.
  */
 export function hasNewerForeignCheckpoint(
-  savedCheckpoint: { savedAt: unknown; ownerId: unknown },
+  savedCheckpoint: QuestionTimeCheckpoint,
   ownerId: string,
   lastWrittenSavedAt: number
 ): boolean {
-  if (typeof savedCheckpoint.ownerId !== 'string' || savedCheckpoint.ownerId === ownerId) return false;
-  if (typeof savedCheckpoint.savedAt !== 'number' || !Number.isFinite(savedCheckpoint.savedAt)) return false;
+  const { questionTimeCheckpointSavedAt: savedAt, questionTimeCheckpointOwnerId: savedOwnerId } = savedCheckpoint;
+  if (typeof savedOwnerId !== 'string' || savedOwnerId === ownerId) return false;
+  if (typeof savedAt !== 'number' || !Number.isFinite(savedAt)) return false;
 
-  return savedCheckpoint.savedAt > lastWrittenSavedAt;
+  return savedAt > lastWrittenSavedAt;
+}
+
+/** True when both are the same save by the same instance. Each instance saves with a strictly increasing time. */
+export function isSameCheckpoint(
+  checkpoint: QuestionTimeCheckpoint | null,
+  otherCheckpoint: QuestionTimeCheckpoint | null
+): boolean {
+  if (!checkpoint || !otherCheckpoint) return false;
+
+  return (
+    checkpoint.questionTimeCheckpointSavedAt === otherCheckpoint.questionTimeCheckpointSavedAt &&
+    checkpoint.questionTimeCheckpointOwnerId === otherCheckpoint.questionTimeCheckpointOwnerId
+  );
 }
 
 /** Only questions shown one at a time are timed, so an exercise whose sections show all questions at once has none. */
