@@ -64,6 +64,7 @@
   import XIcon from '@lucide/svelte/icons/x';
   import type { Question } from '$features/course/types';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import { profile } from '$lib/utils/store/user';
 
   interface Props {
     preview?: boolean;
@@ -81,6 +82,8 @@
     mySubmissions = [],
     myAnswerKey = null
   }: Props = $props();
+
+  const autosaveProfileId = () => get(profile).id || undefined;
 
   const uploadLimits = getResolvedUploadLimits();
   const platformMaxFileSizeMb = uploadLimits.exerciseFileMb;
@@ -177,7 +180,7 @@
     isSubmitting = true;
 
     const updated = get(questionnaireMetaData);
-    clearExerciseAutosave(exerciseId);
+    clearExerciseAutosave(exerciseId, autosaveProfileId());
     const totalPossibleGrade = getTotalPossibleGrade($questionnaire.questions);
 
     const answersForApi = Object.entries(updated.answers)
@@ -315,7 +318,7 @@
       // Advance to next question
       slideDirection = 'next';
       questionnaireMetaData.update((m) => ({ ...m, currentQuestionIndex: m.currentQuestionIndex + 1 }));
-      writeExerciseAutosave(exerciseId, get(questionnaireMetaData));
+      writeExerciseAutosave(exerciseId, get(questionnaireMetaData), autosaveProfileId());
     }
   }
 
@@ -361,14 +364,32 @@
   function getAutoSavedData() {
     isLoadingAutoSavedData = true;
 
-    const autoSavedData = readExerciseAutosave(exerciseId);
+    const autoSavedData = readExerciseAutosave(exerciseId, autosaveProfileId());
     if (autoSavedData) {
-      questionnaireMetaData.update((metaData) => ({
-        ...metaData,
-        ...autoSavedData,
-        exerciseId: metaData.exerciseId,
-        presentedOrder: metaData.presentedOrder
-      }));
+      questionnaireMetaData.update((metaData) => {
+        const merged = {
+          ...metaData,
+          ...autoSavedData,
+          exerciseId: metaData.exerciseId,
+          presentedOrder: metaData.presentedOrder
+        };
+        const isLegacyDraft = !autoSavedData.presentedOrder && metaData.presentedOrder;
+        if (!isLegacyDraft) return merged;
+
+        const sectionId = activeSections[merged.currentSectionIndex]?.id;
+        const sectionQuestions = sectionId
+          ? getQuestionsForSection($questionnaire.questions, sectionId)
+          : $questionnaire.questions;
+        const firstUnansweredIndex = sectionQuestions.findIndex((question) => {
+          const questionKey = getExerciseQuestionContractKey(toExerciseQuestionModel(question));
+          return !hasAnswerValue(merged.answers[questionKey]);
+        });
+
+        return {
+          ...merged,
+          currentQuestionIndex: firstUnansweredIndex >= 0 ? firstUnansweredIndex + 1 : merged.currentQuestionIndex
+        };
+      });
     }
 
     isLoadingAutoSavedData = false;
@@ -788,7 +809,7 @@
       freshExercise !== null && exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
     if (!stillActiveTake) return;
 
-    clearExerciseAutosave(requestedExerciseId);
+    clearExerciseAutosave(requestedExerciseId, autosaveProfileId());
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
     resetStudentExerciseTake();

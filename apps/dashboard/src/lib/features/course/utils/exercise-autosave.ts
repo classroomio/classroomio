@@ -8,16 +8,16 @@ import {
 import type { QuestionnaireMetaData } from '$features/course/components/exercise/store';
 import type { Exercise } from '$features/course/utils/types';
 
-function getExerciseAutosaveKey(exerciseId: string) {
-  return `autosave-exercise-${exerciseId}`;
+function getExerciseAutosaveKey(exerciseId: string, profileId?: string) {
+  return profileId ? `autosave-exercise-${exerciseId}-${profileId}` : `autosave-exercise-${exerciseId}`;
 }
 
 /** The take state saved in this browser for an exercise, or null when there is none or it cannot be read. */
-export function readExerciseAutosave(exerciseId: string): Partial<QuestionnaireMetaData> | null {
+export function readExerciseAutosave(exerciseId: string, profileId?: string): Partial<QuestionnaireMetaData> | null {
   if (typeof localStorage === 'undefined') return null;
 
   try {
-    const saved = JSON.parse(localStorage.getItem(getExerciseAutosaveKey(exerciseId)) ?? 'null');
+    const saved = JSON.parse(localStorage.getItem(getExerciseAutosaveKey(exerciseId, profileId)) ?? 'null');
 
     return saved && typeof saved === 'object' ? saved : null;
   } catch {
@@ -25,12 +25,12 @@ export function readExerciseAutosave(exerciseId: string): Partial<QuestionnaireM
   }
 }
 
-export function writeExerciseAutosave(exerciseId: string, metadata: QuestionnaireMetaData) {
-  localStorage.setItem(getExerciseAutosaveKey(exerciseId), JSON.stringify(metadata));
+export function writeExerciseAutosave(exerciseId: string, metadata: QuestionnaireMetaData, profileId?: string) {
+  localStorage.setItem(getExerciseAutosaveKey(exerciseId, profileId), JSON.stringify(metadata));
 }
 
-export function clearExerciseAutosave(exerciseId: string) {
-  localStorage.removeItem(getExerciseAutosaveKey(exerciseId));
+export function clearExerciseAutosave(exerciseId: string, profileId?: string) {
+  localStorage.removeItem(getExerciseAutosaveKey(exerciseId, profileId));
 }
 
 function sectionDisplayKeys(exercise: Exercise, questions: readonly Exercise['questions'][number][]): string[] {
@@ -60,14 +60,18 @@ function sectionDisplayKeys(exercise: Exercise, questions: readonly Exercise['qu
  * payload by id, including when shuffling was turned off after the attempt started, so the saved cursor still
  * points at the question it was saved on. Questions added since go last inside their section, in the fresh
  * payload's order, and the returned order describes exactly what is displayed in the student view. Without a
- * saved attempt the payload's own order is kept.
+ * saved attempt the payload's own order is kept. Pass `restoreSavedOrder: false` for an editor payload, so a
+ * learner draft in this browser never reorders it.
  */
 export function resumeSavedAttemptOrder(
   exercise: Exercise,
-  exerciseId: string
+  exerciseId: string,
+  options?: { restoreSavedOrder?: boolean; profileId?: string }
 ): { exercise: Exercise; presentedOrder: PresentedOrder | null } {
   const freshOrder = parsePresentedOrder(exercise.presentedOrder);
-  const savedOrder = parsePresentedOrder(readExerciseAutosave(exerciseId)?.presentedOrder);
+  if (options?.restoreSavedOrder === false) return { exercise, presentedOrder: freshOrder };
+
+  const savedOrder = parsePresentedOrder(readExerciseAutosave(exerciseId, options?.profileId)?.presentedOrder);
   if (!savedOrder && !freshOrder) return { exercise, presentedOrder: null };
   if (!savedOrder) return { exercise, presentedOrder: freshOrder };
 

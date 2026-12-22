@@ -76,6 +76,30 @@ describe('resumeSavedAttemptOrder', () => {
     expect(resumed.presentedOrder).toEqual({ questions: [2, 1], options: { '2': [20, 21] } });
   });
 
+  it('does not restore a saved order when restoration is disabled for an editor payload', () => {
+    saveAttempt({ questions: [1, 2], options: { '2': [20, 21] } });
+    const exercise = buildExercise(null);
+
+    const resumed = resumeSavedAttemptOrder(exercise, EXERCISE_ID, { restoreSavedOrder: false });
+
+    expect(resumed.presentedOrder).toBeNull();
+    expect(resumed.exercise).toBe(exercise);
+  });
+
+  it("does not restore another learner's saved order on a shared browser", () => {
+    localStorage.setItem(
+      `autosave-exercise-${EXERCISE_ID}-learner-a`,
+      JSON.stringify({ presentedOrder: { questions: [1, 2], options: { '2': [20, 21] } } })
+    );
+    const freshExercise = buildExercise({ questions: [2, 1], options: {} });
+
+    const resumedForOtherLearner = resumeSavedAttemptOrder(freshExercise, EXERCISE_ID, { profileId: 'learner-b' });
+    const resumedForOwner = resumeSavedAttemptOrder(freshExercise, EXERCISE_ID, { profileId: 'learner-a' });
+
+    expect(resumedForOtherLearner.presentedOrder).toEqual({ questions: [2, 1], options: {} });
+    expect(resumedForOwner.presentedOrder).toEqual({ questions: [1, 2], options: { '2': [20, 21] } });
+  });
+
   it('records resumed questions in section display order', () => {
     saveAttempt({ questions: [1, 2], options: {} });
     const exercise = {

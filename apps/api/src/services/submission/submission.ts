@@ -435,6 +435,8 @@ async function getMyAnswerKey(
   const attemptedQuestionIds = new Set<number>();
   for (const submission of mySubmission) {
     for (const answer of submission.answers ?? []) {
+      if (answer.answerData == null) continue;
+
       const questionId = Number(answer.questionId);
       if (Number.isInteger(questionId)) attemptedQuestionIds.add(questionId);
     }

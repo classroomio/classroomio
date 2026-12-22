@@ -272,7 +272,15 @@ describe('listExerciseSubmissionsOverview answer key', () => {
     vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID as never);
     vi.mocked(canAccessCourseSubmissions).mockResolvedValue(false as never);
     vi.mocked(getSubmissionsByCourseIdWithDetails).mockResolvedValue([
-      { id: 'submission-1', createdAt: '2026-12-01T00:00:00Z', answers: [{ questionId: 7 }, { questionId: 8 }] }
+      {
+        id: 'submission-1',
+        createdAt: '2026-12-01T00:00:00Z',
+        answers: [
+          { questionId: 7, answerData: { type: 'RADIO', optionId: 70 } },
+          { questionId: 8, answerData: { type: 'RADIO', optionId: 80 } },
+          { questionId: 9, answerData: null }
+        ]
+      }
     ] as never);
     mockExercise(
       true,

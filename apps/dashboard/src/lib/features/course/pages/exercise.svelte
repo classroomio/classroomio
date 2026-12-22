@@ -502,7 +502,7 @@
 
       if (exerciseApi.success) {
         if (exerciseApi.exercise) {
-          hydrateExercisePageData(exerciseApi.exercise, exerciseId);
+          hydrateExercisePageData(exerciseApi.exercise, exerciseId, false);
         }
         const profileId = get(profile).id;
         if (profileId) {
