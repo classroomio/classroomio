@@ -1,5 +1,11 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { getActiveOrganizationPlan, getOrganizationById, updateOrganization } from '@cio/db/queries/organization';
+import { db } from '@cio/db/drizzle';
+import {
+  getActiveOrganizationPlan,
+  getOrganizationById,
+  getOrganizationByIdForUpdate,
+  updateOrganization
+} from '@cio/db/queries/organization';
 import { getOrganizationIdBySiteName, getPublicKbSiteByOrgSiteName } from '@cio/db/queries/kb/public-kb-page';
 import { searchPublicKbPages } from '@cio/db/queries/kb/kb-page-search';
 import { listMostViewedKbPageIds } from '@cio/db/queries/kb/kb-page-feedback';
@@ -37,19 +43,22 @@ export async function getKbSiteSettingsService(organizationId: string): Promise<
   return normalizeKbSiteSettings(organization.settings?.kb?.site);
 }
 
+async function assertKbSiteThemeAllowed(organizationId: string, data: TKbSiteSettings) {
+  if (!data.theme || isFreeLandingPageTheme(data.theme)) return;
+
+  const activePlan = await getActiveOrganizationPlan(organizationId);
+  const planName = activePlan?.planName ?? PLAN.BASIC;
+  if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
+    throw new AppError('Help center themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  }
+}
+
 /**
  * Saves how public kb pages look. A theme override follows the landing page plan rule, so a free
  * organization cannot reach a paid theme through the help center.
  */
 export async function updateKbSiteSettingsService(organizationId: string, data: TKbSiteSettings) {
-  if (data.theme && !isFreeLandingPageTheme(data.theme)) {
-    const activePlan = await getActiveOrganizationPlan(organizationId);
-    const planName = activePlan?.planName ?? PLAN.BASIC;
-
-    if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
-      throw new AppError('Help center themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
-    }
-  }
+  await assertKbSiteThemeAllowed(organizationId, data);
 
   const site = normalizeKbSiteSettings(data);
   const updated = await updateOrganization(organizationId, { settings: { kb: { site } } });
@@ -58,6 +67,31 @@ export async function updateKbSiteSettingsService(organizationId: string, data: 
   }
 
   return normalizeKbSiteSettings(updated.settings?.kb?.site);
+}
+
+/**
+ * Applies `merge` to the saved help center settings while the organization row is locked, so two partial
+ * updates sent at once both land instead of the later one restoring fields the earlier one changed.
+ */
+export async function mergeKbSiteSettingsService(
+  organizationId: string,
+  merge: (current: TKbSiteSettings) => TKbSiteSettings
+) {
+  return db.transaction(async (tx) => {
+    const organization = await getOrganizationByIdForUpdate(organizationId, tx);
+    if (!organization) {
+      throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+    }
+
+    const current = normalizeKbSiteSettings(organization.settings?.kb?.site);
+    const merged = merge(current);
+    await assertKbSiteThemeAllowed(organizationId, merged);
+
+    const site = normalizeKbSiteSettings(merged);
+    const updated = await updateOrganization(organizationId, { settings: { kb: { site } } }, tx);
+
+    return normalizeKbSiteSettings(updated.settings?.kb?.site);
+  });
 }
 
 export async function getPublicKbSiteService(siteName: string, orgRoles: KbReaderOrgRoles) {

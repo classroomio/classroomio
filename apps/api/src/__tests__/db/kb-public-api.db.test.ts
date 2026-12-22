@@ -275,6 +275,30 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       );
     });
 
+    it('replaces a body spread over several text blocks with one block', async () => {
+      const created = await createPublicApiKbPageService(orgA, ids.writerA, {
+        title: 'Two notes',
+        content: '<p>First.</p>',
+        spaceId: ids.teamSpace
+      });
+      const [secondNote] = await db
+        .insert(schema.block)
+        .values({ organizationId: orgA, type: 'note', data: {} })
+        .returning();
+      await db.insert(schema.blockPlacement).values({ blockId: secondNote.id, kbPageId: created.id, position: 'z0' });
+
+      const updated = await updatePublicApiKbPageService(
+        orgA,
+        ids.writerA,
+        { pageId: created.id },
+        { content: '<p>Only body.</p>' }
+      );
+
+      expect(updated.blocks).toHaveLength(1);
+      expect(updated.blocks[0].content).toContain('Only body.');
+      expect(updated.plainText).toBe('Only body.');
+    });
+
     it('keeps students out of spaces and other people pages', async () => {
       await expectStatus(
         createPublicApiKbPageService(orgA, ids.studentA, { title: 'Mine', spaceId: ids.memberSpace }),
@@ -314,6 +338,16 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(updated).toMatchObject({ layout: 'docs', home: { greeting: false, colorfulTopics: true } });
       expect(read).toEqual(updated);
       await expectStatus(getPublicApiKbSiteSettingsService(orgA, ids.outsider), 403);
+    });
+
+    it('keeps both of two help center updates sent at the same time', async () => {
+      await Promise.all([
+        updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { layout: 'section' }),
+        updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { home: { colorfulTopics: false } })
+      ]);
+
+      const read = await getPublicApiKbSiteSettingsService(orgA, ids.adminA);
+      expect(read).toMatchObject({ layout: 'section', home: { greeting: false, colorfulTopics: false } });
     });
   });
 });

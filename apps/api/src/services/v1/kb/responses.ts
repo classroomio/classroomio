@@ -1,4 +1,4 @@
-import { blockHasLocalizedContent } from '@cio/utils/validation/block';
+import { blockHasLocalizedContent, listBlockMedia, withBlockMedia } from '@cio/utils/validation/block';
 import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import type { KbPageListRow } from '@cio/db/queries/kb';
@@ -45,8 +45,21 @@ export function toPublicKbPage(kbPage: KbPageListRow, canWrite: boolean, now: Da
   };
 }
 
+function withoutStorageKey(media: Record<string, unknown>) {
+  const { key: _storageKey, ...rest } = media;
+
+  return rest;
+}
+
+/** Drops the storage key from every media item in a block, including media nested in tabs or galleries. */
+function withoutMediaStorageKeys(type: string, data: Record<string, unknown>) {
+  const publicMedia = listBlockMedia(type, data).map((item) => withoutStorageKey(item.data));
+
+  return withBlockMedia(type, data, publicMedia);
+}
+
 export function toPublicKbBlock(block: LessonBlock) {
-  const { key: _storageKey, ...data } = block.data as Record<string, unknown> & { key?: string };
+  const data = withoutMediaStorageKeys(block.type, block.data as Record<string, unknown>);
   const content = blockHasLocalizedContent(block.type) ? (block.contents[KB_PAGE_BLOCK_LOCALE] ?? '') : null;
 
   return {

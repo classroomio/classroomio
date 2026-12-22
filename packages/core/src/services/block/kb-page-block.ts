@@ -417,7 +417,57 @@ export async function replaceKbPageBlocks(
     for (const input of inputs) {
       await createKbPageBlock(kbPageId, input, { actorProfileId }, tx);
     }
+    await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx);
+  });
+}
 
+/**
+ * Makes `html` the whole written body of a text-only kb page, in one transaction: the first text block takes it and
+ * the other text blocks are removed, or a note is created when the page has no blocks. Every block is version-checked
+ * while the page's positions are locked, so a concurrent block edit fails the call instead of being lost.
+ * @throws AppError 409 KB_PAGE_HAS_RICH_BLOCKS when the page holds a block without written content, 409
+ *   BLOCK_VERSION_CONFLICT when a block changed during the call.
+ */
+export async function replaceKbPageText(kbPageId: string, html: string, options: BlockActor = {}): Promise<void> {
+  const actorProfileId = options.actorProfileId ?? null;
+
+  await db.transaction(async (tx) => {
+    const organizationId = await requireKbPageOrganization(kbPageId, tx);
+    await lockOwnerBlockPositions({ kbPageId }, tx);
+
+    const rows = await listOwnerBlockRows({ kbPageId }, tx);
+    if (rows.some((row) => !blockHasLocalizedContent(row.block.type))) {
+      throw new AppError(
+        'This page holds blocks other than text; edit it in the dashboard',
+        ErrorCodes.KB_PAGE_HAS_RICH_BLOCKS,
+        409,
+        'content'
+      );
+    }
+
+    const [first, ...rest] = rows;
+    if (!first) {
+      if (html) {
+        await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, options, tx);
+      }
+
+      return;
+    }
+
+    for (const row of rows) {
+      const bumped = await bumpBlockVersionIfVersion(row.block.id, row.block.version, tx);
+      if (!bumped) {
+        throw new AppError('This block was changed by someone else', ErrorCodes.BLOCK_VERSION_CONFLICT, 409);
+      }
+    }
+
+    const sanitized = sanitizeOptionalHtml(html) ?? '';
+    await saveLocalizedContent(first.block.id, KB_PAGE_BLOCK_LOCALE, sanitized, { authorId: actorProfileId }, tx);
+
+    const removedPlacementIds = rest.map((row) => row.placement.id);
+    const removedBlockIds = rest.map((row) => row.block.id);
+    await deletePlacements(removedPlacementIds, tx);
+    await softDeleteBlocksWithoutPlacements(removedBlockIds, tx);
     await syncKbPageFromBlocks(kbPageId, organizationId, actorProfileId, tx);
   });
 }

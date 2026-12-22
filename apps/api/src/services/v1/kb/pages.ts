@@ -6,16 +6,9 @@ import type {
   TPublicApiUpdateKbPageOwner,
   TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
-import { blockHasLocalizedContent } from '@cio/utils/validation/block';
-import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { getKbPageByIdIncludingDeleted, listKbPagesForActor, type KbPageListRow } from '@cio/db/queries/kb';
 import { isOrgTeamRole, resolveKbPageAccess } from '@api/services/kb/access';
-import {
-  createKbPageBlockService,
-  listKbPageBlocksService,
-  removeKbPagePlacementService,
-  updateKbPageBlockLocaleService
-} from '@api/services/kb/blocks';
+import { listKbPageBlocksService, replaceKbPageTextService } from '@api/services/kb/blocks';
 import {
   createKbPageService,
   deleteKbPageService,
@@ -102,8 +95,11 @@ async function getPublicApiKbPageForActor(actor: KbApiActor, kbPageId: string) {
     .filter((child) => child.origin === 'organization' && !child.isTemplate)
     .map((child) => ({ id: child.id, title: child.title, icon: child.icon, status: child.status }));
 
+  const now = new Date();
+  const publicPage = toPublicKbPage(kbPage, kbPage.canWrite, now);
+
   return {
-    ...toPublicKbPage(kbPage, kbPage.canWrite, new Date()),
+    ...publicPage,
     plainText: kbPage.plainText,
     blocks: blocks.map(toPublicKbBlock),
     children
@@ -114,41 +110,6 @@ export async function getPublicApiKbPageService(orgId: string, actorId: string |
   const actor = await resolveKbApiActor(orgId, actorId);
 
   return getPublicApiKbPageForActor(actor, params.pageId);
-}
-
-/**
- * Makes `html` the whole body of a text-only page: the first text block takes it and the other text blocks go.
- * A page that holds media or interactive blocks is refused, so nothing but text is ever removed.
- */
-async function replaceKbPageTextContent(actor: KbApiActor, kbPageId: string, html: string) {
-  const scope = toActorKbPageBlockScope(actor, kbPageId);
-  const blocks = await listKbPageBlocksService(scope);
-  if (blocks.some((block) => !blockHasLocalizedContent(block.type))) {
-    throw new AppError(
-      'This page holds blocks other than text; edit it in the dashboard',
-      ErrorCodes.KB_PAGE_HAS_RICH_BLOCKS,
-      409,
-      'content'
-    );
-  }
-
-  const [first, ...rest] = blocks;
-  if (!first) {
-    if (html) {
-      await createKbPageBlockService(scope, { type: 'note', data: {}, content: html });
-    }
-
-    return;
-  }
-
-  await updateKbPageBlockLocaleService(scope, first.id, KB_PAGE_BLOCK_LOCALE, {
-    content: html,
-    expectedVersion: first.version
-  });
-
-  for (const block of rest) {
-    await removeKbPagePlacementService(scope, block.placementId);
-  }
 }
 
 export async function createPublicApiKbPageService(
@@ -171,7 +132,7 @@ export async function createPublicApiKbPageService(
   }
 
   if (payload.content) {
-    await replaceKbPageTextContent(actor, created.id, payload.content);
+    await replaceKbPageTextService(toActorKbPageBlockScope(actor, created.id), payload.content);
   }
 
   return getPublicApiKbPageForActor(actor, created.id);
@@ -210,7 +171,7 @@ export async function updatePublicApiKbPageService(
   }
 
   if (payload.content !== undefined) {
-    await replaceKbPageTextContent(actor, kbPage.id, payload.content);
+    await replaceKbPageTextService(toActorKbPageBlockScope(actor, kbPage.id), payload.content);
   }
 
   return getPublicApiKbPageForActor(actor, params.pageId);
