@@ -163,6 +163,8 @@ import type {
   TPublicApiUpdateKbPage,
   TPublicApiUpdateKbPageOwner,
   TPublicApiUpdateKbSiteSettings,
+  TPublicApiCreateLessonFromKbPage,
+  TPublicApiCiteKbPage,
   TPublicApiUpdateKbSpace,
   TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
@@ -228,6 +230,8 @@ const toQuerySuffix = (query: Record<string, string | number | boolean | undefin
 const learningPathPath = (pathId: string) => `/public-api/v1/learning-paths/${encodeURIComponent(pathId)}`;
 const kbSpacePath = (spaceId: string) => `/public-api/v1/kb/spaces/${encodeURIComponent(spaceId)}`;
 const kbPagePath = (pageId: string) => `/public-api/v1/kb/pages/${encodeURIComponent(pageId)}`;
+const lessonKbCitationsPath = (courseId: string, lessonId: string) =>
+  `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/kb-citations`;
 
 const toAnalyticsQuerySuffix = (query: { include?: string[]; days?: number; limit?: number }) => {
   const searchParams = new URLSearchParams();
@@ -2044,6 +2048,38 @@ export class ClassroomIoApiClient {
 
   async syncKbSource(sourceId: string) {
     return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}/sync`, { method: 'POST' });
+  }
+
+  async listKbPageLessons(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/lessons`, { method: 'GET' });
+  }
+
+  async createLessonFromKbPage(pageId: string, payload: TPublicApiCreateLessonFromKbPage) {
+    return this.request(`${kbPagePath(pageId)}/lessons`, { method: 'POST', body: payload });
+  }
+
+  async confirmKbPageLessons(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/lessons/confirm`, { method: 'POST' });
+  }
+
+  async listLessonKbCitations(courseId: string, lessonId: string) {
+    return this.request(lessonKbCitationsPath(courseId, lessonId), { method: 'GET' });
+  }
+
+  async citeKbPageInLesson(courseId: string, lessonId: string, payload: TPublicApiCiteKbPage) {
+    return this.request(lessonKbCitationsPath(courseId, lessonId), { method: 'POST', body: payload });
+  }
+
+  async unciteKbPageInLesson(courseId: string, lessonId: string, citationId: string) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async markLessonKbCitationReviewed(courseId: string, lessonId: string, citationId: string) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}/reviewed`, {
+      method: 'POST'
+    });
   }
 
   async disconnectKbSource(sourceId: string) {

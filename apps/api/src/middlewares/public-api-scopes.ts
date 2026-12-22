@@ -210,3 +210,29 @@ export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise
 
   return next();
 };
+
+/**
+ * For a route that also reaches another scope family than its path maps to, such as a Knowledge Base route that
+ * creates a course lesson: the key must hold these scopes too, or `public_api:*`.
+ */
+export const requirePublicApiScopes =
+  (requiredScopes: readonly TOrganizationApiKeyScope[]) =>
+  async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
+    const automationKey = c.get('automationKey');
+    const keyScopes = automationKey?.scopes ?? [];
+    const allowed =
+      organizationApiKeyHasScopes(keyScopes, ['public_api:*']) ||
+      organizationApiKeyHasScopes(keyScopes, requiredScopes);
+
+    if (!allowed) {
+      const missingScope = requiredScopes.find((scope) => !keyScopes.includes(scope)) ?? requiredScopes[0];
+      const code = automationKey?.oauthConsentId ? ErrorCodes.INSUFFICIENT_SCOPE : ErrorCodes.FORBIDDEN;
+
+      return c.json(
+        { success: false, error: `This key needs the ${missingScope} scope too`, code, requiredScope: missingScope },
+        403
+      );
+    }
+
+    return next();
+  };

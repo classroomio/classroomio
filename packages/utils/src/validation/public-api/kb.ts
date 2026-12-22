@@ -9,6 +9,7 @@ import {
   ZKbSiteFeatures,
   ZKbSiteSettings
 } from '../kb';
+import { ZPublicApiCourseLessonParam } from './course-lesson';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 const atLeastOneField = (value: object) => Object.values(value).some((field) => field !== undefined);
@@ -148,3 +149,20 @@ export const ZPublicApiUpdateKbSiteSettings = ZKbSiteSettings.partial()
   .refine(atLeastOneField, { message: 'At least one field is required' })
   .describe('Only the fields you send change; null theme follows the landing page theme');
 export type TPublicApiUpdateKbSiteSettings = z.infer<typeof ZPublicApiUpdateKbSiteSettings>;
+
+export const ZPublicApiCreateLessonFromKbPage = z.object({
+  courseId: z.uuid().describe('A course in this organization that the key creator teaches or administers'),
+  sectionId: z.uuid().nullable().optional().describe('Section of that course to add the lesson to'),
+  title: z.string().trim().min(1).max(500).describe('Lesson title')
+});
+export type TPublicApiCreateLessonFromKbPage = z.infer<typeof ZPublicApiCreateLessonFromKbPage>;
+
+export const ZPublicApiCiteKbPage = z.object({
+  pageId: z.uuid().describe('A Knowledge Base page the key creator can read')
+});
+export type TPublicApiCiteKbPage = z.infer<typeof ZPublicApiCiteKbPage>;
+
+export const ZPublicApiLessonKbCitationParam = ZPublicApiCourseLessonParam.extend({
+  citationId: z.uuid()
+});
+export type TPublicApiLessonKbCitationParam = z.infer<typeof ZPublicApiLessonKbCitationParam>;

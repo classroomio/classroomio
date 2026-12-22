@@ -464,6 +464,13 @@ Knowledge Base tools:
 - `get_kb_source`
 - `sync_kb_source`
 - `disconnect_kb_source`
+- `list_kb_page_lessons`
+- `confirm_kb_page_lessons`
+- `create_lesson_from_kb_page`
+- `list_lesson_kb_citations`
+- `cite_kb_page_in_lesson`
+- `uncite_kb_page_in_lesson`
+- `mark_lesson_kb_citation_reviewed`
 
 They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes need `kb:write` and cost one credit each. MCP keys have both by default.
 
@@ -491,12 +498,20 @@ They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes nee
 | `get_kb_source` | read | one source with its `containers` (Notion pages or Confluence spaces, whether each syncs and its target space) and the 20 most recent `runs` with the pages each created, updated, moved, removed, skipped or failed |
 | `sync_kb_source` | write | queues a sync now and returns the source with its `activeRun`; 409 `KB_SOURCE_RUN_ACTIVE` while a run is going; org admins only |
 | `disconnect_kb_source` | destructive | removes the connection and its stored credential and returns `detachedPages`; synced pages stay and become editable; org admins only |
+| `list_kb_page_lessons` | read | lessons written from a page: `lessons` (with `isOutdated`) in courses the key creator teaches, an org admin sees all; `lessonCount`, `hiddenLessonCount`, `outdatedLessonCount`, `changedBlockIds` and `changedInSource`; admins and tutors only |
+| `confirm_kb_page_lessons` | write, idempotent | "lessons are still right": clears drift for the outdated lessons in courses the key creator teaches (all for an org admin) and emails the other teachers of those courses |
+| `create_lesson_from_kb_page` | write | drafts a lesson from a copy of the page's blocks in `courseId` (optional `sectionId`) with `title`, and cites the page; the key creator must teach the course, and the key needs `course:write` as well as `kb:write` |
+| `list_lesson_kb_citations` | read | pages a lesson cites that the key creator can read, with `isOutdated` and `changedBlockCount`; `hiddenCount` counts the rest |
+| `cite_kb_page_in_lesson` | write, idempotent | records that a lesson was written from a page; citing a page the lesson already cites resets it to the page's current version |
+| `uncite_kb_page_in_lesson` | write | removes a citation, leaving the lesson content unchanged; a repeat call returns 404 |
+| `mark_lesson_kb_citation_reviewed` | write, idempotent | marks one lesson as checked against its changed page |
 
 Who the key acts as, with the dashboard's rules checked against the key creator's current role on every call:
 
 - Admins and tutors read every space and every page in a space, drafts included. Students read published pages in member and public spaces. Everyone reads their own private pages; private pages of other people never appear in lists or search, and `get_kb_page` returns one only when its owner shared it with the key creator.
 - Creating, updating, reordering spaces, publishing, verifying, changing owners and moving pages between spaces need an admin or tutor. Students can create and edit their own private pages.
 - Help center settings: any member can read them; only an org admin can change them.
+- Citations: the page-side tools need an admin or tutor and act only on courses the key creator teaches (every course for an org admin). The lesson-side tools call `/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations`, need `course:read` (`list_lesson_kb_citations`) or `course:write` (cite, uncite, mark reviewed), always with `kb:read`, and a course tutor/admin or org admin.
 - Sources: admins and tutors can read them; only an org admin can sync or disconnect one. Connecting an account, choosing what to import and changing the schedule stay in the dashboard.
 - Pages a student cannot read, and pages in another organization, return 404.
 

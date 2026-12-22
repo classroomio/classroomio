@@ -1,5 +1,6 @@
 import {
   ZPublicApiCreateKbPage,
+  ZPublicApiCreateLessonFromKbPage,
   ZPublicApiKbPageParam,
   ZPublicApiKbPagesQuery,
   ZPublicApiUpdateKbPage,
@@ -10,6 +11,9 @@ import {
   createPublicApiKbPageService,
   deletePublicApiKbPageService,
   detachPublicApiKbPageService,
+  confirmPublicApiKbPageLessonsService,
+  createPublicApiLessonFromKbPageService,
+  listPublicApiKbPageLessonsService,
   getPublicApiKbPageService,
   listPublicApiKbPagesService,
   publishPublicApiKbPageService,
@@ -25,14 +29,19 @@ import { Hono } from '@api/utils/hono';
 import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses, jsonResponse } from '@api/utils/openapi/responses';
+import { requirePublicApiScopes } from '@api/middlewares/public-api-scopes';
 import { mcpRateLimitResponse } from '../courses/docs';
 import {
   KB_MEMBER_RULE,
   KB_PAGES_TAG,
   KB_PAGE_TEAM_WRITE_RULE,
   KB_PAGE_WRITE_RULE,
+  KB_TEAM_RULE,
   KbDeletedPageResponse,
   KbPageDetachResponse,
+  KbPageLessonsResponse,
+  KB_CITATIONS_TAG,
+  LessonFromKbPageResponse,
   KbPageDetailResponse,
   KbPageListResponse,
   kbForbiddenResponses,
@@ -377,6 +386,96 @@ export const v1KbPagesRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to detach page');
+      }
+    }
+  )
+  .get(
+    '/:pageId/lessons',
+    describeRoute({
+      description: `List the lessons written from a page and whether the page changed since; ${KB_TEAM_RULE}.`,
+      tags: [KB_CITATIONS_TAG],
+      responses: {
+        200: jsonResponse('Lessons in courses the key creator teaches, plus counts of the rest', KbPageLessonsResponse),
+        400: { description: 'Lesson notes and templates are not cited' },
+        401: errorResponses.unauthorized,
+        403: kbForbiddenResponses.teamRead,
+        404: kbPageNotFoundResponse,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiKbPageParam),
+    async (c) => {
+      try {
+        const lessons = await listPublicApiKbPageLessonsService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param')
+        );
+
+        return c.json({ success: true, data: lessons }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to list lessons that cite the page');
+      }
+    }
+  )
+  .post(
+    '/:pageId/lessons',
+    describeRoute({
+      description: `Draft a lesson from a copy of the page and cite it; ${KB_TEAM_RULE} who teaches the course. Also needs course:write.`,
+      tags: [KB_CITATIONS_TAG],
+      responses: {
+        201: jsonResponse('Lesson created', LessonFromKbPageResponse),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: { description: 'Missing kb:write or course:write, or the key creator is not an org admin or tutor' },
+        404: { description: 'Page, course or section not found, or the key creator does not teach the course' },
+        429: mcpRateLimitResponse
+      }
+    }),
+    requirePublicApiScopes(['course:write']),
+    validator('param', ZPublicApiKbPageParam),
+    validator('json', ZPublicApiCreateLessonFromKbPage),
+    async (c) => {
+      try {
+        const lesson = await createPublicApiLessonFromKbPageService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param'),
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true, data: lesson }, 201);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to create a lesson from the page');
+      }
+    }
+  )
+  .post(
+    '/:pageId/lessons/confirm',
+    describeRoute({
+      description: `Mark outdated lessons in courses the key creator teaches as still right after a page change; ${KB_TEAM_RULE}.`,
+      tags: [KB_CITATIONS_TAG],
+      responses: {
+        200: jsonResponse('Lessons after the change', KbPageLessonsResponse),
+        400: { description: 'Lesson notes and templates are not cited' },
+        401: errorResponses.unauthorized,
+        403: kbForbiddenResponses.teamWrite,
+        404: kbPageNotFoundResponse,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiKbPageParam),
+    async (c) => {
+      try {
+        const lessons = await confirmPublicApiKbPageLessonsService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param')
+        );
+
+        return c.json({ success: true, data: lessons }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to mark lessons as still right');
       }
     }
   );

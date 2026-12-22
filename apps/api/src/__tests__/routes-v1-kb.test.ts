@@ -4,6 +4,13 @@ vi.mock('@api/services/v1/kb', () => ({
   createPublicApiKbPageService: vi.fn(),
   createPublicApiKbSpaceService: vi.fn(),
   deletePublicApiKbPageService: vi.fn(),
+  citePublicApiKbPageInLessonService: vi.fn(),
+  confirmPublicApiKbPageLessonsService: vi.fn(),
+  createPublicApiLessonFromKbPageService: vi.fn(),
+  listPublicApiKbPageLessonsService: vi.fn(),
+  listPublicApiLessonKbCitationsService: vi.fn(),
+  markPublicApiLessonKbCitationReviewedService: vi.fn(),
+  removePublicApiLessonKbCitationService: vi.fn(),
   detachPublicApiKbPageService: vi.fn(),
   disconnectPublicApiKbSourceService: vi.fn(),
   getPublicApiKbSourceService: vi.fn(),
@@ -51,6 +58,7 @@ import { getPublicApiRouteScope, publicApiScopesMiddleware } from '@api/middlewa
 import { resolveMcpToolNameForRequest, v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { MCP_TOOL_SCOPES } from '@api/services/mcp/tool-scopes';
 import { v1KbRouter } from '@api/routes/v1/kb';
+import { v1CourseLessonKbCitationsRouter } from '@api/routes/v1/courses/lesson-kb-citations';
 
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
 const SPACE_ID = '22222222-2222-4222-8222-222222222222';
@@ -68,7 +76,8 @@ function buildApp(scopes: string[], type: 'api' | 'mcp' = 'api') {
     })
     .use('*', publicApiScopesMiddleware)
     .use('*', v1AutomationUsageMiddleware)
-    .route('/kb', v1KbRouter);
+    .route('/kb', v1KbRouter)
+    .route('/courses/:courseId/lessons/:lessonId/kb-citations', v1CourseLessonKbCitationsRouter);
 
   return new Hono().route('/public-api/v1', v1);
 }
@@ -88,7 +97,8 @@ const READ_ROUTES: Array<[string, string]> = [
   ['GET', '/search?q=refund'],
   ['GET', '/site-settings'],
   ['GET', '/sources'],
-  ['GET', `/sources/${SOURCE_ID}`]
+  ['GET', `/sources/${SOURCE_ID}`],
+  ['GET', `/pages/${PAGE_ID}/lessons`]
 ];
 
 const WRITE_ROUTES: Array<[string, string, unknown]> = [
@@ -107,7 +117,8 @@ const WRITE_ROUTES: Array<[string, string, unknown]> = [
   ['PATCH', '/site-settings', { layout: 'docs' }],
   ['DELETE', `/pages/${PAGE_ID}/source`, undefined],
   ['POST', `/sources/${SOURCE_ID}/sync`, undefined],
-  ['DELETE', `/sources/${SOURCE_ID}`, undefined]
+  ['DELETE', `/sources/${SOURCE_ID}`, undefined],
+  ['POST', `/pages/${PAGE_ID}/lessons/confirm`, undefined]
 ];
 
 describe('v1 Knowledge Base routes', () => {
@@ -256,6 +267,54 @@ describe('v1 Knowledge Base routes', () => {
       await send(buildApp(['kb:read', 'kb:write'], 'mcp'), method, path);
 
       expect(JSON.stringify(vi.mocked(completeMcpAutomationUsage).mock.calls[0])).toContain(toolName);
+    });
+  });
+
+  describe('citations across course and kb scopes', () => {
+    const COURSE_ID = '55555555-5555-4555-8555-555555555555';
+    const LESSON_ID = '66666666-6666-4666-8666-666666666666';
+    const CITATION_ID = '77777777-7777-4777-8777-777777777777';
+    const lessonPath = `/public-api/v1/courses/${COURSE_ID}/lessons/${LESSON_ID}/kb-citations`;
+    const sendLesson = (scopes: string[], method: string, path: string, body?: unknown) =>
+      buildApp(scopes).request(`${lessonPath}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+    const lessonBody = { courseId: COURSE_ID, title: 'Lockout' };
+
+    it('needs course:write as well as kb:write to create a lesson from a page', async () => {
+      const kbOnly = await send(buildApp(['kb:write']), 'POST', `/pages/${PAGE_ID}/lessons`, lessonBody);
+      const both = await send(buildApp(['kb:write', 'course:write']), 'POST', `/pages/${PAGE_ID}/lessons`, lessonBody);
+      const courseOnly = await send(buildApp(['course:write']), 'POST', `/pages/${PAGE_ID}/lessons`, lessonBody);
+
+      expect(kbOnly.status).toBe(403);
+      expect(await kbOnly.json()).toMatchObject({ requiredScope: 'course:write' });
+      expect(courseOnly.status).toBe(403);
+      expect(both.status).toBe(201);
+      expect(kbServices.createPublicApiLessonFromKbPageService).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['GET', '', undefined, ['course:read', 'kb:read'], 200],
+      ['POST', '', { pageId: PAGE_ID }, ['course:write', 'kb:read'], 201],
+      ['DELETE', `/${CITATION_ID}`, undefined, ['course:write', 'kb:read'], 200],
+      ['POST', `/${CITATION_ID}/reviewed`, undefined, ['course:write', 'kb:read'], 200]
+    ])('needs the course scope and kb:read for %s kb-citations%s', async (method, path, body, scopes, status) => {
+      expect((await sendLesson(scopes, method, path, body)).status).toBe(status);
+      expect((await sendLesson([scopes[0]], method, path, body)).status).toBe(403);
+      expect((await sendLesson(['kb:read', 'kb:write'], method, path, body)).status).toBe(403);
+      expect((await sendLesson(['public_api:*'], method, path, body)).status).toBe(status);
+    });
+
+    it('lists the scopes of each citation MCP tool and meters it', async () => {
+      expect([...MCP_TOOL_SCOPES.get('create_lesson_from_kb_page')!].sort()).toEqual(['course:write', 'kb:write']);
+      expect([...MCP_TOOL_SCOPES.get('cite_kb_page_in_lesson')!].sort()).toEqual(['course:write', 'kb:read']);
+      expect([...MCP_TOOL_SCOPES.get('list_kb_page_lessons')!]).toEqual(['kb:read']);
+      expect(resolveMcpToolNameForRequest('DELETE', `${lessonPath}/${CITATION_ID}`)).toBe('uncite_kb_page_in_lesson');
+      expect(resolveMcpToolNameForRequest('POST', `${lessonPath}/${CITATION_ID}/reviewed`)).toBe(
+        'mark_lesson_kb_citation_reviewed'
+      );
     });
   });
 });

@@ -1,4 +1,8 @@
 import {
+  ZPublicApiCiteKbPage,
+  ZPublicApiCourseLessonParam,
+  ZPublicApiCreateLessonFromKbPage,
+  ZPublicApiLessonKbCitationParam,
   ZPublicApiCreateKbPage,
   ZPublicApiCreateKbSpace,
   ZPublicApiKbPageParam,
@@ -23,6 +27,8 @@ import { DESTRUCTIVE, READ_ONLY, WRITE, WRITE_IDEMPOTENT, jsonContent, withNotes
 const MEMBER_RULE = 'The API key creator must be an org member and sees only what they can read in the dashboard.';
 const TEAM_RULE = 'The API key creator must be an org admin or tutor, otherwise 403.';
 const PAGE_WRITE_RULE = 'The API key creator must be able to edit the page, otherwise 404.';
+const COURSE_TEAM_RULE =
+  'The API key creator must be a course tutor/admin or an org admin, and the key needs kb:read as well as the course scope.';
 const ADMIN_RULE = 'The API key creator must be an org admin, otherwise 403.';
 const PAGE_TEAM_RULE =
   'The API key creator must be an admin or tutor who can edit the page, and the page must be in a space.';
@@ -53,6 +59,12 @@ export const ZSetKbPageOwnerToolInput = ZPublicApiUpdateKbPageOwner.extend({
 export const ZSearchKnowledgeToolInput = ZPublicApiKbSearchQuery;
 export const ZUpdateKbSiteSettingsToolInput = ZPublicApiUpdateKbSiteSettings;
 export const ZKbSourceToolInput = ZPublicApiKbSourceParam;
+export const ZCreateLessonFromKbPageToolInput = ZPublicApiCreateLessonFromKbPage.extend({
+  pageId: ZPublicApiKbPageParam.shape.pageId
+});
+export const ZLessonKbCitationsToolInput = ZPublicApiCourseLessonParam;
+export const ZCiteKbPageInLessonToolInput = ZPublicApiCourseLessonParam.extend(ZPublicApiCiteKbPage.shape);
+export const ZLessonKbCitationToolInput = ZPublicApiLessonKbCitationParam;
 
 const shape = (schema: { shape: object }) => schema.shape as unknown as ZodRawShapeCompat;
 
@@ -259,5 +271,76 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
     shape(ZKbSourceToolInput),
     DESTRUCTIVE,
     async (args) => jsonContent(await apiClient.disconnectKbSource(ZKbSourceToolInput.parse(args).sourceId))
+  );
+
+  server.tool(
+    'list_kb_page_lessons',
+    `List the lessons written from a Knowledge Base page, which are outdated because the page changed since, and which blocks changed. Lesson names are returned only for courses the key creator teaches (an org admin sees all); the rest are counted. ${TEAM_RULE}`,
+    shape(ZKbPageToolInput),
+    READ_ONLY,
+    async (args) => jsonContent(await apiClient.listKbPageLessons(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'confirm_kb_page_lessons',
+    `Mark the outdated lessons of a changed Knowledge Base page as still right, in the courses the key creator teaches (all courses for an org admin); the other teachers of those courses are emailed. ${TEAM_RULE}`,
+    shape(ZKbPageToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => jsonContent(await apiClient.confirmKbPageLessons(ZKbPageToolInput.parse(args).pageId))
+  );
+
+  server.tool(
+    'create_lesson_from_kb_page',
+    `Draft a lesson from a copy of a Knowledge Base page's blocks in a course the key creator teaches, and cite the page in it. The key needs kb:write and course:write. ${TEAM_RULE}`,
+    shape(ZCreateLessonFromKbPageToolInput),
+    WRITE,
+    async (args) => {
+      const { pageId, ...payload } = ZCreateLessonFromKbPageToolInput.parse(args);
+      return jsonContent(await apiClient.createLessonFromKbPage(pageId, payload));
+    }
+  );
+
+  server.tool(
+    'list_lesson_kb_citations',
+    `List the Knowledge Base pages a lesson cites, each marked when the page changed after it was cited. ${COURSE_TEAM_RULE}`,
+    shape(ZLessonKbCitationsToolInput),
+    READ_ONLY,
+    async (args) => {
+      const { courseId, lessonId } = ZLessonKbCitationsToolInput.parse(args);
+      return jsonContent(await apiClient.listLessonKbCitations(courseId, lessonId));
+    }
+  );
+
+  server.tool(
+    'cite_kb_page_in_lesson',
+    `Record that a lesson was written from a Knowledge Base page the key creator can read, so the lesson is flagged when the page changes. Citing a page the lesson already cites resets it to the page's current version. ${COURSE_TEAM_RULE}`,
+    shape(ZCiteKbPageInLessonToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { courseId, lessonId, ...payload } = ZCiteKbPageInLessonToolInput.parse(args);
+      return jsonContent(await apiClient.citeKbPageInLesson(courseId, lessonId, payload));
+    }
+  );
+
+  server.tool(
+    'uncite_kb_page_in_lesson',
+    `Remove a Knowledge Base page citation from a lesson; the lesson content is unchanged. Get the citation id from list_lesson_kb_citations. ${COURSE_TEAM_RULE}`,
+    shape(ZLessonKbCitationToolInput),
+    WRITE,
+    async (args) => {
+      const { courseId, lessonId, citationId } = ZLessonKbCitationToolInput.parse(args);
+      return jsonContent(await apiClient.unciteKbPageInLesson(courseId, lessonId, citationId));
+    }
+  );
+
+  server.tool(
+    'mark_lesson_kb_citation_reviewed',
+    `Mark one lesson as checked against its changed Knowledge Base page, so it is no longer outdated. ${COURSE_TEAM_RULE}`,
+    shape(ZLessonKbCitationToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { courseId, lessonId, citationId } = ZLessonKbCitationToolInput.parse(args);
+      return jsonContent(await apiClient.markLessonKbCitationReviewed(courseId, lessonId, citationId));
+    }
   );
 }
