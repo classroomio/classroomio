@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Durchsuchen Sie Vorlagen",
       "heading": "Vorlagen",
-      "use_template": "Vorlage verwenden"
+      "use_template": "Vorlage verwenden",
+      "apply_title": "Vorlage auf dieser Seite verwenden",
+      "apply_description": "Die Vorlage füllt diese leere Seite mit ihrem Inhalt und ihren Unterseiten. Eine Seite ohne Titel übernimmt auch den Titel der Vorlage.",
+      "apply_success": "Vorlage auf diese Seite angewendet",
+      "apply_error": "Die Vorlage konnte nicht angewendet werden. Vorlagen können nur eine leere Seite füllen."
     },
     "trash": {
       "restore": "Wiederherstellen"
@@ -10238,9 +10242,9 @@
       "help_center": "Hilfecenter",
       "hero_title": "Wie können wir helfen?",
       "search_placeholder": "Artikel durchsuchen",
-      "search_count": "{count} Artikel durchsuchen",
+      "search_count": "{count, plural, one {# Artikel durchsuchen} other {# Artikel durchsuchen}}",
       "no_results": "Keine passenden Artikel",
-      "article_count": "{count} Artikel",
+      "article_count": "{count, plural, one {# Artikel} other {# Artikel}}",
       "articles": "Artikel",
       "articles_in_section": "Artikel in diesem Bereich",
       "browse": "Artikel durchstöbern",
@@ -10254,7 +10258,7 @@
       "searching": "Suche läuft…",
       "did_you_mean": "Meinten Sie",
       "hero_greeting": "Hallo {name}, wie können wir helfen?",
-      "hero_subtitle": "Durchsuchen Sie {count} Artikel oder wählen Sie unten ein Thema.",
+      "hero_subtitle": "{count, plural, one {Durchsuchen Sie # Artikel oder wählen Sie unten ein Thema.} other {Durchsuchen Sie # Artikel oder wählen Sie unten ein Thema.}}",
       "popular": "Beliebt:",
       "support_title": "Brauchen Sie noch Hilfe?",
       "support_description": "Nicht gefunden, wonach Sie suchen? Unser Team hilft gern.",
@@ -10380,7 +10384,6 @@
       "description": "Veröffentlichen Sie Ihre Wissensdatenbank als Website, die Kunden und Lernende durchsuchen und lesen können.",
       "view_site": "Website ansehen",
       "saved": "Einstellungen der Hilfe-Website gespeichert",
-      "soon": "Demnächst",
       "address": {
         "heading": "Adresse",
         "path": "Pfad",
@@ -10563,7 +10566,8 @@
       "lesson_notice": "„{title}“ hat sich geändert, nachdem diese Lektion daraus geschrieben wurde ({count, plural, =0 {Seite bearbeitet} one {# Block geändert} other {# Blöcke geändert}}). Prüfe die Lektion und markiere sie dann als geprüft.",
       "open_page": "Seite öffnen",
       "mark_reviewed": "Als geprüft markieren",
-      "notice_changed_in_source": "Geändert in {source} {time}."
+      "notice_changed_in_source": "Geändert in {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# Lektion zitiert eine ältere Version} other {# Lektionen zitieren eine ältere Version}}"
     }
   }
 }

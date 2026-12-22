@@ -10047,9 +10047,9 @@
       "help_center": "ヘルプセンター",
       "hero_title": "どのようなご用件ですか？",
       "search_placeholder": "記事を検索",
-      "search_count": "{count} 件の記事を検索",
+      "search_count": "{count, plural, other {# 件の記事を検索}}",
       "no_results": "一致する記事はありません",
-      "article_count": "{count} 件の記事",
+      "article_count": "{count, plural, other {# 件の記事}}",
       "articles": "記事",
       "articles_in_section": "このセクションの記事",
       "browse": "記事を見る",
@@ -10063,7 +10063,7 @@
       "searching": "検索中…",
       "did_you_mean": "もしかして",
       "hero_greeting": "{name} さん、どのようなご用件ですか？",
-      "hero_subtitle": "{count} 件の記事を検索するか、下のトピックから探してください。",
+      "hero_subtitle": "{count, plural, other {# 件の記事を検索するか、下のトピックから探してください。}}",
       "popular": "よく検索される語句:",
       "support_title": "まだ解決しませんか？",
       "support_description": "お探しの情報が見つかりませんか？チームがお手伝いします。",
@@ -10189,7 +10189,6 @@
       "description": "ナレッジベースを、顧客や受講者が検索して読めるサイトとして公開します。",
       "view_site": "サイトを表示",
       "saved": "ヘルプサイトの設定を保存しました",
-      "soon": "近日公開",
       "address": {
         "heading": "アドレス",
         "path": "パス",
@@ -10372,7 +10371,14 @@
       "lesson_notice": "「{title}」はこのレッスンの作成後に変更されました（{count, plural, =0 {ページを編集} one {# 個のブロックを変更} other {# 個のブロックを変更}}）。レッスンを確認してから、確認済みにしてください。",
       "open_page": "ページを開く",
       "mark_reviewed": "確認済みにする",
-      "notice_changed_in_source": "{source} で {time} に変更されました。"
+      "notice_changed_in_source": "{source} で {time} に変更されました。",
+      "review_lessons_heading": "{count, plural, other {# 件のレッスンが古い版を引用しています}}"
+    },
+    "templates": {
+      "apply_title": "このページでテンプレートを使う",
+      "apply_description": "テンプレートがこの空のページに内容とサブページを入れます。タイトルのないページにはテンプレートのタイトルも付きます。",
+      "apply_success": "このページにテンプレートを適用しました",
+      "apply_error": "テンプレートを適用できませんでした。テンプレートは空のページにのみ適用できます。"
     }
   }
 }

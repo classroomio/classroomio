@@ -99,3 +99,40 @@ export function buildKbPageTree(flat: SidebarKbPageItem[]): KbPageTreeNode[] {
 
   return roots;
 }
+
+/** The expanded-set key that marks a space as collapsed; spaces are open by default. */
+export function kbSpaceCollapsedKey(spaceId: string) {
+  return `collapsed:space:${spaceId}`;
+}
+
+/**
+ * The expanded set that shows a page in the tree: every ancestor open and its space not collapsed.
+ * Returns null when the page is already visible, so callers can skip the update.
+ */
+export function revealKbPageInTree(
+  kbPages: Pick<SidebarKbPageItem, 'id' | 'parentId' | 'spaceId'>[],
+  kbPageId: string,
+  expandedIds: Set<string>
+): Set<string> | null {
+  const byId = new Map(kbPages.map((kbPage) => [kbPage.id, kbPage]));
+  const kbPage = byId.get(kbPageId);
+  if (!kbPage) return null;
+
+  const ancestorIds: string[] = [];
+  let parentId = kbPage.parentId;
+  while (parentId && byId.has(parentId) && !ancestorIds.includes(parentId)) {
+    ancestorIds.push(parentId);
+    parentId = byId.get(parentId)?.parentId ?? null;
+  }
+
+  const collapsedSpaceKey = kbPage.spaceId ? kbSpaceCollapsedKey(kbPage.spaceId) : null;
+  const isHidden =
+    ancestorIds.some((id) => !expandedIds.has(id)) ||
+    (collapsedSpaceKey !== null && expandedIds.has(collapsedSpaceKey));
+  if (!isHidden) return null;
+
+  const next = new Set([...expandedIds, ...ancestorIds]);
+  if (collapsedSpaceKey) next.delete(collapsedSpaceKey);
+
+  return next;
+}

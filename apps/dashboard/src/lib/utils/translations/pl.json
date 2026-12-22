@@ -10057,7 +10057,11 @@
     "templates": {
       "browse": "Przeglądaj szablony",
       "heading": "Szablony",
-      "use_template": "Użyj szablonu"
+      "use_template": "Użyj szablonu",
+      "apply_title": "Użyj szablonu na tej stronie",
+      "apply_description": "Szablon wypełnia tę pustą stronę swoją treścią i podstronami. Strona bez tytułu przejmuje też tytuł szablonu.",
+      "apply_success": "Szablon zastosowano do tej strony",
+      "apply_error": "Nie udało się zastosować szablonu. Szablon może wypełnić tylko pustą stronę."
     },
     "trash": {
       "restore": "Przywróć"
@@ -10238,9 +10242,9 @@
       "help_center": "Centrum pomocy",
       "hero_title": "Jak możemy pomóc?",
       "search_placeholder": "Szukaj artykułów",
-      "search_count": "Przeszukaj artykuły ({count})",
+      "search_count": "{count, plural, one {Przeszukaj # artykuł} few {Przeszukaj # artykuły} many {Przeszukaj # artykułów} other {Przeszukaj # artykułu}}",
       "no_results": "Brak pasujących artykułów",
-      "article_count": "Artykuły: {count}",
+      "article_count": "{count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}}",
       "articles": "Artykuły",
       "articles_in_section": "Artykuły w tej sekcji",
       "browse": "Przeglądaj artykuły",
@@ -10254,7 +10258,7 @@
       "searching": "Wyszukiwanie…",
       "did_you_mean": "Czy chodziło Ci o",
       "hero_greeting": "Cześć {name}, jak możemy pomóc?",
-      "hero_subtitle": "Przeszukaj artykuły ({count}) lub wybierz temat poniżej.",
+      "hero_subtitle": "{count, plural, one {Przeszukaj # artykuł lub wybierz temat poniżej.} few {Przeszukaj # artykuły lub wybierz temat poniżej.} many {Przeszukaj # artykułów lub wybierz temat poniżej.} other {Przeszukaj # artykułu lub wybierz temat poniżej.}}",
       "popular": "Popularne:",
       "support_title": "Nadal potrzebujesz pomocy?",
       "support_description": "Nie możesz znaleźć tego, czego szukasz? Nasz zespół chętnie pomoże.",
@@ -10380,7 +10384,6 @@
       "description": "Opublikuj bazę wiedzy jako witrynę, którą klienci i uczniowie mogą przeszukiwać i czytać.",
       "view_site": "Zobacz witrynę",
       "saved": "Zapisano ustawienia witryny pomocy",
-      "soon": "Wkrótce",
       "address": {
         "heading": "Adres",
         "path": "Ścieżka",
@@ -10563,7 +10566,8 @@
       "lesson_notice": "„{title}” zmieniła się po napisaniu tej lekcji ({count, plural, =0 {strona edytowana} one {zmieniono # blok} other {zmieniono # bloków}}). Sprawdź lekcję, a potem oznacz ją jako przejrzaną.",
       "open_page": "Otwórz stronę",
       "mark_reviewed": "Oznacz jako przejrzaną",
-      "notice_changed_in_source": "Zmieniona w {source} {time}."
+      "notice_changed_in_source": "Zmieniona w {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# lekcja cytuje starszą wersję} few {# lekcje cytują starszą wersję} many {# lekcji cytuje starszą wersję} other {# lekcji cytuje starszą wersję}}"
     }
   }
 }

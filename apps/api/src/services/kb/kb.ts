@@ -49,8 +49,14 @@ import {
   listActiveOrganizationRoles
 } from '@cio/db/queries/organization';
 import { verifyLessonBelongsToCourse } from '@cio/core/services/agent/chat-context';
-import { copyKbPageBlocks, createKbPageBlock } from '@cio/core/services/block/kb-page-block';
-import { db } from '@cio/db/drizzle';
+import {
+  copyKbPageBlocks,
+  createKbPageBlock,
+  fillEmptyKbPageBlocks,
+  getKbPageBlocks,
+  replaceKbPageText
+} from '@cio/core/services/block/kb-page-block';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { BASIC_ORGANIZATION_KB_PAGE_LIMIT, PLAN } from '@cio/utils/plans/constants';
 import type {
   TCreateKbPage,
@@ -83,10 +89,10 @@ const PRIVATE_PLACEMENT: KbPagePlacement = { visibility: 'private', spaceId: nul
 /**
  * Starts an organization page's block list with one Note holding `html`. Lesson notes keep their text body instead.
  */
-async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId: string) {
+async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId: string, dbClient?: DbOrTxClient) {
   if (!html) return;
 
-  await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId });
+  await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId }, dbClient);
 }
 
 async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
@@ -690,6 +696,93 @@ async function copyKbPageTree(params: {
   return refreshed;
 }
 
+/**
+ * The empty page a template fills in place. Applying needs write access and a page without blocks, so a template
+ * never overwrites what someone wrote.
+ */
+async function getTemplateTargetKbPage(params: {
+  organizationId: string;
+  userId: string;
+  roleId: number;
+  targetKbPageId: string;
+}) {
+  const target = await getWritableParentKbPage({
+    organizationId: params.organizationId,
+    userId: params.userId,
+    roleId: params.roleId,
+    parentId: params.targetKbPageId
+  });
+  await assertKbPageNotSynced(target.id);
+
+  const blocks = await getKbPageBlocks(target.id);
+
+  if (blocks.length > 0) {
+    throw new AppError('Templates can only fill an empty page', ErrorCodes.VALIDATION_ERROR, 409);
+  }
+
+  return target;
+}
+
+/**
+ * Child pages of a template target sit in its space and, like any sub-page, belong to the parent's owner unless the
+ * parent is private.
+ */
+function templateChildPlacement(target: KbPageListRow, userId: string) {
+  return {
+    placement: { visibility: target.visibility, spaceId: target.spaceId } as KbPagePlacement,
+    ownerId: target.visibility === 'private' ? userId : target.ownerId
+  };
+}
+
+async function fillKbPageFromTemplate(params: {
+  target: KbPageListRow;
+  userId: string;
+  title: string | null;
+  icon: string | null;
+  coverImageUrl: string | null;
+  addBlocks: (tx: DbOrTxClient) => Promise<void>;
+}) {
+  const { target } = params;
+  const title = params.title ?? target.title;
+  const icon = target.icon ?? params.icon;
+  const coverImageUrl = target.coverImageUrl ?? params.coverImageUrl;
+
+  await fillEmptyKbPageBlocks(target.id, params.addBlocks);
+  await updateKbPage(target.id, {
+    title,
+    icon,
+    coverImageUrl,
+    updatedBy: params.userId,
+    updatedAt: new Date().toISOString()
+  });
+}
+
+async function mergeTemplateTags(organizationId: string, templateKbPageId: string, kbPageId: string) {
+  const templateTags = await getKbPageTagsForOrganization(organizationId, templateKbPageId);
+
+  if (templateTags.length === 0) return;
+
+  const existingTags = await getKbPageTagsForOrganization(organizationId, kbPageId);
+  const tagIds = new Set([...existingTags, ...templateTags].map((tag) => tag.id));
+
+  await replaceKbPageTagAssignments(kbPageId, [...tagIds]);
+}
+
+async function refreshedKbPage(kbPageId: string) {
+  const refreshed = await getKbPageById(kbPageId);
+
+  if (!refreshed) {
+    throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
+  }
+
+  return refreshed;
+}
+
+/**
+ * Copies an organization template. With `targetKbPageId` it fills that empty page in place (title unless
+ * `keepTitle`, icon and cover when the page has none, blocks, tags and sub-pages) and keeps its space, parent and
+ * status. Otherwise it creates a new page in `spaceId` or the default placement.
+ */
 export async function createKbPageFromTemplateService(
   ownerId: string,
   organizationId: string,
@@ -711,9 +804,52 @@ export async function createKbPageFromTemplateService(
     throw new AppError('Template not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
+  if (data.targetKbPageId) {
+    const target = await getTemplateTargetKbPage({
+      organizationId,
+      userId: ownerId,
+      roleId,
+      targetKbPageId: data.targetKbPageId
+    });
+    const templateChildren = await listKbPageChildren(template.id);
+
+    if (templateChildren.length > 0) {
+      await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
+    }
+
+    await fillKbPageFromTemplate({
+      target,
+      userId: ownerId,
+      title: data.keepTitle ? null : template.title,
+      icon: template.icon ?? null,
+      coverImageUrl: template.coverImageUrl ?? null,
+      addBlocks: (tx) => copyKbPageBlocks(template.id, target.id, ownerId, tx)
+    });
+
+    const child = templateChildPlacement(target, ownerId);
+    let sortOrder = (await getMaxChildSortOrder(target.id)) + 1;
+
+    for (const templateChild of templateChildren) {
+      await copyKbPageTree({
+        sourceKbPageId: templateChild.id,
+        organizationId,
+        ownerId: child.ownerId,
+        placement: child.placement,
+        parentId: target.id,
+        sortOrder
+      });
+      sortOrder += 1;
+    }
+
+    await mergeTemplateTags(organizationId, template.id, target.id);
+    const refreshedTarget = await refreshedKbPage(target.id);
+
+    return { ...refreshedTarget, canWrite: true };
+  }
+
   await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
 
-  const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId });
+  const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId, spaceId: data.spaceId });
   const copied = await copyKbPageTree({
     sourceKbPageId: template.id,
     organizationId,
@@ -721,18 +857,16 @@ export async function createKbPageFromTemplateService(
     placement
   });
 
-  const templateTags = await getKbPageTagsForOrganization(organizationId, template.id);
-
-  if (templateTags.length > 0) {
-    await replaceKbPageTagAssignments(
-      copied.id,
-      templateTags.map((tag) => tag.id)
-    );
-  }
+  await mergeTemplateTags(organizationId, template.id, copied.id);
 
   return { ...copied, canWrite: true };
 }
 
+/**
+ * Builds a course outline from a built-in course template: an intro note and one sub-page per module. With
+ * `targetKbPageId` it fills that empty page in place; otherwise it creates a new page in `spaceId` or the default
+ * placement.
+ */
 export async function createKbPageFromCourseTemplateService(
   ownerId: string,
   organizationId: string,
@@ -749,50 +883,89 @@ export async function createKbPageFromCourseTemplateService(
     throw new AppError('Template not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
+  const introHtml = template.introHtml ?? '';
+  let rootKbPageId: string;
+  let childOwnerId = ownerId;
+  let childPlacement: KbPagePlacement;
+  let firstChildSortOrder = 0;
 
-  const placement = await resolveNewKbPagePlacement({ organizationId, userId: ownerId, roleId });
-  const plainText = htmlToPlainText(template.introHtml ?? '');
+  if (data.targetKbPageId) {
+    const target = await getTemplateTargetKbPage({
+      organizationId,
+      userId: ownerId,
+      roleId,
+      targetKbPageId: data.targetKbPageId
+    });
 
-  const rootKbPage = await createKbPage({
-    organizationId,
-    ownerId,
-    title: template.title,
-    content: template.introHtml ?? '',
-    plainText,
-    origin: 'organization',
-    visibility: placement.visibility,
-    spaceId: placement.spaceId,
-    status: 'draft',
-    isTemplate: false,
-    courseId: null,
-    lessonId: null,
-    videoAnchors: [],
-    parentId: null,
-    sortOrder: 0
-  });
+    if (template.modules.length > 0) {
+      await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
+    }
 
-  await addKbPageNoteBlock(rootKbPage.id, template.introHtml ?? '', ownerId);
+    await fillKbPageFromTemplate({
+      target,
+      userId: ownerId,
+      title: data.keepTitle ? null : template.title,
+      icon: template.emoji,
+      coverImageUrl: null,
+      addBlocks: (tx) => addKbPageNoteBlock(target.id, introHtml, ownerId, tx)
+    });
+
+    const child = templateChildPlacement(target, ownerId);
+    rootKbPageId = target.id;
+    childOwnerId = child.ownerId;
+    childPlacement = child.placement;
+    firstChildSortOrder = (await getMaxChildSortOrder(target.id)) + 1;
+  } else {
+    await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
+
+    childPlacement = await resolveNewKbPagePlacement({
+      organizationId,
+      userId: ownerId,
+      roleId,
+      spaceId: data.spaceId
+    });
+    const created = await createKbPage({
+      organizationId,
+      ownerId,
+      title: template.title,
+      content: introHtml,
+      plainText: htmlToPlainText(introHtml),
+      origin: 'organization',
+      visibility: childPlacement.visibility,
+      spaceId: childPlacement.spaceId,
+      status: 'draft',
+      isTemplate: false,
+      courseId: null,
+      lessonId: null,
+      videoAnchors: [],
+      parentId: null,
+      sortOrder: 0,
+      icon: template.emoji
+    });
+
+    rootKbPageId = created.id;
+    await addKbPageNoteBlock(created.id, introHtml, ownerId);
+  }
 
   const children: KbPageListRow[] = [];
 
   for (const [index, moduleTitle] of template.modules.entries()) {
     const child = await createKbPage({
       organizationId,
-      ownerId,
+      ownerId: childOwnerId,
       title: moduleTitle,
       content: '',
       plainText: '',
       origin: 'organization',
-      visibility: placement.visibility,
-      spaceId: placement.spaceId,
+      visibility: childPlacement.visibility,
+      spaceId: childPlacement.spaceId,
       status: 'draft',
       isTemplate: false,
       courseId: null,
       lessonId: null,
       videoAnchors: [],
-      parentId: rootKbPage.id,
-      sortOrder: index
+      parentId: rootKbPageId,
+      sortOrder: firstChildSortOrder + index
     });
 
     const refreshedChild = await getKbPageById(child.id);
@@ -802,11 +975,7 @@ export async function createKbPageFromCourseTemplateService(
     }
   }
 
-  const refreshedRoot = await getKbPageById(rootKbPage.id);
-
-  if (!refreshedRoot) {
-    throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
-  }
+  const refreshedRoot = await refreshedKbPage(rootKbPageId);
 
   return {
     rootKbPage: { ...refreshedRoot, canWrite: true },
@@ -1000,10 +1169,6 @@ export async function restoreKbPageVersionService(
   const { kbPage, sharePermission } = await getReadableKbPage(organizationId, userId, roleId, kbPageId);
   assertKbPageWriteAccess({ kbPage, organizationId, userId, roleId, sharePermission });
 
-  if (kbPage.origin === 'organization') {
-    throw new AppError('Restore a page block by block', ErrorCodes.VALIDATION_ERROR, 400);
-  }
-
   const version = await getKbPageVersionById(kbPageId, versionId);
 
   if (!version?.newContent) {
@@ -1011,6 +1176,13 @@ export async function restoreKbPageVersionService(
   }
 
   const restoredContent = version.newContent;
+
+  if (kbPage.origin === 'organization') {
+    await assertKbPageNotSynced(kbPageId);
+    await replaceKbPageText(kbPageId, restoredContent, { actorProfileId: userId });
+
+    return getRefreshedKbPage(kbPageId);
+  }
 
   await updateKbPage(kbPageId, {
     content: restoredContent,

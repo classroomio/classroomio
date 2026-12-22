@@ -33,7 +33,7 @@
   {@const isOpen = expandedIds.has(node.id)}
   <div
     class={cn(
-      'group/row ui:hover:bg-muted flex h-7 items-center gap-1 rounded-md pr-1 text-[13px]',
+      'group/row ui:hover:bg-muted relative flex h-7 items-center gap-1 rounded-md pr-1 text-[13px]',
       selectedKbPageId === node.id && 'ui:bg-muted font-medium'
     )}
     style={`padding-left: ${4 + depth * 14}px`}
@@ -41,7 +41,7 @@
     <button
       type="button"
       class={cn(
-        'ui:text-muted-foreground ui:hover:bg-muted-foreground/15 grid size-[18px] shrink-0 place-items-center rounded transition-transform',
+        'ui:text-muted-foreground ui:hover:bg-muted-foreground/15 relative z-10 grid size-[18px] shrink-0 place-items-center rounded transition-transform',
         isOpen && 'rotate-90',
         node.children.length === 0 && 'invisible'
       )}
@@ -50,7 +50,11 @@
     >
       <ChevronRightIcon size={12} />
     </button>
-    <a href={kbPageHref(node.id)} class="flex min-w-0 flex-1 items-center gap-1.5">
+    <a
+      href={kbPageHref(node.id)}
+      aria-current={selectedKbPageId === node.id ? 'page' : undefined}
+      class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[var(--ring)]"
+    >
       <span class="w-4 shrink-0 text-center text-[13px] leading-none"
         >{node.icon ?? pickDefaultKbPageEmoji(node.id)}</span
       >
@@ -59,7 +63,7 @@
     {#if onAddInside && node.canWrite}
       <button
         type="button"
-        class="ui:text-muted-foreground ui:hover:bg-muted-foreground/15 ui:hover:text-foreground hidden size-5 shrink-0 place-items-center rounded group-hover/row:grid"
+        class="ui:text-muted-foreground ui:hover:bg-muted-foreground/15 ui:hover:text-foreground relative z-10 hidden size-5 shrink-0 place-items-center rounded group-focus-within/row:grid group-hover/row:grid"
         aria-label={$t('kb.sidebar.add_inside')}
         title={$t('kb.sidebar.add_inside')}
         onclick={() => onAddInside(node)}

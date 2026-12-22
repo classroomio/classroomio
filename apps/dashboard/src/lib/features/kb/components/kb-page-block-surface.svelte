@@ -51,48 +51,31 @@
     border-radius: 6px;
   }
 
-  :global(.kb-pages-block-surface [data-block-item]) {
-    background: transparent;
-    border-radius: 0;
-  }
-
   :global(.kb-pages-block-surface) {
     margin-inline: -0.75rem;
   }
 
   :global(.kb-pages-block-surface-editing) {
-    margin-inline: -1.5rem;
+    margin-inline: -2.25rem;
   }
 
   @media (min-width: 640px) {
     :global(.kb-pages-block-surface-editing) {
-      margin-inline: -2rem;
+      margin-inline: -2.75rem;
     }
   }
 
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child:has([data-block-id], svg)) {
-    position: absolute;
-    top: 0.125rem;
-    left: -3.5rem;
-    width: 3.25rem;
-    justify-content: flex-end;
-    gap: 0;
-    padding: 0;
-    opacity: 0;
-    transition: opacity 120ms;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item]:hover > div:first-child),
-  :global(.kb-pages-block-surface [data-block-item]:focus-within > div:first-child) {
-    opacity: 1;
-  }
-
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child span) {
+  :global(
+    .kb-pages-block-surface-editing .tiptap:not(:focus) > p:last-child:has(> .ProseMirror-trailingBreak:only-child)
+  ) {
     display: none;
   }
 
-  :global(.kb-pages-block-surface [data-block-item] > div:first-child > div:last-child) {
-    margin-left: 0;
+  :global(.kb-pages-block-surface .tiptap > :last-child),
+  :global(
+    .kb-pages-block-surface-editing .tiptap:not(:focus) > :has(+ p:last-child > .ProseMirror-trailingBreak:only-child)
+  ) {
+    margin-bottom: 0;
   }
 
   :global(.kb-pages-block-surface [class*='ui:mb-4'][class*='ui:rounded-lg'][class*='ui:border']) {

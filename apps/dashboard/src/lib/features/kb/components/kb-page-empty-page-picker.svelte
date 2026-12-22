@@ -17,10 +17,12 @@
 
   interface Props {
     onSelect: (option: KbPageEmptyPageOption) => void;
+    /** Ignores keyboard selection while something else, such as a dialog, has the keyboard. */
+    paused?: boolean;
     class?: string;
   }
 
-  let { onSelect, class: className = '' }: Props = $props();
+  let { onSelect, paused = false, class: className = '' }: Props = $props();
 
   const items: PickerItem[] = [
     { id: 'empty', label: 'kb.empty_page.empty', icon: FileIcon },
@@ -36,7 +38,21 @@
     onSelect(items[index].id);
   }
 
+  let listElement = $state<HTMLUListElement>();
+
+  /** Keys typed into another control, such as a sidebar link or the title, belong to that control. */
+  function isForeignTarget(target: EventTarget | null) {
+    if (!(target instanceof Element) || target === document.body) return false;
+    if (listElement?.contains(target)) return false;
+
+    return Boolean(
+      target.closest('a, button, input, select, [contenteditable="true"], [role="menu"], [role="dialog"]')
+    );
+  }
+
   function handleKeydown(event: KeyboardEvent) {
+    if (paused || isForeignTarget(event.target)) return;
+
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       selectedIndex = (selectedIndex + 1) % items.length;
@@ -63,7 +79,7 @@
     {$t('kb.empty_page.hint')}
   </p>
 
-  <ul class="flex flex-col gap-0.5" role="listbox" aria-label={$t('kb.empty_page.aria_label')}>
+  <ul bind:this={listElement} class="flex flex-col gap-0.5" role="listbox" aria-label={$t('kb.empty_page.aria_label')}>
     {#each items as item, index (item.id)}
       {@const Icon = item.icon}
       <li role="presentation">

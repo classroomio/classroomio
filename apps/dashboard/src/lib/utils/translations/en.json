@@ -10067,7 +10067,11 @@
           "title": "Lesson plan",
           "description": "Objectives, activities, and assessment for one lesson."
         }
-      }
+      },
+      "apply_title": "Use a template on this page",
+      "apply_description": "The template fills this empty page with its content and sub-pages. An untitled page also takes the template's title.",
+      "apply_success": "Template applied to this page",
+      "apply_error": "Could not apply the template. Templates can only fill an empty page."
     },
     "workspace": {
       "empty_title": "No page selected",
@@ -10226,9 +10230,9 @@
       "help_center": "Help center",
       "hero_title": "How can we help?",
       "search_placeholder": "Search articles",
-      "search_count": "Search {count} articles",
+      "search_count": "{count, plural, one {Search # article} other {Search # articles}}",
       "no_results": "No matching articles",
-      "article_count": "{count} articles",
+      "article_count": "{count, plural, one {# article} other {# articles}}",
       "articles": "Articles",
       "articles_in_section": "Articles in this section",
       "browse": "Browse articles",
@@ -10242,7 +10246,7 @@
       "searching": "Searching…",
       "did_you_mean": "Did you mean",
       "hero_greeting": "Hi {name}, how can we help?",
-      "hero_subtitle": "Search {count} articles or browse a topic below.",
+      "hero_subtitle": "{count, plural, one {Search # article or browse a topic below.} other {Search # articles or browse a topic below.}}",
       "popular": "Popular:",
       "support_title": "Still need help?",
       "support_description": "Can't find what you're looking for? Our team is happy to help.",
@@ -10534,7 +10538,6 @@
       "description": "Publish your knowledge base as a site your customers and learners can search and read.",
       "view_site": "View site",
       "saved": "Help site settings saved",
-      "soon": "Coming soon",
       "address": {
         "heading": "Address",
         "path": "Path",
@@ -10706,7 +10709,8 @@
       "lesson_notice": "“{title}” changed after this lesson was written from it ({count, plural, =0 {page edited} one {# block changed} other {# blocks changed}}). Check the lesson, then mark it reviewed.",
       "open_page": "Open page",
       "mark_reviewed": "Mark reviewed",
-      "notice_changed_in_source": "Changed in {source} {time}."
+      "notice_changed_in_source": "Changed in {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# lesson cites an older version} other {# lessons cite an older version}}"
     }
   }
 }

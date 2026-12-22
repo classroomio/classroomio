@@ -162,3 +162,26 @@ export function countKbSpacePages(kbPages: Pick<SidebarKbPageItem, 'spaceId'>[])
 
   return counts;
 }
+
+/**
+ * The space a new page goes into: the space of the first listed page that sits in a known space (the open page,
+ * then recently opened ones), else the first space, else none.
+ */
+export function resolveNewKbPageSpaceId(
+  kbPages: Pick<SidebarKbPageItem, 'id' | 'spaceId'>[],
+  spaceIds: string[],
+  preferredKbPageIds: (string | null | undefined)[]
+): string | null {
+  const knownSpaceIds = new Set(spaceIds);
+  const spaceIdByKbPageId = new Map(kbPages.map((kbPage) => [kbPage.id, kbPage.spaceId]));
+
+  for (const kbPageId of preferredKbPageIds) {
+    const spaceId = kbPageId ? spaceIdByKbPageId.get(kbPageId) : null;
+
+    if (spaceId && knownSpaceIds.has(spaceId)) {
+      return spaceId;
+    }
+  }
+
+  return spaceIds[0] ?? null;
+}

@@ -13,6 +13,7 @@
   import StarIcon from '@lucide/svelte/icons/star';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import UsersIcon from '@lucide/svelte/icons/users';
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -27,7 +28,9 @@
   import KbSpaceDialog from './kb-space-dialog.svelte';
   import {
     buildKbPageTree,
+    kbSpaceCollapsedKey,
     partitionSidebarSections,
+    revealKbPageInTree,
     readExpandedKbPageIds,
     writeExpandedKbPageIds,
     type KbPageTreeNode
@@ -56,7 +59,6 @@
     })
   );
   const reviewCount = $derived(kbApi.reviewKbPages.length);
-  const currentKbPage = $derived(kbApi.sidebarKbPages.find((kbPage) => kbPage.id === selectedKbPageId) ?? null);
 
   const allPagesHref = $derived(resolve(`${$currentOrgPath}/kb`, {}));
   const reviewHref = $derived(`${allPagesHref}?tab=review`);
@@ -73,10 +75,6 @@
 
   function kbPageHref(kbPageId: string) {
     return resolve(`${$currentOrgPath}/kb/${kbPageId}`, {});
-  }
-
-  function spaceKey(spaceId: string) {
-    return `collapsed:space:${spaceId}`;
   }
 
   function persistExpanded(next: Set<string>) {
@@ -117,8 +115,7 @@
   }
 
   function handleNewPage() {
-    const spaceId = currentKbPage?.spaceId ?? kbApi.spaces[0]?.id ?? null;
-    void createKbPage({ spaceId: $isOrgTeamMember ? spaceId : null });
+    void createKbPage({ spaceId: kbApi.newKbPageSpaceId(selectedKbPageId) });
   }
 
   function handleAddInside(node: KbPageTreeNode) {
@@ -145,24 +142,20 @@
     }
   });
 
+  let revealedKbPageId: string | null = null;
+
   $effect(() => {
-    if (!currentKbPage) return;
+    const kbPageId = selectedKbPageId;
+    const kbPages = kbApi.sidebarKbPages;
+    if (!kbPageId || kbPageId === revealedKbPageId || !kbPages.some((kbPage) => kbPage.id === kbPageId)) return;
 
-    const byId = new Map(kbApi.sidebarKbPages.map((kbPage) => [kbPage.id, kbPage]));
-    const ancestors: string[] = [];
-    let parentId = currentKbPage.parentId;
-    while (parentId && byId.has(parentId) && !ancestors.includes(parentId)) {
-      ancestors.push(parentId);
-      parentId = byId.get(parentId)?.parentId ?? null;
-    }
-
-    const collapsedSpace = currentKbPage.spaceId ? spaceKey(currentKbPage.spaceId) : null;
-    const missing = ancestors.some((id) => !expandedIds.has(id)) || (collapsedSpace && expandedIds.has(collapsedSpace));
-    if (!missing) return;
-
-    const next = new Set([...expandedIds, ...ancestors]);
-    if (collapsedSpace) next.delete(collapsedSpace);
-    expandedIds = next;
+    revealedKbPageId = kbPageId;
+    const next = revealKbPageInTree(
+      kbPages,
+      kbPageId,
+      untrack(() => expandedIds)
+    );
+    if (next) expandedIds = next;
   });
 </script>
 
@@ -265,13 +258,13 @@
         </div>
 
         {#each spaceTrees as { space, tree } (space.id)}
-          {@const isOpen = !expandedIds.has(spaceKey(space.id))}
+          {@const isOpen = !expandedIds.has(kbSpaceCollapsedKey(space.id))}
           <div class="group/row ui:hover:bg-muted flex h-7 items-center gap-1 rounded-md pr-1 pl-1 text-[13px]">
             <button
               type="button"
               class="flex min-w-0 flex-1 items-center gap-1"
               aria-expanded={isOpen}
-              onclick={() => toggleExpanded(spaceKey(space.id))}
+              onclick={() => toggleExpanded(kbSpaceCollapsedKey(space.id))}
             >
               <span
                 class={cn(

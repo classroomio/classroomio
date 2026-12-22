@@ -33,7 +33,8 @@
       class={extras?.bare ? 'ui:z-0 z-0' : 'ui:z-0 z-0 min-h-[250px]'}
       showToolBar={!extras?.bare}
       frameless={extras?.bare}
-      editorClass={extras?.bare ? 'min-h-8 ui:p-0' : 'lesson-note'}
+      showDragHandle={!extras?.bare}
+      editorClass={extras?.bare ? 'min-h-8 ui:px-3 ui:py-2' : 'lesson-note'}
       extraExtensions={extras?.extensions}
       onChange={(nextContent: unknown) => onContentChange(`${nextContent}`)}
       onReady={handleReady}
