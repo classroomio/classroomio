@@ -10,9 +10,10 @@ import {
   notInArray,
   kbPage,
   kbPageFavorite,
-  kbPageShare
+  kbPageShare,
+  kbSpace
 } from '@db/drizzle';
-import type { TNewKbPage, TNewKbPageFavorite, TNewKbPageShare } from '@db/types';
+import type { TNewKbPage, TNewKbPageFavorite, TNewKbPageShare, TNewKbSpace } from '@db/types';
 
 interface SeedKbPagesArgs {
   testOrgId: string;
@@ -49,7 +50,71 @@ const KB_PAGE_IDS = {
   teamTemplate: '8f000000-4000-4000-8000-000000000002'
 } as const;
 
+const KB_SPACE_IDS = {
+  team: '8f000000-5000-4000-8000-000000000001',
+  help: '8f000000-5000-4000-8000-000000000002',
+  members: '8f000000-5000-4000-8000-000000000003'
+} as const;
+
 const SEED_KB_PAGE_IDS = Object.values(KB_PAGE_IDS);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function buildKbSpaces(testOrgId: string, adminUserId: string): TNewKbSpace[] {
+  return [
+    { id: KB_SPACE_IDS.team, organizationId: testOrgId, name: 'Team', icon: '👥', visibility: 'team', sortOrder: 0 },
+    {
+      id: KB_SPACE_IDS.help,
+      organizationId: testOrgId,
+      name: 'Help center',
+      icon: '🌐',
+      visibility: 'anyone',
+      sortOrder: 1
+    },
+    {
+      id: KB_SPACE_IDS.members,
+      organizationId: testOrgId,
+      name: 'Student handbook',
+      icon: '🎓',
+      visibility: 'members',
+      sortOrder: 2
+    }
+  ].map((space) => ({ ...space, createdBy: adminUserId }) as TNewKbSpace);
+}
+
+/**
+ * Puts organization pages in spaces with a mix of states for the demo: published and draft pages, a verified page
+ * and one whose verification ran out, so All pages, Drafts and Needs review all have rows.
+ */
+function placeKbPagesInSpaces(kbPages: TNewKbPage[]): TNewKbPage[] {
+  const now = Date.now();
+  const placements: Partial<Record<string, Partial<TNewKbPage>>> = {
+    [KB_PAGE_IDS.orgPlaybookRoot]: {
+      spaceId: KB_SPACE_IDS.team,
+      status: 'published',
+      verifiedAt: new Date(now - 100 * DAY_MS).toISOString(),
+      verifiedUntil: new Date(now - 10 * DAY_MS).toISOString()
+    },
+    [KB_PAGE_IDS.orgWeeklyReview]: {
+      spaceId: KB_SPACE_IDS.team,
+      status: 'published',
+      verifiedAt: new Date(now - 5 * DAY_MS).toISOString(),
+      verifiedUntil: new Date(now + 85 * DAY_MS).toISOString()
+    },
+    [KB_PAGE_IDS.orgFeedbackThemes]: { spaceId: KB_SPACE_IDS.team, status: 'published' },
+    [KB_PAGE_IDS.orgActionItems]: { spaceId: KB_SPACE_IDS.team, status: 'draft' },
+    [KB_PAGE_IDS.reactLaunch]: { spaceId: KB_SPACE_IDS.help, status: 'published', slug: 'react-course-launch' }
+  };
+
+  return kbPages.map((page) => {
+    const placement = page.id ? placements[page.id] : undefined;
+    if (!placement) return { ...page, status: page.status ?? 'published' };
+
+    const verifiedBy = placement.verifiedAt ? page.ownerId : null;
+
+    return { ...page, ...placement, verifiedBy };
+  });
+}
 
 const NON_TEMPLATE_SEED_KB_PAGE_IDS = SEED_KB_PAGE_IDS.filter(
   (id) => id !== KB_PAGE_IDS.personalTemplate && id !== KB_PAGE_IDS.teamTemplate
@@ -483,8 +548,11 @@ export async function seedKbPages({
     return;
   }
 
-  const kbPages = decorateKbPages(buildKbPages({ testOrgId, adminUserId, studentUserId, mvcCourseId, reactCourseId }));
+  const kbPages = placeKbPagesInSpaces(
+    decorateKbPages(buildKbPages({ testOrgId, adminUserId, studentUserId, mvcCourseId, reactCourseId }))
+  );
 
+  await db.insert(kbSpace).values(buildKbSpaces(testOrgId, adminUserId)).onConflictDoNothing();
   await db.insert(kbPage).values(kbPages);
   console.log(`   ✓ Inserted ${kbPages.length} demo page(s)`);
 

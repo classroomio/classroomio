@@ -9,7 +9,7 @@ export const publicKbPageRouter = new Hono()
   .get('/', zValidator('query', ZPublicKbPageQuery), async (c) => {
     try {
       const { siteName } = c.req.valid('query');
-      const site = await getPublicKbSiteService(siteName);
+      const site = await getPublicKbSiteService(siteName, c.get('orgRoles'));
 
       if (!site) {
         return c.json(
@@ -30,7 +30,7 @@ export const publicKbPageRouter = new Hono()
   .get('/search/pages', zValidator('query', ZPublicKbSearchQuery), async (c) => {
     try {
       const { siteName, q } = c.req.valid('query');
-      const results = await searchPublicKbSiteService(siteName, q);
+      const results = await searchPublicKbSiteService(siteName, q, c.get('orgRoles'));
 
       return c.json({ success: true as const, data: results });
     } catch (error) {
@@ -45,7 +45,7 @@ export const publicKbPageRouter = new Hono()
       try {
         const { kbPageSlug } = c.req.valid('param');
         const { siteName } = c.req.valid('query');
-        const kbPage = await getPublicKbPageService(siteName, kbPageSlug);
+        const kbPage = await getPublicKbPageService(siteName, kbPageSlug, c.get('orgRoles'));
 
         if (!kbPage) {
           return c.json(

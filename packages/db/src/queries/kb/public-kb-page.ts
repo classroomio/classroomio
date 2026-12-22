@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import { resolveSlugCollision, slugifyTitle } from '@cio/utils/validation/shared';
@@ -7,6 +7,7 @@ import {
   listPublicKbPageSlugsForOrganization,
   type PublicKbPageView
 } from './kb-page';
+import { kbPageReadableByReaderCondition, kbReaderSpaceVisibilities, type KbReaderScope } from './reader-scope';
 
 export type PublicKbPageBreadcrumb = {
   title: string;
@@ -31,6 +32,7 @@ export type PublicKbPageChildItem = {
 
 export interface PublicKbPagePageView extends PublicKbPageView {
   parentId: string | null;
+  spaceId: string | null;
   rootTitle: string;
   rootSlug: string;
   breadcrumbs: PublicKbPageBreadcrumb[];
@@ -41,6 +43,7 @@ export interface PublicKbPagePageView extends PublicKbPageView {
 type PublicKbPageRow = {
   id: string;
   parentId: string | null;
+  spaceId: string | null;
   title: string;
   slug: string;
   sortOrder: number;
@@ -50,7 +53,18 @@ type PublicKbPageRow = {
 
 export type PublicKbSitePage = PublicKbPageRow;
 
+export type PublicKbSiteSpace = {
+  id: string;
+  name: string;
+  icon: string | null;
+  visibility: 'team' | 'members' | 'anyone';
+  sortOrder: number;
+};
+
 export type PublicKbSiteView = {
+  readerScope: KbReaderScope;
+  hiddenMemberPageCount: number;
+  spaces: PublicKbSiteSpace[];
   org: {
     id: string;
     name: string;
@@ -64,11 +78,15 @@ export type PublicKbSiteView = {
 
 const PUBLIC_KB_PAGE_EXCERPT_LENGTH = 160;
 
-async function listPublicKbPageRowsForOrganization(organizationId: string): Promise<PublicKbPageRow[]> {
+async function listPublicKbPageRowsForOrganization(
+  organizationId: string,
+  scope: KbReaderScope
+): Promise<PublicKbPageRow[]> {
   const rows = await db
     .select({
       id: schema.kbPage.id,
       parentId: schema.kbPage.parentId,
+      spaceId: schema.kbPage.spaceId,
       title: schema.kbPage.title,
       slug: schema.kbPage.slug,
       sortOrder: schema.kbPage.sortOrder,
@@ -79,10 +97,7 @@ async function listPublicKbPageRowsForOrganization(organizationId: string): Prom
     .where(
       and(
         eq(schema.kbPage.organizationId, organizationId),
-        eq(schema.kbPage.visibility, 'public'),
-        eq(schema.kbPage.origin, 'organization'),
-        eq(schema.kbPage.isTemplate, false),
-        isNull(schema.kbPage.deletedAt),
+        kbPageReadableByReaderCondition(scope),
         sql`${schema.kbPage.slug} IS NOT NULL`
       )
     );
@@ -92,6 +107,7 @@ async function listPublicKbPageRowsForOrganization(organizationId: string): Prom
     .map((row) => ({
       id: row.id,
       parentId: row.parentId,
+      spaceId: row.spaceId,
       title: row.title,
       slug: row.slug!,
       sortOrder: row.sortOrder,
@@ -267,9 +283,10 @@ export async function ensurePublicSlugsForSubtree(organizationId: string, rootKb
 
 export async function getPublicKbPagePageByOrgSiteAndSlug(
   siteName: string,
-  kbPageSlug: string
+  kbPageSlug: string,
+  scope: KbReaderScope
 ): Promise<PublicKbPagePageView | null> {
-  const kbPage = await getPublicKbPageByOrgSiteAndSlug(siteName, kbPageSlug);
+  const kbPage = await getPublicKbPageByOrgSiteAndSlug(siteName, kbPageSlug, scope);
 
   if (!kbPage) {
     return null;
@@ -279,6 +296,7 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
     .select({
       id: schema.kbPage.id,
       parentId: schema.kbPage.parentId,
+      spaceId: schema.kbPage.spaceId,
       organizationId: schema.kbPage.organizationId
     })
     .from(schema.kbPage)
@@ -289,13 +307,14 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
     return null;
   }
 
-  const rowsList = await listPublicKbPageRowsForOrganization(meta.organizationId);
+  const rowsList = await listPublicKbPageRowsForOrganization(meta.organizationId, scope);
   const rows = new Map(rowsList.map((row) => [row.id, row]));
 
   if (!rows.has(kbPage.id)) {
     rows.set(kbPage.id, {
       id: kbPage.id,
       parentId: meta.parentId,
+      spaceId: meta.spaceId,
       title: kbPage.title,
       slug: kbPage.slug,
       sortOrder: 0,
@@ -326,8 +345,7 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
       .where(
         and(
           eq(schema.kbPage.parentId, kbPage.id),
-          eq(schema.kbPage.visibility, 'public'),
-          isNull(schema.kbPage.deletedAt),
+          kbPageReadableByReaderCondition(scope),
           sql`${schema.kbPage.slug} IS NOT NULL`
         )
       )
@@ -344,6 +362,7 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
   return {
     ...kbPage,
     parentId: meta.parentId,
+    spaceId: meta.spaceId,
     rootTitle: root.title,
     rootSlug: root.slug,
     breadcrumbs,
@@ -366,7 +385,10 @@ export async function getOrganizationIdBySiteName(siteName: string): Promise<str
   return org?.id ?? null;
 }
 
-export async function getPublicKbSiteByOrgSiteName(siteName: string): Promise<PublicKbSiteView | null> {
+export async function getPublicKbSiteByOrgSiteName(
+  siteName: string,
+  scope: KbReaderScope
+): Promise<PublicKbSiteView | null> {
   const [org] = await db
     .select({
       id: schema.organization.id,
@@ -384,7 +406,24 @@ export async function getPublicKbSiteByOrgSiteName(siteName: string): Promise<Pu
     return null;
   }
 
-  const rows = await listPublicKbPageRowsForOrganization(org.id);
+  const rows = await listPublicKbPageRowsForOrganization(org.id, scope);
+  const spaces = await db
+    .select({
+      id: schema.kbSpace.id,
+      name: schema.kbSpace.name,
+      icon: schema.kbSpace.icon,
+      visibility: schema.kbSpace.visibility,
+      sortOrder: schema.kbSpace.sortOrder
+    })
+    .from(schema.kbSpace)
+    .where(
+      and(
+        eq(schema.kbSpace.organizationId, org.id),
+        inArray(schema.kbSpace.visibility, kbReaderSpaceVisibilities(scope))
+      )
+    )
+    .orderBy(schema.kbSpace.sortOrder);
+  const hiddenMemberPageCount = scope === 'anonymous' ? await countMemberOnlyKbPages(org.id) : 0;
   const publicIds = new Set(rows.map((row) => row.id));
   const pages = rows.map((row) => ({
     ...row,
@@ -393,6 +432,9 @@ export async function getPublicKbSiteByOrgSiteName(siteName: string): Promise<Pu
   const landingTheme = (org.landingpage as { theme?: unknown } | null)?.theme;
 
   return {
+    readerScope: scope,
+    hiddenMemberPageCount,
+    spaces,
     org: {
       id: org.id,
       name: org.name,
@@ -403,4 +445,58 @@ export async function getPublicKbSiteByOrgSiteName(siteName: string): Promise<Pu
     },
     pages
   };
+}
+
+/** Published pages only signed-in members can read, so the help site can tell visitors to sign in. */
+async function countMemberOnlyKbPages(organizationId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.kbPage)
+    .innerJoin(schema.kbSpace, eq(schema.kbSpace.id, schema.kbPage.spaceId))
+    .where(
+      and(
+        eq(schema.kbPage.organizationId, organizationId),
+        eq(schema.kbSpace.visibility, 'members'),
+        kbPageReadableByReaderCondition('member')
+      )
+    );
+
+  return row?.count ?? 0;
+}
+
+/** Gives a page a help-site slug if it has none, so publishing a page makes it reachable. */
+export async function ensureKbPageSlug(organizationId: string, kbPageId: string): Promise<void> {
+  const [row] = await db
+    .select({ title: schema.kbPage.title, slug: schema.kbPage.slug })
+    .from(schema.kbPage)
+    .where(eq(schema.kbPage.id, kbPageId))
+    .limit(1);
+
+  if (!row || row.slug) {
+    return;
+  }
+
+  const takenSlugs = await listPublicKbPageSlugsForOrganization(organizationId, kbPageId);
+  const slug = resolveSlugCollision(slugifyTitle(row.title), takenSlugs);
+
+  await db.update(schema.kbPage).set({ slug }).where(eq(schema.kbPage.id, kbPageId));
+}
+
+/** Gives every published page in a space a slug, for when the space opens to members or anyone. */
+export async function ensureKbSpaceSlugs(organizationId: string, spaceId: string): Promise<void> {
+  const rows = await db
+    .select({ id: schema.kbPage.id })
+    .from(schema.kbPage)
+    .where(
+      and(
+        eq(schema.kbPage.spaceId, spaceId),
+        eq(schema.kbPage.status, 'published'),
+        isNull(schema.kbPage.deletedAt),
+        sql`${schema.kbPage.slug} IS NULL`
+      )
+    );
+
+  for (const row of rows) {
+    await ensureKbPageSlug(organizationId, row.id);
+  }
 }

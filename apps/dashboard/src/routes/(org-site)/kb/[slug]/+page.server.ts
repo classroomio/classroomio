@@ -3,7 +3,7 @@ import { loadPublicKbPage, loadPublicKbSite } from '$features/kb/utils/kb-site.s
 import { resolveKbSiteChrome } from '$features/kb/utils/kb-site-chrome';
 import { error } from '@sveltejs/kit';
 
-export const load = async ({ params, parent, url }) => {
+export const load = async ({ params, parent, url, cookies }) => {
   const { org, orgSiteName } = await parent();
 
   const siteName = orgSiteName || org?.siteName;
@@ -11,7 +11,10 @@ export const load = async ({ params, parent, url }) => {
     throw error(404, 'Page not found');
   }
 
-  const [site, kbPage] = await Promise.all([loadPublicKbSite(siteName), loadPublicKbPage(siteName, params.slug)]);
+  const [site, kbPage] = await Promise.all([
+    loadPublicKbSite(siteName, cookies),
+    loadPublicKbPage(siteName, params.slug, cookies)
+  ]);
   if (!site || !kbPage) {
     throw error(404, 'Page not found');
   }

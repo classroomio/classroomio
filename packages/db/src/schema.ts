@@ -5563,6 +5563,45 @@ export const kbPageVisibility = pgEnum('kb_page_visibility', ['private', 'team',
 
 export const kbPageSharePermission = pgEnum('kb_page_share_permission', ['read', 'write']);
 
+export const kbSpaceVisibility = pgEnum('kb_space_visibility', ['team', 'members', 'anyone']);
+
+export const kbPageStatus = pgEnum('kb_page_status', ['draft', 'published']);
+
+export const kbSpace = pgTable(
+  'kb_space',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    name: varchar().notNull(),
+    icon: varchar(),
+    visibility: kbSpaceVisibility().notNull().default('team'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdBy: uuid('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_space_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [profile.id],
+      name: 'kb_space_created_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_space_org_sort').on(table.organizationId, table.sortOrder)
+  ]
+);
+
 export const kbPage = pgTable(
   'kb_page',
   {
@@ -5588,6 +5627,11 @@ export const kbPage = pgTable(
     sortOrder: integer('sort_order').notNull().default(0),
     coverImageUrl: varchar('cover_image_url'),
     icon: varchar('icon'),
+    spaceId: uuid('space_id'),
+    status: kbPageStatus().notNull().default('draft'),
+    verifiedUntil: timestamp('verified_until', { withTimezone: true, mode: 'string' }),
+    verifiedAt: timestamp('verified_at', { withTimezone: true, mode: 'string' }),
+    verifiedBy: uuid('verified_by'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`timezone('utc'::text, now())`)
       .notNull(),
@@ -5627,6 +5671,20 @@ export const kbPage = pgTable(
       foreignColumns: [table.id],
       name: 'kb_page_parent_id_fkey'
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.spaceId],
+      foreignColumns: [kbSpace.id],
+      name: 'kb_page_space_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.verifiedBy],
+      foreignColumns: [profile.id],
+      name: 'kb_page_verified_by_fkey'
+    }).onDelete('set null'),
+    index('idx_kb_page_space_parent_sort').on(table.spaceId, table.parentId, table.sortOrder),
+    index('idx_kb_page_org_verified_until')
+      .on(table.organizationId, table.verifiedUntil)
+      .where(sql`${table.verifiedUntil} IS NOT NULL AND ${table.deletedAt} IS NULL`),
     index('idx_kb_page_organization_owner_updated').on(table.organizationId, table.ownerId, table.updatedAt),
     index('idx_kb_page_parent_sort').on(table.parentId, table.sortOrder),
     index('idx_kb_page_org_parent').on(table.organizationId, table.parentId),
@@ -5639,7 +5697,7 @@ export const kbPage = pgTable(
         'gin',
         sql`(setweight(to_tsvector('english', coalesce(${table.title}, '')), 'A') || setweight(to_tsvector('english', coalesce(${table.plainText}, '')), 'B'))`
       )
-      .where(sql`${table.visibility} = 'public' AND ${table.deletedAt} IS NULL`),
+      .where(sql`${table.status} = 'published' AND ${table.spaceId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
     uniqueIndex('kb_page_owner_lesson_capture_key')
       .on(table.ownerId, table.lessonId)
       .where(sql`${table.origin} = 'lesson_capture' AND ${table.deletedAt} IS NULL`),

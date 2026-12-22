@@ -3,7 +3,15 @@ import { ZSlug } from '../shared/slug';
 
 export const KB_PAGE_ORIGINS = ['organization', 'lesson_capture'] as const;
 export const KB_PAGE_VISIBILITIES = ['private', 'team', 'public'] as const;
-export const KB_PAGE_SHARE_VISIBILITIES = ['private', 'team', 'public'] as const;
+export const KB_PAGE_SHARE_VISIBILITIES = ['private', 'team'] as const;
+export const KB_SPACE_VISIBILITIES = ['team', 'members', 'anyone'] as const;
+export const KB_PAGE_STATUSES = ['draft', 'published'] as const;
+export const KB_PAGE_VERIFICATION_DURATIONS = ['30d', '90d', '180d'] as const;
+export const KB_PAGE_VERIFICATION_DAYS: Record<(typeof KB_PAGE_VERIFICATION_DURATIONS)[number], number> = {
+  '30d': 30,
+  '90d': 90,
+  '180d': 180
+};
 
 export const ZKbPageVideoAnchor = z.object({
   assetId: z.string().uuid(),
@@ -16,6 +24,40 @@ export const ZKbPageOrigin = z.enum(KB_PAGE_ORIGINS);
 export const ZKbPageVisibility = z.enum(KB_PAGE_VISIBILITIES);
 export const ZKbPageShareVisibility = z.enum(KB_PAGE_SHARE_VISIBILITIES);
 export const ZKbPageListScope = z.enum(['mine', 'team', 'all']);
+export const ZKbSpaceVisibility = z.enum(KB_SPACE_VISIBILITIES);
+export const ZKbPageStatus = z.enum(KB_PAGE_STATUSES);
+
+export const ZKbSpaceIdParam = z.object({
+  spaceId: z.uuid()
+});
+
+export const ZCreateKbSpace = z.object({
+  name: z.string().trim().min(1).max(120),
+  icon: z.string().max(32).nullable().optional(),
+  visibility: ZKbSpaceVisibility.default('team')
+});
+
+export const ZUpdateKbSpace = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    icon: z.string().max(32).nullable().optional(),
+    visibility: ZKbSpaceVisibility.optional()
+  })
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: 'Nothing to update'
+  });
+
+export const ZReorderKbSpaces = z.object({
+  spaceIds: z.array(z.uuid()).min(1).max(200)
+});
+
+export const ZUpdateKbPageOwner = z.object({
+  ownerId: z.uuid()
+});
+
+export const ZVerifyKbPage = z.object({
+  duration: z.enum(KB_PAGE_VERIFICATION_DURATIONS)
+});
 
 export const ZListKbPagesQuery = z.object({
   organizationId: z.string().uuid(),
@@ -58,6 +100,7 @@ export const ZCreateKbPage = z.object({
   lessonId: z.string().uuid().optional(),
   videoAnchors: z.array(ZKbPageVideoAnchor).optional(),
   parentId: z.string().uuid().nullable().optional(),
+  spaceId: z.uuid().optional(),
   sortOrder: z.number().int().min(0).optional()
 });
 
@@ -97,10 +140,16 @@ export const ZKbPageTagAssignment = z.object({
   tagIds: z.array(z.uuid()).max(100).default([])
 });
 
-export const ZUpdateKbPageVisibility = z.object({
-  visibility: ZKbPageShareVisibility,
-  slug: ZSlug.optional()
-});
+export const ZUpdateKbPageVisibility = z
+  .object({
+    visibility: ZKbPageShareVisibility,
+    spaceId: z.uuid().optional(),
+    slug: ZSlug.optional()
+  })
+  .refine((value) => value.visibility === 'private' || Boolean(value.spaceId), {
+    message: 'Pick a space',
+    path: ['spaceId']
+  });
 
 export const ZConvertKbPageCourseLessonPart = z.union([
   z.object({ html: z.string() }),
@@ -154,3 +203,11 @@ export type TKbPageListScope = z.infer<typeof ZKbPageListScope>;
 export type TKbPageShareVisibility = z.infer<typeof ZKbPageShareVisibility>;
 export type TKbPageVideoAnchor = z.infer<typeof ZKbPageVideoAnchor>;
 export type TKbPageOrigin = z.infer<typeof ZKbPageOrigin>;
+export type TKbSpaceVisibility = z.infer<typeof ZKbSpaceVisibility>;
+export type TKbPageStatus = z.infer<typeof ZKbPageStatus>;
+export type TCreateKbSpace = z.infer<typeof ZCreateKbSpace>;
+export type TUpdateKbSpace = z.infer<typeof ZUpdateKbSpace>;
+export type TReorderKbSpaces = z.infer<typeof ZReorderKbSpaces>;
+export type TUpdateKbPageOwner = z.infer<typeof ZUpdateKbPageOwner>;
+export type TVerifyKbPage = z.infer<typeof ZVerifyKbPage>;
+export type TKbPageVerificationDuration = (typeof KB_PAGE_VERIFICATION_DURATIONS)[number];

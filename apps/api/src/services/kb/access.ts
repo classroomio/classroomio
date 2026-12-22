@@ -1,10 +1,35 @@
 import { ROLE } from '@cio/utils/constants/roles';
-import type { KbPageListRow } from '@cio/db/queries/kb';
+import type { KbPageListRow, KbReaderScope } from '@cio/db/queries/kb';
 import type { TKbPageSharePermission } from '@db/types';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 export function isOrgTeamRole(roleId: number): boolean {
   return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR;
+}
+
+/**
+ * The reader scope for help-site and Ask AI reads: the team (admins and tutors), a signed-in member of the
+ * organization, or an anonymous visitor. `roleId` is the caller's role in the organization, if any.
+ */
+export function resolveKbReaderScope(roleId: number | null | undefined): KbReaderScope {
+  if (roleId === null || roleId === undefined) {
+    return 'anonymous';
+  }
+
+  return isOrgTeamRole(roleId) ? 'team' : 'member';
+}
+
+/** Help-site reads never include team-only pages or drafts, even for the team. */
+export function resolveKbSiteReaderScope(roleId: number | null | undefined): KbReaderScope {
+  return roleId === null || roleId === undefined ? 'anonymous' : 'member';
+}
+
+function canMemberReadSpacePage(kbPage: KbPageListRow): boolean {
+  if (kbPage.status !== 'published' || kbPage.isTemplate) {
+    return false;
+  }
+
+  return kbPage.spaceVisibility === 'members' || kbPage.spaceVisibility === 'anyone';
 }
 
 export function resolveKbPageAccess(params: {
@@ -33,14 +58,11 @@ export function resolveKbPageAccess(params: {
   }
 
   if (kbPage.origin === 'organization' && kbPage.visibility !== 'private') {
-    return {
-      canRead: true,
-      canWrite: isOrgTeamRole(roleId)
-    };
-  }
+    if (isOrgTeamRole(roleId)) {
+      return { canRead: true, canWrite: true };
+    }
 
-  if (kbPage.origin === 'organization' && kbPage.visibility === 'public') {
-    return { canRead: true, canWrite: false };
+    return { canRead: canMemberReadSpacePage(kbPage), canWrite: false };
   }
 
   if (sharePermission) {

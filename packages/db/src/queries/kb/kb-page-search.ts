@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import type { TLocale } from '../../types';
+import { kbPageReadableByReaderCondition, type KbReaderScope } from './reader-scope';
 
 export type PublicKbSearchHit = {
   id: string;
@@ -48,6 +49,7 @@ function escapeLikePattern(value: string) {
 export async function searchPublicKbPages(
   organizationId: string,
   query: string,
+  scope: KbReaderScope,
   limit = 10
 ): Promise<PublicKbSearchHit[]> {
   const tsQueries = buildKbSearchTsQuery(query);
@@ -77,10 +79,7 @@ export async function searchPublicKbPages(
     .where(
       and(
         eq(schema.kbPage.organizationId, organizationId),
-        eq(schema.kbPage.visibility, 'public'),
-        eq(schema.kbPage.origin, 'organization'),
-        eq(schema.kbPage.isTemplate, false),
-        isNull(schema.kbPage.deletedAt),
+        kbPageReadableByReaderCondition(scope),
         sql`${schema.kbPage.slug} IS NOT NULL`,
         sql`(${kbPageSearchVector} @@ ${tsQuery} OR ${titleMatch})`
       )

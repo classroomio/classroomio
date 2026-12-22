@@ -10022,7 +10022,11 @@
       "copy_success": "Link kopiert",
       "open": "Teilen",
       "save": "Speichern",
-      "team_label": "Organisation"
+      "space_label": "In einem Bereich",
+      "space_description": "Der Bereich bestimmt, wer die Seite lesen darf.",
+      "space_picker": "Bereich",
+      "space_picker_empty": "Bereich auswählen",
+      "space_hint": "Eine aus Privat in einen Bereich verschobene Seite beginnt als Entwurf."
     },
     "sidebar": {
       "footer": {
@@ -10032,7 +10036,15 @@
       "sections": {
         "organization": "Organisation",
         "workspace": "Organisation"
-      }
+      },
+      "all_pages": "Alle Seiten",
+      "needs_review": "Zu prüfen",
+      "help_site": "Hilfeseite",
+      "spaces": "Bereiche",
+      "collapse": "Einklappen",
+      "expand": "Ausklappen",
+      "add_inside": "Unterseite hinzufügen",
+      "private_empty": "Nur für dich sichtbare Seiten"
     },
     "tags": {
       "add": "Tag hinzufügen",
@@ -10051,6 +10063,87 @@
         "pinned": "Angepinnt"
       }
     },
-    "workspace_page_title": "Dokumente"
+    "workspace_page_title": "Dokumente",
+    "spaces": {
+      "new": "Neuer Bereich",
+      "options": "Bereichsoptionen",
+      "who_can_read": "Wer lesen darf",
+      "rename": "Umbenennen",
+      "empty": "Noch keine Seiten",
+      "create_title": "Neuer Bereich",
+      "edit_title": "Bereichseinstellungen",
+      "dialog_description": "Seiten in einem Bereich übernehmen die Leserechte des Bereichs.",
+      "name_label": "Name",
+      "name_placeholder": "z. B. Hilfecenter",
+      "icon_label": "Bereichssymbol",
+      "readers_label": "Wer lesen darf",
+      "create": "Bereich erstellen",
+      "save_error": "Bereich konnte nicht gespeichert werden",
+      "create_success": "Bereich erstellt",
+      "update_success": "Bereich aktualisiert",
+      "readers": {
+        "team": {
+          "label": "Nur Team",
+          "hint": "Admins und Tutoren"
+        },
+        "members": {
+          "label": "Mitglieder",
+          "hint": "Alle mit einem Konto in deiner Akademie"
+        },
+        "anyone": {
+          "label": "Alle",
+          "hint": "Auf deiner Hilfeseite veröffentlicht"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Alle Seiten",
+        "review": "Zu prüfen",
+        "drafts": "Entwürfe"
+      },
+      "empty": {
+        "review_title": "Nichts zu prüfen",
+        "review_body": "Seiten erscheinen hier, wenn ihre Verifizierung abläuft.",
+        "drafts_title": "Keine Entwürfe",
+        "drafts_body": "Neue Seiten beginnen als Entwurf. Bis zur Veröffentlichung sieht sie nur dein Team.",
+        "all_title": "Noch keine Seiten",
+        "all_body": "Erstelle eine Seite in einem Bereich, um loszulegen."
+      },
+      "private_readers": "Nur du"
+    },
+    "review": {
+      "reason_expired": "Verifizierung abgelaufen {time}"
+    },
+    "properties": {
+      "draft": "Entwurf",
+      "on_help_site": "Auf der Hilfeseite",
+      "members_can_read": "Mitglieder können lesen",
+      "team_only": "Nur Team",
+      "owner": "Verantwortlich",
+      "owner_fallback": "die verantwortliche Person",
+      "owner_note": "Die verantwortliche Person wird bei Ablauf der Verifizierung um erneute Prüfung gebeten.",
+      "owner_error": "Verantwortliche Person konnte nicht geändert werden",
+      "verified_until": "Verifiziert bis {date}",
+      "verification_expired": "Verifizierung abgelaufen {time}",
+      "verify": "Verifizieren",
+      "verify_for": "Seite verifizieren für",
+      "verify_30d": "30 Tage",
+      "verify_90d": "90 Tage",
+      "verify_180d": "6 Monate",
+      "verify_remove": "Verifizierung entfernen",
+      "verify_note": "Verifiziert zeigt Lesern, dass die Seite aktuell ist. Läuft sie ab, kommt die Seite zu „Zu prüfen“ und {name} wird um Prüfung gebeten.",
+      "verify_error": "Verifizierung konnte nicht aktualisiert werden"
+    },
+    "publish": {
+      "button": "Veröffentlichen",
+      "toast_site": "Auf deiner Hilfeseite veröffentlicht",
+      "toast_members": "Veröffentlicht. Mitglieder können sie lesen.",
+      "toast_team": "Für dein Team veröffentlicht",
+      "error": "Seite konnte nicht veröffentlicht werden",
+      "move_to_draft": "Zurück zum Entwurf",
+      "unpublish_success": "Zurück zum Entwurf. Nur dein Team kann sie sehen.",
+      "unpublish_error": "Seite konnte nicht zurück zum Entwurf verschoben werden"
+    }
   }
 }

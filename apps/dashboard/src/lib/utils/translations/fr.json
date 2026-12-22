@@ -10022,7 +10022,11 @@
       "copy_success": "Lien copié",
       "open": "Partager",
       "save": "Enregistrer",
-      "team_label": "Organisation"
+      "space_label": "Dans un espace",
+      "space_description": "L'espace détermine qui peut lire la page.",
+      "space_picker": "Espace",
+      "space_picker_empty": "Choisir un espace",
+      "space_hint": "Une page déplacée de Privé vers un espace devient un brouillon."
     },
     "sidebar": {
       "footer": {
@@ -10032,7 +10036,15 @@
       "sections": {
         "organization": "Organisation",
         "workspace": "Organisation"
-      }
+      },
+      "all_pages": "Toutes les pages",
+      "needs_review": "À vérifier",
+      "help_site": "Site d'aide",
+      "spaces": "Espaces",
+      "collapse": "Réduire",
+      "expand": "Développer",
+      "add_inside": "Ajouter une sous-page",
+      "private_empty": "Pages visibles par vous seul"
     },
     "tags": {
       "add": "Ajouter une balise",
@@ -10051,6 +10063,87 @@
         "pinned": "Épinglé"
       }
     },
-    "workspace_page_title": "Documents"
+    "workspace_page_title": "Documents",
+    "spaces": {
+      "new": "Nouvel espace",
+      "options": "Options de l'espace",
+      "who_can_read": "Qui peut lire",
+      "rename": "Renommer",
+      "empty": "Aucune page",
+      "create_title": "Nouvel espace",
+      "edit_title": "Paramètres de l'espace",
+      "dialog_description": "Les pages d'un espace héritent de ses droits de lecture.",
+      "name_label": "Nom",
+      "name_placeholder": "ex. Centre d'aide",
+      "icon_label": "Icône de l'espace",
+      "readers_label": "Qui peut lire",
+      "create": "Créer l'espace",
+      "save_error": "Impossible d'enregistrer l'espace",
+      "create_success": "Espace créé",
+      "update_success": "Espace mis à jour",
+      "readers": {
+        "team": {
+          "label": "Équipe uniquement",
+          "hint": "Admins et tuteurs"
+        },
+        "members": {
+          "label": "Membres",
+          "hint": "Toute personne ayant un compte dans votre académie"
+        },
+        "anyone": {
+          "label": "Tout le monde",
+          "hint": "Publié sur votre site d'aide"
+        }
+      }
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Toutes les pages",
+        "review": "À vérifier",
+        "drafts": "Brouillons"
+      },
+      "empty": {
+        "review_title": "Rien à vérifier",
+        "review_body": "Les pages apparaissent ici quand leur vérification expire.",
+        "drafts_title": "Aucun brouillon",
+        "drafts_body": "Les nouvelles pages sont des brouillons. Seule votre équipe les voit jusqu'à la publication.",
+        "all_title": "Aucune page",
+        "all_body": "Créez une page dans un espace pour commencer."
+      },
+      "private_readers": "Vous seul"
+    },
+    "review": {
+      "reason_expired": "Vérification expirée {time}"
+    },
+    "properties": {
+      "draft": "Brouillon",
+      "on_help_site": "Sur le site d'aide",
+      "members_can_read": "Lisible par les membres",
+      "team_only": "Équipe uniquement",
+      "owner": "Responsable",
+      "owner_fallback": "le responsable",
+      "owner_note": "Le responsable est invité à revérifier quand la vérification expire.",
+      "owner_error": "Impossible de changer le responsable",
+      "verified_until": "Vérifiée jusqu'au {date}",
+      "verification_expired": "Vérification expirée {time}",
+      "verify": "Vérifier",
+      "verify_for": "Vérifier cette page pour",
+      "verify_30d": "30 jours",
+      "verify_90d": "90 jours",
+      "verify_180d": "6 mois",
+      "verify_remove": "Retirer la vérification",
+      "verify_note": "« Vérifiée » indique aux lecteurs que la page est à jour. À expiration, elle passe dans À vérifier et {name} est invité à la contrôler.",
+      "verify_error": "Impossible de mettre à jour la vérification"
+    },
+    "publish": {
+      "button": "Publier",
+      "toast_site": "Publiée sur votre site d'aide",
+      "toast_members": "Publiée. Les membres peuvent la lire.",
+      "toast_team": "Publiée pour votre équipe",
+      "error": "Impossible de publier la page",
+      "move_to_draft": "Repasser en brouillon",
+      "unpublish_success": "Repassée en brouillon. Seule votre équipe peut la voir.",
+      "unpublish_error": "Impossible de repasser la page en brouillon"
+    }
   }
 }
