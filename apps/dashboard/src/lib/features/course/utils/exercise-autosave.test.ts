@@ -152,8 +152,8 @@ describe('resumeSavedAttemptOrder', () => {
     expect(resumedForOwner.presentedOrder).toEqual({ questions: [1, 2], options: { '2': [20, 21] } });
   });
 
-  it('records resumed questions in section display order', () => {
-    saveAttempt({ questions: [1, 2], options: {} });
+  it('records resumed questions in section display order with recomputed section offsets', () => {
+    saveAttempt({ questions: [1, 2], options: {}, sectionOffsets: { a: 0, b: 1 } });
     const exercise = {
       id: EXERCISE_ID,
       presentedOrder: { questions: [1, 2], options: {} },
@@ -170,7 +170,7 @@ describe('resumeSavedAttemptOrder', () => {
 
     const resumed = resumeSavedAttemptOrder(exercise as unknown as Exercise, EXERCISE_ID);
 
-    expect(resumed.presentedOrder).toEqual({ questions: [1, 3, 2], options: {} });
+    expect(resumed.presentedOrder).toEqual({ questions: [1, 3, 2], options: {}, sectionOffsets: { a: 0, b: 2 } });
   });
 
   it('uses the fresh order when nothing was saved in this browser', () => {

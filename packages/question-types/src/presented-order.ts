@@ -4,6 +4,7 @@ import { QUESTION_TYPE_ID_TO_KEY } from './question-type-registry';
 export type PresentedOrder = {
   questions: number[];
   options: Record<string, number[]>;
+  sectionOffsets?: Record<string, number>;
 };
 
 type OrderableOption = { id?: number | string | null };
@@ -37,11 +38,22 @@ function toIdList(value: unknown): number[] | null {
   return value.map(toId).filter((id): id is number => id !== null);
 }
 
+function toSectionOffsets(value: unknown): Record<string, number> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+
+  const offsets: Record<string, number> = {};
+  for (const [sectionId, offset] of Object.entries(value)) {
+    if (typeof offset === 'number' && Number.isInteger(offset) && offset >= 0) offsets[sectionId] = offset;
+  }
+
+  return Object.keys(offsets).length > 0 ? offsets : undefined;
+}
+
 /** Reads a stored or client-sent order. Returns null unless it has at least one question id. */
 export function parsePresentedOrder(value: unknown): PresentedOrder | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
 
-  const record = value as { questions?: unknown; options?: unknown };
+  const record = value as { questions?: unknown; options?: unknown; sectionOffsets?: unknown };
   const questions = toIdList(record.questions);
   if (!questions || questions.length === 0) return null;
 
@@ -53,7 +65,9 @@ export function parsePresentedOrder(value: unknown): PresentedOrder | null {
     }
   }
 
-  return { questions, options };
+  const sectionOffsets = toSectionOffsets(record.sectionOffsets);
+
+  return sectionOffsets ? { questions, options, sectionOffsets } : { questions, options };
 }
 
 /** Orders questions the way exercises are written: by `order`, then by id. */
@@ -114,7 +128,9 @@ export function normalizePresentedOrder(
     if (optionOrder.ids.length > 0) options[String(questionId)] = optionOrder.ids;
   }
 
-  return { questions: questionOrder.ids, options };
+  return order.sectionOffsets
+    ? { questions: questionOrder.ids, options, sectionOffsets: order.sectionOffsets }
+    : { questions: questionOrder.ids, options };
 }
 
 /**

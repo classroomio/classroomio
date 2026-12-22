@@ -343,8 +343,23 @@ export function presentExercise<Q extends PresentableQuestion, E extends Present
     questions.filter((question) => (question.exerciseSectionId ?? '') === sectionKey)
   );
   const displayedQuestionIds = displayedQuestions.map(toQuestionId).filter((id): id is number => id !== null);
+
+  const sectionOffsets: Record<string, number> = {};
+  let sectionOffset = 0;
+  for (const sectionKey of displayKeys) {
+    const sectionQuestionCount = displayedQuestions.filter(
+      (question) => (question.exerciseSectionId ?? '') === sectionKey
+    ).length;
+    if (sectionQuestionCount > 0) sectionOffsets[sectionKey] = sectionOffset;
+    sectionOffset += sectionQuestionCount;
+  }
+
   const isShuffled = settings.randomizeQuestionOrder || settings.randomizeOptionOrder;
-  const presentedOrder = isShuffled ? { questions: displayedQuestionIds, options: presentedOptions } : null;
+  const presentedOrder = !isShuffled
+    ? null
+    : exercise.sections && exercise.sections.length > 0
+      ? { questions: displayedQuestionIds, options: presentedOptions, sectionOffsets }
+      : { questions: displayedQuestionIds, options: presentedOptions };
 
   return { exercise: { ...exercise, questions, sections }, presentedOrder };
 }

@@ -265,7 +265,8 @@ export type TExerciseListQuery = z.infer<typeof ZExerciseListQuery>;
 
 export const ZPresentedOrder = z.object({
   questions: z.array(z.number().int()).min(1),
-  options: z.record(z.string(), z.array(z.number().int())).default({})
+  options: z.record(z.string(), z.array(z.number().int())).default({}),
+  sectionOffsets: z.record(z.string(), z.number().int().min(0)).optional()
 });
 export type TPresentedOrder = z.infer<typeof ZPresentedOrder>;
 

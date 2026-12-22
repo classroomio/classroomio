@@ -93,7 +93,7 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
       "type": "array",
     },
     "presentedOrder": {
-      "description": "Order the student saw: question ids, and option ids per question id. Unknown ids are dropped and missing ones added in written order. Never used for grading.",
+      "description": "Order supplied: question ids, option ids per question, section start offsets. Unknown ids dropped; missing added in written order. Never used for grading.",
       "properties": {
         "options": {
           "additionalProperties": {
@@ -118,6 +118,17 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
           },
           "minItems": 1,
           "type": "array",
+        },
+        "sectionOffsets": {
+          "additionalProperties": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
         },
       },
       "required": [

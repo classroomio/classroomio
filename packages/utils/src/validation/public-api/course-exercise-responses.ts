@@ -121,7 +121,11 @@ const presentedOrder = z
       .describe('Question ids in the order supplied at submission, normalized when the submission was created'),
     options: z
       .record(z.string(), z.array(z.number()))
-      .describe('Option ids in the order supplied, keyed by question id; only questions with a recorded option order')
+      .describe('Option ids in the order supplied, keyed by question id; only questions with a recorded option order'),
+    sectionOffsets: z
+      .record(z.string(), z.number().int().min(0))
+      .optional()
+      .describe("Start index in questions, keyed by section id; '' for unsectioned")
   })
   .nullable()
   .describe(

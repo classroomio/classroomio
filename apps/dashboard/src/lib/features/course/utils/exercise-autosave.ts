@@ -127,7 +127,8 @@ export function resumeSavedAttemptOrder(
     options: optionsByQuestionId
   };
   const questions = applyPresentedOrder(freshQuestions, resumedOrder);
-  const displayedQuestions = sectionDisplayKeys(exercise, questions).flatMap((sectionKey) =>
+  const displayKeys = sectionDisplayKeys(exercise, questions);
+  const displayedQuestions = displayKeys.flatMap((sectionKey) =>
     questions.filter((question) => (question.exerciseSectionId ?? '') === sectionKey)
   );
   const displayedQuestionIds = displayedQuestions.map((question) => Number(question.id)).filter(Number.isInteger);
@@ -141,8 +142,27 @@ export function resumeSavedAttemptOrder(
       .filter((optionId) => Number.isInteger(optionId));
   }
 
+  const hasSectionedQuestions = displayedQuestions.some((question) => Boolean(question.exerciseSectionId));
+  const sectionOffsets: Record<string, number> = {};
+  let runningOffset = 0;
+  if (hasSectionedQuestions) {
+    for (const sectionKey of displayKeys) {
+      const sectionQuestionCount = displayedQuestions.filter(
+        (question) => (question.exerciseSectionId ?? '') === sectionKey
+      ).length;
+      if (sectionQuestionCount === 0) continue;
+
+      sectionOffsets[sectionKey] = runningOffset;
+      runningOffset += sectionQuestionCount;
+    }
+  }
+
   return {
     exercise: { ...exercise, questions },
-    presentedOrder: { questions: displayedQuestionIds, options: displayedOptions }
+    presentedOrder: {
+      questions: displayedQuestionIds,
+      options: displayedOptions,
+      ...(hasSectionedQuestions ? { sectionOffsets } : {})
+    }
   };
 }

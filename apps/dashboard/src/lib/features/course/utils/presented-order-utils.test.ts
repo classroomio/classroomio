@@ -55,7 +55,19 @@ describe('getSeenAsBadges', () => {
     });
   });
 
-  it('numbers from the first remaining question when the first seen in a section was deleted', () => {
+  it('keeps recorded positions when the first seen in a section was deleted and offsets are recorded', () => {
+    const sectionQuestions = [
+      { id: 2, order: 2, exerciseSectionId: 'a' },
+      { id: 3, order: 3, exerciseSectionId: 'a' }
+    ];
+
+    expect(getSeenAsBadges(sectionQuestions, { questions: [1, 2, 3], options: {}, sectionOffsets: { a: 0 } })).toEqual({
+      '2': 'course.navItem.lessons.exercises.all_exercises.seen_as:2',
+      '3': 'course.navItem.lessons.exercises.all_exercises.seen_as:3'
+    });
+  });
+
+  it('numbers from the first remaining question when offsets are absent', () => {
     const sectionQuestions = [
       { id: 2, order: 2, exerciseSectionId: 'a' },
       { id: 3, order: 3, exerciseSectionId: 'a' }

@@ -62,16 +62,17 @@ export function getSeenAsBadges(
       questionsBySection.set(sectionKey, [...(questionsBySection.get(sectionKey) ?? []), question]);
     }
 
-    for (const sectionQuestions of questionsBySection.values()) {
+    for (const [sectionKey, sectionQuestions] of questionsBySection.entries()) {
       const recordedIndices = sectionQuestions
         .map((question) => recordedIndexById.get(String(question.id)))
         .filter((index): index is number => index !== undefined);
       if (recordedIndices.length === 0) continue;
 
-      const firstRecordedIndex = Math.min(...recordedIndices);
+      const recordedOffset = order.sectionOffsets?.[sectionKey];
+      const sectionBase = recordedOffset !== undefined ? recordedOffset : Math.min(...recordedIndices);
       for (const question of sectionQuestions) {
         const recordedIndex = recordedIndexById.get(String(question.id));
-        if (recordedIndex !== undefined) positions[String(question.id)] = recordedIndex - firstRecordedIndex + 1;
+        if (recordedIndex !== undefined) positions[String(question.id)] = recordedIndex - sectionBase + 1;
       }
     }
   }

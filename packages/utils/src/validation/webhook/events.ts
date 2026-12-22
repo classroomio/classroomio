@@ -283,7 +283,11 @@ const exerciseRef = itemRef.extend({
 });
 
 const presentedOrderRef = z
-  .object({ questions: z.array(z.number()), options: z.record(z.string(), z.array(z.number())) })
+  .object({
+    questions: z.array(z.number()),
+    options: z.record(z.string(), z.array(z.number())),
+    sectionOffsets: z.record(z.string(), z.number()).optional()
+  })
   .strict();
 
 const lessonExerciseRef = itemRef.extend({ section: itemRef.nullable() });

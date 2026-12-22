@@ -141,6 +141,7 @@ describe('presentExercise', () => {
 
     expect(presentedOrder?.questions.slice(0, 2).sort((left, right) => left - right)).toEqual([3, 4]);
     expect(presentedOrder?.questions.slice(2).sort((left, right) => left - right)).toEqual([1, 2]);
+    expect(presentedOrder?.sectionOffsets).toEqual({ b: 0, a: 2 });
   });
 
   it('keeps a referential section first question after the last question of the section before it', () => {
