@@ -361,6 +361,7 @@
   "learning-path/learning-path.ts GET /:pathId/analytics": "authMiddleware,learningPathTeamMiddleware",
   "learning-path/learning-path.ts GET /:pathId/available-courses": "authMiddleware,learningPathTeamMiddleware",
   "learning-path/learning-path.ts GET /:pathId/bulk-enrollment/:jobId": "authMiddleware,learningPathTeamMiddleware",
+  "learning-path/learning-path.ts GET /:pathId/courses/:courseId/exercises": "authMiddleware,learningPathTeamMiddleware",
   "learning-path/learning-path.ts GET /:pathId/enrollment-rules": "authMiddleware,learningPathTeamMiddleware",
   "learning-path/learning-path.ts GET /:pathId/invite-link": "authMiddleware,learningPathTeamMiddleware",
   "learning-path/learning-path.ts GET /:pathId/journey": "authMiddleware,learningPathMemberMiddleware",

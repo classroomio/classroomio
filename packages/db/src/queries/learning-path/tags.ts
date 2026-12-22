@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 
@@ -58,6 +58,45 @@ export async function getLearningPathTagsByPathIds(
   } catch (error) {
     console.error('getLearningPathTagsByPathIds error:', error);
     throw new Error(`Failed to get learning path tags: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Distinct tags on an organization's public paths (ACTIVE, published, not private), by name. */
+export async function listPublicLearningPathTags(
+  organizationId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathTag[]> {
+  try {
+    const rows = await dbClient.execute<{
+      id: string;
+      name: string;
+      slug: string;
+      color: string | null;
+      group_id: string;
+    }>(sql`
+      SELECT DISTINCT t.id, t.name, t.slug, t.color, t.group_id
+      FROM ${schema.learningPathTagAssignment} a
+      JOIN ${schema.tag} t ON t.id = a.tag_id
+      JOIN ${schema.learningPath} lp ON lp.id = a.learning_path_id
+      WHERE lp.organization_id = ${organizationId}
+        AND lp.status = 'ACTIVE'
+        AND lp.is_published = true
+        AND lp.is_private = false
+      ORDER BY t.name ASC
+    `);
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      color: row.color,
+      groupId: row.group_id
+    }));
+  } catch (error) {
+    console.error('listPublicLearningPathTags error:', error);
+    throw new Error(
+      `Failed to list public learning path tags: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 }
 

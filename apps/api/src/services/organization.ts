@@ -66,6 +66,7 @@ import { countTagsByOrg, getCourseIdsByTagSlugs, getCourseTagsByCourseIdsForOrga
 import {
   countLearningPathsByOrg,
   countPublicLearningPaths,
+  listPublicLearningPathTags,
   listPublicLearningPaths
 } from '@cio/db/queries/learning-path';
 import { decoratePublicPathItems, resolvePublicPathTagFilter } from '@api/services/learning-path/learning-path';
@@ -485,12 +486,16 @@ export async function getPublicLearningPaths(
     const page = isPaginated ? (pagination.page ?? 1) : 1;
 
     const pathIds = await resolvePublicPathTagFilter(orgId, tags);
-    const result = await listPublicLearningPaths(orgId, { page, limit, search, pathIds });
+    const [result, topicTags] = await Promise.all([
+      listPublicLearningPaths(orgId, { page, limit, search, pathIds }),
+      listPublicLearningPathTags(orgId)
+    ]);
     const offset = (result.pagination.page - 1) * result.pagination.limit;
     const learningPaths = await decoratePublicPathItems(result.data);
 
     return {
       learningPaths,
+      topicTags,
       hasMoreLearningPaths: offset + result.data.length < result.pagination.total,
       total: result.pagination.total,
       page: result.pagination.page,

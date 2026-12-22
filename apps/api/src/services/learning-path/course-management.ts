@@ -22,6 +22,7 @@ import {
   updateLearningPath
 } from '@cio/db/queries/learning-path';
 import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
+import { getExercisesByCourseId } from '@cio/db/queries/exercise';
 import type { TLearningPathCourse } from '@cio/db/types';
 import { assertLearningPathsEnabled } from './plan';
 
@@ -288,6 +289,35 @@ export async function getPathCourseDetail(pathId: string, courseId: string): Pro
  * progress, unlock and due dates follow without the learners doing anything. The required exercise
  * must belong to the course.
  */
+export async function listPathCourseExerciseOptionsService(
+  pathId: string,
+  courseId: string,
+  userId: string,
+  orgRoles?: Record<string, number>
+): Promise<Array<{ id: string; title: string }>> {
+  try {
+    const path = await resolveLearningPath(pathId);
+    await assertCanManageLearningPath(path, userId, orgRoles);
+
+    const slot = await getLearningPathCourseSlot(path.id, courseId);
+    if (!slot) {
+      throw new AppError('Course not found in learning path', ErrorCodes.LEARNING_PATH_COURSE_NOT_FOUND, 404);
+    }
+
+    const exercises = await getExercisesByCourseId(courseId);
+    const options = exercises.map((exercise) => ({ id: exercise.id, title: exercise.title }));
+
+    return options.sort((left, right) => left.title.localeCompare(right.title));
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to list course exercises',
+      ErrorCodes.INTERNAL_ERROR,
+      500
+    );
+  }
+}
+
 export async function updatePathCourseService(
   pathId: string,
   courseId: string,

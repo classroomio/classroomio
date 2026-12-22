@@ -50,6 +50,7 @@ import {
   listPublicLearningPathsService,
   listAddablePathCoursesService,
   listOrgLearningPaths,
+  listPathCourseExerciseOptionsService,
   listPathEnrollmentRulesService,
   listPathMembersService,
   markPathCourseOpenedService,
@@ -441,6 +442,29 @@ export const learningPathRouter = new Hono()
         return c.json({ success: true, data: course }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to update learning path course');
+      }
+    }
+  )
+
+  /**
+   * GET /learning-path/:pathId/courses/:courseId/exercises
+   * Lists a path course's exercises for picking a required exercise; path managers only
+   */
+  .get(
+    '/:pathId/courses/:courseId/exercises',
+    authMiddleware,
+    learningPathTeamMiddleware,
+    zValidator('param', ZCourseParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgRoles = getOrgRoles(c);
+        const { pathId, courseId } = c.req.valid('param');
+        const exercises = await listPathCourseExerciseOptionsService(pathId, courseId, user.id, orgRoles);
+
+        return c.json({ success: true, data: exercises }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to list course exercises');
       }
     }
   )
