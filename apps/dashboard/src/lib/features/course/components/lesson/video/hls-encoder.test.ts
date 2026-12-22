@@ -87,9 +87,8 @@ describe('source checks before encoding', () => {
     ])('rejects %s without marking the run, calling the server or reporting it', async (_label, buildFile, problem) => {
       const onSourceAccepted = vi.fn();
 
-      const error = await rejection(
-        encodeAndUploadHls1080({ file: await buildFile(), assetId: 'asset-1', onSourceAccepted })
-      );
+      const file = await buildFile();
+      const error = await rejection(encodeAndUploadHls1080({ file, assetId: 'asset-1', onSourceAccepted }));
 
       expect(error).toBeInstanceOf(VideoSourceError);
       expect((error as VideoSourceError).problem).toBe(problem);
@@ -102,13 +101,8 @@ describe('source checks before encoding', () => {
     it('accepts a 1080p video, then cleans up and reports a server failure', async () => {
       const onSourceAccepted = vi.fn();
 
-      const error = await rejection(
-        encodeAndUploadHls1080({
-          file: await buildVideoFile({ width: 1920, height: 1080 }),
-          assetId: 'asset-1',
-          onSourceAccepted
-        })
-      );
+      const file = await buildVideoFile({ width: 1920, height: 1080 });
+      const error = await rejection(encodeAndUploadHls1080({ file, assetId: 'asset-1', onSourceAccepted }));
 
       expect((error as Error).message).toBe('presign unavailable');
       expect(onSourceAccepted).toHaveBeenCalledTimes(1);
@@ -139,13 +133,8 @@ describe('source checks before encoding', () => {
       vi.stubGlobal('VideoEncoder', undefined);
       const onSourceAccepted = vi.fn();
 
-      const error = await rejection(
-        encodeAndUploadHls1080({
-          file: await buildVideoFile({ width: 1920, height: 1080 }),
-          assetId: 'asset-1',
-          onSourceAccepted
-        })
-      );
+      const file = await buildVideoFile({ width: 1920, height: 1080 });
+      const error = await rejection(encodeAndUploadHls1080({ file, assetId: 'asset-1', onSourceAccepted }));
 
       expect(error).toBeInstanceOf(HlsEncoderError);
       expect((error as HlsEncoderError).code).toBe('webcodecs_unsupported');
@@ -160,7 +149,8 @@ describe('source checks before encoding', () => {
       ['an image', async () => buildPngFile(), 'not_video'],
       ['a video under 360p', async () => buildVideoFile({ width: 320, height: 180 }), 'too_low_resolution']
     ])('rejects %s before reserving an asset or reporting it', async (_label, buildFile, problem) => {
-      const error = await rejection(encodeAndUploadHls({ file: await buildFile() }));
+      const file = await buildFile();
+      const error = await rejection(encodeAndUploadHls({ file }));
 
       expect(error).toBeInstanceOf(VideoSourceError);
       expect((error as VideoSourceError).problem).toBe(problem);
