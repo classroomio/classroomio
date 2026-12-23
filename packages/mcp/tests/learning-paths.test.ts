@@ -199,6 +199,18 @@ describe('ClassroomIoApiClient learning paths', () => {
     });
   });
 
+  it('listLearningPathCourseExercises reads the path course exercises', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: [{ id: MEMBER_ID, title: 'Quiz' }] }));
+
+    const result = await createClient().listLearningPathCourseExercises(PATH_ID, COURSE_ID);
+
+    expect(result).toEqual([{ id: MEMBER_ID, title: 'Quiz' }]);
+    expect(recordedRequest(fetchMock)).toMatchObject({
+      method: 'GET',
+      pathname: `${PATH_ROOT}/courses/${COURSE_ID}/exercises`
+    });
+  });
+
   it('exportLearningPathReportCsv surfaces a failed export as an API error', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: false, error: 'Nope', code: 'FORBIDDEN' }, 403));
 
@@ -311,6 +323,12 @@ const TOOL_CASES: ToolCase[] = [
       pathname: `${PATH_ROOT}/courses/${COURSE_ID}`,
       body: { isActive: false, dueKind: 'relative_to_enrolment', dueDays: 14 }
     }
+  },
+  {
+    tool: 'list_learning_path_course_exercises',
+    args: { pathId: PATH_ID, courseId: COURSE_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/courses/${COURSE_ID}/exercises` }
   },
   {
     tool: 'list_learning_path_members',

@@ -15,6 +15,7 @@ import {
   ZPublicApiPathBulkEnrollmentStatusResponse,
   ZPublicApiPathCertificatesResponse,
   ZPublicApiPathCourseLinkResponse,
+  ZPublicApiPathCourseExercisesResponse,
   ZPublicApiPathCourseLinksResponse,
   ZPublicApiPathCourseResponse,
   ZPublicApiPathInviteLinkResponse,
@@ -117,6 +118,9 @@ export const PathCertificatesResponseSchema: ResolverReturnType = resolver(ZPubl
 
 /** Concrete contract: the path-course link rows written by an add. */
 export const PathCoursesResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCourseLinksResponse);
+
+/** Concrete contract: a path course's exercises, for picking a required exercise. */
+export const PathCourseExercisesResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCourseExercisesResponse);
 
 /** Concrete contract: the path-course link row a removal soft-deletes. */
 export const PathCourseResponseSchema: ResolverReturnType = resolver(ZPublicApiPathCourseLinkResponse);

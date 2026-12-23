@@ -1,6 +1,5 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
-  getCourseCompletionStatsForProfile,
   getMemberCourseProgress,
   getRequiredExerciseOutcomes,
   listCourseCompletionStatsForProfile,
@@ -284,25 +283,34 @@ export async function evaluateMemberPathCourses(
   });
 }
 
+export interface TPathRequirementBlocker {
+  blockingCourseId: string;
+  blockingCourseTitle: string;
+}
+
 /**
- * The first course before `courseId` in a path's order that does not clear it, or null when the
- * order lets the learner open the course. Reads courses one at a time and stops at that course,
- * so opening a course early in a long path stays cheap. Same rule as {@link orderUnlockStates}
- * for a path that unlocks in order; `courseIds` are the path's visible courses in order.
+ * The first earlier course whose path requirement the member has not met, or null when the
+ * member may open `courseId` in this path. Following each course's configured requirement, so meeting a progress or exercise requirement
+ * clears the order even though the course itself is not complete.
  */
-export async function findPathOrderBlocker(
-  courseIds: string[],
+export async function findPathRequirementBlocker(
+  path: Pick<TLearningPath, 'id' | 'sequentialUnlock'>,
+  member: Pick<TLearningPathMember, 'id' | 'profileId' | 'enrolledAt'>,
   courseId: string,
-  profileId: string,
   dbClient: DbOrTxClient = db
-): Promise<string | null> {
-  const position = courseIds.indexOf(courseId);
-  const earlierCourseIds = position === -1 ? [] : courseIds.slice(0, position);
+): Promise<TPathRequirementBlocker | null> {
+  const states = await evaluateMemberPathCourses(path, member, dbClient);
+  const targetIndex = states.findIndex((state) => state.slot.courseId === courseId);
 
-  for (const earlierCourseId of earlierCourseIds) {
-    const stats = await getCourseCompletionStatsForProfile(earlierCourseId, profileId, dbClient);
-    if (!stats.isComplete) return earlierCourseId;
-  }
+  if (targetIndex === -1) return null;
 
-  return null;
+  const target = states[targetIndex];
+
+  if (target.isUnlocked) return null;
+
+  const blocker = states.slice(0, targetIndex).find((state) => !state.isMet);
+
+  if (!blocker) return null;
+
+  return { blockingCourseId: blocker.slot.courseId, blockingCourseTitle: blocker.slot.title };
 }

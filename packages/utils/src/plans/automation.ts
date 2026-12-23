@@ -57,6 +57,7 @@ export const MCP_TOOL_CREDIT_COST = {
   list_learning_path_certificates: 0,
   download_learning_path_certificate: 0,
   update_learning_path_course: 1,
+  list_learning_path_course_exercises: 0,
   export_learning_path_report: 0,
   list_learning_path_enrollment_rules: 0,
   add_learning_path_enrollment_rule: 1,

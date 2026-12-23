@@ -25,7 +25,8 @@ const mocks = vi.hoisted(() => ({
   listPublicApiLearningPathCertificatesService: vi.fn(),
   downloadPublicApiLearningPathCertificateService: vi.fn(),
   getPublicApiLearningPathReportService: vi.fn(),
-  exportPublicApiLearningPathReportService: vi.fn()
+  exportPublicApiLearningPathReportService: vi.fn(),
+  listPublicApiPathCourseExercisesService: vi.fn()
 }));
 
 vi.mock('@api/services/v1/learning-paths', () => ({
@@ -51,7 +52,8 @@ vi.mock('@api/services/v1/learning-paths', () => ({
   listPublicApiLearningPathCertificatesService: mocks.listPublicApiLearningPathCertificatesService,
   downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService,
   getPublicApiLearningPathReportService: mocks.getPublicApiLearningPathReportService,
-  exportPublicApiLearningPathReportService: mocks.exportPublicApiLearningPathReportService
+  exportPublicApiLearningPathReportService: mocks.exportPublicApiLearningPathReportService,
+  listPublicApiPathCourseExercisesService: mocks.listPublicApiPathCourseExercisesService
 }));
 
 import { v1LearningPathsRouter } from './index';
@@ -91,6 +93,24 @@ function createTestApp(keyScopes: string[] = []) {
 describe('v1 learning-paths routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('GET courses/:courseId/exercises lists the path course exercises', async () => {
+    mocks.listPublicApiPathCourseExercisesService.mockResolvedValue([
+      { id: MEMBER_ID, title: 'Components And Props Quiz' }
+    ]);
+
+    const response = await createTestApp().request(`/${PATH_ID}/courses/${PROFILE_ID}/exercises`);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      data: [{ id: MEMBER_ID, title: 'Components And Props Quiz' }]
+    });
+    expect(mocks.listPublicApiPathCourseExercisesService).toHaveBeenCalledWith('org-1', 'actor-1', {
+      pathId: PATH_ID,
+      courseId: PROFILE_ID
+    });
   });
 
   it('GET report/export downloads the report as a CSV file', async () => {
@@ -537,6 +557,7 @@ describe('v1 learning-paths routes', () => {
         [`PUT ${base}/{pathId}/courses/order`]: ['Learning Path Courses'],
         [`DELETE ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
         [`PATCH ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
+        [`GET ${base}/{pathId}/courses/{courseId}/exercises`]: ['Learning Path Courses'],
         [`GET ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`POST ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`GET ${base}/{pathId}/bulk-enrollment/{jobId}`]: ['Learning Path Members'],

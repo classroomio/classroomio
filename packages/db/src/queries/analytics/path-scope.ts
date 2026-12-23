@@ -93,7 +93,7 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     hasNonPathGrant: sql`ordered.has_non_path_grant`,
     recordedComplete
   });
-  const isDone = pathCourseIsDoneSql({ recordedComplete, hasNoRequiredItems, isUnlocked });
+  const isDone = sql`(${pathCourseIsDoneSql({ recordedComplete, hasNoRequiredItems, isUnlocked })} OR ${sql`ordered.cached_completed_at`} IS NOT NULL)`;
   const reachedAt = pathCourseReachedAtSql(
     ordered,
     { clear: sql`ordered.previous_clear`, completedAt: sql`ordered.previous_completed_at` },
@@ -115,15 +115,15 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     },
     { held: heldNonPathGrantAtPeriodStart, grantedAt: sql`ordered.non_path_granted_at_period_start` }
   );
-  const isDoneAtPeriodStart = pathCourseIsDoneSql({
+  const isDoneAtPeriodStart = sql`(${pathCourseIsDoneSql({
     recordedComplete: recordedCompleteAtPeriodStart,
     hasNoRequiredItems,
     isUnlocked: sql`(${isUnlockedAtPeriodStart} AND reached.reached_at_period_start < ${periodStart})`
-  });
+  })} OR ${sql`ordered.cached_completed_at`} < ${periodStart})`;
   const pathOrder = sql`state.path_order, state.path_added_at, state.course_id`;
   const previousCoursesWindow = sql`PARTITION BY state.profile_id ORDER BY ${pathOrder} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`;
   const clearsOrder = pathCourseClearsOrderSql({
-    recordedComplete: sql`state.recorded_complete`,
+    recordedComplete: sql`(state.recorded_complete OR state.cached_completed_at IS NOT NULL)`,
     hasNoRequiredItems: sql`state.has_no_required_items`
   });
   const previousClear = previousPathCoursesClearSql({

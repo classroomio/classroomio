@@ -6,6 +6,7 @@ import type { TLearningPathRequirementKind } from '@cio/utils/functions/learning
 
 import * as schema from '../../schema';
 import { submissionScoreReachesSql } from '../course/progression';
+import { inactiveOrgMemberFilter } from '../analytics/scope';
 import { pathCourseIsActiveSql, pathCoursePositionSql } from './learning-path-course';
 
 const SLOT_ALIASES = { link: sql`lpc`, course: sql`c` };
@@ -75,6 +76,7 @@ export async function getPathCourseRequirementStats(
       LEFT JOIN ${schema.learningPathMember} lpm ON lpm.id = lpmc.learning_path_member_id
         AND lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
+        AND ${inactiveOrgMemberFilter(sql`lpm.profile_id`, sql`(SELECT organization_id FROM ${schema.learningPath} WHERE id = ${learningPathId})`)}
       WHERE lpc.learning_path_id = ${learningPathId} AND ${pathCourseIsActiveSql(SLOT_ALIASES)}
       GROUP BY lpc.id, lpc.requirement
     `);
@@ -105,6 +107,7 @@ export async function countOverduePathStudents(learningPathId: string, dbClient:
       WHERE lpm.learning_path_id = ${learningPathId}
         AND lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
+        AND ${inactiveOrgMemberFilter(sql`lpm.profile_id`, sql`(SELECT organization_id FROM ${schema.learningPath} WHERE id = ${learningPathId})`)}
         AND lpmc.completed_at IS NULL
         AND lpmc.due_at < now()
         AND ${pathCourseIsActiveSql(SLOT_ALIASES)}

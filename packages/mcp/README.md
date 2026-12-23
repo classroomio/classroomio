@@ -380,6 +380,7 @@ Learning path tools:
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
 - `update_learning_path_course`
+- `list_learning_path_course_exercises`
 - `list_learning_path_members`
 - `get_learning_path_member`
 - `add_learning_path_members`
@@ -412,6 +413,7 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted (which opens the course while the path is published) |
+| `list_learning_path_course_exercises` | read | one path course's exercises by title, for choosing the required exercise with `update_learning_path_course` |
 | `update_learning_path_course` | write, idempotent | sets one course's path requirement (`kind` plus `minProgressPercent`, `exerciseId` or `passThreshold`), its due date (`dueKind` with `dueDate` or `dueDays`), or hides it from learners with `isActive: false` without removing it; every member is re-synced in the background |
 | `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
 | `get_learning_path_member` | read | one member with progress in each published course; takes the member id, not the profile id |

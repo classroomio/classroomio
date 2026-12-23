@@ -1553,6 +1553,12 @@ export class ClassroomIoApiClient {
     });
   }
 
+  async listLearningPathCourseExercises(pathId: string, courseId: string) {
+    return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}/exercises`, {
+      method: 'GET'
+    });
+  }
+
   async updateLearningPathCourse(pathId: string, courseId: string, payload: TPublicApiUpdateLearningPathCourse) {
     return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
       method: 'PATCH',

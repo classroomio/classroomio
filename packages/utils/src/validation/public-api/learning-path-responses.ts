@@ -161,6 +161,12 @@ export const ZPublicApiAvailablePathCourse = z.object({
 });
 export type TPublicApiAvailablePathCourse = z.infer<typeof ZPublicApiAvailablePathCourse>;
 
+export const ZPublicApiPathCourseExerciseOption = z.object({
+  id: z.string().uuid(),
+  title: z.string()
+});
+export type TPublicApiPathCourseExerciseOption = z.infer<typeof ZPublicApiPathCourseExerciseOption>;
+
 export const ZPublicApiMemberSource = z.object({
   source: z.enum(['DIRECT', 'INVITE_LINK', 'SELF_ENROLL', 'RULE']),
   ruleId: z.string().uuid().nullable(),
@@ -478,6 +484,7 @@ export const ZPublicApiPathAnalyticsResponse = successWith(ZPublicApiPathAnalyti
 export const ZPublicApiAvailablePathCoursesResponse = pagedList(ZPublicApiAvailablePathCourse);
 export const ZPublicApiPathCertificatesResponse = pagedList(ZPublicApiPathCertificateListItem);
 export const ZPublicApiPathCourseLinksResponse = successWith(z.array(ZPublicApiPathCourseLink));
+export const ZPublicApiPathCourseExercisesResponse = successWith(z.array(ZPublicApiPathCourseExerciseOption));
 export const ZPublicApiPathCourseLinkResponse = successWith(ZPublicApiPathCourseLink);
 export const ZPublicApiReorderPathCoursesResponse = successWith(z.object({ reordered: z.boolean() }).passthrough());
 export const ZPublicApiEnrolledListResponse = z

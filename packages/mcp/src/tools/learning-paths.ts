@@ -103,6 +103,7 @@ export const ZRemoveLearningPathEnrollmentRuleToolInput = ZPublicApiLearningPath
 export const ZSetLearningPathTagsToolInput = ZPublicApiSetLearningPathTags.extend({
   pathId: ZPublicApiLearningPathId
 });
+export const ZListLearningPathCourseExercisesToolInput = ZPublicApiLearningPathCourseParam;
 export const ZListLearningPathMembersToolInput = ZPublicApiPathMembersQuery.extend({
   pathId: ZPublicApiLearningPathId,
   overdue: z
@@ -273,6 +274,18 @@ export function registerLearningPathTools(server: McpServer, apiClient: Classroo
       const { pathId, courseId } = ZRemoveLearningPathCourseToolInput.parse(args);
 
       return apiClient.removeLearningPathCourse(pathId, courseId);
+    }
+  );
+
+  registerJsonTool(
+    'list_learning_path_course_exercises',
+    `List one path course's exercises by title, for choosing the required exercise with update_learning_path_course. ${PATH_TEAM_RULE}`,
+    ZListLearningPathCourseExercisesToolInput,
+    READ_ONLY,
+    async (args) => {
+      const { pathId, courseId } = ZListLearningPathCourseExercisesToolInput.parse(args);
+
+      return apiClient.listLearningPathCourseExercises(pathId, courseId);
     }
   );
 

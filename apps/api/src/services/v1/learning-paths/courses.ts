@@ -12,6 +12,7 @@ import {
   listAddablePathCoursesService,
   removeCourseFromPathService,
   reorderPathCoursesService,
+  listPathCourseExerciseOptionsService,
   updatePathCourseService
 } from '@api/services/learning-path/course-management';
 
@@ -88,4 +89,15 @@ export async function updatePublicApiPathCourseService(
   const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
 
   return updatePathCourseService(managed.path.id, params.courseId, payload, managed.actorId, managed.orgRoles);
+}
+
+/** Lists a path course's exercises for picking a required exercise; path tutors and org admins only. */
+export async function listPublicApiPathCourseExercisesService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathCourseParam
+) {
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+
+  return listPathCourseExerciseOptionsService(managed.path.id, params.courseId, managed.actorId, managed.orgRoles);
 }

@@ -202,6 +202,27 @@ describe.skipIf(!shouldRun)('a learning path locks its later courses at the plai
     expect(second.items).toEqual([{ accessible: true, lockReason: null }]);
   });
 
+  it('opens the later course once the learner meets an earlier course progress requirement, without completing it', async () => {
+    const requirementPathId = await createPath(`Requirement lock ${siteName}`, true);
+    await db
+      .update(schema.learningPathCourse)
+      .set({ requirement: { kind: 'progress', minProgressPercent: 100 } })
+      .where(
+        and(
+          eq(schema.learningPathCourse.learningPathId, requirementPathId),
+          eq(schema.learningPathCourse.courseId, firstCourse.id)
+        )
+      );
+    const studentId = await createStudent('requirement-met');
+    await joinPath(studentId, requirementPathId);
+    await db
+      .insert(schema.lessonCompletion)
+      .values({ lessonId: firstCourse.lessonId, profileId: studentId, isComplete: true });
+
+    expect(await getCoursePathLockForStudent(secondCourse.id, studentId)).toBeNull();
+    expect((await contentLocks(secondCourse.id, studentId)).pathLock).toBeNull();
+  });
+
   it('does not lock a course the learner also holds outside the path', async () => {
     const studentId = await createStudent('standalone');
     await joinPath(studentId);

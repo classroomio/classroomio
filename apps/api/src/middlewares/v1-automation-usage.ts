@@ -283,6 +283,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PATCH: 'update_learning_path_course',
     DELETE: 'remove_learning_path_course'
   },
+  '/public-api/v1/learning-paths/:pathId/courses/:courseId/exercises': { GET: 'list_learning_path_course_exercises' },
   '/public-api/v1/learning-paths/:pathId/report': { GET: 'export_learning_path_report' },
   '/public-api/v1/learning-paths/:pathId/report/export': { GET: 'export_learning_path_report' },
   '/public-api/v1/learning-paths/:pathId/enrollment-rules': {

@@ -273,6 +273,7 @@ function overdueCte(context: AnalyticsCompileContext): SQL {
         AND lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
       JOIN learning_path lp ON lp.id = lpm.learning_path_id AND lp.organization_id = ${context.scope.orgId}
+        AND lp.status = 'ACTIVE'
       JOIN learning_path_course lpc ON lpc.id = lpmc.learning_path_course_id
       JOIN course path_course ON path_course.id = lpc.course_id
       JOIN scope_course sc ON sc.course_id = lpc.course_id

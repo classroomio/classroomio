@@ -100,7 +100,22 @@ describe.skipIf(!shouldRun)('learning path enrollment rule targets (database)', 
   });
   it('refuses a RULE source for a removed rule and lists it for cleanup while sources live', async () => {
     const lateProfileId = randomUUID();
-    await createStudent(lateProfileId, 'ACTIVE');
+    await db
+      .insert(schema.user)
+      .values({ id: lateProfileId, name: 'Late', email: `late-${suffix}@rule-targets.test`, emailVerified: true });
+    await db.insert(schema.profile).values({
+      id: lateProfileId,
+      fullname: 'Late',
+      username: `late-${suffix}`,
+      email: `late-${suffix}@rule-targets.test`
+    });
+    await db.insert(schema.organizationmember).values({
+      organizationId: orgId,
+      profileId: lateProfileId,
+      roleId: ROLE.STUDENT,
+      email: `late-${suffix}@rule-targets.test`,
+      status: 'ACTIVE'
+    });
     const [member] = await db
       .insert(schema.learningPathMember)
       .values({ learningPathId: pathId, profileId: lateProfileId, roleId: ROLE.STUDENT })
