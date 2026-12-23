@@ -526,7 +526,7 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {#if formRes?.type === 'INVALID_SOURCE' || (formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message)}
+        {#if formRes?.type === 'INVALID_SOURCE' || formRes?.type === 'CANCELLED' || (formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message)}
           {formRes.message}
         {:else}
           {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
