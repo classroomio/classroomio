@@ -48,6 +48,18 @@
 
     playing = true;
   }
+
+  async function handlePlaybackReload(): Promise<boolean> {
+    if (!video.resolveUrl) return true;
+
+    const freshUrl = await video.resolveUrl().catch(() => null);
+
+    if (!freshUrl) return false;
+
+    resolvedUrl = freshUrl;
+
+    return true;
+  }
 </script>
 
 <div
@@ -117,6 +129,7 @@
           isLearnerView: true,
           playbackErrorLabel,
           playbackReloadLabel,
+          onPlaybackReload: video.resolveUrl ? handlePlaybackReload : undefined,
           onBeforeHlsLoad: video.hls ? video.onBeforeHlsLoad : undefined
         }}
       />
