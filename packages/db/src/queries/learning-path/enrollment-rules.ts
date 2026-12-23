@@ -445,7 +445,8 @@ export async function listRuleMembers(
           isNull(schema.learningPathMemberSource.revokedAt),
           isNull(schema.learningPathMember.removedAt)
         )
-      );
+      )
+      .orderBy(schema.learningPathMember.profileId);
 
     return rows;
   } catch (error) {

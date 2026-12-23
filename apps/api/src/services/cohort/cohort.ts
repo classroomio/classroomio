@@ -73,6 +73,7 @@ import {
   grantCourseAccess,
   listEnrollmentRulesByCohort,
   lockCohortEnrollmentRules,
+  lockOrgLearningPathMembers,
   removeEnrollmentRule,
   revokeCohortGrants
 } from '@cio/db/queries/learning-path';
@@ -445,6 +446,12 @@ export async function deleteCohort(cohortId: string) {
   try {
     return await db.transaction(async (tx) => {
       await lockCohortEnrollmentRules(cohortId, tx);
+
+      const cohort = await getCohortById(cohortId, tx);
+
+      if (cohort) {
+        await lockOrgLearningPathMembers(cohort.organizationId, tx);
+      }
 
       const rules = await listEnrollmentRulesByCohort(cohortId, tx);
 

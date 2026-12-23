@@ -42,6 +42,12 @@ vi.mock('@cio/db/drizzle', () => ({
   db: { transaction: mocks.transaction }
 }));
 
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/db/queries/limits')>();
+
+  return { ...actual, lockAccountRoot: vi.fn().mockResolvedValue('org-1') };
+});
+
 vi.mock('@cio/db/queries/learning-path', () => ({
   addMemberSource: mocks.addMemberSource,
   countLiveMemberSources: mocks.countLiveMemberSources,

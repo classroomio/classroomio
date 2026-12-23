@@ -1,4 +1,5 @@
 import type { DbOrTxClient } from '@cio/db/drizzle';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import {
   addMemberSource,
   enrollBulkMember,
@@ -103,6 +104,7 @@ export async function enrollProfileCore(
   assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
+  await lockAccountRoot(path.organizationId, tx);
   await lockOrgLearningPathMembers(path.organizationId, tx);
   await lockLearningPathMemberSources(path.id, input.profileId, tx);
 

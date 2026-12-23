@@ -33,6 +33,12 @@ vi.mock('@cio/db/drizzle', () => ({
   }
 }));
 
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/db/queries/limits')>();
+
+  return { ...actual, lockAccountRoot: vi.fn().mockResolvedValue('org-1') };
+});
+
 vi.mock('@api/services/jobs', () => ({
   enqueueTransactionalEmail: mocks.enqueueTransactionalEmail
 }));

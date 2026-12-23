@@ -264,12 +264,20 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
       SELECT
         state.*,
         ${previousClear} AS previous_clear,
-        MAX(CASE WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-          THEN state.cached_completed_at ELSE state.recorded_completed_at END) OVER (${previousCoursesWindow})
+        MAX(CASE
+          WHEN state.path_requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+            AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (state.path_requirement->>'exerciseId')::uuid AND ex.course_id = state.course_id)
+            THEN state.recorded_completed_at
+          WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+            THEN state.cached_completed_at ELSE state.recorded_completed_at END) OVER (${previousCoursesWindow})
           AS previous_completed_at,
         ${previousClearAtPeriodStart} AS previous_clear_at_period_start,
-        MAX(CASE WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-          THEN (CASE WHEN state.cached_completed_at < ${periodStart} THEN state.cached_completed_at END)
+        MAX(CASE
+          WHEN state.path_requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+            AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (state.path_requirement->>'exerciseId')::uuid AND ex.course_id = state.course_id)
+            THEN state.recorded_completed_at_period_start
+          WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+            THEN (CASE WHEN state.cached_completed_at < ${periodStart} THEN state.cached_completed_at END)
           ELSE state.recorded_completed_at_period_start END) OVER (${previousCoursesWindow})
           AS previous_completed_at_period_start
       FROM path_member_course_state state
@@ -280,8 +288,12 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
         ordered.course_id,
         done.is_done,
         CASE WHEN done.is_done THEN COALESCE(
-          CASE WHEN ordered.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-            THEN ordered.cached_completed_at ELSE ordered.recorded_completed_at END,
+          CASE
+            WHEN ordered.path_requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+              AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (ordered.path_requirement->>'exerciseId')::uuid AND ex.course_id = ordered.course_id)
+              THEN ordered.recorded_completed_at
+            WHEN ordered.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+              THEN ordered.cached_completed_at ELSE ordered.recorded_completed_at END,
           CASE WHEN ordered.has_no_required_items THEN reached.reached_at END,
           ordered.cached_completed_at
         ) END AS done_at,

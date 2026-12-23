@@ -173,6 +173,12 @@ vi.mock('@cio/db/queries/auth', () => ({
   getProfileById: mocks.getProfileById
 }));
 
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/db/queries/limits')>();
+
+  return { ...actual, lockAccountRoot: vi.fn().mockResolvedValue('org-1') };
+});
+
 vi.mock('@api/services/organization/student-limit', () => ({
   assertStudentCapacityOrThrow: mocks.assertStudentCapacityOrThrow
 }));
