@@ -2,14 +2,15 @@
   import HistoryIcon from '@lucide/svelte/icons/history';
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import XIcon from '@lucide/svelte/icons/x';
-  import { diffLines } from 'diff';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { SafeHtmlContent } from '@cio/ui/custom/safe-html-content';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { cn } from '@cio/ui/tools';
   import { kbApi } from '../api';
   import type { KbPageVersionHistoryItem } from '../utils/types';
+  import { buildKbVersionDiff, type KbVersionBlock, type KbVersionDiffRow } from '../utils/kb-version-diff';
 
   interface Props {
     kbPageId: string;
@@ -42,36 +43,31 @@
     }).format(date);
   }
 
-  function htmlToPlainText(html: string) {
-    if (!html) {
-      return '';
-    }
+  const diffRows = $derived(
+    selectedVersion?.oldContent ? buildKbVersionDiff(selectedVersion.oldContent, selectedVersion.newContent ?? '') : []
+  );
 
-    if (typeof document === 'undefined') {
-      return html
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
+  const rowClass: Record<KbVersionDiffRow['status'], string> = {
+    unchanged: 'border-transparent ui:text-muted-foreground',
+    added: 'border-green-600 bg-green-600/10 text-green-700 dark:text-green-400',
+    removed: 'border-red-600 bg-red-600/10 text-red-700 line-through dark:text-red-400',
+    changed: 'border-amber-500 bg-amber-500/10'
+  };
 
-    const kbPage = new DOMParser().parseFromString(html, 'text/html');
+  function blockClass(block: KbVersionBlock) {
+    if (block.kind === 'heading') return block.level && block.level <= 2 ? 'text-base font-semibold' : 'font-semibold';
+    if (block.kind === 'code') return 'font-mono text-xs';
+    if (block.kind === 'quote') return 'italic';
 
-    return kbPage.body.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    return '';
   }
 
-  function buildPlainTextDiff(version: KbPageVersionHistoryItem) {
-    const oldText = htmlToPlainText(version.oldContent ?? '');
-    const newText = htmlToPlainText(version.newContent ?? '');
+  function blockMarker(block: KbVersionBlock) {
+    if (block.kind === 'bulletItem' || block.kind === 'orderedItem') return '•';
+    if (block.kind === 'taskItem') return '☐';
+    if (block.kind === 'heading') return `H${block.level ?? ''}`;
 
-    if (!oldText && !newText) {
-      return [];
-    }
-
-    if (!oldText) {
-      return [{ added: true, value: newText }];
-    }
-
-    return diffLines(oldText, newText);
+    return '';
   }
 
   async function loadVersionHistory() {
@@ -161,13 +157,35 @@
                 <p class="ui:text-muted-foreground mb-3 text-xs font-medium uppercase">
                   {$t('kb.editor.version_history.changes')}
                 </p>
-                <div class="text-sm leading-relaxed whitespace-pre-wrap">
-                  {#each buildPlainTextDiff(selectedVersion) as part, index (index)}
-                    <span class={part.added ? 'text-green-600' : part.removed ? 'text-red-600 line-through' : ''}>
-                      {part.value}
-                    </span>
+                <ol class="flex flex-col gap-1 text-sm leading-relaxed">
+                  {#each diffRows as row, index (index)}
+                    {@const marker = blockMarker(row.block)}
+                    <li
+                      class={cn('flex gap-2 rounded-sm border-l-2 py-1 pr-2 pl-2', rowClass[row.status])}
+                      data-diff-status={row.status}
+                    >
+                      <span
+                        class="ui:text-muted-foreground w-5 shrink-0 text-right font-mono text-[11px] leading-6 no-underline"
+                      >
+                        {marker}
+                      </span>
+                      <span class={cn('min-w-0 flex-1 whitespace-pre-wrap', blockClass(row.block))}>
+                        {#if row.status === 'changed'}
+                          {#each row.parts as part, partIndex (partIndex)}
+                            <span
+                              class={cn(
+                                part.added && 'rounded-sm bg-green-600/20 text-green-700 dark:text-green-400',
+                                part.removed && 'rounded-sm bg-red-600/20 text-red-700 line-through dark:text-red-400'
+                              )}>{part.value}</span
+                            >
+                          {/each}
+                        {:else}
+                          {row.block.text}
+                        {/if}
+                      </span>
+                    </li>
                   {/each}
-                </div>
+                </ol>
               </div>
             {/if}
           {/if}

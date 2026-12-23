@@ -144,7 +144,7 @@
     aria-selected={rowIndex + askOffset === activeIndex}
     class="flex items-start gap-2.5 rounded-md px-2.5 py-2"
     class:bg-[var(--landing-card-soft)]={rowIndex + askOffset === activeIndex}
-    onmouseenter={() => (activeIndex = rowIndex + askOffset)}
+    onmousemove={() => (activeIndex = rowIndex + askOffset)}
     onclick={close}
   >
     {#if item.icon}
@@ -223,7 +223,7 @@
               aria-selected={activeIndex === 0}
               class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-[var(--landing-fg)]"
               class:bg-[var(--landing-card-soft)]={activeIndex === 0}
-              onmouseenter={() => (activeIndex = 0)}
+              onmousemove={() => (activeIndex = 0)}
               onclick={ask}
             >
               <SparklesIcon class="custom size-4 shrink-0 text-[var(--landing-accent)]" />

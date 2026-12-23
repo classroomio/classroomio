@@ -977,13 +977,45 @@
     await kbApi.listTemplates();
   }
 
+  /** Moves the caret from the title into the body: the first note, or a new note when the page has none. */
+  async function focusKbPageBody() {
+    if (!isBlockPage) {
+      editor?.commands.focus(pageIsEmpty ? 'end' : 'start');
+      return;
+    }
+
+    if (pageIsEmpty) {
+      await dismissEmptyPagePicker();
+      return;
+    }
+
+    const firstNote = kbPageBlockList.blocks.find((block) => block.type === 'note');
+    const firstNoteEditor = firstNote ? noteEditors.get(firstNote.id) : undefined;
+    if (firstNoteEditor) {
+      firstNoteEditor.commands.focus('start');
+      return;
+    }
+
+    if (firstNote) {
+      focusNoteBlockId = firstNote.id;
+      return;
+    }
+
+    if (isCreatingFirstNote) return;
+
+    isCreatingFirstNote = true;
+    const note = await kbPageBlockList.insert('note', 0, { data: {}, content: '' }, KB_PAGE_BLOCK_LOCALE);
+    isCreatingFirstNote = false;
+    if (note) focusNoteBlockId = note.id;
+  }
+
   function handleTitleKeydown(event: KeyboardEvent) {
-    if (event.key !== 'Enter' || !showEmptyPagePicker) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {
       return;
     }
 
     event.preventDefault();
-    void dismissEmptyPagePicker();
+    if (canEditContent) void focusKbPageBody();
   }
 
   function handleStartComment() {
