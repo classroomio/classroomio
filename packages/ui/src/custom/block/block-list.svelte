@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends { id: string }">
-  import { onMount, tick, type Component, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
   import type { TransitionConfig } from 'svelte/transition';
   import { dragHandleZone } from 'svelte-dnd-action';
@@ -96,6 +96,7 @@
   const TOOLTIP_TEXT_START_OPACITY = 0.4;
 
   let orderedItems = $state<T[]>([]);
+  let sourceItems: T[] | null = null;
   let dragging = $state(false);
   let activeItemId = $state('');
   let highlightedId = $state('');
@@ -159,10 +160,12 @@
 
   $effect(() => {
     const nextItems = items;
-    if (dragging) return;
+    if (dragging || nextItems === sourceItems) return;
 
+    sourceItems = nextItems;
     orderedItems = nextItems;
-    if (nextItems.length > 0 && !activeItemId) {
+
+    if (nextItems.length > 0 && !untrack(() => activeItemId)) {
       activeItemId = nextItems[0].id;
     }
   });
@@ -290,7 +293,7 @@
 
   function handleFinalize(event: CustomEvent<{ items: T[] }>) {
     dragging = false;
-    orderedItems = event.detail.items;
+    orderedItems = onReorder ? event.detail.items : items;
     onReorder?.(event.detail.items);
   }
 

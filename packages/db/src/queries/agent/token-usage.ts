@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
-import { db } from '@db/drizzle';
+import { db, type DbOrTxClient } from '@db/drizzle';
 
 function toOrgIdList(orgIds: string | string[]): string[] {
   return Array.isArray(orgIds) ? orgIds : [orgIds];
@@ -80,9 +80,12 @@ export interface InsertTokenUsageParams {
   since: Date;
 }
 
-export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsageParams): Promise<void> {
+export async function insertTokenUsageAndDrainCredits(
+  params: InsertTokenUsageParams,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
   try {
-    await db.transaction(async (tx) => {
+    await dbClient.transaction(async (tx) => {
       await tx.insert(schema.aiTokenUsage).values({
         orgId: params.orgId,
         userId: params.userId,

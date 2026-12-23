@@ -28,8 +28,11 @@ import {
 } from '@cio/core/services/block/block';
 import { ContentType } from '@cio/utils/constants';
 
+import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
+
 import { Hono } from '@api/utils/hono';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { enrichLessonVideoBlocks } from '@api/services/lesson-video/blocks';
 import {
   createLessonHtmlPage,
   generateLessonHtmlPage,
@@ -70,8 +73,10 @@ export const lessonBlockRouter = new Hono()
         });
 
         const blocks = await getLessonBlocks(lessonId);
+        const viewer = (await isCourseTeamMemberOrOrgAdmin(courseId, user.id)) ? 'team' : 'student';
+        const withPlayback = await enrichLessonVideoBlocks(blocks, { courseId, viewer });
 
-        return c.json({ success: true, data: blocks }, 200);
+        return c.json({ success: true, data: withPlayback }, 200);
       } catch (error) {
         return handleError(c, error, 'Failed to fetch lesson blocks');
       }

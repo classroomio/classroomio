@@ -21,8 +21,10 @@ import { getFlashcardsExampleCopy } from '../components/flashcards/flashcards-la
 import { createExampleFlashcards } from '../components/flashcards/flashcards-utils';
 import HtmlEdit from '../components/html/html-edit.svelte';
 import HtmlPicker from '../components/html/html-picker.svelte';
+import ClapperboardIcon from '@lucide/svelte/icons/clapperboard';
 import ImageEdit from '../components/image/image-edit.svelte';
 import ImagePicker from '../components/image/image-picker.svelte';
+import LessonVideoEdit from '../components/lesson-video/lesson-video-edit.svelte';
 import { createExampleImage } from '../components/image/image-utils';
 import MultipleChoiceEdit from '../components/multiple-choice/multiple-choice-edit.svelte';
 import { getMultipleChoiceExampleCopy } from '../components/multiple-choice/multiple-choice-labels';
@@ -128,6 +130,11 @@ export const BLOCK_EDITORS: BlockEditRegistry = {
     edit: HtmlEdit,
     picker: HtmlPicker,
     createInitial: () => null
+  },
+  lesson_video: {
+    icon: ClapperboardIcon,
+    edit: LessonVideoEdit,
+    createInitial: () => ({ data: { language: 'en' } })
   }
 };
 

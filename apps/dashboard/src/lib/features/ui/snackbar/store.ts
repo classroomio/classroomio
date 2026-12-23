@@ -19,6 +19,12 @@ export const snackbarStoreInitialState = {
 
 export const snackbarStore = writable({ ...snackbarStoreInitialState });
 
+/**
+ * True while a full-screen surface owns the top of the page, so toasts move to the bottom and
+ * never sit over its bar, where they would swallow clicks aimed at the surface.
+ */
+export const snackbarMovesToBottom = writable(false);
+
 function show(message: string, severity: string, id?: string, autoHideDuration?: number, action?: SnackbarAction) {
   snackbarStore.update((store) => {
     store.open = true;

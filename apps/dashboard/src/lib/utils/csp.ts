@@ -67,6 +67,31 @@ function buildCspExtensions(): Record<string, string[]> {
   return extensions;
 }
 
+/**
+ * The lesson video player is a separate origin, so its script, narration audio and frame need it
+ * in the CSP. Read per request, not at build time, so a self-hoster can point the dashboard at
+ * their own service by setting the variable on the running container.
+ */
+function lessonVideoSources(): string[] {
+  return parseCspDomains(process.env.PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN);
+}
+
+const LESSON_VIDEO_DIRECTIVES = ['script-src', 'connect-src', 'frame-src', 'media-src', 'img-src'];
+
+function withLessonVideoSources(extensions: Record<string, string[]>): Record<string, string[]> {
+  const sources = lessonVideoSources();
+
+  if (!sources.length) return extensions;
+
+  const merged = { ...extensions };
+
+  for (const name of LESSON_VIDEO_DIRECTIVES) {
+    merged[name] = [...new Set([...(extensions[name] ?? []), ...sources])];
+  }
+
+  return merged;
+}
+
 let cachedExtensions: Record<string, string[]> | null = null;
 
 function getExtensions(): Record<string, string[]> {
@@ -89,7 +114,7 @@ function extendHeader(header: string, extensions: Record<string, string[]>): str
 }
 
 export function applyCspExtensions(response: Response): Response {
-  const extensions = getExtensions();
+  const extensions = withLessonVideoSources(getExtensions());
   if (Object.keys(extensions).length === 0) return response;
 
   for (const name of ['content-security-policy', 'content-security-policy-report-only']) {

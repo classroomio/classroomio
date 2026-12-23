@@ -1,0 +1,389 @@
+import { enforceTokenBalance } from '@cio/core/services/agent/usage';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
+import {
+  getLessonVideoRefByHash,
+  getLessonVideoRefByServiceVideoId,
+  hasLessonVideoVoiceCharge,
+  saveLessonVideoRef,
+  updateLessonVideoRefSettings
+} from '@cio/db/queries/lesson-video-ref';
+import type { TLessonVideoRef } from '@cio/db/types';
+import type { TLessonVideoLanguage, TLessonVideoTheme } from '@cio/utils/validation/lesson-video';
+
+import { chargeLessonVideo, chargeOwedLessonVideos, noteLessonVideoReceipt } from './billing';
+import {
+  LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS,
+  requireLessonVideoService,
+  requireVoiceUnitsPerThousandCharacters,
+  type LessonVideoServiceConfig
+} from './config';
+import { parseSseFrame, splitSseFrames } from './sse';
+import {
+  createPlayback,
+  isServiceVideoMissing,
+  startGeneration,
+  startStudioVoice,
+  type LessonVideoEventName,
+  type ServicePlayback
+} from './service-client';
+import { buildLessonVideoSource, lessonVideoGenerationKey } from './source';
+
+export type LessonVideoStreamEvent = { event: LessonVideoEventName; data: Record<string, unknown> };
+
+export interface LessonVideoRequest {
+  organizationId: string;
+  userId: string;
+  courseId: string;
+  lessonId: string;
+  lessonTitle: string;
+  courseTitle: string;
+  language: TLessonVideoLanguage;
+  theme: TLessonVideoTheme;
+  voice: 'cloud' | 'browser';
+  force: boolean;
+  regenerationKey?: string;
+  viewer: 'team' | 'student';
+  signal?: AbortSignal;
+}
+
+export type LessonVideoRun =
+  | { cached: true; contentHash: string; event: LessonVideoStreamEvent }
+  | { cached: false; contentHash: string; events: AsyncGenerator<LessonVideoStreamEvent> };
+
+async function readServiceEvents(
+  response: Response,
+  onAbort: AbortController
+): Promise<AsyncGenerator<LessonVideoStreamEvent>> {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  return (async function* relay() {
+    try {
+      while (true) {
+        const idle = setTimeout(() => onAbort.abort(), LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS);
+        const chunk = await reader.read().finally(() => clearTimeout(idle));
+
+        if (chunk.done) break;
+
+        buffer += decoder.decode(chunk.value, { stream: true });
+        const { frames, rest } = splitSseFrames(buffer);
+        buffer = rest;
+
+        for (const frame of frames) {
+          const parsed = parseSseFrame(frame);
+          if (!parsed) continue;
+
+          if (parsed.event !== 'op' && parsed.event !== 'clip' && parsed.event !== 'done' && parsed.event !== 'error') {
+            continue;
+          }
+
+          yield { event: parsed.event, data: parsed.data as Record<string, unknown> };
+        }
+      }
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+  })();
+}
+
+/**
+ * A regeneration must produce a new video. A service that answers with an id we already hold would
+ * have us overwrite — and so silently replace — the video students are watching, so that is an
+ * error rather than a save.
+ */
+async function refuseReusedVideoId(organizationId: string, videoId: string): Promise<void> {
+  const existing = await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId });
+
+  if (!existing) return;
+
+  throw new AppError(
+    'The lesson video service returned a video that already exists instead of a new one',
+    ErrorCodes.LESSON_VIDEO_SERVICE_ERROR,
+    502
+  );
+}
+
+async function* finishGeneration(input: {
+  request: LessonVideoRequest;
+  contentHash: string;
+  config: LessonVideoServiceConfig;
+  events: AsyncGenerator<LessonVideoStreamEvent>;
+}): AsyncGenerator<LessonVideoStreamEvent> {
+  let sawDone = false;
+
+  try {
+    for await (const event of input.events) {
+      if (event.event === 'done') {
+        sawDone = true;
+
+        const videoId = typeof event.data.videoId === 'string' ? event.data.videoId : '';
+        const playback = event.data.playback ?? null;
+
+        if (!videoId)
+          throw new AppError('The service finished without a video id', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
+
+        if (input.request.force) await refuseReusedVideoId(input.request.organizationId, videoId);
+
+        const { organizationId, userId, courseId, lessonId } = input.request;
+        const charge = await noteLessonVideoReceipt({
+          organizationId,
+          userId,
+          courseId,
+          lessonId,
+          serviceVideoId: videoId,
+          serviceKey: input.config.serviceKey,
+          receipt: event.data.usageReceipt
+        });
+
+        await saveLessonVideoRef({
+          organizationId,
+          courseId,
+          lessonId,
+          serviceVideoId: videoId,
+          contentHash: input.contentHash,
+          language: input.request.language,
+          theme: input.request.theme,
+          voiceEnabled: input.request.voice === 'cloud',
+          generatedAt: charge?.generatedAt
+        });
+
+        const metered = charge ? await chargeLessonVideo(charge.id) : false;
+
+        yield {
+          event: 'done',
+          data: { videoId, status: 'draft', cached: false, playback, metered }
+        };
+
+        continue;
+      }
+
+      yield event;
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new AppError('Lesson video generation timed out', ErrorCodes.LESSON_VIDEO_GENERATION_FAILED, 504);
+    }
+
+    throw error;
+  }
+
+  if (!sawDone) {
+    throw new AppError(
+      'The lesson video service ended without finishing',
+      ErrorCodes.LESSON_VIDEO_GENERATION_FAILED,
+      502
+    );
+  }
+}
+
+/**
+ * Has the service voice a stored video, and charges the voice from the receipt. Reads to the end even when the
+ * teacher has left, because the service bills the voice once it is made.
+ */
+async function voiceStoredVideo(
+  config: LessonVideoServiceConfig,
+  request: { ref: TLessonVideoRef; userId: string }
+): Promise<{ playback: ServicePlayback; metered: boolean }> {
+  const { organizationId, courseId, lessonId, language, serviceVideoId } = request.ref;
+  const video = { videoId: serviceVideoId, organizationId, lessonId };
+  const serviceAbort = new AbortController();
+  const response = await startStudioVoice(config, video, serviceAbort.signal);
+  let metered = false;
+
+  for await (const event of await readServiceEvents(response, serviceAbort)) {
+    if (event.event === 'error') throw new Error(`the service answered ${String(event.data.code)}`);
+    if (event.event !== 'done') continue;
+
+    const charge = await noteLessonVideoReceipt({
+      organizationId,
+      userId: request.userId,
+      courseId,
+      lessonId,
+      serviceVideoId,
+      serviceKey: config.serviceKey,
+      receipt: event.data.usageReceipt
+    });
+    metered = charge ? await chargeLessonVideo(charge.id) : false;
+  }
+
+  const playback = await createPlayback(config, { ...video, viewer: 'team' });
+  if (playback.voice !== 'cloud') throw new Error('the service left the video without a studio voice');
+
+  await updateLessonVideoRefSettings({ organizationId, lessonId, language, serviceVideoId, voiceEnabled: true });
+
+  return { playback, metered };
+}
+
+async function* studioVoiceEvents(
+  config: LessonVideoServiceConfig,
+  request: { ref: TLessonVideoRef; userId: string }
+): AsyncGenerator<LessonVideoStreamEvent> {
+  const { serviceVideoId, status } = request.ref;
+  const voiced = await voiceStoredVideo(config, request).catch((error) => {
+    console.error('lesson-video: adding the studio voice failed', { serviceVideoId }, error);
+
+    throw new AppError(
+      "The studio voice could not be added. The video keeps the browser's voice.",
+      ErrorCodes.LESSON_VIDEO_VOICE_FAILED,
+      502
+    );
+  });
+
+  yield { event: 'done', data: { videoId: serviceVideoId, status, cached: true, ...voiced } };
+}
+
+/**
+ * Turns the studio voice on for a stored video. A video the browser reads gets its voice from the service, after
+ * the same checks as a generation; one whose voice was made but never noted is only charged. Any other video
+ * already speaks, so only the setting is saved.
+ */
+export async function prepareStudioVoice(request: {
+  ref: TLessonVideoRef;
+  userId: string;
+}): Promise<AsyncGenerator<LessonVideoStreamEvent>> {
+  const config = requireLessonVideoService();
+  const { organizationId, lessonId, language, serviceVideoId, status } = request.ref;
+  const playback = await createPlayback(config, {
+    videoId: serviceVideoId,
+    organizationId,
+    lessonId,
+    viewer: 'team'
+  });
+
+  if (playback.voice === 'browser') {
+    requireVoiceUnitsPerThousandCharacters();
+    await chargeOwedLessonVideos(organizationId);
+    await enforceTokenBalance(organizationId);
+
+    return studioVoiceEvents(config, request);
+  }
+
+  const isNoted = playback.voice !== 'cloud' || (await hasLessonVideoVoiceCharge({ organizationId, serviceVideoId }));
+  if (!isNoted) return studioVoiceEvents(config, request);
+
+  await updateLessonVideoRefSettings({ organizationId, lessonId, language, serviceVideoId, voiceEnabled: true });
+
+  return (async function* alreadyVoiced() {
+    yield {
+      event: 'done' as const,
+      data: { videoId: serviceVideoId, status, cached: true, playback, metered: false }
+    };
+  })();
+}
+
+/**
+ * A stored video is worth replaying only while the service still has it. A pointer whose video is
+ * gone is a cache miss, not an error, so the request reaches the service and makes a new one.
+ */
+async function playbackForStored(
+  config: LessonVideoServiceConfig,
+  request: LessonVideoRequest,
+  videoId: string
+): Promise<ServicePlayback | null> {
+  try {
+    return await createPlayback(
+      config,
+      {
+        videoId,
+        organizationId: request.organizationId,
+        lessonId: request.lessonId,
+        viewer: request.viewer
+      },
+      request.signal
+    );
+  } catch (error) {
+    if (isServiceVideoMissing(error)) return null;
+
+    throw error;
+  }
+}
+
+/**
+ * Resolves one explain-as-video request: a stored video for the lesson's current text is
+ * replayed with a fresh playback token and charges nothing; otherwise the balance is checked
+ * before the service is called, so an out-of-credits organization gets a 402 rather than an
+ * error inside a stream.
+ */
+export async function prepareLessonVideo(request: LessonVideoRequest): Promise<LessonVideoRun> {
+  const config = requireLessonVideoService();
+  const source = await buildLessonVideoSource({
+    organizationId: request.organizationId,
+    lessonId: request.lessonId,
+    lessonTitle: request.lessonTitle,
+    courseTitle: request.courseTitle,
+    language: request.language
+  });
+
+  if (!source.text) {
+    throw new AppError('This lesson has no text to turn into a video yet', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  if (!request.force) {
+    const stored = await getLessonVideoRefByHash({
+      organizationId: request.organizationId,
+      lessonId: request.lessonId,
+      contentHash: source.hash,
+      language: request.language
+    });
+
+    if (stored) {
+      const replay = await playbackForStored(config, request, stored.serviceVideoId);
+
+      if (replay?.voice === 'browser' && request.voice === 'cloud') {
+        const events = await prepareStudioVoice({ ref: stored, userId: request.userId });
+
+        return { cached: false, contentHash: source.hash, events };
+      }
+
+      if (replay) {
+        return {
+          cached: true,
+          contentHash: source.hash,
+          event: {
+            event: 'done',
+            data: { videoId: stored.serviceVideoId, status: stored.status, cached: true, playback: replay }
+          }
+        };
+      }
+    }
+  }
+
+  requireVoiceUnitsPerThousandCharacters();
+  await chargeOwedLessonVideos(request.organizationId);
+  await enforceTokenBalance(request.organizationId);
+
+  const serviceAbort = new AbortController();
+  const signal = request.signal ? AbortSignal.any([request.signal, serviceAbort.signal]) : serviceAbort.signal;
+
+  const idempotencyKey = request.force
+    ? request.regenerationKey
+    : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
+
+  const response = await startGeneration(
+    config,
+    {
+      organizationId: request.organizationId,
+      courseId: request.courseId,
+      lessonId: request.lessonId,
+      courseTitle: request.courseTitle,
+      lessonTitle: request.lessonTitle,
+      text: source.text,
+      language: request.language,
+      theme: request.theme,
+      voice: request.voice,
+      contentHash: source.hash,
+      force: request.force
+    },
+    signal,
+    idempotencyKey
+  );
+
+  const events = await readServiceEvents(response, serviceAbort);
+
+  return {
+    cached: false,
+    contentHash: source.hash,
+    events: finishGeneration({ request, contentHash: source.hash, config, events })
+  };
+}
