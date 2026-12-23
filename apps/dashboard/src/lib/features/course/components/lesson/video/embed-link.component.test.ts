@@ -12,10 +12,11 @@ vi.mock('$features/course/api', () => ({ lessonApi }));
 vi.mock('$features/media/api', () => ({ mediaApi: {} }));
 vi.mock('$features/media/api/library-asset-cache.svelte', () => ({ libraryAssetCache: {} }));
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: {} }));
-vi.mock('./video-card-utils', async (importOriginal) => ({
-  ...(await importOriginal<typeof VideoCardUtils>()),
-  addExternalVideosToLesson
-}));
+vi.mock('./video-card-utils', async (importOriginal) => {
+  const videoCardUtils = await importOriginal<typeof VideoCardUtils>();
+
+  return { ...videoCardUtils, addExternalVideosToLesson };
+});
 vi.mock('./added-video-list.svelte', () => ({ default: () => {} }));
 vi.mock('$features/course/components/lesson/store', async () => {
   const { writable } = await import('svelte/store');
