@@ -173,6 +173,12 @@ export class LearningPathApi extends BaseApiWithErrors {
   markCoursePrivacyChanged() {
     this.markCourseChanged();
     this.invalidatePath();
+
+    // A path page that is already open does not ask again by itself. A path still loading is
+    // fetched again by ensurePath, because the course change count moved.
+    if (this.currentPath && this.loadedPathId && this.loadedPathId === this.latestRequestedPathId) {
+      void this.ensurePath(this.loadedPathId);
+    }
   }
 
   async refreshPath(pathId: string) {

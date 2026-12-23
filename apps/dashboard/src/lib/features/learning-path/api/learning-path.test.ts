@@ -63,10 +63,18 @@ describe('LearningPathApi.ensurePath', () => {
 
     await api.ensurePath('PathB001');
     api.markCoursePrivacyChanged();
-    await api.ensurePath('PathB001');
 
+    await vi.waitFor(() => expect(api.currentPath?.courses[0]?.isPrivate).toBe(false));
     expect(get).toHaveBeenCalledTimes(2);
-    expect(api.currentPath?.courses[0]?.isPrivate).toBe(false);
+  });
+
+  it('loads nothing on a privacy change when no path was opened', () => {
+    const api = new LearningPathApi();
+    const get = vi.spyOn(api, 'get');
+
+    api.markCoursePrivacyChanged();
+
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('refetches a reused request that started before a course change', async () => {

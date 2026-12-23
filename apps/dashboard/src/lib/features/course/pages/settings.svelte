@@ -349,13 +349,15 @@
         showSuccessToast: !hasTagChanges
       });
 
+      // The update returns data once the server has saved, even if reloading the course then fails.
+      if (response && privacyAtSave !== privacyBaseline) {
+        learningPathApi.markCoursePrivacyChanged();
+      }
+
       if (courseApi.success && response) {
         const draftUnchanged =
           JSON.stringify({ settings: $settings, tagIds: [...selectedTagIds].sort(), avatar }) === draftAtSave;
 
-        if (privacyAtSave !== privacyBaseline) {
-          learningPathApi.markCoursePrivacyChanged();
-        }
         privacyBaseline = !!courseApi.course.isPrivate;
 
         if ($settings.isPrivate === privacyAtSave) {
