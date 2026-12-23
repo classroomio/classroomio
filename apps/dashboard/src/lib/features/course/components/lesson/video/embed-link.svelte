@@ -2,8 +2,9 @@
   import { t } from '$lib/utils/functions/translations';
   import { ensureHttpsProtocol, extractUniqueLinks } from '@cio/utils';
   import { addExternalVideosToLesson } from './video-card-utils';
-  import { findUnplayableVideoLinks } from './video-url-probe';
+  import { findUnplayableVideoLinks, probeVideoUrl } from './video-url-probe';
   import AddedVideoList from './added-video-list.svelte';
+  import { lessonVideoUpload } from '$features/course/components/lesson/store';
 
   import { InputField } from '@cio/ui/custom/input-field';
   import { Button } from '@cio/ui/base/button';
@@ -19,6 +20,15 @@
   let genericLinks = $state('');
   let error = $state('');
   let isSubmitting = $state(false);
+  let linkCheck: AbortController | null = null;
+
+  const isDialogOpen = $derived($lessonVideoUpload.isModalOpen);
+
+  $effect(() => {
+    if (!isDialogOpen) return;
+
+    return () => linkCheck?.abort();
+  });
 
   function isValidLink(link = ''): boolean {
     const trimmed = link.trim();
@@ -54,9 +64,15 @@
     }
 
     isSubmitting = true;
+    linkCheck = new AbortController();
+    const { signal } = linkCheck;
 
     try {
-      const unplayableLinks = await findUnplayableVideoLinks(dedupedValidLinks);
+      const unplayableLinks = await findUnplayableVideoLinks(dedupedValidLinks, (url) =>
+        probeVideoUrl(url, { signal })
+      );
+      if (signal.aborted) return;
+
       if (unplayableLinks.length > 0) {
         error = $t('course.navItem.lessons.materials.tabs.video.add_video.unplayable_link', {
           links: unplayableLinks.join(', ')

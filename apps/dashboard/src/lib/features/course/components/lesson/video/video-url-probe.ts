@@ -13,6 +13,7 @@ export type ProbeVideoElement = Pick<
 
 type ProbeVideoUrlOptions = {
   timeoutMs?: number;
+  signal?: AbortSignal;
   createVideoElement?: () => ProbeVideoElement;
 };
 
@@ -20,10 +21,10 @@ const DEFAULT_PROBE_TIMEOUT_MS = 10_000;
 
 /**
  * Loads only the metadata of `url` in an off-page video element. Resolves `playable` once it loads,
- * `unplayable` when the browser rejects the source, and `unknown` when neither happens in time.
+ * `unplayable` when the browser rejects the source, and `unknown` when neither happens in time or `signal` aborts.
  */
 export function probeVideoUrl(url: string, options: ProbeVideoUrlOptions = {}): Promise<VideoUrlProbeResult> {
-  const timeoutMs = options.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS;
+  const { signal, timeoutMs = DEFAULT_PROBE_TIMEOUT_MS } = options;
   const video = options.createVideoElement?.() ?? document.createElement('video');
 
   return new Promise((resolve) => {
@@ -31,16 +32,19 @@ export function probeVideoUrl(url: string, options: ProbeVideoUrlOptions = {}): 
       clearTimeout(timeout);
       video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('error', handleError);
+      signal?.removeEventListener('abort', handleAbort);
       video.removeAttribute('src');
       video.load();
       resolve(result);
     };
     const handleLoadedMetadata = () => finish('playable');
     const handleError = () => finish('unplayable');
+    const handleAbort = () => finish('unknown');
     const timeout = setTimeout(() => finish('unknown'), timeoutMs);
 
     video.addEventListener('loadedmetadata', handleLoadedMetadata);
     video.addEventListener('error', handleError);
+    signal?.addEventListener('abort', handleAbort);
     video.preload = 'metadata';
     video.muted = true;
     video.src = url;

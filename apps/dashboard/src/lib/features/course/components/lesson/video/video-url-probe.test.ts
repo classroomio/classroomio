@@ -65,6 +65,20 @@ describe('probeVideoUrl', () => {
     await expect(result).resolves.toBe('unknown');
   });
 
+  it('releases the source and resolves unknown when aborted', async () => {
+    const controller = new AbortController();
+    const result = probeVideoUrl('https://slow.example.com/clip.mp4', {
+      signal: controller.signal,
+      createVideoElement: () => video
+    });
+    controller.abort();
+    video.dispatchEvent(new Event('loadedmetadata'));
+
+    await expect(result).resolves.toBe('unknown');
+    expect(video.src).toBe('');
+    expect(video.loadCalls).toBe(1);
+  });
+
   it('releases the source and ignores events after it settles', async () => {
     const result = probeVideoUrl('https://cdn.example.com/clip.mp4', { createVideoElement: () => video });
     video.dispatchEvent(new Event('loadedmetadata'));

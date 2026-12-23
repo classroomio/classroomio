@@ -30,13 +30,16 @@ export const clearSentryUser = (): void => {
   Sentry.setUser(null);
 };
 
+/**
+ * Sends one grouped playback failure to Sentry, without breadcrumbs because those hold the media URLs the page requested.
+ */
 export const reportVideoPlaybackError = (error: VideoPlaybackError): void => {
   if (!isEnabled()) return;
 
   const event = toVideoPlaybackSentryEvent(error);
 
   Sentry.withScope((scope) => {
-    scope.clearBreadcrumbs();
+    scope.addEventProcessor((sentryEvent) => ({ ...sentryEvent, breadcrumbs: undefined }));
     scope.setLevel('error');
     scope.setTags(event.tags);
     scope.setContext('video_playback', event.context);
