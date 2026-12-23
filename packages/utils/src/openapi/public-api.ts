@@ -446,6 +446,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/courses/{courseId}/exercises': "List a learning path course's exercises",
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
   'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
   'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
@@ -465,7 +466,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enroll a group in a learning path',
   'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
   'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
-  'GET /public-api/v1/enrolled': "List the key creator's enrolled items",
+  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 
 const OPERATION_TAGS = [
