@@ -362,6 +362,13 @@ export interface AddExternalVideosToLessonOptions {
 }
 
 /**
+ * Returns the videos new links are compared with: the open lesson's, or none when there is no lesson target.
+ */
+export function getExistingLessonVideos(lessonId?: string): LessonVideo[] {
+  return lessonId && Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson.videos : [];
+}
+
+/**
  * Shared helper that filters duplicates, notifies the user via snackbar,
  * creates and attaches external videos, and updates lesson state.
  * Returns the count of newly added videos.
@@ -372,7 +379,7 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
     return 0;
   }
 
-  const existingVideos = lessonId && Array.isArray(lessonApi.lesson?.videos) ? lessonApi.lesson.videos : [];
+  const existingVideos = getExistingLessonVideos(lessonId);
   const { uniqueLinks, duplicateLinks } = filterDuplicateVideoLinks(links, type, existingVideos);
 
   if (uniqueLinks.length === 0) {

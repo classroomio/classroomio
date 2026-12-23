@@ -1,10 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte/svelte5';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as VideoCardUtils from './video-card-utils';
 
-const { addExternalVideosToLesson } = vi.hoisted(() => ({ addExternalVideosToLesson: vi.fn() }));
+const { addExternalVideosToLesson, lessonApi } = vi.hoisted(() => ({
+  addExternalVideosToLesson: vi.fn(),
+  lessonApi: { lesson: { videos: [] as { type: string; link: string }[] } }
+}));
 
-vi.mock('./video-card-utils', () => ({ addExternalVideosToLesson }));
+vi.mock('$features/course/api', () => ({ lessonApi }));
+vi.mock('$features/media/api', () => ({ mediaApi: {} }));
+vi.mock('$features/media/api/library-asset-cache.svelte', () => ({ libraryAssetCache: {} }));
+vi.mock('$features/ui/snackbar/store', () => ({ snackbar: {} }));
+vi.mock('./video-card-utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof VideoCardUtils>()),
+  addExternalVideosToLesson
+}));
 vi.mock('./added-video-list.svelte', () => ({ default: () => {} }));
 vi.mock('$features/course/components/lesson/store', async () => {
   const { writable } = await import('svelte/store');
@@ -28,6 +39,7 @@ describe('EmbedLink', () => {
   beforeEach(() => {
     probeElements = [];
     addExternalVideosToLesson.mockReset().mockResolvedValue(1);
+    lessonApi.lesson.videos = [];
     lessonVideoUpload.update((state) => ({ ...state, isModalOpen: true, uploadProgress: 0 }));
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
 
@@ -45,10 +57,10 @@ describe('EmbedLink', () => {
     vi.restoreAllMocks();
   });
 
-  async function submitLink() {
+  async function submitLink(links = VIDEO_URL) {
     const onAdded = vi.fn();
     const view = render(EmbedLink, { props: { lessonId: 'lesson-1', onAdded } });
-    await fireEvent.input(screen.getByRole('textbox'), { target: { value: VIDEO_URL } });
+    await fireEvent.input(screen.getByRole('textbox'), { target: { value: links } });
     await fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(probeElements).toHaveLength(1));
 
@@ -70,6 +82,24 @@ describe('EmbedLink', () => {
       type: 'generic',
       lessonId: 'lesson-1'
     });
+  });
+
+  it('does not check a link the lesson already has, so it cannot block the new ones', async () => {
+    const attachedUrl = 'https://cdn.example.com/removed.mp4';
+    lessonApi.lesson.videos = [{ type: 'generic', link: attachedUrl }];
+    const { probe } = await submitLink(`${attachedUrl}, ${VIDEO_URL}`);
+
+    expect(probe.src).toBe(VIDEO_URL);
+
+    probe.dispatchEvent(new Event('loadedmetadata'));
+
+    await waitFor(() =>
+      expect(addExternalVideosToLesson).toHaveBeenCalledWith({
+        links: [attachedUrl, VIDEO_URL],
+        type: 'generic',
+        lessonId: 'lesson-1'
+      })
+    );
   });
 
   it('adds nothing when the dialog closes during the check', async () => {

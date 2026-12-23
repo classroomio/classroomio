@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '$lib/utils/functions/translations';
   import { ensureHttpsProtocol, extractUniqueLinks } from '@cio/utils';
-  import { addExternalVideosToLesson } from './video-card-utils';
+  import { addExternalVideosToLesson, filterDuplicateVideoLinks, getExistingLessonVideos } from './video-card-utils';
   import { findUnplayableVideoLinks, probeVideoUrl } from './video-url-probe';
   import AddedVideoList from './added-video-list.svelte';
   import { lessonVideoUpload } from '$features/course/components/lesson/store';
@@ -68,9 +68,12 @@
     const { signal } = linkCheck;
 
     try {
-      const unplayableLinks = await findUnplayableVideoLinks(dedupedValidLinks, (url) =>
-        probeVideoUrl(url, { signal })
+      const { uniqueLinks } = filterDuplicateVideoLinks(
+        dedupedValidLinks,
+        'generic',
+        getExistingLessonVideos(lessonId)
       );
+      const unplayableLinks = await findUnplayableVideoLinks(uniqueLinks, (url) => probeVideoUrl(url, { signal }));
       if (signal.aborted) return;
 
       if (unplayableLinks.length > 0) {
