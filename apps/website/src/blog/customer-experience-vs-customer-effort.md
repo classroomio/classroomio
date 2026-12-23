@@ -91,7 +91,7 @@ Here's how each source of effort maps to an education fix:
 
 | Where effort comes from     | How customer education removes it                             | How ClassroomIO helps                                                     |
 | --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Waiting on onboarding calls | Customers start learning the day the deal closes, at their own pace | A customer academy that enrolls new accounts automatically through Zapier and webhooks |
+| Waiting on onboarding calls | Customers start learning the day the deal closes, at their own pace | A customer academy where new accounts can be enrolled automatically with the [Zapier enrollment action](/help/integrations-and-automation/zapier-triggers-and-actions) or the [public API](/docs/api) |
 | Low feature adoption        | Short, focused lessons show what customers didn't know to ask about | Lesson blocks for quick, practical lessons, plus a reusable media library |
 | New admins starting from zero | Every new team member follows the same path, no extra call needed | Learning paths by role, like admin, end user or partner                   |
 | Repeated "how do I" tickets | Answers live in one place, before customers need to ask       | Courses, recordings and resources in one branded academy                  |
