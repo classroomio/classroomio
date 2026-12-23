@@ -1,7 +1,10 @@
 import * as schema from '@db/schema';
 
 import { inviteHoldsSeatSql } from './invite-status';
-import { lockLearningPathMemberSources } from '@db/queries/learning-path/learning-path-member';
+import {
+  lockLearningPathMemberSources,
+  lockOrgLearningPathMembers
+} from '@db/queries/learning-path/learning-path-member';
 import type { OrganizationPlan, OrganizationWithMemberAndPlans, OrganizationWithPlans } from './types';
 import type {
   TNewOrganization,
@@ -772,6 +775,8 @@ export async function lockLearningPathMembersForOrgProfiles(
   dbClient: DbOrTxClient
 ): Promise<void> {
   if (profileIds.length === 0) return;
+
+  await lockOrgLearningPathMembers(orgId, dbClient);
 
   const pairs = await dbClient
     .select({

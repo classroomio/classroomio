@@ -453,7 +453,7 @@ export async function deleteCohort(cohortId: string) {
       }
 
       for (const rule of rules) {
-        await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId });
+        await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId }, tx);
       }
 
       const deleted = await deleteCohortQuery(cohortId, tx);

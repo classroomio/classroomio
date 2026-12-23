@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   revokeLearningPathGrants: vi.fn(),
   listLiveMemberSources: vi.fn(),
   lockLearningPathMemberSources: vi.fn(),
+  lockOrgLearningPathMembers: vi.fn(),
   getPathMemberDetail: vi.fn()
 }));
 
@@ -33,6 +34,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   revokeLearningPathGrants: mocks.revokeLearningPathGrants,
   listLiveMemberSources: mocks.listLiveMemberSources,
   lockLearningPathMemberSources: mocks.lockLearningPathMemberSources,
+  lockOrgLearningPathMembers: mocks.lockOrgLearningPathMembers,
   getPathMemberDetail: mocks.getPathMemberDetail
 }));
 

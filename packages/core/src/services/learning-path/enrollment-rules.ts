@@ -1,4 +1,4 @@
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   countLiveMemberSources,
   getLinkedCourseIdsInPath,
@@ -139,13 +139,14 @@ async function enrollRuleTargets(
 async function revokeRuleSources(
   rule: Pick<TLiveEnrollmentRule, 'id' | 'learningPathId'>,
   members: Array<{ memberId: string; profileId: string }>,
-  liveRule?: TLiveEnrollmentRule
+  liveRule?: TLiveEnrollmentRule,
+  dbClient: DbOrTxClient = db
 ): Promise<Pick<TEnrollmentRuleSyncResult, 'revoked' | 'removed' | 'failed'>> {
   const result = { revoked: 0, removed: 0, failed: 0 };
 
   for (const member of members) {
     try {
-      const outcome = await db.transaction(async (tx) => {
+      const revokeMember = async (tx: DbOrTxClient) => {
         await lockLearningPathMemberSources(rule.learningPathId, member.profileId, tx);
 
         if (liveRule && (await isRuleTargetProfile(liveRule, member.profileId, tx))) {
@@ -160,7 +161,8 @@ async function revokeRuleSources(
         await revokeLearningPathGrants(rule.learningPathId, member.profileId, tx);
 
         return { revoked: true, removed: true };
-      });
+      };
+      const outcome = dbClient === db ? await db.transaction(revokeMember) : await revokeMember(dbClient);
 
       if (outcome.revoked) result.revoked += 1;
       if (outcome.removed) result.removed += 1;
@@ -256,12 +258,12 @@ export async function syncEnrollmentRules(
 }
 
 /** Revokes a removed rule's source from every member it enrolled. */
-export async function revokeRemovedEnrollmentRule(rule: {
-  id: string;
-  learningPathId: string;
-}): Promise<TEnrollmentRuleSyncResult> {
-  const members = await listRuleMembers(rule.id);
-  const revoked = await revokeRuleSources(rule, members);
+export async function revokeRemovedEnrollmentRule(
+  rule: { id: string; learningPathId: string },
+  dbClient: DbOrTxClient = db
+): Promise<TEnrollmentRuleSyncResult> {
+  const members = await listRuleMembers(rule.id, dbClient);
+  const revoked = await revokeRuleSources(rule, members, undefined, dbClient);
 
   if (revoked.failed > 0) {
     throw new Error(`Failed to revoke enrollment rule ${rule.id} from ${revoked.failed} member(s)`);

@@ -771,6 +771,24 @@ export async function updateMemberProgress(
 }
 
 /**
+ * Locks an organization's path memberships until the transaction ends, so audience deletion and
+ * enrollment cannot interleave new or reactivated members between the deletion's lock scans.
+ * Acquired before any per-member lock; released at commit.
+ */
+export async function lockOrgLearningPathMembers(organizationId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`learning-path-org-members:${organizationId}`}))`
+    );
+  } catch (error) {
+    console.error('lockOrgLearningPathMembers error:', error);
+    throw new Error(
+      `Failed to lock organization learning path members: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Locks a member row until the transaction ends, so progress syncs of one member run one at a time.
  * Returns the row as committed by any sync that held the lock before, or null if the member was removed.
  */

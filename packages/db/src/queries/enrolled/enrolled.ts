@@ -137,8 +137,13 @@ function feedRowIsCompleteSql(): SQL {
  * journey's rules (`pathCourseIsDoneSql`), like the completion cache.
  */
 function enrolledFeedSql(orgId: string, profileId: string): SQL {
-  const requirementMetSql = sql`(CASE WHEN pcp.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-    THEN pcp.cached_completed_at IS NOT NULL
+  const requirementMetSql = sql`(CASE
+    WHEN pcp.requirement->>'kind' = 'course_completion' THEN COALESCE(pcp.recorded_complete, false)
+    WHEN pcp.requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+      AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (pcp.requirement->>'exerciseId')::uuid AND ex.course_id = pcp.course_id)
+      THEN COALESCE(pcp.recorded_complete, false)
+    WHEN pcp.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+      THEN pcp.cached_completed_at IS NOT NULL
     ELSE COALESCE(pcp.recorded_complete, false) OR pcp.cached_completed_at IS NOT NULL END)`;
 
   return sql`

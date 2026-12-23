@@ -319,8 +319,13 @@ export async function getLearnerPathSummaries(
   dbClient: DbOrTxClient = db
 ): Promise<TLearnerPathSummary[]> {
   try {
-    const requirementMetSql = sql`(CASE WHEN sc.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-      THEN sc.cached_completed_at IS NOT NULL
+    const requirementMetSql = sql`(CASE
+      WHEN sc.requirement->>'kind' = 'course_completion' THEN COALESCE(sc.recorded_complete, false)
+      WHEN sc.requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+        AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (sc.requirement->>'exerciseId')::uuid AND ex.course_id = sc.course_id)
+        THEN COALESCE(sc.recorded_complete, false)
+      WHEN sc.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+        THEN sc.cached_completed_at IS NOT NULL
       ELSE COALESCE(sc.recorded_complete, false) OR sc.cached_completed_at IS NOT NULL END)`;
 
     const rows = await dbClient.execute<TLearnerPathSummaryRow>(sql`

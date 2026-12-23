@@ -4,6 +4,7 @@ import { ROLE } from '@cio/utils/constants';
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   lockLearningPathMemberSources: vi.fn(),
+  lockOrgLearningPathMembers: vi.fn(),
   addMemberSource: vi.fn(),
   enrollMember: vi.fn(),
   enrollRuleMember: vi.fn(),
@@ -62,6 +63,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   listRuleMembersToRevoke: mocks.listRuleMembersToRevoke,
   listRuleProfilesToEnroll: mocks.listRuleProfilesToEnroll,
   lockLearningPathMemberSources: mocks.lockLearningPathMemberSources,
+  lockOrgLearningPathMembers: mocks.lockOrgLearningPathMembers,
   removeMember: mocks.removeMember,
   revokeLearningPathGrants: mocks.revokeLearningPathGrants,
   revokeRuleMemberSource: mocks.revokeRuleMemberSource
@@ -191,7 +193,7 @@ describe('enrollment rule concurrency guards', () => {
 
     await syncEnrollmentRules();
     expect(mocks.listRemovedEnrollmentRulesWithLiveSources).toHaveBeenCalledTimes(1);
-    expect(mocks.listRuleMembers).toHaveBeenCalledWith(RULE_ID);
+    expect(mocks.listRuleMembers).toHaveBeenCalledWith(RULE_ID, expect.anything());
   });
 
   it('skips a target promoted to tutor after selection instead of demoting them back to student', async () => {

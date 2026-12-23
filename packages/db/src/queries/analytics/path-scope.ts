@@ -163,11 +163,21 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     exercisesTotal: sql`pct.exercises_total`,
     activitiesTotal: sql`pct.activities_total`
   });
-  const requirementMetSql = sql`(CASE WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-    THEN lpmc.completed_at IS NOT NULL
+  const requirementMetSql = sql`(CASE
+    WHEN pc.path_requirement->>'kind' = 'course_completion' THEN COALESCE(${recordedCompleteSql}, false)
+    WHEN pc.path_requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+      AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (pc.path_requirement->>'exerciseId')::uuid AND ex.course_id = pc.course_id)
+      THEN COALESCE(${recordedCompleteSql}, false)
+    WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+      THEN lpmc.completed_at IS NOT NULL
     ELSE ${recordedCompleteSql} OR lpmc.completed_at IS NOT NULL END)`;
-  const requirementMetAtPeriodStartSql = sql`(CASE WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
-    THEN COALESCE(lpmc.completed_at < ${periodStart}, false)
+  const requirementMetAtPeriodStartSql = sql`(CASE
+    WHEN pc.path_requirement->>'kind' = 'course_completion' THEN COALESCE(${recordedCompleteAtPeriodStartSql}, false)
+    WHEN pc.path_requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+      AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (pc.path_requirement->>'exerciseId')::uuid AND ex.course_id = pc.course_id)
+      THEN COALESCE(${recordedCompleteAtPeriodStartSql}, false)
+    WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+      THEN COALESCE(lpmc.completed_at < ${periodStart}, false)
     ELSE COALESCE(${recordedCompleteAtPeriodStartSql}, false) OR COALESCE(lpmc.completed_at < ${periodStart}, false) END)`;
   const hasNonPathGrantSql = hasLiveNonPathGrantSql(sql`pc.course_id`, sql`pm.profile_id`);
   const nonPathGrantedAtSql = liveNonPathGrantedAtSql(sql`pc.course_id`, sql`pm.profile_id`);

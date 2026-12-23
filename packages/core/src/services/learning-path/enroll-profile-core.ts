@@ -7,7 +7,8 @@ import {
   initializeMemberCourseProgress,
   listLearningPathCourses,
   ensureLearningPathCourseGrants,
-  lockLearningPathMemberSources
+  lockLearningPathMemberSources,
+  lockOrgLearningPathMembers
 } from '@cio/db/queries/learning-path';
 import {
   createOrganizationMember,
@@ -102,6 +103,7 @@ export async function enrollProfileCore(
   assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
+  await lockOrgLearningPathMembers(path.organizationId, tx);
   await lockLearningPathMemberSources(path.id, input.profileId, tx);
 
   const memberData = {
