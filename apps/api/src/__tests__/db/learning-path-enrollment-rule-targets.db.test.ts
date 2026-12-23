@@ -136,9 +136,9 @@ describe.skipIf(!shouldRun)('learning path enrollment rule targets (database)', 
 
     await revokeRuleMemberSource(member.id, ruleId);
 
-    expect(await listRemovedEnrollmentRulesWithLiveSources()).not.toEqual(
-      expect.arrayContaining([{ id: ruleId, learningPathId: pathId }])
-    );
+    const membersAfterRevoke = await listRuleMembers(ruleId);
+
+    expect(membersAfterRevoke.map((ruleMember) => ruleMember.profileId)).not.toContain(lateProfileId);
 
     await db.delete(schema.learningPathMember).where(eq(schema.learningPathMember.id, member.id));
     await db.delete(schema.organizationmember).where(eq(schema.organizationmember.profileId, lateProfileId));
