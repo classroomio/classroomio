@@ -165,6 +165,40 @@ export async function enrollBulkMember(
 }
 
 /**
+ * Rule-enrollment member upsert. An active member who is no longer a student (an admin promoted
+ * them to tutor after the rule picked its targets) keeps their role and nothing is returned, so
+ * the caller skips them instead of demoting them back to student. A soft-removed member is
+ * re-enrolled as a student.
+ */
+export async function enrollRuleMember(
+  data: TNewLearningPathMember,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathMember | null> {
+  try {
+    const [member] = await dbClient
+      .insert(schema.learningPathMember)
+      .values(data)
+      .onConflictDoUpdate({
+        target: [schema.learningPathMember.learningPathId, schema.learningPathMember.profileId],
+        set: {
+          ...resetCacheWhenReactivatedSet(),
+          removedAt: null,
+          roleId: sql`CASE WHEN ${schema.learningPathMember.removedAt} IS NULL THEN ${schema.learningPathMember.roleId} ELSE EXCLUDED.role_id END`
+        },
+        setWhere: sql`${schema.learningPathMember.removedAt} IS NOT NULL OR ${schema.learningPathMember.roleId} = ${ROLE.STUDENT}`
+      })
+      .returning();
+
+    return member ?? null;
+  } catch (error) {
+    console.error('enrollRuleMember error:', error);
+    throw new Error(
+      `Failed to enroll rule member in learning path: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Fetches an active member record for a given path and profile.
  */
 export async function getMemberByPathAndProfile(

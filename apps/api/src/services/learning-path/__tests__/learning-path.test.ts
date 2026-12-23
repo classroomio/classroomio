@@ -242,6 +242,7 @@ import {
   listPublicLearningPathsService,
   getLearningPathDetail,
   updateLearningPathService,
+  updateLearningPathSettingsService,
   deleteLearningPathService,
   getPublicLearningPathBySlug
 } from '../learning-path';
@@ -838,6 +839,28 @@ describe('learning-path services', () => {
 
       const [, data] = mocks.updateLearningPath.mock.calls[0];
       expect(data.certificate.replacesCourseCertificates).toBe(false);
+    });
+
+    it('merges a choice-only settings update into the locked certificate, not the earlier read', async () => {
+      mocks.getLearningPathById.mockResolvedValue({
+        id: mockUuid,
+        organizationId: 'org-1',
+        name: 'AI',
+        slug: 'ai',
+        certificate: { isDownloadable: true, theme: 'stale', replacesCourseCertificates: false }
+      });
+      mocks.lockLearningPathStateForUpdate.mockResolvedValue({
+        isPrivate: false,
+        isPublished: false,
+        certificate: { isDownloadable: true, theme: 'classic', replacesCourseCertificates: false }
+      });
+      mocks.updateLearningPath.mockImplementation(async (id: string, data: object) => ({ id, ...data }));
+
+      await updateLearningPathSettingsService(mockUuid, 'user-admin', { replacesCourseCertificates: true }, adminRoles);
+
+      const [, data] = mocks.updateLearningPath.mock.calls[0];
+      expect(data.certificate).toEqual({ isDownloadable: true, theme: 'classic', replacesCourseCertificates: true });
+      expect(data).not.toHaveProperty('replacesCourseCertificates');
     });
   });
 

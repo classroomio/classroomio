@@ -101,7 +101,7 @@ function journeyRows(courses: TPathJourneyCourse[]) {
   return { courses, lastProgressAt: '2026-09-18 10:00:00+00' };
 }
 
-type TStateOverrides = { isMet?: boolean; isUnlocked?: boolean; dueAt?: string | null };
+type TStateOverrides = { isMet?: boolean; isUnlocked?: boolean; dueAt?: string | null; progressPercent?: number };
 
 /** Path-rule state per course; by default a course's requirement is met exactly when the course is complete. */
 function statesFor(courses: TPathJourneyCourse[], overrides: Record<string, TStateOverrides> = {}) {
@@ -112,6 +112,7 @@ function statesFor(courses: TPathJourneyCourse[], overrides: Record<string, TSta
     requiredExercise: null,
     isMet: journeyCourse.isComplete,
     isUnlocked: true,
+    progressPercent: journeyCourse.progress,
     dueAt: null,
     ...overrides[journeyCourse.courseId]
   }));
@@ -164,6 +165,14 @@ describe('getPathJourneyService', () => {
       pausedAt: null,
       durationMinutes: null
     });
+  });
+
+  it('marks an activity-only course in progress once any activity is done', async () => {
+    givenJourney([{ ...course('a', false), progress: 50 }], { a: { isMet: false, progressPercent: 50 } });
+
+    const journey = await getPathJourneyService(path, { ...member, status: 'IN_PROGRESS' }, 'ada');
+
+    expect(journey.courses[0]).toMatchObject({ courseId: 'a', status: 'IN_PROGRESS', progress: 50 });
   });
 
   it('points a finished path at its last course and offers the downloadable certificate', async () => {

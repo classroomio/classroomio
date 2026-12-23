@@ -17,7 +17,12 @@ export const learningPathCourseDueEmail = defineEmail({
 
     return renderStudentEmailSubject(
       'learningPathCourseDue',
-      { course_name: fields.courseName, due_status: getLocalizedCourseDueStatus(fields.daysUntilDue, locale) },
+      {
+        org_name: fields.orgName,
+        path_name: fields.learningPathName,
+        course_name: fields.courseName,
+        due_status: getLocalizedCourseDueStatus(fields.daysUntilDue, locale)
+      },
       context
     );
   },

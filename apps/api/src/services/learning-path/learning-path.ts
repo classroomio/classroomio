@@ -386,8 +386,12 @@ function keepCertificateChoice(
   return { ...next, replacesCourseCertificates: storedChoice };
 }
 
+type TUpdateLearningPathWithCertificateChoice = TUpdateLearningPath & { replacesCourseCertificates?: boolean };
+
 /** Strips unsafe markup from the HTML email fields before they are stored. */
-function sanitizeLearningPathEmailHtml(data: TUpdateLearningPath): TUpdateLearningPath {
+function sanitizeLearningPathEmailHtml(
+  data: TUpdateLearningPathWithCertificateChoice
+): TUpdateLearningPathWithCertificateChoice {
   const welcomeEmailMessage = data.welcomeEmailMessage
     ? sanitizeHtml(data.welcomeEmailMessage)
     : data.welcomeEmailMessage;
@@ -429,7 +433,7 @@ async function publishLearningPathAfterCourses(
 export async function updateLearningPathService(
   pathId: string,
   userId: string,
-  data: TUpdateLearningPath,
+  data: TUpdateLearningPathWithCertificateChoice,
   orgRoles?: Record<string, number>,
   publishOptions: TPathCoursePublishOptions = { eventSource: 'dashboard', publishCourses: true }
 ): Promise<TLearningPath> {
@@ -441,7 +445,9 @@ export async function updateLearningPathService(
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
       await assertLearningPathsEnabled(path.organizationId);
 
-      if (data.certificate !== undefined && !(await orgHasCertificatesEnabled(path.organizationId))) {
+      const touchesCertificate = data.certificate !== undefined || data.replacesCourseCertificates !== undefined;
+
+      if (touchesCertificate && !(await orgHasCertificatesEnabled(path.organizationId))) {
         throw new AppError('Certificates require a plan with certificates enabled', ErrorCodes.UPGRADE_REQUIRED, 403);
       }
 
@@ -455,7 +461,9 @@ export async function updateLearningPathService(
       const currentIsPrivate = lockedState?.isPrivate ?? path.isPrivate;
       const wasPublished = lockedState?.isPublished ?? path.isPublished;
       const publishesPathAfterCourses = publishesCourses && !wasPublished;
-      const firstStepData: TUpdateLearningPath = publishesPathAfterCourses ? { ...data, isPublished: undefined } : data;
+      const firstStepData: TUpdateLearningPathWithCertificateChoice = publishesPathAfterCourses
+        ? { ...data, isPublished: undefined }
+        : data;
       const nextIsPrivate = data.isPrivate ?? currentIsPrivate;
 
       if (data.selfEnrollment === true && nextIsPrivate) {
@@ -479,11 +487,22 @@ export async function updateLearningPathService(
       const sanitizedColumns = sanitizeLearningPathEmailHtml(firstStepData);
       const needsPublicSlug = data.isPublished === true && !data.slug && !path.slug;
       const slug = needsPublicSlug ? generatePathSlug(data.name ?? path.name) : data.slug;
-      const { isPaused, ...columns } = sanitizedColumns;
+      const { isPaused, replacesCourseCertificates, ...columns } = sanitizedColumns;
       const selfEnrollment = nextIsPrivate ? false : columns.selfEnrollment;
       const pausedAt = resolvePausedAt(isPaused, path.pausedAt);
-      const certificate = keepCertificateChoice(columns.certificate, path.certificate);
-      const updated = await updateLearningPath(path.id, { ...columns, slug, selfEnrollment, pausedAt, certificate }, tx);
+      const storedCertificate = lockedState?.certificate ?? path.certificate;
+      let certificate = keepCertificateChoice(columns.certificate, storedCertificate);
+
+      if (replacesCourseCertificates !== undefined) {
+        certificate = columns.certificate
+          ? { ...columns.certificate, replacesCourseCertificates }
+          : { ...(storedCertificate ?? {}), replacesCourseCertificates };
+      }
+      const updated = await updateLearningPath(
+        path.id,
+        { ...columns, slug, selfEnrollment, pausedAt, certificate },
+        tx
+      );
 
       if (!updated) {
         throw new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404);
@@ -657,7 +676,11 @@ export async function decoratePublicPathItems<
 >(items: T[]) {
   const [tagsByPath, durations] = await Promise.all([
     getLearningPathTagsByPathIds(items.map((item) => item.id)),
-    getPathDurations(items.filter((item) => item.showDuration))
+    getPathDurations(
+      items.filter((item) => item.showDuration),
+      undefined,
+      'discoverable'
+    )
   ]);
 
   return items.map((item) => ({
@@ -686,20 +709,9 @@ export async function resolvePublicPathTagFilter(organizationId: string, tags: s
 export async function updateLearningPathSettingsService(
   pathId: string,
   userId: string,
-  data: TUpdateLearningPath & { replacesCourseCertificates?: boolean },
+  data: TUpdateLearningPathWithCertificateChoice,
   orgRoles?: Record<string, number>,
   publishOptions?: TPathCoursePublishOptions
 ): Promise<TLearningPath> {
-  const { replacesCourseCertificates, ...columns } = data;
-
-  if (replacesCourseCertificates === undefined) {
-    return updateLearningPathService(pathId, userId, columns, orgRoles, publishOptions);
-  }
-
-  const path = await resolveLearningPath(pathId);
-  const certificate = columns.certificate
-    ? { ...columns.certificate, replacesCourseCertificates }
-    : { ...(path.certificate ?? {}), replacesCourseCertificates };
-
-  return updateLearningPathService(pathId, userId, { ...columns, certificate }, orgRoles, publishOptions);
+  return updateLearningPathService(pathId, userId, data, orgRoles, publishOptions);
 }

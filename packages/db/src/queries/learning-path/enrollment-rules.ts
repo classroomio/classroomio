@@ -40,6 +40,18 @@ export async function lockLiveEnrollmentRuleForShare(ruleId: string, dbClient: D
   }
 }
 
+/** Serializes enrollment-rule creation against cohort deletion for one cohort; released at commit. */
+export async function lockCohortEnrollmentRules(cohortId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtext(${`learning-path-cohort-rules:${cohortId}`}))`);
+  } catch (error) {
+    console.error('lockCohortEnrollmentRules error:', error);
+    throw new Error(
+      `Failed to lock cohort enrollment rules: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
 export interface TLiveEnrollmentRule extends TLearningPathEnrollmentRule {
   organizationId: string;
   sequentialUnlock: boolean;
@@ -349,6 +361,67 @@ export async function listRuleMembersToRevoke(
     console.error('listRuleMembersToRevoke error:', error);
     throw new Error(
       `Failed to list rule members to revoke: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Whether the profile is still covered by the rule, read inside the caller's transaction. */
+export async function isRuleTargetProfile(
+  rule: TLiveEnrollmentRule,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const rows = await dbClient.execute<{ is_target: boolean }>(sql`
+      SELECT EXISTS (SELECT 1 FROM (${ruleTargetProfilesSql(rule)}) target WHERE target.profile_id = ${profileId}) AS is_target
+    `);
+
+    return Boolean(rows[0]?.is_target);
+  } catch (error) {
+    console.error('isRuleTargetProfile error:', error);
+    throw new Error(
+      `Failed to check enrollment rule target: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Live members holding this rule's source who still miss a compliance record for a linked
+ * compliance course, so a failed enrollment-time backfill can be retried by a later sync.
+ */
+export async function listRuleMemberProfileIdsMissingCompliance(
+  ruleId: string,
+  learningPathId: string,
+  dbClient: DbOrTxClient = db
+): Promise<string[]> {
+  try {
+    const rows = await dbClient.execute<{ profile_id: string }>(sql`
+      SELECT DISTINCT member.profile_id
+      FROM ${schema.learningPathMemberSource} source
+      JOIN ${schema.learningPathMember} member
+        ON member.id = source.learning_path_member_id
+       AND member.learning_path_id = ${learningPathId}
+       AND member.removed_at IS NULL
+       AND member.role_id = ${ROLE.STUDENT}
+      JOIN ${schema.learningPathCourse} link
+        ON link.learning_path_id = ${learningPathId} AND link.removed_at IS NULL
+      JOIN ${schema.course} course
+        ON course.id = link.course_id AND course.status = 'ACTIVE'
+       AND course.type = 'COMPLIANCE' AND course.compliance IS NOT NULL
+      JOIN ${schema.groupmember} gm
+        ON gm.group_id = course.group_id AND gm.profile_id = member.profile_id AND gm.role_id = ${ROLE.STUDENT}
+      WHERE source.rule_id = ${ruleId} AND source.revoked_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM ${schema.courseCompletionRecord} record
+          WHERE record.course_id = course.id AND record.profile_id = member.profile_id
+        )
+    `);
+
+    return rows.map((row) => row.profile_id);
+  } catch (error) {
+    console.error('listRuleMemberProfileIdsMissingCompliance error:', error);
+    throw new Error(
+      `Failed to list rule members missing compliance records: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }

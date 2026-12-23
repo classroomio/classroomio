@@ -319,9 +319,13 @@ export async function getLearnerPathSummaries(
   dbClient: DbOrTxClient = db
 ): Promise<TLearnerPathSummary[]> {
   try {
+    const requirementMetSql = sql`(CASE WHEN sc.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+      THEN sc.cached_completed_at IS NOT NULL
+      ELSE COALESCE(sc.recorded_complete, false) OR sc.cached_completed_at IS NOT NULL END)`;
+
     const rows = await dbClient.execute<TLearnerPathSummaryRow>(sql`
       WITH member_paths AS (
-        SELECT lpm.learning_path_id, lpm.status AS member_status, lpm.enrolled_at,
+        SELECT lpm.id AS member_id, lpm.learning_path_id, lpm.status AS member_status, lpm.enrolled_at,
           lp.public_id, lp.name AS path_name, lp.sequential_unlock
         FROM ${schema.learningPathMember} lpm
         JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id
@@ -356,7 +360,9 @@ export async function getLearnerPathSummaries(
             exercisesTotal: sql`cp.exercises_total`,
             activitiesTotal: sql`cp.activities_total`
           })} AS has_no_required_items,
-          ${hasLiveNonPathGrantSql(sql`c.id`, input.profileId)} AS has_non_path_grant
+          ${hasLiveNonPathGrantSql(sql`c.id`, input.profileId)} AS has_non_path_grant,
+          lpc.requirement,
+          lpmc.completed_at AS cached_completed_at
         FROM member_paths mp
         LEFT JOIN (
           ${schema.learningPathCourse} lpc
@@ -365,12 +371,15 @@ export async function getLearnerPathSummaries(
         LEFT JOIN course_progress cp ON cp.course_id = lpc.course_id
         LEFT JOIN latest_compliance lc ON lc.course_id = lpc.course_id
         LEFT JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${input.profileId}
+        LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+          ON lpmc.learning_path_member_id = mp.member_id AND lpmc.learning_path_course_id = lpc.id
       ),
       ordered_summary_courses AS (
         SELECT sc.*,
+          ${requirementMetSql} AS requirement_met,
           ${previousPathCoursesClearSql({
             clears: pathCourseClearsOrderSql({
-              recordedComplete: sql`sc.recorded_complete`,
+              recordedComplete: requirementMetSql,
               hasNoRequiredItems: sql`sc.has_no_required_items`
             }),
             partitionBy: sql`sc.learning_path_id`,
@@ -381,7 +390,7 @@ export async function getLearnerPathSummaries(
       SELECT osc.learning_path_id AS path_id, osc.public_id, osc.path_name, osc.member_status,
         osc.course_id, osc.course_title, osc.course_order,
         ${pathCourseIsDoneSql({
-          recordedComplete: sql`osc.recorded_complete`,
+          recordedComplete: sql`osc.requirement_met`,
           hasNoRequiredItems: sql`osc.has_no_required_items`,
           isUnlocked: pathCourseIsUnlockedSql({
             sequentialUnlock: sql`osc.sequential_unlock`,

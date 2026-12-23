@@ -72,6 +72,7 @@ import {
 import {
   grantCourseAccess,
   listEnrollmentRulesByCohort,
+  lockCohortEnrollmentRules,
   removeEnrollmentRule,
   revokeCohortGrants
 } from '@cio/db/queries/learning-path';
@@ -442,22 +443,27 @@ export async function updateCohort(cohortId: string, data: TUpdateCohort) {
 
 export async function deleteCohort(cohortId: string) {
   try {
-    const rules = await listEnrollmentRulesByCohort(cohortId);
+    return await db.transaction(async (tx) => {
+      await lockCohortEnrollmentRules(cohortId, tx);
 
-    for (const rule of rules) {
-      await removeEnrollmentRule(rule.id);
-    }
+      const rules = await listEnrollmentRulesByCohort(cohortId, tx);
 
-    for (const rule of rules) {
-      await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId });
-    }
+      for (const rule of rules) {
+        await removeEnrollmentRule(rule.id, tx);
+      }
 
-    const deleted = await deleteCohortQuery(cohortId);
-    if (!deleted) {
-      throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
-    }
+      for (const rule of rules) {
+        await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId });
+      }
 
-    return deleted;
+      const deleted = await deleteCohortQuery(cohortId, tx);
+
+      if (!deleted) {
+        throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
+      }
+
+      return deleted;
+    });
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(

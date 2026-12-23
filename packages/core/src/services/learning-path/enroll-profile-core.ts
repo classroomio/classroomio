@@ -3,6 +3,7 @@ import {
   addMemberSource,
   enrollBulkMember,
   enrollMember,
+  enrollRuleMember,
   initializeMemberCourseProgress,
   listLearningPathCourses,
   ensureLearningPathCourseGrants,
@@ -77,6 +78,12 @@ export interface EnrollCoreInput {
  */
 export async function enrollProfileCore(
   path: EnrollCorePath,
+  input: EnrollCoreInput & { source: 'RULE' },
+  tx: DbOrTxClient,
+  assertCapacity: AssertStudentCapacity
+): Promise<TLearningPathMember | null>;
+export async function enrollProfileCore(
+  path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
   assertCapacity: AssertStudentCapacity
@@ -97,28 +104,22 @@ export async function enrollProfileCore(
 ): Promise<TLearningPathMember | null> {
   await lockLearningPathMemberSources(path.id, input.profileId, tx);
 
-  const member = options?.enqueuedAt
-    ? await enrollBulkMember(
-        {
-          learningPathId: path.id,
-          profileId: input.profileId,
-          email: input.email ?? null,
-          roleId: input.roleId,
-          status: 'NOT_STARTED'
-        },
-        options.enqueuedAt,
-        tx
-      )
-    : await enrollMember(
-        {
-          learningPathId: path.id,
-          profileId: input.profileId,
-          email: input.email ?? null,
-          roleId: input.roleId,
-          status: 'NOT_STARTED'
-        },
-        tx
-      );
+  const memberData = {
+    learningPathId: path.id,
+    profileId: input.profileId,
+    email: input.email ?? null,
+    roleId: input.roleId,
+    status: 'NOT_STARTED' as const
+  };
+  let member: TLearningPathMember | null;
+
+  if (options?.enqueuedAt) {
+    member = await enrollBulkMember(memberData, options.enqueuedAt, tx);
+  } else if (input.source === 'RULE') {
+    member = await enrollRuleMember(memberData, tx);
+  } else {
+    member = await enrollMember(memberData, tx);
+  }
 
   // A removal that landed after the bulk enqueue stands: report, don't resurrect.
   if (!member) {

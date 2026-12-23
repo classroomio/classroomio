@@ -109,6 +109,7 @@ export async function replaceLearningPathTagAssignments(
   const uniqueTagIds = [...new Set(tagIds)];
 
   const replace = async (tx: DbOrTxClient) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`learning-path-tags:${learningPathId}`}))`);
     await tx
       .delete(schema.learningPathTagAssignment)
       .where(eq(schema.learningPathTagAssignment.learningPathId, learningPathId));

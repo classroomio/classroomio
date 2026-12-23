@@ -948,10 +948,14 @@ export async function lockLearningPathStatusForAccept(
 export async function lockLearningPathStateForUpdate(
   learningPathId: string,
   dbClient: DbOrTxClient = db
-): Promise<{ isPrivate: boolean; isPublished: boolean } | null> {
+): Promise<{ isPrivate: boolean; isPublished: boolean; certificate: TLearningPath['certificate'] } | null> {
   try {
     const [row] = await dbClient
-      .select({ isPrivate: schema.learningPath.isPrivate, isPublished: schema.learningPath.isPublished })
+      .select({
+        isPrivate: schema.learningPath.isPrivate,
+        isPublished: schema.learningPath.isPublished,
+        certificate: schema.learningPath.certificate
+      })
       .from(schema.learningPath)
       .where(eq(schema.learningPath.id, learningPathId))
       .for('update')

@@ -1,13 +1,15 @@
 import { db } from '@cio/db/drizzle';
 import {
   countLiveMemberSources,
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   getLearningPathById,
   getMemberByPathAndProfile,
   getEnrollmentRule,
   listLiveEnrollmentRules,
   listRemovedEnrollmentRulesWithLiveSources,
   lockLearningPathMemberSources,
+  isRuleTargetProfile,
+  listRuleMemberProfileIdsMissingCompliance,
   listRuleMembers,
   listRuleMembersToRevoke,
   listRuleProfilesToEnroll,
@@ -95,7 +97,7 @@ async function enrollRuleTargets(
       try {
         const isFreshJoin = !(await getMemberByPathAndProfile(path.id, target.profileId));
 
-        await db.transaction((tx) =>
+        const member = await db.transaction((tx) =>
           enrollProfileCore(
             path,
             { profileId: target.profileId, email: target.email, roleId: ROLE.STUDENT, source: 'RULE', ruleId: rule.id },
@@ -103,6 +105,9 @@ async function enrollRuleTargets(
             assertBulkStudentCapacity
           )
         );
+
+        if (!member) return;
+
         enrolledProfileIds.push(target.profileId);
 
         if (isFreshJoin && rule.sendWelcomeEmail) {
@@ -133,26 +138,32 @@ async function enrollRuleTargets(
  */
 async function revokeRuleSources(
   rule: Pick<TLiveEnrollmentRule, 'id' | 'learningPathId'>,
-  members: Array<{ memberId: string; profileId: string }>
+  members: Array<{ memberId: string; profileId: string }>,
+  liveRule?: TLiveEnrollmentRule
 ): Promise<Pick<TEnrollmentRuleSyncResult, 'revoked' | 'removed' | 'failed'>> {
   const result = { revoked: 0, removed: 0, failed: 0 };
 
   for (const member of members) {
     try {
-      const removed = await db.transaction(async (tx) => {
+      const outcome = await db.transaction(async (tx) => {
         await lockLearningPathMemberSources(rule.learningPathId, member.profileId, tx);
+
+        if (liveRule && (await isRuleTargetProfile(liveRule, member.profileId, tx))) {
+          return { revoked: false, removed: false };
+        }
+
         await revokeRuleMemberSource(member.memberId, rule.id, tx);
 
-        if ((await countLiveMemberSources(member.memberId, tx)) > 0) return false;
+        if ((await countLiveMemberSources(member.memberId, tx)) > 0) return { revoked: true, removed: false };
 
         await removeMember(member.memberId, tx);
         await revokeLearningPathGrants(rule.learningPathId, member.profileId, tx);
 
-        return true;
+        return { revoked: true, removed: true };
       });
 
-      result.revoked += 1;
-      if (removed) result.removed += 1;
+      if (outcome.revoked) result.revoked += 1;
+      if (outcome.removed) result.removed += 1;
     } catch (error) {
       result.failed += 1;
       console.error('revokeRuleSources error', { ruleId: rule.id, memberId: member.memberId }, error);
@@ -178,16 +189,24 @@ export async function syncEnrollmentRule(rule: TLiveEnrollmentRule): Promise<TEn
   }
 
   const leavers = await listRuleMembersToRevoke(rule);
-  const revoked = await revokeRuleSources(rule, leavers);
+  const revoked = await revokeRuleSources(rule, leavers, rule);
+
+  let complianceFailed = false;
+
+  try {
+    const missingProfileIds = await listRuleMemberProfileIdsMissingCompliance(rule.id, path.id);
+    const complianceProfileIds = [...new Set([...enrolledProfileIds, ...missingProfileIds])];
+
+    if (complianceProfileIds.length > 0) {
+      const courseIds = await getLinkedCourseIdsInPath(path.id);
+      await ensureBulkComplianceRecords(courseIds, complianceProfileIds);
+    }
+  } catch (error) {
+    complianceFailed = true;
+    console.error('syncEnrollmentRule compliance error', { ruleId: rule.id }, error);
+  }
 
   if (enrolledProfileIds.length > 0) {
-    try {
-      const courseIds = await getCourseIdsInPath(path.id);
-      await ensureBulkComplianceRecords(courseIds, enrolledProfileIds);
-    } catch (error) {
-      console.error('syncEnrollmentRule compliance error', { ruleId: rule.id }, error);
-    }
-
     await syncLearningPathMembersProgress({ pathId: path.id, profileIds: enrolledProfileIds });
   }
 
@@ -195,7 +214,7 @@ export async function syncEnrollmentRule(rule: TLiveEnrollmentRule): Promise<TEn
     enrolled: enrolledProfileIds.length,
     revoked: revoked.revoked,
     removed: revoked.removed,
-    failed: enrollFailed + revoked.failed
+    failed: enrollFailed + revoked.failed + (complianceFailed ? 1 : 0)
   };
 }
 

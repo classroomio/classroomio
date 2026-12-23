@@ -1,6 +1,6 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { getCourseDurationInputs } from '@cio/db/queries/course';
-import { getCourseIdsInPath } from '@cio/db/queries/learning-path';
+import { getCourseIdsInPath, type TPathCourseScope } from '@cio/db/queries/learning-path';
 import { resolveCourseMinutes, resolvePathMinutes } from '@cio/utils/functions/learning-path-course-rules';
 
 /** Minutes to complete each course: the admin estimate, else the computed one. */
@@ -26,10 +26,11 @@ export interface TPathDuration {
 /** Time to complete each path, from its learner-visible courses. */
 export async function getPathDurations(
   paths: Array<{ id: string; durationMinutesOverride: number | null }>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  scope: TPathCourseScope = 'visible'
 ): Promise<Map<string, TPathDuration>> {
   const courseIdsByPath = new Map(
-    await Promise.all(paths.map(async (path) => [path.id, await getCourseIdsInPath(path.id, dbClient)] as const))
+    await Promise.all(paths.map(async (path) => [path.id, await getCourseIdsInPath(path.id, dbClient, scope)] as const))
   );
   const allCourseIds = [...new Set([...courseIdsByPath.values()].flat())];
   const courseMinutes = await getCourseMinutes(allCourseIds, dbClient);

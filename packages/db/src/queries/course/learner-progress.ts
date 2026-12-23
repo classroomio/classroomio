@@ -154,6 +154,38 @@ export function certificatePendingDeadlineSql(columns: {
 }
 
 /**
+ * Whether a course certificate is replaced by a learning-path certificate for the learner, as
+ * `pathCertificatesReplaceCourseCertificate` decides: no live grant from outside learning paths,
+ * at least one live grant on an active path, and every such path replaces course certificates and
+ * awards its own downloadable certificate. `profileId` is an id, or a column for queries over
+ * many learners.
+ */
+export function pathCertificatesReplaceCourseCertificateSql(courseId: SQL, profileId: string | SQL): SQL {
+  const livePathGrant = sql`EXISTS (
+    SELECT 1 FROM ${schema.courseEnrollmentGrant} replacing_grant
+    JOIN ${schema.learningPath} replacing_path ON replacing_path.id = replacing_grant.learning_path_id
+    WHERE replacing_grant.course_id = ${courseId}
+      AND replacing_grant.profile_id = ${profileId}
+      AND replacing_grant.source = 'LEARNING_PATH'
+      AND replacing_grant.revoked_at IS NULL
+      AND replacing_path.status = 'ACTIVE'
+  )`;
+  const nonReplacingPathGrant = sql`EXISTS (
+    SELECT 1 FROM ${schema.courseEnrollmentGrant} replacing_grant
+    JOIN ${schema.learningPath} replacing_path ON replacing_path.id = replacing_grant.learning_path_id
+    WHERE replacing_grant.course_id = ${courseId}
+      AND replacing_grant.profile_id = ${profileId}
+      AND replacing_grant.source = 'LEARNING_PATH'
+      AND replacing_grant.revoked_at IS NULL
+      AND replacing_path.status = 'ACTIVE'
+      AND NOT (COALESCE((replacing_path.certificate->>'replacesCourseCertificates')::boolean, false)
+        AND COALESCE((replacing_path.certificate->>'isDownloadable')::boolean, false))
+  )`;
+
+  return sql`(NOT ${hasLiveNonPathGrantSql(courseId, profileId)} AND ${livePathGrant} AND NOT ${nonReplacingPathGrant})`;
+}
+
+/**
  * Whether a learner can download a course's certificate now, by the rule of the course certificate
  * download guard: the plan includes certificates, the course allows downloads, the learner earned the
  * certificate before (`groupmember.certificate_earned_at`) or completed the course and has every
@@ -172,7 +204,8 @@ export function courseCertificateAvailableSql(columns: {
   return sql`(${columns.certificatesEnabled}
     AND ${columns.courseCertificate}->>'isDownloadable' = 'true'
     AND (${columns.memberCertificateEarnedAt} IS NOT NULL
-      OR (${columns.memberCompletedAt} IS NOT NULL AND ${columns.meetsRequirementsNow}))
+      OR (${columns.memberCompletedAt} IS NOT NULL AND ${columns.meetsRequirementsNow}
+        AND NOT ${pathCertificatesReplaceCourseCertificateSql(columns.courseId, columns.profileId)}))
     AND NOT COALESCE((
       SELECT cci.revoked_at IS NOT NULL
       FROM ${schema.courseCertificateIssue} cci

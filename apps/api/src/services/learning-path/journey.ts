@@ -112,7 +112,7 @@ function applyPathCourseStates(courses: TPathJourneyCourse[], states: TPathCours
     const isUnlocked = state.isUnlocked && !isPaused;
     let status: TPathJourneyCourse['status'] = isUnlocked ? 'NOT_STARTED' : 'LOCKED';
     if (state.isMet) status = 'COMPLETED';
-    else if (course.progress > 0 && course.lessonsTotal + course.exercisesTotal > 0) status = 'IN_PROGRESS';
+    else if (state.progressPercent > 0) status = 'IN_PROGRESS';
 
     return [
       {

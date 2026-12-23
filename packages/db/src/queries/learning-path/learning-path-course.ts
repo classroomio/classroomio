@@ -636,8 +636,12 @@ async function listPathCourseIds(
  * Ordered ids of the courses learners see in a path (`pathCourseIsActiveSql`).
  * Path progress, unlock order and completion require exactly these.
  */
-export async function getCourseIdsInPath(learningPathId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
-  return listPathCourseIds(learningPathId, 'visible', dbClient);
+export async function getCourseIdsInPath(
+  learningPathId: string,
+  dbClient: DbOrTxClient = db,
+  scope: TPathCourseScope = 'visible'
+): Promise<string[]> {
+  return listPathCourseIds(learningPathId, scope, dbClient);
 }
 
 /**

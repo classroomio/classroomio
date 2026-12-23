@@ -1,10 +1,12 @@
 import { AppError, ErrorCodes, throwAsInternal } from '@api/utils/errors';
+import { db } from '@cio/db/drizzle';
 import { getCohortById } from '@cio/db/queries/cohort';
 import {
   countMembersOnlyThroughRule,
   createEnrollmentRule,
   getEnrollmentRule,
   listEnrollmentRules,
+  lockCohortEnrollmentRules,
   removeEnrollmentRule
 } from '@cio/db/queries/learning-path';
 import { ROLE } from '@cio/utils/constants';
@@ -50,21 +52,40 @@ export async function addPathEnrollmentRuleService(
       throw new AppError('Only organization admins can enrol all learners', ErrorCodes.UNAUTHORIZED, 403);
     }
 
-    if (payload.cohortId) {
-      const cohort = await getCohortById(payload.cohortId);
+    const cohortId = payload.cohortId;
+    let rule: Awaited<ReturnType<typeof createEnrollmentRule>>;
 
-      if (!cohort || cohort.organizationId !== path.organizationId) {
-        throw new AppError('Cohort not found', ErrorCodes.NOT_FOUND, 404, 'cohortId');
-      }
+    if (cohortId) {
+      rule = await db.transaction(async (tx) => {
+        await lockCohortEnrollmentRules(cohortId, tx);
+
+        const cohort = await getCohortById(cohortId, tx);
+
+        if (!cohort || cohort.organizationId !== path.organizationId) {
+          throw new AppError('Cohort not found', ErrorCodes.NOT_FOUND, 404, 'cohortId');
+        }
+
+        const newRule = {
+          learningPathId: path.id,
+          kind: payload.kind,
+          cohortId,
+          sendWelcomeEmail: payload.sendWelcomeEmail ?? payload.kind === 'COHORT',
+          createdByProfileId: userId
+        };
+
+        return createEnrollmentRule(newRule, tx);
+      });
+    } else {
+      const newRule = {
+        learningPathId: path.id,
+        kind: payload.kind,
+        cohortId: null,
+        sendWelcomeEmail: payload.sendWelcomeEmail ?? payload.kind === 'COHORT',
+        createdByProfileId: userId
+      };
+
+      rule = await createEnrollmentRule(newRule);
     }
-
-    const rule = await createEnrollmentRule({
-      learningPathId: path.id,
-      kind: payload.kind,
-      cohortId: payload.cohortId ?? null,
-      sendWelcomeEmail: payload.sendWelcomeEmail ?? payload.kind === 'COHORT',
-      createdByProfileId: userId
-    });
 
     if (!rule) {
       throw new AppError(

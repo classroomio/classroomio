@@ -73,6 +73,7 @@ export async function listPathCourseReminderCandidates(
         AND lpm.removed_at IS NULL
         AND lpm.role_id = ${ROLE.STUDENT}
         AND lp.status = 'ACTIVE'
+        AND lp.is_published
         AND lp.paused_at IS NULL
         AND p.email IS NOT NULL
         AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}

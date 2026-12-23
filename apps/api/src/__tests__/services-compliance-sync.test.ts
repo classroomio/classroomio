@@ -41,6 +41,10 @@ vi.mock('@cio/db/drizzle', () => ({
   }
 }));
 
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: vi.fn().mockResolvedValue(false)
+}));
+
 vi.mock('@api/services/course/completion', () => ({
   evaluateCourseCertification: vi.fn(),
   buildCertificateWebhookInput: vi.fn()

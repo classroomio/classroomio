@@ -162,9 +162,9 @@ export async function getCohortTitlesByIds(cohortIds: string[]): Promise<Map<str
   }
 }
 
-export async function getCohortById(cohortId: string): Promise<TCohort | null> {
+export async function getCohortById(cohortId: string, dbClient: DbOrTxClient = db): Promise<TCohort | null> {
   try {
-    const [cohort] = await db.select().from(schema.cohort).where(eq(schema.cohort.id, cohortId)).limit(1);
+    const [cohort] = await dbClient.select().from(schema.cohort).where(eq(schema.cohort.id, cohortId)).limit(1);
     return cohort || null;
   } catch (error) {
     console.error('getCohortById error:', error);

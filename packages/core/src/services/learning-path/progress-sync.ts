@@ -386,10 +386,8 @@ type TCourseProgressRow = Pick<
   | 'startedAt'
   | 'unlockedAt'
   | 'dueAt'
-  | 'lastReminderKind'
-  | 'lastReminderSentAt'
-  | 'overdueReminderCount'
->;
+> &
+  Partial<Pick<TLearningPathMemberCourse, 'lastReminderKind' | 'lastReminderSentAt' | 'overdueReminderCount'>>;
 
 function sameInstant(left: string | null, right: string | null): boolean {
   if (!left || !right) return left === right;
@@ -423,13 +421,7 @@ function buildCourseProgressRow(
   const startedAt = state.progressPercent > 0 ? (cached?.startedAt ?? nowIso) : null;
   const unlockedAt = state.isUnlocked ? (cached?.unlockedAt ?? nowIso) : null;
   const dueChanged = !cached || !sameInstant(cached.dueAt, state.dueAt);
-  const reminderFields = dueChanged
-    ? reminderResetFor(state.dueAt, path.reminderDaysBefore, nowIso)
-    : {
-        lastReminderKind: cached.lastReminderKind,
-        lastReminderSentAt: cached.lastReminderSentAt,
-        overdueReminderCount: cached.overdueReminderCount
-      };
+  const reminderFields = dueChanged ? reminderResetFor(state.dueAt, path.reminderDaysBefore, nowIso) : {};
 
   return {
     status: state.status,

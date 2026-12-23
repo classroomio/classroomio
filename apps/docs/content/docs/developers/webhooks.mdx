@@ -487,7 +487,7 @@ A student completes a course, including after any certificate deadline has passe
 
 #### `course.certificate.issued`
 
-A certificate is earned. Sent right after `course.completed`, and only when certificates are enabled for the organization.
+A certificate is earned. Sent right after `course.completed`, and only when certificates are enabled for the organization. It is not sent when a learning path certificate replaces the course certificate for that learner; `course.completed` still goes out.
 
 ```json
 {

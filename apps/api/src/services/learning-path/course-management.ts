@@ -328,6 +328,7 @@ export async function updatePathCourseService(
   try {
     const path = await resolveLearningPath(pathId);
     await assertCanManageLearningPath(path, userId, orgRoles);
+    await assertLearningPathsEnabled(path.organizationId);
 
     const slot = await getLearningPathCourseSlot(path.id, courseId);
     if (!slot) {

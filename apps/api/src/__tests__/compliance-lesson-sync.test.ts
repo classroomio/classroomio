@@ -57,6 +57,10 @@ vi.mock('@cio/db/drizzle', () => ({
   }
 }));
 
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: vi.fn().mockResolvedValue(false)
+}));
+
 import { getCourseById } from '@cio/db/queries/course';
 import { getProfileByGroupMemberId } from '@cio/db/queries/course/people';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group/group';
@@ -68,6 +72,9 @@ import {
 } from '@cio/db/queries/course/compliance';
 import { db } from '@cio/db/drizzle';
 import { syncComplianceProgressForMember, syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
+import { pathCertificatesReplaceCourseCertificate } from '@cio/db/queries/learning-path';
+import { getCourseCertificationRow } from '@cio/db/queries/course/course';
+import { emitWebhookEvent } from '@cio/core/services/webhook/emit';
 
 function buildComplianceCourse() {
   return {
@@ -137,6 +144,33 @@ describe('syncComplianceProgressForMember', () => {
     expect(evaluateCourseCertification).toHaveBeenCalledWith('course-1', 'profile-1');
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ status: 'compliant', completed: true });
+  });
+
+  it('records compliance without a course certificate when a path replaces it', async () => {
+    vi.mocked(pathCertificatesReplaceCourseCertificate).mockResolvedValue(true);
+    vi.mocked(getCourseById).mockResolvedValue([
+      {
+        ...buildComplianceCourse(),
+        certificate: { deadline: '2027-12-31T23:59:00.000Z', isDownloadable: true }
+      }
+    ] as never);
+    vi.mocked(getCourseCertificationRow).mockResolvedValue({ orgId: 'org-1' } as never);
+    vi.mocked(evaluateCourseCertification).mockResolvedValue({
+      eligibleForCertificate: false,
+      hasCompletedAllContent: true,
+      blockers: []
+    } as never);
+
+    const result = await syncComplianceProgressForMember('course-1', 'profile-1', 'lesson');
+
+    expect(result).toMatchObject({ status: 'compliant', completed: true });
+    expect(updateCourseCompletionRecord).toHaveBeenCalledWith(
+      'record-1',
+      expect.objectContaining({ status: 'compliant' }),
+      expect.anything()
+    );
+    expect(createCourseCertificateIssue).not.toHaveBeenCalled();
+    expect(emitWebhookEvent).not.toHaveBeenCalledWith('org-1', 'course.certificate.issued', expect.anything());
   });
 
   it('stays in progress when certification is not yet eligible', async () => {

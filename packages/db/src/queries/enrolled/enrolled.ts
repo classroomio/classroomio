@@ -137,6 +137,10 @@ function feedRowIsCompleteSql(): SQL {
  * journey's rules (`pathCourseIsDoneSql`), like the completion cache.
  */
 function enrolledFeedSql(orgId: string, profileId: string): SQL {
+  const requirementMetSql = sql`(CASE WHEN pcp.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+    THEN pcp.cached_completed_at IS NOT NULL
+    ELSE COALESCE(pcp.recorded_complete, false) OR pcp.cached_completed_at IS NOT NULL END)`;
+
   return sql`
     WITH member_paths AS (
       SELECT lpm.id AS member_id, lpm.learning_path_id, lp.name, lpm.enrolled_at, lpm.completed_at,
@@ -152,7 +156,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
     ),
     path_courses AS (
       SELECT mp.learning_path_id, mp.member_id, mp.sequential_unlock, lpc.id AS path_course_id, lpc.course_id,
-        lpc."order", lpc.added_at, c.title
+        lpc."order", lpc.added_at, c.title, lpc.requirement
       FROM member_paths mp
       JOIN ${schema.learningPathCourse} lpc ON lpc.learning_path_id = mp.learning_path_id
       JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
@@ -168,6 +172,16 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         AND ${grantOpensCourseSql(sql`ceg`)}
         AND ${courseOpensForMemberSql(profileId, sql`c`)}
         AND NOT EXISTS (SELECT 1 FROM path_courses pc WHERE pc.course_id = ceg.course_id)
+        AND NOT (
+          ceg.source = 'LEARNING_PATH' AND ceg.learning_path_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM ${schema.learningPathCourse} hidden_link
+            WHERE hidden_link.learning_path_id = ceg.learning_path_id
+              AND hidden_link.course_id = ceg.course_id
+              AND hidden_link.removed_at IS NULL
+              AND NOT hidden_link.is_active
+          )
+        )
       GROUP BY ceg.course_id
     ),
     tracked_courses AS (
@@ -189,19 +203,24 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
           exercisesTotal: sql`cp.exercises_total`,
           activitiesTotal: sql`cp.activities_total`
         })} AS has_no_required_items,
-        ${hasLiveNonPathGrantSql(sql`pc.course_id`, profileId)} AS has_non_path_grant
+        ${hasLiveNonPathGrantSql(sql`pc.course_id`, profileId)} AS has_non_path_grant,
+        pc.requirement,
+        lpmc.completed_at AS cached_completed_at
       FROM path_courses pc
       JOIN course_progress cp ON cp.course_id = pc.course_id
       JOIN ${schema.course} pc_course ON pc_course.id = pc.course_id
       LEFT JOIN ${schema.groupmember} pc_member
         ON pc_member.group_id = pc_course.group_id AND pc_member.profile_id = ${profileId}
       LEFT JOIN latest_compliance pc_compliance ON pc_compliance.course_id = pc.course_id
+      LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+        ON lpmc.learning_path_member_id = pc.member_id AND lpmc.learning_path_course_id = pc.path_course_id
     ),
     path_course_order AS (
       SELECT pcp.*,
+        ${requirementMetSql} AS requirement_met,
         ${previousPathCoursesClearSql({
           clears: pathCourseClearsOrderSql({
-            recordedComplete: sql`pcp.recorded_complete`,
+            recordedComplete: requirementMetSql,
             hasNoRequiredItems: sql`pcp.has_no_required_items`
           }),
           partitionBy: sql`pcp.learning_path_id`,
@@ -212,7 +231,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
     path_course_states AS (
       SELECT pco.learning_path_id, pco.course_id,
         ${pathCourseIsDoneSql({
-          recordedComplete: sql`pco.recorded_complete`,
+          recordedComplete: sql`pco.requirement_met`,
           hasNoRequiredItems: sql`pco.has_no_required_items`,
           isUnlocked: pathCourseIsUnlockedSql({
             sequentialUnlock: sql`pco.sequential_unlock`,

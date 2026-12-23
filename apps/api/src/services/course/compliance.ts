@@ -42,6 +42,7 @@ import { buildCertificateWebhookInput, evaluateCourseCertification } from './com
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
 import { verifyCodeExists } from '@cio/db/queries/certificate/certificate';
 import { generateVerifyCode } from '@cio/utils/certificate/verify-code';
+import { pathCertificatesReplaceCourseCertificate } from '@cio/db/queries/learning-path';
 
 export type ComplianceSyncSource = 'submission' | 'lesson' | 'activity';
 
@@ -169,8 +170,10 @@ async function emitComplianceCompletionWebhookEvents(params: {
     status: string;
     verifyCode: string | null;
   } | null;
+  certificateReplaced: boolean;
 }) {
-  const { courseId, groupMemberId, profileId, record, certificateIssue, completedAt, validUntil } = params;
+  const { courseId, groupMemberId, profileId, record, certificateIssue, completedAt, validUntil, certificateReplaced } =
+    params;
 
   await emitComplianceStatusChanged(
     { ...record, validUntil },
@@ -187,6 +190,8 @@ async function emitComplianceCompletionWebhookEvents(params: {
     profileId,
     completedAt
   });
+
+  if (certificateReplaced) return;
 
   const certificatesEnabled = await orgHasCertificatesEnabled(courseRow.orgId);
 
@@ -601,6 +606,7 @@ export async function syncComplianceProgressForMember(
   const finalScore = completionSnapshot.score ?? latestRecord.score;
   const finalAttempts = completionSnapshot.attempts ?? latestRecord.attempts;
   const finalStartedAt = latestRecord.startedAt ?? completedAt;
+  const replacedByPath = await pathCertificatesReplaceCourseCertificate(courseId, profileId);
 
   const certificateIssue = await db.transaction(async (tx) => {
     const compliantUpdate: {
@@ -626,7 +632,7 @@ export async function syncComplianceProgressForMember(
 
     await updateCourseCompletionRecord(latestRecord.id, compliantUpdate, tx);
 
-    if (!course.certificate?.isDownloadable) return null;
+    if (!course.certificate?.isDownloadable || replacedByPath) return null;
 
     let verifyCode: string | null = null;
     const organizationId = await getCourseOrganizationId(courseId, tx);
@@ -665,7 +671,8 @@ export async function syncComplianceProgressForMember(
     previousStatus: latestRecord.status,
     completedAt,
     validUntil,
-    certificateIssue
+    certificateIssue,
+    certificateReplaced: replacedByPath
   });
 
   return {

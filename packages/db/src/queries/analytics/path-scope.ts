@@ -26,6 +26,7 @@ export function pathCourseSql(scope: AnalyticsScopeRef): SQL {
       lpc.course_id,
       lpc."order" AS path_order,
       lpc.added_at AS path_added_at,
+      lpc.requirement AS path_requirement,
       lp.sequential_unlock
     FROM learning_path_course lpc
     JOIN learning_path lp ON lp.id = lpc.learning_path_id AND lp.organization_id = ${scope.orgId}
@@ -93,7 +94,11 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     hasNonPathGrant: sql`ordered.has_non_path_grant`,
     recordedComplete
   });
-  const isDone = sql`(${pathCourseIsDoneSql({ recordedComplete, hasNoRequiredItems, isUnlocked })} OR ${sql`ordered.cached_completed_at`} IS NOT NULL)`;
+  const isDone = pathCourseIsDoneSql({
+    recordedComplete: sql`ordered.requirement_met`,
+    hasNoRequiredItems,
+    isUnlocked
+  });
   const reachedAt = pathCourseReachedAtSql(
     ordered,
     { clear: sql`ordered.previous_clear`, completedAt: sql`ordered.previous_completed_at` },
@@ -115,15 +120,15 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     },
     { held: heldNonPathGrantAtPeriodStart, grantedAt: sql`ordered.non_path_granted_at_period_start` }
   );
-  const isDoneAtPeriodStart = sql`(${pathCourseIsDoneSql({
-    recordedComplete: recordedCompleteAtPeriodStart,
+  const isDoneAtPeriodStart = pathCourseIsDoneSql({
+    recordedComplete: sql`ordered.requirement_met_at_period_start`,
     hasNoRequiredItems,
     isUnlocked: sql`(${isUnlockedAtPeriodStart} AND reached.reached_at_period_start < ${periodStart})`
-  })} OR ${sql`ordered.cached_completed_at`} < ${periodStart})`;
+  });
   const pathOrder = sql`state.path_order, state.path_added_at, state.course_id`;
   const previousCoursesWindow = sql`PARTITION BY state.profile_id ORDER BY ${pathOrder} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING`;
   const clearsOrder = pathCourseClearsOrderSql({
-    recordedComplete: sql`(state.recorded_complete OR state.cached_completed_at IS NOT NULL)`,
+    recordedComplete: sql`state.requirement_met`,
     hasNoRequiredItems: sql`state.has_no_required_items`
   });
   const previousClear = previousPathCoursesClearSql({
@@ -132,7 +137,7 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     orderBy: pathOrder
   });
   const clearsOrderAtPeriodStart = pathCourseClearsOrderSql({
-    recordedComplete: sql`COALESCE(state.recorded_complete_at_period_start, false)`,
+    recordedComplete: sql`state.requirement_met_at_period_start`,
     hasNoRequiredItems: sql`state.has_no_required_items`
   });
   const previousClearAtPeriodStart = previousPathCoursesClearSql({
@@ -158,6 +163,12 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
     exercisesTotal: sql`pct.exercises_total`,
     activitiesTotal: sql`pct.activities_total`
   });
+  const requirementMetSql = sql`(CASE WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+    THEN lpmc.completed_at IS NOT NULL
+    ELSE ${recordedCompleteSql} OR lpmc.completed_at IS NOT NULL END)`;
+  const requirementMetAtPeriodStartSql = sql`(CASE WHEN pc.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+    THEN COALESCE(lpmc.completed_at < ${periodStart}, false)
+    ELSE COALESCE(${recordedCompleteAtPeriodStartSql}, false) OR COALESCE(lpmc.completed_at < ${periodStart}, false) END)`;
   const hasNonPathGrantSql = hasLiveNonPathGrantSql(sql`pc.course_id`, sql`pm.profile_id`);
   const nonPathGrantedAtSql = liveNonPathGrantedAtSql(sql`pc.course_id`, sql`pm.profile_id`);
   const nonPathGrantedAtPeriodStartSql = nonPathGrantedAtAsOfSql(sql`pc.course_id`, sql`pm.profile_id`, periodStart);
@@ -207,6 +218,9 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
         END
           AS recorded_completed_at_period_start,
         lpmc.completed_at AS cached_completed_at,
+        pc.path_requirement,
+        ${requirementMetSql} AS requirement_met,
+        ${requirementMetAtPeriodStartSql} AS requirement_met_at_period_start,
         lpmc.unlocked_at AS cached_unlocked_at,
         ${hasNoRequiredItemsSql} AS has_no_required_items,
         ${hasNonPathGrantSql} AS has_non_path_grant,
@@ -240,9 +254,14 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
       SELECT
         state.*,
         ${previousClear} AS previous_clear,
-        MAX(state.recorded_completed_at) OVER (${previousCoursesWindow}) AS previous_completed_at,
+        MAX(CASE WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+          THEN state.cached_completed_at ELSE state.recorded_completed_at END) OVER (${previousCoursesWindow})
+          AS previous_completed_at,
         ${previousClearAtPeriodStart} AS previous_clear_at_period_start,
-        MAX(state.recorded_completed_at_period_start) OVER (${previousCoursesWindow}) AS previous_completed_at_period_start
+        MAX(CASE WHEN state.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+          THEN (CASE WHEN state.cached_completed_at < ${periodStart} THEN state.cached_completed_at END)
+          ELSE state.recorded_completed_at_period_start END) OVER (${previousCoursesWindow})
+          AS previous_completed_at_period_start
       FROM path_member_course_state state
     ),
     path_member_course AS (
@@ -251,7 +270,8 @@ export function pathMemberCtes(scope: AnalyticsScopeRef, periodStart: SQL): SQL 
         ordered.course_id,
         done.is_done,
         CASE WHEN done.is_done THEN COALESCE(
-          ordered.recorded_completed_at,
+          CASE WHEN ordered.path_requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+            THEN ordered.cached_completed_at ELSE ordered.recorded_completed_at END,
           CASE WHEN ordered.has_no_required_items THEN reached.reached_at END,
           ordered.cached_completed_at
         ) END AS done_at,
