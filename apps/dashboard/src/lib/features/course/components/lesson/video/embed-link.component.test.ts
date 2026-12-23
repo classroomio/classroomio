@@ -80,24 +80,40 @@ describe('EmbedLink', () => {
     expect(addExternalVideosToLesson).toHaveBeenCalledWith({
       links: [VIDEO_URL],
       type: 'generic',
-      lessonId: 'lesson-1'
+      lessonId: 'lesson-1',
+      existingVideos: []
     });
   });
 
-  it('does not check a link the lesson already has, so it cannot block the new ones', async () => {
-    const attachedUrl = 'https://cdn.example.com/removed.mp4';
-    lessonApi.lesson.videos = [{ type: 'generic', link: attachedUrl }];
-    const { probe } = await submitLink(`${attachedUrl}, ${VIDEO_URL}`);
+  it('checks and adds an http link as https', async () => {
+    const { probe } = await submitLink(VIDEO_URL.replace('https:', 'http:'));
 
     expect(probe.src).toBe(VIDEO_URL);
 
     probe.dispatchEvent(new Event('loadedmetadata'));
 
     await waitFor(() =>
+      expect(addExternalVideosToLesson).toHaveBeenCalledWith(expect.objectContaining({ links: [VIDEO_URL] }))
+    );
+  });
+
+  it('does not check a link the lesson already has, so it cannot block the new ones', async () => {
+    const attachedUrl = 'https://cdn.example.com/removed.mp4';
+    const attachedVideos = [{ type: 'generic', link: attachedUrl }];
+    lessonApi.lesson.videos = attachedVideos;
+    const { probe } = await submitLink(`${attachedUrl}, ${VIDEO_URL}`);
+
+    expect(probe.src).toBe(VIDEO_URL);
+
+    lessonApi.lesson.videos = [];
+    probe.dispatchEvent(new Event('loadedmetadata'));
+
+    await waitFor(() =>
       expect(addExternalVideosToLesson).toHaveBeenCalledWith({
         links: [attachedUrl, VIDEO_URL],
         type: 'generic',
-        lessonId: 'lesson-1'
+        lessonId: 'lesson-1',
+        existingVideos: attachedVideos
       })
     );
   });

@@ -68,11 +68,8 @@
     const { signal } = linkCheck;
 
     try {
-      const { uniqueLinks } = filterDuplicateVideoLinks(
-        dedupedValidLinks,
-        'generic',
-        getExistingLessonVideos(lessonId)
-      );
+      const existingVideos = getExistingLessonVideos(lessonId);
+      const { uniqueLinks } = filterDuplicateVideoLinks(dedupedValidLinks, 'generic', existingVideos);
       const unplayableLinks = await findUnplayableVideoLinks(uniqueLinks, (url) => probeVideoUrl(url, { signal }));
       if (signal.aborted) return;
 
@@ -87,7 +84,8 @@
       const addedCount = await addExternalVideosToLesson({
         links: dedupedValidLinks,
         type: 'generic',
-        lessonId
+        lessonId,
+        existingVideos
       });
 
       genericLinks = '';

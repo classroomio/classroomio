@@ -19,9 +19,11 @@
     /** The videos go to a picker that captured them (see `captureLessonVideoPicks`), not to a lesson. */
     picking?: boolean;
     onClose?: () => void;
+    /** Called when a link is saved to the media library, which can be after the dialog has closed. */
+    onLinkSaved?: () => void;
   }
 
-  let { lessonId = '', single = false, picking = false, onClose = () => {} }: Props = $props();
+  let { lessonId = '', single = false, picking = false, onClose = () => {}, onLinkSaved = () => {} }: Props = $props();
 
   const hasTarget = $derived(Boolean(lessonId) || picking);
   const tabs = $derived(
@@ -32,6 +34,7 @@
   function handleLinkAdded() {
     snackbar.success('snackbar.media_manager.video_added');
     $lessonVideoUpload.isModalOpen = false;
+    onLinkSaved();
   }
 
   const onLinkAdded = $derived(hasTarget ? undefined : handleLinkAdded);

@@ -11,7 +11,7 @@ import {
 } from '@cio/utils';
 import { lessonApi } from '$features/course/api';
 import { libraryAssetCache } from '$features/media/api/library-asset-cache.svelte';
-import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
+import { holdLessonVideoPicks, isCapturingVideoPicks } from '../media-picks';
 import { mediaApi } from '$features/media/api';
 import { snackbar } from '$features/ui/snackbar/store';
 import type { LessonVideoType } from '$features/course/utils/types';
@@ -359,6 +359,8 @@ export interface AddExternalVideosToLessonOptions {
   type: 'youtube' | 'vimeo' | 'generic';
   lessonId?: string;
   fallbackTitle?: string;
+  /** The videos to compare the links with. Defaults to the open lesson's when the call is made. */
+  existingVideos?: LessonVideo[];
 }
 
 /**
@@ -379,7 +381,7 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
     return 0;
   }
 
-  const existingVideos = getExistingLessonVideos(lessonId);
+  const existingVideos = options.existingVideos ?? getExistingLessonVideos(lessonId);
   const { uniqueLinks, duplicateLinks } = filterDuplicateVideoLinks(links, type, existingVideos);
 
   if (uniqueLinks.length === 0) {
@@ -393,6 +395,7 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
   }
 
   const existingCount = existingVideos.length;
+  const addPickedVideos = holdLessonVideoPicks();
   const results = await Promise.allSettled(
     uniqueLinks.map((link, index) =>
       createExternalLessonVideo({
@@ -411,7 +414,7 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
   const failedCount = results.length - newVideos.length;
 
   if (newVideos.length > 0 && (lessonId || isCapturingVideoPicks())) {
-    addLessonVideos(newVideos);
+    addPickedVideos(newVideos);
   }
 
   if (failedCount > 0) {
