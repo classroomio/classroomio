@@ -1,0 +1,239 @@
+html {
+  scroll-behavior: auto;
+}
+body.xmas {
+  margin: 0;
+  background: var(--scene, #051c66);
+  font-family: Geist, sans-serif;
+  overflow-x: hidden;
+}
+.xmas canvas,
+.xmas .abs {
+  position: absolute;
+}
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 900;
+  height: 38px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #0e0f13;
+  color: #fff;
+  font-size: 13px;
+}
+.bar button {
+  color: #b9bcc6;
+  background: none;
+  border: 0;
+  font: inherit;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bar button:hover {
+  color: #fff;
+}
+.bar button {
+  margin-left: auto;
+  color: #fff;
+}
+.bar :focus-visible {
+  outline: 2px solid #7da2ff;
+}
+.track {
+  position: relative;
+  height: 420vh;
+}
+.stick {
+  position: sticky;
+  top: 38px;
+  height: calc(100vh - 38px);
+  overflow: hidden;
+  background: var(--scene-bg, var(--scene));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.world {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1440px;
+  height: 900px;
+  margin-left: -720px;
+  transform-origin: 50% 100%;
+  color: #fff;
+  visibility: hidden;
+}
+.world.ready {
+  visibility: visible;
+}
+.scene-unwrap {
+  --scene: #0542cc;
+}
+.world img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+  max-width: none;
+}
+.xn {
+  position: absolute;
+  z-index: 700;
+  left: 56px;
+  right: 56px;
+  top: 20px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--nav, #fff);
+  transition: color 0.3s;
+}
+.xn .mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  margin-right: 18px;
+}
+.xn .gap {
+  flex: 1;
+}
+.xb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1.5px solid currentColor;
+  color: inherit;
+  text-decoration: none;
+}
+.xb.solid {
+  background: var(--btn, #fff);
+  color: var(--btn-text, #0542cc);
+  border-color: transparent;
+}
+.xn .xb {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.xn .xb + .xb {
+  margin-left: -16px;
+}
+.xb:focus-visible {
+  outline: 3px solid #7da2ff;
+  outline-offset: 3px;
+}
+.ctas-x {
+  display: flex;
+  gap: 12px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1180px;
+  height: 760px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.dash .db {
+  --shell: 1;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.dash * {
+  animation: none !important;
+  transition: none !important;
+}
+.dash .ln {
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
+}
+.dash .bars i {
+  transform: none !important;
+  opacity: 1 !important;
+}
+.dash .tip,
+.dash .pc-badge,
+.dash .hover-line {
+  display: none !important;
+}
+.dash.shell {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 70px #0006;
+}
+.dash.shell .kpi > *,
+.dash.shell .chart > * {
+  visibility: hidden;
+}
+.dash.shell .kpi,
+.dash.shell .chart {
+  background: #edf2ff !important;
+  border: 1.5px dashed #9db8ff !important;
+}
+.dash.fly .db,
+.dash.fly .db * {
+  visibility: hidden;
+  overflow: visible;
+}
+.dash.fly .kpi,
+.dash.fly .kpi *,
+.dash.fly .chart,
+.dash.fly .chart * {
+  visibility: visible;
+}
+.dash.fly .kpi,
+.dash.fly .chart {
+  background: #fff !important;
+  box-shadow: 0 16px 36px rgb(0 0 0 / var(--lift, 0.3));
+  will-change: transform;
+}
+.man {
+  position: relative;
+  will-change: transform;
+}
+.man img {
+  width: 100%;
+  display: block;
+}
+.after {
+  padding: 90px 24px;
+  text-align: center;
+  background: #fff;
+  color: #5b5e67;
+  font-size: 17px;
+  position: relative;
+}
+@media (max-width: 900px) {
+  .xn .lnk,
+  .xn .plain {
+    display: none;
+  }
+}
+.dash .lines {
+  clip-path: none !important;
+}
