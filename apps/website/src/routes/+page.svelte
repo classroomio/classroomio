@@ -17,8 +17,7 @@
   const DASHBOARD_WIDTH = 1180;
   const DASHBOARD_HEIGHT = 760;
 
-  /** @type {import('$lib/components/homepage/christmas-season').ChristmasLayout | null} */
-  let christmasLayout = null;
+  let christmasLayout = '';
 
   /** Starts downloading the script without running it. Resolves to whether the download succeeded. */
   function preloadScript(src) {
@@ -89,7 +88,7 @@
     };
 
     const stopChristmasLayout = watchChristmasLayout((layout) => {
-      christmasLayout = layout;
+      christmasLayout = layout ?? '';
     });
 
     document.documentElement.classList.add('js');
