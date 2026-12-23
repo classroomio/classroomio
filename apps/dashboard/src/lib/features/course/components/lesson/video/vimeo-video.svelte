@@ -17,14 +17,13 @@
       throw new Error($t('course.navItem.lessons.materials.tabs.video.add_video.single_link_only'));
     }
 
-    const addedCount = await addExternalVideosToLesson({
+    await addExternalVideosToLesson({
       links: validLinks,
       type: 'vimeo',
       lessonId,
-      fallbackTitle: 'Vimeo'
+      fallbackTitle: 'Vimeo',
+      onAdded
     });
-
-    if (addedCount > 0) onAdded();
   }
 </script>
 

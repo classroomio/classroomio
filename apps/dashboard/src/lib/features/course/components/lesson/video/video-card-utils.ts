@@ -255,17 +255,15 @@ export function resolveWatchEnforcedAssetIds(
 export interface CreateExternalLessonVideoOptions {
   link: string;
   type?: 'vimeo' | 'youtube' | 'generic';
-  lessonId?: string;
-  position: number;
   fallbackTitle?: string;
 }
 
 /**
- * Shared helper that resolves video metadata (oEmbed/API), creates the asset,
- * attaches it to the lesson target, and shapes the returned LessonVideo object.
+ * Shared helper that resolves video metadata (oEmbed/API), creates the library asset,
+ * and shapes the returned LessonVideo object. Saving a block that plays the video records the lesson's use of the asset.
  */
 export async function createExternalLessonVideo(options: CreateExternalLessonVideoOptions): Promise<LessonVideo> {
-  const { link, lessonId, position, fallbackTitle } = options;
+  const { link, fallbackTitle } = options;
   const createdAt = new Date().toISOString();
   const isVimeo = options.type === 'vimeo' || isVimeoUrl(link);
   const isYoutube = options.type === 'youtube' || isYoutubeUrl(link);
@@ -320,35 +318,15 @@ export async function createExternalLessonVideo(options: CreateExternalLessonVid
     metadata: videoMetadata
   };
 
-  let assetId: string | undefined;
-
-  if (lessonId) {
-    const createdAndAttached = await mediaApi.createAndAttachAsset(assetPayload, {
-      targetType: 'lesson',
-      targetId: lessonId,
-      slotType: 'lesson_video',
-      position
-    });
-
-    if (!createdAndAttached?.asset) {
-      throw new Error('Failed to create and attach external video asset');
-    }
-
-    assetId = createdAndAttached.asset.id;
-  } else {
-    const asset = await mediaApi.createAsset(assetPayload);
-
-    if (!asset) {
-      throw new Error('Failed to create external video asset');
-    }
-
-    assetId = asset.id;
+  const asset = await mediaApi.createAsset(assetPayload);
+  if (!asset) {
+    throw new Error('Failed to create external video asset');
   }
 
   return {
     type: videoType as LessonVideoType,
     link: sourceUrl,
-    assetId,
+    assetId: asset.id,
     fileName: resolvedTitle,
     metadata: videoMetadata
   };
@@ -359,8 +337,10 @@ export interface AddExternalVideosToLessonOptions {
   type: 'youtube' | 'vimeo' | 'generic';
   lessonId?: string;
   fallbackTitle?: string;
-  /** The videos to compare the links with. Defaults to the open lesson's when the call is made. */
-  existingVideos?: LessonVideo[];
+  /** Links already known to be in the lesson. They are reported as duplicates and never added. */
+  duplicateLinks?: string[];
+  /** Called once at least one link is saved to the library, even when the dialog has closed since. */
+  onAdded?: () => void;
 }
 
 /**
@@ -371,41 +351,30 @@ export function getExistingLessonVideos(lessonId?: string): LessonVideo[] {
 }
 
 /**
- * Shared helper that filters duplicates, notifies the user via snackbar,
- * creates and attaches external videos, and updates lesson state.
- * Returns the count of newly added videos.
+ * Shared helper that filters duplicates, saves the new links to the media library, and gives the videos to the picker
+ * or lesson that asked for them. The user is told through a snackbar about skipped, failed and undelivered links.
  */
-export async function addExternalVideosToLesson(options: AddExternalVideosToLessonOptions): Promise<number> {
-  const { links, type, lessonId, fallbackTitle } = options;
-  if (links.length === 0 || (lessonId && !lessonApi.lesson)) {
-    return 0;
-  }
+export async function addExternalVideosToLesson(options: AddExternalVideosToLessonOptions): Promise<void> {
+  const { links, type, lessonId, fallbackTitle, duplicateLinks: knownDuplicateLinks = [], onAdded } = options;
+  const submittedCount = links.length + knownDuplicateLinks.length;
+  if (submittedCount === 0 || (lessonId && !lessonApi.lesson)) return;
 
-  const existingVideos = options.existingVideos ?? getExistingLessonVideos(lessonId);
-  const { uniqueLinks, duplicateLinks } = filterDuplicateVideoLinks(links, type, existingVideos);
+  const { uniqueLinks } = filterDuplicateVideoLinks(links, type, getExistingLessonVideos(lessonId));
 
   if (uniqueLinks.length === 0) {
     snackbar.error('course.navItem.lessons.materials.tabs.video.add_video.duplicate_video_error');
 
-    return 0;
+    return;
   }
 
-  if (duplicateLinks.length > 0) {
+  if (uniqueLinks.length < submittedCount) {
     snackbar.info('course.navItem.lessons.materials.tabs.video.add_video.duplicates_skipped');
   }
 
-  const existingCount = existingVideos.length;
+  const hasTarget = Boolean(lessonId) || isCapturingVideoPicks();
   const addPickedVideos = holdLessonVideoPicks();
   const results = await Promise.allSettled(
-    uniqueLinks.map((link, index) =>
-      createExternalLessonVideo({
-        link,
-        type,
-        lessonId,
-        position: existingCount + index,
-        fallbackTitle
-      })
-    )
+    uniqueLinks.map((link) => createExternalLessonVideo({ link, type, fallbackTitle }))
   );
 
   const newVideos = results
@@ -413,8 +382,11 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
     .map((result) => result.value);
   const failedCount = results.length - newVideos.length;
 
-  if (newVideos.length > 0 && (lessonId || isCapturingVideoPicks())) {
-    addPickedVideos(newVideos);
+  if (newVideos.length > 0) {
+    const isDelivered = !hasTarget || addPickedVideos(newVideos);
+    if (!isDelivered) snackbar.success('snackbar.media_manager.video_added');
+
+    onAdded?.();
   }
 
   if (failedCount > 0) {
@@ -424,8 +396,6 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
       snackbar.error('course.navItem.lessons.materials.tabs.video.add_video.some_videos_failed');
     }
   }
-
-  return newVideos.length;
 }
 
 /**

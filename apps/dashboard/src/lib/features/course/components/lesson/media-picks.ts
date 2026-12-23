@@ -50,13 +50,17 @@ export function addLessonVideos(videos: LessonVideo[]): void {
 
 /**
  * Remembers where picked videos go now, for videos that are still being saved.
- * @returns a function that adds the videos there, or drops them when that picker has closed in the meantime.
+ * @returns a function that adds the videos there and returns true, or returns false when that picker has closed since.
  */
-export function holdLessonVideoPicks(): (videos: LessonVideo[]) => void {
+export function holdLessonVideoPicks(): (videos: LessonVideo[]) => boolean {
   const handler = videoHandler;
 
   return (videos) => {
-    if (videoHandler === handler) addLessonVideos(videos);
+    if (videoHandler !== handler) return false;
+
+    addLessonVideos(videos);
+
+    return true;
   };
 }
 

@@ -68,8 +68,11 @@
     const { signal } = linkCheck;
 
     try {
-      const existingVideos = getExistingLessonVideos(lessonId);
-      const { uniqueLinks } = filterDuplicateVideoLinks(dedupedValidLinks, 'generic', existingVideos);
+      const { uniqueLinks, duplicateLinks } = filterDuplicateVideoLinks(
+        dedupedValidLinks,
+        'generic',
+        getExistingLessonVideos(lessonId)
+      );
       const unplayableLinks = await findUnplayableVideoLinks(uniqueLinks, (url) => probeVideoUrl(url, { signal }));
       if (signal.aborted) return;
 
@@ -81,16 +84,16 @@
         return;
       }
 
-      const addedCount = await addExternalVideosToLesson({
-        links: dedupedValidLinks,
+      await addExternalVideosToLesson({
+        links: uniqueLinks,
+        duplicateLinks,
         type: 'generic',
         lessonId,
-        existingVideos
+        onAdded
       });
 
       genericLinks = '';
       error = '';
-      if (addedCount > 0) onAdded();
     } catch (err) {
       error = typeof err === 'string' ? err : (err as Error)?.message || 'Failed to add video';
     } finally {

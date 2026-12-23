@@ -59,4 +59,18 @@ describe('UploadMediaActions', () => {
 
     expect(onUploaded).toHaveBeenCalledTimes(2);
   });
+
+  it('waits for the reopened dialog to close before refreshing for an older save', async () => {
+    const onUploaded = vi.fn();
+    render(UploadMediaActions, { props: { onUploaded } });
+    await setDialogOpen(true);
+    await setDialogOpen(false);
+    await setDialogOpen(true);
+
+    modal.onLinkSaved();
+    expect(onUploaded).toHaveBeenCalledTimes(1);
+
+    await setDialogOpen(false);
+    expect(onUploaded).toHaveBeenCalledTimes(2);
+  });
 });

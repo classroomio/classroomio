@@ -39,7 +39,7 @@ describe('EmbedLink', () => {
 
   beforeEach(() => {
     probeElements = [];
-    addExternalVideosToLesson.mockReset().mockResolvedValue(1);
+    addExternalVideosToLesson.mockReset();
     lessonApi.lesson.videos = [];
     lessonVideoUpload.update((state) => ({ ...state, isModalOpen: true, uploadProgress: 0 }));
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
@@ -77,13 +77,15 @@ describe('EmbedLink', () => {
     const { probe, onAdded } = await submitLink();
     probe.dispatchEvent(new Event('loadedmetadata'));
 
-    await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
-    expect(addExternalVideosToLesson).toHaveBeenCalledWith({
-      links: [VIDEO_URL],
-      type: 'generic',
-      lessonId: 'lesson-1',
-      existingVideos: []
-    });
+    await waitFor(() =>
+      expect(addExternalVideosToLesson).toHaveBeenCalledWith({
+        links: [VIDEO_URL],
+        duplicateLinks: [],
+        type: 'generic',
+        lessonId: 'lesson-1',
+        onAdded
+      })
+    );
   });
 
   it('checks and adds an http link as https', async () => {
@@ -98,10 +100,9 @@ describe('EmbedLink', () => {
     );
   });
 
-  it('does not check a link the lesson already has, so it cannot block the new ones', async () => {
+  it('adds only the links it checked, and passes on the ones the lesson already had as duplicates', async () => {
     const attachedUrl = 'https://cdn.example.com/removed.mp4';
-    const attachedVideos = [{ type: 'generic', link: attachedUrl }];
-    lessonApi.lesson.videos = attachedVideos;
+    lessonApi.lesson.videos = [{ type: 'generic', link: attachedUrl }];
     const { probe } = await submitLink(`${attachedUrl}, ${VIDEO_URL}`);
 
     expect(probe.src).toBe(VIDEO_URL);
@@ -110,12 +111,9 @@ describe('EmbedLink', () => {
     probe.dispatchEvent(new Event('loadedmetadata'));
 
     await waitFor(() =>
-      expect(addExternalVideosToLesson).toHaveBeenCalledWith({
-        links: [attachedUrl, VIDEO_URL],
-        type: 'generic',
-        lessonId: 'lesson-1',
-        existingVideos: attachedVideos
-      })
+      expect(addExternalVideosToLesson).toHaveBeenCalledWith(
+        expect.objectContaining({ links: [VIDEO_URL], duplicateLinks: [attachedUrl] })
+      )
     );
   });
 
