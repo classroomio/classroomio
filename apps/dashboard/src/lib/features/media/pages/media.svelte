@@ -19,6 +19,7 @@
     MediaFilters,
     StorageCards
   } from '$features/media/components';
+  import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
   import type { AssetKindFilter, AssetStatusFilter, AssetUsageGraph, OrganizationAsset } from '$features/media/utils';
   import {
@@ -99,6 +100,7 @@
 
         if (!details) {
           delete scormMetaRequestIds[asset.id];
+          delete scormMeta[asset.id];
           return;
         }
 
@@ -226,7 +228,7 @@
   }
 
   async function refreshStorageSummary() {
-    await mediaApi.getStorageSummary();
+    await Promise.all([mediaApi.getStorageSummary(), appInitApi.refreshAccountDataInBackground()]);
   }
 
   export async function refreshMediaData() {

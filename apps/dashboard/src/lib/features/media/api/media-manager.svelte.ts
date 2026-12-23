@@ -50,7 +50,6 @@ import {
 } from '@cio/utils/validation/assets';
 import {
   getAssetHlsManifestLink,
-  getInternalBytesWithoutScorm,
   isHlsAsset,
   mapAssetToLessonDocument,
   mapAssetToLessonVideo
@@ -61,8 +60,6 @@ import type { DetachAssetRequest } from '../utils/types';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { snackbar } from '$features/ui/snackbar/store';
-import { adjustOrgLimitUsage, currentOrg } from '$lib/utils/store/org';
-import { get } from 'svelte/store';
 import type { StartAssetTranscriptionRequest } from '$features/jobs/utils/types';
 
 export class MediaApi extends BaseApiWithErrors {
@@ -140,7 +137,6 @@ export class MediaApi extends BaseApiWithErrors {
     return succeeded;
   }
 
-  /** Refreshes the storage summary and moves the organization's cached storage usage by the same change, SCORM packages aside. */
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
     const parsed = ZAssetStorageQuery.partial().safeParse(query);
     if (!parsed.success) {
@@ -153,20 +149,11 @@ export class MediaApi extends BaseApiWithErrors {
       includeExternal: String(parsed.data.includeExternal)
     };
 
-    const requestedOrgId = get(currentOrg).id;
-
     await this.execute<typeof classroomio.organization.assets.storage.$get>({
       requestFn: () => classroomio.organization.assets.storage.$get({ query: rpcQuery }),
       logContext: 'fetching media manager storage summary',
       onSuccess: (response) => {
-        if (get(currentOrg).id !== requestedOrgId) return;
-
-        const previousSummary = this.storageSummary;
         this.storageSummary = response.data;
-        if (!previousSummary) return;
-
-        const usageChange = getInternalBytesWithoutScorm(response.data) - getInternalBytesWithoutScorm(previousSummary);
-        if (usageChange !== 0) adjustOrgLimitUsage('storageBytes', usageChange);
       },
       onError: () => {
         snackbar.error('snackbar.media_manager.storage_failed');

@@ -31,6 +31,16 @@ describe('parseMediaLinks', () => {
     ]);
   });
 
+  it('keeps a comma inside an iframe address and the order of the links', () => {
+    const input = 'example.com/first\n<iframe src="https://example.com/embed?playlist=a,b"></iframe>, example.com/last';
+
+    expect(parseMediaLinks(input, 'embed')).toEqual([
+      'https://example.com/first',
+      'https://example.com/embed?playlist=a%2Cb',
+      'https://example.com/last'
+    ]);
+  });
+
   it('returns nothing for empty input', () => {
     expect(parseMediaLinks('  \n ', 'embed')).toEqual([]);
   });

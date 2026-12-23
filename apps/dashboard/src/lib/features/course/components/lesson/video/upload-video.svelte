@@ -54,6 +54,7 @@
   let fileName = $state('');
   let processingJob: MediaJobEnvelope['job'] | null = $state(null);
   let activePoller: JobPoller<MediaJobEnvelope> | null = null;
+  let processingPollId = 0;
 
   const isDisabled = $derived($lessonVideoUpload.isUploading || !$canUploadLessonMedia);
 
@@ -63,15 +64,22 @@
   const videoUploader = new VideoUploader();
   const mediaUploader = new MediaUploader();
 
-  function startProcessingPoll(assetId: string) {
+  /** Stops following the current video's processing. Replies still on their way are ignored. */
+  function stopProcessingPoll() {
+    processingPollId += 1;
     activePoller?.stop();
     activePoller = null;
     processingJob = null;
+  }
+
+  function startProcessingPoll(assetId: string) {
+    stopProcessingPoll();
+    const pollId = processingPollId;
 
     void (async () => {
       const runs = await jobsApi.getMediaJobsForAsset(assetId);
       const latest = runs?.[0];
-      if (!latest) return;
+      if (!latest || pollId !== processingPollId) return;
 
       processingJob = latest.job;
       if (latest.job.status === 'completed' || latest.job.status === 'failed' || latest.job.status === 'canceled') {
@@ -81,16 +89,14 @@
       activePoller = new JobPoller<MediaJobEnvelope>({
         fetch: () => jobsApi.getMediaJob(latest.job.id),
         onUpdate: (envelope) => {
-          processingJob = envelope.job;
+          if (pollId === processingPollId) processingJob = envelope.job;
         }
       });
       activePoller.start();
     })();
   }
 
-  onDestroy(() => {
-    activePoller?.stop();
-  });
+  onDestroy(stopProcessingPoll);
 
   async function handleUpload(files: File[]) {
     const videoFile = files[0];
@@ -335,6 +341,7 @@
   }
 
   function tryAgain() {
+    stopProcessingPoll();
     formRes = null;
     hlsProgress = null;
     isLoaded = false;

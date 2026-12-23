@@ -1,14 +1,23 @@
 import {
+  dedupe,
   extractIframeSrcOrUrl,
-  extractUniqueLinks,
   normalizeHttpUrl,
+  splitLinks,
   toCanonicalVimeoUrl,
   toCanonicalYoutubeUrl
 } from '@cio/utils';
 
 import type { AddMediaLinkProvider } from './types';
 
-const IFRAME_SNIPPET = /<iframe[^>]*>(?:[\s\S]*?<\/iframe>)?/gi;
+const IFRAME_SNIPPET = /(<iframe[^>]*>(?:[\s\S]*?<\/iframe>)?)/i;
+
+function toRawLinks(rawInput: string): string[] {
+  return rawInput
+    .split(IFRAME_SNIPPET)
+    .flatMap((part) =>
+      IFRAME_SNIPPET.test(part) ? extractIframeSrcOrUrl(part) : splitLinks(part.replace(/\r?\n/g, ','))
+    );
+}
 
 function toHttpLink(link: string): string | null {
   const normalizedLink = normalizeHttpUrl(link);
@@ -34,11 +43,7 @@ const LINK_PARSERS: Record<AddMediaLinkProvider, (link: string) => string | null
  * YouTube and Vimeo links come back in their canonical form; any other link is normalized.
  */
 export function parseMediaLinks(rawInput: string, provider: AddMediaLinkProvider): string[] {
-  const rawInputWithIframeLinks = rawInput.replace(
-    IFRAME_SNIPPET,
-    (snippet) => `\n${extractIframeSrcOrUrl(snippet)}\n`
-  );
-  const commaSeparatedInput = rawInputWithIframeLinks.replace(/\r?\n/g, ',');
+  const parsedLinks = toRawLinks(rawInput).map(LINK_PARSERS[provider]);
 
-  return extractUniqueLinks(commaSeparatedInput, LINK_PARSERS[provider]);
+  return dedupe(parsedLinks.filter((link): link is string => Boolean(link)));
 }
