@@ -278,7 +278,9 @@
               <span class="truncate">{space.name}</span>
             </button>
             {#if $isOrgTeamMember}
-              <div class="hidden items-center group-focus-within/row:flex group-hover/row:flex">
+              <div
+                class="hidden items-center group-focus-within/row:flex group-hover/row:flex has-data-[state=open]:flex"
+              >
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger>
                     {#snippet child({ props })}

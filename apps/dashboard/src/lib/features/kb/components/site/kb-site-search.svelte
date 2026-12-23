@@ -171,7 +171,7 @@
             aria-selected={activeIndex === 0}
             class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-[var(--landing-fg)]"
             class:bg-[var(--landing-card-soft)]={activeIndex === 0}
-            onmouseenter={() => (activeIndex = 0)}
+            onmousemove={() => (activeIndex = 0)}
             onclick={ask}
           >
             <SparklesIcon class="custom size-4 shrink-0 text-[var(--landing-accent)]" />
@@ -187,7 +187,7 @@
             aria-selected={resultIndex + askOffset === activeIndex}
             class="flex gap-3 px-4 py-2.5"
             class:bg-[var(--landing-card-soft)]={resultIndex + askOffset === activeIndex}
-            onmouseenter={() => (activeIndex = resultIndex + askOffset)}
+            onmousemove={() => (activeIndex = resultIndex + askOffset)}
             onclick={handleResultClick}
           >
             <span class="mt-0.5 text-base leading-none" aria-hidden="true">{result.icon ?? '📄'}</span>
