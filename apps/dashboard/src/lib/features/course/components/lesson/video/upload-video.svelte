@@ -212,6 +212,8 @@
         isLoaded = true;
         return;
       } catch (err) {
+        if (runAbortController?.signal.aborted || isSupersededRun()) return;
+
         console.error('HLS encode failed', err);
         hlsReservedAssetId = null;
         if (err instanceof VideoSourceError) {
@@ -227,7 +229,10 @@
         isLoaded = true;
         return;
       } finally {
-        $lessonVideoUpload.isUploading = false;
+        if (!isSupersededRun()) {
+          hlsReservedAssetId = null;
+          $lessonVideoUpload.isUploading = false;
+        }
       }
     }
 
@@ -240,7 +245,7 @@
         const isAviContainer =
           probeError instanceof VideoSourceError &&
           probeError.problem === 'not_video' &&
-          (await hasAviSignature(videoFile).catch(() => false));
+          (await hasAviSignature(videoFile));
 
         if (!isAviContainer) throw probeError;
       }
@@ -302,6 +307,20 @@
         durationSeconds: normalizedDurationSeconds
       });
       const assetId = asset?.id;
+      const runCancelledAfterRegister = runAbortController?.signal.aborted || isSupersededRun();
+
+      if (runCancelledAfterRegister && assetId) {
+        const isDetached =
+          !_lessonId ||
+          (await mediaApi.detachAsset(assetId, {
+            targetType: 'lesson',
+            targetId: _lessonId,
+            slotType: 'lesson_video',
+            position: lessonVideoPosition
+          }));
+
+        if (isDetached) await mediaApi.deleteAsset(assetId);
+      }
 
       throwIfRunCancelled();
 
@@ -347,6 +366,8 @@
         formRes = err.response.data;
       } else {
         const sourceError = await resolveVideoSourceError(err, videoFile);
+
+        if (isSupersededRun() || runAbortController?.signal.aborted) return;
 
         if (sourceError) {
           showInvalidSource(sourceError.problem);
