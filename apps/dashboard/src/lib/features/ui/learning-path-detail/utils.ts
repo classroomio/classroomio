@@ -156,7 +156,14 @@ export function buildLearningPathLandingPageProps(
       hasCertificate: detail.hasCertificate,
       features: detail.pricing?.features,
       instructors: detail.instructors,
-      video: detail.heroVideo ? { ...detail.heroVideo, playLabel: t.get('landing_hero_video.play') } : undefined
+      video: detail.heroVideo
+        ? {
+            ...detail.heroVideo,
+            playLabel: t.get('landing_hero_video.play'),
+            playbackErrorLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_error'),
+            playbackReloadLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_reload')
+          }
+        : undefined
     },
     about: {
       outcomes: detail.outcomes,

@@ -38,7 +38,12 @@ export function getHeroVideoTitle(video: THeroVideo): string {
 export function toLandingHeroVideo(video: TPublicHeroVideo | null | undefined): LandingHeroVideo | undefined {
   if (!video) return undefined;
 
-  return { ...video, playLabel: t.get('landing_hero_video.play') };
+  return {
+    ...video,
+    playLabel: t.get('landing_hero_video.play'),
+    playbackErrorLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_error'),
+    playbackReloadLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_reload')
+  };
 }
 
 async function presignUploadLink(key: string): Promise<string | null> {
@@ -70,6 +75,8 @@ export function previewLandingHeroVideo(video: THeroVideo | null | undefined): L
     thumbnailUrl: getHeroVideoThumbnail(video),
     title: video.metadata?.title ?? video.fileName ?? null,
     playLabel: t.get('landing_hero_video.play'),
+    playbackErrorLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_error'),
+    playbackReloadLabel: t.get('course.navItem.lessons.materials.tabs.video.playback_reload'),
     onBeforeHlsLoad,
     resolveUrl
   };

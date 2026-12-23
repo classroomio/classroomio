@@ -31,6 +31,8 @@
     return null;
   });
   const playLabel = $derived(video.playLabel ?? 'Play video');
+  const playbackErrorLabel = $derived(video.playbackErrorLabel ?? 'Loading this video failed.');
+  const playbackReloadLabel = $derived(video.playbackReloadLabel ?? 'Reload video');
   const title = $derived(video.title?.trim() || playLabel);
 
   function withAutoplay(url: string): string {
@@ -113,6 +115,8 @@
           width: '100%',
           maxHeight: '100%',
           isLearnerView: true,
+          playbackErrorLabel,
+          playbackReloadLabel,
           onBeforeHlsLoad: video.hls ? video.onBeforeHlsLoad : undefined
         }}
       />

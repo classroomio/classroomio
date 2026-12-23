@@ -332,6 +332,10 @@ export type LandingHeroVideo = {
   title?: string | null;
   /** Accessible name of the play button. Default: "Play video". */
   playLabel?: string;
+  /** Message shown when playback fails. Default: "Loading this video failed." */
+  playbackErrorLabel?: string;
+  /** Retry button shown when playback fails. Default: "Reload video". */
+  playbackReloadLabel?: string;
   /** Prepares HLS playback (for example by minting a playback cookie) before the player loads. */
   onBeforeHlsLoad?: () => Promise<HlsCookieGrant | void>;
   /** Fetches a fresh playback link when the visitor presses play, for links that expire. Falls back to `url`. */
