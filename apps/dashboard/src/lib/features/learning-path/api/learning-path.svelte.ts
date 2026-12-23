@@ -75,10 +75,9 @@ export class LearningPathApi extends BaseApiWithErrors {
   /**
    * Ensures the staff detail for a path is loaded. Resolves to three outcomes
    * the route renders directly: `isNotFound` for a 404, `isForbidden` for a
-   * 403 (not-permitted dialog), and `loadError` for any other failure. A
-   * `background` refresh that fails for another reason keeps the path on screen.
+   * 403 (not-permitted dialog), and `loadError` for any other failure.
    */
-  async ensurePath(pathId: string, { background = false } = {}): Promise<LearningPathDetail | null> {
+  async ensurePath(pathId: string): Promise<LearningPathDetail | null> {
     if (!pathId) return null;
 
     this.latestRequestedPathId = pathId;
@@ -113,7 +112,7 @@ export class LearningPathApi extends BaseApiWithErrors {
 
       if (detail && this.courseChangeSeq !== pathRequest.courseChangeSeq) {
         this.isPathDirty = true;
-        return this.ensurePath(pathId, { background });
+        return this.ensurePath(pathId);
       }
 
       if (detail) {
@@ -136,14 +135,8 @@ export class LearningPathApi extends BaseApiWithErrors {
         return null;
       }
 
-      const status = error instanceof ApiError ? error.status : undefined;
-
-      // The page is showing this path, maybe with unsaved edits. It stays dirty, so the next visit loads it again.
-      if (background && this.currentPath && this.loadedPathId === pathId && status !== 403 && status !== 404) {
-        return this.currentPath;
-      }
-
       this.currentPath = null;
+      const status = error instanceof ApiError ? error.status : undefined;
       this.isNotFound = status === 404;
       this.isForbidden = status === 403;
       this.loadError =
@@ -184,7 +177,27 @@ export class LearningPathApi extends BaseApiWithErrors {
     // A path page that is already open does not ask again by itself. A path still loading is
     // fetched again by ensurePath, because the course change count moved.
     if (this.currentPath && this.loadedPathId && this.loadedPathId === this.latestRequestedPathId) {
-      void this.ensurePath(this.loadedPathId, { background: true });
+      void this.refreshCoursePrivacy(this.loadedPathId);
+    }
+  }
+
+  /**
+   * Copies only each course's privacy onto the open path. Pages keep unsaved edits on
+   * `currentPath`, so it is not replaced. The path stays dirty and reloads on the next visit.
+   */
+  private async refreshCoursePrivacy(pathId: string) {
+    const changeSeq = this.courseChangeSeq;
+
+    try {
+      const detail = await this.get(pathId);
+      if (!detail || this.courseChangeSeq !== changeSeq || this.currentPath?.id !== detail.id) return;
+
+      const privacy = new Map(detail.courses.map((course) => [course.courseId, course.isPrivate]));
+      this.currentPath.courses = this.currentPath.courses.map((course) =>
+        privacy.has(course.courseId) ? { ...course, isPrivate: privacy.get(course.courseId)! } : course
+      );
+    } catch {
+      // The next visit loads the path again and reports the error.
     }
   }
 

@@ -68,6 +68,22 @@ describe('LearningPathApi.ensurePath', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps unsaved edits on the open path when refreshing course privacy', async () => {
+    const api = new LearningPathApi();
+    const detail = (isPrivate: boolean, description: string) => {
+      const path = pathDetail(true);
+      return { ...path, description, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
+    };
+    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true, 'saved')).mockResolvedValueOnce(detail(false, 'saved'));
+
+    await api.ensurePath('PathB001');
+    api.currentPath!.description = 'draft';
+    api.markCoursePrivacyChanged();
+
+    await vi.waitFor(() => expect(api.currentPath?.courses[0]?.isPrivate).toBe(false));
+    expect(api.currentPath?.description).toBe('draft');
+  });
+
   it('keeps the open path when the refresh after a privacy change fails', async () => {
     const api = new LearningPathApi();
     const get = vi
