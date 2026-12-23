@@ -80,6 +80,17 @@ export async function resolveVideoSourceError(
   return unreadable ? new VideoSourceError('unreadable', { cause: error }) : null;
 }
 
+/**
+ * True when `file` starts with an AVI container signature. Mediabunny's format list has no AVI
+ * reader, so the raw upload path checks this itself before accepting a file the probe rejected.
+ */
+export async function hasAviSignature(file: Blob): Promise<boolean> {
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const marker = (start: number, length: number) => String.fromCharCode(...header.slice(start, start + length));
+
+  return header.length === 12 && marker(0, 4) === 'RIFF' && marker(8, 4) === 'AVI ';
+}
+
 export interface VideoSource {
   input: Input;
   durationSeconds: number;

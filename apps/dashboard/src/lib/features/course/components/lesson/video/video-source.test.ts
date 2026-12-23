@@ -10,6 +10,7 @@ import {
 } from './video-source.fixture';
 import {
   fileBecameUnreadable,
+  hasAviSignature,
   openVideoSource,
   resolveVideoSourceError,
   toVideoSourceError,
@@ -107,6 +108,24 @@ describe('openVideoSource', () => {
       expect((source.backgroundReadError() as Error | null)?.name).toBe('NotFoundError');
       expect(unhandled).toEqual([]);
     });
+  });
+});
+
+describe('hasAviSignature', () => {
+  function riffFile(formType: string): File {
+    const headerBytes = new TextEncoder().encode(`RIFF\x00\x00\x00\x00${formType}`);
+    const bodyBytes = new TextEncoder().encode('movie-data');
+
+    return new File([headerBytes, bodyBytes], `clip.${formType.trim().toLowerCase()}`, { type: 'video/x-msvideo' });
+  }
+
+  it('recognises an AVI container', async () => {
+    expect(await hasAviSignature(riffFile('AVI '))).toBe(true);
+  });
+
+  it('does not recognise a WAVE container or a PNG image', async () => {
+    expect(await hasAviSignature(riffFile('WAVE'))).toBe(false);
+    expect(await hasAviSignature(await buildPngFile())).toBe(false);
   });
 });
 
