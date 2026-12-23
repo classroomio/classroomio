@@ -9958,6 +9958,78 @@
       "title": "Créer une nouvelle vidéo ?",
       "body": "Cela crée une nouvelle vidéo à partir du texte actuel de la leçon. Elle démarre en brouillon et abandonne les modifications de l'actuelle. Les élèves continuent de voir la vidéo actuelle jusqu'à la publication de la nouvelle, et cela consomme des crédits IA.",
       "confirm": "Régénérer la vidéo"
+    },
+    "dig_deeper": {
+      "title": "Approfondir",
+      "end_prompt": "Y a-t-il une partie à expliquer davantage ?",
+      "watch_again": "Revoir",
+      "scene": "Scène {number} : {title}",
+      "scene_number": "Scène {number}",
+      "suggested_scene": "Questions sur cette scène",
+      "suggested_lesson": "Questions sur cette leçon",
+      "own_question": "Ou posez votre propre question",
+      "placeholder": "Que voulez-vous qu’on explique davantage ?",
+      "ask": "Demander",
+      "empty": "Écrivez d’abord une question.",
+      "looking": "Recherche dans votre leçon…",
+      "quote_label": "Extrait de votre leçon",
+      "ai_label": "Créé par l’IA. Votre enseignant ne l’a pas vérifié.",
+      "partial": "Votre leçon ne répond qu’à une partie de la question.",
+      "explain": "Expliquer au tableau",
+      "drawing": "Dessin de votre explication…",
+      "drawing_note": "Cela prend quelques secondes.",
+      "ask_another": "Poser une autre question",
+      "back": "Retour à la leçon",
+      "back_at": "Retour à la leçon à {time}",
+      "left": "Vidéos au tableau restantes ce mois-ci : {left} sur {limit}",
+      "no_videos_left": "Vous avez utilisé vos {limit} vidéos au tableau de ce mois. Vous pouvez toujours poser des questions et lire les réponses. Vous en aurez d’autres le {date}.",
+      "not_in_lesson": {
+        "title": "Votre leçon ne répond pas à cette question",
+        "description": "Nous répondons uniquement à partir de votre leçon.",
+        "ask_teacher": "Vous pouvez interroger votre enseignant dans les commentaires sous cette leçon."
+      },
+      "off_topic": {
+        "title": "Cela ne concerne pas cette leçon",
+        "description": "Posez une question sur ce que la leçon explique."
+      },
+      "failure": {
+        "answer": "Nous n’avons pas pu répondre. Cela n’a pas été compté dans vos questions. Réessayez dans un instant.",
+        "video": "Nous n’avons pas pu ouvrir cette explication. Réessayez dans un instant.",
+        "limit": "Vous avez utilisé toutes vos questions de ce mois. Vous en aurez d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
+        "unanswered_limit": "Vous avez posé ce mois-ci trop de questions auxquelles votre leçon ne répond pas. Vous pourrez en reposer le {date}. Vous pouvez toujours ouvrir vos réponses.",
+        "organization_limit": "Votre école a atteint sa limite de questions et d’explications pour ce mois.",
+        "off": "Votre enseignant a désactivé Approfondir."
+      },
+      "follow_up": "Explication complémentaire",
+      "checked": "Vérifié par votre enseignant",
+      "added_title": "En savoir plus sur cette leçon",
+      "own_title": "Vos explications",
+      "own_description": "Vous seul voyez cette liste. Votre enseignant voit les questions, sans votre nom, et peut partager une explication avec la classe.",
+      "asked_at": "Demandé à {time}, réponse de l’IA",
+      "read": "Lire",
+      "watch": "Regarder",
+      "teacher": {
+        "description": "Les étudiants peuvent poser une question sur une vidéo de leçon, recevoir une courte réponse tirée du texte de la leçon et en faire une courte vidéo. La vidéo de votre leçon ne change jamais.",
+        "switch": "Permettre aux étudiants d’approfondir dans ce cours",
+        "off_note": "Les étudiants ne voient plus le bouton Approfondir, leurs questions ni leurs explications. Rien n’est supprimé : réactivez l’option pour tout retrouver.",
+        "asked": "Ce que les étudiants ont demandé",
+        "asked_description": "Les noms ne sont pas affichés. Les questions sans rapport avec la leçon sont exclues.",
+        "none": "Aucune question pour l’instant",
+        "all": "Toutes ({count})",
+        "no_answer_count": "Pas de réponse dans la leçon ({count})",
+        "no_answer": "Pas de réponse dans la leçon",
+        "where": "{lesson}, scène {scene}. Étudiants : {count}",
+        "in_lesson": "Dans la leçon",
+        "remove": "Retirer",
+        "review": "Regarder et ajouter",
+        "review_title": "Vérifiez cette explication",
+        "review_description": "Si vous l’ajoutez, tous les étudiants la voient sous la vidéo de la leçon, marquée comme vérifiée par vous.",
+        "title_label": "Titre visible par les étudiants",
+        "title_hint": "Un étudiant a écrit cette question. Reformulez-la si elle révèle quelque chose sur lui.",
+        "add": "Ajouter à la leçon",
+        "added_snackbar": "Ajoutée. Tous les étudiants la voient sous la vidéo de la leçon.",
+        "save_failed": "Cela n’a pas été enregistré. Réessayez."
+      }
     }
   }
 }

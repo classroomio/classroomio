@@ -27,6 +27,9 @@ vi.mock('$features/lesson-video/utils/player-loader', () => ({
   loadLessonVideoPlayer: vi.fn(async () => undefined)
 }));
 vi.mock('$features/lesson-video/utils/types', () => ({ LESSON_VIDEO_ELEMENT_TAG: 'cio-lesson-video' }));
+vi.mock('$features/lesson-video/components/dig-deeper/dig-deeper.svelte', () => ({ default: () => ({}) }));
+vi.mock('$lib/utils/constants/ai', () => ({ IS_AI_ENABLED: true }));
+vi.mock('../../utils/block-host', () => ({ findBlockViewHost: () => null }));
 vi.mock('$features/course/api', () => ({
   courseApi: { course: { title: 'A Short History' } },
   lessonApi: { lesson: { title: 'Kenya lesson' } }

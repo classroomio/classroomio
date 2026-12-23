@@ -9958,6 +9958,78 @@
       "title": "Utworzyć nowy film?",
       "body": "To utworzy nowy film z aktualnego tekstu lekcji. Zacznie się jako wersja robocza i odrzuci zmiany w obecnym filmie. Uczniowie widzą obecny film, dopóki nie opublikujesz nowego, a operacja zużywa kredyty AI.",
       "confirm": "Wygeneruj film ponownie"
+    },
+    "dig_deeper": {
+      "title": "Dowiedz się więcej",
+      "end_prompt": "Czy jest coś, co mamy wyjaśnić dokładniej?",
+      "watch_again": "Obejrzyj ponownie",
+      "scene": "Scena {number}: {title}",
+      "scene_number": "Scena {number}",
+      "suggested_scene": "Pytania o tę scenę",
+      "suggested_lesson": "Pytania o tę lekcję",
+      "own_question": "Albo zadaj własne pytanie",
+      "placeholder": "Co mamy wyjaśnić dokładniej?",
+      "ask": "Zapytaj",
+      "empty": "Najpierw wpisz pytanie.",
+      "looking": "Szukamy w Twojej lekcji…",
+      "quote_label": "Z Twojej lekcji",
+      "ai_label": "Stworzone przez AI. Nauczyciel tego nie sprawdził.",
+      "partial": "Twoja lekcja odpowiada tylko na część tego pytania.",
+      "explain": "Wyjaśnij na tablicy",
+      "drawing": "Rysujemy Twoje wyjaśnienie…",
+      "drawing_note": "To potrwa kilka sekund.",
+      "ask_another": "Zadaj inne pytanie",
+      "back": "Wróć do lekcji",
+      "back_at": "Wróć do lekcji w {time}",
+      "left": "Pozostałe filmy na tablicy w tym miesiącu: {left} z {limit}",
+      "no_videos_left": "Wykorzystano wszystkie filmy na tablicy w tym miesiącu ({limit}). Nadal możesz pytać i czytać odpowiedzi. Nowe będą dostępne {date}.",
+      "not_in_lesson": {
+        "title": "Twoja lekcja na to nie odpowiada",
+        "description": "Odpowiadamy tylko na podstawie Twojej lekcji.",
+        "ask_teacher": "Możesz zapytać nauczyciela w komentarzach pod tą lekcją."
+      },
+      "off_topic": {
+        "title": "To nie dotyczy tej lekcji",
+        "description": "Zapytaj o coś, co wyjaśnia lekcja."
+      },
+      "failure": {
+        "answer": "Nie udało się odpowiedzieć. To pytanie nie zostało policzone. Spróbuj ponownie za chwilę.",
+        "video": "Nie udało się otworzyć wyjaśnienia. Spróbuj ponownie za chwilę.",
+        "limit": "Wykorzystano wszystkie pytania w tym miesiącu. Nowe będą dostępne {date}. Nadal możesz otwierać swoje odpowiedzi.",
+        "unanswered_limit": "W tym miesiącu zadano zbyt wiele pytań, na które Twoja lekcja nie odpowiada. Znowu możesz pytać {date}. Nadal możesz otwierać swoje odpowiedzi.",
+        "organization_limit": "Twoja szkoła osiągnęła limit pytań i wyjaśnień w tym miesiącu.",
+        "off": "Nauczyciel wyłączył opcję Dowiedz się więcej."
+      },
+      "follow_up": "Wyjaśnienie",
+      "checked": "Sprawdzone przez nauczyciela",
+      "added_title": "Więcej o tej lekcji",
+      "own_title": "Twoje wyjaśnienia",
+      "own_description": "Tylko Ty widzisz tę listę. Nauczyciel widzi pytania bez Twojego imienia i nazwiska i może udostępnić wyjaśnienie klasie.",
+      "asked_at": "Pytanie w {time}, odpowiedź AI",
+      "read": "Czytaj",
+      "watch": "Obejrzyj",
+      "teacher": {
+        "description": "Uczniowie mogą zapytać o film z lekcji, dostać krótką odpowiedź na podstawie tekstu lekcji i zamienić ją w krótki film. Film z Twojej lekcji nigdy się nie zmienia.",
+        "switch": "Pozwól uczniom dowiedzieć się więcej w tym kursie",
+        "off_note": "Uczniowie nie widzą już przycisku Dowiedz się więcej, swoich pytań ani wyjaśnień. Nic nie jest usuwane: włącz to ponownie, aby wszystko przywrócić.",
+        "asked": "O co pytali uczniowie",
+        "asked_description": "Imiona i nazwiska nie są pokazywane. Pytania niezwiązane z lekcją są pominięte.",
+        "none": "Nie ma jeszcze pytań",
+        "all": "Wszystkie ({count})",
+        "no_answer_count": "Brak odpowiedzi w lekcji ({count})",
+        "no_answer": "Brak odpowiedzi w lekcji",
+        "where": "{lesson}, scena {scene}. Uczniowie: {count}",
+        "in_lesson": "W lekcji",
+        "remove": "Usuń",
+        "review": "Obejrzyj i dodaj",
+        "review_title": "Sprawdź to wyjaśnienie",
+        "review_description": "Jeśli je dodasz, wszyscy uczniowie zobaczą je pod filmem z lekcji, oznaczone jako sprawdzone przez Ciebie.",
+        "title_label": "Tytuł widoczny dla uczniów",
+        "title_hint": "To pytanie napisał uczeń. Zmień je, jeśli zdradza coś o tej osobie.",
+        "add": "Dodaj do lekcji",
+        "added_snackbar": "Dodano. Wszyscy uczniowie widzą je pod filmem z lekcji.",
+        "save_failed": "Nie zapisano. Spróbuj ponownie."
+      }
     }
   }
 }

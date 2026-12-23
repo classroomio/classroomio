@@ -1,0 +1,51 @@
+import { ErrorCodes } from '@cio/utils/errors';
+
+import { hasErrorCode, type NormalizedApiError } from '$lib/utils/services/api/errors';
+
+import type { DigDeeperFailure, DigDeeperQuestion, SceneSuggestions } from './dig-deeper-types';
+
+const MAX_SUGGESTIONS = 3;
+const LEAST_SCENE_SUGGESTIONS = 2;
+
+export function formatVideoTime(timeMs: number): string {
+  const seconds = Math.floor(timeMs / 1000);
+
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** The questions to offer at a scene, filled up from the rest of the lesson when the scene has too few left. */
+export function pickSuggestions(
+  scenes: SceneSuggestions[],
+  sceneIndex: number,
+  asked: Pick<DigDeeperQuestion, 'question'>[]
+): { questions: string[]; isFromScene: boolean } {
+  const known = new Set(asked.map(({ question }) => question.toLowerCase()));
+  const fresh = (scene: SceneSuggestions) => scene.questions.filter((question) => !known.has(question.toLowerCase()));
+  const here = scenes.filter((scene) => scene.index === sceneIndex).flatMap(fresh);
+
+  if (here.length >= LEAST_SCENE_SUGGESTIONS) return { questions: here.slice(0, MAX_SUGGESTIONS), isFromScene: true };
+
+  const elsewhere = scenes.filter((scene) => scene.index !== sceneIndex).flatMap(fresh);
+
+  return { questions: [...here, ...elsewhere].slice(0, MAX_SUGGESTIONS), isFromScene: false };
+}
+
+/** Whether an answer can be explained on the board: "used_up" when only the monthly limit stands in the way. */
+export function getVideoOffer(
+  question: Pick<DigDeeperQuestion, 'hasVideo' | 'canExplain'>,
+  { canAsk, videosLeft }: { canAsk: boolean; videosLeft: number }
+): 'offered' | 'used_up' | 'none' {
+  if (question.hasVideo) return 'offered';
+  if (!canAsk || !question.canExplain) return 'none';
+
+  return videosLeft > 0 ? 'offered' : 'used_up';
+}
+
+export function toFailure(error: NormalizedApiError, fallback: 'answer' | 'video'): DigDeeperFailure {
+  if (hasErrorCode(error, ErrorCodes.LESSON_VIDEO_QUESTION_LIMIT)) return 'limit';
+  if (hasErrorCode(error, ErrorCodes.LESSON_VIDEO_UNANSWERED_LIMIT)) return 'unanswered_limit';
+  if (hasErrorCode(error, ErrorCodes.LESSON_VIDEO_QUESTION_ORGANIZATION_LIMIT)) return 'organization_limit';
+  if (hasErrorCode(error, ErrorCodes.LESSON_VIDEO_QUESTIONS_OFF)) return 'off';
+
+  return fallback;
+}

@@ -9958,6 +9958,78 @@
       "title": "Neues Video erstellen?",
       "body": "Dies erstellt ein neues Video aus dem aktuellen Text der Lektion. Es startet als Entwurf und verwirft die Änderungen am aktuellen Video. Schüler sehen das aktuelle Video, bis du das neue veröffentlichst, und es verbraucht AI-Guthaben.",
       "confirm": "Video neu erstellen"
+    },
+    "dig_deeper": {
+      "title": "Mehr dazu",
+      "end_prompt": "Möchtest du einen Teil genauer erklärt haben?",
+      "watch_again": "Noch einmal ansehen",
+      "scene": "Szene {number}: {title}",
+      "scene_number": "Szene {number}",
+      "suggested_scene": "Fragen zu dieser Szene",
+      "suggested_lesson": "Fragen zu dieser Lektion",
+      "own_question": "Oder stelle deine eigene Frage",
+      "placeholder": "Was möchtest du genauer erklärt haben?",
+      "ask": "Fragen",
+      "empty": "Gib zuerst eine Frage ein.",
+      "looking": "Wir suchen in deiner Lektion…",
+      "quote_label": "Aus deiner Lektion",
+      "ai_label": "Von KI erstellt. Deine Lehrkraft hat es nicht geprüft.",
+      "partial": "Deine Lektion beantwortet nur einen Teil davon.",
+      "explain": "Auf der Tafel erklären",
+      "drawing": "Deine Vertiefung wird gezeichnet…",
+      "drawing_note": "Das dauert ein paar Sekunden.",
+      "ask_another": "Weitere Frage stellen",
+      "back": "Zurück zur Lektion",
+      "back_at": "Zurück zur Lektion bei {time}",
+      "left": "Noch {left} von {limit} Tafelvideos in diesem Monat",
+      "no_videos_left": "Du hast alle {limit} Tafelvideos für diesen Monat verbraucht. Du kannst weiterhin fragen und Antworten lesen. Neue gibt es am {date}.",
+      "not_in_lesson": {
+        "title": "Deine Lektion beantwortet das nicht",
+        "description": "Wir antworten nur aus deiner Lektion.",
+        "ask_teacher": "Du kannst deine Lehrkraft in den Kommentaren unter dieser Lektion fragen."
+      },
+      "off_topic": {
+        "title": "Das gehört nicht zu dieser Lektion",
+        "description": "Frag etwas zu dem, was die Lektion erklärt."
+      },
+      "failure": {
+        "answer": "Wir konnten das nicht beantworten. Es zählt nicht als eine deiner Fragen. Versuche es gleich noch einmal.",
+        "video": "Wir konnten diese Vertiefung nicht öffnen. Versuche es gleich noch einmal.",
+        "limit": "Du hast alle Fragen für diesen Monat verbraucht. Neue gibt es am {date}. Deine bisherigen Antworten kannst du weiterhin öffnen.",
+        "unanswered_limit": "Du hast diesen Monat zu viele Fragen gestellt, die deine Lektion nicht beantwortet. Ab dem {date} kannst du wieder fragen. Deine bisherigen Antworten kannst du weiterhin öffnen.",
+        "organization_limit": "Deine Schule hat ihr Limit für Fragen und Vertiefungen in diesem Monat erreicht.",
+        "off": "Deine Lehrkraft hat „Mehr dazu“ ausgeschaltet."
+      },
+      "follow_up": "Vertiefung",
+      "checked": "Von deiner Lehrkraft geprüft",
+      "added_title": "Mehr zu dieser Lektion",
+      "own_title": "Deine Vertiefungen",
+      "own_description": "Nur du siehst diese Liste. Deine Lehrkraft sieht die Fragen ohne deinen Namen und kann eine Vertiefung mit der Klasse teilen.",
+      "asked_at": "Gefragt bei {time}, von KI beantwortet",
+      "read": "Lesen",
+      "watch": "Ansehen",
+      "teacher": {
+        "description": "Lernende können zu einem Lektionsvideo fragen, eine kurze Antwort aus dem Lektionstext erhalten und daraus ein kurzes Vertiefungsvideo machen. Dein Lektionsvideo ändert sich nie.",
+        "switch": "Lernenden „Mehr dazu“ in diesem Kurs erlauben",
+        "off_note": "Lernende sehen die Schaltfläche „Mehr dazu“, ihre Fragen und ihre Vertiefungen nicht mehr. Nichts wird gelöscht: Schalte es wieder ein, um alles zurückzuholen.",
+        "asked": "Was Lernende gefragt haben",
+        "asked_description": "Namen werden nicht angezeigt. Fragen, die nicht zur Lektion gehören, fehlen hier.",
+        "none": "Noch keine Fragen",
+        "all": "Alle ({count})",
+        "no_answer_count": "Keine Antwort in der Lektion ({count})",
+        "no_answer": "Keine Antwort in der Lektion",
+        "where": "{lesson}, Szene {scene}. Lernende: {count}",
+        "in_lesson": "In der Lektion",
+        "remove": "Entfernen",
+        "review": "Ansehen und hinzufügen",
+        "review_title": "Diese Vertiefung prüfen",
+        "review_description": "Wenn du sie hinzufügst, sehen alle Lernenden sie unter dem Lektionsvideo, als von dir geprüft markiert.",
+        "title_label": "Titel für Lernende",
+        "title_hint": "Diese Frage hat eine lernende Person geschrieben. Formuliere sie um, wenn sie etwas über die Person verrät.",
+        "add": "Zur Lektion hinzufügen",
+        "added_snackbar": "Hinzugefügt. Alle Lernenden sehen sie unter dem Lektionsvideo.",
+        "save_failed": "Das wurde nicht gespeichert. Versuche es noch einmal."
+      }
     }
   }
 }

@@ -1,0 +1,609 @@
+import { randomUUID } from 'node:crypto';
+import { eq, inArray } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const session = vi.hoisted(() => ({ userId: '' }));
+
+vi.mock('@api/middlewares/auth', () => ({
+  authMiddleware: async (
+    c: { set: (key: string, value: unknown) => void; json: (body: unknown, status: 401) => Response },
+    next: () => Promise<void>
+  ) => {
+    if (!session.userId) return c.json({ success: false }, 401);
+
+    c.set('user', { id: session.userId });
+    await next();
+  }
+}));
+
+import { Hono } from '@api/utils/hono';
+import { courseDigDeeperRouter } from '@api/routes/course/dig-deeper';
+import { lessonDigDeeperRouter } from '@api/routes/course/lesson-dig-deeper';
+import { db } from '@cio/db/drizzle';
+import * as schema from '@cio/db/schema';
+import { ROLE } from '@cio/utils/constants';
+
+const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
+
+const app = new Hono()
+  .route('/course/:courseId/lesson/:lessonId/dig-deeper', lessonDigDeeperRouter)
+  .route('/course/:courseId/dig-deeper', courseDigDeeperRouter);
+
+interface School {
+  organizationId: string;
+  courseId: string;
+  lessonId: string;
+  otherLessonId: string;
+  students: string[];
+  tutor: string;
+}
+
+describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
+  const service = { calls: [] as { path: string; body: Record<string, unknown> }[], fails: false, delayMs: 0 };
+  const schools: School[] = [];
+  const profileIds: string[] = [];
+
+  async function addProfile(school: { organizationId: string; groupId: string }, roleId: number) {
+    const tag = randomUUID().slice(0, 8);
+    const email = `${tag}@dig-deeper.test`;
+    const [user] = await db.insert(schema.user).values({ name: tag, email, emailVerified: true }).returning();
+    await db.insert(schema.profile).values({ id: user.id, fullname: `Name ${tag}`, username: tag, email });
+    await db.insert(schema.organizationmember).values({
+      organizationId: school.organizationId,
+      profileId: user.id,
+      roleId,
+      verified: true,
+      status: 'ACTIVE'
+    });
+    await db.insert(schema.groupmember).values({ groupId: school.groupId, profileId: user.id, roleId });
+    profileIds.push(user.id);
+
+    return user.id;
+  }
+
+  async function addSchool(): Promise<School> {
+    const organizationId = randomUUID();
+    const label = `dig-deeper-${organizationId.slice(0, 8)}`;
+    await db.insert(schema.organization).values({ id: organizationId, name: label, siteName: label });
+    const [group] = await db.insert(schema.group).values({ name: label, organizationId }).returning();
+    const [course] = await db
+      .insert(schema.course)
+      .values({ title: label, description: '', groupId: group.id, slug: label, isPublished: true, status: 'ACTIVE' })
+      .returning();
+    const [lesson, otherLesson] = await db
+      .insert(schema.lesson)
+      .values([
+        { courseId: course.id, title: 'Leaves', slug: `${label}-1`, order: 1, isUnlocked: true },
+        { courseId: course.id, title: 'Roots', slug: `${label}-2`, order: 2, isUnlocked: true }
+      ])
+      .returning();
+    await db.insert(schema.lessonVideoRef).values(
+      [lesson, otherLesson].map(({ id }) => ({
+        organizationId,
+        courseId: course.id,
+        lessonId: id,
+        serviceVideoId: `video-${id}`,
+        contentHash: 'a'.repeat(64),
+        language: 'en',
+        status: 'published'
+      }))
+    );
+
+    const ids = { organizationId, groupId: group.id };
+    const students = [await addProfile(ids, ROLE.STUDENT), await addProfile(ids, ROLE.STUDENT)];
+    const tutor = await addProfile(ids, ROLE.TUTOR);
+    const school = {
+      organizationId,
+      courseId: course.id,
+      lessonId: lesson.id,
+      otherLessonId: otherLesson.id,
+      students,
+      tutor
+    };
+    schools.push(school);
+
+    return school;
+  }
+
+  async function send(userId: string, method: string, path: string, body?: unknown) {
+    session.userId = userId;
+    const response = await app.request(path, {
+      method,
+      ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {})
+    });
+
+    const data = await response.json();
+
+    return { status: response.status, body: data };
+  }
+
+  const lessonPath = (school: School, lessonId = school.lessonId) =>
+    `/course/${school.courseId}/lesson/${lessonId}/dig-deeper`;
+  const coursePath = (school: School) => `/course/${school.courseId}/dig-deeper`;
+  const asked = (question: string) => ({ question, sceneIndex: 1, segmentIndex: 2, positionMs: 4_000 });
+  const ask = (school: School, student: string, question = 'Why are leaves green?', lessonId = school.lessonId) =>
+    send(student, 'POST', `${lessonPath(school, lessonId)}/questions`, asked(question));
+  const makeVideo = (school: School, student: string, questionId: string) =>
+    send(student, 'POST', `${lessonPath(school)}/questions/${questionId}/video`);
+  const switchOn = (school: School, enabled = true) => send(school.tutor, 'PUT', coursePath(school), { enabled });
+  const callsTo = (path: string) => service.calls.filter((call) => call.path.endsWith(path));
+
+  function answerTo(path: string, body: Record<string, unknown>) {
+    const question = String(body.question ?? '');
+    if (path.endsWith('/suggestions')) return { scenes: [{ index: 0, title: 'Leaves', questions: ['Why green?'] }] };
+    if (path.endsWith('/questions')) {
+      const outcome = question.includes('joke')
+        ? 'off_topic'
+        : question.includes('moon')
+          ? 'not_in_lesson'
+          : 'answered';
+      const isAnswered = outcome === 'answered';
+
+      return {
+        answerId: `${String(body.segmentIndex)}`.padStart(24, 'a'),
+        outcome,
+        answer: isAnswered ? 'They reflect green light.' : null,
+        isPartial: false,
+        quote: isAnswered ? 'Leaves reflect green light.' : null,
+        canExplain: isAnswered && !question.includes('one fact')
+      };
+    }
+
+    const playback = { token: `token-for-${path}`, playerUrl: 'https://video.test/p.js', expiresAt: 'later' };
+    if (path.endsWith('/follow-ups')) return { videoId: `follow-up-${body.answerId}`, durationMs: 24_000, playback };
+
+    return playback;
+  }
+
+  beforeAll(async () => {
+    await db
+      .insert(schema.role)
+      .values([
+        { id: ROLE.ADMIN, type: 'ADMIN' },
+        { id: ROLE.TUTOR, type: 'TUTOR' },
+        { id: ROLE.STUDENT, type: 'STUDENT' }
+      ])
+      .onConflictDoNothing();
+    await addSchool();
+    await addSchool();
+  });
+
+  beforeEach(() => {
+    service.calls = [];
+    service.fails = false;
+    service.delayMs = 0;
+    vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
+    vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', 'service-key');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        const { pathname } = new URL(url);
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        service.calls.push({ path: pathname, body });
+        await new Promise((resolve) => setTimeout(resolve, service.delayMs));
+        if (service.fails) return Response.json({ error: { code: 'DOWN', message: 'down' } }, { status: 503 });
+
+        return Response.json(answerTo(pathname, body));
+      })
+    );
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    await db.delete(schema.lessonVideoQuestion);
+    await db.delete(schema.lessonVideoFollowUp);
+    await db.delete(schema.lessonVideoQuestionUsage);
+    await db.delete(schema.lessonVideoQuestionSetting);
+  });
+
+  afterAll(async () => {
+    const organizationIds = schools.map(({ organizationId }) => organizationId);
+    const courseIds = schools.map(({ courseId }) => courseId);
+    await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
+    await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
+    await db.delete(schema.groupmember).where(inArray(schema.groupmember.profileId, profileIds));
+    await db.delete(schema.group).where(inArray(schema.group.organizationId, organizationIds));
+    await db
+      .delete(schema.organizationmember)
+      .where(inArray(schema.organizationmember.organizationId, organizationIds));
+    await db.delete(schema.organization).where(inArray(schema.organization.id, organizationIds));
+    await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
+    await db.delete(schema.user).where(inArray(schema.user.id, profileIds));
+  });
+
+  it('is off until the course team switches it on', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+
+    expect((await send(student, 'GET', lessonPath(school))).body.data.canAsk).toBe(false);
+    expect((await ask(school, student)).status).toBe(403);
+    expect((await send(student, 'PUT', coursePath(school), { enabled: true })).status).toBe(403);
+    expect(service.calls).toHaveLength(0);
+
+    await switchOn(school);
+
+    expect((await send(student, 'GET', lessonPath(school))).body.data.canAsk).toBe(true);
+    expect((await ask(school, student)).status).toBe(200);
+  });
+
+  it('sends the service the question and the position, and nothing about the student', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { body } = await ask(school, student);
+
+    expect(body.data.question).toMatchObject({
+      outcome: 'answered',
+      answer: 'They reflect green light.',
+      hasVideo: false
+    });
+    expect(body.data.left).toMatchObject({ answers: 39, videos: 5, videoLimit: 5 });
+    expect(service.calls).toEqual([
+      {
+        path: `/v1/videos/video-${school.lessonId}/questions`,
+        body: {
+          organizationId: school.organizationId,
+          lessonId: school.lessonId,
+          question: 'Why are leaves green?',
+          sceneIndex: 1,
+          segmentIndex: 2
+        }
+      }
+    ]);
+  });
+
+  it('answers a repeated question from the saved answer without a second use', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const first = await ask(school, student);
+    const second = await ask(school, student, '  why are LEAVES green');
+
+    expect(second.body.data.question.id).toBe(first.body.data.question.id);
+    expect(second.body.data.left.answers).toBe(39);
+    expect(callsTo('/questions')).toHaveLength(1);
+  });
+
+  it('keeps questions apart that differ only in a symbol', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const plus = await ask(school, student, 'What is 2+3?');
+    const minus = await ask(school, student, 'What is 2-3?');
+
+    expect(minus.body.data.question.id).not.toBe(plus.body.data.question.id);
+    expect(callsTo('/questions')).toHaveLength(2);
+  });
+
+  it('counts one answer when the same question arrives twice at once', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    service.delayMs = 50;
+    const [first, second] = await Promise.all([ask(school, student), ask(school, student)]);
+
+    expect(first.body.data.question.id).toBe(second.body.data.question.id);
+    expect((await send(student, 'GET', lessonPath(school))).body.data.left.answers).toBe(39);
+  });
+
+  it('refuses questions that are too short, too long or have no letters', async () => {
+    const [school] = schools;
+    await switchOn(school);
+
+    for (const question of ['', 'ab', '?!?!', 'a'.repeat(201)]) {
+      expect((await ask(school, school.students[0], question)).status).toBe(400);
+    }
+    expect(service.calls).toHaveLength(0);
+  });
+
+  it('keeps a student inside the limit when many questions arrive at once', async () => {
+    vi.stubEnv('LESSON_VIDEO_STUDENT_MONTHLY_ANSWERS', '3');
+    const [school] = schools;
+    const [student, classmate] = school.students;
+    await switchOn(school);
+    const answers = await Promise.all(
+      Array.from({ length: 8 }, (_, at) => ask(school, student, `Question number ${at}`))
+    );
+
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(3);
+    expect(
+      answers.filter(({ status }) => status === 429).every(({ body }) => body.code === 'LESSON_VIDEO_QUESTION_LIMIT')
+    ).toBe(true);
+    expect(callsTo('/questions')).toHaveLength(3);
+    expect((await ask(school, classmate)).status).toBe(200);
+  });
+
+  it('leaves the answers alone for questions the lesson does not answer and limits those on their own', async () => {
+    vi.stubEnv('LESSON_VIDEO_STUDENT_MONTHLY_UNANSWERED', '2');
+    const [school] = schools;
+    const [student, classmate] = school.students;
+    await switchOn(school);
+    const missing = await ask(school, student, 'What is the moon made of?');
+    const offTopic = await ask(school, student, 'Tell me a joke');
+
+    expect([missing.status, offTopic.status]).toEqual([200, 200]);
+    expect(offTopic.body.data.left.answers).toBe(40);
+
+    const refused = await ask(school, student);
+
+    expect(refused.status).toBe(429);
+    expect(refused.body.code).toBe('LESSON_VIDEO_UNANSWERED_LIMIT');
+    expect(callsTo('/questions')).toHaveLength(2);
+    expect((await ask(school, classmate)).body.data.left.answers).toBe(39);
+  });
+
+  it('never lets more unanswered questions through than the limit when they arrive at once', async () => {
+    vi.stubEnv('LESSON_VIDEO_STUDENT_MONTHLY_UNANSWERED', '3');
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    service.delayMs = 50;
+    await Promise.all(Array.from({ length: 8 }, (_, at) => ask(school, student, `Is the moon round, part ${at}`)));
+
+    expect(callsTo('/questions')).toHaveLength(3);
+    expect((await send(student, 'GET', lessonPath(school))).body.data.left.answers).toBe(40);
+  });
+
+  it('keeps an organization inside its own limit and leaves the next one alone', async () => {
+    vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_ANSWERS', '2');
+    const [school, otherSchool] = schools;
+    await switchOn(school);
+    await switchOn(otherSchool);
+    const [student, classmate] = school.students;
+    const answers = await Promise.all([
+      ask(school, student, 'First question'),
+      ask(school, student, 'Second question'),
+      ask(school, classmate, 'Third question'),
+      ask(school, classmate, 'Fourth question')
+    ]);
+
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(2);
+    expect(answers.find(({ status }) => status === 429)?.body.code).toBe('LESSON_VIDEO_QUESTION_ORGANIZATION_LIMIT');
+    expect((await ask(otherSchool, otherSchool.students[0])).status).toBe(200);
+
+    const lefts = await Promise.all(
+      [student, classmate].map(async (id) => (await send(id, 'GET', lessonPath(school))).body.data.left.answers)
+    );
+    expect(lefts[0] + lefts[1]).toBe(78);
+  });
+
+  it('gives the use back when the service fails', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    service.fails = true;
+
+    expect((await ask(school, student)).status).toBeGreaterThanOrEqual(500);
+
+    service.fails = false;
+    const { body } = await ask(school, student);
+    service.fails = true;
+    expect((await makeVideo(school, student, body.data.question.id)).status).toBeGreaterThanOrEqual(500);
+
+    expect((await send(student, 'GET', lessonPath(school))).body.data.left).toMatchObject({ answers: 39, videos: 5 });
+    service.fails = false;
+    expect((await makeVideo(school, student, body.data.question.id)).status).toBe(200);
+  });
+
+  it('makes a follow-up once, refuses a second one at the same time and reopens it for free', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { body } = await ask(school, student);
+    const questionId = body.data.question.id;
+    service.delayMs = 50;
+    const both = await Promise.all([makeVideo(school, student, questionId), makeVideo(school, student, questionId)]);
+
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+
+    const reopened = await makeVideo(school, student, questionId);
+
+    expect(reopened.body.data).toMatchObject({ playerOrigin: 'https://video.test', left: { videos: 4 } });
+    expect(callsTo('/follow-ups')).toHaveLength(1);
+    expect(callsTo('/playback')[0]!.body).toMatchObject({ viewer: 'student', lessonId: school.lessonId });
+  });
+
+  it('closes the questions and follow-ups of a student while the switch is off, and deletes none of them', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { id } = (await ask(school, student)).body.data.question;
+    await makeVideo(school, student, id);
+    await switchOn(school, false);
+    service.calls = [];
+    const refused = await makeVideo(school, student, id);
+    const closed = await send(student, 'GET', lessonPath(school));
+
+    expect(refused).toMatchObject({ status: 403, body: { code: 'LESSON_VIDEO_QUESTIONS_OFF' } });
+    expect(closed.body.data).toMatchObject({ canAsk: false, questions: [] });
+    expect(service.calls).toHaveLength(0);
+
+    await switchOn(school);
+    const reopened = await makeVideo(school, student, id);
+    const opened = await send(student, 'GET', lessonPath(school));
+
+    expect(reopened.status).toBe(200);
+    expect(opened.body.data.questions).toMatchObject([{ id, hasVideo: true }]);
+    expect(opened.body.data.left).toMatchObject({ answers: 39, videos: 4 });
+    expect(callsTo('/follow-ups')).toHaveLength(0);
+  });
+
+  it('makes no follow-up for a question the lesson does not answer', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { body } = await ask(school, student, 'What is the moon made of?');
+
+    expect(body.data.question).toMatchObject({ outcome: 'not_in_lesson', answer: null, quote: null });
+    expect((await makeVideo(school, student, body.data.question.id)).status).toBe(404);
+    expect(callsTo('/follow-ups')).toHaveLength(0);
+  });
+
+  it('keeps a question from classmates, other schools, other lessons and the course team', async () => {
+    const [school, otherSchool] = schools;
+    const [student, classmate] = school.students;
+    const [stranger] = otherSchool.students;
+    await switchOn(school);
+    await switchOn(otherSchool);
+    const { body } = await ask(school, student);
+    const questionId = body.data.question.id;
+    await makeVideo(school, student, questionId);
+
+    expect((await send(classmate, 'GET', lessonPath(school))).body.data.questions).toEqual([]);
+    expect((await makeVideo(school, classmate, questionId)).status).toBe(404);
+    expect((await makeVideo(otherSchool, stranger, questionId)).status).toBe(404);
+    expect((await ask(school, stranger)).status).toBe(403);
+    expect((await send(stranger, 'GET', lessonPath(school))).status).toBe(403);
+    expect((await ask(school, student, 'Why?', otherSchool.lessonId)).status).toBe(404);
+    expect((await send(student, 'GET', lessonPath(school, school.otherLessonId))).body.data.questions).toEqual([]);
+    expect(
+      (await send(student, 'POST', `${lessonPath(school, school.otherLessonId)}/questions/${questionId}/video`)).status
+    ).toBe(404);
+    expect((await ask(school, school.tutor)).status).toBe(403);
+    expect((await send(school.tutor, 'GET', lessonPath(school))).body.data.questions).toEqual([]);
+    expect((await ask(school, '')).status).toBe(401);
+  });
+
+  it('shows the course team what was asked and how often, never who asked', async () => {
+    const [school, otherSchool] = schools;
+    const [student, classmate] = school.students;
+    await switchOn(school);
+    await ask(school, student);
+    await ask(school, classmate, 'why are leaves green');
+    await ask(school, student, 'What is the moon made of?');
+    await ask(school, student, 'Tell me a joke');
+    const { body } = await send(school.tutor, 'GET', coursePath(school));
+
+    expect(body.data.enabled).toBe(true);
+    expect(body.data.questions).toMatchObject([
+      { outcome: 'answered', students: 2, lessonTitle: 'Leaves', isAdded: false },
+      { question: 'What is the moon made of?', outcome: 'not_in_lesson', students: 1 }
+    ]);
+    const text = JSON.stringify(body);
+    for (const id of school.students) expect(text).not.toContain(id);
+    expect(text).not.toMatch(/createdAt|profile|Name /);
+
+    expect((await send(student, 'GET', coursePath(school))).status).toBe(403);
+    expect((await send(otherSchool.tutor, 'GET', coursePath(school))).status).toBe(403);
+  });
+
+  it('shows a checked follow-up to every student under the title the teacher gave it', async () => {
+    const [school, otherSchool] = schools;
+    const [student, classmate] = school.students;
+    await switchOn(school);
+    const { body } = await ask(school, student, 'I am Ada, why are leaves green?');
+    const questionId = body.data.question.id;
+    const reviewPath = `${coursePath(school)}/questions/${questionId}/review`;
+
+    expect(
+      (await send(otherSchool.tutor, 'POST', `${coursePath(otherSchool)}/questions/${questionId}/review`)).status
+    ).toBe(404);
+    expect((await send(student, 'POST', reviewPath)).status).toBe(403);
+
+    const review = await send(school.tutor, 'POST', reviewPath);
+    const { followUpId } = review.body.data;
+    const placePath = `${coursePath(school)}/follow-ups/${followUpId}`;
+    const playPath = `${lessonPath(school)}/added/${followUpId}`;
+
+    expect((await send(student, 'GET', lessonPath(school))).body.data.left.videos).toBe(5);
+    expect((await send(classmate, 'GET', playPath)).status).toBe(404);
+    expect((await send(student, 'PUT', placePath, { title: 'Mine' })).status).toBe(403);
+    expect(
+      (await send(otherSchool.tutor, 'PUT', `${coursePath(otherSchool)}/follow-ups/${followUpId}`, { title: 'Mine' }))
+        .status
+    ).toBe(404);
+
+    expect((await send(school.tutor, 'PUT', placePath, { title: 'Why are leaves green?' })).status).toBe(200);
+    expect((await send(classmate, 'GET', lessonPath(school))).body.data.added).toEqual([
+      { id: followUpId, title: 'Why are leaves green?', durationMs: 24_000 }
+    ]);
+    expect((await send(classmate, 'GET', playPath)).status).toBe(200);
+    expect(
+      (await send(classmate, 'GET', `${lessonPath(school, school.otherLessonId)}/added/${followUpId}`)).status
+    ).toBe(404);
+
+    expect((await send(school.tutor, 'DELETE', placePath)).status).toBe(200);
+    expect((await send(classmate, 'GET', playPath)).status).toBe(404);
+    expect((await makeVideo(school, student, questionId)).status).toBe(200);
+  });
+
+  it('takes out the follow-up it added when two students have their own for the same question', async () => {
+    const [school] = schools;
+    const [student, classmate] = school.students;
+    await switchOn(school);
+    const askAt = (who: string, segmentIndex: number) =>
+      send(who, 'POST', `${lessonPath(school)}/questions`, { ...asked('Why are leaves green?'), segmentIndex });
+    const first = await askAt(student, 1);
+    const second = await askAt(classmate, 2);
+    const questionIds = [first.body.data.question.id, second.body.data.question.id].sort();
+    const owners = new Map((await db.select().from(schema.lessonVideoQuestion)).map((row) => [row.id, row.profileId]));
+    for (const id of questionIds) await makeVideo(school, owners.get(id)!, id);
+
+    const review = await send(school.tutor, 'POST', `${coursePath(school)}/questions/${questionIds[1]}/review`);
+    const { followUpId } = review.body.data;
+    await send(school.tutor, 'PUT', `${coursePath(school)}/follow-ups/${followUpId}`, { title: 'Green leaves' });
+
+    const { body } = await send(school.tutor, 'GET', coursePath(school));
+    expect(body.data.questions).toMatchObject([{ students: 2, isAdded: true, followUpId }]);
+
+    const own = await send(owners.get(questionIds[1])!, 'GET', lessonPath(school));
+    expect(own.body.data.questions).toMatchObject([{ hasVideo: true, isChecked: true }]);
+  });
+
+  it('makes no video for an answer the lesson adds nothing to, for a student or the course team', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { body } = await ask(school, student, 'What is the one fact?');
+    const { id, canExplain } = body.data.question;
+
+    expect(canExplain).toBe(false);
+    expect((await makeVideo(school, student, id)).status).toBe(404);
+    expect((await send(school.tutor, 'POST', `${coursePath(school)}/questions/${id}/review`)).status).toBe(404);
+    expect(callsTo('/follow-ups')).toHaveLength(0);
+    expect((await send(student, 'GET', lessonPath(school))).body.data).toMatchObject({
+      left: { videos: 5 },
+      questions: [{ canExplain: false, hasVideo: false }]
+    });
+    expect((await send(school.tutor, 'GET', coursePath(school))).body.data.questions).toMatchObject([
+      { canExplain: false, followUpId: null }
+    ]);
+  });
+
+  it('counts a video made for a review against the organization', async () => {
+    vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', '0');
+    const [school] = schools;
+    await switchOn(school);
+    const { body } = await ask(school, school.students[0]);
+    const review = await send(school.tutor, 'POST', `${coursePath(school)}/questions/${body.data.question.id}/review`);
+
+    expect(review.status).toBe(429);
+    expect(callsTo('/follow-ups')).toHaveLength(0);
+  });
+
+  it('asks nothing while the lesson video is a draft or the service is not set up', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const ref = eq(schema.lessonVideoRef.lessonId, school.lessonId);
+    await db.update(schema.lessonVideoRef).set({ status: 'draft' }).where(ref);
+
+    expect((await send(student, 'GET', lessonPath(school))).body.data.canAsk).toBe(false);
+    expect((await ask(school, student)).status).toBe(404);
+
+    await db.update(schema.lessonVideoRef).set({ status: 'published' }).where(ref);
+    vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', '');
+    expect((await send(student, 'GET', lessonPath(school))).status).toBe(501);
+
+    const id = randomUUID();
+    const answers = [
+      await makeVideo(school, student, id),
+      await send(student, 'GET', `${lessonPath(school)}/added/${id}`),
+      await send(school.tutor, 'POST', `${coursePath(school)}/questions/${id}/review`),
+      await send(school.tutor, 'DELETE', `${coursePath(school)}/follow-ups/${id}`)
+    ];
+
+    expect(answers.map(({ status }) => status)).toEqual([501, 501, 501, 501]);
+  });
+});

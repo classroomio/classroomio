@@ -157,6 +157,10 @@ export type TNewLessonVideoProgress = typeof schema.lessonVideoProgress.$inferIn
 export type TLessonVideoRef = typeof schema.lessonVideoRef.$inferSelect;
 export type TNewLessonVideoRef = typeof schema.lessonVideoRef.$inferInsert;
 export type TLessonVideoRefStatus = 'draft' | 'published';
+export type TLessonVideoQuestion = typeof schema.lessonVideoQuestion.$inferSelect;
+export type TNewLessonVideoQuestion = typeof schema.lessonVideoQuestion.$inferInsert;
+export type TLessonVideoFollowUp = typeof schema.lessonVideoFollowUp.$inferSelect;
+export type TNewLessonVideoFollowUp = typeof schema.lessonVideoFollowUp.$inferInsert;
 
 export type TCommunityAnswer = typeof schema.communityAnswer.$inferSelect;
 export type TNewCommunityAnswer = typeof schema.communityAnswer.$inferInsert;

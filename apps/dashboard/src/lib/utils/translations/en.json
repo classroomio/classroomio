@@ -9956,6 +9956,78 @@
       "title": "Make a new video?",
       "body": "This makes a new video from the lesson's current text. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits.",
       "confirm": "Regenerate video"
+    },
+    "dig_deeper": {
+      "title": "Dig deeper",
+      "end_prompt": "Is there a part you want explained more?",
+      "watch_again": "Watch again",
+      "scene": "Scene {number}: {title}",
+      "scene_number": "Scene {number}",
+      "suggested_scene": "Questions about this scene",
+      "suggested_lesson": "Questions about this lesson",
+      "own_question": "Or ask your own",
+      "placeholder": "What do you want explained more?",
+      "ask": "Ask",
+      "empty": "Type a question first.",
+      "looking": "Looking in your lesson…",
+      "quote_label": "From your lesson",
+      "ai_label": "Made by AI. Your teacher has not checked it.",
+      "partial": "Your lesson answers only a part of this.",
+      "explain": "Explain it on the board",
+      "drawing": "Drawing your follow-up…",
+      "drawing_note": "This takes a few seconds.",
+      "ask_another": "Ask another question",
+      "back": "Back to the lesson",
+      "back_at": "Back to the lesson at {time}",
+      "left": "{left} of {limit} board videos left this month",
+      "no_videos_left": "You have used all {limit} board videos for this month. You can still ask and read answers. You get more on {date}.",
+      "not_in_lesson": {
+        "title": "Your lesson does not answer this",
+        "description": "We only answer from your lesson.",
+        "ask_teacher": "You can ask your teacher in the comments under this lesson."
+      },
+      "off_topic": {
+        "title": "That is not about this lesson",
+        "description": "Ask something about what the lesson explains."
+      },
+      "failure": {
+        "answer": "We could not answer this. It did not count as one of your questions. Try again in a moment.",
+        "video": "We could not open this follow-up. Try again in a moment.",
+        "limit": "You have used all your questions for this month. You get more on {date}. You can still open the answers you have.",
+        "unanswered_limit": "You have asked too many questions this month that your lesson does not answer. You can ask again on {date}. You can still open the answers you have.",
+        "organization_limit": "Your school has reached its Dig deeper limit for this month.",
+        "off": "Your teacher has switched Dig deeper off."
+      },
+      "follow_up": "Follow-up",
+      "checked": "Checked by your teacher",
+      "added_title": "More about this lesson",
+      "own_title": "Your follow-ups",
+      "own_description": "Only you see this list. Your teacher sees the questions, without your name, and can share a follow-up with the class.",
+      "asked_at": "Asked at {time}, answered by AI",
+      "read": "Read",
+      "watch": "Watch",
+      "teacher": {
+        "description": "Students can ask about a lesson video, get a short answer from the lesson text and turn it into a short follow-up video. Your lesson video never changes.",
+        "switch": "Let students dig deeper in this course",
+        "off_note": "Students no longer see the Dig deeper button, their questions or their follow-ups. Nothing is deleted: turn it on again to bring everything back.",
+        "asked": "What students asked",
+        "asked_description": "Names are not shown. Questions that are not about the lesson are left out.",
+        "none": "No questions yet",
+        "all": "All ({count})",
+        "no_answer_count": "No answer in the lesson ({count})",
+        "no_answer": "No answer in the lesson",
+        "where": "{lesson}, scene {scene}. Students: {count}",
+        "in_lesson": "In the lesson",
+        "remove": "Remove",
+        "review": "Watch and add",
+        "review_title": "Check this follow-up",
+        "review_description": "If you add it, every student sees it under the lesson video, marked as checked by you.",
+        "title_label": "Title students see",
+        "title_hint": "A student wrote this question. Reword it if it says something about them.",
+        "add": "Add to lesson",
+        "added_snackbar": "Added. Every student sees it under the lesson video.",
+        "save_failed": "That was not saved. Try again."
+      }
     }
   }
 }
