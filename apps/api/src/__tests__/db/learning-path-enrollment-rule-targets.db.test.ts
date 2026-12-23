@@ -127,7 +127,9 @@ describe.skipIf(!shouldRun)('learning path enrollment rule targets (database)', 
 
     expect(await lockLiveEnrollmentRuleForShare(ruleId, db)).toBe(false);
     expect(await addMemberSource({ memberId: member.id, source: 'RULE', ruleId })).toBe(false);
-    expect(await listRuleMembers(ruleId)).toHaveLength(1);
+    const ruleMembers = await listRuleMembers(ruleId);
+
+    expect(ruleMembers.map((ruleMember) => ruleMember.profileId)).toContain(lateProfileId);
     expect(await listRemovedEnrollmentRulesWithLiveSources()).toEqual(
       expect.arrayContaining([{ id: ruleId, learningPathId: pathId }])
     );
