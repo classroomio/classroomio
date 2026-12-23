@@ -5,6 +5,7 @@ import DocumentView from '../components/document/document-view.svelte';
 import FlashcardsView from '../components/flashcards/flashcards-view.svelte';
 import HtmlView from '../components/html/html-view.svelte';
 import ImageView from '../components/image/image-view.svelte';
+import LessonVideoView from '../components/lesson-video/lesson-video-view.svelte';
 import MultipleChoiceView from '../components/multiple-choice/multiple-choice-view.svelte';
 import ProcessView from '../components/process/process-view.svelte';
 import NoteView from '../components/note/note-view.svelte';
@@ -24,5 +25,6 @@ export const BLOCK_VIEWS: { [K in TBlockType]: Component<BlockViewProps<K>> } = 
   tabs: TabsView,
   multiple_choice: MultipleChoiceView,
   process: ProcessView,
-  html: HtmlView
+  html: HtmlView,
+  lesson_video: LessonVideoView
 };

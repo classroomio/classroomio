@@ -177,6 +177,28 @@
       "actions_label": "{name} の操作",
       "open_organization": "組織を開く",
       "copy_site_address": "サイトのアドレスをコピー"
+    },
+    "workspaces": {
+      "page_title": "ワークスペース",
+      "page_description": "自分のアカウントでワークスペースを管理します。ワークスペースは、単一のサブスクリプションとプールされた使用量を共有します。",
+      "create_cta": "ワークスペースの作成",
+      "create_cta_used": "{allowance} の {used} が使用されました",
+      "create_cta_disabled_limit": "{allowance} ワークスペースの制限に達しました。拡張するにはお問い合わせください。",
+      "create_cta_disabled_upgrade": "マルチワークスペースはエンタープライズ機能です。",
+      "upgrade_link": "アップグレード",
+      "primary_badge": "プライマリー",
+      "delete_action": "削除",
+      "delete_confirm_title": "このワークスペースを削除しますか?",
+      "delete_confirm_body": "これにより、ワークスペース、そのメンバー、およびコースが完全に削除されます。これを元に戻すことはできません。",
+      "name_label": "ワークスペース名",
+      "site_name_label": "アカデミーのサブドメイン",
+      "create_modal_title": "新しいワークスペースを作成する",
+      "create_modal_submit": "ワークスペースの作成",
+      "cancel": "キャンセル",
+      "read_only_badge": "読み取り専用",
+      "usage_banner": "今月、{students} 人の学生と {tokens} 個の AI トークンが {workspaces} 個のワークスペースで使用されました",
+      "secondary_billing_notice": "請求はプライマリ ワークスペース ({primaryName}) によって管理されます。",
+      "go_to_primary": "プライマリワークスペースに移動"
     }
   },
   "verify_email_modal": {
@@ -442,7 +464,11 @@
     "create_course": "コースを作成",
     "crash_course_link": "集中講座を受ける",
     "photo_alt": "ClassroomIO 本社前の ClassroomIO チーム",
-    "close": "閉じる"
+    "close": "閉じる",
+    "we_at": "私たちは",
+    "small_team": "は、人々の生活に影響を与えるための優れたソフトウェアを教育者に提供するという大きな使命を持った小さなチームです。教育は誰にでも与えられる最も強力な贈り物であり、この贈り物をより多くの人に与えるために必要なすべてのツールを提供することは完全に理にかなっています。",
+    "thank_you": "私たちをお選びいただきありがとうございます",
+    "deeply_appreciate": "深く感謝しており、今後ともよろしくお願いいたします。"
   },
   "app": {
     "cancel": "キャンセル",
@@ -759,7 +785,8 @@
       "branding": "ブランディング",
       "ai": "AI",
       "search": "検索設定...",
-      "new_badge": "新しい"
+      "new_badge": "新しい",
+      "workspace": "ワークスペース"
     },
     "subheadings": {
       "view_site": "あなたのアカデミー"
@@ -1617,7 +1644,10 @@
         "add_storage": "{amount} のストレージを追加 — ${price}/月",
         "add_storage_hint": "容量が足りませんか？追加ストレージはすべての組織で共有され、{amount} ごとに個別の月額サブスクリプションになります。",
         "downgrade_free": "Free にダウングレード"
-      }
+      },
+      "active": "有効な請求はありません",
+      "provider": "請求管理には Polar を使用しています",
+      "open_billing": "オープン請求"
     },
     "ai_credits": {
       "sub_title": "AIクレジット",
@@ -2150,7 +2180,8 @@
     "learning_paths": "学習パス",
     "org_analytics": "アカデミー",
     "unlimited_students": "{studentCount}人の受講者 · 無制限",
-    "plan_usage": "プランの使用状況"
+    "plan_usage": "プランの使用状況",
+    "upgrade_label": "アップグレード"
   },
   "pricing": {
     "plan_names": {
@@ -2843,7 +2874,8 @@
     "no_exercises_description": "提出する必要がある演習がここに表示されます。",
     "no_recommendations": "まだ何も推奨されていません",
     "no_recommendations_description": "Explore the catalog to find your next course or learning path.",
-    "upcoming_exercises": "今後の演習"
+    "upcoming_exercises": "今後の演習",
+    "course_awaits_you": "{title} があなたを待っています"
   },
   "ai": {
     "help_me": "書くのを手伝ってください",
@@ -3726,7 +3758,8 @@
               "tabs": "タブ",
               "multiple_choice": "多肢選択",
               "process": "プロセス",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "レッスン動画"
             },
             "ai": {
               "title": "AI でメモの下書きを作成する",
@@ -4054,7 +4087,9 @@
               "html": "HTML は、レッスン内でライブのインタラクティブなページとして実行されます。",
               "code": "生徒は強調表示されたコードを読み、ワンクリックでコピーします。",
               "embed": "リンクを貼り付けると、生徒には埋め込まれたページが表示されます。"
-            }
+            },
+            "empty_preview_title": "まだプレビューするものはありません",
+            "empty_preview_description": "このレッスンには生徒が閲覧できるコンテンツはありません。 {editLabel} に切り替えて、メモ、ビデオ、スライド、ドキュメント、または画像を追加します。"
           }
         },
         "exercises": {
@@ -4722,7 +4757,8 @@
             "tabs": "タブ",
             "multiple_choice": "多肢選択問題",
             "process": "プロセス",
-            "html": "HTMLページ"
+            "html": "HTMLページ",
+            "lesson_video": "レッスン動画"
           }
         },
         "no_section": "セクションなし",
@@ -6757,7 +6793,8 @@
       "view": "見る",
       "continue": "続ける",
       "start": "スタート"
-    }
+    },
+    "lesson": "レッスン"
   },
   "explore": {
     "heading": "コースを詳しく見る",
@@ -6781,7 +6818,9 @@
     "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
     "paths_load_error_title": "学習パスを読み込めませんでした",
-    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。"
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
+    "empty_heading": "利用可能なコースはありません",
+    "empty_description": "現在、公開されているコースはありません"
   },
   "snackbar": {
     "success": "成功",
@@ -6825,7 +6864,13 @@
       "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
       "organization_not_found": "組織が見つかりません。",
       "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。",
-      "siteAddressCopied": "サイトのアドレスをコピーしました"
+      "siteAddressCopied": "サイトのアドレスをコピーしました",
+      "workspaceCreated": "ワークスペースが作成されました",
+      "workspaceDeleted": "ワークスペースが削除されました",
+      "workspace_limit_reached": "ワークスペースの制限に達しました。拡張するにはお問い合わせください。",
+      "workspace_is_primary": "プライマリ ワークスペースは削除できません。",
+      "workspace_not_found": "ワークスペースが見つかりません。",
+      "not_primary_workspace": "アカウント ワークスペースを管理するには、プライマリ ワークスペースに切り替えます。"
     },
     "report": {
       "success": "ありがとう。このレポートを確認します。",
@@ -7261,6 +7306,18 @@
       "verify_to_accept": "この招待を承諾するには、メールアドレスを確認してください。",
       "send_verification": "確認メールを送信",
       "verification_sent": "確認メールを送信しました"
+    },
+    "course": {
+      "modal": {
+        "title": "コースに招待されました",
+        "description": "招待を受け入れて、コースを学習に追加します。",
+        "accept": "承諾",
+        "later": "後で"
+      },
+      "messages": {
+        "joined": "コースに参加しました。",
+        "join_failed": "私たちはこの招待を受けることができませんでした。もう一度試してください。"
+      }
     }
   },
   "content": {
@@ -9696,7 +9753,10 @@
       },
       "plan_required": "このアプリを接続するにはアップグレードが必要です",
       "no_eligible_title": "対象となる組織がありません",
-      "no_eligible_description": "このアプリを含むプランの組織がありません。組織をアップグレードしてもう一度お試しください。"
+      "no_eligible_description": "このアプリを含むプランの組織がありません。組織をアップグレードしてもう一度お試しください。",
+      "workspace_label": "ワークスペース",
+      "no_workspaces_title": "利用可能なワークスペースがありません",
+      "no_workspaces_description": "ワークスペース管理者のみがアプリに接続できます。管理者に問い合わせるか、管理者アカウントでサインインしてください。"
     },
     "error": {
       "generic": "何か問題が発生しました。もう一度試してください。",
@@ -9854,5 +9914,66 @@
     },
     "extra_storage_cta": "{amount} のストレージを追加",
     "extra_storage_price": "ストレージを追加することもできます：追加 {amount} ごとに月額 ${price}、毎月請求されます。"
+  },
+  "lesson_video": {
+    "button": {
+      "label": "動画メーカー"
+    },
+    "action": {
+      "edit": "動画を編集",
+      "publish": "公開する",
+      "unpublish": "非公開にする",
+      "generate": "動画を生成",
+      "retry": "再試行",
+      "close": "閉じる",
+      "cancel": "キャンセル",
+      "regenerate": "動画を再生成"
+    },
+    "theme": {
+      "chalkboard": "黒板",
+      "tablet": "タブレットインク",
+      "sketch": "スケッチブック"
+    },
+    "state": {
+      "generating": "描画とナレーションの準備中…",
+      "unavailable": "動画サービスに接続できません。しばらくしてからもう一度お試しください。",
+      "unconfigured": "このインストールでは動画メーカーを利用できません。",
+      "out_of_credits": "この組織の AI クレジットが不足しています。",
+      "conflict": "準備中にこの動画が変更されました。もう一度お試しください。",
+      "error": "動画の作成中に問題が発生しました。",
+      "player_failed": "プレーヤーを読み込めませんでした。"
+    },
+    "status": {
+      "draft": "下書き — コースチームのみ閲覧できます",
+      "published": "公開済み — 受講者が閲覧できます"
+    },
+    "badge": {
+      "draft": "下書き",
+      "published": "公開済み"
+    },
+    "studio": {
+      "title": "ビデオスタジオ",
+      "theme": "スタイル",
+      "language": "言語",
+      "voice": "スタジオの音声",
+      "settings": "設定",
+      "voice_hint": "クラウド音声は文字単位で課金されます。ブラウザ音声は無料です。"
+    },
+    "snackbar": {
+      "published": "公開しました。受講者がこの動画を視聴できます。",
+      "unpublished": "非公開にしました。コースチームのみ視聴できます。",
+      "saved_to_lesson": "動画をこのレッスンに追加しました。",
+      "already_in_lesson": "この動画はすでにレッスンにあります。"
+    },
+    "block": {
+      "made_from_lesson": "このレッスンから作成",
+      "unpublished": "このレッスンの動画はまだ公開されていません。",
+      "draft": "下書き: 公開すると生徒に表示されます"
+    },
+    "regenerate": {
+      "title": "新しい動画を作成しますか?",
+      "body": "レッスンの現在のテキストから新しい動画を作成します。下書きとして始まり、現在の動画の編集内容は破棄されます。新しい動画を公開するまで、生徒には現在の動画が表示されます。AI クレジットを消費します。",
+      "confirm": "動画を再生成"
+    }
   }
 }

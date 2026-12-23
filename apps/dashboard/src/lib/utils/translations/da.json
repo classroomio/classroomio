@@ -521,7 +521,13 @@
       "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
       "organization_not_found": "Organisationen blev ikke fundet.",
       "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer.",
-      "siteAddressCopied": "Webstedsadresse kopieret"
+      "siteAddressCopied": "Webstedsadresse kopieret",
+      "workspaceCreated": "Arbejdsrum oprettet",
+      "workspaceDeleted": "Arbejdsområdet er slettet",
+      "workspace_limit_reached": "Du har nået grænsen for dit arbejdsområde. Kontakt os for at udvide.",
+      "workspace_is_primary": "Du kan ikke slette det primære arbejdsområde.",
+      "workspace_not_found": "Arbejdsområdet blev ikke fundet.",
+      "not_primary_workspace": "Skift til dit primære arbejdsområde for at administrere kontoarbejdsområder."
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -2013,7 +2019,8 @@
             "tabs": "faner",
             "multiple_choice": "multiple choice-spørgsmål",
             "process": "proces",
-            "html": "HTML-side"
+            "html": "HTML-side",
+            "lesson_video": "Lektionsvideo"
           },
           "change_kind": {
             "added": "Tilføjet",
@@ -3047,7 +3054,8 @@
               "tabs": "Faner",
               "multiple_choice": "Multiple choice",
               "process": "Proces",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Lektionsvideo"
             },
             "empty_learner_title": "Denne lektion er ikke klar endnu",
             "empty_learner_description": "Din instruktør har ikke tilføjet noget indhold til denne lektion. Kom snart tilbage.",
@@ -3470,7 +3478,9 @@
             "completion_modules_no_package_note": "Der er endnu ikke tilknyttet nogen pakke. Regler for flere moduler gælder, når en pakke er uploadet.",
             "rule_auto_no_package_hint": "Bruger pakkens beståelsesmærke, hvis den har et, eller markerer som fuldført, når det er færdigt.",
             "rule_completed_hint": "Eleverne gennemfører denne aktivitet ved blot at færdiggøre indholdet, uanset resultatet.",
-            "rule_score_hint": "Eleverne gennemfører denne aktivitet ved at færdiggøre indholdet og opnå mindst {score}%."
+            "rule_score_hint": "Eleverne gennemfører denne aktivitet ved at færdiggøre indholdet og opnå mindst {score}%.",
+            "no_package_hint": "Vedhæft en pakke for at se dens beståelseskrav og spore færdiggørelse.",
+            "no_package_score_hint": "Eleverne vil gennemføre denne aktivitet ved at opnå mindst {score}%."
           },
           "instructions": {
             "label": "Instruktioner til elever",
@@ -4690,7 +4700,8 @@
     "org_analytics": "Akademi",
     "learning_paths": "Læringsforløb",
     "unlimited_students": "{studentCount} kursister · Ubegrænset",
-    "plan_usage": "Abonnementsforbrug"
+    "plan_usage": "Abonnementsforbrug",
+    "upgrade_label": "Opgrader"
   },
   "media_manager": {
     "page_title": "Medieadministrator - ClassroomIO",
@@ -4934,7 +4945,8 @@
       "ai": "AI",
       "search": "Søg i indstillinger...",
       "extensions": "Udvidelser",
-      "new_badge": "Ny"
+      "new_badge": "Ny",
+      "workspace": "Arbejdsområde"
     },
     "heading": "Indstillinger",
     "billing": {
@@ -4981,7 +4993,10 @@
         "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
         "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement.",
         "downgrade_free": "Nedgrader til Free"
-      }
+      },
+      "active": "Du har ingen aktiv fakturering",
+      "provider": "Vi bruger Polar til at hjælpe med at administrere din fakturering",
+      "open_billing": "Åben fakturering"
     },
     "integrations": {
       "heading": "Telegram",
@@ -5981,7 +5996,11 @@
     "create_course": "Opret et kursus",
     "crash_course_link": "Tag lynkurset",
     "photo_alt": "ClassroomIO-teamet foran ClassroomIO's hovedkontor",
-    "close": "Luk"
+    "close": "Luk",
+    "we_at": "Vi kl",
+    "small_team": "er et lille team med en stor mission om at styrke undervisere med fantastisk software til at hjælpe dem med at få indflydelse i folks liv. Uddannelse er den mest kraftfulde gave, du kan give nogen, og det giver perfekt mening at give dig alle de værktøjer, du har brug for, for at give denne GAVE til flere mennesker.",
+    "thank_you": "Tak fordi du valgte os",
+    "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
   },
   "onboarding": {
     "ai_select": "Vælg en AI-assistent",
@@ -7294,6 +7313,28 @@
         "confirm": "Skift og fortsæt"
       },
       "new_badge": "Ny"
+    },
+    "workspaces": {
+      "page_title": "Arbejdsrum",
+      "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
+      "create_cta": "Skab arbejdsrum",
+      "create_cta_used": "{used} af {allowance} brugt",
+      "create_cta_disabled_limit": "Du har nået grænsen for {allowance}-arbejdspladser. Kontakt os for at udvide.",
+      "create_cta_disabled_upgrade": "Multi-arbejdsområde er en Enterprise-funktion.",
+      "upgrade_link": "Opgrader",
+      "primary_badge": "Primær",
+      "delete_action": "Slet",
+      "delete_confirm_title": "Vil du slette dette arbejdsområde?",
+      "delete_confirm_body": "Dette fjerner permanent arbejdsområdet, dets medlemmer og dets kurser. Dette kan ikke fortrydes.",
+      "name_label": "Arbejdsområdets navn",
+      "site_name_label": "Akademiets underdomæne",
+      "create_modal_title": "Opret et nyt arbejdsområde",
+      "create_modal_submit": "Skab arbejdsrum",
+      "cancel": "Annuller",
+      "read_only_badge": "Skrivebeskyttet",
+      "usage_banner": "{students} studerende og {tokens} AI-tokens brugt på tværs af {workspaces}-arbejdsområder denne måned",
+      "secondary_billing_notice": "Fakturering administreres af dit primære arbejdsområde ({primaryName}).",
+      "go_to_primary": "Gå til det primære arbejdsområde"
     }
   },
   "aiTutor": {
@@ -8787,7 +8828,10 @@
       },
       "plan_required": "Opgradering påkrævet for at forbinde denne app",
       "no_eligible_title": "Ingen kvalificeret organisation",
-      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen."
+      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen.",
+      "workspace_label": "Arbejdsområde",
+      "no_workspaces_title": "Intet arbejdsområde tilgængeligt",
+      "no_workspaces_description": "Kun administratorer af arbejdsområdet kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",
@@ -9854,5 +9898,66 @@
     },
     "extra_storage_cta": "Tilføj {amount} lagerplads",
     "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Videoskaber"
+    },
+    "action": {
+      "edit": "Rediger video",
+      "publish": "Udgiv",
+      "unpublish": "Fjern udgivelse",
+      "generate": "Generer video",
+      "retry": "Prøv igen",
+      "close": "Luk",
+      "cancel": "Annuller",
+      "regenerate": "Generér video igen"
+    },
+    "theme": {
+      "chalkboard": "Tavle",
+      "tablet": "Tablet-blæk",
+      "sketch": "Skitsebog"
+    },
+    "state": {
+      "generating": "Tegner og fortæller…",
+      "unavailable": "Videotjenesten er ikke tilgængelig lige nu. Prøv igen om et øjeblik.",
+      "unconfigured": "Videoskaber er ikke tilgængelig på denne installation.",
+      "out_of_credits": "Denne organisation har ikke flere AI-kreditter.",
+      "conflict": "Denne video ændrede sig, mens den blev forberedt. Prøv igen.",
+      "error": "Noget gik galt, da videoen skulle laves.",
+      "player_failed": "Afspilleren kunne ikke indlæses."
+    },
+    "status": {
+      "draft": "Kladde — kun dit kursteam kan se den",
+      "published": "Udgivet — eleverne kan se den"
+    },
+    "badge": {
+      "draft": "Kladde",
+      "published": "Udgivet"
+    },
+    "studio": {
+      "title": "Videostudie",
+      "theme": "Look",
+      "language": "Sprog",
+      "voice": "Studiestemme",
+      "settings": "Indstillinger",
+      "voice_hint": "Skyfortælling koster pr. tegn; browservoice er gratis."
+    },
+    "snackbar": {
+      "published": "Udgivet. Eleverne kan se denne video.",
+      "unpublished": "Ikke udgivet. Kun dit kursusteam kan se den.",
+      "saved_to_lesson": "Videoen blev føjet til denne lektion.",
+      "already_in_lesson": "Videoen er allerede i lektionen."
+    },
+    "block": {
+      "made_from_lesson": "Lavet ud fra denne lektion",
+      "unpublished": "Denne lektionsvideo er ikke udgivet endnu.",
+      "draft": "Kladde: udgiv for at vise eleverne"
+    },
+    "regenerate": {
+      "title": "Lav en ny video?",
+      "body": "Dette laver en ny video ud fra lektionens nuværende tekst. Den starter som kladde og erstatter redigeringerne på den nuværende. Eleverne ser den nuværende video, indtil du udgiver den nye, og det bruger AI-kreditter.",
+      "confirm": "Generér video igen"
+    }
   }
 }

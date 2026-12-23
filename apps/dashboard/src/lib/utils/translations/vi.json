@@ -521,7 +521,13 @@
       "organization_has_courses": "Hãy xóa tất cả khóa học trong tổ chức này trước khi xóa tổ chức.",
       "organization_not_found": "Không tìm thấy tổ chức.",
       "not_primary_organization": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản.",
-      "siteAddressCopied": "Đã sao chép địa chỉ trang"
+      "siteAddressCopied": "Đã sao chép địa chỉ trang",
+      "workspaceCreated": "Đã tạo không gian làm việc",
+      "workspaceDeleted": "Đã xóa không gian làm việc",
+      "workspace_limit_reached": "Bạn đã đạt đến giới hạn không gian làm việc của mình. Liên hệ với chúng tôi để mở rộng.",
+      "workspace_is_primary": "Bạn không thể xóa không gian làm việc chính.",
+      "workspace_not_found": "Không tìm thấy không gian làm việc.",
+      "not_primary_workspace": "Chuyển sang không gian làm việc chính của bạn để quản lý không gian làm việc của tài khoản."
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -2013,7 +2019,8 @@
             "tabs": "thẻ",
             "multiple_choice": "câu hỏi trắc nghiệm",
             "process": "quy trình",
-            "html": "trang HTML"
+            "html": "trang HTML",
+            "lesson_video": "Video bài học"
           },
           "change_kind": {
             "added": "Đã thêm",
@@ -3047,7 +3054,8 @@
               "tabs": "Thẻ",
               "multiple_choice": "Trắc nghiệm",
               "process": "Quy trình",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Video bài học"
             },
             "empty_learner_title": "Bài học này chưa sẵn sàng",
             "empty_learner_description": "Người hướng dẫn của bạn chưa thêm bất kỳ nội dung nào vào bài học này. Kiểm tra lại sớm.",
@@ -3470,7 +3478,9 @@
             "completion_modules_no_package_note": "Chưa có gói nào được đính kèm. Các quy tắc đa mô-đun sẽ được áp dụng sau khi gói được tải lên.",
             "rule_auto_no_package_hint": "Sử dụng điểm đạt yêu cầu của gói phần mềm nếu có, hoặc đánh dấu là hoàn thành khi kết thúc.",
             "rule_completed_hint": "Học sinh hoàn thành hoạt động này chỉ bằng cách đọc hết nội dung, bất kể điểm số.",
-            "rule_score_hint": "Học sinh hoàn thành hoạt động này bằng cách đọc hết nội dung và đạt ít nhất {score}%."
+            "rule_score_hint": "Học sinh hoàn thành hoạt động này bằng cách đọc hết nội dung và đạt ít nhất {score}%.",
+            "no_package_hint": "Đính kèm gói hàng để xem điểm đạt và theo dõi tiến độ hoàn thành.",
+            "no_package_score_hint": "Người học sẽ hoàn thành hoạt động này bằng cách đạt được ít nhất {score}%."
           },
           "instructions": {
             "label": "Hướng dẫn dành cho người học",
@@ -4690,7 +4700,8 @@
     "org_analytics": "Học viện",
     "learning_paths": "Lộ trình học tập",
     "unlimited_students": "{studentCount} học viên · Không giới hạn",
-    "plan_usage": "Mức sử dụng gói"
+    "plan_usage": "Mức sử dụng gói",
+    "upgrade_label": "Nâng cấp"
   },
   "media_manager": {
     "page_title": "Trình quản lý phương tiện - ClassroomIO",
@@ -4934,7 +4945,8 @@
       "ai": "AI",
       "search": "Tìm kiếm cài đặt...",
       "extensions": "Tiện ích mở rộng",
-      "new_badge": "Mới"
+      "new_badge": "Mới",
+      "workspace": "Không gian làm việc"
     },
     "heading": "Cài đặt",
     "billing": {
@@ -4981,7 +4993,10 @@
         "add_storage": "Thêm {amount} dung lượng — ${price}/tháng",
         "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng.",
         "downgrade_free": "Hạ xuống gói Free"
-      }
+      },
+      "active": "Bạn không có bất kỳ thanh toán nào đang hoạt động",
+      "provider": "Chúng tôi sử dụng Polar để giúp quản lý việc thanh toán của bạn",
+      "open_billing": "Thanh toán mở"
     },
     "integrations": {
       "heading": "Telegram",
@@ -5981,7 +5996,11 @@
     "create_course": "Tạo khóa học",
     "crash_course_link": "Tham gia khóa học cấp tốc",
     "photo_alt": "Đội ngũ ClassroomIO trước trụ sở ClassroomIO",
-    "close": "Đóng"
+    "close": "Đóng",
+    "we_at": "Chúng tôi ở",
+    "small_team": "là một nhóm nhỏ có sứ mệnh lớn là trao quyền cho các nhà giáo dục bằng phần mềm tuyệt vời để giúp họ tạo ra tác động đến cuộc sống của mọi người. Giáo dục là món quà mạnh mẽ nhất mà bạn có thể tặng cho bất kỳ ai và thật ý nghĩa khi cung cấp cho bạn tất cả các công cụ bạn cần để tặng QUÀ TẶNG này cho nhiều người hơn.",
+    "thank_you": "Cảm ơn bạn đã chọn chúng tôi",
+    "deeply_appreciate": "chúng tôi đánh giá cao điều đó và sẵn sàng phục vụ bạn."
   },
   "onboarding": {
     "ai_select": "Chọn một trợ lý AI",
@@ -7294,6 +7313,28 @@
         "confirm": "Chuyển và tiếp tục"
       },
       "new_badge": "Mới"
+    },
+    "workspaces": {
+      "page_title": "Không gian làm việc",
+      "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
+      "create_cta": "Tạo không gian làm việc",
+      "create_cta_used": "{used} trong số {allowance} đã sử dụng",
+      "create_cta_disabled_limit": "Bạn đã đạt đến giới hạn {allowance}-không gian làm việc. Liên hệ với chúng tôi để mở rộng.",
+      "create_cta_disabled_upgrade": "Đa không gian làm việc là một tính năng của Doanh nghiệp.",
+      "upgrade_link": "Nâng cấp",
+      "primary_badge": "Chính",
+      "delete_action": "Xóa",
+      "delete_confirm_title": "Xóa không gian làm việc này?",
+      "delete_confirm_body": "Thao tác này sẽ xóa vĩnh viễn không gian làm việc, các thành viên và khóa học của không gian làm việc đó. Điều này không thể hoàn tác được.",
+      "name_label": "Tên không gian làm việc",
+      "site_name_label": "Tên miền phụ của học viện",
+      "create_modal_title": "Tạo không gian làm việc mới",
+      "create_modal_submit": "Tạo không gian làm việc",
+      "cancel": "Hủy bỏ",
+      "read_only_badge": "Chỉ đọc",
+      "usage_banner": "{students} sinh viên và {tokens} Mã thông báo AI được sử dụng trên các không gian làm việc của {workspaces} trong tháng này",
+      "secondary_billing_notice": "Việc thanh toán được quản lý bởi không gian làm việc chính của bạn ({primaryName}).",
+      "go_to_primary": "Chuyển đến không gian làm việc chính"
     }
   },
   "aiTutor": {
@@ -8787,7 +8828,10 @@
       },
       "plan_required": "Cần nâng cấp để kết nối ứng dụng này",
       "no_eligible_title": "Không có tổ chức đủ điều kiện",
-      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại."
+      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại.",
+      "workspace_label": "Không gian làm việc",
+      "no_workspaces_title": "Không có không gian làm việc nào",
+      "no_workspaces_description": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Hãy nhờ quản trị viên hoặc đăng nhập bằng tài khoản quản trị."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -9854,5 +9898,66 @@
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",
     "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Trình tạo video"
+    },
+    "action": {
+      "edit": "Chỉnh sửa video",
+      "publish": "Xuất bản",
+      "unpublish": "Hủy xuất bản",
+      "generate": "Tạo video",
+      "retry": "Thử lại",
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "regenerate": "Tạo lại video"
+    },
+    "theme": {
+      "chalkboard": "Bảng phấn",
+      "tablet": "Mực máy tính bảng",
+      "sketch": "Sổ phác thảo"
+    },
+    "state": {
+      "generating": "Đang vẽ và thuyết minh…",
+      "unavailable": "Dịch vụ video hiện không khả dụng. Hãy thử lại sau giây lát.",
+      "unconfigured": "Trình tạo video không khả dụng trên bản cài này.",
+      "out_of_credits": "Tổ chức này đã hết tín dụng AI.",
+      "conflict": "Video này đã thay đổi trong khi đang được chuẩn bị. Hãy thử lại.",
+      "error": "Đã xảy ra lỗi khi tạo video.",
+      "player_failed": "Không tải được trình phát."
+    },
+    "status": {
+      "draft": "Bản nháp — chỉ nhóm khóa học của bạn xem được",
+      "published": "Đã xuất bản — học viên có thể xem"
+    },
+    "badge": {
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản"
+    },
+    "studio": {
+      "title": "Studio video",
+      "theme": "Phong cách",
+      "language": "Ngôn ngữ",
+      "voice": "Giọng studio",
+      "settings": "Cài đặt",
+      "voice_hint": "Giọng đọc đám mây tính phí theo ký tự; giọng trình duyệt miễn phí."
+    },
+    "snackbar": {
+      "published": "Đã xuất bản. Học viên có thể xem video này.",
+      "unpublished": "Chưa xuất bản. Chỉ nhóm khóa học của bạn xem được.",
+      "saved_to_lesson": "Đã thêm video vào bài học này.",
+      "already_in_lesson": "Video này đã có trong bài học."
+    },
+    "block": {
+      "made_from_lesson": "Tạo từ bài học này",
+      "unpublished": "Video của bài học này chưa được xuất bản.",
+      "draft": "Bản nháp: xuất bản để học viên xem"
+    },
+    "regenerate": {
+      "title": "Tạo video mới?",
+      "body": "Thao tác này tạo video mới từ nội dung hiện tại của bài học. Video bắt đầu ở dạng bản nháp và bỏ các chỉnh sửa trên video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và việc này dùng tín dụng AI.",
+      "confirm": "Tạo lại video"
+    }
   }
 }

@@ -1,0 +1,40 @@
+import { LESSON_VIDEO_ELEMENT_TAG } from '../utils/types';
+
+const loadedPlayers = new Map<string, Promise<void>>();
+
+/**
+ * Loads the service's player bundle once per page and resolves when the custom element is
+ * defined. The bundle is versioned (`/player/v1/player.js`) and served by the service origin,
+ * so the dashboard only ever holds a loader.
+ */
+export function loadLessonVideoPlayer(playerOrigin: string): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+
+  const src = `${playerOrigin.replace(/\/+$/, '')}/player/v1/player.js`;
+  const existing = loadedPlayers.get(src);
+  if (existing) return existing;
+
+  const pending = new Promise<void>((resolve, reject) => {
+    if (window.customElements.get(LESSON_VIDEO_ELEMENT_TAG)) {
+      resolve();
+      return;
+    }
+
+    const script = document.createElement('script');
+    // The service ships an ES module bundle; a classic script never defines the element.
+    script.type = 'module';
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      loadedPlayers.delete(src);
+      reject(new Error('Failed to load the lesson video player'));
+    };
+
+    document.head.append(script);
+  });
+
+  loadedPlayers.set(src, pending);
+
+  return pending;
+}

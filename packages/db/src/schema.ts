@@ -1959,6 +1959,53 @@ export const lessonVideoProgress = pgTable(
   ]
 );
 
+/**
+ * A pointer to a lesson explainer video held by the ClassroomIO lesson-video service.
+ * The video itself belongs to the service; this row only records which service video
+ * answers the lesson's current content, its status and the signed usage receipt that was
+ * metered against the organization's credits.
+ */
+export const lessonVideoRef = pgTable(
+  'lesson_video_ref',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    serviceVideoId: text('service_video_id').notNull(),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    status: varchar('status', { length: 16 }).default('draft').notNull(),
+    theme: varchar('theme', { length: 16 }).default('chalkboard').notNull(),
+    voiceEnabled: boolean('voice_enabled').default(true).notNull(),
+    usageReceipt: jsonb('usage_receipt'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_ref_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'lesson_video_ref_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_ref_lesson_id_fkey'
+    }).onDelete('cascade'),
+    uniqueIndex('lesson_video_ref_organization_video_unique').on(table.organizationId, table.serviceVideoId),
+    index('idx_lesson_video_ref_lesson').on(table.lessonId, table.status)
+  ]
+);
+
 export const lessonCompletion = pgTable(
   'lesson_completion',
   {

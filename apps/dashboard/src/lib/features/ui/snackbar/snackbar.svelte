@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Toaster, toast } from '@cio/ui/base/sonner';
   import { SNACKBAR_SEVERITY } from './constants';
-  import { snackbarStore, snackbarStoreInitialState } from './store';
+  import { snackbarMovesToBottom, snackbarStore, snackbarStoreInitialState } from './store';
   import { t } from '$lib/utils/functions/translations';
 
   function handleClose() {
@@ -64,4 +64,4 @@
   });
 </script>
 
-<Toaster position="top-right" class="!left-auto" closeButton />
+<Toaster position={$snackbarMovesToBottom ? 'bottom-right' : 'top-right'} class="!left-auto" closeButton />

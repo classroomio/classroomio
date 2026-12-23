@@ -268,7 +268,9 @@ export const lessonBlockResponseData = {
   process: ZProcessBlockData,
   html: ZHtmlBlockData.safeExtend({
     url: z.string().optional().describe('Signed URL of the page source.')
-  })
+  }),
+  // Lesson video is a paid third-party capability, so it is never returned over the public API.
+  lesson_video: z.object({ language: z.string().describe('The language of the lesson video, for completeness.') })
 } satisfies Record<TBlockType, z.ZodType>;
 
 const [firstBlockDataSchema, ...otherBlockDataSchemas] = BLOCK_TYPES.map((type) => lessonBlockResponseData[type]);

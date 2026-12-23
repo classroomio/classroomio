@@ -234,6 +234,7 @@
         onRequestSource={editor.picker ? () => requestSource(block) : undefined}
         onRequestImage={requestImage}
         onRequestVideo={requestVideo}
+        lessonVideoStudio={host.lessonVideoStudio}
       />
     </Block.Shell>
   {/snippet}

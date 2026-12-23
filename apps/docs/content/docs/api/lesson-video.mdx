@@ -1,0 +1,25 @@
+---
+title: Lesson video (Cloud only)
+description: Video Maker is a ClassroomIO Cloud feature. Self-hosted installations do not have it, and it is not part of the public API or MCP.
+last_reviewed: '2026-12-26'
+---
+
+**Video Maker is a ClassroomIO Cloud feature.** Open a lesson that has text, click **Video Maker** in the lesson header to open the studio, and generate the video. The board draws while a voice reads the lesson, and the finished video belongs to that lesson.
+
+A self-hosted ClassroomIO installation does not have this feature. The button is absent, and the lesson video routes answer `501`.
+
+It is also deliberately absent from `/public-api/v1` and from the MCP server, so an API key or an MCP connection can never spend video credits. This is the explicit maintainer exception that `AGENTS.md` requires for a dashboard action with no public API or MCP equivalent.
+
+## What a teacher gets
+
+**A full-screen studio.** The lesson stays behind it. The bar carries the settings ClassroomIO owns — look (**Chalkboard**, **Tablet ink** or **Sketch notebook**), the language being narrated, and whether narration uses the service voice or the browser's — plus Close.
+
+**Drafts and publishing.** A new video is a draft: only the course team can play it. **Publish** shows it to students; **Unpublish** returns it to a draft without deleting it. **Regenerate video** makes a new video as a draft and leaves the published one playing for students until the new one is published, so nobody watches a video disappear.
+
+**Add to lesson.** This places the video in the lesson as a block, draft or published, so it sits where the teacher wants it in the content instead of hovering over the whole lesson. A draft added this way shows the course team a **Draft: publish to show students** note; students do not see the block until it is published, and publishing reveals that same block without saving it again.
+
+**Editing from the block.** In the lesson's edit mode the block is a card, like an uploaded video's. **Edit video** on the card opens the studio on that block's video, and the card's own menu has **Edit video**, **Regenerate video**, and **Publish** or **Unpublish**. **Regenerate video** asks first, then makes the new draft in the studio.
+
+A lesson holds one video block per language. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it.
+
+**Credits.** Each generation spends AI credits, metered once from what the generation actually used. A `done` event delivered twice, or a retry after a failed charge, bills exactly once.

@@ -521,7 +521,13 @@
       "organization_has_courses": "Lösche alle Kurse in dieser Organisation, bevor du sie löschst.",
       "organization_not_found": "Organisation nicht gefunden.",
       "not_primary_organization": "Wechseln Sie zu Ihrer primären Organisation, um die Organisationen Ihres Kontos zu verwalten.",
-      "siteAddressCopied": "Website-Adresse kopiert"
+      "siteAddressCopied": "Website-Adresse kopiert",
+      "workspaceCreated": "Arbeitsbereich erstellt",
+      "workspaceDeleted": "Arbeitsbereich gelöscht",
+      "workspace_limit_reached": "Sie haben Ihr Arbeitsbereichslimit erreicht. Kontaktieren Sie uns, um zu expandieren.",
+      "workspace_is_primary": "Sie können den primären Arbeitsbereich nicht löschen.",
+      "workspace_not_found": "Arbeitsbereich nicht gefunden.",
+      "not_primary_workspace": "Wechseln Sie zu Ihrem primären Arbeitsbereich, um Kontoarbeitsbereiche zu verwalten."
     },
     "link_invite": {
       "generated": "Link-Einladung generiert",
@@ -2013,7 +2019,8 @@
             "tabs": "Tabs",
             "multiple_choice": "Multiple-Choice-Frage",
             "process": "Ablauf",
-            "html": "HTML-Seite"
+            "html": "HTML-Seite",
+            "lesson_video": "Lektionsvideo"
           },
           "change_kind": {
             "added": "Hinzugefügt",
@@ -3047,7 +3054,8 @@
               "tabs": "Tabs",
               "multiple_choice": "Multiple Choice",
               "process": "Ablauf",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Lektionsvideo"
             },
             "empty_learner_title": "Diese Lektion ist noch nicht fertig",
             "empty_learner_description": "Ihr Kursleiter hat dieser Lektion keine Inhalte hinzugefügt. Schauen Sie bald wieder vorbei.",
@@ -3470,7 +3478,9 @@
             "completion_modules_no_package_note": "Es ist noch kein Paket angehängt. Die Regeln für mehrere Module gelten, sobald ein Paket hochgeladen wurde.",
             "rule_auto_no_package_hint": "Verwendet das im Paket vorhandene Prüfzeichen, falls vorhanden, oder markiert es nach Fertigstellung als abgeschlossen.",
             "rule_completed_hint": "Die Schüler schließen diese Aufgabe ab, indem sie einfach den Inhalt fertigstellen, unabhängig von der erreichten Punktzahl.",
-            "rule_score_hint": "Die Schüler schließen diese Aufgabe ab, indem sie den Inhalt vollständig bearbeiten und mindestens {score}% erreichen."
+            "rule_score_hint": "Die Schüler schließen diese Aufgabe ab, indem sie den Inhalt vollständig bearbeiten und mindestens {score}% erreichen.",
+            "no_package_hint": "Fügen Sie ein Paket hinzu, um dessen Bestehensnote anzuzeigen und den Bearbeitungsstatus zu verfolgen.",
+            "no_package_score_hint": "Die Lernenden werden diese Aufgabe abschließen, indem sie mindestens {score}% erreichen."
           },
           "instructions": {
             "label": "Anleitung für Lernende",
@@ -4690,7 +4700,8 @@
     "org_analytics": "Akademie",
     "learning_paths": "Lernpfade",
     "unlimited_students": "{studentCount} Lernende · Unbegrenzt",
-    "plan_usage": "Plannutzung"
+    "plan_usage": "Plannutzung",
+    "upgrade_label": "Upgrade"
   },
   "media_manager": {
     "page_title": "Medienverwaltung - ClassroomIO",
@@ -4934,7 +4945,8 @@
       "ai": "KI",
       "search": "Einstellungen durchsuchen...",
       "extensions": "Erweiterungen",
-      "new_badge": "Neu"
+      "new_badge": "Neu",
+      "workspace": "Arbeitsbereich"
     },
     "heading": "Einstellungen",
     "billing": {
@@ -4981,7 +4993,10 @@
         "add_storage": "{amount} Speicher hinzufügen — ${price}/Monat",
         "add_storage_hint": "Mehr Platz nötig? Zusätzlicher Speicher wird von allen deinen Organisationen geteilt, und jedes {amount} ist ein eigenes Monatsabo.",
         "downgrade_free": "Auf Free herabstufen"
-      }
+      },
+      "active": "Sie haben keine aktive Abrechnung",
+      "provider": "Wir verwenden Polar, um Ihre Abrechnung zu verwalten",
+      "open_billing": "Abrechnung öffnen"
     },
     "integrations": {
       "heading": "Telegram",
@@ -5981,7 +5996,11 @@
     "create_course": "Kurs erstellen",
     "crash_course_link": "Zum Crashkurs",
     "photo_alt": "Das ClassroomIO-Team vor der ClassroomIO-Zentrale",
-    "close": "Schließen"
+    "close": "Schließen",
+    "we_at": "Wir bei",
+    "small_team": "sind ein kleines Team mit der großen Mission, Pädagogen mit großartiger Software auszustatten, damit sie im Leben der Menschen etwas bewirken können. Bildung ist das größte Geschenk, das Sie jemandem machen können, und es ist absolut sinnvoll, Ihnen alle Werkzeuge zur Verfügung zu stellen, die Sie benötigen, um dieses GESCHENK noch mehr Menschen zu machen.",
+    "thank_you": "Vielen Dank, dass Sie sich für uns entschieden haben",
+    "deeply_appreciate": "Wir wissen das sehr zu schätzen und stehen Ihnen gerne zur Verfügung."
   },
   "onboarding": {
     "ai_select": "Wählen Sie einen KI-Assistenten",
@@ -7294,6 +7313,28 @@
         "confirm": "Wechseln und fortfahren"
       },
       "new_badge": "Neu"
+    },
+    "workspaces": {
+      "page_title": "Arbeitsbereiche",
+      "page_description": "Verwalten Sie die Arbeitsbereiche unter Ihrem Konto. Arbeitsbereiche nutzen ein einziges Abonnement und eine gemeinsame Nutzung.",
+      "create_cta": "Arbeitsbereich erstellen",
+      "create_cta_used": "{used} von {allowance} verwendet",
+      "create_cta_disabled_limit": "Sie haben das {allowance}-Arbeitsbereichslimit erreicht. Kontaktieren Sie uns, um zu expandieren.",
+      "create_cta_disabled_upgrade": "Multi-Workspace ist eine Enterprise-Funktion.",
+      "upgrade_link": "Upgrade",
+      "primary_badge": "Primär",
+      "delete_action": "Löschen",
+      "delete_confirm_title": "Diesen Arbeitsbereich löschen?",
+      "delete_confirm_body": "Dadurch werden der Arbeitsbereich, seine Mitglieder und seine Kurse dauerhaft entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "name_label": "Name des Arbeitsbereichs",
+      "site_name_label": "Subdomain der Akademie",
+      "create_modal_title": "Erstellen Sie einen neuen Arbeitsbereich",
+      "create_modal_submit": "Arbeitsbereich erstellen",
+      "cancel": "Abbrechen",
+      "read_only_badge": "Schreibgeschützt",
+      "usage_banner": "{students} Studenten und {tokens} KI-Tokens, die diesen Monat in {workspaces} Arbeitsbereichen verwendet werden",
+      "secondary_billing_notice": "Die Abrechnung wird von Ihrem primären Arbeitsbereich ({primaryName}) verwaltet.",
+      "go_to_primary": "Gehen Sie zum primären Arbeitsbereich"
     }
   },
   "aiTutor": {
@@ -8787,7 +8828,10 @@
       },
       "plan_required": "Upgrade erforderlich, um diese App zu verbinden",
       "no_eligible_title": "Keine berechtigte Organisation",
-      "no_eligible_description": "Keine Ihrer Organisationen hat einen Plan, der diese App enthält. Upgraden Sie eine Organisation und versuchen Sie es erneut."
+      "no_eligible_description": "Keine Ihrer Organisationen hat einen Plan, der diese App enthält. Upgraden Sie eine Organisation und versuchen Sie es erneut.",
+      "workspace_label": "Workspace",
+      "no_workspaces_title": "Kein Workspace verfügbar",
+      "no_workspaces_description": "Nur Workspace-Admins können Apps verbinden. Frage einen Admin oder melde dich mit einem Admin-Konto an."
     },
     "error": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -9854,5 +9898,66 @@
     },
     "extra_storage_cta": "{amount} Speicher hinzufügen",
     "extra_storage_price": "Du kannst auch Speicher hinzufügen: Jedes zusätzliche {amount} kostet ${price} pro Monat, monatlich abgerechnet."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Video-Maker"
+    },
+    "action": {
+      "edit": "Video bearbeiten",
+      "publish": "Veröffentlichen",
+      "unpublish": "Veröffentlichung aufheben",
+      "generate": "Video erstellen",
+      "retry": "Erneut versuchen",
+      "close": "Schließen",
+      "cancel": "Abbrechen",
+      "regenerate": "Video neu erstellen"
+    },
+    "theme": {
+      "chalkboard": "Tafel",
+      "tablet": "Tablet-Tinte",
+      "sketch": "Skizzenbuch"
+    },
+    "state": {
+      "generating": "Zeichnet und erzählt…",
+      "unavailable": "Der Videodienst ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
+      "unconfigured": "Video-Maker ist auf dieser Installation nicht verfügbar.",
+      "out_of_credits": "Diese Organisation hat keine AI-Guthaben mehr.",
+      "conflict": "Dieses Video hat sich während der Erstellung geändert. Versuche es erneut.",
+      "error": "Beim Erstellen des Videos ist etwas schiefgelaufen.",
+      "player_failed": "Der Player konnte nicht geladen werden."
+    },
+    "status": {
+      "draft": "Entwurf — nur dein Kursteam kann ihn sehen",
+      "published": "Veröffentlicht — deine Teilnehmenden können ihn sehen"
+    },
+    "badge": {
+      "draft": "Entwurf",
+      "published": "Veröffentlicht"
+    },
+    "studio": {
+      "title": "Video-Studio",
+      "theme": "Stil",
+      "language": "Sprache",
+      "voice": "Studio-Stimme",
+      "settings": "Einstellungen",
+      "voice_hint": "Cloud-Erzählung kostet pro Zeichen; die Browser-Stimme ist kostenlos."
+    },
+    "snackbar": {
+      "published": "Veröffentlicht. Teilnehmende können dieses Video ansehen.",
+      "unpublished": "Nicht veröffentlicht. Nur dein Kursteam kann es ansehen.",
+      "saved_to_lesson": "Das Video wurde dieser Lektion hinzugefügt.",
+      "already_in_lesson": "Dieses Video ist bereits in der Lektion."
+    },
+    "block": {
+      "made_from_lesson": "Aus dieser Lektion erstellt",
+      "unpublished": "Dieses Lektionsvideo ist noch nicht veröffentlicht.",
+      "draft": "Entwurf: veröffentlichen, um Schülern zu zeigen"
+    },
+    "regenerate": {
+      "title": "Neues Video erstellen?",
+      "body": "Dies erstellt ein neues Video aus dem aktuellen Text der Lektion. Es startet als Entwurf und verwirft die Änderungen am aktuellen Video. Schüler sehen das aktuelle Video, bis du das neue veröffentlichst, und es verbraucht AI-Guthaben.",
+      "confirm": "Video neu erstellen"
+    }
   }
 }

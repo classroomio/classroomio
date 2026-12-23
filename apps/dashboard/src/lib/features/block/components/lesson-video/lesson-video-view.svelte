@@ -1,0 +1,86 @@
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { t } from '$lib/utils/functions/translations';
+  import { loadLessonVideoPlayer } from '$features/lesson-video/utils/player-loader';
+  import { LESSON_VIDEO_ELEMENT_TAG, type LessonVideoElement } from '$features/lesson-video/utils/types';
+  import type { BlockViewProps } from '../../utils/types';
+  import { lessonVideoBlockMedia } from './lesson-video-utils';
+
+  let { block }: BlockViewProps<'lesson_video'> = $props();
+
+  let container = $state<HTMLDivElement | null>(null);
+  let failed = $state(false);
+  let mounted: LessonVideoElement | null = null;
+
+  const media = $derived(lessonVideoBlockMedia(block.data as unknown as Record<string, unknown>));
+  const playbackToken = $derived(media.playback?.token ?? '');
+  const playerOrigin = $derived(media.playerOrigin ?? '');
+
+  /** The element rebuilds on an attribute write, so only a real change is sent to it. */
+  function setAttributeValue(element: LessonVideoElement, name: string, value: string) {
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  }
+
+  /**
+   * The player is mounted once and kept for as long as the block stays on the page: the lesson
+   * re-renders on scroll and on every refresh of its blocks, and replacing the element there
+   * would stop a video that is playing and ask the service for playback again.
+   */
+  $effect(() => {
+    const token = playbackToken;
+    const origin = playerOrigin;
+    const host = container;
+
+    if (!host || !token || !origin) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        await loadLessonVideoPlayer(origin);
+        await tick();
+
+        if (cancelled || !host) return;
+
+        const element =
+          mounted && host.contains(mounted)
+            ? mounted
+            : (document.createElement(LESSON_VIDEO_ELEMENT_TAG) as LessonVideoElement);
+
+        element.setAttribute('board-only', '');
+        setAttributeValue(element, 'theme', media.theme ?? 'chalkboard');
+        setAttributeValue(element, 'voice', media.voice === false ? 'browser' : 'cloud');
+        setAttributeValue(element, 'token', token);
+
+        if (element !== mounted) {
+          mounted = element;
+          host.replaceChildren(element);
+        }
+      } catch {
+        failed = true;
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  });
+</script>
+
+{#if media.playback}
+  <div class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border ui:bg-card">
+    <div bind:this={container} class="ui:w-full"></div>
+  </div>
+  {#if media.status === 'draft'}
+    <p class="ui:text-muted-foreground ui:mt-2 ui:text-sm">{$t('lesson_video.block.draft')}</p>
+  {/if}
+  {#if failed}
+    <p class="ui:mt-2 ui:text-sm ui:text-muted-foreground">{$t('lesson_video.state.player_failed')}</p>
+  {/if}
+{:else}
+  <div
+    class="ui:rounded-xl ui:border ui:border-dashed ui:border-border ui:bg-muted/40 ui:p-6 ui:text-sm ui:text-muted-foreground"
+  >
+    {$t('lesson_video.block.unpublished')}
+  </div>
+{/if}
