@@ -996,7 +996,12 @@
       return;
     }
 
-    if (firstNote || isCreatingFirstNote) return;
+    if (firstNote) {
+      focusNoteBlockId = firstNote.id;
+      return;
+    }
+
+    if (isCreatingFirstNote) return;
 
     isCreatingFirstNote = true;
     const note = await kbPageBlockList.insert('note', 0, { data: {}, content: '' }, KB_PAGE_BLOCK_LOCALE);
