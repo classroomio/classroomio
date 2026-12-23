@@ -68,6 +68,26 @@ describe('LearningPathApi.ensurePath', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the open path when the refresh after a privacy change fails', async () => {
+    const api = new LearningPathApi();
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce(pathDetail(true))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(pathDetail(false));
+
+    await api.ensurePath('PathB001');
+    api.markCoursePrivacyChanged();
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+
+    expect(api.currentPath?.courses[0]?.isPublished).toBe(true);
+    expect(api.loadError).toBeNull();
+
+    await api.ensurePath('PathB001');
+    expect(api.currentPath?.courses[0]?.isPublished).toBe(false);
+  });
+
   it('loads nothing on a privacy change when no path was opened', () => {
     const api = new LearningPathApi();
     const get = vi.spyOn(api, 'get');
