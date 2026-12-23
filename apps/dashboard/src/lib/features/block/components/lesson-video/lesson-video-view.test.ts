@@ -11,6 +11,12 @@ vi.mock('$features/lesson-video/utils/types', () => ({
   LESSON_VIDEO_ELEMENT_TAG: 'cio-lesson-video'
 }));
 
+vi.mock('$features/lesson-video/components/dig-deeper/dig-deeper.svelte', () => ({ default: () => ({}) }));
+
+vi.mock('$lib/utils/constants/ai', () => ({ IS_AI_ENABLED: true }));
+
+vi.mock('../../utils/block-host', () => ({ findBlockViewHost: () => null }));
+
 vi.mock('$lib/utils/functions/translations', () => {
   const translate = (key: string) => key;
 

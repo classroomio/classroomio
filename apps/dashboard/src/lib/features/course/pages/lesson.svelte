@@ -557,6 +557,7 @@
             {lessonId}
             learnerView={$isCourseLearnerView}
             lessonVideoStudio={lessonVideoAvailable && isCourseTeamMember ? lessonVideoStudio : undefined}
+            hasComments={showLessonComments}
             onEdit={toggleMode}
           />
 

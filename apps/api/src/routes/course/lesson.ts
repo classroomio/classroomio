@@ -55,6 +55,7 @@ import { ensureCourseGroupMemberId } from '@cio/core/services/course/course';
 import { handleError } from '@api/utils/errors';
 import { getEventSource } from '@api/utils/event-source';
 import { lessonBlockRouter } from '@api/routes/course/lesson-block';
+import { lessonDigDeeperRouter } from '@api/routes/course/lesson-dig-deeper';
 import { lessonLanguageRouter } from '@api/routes/course/lesson-language';
 import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { invalidIdParamHook } from '@api/utils/id-validation';
@@ -567,4 +568,5 @@ export const lessonRouter = new Hono()
   })
   .route('/:lessonId/language', lessonLanguageRouter)
   .route('/:lessonId/blocks', lessonBlockRouter)
+  .route('/:lessonId/dig-deeper', lessonDigDeeperRouter)
   .route('/', lessonVideoRouter);

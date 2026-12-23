@@ -1,6 +1,10 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
-import { LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS, type LessonVideoServiceConfig } from './config';
+import {
+  LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS,
+  LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS,
+  type LessonVideoServiceConfig
+} from './config';
 
 export type LessonVideoEventName = 'op' | 'clip' | 'done' | 'error';
 
@@ -206,6 +210,85 @@ export async function createPlayback(
   );
 
   return readJson<ServicePlayback>(response, 'The lesson video service could not issue a playback token');
+}
+
+interface QuestionScope {
+  videoId: string;
+  organizationId: string;
+  lessonId: string;
+}
+
+async function postAboutVideo<T>(
+  config: LessonVideoServiceConfig,
+  { videoId, ...scope }: QuestionScope,
+  path: 'suggestions' | 'questions' | 'follow-ups',
+  body: Record<string, unknown>,
+  timeout?: AbortSignal
+): Promise<T> {
+  const response = await serviceRequest(
+    config,
+    `/v1/videos/${encodeURIComponent(videoId)}/${path}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...scope, ...body })
+    },
+    undefined,
+    timeout
+  );
+
+  return readJson<T>(response, 'The lesson video service could not answer');
+}
+
+export interface ServiceSceneQuestions {
+  index: number;
+  title: string;
+  questions: string[];
+}
+
+export interface ServiceAnswer {
+  answerId: string;
+  outcome: 'answered' | 'not_in_lesson' | 'off_topic';
+  answer: string | null;
+  isPartial: boolean;
+  quote: string | null;
+  /** False when the lesson has no further fact for a follow-up video to tell. */
+  canExplain: boolean;
+}
+
+export interface ServiceFollowUp {
+  videoId: string;
+  durationMs: number;
+  playback: ServicePlayback;
+}
+
+export async function suggestQuestions(
+  config: LessonVideoServiceConfig,
+  scope: QuestionScope
+): Promise<{ scenes: ServiceSceneQuestions[] }> {
+  return postAboutVideo(config, scope, 'suggestions', {});
+}
+
+export async function answerQuestion(
+  config: LessonVideoServiceConfig,
+  scope: QuestionScope,
+  body: { question: string; sceneIndex: number; segmentIndex: number }
+): Promise<ServiceAnswer> {
+  return postAboutVideo(config, scope, 'questions', body);
+}
+
+export async function createFollowUp(
+  config: LessonVideoServiceConfig,
+  scope: QuestionScope,
+  answerId: string
+): Promise<ServiceFollowUp> {
+  return postAboutVideo(
+    config,
+    scope,
+    'follow-ups',
+    { answerId },
+    AbortSignal.timeout(LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS)
+  );
 }
 
 export async function createEditToken(

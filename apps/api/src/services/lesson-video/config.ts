@@ -2,6 +2,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 export const LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS = 30_000;
 export const LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS = 90_000;
+export const LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS = 90_000;
 
 const VOICE_UNITS_VARIABLE = 'LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS';
 
@@ -59,4 +60,36 @@ export function requireVoiceUnitsPerThousandCharacters(): number {
   );
 
   throw new AppError('Video Maker is not available on this instance.', ErrorCodes.LESSON_VIDEO_UNAVAILABLE, 501);
+}
+
+function readLimit(name: string, fallback: number): number {
+  const raw = readEnv(name);
+  const value = Number(raw);
+
+  return raw && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+export interface LessonVideoQuestionLimits {
+  answers: { student: number; organization: number };
+  /** Questions the lesson does not answer. They use none of the answers. */
+  unanswered: { student: number; organization: number };
+  videos: { student: number; organization: number };
+}
+
+/** What a student and an organization can use in a calendar month (UTC). */
+export function getLessonVideoQuestionLimits(): LessonVideoQuestionLimits {
+  return {
+    answers: {
+      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_ANSWERS', 40),
+      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_ANSWERS', 4_000)
+    },
+    unanswered: {
+      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_UNANSWERED', 40),
+      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_UNANSWERED', 4_000)
+    },
+    videos: {
+      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_FOLLOW_UPS', 5),
+      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', 500)
+    }
+  };
 }

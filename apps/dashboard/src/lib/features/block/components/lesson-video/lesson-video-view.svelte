@@ -1,9 +1,12 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { t } from '$lib/utils/functions/translations';
   import { keepClearOfAskAi } from '$features/ai-assistant/utils/ask-ai-clearance';
+  import DigDeeper from '$features/lesson-video/components/dig-deeper/dig-deeper.svelte';
   import { loadLessonVideoPlayer } from '$features/lesson-video/utils/player-loader';
   import { LESSON_VIDEO_ELEMENT_TAG, type LessonVideoElement } from '$features/lesson-video/utils/types';
+  import { findBlockViewHost } from '../../utils/block-host';
   import type { BlockViewProps } from '../../utils/types';
   import { lessonVideoBlockMedia } from './lesson-video-utils';
 
@@ -11,7 +14,11 @@
 
   let container = $state<HTMLDivElement | null>(null);
   let failed = $state(false);
-  let mounted: LessonVideoElement | null = null;
+  let mounted = $state.raw<LessonVideoElement | null>(null);
+  let isFollowUpOpen = $state(false);
+
+  const host = findBlockViewHost();
+  const lesson = $derived(host?.lesson);
 
   const media = $derived(lessonVideoBlockMedia(block.data as unknown as Record<string, unknown>));
   const playbackToken = $derived(media.playback?.token ?? '');
@@ -30,9 +37,9 @@
   $effect(() => {
     const token = playbackToken;
     const origin = playerOrigin;
-    const host = container;
+    const frame = container;
 
-    if (!host || !token || !origin) return;
+    if (!frame || !token || !origin) return;
 
     let cancelled = false;
 
@@ -41,10 +48,10 @@
         await loadLessonVideoPlayer(origin);
         await tick();
 
-        if (cancelled || !host) return;
+        if (cancelled || !frame) return;
 
         const element =
-          mounted && host.contains(mounted)
+          mounted && frame.contains(mounted)
             ? mounted
             : (document.createElement(LESSON_VIDEO_ELEMENT_TAG) as LessonVideoElement);
 
@@ -55,7 +62,7 @@
 
         if (element !== mounted) {
           mounted = element;
-          host.replaceChildren(element);
+          frame.replaceChildren(element);
         }
       } catch {
         failed = true;
@@ -69,9 +76,20 @@
 </script>
 
 {#if media.playback}
-  <div class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border ui:bg-card">
+  <div class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border ui:bg-card" class:hidden={isFollowUpOpen}>
     <div bind:this={container} {@attach keepClearOfAskAi} class="ui:w-full"></div>
   </div>
+  {#if IS_AI_ENABLED && lesson && mounted}
+    <DigDeeper
+      courseId={lesson.courseId}
+      lessonId={lesson.lessonId}
+      hasComments={lesson.hasComments}
+      language={block.data.language}
+      theme={media.theme ?? 'chalkboard'}
+      element={mounted}
+      bind:isFollowUpOpen
+    />
+  {/if}
   {#if media.status === 'draft'}
     <p class="ui:text-muted-foreground ui:mt-2 ui:text-sm">{$t('lesson_video.block.draft')}</p>
   {/if}
