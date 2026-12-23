@@ -369,6 +369,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
     toolName === 'list_learning_path_available_courses' ||
+    toolName === 'list_learning_path_course_exercises' ||
     toolName === 'list_learning_path_members' ||
     toolName === 'get_learning_path_member' ||
     toolName === 'get_learning_path_bulk_enrollment_status' ||
