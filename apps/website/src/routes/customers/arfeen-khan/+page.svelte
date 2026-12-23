@@ -3,7 +3,12 @@
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
   import FaqSection from '$lib/components/homepage/faq-section.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import CustomerVideoCard from '$lib/components/customer-video-card.svelte';
+  import { ARFEEN_KHAN_CREDENTIALS, ARFEEN_KHAN_QUOTE } from '$lib/data/customers';
+  import { findStoryVideo } from '$lib/data/homepage-data';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
+
+  const testimonialVideo = findStoryVideo('Arfeen Khan');
 
   onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
 </script>
@@ -60,11 +65,8 @@
         <section class="cs-sec" data-in>
           <h2>Customer testimonial</h2>
           <blockquote class="cs-quote">
-            <p>
-              &ldquo;I did not want to rebuild logins and progress bars. I wanted to build the part only we can
-              build.&rdquo;
-            </p>
-            <cite>Arfeen Khan, Founder, Incredible You</cite>
+            <p>&ldquo;{ARFEEN_KHAN_QUOTE}&rdquo;</p>
+            <cite>Arfeen Khan, Founder, Incredible You<br />{ARFEEN_KHAN_CREDENTIALS.join(' · ')}</cite>
           </blockquote>
         </section>
         <section class="cs-sec" data-in>
@@ -84,14 +86,19 @@
         </section>
         <a class="btn btn-line" href="/customers">← Back to Customers</a>
       </div>
-      <aside class="cs-aside" data-in>
-        <h2>About the company</h2>
-        <div class="cs-chips"><span>Partner training</span></div>
-        <p>
-          Incredible You is building a coaching and certification platform for its coaching programmes, delivering
-          assessments, reports, and client experiences on top of ClassroomIO's learning infrastructure.
-        </p>
-      </aside>
+      <div class="cs-side">
+        <aside class="cs-aside" data-in>
+          <h2>About the company</h2>
+          <div class="cs-chips"><span>Partner training</span></div>
+          <p>
+            Incredible You is building a coaching and certification platform for its coaching programmes, delivering
+            assessments, reports, and client experiences on top of ClassroomIO's learning infrastructure.
+          </p>
+        </aside>
+        {#if testimonialVideo}
+          <CustomerVideoCard video={testimonialVideo} />
+        {/if}
+      </div>
     </div>
   </section>
 

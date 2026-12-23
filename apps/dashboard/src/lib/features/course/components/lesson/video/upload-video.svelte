@@ -4,7 +4,10 @@
   import { lessonVideoUpload, cancelVideoUpload } from '$features/course/components/lesson/store';
   import { lessonApi } from '$features/course/api';
   import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia, currentOrgLimits } from '$lib/utils/store/org';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
+  import { splitFilesByStorage } from '$features/media/utils';
+  import { formatStorageBytes } from '@cio/utils/plans';
   import { t } from '$lib/utils/functions/translations';
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
@@ -15,12 +18,11 @@
   import { displaySize } from '@cio/ui/custom/file-drop-zone';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { mediaApi } from '$features/media/api';
-  import { JobPoller, jobsApi, type MediaJobEnvelope } from '$features/jobs';
+  import { JobPoller, jobsApi, processingLabel, type MediaJobEnvelope } from '$features/jobs';
   import { onDestroy } from 'svelte';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
 
   const ADD_VIDEO = 'course.navItem.lessons.materials.tabs.video.add_video';
-  const PROCESSING_BASE = `${ADD_VIDEO}.processing`;
 
   interface Props {
     lessonId?: string;
@@ -52,34 +54,13 @@
   let processingJob: MediaJobEnvelope['job'] | null = $state(null);
   let activePoller: JobPoller<MediaJobEnvelope> | null = null;
 
-  const isDisabled = $derived($lessonVideoUpload.isUploading || $isFreePlan);
+  const isDisabled = $derived($lessonVideoUpload.isUploading || !$canUploadLessonMedia);
 
   const uploadLimits = getResolvedUploadLimits();
   const maxVideoSize = uploadLimits.videoBytes;
 
   const videoUploader = new VideoUploader();
   const mediaUploader = new MediaUploader();
-
-  function processingLabel(stage: string | null, status: string): string | null {
-    if (status === 'failed') return t.get(`${PROCESSING_BASE}.failed`);
-    if (status === 'canceled') return t.get(`${PROCESSING_BASE}.canceled`);
-    if (status === 'completed') return t.get(`${PROCESSING_BASE}.completed`);
-
-    switch (stage) {
-      case 'probing':
-        return t.get(`${PROCESSING_BASE}.probing`);
-      case 'thumbnailing':
-        return t.get(`${PROCESSING_BASE}.thumbnailing`);
-      case 'extracting-audio':
-        return t.get(`${PROCESSING_BASE}.extracting_audio`);
-      case 'transcribing':
-        return t.get(`${PROCESSING_BASE}.transcribing`);
-      case 'compressing':
-        return t.get(`${PROCESSING_BASE}.compressing`);
-      default:
-        return t.get(`${PROCESSING_BASE}.queued`);
-    }
-  }
 
   function startProcessingPoll(assetId: string) {
     activePoller?.stop();
@@ -114,13 +95,30 @@
     const videoFile = files[0];
     if (!videoFile) return;
 
-    if ($isFreePlan) {
+    if (!$canUploadLessonMedia) {
       formRes = {
         type: 'AUTHORIZATION_ERROR',
         status: 403,
         message: t.get('upgrade.required')
       };
       isLoaded = true;
+      openLimitReachedPrompt(null);
+      return;
+    }
+
+    const storageUsage = $currentOrgLimits.storageBytes;
+    const { overLimit } = splitFilesByStorage([videoFile], storageUsage, 0);
+    if (overLimit.length > 0 && storageUsage?.limit != null) {
+      const storageLimitLabel = formatStorageBytes(storageUsage.limit);
+      const storageFullMessage = t.get('upgrade.storage_full', { limit: storageLimitLabel });
+
+      formRes = {
+        type: 'AUTHORIZATION_ERROR',
+        status: 403,
+        message: storageFullMessage
+      };
+      isLoaded = true;
+      openLimitReachedPrompt('storageBytes');
       return;
     }
 
@@ -429,8 +427,12 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-        {$t(`${ADD_VIDEO}.format`)}
+        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
+          {formRes.message}
+        {:else}
+          {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
+          {$t(`${ADD_VIDEO}.format`)}
+        {/if}
       </p>
     </span>
     <Button onclick={tryAgain}>

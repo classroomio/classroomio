@@ -195,7 +195,7 @@ export interface TokenBalance {
 // ─── Agent Status (returned by GET /agent/status) ────────────────────────────
 
 export interface AgentTutorStatus {
-  /** Whether AI tutor is enabled for this workspace. */
+  /** Whether AI tutor is enabled for this organization. */
   enabled: boolean;
   /** Remaining tutor messages for the current learner this calendar month (only set for students). */
   capRemaining: number | null;

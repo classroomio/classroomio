@@ -53,12 +53,14 @@ import { skipRemovedOffsetReminderDeliveries } from '@cio/db/queries/course/live
 import { updateExercise } from '@cio/db/queries/exercise/exercise';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
-  countActiveStudents,
-  getActiveOrganizationPlan,
   getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing
 } from '@cio/db/queries/organization';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+import { isPaymentBlocked } from '@cio/utils/plans';
+import { assertCourseCapacityOrThrow } from './course-limit';
+import { countAccountStudents, countNewAccountStudents } from '@cio/db/queries/limits';
+import { getEffectiveOrgLimits } from '../organization/effective-limits';
+import type { StudentSeatCandidate } from '../organization/student-capacity';
 import { createActivities } from '@cio/db/queries/activity';
 import { ACTIVITY_PROVIDERS } from '../activity/providers';
 import { resolveItemSlug } from './slug';
@@ -96,21 +98,30 @@ export interface TUpdateCourseOptions {
 }
 
 /**
- * Whether a *new* student would be turned away from this org right now
- * (mirrors the check in `apps/api/src/services/organization/student-limit.ts`,
- * duplicated here since packages/core can't depend on the api app).
+ * Whether `candidate` would be turned away from this org right now: a person who already holds a learner seat in the
+ * account always gets in, anyone else needs a free seat. Without a candidate it answers for someone new. Mirrors the
+ * check in `apps/api/src/services/organization/student-limit.ts`, duplicated here since packages/core can't depend on
+ * the api app.
  */
-async function isStudentLimitReached(orgId: string): Promise<boolean> {
+async function isStudentLimitReached(orgId: string, candidate?: StudentSeatCandidate): Promise<boolean> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return false;
 
-  const activePlan = await getActiveOrganizationPlan(orgId);
-  if (isPaymentBlocked(activePlan)) return true;
+  const effective = await getEffectiveOrgLimits(orgId);
+  const limit = effective.limits.students.limit;
+  let used: number | undefined;
 
-  const limit = getStudentLimit(activePlan?.planName);
+  if (candidate) {
+    const seats = await countNewAccountStudents(effective.accountOrgIds, [candidate]);
+    if (seats.newStudents <= 0) return false;
+    used = seats.currentCount;
+  }
+
+  if (isPaymentBlocked(effective.plan)) return true;
   if (!Number.isFinite(limit)) return false;
 
-  const currentCount = await countActiveStudents(orgId);
-  return currentCount + 1 > limit;
+  used ??= await countAccountStudents(effective.accountOrgIds);
+
+  return used + 1 > limit;
 }
 
 export async function ensureProgramCourseAccess(courseId: string, profileId: string) {
@@ -128,7 +139,7 @@ export async function ensureProgramCourseAccess(courseId: string, profileId: str
 
   if (access.roleId === ROLE.STUDENT) {
     const existingMemberId = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
-    if (!existingMemberId && (await isStudentLimitReached(organizationId))) {
+    if (!existingMemberId && (await isStudentLimitReached(organizationId, { profileId, email: normalizedEmail }))) {
       throw new AppError(
         'This organization has reached its student limit on the Free plan',
         ErrorCodes.UPGRADE_REQUIRED,
@@ -362,7 +373,8 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
 
     const { contentItems, org: courseOrg, ...rest } = course;
 
-    const studentLimitReached = courseOrg ? await isStudentLimitReached(courseOrg.id) : false;
+    const viewer = profileId ? { profileId } : undefined;
+    const studentLimitReached = courseOrg ? await isStudentLimitReached(courseOrg.id, viewer) : false;
 
     const base = {
       ...rest,
@@ -421,6 +433,8 @@ export async function createCourse(
     }
 
     const result = await db.transaction(async (tx) => {
+      await assertCourseCapacityOrThrow(data.organizationId, 1, tx);
+
       const [newGroup] = await createGroup(
         {
           name: data.title,

@@ -28,8 +28,10 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Email Templates', label: 'Email Templates' },
       { tag: 'Organization Landing Page', label: 'Landing Page' },
       { tag: 'Tags' },
+      { tag: 'Organization Academies', label: 'Academies' },
       { tag: 'Organization Domain', label: 'Domain' },
-      { tag: 'Organization Customization', label: 'Customization' }
+      { tag: 'Organization Customization', label: 'Customization' },
+      { tag: 'Organization Transcription', label: 'Transcription' }
     ]
   },
   {

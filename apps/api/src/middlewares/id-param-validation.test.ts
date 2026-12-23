@@ -49,6 +49,7 @@ vi.mock('@api/services/course/access', () => ({
   assertEnrolledStudentCourseAccess: mocks.assertEnrolledStudentCourseAccess
 }));
 vi.mock('@cio/core/services/course/course', () => ({ ensureProgramCourseAccess: mocks.ensureProgramCourseAccess }));
+vi.mock('@api/services/account/student-lock', () => ({ assertCohortOpenToViewer: async () => undefined }));
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: mocks.getCourseOrganizationId }));
 vi.mock('@cio/db/queries/lesson', () => ({ getLessonRowById: mocks.getLessonRowById }));
 vi.mock('@cio/db/queries/cohort', () => ({

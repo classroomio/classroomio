@@ -252,6 +252,10 @@ export const baseNavConfig: NavItemConfig[] = [
         titleKey: 'settings.tabs.billing_tab'
       },
       {
+        path: 'video',
+        titleKey: 'settings.tabs.video_tab'
+      },
+      {
         path: 'ai-credits',
         titleKey: 'settings.tabs.ai_credits_tab'
       },

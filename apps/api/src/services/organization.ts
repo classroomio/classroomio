@@ -18,6 +18,7 @@ import type { TNewOrganizationPlan, TOrganization, TOrganizationPlan } from '@db
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   activateOrganizationPlan,
+  deactivateSupersededOrganizationPlans,
   cancelOrganizationPlan,
   checkSiteNameExists,
   countOrgAudience,
@@ -73,7 +74,7 @@ import { getAccountPrimary } from '@cio/db/queries/account';
 import { getLastLogin, getProfileCourseProgress, getUserExercisesStats } from '@cio/db/queries/student-progress';
 
 import type { OrganizationWithPlans } from '@cio/db/queries/organization/types';
-import { canUseBasicAuthSettings, PLAN } from '@cio/utils/plans';
+import { canUseBasicAuthSettings, hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { isFreeLandingPageTheme, ROLE } from '@cio/utils/constants';
 import { createOrganizationWithOwner } from '@api/services/onboarding';
@@ -902,7 +903,7 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       return existingPlan;
     }
 
-    // Subscriptions always attach to the primary workspace, even if a
+    // Subscriptions always attach to the primary organization, even if a
     // secondary org id was supplied at checkout.
     const primary = await getAccountPrimary(data.orgId);
     const targetOrgId = primary?.id ?? data.orgId;
@@ -913,14 +914,23 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       payload: data.payload as Record<string, unknown> | null | undefined
     });
 
-    const plan = await createOrganizationPlan({
-      orgId: targetOrgId,
-      planName: data.planName,
-      subscriptionId: data.subscriptionId,
-      triggeredBy,
-      payload: data.payload,
-      isActive: true,
-      provider: 'polar'
+    const subscriptionId = data.subscriptionId;
+    const plan = await db.transaction(async (tx) => {
+      const createdPlan = await createOrganizationPlan(
+        {
+          orgId: targetOrgId,
+          planName: data.planName,
+          subscriptionId,
+          triggeredBy,
+          payload: data.payload,
+          isActive: true,
+          provider: 'polar'
+        },
+        tx
+      );
+      await deactivateSupersededOrganizationPlans(targetOrgId, subscriptionId, tx);
+
+      return createdPlan;
     });
     void invalidateAnalyticsPlan(targetOrgId);
     return plan;
@@ -972,17 +982,36 @@ function hasBasicAuthChange(existing: TOrganization, data: Partial<TOrganization
 
   const current = (existing.settings ?? {}) as OrgAuthSettings;
 
-  const inviteOnlyChanged =
-    incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
-  const internalEnrollmentChanged =
-    incoming.internalEnrollmentOnly !== undefined &&
-    Boolean(incoming.internalEnrollmentOnly) !== Boolean(current.internalEnrollmentOnly);
+  return incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
+}
 
-  return inviteOnlyChanged || internalEnrollmentChanged;
+function hasInternalEnrollmentEnabled(existing: TOrganization, data: Partial<TOrganization>) {
+  const incoming = data.settings as OrgAuthSettings | null | undefined;
+  if (!incoming?.internalEnrollmentOnly) return false;
+
+  const current = (existing.settings ?? {}) as OrgAuthSettings;
+
+  return !current.internalEnrollmentOnly;
+}
+
+function toBackgroundImage(customization: unknown): string {
+  const auth = (customization as { auth?: { backgroundImage?: unknown } } | null | undefined)?.auth;
+
+  return typeof auth?.backgroundImage === 'string' ? auth.backgroundImage : '';
+}
+
+function hasCustomBrandingChange(existing: TOrganization, data: Partial<TOrganization>) {
+  const nextFavicon = data.favicon ?? '';
+  const faviconChanged = nextFavicon !== '' && nextFavicon !== (existing.favicon ?? '');
+
+  const nextBackground = toBackgroundImage(data.customization);
+  const backgroundChanged = nextBackground !== '' && nextBackground !== toBackgroundImage(existing.customization);
+
+  return faviconChanged || backgroundChanged;
 }
 
 /**
- * Plan gate for the Settings > Authentication > General controls. The dashboard
+ * Plan gate for the Settings > Authentication > General controls, organization-level enrollment and custom branding (favicon, login background). The dashboard
  * disables the switches an org cannot use, but the same fields are writable
  * through `PUT /organization`, so the entitlement is enforced here too.
  *
@@ -996,18 +1025,39 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
   const enterpriseChanged = hasEnterpriseAuthChange(existing, data);
   const basicChanged = hasBasicAuthChange(existing, data);
 
-  if (!enterpriseChanged && !basicChanged) return;
+  const internalEnrollmentEnabled = hasInternalEnrollmentEnabled(existing, data);
+  const brandingChanged = hasCustomBrandingChange(existing, data);
+
+  if (!enterpriseChanged && !basicChanged && !internalEnrollmentEnabled && !brandingChanged) return;
 
   const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
   const activePlan = await getActiveOrganizationPlan(orgId);
   const planName = activePlan?.planName ?? PLAN.BASIC;
 
-  if (enterpriseChanged && !isSelfHosted && planName !== PLAN.ENTERPRISE) {
+  if (enterpriseChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.SSO)) {
     throw new AppError('These authentication settings require an Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 
   if (basicChanged && !canUseBasicAuthSettings(planName, isSelfHosted)) {
     throw new AppError('These authentication settings require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  }
+
+  if (internalEnrollmentEnabled && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.ORG_ENROLLMENT)) {
+    throw new AppError(
+      'Organization-level enrollment requires the Growth plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.ORG_ENROLLMENT
+    );
+  }
+
+  if (brandingChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_BRANDING)) {
+    throw new AppError(
+      'Custom branding requires the Starter plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.CUSTOM_BRANDING
+    );
   }
 }
 
@@ -1033,7 +1083,7 @@ export async function updateOrg(
         const activePlan = await getActiveOrganizationPlan(orgId);
         const planName = activePlan?.planName ?? PLAN.BASIC;
 
-        if (planName === PLAN.BASIC) {
+        if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
           throw new AppError('Landing page themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
         }
       }
@@ -1153,7 +1203,16 @@ export async function activateOrgPlan(data: TNewOrganizationPlan) {
       throw new AppError('Missing organization plan fields', ErrorCodes.ORG_PLAN_CREATE_FAILED, 400);
     }
 
-    const activatedPlan = await activateOrganizationPlan(data.subscriptionId, data.payload);
+    const subscriptionId = data.subscriptionId;
+    const activatedPlan = await db.transaction(async (tx) => {
+      const plan = await activateOrganizationPlan(subscriptionId, data.payload, data.planName, tx);
+
+      if (plan?.isActive && plan.orgId) {
+        await deactivateSupersededOrganizationPlans(plan.orgId, subscriptionId, tx);
+      }
+
+      return plan;
+    });
 
     if (activatedPlan) {
       if (activatedPlan.orgId) {

@@ -51,11 +51,11 @@
   const selectedOrganization = $derived(
     oauthApi.selectedOrganization?.id === selectedOrganizationId ? oauthApi.selectedOrganization : null
   );
-  const hasWorkspaces = $derived((oauthApi.organizations?.length ?? 0) > 0);
+  const hasOrganizations = $derived((oauthApi.organizations?.length ?? 0) > 0);
   const eligibleOrganizations = $derived(
     (oauthApi.organizations ?? []).filter((organization) => organization.eligible)
   );
-  const hasEligibleWorkspaces = $derived(eligibleOrganizations.length > 0);
+  const hasEligibleOrganizations = $derived(eligibleOrganizations.length > 0);
   const isSubmitting = $derived(pendingDecision !== null || oauthApi.isLoading);
   const canApprove = $derived(Boolean(savedOrganizationId) && savedOrganizationId === selectedOrganizationId);
   const redirectHost = $derived.by(() => {
@@ -78,7 +78,7 @@
     clientLoadFailed = !(await oauthApi.loadClient(clientId));
   }
 
-  async function resolveWorkspaceSelection() {
+  async function resolveOrganizationSelection() {
     if (savedOrganizationId) {
       selectedOrganizationId = savedOrganizationId;
 
@@ -116,10 +116,10 @@
 
     isOrganizationsLoaded = loaded;
 
-    if (loaded) await resolveWorkspaceSelection();
+    if (loaded) await resolveOrganizationSelection();
   }
 
-  async function handleWorkspaceChange(organizationId: string) {
+  async function handleOrganizationChange(organizationId: string) {
     selectedOrganizationId = organizationId;
 
     const saved = await oauthApi.selectOrganization(organizationId);
@@ -246,7 +246,7 @@
       isReady = true;
     }
 
-    await resolveWorkspaceSelection();
+    await resolveOrganizationSelection();
   }
 
   onMount(() => {
@@ -298,13 +298,13 @@
         {$t('oauth.error.retry')}
       </Button>
     </div>
-  {:else if !hasWorkspaces}
+  {:else if !hasOrganizations}
     <div class="space-y-1 text-center">
       <h1 class="text-2xl font-normal">{$t('oauth.consent.title', { client: clientName })}</h1>
-      <p class="pt-4 text-lg font-medium">{$t('oauth.consent.no_workspaces_title')}</p>
-      <p class="ui:text-muted-foreground text-sm">{$t('oauth.consent.no_workspaces_description')}</p>
+      <p class="pt-4 text-lg font-medium">{$t('oauth.consent.no_organizations_title')}</p>
+      <p class="ui:text-muted-foreground text-sm">{$t('oauth.consent.no_organizations_description')}</p>
     </div>
-  {:else if !hasEligibleWorkspaces}
+  {:else if !hasEligibleOrganizations}
     <div class="space-y-1 text-center">
       <h1 class="text-2xl font-normal">{$t('oauth.consent.title', { client: clientName })}</h1>
       <p class="pt-4 text-lg font-medium">{$t('oauth.consent.no_eligible_title')}</p>
@@ -323,14 +323,14 @@
       </div>
 
       <div class="space-y-2 text-left">
-        <p class="text-sm font-medium">{$t('oauth.consent.workspace_label')}</p>
+        <p class="text-sm font-medium">{$t('oauth.consent.organization_label')}</p>
         <Select.Root
           type="single"
           bind:value={selectedOrganizationId}
-          onValueChange={handleWorkspaceChange}
+          onValueChange={handleOrganizationChange}
           disabled={isSubmitting}
         >
-          <Select.Trigger class="w-full" data-testid="oauth-consent-workspace-select">
+          <Select.Trigger class="w-full" data-testid="oauth-consent-organization-select">
             <div class="flex min-w-0 items-center gap-2">
               <Avatar.Root class="size-5 shrink-0">
                 <Avatar.Image

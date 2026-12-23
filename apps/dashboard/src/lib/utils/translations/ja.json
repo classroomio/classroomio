@@ -18,11 +18,11 @@
     "page": {
       "org": {
         "title": "AI講師の設定",
-        "description": "このワークスペースのすべてのコースのデフォルト。コースはこれらを継承したりオーバーライドしたりできます。"
+        "description": "この組織のすべてのコースに適用されるデフォルトです。コースはこれを継承することも上書きすることもできます。"
       },
       "course": {
         "title": "このコースの AI 講師",
-        "description": "ワークスペースの AI 講師のデフォルトを継承するか、このコースでの講師の動作をオーバーライドします。"
+        "description": "組織の AI Tutor のデフォルトを継承するか、このコースでのチューターの動作を上書きします。"
       }
     },
     "action": {
@@ -37,7 +37,7 @@
     },
     "section": {
       "availability": "可用性",
-      "availability_description": "このワークスペースの生徒に対して AI 講師をオンまたはオフにします。",
+      "availability_description": "この組織の受講者に対して AI 講師をオンまたはオフにします。",
       "personality": "性格",
       "personality_description": "講師の自己紹介と返信の長さ。",
       "guidance": "言っていいこと・言ってはいけないこと",
@@ -49,7 +49,7 @@
       "escalation": "エスカレーション",
       "escalation_description": "生徒が本物の人間を必要とするときにどこに指示すればよいか。",
       "inheritance": "コース継承",
-      "inheritance_description": "ワークスペースのデフォルトを継承するか、コースごとにオーバーライドを設定します。"
+      "inheritance_description": "組織のデフォルトを継承するか、コースごとに上書きを設定します。"
     },
     "field": {
       "enabled": "AI講師を有効にする",
@@ -78,7 +78,7 @@
       "requireCitations": "コース資料への引用を必須にする",
       "escalationEnabled": "人間によるエスカレーションを提供する",
       "escalationEmail": "講師の連絡先メールアドレス",
-      "inheritFromOrg": "ワークスペースのデフォルトを使用する"
+      "inheritFromOrg": "組織のデフォルトを使用"
     },
     "persona": {
       "encouraging": "励まし",
@@ -105,13 +105,13 @@
     "groundingScope": {
       "course": "全コース",
       "lesson": "現在のレッスンのみ",
-      "workspace": "ワークスペース全体"
+      "workspace": "組織全体"
     },
     "takeABreak": {
       "title": "AI 講師はお休み中です",
       "learnerCap": "今月の講師のメッセージ制限に達しました。メッセージは翌月 1 日にリセットされます。",
-      "poolExhausted": "あなたのワークスペースでは、今月の AI 講師のキャパシティが不足しています。後でもう一度確認するか、講師に連絡してください。",
-      "disabled": "AI 講師はこのワークスペースでは有効になっていません。"
+      "poolExhausted": "このアカデミーは今月の AI 講師の利用枠を使い切りました。後でもう一度確認するか、講師にお問い合わせください。",
+      "disabled": "AI 講師はこのアカデミーでは有効になっていません。"
     },
     "creditsPage": {
       "tutorSummaryTitle": "AI講師のフェアユース",
@@ -134,29 +134,49 @@
       "other_organizations": "その他の団体",
       "learning": "学習",
       "add_organization": "組織の追加",
-      "current": "現在の組織"
+      "current": "現在の組織",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "{primaryName} に切り替えますか？",
+        "body": "組織はプライマリ組織から追加します。{primaryName} に切り替えて、そこで新しい組織のフォームを開きます。",
+        "cancel": "キャンセル",
+        "confirm": "切り替えて続行"
+      },
+      "new_badge": "新機能"
     },
-    "workspaces": {
-      "page_title": "ワークスペース",
-      "page_description": "自分のアカウントでワークスペースを管理します。ワークスペースは、単一のサブスクリプションとプールされた使用量を共有します。",
-      "create_cta": "ワークスペースの作成",
-      "create_cta_used": "{allowance} の {used} が使用されました",
-      "create_cta_disabled_limit": "{allowance} ワークスペースの制限に達しました。拡張するにはお問い合わせください。",
-      "create_cta_disabled_upgrade": "マルチワークスペースはエンタープライズ機能です。",
+    "organizations": {
+      "page_title": "組織",
+      "page_description": "アカウント内の組織を管理します。1つのサブスクリプションと利用量を共有します。",
+      "create_cta": "組織を作成",
+      "create_cta_used": "{allowance}件中{used}件使用",
+      "create_cta_disabled_limit": "プランの{allowance}件の組織をすべて使用しました。",
+      "create_cta_disabled_upgrade": "組織を追加するにはプランをアップグレードしてください。",
       "upgrade_link": "アップグレード",
-      "primary_badge": "プライマリー",
+      "primary_badge": "プライマリ",
       "delete_action": "削除",
-      "delete_confirm_title": "このワークスペースを削除しますか?",
-      "delete_confirm_body": "これにより、ワークスペース、そのメンバー、およびコースが完全に削除されます。これを元に戻すことはできません。",
-      "name_label": "ワークスペース名",
+      "delete_confirm_title": "この組織を削除しますか?",
+      "delete_confirm_body": "組織、そのメンバー、受講者、コースが完全に削除されます。元に戻せません。",
+      "name_label": "組織名",
       "site_name_label": "アカデミーのサブドメイン",
-      "create_modal_title": "新しいワークスペースを作成する",
-      "create_modal_submit": "ワークスペースの作成",
+      "create_modal_title": "新しい組織を作成",
+      "create_modal_submit": "組織を作成",
       "cancel": "キャンセル",
       "read_only_badge": "読み取り専用",
-      "usage_banner": "今月、{students} 人の学生と {tokens} 個の AI トークンが {workspaces} 個のワークスペースで使用されました",
-      "secondary_billing_notice": "請求はプライマリ ワークスペース ({primaryName}) によって管理されます。",
-      "go_to_primary": "プライマリワークスペースに移動"
+      "usage_banner": "今月{organizations}件の組織で{students}人の受講者と{tokens}個のAIトークンを使用しました",
+      "secondary_billing_notice": "請求はプライマリ組織({primaryName})が管理します。",
+      "search_placeholder": "組織を検索",
+      "no_results": "検索に一致する組織はありません。",
+      "go_to_primary": "プライマリ組織へ移動",
+      "learners_across_account": "アカウント全体の受講者",
+      "learners_of_limit": "{used} / {allowance}",
+      "column_organization": "組織",
+      "column_learners": "受講者",
+      "column_courses": "コース",
+      "column_last_active": "最終アクティブ",
+      "never_active": "なし",
+      "actions_label": "{name} の操作",
+      "open_organization": "組織を開く",
+      "copy_site_address": "サイトのアドレスをコピー"
     }
   },
   "verify_email_modal": {
@@ -235,11 +255,24 @@
     "scorm_course_label": "SCORMパッケージをアップロード",
     "scorm_course_subtitle": "1つのインタラクティブなパッケージをコース全体として使用します",
     "scorm_gated": "有料プラン",
-    "scorm_upgrade_notice": "SCORMコースはすべての有料プランに含まれています。作成するにはアップグレードしてください。",
+    "scorm_upgrade_notice": "SCORMコースはGrowthプラン以上に含まれます。作成するにはアップグレードしてください。",
     "scorm_upgrade_cta": "プランを見る",
     "scorm_license_notice": "SCORMコースを使うには、このサーバーにエンタープライズライセンスが必要です。",
     "track_compliance_label": "コンプライアンス研修として追跡",
-    "track_compliance_hint": "期限、更新、リマインダーを追加します"
+    "track_compliance_hint": "期限、更新、リマインダーを追加します",
+    "from_library": "ライブラリから始める",
+    "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+    "from_library_select": "テンプレート",
+    "from_library_search": "テンプレートを検索",
+    "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+    "from_library_no_matches": "検索に一致するテンプレートはありません。",
+    "from_library_error": "テンプレートを読み込めませんでした。",
+    "from_library_retry": "再試行",
+    "from_library_create": "{count} 件のコースを作成",
+    "from_library_fallback_title": "無題のコース",
+    "library": {
+      "created": "テンプレートから {count} 件のコースを作成しました"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "私たちは",
-    "small_team": "は、人々の生活に影響を与えるための優れたソフトウェアを教育者に提供するという大きな使命を持った小さなチームです。教育は誰にでも与えられる最も強力な贈り物であり、この贈り物をより多くの人に与えるために必要なすべてのツールを提供することは完全に理にかなっています。",
-    "thank_you": "私たちをお選びいただきありがとうございます",
-    "deeply_appreciate": "深く感謝しており、今後ともよろしくお願いいたします。"
+    "label": "ようこそ",
+    "title": "ご登録ありがとうございます。お会いできてうれしいです。",
+    "body": "私たちは ClassroomIO を開発しているチームです。お客様が通話なしで製品を学べるように作りました。さっそくアカデミーを設定しましょう。",
+    "create_course": "コースを作成",
+    "crash_course_link": "集中講座を受ける",
+    "photo_alt": "ClassroomIO 本社前の ClassroomIO チーム",
+    "close": "閉じる"
   },
   "app": {
     "cancel": "キャンセル",
@@ -421,7 +457,7 @@
         "placeholder": "コース、コホート、ウィジェット、学生、タグ、設定を検索します...",
         "org_placeholder": "コース、コホート、ウィジェット、学生、タグ、設定を検索します...",
         "lms_placeholder": "コース、コホート、学習ページを検索します...",
-        "lms_description": "学習ワークスペースを検索して移動する",
+        "lms_description": "アカデミー内を検索して移動",
         "empty": "結果が見つかりませんでした",
         "loading": "検索中...",
         "clear_recents": "最近のデータを消去",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "リクエストが多すぎます",
       "description": "{seconds}秒待ってから、もう一度お試しください。"
+    },
+    "student_locked_page": {
+      "title": "このアカデミーは一時的にご利用いただけません",
+      "description": "現在、受講者はこのアカデミーを開けません。後ほどもう一度お試しいただくか、アカデミーのチームにお問い合わせください。"
     }
   },
   "certificate": {
@@ -565,7 +605,8 @@
       "signature_upload_hint": "署名画像のアップロード (オプション)",
       "signature_dont_crop": "トリミングしないでください",
       "id_format": "証明書IDの形式",
-      "id_format_hint": "最後の 4 桁には「{'seq'}」、発行年には「{'year'}」、月には「{'month'}」を使用します。",
+      "id_format_hint": "'{'seq'}' は証明書コードの末尾 {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
+      "id_format_hint_full": "'{'seq'}' は証明書コードの {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
       "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
       "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
       "download_pdf": "PDFをダウンロード",
@@ -709,7 +750,7 @@
   "settings": {
     "heading": "設定",
     "sidebar": {
-      "workspace": "ワークスペース",
+      "organization": "組織",
       "personal": "個人的な",
       "product": "製品",
       "extensions": "拡張機能",
@@ -739,7 +780,8 @@
       "customize_lms_tab": "LMSのカスタマイズ",
       "emails_tab": "メール",
       "domains_tab": "ドメイン",
-      "teams_tab": "チーム"
+      "teams_tab": "チーム",
+      "video_tab": "動画"
     },
     "emails": {
       "page_title": "電子メールテンプレート",
@@ -931,6 +973,10 @@
         "courseCompletion": {
           "label": "コースの修了と証明書",
           "description": "コースを完了して証明書を取得したときに学生にメールを送信します。"
+        },
+        "templateShared": {
+          "label": "共有テンプレート",
+          "description": "アカウント内の組織がテンプレートを共有・取り下げ・更新したときに管理者へメールします。"
         }
       }
     },
@@ -1033,7 +1079,9 @@
           "description": "{count, plural, =1 {{email} は} other {この#人のメンバーは}}すぐにこの組織にアクセスできなくなります。後で再度招待できます。",
           "confirm": "削除"
         }
-      }
+      },
+      "seats": "({limit} 人中 {used} 人のメンバー)",
+      "seats_left": "{count, plural, =0 {空きシートはありません} other {残り # シート}}"
     },
     "auth": {
       "page_subtitle": "この組織のサインアップ、ログイン、SSO、トークンベースのアクセスを制御します。",
@@ -1529,15 +1577,46 @@
       "page_subtitle": "プラン、請求ポータル、ClassroomIO の支払い方法。",
       "sub_title": "請求の詳細",
       "manage": "請求を管理する",
-      "active": "有効な請求はありません",
-      "provider": "請求管理には Polar を使用しています",
-      "open_billing": "オープン請求",
       "admin_only": "組織管理者のみが請求を管理できます。",
       "error": "請求書を開くときにエラーが発生しました",
       "payment_failed": {
         "warning": "前回の支払いが失敗しました。新しい生徒の登録を続けるには、{date} までにお支払い方法を更新してください。",
         "blocked": "前回の支払いが失敗したため、新しい学生は登録できません。登録を再開するには、支払い方法を更新してください。",
         "action": "支払い方法を更新する"
+      },
+      "change_plan": "プランを変更",
+      "upgrade": "アップグレード",
+      "usage": {
+        "students": "学生",
+        "team_members": "チームメンバー",
+        "academies": "組織",
+        "storage": "ストレージ",
+        "of_limit": "{used} / {limit}"
+      },
+      "plans_heading": "プラン",
+      "banner": {
+        "label": "ご利用中のプラン",
+        "upgrade": "プランをアップグレード",
+        "change_plan": "プランを変更",
+        "open_portal": "請求ポータルを開く",
+        "contact": "お問い合わせ",
+        "unlimited": "無制限",
+        "footer_free": "いつでもアップグレードできます。請求は Polar が管理します。",
+        "footer_paid": "支払いと請求書は Polar が管理します。",
+        "footer_contract": "契約と請求書は当社チームが管理します。",
+        "price": {
+          "free": "無料、組織ごと",
+          "monthly": "月額 {price}、毎月請求",
+          "yearly": "年額 {price}、毎年請求",
+          "per_month": "月額 {price}",
+          "legacy": "旧料金",
+          "legacy_monthly": "旧料金、毎月請求",
+          "legacy_yearly": "旧料金、毎年請求",
+          "custom": "契約に基づくカスタム料金"
+        },
+        "add_storage": "{amount} のストレージを追加 — ${price}/月",
+        "add_storage_hint": "容量が足りませんか？追加ストレージはすべての組織で共有され、{amount} ごとに個別の月額サブスクリプションになります。",
+        "downgrade_free": "Free にダウングレード"
       }
     },
     "ai_credits": {
@@ -1577,6 +1656,54 @@
         "quantity_hint": "パック",
         "preview": "{quantity} パック · {tokens} クレジット · ${dollars}",
         "buy_button": "${dollars}で購入"
+      }
+    },
+    "video": {
+      "sub_title": "動画",
+      "page_subtitle": "動画の文字起こしをオンにして、文字起こし時間（分）を管理します。",
+      "transcription": {
+        "heading": "設定",
+        "label": "自動文字起こし",
+        "description": "このトグルをオンにすると、組織にアップロードされた動画がアカウントの分数を使って自動的に文字起こしされます。既存の動画は文字起こしされません。"
+      },
+      "minutes": {
+        "title": "文字起こしの分数",
+        "shared": "アカウント内のすべての組織で共有されます。",
+        "buy": "分数を購入",
+        "unlimited": "無制限",
+        "used_this_month": "今月 {minutes} 分を文字起こし",
+        "available": "{minutes} 分利用可能",
+        "included": "今月の付与分",
+        "included_used": "{total} 分中 {used} 分使用",
+        "resets_on": "{date} にリセット",
+        "no_included": "ご利用のプランには毎月の分数が含まれていません。動画を文字起こしするには分数を購入してください。",
+        "purchased": "購入済みの分数",
+        "minutes": "{minutes} 分",
+        "purchased_hint": "付与分の後に使われます。有効期限はありません。",
+        "pending": "{minutes} 分が処理中の文字起こしで確保されています。",
+        "upgrade_to_buy": "文字起こしの分数を購入するには有料プランにアップグレードしてください。",
+        "left_unit": "分残り",
+        "unlimited_hint": "ご利用のプランに毎月の文字起こし上限はありません。"
+      },
+      "buy": {
+        "title": "文字起こしの分数を購入",
+        "description": "分数はアカウント内のすべての組織で共有され、有効期限はありません。",
+        "hours": "{hours} 時間",
+        "popular": "一番人気",
+        "cancel": "キャンセル",
+        "continue": "支払いに進む"
+      },
+      "history": {
+        "title": "履歴",
+        "description": "アカウントで文字起こしした動画と購入した分数。",
+        "untitled_video": "無題の動画",
+        "purchase": "{hours} 時間を購入",
+        "empty": "まだ文字起こしや購入はありません。",
+        "date": "日付",
+        "item": "項目",
+        "minutes": "分",
+        "refunded": "返金済み",
+        "load_more": "さらに読み込む"
       }
     }
   },
@@ -1655,7 +1782,15 @@
       "internal_bytes": "内部ストレージ",
       "external_assets": "外部資産",
       "bytes_by_kind": "資産タイプ別のストレージ",
-      "scorm_bytes": "SCORMパッケージ"
+      "scorm_bytes": "SCORMパッケージ",
+      "limit_title": "ストレージ上限",
+      "limit_used": "{limit} 中 {used} 使用",
+      "limit_hint": "組織では最大 {limit} の動画とファイルを保存できます。上限に達すると新しいアップロードは停止します。",
+      "limit_not_included": "現在のプランにはメディアストレージが含まれていません。動画やファイルをアップロードするにはアップグレードしてください。",
+      "limit_unlimited": "{used} 使用",
+      "limit_unlimited_hint": "現在のプランはストレージ無制限です。",
+      "limit_see_plans": "プランを見る",
+      "add_storage": "${price}/月で {amount} を追加"
     },
     "filters": {
       "search_placeholder": "アセットの検索",
@@ -1667,7 +1802,8 @@
         "image": "画像",
         "audio": "オーディオ",
         "other": "その他",
-        "scorm": "SCORMパッケージ"
+        "scorm": "SCORMパッケージ",
+        "html": "HTML"
       },
       "status_options": {
         "all": "すべてのステータス",
@@ -1681,7 +1817,8 @@
       "image": "画像",
       "audio": "オーディオ",
       "other": "その他",
-      "scorm": "SCORMパッケージ"
+      "scorm": "SCORMパッケージ",
+      "html": "HTML"
     },
     "provider": {
       "upload": "アップロード",
@@ -1750,19 +1887,27 @@
     },
     "thumbnails": {
       "manage_title": "サムネイルの管理",
-      "manage_description": "ビデオをプレビューし、自動生成されたフレームの 1 つを選択するか、独自のフレームをアップロードします。",
+      "manage_description": "動画をプレビューし、独自のサムネイルをアップロードするか、動画のフレームを選択してください。",
       "preview_unavailable": "プレビューは利用できません",
-      "generated": "生成されたサムネイル",
       "slot_start": "スタート",
       "slot_middle": "ミドル",
       "slot_end": "終了",
       "none_generated_warning": "サムネイルはまだ生成されていません。カスタム イメージを再生成するかアップロードしてみてください。",
       "none_generated_upload_only": "サムネイルはアップロードした動画に対してのみ生成されます。代わりにカスタム画像をアップロードしてください。",
-      "upload_custom": "カスタムサムネイルをアップロードする",
-      "custom_selected_hint": "選択を保存すると、カスタム アップロードも保存されます。",
       "custom_preview_alt": "カスタムサムネイルプレビュー",
       "regenerate": "再生成",
-      "save_selection": "サムネイルの保存"
+      "regenerate_locked": "サムネイルの再生成は Growth プラン以上で利用できます。生成済みのフレームを選ぶか、独自の画像をアップロードすることはできます。",
+      "regenerate_upgrade": "アップグレード",
+      "save_selection": "サムネイルの保存",
+      "generating_title": "サムネイルを生成中",
+      "job_failed": "サムネイルの生成に失敗しました。もう一度生成してください。",
+      "thumbnail_heading": "サムネイル",
+      "upload_file": "ファイルをアップロード",
+      "select_from_video": "動画から選択",
+      "change": "変更",
+      "remove": "削除",
+      "frame_title": "動画からフレームを選択",
+      "frame_done": "完了"
     },
     "usage": {
       "title": "使用場所",
@@ -1997,13 +2142,15 @@
     "unlock": "無制限の機能を利用して未来に投資しましょう",
     "upgrade": "今すぐアップグレード",
     "upgrade_now": "今すぐアップグレードしてください",
-    "upgrade_label": "アップグレード",
+    "upgrade_to_plan": "{plan} にアップグレード",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentLimit} 人の生徒のうち {studentCount}",
+    "upgrade_students": "{studentLimit}人中{studentCount}人",
     "upgrade_left": "残り {count} 個",
     "cohorts": "コホート",
     "learning_paths": "学習パス",
-    "org_analytics": "アカデミー"
+    "org_analytics": "アカデミー",
+    "unlimited_students": "{studentCount}人の受講者 · 無制限",
+    "plan_usage": "プランの使用状況"
   },
   "pricing": {
     "plan_names": {
@@ -2015,7 +2162,7 @@
       "heading": "アップグレードプラン",
       "thanks": "ご支援ありがとうございます",
       "plan": "あなたのプランには、今後リリースされるすべての機能へのアクセスを含む、素晴らしい特典と特典が付属しています。",
-      "save": "2 か月節約",
+      "save": "50%お得",
       "close": "閉じる",
       "learn": "さらに詳しく",
       "month": "月",
@@ -2023,6 +2170,7 @@
       "annually": "毎年",
       "popular": "人気のある",
       "per_org": "組織ごと",
+      "per_year": "年額",
       "priced_low": {
         "eyebrow_open": "アーリーアダプター料金 · {days, plural, other {残り # 日}}",
         "eyebrow_closing": "早期導入率 · 過去 {days} 日間",
@@ -2031,6 +2179,83 @@
         "title_closing": "意図的に低価格に設定されています。もうすぐ閉店します。",
         "body": "ClassroomIO を手頃な価格に保っているのは、顧客のためではなく、顧客とともに構築しているためです。 {date} までに今日のレートを確定してください。その後、Early Adopter プランは終了し、新しい価格が適用されます。",
         "link": "なぜそれを行うのかをお読みください"
+      },
+      "cta": {
+        "upgrade": "アップグレード",
+        "switch": "{plan} に切り替える",
+        "current": "現在のプラン",
+        "unavailable": "近日公開",
+        "admin_only": "プランを変更できるのは管理者のみです",
+        "contact": "お問い合わせ",
+        "free": "無料"
+      },
+      "early_adopter_switch": {
+        "title": "Early Adopter プランを終了しますか?",
+        "body": "{plan} に切り替えると、Early Adopter プランは完全に終了します。{plan} に含まれない Early Adopter の特典は切り替え時に終了し、元に戻すことはできません。",
+        "billing_change": "現在のサブスクリプションが {plan} に移行するため、請求は 1 回のみです。",
+        "billing_checkout": "登録後、二重請求を避けるため、請求設定で Early Adopter のサブスクリプションをキャンセルしてください。",
+        "cancel": "Early Adopter を維持する",
+        "confirm": "{plan} に切り替える",
+        "card_warning": "現在Early Adopterプランです。以下のいずれかのプランに切り替えるとEarly Adopterは完全に終了し、一部の特典は引き継がれません。"
+      },
+      "per_month_billed": "月額(毎月請求)",
+      "per_month_note": "年払いで月額約 {currency}{price}",
+      "complete": {
+        "label": "アップグレード完了",
+        "title": "{plan} プランになりました。私たち全員がついています。",
+        "body": "お客様向けトレーニングを私たちに任せていただきありがとうございます。あなたのようなチームのために作りました。これからも進み続けます。",
+        "start": "作成を始める",
+        "see_included": "含まれる内容を見る",
+        "photo_alt": "DevFest での ClassroomIO チーム"
+      },
+      "downgrade": {
+        "cta_free": "Free にダウングレード",
+        "title": "{plan} に変更しますか？",
+        "intro": "{plan} は {current} より含まれる内容が少なくなります。続行する前に変更点を確認してください。",
+        "overages_heading": "{plan} の上限を超えている項目",
+        "overage": "使用中 {used}、{plan} の上限 {limit}",
+        "no_overages": "現在の使用量は {plan} の上限内です。",
+        "resource": {
+          "students": "受講者",
+          "team_members": "チームメンバー",
+          "courses": "コース",
+          "templates": "コーステンプレート",
+          "organizations": "組織",
+          "storage": "ストレージ"
+        },
+        "features_heading": "利用できなくなる機能",
+        "feature": {
+          "customDomain": "カスタムドメイン",
+          "removeBranding": "ClassroomIO ブランディングの削除",
+          "customBranding": "カスタムブランディング",
+          "certificates": "修了証",
+          "verifiableCertificates": "修了証の有効期限",
+          "advancedCertification": "高度な認定プログラム",
+          "scorm": "SCORM パッケージ",
+          "learningPaths": "ラーニングパス",
+          "publicApi": "API アクセス",
+          "advancedAnalytics": "高度な分析",
+          "videoUpload": "動画のアップロード",
+          "customStudentEmails": "受講者向けカスタムメール",
+          "paidAiModels": "プレミアム AI モデル",
+          "crmIntegration": "CRM 連携",
+          "sso": "シングルサインオン (SSO)",
+          "auditLogs": "監査ログ",
+          "scim": "SCIM プロビジョニング"
+        },
+        "what_happens_heading": "この後どうなるか",
+        "keep_data": "何も削除されません。新しい上限を超える受講者、チームメンバー、コース、ファイルはそのまま残りますが、使用量が上限内に戻るまで追加はできません。アカウント内の別の場所ですでに席を持っている受講者は、引き続き追加できます。",
+        "organization_lock": "アドオンや付与された追加分を含めても、このアカウントの組織数が {plan} の上限を超える場合、毎日のチェックで最も新しい追加組織に 14 日後の日付が設定されます。すでに日付がある組織はその日付のままです。その日に受講者はアクセスできなくなり、管理者とチューターは引き続きアクセスできます。日付を解除するのは次回の毎日のチェックなので、日付の少なくとも 1 日前までに上限内に戻してください。",
+        "features_off": "{plan} に含まれない機能はプラン変更時にロックされ、有効にしたり設定を変更したりできなくなります。",
+        "addons_note": "表示されている上限は {plan} に含まれる分です。有効なアドオンや付与された追加分で増える場合がありますが、終了日のない付与分は有料プランでのみ適用されます。",
+        "portal_note": "新しいタブで開く請求ポータルでサブスクリプションをキャンセルしてください。キャンセルが有効になるまで {current} を利用でき、その後アカウントは Free に移行します。追加ストレージや追加組織などのアドオンはそれぞれ別のサブスクリプションです。ポータルでそれらもキャンセルしないと、請求が続きます。",
+        "portal_note_plan": "新しいタブで開く請求ポータルで {plan} への変更を行ってください。変更が有効になるまで {current} を利用できます。追加ストレージや追加組織などのアドオンはそれぞれ別のサブスクリプションで、ポータルでキャンセルするまで請求が続きます。",
+        "portal_note_manual": "請求ポータルでは、アドオンなどの Polar サブスクリプションを管理します。{current} プランは ClassroomIO が付与したものなので、{plan} への変更は ClassroomIO が行います。",
+        "portal_support_link": "プランを変更するには ClassroomIO サポートにメールする",
+        "support_note": "このプランは ClassroomIO が管理しているため、請求ポータルがありません。{plan} に移行するには ClassroomIO サポートにメールでお問い合わせください。",
+        "cancel": "{current} を維持する",
+        "confirm_portal": "請求ポータルを開く",
+        "confirm_support": "サポートに問い合わせる"
       }
     }
   },
@@ -2339,8 +2564,8 @@
   },
   "org_chooser": {
     "page_title": "あなたの組織",
-    "title": "継続するアカデミーを選択してください",
-    "subtitle": "{count, plural, other {# 件のアカデミー}} にアクセスできます。移動先を選択してください。",
+    "title": "続行する組織を選択してください",
+    "subtitle": "{count, plural, one {# 件の組織} other {# 件の組織}}にアクセスできます。移動先を選択してください。",
     "managed_heading": "あなたが管理する組織",
     "learning_heading": "で学ぶ",
     "invites_heading": "保留中の招待状",
@@ -2354,7 +2579,7 @@
     "create_description": "組織を作成し、コースを公開し、独自の学習者を招待します。",
     "create_cta": "組織の作成",
     "for_teams": "チーム向け",
-    "different_account": "あなたのアカデミーを知りませんか？",
+    "different_account": "お使いの組織が表示されませんか？",
     "different_account_cta": "別のメールアドレスを試してください"
   },
   "navigation": {
@@ -2422,6 +2647,7 @@
         "save": "保存",
         "your_domain": "あなたのドメイン",
         "custom_domain_error": "トップレベル ドメインをカスタム ドメインとして追加することはできません。代わりに、「courses.[yourwebsite].com」や「www.[yourwebsite].com」のようなサブドメインを使用してください。",
+        "plan_required": "カスタムドメインには Growth プラン以上が必要です。",
         "custom_domain_not_classroomio": "ドメインに「classroomio」を含めることはできません",
         "custom_domain_success": "カスタム ドメインが正常に追加されました",
         "dns_description": "続行するには、DNS プロバイダーに次のレコードを設定します。",
@@ -2617,8 +2843,7 @@
     "no_exercises_description": "提出する必要がある演習がここに表示されます。",
     "no_recommendations": "まだ何も推奨されていません",
     "no_recommendations_description": "Explore the catalog to find your next course or learning path.",
-    "upcoming_exercises": "今後の演習",
-    "course_awaits_you": "{title} があなたを待っています"
+    "upcoming_exercises": "今後の演習"
   },
   "ai": {
     "help_me": "書くのを手伝ってください",
@@ -2719,7 +2944,20 @@
       "button": "終了",
       "back": "戻る",
       "next": "次へ",
-      "path_selector_title": "このコースをどのように作成しますか？"
+      "path_selector_title": "このコースをどのように作成しますか？",
+      "from_library": "ライブラリから始める",
+      "from_library_description": "組織とそのアカウントのテンプレートを 1 つ以上選びます。それぞれが独立したコースになります。",
+      "from_library_select": "テンプレート",
+      "from_library_search": "テンプレートを検索",
+      "from_library_empty": "テンプレートはまだありません。再利用するにはコースをテンプレートとして保存してください。",
+      "from_library_no_matches": "検索に一致するテンプレートはありません。",
+      "from_library_error": "テンプレートを読み込めませんでした。",
+      "from_library_retry": "再試行",
+      "from_library_create": "{count} 件のコースを作成",
+      "from_library_fallback_title": "無題のコース",
+      "library": {
+        "created": "テンプレートから {count} 件のコースを作成しました"
+      }
     },
     "copy_course": {
       "title": "コースを作成する",
@@ -2743,10 +2981,10 @@
       "placeholder": "ClassroomIO にコースの作成を依頼してください...",
       "drafting": {
         "heading": "コースのアイデアの下書き",
-        "subtext": "プロンプトをコースのタイトルとワークスペースに変換します。",
+        "subtext": "プロンプトをコースのタイトルとアウトラインに変換しています。",
         "step_reading": "プロンプトを読む",
         "step_naming": "コースに名前を付ける",
-        "step_building": "ワークスペースの作成"
+        "step_building": "コースを作成しています"
       },
       "untitled_course": "無題コース",
       "untitled_course_description": "コースの詳細は、セットアップ後にアシスタントによって入力されます。",
@@ -3178,7 +3416,7 @@
           "activity_scorm_title_label": "パッケージのタイトル",
           "activity_scorm_title_placeholder": "例：職場の安全に関するオリエンテーション",
           "activity_scorm_gated": "有料プラン",
-          "activity_scorm_upgrade_notice": "SCORMパッケージはすべての有料プランに含まれています。コースにパッケージを追加するにはアップグレードしてください。",
+          "activity_scorm_upgrade_notice": "SCORMパッケージはGrowthプラン以上に含まれます。コースに追加するにはアップグレードしてください。",
           "activity_scorm_upgrade_cta": "プランを見る",
           "activity_scorm_license_notice": "SCORMパッケージを使うには、このサーバーにエンタープライズライセンスが必要です。学習者は既存のパッケージを引き続き利用できます。",
           "activity_scorm_default_title": "SCORMパッケージ"
@@ -3423,6 +3661,30 @@
                 "skipped": "エンコードされていない",
                 "failed_hint": "エンコードに失敗しました。ビデオは元の品質で引き続き再生されます。",
                 "skipped_hint": "アダプティブ エンコーディングがオフになっているため、元の品質で再生されます。"
+              },
+              "transcription": {
+                "generate": "文字起こしを生成",
+                "generate_minutes": "文字起こしを生成 · 約 {minutes} 分",
+                "retranscribe": "再度文字起こし",
+                "retranscribe_minutes": "再度文字起こし · 約 {minutes} 分",
+                "transcribe": "文字起こし",
+                "cancel": "キャンセル",
+                "turn_on": "設定 › 動画でオンにする",
+                "ask_admin_turn_on": "管理者に文字起こしをオンにするよう依頼してください",
+                "needs_minutes": "文字起こしを生成 · {minutes} 分必要",
+                "buy_minutes": "分数を購入",
+                "ask_admin_buy": "管理者に文字起こしの分数を購入するよう依頼してください",
+                "chip_off": "文字起こしオフ",
+                "chip_off_tooltip": "この組織では文字起こしがオフになっています。",
+                "chip_exhausted": "分数不足",
+                "chip_exhausted_tooltip": "この動画には {minutes} 分必要です。残りは {left} 分です。",
+                "confirm_title": "この動画を文字起こししますか？",
+                "confirm_retranscribe_title": "この動画を再度文字起こししますか？",
+                "confirm_uses": "約 {minutes} 分の文字起こし時間を使います。",
+                "confirm_uses_left": "約 {minutes} 分の文字起こし時間を使います。残りは {left} 分になります。",
+                "confirm_unknown_length": "文字起こし後、動画の長さに応じて分数が差し引かれます。",
+                "confirm_retranscribe_warning": "現在の文字起こしが置き換えられ、再度分数を消費します。",
+                "off_tooltip": "文字起こしは既定でオフです。設定 › 動画でオンにしてください。その後、文字起こしのたびにアカウントの分数を使います。"
               }
             },
             "document": {
@@ -3518,7 +3780,10 @@
                 "zoom_out": "ズームアウト",
                 "previous": "前の画像",
                 "next": "次の画像"
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ画像がありません。",
+              "library_search": "画像を検索"
             },
             "html": {
               "dialog_title": "HTMLの追加",
@@ -3590,7 +3855,12 @@
                   "label": "ゲーム",
                   "prompt": "学習者がこのレッスンのトピックを練習するのに役立つ、洗練されたプレイ可能なゲームを作成します。明確な指示、直感的なコントロール、完全なゲーム ループ、スコア、再開方法が含まれます。"
                 }
-              }
+              },
+              "library_tab": "ライブラリ",
+              "library_empty": "ライブラリにまだ HTML ページがありません。",
+              "library_search": "HTML ページを検索",
+              "rename": "HTML ページの名前を変更",
+              "rename_error": "HTML ページの名前を変更できませんでした。"
             },
             "document": {
               "view_file": "ファイルを表示する",
@@ -3784,9 +4054,7 @@
               "html": "HTML は、レッスン内でライブのインタラクティブなページとして実行されます。",
               "code": "生徒は強調表示されたコードを読み、ワンクリックでコピーします。",
               "embed": "リンクを貼り付けると、生徒には埋め込まれたページが表示されます。"
-            },
-            "empty_preview_title": "まだプレビューするものはありません",
-            "empty_preview_description": "このレッスンには生徒が閲覧できるコンテンツはありません。 {editLabel} に切り替えて、メモ、ビデオ、スライド、ドキュメント、または画像を追加します。"
+            }
           }
         },
         "exercises": {
@@ -4646,8 +4914,8 @@
               "external_launch": "このパッケージは別のウェブサイトのコンテンツを開くため、ここで進捗を保存できません。",
               "assets_only": "このパッケージには進捗を報告するものがありません。",
               "not_a_zip": "このファイルは有効なZIPファイルではありません。",
-              "file_too_large": "このファイルはワークスペースの上限を超えています。",
-              "total_too_large": "展開後のパッケージがワークスペースの上限を超えています。",
+              "file_too_large": "このファイルはアップロード上限を超えています。",
+              "total_too_large": "展開後のパッケージがアップロード上限を超えています。",
               "too_many_entries": "このパッケージにはファイルが多すぎます。",
               "compression_bomb": "このパッケージは安全性チェックに失敗しました。",
               "unsafe_path": "このパッケージには安全でないファイルパスが含まれています。",
@@ -4968,6 +5236,7 @@
           "go_to": "組織の設定に移動します",
           "invite_students": "生徒を追加する",
           "student_limit_reached": "プランの学生制限に達しました。アップグレードしてさらに多くの生徒を招待します。",
+          "student_limit_existing_seats_only": "プランの受講者数の上限に達しました。このアカウントですでに受講者枠を持っている人は引き続き追加できます。",
           "via_link": "招待リンクを介して学生を招待できます",
           "via_qr": "QR経由で生徒を招待できます",
           "download_qr": "QRコードをダウンロード",
@@ -5057,6 +5326,7 @@
           "outcomes": {
             "title": "結果",
             "enrolled": "コースに追加済み",
+            "added": "追加済み",
             "already_enrolled": "すでにこのコースに参加しています",
             "invited": "招待済み",
             "archived": "アーカイブ済みのメンバー",
@@ -5282,7 +5552,7 @@
           "signature_upload_in_progress": "署名のアップロードが完了するまで待ってから保存してください。",
           "save_failed": "証明書のデザインを保存できませんでした。フォームを確認して再試行してください。",
           "id_format": "証明書IDの形式",
-          "id_format_hint": "下 4 桁には '{'seq'}'、発行年には '{'year'}'、月には '{'month'}' を使用します。",
+          "id_format_hint": "'{'seq'}' は証明書コードの末尾 {count} 文字、'{'year'}' は発行年、'{'month'}' は月に使用します。",
           "accent_hint": "アクセントカラーは、受信者ルール、スタンプ、およびテンプレートの見出しのハイライトに表示されます。",
           "templates_hint": "テンプレートは、ダウンロードした PDF および PNG に使用されるものと同じレンダラーを使用してレンダリングされます。",
           "download_pdf": "PDFをダウンロード",
@@ -6134,9 +6404,14 @@
     "download_course": "ダウンロードコースにアップグレードする",
     "required": "アップグレードが必要です",
     "enterprise_required": "この機能には Enterprise プランが必要です。",
-    "public_api_required": "パブリック API にアクセスするには、Early Adopter または Enterprise にアップグレードしてください。",
-    "webhooks_required": "Webhook を使用するには、Early Adopter または Enterprise にアップグレードしてください。",
-    "unlock_field": "この設定のロックを解除するにはアップグレードしてください"
+    "public_api_required": "公開APIを利用するにはアップグレードしてください。",
+    "webhooks_required": "Webhookを利用するにはアップグレードしてください。",
+    "unlock_field": "この設定のロックを解除するにはアップグレードしてください",
+    "zapier_required": "Zapier と連携するにはアップグレードしてください。",
+    "storage_full": "このファイルは {limit} のストレージに収まりません。プランをアップグレードするか、メディアを削除して空き容量を確保してください。",
+    "learning_paths": "学習パスは Growth 以上のプランに含まれています。パスを作成・編集するにはアップグレードしてください。",
+    "unlock_with_plan": "{plan} にアップグレードしてロックを解除",
+    "video": "プランをアップグレードすると、レッスン動画をアップロードして文字起こしを生成できます"
   },
   "automation": {
     "title": "自動化",
@@ -6364,7 +6639,7 @@
       "create_zap": "ザップを作成する",
       "upgrade": {
         "title": "Zapier に接続するためにアップグレードする",
-        "description": "ClassroomIO を Zapier に接続するには、Early Adopter プランまたは Enterprise プランが必要です。",
+        "description": "現在のプランにはZapierが含まれていません。ClassroomIOを数千のアプリと連携するにはアップグレードしてください。",
         "cta": "アップグレードプラン"
       },
       "error": {
@@ -6482,8 +6757,7 @@
       "view": "見る",
       "continue": "続ける",
       "start": "スタート"
-    },
-    "lesson": "レッスン"
+    }
   },
   "explore": {
     "heading": "コースを詳しく見る",
@@ -6507,9 +6781,7 @@
     "paths_all_enrolled_description_no_certificates": "公開されているすべての学習パスに参加しました。受講中の学習パスは「私の学習」で確認できます。",
     "paths_all_enrolled_action": "「私の学習」に移動",
     "paths_load_error_title": "学習パスを読み込めませんでした",
-    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。",
-    "empty_heading": "利用可能なコースはありません",
-    "empty_description": "現在、公開されているコースはありません"
+    "paths_load_error_description": "学習パスの読み込み中に問題が発生しました。"
   },
   "snackbar": {
     "success": "成功",
@@ -6545,13 +6817,15 @@
       "checkout_failed": "チェックアウトを開始できませんでした。もう一度試してください。"
     },
     "account": {
-      "workspaceCreated": "ワークスペースが作成されました",
-      "workspaceDeleted": "ワークスペースが削除されました",
-      "workspace_limit_reached": "ワークスペースの制限に達しました。拡張するにはお問い合わせください。",
-      "plan_upgrade_required": "マルチワークスペースはエンタープライズ機能です。アップグレードしてワークスペースを追加します。",
-      "workspace_is_primary": "プライマリ ワークスペースは削除できません。",
-      "workspace_not_found": "ワークスペースが見つかりません。",
-      "not_primary_workspace": "アカウント ワークスペースを管理するには、プライマリ ワークスペースに切り替えます。"
+      "organizationCreated": "組織を作成しました",
+      "organizationDeleted": "組織を削除しました",
+      "organization_limit_reached": "組織の上限に達しました。上限を増やすにはお問い合わせください。",
+      "plan_upgrade_required": "現在のプランに含まれる組織は 1 つです。組織を追加するにはアップグレードしてください。",
+      "organization_is_primary": "プライマリ組織は削除できません。",
+      "organization_has_courses": "この組織を削除する前に、組織内のすべてのコースを削除してください。",
+      "organization_not_found": "組織が見つかりません。",
+      "not_primary_organization": "アカウントの組織を管理するには、プライマリ組織に切り替えてください。",
+      "siteAddressCopied": "サイトのアドレスをコピーしました"
     },
     "report": {
       "success": "ありがとう。このレポートを確認します。",
@@ -6594,6 +6868,7 @@
       "thumbnail_update_failed": "サムネイルの更新に失敗しました",
       "thumbnail_regen_started": "サムネイルを再生成中…",
       "thumbnail_regen_failed": "サムネイルの再生成に失敗しました",
+      "thumbnail_regen_already_running": "この動画のサムネイルはすでに生成中です",
       "transcription_started": "文字起こしを開始しました",
       "transcription_start_failed": "文字起こしを開始できませんでした",
       "transcription_already_running": "このビデオの文字起こしジョブはすでに進行中です",
@@ -6601,7 +6876,10 @@
       "transcript_fetch_failed": "トランスクリプトをロードできませんでした",
       "transcript_saved": "トランスクリプトが更新されました",
       "transcript_save_failed": "トランスクリプトを保存できませんでした",
-      "transcript_unavailable": "トランスクリプトは利用できません"
+      "transcript_unavailable": "トランスクリプトは利用できません",
+      "transcription_disabled": "この組織では文字起こしがオフになっています",
+      "transcription_minutes_exhausted": "この動画に必要な文字起こしの分数が足りません",
+      "transcription_failed": "文字起こしに失敗しました"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p レンディションが追加されました",
@@ -6893,7 +7171,13 @@
       "courses_created": "下書きのSCORMコースを作成しました",
       "courses_create_failed": "パッケージからコースを作成できませんでした"
     },
-    "course_fetch_failed": "コースの取得に失敗しました"
+    "course_fetch_failed": "コースの取得に失敗しました",
+    "transcription": {
+      "enabled": "動画の文字起こしをオンにしました",
+      "disabled": "動画の文字起こしをオフにしました",
+      "update_failed": "動画の文字起こしを更新できませんでした",
+      "purchase_success": "ありがとうございます。分数はまもなく反映されます。"
+    }
   },
   "specialization": {
     "course_tag": "専門分野"
@@ -6977,18 +7261,6 @@
       "verify_to_accept": "この招待を承諾するには、メールアドレスを確認してください。",
       "send_verification": "確認メールを送信",
       "verification_sent": "確認メールを送信しました"
-    },
-    "course": {
-      "modal": {
-        "title": "コースに招待されました",
-        "description": "招待を受け入れて、コースを学習に追加します。",
-        "accept": "承諾",
-        "later": "後で"
-      },
-      "messages": {
-        "joined": "コースに参加しました。",
-        "join_failed": "私たちはこの招待を受けることができませんでした。もう一度試してください。"
-      }
     }
   },
   "content": {
@@ -8275,7 +8547,7 @@
       },
       "coming_soon": {
         "title": "{tab} — 近日公開予定",
-        "description": "このワークスペース タブはフェーズ 3 で利用可能になります。コース管理とセットアップはこのリリースで完全に機能します。"
+        "description": "このタブはフェーズ 3 で利用可能になります。このリリースでは、コースの管理と設定はすべて利用できます。"
       },
       "private_no_site": "プライベートパスには公開ページがありません。",
       "refresh_failed_title": "この学習パスを更新できませんでした",
@@ -8494,7 +8766,9 @@
     "card": {
       "curated": "厳選されたテンプレート",
       "yours": "あなたのテンプレート",
-      "used": "あなたのテンプレート · 使用された {date}"
+      "used": "あなたのテンプレート · 使用された {date}",
+      "shared_by": "{org} が共有",
+      "shared_suffix": " · 共有中"
     },
     "gallery": {
       "back": "全コース",
@@ -8506,7 +8780,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "まだテンプレートを作成していません。 ⋯ メニューからコースをテンプレートとして保存します。",
       "no_match": "「{query}」に一致するテンプレートはありません。",
-      "empty_global": "ClassroomIO テンプレートはまだありません。"
+      "empty_global": "ClassroomIO テンプレートはまだありません。",
+      "scope_account": "共有"
     },
     "preview": {
       "course_name": "コース名",
@@ -8538,7 +8813,10 @@
       "save": "テンプレートとして保存…",
       "create_course": "テンプレートからコースを作成する",
       "duplicated": "テンプレートが複製されました",
-      "deleted": "テンプレートが削除されました"
+      "deleted": "テンプレートが削除されました",
+      "share": "組織と共有",
+      "unshare": "共有を停止",
+      "push_updates": "リンクされたコースを更新…"
     },
     "save": {
       "title": "テンプレートとして保存",
@@ -8650,26 +8928,43 @@
       "heading": "またはテンプレートから開始する",
       "description": "レッスン、演習、設定を含む完全なコース。それをコピーして、自分のものにしましょう。",
       "browse": "すべてのテンプレートを参照する"
+    },
+    "sharing": {
+      "shared": "テンプレートを組織と共有しました",
+      "unshared": "テンプレートは共有されていません"
+    },
+    "push": {
+      "title": "リンクされたコースを更新",
+      "description": "このテンプレートから作成されたすべてのコースの内容を置き換えます。提出済みのユニットは変更しません。",
+      "loading": "リンクされたコースを確認中…",
+      "empty": "このテンプレートから作成されたコースはまだありません。",
+      "will_update": "{units} 件のユニットと {settings} 件の設定が置き換えられます。",
+      "will_skip": "変更しない項目: {units}。",
+      "blocked_title": "{count} 件のコースはこの変更を反映できません",
+      "blocked_description": "すでにテンプレートと一致しているか、すべてのユニットに提出があります。",
+      "cancel": "キャンセル",
+      "confirm": "{count} 件のコースを更新",
+      "pushed": "{updated} 件のコースを更新し、{skipped} 件をスキップしました"
     }
   },
   "early_adopter_claim": {
     "page": {
       "title": "支払いを受け取りました。あと一歩。",
-      "body": "アカウントを作成するか、ログインすると、Early Adopter プランが自動的にアカデミーに接続されます。",
+      "body": "アカウントを作成するかログインすると、Early Adopter プランが自動的に組織に接続されます。",
       "sign_up": "アカウントを作成する",
       "log_in": "ログイン",
-      "continue": "私のアカデミーに続けてください"
+      "continue": "組織に進む"
     },
     "success": {
       "title": "早期導入プランは有効です",
-      "body": "あなたのレートは固定されており、すべての早期導入機能があなたのアカデミーでロック解除されています。",
+      "body": "料金が確定し、すべての Early Adopter 機能が組織で利用できるようになりました。",
       "continue": "構築を開始する"
     },
     "errors": {
       "invalid": "このリンクは無効です。送信したメールを確認するか、サポートにお問い合わせください。",
       "expired": "このリンクの有効期限は切れています。サポートにご連絡ください。プランの接続をお手伝いいたします。",
       "unavailable": "このプランのリンクはすでに使用されているか、もうアクティブではありません。これが間違いである場合は、サポートにお問い合わせください。",
-      "conflict": "このアカデミーはすでに有料プランがあるため、これには接続できませんでした。サポートにご連絡ください。お手伝いいたします。"
+      "conflict": "この組織にはすでに有料プランがあるため、このプランを接続できませんでした。サポートにお問い合わせください。"
     }
   },
   "video_guide": {
@@ -8709,7 +9004,7 @@
         "cohort": "生徒がレッスンを開いて演習を提出すると、分析が行われます。",
         "cohort_no_courses": "コースを追加して、学生を招待します。レッスンを開いて演習を提出すると、分析が入力されます。",
         "course": "生徒がレッスンを開いて演習を提出すると、分析が行われます。",
-        "org": "学生をアカデミーに追加し、コースまたはコーホートに登録します。",
+        "org": "組織に受講者を追加し、コースやコホートに登録してください。",
         "path": "生徒がレッスンを開いて演習を提出すると、分析が行われます。"
       },
       "pending": "{count, plural, other {# 件の招待}} が承認待ちです。生徒が参加すると分析データが表示されます。",
@@ -9314,7 +9609,8 @@
       "dashboard_failed": "分析を読み込めませんでした",
       "not_permitted": "これらの分析にアクセスできません",
       "no_exercises": "このコースには演習はありません",
-      "no_exercises_description": "演習が追加され、学生が課題を提出すると、スコアが表示されます。"
+      "no_exercises_description": "演習が追加され、学生が課題を提出すると、スコアが表示されます。",
+      "no_growth_yet": "この期間の受講者増加はまだ記録されていません。"
     },
     "export": {
       "students_capped": "学生リストは最初の {limit} 行に制限されています。",
@@ -9381,13 +9677,13 @@
     "consent": {
       "page_title": "アプリを ClassroomIO に接続する",
       "title": "{client} を ClassroomIO に接続します",
-      "subtitle": "{client} がアクセスできるワークスペースを選択してください。",
-      "workspace_label": "ワークスペース",
-      "no_workspaces_title": "利用可能なワークスペースがありません",
-      "no_workspaces_description": "ワークスペース管理者のみがアプリに接続できます。管理者に問い合わせるか、管理者アカウントでサインインしてください。",
+      "subtitle": "{client} がアクセスできる組織を選択してください。",
+      "organization_label": "組織",
+      "no_organizations_title": "利用できる組織がありません",
+      "no_organizations_description": "アプリを接続できるのは組織の管理者だけです。管理者に依頼するか、管理者アカウントでサインインしてください。",
       "permissions_heading": "{client} は次のことができるようになります:",
       "stay_connected": "アクセスを削除するまで接続を維持する",
-      "admin_note": "アプリを接続できるのはワークスペース管理者のみです。アクセス権は管理者権限に従い、権限を失うと終了します。",
+      "admin_note": "アプリを接続できるのは組織の管理者だけです。アクセスは管理者権限に従い、権限を失うと終了します。",
       "redirect_note": "承認すると、{host} に送信されます。",
       "allow": "アクセスを許可する",
       "deny": "拒否する",
@@ -9399,9 +9695,9 @@
         "label": "{client} による変更を許可する",
         "description": "読み取り専用アクセスにする場合はオフにします。{client} は引き続きデータの読み取りとトリガーの実行ができますが、追加・変更・削除はできません。"
       },
-      "plan_required": "このアプリを接続するには、Early Adopter にアップグレードしてください",
-      "no_eligible_title": "対象となるワークスペースがありません",
-      "no_eligible_description": "このアプリを利用できるプランのワークスペースがありません。Early Adopter または Enterprise にアップグレードして、もう一度お試しください。"
+      "plan_required": "このアプリを接続するにはアップグレードが必要です",
+      "no_eligible_title": "対象となる組織がありません",
+      "no_eligible_description": "このアプリを含むプランの組織がありません。組織をアップグレードしてもう一度お試しください。"
     },
     "error": {
       "generic": "何か問題が発生しました。もう一度試してください。",
@@ -9437,8 +9733,8 @@
         "write": "チームメンバーを管理する"
       },
       "organization": {
-        "read": "ワークスペース設定を表示する",
-        "write": "ワークスペース設定、ランディング ページ、電子メール テンプレートを編集する"
+        "read": "組織の設定を表示",
+        "write": "組織の設定、ランディングページ、メールテンプレートを編集"
       },
       "analytics": {
         "read": "分析を表示する",
@@ -9449,8 +9745,8 @@
         "write": "メディアをアップロードする"
       },
       "webhooks": {
-        "read": "ワークスペースで最近のイベントを確認する",
-        "write": "ワークスペースで発生したイベントを受信します"
+        "read": "組織の最近のイベントを表示",
+        "write": "組織で発生したイベントをリアルタイムで受信"
       },
       "learning_paths": {
         "read": "学習パスとそのメンバーを表示する",
@@ -9466,11 +9762,11 @@
       "description": "この URL を使用して ClassroomIO を AI アプリのカスタム コネクタとして追加し、サインインしてアクセスを承認します。",
       "step_1": "AI アプリで、コネクタまたは統合設定を開き、カスタム コネクタを追加します。",
       "step_2": "上記の URL を貼り付けて、接続を開始します。",
-      "step_3": "ClassroomIO にサインインし、このワークスペースを選択して権限を承認します。"
+      "step_3": "ClassroomIO にサインインし、この組織を選択して権限を承認してください。"
     },
     "connected_apps": {
       "title": "接続されたアプリ",
-      "description": "このワークスペースで動作することを承認したアプリ。アプリを削除すると、すぐにアクセスが遮断されます。",
+      "description": "この組織での操作を承認したアプリです。アプリを削除すると、すぐにアクセスが遮断されます。",
       "table_app": "アプリ",
       "table_authorized_by": "によって認可されました",
       "table_permissions": "権限",
@@ -9526,5 +9822,38 @@
     "remove": "削除",
     "play": "動画を再生",
     "untitled": "無題の動画"
+  },
+  "limit_reached": {
+    "dismiss": "今はしない",
+    "admin_only": "この変更は組織の管理者に依頼してください。",
+    "addon_unavailable": "このアドオンは現在利用できません。この変更はサポートまでお問い合わせください。",
+    "extra_organization_price": "追加の組織は月額${price}で、毎月請求されます。",
+    "cta": {
+      "upgrade": "プランをアップグレード",
+      "buy_extra_organization": "追加の組織を追加",
+      "contact_sales": "営業に問い合わせる"
+    },
+    "title": {
+      "students": "受講者の上限に達しました",
+      "teamMembers": "チームメンバーの上限に達しました",
+      "academies": "組織の上限に達しました",
+      "templates": "テンプレートの上限に達しました",
+      "courses": "コースの上限に達しました",
+      "aiTokens": "AIクレジットを使い切りました",
+      "storageBytes": "ストレージがいっぱいです",
+      "feature": "アップグレードが必要です"
+    },
+    "body": {
+      "students": "ご利用のプランには、これ以上受講者を追加する余裕がありません。受講者を削除またはアーカイブして枠を空けるか、受講者数の多いプランに変更してください。",
+      "teamMembers": "ご利用のプランのチームメンバー枠は、保留中の招待を含めてすべて埋まっています。メンバーまたは招待を削除するか、枠の多いプランに変更してください。",
+      "academies": "ご利用のプランで許可されている組織数に達しました。",
+      "templates": "ご利用のプランで保存できるテンプレートの上限に達しました。",
+      "courses": "ご利用のプランに含まれるコース数には上限があり、上限に達しました。コース数無制限の有料プランに変更してください。",
+      "aiTokens": "ご利用のプランの今月分のAIクレジットを使い切りました。",
+      "storageBytes": "このファイルはご利用のプランのストレージに収まりません。メディアを削除して空きを作るか、ストレージの大きいプランに変更してください。",
+      "feature": "これは現在のプランには含まれていません。"
+    },
+    "extra_storage_cta": "{amount} のストレージを追加",
+    "extra_storage_price": "ストレージを追加することもできます：追加 {amount} ごとに月額 ${price}、毎月請求されます。"
   }
 }

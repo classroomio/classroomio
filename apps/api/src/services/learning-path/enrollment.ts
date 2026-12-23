@@ -8,6 +8,7 @@ import {
   pathHasPrivateCourse
 } from '@cio/db/queries/learning-path';
 import { getOrganizationById, getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { getOrganizationCanRemoveBranding } from '@cio/db/queries/organization/branding';
 import { getProfileById } from '@cio/db/queries/auth';
 import type { TLearningPathMember } from '@cio/db/types';
 
@@ -137,12 +138,15 @@ export async function enrollInLearningPath(
   }
 
   if (isFreshJoin && email) {
+    const canRemoveBranding = await getOrganizationCanRemoveBranding(organization.id);
+
     await sendLearningPathWelcomeEmail({
       organization,
       learningPath: path,
       profileId,
       email,
-      idempotencyKey: `self-enroll-learning-path-welcome:${path.id}:${profileId}`
+      idempotencyKey: `self-enroll-learning-path-welcome:${path.id}:${profileId}`,
+      canRemoveBranding
     });
   }
 

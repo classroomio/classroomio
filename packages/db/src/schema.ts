@@ -67,11 +67,12 @@ export const scormScoAttemptStatus = pgEnum('SCORM_SCO_ATTEMPT_STATUS', [...SCOR
 export const scormSessionEventKind = pgEnum('SCORM_SESSION_EVENT_KIND', [...SCORM_SESSION_EVENT_KINDS]);
 export const locale = pgEnum('LOCALE', [...EMAIL_LOCALES]);
 export const lessonVersionKind = pgEnum('LESSON_VERSION_KIND', [...LESSON_VERSION_KIND_VALUES]);
-export const plan = pgEnum('PLAN', ['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC']);
+export const plan = pgEnum('PLAN', ['EARLY_ADOPTER', 'ENTERPRISE', 'BASIC', 'STARTER', 'GROWTH', 'SCALE']);
 export const earlyAdopterClaimStatus = pgEnum('EARLY_ADOPTER_CLAIM_STATUS', ['pending', 'claimed', 'canceled']);
 export const courseImportSourceType = pgEnum('COURSE_IMPORT_SOURCE_TYPE', ['prompt', 'pdf', 'course']);
 export const courseImportDraftStatus = pgEnum('COURSE_IMPORT_DRAFT_STATUS', ['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 export const organizationApiKeyType = pgEnum('ORGANIZATION_API_KEY_TYPE', ['mcp', 'api', 'zapier']);
+export const templateShareScope = pgEnum('TEMPLATE_SHARE_SCOPE', ['ORGANIZATION', 'ACCOUNT']);
 export const automationUsageCategory = pgEnum('AUTOMATION_USAGE_CATEGORY', ['read', 'write', 'publish']);
 export const aiAgentRunStatus = pgEnum('AI_AGENT_RUN_STATUS', [
   'queued',
@@ -902,6 +903,7 @@ export const course = pgTable(
     isTemplate: boolean('is_template').default(false).notNull(),
     templateId: uuid('template_id').references((): AnyPgColumn => course.id, { onDelete: 'set null' }),
     publicForAll: boolean('public_for_all').default(false).notNull(),
+    templateShareScope: templateShareScope('template_share_scope').default('ORGANIZATION').notNull(),
     seedKey: varchar('seed_key'),
     createdVia: varchar('created_via').$type<TCreatedVia>(),
     logo: text().default('').notNull(),
@@ -1078,7 +1080,8 @@ export const courseTemplateSettingSync = pgTable(
       .notNull()
       .references(() => course.id, { onDelete: 'cascade' }),
     settingKey: varchar('setting_key').notNull(),
-    syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'string' }).notNull()
+    syncedAt: timestamp('synced_at', { withTimezone: true, mode: 'string' }).notNull(),
+    syncedValue: jsonb('synced_value').$type<{ value: unknown }>()
   },
   (table) => [primaryKey({ columns: [table.courseId, table.settingKey] })]
 );
@@ -2304,6 +2307,177 @@ export const organizationPlan = pgTable(
   ]
 );
 
+export const organizationAddon = pgTable(
+  'organization_addon',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'organization_addon_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    subscriptionId: text('subscription_id').notNull(),
+    productId: text('product_id').notNull(),
+    limitKey: text('limit_key').notNull(),
+    amountPerUnit: bigint('amount_per_unit', { mode: 'number' }).notNull(),
+    quantity: integer().default(1).notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true, mode: 'string' }),
+    payload: jsonb(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'organization_addon_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('organization_addon_subscription_id_key').on(table.subscriptionId),
+    index('idx_organization_addon_org_id').on(table.orgId),
+    check('organization_addon_quantity_positive', sql`${table.quantity} > 0`),
+    check('organization_addon_amount_positive', sql`${table.amountPerUnit} > 0`)
+  ]
+);
+
+export const orgEntitlementOverride = pgTable(
+  'org_entitlement_override',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'org_entitlement_override_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    limitKey: text('limit_key').notNull(),
+    amount: bigint({ mode: 'number' }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }),
+    note: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'org_entitlement_override_org_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_org_entitlement_override_org_id').on(table.orgId),
+    check('org_entitlement_override_amount_positive', sql`${table.amount} > 0`)
+  ]
+);
+
+/** Bought transcription minutes, held on the account root and shared by every organization in the account. */
+export const transcriptionMinuteBalance = pgTable(
+  'transcription_minute_balance',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_minute_balance_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    purchasedMinutes: integer('purchased_minutes').notNull().default(0),
+    welcomeGrantedAt: timestamp('welcome_granted_at', { withTimezone: true, mode: 'string' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_minute_balance_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('transcription_minute_balance_org_id_key').on(table.orgId),
+    check('transcription_minute_balance_purchased_non_negative', sql`${table.purchasedMinutes} >= 0`)
+  ]
+);
+
+export const transcriptionMinutePurchase = pgTable(
+  'transcription_minute_purchase',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_minute_purchase_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id').notNull(),
+    triggeredBy: uuid('triggered_by'),
+    provider: text().notNull().default('polar'),
+    providerOrderId: text('provider_order_id').notNull(),
+    productId: text('product_id').notNull(),
+    minutes: integer().notNull(),
+    amountCents: integer('amount_cents').notNull().default(0),
+    currency: text().notNull().default('USD'),
+    payload: jsonb(),
+    refundedAt: timestamp('refunded_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_minute_purchase_org_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.triggeredBy],
+      foreignColumns: [profile.id],
+      name: 'transcription_minute_purchase_triggered_by_fkey'
+    }).onDelete('set null'),
+    unique('transcription_minute_purchase_provider_order_id_key').on(table.providerOrderId),
+    index('idx_transcription_minute_purchase_org_created').on(table.orgId, table.createdAt),
+    check('transcription_minute_purchase_minutes_positive', sql`${table.minutes} > 0`)
+  ]
+);
+
+/**
+ * One row per transcription run that reached the provider, charged once from the month's included minutes and then
+ * from bought minutes. `unpaidMinutes` is what neither covered when the run finished.
+ */
+export const transcriptionUsage = pgTable(
+  'transcription_usage',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedByDefaultAsIdentity({
+      name: 'transcription_usage_id_seq',
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      cache: 1
+    }),
+    orgId: uuid('org_id'),
+    accountOrgId: uuid('account_org_id').notNull(),
+    mediaJobId: uuid('media_job_id').notNull(),
+    assetId: uuid('asset_id'),
+    triggeredBy: uuid('triggered_by'),
+    durationSeconds: integer('duration_seconds').notNull(),
+    minutes: integer().notNull(),
+    allowanceMinutes: integer('allowance_minutes').notNull().default(0),
+    purchasedMinutes: integer('purchased_minutes').notNull().default(0),
+    unpaidMinutes: integer('unpaid_minutes').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.orgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_usage_org_id_fkey'
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.accountOrgId],
+      foreignColumns: [organization.id],
+      name: 'transcription_usage_account_org_id_fkey'
+    }).onDelete('cascade'),
+    unique('transcription_usage_media_job_id_key').on(table.mediaJobId),
+    index('idx_transcription_usage_account_created').on(table.accountOrgId, table.createdAt)
+  ]
+);
+
 export const earlyAdopterClaim = pgTable(
   'early_adopter_claim',
   {
@@ -2741,6 +2915,7 @@ export const organizationmemberEmailNotifications = pgTable(
     cohortReminder: boolean('cohort_reminder').default(true).notNull(),
     session: boolean('session').default(true).notNull(),
     courseCompletion: boolean('course_completion').default(true).notNull(),
+    templateShared: boolean('template_shared').default(true).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -3085,7 +3260,9 @@ export const organization = pgTable(
     disableGoogleAuth: boolean('disable_google_auth').default(false),
     parentOrganizationId: uuid('parent_organization_id'),
     readOnlyUntil: timestamp('read_only_until', { withTimezone: true, mode: 'string' }),
+    studentLockAt: timestamp('student_lock_at', { withTimezone: true, mode: 'string' }),
     studentHomePath: text('student_home_path'),
+    transcriptionEnabled: boolean('transcription_enabled').default(false).notNull(),
     studentHomeCourseId: uuid('student_home_course_id').references((): AnyPgColumn => course.id, {
       onDelete: 'set null'
     }),
@@ -5210,7 +5387,7 @@ export const jobStep = pgTable(
 );
 
 /**
- * Whisper-derived transcript + captions artifact for an uploaded video asset.
+ * Provider-derived transcript + captions artifact for an uploaded video asset.
  * One row per asset (re-transcribe replaces via upsert on asset_id).
  */
 export const mediaTranscript = pgTable(

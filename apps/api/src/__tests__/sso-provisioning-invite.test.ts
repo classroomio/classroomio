@@ -115,7 +115,11 @@ describe('ensureOrgMembership — invite acceptance', () => {
 
     await ensureOrgMembership(USER_ID, 'Learner@Acme.test', ORG_ID, undefined, 'sso', true);
 
-    expect(assertStudentCapacity).toHaveBeenCalledWith(ORG_ID, 1, tx);
+    expect(assertStudentCapacity).toHaveBeenCalledWith(
+      ORG_ID,
+      [{ profileId: USER_ID, email: 'learner@acme.test' }],
+      tx
+    );
     expect(state.inserts).toHaveLength(1);
     expect(enroll).toHaveBeenCalledWith(
       tx,

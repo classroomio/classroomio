@@ -15,17 +15,15 @@ import {
 } from '@cio/db/queries/organization/sso';
 
 import { ROLE } from '@cio/utils/constants';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { db } from '@cio/db/drizzle';
-import { getOrganizationPlanStatus } from '@cio/db/queries/organization/organization';
+import { getActiveOrganizationPlan } from '@cio/db/queries/organization/organization';
 
 // Check if organization has Enterprise plan
 async function assertEnterprisePlan(orgId: string): Promise<void> {
-  const plans = await getOrganizationPlanStatus(orgId);
-  const hasEnterprise = plans.some(
-    (p: { planName: string | null; isActive: boolean | null }) => p.planName === 'ENTERPRISE' && p.isActive
-  );
+  const activePlan = await getActiveOrganizationPlan(orgId);
 
-  if (!hasEnterprise) {
+  if (!hasPlanFeature(activePlan?.planName, PLAN_FEATURE.SSO)) {
     throw new AppError('SSO requires Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 }

@@ -5,22 +5,32 @@ const mocks = vi.hoisted(() => ({
   createMediaJob: vi.fn(),
   getAssetById: vi.fn(),
   hasActiveMediaJobForAsset: vi.fn(),
+  listLatestMediaJobsByAsset: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
   lockAssetMediaJobs: vi.fn(),
   transaction: vi.fn(),
-  isRedisConfigured: vi.fn(() => false)
+  updateMediaJob: vi.fn(),
+  isRedisConfigured: vi.fn(() => false),
+  getActiveOrganizationPlan: vi.fn()
 }));
+
+vi.mock('@cio/core/config/env', () => ({ env: { PUBLIC_IS_SELFHOSTED: 'false' } }));
+vi.mock('@cio/db/queries/organization', () => ({ getActiveOrganizationPlan: mocks.getActiveOrganizationPlan }));
 
 vi.mock('@cio/db/queries', () => ({
   createMediaJob: mocks.createMediaJob,
   hasActiveMediaJobForAsset: mocks.hasActiveMediaJobForAsset,
-  lockAssetMediaJobs: mocks.lockAssetMediaJobs
+  listLatestMediaJobsByAsset: mocks.listLatestMediaJobsByAsset,
+  lockAssetMediaJobs: mocks.lockAssetMediaJobs,
+  updateMediaJob: mocks.updateMediaJob
 }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: mocks.transaction } }));
 vi.mock('@cio/db/queries/assets', () => ({ getAssetById: mocks.getAssetById }));
 vi.mock('@cio/jobs', () => ({ isRedisConfigured: mocks.isRedisConfigured }));
 vi.mock('@cio/core/utils/redis/redis', () => ({ logRedisUnavailableOnce: vi.fn() }));
+vi.mock('@cio/core/services/transcription/transcription-minutes', () => ({ assertCanStartTranscription: vi.fn() }));
 
+import { PLAN } from '@cio/utils/plans';
 import {
   startMediaJob,
   startThumbnailRegenJob,
@@ -34,7 +44,8 @@ const input = { organizationId, assetId, storageKey: 'video.mp4', triggeredByPro
 describe('media job admission', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv('OPENAI_API_KEY', 'test-key');
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.GROWTH });
     mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.getAssetById.mockResolvedValue({
       organizationId,
@@ -43,6 +54,7 @@ describe('media job admission', () => {
       storageKey: 'video.mp4'
     });
     mocks.createMediaJob.mockImplementation(async (values: Record<string, unknown>) => ({ ...values, id: 'job-1' }));
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -58,6 +70,31 @@ describe('media job admission', () => {
 
     await expect(start(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
+  });
+
+  it('lets only one caller resume a stale queued pipeline row whose flow was never submitted', async () => {
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
+    const staleJob = {
+      id: 'job-stale',
+      kind: 'pipeline',
+      status: 'queued',
+      rootJobId: null,
+      updatedAt: new Date(Date.now() - 120_000).toISOString()
+    };
+    mocks.listLatestMediaJobsByAsset.mockResolvedValue([staleJob]);
+    mocks.updateMediaJob.mockImplementation(async () => {
+      const claimed = { ...staleJob, updatedAt: new Date().toISOString() };
+      mocks.listLatestMediaJobsByAsset.mockResolvedValue([claimed]);
+
+      return claimed;
+    });
+
+    const result = await startMediaJob(input);
+
+    expect(result.id).toBe('job-stale');
+    expect(mocks.updateMediaJob).toHaveBeenCalledWith('job-stale', {}, { id: 'tx' });
+    expect(mocks.createMediaJob).not.toHaveBeenCalled();
+    await expect(startMediaJob(input)).rejects.toMatchObject({ code: ErrorCodes.CONFLICT, statusCode: 409 });
   });
 
   it('marks the rows it creates with their kind', async () => {

@@ -1,6 +1,6 @@
 <script lang="ts" generics="TValue extends string | number">
   import { Button } from '@cio/ui/base/button';
-  import { PremiumIcon } from '@cio/ui/custom/moving-icons';
+  import { ZapIcon } from '@cio/ui/custom/moving-icons';
 
   interface Props {
     value: TValue;
@@ -44,7 +44,7 @@
       {disabled}
     >
       {#if option.locked}
-        <PremiumIcon size={12} class="text-primary shrink-0" />
+        <ZapIcon size={12} class="shrink-0 text-blue-700 dark:text-white" />
       {/if}
       {option.label}
     </Button>

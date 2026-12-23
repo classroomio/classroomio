@@ -29,6 +29,7 @@ export function toPublicOrg(org: AccountOrg): PublicOrg {
     favicon: org.favicon,
     theme: org.theme,
     isRestricted: org.isRestricted,
+    studentLockAt: org.studentLockAt,
     landingpage: org.landingpage,
     customDomain: org.customDomain,
     isCustomDomainVerified: org.isCustomDomainVerified,

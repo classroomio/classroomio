@@ -106,12 +106,23 @@ export function getImportOutcomeLabelKey(row: {
 }): string {
   if (row.status === 'ready') return COURSE_INVITE_OUTCOME_LABEL_KEYS.invited;
   if (row.status === 'already_member') {
-    return row.enrollment === 'enrolled'
-      ? COURSE_INVITE_OUTCOME_LABEL_KEYS.enrolled
-      : COURSE_INVITE_OUTCOME_LABEL_KEYS.already_enrolled;
+    if (row.enrollment === 'enrolled') return COURSE_INVITE_OUTCOME_LABEL_KEYS.enrolled;
+    if (row.enrollment === 'already_enrolled') return COURSE_INVITE_OUTCOME_LABEL_KEYS.already_enrolled;
+
+    return 'course.navItem.people.invite_modal.outcomes.added';
   }
 
   return `audience.import.status.${row.status}`;
+}
+
+const IMPORT_ACCEPTED_STATUSES = new Set(['ready', 'already_member', 'invite_resent', 'already_invited']);
+
+/**
+ * Whether an audience import reached anyone. False when every row was rejected (no seat left, staff, archived or a bad
+ * address), so the form keeps the addresses for correcting.
+ */
+export function hasAcceptedImportRow(rows: Array<{ status: string }>): boolean {
+  return rows.some((row) => IMPORT_ACCEPTED_STATUSES.has(row.status));
 }
 
 export const INVITE_PRESET_OPTIONS: Array<{ value: InvitePreset; labelKey: string }> = [

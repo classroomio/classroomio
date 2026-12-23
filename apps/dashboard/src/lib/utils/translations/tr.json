@@ -18,11 +18,11 @@
     "page": {
       "org": {
         "title": "AI Öğretmen ayarları",
-        "description": "Bu çalışma alanındaki her kurs için varsayılanlar. Kurslar bunları devralabilir veya geçersiz kılabilir."
+        "description": "Bu kuruluştaki her kurs için varsayılanlar. Kurslar bunları devralabilir veya geçersiz kılabilir."
       },
       "course": {
         "title": "AI Bu kurs için öğretmen",
-        "description": "Çalışma alanı AI Öğretmeni varsayılanlarını devralın veya öğretmenin bu kursta nasıl davrandığını geçersiz kılın."
+        "description": "Kuruluşunuzun AI Tutor varsayılanlarını devralın veya öğretmenin bu kurstaki davranışını geçersiz kılın."
       }
     },
     "action": {
@@ -37,7 +37,7 @@
     },
     "section": {
       "availability": "Kullanılabilirlik",
-      "availability_description": "Bu çalışma alanındaki öğrenciler için yapay zeka öğretmenini açın veya kapatın.",
+      "availability_description": "Bu kuruluştaki öğrenciler için AI öğretmenini açın veya kapatın.",
       "personality": "Kişilik",
       "personality_description": "Öğretmen kendisini nasıl tanıtıyor ve yanıtlarının uzunluğu.",
       "guidance": "Yapılacaklar söylenmemesi gerekenler",
@@ -49,7 +49,7 @@
       "escalation": "Yükseltme",
       "escalation_description": "Öğrencileri gerçek bir insana ihtiyaç duyduklarında nereye yönlendirecekler.",
       "inheritance": "Ders devralma",
-      "inheritance_description": "Çalışma alanı varsayılanlarını devralın veya kurs başına geçersiz kılmaları ayarlayın."
+      "inheritance_description": "Kuruluş varsayılanlarını devralın veya kurs bazında geçersiz kılmalar belirleyin."
     },
     "field": {
       "enabled": "AI öğretmen etkin",
@@ -78,7 +78,7 @@
       "requireCitations": "Kurs materyalinden alıntı yapılmasını zorunlu kılın",
       "escalationEnabled": "İnsanlar tarafından üst kademeye iletilmesini teklif edin",
       "escalationEmail": "Eğitmen iletişim e-postası",
-      "inheritFromOrg": "Çalışma alanı varsayılanlarını kullan"
+      "inheritFromOrg": "Kuruluş varsayılanlarını kullan"
     },
     "persona": {
       "encouraging": "Cesaretlendirici",
@@ -105,13 +105,13 @@
     "groundingScope": {
       "course": "Tüm kurs",
       "lesson": "Yalnızca mevcut ders",
-      "workspace": "Tüm çalışma alanı"
+      "workspace": "Tüm kuruluş"
     },
     "takeABreak": {
       "title": "Yapay zeka eğitmeniniz ara veriyor",
       "learnerCap": "Bu ayın öğretmen mesaj sınırına ulaştınız. Mesajlarınız gelecek ayın 1'inde sıfırlanacak.",
-      "poolExhausted": "Çalışma alanınızın bu ay için yapay zeka eğitmen kapasitesi tükendi. Lütfen daha sonra tekrar kontrol edin veya eğitmeninizle iletişime geçin.",
-      "disabled": "AI öğretmeni bu çalışma alanı için etkin değil."
+      "poolExhausted": "Bu akademinin bu ayki AI öğretmen kapasitesi doldu. Lütfen daha sonra tekrar deneyin veya eğitmeninizle iletişime geçin.",
+      "disabled": "AI öğretmeni bu akademi için etkin değil."
     },
     "creditsPage": {
       "tutorSummaryTitle": "AI öğretmeni adil kullanım",
@@ -134,29 +134,49 @@
       "other_organizations": "Diğer kuruluşlar",
       "learning": "Öğrenme",
       "add_organization": "Kuruluş ekle",
-      "current": "Mevcut kuruluş"
+      "current": "Mevcut kuruluş",
+      "academies_used": "{used}/{allowance}",
+      "switch_to_primary": {
+        "title": "{primaryName} kuruluşuna geçilsin mi?",
+        "body": "Kuruluşlar birincil kuruluşunuzdan eklenir. Sizi {primaryName} kuruluşuna geçirip yeni kuruluş formunu orada açacağız.",
+        "cancel": "İptal",
+        "confirm": "Geç ve devam et"
+      },
+      "new_badge": "Yeni"
     },
-    "workspaces": {
-      "page_title": "Çalışma Alanları",
-      "page_description": "Hesabınız altındaki çalışma alanlarını yönetin. Çalışma alanları tek bir aboneliği ve havuzlanmış kullanımı paylaşır.",
-      "create_cta": "Çalışma alanı oluştur",
-      "create_cta_used": "{used} / {allowance} kullanıldı",
-      "create_cta_disabled_limit": "{allowance} çalışma alanı sınırına ulaştınız. Genişletmek için bizimle iletişime geçin.",
-      "create_cta_disabled_upgrade": "Çoklu çalışma alanı bir Kurumsal özelliktir.",
-      "upgrade_link": "Yükseltme",
-      "primary_badge": "Primary",
-      "delete_action": "Delete",
-      "delete_confirm_title": "Bu çalışma alanı silinsin mi?",
-      "delete_confirm_body": "Bu, çalışma alanını, üyelerini ve kurslarını kalıcı olarak kaldırır. Bu işlem geri alınamaz.",
-      "name_label": "Çalışma alanı adı",
+    "organizations": {
+      "page_title": "Kuruluşlar",
+      "page_description": "Hesabınızdaki kuruluşları yönetin. Tek bir aboneliği ve ortak kullanımı paylaşırlar.",
+      "create_cta": "Kuruluş oluştur",
+      "create_cta_used": "{allowance} kuruluşun {used} tanesi kullanıldı",
+      "create_cta_disabled_limit": "Planınızdaki {allowance} kuruluşun tamamını kullandınız.",
+      "create_cta_disabled_upgrade": "Daha fazla kuruluş eklemek için planınızı yükseltin.",
+      "upgrade_link": "Yükselt",
+      "primary_badge": "Birincil",
+      "delete_action": "Sil",
+      "delete_confirm_title": "Bu kuruluş silinsin mi?",
+      "delete_confirm_body": "Bu, kuruluşu, üyelerini, öğrenenlerini ve kurslarını kalıcı olarak kaldırır. Geri alınamaz.",
+      "name_label": "Kuruluş adı",
       "site_name_label": "Akademi alt alan adı",
-      "create_modal_title": "Yeni bir çalışma alanı oluştur",
-      "create_modal_submit": "Çalışma alanı oluştur",
+      "create_modal_title": "Yeni kuruluş oluştur",
+      "create_modal_submit": "Kuruluş oluştur",
       "cancel": "İptal",
       "read_only_badge": "Salt okunur",
-      "usage_banner": "{students} öğrenciler ve Bu ay {workspaces} çalışma alanlarında {tokens} AI belirteçleri kullanıldı",
-      "secondary_billing_notice": "Faturalandırma, birincil çalışma alanınız ({primaryName}) tarafından yönetilmektedir.",
-      "go_to_primary": "Birincil çalışma alanına gidin"
+      "usage_banner": "Bu ay {organizations} kuruluşta {students} öğrenen ve {tokens} yapay zeka jetonu kullanıldı",
+      "secondary_billing_notice": "Faturalandırma birincil kuruluşunuz ({primaryName}) tarafından yönetilir.",
+      "search_placeholder": "Kuruluşlarda ara",
+      "no_results": "Aramanızla eşleşen kuruluş yok.",
+      "go_to_primary": "Birincil kuruluşa git",
+      "learners_across_account": "Hesap genelindeki öğrenciler",
+      "learners_of_limit": "{used} / {allowance}",
+      "column_organization": "Organizasyon",
+      "column_learners": "Öğrenciler",
+      "column_courses": "Kurslar",
+      "column_last_active": "Son etkinlik",
+      "never_active": "Hiç",
+      "actions_label": "{name} için işlemler",
+      "open_organization": "Organizasyonu aç",
+      "copy_site_address": "Site adresini kopyala"
     }
   },
   "verify_email_modal": {
@@ -235,11 +255,24 @@
     "scorm_course_label": "SCORM paketi yükle",
     "scorm_course_subtitle": "Tüm kurs olarak tek bir etkileşimli paket",
     "scorm_gated": "Ücretli planlar",
-    "scorm_upgrade_notice": "SCORM kursları her ücretli plana dahildir. Bir tane oluşturmak için yükseltme yapın.",
+    "scorm_upgrade_notice": "SCORM kursları Growth planından itibaren dahildir. Bir tane oluşturmak için planınızı yükseltin.",
     "scorm_upgrade_cta": "Planları görüntüle",
     "scorm_license_notice": "SCORM kursları için bu sunucuda kurumsal lisans gereklidir.",
     "track_compliance_label": "Uyumluluk eğitimi olarak izle",
-    "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
+    "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle",
+    "from_library": "Kitaplıktan başla",
+    "from_library_description": "Organizasyonunuzdan ve hesabından bir veya daha fazla şablon seçin. Her biri ayrı bir kurs olur.",
+    "from_library_select": "Şablonlar",
+    "from_library_search": "Şablon bul",
+    "from_library_empty": "Henüz şablon yok. Yeniden kullanmak için bir kursu şablon olarak kaydedin.",
+    "from_library_no_matches": "Aramanızla eşleşen şablon yok.",
+    "from_library_error": "Şablonlar yüklenemedi.",
+    "from_library_retry": "Tekrar dene",
+    "from_library_create": "{count} kurs oluştur",
+    "from_library_fallback_title": "Başlıksız kurs",
+    "library": {
+      "created": "Şablonlardan {count} kurs oluşturuldu"
+    }
   },
   "public_course": {
     "header": {
@@ -403,10 +436,13 @@
     }
   },
   "welcome_modal": {
-    "we_at": "Biz",
-    "small_team": "olarak eğitimcileri insanların yaşamlarında etki yaratmalarına yardımcı olacak harika yazılımlarla güçlendirmek gibi büyük bir misyona sahip küçük bir ekibiz. Eğitim, herkese verebileceğiniz en güçlü hediyedir ve bu HEDİYEYİ daha fazla kişiye vermek için ihtiyacınız olan tüm araçları size sağlamak son derece mantıklıdır.",
-    "thank_you": "Bizi seçtiğiniz için teşekkür ederiz",
-    "deeply_appreciate": "Bunu çok takdir ediyoruz ve hizmetinizdeyiz."
+    "label": "Aramızdasınız",
+    "title": "Hoş geldiniz. Burada olmanıza sevindik.",
+    "body": "Biz ClassroomIO'yu geliştiren ekibiz. Müşterileriniz ürününüzü bir görüşmeye gerek kalmadan öğrenebilsin diye yaptık. Haydi akademinizi kuralım.",
+    "create_course": "Kurs oluştur",
+    "crash_course_link": "Hızlandırılmış kursa katılın",
+    "photo_alt": "ClassroomIO genel merkezinin önünde ClassroomIO ekibi",
+    "close": "Kapat"
   },
   "app": {
     "cancel": "İptal",
@@ -421,7 +457,7 @@
         "placeholder": "Kursları, grupları, widget'ları, öğrencileri, etiketleri, ayarları arayın...",
         "org_placeholder": "Kursları, grupları, widget'ları, öğrencileri, etiketleri, ayarları arayın...",
         "lms_placeholder": "Kurslarınızda, gruplarınızda ve öğrenme sayfalarınızda arama yapın...",
-        "lms_description": "Öğrenim çalışma alanınızda arama yapın ve gezinin",
+        "lms_description": "Akademinizde arama yapın ve gezinin",
         "empty": "Sonuç bulunamadı",
         "loading": "Aranıyor...",
         "clear_recents": "Son kullanılanları temizle",
@@ -518,6 +554,10 @@
     "rate_limited": {
       "title": "Çok fazla istek",
       "description": "Lütfen {seconds} saniye bekleyin, ardından tekrar deneyin."
+    },
+    "student_locked_page": {
+      "title": "Bu akademi geçici olarak kullanılamıyor",
+      "description": "Öğrenenler şu anda bu akademiyi açamıyor. Lütfen daha sonra tekrar deneyin veya akademi ekibiyle iletişime geçin."
     }
   },
   "compliance": {
@@ -631,7 +671,7 @@
   "settings": {
     "heading": "Ayarlar",
     "sidebar": {
-      "workspace": "Workspace",
+      "organization": "Kuruluş",
       "personal": "Kişisel",
       "product": "Ürün",
       "extensions": "Uzantılar",
@@ -661,7 +701,8 @@
       "customize_lms_tab": "Customize LMS",
       "domains_tab": "Domains",
       "teams_tab": "Teams",
-      "emails_tab": "E-postalar"
+      "emails_tab": "E-postalar",
+      "video_tab": "Video"
     },
     "profile": {
       "page_subtitle": "Adınız, e-posta adresiniz ve Classroom'da çalıştığınız her yerde nasıl göründüğünüzIO.",
@@ -758,6 +799,10 @@
         "courseCompletion": {
           "label": "Kurs tamamlama ve sertifikalar",
           "description": "Bir kursu tamamlayıp sertifika kazandıklarında öğrencilere e-posta gönderin."
+        },
+        "templateShared": {
+          "label": "Paylaşılan şablonlar",
+          "description": "Hesabınızdaki bir organizasyon şablon paylaştığında, geri çektiğinde veya güncellediğinde yöneticilere e-posta gönder."
         }
       }
     },
@@ -860,7 +905,9 @@
           "description": "{count, plural, =1 {{email}} other {Bu # üye}} bu kuruluşa erişimini hemen kaybeder. Daha sonra tekrar davet edebilirsiniz.",
           "confirm": "Kaldır"
         }
-      }
+      },
+      "seats": "({limit} üyeden {used})",
+      "seats_left": "{count, plural, =0 {Boş koltuk kalmadı} one {# koltuk kaldı} other {# koltuk kaldı}}"
     },
     "auth": {
       "page_subtitle": "Bu kuruluş için kaydolma, oturum açma, SSO ve jeton tabanlı erişimi kontrol edin.",
@@ -1356,15 +1403,46 @@
       "page_subtitle": "Planınız, faturalandırma portalınız ve Classroom için ödeme şeklinizIO.",
       "sub_title": "Faturalandırma ayrıntıları",
       "manage": "Faturalandırmanızı yönetin",
-      "active": "Yapmıyorsunuz etkin faturanız var",
-      "provider": "Faturalandırmanızı yönetmenize yardımcı olması için Polar'ı kullanıyoruz",
-      "open_billing": "Açık faturalandırma",
       "admin_only": "Faturalandırmayı yalnızca kuruluş yöneticileri yönetebilir.",
       "error": "Faturalandırmayı açarken bir hata oluştu",
       "payment_failed": {
         "warning": "Son ödemeniz başarısız oldu. Yeni öğrenci kaydetmeye devam etmek için {date} tarihinden önce ödeme yönteminizi güncelleyin.",
         "blocked": "Son ödemeniz başarısız oldu, bu nedenle yeni öğrenciler kayıt olamıyor. Kayıtları yeniden başlatmak için ödeme yönteminizi güncelleyin.",
         "action": "Ödeme yöntemini güncelle"
+      },
+      "change_plan": "Planı değiştir",
+      "upgrade": "Yükselt",
+      "usage": {
+        "students": "Öğrenciler",
+        "team_members": "Ekip üyeleri",
+        "academies": "Kuruluşlar",
+        "storage": "Depolama",
+        "of_limit": "{used} / {limit}"
+      },
+      "plans_heading": "Planlar",
+      "banner": {
+        "label": "Planınız",
+        "upgrade": "Planı yükselt",
+        "change_plan": "Planı değiştir",
+        "open_portal": "Faturalandırma portalını aç",
+        "contact": "Bize ulaşın",
+        "unlimited": "Sınırsız",
+        "footer_free": "İstediğiniz zaman yükseltin. Faturalandırmayı Polar yönetir.",
+        "footer_paid": "Ödemeleri ve faturaları Polar yönetir.",
+        "footer_contract": "Sözleşmenizi ve faturalarınızı ekibimiz yönetir.",
+        "price": {
+          "free": "Ücretsiz, kuruluş başına",
+          "monthly": "Aylık {price}, aylık faturalandırılır",
+          "yearly": "Yıllık {price}, yıllık faturalandırılır",
+          "per_month": "Aylık {price}",
+          "legacy": "Eski fiyat",
+          "legacy_monthly": "Eski fiyat, aylık faturalandırılır",
+          "legacy_yearly": "Eski fiyat, yıllık faturalandırılır",
+          "custom": "Sözleşmenize göre özel fiyat"
+        },
+        "add_storage": "{amount} depolama ekle — ${price}/ay",
+        "add_storage_hint": "Daha fazla alana mı ihtiyacınız var? Ek depolama tüm organizasyonlarınız arasında paylaşılır ve her {amount} ayrı bir aylık aboneliktir.",
+        "downgrade_free": "Free'ye düşür"
       }
     },
     "ai_credits": {
@@ -1500,6 +1578,54 @@
         "recipients_placeholder": "you@example.com, colleague@example.com",
         "invalid_recipients": "Virgülle ayırarak en fazla 5 geçerli e-posta adresi girin."
       }
+    },
+    "video": {
+      "sub_title": "Video",
+      "page_subtitle": "Video transkripsiyonunu açın ve transkripsiyon dakikalarınızı yönetin.",
+      "transcription": {
+        "heading": "Ayarlar",
+        "label": "Otomatik transkript",
+        "description": "Kuruluşunuza yüklenen videolar bu anahtar açıksa hesabın dakikaları kullanılarak otomatik olarak transkript edilir. Mevcut videolar transkript edilmez."
+      },
+      "minutes": {
+        "title": "Transkripsiyon dakikaları",
+        "shared": "Hesabınızdaki tüm organizasyonlar tarafından paylaşılır.",
+        "buy": "Dakika satın al",
+        "unlimited": "Sınırsız",
+        "used_this_month": "Bu ay {minutes} dk yazıya döküldü",
+        "available": "{minutes} dk kullanılabilir",
+        "included": "Bu ay dahil",
+        "included_used": "{total} dk'nın {used} dk'sı kullanıldı",
+        "resets_on": "{date} tarihinde sıfırlanır",
+        "no_included": "Planınız aylık dakika içermiyor. Videoları yazıya dökmek için dakika satın alın.",
+        "purchased": "Satın alınan dakikalar",
+        "minutes": "{minutes} dk",
+        "purchased_hint": "Dahil dakikalarınızdan sonra kullanılır. Süresi dolmaz.",
+        "pending": "{minutes} dk devam eden transkripsiyonlar için ayrıldı.",
+        "upgrade_to_buy": "Transkripsiyon dakikası satın almak için ücretli bir plana geçin.",
+        "left_unit": "dk kaldı",
+        "unlimited_hint": "Planınızda aylık transkripsiyon sınırı yok."
+      },
+      "buy": {
+        "title": "Transkripsiyon dakikası satın al",
+        "description": "Dakikalar hesabınızdaki tüm organizasyonlar tarafından paylaşılır ve süresi dolmaz.",
+        "hours": "{hours} saat",
+        "popular": "En popüler",
+        "cancel": "İptal",
+        "continue": "Ödemeye devam et"
+      },
+      "history": {
+        "title": "Geçmiş",
+        "description": "Hesabınızdaki yazıya dökülen videolar ve satın alınan dakikalar.",
+        "untitled_video": "Başlıksız video",
+        "purchase": "{hours} saat satın alındı",
+        "empty": "Henüz transkripsiyon veya satın alma yok.",
+        "date": "Tarih",
+        "item": "Öğe",
+        "minutes": "Dakika",
+        "refunded": "İade edildi",
+        "load_more": "Daha fazla yükle"
+      }
     }
   },
   "hls_upload": {
@@ -1577,7 +1703,15 @@
       "internal_bytes": "Dahili Depolama",
       "external_assets": "Harici Varlıklar",
       "bytes_by_kind": "Varlık Türüne Göre Depolama",
-      "scorm_bytes": "SCORM paketleri"
+      "scorm_bytes": "SCORM paketleri",
+      "limit_title": "Depolama sınırı",
+      "limit_used": "{limit} alanın {used} kadarı kullanıldı",
+      "limit_hint": "Kuruluşunuz {limit} boyutuna kadar video ve dosya depolayabilir. Sınıra ulaşıldığında yeni yüklemeler durur.",
+      "limit_not_included": "Planınız medya depolama alanı içermiyor. Video ve dosya yüklemek için planınızı yükseltin.",
+      "limit_unlimited": "{used} kullanıldı",
+      "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
+      "limit_see_plans": "Planları gör",
+      "add_storage": "${price}/ay karşılığında {amount} ekle"
     },
     "filters": {
       "search_placeholder": "Varlıklarda ara",
@@ -1589,7 +1723,8 @@
         "image": "Görüntü",
         "audio": "Audio",
         "other": "Diğer",
-        "scorm": "SCORM paketi"
+        "scorm": "SCORM paketi",
+        "html": "HTML"
       },
       "status_options": {
         "all": "Tüm durumlar",
@@ -1603,7 +1738,8 @@
       "image": "Image",
       "audio": "Audio",
       "other": "Other",
-      "scorm": "SCORM paketi"
+      "scorm": "SCORM paketi",
+      "html": "HTML"
     },
     "provider": {
       "upload": "Upload",
@@ -1672,19 +1808,27 @@
     },
     "thumbnails": {
       "manage_title": "Küçük resimleri yönet",
-      "manage_description": "Videoyu önizleyin, şunlardan birini seçin: otomatik olarak oluşturulan çerçeveleri kullanın veya kendinizinkini yükleyin.",
+      "manage_description": "Videoyu önizleyin, ardından kendi küçük resminizi yükleyin veya videodan bir kare seçin.",
       "preview_unavailable": "Önizleme kullanılamıyor",
-      "generated": "Oluşturulan küçük resimler",
       "slot_start": "Start",
       "slot_middle": "Middle",
       "slot_end": "End",
       "none_generated_warning": "Henüz küçük resim oluşturulmadı. Özel bir resmi yeniden oluşturmayı veya yüklemeyi deneyin.",
       "none_generated_upload_only": "Küçük resimler yalnızca yüklenen videolar için oluşturulur. Bunun yerine özel bir görsel yükleyin.",
-      "upload_custom": "Özel küçük resim yükle",
-      "custom_selected_hint": "Seçiminizi kaydettiğinizde özel yükleme kaydedilecektir.",
       "custom_preview_alt": "Özel küçük resim önizlemesi",
       "regenerate": "Yeniden Oluştur",
-      "save_selection": "Küçük resmi kaydet"
+      "regenerate_locked": "Küçük resimleri yeniden oluşturma Growth planı ve üzerinde kullanılabilir. Yine de oluşturulmuş bir kareyi seçebilir veya kendi görselinizi yükleyebilirsiniz.",
+      "regenerate_upgrade": "Yükselt",
+      "save_selection": "Küçük resmi kaydet",
+      "generating_title": "Küçük resimler oluşturuluyor",
+      "job_failed": "Küçük resim oluşturma başarısız oldu. Yeniden oluşturmayı deneyin.",
+      "thumbnail_heading": "Küçük resim",
+      "upload_file": "Dosya yükle",
+      "select_from_video": "Videodan seç",
+      "change": "Değiştir",
+      "remove": "Kaldır",
+      "frame_title": "Videonuzdan bir kare seçin",
+      "frame_done": "Bitti"
     },
     "usage": {
       "title": "Kullanıldığı Yer",
@@ -1849,14 +1993,16 @@
     "unlock": "Sınırsız özelliklerin kilidini açın ve geleceğimize yatırım yapın",
     "upgrade": "Şimdi Yükseltin",
     "upgrade_now": "Şimdi yükseltin",
-    "upgrade_label": "Yükselt",
+    "upgrade_to_plan": "{plan} planına yükselt",
     "upgrade_count": "{studentCount}/{studentLimit}",
-    "upgrade_students": "{studentCount} {studentLimit} öğrenciden",
+    "upgrade_students": "{studentLimit} öğrenenden {studentCount}",
     "upgrade_left": "{count} kaldı",
     "cohorts": "Cohorts",
     "marketing": "Pazarlama",
     "org_analytics": "Akademi",
-    "learning_paths": "Öğrenme Yolları"
+    "learning_paths": "Öğrenme Yolları",
+    "unlimited_students": "{studentCount} öğrenen · Sınırsız",
+    "plan_usage": "Plan kullanımı"
   },
   "pricing": {
     "plan_names": {
@@ -1868,14 +2014,15 @@
       "heading": "Yükseltme Planı",
       "thanks": "Thank you for your support",
       "plan": "Planınız, gelecekte yayınlayacağımız tüm özelliklere erişim de dahil olmak üzere harika avantajlar ve avantajlarla birlikte gelir.",
-      "save": "2 ay tasarruf edin",
+      "save": "%50 tasarruf edin",
       "close": "Kapat",
       "learn": "LDaha fazlasını öğrenin",
       "month": "ay",
       "monthly": "Aylık",
       "annually": "Yıllık",
       "popular": "Popüler",
-      "per_org": "Kuruluş Başına",
+      "per_org": "Kuruluş başına",
+      "per_year": "yıllık",
       "priced_low": {
         "eyebrow_open": "Early Adopter fiyatı · {days, plural, one {# gün kaldı} other {# gün kaldı}}",
         "eyebrow_closing": "Early Adopter fiyatı · Son {days} gün",
@@ -1884,6 +2031,83 @@
         "title_closing": "Bilerek düşük fiyat. Yakında kapanıyor.",
         "body": "ClassroomIO’yu uygun fiyatlı tutuyoruz çünkü onu yalnızca müşterilerimiz için değil, müşterilerimizle birlikte geliştiriyoruz. Bugünkü fiyatı {date} tarihinden önce sabitleyin. Ardından Early Adopter planı kapanır ve yeni fiyatlar geçerli olur.",
         "link": "Bunu neden yaptığımızı okuyun"
+      },
+      "cta": {
+        "upgrade": "Yükselt",
+        "switch": "{plan} planına geç",
+        "current": "Mevcut plan",
+        "unavailable": "Yakında",
+        "admin_only": "Planı yalnızca yöneticiler değiştirebilir",
+        "contact": "Bize ulaşın",
+        "free": "Ücretsiz"
+      },
+      "early_adopter_switch": {
+        "title": "Early Adopter planından ayrılmak istiyor musunuz?",
+        "body": "{plan} planına geçmek Early Adopter planınızı kalıcı olarak sonlandırır. {plan} planının içermediği Early Adopter avantajları geçiş yaptığınızda sona erer ve geri dönemezsiniz.",
+        "billing_change": "Mevcut aboneliğiniz {plan} planına taşınır, bu nedenle yalnızca bir kez ücretlendirilirsiniz.",
+        "billing_checkout": "Abone olduktan sonra, iki kez ücretlendirilmemek için faturalandırma bölümünden Early Adopter aboneliğinizi iptal edin.",
+        "cancel": "Early Adopter'ı koru",
+        "confirm": "{plan} planına geç",
+        "card_warning": "Early Adopter planındasınız. Aşağıdaki planlardan birine geçmek Early Adopter'ı kalıcı olarak sonlandırır ve bazı avantajlar devam etmez."
+      },
+      "per_month_billed": "aylık, aylık faturalandırılır",
+      "per_month_note": "yıllık ödemede ≈ {currency}{price}/ay",
+      "complete": {
+        "label": "Yükseltme tamamlandı",
+        "title": "Artık {plan} planındasınız. Ve hepimiz yanınızdayız.",
+        "body": "Müşteri eğitiminiz için bize güvendiğiniz için teşekkürler. Bunu sizinki gibi ekipler için geliştirdik ve yavaşlamıyoruz.",
+        "start": "Oluşturmaya başla",
+        "see_included": "Neler dahil, görün",
+        "photo_alt": "DevFest'te ClassroomIO ekibi"
+      },
+      "downgrade": {
+        "cta_free": "Free'ye düşür",
+        "title": "{plan} planına geçilsin mi?",
+        "intro": "{plan}, {current} planından daha azını içerir. Devam etmeden önce nelerin değişeceğini inceleyin.",
+        "overages_heading": "{plan} sınırlarının üzerinde",
+        "overage": "{used} kullanımda, {plan} {limit} izin verir",
+        "no_overages": "Mevcut kullanımınız {plan} sınırları içinde.",
+        "resource": {
+          "students": "Öğrenciler",
+          "team_members": "Ekip üyeleri",
+          "courses": "Kurslar",
+          "templates": "Kurs şablonları",
+          "organizations": "Organizasyonlar",
+          "storage": "Depolama"
+        },
+        "features_heading": "Kaybedeceğiniz özellikler",
+        "feature": {
+          "customDomain": "Özel alan adı",
+          "removeBranding": "ClassroomIO markasını kaldırma",
+          "customBranding": "Özel marka",
+          "certificates": "Sertifikalar",
+          "verifiableCertificates": "Sertifika geçerlilik tarihleri",
+          "advancedCertification": "Gelişmiş sertifika programları",
+          "scorm": "SCORM paketleri",
+          "learningPaths": "Öğrenme yolları",
+          "publicApi": "API erişimi",
+          "advancedAnalytics": "Gelişmiş analizler",
+          "videoUpload": "Video yükleme",
+          "customStudentEmails": "Öğrencilere özel e-postalar",
+          "paidAiModels": "Premium yapay zekâ modelleri",
+          "crmIntegration": "CRM entegrasyonu",
+          "sso": "Çoklu oturum açma (SSO)",
+          "auditLogs": "Denetim kayıtları",
+          "scim": "SCIM ile kullanıcı sağlama"
+        },
+        "what_happens_heading": "Bundan sonra ne olur",
+        "keep_data": "Hiçbir şey silinmez. Yeni sınırların üzerindeki öğrenciler, ekip üyeleri, kurslar ve dosyalar kalır, ancak kullanım tekrar sınırın içine dönene kadar yenilerini eklemek engellenir. Hesabın başka bir yerinde zaten bir koltuğu olan öğrenciler yine de eklenebilir.",
+        "organization_lock": "Eklentiler ve tanımlanan ek haklar sayıldıktan sonra da hesapta {plan} planının izin verdiğinden fazla organizasyon varsa, günlük bir kontrol en yeni ek organizasyonlara 14 gün sonrası için bir tarih verir; zaten tarihi olan bir organizasyon bu tarihi korur. O tarihte öğrencileri erişimini kaybeder; yöneticiler ve eğitmenler erişimini korur. Tarihi kaldıran bir sonraki günlük kontrol olduğundan, tarihten en az bir gün önce sınırın içine dönün.",
+        "features_off": "{plan} planının içermediği özellikler plan değiştiğinde kilitlenir; bunları açamaz veya ayarlarını değiştiremezsiniz.",
+        "addons_note": "Gösterilen sınırlar {plan} planına dahil olanlardır. Etkin eklentiler ve tanımlanan ek haklar bunları artırabilir, ancak bitiş tarihi olmayan ek haklar yalnızca ücretli bir planda geçerlidir.",
+        "portal_note": "Aboneliğinizi yeni sekmede açılan faturalandırma portalında iptal edin. İptal geçerli olana kadar {current} planınız devam eder, ardından hesap Free planına geçer. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir: Onu da portalda iptal edin, aksi halde faturalandırılmaya devam eder.",
+        "portal_note_plan": "{plan} planına geçişi yeni sekmede açılan faturalandırma portalında yapın. Değişiklik geçerli olana kadar {current} planınız devam eder. Ek depolama veya ek kuruluş gibi her eklenti ayrı bir aboneliktir ve portalda iptal edene kadar faturalandırılmaya devam eder.",
+        "portal_note_manual": "Fatura portalı, eklentiler gibi Polar aboneliklerinizi yönetir. {current} planınız ClassroomIO tarafından verildi, bu yüzden onu {plan} planına ClassroomIO değiştirir.",
+        "portal_support_link": "Planı değiştirmek için ClassroomIO desteğine e-posta gönderin",
+        "support_note": "Planınız ClassroomIO tarafından yönetildiği için faturalandırma portalı yoktur. {plan} planına geçmek için ClassroomIO desteğine e-posta gönderin.",
+        "cancel": "{current} planında kal",
+        "confirm_portal": "Fatura portalını aç",
+        "confirm_support": "Destekle iletişime geç"
       }
     }
   },
@@ -2192,8 +2416,8 @@
   },
   "org_chooser": {
     "page_title": "Kuruluşlarınız",
-    "title": "Devam etmek için bir akademi seçin",
-    "subtitle": "{count, plural, one {# akademiye} other {# akademiye}} erişiminiz var. Nereye gitmek istediğinizi seçin.",
+    "title": "Devam etmek için bir kuruluş seçin",
+    "subtitle": "{count, plural, one {# kuruluşa} other {# kuruluşa}} erişiminiz var. Nereye gitmek istediğinizi seçin.",
     "managed_heading": "Yönettiğiniz kuruluşlar",
     "learning_heading": "Öğrenim yaptığınız",
     "invites_heading": "Bekleyen davetler",
@@ -2207,7 +2431,7 @@
     "create_description": "Bir kuruluş oluşturun, kurs yayınlayın ve kendi öğrencilerinizi davet edin.",
     "create_cta": "Kuruluş oluştur",
     "for_teams": "Ekipler için",
-    "different_account": "Akademinizi göremiyor musunuz?",
+    "different_account": "Kuruluşunuzu göremiyor musunuz?",
     "different_account_cta": "Farklı bir e-posta deneyin"
   },
   "navigation": {
@@ -2275,6 +2499,7 @@
         "save": "Save",
         "your_domain": "Alan Adınız",
         "custom_domain_error": "Üst düzey bir alan adını özel alan adı olarak ekleyemezsiniz. Bunun yerine, 'courses.[websiteniz].com' veya 'www.[websiteniz].com' gibi bir alt alan adı kullanın.",
+        "plan_required": "Özel alan adları Growth planı veya üstünü gerektirir.",
         "custom_domain_not_classroomio": "Domain, 'classroomio' içeremez",
         "custom_domain_success": "Özel alan adı başarıyla eklendi",
         "dns_description": "Devam etmek için DNS sağlayıcınızda aşağıdaki kaydı ayarlayın:",
@@ -2570,7 +2795,20 @@
       "button": "Finish",
       "back": "Geri",
       "next": "Sonraki",
-      "path_selector_title": "Bu kursu nasıl oluşturmak istersiniz?"
+      "path_selector_title": "Bu kursu nasıl oluşturmak istersiniz?",
+      "from_library": "Kitaplıktan başla",
+      "from_library_description": "Organizasyonunuzdan ve hesabından bir veya daha fazla şablon seçin. Her biri ayrı bir kurs olur.",
+      "from_library_select": "Şablonlar",
+      "from_library_search": "Şablon bul",
+      "from_library_empty": "Henüz şablon yok. Yeniden kullanmak için bir kursu şablon olarak kaydedin.",
+      "from_library_no_matches": "Aramanızla eşleşen şablon yok.",
+      "from_library_error": "Şablonlar yüklenemedi.",
+      "from_library_retry": "Tekrar dene",
+      "from_library_create": "{count} kurs oluştur",
+      "from_library_fallback_title": "Başlıksız kurs",
+      "library": {
+        "created": "Şablonlardan {count} kurs oluşturuldu"
+      }
     },
     "copy_course": {
       "title": "Kurs Oluştur",
@@ -2595,10 +2833,10 @@
       "placeholder": "ClassroomIO'dan sizin için bir kurs oluşturmasını isteyin...",
       "drafting": {
         "heading": "Kurs fikrinizin taslağını oluşturma",
-        "subtext": "İsteminizi ders başlığına ve çalışma alanına dönüştürüyoruz.",
+        "subtext": "İsteminizi bir kurs başlığına ve taslağa dönüştürüyoruz.",
         "step_reading": "İsteminizi okuma",
         "step_naming": "Kursunuzu adlandırma",
-        "step_building": "Çalışma alanınızı oluşturma"
+        "step_building": "Kursunuz oluşturuluyor"
       },
       "untitled_course": "Başlıksız kurs",
       "untitled_course_description": "Kurs ayrıntıları kurulumdan sonra asistan tarafından doldurulacaktır.",
@@ -3022,7 +3260,7 @@
           "activity_scorm_title_label": "Paket başlığı",
           "activity_scorm_title_placeholder": "Örneğin, İşyeri güvenliği oryantasyonu",
           "activity_scorm_gated": "Ücretli planlar",
-          "activity_scorm_upgrade_notice": "SCORM paketleri her ücretli plana dahildir. Kurslarınıza paket eklemek için yükseltme yapın.",
+          "activity_scorm_upgrade_notice": "SCORM paketleri Growth planından itibaren dahildir. Kurslarınıza paket eklemek için planınızı yükseltin.",
           "activity_scorm_upgrade_cta": "Planları görüntüle",
           "activity_scorm_license_notice": "Bu sunucuda SCORM paketleri için kurumsal lisans gereklidir. Öğrenciler mevcut paketlere erişimlerini korurlar.",
           "activity_scorm_default_title": "SCORM paketi"
@@ -3267,6 +3505,30 @@
                 "skipped": "Kodlanmadı",
                 "failed_hint": "Kodlama başarısız oldu. Video yine de orijinal kalitesinde oynatılıyor.",
                 "skipped_hint": "Uyarlanabilir kodlama kapalı, bu nedenle orijinal kalitesinde oynatılıyor."
+              },
+              "transcription": {
+                "generate": "Transkripsiyon oluştur",
+                "generate_minutes": "Transkripsiyon oluştur · ~{minutes} dk",
+                "retranscribe": "Yeniden yazıya dök",
+                "retranscribe_minutes": "Yeniden yazıya dök · ~{minutes} dk",
+                "transcribe": "Yazıya dök",
+                "cancel": "İptal",
+                "turn_on": "Ayarlar › Video'dan açın",
+                "ask_admin_turn_on": "Bir yöneticiden transkripsiyonu açmasını isteyin",
+                "needs_minutes": "Transkripsiyon oluştur · {minutes} dk gerekli",
+                "buy_minutes": "Dakika satın al",
+                "ask_admin_buy": "Bir yöneticiden transkripsiyon dakikası satın almasını isteyin",
+                "chip_off": "Transkripsiyon kapalı",
+                "chip_off_tooltip": "Bu organizasyon için transkripsiyon kapalı.",
+                "chip_exhausted": "Dakika kalmadı",
+                "chip_exhausted_tooltip": "Bu video {minutes} dk gerektiriyor; {left} dk kaldı.",
+                "confirm_title": "Bu video yazıya dökülsün mü?",
+                "confirm_retranscribe_title": "Bu video yeniden yazıya dökülsün mü?",
+                "confirm_uses": "Bu işlem yaklaşık {minutes} transkripsiyon dakikası kullanır.",
+                "confirm_uses_left": "Bu işlem yaklaşık {minutes} transkripsiyon dakikası kullanır. {left} dk kalacak.",
+                "confirm_unknown_length": "Dakikalar, video yazıya döküldükten sonra uzunluğuna göre düşülür.",
+                "confirm_retranscribe_warning": "Bu, mevcut transkripti değiştirir ve yeniden dakika kullanır.",
+                "off_tooltip": "Transkripsiyon varsayılan olarak kapalıdır. Ayarlar › Video'dan açın. Her transkripsiyon hesabın dakikalarını kullanır."
               }
             },
             "document": {
@@ -3331,7 +3593,10 @@
                 "zoom_out": "Uzaklaştır",
                 "previous": "Önceki resim",
                 "next": "Sonraki resim"
-              }
+              },
+              "library_tab": "Kitaplık",
+              "library_empty": "Kitaplığınızda henüz görsel yok.",
+              "library_search": "Görsel ara"
             },
             "html": {
               "dialog_title": "HTML ekle",
@@ -3403,7 +3668,12 @@
                   "label": "Oyun",
                   "prompt": "Öğrencilerin bu dersin konusunu pekiştirmesine yardımcı olan özenli, oynanabilir bir oyun oluştur. Açık talimatlar, sezgisel kontroller, eksiksiz bir oyun döngüsü, skor ve yeniden başlatma yolu ekle."
                 }
-              }
+              },
+              "library_tab": "Kitaplık",
+              "library_empty": "Kitaplığınızda henüz HTML sayfası yok.",
+              "library_search": "HTML sayfası ara",
+              "rename": "HTML sayfasını yeniden adlandır",
+              "rename_error": "HTML sayfası yeniden adlandırılamadı."
             },
             "settings": {
               "title": "Ders ayarları",
@@ -4355,8 +4625,6 @@
             "completion_modules_graded_only": "Yalnızca notlandırılan modüller",
             "completion_modules_helper": "\"Yalnızca notlandırılan modüller\" seçeneği, öğrencilerin isteğe bağlı anketleri ve terim sözlüklerini atlamasına olanak tanır. Tamamlama koşulunu yalnızca geçer notu veya raporlanan bir puanı olan modüller belirler.",
             "completion_modules_single_note": "Bu paket tek bir modülden oluşmaktadır; bu nedenle tamamlama kapsamı geçerli değildir.",
-            "no_package_hint": "Paketin geçme notunu görmek ve tamamlanma durumunu takip etmek için paket ekleyin.",
-            "no_package_score_hint": "Öğrenciler bu etkinliği en az {score}% puan alarak tamamlayacaklardır.",
             "completion_modules_no_package_note": "Henüz hiçbir paket eklenmedi. Bir paket yüklendikten sonra çok modüllü kurallar geçerli olur.",
             "rule_auto_no_package_hint": "Paket üzerinde varsa geçme işaretini kullanır, tamamlandığında ise tamamlandı olarak işaretler.",
             "rule_completed_hint": "Öğrenciler, puandan bağımsız olarak, içeriği tamamlayarak bu etkinliği bitirmiş sayılırlar.",
@@ -4401,8 +4669,8 @@
               "external_launch": "Bu paket, ilerleme durumunu burada kaydedemeyen başka bir web sitesindeki içeriği açıyor.",
               "assets_only": "Bu pakette ilerleme durumunu bildiren herhangi bir öğe yok.",
               "not_a_zip": "Bu dosya geçerli bir ZIP dosyası değil.",
-              "file_too_large": "Bu dosya, çalışma alanı sınırından daha büyük.",
-              "total_too_large": "Paketin sıkıştırılmış halden çıkarılmış boyutu, çalışma alanı sınırını aşıyor.",
+              "file_too_large": "Bu dosya yükleme sınırını aşıyor.",
+              "total_too_large": "Açılmış paket yükleme sınırını aşıyor.",
               "too_many_entries": "Bu paket çok fazla dosya içeriyor.",
               "compression_bomb": "Bu paket güvenlik kontrolünden geçemedi.",
               "unsafe_path": "Bu paket güvenli olmayan dosya yolları içeriyor.",
@@ -4814,6 +5082,7 @@
           "go_to": "go organizasyon ayarlarına gidin",
           "invite_students": "Öğrenci Ekle",
           "student_limit_reached": "Planınızın öğrenci sınırına ulaştınız. Daha fazla öğrenci davet etmek için yükseltme yapın.",
+          "student_limit_existing_seats_only": "Planınızın öğrenci sınırına ulaştınız. Bu hesapta zaten öğrenci koltuğu olan kişileri yine de ekleyebilirsiniz.",
           "via_link": "Öğrencileri bir davet bağlantısı aracılığıyla davet edebilirsiniz",
           "via_qr": "You can invite students via QR",
           "download_qr": "QR kodunu indirin",
@@ -4900,6 +5169,7 @@
           "outcomes": {
             "title": "Sonuçlar",
             "enrolled": "Kursa eklendi",
+            "added": "Eklendi",
             "already_enrolled": "Zaten bu kursta",
             "invited": "Davetli",
             "archived": "Arşivlenmiş üye",
@@ -5134,7 +5404,7 @@
           "signature_upload_in_progress": "Kaydetmeden önce imza yükleme işleminin bitmesini bekleyin.",
           "save_failed": "Sertifika tasarımı kaydedilemedi. Formu kontrol edin ve tekrar deneyin.",
           "id_format": "Sertifika Kimliği formatı",
-          "id_format_hint": "Son dört hane için '{'seq'}', yayın yılı için '{'year'}', ay için '{'month'}' kullanın.",
+          "id_format_hint": "Sertifika kodunun son {count} karakteri için '{'seq'}', düzenlenme yılı için '{'year'}' ve ay için '{'month'}' kullanın.",
           "accent_hint": "Alıcı kuralında, damgalarda ve şablonun başlık vurgusunda vurgu rengi görünür.",
           "templates_hint": "Şablonlar, indirilen PDF ve PNG için kullanılanla aynı oluşturucuyla oluşturulur.",
           "download_pdf": "PDF'yi İndir",
@@ -5921,9 +6191,14 @@
     "download_course": "Kursu indirmek için yükseltme",
     "required": "Yükseltme Gerekli",
     "enterprise_required": "Bu özellik bir Kurumsal plan gerektirir.",
-    "public_api_required": "Erişim için Erken Benimseyen veya Kurumsal sürümüne yükseltin genel API.",
+    "public_api_required": "Genel API'ye erişmek için yükseltin.",
     "unlock_field": "Bu ayarın kilidini açmak için yükseltme",
-    "webhooks_required": "Webhook'ları kullanmak için Early Adopter veya Enterprise planına geçin."
+    "webhooks_required": "Webhook'ları kullanmak için yükseltin.",
+    "zapier_required": "Zapier'i bağlamak için yükseltin.",
+    "storage_full": "Bu dosya {limit} depolama alanınıza sığmıyor. Yer açmak için planınızı yükseltin veya medya silin.",
+    "learning_paths": "Öğrenme yolları Growth ve üzeri planlara dahildir. Yol oluşturmak ve düzenlemek için yükseltin.",
+    "unlock_with_plan": "Bunun kilidini açmak için {plan} planına yükseltin",
+    "video": "Ders videoları yüklemek ve transkript oluşturmak için planınızı yükseltin"
   },
   "automation": {
     "title": "Automation",
@@ -6014,7 +6289,7 @@
       "create_zap": "Bir Zap oluştur",
       "upgrade": {
         "title": "Zapier'i bağlamak için yükseltin",
-        "description": "ClassroomIO'yu Zapier'e bağlamak için Early Adopter veya Enterprise planı gerekir.",
+        "description": "Mevcut planınız Zapier'ı içermiyor. ClassroomIO'yu binlerce uygulamaya bağlamak için yükseltin.",
         "cta": "Planı yükselt"
       },
       "error": {
@@ -6318,13 +6593,15 @@
       "checkout_failed": "Ödeme başlatılamadı. Lütfen tekrar deneyin."
     },
     "account": {
-      "workspaceCreated": "Çalışma alanı oluşturuldu",
-      "workspaceDeleted": "Çalışma alanı silindi",
-      "workspace_limit_reached": "Çalışma alanı sınırınıza ulaştınız. Genişletmek için bizimle iletişime geçin.",
-      "plan_upgrade_required": "Çoklu çalışma alanı bir Kurumsal özelliktir. Daha fazla çalışma alanı eklemek için yükseltme yapın.",
-      "workspace_is_primary": "Birincil çalışma alanını silemezsiniz.",
-      "workspace_not_found": "Çalışma alanı bulunamadı.",
-      "not_primary_workspace": "Hesap çalışma alanlarını yönetmek için birincil çalışma alanınıza geçin."
+      "organizationCreated": "Kuruluş oluşturuldu",
+      "organizationDeleted": "Kuruluş silindi",
+      "organization_limit_reached": "Kuruluş sınırınıza ulaştınız. Artırmak için bizimle iletişime geçin.",
+      "plan_upgrade_required": "Planınız bir kuruluş içerir. Daha fazla kuruluş eklemek için planınızı yükseltin.",
+      "organization_is_primary": "Birincil kuruluşu silemezsiniz.",
+      "organization_has_courses": "Bu kuruluşu silmeden önce içindeki tüm kursları silin.",
+      "organization_not_found": "Kuruluş bulunamadı.",
+      "not_primary_organization": "Hesabınızın kuruluşlarını yönetmek için birincil kuruluşunuza geçin.",
+      "siteAddressCopied": "Site adresi kopyalandı"
     },
     "report": {
       "success": "Teşekkürler. Bu raporu inceleyeceğiz.",
@@ -6367,6 +6644,7 @@
       "thumbnail_update_failed": "Küçük resim güncellenemedi",
       "thumbnail_regen_started": "Küçük resimler yeniden oluşturuluyor…",
       "thumbnail_regen_failed": "Küçük resimler yeniden oluşturulamadı",
+      "thumbnail_regen_already_running": "Bu video için küçük resimler zaten oluşturuluyor",
       "transcription_started": "Transkripsiyon başlatıldı",
       "transcription_start_failed": "Başlatılamadı transkripsiyon",
       "transcription_already_running": "Bu video için bir transkripsiyon işi zaten devam ediyor",
@@ -6374,7 +6652,10 @@
       "transcript_fetch_failed": "Transkript yüklenemedi",
       "transcript_saved": "Transkript güncellendi",
       "transcript_save_failed": "Transkript kaydedilemedi",
-      "transcript_unavailable": "Transkript kullanılamıyor"
+      "transcript_unavailable": "Transkript kullanılamıyor",
+      "transcription_disabled": "Bu organizasyon için transkripsiyon kapalı",
+      "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı",
+      "transcription_failed": "Transkripsiyon başarısız oldu"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p yorumlama eklendi",
@@ -6677,7 +6958,13 @@
       "courses_created": "Taslak SCORM kursları oluşturuldu",
       "courses_create_failed": "Paketlerden kurs oluşturulamadı"
     },
-    "course_fetch_failed": "Kurs alınamadı"
+    "course_fetch_failed": "Kurs alınamadı",
+    "transcription": {
+      "enabled": "Video transkripsiyonu açıldı",
+      "disabled": "Video transkripsiyonu kapatıldı",
+      "update_failed": "Video transkripsiyonu güncellenemedi",
+      "purchase_success": "Teşekkürler! Dakikalarınız birazdan görünecek."
+    }
   },
   "specialization": {
     "course_tag": "Uzmanlık"
@@ -7520,7 +7807,9 @@
     "card": {
       "curated": "Önceden hazırlanmış şablon",
       "yours": "Şablonunuz",
-      "used": "Şablonunuz · Kullanılan {date}"
+      "used": "Şablonunuz · Kullanılan {date}",
+      "shared_by": "{org} tarafından paylaşıldı",
+      "shared_suffix": " · Paylaşıldı"
     },
     "gallery": {
       "back": "Tüm kurslar",
@@ -7532,7 +7821,8 @@
       "scope_global": "ClassroomIO",
       "empty_org": "Henüz herhangi bir şablon oluşturmadınız. ⋯ menüsünden herhangi bir kursu şablon olarak kaydedin.",
       "no_match": "“{query}” ile eşleşen şablon yok.",
-      "empty_global": "Henüz ClassroomIO şablonu yok."
+      "empty_global": "Henüz ClassroomIO şablonu yok.",
+      "scope_account": "Paylaşılan"
     },
     "preview": {
       "course_name": "Ders adı",
@@ -7564,7 +7854,10 @@
       "save": "Şablon olarak kaydet…",
       "create_course": "Şablondan ders oluştur",
       "duplicated": "Çoğaltılmış şablon",
-      "deleted": "Şablon silindi"
+      "deleted": "Şablon silindi",
+      "share": "Organizasyonlarımla paylaş",
+      "unshare": "Paylaşımı durdur",
+      "push_updates": "Bağlı kursları güncelle…"
     },
     "save": {
       "title": "Şablon olarak kaydet",
@@ -7676,26 +7969,43 @@
       "heading": "Veya bir şablondan başlayın",
       "description": "Dersler, alıştırmalar ve ayarlarla eksiksiz bir kurs. Kopyalayın ve kendinize ait yapın.",
       "browse": "Tüm şablonlara göz atın"
+    },
+    "sharing": {
+      "shared": "Şablon organizasyonlarınızla paylaşıldı",
+      "unshared": "Şablon artık paylaşılmıyor"
+    },
+    "push": {
+      "title": "Bağlı kursları güncelle",
+      "description": "Bu, şablondan oluşturulmuş her kursun içeriğini değiştirir. Teslimi olan birimler olduğu gibi kalır.",
+      "loading": "Bağlı kurslar denetleniyor…",
+      "empty": "Bu şablondan henüz kurs oluşturulmadı.",
+      "will_update": "{units} birim ve {settings} ayar değiştirilecek.",
+      "will_skip": "Değişmeyecek: {units}.",
+      "blocked_title": "{count} kurs bu değişiklikleri alamaz",
+      "blocked_description": "Zaten şablonla aynılar veya tüm birimlerde teslim var.",
+      "cancel": "İptal",
+      "confirm": "{count} kursu güncelle",
+      "pushed": "{updated} kurs güncellendi, {skipped} atlandı"
     }
   },
   "early_adopter_claim": {
     "page": {
       "title": "Ödeme alındı. Bir adım kaldı.",
-      "body": "Hesabınızı oluşturun veya giriş yapın, Early Adopter planınızı akademinize otomatik olarak bağlayalım.",
+      "body": "Hesabınızı oluşturun veya giriş yapın; Early Adopter planınızı kuruluşunuza otomatik olarak bağlayalım.",
       "sign_up": "Hesabımı oluştur",
       "log_in": "Giriş yap",
-      "continue": "Akademime devam et"
+      "continue": "Kuruluşuma devam et"
     },
     "success": {
       "title": "Early Adopter planınız etkin",
-      "body": "Fiyatınız sabitlendi ve tüm Early Adopter özellikleri artık akademiniz için açık.",
+      "body": "Fiyatınız sabitlendi ve tüm Early Adopter özellikleri artık kuruluşunuz için açık.",
       "continue": "Oluşturmaya başla"
     },
     "errors": {
       "invalid": "Bu bağlantı geçerli değil. Size gönderdiğimiz e-postayı kontrol edin veya destekle iletişime geçin.",
       "expired": "Bu bağlantının süresi doldu. Destekle iletişime geçin, planınızı bağlamanıza yardım edelim.",
       "unavailable": "Bu plan bağlantısı daha önce kullanıldı veya artık etkin değil. Bir hata olduğunu düşünüyorsanız destekle iletişime geçin.",
-      "conflict": "Bu akademinin zaten ücretli bir planı var, bu yüzden bunu bağlayamadık. Destekle iletişime geçin, yardımcı olalım."
+      "conflict": "Bu kuruluşun zaten ücretli bir planı var, bu yüzden bunu bağlayamadık. Destek ekibiyle iletişime geçin, yardımcı olalım."
     }
   },
   "whats_new": {
@@ -7707,13 +8017,13 @@
     "consent": {
       "page_title": "ClassroomIO'ya bir uygulama bağla",
       "title": "{client} uygulamasını ClassroomIO'ya bağla",
-      "subtitle": "{client} uygulamasının erişebileceği çalışma alanını seçin.",
-      "workspace_label": "Çalışma alanı",
-      "no_workspaces_title": "Kullanılabilir çalışma alanı yok",
-      "no_workspaces_description": "Uygulamaları yalnızca çalışma alanı yöneticileri bağlayabilir. Bir yöneticiden yardım isteyin veya yönetici hesabıyla giriş yapın.",
+      "subtitle": "{client} uygulamasının erişebileceği kuruluşu seçin.",
+      "organization_label": "Kuruluş",
+      "no_organizations_title": "Kullanılabilir kuruluş yok",
+      "no_organizations_description": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Bir yöneticiye sorun veya bir yönetici hesabıyla giriş yapın.",
       "permissions_heading": "{client} şunları yapabilecek:",
       "stay_connected": "Erişimi kaldırana kadar bağlı kal",
-      "admin_note": "Uygulamaları yalnızca çalışma alanı yöneticileri bağlayabilir. Erişim yönetici izinlerinizi izler ve onları kaybederseniz sona erer.",
+      "admin_note": "Yalnızca kuruluş yöneticileri uygulama bağlayabilir. Erişim yönetici izinlerinize bağlıdır ve bunları kaybederseniz sona erer.",
       "redirect_note": "Onayladıktan sonra {host} adresine yönlendirileceksiniz.",
       "allow": "Erişime izin ver",
       "deny": "Reddet",
@@ -7725,9 +8035,9 @@
         "label": "{client}'ın değişiklik yapmasına izin ver",
         "description": "Salt okunur erişim için bunu kapatın. {client} hâlâ verileri okuyabilir ve tetikleyicileri çalıştırabilir ancak herhangi bir şey ekleyemez, değiştiremez veya kaldıramaz."
       },
-      "plan_required": "Bu uygulamayı bağlamak için Early Adopter planına yükseltin",
-      "no_eligible_title": "Uygun çalışma alanı yok",
-      "no_eligible_description": "Çalışma alanlarınızın hiçbiri bu uygulamayı içeren bir plana sahip değil. Birini Early Adopter veya Enterprise’a yükseltip tekrar deneyin."
+      "plan_required": "Bu uygulamayı bağlamak için yükseltme gerekli",
+      "no_eligible_title": "Uygun kuruluş yok",
+      "no_eligible_description": "Kuruluşlarınızın hiçbirinde bu uygulamayı içeren bir plan yok. Bir kuruluşun planını yükseltip tekrar deneyin."
     },
     "error": {
       "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
@@ -7763,8 +8073,8 @@
         "write": "Ekip üyelerini yönet"
       },
       "organization": {
-        "read": "Çalışma alanı ayarlarını görüntüle",
-        "write": "Ayarları, açılış sayfasını ve e-posta şablonlarını düzenle"
+        "read": "Kuruluş ayarlarını görüntüleme",
+        "write": "Kuruluş ayarlarını, açılış sayfasını ve e-posta şablonlarını düzenleme"
       },
       "analytics": {
         "read": "Analizleri görüntüle",
@@ -7775,8 +8085,8 @@
         "write": "Medya yükle"
       },
       "webhooks": {
-        "read": "Çalışma alanınızdaki son etkinlikleri görüntüleyin",
-        "write": "Çalışma alanınızda meydana gelen etkinlikleri anında alın"
+        "read": "Kuruluşunuzdaki son olayları görme",
+        "write": "Kuruluşunuzdaki olayları gerçekleştikleri anda alma"
       },
       "learning_paths": {
         "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
@@ -7792,11 +8102,11 @@
       "description": "Bu URL ile ClassroomIO'yu yapay zeka uygulamanıza özel bağlayıcı olarak ekleyin, ardından giriş yapıp erişimi onaylayın.",
       "step_1": "Yapay zeka uygulamanızda bağlayıcılar veya entegrasyonlar ayarlarını açın ve özel bir bağlayıcı ekleyin.",
       "step_2": "Yukarıdaki URL'yi yapıştırın ve bağlantıyı başlatın.",
-      "step_3": "ClassroomIO'ya giriş yapın, bu çalışma alanını seçin ve izinleri onaylayın."
+      "step_3": "ClassroomIO'ya giriş yapın, bu kuruluşu seçin ve izinleri onaylayın."
     },
     "connected_apps": {
       "title": "Bağlı uygulamalar",
-      "description": "Bu çalışma alanında işlem yapması için onayladığınız uygulamalar. Erişimini hemen kesmek için bir uygulamayı kaldırın.",
+      "description": "Bu kuruluşta işlem yapmasına izin verdiğiniz uygulamalar. Erişimini hemen kesmek için bir uygulamayı kaldırın.",
       "table_app": "Uygulama",
       "table_authorized_by": "Yetkilendiren",
       "table_permissions": "İzinler",
@@ -8366,7 +8676,8 @@
       "dashboard_failed": "Analytics yüklenemedi",
       "not_permitted": "Bu analizlere erişiminiz yok",
       "no_exercises": "Bu kursta alıştırma yok",
-      "no_exercises_description": "Puanlar, alıştırmalar eklendiğinde ve öğrenciler denemeleri gönderdiğinde görünür."
+      "no_exercises_description": "Puanlar, alıştırmalar eklendiğinde ve öğrenciler denemeleri gönderdiğinde görünür.",
+      "no_growth_yet": "Bu dönemde henüz öğrenen artışı kaydedilmedi."
     },
     "scope_empty": {
       "title": {
@@ -8379,7 +8690,7 @@
         "cohort": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "cohort_no_courses": "Kurs ekleyin, ardından öğrencileri davet edin. Dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
         "course": "Öğrenciler dersleri açıp alıştırmaları gönderdikçe analizler dolar.",
-        "org": "Akademinize öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin.",
+        "org": "Kuruluşunuza öğrenci ekleyin, ardından onları kurslara veya kohortlara kaydedin.",
         "path": "Öğrenciler dersleri açtıkça ve alıştırma gönderdikçe analizler dolar."
       },
       "pending": "{count, plural, one {# davet} other {# davet}} kabul edilmeyi bekliyor. Öğrenciler katıldığında analizler dolar.",
@@ -8615,7 +8926,8 @@
       "signature_upload_hint": "Bir imza görseli yükleyin (isteğe bağlı)",
       "signature_dont_crop": "Kırpma",
       "id_format": "Sertifika kimliği biçimi",
-      "id_format_hint": "Son dört hane için '{'seq'}', düzenleme yılı için '{'year'}', ay için '{'month'}' kullanın.",
+      "id_format_hint": "Sertifika kodunun son {count} karakteri için '{'seq'}', düzenlenme yılı için '{'year'}' ve ay için '{'month'}' kullanın.",
+      "id_format_hint_full": "Sertifika kodunun {count} karakteri için '{'seq'}', düzenlenme yılı için '{'year'}' ve ay için '{'month'}' kullanın.",
       "accent_hint": "Vurgu rengi alıcı çizgisinde, damgalarda ve şablonun başlık vurgusunda görünür.",
       "templates_hint": "Şablonlar, indirilen PDF ve PNG için kullanılan aynı oluşturucuyla işlenir.",
       "download_pdf": "PDF indir",
@@ -9264,7 +9576,7 @@
       },
       "coming_soon": {
         "title": "{tab} — Yakında",
-        "description": "Bu çalışma alanı sekmesi Aşama 3'te kullanıma sunulacak. Kurs yönetimi ve kurulum bu sürümde tamamen işlevseldir."
+        "description": "Bu sekme Aşama 3'te kullanılabilir olacak. Kurs yönetimi ve kurulumu bu sürümde tamamen çalışır durumda."
       },
       "private_no_site": "Özel yolların herkese açık sayfası yoktur.",
       "refresh_failed_title": "Bu öğrenme yolu yenilenemedi",
@@ -9510,5 +9822,38 @@
     "remove": "Kaldır",
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
+  },
+  "limit_reached": {
+    "dismiss": "Şimdi değil",
+    "admin_only": "Bu değişikliği yapması için bir kuruluş yöneticisinden isteyin.",
+    "addon_unavailable": "Bu eklenti şu anda kullanılamıyor. Bu değişikliği yapmak için destekle iletişime geçin.",
+    "extra_organization_price": "Ek bir kuruluş ayda ${price} tutarındadır ve aylık faturalandırılır.",
+    "cta": {
+      "upgrade": "Planı yükselt",
+      "buy_extra_organization": "Ek kuruluş ekle",
+      "contact_sales": "Satış ekibiyle görüşün"
+    },
+    "title": {
+      "students": "Öğrenen sınırına ulaşıldı",
+      "teamMembers": "Ekip üyesi sınırına ulaşıldı",
+      "academies": "Kuruluş sınırına ulaşıldı",
+      "templates": "Şablon sınırına ulaşıldı",
+      "courses": "Kurs sınırına ulaşıldı",
+      "aiTokens": "Yapay zeka kredileri tükendi",
+      "storageBytes": "Depolama dolu",
+      "feature": "Yükseltme gerekli"
+    },
+    "body": {
+      "students": "Planınızda daha fazla öğrenen için yer yok. Bir yer açmak için bir öğrenen kaldırın veya arşivleyin ya da daha fazla öğrenen içeren bir plana geçin.",
+      "teamMembers": "Planınızdaki tüm ekip üyesi koltukları, bekleyen davetler dahil, dolu. Bir üyeyi veya daveti kaldırın ya da daha fazla koltuk içeren bir plana geçin.",
+      "academies": "Planınızın izin verdiği kuruluş sayısına ulaştınız.",
+      "templates": "Planınızın izin verdiği en fazla şablon sayısını kaydettiniz.",
+      "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
+      "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
+      "storageBytes": "Bu dosya planınızın depolama alanına sığmıyor. Yer açmak için medya silin ya da daha fazla depolama içeren bir plana geçin.",
+      "feature": "Bu, mevcut planınıza dahil değildir."
+    },
+    "extra_storage_cta": "{amount} depolama ekle",
+    "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
   }
 }

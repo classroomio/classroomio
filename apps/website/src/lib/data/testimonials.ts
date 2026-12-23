@@ -8,11 +8,27 @@ export interface CustomerTestimonial {
   name: string;
   role: string;
   avatar?: string;
+  companyLogo?: string;
   rating?: number;
   quote: TestimonialQuoteSegment[];
 }
 
 export const customerTestimonials: CustomerTestimonial[] = [
+  {
+    id: 'antonio-di-noto',
+    name: 'Antonio Di Noto',
+    role: 'Manager at SMI Technologies & Consulting',
+    avatar: '/home/images/testimonials/antonio-di-noto.jpg',
+    companyLogo: '/home/images/testimonials/logos/smi-technologies.jpg',
+    rating: 5,
+    quote: [
+      { text: 'We have more than 350 company employees that access the company’s space on ClassroomIO. ' },
+      {
+        text: 'It is a very good product, well thought, well implemented and with a very good support.',
+        highlight: true
+      }
+    ]
+  },
   {
     id: 'jj',
     name: 'JJ',

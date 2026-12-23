@@ -1,6 +1,6 @@
 ---
 title: Integrations
-description: Optional integrations for self-hosted ClassroomIO — Google OAuth, Unsplash, OpenAI, and branding.
+description: Optional integrations for self-hosted ClassroomIO — Google OAuth, Unsplash, AssemblyAI, OpenAI, and branding.
 ---
 
 These integrations are all **optional**: ClassroomIO runs without any of them. Add a variable only if
@@ -15,15 +15,31 @@ Let users sign in with Google.
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
 
-## OpenAI (transcription & AI course generation)
+## AssemblyAI (video transcription)
 
-Powers uploaded-video transcription and AI course generation. Set the key on both the **API** and **jobs**
-services; the API queues transcription and the jobs worker runs it. Redeploy both services after
-setting the key.
+Powers uploaded-video transcription. Set the key on both the **API** and **jobs** services; the API
+queues transcription and the jobs worker runs it. Redeploy both services after setting the key.
+Nothing is transcribed on upload: an admin turns transcription on for each organization in
+**Settings → Video**, then admins and tutors start it per video from the lesson's video menu.
+Self-hosted instances don't count transcription minutes.
+The jobs worker uploads the extracted audio to AssemblyAI, so your object storage does not need to
+be reachable from the internet. AssemblyAI accepts audio up to 10 hours, and the worker allows 15 minutes
+for the upload, so very long videos need a reasonable uplink from the worker. The language is detected automatically.
+Once the captions are saved, or AssemblyAI reports the transcript as failed, the worker deletes the transcript and the uploaded audio from AssemblyAI. If that call fails, the job still completes and the data stays at AssemblyAI until you delete it there.
 
 | Variable | Description |
 |----------|-------------|
-| `OPENAI_API_KEY` | OpenAI API key — uploaded-video transcription + AI course generation |
+| `ASSEMBLYAI_API_KEY` | AssemblyAI API key — uploaded-video transcription (API and jobs worker) |
+| `ASSEMBLYAI_SPEECH_MODELS` | Optional, jobs worker. Comma-separated speech models in fallback order. Default `assemblyai-stt-3-7,universal-2` |
+| `ASSEMBLYAI_BASE_URL` | Optional, jobs worker. Default `https://api.assemblyai.com`; use `https://api.eu.assemblyai.com` for EU data residency |
+
+## OpenAI (AI course generation)
+
+Powers AI course generation and the OpenAI-backed assistant models.
+
+| Variable | Description |
+|----------|-------------|
+| `OPENAI_API_KEY` | OpenAI API key — AI course generation |
 
 :::tip[Disable AI features]
 To hide all AI-related UI across the dashboard, see [AI features](/self-hosted/configuration/ai).
@@ -46,7 +62,7 @@ These variables configure first-party OAuth clients, the role the Zapier client 
 
 | Variable | Description |
 |----------|-------------|
-| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants and restricts their webhook subscription hosts |
+| `ZAPIER_OAUTH_CLIENT_ID` | Client ID of the registered Zapier OAuth client — recognizes Zapier grants, restricts their webhook subscription hosts, and limits their tokens to the public API routes the ClassroomIO Zapier app calls |
 | `ZAPIER_OAUTH_REDIRECT_URIS` | Redirect URIs from the Zapier developer platform, comma-separated — required before running the registration script |
 | `OAUTH_TRUSTED_CLIENT_IDS` | Comma-separated client IDs treated as first-party OAuth clients; they cannot be edited through the client management endpoints |
 

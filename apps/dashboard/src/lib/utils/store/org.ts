@@ -8,11 +8,17 @@ import {
   canUseBasicAuthSettings,
   canUsePublicApi,
   getActiveOrgPlan,
+  getNextUpgradePlan,
   getPaymentBlockDate,
   getStudentLimit,
+  getTeamMemberLimit,
+  hasPlanFeature,
   isOrgOnFreePlan,
   isResourceLimitReached,
-  PLAN
+  PLAN,
+  PLAN_FEATURE,
+  type PlanFeature,
+  type PlanLimitResource
 } from '@cio/utils/plans';
 import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 import {
@@ -76,9 +82,9 @@ export const currentOrg: Writable<AccountOrg> = writable({
   theme: ''
 });
 
-export const isSecondaryWorkspace = derived(currentOrg, ($currentOrg) => Boolean($currentOrg.parentOrganizationId));
+export const isSecondaryOrganization = derived(currentOrg, ($currentOrg) => Boolean($currentOrg.parentOrganizationId));
 
-export const isPrimaryWorkspace = derived(
+export const isPrimaryOrganization = derived(
   currentOrg,
   ($currentOrg) => Boolean($currentOrg.id) && !$currentOrg.parentOrganizationId
 );
@@ -227,6 +233,41 @@ export const isFreePlan = derived(currentOrg, ($currentOrg) =>
   })
 );
 
+/** The next self-serve plan the current org can move up to, or null when the sidebar should not offer one. */
+export const nextUpgradePlan = derived(currentOrg, ($currentOrg) => {
+  if (!$currentOrg.id || PUBLIC_IS_SELFHOSTED === 'true') return null;
+
+  return getNextUpgradePlan(getActiveOrgPlan($currentOrg.plans)?.planName);
+});
+
+function planFeature(feature: PlanFeature) {
+  return derived(currentOrg, ($currentOrg) => {
+    if (PUBLIC_IS_SELFHOSTED === 'true') return true;
+
+    const plan = getActiveOrgPlan($currentOrg.plans);
+
+    return hasPlanFeature(plan?.planName, feature);
+  });
+}
+
+export const canUseCustomDomain = planFeature(PLAN_FEATURE.CUSTOM_DOMAIN);
+export const canRemoveBranding = planFeature(PLAN_FEATURE.REMOVE_BRANDING);
+export const canCustomizeBranding = planFeature(PLAN_FEATURE.CUSTOM_BRANDING);
+export const canUseCertificates = planFeature(PLAN_FEATURE.CERTIFICATES);
+export const canUploadLessonMedia = planFeature(PLAN_FEATURE.VIDEO_UPLOAD);
+export const canUsePremiumQuestionTypes = planFeature(PLAN_FEATURE.PREMIUM_QUESTION_TYPES);
+export const canDownloadCourseContent = planFeature(PLAN_FEATURE.CONTENT_DOWNLOAD);
+export const canUsePaidLandingThemes = planFeature(PLAN_FEATURE.PAID_LANDING_THEMES);
+export const canUsePremiumAiModels = planFeature(PLAN_FEATURE.PAID_AI_MODELS);
+export const canUploadAiDocuments = planFeature(PLAN_FEATURE.AI_DOCUMENT_UPLOAD);
+export const canUseAdvancedAnalytics = planFeature(PLAN_FEATURE.ADVANCED_ANALYTICS);
+export const canCustomizeStudentEmails = planFeature(PLAN_FEATURE.CUSTOM_STUDENT_EMAILS);
+export const canUseWidgetCustomization = planFeature(PLAN_FEATURE.WIDGET_CUSTOMIZATION);
+export const canUseLearningPaths = planFeature(PLAN_FEATURE.LEARNING_PATHS);
+export const canUseVerifiableCertificates = planFeature(PLAN_FEATURE.VERIFIABLE_CERTIFICATES);
+export const canUseOrgEnrollment = planFeature(PLAN_FEATURE.ORG_ENROLLMENT);
+export const canRegenerateVideoThumbnails = planFeature(PLAN_FEATURE.VIDEO_THUMBNAIL_REGENERATION);
+
 export const isEnterprisePlan = derived(currentOrg, ($currentOrg) => {
   if (PUBLIC_IS_SELFHOSTED === 'true') return true;
 
@@ -264,3 +305,25 @@ export const studentUsage = derived(currentOrg, ($currentOrg) => $currentOrg.lim
 export const isStudentLimitReached = derived(currentOrg, ($currentOrg) =>
   isResourceLimitReached($currentOrg.limits?.students)
 );
+
+export const isTeamMemberLimitReached = derived(currentOrg, ($currentOrg) =>
+  isResourceLimitReached($currentOrg.limits?.teamMembers)
+);
+
+export const canInviteTeamMembers = derived(currentOrgPlan, ($plan) => {
+  if (PUBLIC_IS_SELFHOSTED === 'true') return true;
+
+  return getTeamMemberLimit($plan?.planName) > 1;
+});
+
+/** Moves the cached usage of a limited resource after a change this session made, so limit checks do not wait for a reload. */
+export function adjustOrgLimitUsage(resource: PlanLimitResource, delta: number) {
+  currentOrg.update((org) => {
+    const usage = org.limits?.[resource];
+    if (!usage) return org;
+
+    const used = Math.max(0, usage.used + delta);
+
+    return { ...org, limits: { ...org.limits, [resource]: { ...usage, used } } };
+  });
+}

@@ -121,6 +121,16 @@ export class BlockListApi {
     await this.flush();
   }
 
+  /**
+   * Saves a data edit and reports whether the server kept it. A rejected save reloads the list,
+   * which puts the stored data back in place of the edit.
+   */
+  async commitData(blockId: string, data: Record<string, unknown>): Promise<boolean> {
+    await this.updateData(blockId, data);
+
+    return JSON.stringify(this.find(blockId)?.data) === JSON.stringify(data);
+  }
+
   async setPlacement(blockId: string, settings: TPlacementUpdate): Promise<void> {
     const owner = this.owner;
     const block = this.find(blockId);

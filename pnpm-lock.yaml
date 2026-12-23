@@ -841,6 +841,9 @@ importers:
       '@cio/utils':
         specifier: workspace:*
         version: link:../../packages/utils
+      '@sentry/node':
+        specifier: ^10.53.1
+        version: 10.53.1
       bullmq:
         specifier: ^5.76.5
         version: 5.76.5
@@ -850,9 +853,6 @@ importers:
       ioredis:
         specifier: ^5.4.1
         version: 5.10.1
-      openai:
-        specifier: ^6.36.0
-        version: 6.36.0(ws@8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6))(zod@4.2.1)
       yauzl:
         specifier: 3.4.0
         version: 3.4.0
@@ -14869,18 +14869,6 @@ packages:
     resolution: {integrity: sha512-CnEm2VbPSng1S9N/OFWmRmFC5Rm+pNID+7KYR6aIPJEnCXoH6CHzdBH6s+rLH+JGt0zuWmpC7NHMXED2dpZqPg==}
     engines: {node: '>=18'}
     deprecated: The official OpenAI SDK now supports edge runtimes, please use that instead.
-
-  openai@6.36.0:
-    resolution: {integrity: sha512-Has2YbIusMq9wQEierFsgf9c783dy1y9arX459LmphNacEkkM5yxi2RIyXP0LmkOroQyW19iTwALHL8Yf26UKA==}
-    hasBin: true
-    peerDependencies:
-      ws: ^8.18.0
-      zod: 4.2.1
-    peerDependenciesMeta:
-      ws:
-        optional: true
-      zod:
-        optional: true
 
   openapi-sampler@1.7.5:
     resolution: {integrity: sha512-zpnod1EYNkMP3xg18bhMknvzdaxz5ePUyHakO/7zwEIq/Y8T0SsliS9a+YXCWQCvn+5LfE//UtDVoUULcKdVAQ==}
@@ -34291,11 +34279,6 @@ snapshots:
       is-wsl: 2.2.0
 
   openai-edge@1.2.3: {}
-
-  openai@6.36.0(ws@8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6))(zod@4.2.1):
-    optionalDependencies:
-      ws: 8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)
-      zod: 4.2.1
 
   openapi-sampler@1.7.5:
     dependencies:

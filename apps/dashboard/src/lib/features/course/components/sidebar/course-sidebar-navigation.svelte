@@ -21,7 +21,7 @@
     NewsFeedIcon,
     PackageCheckIcon,
     PeopleIcon,
-    PremiumIcon,
+    ZapIcon,
     SettingsIcon,
     ShieldCheckIcon,
     SubmissionIcon
@@ -676,7 +676,7 @@
                     {/if}
                     <span>{item.title}</span>
                     {#if item.id === NAV_IDS.PEOPLE && $isStudentLimitReached}
-                      <PremiumIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
+                      <ZapIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
                     {/if}
                   </a>
                 {/snippet}

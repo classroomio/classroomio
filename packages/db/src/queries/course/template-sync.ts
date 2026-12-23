@@ -19,19 +19,22 @@ export async function listTemplateSettingSync(courseId: string, dbClient: DbOrTx
 
 export async function upsertTemplateSettingSync(
   courseId: string,
-  settingKeys: string[],
+  settings: { settingKey: string; value: unknown }[],
   syncedAt: string,
   dbClient: DbOrTxClient = db
 ) {
-  if (settingKeys.length === 0) return;
+  if (settings.length === 0) return;
 
   try {
     await dbClient
       .insert(schema.courseTemplateSettingSync)
-      .values(settingKeys.map((settingKey) => ({ courseId, settingKey, syncedAt })))
+      .values(settings.map(({ settingKey, value }) => ({ courseId, settingKey, syncedAt, syncedValue: { value } })))
       .onConflictDoUpdate({
         target: [schema.courseTemplateSettingSync.courseId, schema.courseTemplateSettingSync.settingKey],
-        set: { syncedAt }
+        set: {
+          syncedAt: sql`excluded.synced_at`,
+          syncedValue: sql`excluded.synced_value`
+        }
       });
   } catch (error) {
     console.error('upsertTemplateSettingSync error:', error);

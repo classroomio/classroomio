@@ -1,33 +1,45 @@
 import type {
   AccountUsage,
-  AccountWorkspaceLimits,
-  AccountWorkspaceList,
-  CreateAccountWorkspaceRequest,
-  DeleteAccountWorkspaceRequest,
+  AccountOrganizationLimits,
+  AccountOrganizationList,
+  CreateAccountOrganizationRequest,
+  DeleteAccountOrganizationRequest,
   GetAccountUsageRequest,
-  ListAccountWorkspacesRequest,
+  ListAccountOrganizationsRequest,
   LoginLinkTokenRequest
 } from '../utils/types';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
-import { ZCreateWorkspace, type TCreateWorkspace } from '@cio/utils/validation/account';
+import { currentOrg } from '$lib/utils/store/org';
+import { get } from 'svelte/store';
+import { ZCreateAccountOrganization, type TCreateAccountOrganization } from '@cio/utils/validation/account';
 
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 
 class AccountApi extends BaseApiWithErrors {
-  workspaces = $state<AccountWorkspaceList>([]);
-  limits = $state<AccountWorkspaceLimits | null>(null);
+  organizations = $state<AccountOrganizationList>([]);
+  limits = $state<AccountOrganizationLimits | null>(null);
+  limitsOrgId = $state<string | null>(null);
   usage = $state<AccountUsage | null>(null);
 
-  async listWorkspaces() {
-    return this.execute<ListAccountWorkspacesRequest>({
-      requestFn: () => classroomio.account.workspaces.$get(),
-      logContext: 'fetching account workspaces',
+  async listOrganizations() {
+    const requestedOrgId = get(currentOrg).id;
+
+    return this.execute<ListAccountOrganizationsRequest>({
+      requestFn: () => classroomio.account.organizations.$get(),
+      logContext: 'fetching account organizations',
       onSuccess: (response) => {
-        this.workspaces = response.data.workspaces;
+        this.organizations = response.data.organizations;
         this.limits = response.data.limits;
+        this.limitsOrgId = requestedOrgId;
       }
     });
+  }
+
+  /** Organization limits loaded while `orgId` was the active org, or null when none were loaded for it. */
+  limitsFor(orgId: string): AccountOrganizationLimits | null {
+    return this.limitsOrgId === orgId ? this.limits : null;
   }
 
   /**
@@ -53,22 +65,24 @@ class AccountApi extends BaseApiWithErrors {
     });
   }
 
-  async createWorkspace(fields: TCreateWorkspace) {
-    const parsed = ZCreateWorkspace.safeParse(fields);
+  async createOrganization(fields: TCreateAccountOrganization) {
+    const parsed = ZCreateAccountOrganization.safeParse(fields);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
       return;
     }
 
-    return this.execute<CreateAccountWorkspaceRequest>({
-      requestFn: () => classroomio.account.workspaces.$post({ json: parsed.data }),
-      logContext: 'creating workspace',
+    return this.execute<CreateAccountOrganizationRequest>({
+      requestFn: () => classroomio.account.organizations.$post({ json: parsed.data }),
+      logContext: 'creating organization',
       onSuccess: async (response) => {
-        this.workspaces = [...this.workspaces, response.data];
-        snackbar.success('snackbar.account.workspaceCreated');
-        await this.listWorkspaces();
+        this.organizations = [...this.organizations, response.data];
+        snackbar.success('snackbar.account.organizationCreated');
+        await this.listOrganizations();
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.code) {
           snackbar.error(`snackbar.account.${result.code.toLowerCase()}`);
         } else {
@@ -78,13 +92,14 @@ class AccountApi extends BaseApiWithErrors {
     });
   }
 
-  async deleteWorkspace(workspaceId: string) {
-    return this.execute<DeleteAccountWorkspaceRequest>({
-      requestFn: () => classroomio.account.workspaces[':workspaceId'].$delete({ param: { workspaceId } }),
-      logContext: 'deleting workspace',
+  async deleteOrganization(organizationId: string) {
+    return this.execute<DeleteAccountOrganizationRequest>({
+      requestFn: () => classroomio.account.organizations[':organizationId'].$delete({ param: { organizationId } }),
+      logContext: 'deleting organization',
       onSuccess: () => {
-        this.workspaces = this.workspaces.filter((row) => row.id !== workspaceId);
-        snackbar.success('snackbar.account.workspaceDeleted');
+        this.organizations = this.organizations.filter((row) => row.id !== organizationId);
+        snackbar.success('snackbar.account.organizationDeleted');
+        void this.listOrganizations();
       },
       onError: (result) => {
         if (result.code) {
