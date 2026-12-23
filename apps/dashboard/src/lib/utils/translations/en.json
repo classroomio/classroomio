@@ -3604,6 +3604,7 @@
                 "upload_not_finished": "Upload not finished. This video has no file yet, so it can't be added.",
                 "cancel_upload": "Cancel Upload",
                 "upload_cancelled": "Upload cancelled by user",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, one {You can upload # file} other {You can upload # files}}",
                 "max_files_and_size": "(up to {size} each)",
                 "google_drive_choose": "Choose from Google Drive",

@@ -2709,6 +2709,7 @@
                 "upload_not_finished": "Tải lên chưa hoàn tất. Video này chưa có tệp nên không thể thêm.",
                 "cancel_upload": "Hủy tải lên",
                 "upload_cancelled": "Tải lên bị người dùng hủy",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, one {Bạn có thể tải lên # tệp} other {Bạn có thể tải lên # tệp}}",
                 "max_files_and_size": "(tối đa {size} mỗi cái)",
                 "google_drive_choose": "Chọn từ Google Drive",

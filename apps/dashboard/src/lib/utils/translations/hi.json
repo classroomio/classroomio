@@ -2709,6 +2709,7 @@
                 "upload_not_finished": "अपलोड पूरा नहीं हुआ। इस वीडियो की अभी कोई फ़ाइल नहीं है, इसलिए इसे जोड़ा नहीं जा सकता।",
                 "cancel_upload": "अपलोड रद्द करें",
                 "upload_cancelled": "उपयोगकर्ता द्वारा अपलोड रद्द कर दिया गया",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, one {आप # फ़ाइल अपलोड कर सकते हैं} other {आप # फ़ाइलें अपलोड कर सकते हैं}}",
                 "max_files_and_size": "(प्रत्येक {size} तक)",
                 "google_drive_choose": "Google Drive से चुनें",

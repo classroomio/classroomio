@@ -2709,6 +2709,7 @@
                 "upload_not_finished": "Przesyłanie nieukończone. Ten film nie ma jeszcze pliku, więc nie można go dodać.",
                 "cancel_upload": "Anuluj przesyłanie",
                 "upload_cancelled": "Przesyłanie anulowane przez użytkownika",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, one {Możesz przesłać # plik} other {Możesz przesłać # plików}}",
                 "max_files_and_size": "(do {size} każdy)",
                 "google_drive_choose": "Wybierz z Dysku Google",

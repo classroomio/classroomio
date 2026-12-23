@@ -236,6 +236,8 @@
       }
     }
 
+    let videoRemainsAttached = false;
+
     try {
       try {
         const source = await openVideoSource(videoFile);
@@ -319,7 +321,11 @@
             position: lessonVideoPosition
           }));
 
-        if (isDetached) await mediaApi.deleteAsset(assetId);
+        if (isDetached) {
+          await mediaApi.deleteAsset(assetId);
+        } else {
+          videoRemainsAttached = true;
+        }
       }
 
       throwIfRunCancelled();
@@ -358,7 +364,9 @@
         formRes = {
           type: 'CANCELLED',
           status: 0,
-          message: t.get(`${ADD_VIDEO}.upload_cancelled`)
+          message: t.get(
+            videoRemainsAttached ? `${ADD_VIDEO}.upload_cancelled_attached` : `${ADD_VIDEO}.upload_cancelled`
+          )
         };
       } else if (err instanceof VideoSourceError) {
         showInvalidSource(err.problem);

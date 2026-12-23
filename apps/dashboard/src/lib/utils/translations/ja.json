@@ -3604,6 +3604,7 @@
                 "upload_not_finished": "アップロードが完了していません。このビデオにはまだファイルがないため、追加できません。",
                 "cancel_upload": "アップロードのキャンセル",
                 "upload_cancelled": "ユーザーによってアップロードがキャンセルされました",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, other {# 個のファイルをアップロードできます}}",
                 "max_files_and_size": "(それぞれ最大 {size})",
                 "google_drive_choose": "Googleドライブから選択",
