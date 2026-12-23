@@ -2709,7 +2709,7 @@
                 "upload_not_finished": "Upload ikke fuldført. Denne video har ingen fil endnu, så den kan ikke tilføjes.",
                 "cancel_upload": "Annuller upload",
                 "upload_cancelled": "Upload annulleret af brugeren",
-                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
+                "upload_cancelled_attached": "Upload annulleret, men videoen forbliver vedhæftet lektionen",
                 "max_files": "{count, plural, one {Du kan uploade # fil} other {Du kan uploade # filer}}",
                 "max_files_and_size": "(op til {size} hver)",
                 "google_drive_choose": "Vælg fra Google Drev",

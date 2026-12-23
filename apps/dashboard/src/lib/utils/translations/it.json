@@ -3450,7 +3450,7 @@
                 "upload_not_finished": "Caricamento non completato. Questo video non ha ancora un file, quindi non può essere aggiunto.",
                 "cancel_upload": "Annulla caricamento",
                 "upload_cancelled": "Caricamento annullato dall'utente",
-                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
+                "upload_cancelled_attached": "Caricamento annullato, ma il video rimane allegato alla lezione",
                 "max_files": "{count, plural, one {Puoi caricare # file} other {Puoi caricare # file}}",
                 "max_files_and_size": "(fino a {size} ogni)",
                 "google_drive_choose": "Scegli da Google Drive",

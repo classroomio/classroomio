@@ -2709,7 +2709,7 @@
                 "upload_not_finished": "Téléversement inachevé. Cette vidéo n'a pas encore de fichier et ne peut donc pas être ajoutée.",
                 "cancel_upload": "Annuler le téléchargement",
                 "upload_cancelled": "Téléchargement annulé par l'utilisateur",
-                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
+                "upload_cancelled_attached": "Téléchargement annulé, mais la vidéo reste attachée à la leçon",
                 "max_files": "{count, plural, one {Vous pouvez téléverser # fichier} other {Vous pouvez téléverser # fichiers}}",
                 "max_files_and_size": "(jusqu'à {size} chacun)",
                 "google_drive_choose": "Choisissez parmi Google Drive",

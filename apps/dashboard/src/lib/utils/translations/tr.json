@@ -3448,7 +3448,7 @@
                 "upload_not_finished": "Yükleme tamamlanmadı. Bu videonun henüz dosyası yok, bu yüzden eklenemez.",
                 "cancel_upload": "Yüklemeyi iptal et",
                 "upload_cancelled": "Yükleme kullanıcı tarafından iptal edildi",
-                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
+                "upload_cancelled_attached": "Yükleme iptal edildi, ancak video derse ekli olarak kalmaya devam ediyor",
                 "max_files": "{count, plural, one {En fazla # dosya yükleyebilirsiniz} other {En fazla # dosya yükleyebilirsiniz}}",
                 "max_files_and_size": "(her biri en fazla {size})",
                 "google_drive_choose": "Google Drive'dan seçin",
