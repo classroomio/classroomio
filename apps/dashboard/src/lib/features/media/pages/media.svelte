@@ -63,6 +63,7 @@
   let selecting = $state(false);
   let selectedIds = new SvelteSet<string>();
   let scormMeta = $state<Record<string, { moduleCount: number | null; ready: boolean }>>({});
+  let scormMetaRequestIds: Record<string, number> = {};
   let coursesDialogOpen = $state(false);
   let coursesDialogPackages = $state<DialogPackage[]>([]);
 
@@ -85,12 +86,21 @@
   }
 
   async function loadScormMeta(requestId: number, scopedAssets: OrganizationAsset[]) {
-    const packages = scopedAssets.filter((asset) => asset.kind === 'scorm' && !scormMeta[asset.id]);
+    const packages = scopedAssets.filter(
+      (asset) => asset.kind === 'scorm' && scormMetaRequestIds[asset.id] !== requestId
+    );
 
     await Promise.all(
       packages.map(async (asset) => {
+        scormMetaRequestIds[asset.id] = requestId;
+
         const details = await packageApi.get(asset.id);
-        if (!details || requestId !== assetsRequestId) return;
+        if (requestId !== assetsRequestId) return;
+
+        if (!details) {
+          delete scormMetaRequestIds[asset.id];
+          return;
+        }
 
         const moduleCount = details.units.filter((unit) => unit.unitType === 'sco').length;
         scormMeta = {
@@ -189,11 +199,7 @@
         if (pageNumber >= (pagination?.totalPages ?? 1)) break;
       }
 
-      if (requestId === assetsRequestId) {
-        selectedIds.clear();
-        scormMeta = {};
-        await loadScormMeta(requestId, mediaApi.assets);
-      }
+      if (requestId === assetsRequestId) selectedIds.clear();
     } finally {
       if (requestId === assetsRequestId) isRefreshing = false;
     }

@@ -23,7 +23,8 @@
     lessonId?: string;
     /** Accepts one link only, for a block that holds one video. */
     single?: boolean;
-    onAdded: () => void;
+    /** Called once the videos are saved. `isFormOpen` is false when the form was closed during the save. */
+    onAdded: (isFormOpen: boolean) => void;
   }
 
   let { provider, lessonId = '', single = false, onAdded }: Props = $props();
@@ -61,6 +62,7 @@
   let isSubmitting = $state(false);
   let renamingLink = $state<string | null>(null);
   let renameDraft = $state('');
+  let isFormOpen = true;
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
   const details = $derived(PROVIDER_DETAILS[provider]);
@@ -74,7 +76,10 @@
     )
   );
 
-  onDestroy(() => clearTimeout(previewTimer));
+  onDestroy(() => {
+    isFormOpen = false;
+    clearTimeout(previewTimer);
+  });
 
   async function fetchMetadata(link: string) {
     if (provider === 'youtube') return mediaApi.getYouTubeMetadata(link);
@@ -179,7 +184,7 @@
 
       if (addedCount > 0) {
         resetForm();
-        onAdded();
+        onAdded(isFormOpen);
       }
     } catch (error) {
       errorMessage = error instanceof Error ? error.message : $t('media_manager.upload.errors.generic');

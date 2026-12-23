@@ -27,7 +27,9 @@
     if (!open) onClose();
   }
 
-  function handleLinkAdded() {
+  function handleLinkAdded(isFormOpen: boolean) {
+    if (!isFormOpen) return;
+
     $lessonVideoUpload.isModalOpen = false;
     onClose();
   }

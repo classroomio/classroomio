@@ -33,7 +33,7 @@ export async function uploadMediaFile(
   }
 
   if (kind === 'image') {
-    await uploadImage(file);
+    await uploadImage(file, options.signal);
     return;
   }
 
@@ -147,6 +147,7 @@ async function uploadScormPackage(file: File, options: MediaFileTransferOptions)
   options.signal.throwIfAborted();
 
   const jobId = await packageApi.process(created.asset.id, created.version.id);
+  options.signal.throwIfAborted();
   if (!jobId) throw new Error(t.get('course.navItem.lessons.activities.package.errors.generic'));
 
   options.onProcessing();

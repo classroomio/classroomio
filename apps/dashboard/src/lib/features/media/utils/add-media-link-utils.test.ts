@@ -21,6 +21,16 @@ describe('parseMediaLinks', () => {
     expect(parseMediaLinks('example.com/video\nnot a link', 'embed')).toEqual(['https://example.com/video']);
   });
 
+  it('reads an iframe snippet that spans several lines as one link', () => {
+    const snippet = '<iframe\n  src="https://example.com/video"\r\n  title="Intro, part 1"\n></iframe>';
+
+    expect(parseMediaLinks(snippet, 'embed')).toEqual(['https://example.com/video']);
+    expect(parseMediaLinks(`${snippet}\nexample.com/other`, 'embed')).toEqual([
+      'https://example.com/video',
+      'https://example.com/other'
+    ]);
+  });
+
   it('returns nothing for empty input', () => {
     expect(parseMediaLinks('  \n ', 'embed')).toEqual([]);
   });

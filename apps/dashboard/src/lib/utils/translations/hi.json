@@ -4904,11 +4904,11 @@
           "rename_label": "वीडियो शीर्षक",
           "rename_save": "सहेजें",
           "youtube": {
-            "subtitle": "YouTube · Share → Copy link",
+            "subtitle": "YouTube · शेयर करें → लिंक कॉपी करें",
             "label": "YouTube लिंक",
             "help": "YouTube वीडियो कैसे जोड़ें",
-            "step_1": "YouTube पर वीडियो खोलें और Share चुनें।",
-            "step_2": "वीडियो लिंक कॉपी करने के लिए Copy चुनें।",
+            "step_1": "YouTube पर वीडियो खोलें और “शेयर करें” चुनें।",
+            "step_2": "वीडियो लिंक कॉपी करने के लिए “कॉपी करें” चुनें।",
             "step_3": "इसे नीचे पेस्ट करें। और लिंक नई पंक्तियों में जोड़ें।",
             "label_single": "YouTube लिंक"
           },

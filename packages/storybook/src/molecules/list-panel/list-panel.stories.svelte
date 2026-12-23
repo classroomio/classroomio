@@ -104,7 +104,7 @@
   {#snippet template()}
     <div class="w-[720px] max-w-full">
       <ListPanel items={mediaItems} bind:value={unmatchedValue} listLabel="Media types" panel={samplePanel} />
-      <p class="ui:text-muted-foreground mt-3 text-sm">Bound value stays: {unmatchedValue}</p>
+      <p class="ui:text-muted-foreground mt-3 text-sm">Bound value: {unmatchedValue}</p>
     </div>
   {/snippet}
 </Story>

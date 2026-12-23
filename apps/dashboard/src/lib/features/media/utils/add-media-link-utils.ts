@@ -1,6 +1,14 @@
-import { extractUniqueLinks, normalizeHttpUrl, toCanonicalVimeoUrl, toCanonicalYoutubeUrl } from '@cio/utils';
+import {
+  extractIframeSrcOrUrl,
+  extractUniqueLinks,
+  normalizeHttpUrl,
+  toCanonicalVimeoUrl,
+  toCanonicalYoutubeUrl
+} from '@cio/utils';
 
 import type { AddMediaLinkProvider } from './types';
+
+const IFRAME_SNIPPET = /<iframe[^>]*>(?:[\s\S]*?<\/iframe>)?/gi;
 
 function toHttpLink(link: string): string | null {
   const normalizedLink = normalizeHttpUrl(link);
@@ -22,10 +30,15 @@ const LINK_PARSERS: Record<AddMediaLinkProvider, (link: string) => string | null
 
 /**
  * The valid, de-duplicated links in what the user typed for a provider, one per line or comma.
+ * An iframe embed snippet counts as one link, even when it spans several lines.
  * YouTube and Vimeo links come back in their canonical form; any other link is normalized.
  */
 export function parseMediaLinks(rawInput: string, provider: AddMediaLinkProvider): string[] {
-  const commaSeparatedInput = rawInput.replace(/\r?\n/g, ',');
+  const rawInputWithIframeLinks = rawInput.replace(
+    IFRAME_SNIPPET,
+    (snippet) => `\n${extractIframeSrcOrUrl(snippet)}\n`
+  );
+  const commaSeparatedInput = rawInputWithIframeLinks.replace(/\r?\n/g, ',');
 
   return extractUniqueLinks(commaSeparatedInput, LINK_PARSERS[provider]);
 }

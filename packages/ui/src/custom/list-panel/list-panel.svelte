@@ -21,6 +21,10 @@
   function selectItem(nextValue: string) {
     value = nextValue;
   }
+
+  function handleItemKeydown(event: KeyboardEvent, itemValue: string) {
+    if (event.key === 'Enter' || event.key === ' ') selectItem(itemValue);
+  }
 </script>
 
 <TabsPrimitive.Root
@@ -39,6 +43,8 @@
         <TabsPrimitive.Trigger
           value={item.value}
           data-slot="list-panel-item"
+          onclick={() => selectItem(item.value)}
+          onkeydown={(event) => handleItemKeydown(event, item.value)}
           class="ui:group ui:text-foreground ui:hover:bg-muted/60 ui:data-[state=active]:bg-muted ui:focus-visible:ring-ring/50 ui:flex ui:w-full ui:cursor-pointer ui:items-center ui:gap-3 ui:rounded-lg ui:px-2 ui:py-1.5 ui:text-start ui:transition-colors ui:outline-none ui:focus-visible:ring-[3px]"
         >
           {#if item.icon}

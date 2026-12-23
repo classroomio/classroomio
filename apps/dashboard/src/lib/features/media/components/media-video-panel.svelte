@@ -24,7 +24,8 @@
     single?: boolean;
     /** Keeps the current tab while an upload runs. */
     locked?: boolean;
-    onLinkAdded: () => void;
+    /** `isFormOpen` is false when the link form was closed during the save. */
+    onLinkAdded: (isFormOpen: boolean) => void;
   }
 
   let {

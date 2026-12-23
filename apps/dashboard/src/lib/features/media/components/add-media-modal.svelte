@@ -40,10 +40,11 @@
     mediaUploadManager.closeDialog();
   }
 
-  function handleLinkAdded() {
+  function handleLinkAdded(isFormOpen: boolean) {
     snackbar.success('snackbar.media_manager.video_added');
     mediaUploadManager.recordAddedLink();
-    mediaUploadManager.closeDialog();
+
+    if (isFormOpen) mediaUploadManager.closeDialog();
   }
 </script>
 

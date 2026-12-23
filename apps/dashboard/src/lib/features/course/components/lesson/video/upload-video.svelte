@@ -370,18 +370,27 @@
 
     return processingLabel(job.stage, job.status);
   });
+  const processingEndedEarly = $derived.by(() => {
+    const status = processingJob?.status;
+
+    return status === 'failed' || status === 'canceled';
+  });
   const cardStatus = $derived.by<UploadFileCardStatus>(() => {
     if ($lessonVideoUpload.isUploading) return 'uploading';
     if (formRes?.status !== 200) return 'error';
     if (isProcessing) return 'processing';
+    if (processingEndedEarly) return 'error';
 
     return 'done';
   });
+  const isUploadFinished = $derived.by(
+    () => cardStatus === 'done' || (cardStatus === 'error' && formRes?.status === 200)
+  );
   const cardLabels: UploadFileCardLabels = $derived({
     queued: $t('media_manager.upload.status.queued'),
     processing: processingText ?? $t('media_manager.upload.status.processing'),
     completed: $t('media_manager.upload.status.completed'),
-    failed: $t('media_manager.upload.status.failed'),
+    failed: (isUploadFinished && processingText) || $t('media_manager.upload.status.failed'),
     retry: $t('media_manager.upload.status.retry'),
     remove: $t('media_manager.upload.status.remove'),
     uploading: (percent) =>
@@ -404,10 +413,10 @@
       size={fileBytes}
       status={cardStatus}
       progress={$lessonVideoUpload.uploadProgress}
-      errorMessage={formRes?.message ?? $t(`${ADD_VIDEO}.unsupported_format`)}
+      errorMessage={isUploadFinished ? null : (formRes?.message ?? $t(`${ADD_VIDEO}.unsupported_format`))}
       labels={cardLabels}
-      onRemove={cardStatus === 'uploading' ? cancelUpload : tryAgain}
-      onRetry={tryAgain}
+      onRemove={isUploadFinished ? undefined : cardStatus === 'uploading' ? cancelUpload : tryAgain}
+      onRetry={isUploadFinished ? undefined : tryAgain}
     />
   {:else}
     <div class={['flex flex-1 flex-col', isDisabled && 'pointer-events-none opacity-50']}>
@@ -430,7 +439,7 @@
     </div>
   {/if}
 
-  {#if cardStatus === 'done' && showCard}
+  {#if isUploadFinished && showCard}
     <div class="mt-auto flex justify-end">
       <Button testId="lesson-video-upload-done" onclick={() => ($lessonVideoUpload.isModalOpen = false)}>
         {$t('course.navItem.lessons.materials.button_done')}

@@ -1,8 +1,15 @@
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { t } from '$lib/utils/functions/translations';
-import type { OrganizationAsset } from './types';
+import type { AssetStorageSummary, OrganizationAsset } from './types';
 
 type LessonVideoType = 'upload' | 'youtube' | 'vimeo' | 'generic' | 'google_drive';
+
+/** Uploaded bytes in a storage summary, without SCORM packages: the summary sizes them differently from the plan's storage limit. */
+export function getInternalBytesWithoutScorm(
+  summary: Pick<AssetStorageSummary, 'internalBytes' | 'bytesByKind'>
+): number {
+  return summary.internalBytes - (summary.bytesByKind.scorm ?? 0);
+}
 
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || Number.isNaN(bytes) || bytes < 0) {
