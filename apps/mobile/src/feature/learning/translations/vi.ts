@@ -35,7 +35,6 @@ export const vi: TranslatedMessages<typeof en> = {
   overdueSince: 'Quá hạn từ {date}',
   noDueDate: 'Không có hạn',
   submittedOn: 'Đã nộp {date}',
-  score: '{score}/{max} điểm',
   assignmentsEmptyTitle: 'Không có bài tập',
   assignmentsEmptyDescription: 'Bài tập trong các khóa học được liệt kê ở đây kèm hạn nộp.',
   assignmentsLoadError: 'Không tải được bài tập',

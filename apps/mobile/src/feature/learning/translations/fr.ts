@@ -35,7 +35,6 @@ export const fr: TranslatedMessages<typeof en> = {
   overdueSince: 'En retard depuis le {date}',
   noDueDate: 'Pas d’échéance',
   submittedOn: 'Rendu le {date}',
-  score: '{score} points sur {max}',
   assignmentsEmptyTitle: 'Aucun devoir',
   assignmentsEmptyDescription: 'Les exercices de vos cours sont listés ici avec leurs échéances.',
   assignmentsLoadError: 'Les devoirs ne se sont pas chargés',

@@ -35,7 +35,6 @@ export const da: TranslatedMessages<typeof en> = {
   overdueSince: 'Overskredet siden {date}',
   noDueDate: 'Ingen frist',
   submittedOn: 'Afleveret {date}',
-  score: '{score} af {max} point',
   assignmentsEmptyTitle: 'Ingen opgaver',
   assignmentsEmptyDescription: 'Opgaver i dine kurser vises her med deres frister.',
   assignmentsLoadError: 'Opgaverne blev ikke indlæst',

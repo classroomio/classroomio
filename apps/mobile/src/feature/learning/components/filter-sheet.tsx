@@ -103,7 +103,6 @@ function FilterSheetBody({ value, onChange }: Omit<FilterSheetProps, 'ref'>) {
               <ChipGroupItem value="all">{t('all')}</ChipGroupItem>
               <ChipGroupItem value="todo">{t('statusTodo')}</ChipGroupItem>
               <ChipGroupItem value="submitted">{t('statusSubmitted')}</ChipGroupItem>
-              <ChipGroupItem value="graded">{t('statusGraded')}</ChipGroupItem>
             </ChipGroup>
           </FilterGroup>
         ) : null}

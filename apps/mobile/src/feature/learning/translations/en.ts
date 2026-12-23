@@ -31,7 +31,6 @@ export const en = {
   overdueSince: 'Overdue since {date}',
   noDueDate: 'No due date',
   submittedOn: 'Submitted {date}',
-  score: '{score} of {max} points',
   assignmentsEmptyTitle: 'No assignments',
   assignmentsEmptyDescription: 'Exercises in your courses are listed here with their due dates.',
   assignmentsLoadError: 'Assignments did not load',

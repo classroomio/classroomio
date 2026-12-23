@@ -20,7 +20,7 @@ export type HistoryCourse = HistoryResponse['data'][number];
 
 export type StatusFilter = 'all' | 'not-started' | 'in-progress' | 'completed';
 
-export type AssignmentFilter = 'all' | 'todo' | 'submitted' | 'graded';
+export type AssignmentFilter = 'all' | 'todo' | 'submitted';
 
 export type LevelFilter = 'all' | 'beginner' | 'intermediate' | 'advanced';
 

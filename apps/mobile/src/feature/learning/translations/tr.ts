@@ -35,7 +35,6 @@ export const tr: TranslatedMessages<typeof en> = {
   overdueSince: '{date} tarihinden beri gecikmiş',
   noDueDate: 'Son tarih yok',
   submittedOn: '{date} tarihinde gönderildi',
-  score: '{max} puandan {score}',
   assignmentsEmptyTitle: 'Ödev yok',
   assignmentsEmptyDescription: 'Kurslarınızdaki alıştırmalar son tarihleriyle burada listelenir.',
   assignmentsLoadError: 'Ödevler yüklenmedi',

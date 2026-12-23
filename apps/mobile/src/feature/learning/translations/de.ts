@@ -35,7 +35,6 @@ export const de: TranslatedMessages<typeof en> = {
   overdueSince: 'Überfällig seit {date}',
   noDueDate: 'Kein Fälligkeitsdatum',
   submittedOn: 'Eingereicht am {date}',
-  score: '{score} von {max} Punkten',
   assignmentsEmptyTitle: 'Keine Aufgaben',
   assignmentsEmptyDescription: 'Übungen aus Ihren Kursen werden hier mit ihren Fristen aufgeführt.',
   assignmentsLoadError: 'Die Aufgaben wurden nicht geladen',

@@ -40,7 +40,6 @@ export const ru: TranslatedMessages<typeof en> = {
   overdueSince: 'Просрочено с {date}',
   noDueDate: 'Без срока',
   submittedOn: 'Отправлено {date}',
-  score: '{score} из {max} баллов',
   assignmentsEmptyTitle: 'Заданий нет',
   assignmentsEmptyDescription: 'Здесь перечислены задания из ваших курсов и их сроки.',
   assignmentsLoadError: 'Задания не загрузились',

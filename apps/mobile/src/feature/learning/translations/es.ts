@@ -35,7 +35,6 @@ export const es: TranslatedMessages<typeof en> = {
   overdueSince: 'Vencida desde el {date}',
   noDueDate: 'Sin fecha límite',
   submittedOn: 'Entregado el {date}',
-  score: '{score} de {max} puntos',
   assignmentsEmptyTitle: 'No hay tareas',
   assignmentsEmptyDescription: 'Los ejercicios de tus cursos aparecen aquí con sus fechas límite.',
   assignmentsLoadError: 'Las tareas no se cargaron',

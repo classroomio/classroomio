@@ -40,7 +40,6 @@ export const pl: TranslatedMessages<typeof en> = {
   overdueSince: 'Po terminie od {date}',
   noDueDate: 'Bez terminu',
   submittedOn: 'Przesłano {date}',
-  score: '{score} z {max} pkt',
   assignmentsEmptyTitle: 'Brak zadań',
   assignmentsEmptyDescription: 'Tu są ćwiczenia z Twoich kursów wraz z terminami.',
   assignmentsLoadError: 'Nie wczytano zadań',

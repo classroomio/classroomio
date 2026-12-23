@@ -35,7 +35,6 @@ export const hi: TranslatedMessages<typeof en> = {
   overdueSince: '{date} से बकाया',
   noDueDate: 'कोई अंतिम तिथि नहीं',
   submittedOn: '{date} को सबमिट किया',
-  score: '{max} में से {score} अंक',
   assignmentsEmptyTitle: 'कोई असाइनमेंट नहीं',
   assignmentsEmptyDescription: 'आपके कोर्स के अभ्यास उनकी अंतिम तिथि के साथ यहां दिखते हैं।',
   assignmentsLoadError: 'असाइनमेंट लोड नहीं हुए',

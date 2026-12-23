@@ -25,6 +25,7 @@ import {
   EmptyTitle
 } from '@/feature/common/components/empty';
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/feature/common/components/item';
+import { ItemGroupRow } from '@/feature/common/components/item-group-row';
 import { PagedCarousel } from '@/feature/common/components/paged-carousel';
 import { PullRefreshControl } from '@/feature/common/components/pull-refresh-control';
 import { ScreenSection, ScreenSectionHeader } from '@/feature/common/components/screen';
@@ -114,13 +115,13 @@ function assignmentMatches(assignment: Assignment, filter: AssignmentFilter | un
   if (!filter || filter === 'all') return true;
   if (filter === 'todo') return assignment.status === 'upcoming';
 
-  return assignment.status === filter;
+  return assignment.status !== 'upcoming';
 }
 
 type AssignmentListItem =
   | { kind: 'header'; key: string; title: string }
   | { kind: 'caught-up'; key: string }
-  | { kind: 'row'; key: string; assignment: Assignment };
+  | { kind: 'row'; key: string; assignment: Assignment; index: number; count: number };
 
 function assignmentItems(
   assignments: Assignment[],
@@ -134,9 +135,13 @@ function assignmentItems(
 
   if (upcoming.length > 0 || showCaughtUp) items.push({ kind: 'header', key: 'header-upcoming', title: upcomingTitle });
   if (upcoming.length === 0 && showCaughtUp) items.push({ kind: 'caught-up', key: 'caught-up' });
-  for (const assignment of upcoming) items.push({ kind: 'row', key: assignment.exerciseId, assignment });
+  upcoming.forEach((assignment, index) =>
+    items.push({ kind: 'row', key: assignment.exerciseId, assignment, index, count: upcoming.length })
+  );
   if (done.length > 0) items.push({ kind: 'header', key: 'header-done', title: doneTitle });
-  for (const assignment of done) items.push({ kind: 'row', key: assignment.exerciseId, assignment });
+  done.forEach((assignment, index) =>
+    items.push({ kind: 'row', key: assignment.exerciseId, assignment, index, count: done.length })
+  );
 
   return items;
 }
@@ -434,10 +439,7 @@ export default function MyLearningScreen() {
   }
 
   if (tab === 'assignments') {
-    const showCaughtUp =
-      assignments.isSuccess &&
-      assignmentFilters.assignment !== 'submitted' &&
-      assignmentFilters.assignment !== 'graded';
+    const showCaughtUp = assignments.isSuccess && assignmentFilters.assignment !== 'submitted';
     const items = assignmentItems(visibleAssignments, t('upcomingAssignments'), t('submittedAndGraded'), showCaughtUp);
 
     return (
@@ -450,9 +452,9 @@ export default function MyLearningScreen() {
           getItemType={(item) => item.kind}
           renderItem={({ item }) =>
             item.kind === 'header' ? (
-              <Text variant="subheading" accessibilityRole="header" style={styles.sectionHeader}>
-                {item.title}
-              </Text>
+              <View style={styles.sectionHeader}>
+                <ScreenSectionHeader title={item.title} />
+              </View>
             ) : item.kind === 'caught-up' ? (
               <Empty>
                 <EmptyMedia icon={CheckCircleIcon} />
@@ -460,7 +462,9 @@ export default function MyLearningScreen() {
                 <EmptyDescription>{t('caughtUpDescription')}</EmptyDescription>
               </Empty>
             ) : (
-              <AssignmentRow assignment={item.assignment} />
+              <ItemGroupRow index={item.index} count={item.count}>
+                <AssignmentRow assignment={item.assignment} />
+              </ItemGroupRow>
             )
           }
           ListHeaderComponent={
@@ -583,5 +587,5 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: GUTTER, paddingTop: SPACING.xs, paddingBottom: SPACING.xxxl + 56 },
   stack: { gap: SPACING.lg },
   pathItem: { paddingBottom: SPACING.lg },
-  sectionHeader: { paddingTop: SPACING.md, paddingBottom: SPACING.xs, paddingHorizontal: SPACING.md }
+  sectionHeader: { paddingTop: SPACING.lg, paddingBottom: SPACING.sm }
 });
