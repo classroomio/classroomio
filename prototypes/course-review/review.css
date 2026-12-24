@@ -1,0 +1,610 @@
+/*
+ * review.css — the Course Review page.
+ * Tokens and component recipes come from app-theme.css, the course shell from shell.css, and the
+ * lesson editor, highlight, toast and dialog styles from comments.css (copied from collaborative-comments).
+ * Colour is reserved for the status badge and the diff. Everything else is neutral.
+ */
+
+.proto-bar .grow {
+  flex: 1;
+}
+
+.pg {
+  position: relative;
+}
+
+.row-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rv-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+
+/* ------------------------------------------------------------- popovers */
+
+.pop-host {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 85;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+
+.menu-start {
+  right: auto;
+  left: 0;
+}
+
+.menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--accent);
+}
+
+.menu-item svg {
+  color: var(--muted-foreground);
+}
+
+.menu-gap {
+  display: inline-block;
+  width: 14px;
+}
+
+.rv-pop,
+.sel-pop {
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 340px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+
+.rv-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.sel-pop {
+  position: absolute;
+}
+
+.pop-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pop-desc {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.pop-options {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -6px;
+}
+
+.rv-pop .fo,
+.sel-pop .fo {
+  padding: 6px;
+}
+
+.fo:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.fo:disabled:hover {
+  background: none;
+}
+
+.fo-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.rv-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px;
+}
+
+.rv-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rv-radio:hover {
+  background: var(--accent);
+}
+
+.rv-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1px solid var(--input);
+  border-radius: 50%;
+  box-shadow: var(--shadow-2xs);
+}
+
+.rv-radio[aria-checked='true'] .rv-dot {
+  border-color: var(--primary);
+  background: radial-gradient(circle, var(--primary) 0 4px, transparent 4.5px);
+}
+
+.rv-radio-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rv-radio-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* ---------------------------------------------------------------- page */
+
+.rv-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 32px 96px;
+}
+
+.rv-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rv-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-title-row h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.rv-next {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.rv-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.rv-tabs {
+  margin: 24px 0 20px;
+}
+
+.rv-tab-count {
+  margin-left: 6px;
+  color: var(--muted-foreground);
+}
+
+.rv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 48px;
+  align-items: start;
+}
+
+/* ------------------------------------------------------------ timeline */
+
+.rv-timeline {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-timeline::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 11.5px;
+  width: 1px;
+  background: var(--border);
+}
+
+.rv-event {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.rv-event > .avatar {
+  z-index: 1;
+  box-shadow: 0 0 0 4px var(--background);
+}
+
+.rv-event-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.rv-line b {
+  font-weight: 600;
+}
+
+.rv-line .link-btn {
+  font-size: 14px;
+}
+
+.rv-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.rv-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.rv-card.is-resolved .rv-body {
+  color: var(--muted-foreground);
+}
+
+.rv-lesson {
+  display: block;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rv-lesson:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.rv-quote {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rv-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rv-thread-toggle {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rv-thread-toggle:hover {
+  color: var(--foreground);
+}
+
+.rv-reply {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rv-reply-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-meta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.rv-meta span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.rv-reply p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rv-thread-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rv-compose {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.rv-compose-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------- changes */
+
+.rv-changes-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.rv-changes-bar .btn svg {
+  color: var(--muted-foreground);
+}
+
+.rv-range-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rv-range-count {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.rv-diff {
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.rv-diff-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.rv-diff-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rv-diff-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.rv-diff-body p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.rv-diff-body p:last-child {
+  margin-bottom: 0;
+}
+
+.rv-diff-body ins {
+  background: color-mix(in oklch, oklch(0.7 0.17 150) 24%, transparent);
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.rv-diff-body del {
+  background: color-mix(in oklch, oklch(0.62 0.2 25) 20%, transparent);
+  border-radius: 2px;
+}
+
+.rv-diff-body .rv-unchanged {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* ----------------------------------------------------------- reviewers */
+
+.rv-aside-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.rv-people {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-people li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rv-person {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-person-status {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.rv-none {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* --------------------------------------------------------------- empty */
+
+.rv-empty {
+  max-width: 440px;
+  margin: 96px auto 0;
+  text-align: center;
+}
+
+.rv-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 16px;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.rv-empty h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.rv-empty p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.rv-empty-action {
+  display: inline-block;
+  text-align: left;
+}
+
+.rv-empty-action .rv-pop {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rv-empty-line {
+  margin: 0;
+  padding: 24px 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* -------------------------------------------------------------- narrow */
+
+@media (max-width: 900px) {
+  .rv-page {
+    padding: 20px 16px 80px;
+  }
+
+  .rv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .rv-aside {
+    order: -1;
+  }
+
+  .rv-pop {
+    width: min(340px, calc(100vw - 32px));
+  }
+}
