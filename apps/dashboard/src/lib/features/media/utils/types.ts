@@ -86,9 +86,26 @@ export type RegenerateAssetThumbnailSuccess = Extract<RegenerateAssetThumbnailRe
 export type AssetKindFilter = 'all' | 'video' | 'document' | 'html' | 'image' | 'audio' | 'scorm' | 'other';
 export type AssetStatusFilter = 'all' | 'active' | 'archived';
 
-export type MediaUploadKind = 'video' | 'document';
+export type MediaUploadKind = 'video' | 'document' | 'image' | 'scorm';
 
-export type MediaUploadStatus = 'queued' | 'uploading' | 'done' | 'error';
+export type MediaUploadTypedKind = Exclude<MediaUploadKind, 'scorm'>;
+
+export type AddMediaVideoTab = 'upload' | 'youtube' | 'vimeo' | 'embed' | 'library' | 'google_drive';
+
+export type AddMediaLinkProvider = Extract<AddMediaVideoTab, 'youtube' | 'vimeo' | 'embed'>;
+
+export interface AddMediaLinkPreview {
+  status: 'loading' | 'found' | 'missing';
+  title: string;
+  thumbnailUrl: string | null;
+}
+
+export interface MediaUploadSummary {
+  key: string;
+  values: Record<string, number>;
+}
+
+export type MediaUploadStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'error';
 
 export type MediaUploadItem = {
   id: string;
@@ -114,6 +131,8 @@ export type MediaUploadSizeLimits = Record<MediaUploadKind, number>;
 export type MediaFileTransferOptions = {
   signal: AbortSignal;
   onProgress: (percent: number) => void;
+  /** Called once the bytes are sent, when the server still has to prepare the file. */
+  onProcessing: () => void;
 };
 
 export type ThumbnailJob = MediaJobEnvelope['job'];

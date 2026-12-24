@@ -2939,7 +2939,6 @@
                 "previous": "Imagen anterior",
                 "next": "Siguiente imagen"
               },
-              "library_tab": "Biblioteca",
               "library_empty": "Aún no hay imágenes en tu biblioteca.",
               "library_search": "Buscar imágenes"
             },
@@ -4812,14 +4811,8 @@
     },
     "upload": {
       "files": "Subir archivos",
-      "add_video_link": "Añadir un enlace de video",
-      "more_options": "Más opciones de subida",
       "dialog_title": "Subir archivos",
-      "drag_drop": "Arrastra y suelta archivos aquí, o haz clic para buscar",
-      "limits": "Videos y documentos. Hasta {count} archivos a la vez, {size} cada uno.",
-      "limits_by_kind": "Hasta {count} archivos a la vez. Videos de hasta {videoSize}, documentos de hasta {documentSize}.",
       "add_more": "Añadir más archivos",
-      "minimize": "Minimizar",
       "maximize": "Abrir la ventana de subida",
       "expand": "Mostrar archivos",
       "collapse": "Ocultar archivos",
@@ -4829,6 +4822,7 @@
       "upgrade": "Mejora tu plan para subir archivos a tu biblioteca de medios",
       "status": {
         "queued": "En espera",
+        "processing": "Procesando",
         "completed": "Completado",
         "failed": "Falló",
         "retry": "Reintentar",
@@ -4837,17 +4831,142 @@
         "size_progress": "{uploaded} de {total}"
       },
       "summary": {
-        "uploading": "{done} de {total} archivos subidos",
-        "completed": "{count} subidas completadas",
-        "failed": "{count} de {total} subidas fallaron"
+        "uploading": "{done} de {total, plural, one {# archivo subido} other {# archivos subidos}}",
+        "completed": "{count, plural, one {# subida completada} other {# subidas completadas}}",
+        "failed": "Subidas con error: {count} de {total}"
       },
       "errors": {
-        "unsupported_type": "{name} no es un video o documento compatible.",
+        "unsupported_video": "{name} no es un video compatible.",
+        "unsupported_document": "{name} no es un documento compatible.",
+        "unsupported_image": "{name} no es una imagen compatible.",
+        "unsupported_scorm": "{name} no es un archivo ZIP.",
         "too_large": "{name} supera los {size}.",
         "too_many": "Puedes subir hasta {count} archivos a la vez.",
         "generic": "La subida falló"
       },
-      "switch_organization_confirm": "Cambiar de organización cancela las subidas en curso. ¿Cambiar de todos modos?"
+      "switch_organization_confirm": "Cambiar de organización cancela las subidas en curso. ¿Cambiar de todos modos?",
+      "add_media": {
+        "title": "Añadir contenido multimedia",
+        "description": "Elige el tipo de contenido que quieres añadir a tu biblioteca.",
+        "types_label": "Tipos de contenido",
+        "video": {
+          "label": "Video",
+          "description": "Sube desde tu computadora o enlaza desde YouTube, Vimeo u otro sitio"
+        },
+        "document": {
+          "label": "Documento",
+          "description": "PDF, Word, Excel, CSV, notebook o Python · sube un archivo"
+        },
+        "image": {
+          "label": "Imagen",
+          "description": "Portadas de cursos, imágenes de lecciones y diagramas · sube un archivo"
+        },
+        "scorm": {
+          "label": "Paquete SCORM",
+          "description": "Un curso SCORM 1.2 o 2004 exportado como ZIP · sube un archivo"
+        },
+        "tabs": {
+          "upload": "Subir",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Insertar enlace",
+          "library": "Biblioteca",
+          "google_drive": "Google Drive"
+        },
+        "storage": {
+          "label": "Almacenamiento interno",
+          "used": "{size} usados",
+          "limit": "{percent} % / {limit}"
+        },
+        "drop": {
+          "video": "Arrastra y suelta videos aquí, o haz clic para buscar",
+          "document": "Arrastra y suelta documentos aquí, o haz clic para buscar",
+          "image": "Arrastra y suelta imágenes aquí, o haz clic para buscar",
+          "scorm": "Arrastra y suelta paquetes SCORM aquí, o haz clic para buscar"
+        },
+        "drop_limits": "{formats} · hasta {count} archivos, {size} cada uno",
+        "help": {
+          "upload": "Cómo funcionan las subidas de video"
+        },
+        "notes": {
+          "video": "Las subidas empiezan en cuanto eliges los archivos. Los videos subidos se preparan para streaming, y las lecciones pueden registrar cuánto vio cada estudiante. Los videos enlazados no pueden registrar el tiempo de visualización.",
+          "document": "Después de subirlo, añade cualquier documento a una lección con el bloque Documento.",
+          "image": "Las subidas empiezan en cuanto eliges los archivos.",
+          "scorm": "Cada paquete se revisa después de subirlo, de uno en uno. Cuando esté listo, puedes crear un curso con él en la página Medios."
+        },
+        "links": {
+          "add": "Añadir video",
+          "preview": "Vista previa",
+          "found": "Video encontrado",
+          "missing": "No encontramos este video. Revisa el enlace.",
+          "fetched": "{host} · título y miniatura obtenidos automáticamente",
+          "rename": "Cambiar nombre",
+          "rename_label": "Título del video",
+          "rename_save": "Guardar",
+          "youtube": {
+            "subtitle": "YouTube · Compartir → Copiar enlace",
+            "label": "Enlaces de YouTube",
+            "help": "Cómo añadir videos de YouTube",
+            "step_1": "Abre el video en YouTube y selecciona Compartir.",
+            "step_2": "Selecciona Copiar para copiar el enlace del video.",
+            "step_3": "Pégalo abajo. Añade más enlaces en líneas nuevas.",
+            "label_single": "Enlace de YouTube"
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · copia el enlace del video",
+            "label": "Enlaces de Vimeo",
+            "help": "Cómo añadir videos de Vimeo",
+            "step_1": "Abre el video en Vimeo y copia su enlace.",
+            "step_2": "Pégalo abajo. Añade más enlaces en líneas nuevas.",
+            "copy_domain": "Copiar {host}",
+            "privacy_help": "Cómo configurarlo",
+            "label_single": "Enlace de Vimeo"
+          },
+          "embed": {
+            "subtitle": "Cualquier sitio que ofrezca un enlace de video o código para insertar",
+            "label": "Enlaces de video",
+            "help": "Cómo añadir enlaces de video",
+            "step_1": "Copia el enlace o el código para insertar del video desde el sitio donde está alojado.",
+            "step_2": "Pégalo abajo. Añade más enlaces en líneas nuevas.",
+            "label_single": "Enlace del video"
+          },
+          "paste_one": "Pega el enlace abajo."
+        },
+        "sources": {
+          "library": {
+            "video": "Elige videos que ya están en tu biblioteca de medios",
+            "document": "Elige documentos que ya están en tu biblioteca de medios",
+            "scorm": "Elige un paquete que ya está en tu biblioteca de medios"
+          },
+          "google_drive": "Elige un video de tu Google Drive"
+        }
+      },
+      "image_modal": {
+        "title": "Añadir imagen",
+        "tabs": {
+          "library": "Biblioteca",
+          "unsplash": "Unsplash",
+          "link": "Enlace"
+        },
+        "subtitles": {
+          "upload": "Sube una imagen JPG, PNG o WEBP desde tu computadora",
+          "library": "Elige una imagen de tu biblioteca multimedia",
+          "unsplash": "Busca fotos gratis en Unsplash",
+          "link": "Pega el enlace de una imagen en la web"
+        },
+        "drop": "Arrastra y suelta una imagen aquí, o haz clic para buscar",
+        "accepted": "JPG, PNG o WEBP",
+        "uploading": "Subiendo…",
+        "upload_failed": "La imagen no se subió. Inténtalo de nuevo.",
+        "unsupported": "{type} no es una imagen compatible.",
+        "search_placeholder": "Busca fotos en Unsplash",
+        "search_label": "Buscar",
+        "search_prompt": "Busca fotos en Unsplash",
+        "search_failed": "No pudimos cargar fotos de Unsplash. Inténtalo de nuevo.",
+        "photo_by": "Por",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Insertar"
+      }
     },
     "storage": {
       "total_bytes": "Almacenamiento total",

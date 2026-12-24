@@ -19,12 +19,17 @@
   const triggerState = useFileDropZoneTrigger();
 </script>
 
-<label bind:this={ref} class={cn('ui:group/file-drop-zone-trigger', className)} {...triggerState.props} {...rest}>
+<label
+  bind:this={ref}
+  class={cn('ui:group/file-drop-zone-trigger ui:flex ui:flex-col', className)}
+  {...triggerState.props}
+  {...rest}
+>
   {#if children}
     {@render children()}
   {:else}
     <HoverableItem
-      class="ui:hover:bg-accent/25 ui:flex ui:h-48 ui:flex-col ui:place-items-center ui:justify-center ui:gap-2 ui:rounded-lg ui:border ui:border-dashed ui:p-6 ui:transition-all ui:group-aria-disabled/file-drop-zone-trigger:opacity-50 ui:hover:cursor-pointer ui:group-aria-disabled/file-drop-zone-trigger:hover:cursor-not-allowed"
+      class="ui:hover:bg-accent/25 ui:flex ui:min-h-48 ui:flex-1 ui:flex-col ui:place-items-center ui:justify-center ui:gap-2 ui:rounded-lg ui:border ui:border-dashed ui:p-6 ui:transition-all ui:group-aria-disabled/file-drop-zone-trigger:opacity-50 ui:hover:cursor-pointer ui:group-aria-disabled/file-drop-zone-trigger:hover:cursor-not-allowed"
     >
       {#snippet children(isHovered)}
         <div class="ui:flex ui:flex-col ui:place-items-center ui:justify-center ui:gap-2">

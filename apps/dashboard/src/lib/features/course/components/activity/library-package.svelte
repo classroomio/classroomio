@@ -91,7 +91,7 @@
   });
 </script>
 
-<div class="min-w-0 space-y-3">
+<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
   <div class="flex items-end gap-3">
     <InputField
       label={`${$t('course.navItem.lessons.activities.package.library_search')} (${totalCount})`}
@@ -127,7 +127,7 @@
     </p>
   {:else}
     <div
-      class="max-h-[360px] space-y-2 overflow-x-hidden overflow-y-auto transition-opacity"
+      class="min-h-0 flex-1 space-y-2 overflow-x-hidden overflow-y-auto transition-opacity"
       class:opacity-60={isLoading}
     >
       {#each visibleAssets as asset (asset.id)}
@@ -164,7 +164,7 @@
   {/if}
 
   {#if totalPages > 1}
-    <div class="flex items-center justify-end gap-2">
+    <div class="mt-auto flex items-center justify-end gap-2">
       <Button variant="outline" size="sm" disabled={isLoading || page <= 1} onclick={() => loadLibrary(page - 1)}>
         {$t('media_manager.pagination.previous')}
       </Button>

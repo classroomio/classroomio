@@ -10,22 +10,20 @@
   import XIcon from '@lucide/svelte/icons/x';
 
   import { mediaUploadManager } from '$features/media/api';
+  import { getMediaUploadSummary } from '$features/media/utils';
   import { t } from '$lib/utils/functions/translations';
 
   import MediaUploadList from './media-upload-list.svelte';
 
-  const total = $derived(mediaUploadManager.items.length);
-  const title = $derived.by(() => {
-    if (mediaUploadManager.isUploading) {
-      return $t('media_manager.upload.summary.uploading', { done: mediaUploadManager.doneCount, total });
-    }
-
-    if (mediaUploadManager.failedCount > 0) {
-      return $t('media_manager.upload.summary.failed', { count: mediaUploadManager.failedCount, total });
-    }
-
-    return $t('media_manager.upload.summary.completed', { count: total });
-  });
+  const summary = $derived(
+    getMediaUploadSummary({
+      isUploading: mediaUploadManager.isUploading,
+      doneCount: mediaUploadManager.doneCount,
+      failedCount: mediaUploadManager.failedCount,
+      total: mediaUploadManager.items.length
+    })
+  );
+  const title = $derived($t(summary.key, summary.values));
   const toggleLabel = $derived(
     mediaUploadManager.isTrayExpanded ? $t('media_manager.upload.collapse') : $t('media_manager.upload.expand')
   );

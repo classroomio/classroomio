@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Progress } from '@cio/ui/base/progress';
   import { UpgradeBanner } from '$features/ui';
   import { lessonVideoUpload, cancelVideoUpload } from '$features/course/components/lesson/store';
   import { lessonApi } from '$features/course/api';
@@ -16,6 +15,8 @@
   import { Button } from '@cio/ui/base/button';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
   import { displaySize } from '@cio/ui/custom/file-drop-zone';
+  import { UploadFileCard } from '@cio/ui/custom/upload-file-card';
+  import type { UploadFileCardLabels, UploadFileCardStatus } from '@cio/ui/custom/upload-file-card';
   import type { FileRejectedReason } from '@cio/ui/custom/file-drop-zone';
   import { mediaApi } from '$features/media/api';
   import { JobPoller, jobsApi, processingLabel, type MediaJobEnvelope } from '$features/jobs';
@@ -30,7 +31,7 @@
 
   let { lessonId: _lessonId = '' }: Props = $props();
 
-  let fileSize: number | undefined = $state();
+  let fileBytes = $state(0);
   let hlsProgress: HlsEncodeProgress | null = $state(null);
   let hlsAbortController: AbortController | null = null;
   let hlsReservedAssetId: string | null = $state(null);
@@ -53,6 +54,7 @@
   let fileName = $state('');
   let processingJob: MediaJobEnvelope['job'] | null = $state(null);
   let activePoller: JobPoller<MediaJobEnvelope> | null = null;
+  let processingPollId = 0;
 
   const isDisabled = $derived($lessonVideoUpload.isUploading || !$canUploadLessonMedia);
 
@@ -62,15 +64,22 @@
   const videoUploader = new VideoUploader();
   const mediaUploader = new MediaUploader();
 
-  function startProcessingPoll(assetId: string) {
+  /** Stops following the current video's processing. Replies still on their way are ignored. */
+  function stopProcessingPoll() {
+    processingPollId += 1;
     activePoller?.stop();
     activePoller = null;
     processingJob = null;
+  }
+
+  function startProcessingPoll(assetId: string) {
+    stopProcessingPoll();
+    const pollId = processingPollId;
 
     void (async () => {
       const runs = await jobsApi.getMediaJobsForAsset(assetId);
       const latest = runs?.[0];
-      if (!latest) return;
+      if (!latest || pollId !== processingPollId) return;
 
       processingJob = latest.job;
       if (latest.job.status === 'completed' || latest.job.status === 'failed' || latest.job.status === 'canceled') {
@@ -80,20 +89,21 @@
       activePoller = new JobPoller<MediaJobEnvelope>({
         fetch: () => jobsApi.getMediaJob(latest.job.id),
         onUpdate: (envelope) => {
-          processingJob = envelope.job;
+          if (pollId === processingPollId) processingJob = envelope.job;
         }
       });
       activePoller.start();
     })();
   }
 
-  onDestroy(() => {
-    activePoller?.stop();
-  });
+  onDestroy(stopProcessingPoll);
 
   async function handleUpload(files: File[]) {
     const videoFile = files[0];
     if (!videoFile) return;
+
+    fileName = videoFile.name;
+    fileBytes = videoFile.size;
 
     if (!$canUploadLessonMedia) {
       formRes = {
@@ -123,8 +133,6 @@
     }
 
     videoUploader.initUpload();
-    fileSize = videoFile.size / (1024 * 1024);
-    fileName = videoFile.name;
 
     if (hlsEnabled) {
       hlsAbortController = new AbortController();
@@ -310,7 +318,10 @@
     }
   }
 
-  function onFileRejected({ reason }: { reason: FileRejectedReason }) {
+  function onFileRejected({ reason, file }: { reason: FileRejectedReason; file: File }) {
+    fileName = file.name;
+    fileBytes = file.size;
+
     if (reason === 'File type not allowed') {
       formRes = {
         type: 'UNSUPPORTED_FORMAT',
@@ -330,7 +341,9 @@
   }
 
   function tryAgain() {
+    stopProcessingPoll();
     formRes = null;
+    hlsProgress = null;
     isLoaded = false;
     $lessonVideoUpload.isUploading = false;
     $lessonVideoUpload.uploadProgress = 0;
@@ -353,39 +366,67 @@
     $lessonVideoUpload.uploadProgress = 0;
   }
 
-  let helperText = $derived.by(() => {
-    const hp = hlsProgress;
-    if (!hp) return $lessonVideoUpload.uploadProgress + '%  of ' + Math.round(fileSize || 0) + 'MB';
+  const isProcessing = $derived.by(() => {
+    const status = processingJob?.status;
 
-    const stageLabel = t.get(`hls_upload.stage.${hp.stage}`);
-    return `${stageLabel} ${hp.percent}%`;
+    return status !== undefined && status !== 'completed' && status !== 'failed' && status !== 'canceled';
   });
+  const processingText = $derived.by(() => {
+    const job = processingJob;
+    if (!job) return null;
+
+    return processingLabel(job.stage, job.status);
+  });
+  const processingEndedEarly = $derived.by(() => {
+    const status = processingJob?.status;
+
+    return status === 'failed' || status === 'canceled';
+  });
+  const cardStatus = $derived.by<UploadFileCardStatus>(() => {
+    if ($lessonVideoUpload.isUploading) return 'uploading';
+    if (formRes?.status !== 200) return 'error';
+    if (isProcessing) return 'processing';
+    if (processingEndedEarly) return 'error';
+
+    return 'done';
+  });
+  const isUploadFinished = $derived.by(
+    () => cardStatus === 'done' || (cardStatus === 'error' && formRes?.status === 200)
+  );
+  const cardLabels: UploadFileCardLabels = $derived({
+    queued: $t('media_manager.upload.status.queued'),
+    processing: processingText ?? $t('media_manager.upload.status.processing'),
+    completed: $t('media_manager.upload.status.completed'),
+    failed: (isUploadFinished && processingText) || $t('media_manager.upload.status.failed'),
+    retry: $t('media_manager.upload.status.retry'),
+    remove: $t('media_manager.upload.status.remove'),
+    uploading: (percent) =>
+      hlsProgress
+        ? `${$t(`hls_upload.stage.${hlsProgress.stage}`)} ${percent}%`
+        : $t('media_manager.upload.status.uploading_progress', { percent }),
+    transferred: (uploaded, total) => $t('media_manager.upload.status.size_progress', { uploaded, total })
+  });
+  const showCard = $derived($lessonVideoUpload.isUploading || isLoaded);
 </script>
 
-<UpgradeBanner className="mb-3" onClick={() => ($lessonVideoUpload.isModalOpen = false)}>
-  {$t(`${ADD_VIDEO}.upgrade`)}
-</UpgradeBanner>
+<div class="flex min-h-0 flex-1 flex-col gap-4">
+  <UpgradeBanner onClick={() => ($lessonVideoUpload.isModalOpen = false)}>
+    {$t(`${ADD_VIDEO}.upgrade`)}
+  </UpgradeBanner>
 
-{#if !isLoaded}
-  {#if $lessonVideoUpload.isUploading}
-    <div
-      class="border-primary-300 flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed py-4"
-    >
-      <div class="flex w-full max-w-[500px] flex-col items-center gap-5 px-6 text-center">
-        <p>
-          {$t(`${ADD_VIDEO}.uploading`)}
-        </p>
-        <Progress class="w-full" value={$lessonVideoUpload.uploadProgress} max={100} />
-        <p class="text-sm">{helperText}</p>
-        <div class="mt-3 flex justify-center">
-          <Button variant="outline" onclick={cancelUpload}>
-            {$t(`${ADD_VIDEO}.cancel_upload`)}
-          </Button>
-        </div>
-      </div>
-    </div>
+  {#if showCard}
+    <UploadFileCard
+      name={fileName}
+      size={fileBytes}
+      status={cardStatus}
+      progress={$lessonVideoUpload.uploadProgress}
+      errorMessage={isUploadFinished ? null : (formRes?.message ?? $t(`${ADD_VIDEO}.unsupported_format`))}
+      labels={cardLabels}
+      onRemove={isUploadFinished ? undefined : cardStatus === 'uploading' ? cancelUpload : tryAgain}
+      onRetry={isUploadFinished ? undefined : tryAgain}
+    />
   {:else}
-    <div class="h-full w-full {isDisabled ? 'pointer-events-none opacity-50' : ''}">
+    <div class={['flex flex-1 flex-col', isDisabled && 'pointer-events-none opacity-50']}>
       <FileDropZone.Root
         accept="video/*"
         maxFiles={1}
@@ -395,6 +436,7 @@
         {onFileRejected}
       >
         <FileDropZone.Trigger
+          class="flex-1"
           label={$t(`${ADD_VIDEO}.select_file`)}
           formatMaxFiles={(count) => $t(`${ADD_VIDEO}.max_files`, { count })}
           formatMaxFilesAndSize={(size) => $t(`${ADD_VIDEO}.max_files_and_size`, { size })}
@@ -403,73 +445,12 @@
       </FileDropZone.Root>
     </div>
   {/if}
-{:else if formRes?.type === 'FILE_TOO_LARGE'}
-  <div class="flex h-full w-full flex-col items-center justify-center rounded-xl">
-    <img src="/video-upload-error.svg" alt="upload error" />
-    <span class="pt-3 pb-2">
-      <h3 class="text-center text-base font-normal dark:text-white">
-        {$t(`${ADD_VIDEO}.oops`)}
-      </h3>
-      <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {$t(`${ADD_VIDEO}.big_file`)}<br />
-        {$t(`${ADD_VIDEO}.maximum_size`, { size: displaySize(maxVideoSize) })}
-      </p>
-    </span>
-    <Button onclick={tryAgain}>
-      {$t(`${ADD_VIDEO}.button`)}
-    </Button>
-  </div>
-{:else if formRes?.status !== 200}
-  <div class="flex h-full w-full flex-col items-center justify-center rounded-xl">
-    <img src="/video-upload-error.svg" alt="upload error" />
-    <span class="pt-3 pb-2">
-      <h3 class="text-center text-base font-normal dark:text-white">
-        {$t(`${ADD_VIDEO}.oops`)}
-      </h3>
-      <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
-          {formRes.message}
-        {:else}
-          {$t(`${ADD_VIDEO}.unsupported_format`)}<br />
-          {$t(`${ADD_VIDEO}.format`)}
-        {/if}
-      </p>
-    </span>
-    <Button onclick={tryAgain}>
-      {$t(`${ADD_VIDEO}.try_again`)}
-    </Button>
-  </div>
-{:else}
-  <div class=" w-full rounded-md border px-8 py-3">
-    <div class="flex flex-col items-center gap-8">
-      <div class="flex flex-col items-center gap-2">
-        {#if formRes.thumbnailUrl}
-          <img
-            src={formRes.thumbnailUrl}
-            alt={fileName}
-            class="border-primary-300 h-auto w-[200px] rounded-md border object-cover"
-          />
-        {:else}
-          <video class="border-primary-300 w-[200px] rounded-md border">
-            <source src={formRes.url} type="video/mp4" />
-            <track kind="captions" />
-            <p>{$t('generic.loading')}</p>
-          </video>
-        {/if}
-        <p class="max-w-50 truncate text-center text-sm" title={fileName}>{fileName}</p>
-        {#if processingJob}
-          {@const label = processingLabel(processingJob.stage, processingJob.status)}
-          {#if label}
-            <p class="ui:text-muted-foreground text-xs">{label}</p>
-            {#if processingJob.status !== 'completed' && processingJob.status !== 'failed' && processingJob.status !== 'canceled'}
-              <Progress class="w-[200px]" value={processingJob.progressPercent ?? 0} max={100} />
-            {/if}
-          {/if}
-        {/if}
-      </div>
-      <Button onclick={() => ($lessonVideoUpload.isModalOpen = false)}>
+
+  {#if isUploadFinished && showCard}
+    <div class="mt-auto flex justify-end">
+      <Button testId="lesson-video-upload-done" onclick={() => ($lessonVideoUpload.isModalOpen = false)}>
         {$t('course.navItem.lessons.materials.button_done')}
       </Button>
     </div>
-  </div>
-{/if}
+  {/if}
+</div>

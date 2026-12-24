@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { HTMLContent, Editor } from '@tiptap/core';
   import type { Transaction } from '@tiptap/pm/state';
-  import type { UnsplashPhoto } from './types';
+  import type { ImageUploadModalLabels, UnsplashPhoto } from './types';
   import type { Snippet } from 'svelte';
   import { EdraEditor, EdraToolBar, EdraBubbleMenu, EdraDragHandleExtended } from './ui';
   import { slide } from 'svelte/transition';
@@ -35,6 +35,7 @@
     onEditorDestroy?: () => void;
     onImageUpload?: (file: File) => Promise<string>;
     onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
+    imageUploadLabels?: ImageUploadModalLabels;
     showDragHandle?: boolean;
     /** Enables a large editor sheet, opened by setting `expanded`; both editors stay in sync. */
     expandable?: boolean;
@@ -59,6 +60,7 @@
     onEditorReady,
     onImageUpload,
     onSearchUnsplash,
+    imageUploadLabels,
     showDragHandle = true,
     expandable = false,
     expanded = $bindable(false),
@@ -198,6 +200,7 @@
         {placeholder}
         {onImageUpload}
         {onSearchUnsplash}
+        {imageUploadLabels}
       />
     </div>
   </div>

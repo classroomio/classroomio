@@ -2939,7 +2939,6 @@
                 "previous": "Forrige billede",
                 "next": "Næste billede"
               },
-              "library_tab": "Bibliotek",
               "library_empty": "Ingen billeder i dit bibliotek endnu.",
               "library_search": "Søg efter billeder"
             },
@@ -4812,14 +4811,8 @@
     },
     "upload": {
       "files": "Upload filer",
-      "add_video_link": "Tilføj et videolink",
-      "more_options": "Flere uploadmuligheder",
       "dialog_title": "Upload filer",
-      "drag_drop": "Træk og slip filer her, eller klik for at gennemse",
-      "limits": "Videoer og dokumenter. Op til {count} filer ad gangen, {size} hver.",
-      "limits_by_kind": "Op til {count} filer ad gangen. Videoer op til {videoSize}, dokumenter op til {documentSize}.",
       "add_more": "Tilføj flere filer",
-      "minimize": "Minimer",
       "maximize": "Åbn uploadvinduet",
       "expand": "Vis filer",
       "collapse": "Skjul filer",
@@ -4829,6 +4822,7 @@
       "upgrade": "Opgrader for at uploade filer til dit mediebibliotek",
       "status": {
         "queued": "Venter",
+        "processing": "Behandler",
         "completed": "Fuldført",
         "failed": "Mislykkedes",
         "retry": "Prøv igen",
@@ -4837,17 +4831,142 @@
         "size_progress": "{uploaded} af {total}"
       },
       "summary": {
-        "uploading": "{done} af {total} filer uploadet",
-        "completed": "{count} uploads fuldført",
-        "failed": "{count} af {total} uploads mislykkedes"
+        "uploading": "{done} af {total, plural, one {# fil} other {# filer}} uploadet",
+        "completed": "{count, plural, one {# upload fuldført} other {# uploads fuldført}}",
+        "failed": "{count} af {total, plural, one {# upload} other {# uploads}} mislykkedes"
       },
       "errors": {
-        "unsupported_type": "{name} er ikke en understøttet video eller et understøttet dokument.",
+        "unsupported_video": "{name} er ikke en understøttet video.",
+        "unsupported_document": "{name} er ikke et understøttet dokument.",
+        "unsupported_image": "{name} er ikke et understøttet billede.",
+        "unsupported_scorm": "{name} er ikke en ZIP-fil.",
         "too_large": "{name} er større end {size}.",
         "too_many": "Du kan uploade op til {count} filer ad gangen.",
         "generic": "Upload mislykkedes"
       },
-      "switch_organization_confirm": "Skift af organisation annullerer igangværende uploads. Skift alligevel?"
+      "switch_organization_confirm": "Skift af organisation annullerer igangværende uploads. Skift alligevel?",
+      "add_media": {
+        "title": "Tilføj medier",
+        "description": "Vælg en type medie, du vil tilføje til dit bibliotek.",
+        "types_label": "Medietyper",
+        "video": {
+          "label": "Video",
+          "description": "Upload fra din computer, eller link fra YouTube, Vimeo eller et andet websted"
+        },
+        "document": {
+          "label": "Dokument",
+          "description": "PDF, Word, Excel, CSV, notebook eller Python · upload en fil"
+        },
+        "image": {
+          "label": "Billede",
+          "description": "Kursusforsider, lektionsbilleder og diagrammer · upload en fil"
+        },
+        "scorm": {
+          "label": "SCORM-pakke",
+          "description": "Et SCORM 1.2- eller 2004-kursus eksporteret som ZIP · upload en fil"
+        },
+        "tabs": {
+          "upload": "Upload",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Integrer link",
+          "library": "Bibliotek",
+          "google_drive": "Google Drive"
+        },
+        "storage": {
+          "label": "Intern opbevaring",
+          "used": "{size} brugt",
+          "limit": "{percent}% / {limit}"
+        },
+        "drop": {
+          "video": "Træk og slip videoer her, eller klik for at gennemse",
+          "document": "Træk og slip dokumenter her, eller klik for at gennemse",
+          "image": "Træk og slip billeder her, eller klik for at gennemse",
+          "scorm": "Træk og slip SCORM-pakker her, eller klik for at gennemse"
+        },
+        "drop_limits": "{formats} · op til {count} filer, {size} hver",
+        "help": {
+          "upload": "Sådan fungerer videouploads"
+        },
+        "notes": {
+          "video": "Uploads starter, så snart du vælger filer. Uploadede videoer klargøres til streaming, og lektioner kan følge, hvor meget hver studerende har set. Linkede videoer kan ikke følge visningstid.",
+          "document": "Efter upload kan du tilføje et dokument til en lektion med Dokument-blokken.",
+          "image": "Uploads starter, så snart du vælger filer.",
+          "scorm": "Hver pakke kontrolleres efter upload, én ad gangen. Når den er klar, kan du oprette et kursus ud fra den på Medier-siden."
+        },
+        "links": {
+          "add": "Tilføj video",
+          "preview": "Forhåndsvisning",
+          "found": "Video fundet",
+          "missing": "Vi kunne ikke finde denne video. Tjek linket.",
+          "fetched": "{host} · titel og miniature hentet for dig",
+          "rename": "Omdøb",
+          "rename_label": "Videotitel",
+          "rename_save": "Gem",
+          "youtube": {
+            "subtitle": "YouTube · Del → Kopiér link",
+            "label": "YouTube-links",
+            "help": "Sådan tilføjer du YouTube-videoer",
+            "step_1": "Åbn videoen på YouTube, og vælg Del.",
+            "step_2": "Vælg Kopiér for at kopiere videolinket.",
+            "step_3": "Indsæt det nedenfor. Tilføj flere links på nye linjer.",
+            "label_single": "YouTube-link"
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · kopiér videoens link",
+            "label": "Vimeo-links",
+            "help": "Sådan tilføjer du Vimeo-videoer",
+            "step_1": "Åbn videoen på Vimeo, og kopiér dens link.",
+            "step_2": "Indsæt det nedenfor. Tilføj flere links på nye linjer.",
+            "copy_domain": "Kopiér {host}",
+            "privacy_help": "Sådan sætter du det op",
+            "label_single": "Vimeo-link"
+          },
+          "embed": {
+            "subtitle": "Ethvert websted, der giver dig et videolink eller en integreringskode",
+            "label": "Videolinks",
+            "help": "Sådan tilføjer du videolinks",
+            "step_1": "Kopiér videoens link eller integreringskode fra det websted, der hoster den.",
+            "step_2": "Indsæt det nedenfor. Tilføj flere links på nye linjer.",
+            "label_single": "Videolink"
+          },
+          "paste_one": "Indsæt linket nedenfor."
+        },
+        "sources": {
+          "library": {
+            "video": "Vælg videoer, der allerede er i dit mediebibliotek",
+            "document": "Vælg dokumenter, der allerede er i dit mediebibliotek",
+            "scorm": "Vælg en pakke, der allerede er i dit mediebibliotek"
+          },
+          "google_drive": "Vælg en video fra dit Google Drev"
+        }
+      },
+      "image_modal": {
+        "title": "Tilføj billede",
+        "tabs": {
+          "library": "Bibliotek",
+          "unsplash": "Unsplash",
+          "link": "Link"
+        },
+        "subtitles": {
+          "upload": "Upload et JPG-, PNG- eller WEBP-billede fra din computer",
+          "library": "Vælg et billede fra dit mediebibliotek",
+          "unsplash": "Søg i gratis fotos på Unsplash",
+          "link": "Indsæt et link til et billede på nettet"
+        },
+        "drop": "Træk og slip et billede her, eller klik for at gennemse",
+        "accepted": "JPG, PNG eller WEBP",
+        "uploading": "Uploader…",
+        "upload_failed": "Billedet blev ikke uploadet. Prøv igen.",
+        "unsupported": "{type} er ikke et understøttet billede.",
+        "search_placeholder": "Søg i fotos på Unsplash",
+        "search_label": "Søg",
+        "search_prompt": "Søg efter fotos på Unsplash",
+        "search_failed": "Vi kunne ikke hente fotos fra Unsplash. Prøv igen.",
+        "photo_by": "Af",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Indsæt"
+      }
     },
     "storage": {
       "total_bytes": "Samlet opbevaring",

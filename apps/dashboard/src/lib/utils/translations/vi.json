@@ -2939,7 +2939,6 @@
                 "previous": "Hình ảnh trước đó",
                 "next": "Hình ảnh tiếp theo"
               },
-              "library_tab": "Thư viện",
               "library_empty": "Thư viện của bạn chưa có hình ảnh nào.",
               "library_search": "Tìm kiếm hình ảnh"
             },
@@ -4812,14 +4811,8 @@
     },
     "upload": {
       "files": "Tải tệp lên",
-      "add_video_link": "Thêm liên kết video",
-      "more_options": "Tùy chọn tải lên khác",
       "dialog_title": "Tải tệp lên",
-      "drag_drop": "Kéo và thả tệp vào đây, hoặc nhấp để chọn",
-      "limits": "Video và tài liệu. Tối đa {count} tệp mỗi lần, mỗi tệp {size}.",
-      "limits_by_kind": "Tối đa {count} tệp mỗi lần. Video tối đa {videoSize}, tài liệu tối đa {documentSize}.",
       "add_more": "Thêm tệp",
-      "minimize": "Thu nhỏ",
       "maximize": "Mở cửa sổ tải lên",
       "expand": "Hiện tệp",
       "collapse": "Ẩn tệp",
@@ -4829,6 +4822,7 @@
       "upgrade": "Nâng cấp để tải tệp lên thư viện phương tiện của bạn",
       "status": {
         "queued": "Đang chờ",
+        "processing": "Đang xử lý",
         "completed": "Hoàn tất",
         "failed": "Thất bại",
         "retry": "Thử lại",
@@ -4842,12 +4836,137 @@
         "failed": "{count} trên {total} lượt tải lên thất bại"
       },
       "errors": {
-        "unsupported_type": "{name} không phải là video hoặc tài liệu được hỗ trợ.",
+        "unsupported_video": "{name} không phải là video được hỗ trợ.",
+        "unsupported_document": "{name} không phải là tài liệu được hỗ trợ.",
+        "unsupported_image": "{name} không phải là hình ảnh được hỗ trợ.",
+        "unsupported_scorm": "{name} không phải là tệp ZIP.",
         "too_large": "{name} lớn hơn {size}.",
         "too_many": "Bạn có thể tải lên tối đa {count} tệp mỗi lần.",
         "generic": "Tải lên thất bại"
       },
-      "switch_organization_confirm": "Chuyển tổ chức sẽ hủy các tệp đang tải lên. Vẫn chuyển?"
+      "switch_organization_confirm": "Chuyển tổ chức sẽ hủy các tệp đang tải lên. Vẫn chuyển?",
+      "add_media": {
+        "title": "Thêm phương tiện",
+        "description": "Chọn loại phương tiện muốn thêm vào thư viện của bạn.",
+        "types_label": "Loại phương tiện",
+        "video": {
+          "label": "Video",
+          "description": "Tải lên từ máy tính, hoặc thêm liên kết từ YouTube, Vimeo hay trang khác"
+        },
+        "document": {
+          "label": "Tài liệu",
+          "description": "PDF, Word, Excel, CSV, notebook hoặc Python · tải tệp lên"
+        },
+        "image": {
+          "label": "Hình ảnh",
+          "description": "Ảnh bìa khóa học, hình ảnh bài học và sơ đồ · tải tệp lên"
+        },
+        "scorm": {
+          "label": "Gói SCORM",
+          "description": "Khóa học SCORM 1.2 hoặc 2004 được xuất dưới dạng ZIP · tải tệp lên"
+        },
+        "tabs": {
+          "upload": "Tải lên",
+          "youtube": "YouTube",
+          "vimeo": "Vimeo",
+          "embed": "Nhúng liên kết",
+          "library": "Thư viện",
+          "google_drive": "Google Drive"
+        },
+        "storage": {
+          "label": "Bộ nhớ trong",
+          "used": "Đã dùng {size}",
+          "limit": "{percent}% / {limit}"
+        },
+        "drop": {
+          "video": "Kéo và thả video vào đây, hoặc nhấp để duyệt",
+          "document": "Kéo và thả tài liệu vào đây, hoặc nhấp để duyệt",
+          "image": "Kéo và thả hình ảnh vào đây, hoặc nhấp để duyệt",
+          "scorm": "Kéo và thả gói SCORM vào đây, hoặc nhấp để duyệt"
+        },
+        "drop_limits": "{formats} · tối đa {count} tệp, mỗi tệp {size}",
+        "help": {
+          "upload": "Cách tải video lên"
+        },
+        "notes": {
+          "video": "Việc tải lên bắt đầu ngay khi bạn chọn tệp. Video tải lên được chuẩn bị để phát trực tuyến, và bài học có thể theo dõi mỗi học viên đã xem bao nhiêu. Video liên kết không theo dõi được thời gian xem.",
+          "document": "Sau khi tải lên, thêm bất kỳ tài liệu nào vào bài học bằng khối Tài liệu.",
+          "image": "Tải lên bắt đầu ngay khi bạn chọn tệp.",
+          "scorm": "Mỗi gói được kiểm tra sau khi tải lên, lần lượt từng gói. Khi đã sẵn sàng, bạn có thể tạo khóa học từ gói đó trên trang Phương tiện."
+        },
+        "links": {
+          "add": "Thêm video",
+          "preview": "Xem trước",
+          "found": "Đã tìm thấy video",
+          "missing": "Không tìm thấy video này. Hãy kiểm tra liên kết.",
+          "fetched": "{host} · đã tự động lấy tiêu đề và ảnh thu nhỏ",
+          "rename": "Đổi tên",
+          "rename_label": "Tiêu đề video",
+          "rename_save": "Lưu",
+          "youtube": {
+            "subtitle": "YouTube · Chia sẻ → Sao chép liên kết",
+            "label": "Liên kết YouTube",
+            "help": "Cách thêm video YouTube",
+            "step_1": "Mở video trên YouTube và chọn Chia sẻ.",
+            "step_2": "Chọn Sao chép để sao chép liên kết video.",
+            "step_3": "Dán vào bên dưới. Thêm liên kết khác trên dòng mới.",
+            "label_single": "Liên kết YouTube"
+          },
+          "vimeo": {
+            "subtitle": "Vimeo · sao chép liên kết của video",
+            "label": "Liên kết Vimeo",
+            "help": "Cách thêm video Vimeo",
+            "step_1": "Mở video trên Vimeo và sao chép liên kết của nó.",
+            "step_2": "Dán vào bên dưới. Thêm liên kết khác trên dòng mới.",
+            "copy_domain": "Sao chép {host}",
+            "privacy_help": "Cách thiết lập",
+            "label_single": "Liên kết Vimeo"
+          },
+          "embed": {
+            "subtitle": "Bất kỳ trang nào cung cấp liên kết video hoặc mã nhúng",
+            "label": "Liên kết video",
+            "help": "Cách thêm liên kết video",
+            "step_1": "Sao chép liên kết hoặc mã nhúng của video từ trang lưu trữ video đó.",
+            "step_2": "Dán vào bên dưới. Thêm liên kết khác trên dòng mới.",
+            "label_single": "Liên kết video"
+          },
+          "paste_one": "Dán liên kết vào bên dưới."
+        },
+        "sources": {
+          "library": {
+            "video": "Chọn video đã có trong thư viện phương tiện",
+            "document": "Chọn tài liệu đã có trong thư viện phương tiện",
+            "scorm": "Chọn gói đã có trong thư viện phương tiện"
+          },
+          "google_drive": "Chọn video từ Google Drive của bạn"
+        }
+      },
+      "image_modal": {
+        "title": "Thêm hình ảnh",
+        "tabs": {
+          "library": "Thư viện",
+          "unsplash": "Unsplash",
+          "link": "Liên kết"
+        },
+        "subtitles": {
+          "upload": "Tải lên hình ảnh JPG, PNG hoặc WEBP từ máy tính",
+          "library": "Chọn một hình ảnh từ thư viện phương tiện của bạn",
+          "unsplash": "Tìm ảnh miễn phí trên Unsplash",
+          "link": "Dán liên kết đến một hình ảnh trên web"
+        },
+        "drop": "Kéo và thả hình ảnh vào đây, hoặc nhấp để duyệt",
+        "accepted": "JPG, PNG hoặc WEBP",
+        "uploading": "Đang tải lên…",
+        "upload_failed": "Không tải được hình ảnh lên. Hãy thử lại.",
+        "unsupported": "{type} không phải là hình ảnh được hỗ trợ.",
+        "search_placeholder": "Tìm ảnh trên Unsplash",
+        "search_label": "Tìm",
+        "search_prompt": "Tìm ảnh trên Unsplash",
+        "search_failed": "Không tải được ảnh từ Unsplash. Hãy thử lại.",
+        "photo_by": "Bởi",
+        "link_placeholder": "https://example.com/image.png",
+        "insert": "Chèn"
+      }
     },
     "storage": {
       "total_bytes": "Tổng dung lượng lưu trữ",

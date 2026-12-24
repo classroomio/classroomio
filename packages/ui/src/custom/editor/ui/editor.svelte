@@ -53,6 +53,7 @@
     placeholder = '',
     onImageUpload,
     onSearchUnsplash,
+    imageUploadLabels,
     emailSafe = false
   }: EdraEditorProps = $props();
 
@@ -125,5 +126,11 @@
 ></div>
 
 {#if editor && !editor.isDestroyed}
-  <ImageUploadModal {editor} bind:open={isImageModalOpen} {onImageUpload} {onSearchUnsplash} />
+  <ImageUploadModal
+    {editor}
+    bind:open={isImageModalOpen}
+    {onImageUpload}
+    {onSearchUnsplash}
+    labels={imageUploadLabels}
+  />
 {/if}

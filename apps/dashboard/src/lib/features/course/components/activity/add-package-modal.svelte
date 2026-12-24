@@ -1,8 +1,8 @@
 <script lang="ts">
-  import * as Dialog from '@cio/ui/base/dialog';
-  import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
-  import HardDriveIcon from '@lucide/svelte/icons/hard-drive';
+  import * as Tabs from '@cio/ui/base/tabs';
+  import { MediaModal } from '@cio/ui/custom/media-modal';
   import LibraryIcon from '@lucide/svelte/icons/library';
+  import UploadIcon from '@lucide/svelte/icons/upload';
   import { t } from '$lib/utils/functions/translations';
   import PackageUpload from './package-upload.svelte';
   import LibraryPackage from './library-package.svelte';
@@ -43,6 +43,20 @@
   let currentTab = $state<'upload' | 'library'>('upload');
   let isBusy = $state(false);
 
+  const PACKAGE_KEY = 'course.navItem.lessons.activities.package';
+  const MODAL_TITLE_KEYS = {
+    attach: `${PACKAGE_KEY}.modal_title`,
+    upgrade: `${PACKAGE_KEY}.upload_new_version`,
+    swap: `${PACKAGE_KEY}.swap_package`
+  };
+
+  const modalTitle = $derived($t(MODAL_TITLE_KEYS[mode]));
+  const subtitleKey = $derived(
+    currentTab === 'library' && mode !== 'upgrade'
+      ? 'media_manager.upload.add_media.sources.library.scorm'
+      : 'media_manager.upload.add_media.scorm.description'
+  );
+
   function handleOpenChange(isOpen: boolean) {
     if (isBusy && !isOpen) return;
 
@@ -64,91 +78,53 @@
   }
 </script>
 
-<Dialog.Root bind:open onOpenChange={handleOpenChange}>
-  <Dialog.Content
-    class="flex max-h-[720px] max-w-2xl! flex-col overflow-hidden"
-    showCloseButton={!isBusy}
-    onEscapeKeydown={(e) => {
-      if (isBusy) e.preventDefault();
-    }}
-    onInteractOutside={(e) => {
-      if (isBusy) e.preventDefault();
-    }}
-    onCloseAutoFocus={(e) => {
-      if (isBusy) e.preventDefault();
-    }}
-  >
-    <Dialog.Header>
-      <Dialog.Title>
-        {#if mode === 'upgrade'}
-          {$t('course.navItem.lessons.activities.package.upload_new_version')}
-        {:else if mode === 'swap'}
-          {$t('course.navItem.lessons.activities.package.swap_package')}
-        {:else}
-          {$t('course.navItem.lessons.activities.package.modal_title')}
-        {/if}
-      </Dialog.Title>
-    </Dialog.Header>
-
+<MediaModal
+  {open}
+  title={modalTitle}
+  subtitle={$t(subtitleKey)}
+  locked={isBusy}
+  testId="add-package-modal"
+  onOpenChange={handleOpenChange}
+>
+  <div class="flex min-h-0 flex-1 flex-col gap-5">
     {#if mode === 'upgrade'}
-      <div class="mt-2 min-w-0">
-        <PackageUpload
-          {courseId}
-          {activityId}
-          {assetId}
-          {mode}
-          {inProgressCount}
-          {currentFingerprint}
-          {getFreshInProgressCount}
-          bind:isBusy
-          onAttached={handleAttached}
-          onReplaced={handleReplaced}
-          {onSwapRequest}
-          {onUpgradeRequest}
-        />
-      </div>
+      {@render packageUpload()}
     {:else}
-      <UnderlineTabs.Root bind:value={currentTab} class="min-w-0">
-        <UnderlineTabs.List>
-          <UnderlineTabs.Trigger
-            value="upload"
-            disabled={isBusy && currentTab !== 'upload'}
-            class="flex items-center gap-2"
-          >
-            <HardDriveIcon size={16} />
-            <span>{$t('course.navItem.lessons.activities.package.tabs.upload')}</span>
-          </UnderlineTabs.Trigger>
-          <UnderlineTabs.Trigger
-            value="library"
-            disabled={isBusy && currentTab !== 'library'}
-            class="flex items-center gap-2"
-          >
-            <LibraryIcon size={16} />
-            <span>{$t('course.navItem.lessons.activities.package.tabs.library')}</span>
-          </UnderlineTabs.Trigger>
-        </UnderlineTabs.List>
-
-        <UnderlineTabs.Content value="upload" class="mt-3">
-          <PackageUpload
-            {courseId}
-            {activityId}
-            {assetId}
-            {mode}
-            {inProgressCount}
-            {currentFingerprint}
-            {getFreshInProgressCount}
-            bind:isBusy
-            onAttached={handleAttached}
-            onReplaced={handleReplaced}
-            {onSwapRequest}
-            {onUpgradeRequest}
-          />
-        </UnderlineTabs.Content>
-
-        <UnderlineTabs.Content value="library" class="mt-3">
+      <Tabs.Root bind:value={currentTab} class="min-h-0 flex-1 gap-5">
+        <Tabs.List class="h-auto flex-wrap justify-start">
+          <Tabs.Trigger value="upload" disabled={isBusy && currentTab !== 'upload'} class="flex-none px-3 py-1.5">
+            <UploadIcon class="custom text-blue-600" />
+            {$t('course.navItem.lessons.activities.package.tabs.upload')}
+          </Tabs.Trigger>
+          <Tabs.Trigger value="library" disabled={isBusy && currentTab !== 'library'} class="flex-none px-3 py-1.5">
+            <LibraryIcon class="custom text-green-600" />
+            {$t('course.navItem.lessons.activities.package.tabs.library')}
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="upload" class="flex min-h-0 flex-col">
+          {@render packageUpload()}
+        </Tabs.Content>
+        <Tabs.Content value="library" class="flex min-h-0 flex-col">
           <LibraryPackage {courseId} {activityId} currentAssetId={assetId} onAttached={handleAttached} />
-        </UnderlineTabs.Content>
-      </UnderlineTabs.Root>
+        </Tabs.Content>
+      </Tabs.Root>
     {/if}
-  </Dialog.Content>
-</Dialog.Root>
+  </div>
+</MediaModal>
+
+{#snippet packageUpload()}
+  <PackageUpload
+    {courseId}
+    {activityId}
+    {assetId}
+    {mode}
+    {inProgressCount}
+    {currentFingerprint}
+    {getFreshInProgressCount}
+    bind:isBusy
+    onAttached={handleAttached}
+    onReplaced={handleReplaced}
+    {onSwapRequest}
+    {onUpgradeRequest}
+  />
+{/snippet}

@@ -258,6 +258,8 @@ export interface CreateExternalLessonVideoOptions {
   lessonId?: string;
   position: number;
   fallbackTitle?: string;
+  /** Replaces the title the provider returns, for a video the user renamed before adding it. */
+  title?: string;
 }
 
 /**
@@ -265,7 +267,7 @@ export interface CreateExternalLessonVideoOptions {
  * attaches it to the lesson target, and shapes the returned LessonVideo object.
  */
 export async function createExternalLessonVideo(options: CreateExternalLessonVideoOptions): Promise<LessonVideo> {
-  const { link, lessonId, position, fallbackTitle } = options;
+  const { link, lessonId, position, fallbackTitle, title } = options;
   const createdAt = new Date().toISOString();
   const isVimeo = options.type === 'vimeo' || isVimeoUrl(link);
   const isYoutube = options.type === 'youtube' || isYoutubeUrl(link);
@@ -299,6 +301,8 @@ export async function createExternalLessonVideo(options: CreateExternalLessonVid
       videoId = metadata.videoId;
     }
   }
+
+  if (title?.trim()) resolvedTitle = title.trim();
 
   const videoMetadata: VideoMetadata = {
     createdAt,
@@ -359,6 +363,8 @@ export interface AddExternalVideosToLessonOptions {
   type: 'youtube' | 'vimeo' | 'generic';
   lessonId?: string;
   fallbackTitle?: string;
+  /** Titles chosen by the user, keyed by link; a link without one keeps the provider's title. */
+  titles?: Record<string, string>;
 }
 
 /**
@@ -367,7 +373,7 @@ export interface AddExternalVideosToLessonOptions {
  * Returns the count of newly added videos.
  */
 export async function addExternalVideosToLesson(options: AddExternalVideosToLessonOptions): Promise<number> {
-  const { links, type, lessonId, fallbackTitle } = options;
+  const { links, type, lessonId, fallbackTitle, titles = {} } = options;
   if (links.length === 0 || (lessonId && !lessonApi.lesson)) {
     return 0;
   }
@@ -393,7 +399,8 @@ export async function addExternalVideosToLesson(options: AddExternalVideosToLess
         type,
         lessonId,
         position: existingCount + index,
-        fallbackTitle
+        fallbackTitle,
+        title: titles[link]
       })
     )
   );

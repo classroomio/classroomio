@@ -70,7 +70,7 @@
   });
 </script>
 
-<div class="min-w-0 space-y-3">
+<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
   <InputField
     label={$t(`${KEY}.library_search`)}
     value={search.draft}
@@ -96,7 +96,7 @@
     <p class="ui:text-muted-foreground text-sm">{$t(`${KEY}.library_empty`)}</p>
   {:else}
     <div
-      class="grid max-h-[360px] grid-cols-3 gap-3 overflow-x-hidden overflow-y-auto transition-opacity sm:grid-cols-4"
+      class="grid min-h-0 flex-1 grid-cols-3 content-start gap-3 overflow-x-hidden overflow-y-auto transition-opacity sm:grid-cols-4"
       class:opacity-60={isLoading}
     >
       {#each assets as asset (asset.id)}
@@ -121,7 +121,7 @@
   {/if}
 
   {#if totalPages > 1}
-    <div class="flex items-center justify-end gap-2">
+    <div class="mt-auto flex items-center justify-end gap-2">
       <Button variant="outline" size="sm" disabled={isLoading || page <= 1} onclick={() => loadLibrary(page - 1)}>
         {$t('media_manager.pagination.previous')}
       </Button>

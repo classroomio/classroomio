@@ -19,6 +19,7 @@
     MediaFilters,
     StorageCards
   } from '$features/media/components';
+  import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
   import type { AssetKindFilter, AssetStatusFilter, AssetUsageGraph, OrganizationAsset } from '$features/media/utils';
   import {
@@ -33,8 +34,9 @@
   } from '$features/course/components/activity/courses-from-packages-dialog.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { currentOrg } from '$lib/utils/store/org';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
 
   const initialFilters = parseMediaListFilters(page.url.searchParams);
@@ -62,6 +64,7 @@
   let selecting = $state(false);
   let selectedIds = new SvelteSet<string>();
   let scormMeta = $state<Record<string, { moduleCount: number | null; ready: boolean }>>({});
+  let scormMetaRequestIds: Record<string, number> = {};
   let coursesDialogOpen = $state(false);
   let coursesDialogPackages = $state<DialogPackage[]>([]);
 
@@ -84,18 +87,27 @@
   }
 
   async function loadScormMeta(requestId: number, scopedAssets: OrganizationAsset[]) {
-    const packages = scopedAssets.filter((asset) => asset.kind === 'scorm' && !scormMeta[asset.id]);
+    const packages = scopedAssets.filter(
+      (asset) => asset.kind === 'scorm' && scormMetaRequestIds[asset.id] !== requestId
+    );
 
     await Promise.all(
       packages.map(async (asset) => {
+        scormMetaRequestIds[asset.id] = requestId;
+
         const details = await packageApi.get(asset.id);
         if (requestId !== assetsRequestId) return;
 
-        const current = details?.currentVersion ?? null;
-        const moduleCount = details ? details.units.filter((unit) => unit.unitType === 'sco').length : null;
+        if (!details) {
+          delete scormMetaRequestIds[asset.id];
+          delete scormMeta[asset.id];
+          return;
+        }
+
+        const moduleCount = details.units.filter((unit) => unit.unitType === 'sco').length;
         scormMeta = {
           ...scormMeta,
-          [asset.id]: { moduleCount, ready: current?.status === 'ready' }
+          [asset.id]: { moduleCount, ready: details.currentVersion?.status === 'ready' }
         };
       })
     );
@@ -122,10 +134,11 @@
     searchBox.sync(filters.search);
   });
 
-  onMount(() => {
-    if (mediaApi.assets.length > 0) {
-      void loadScormMeta(assetsRequestId, mediaApi.assets);
-    }
+  $effect(() => {
+    const listedAssets = mediaApi.assets;
+    if (!$currentOrg.id) return;
+
+    untrack(() => void loadScormMeta(assetsRequestId, listedAssets));
   });
 
   onDestroy(() => {
@@ -188,11 +201,7 @@
         if (pageNumber >= (pagination?.totalPages ?? 1)) break;
       }
 
-      if (requestId === assetsRequestId) {
-        selectedIds.clear();
-        scormMeta = {};
-        await loadScormMeta(requestId, mediaApi.assets);
-      }
+      if (requestId === assetsRequestId) selectedIds.clear();
     } finally {
       if (requestId === assetsRequestId) isRefreshing = false;
     }
@@ -212,7 +221,6 @@
 
       if (mediaApi.pagination?.page === nextPage) {
         updateLoadedPagesQuery(nextPage);
-        await loadScormMeta(assetsRequestId, mediaApi.assets);
       }
     } finally {
       isLoadingMore = false;
@@ -220,7 +228,7 @@
   }
 
   async function refreshStorageSummary() {
-    await mediaApi.getStorageSummary();
+    await Promise.all([mediaApi.getStorageSummary(), appInitApi.refreshAccountDataInBackground()]);
   }
 
   export async function refreshMediaData() {

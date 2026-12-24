@@ -265,7 +265,7 @@ Presentational list for lesson (or similar) file attachments with **view** and *
 
 ### Upload file card (`src/custom/upload-file-card/`)
 
-One compact row (about 52px) for a file that is uploading or has uploaded, meant to be stacked into an upload queue next to `FileDropZone`. A file-type badge (`PDF`, `CSV`, `XLSX`, `IPYNB`, `PY`, …) sits on the left, with the file name and a one-line status beside it. While the file is in flight the card fills with a gradient that sweeps to `progress` and a 2px bar tracks the same value along the bottom edge. `status` is `queued`, `uploading`, `done` or `error`: `queued` shows `labels.queued` until the queue starts the file, `uploading` shows the percentage, `done` fades the fill and shows a green check, and `error` shows `labels.failed` followed by `errorMessage` (or the file size when there is none), with a Retry button when `onRetry` is passed. `onRemove` renders an icon-only secondary button on every state except `done`, so a finished file is never deleted by accident. Copy is passed via `labels: UploadFileCardLabels`, including the `uploading(percent)` and `transferred(uploaded, total)` formatters, so the host supplies translated strings. `size` is in bytes and formatted with `formatSize` (default `formatFileSize`). `FileTypeBadge` is the primary-tinted tile with the file extension (`size="sm"` or `"md"`); use it on its own for file pickers such as the lesson document library. See `Molecules/UploadFileCard` in Storybook.
+One compact row (about 52px) for a file that is uploading or has uploaded, meant to be stacked into an upload queue next to `FileDropZone`. A file-type badge (`PDF`, `CSV`, `XLSX`, `IPYNB`, `PY`, …) sits on the left, with the file name and a one-line status beside it. While the file is in flight the card fills with a gradient that sweeps to `progress` and a 2px bar tracks the same value along the bottom edge. `status` is `queued`, `uploading`, `processing`, `done` or `error`: `queued` shows `labels.queued` until the queue starts the file, `uploading` shows the percentage, `processing` shows `labels.processing` with a full, pulsing bar while the server prepares a file whose bytes are already sent, `done` fades the fill and shows a green check, and `error` shows `labels.failed` followed by `errorMessage` (or the file size when there is none), with a Retry button when `onRetry` is passed. `onRemove` renders an icon-only secondary button on every state except `done`, so a finished file is never deleted by accident. Copy is passed via `labels: UploadFileCardLabels`, including the `uploading(percent)` and `transferred(uploaded, total)` formatters, so the host supplies translated strings. `size` is in bytes and formatted with `formatSize` (default `formatFileSize`). `FileTypeBadge` is the primary-tinted tile with the file extension (`size="sm"` or `"md"`); use it on its own for file pickers such as the lesson document library. See `Molecules/UploadFileCard` in Storybook.
 
 ```svelte
 <UploadFileCard
@@ -474,6 +474,51 @@ Each item owns its own handler, so the component carries no behaviour: the consu
 `ComboButtonItem` takes `id`, `label`, and `onSelect`, plus optional `icon`, `description` (rendered muted beneath the label — use it to say _why_ an item is disabled rather than hiding it), `disabled` and `destructive`.
 
 See `Molecules/ComboButton` in Storybook.
+
+### List panel (`src/custom/list-panel/`)
+
+A two-column picker inside a dashed frame: a list on the left and the selected item's panel on the right, split by a solid line, with an optional footer pinned under the list. The footer's top border runs the full width of the list column. Each list row shows the item's icon in a tile, filled when the row is selected, and its label. It stacks into one column on small screens. Give it a height (for example `h-full` in a fixed-height dialog) and, from the `md` breakpoint, the panel scrolls on its own while the list and footer stay put. Import as `import { ListPanel, type ListPanelItem } from '@cio/ui/custom/list-panel'`.
+
+The list is a vertical tab list, so arrow keys move between items and select them. The list does not show `description`; it is there for the panel to use. Copy comes from props, so dashboard callers pass translated strings.
+
+| Prop        | Description                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `items`     | `ListPanelItem[]`: `value`, `label`, and optional `description`, `icon`                                                              |
+| `value`     | Bindable selected `value`; when it matches no item the first item's panel shows, but `value` is left unchanged until a row is picked |
+| `listLabel` | Accessible name for the list                                                                                                         |
+| `panel`     | Snippet `(item: ListPanelItem)` rendering the selected item's panel                                                                  |
+| `footer`    | Optional snippet pinned under the list                                                                                               |
+| `class`     | Classes for the framed grid container                                                                                                |
+
+See `Molecules/ListPanel` in Storybook.
+
+### Media modal (`src/custom/media-modal/`)
+
+The dialog frame for adding media (the Add media dialog, the lesson video and document dialogs, the SCORM package dialog and the image dialog), so adding a video, a document, a SCORM package or an image looks the same everywhere. Import as `import { MediaModal, MediaPanelHeader } from '@cio/ui/custom/media-modal'`.
+
+- **One kind:** pass `subtitle` and put the source tabs (`@cio/ui/base/tabs`) straight in `MediaModal`. There is no sidebar and no second header: the dialog title names the kind.
+- **Filling the height:** both sizes have a fixed height (`min(90vh, 42rem)`, or `46rem` when `wide`), so switching tabs never resizes the dialog. The body is a flex column: give a tab's content `flex-1` to fill it, for example a `FileDropZone.Trigger` with `class="flex-1"` (its drop area keeps a 12rem minimum), a list with `min-h-0 flex-1 overflow-y-auto`, or `mt-auto` on a row of buttons to keep them at the bottom.
+- **Several kinds:** pass `wide` and put a `ListPanel` inside, with a `MediaPanelHeader` at the top of each panel to name the kind picked in the list. The panel scrolls on its own.
+
+`MediaModal` props:
+
+| Prop           | Description                                                                            |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `open`         | Bindable open state                                                                    |
+| `title`        | Dialog title                                                                           |
+| `subtitle`     | Optional line under the title, for a dialog that holds one kind |
+| `description`  | Optional text for screen readers only; ignored when `subtitle` is given |
+| `wide`         | Wider and taller layout for a `ListPanel` with a sidebar                               |
+| `locked`       | Hides the close button and ignores Escape and outside clicks, for example mid-upload   |
+| `testId`       | `data-testid` on the dialog                                                            |
+| `onOpenChange` | Called with the new open state; not called for a close that `locked` blocks           |
+| `class`        | Classes for the dialog content                                                         |
+
+`MediaPanelHeader` takes `title`, an optional `subtitle` and `class`, and renders the kind's name with a muted line under it.
+
+The image dialog (`ImageUploadModal` from `@cio/ui/custom/editor`) is built on this frame. Its copy comes from an optional `labels: ImageUploadModalLabels` prop, with English defaults; `Editor` passes it on as `imageUploadLabels`.
+
+See `Molecules/MediaModal` in Storybook.
 
 ### Course card (`src/custom/course-card/`)
 

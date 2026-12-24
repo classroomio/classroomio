@@ -6,8 +6,8 @@
   import { Button } from '@cio/ui/base/button';
   import { UpgradeBanner } from '$features/ui';
   import { canUploadLessonMedia } from '$lib/utils/store/org';
-  import * as Dialog from '@cio/ui/base/dialog';
-  import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
+  import * as Tabs from '@cio/ui/base/tabs';
+  import { MediaModal } from '@cio/ui/custom/media-modal';
   import LibraryIcon from '@lucide/svelte/icons/library';
   import UploadIcon from '@lucide/svelte/icons/upload';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -35,6 +35,12 @@
   const queue = new DocumentUploadQueue();
 
   let currentTab = $state('upload');
+
+  const subtitleKey = $derived(
+    currentTab === 'library'
+      ? 'media_manager.upload.add_media.sources.library.document'
+      : 'media_manager.upload.add_media.document.description'
+  );
 
   let isDisabled = $derived(!$canUploadLessonMedia);
 
@@ -92,9 +98,13 @@
 </script>
 
 {#snippet uploadPanel()}
-  <div class="flex flex-col gap-4 pb-3">
+  <div class="flex min-h-0 flex-1 flex-col gap-4">
+    <UpgradeBanner onClick={() => ($lessonDocUpload.isModalOpen = false)}>
+      {$t(`${keyPrefix}.upgrade`)}
+    </UpgradeBanner>
+
     {#if queue.items.length === 0}
-      <div class={isDisabled ? 'pointer-events-none opacity-50' : ''}>
+      <div class={['flex flex-1 flex-col', isDisabled && 'pointer-events-none opacity-50']}>
         <FileDropZone.Root
           accept={acceptAttribute}
           maxFiles={MAX_DOCUMENT_UPLOAD_FILES}
@@ -104,6 +114,7 @@
           onFileRejected={handleFileRejected}
         >
           <FileDropZone.Trigger
+            class="flex-1"
             label={$t(`${keyPrefix}.drag_drop`)}
             formatMaxFiles={() => $t(`${keyPrefix}.upload_description`)}
             formatMaxFilesAndSize={(size) => $t(`${keyPrefix}.up_to_size_each`, { size })}
@@ -111,7 +122,7 @@
         </FileDropZone.Root>
       </div>
     {:else}
-      <div class="flex max-h-[40vh] flex-col gap-2 overflow-y-auto">
+      <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         {#each queue.items as item (item.id)}
           <UploadFileCard
             name={item.file.name}
@@ -128,51 +139,51 @@
     {/if}
 
     {#if queue.allDone}
-      <div class="flex justify-end">
+      <div class="mt-auto flex justify-end">
         <Button onclick={() => handleOpenChange(false)}>{$t(`${keyPrefix}.finish`)}</Button>
       </div>
     {/if}
   </div>
 {/snippet}
 
-<Dialog.Root open={$lessonDocUpload.isModalOpen} onOpenChange={handleOpenChange}>
-  <Dialog.Content class="max-w-xl!">
-    <Dialog.Header>
-      <Dialog.Title>{$t(`${keyPrefix}.upload_title`)}</Dialog.Title>
-    </Dialog.Header>
-    <UpgradeBanner className="mb-3" onClick={() => ($lessonDocUpload.isModalOpen = false)}>
-      {$t(`${keyPrefix}.upgrade`)}
-    </UpgradeBanner>
-
+<MediaModal
+  open={$lessonDocUpload.isModalOpen}
+  title={$t(`${keyPrefix}.upload_title`)}
+  subtitle={$t(subtitleKey)}
+  locked={queue.isUploading}
+  testId="lesson-document-modal"
+  onOpenChange={handleOpenChange}
+>
+  <div class="flex min-h-0 flex-1 flex-col gap-5">
     {#if lessonId}
-      <UnderlineTabs.Root bind:value={currentTab} class="min-w-0">
-        <UnderlineTabs.List>
-          <UnderlineTabs.Trigger
+      <Tabs.Root bind:value={currentTab} class="min-h-0 flex-1 gap-5">
+        <Tabs.List class="h-auto flex-wrap justify-start">
+          <Tabs.Trigger
             value="upload"
             disabled={queue.isUploading && currentTab !== 'upload'}
-            class="flex items-center gap-2"
+            class="flex-none px-3 py-1.5"
           >
-            <UploadIcon />
-            <span>{$t('course.navItem.lessons.materials.tabs.video.upload')}</span>
-          </UnderlineTabs.Trigger>
-          <UnderlineTabs.Trigger
+            <UploadIcon class="custom text-blue-600" />
+            {$t('media_manager.upload.add_media.tabs.upload')}
+          </Tabs.Trigger>
+          <Tabs.Trigger
             value="library"
             disabled={queue.isUploading && currentTab !== 'library'}
-            class="flex items-center gap-2"
+            class="flex-none px-3 py-1.5"
           >
-            <LibraryIcon />
-            <span>{$t('course.navItem.lessons.materials.tabs.video.library')}</span>
-          </UnderlineTabs.Trigger>
-        </UnderlineTabs.List>
-        <UnderlineTabs.Content value="upload" class="mt-3">
+            <LibraryIcon class="custom text-green-600" />
+            {$t('media_manager.upload.add_media.tabs.library')}
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="upload" class="flex min-h-0 flex-col">
           {@render uploadPanel()}
-        </UnderlineTabs.Content>
-        <UnderlineTabs.Content value="library" class="mt-3">
+        </Tabs.Content>
+        <Tabs.Content value="library" class="flex min-h-0 flex-col">
           <LibraryDocument {lessonId} />
-        </UnderlineTabs.Content>
-      </UnderlineTabs.Root>
+        </Tabs.Content>
+      </Tabs.Root>
     {:else}
       {@render uploadPanel()}
     {/if}
-  </Dialog.Content>
-</Dialog.Root>
+  </div>
+</MediaModal>

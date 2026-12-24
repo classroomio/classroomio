@@ -1,9 +1,13 @@
 import axios from 'axios';
 import { env as publicEnv } from '$env/dynamic/public';
 
-import { presignApi } from '$features/course/api';
+import { packageApi, presignApi } from '$features/course/api';
 import { cleanupAbortedHlsUpload, encodeAndUploadHls } from '$features/course/components/lesson/video/hls-encoder';
 import { MediaUploader } from '$features/course/components/lesson/video/media-uploader';
+import { packageErrorKey } from '$features/course/utils/scorm-utils';
+import { JobPoller, jobsApi, type MediaJobEnvelope } from '$features/jobs';
+import { t } from '$lib/utils/functions/translations';
+import { uploadImage } from '$lib/utils/services/upload';
 
 import type { MediaFileTransferOptions, MediaUploadKind } from '../utils/types';
 import { mediaApi } from './media-manager.svelte';
@@ -25,6 +29,16 @@ export async function uploadMediaFile(
 ): Promise<void> {
   if (kind === 'document') {
     await uploadDocument(file, options);
+    return;
+  }
+
+  if (kind === 'image') {
+    await uploadImage(file, options.signal);
+    return;
+  }
+
+  if (kind === 'scorm') {
+    await uploadScormPackage(file, options);
     return;
   }
 
@@ -122,4 +136,63 @@ async function uploadSourceVideo(file: File, options: MediaFileTransferOptions):
     durationSeconds: thumbnail?.durationSeconds
   });
   if (!asset) throw new Error('Failed to save the uploaded video');
+}
+
+async function uploadScormPackage(file: File, options: MediaFileTransferOptions): Promise<void> {
+  const created = await packageApi.create({ fileName: file.name, fileSize: file.size });
+  if (!created) throw new Error(packageApi.error ?? t.get('course.navItem.lessons.activities.package.errors.generic'));
+
+  options.signal.throwIfAborted();
+  await putToPresignedUrl(created.uploadUrl, file, options);
+  options.signal.throwIfAborted();
+
+  const jobId = await packageApi.process(created.asset.id, created.version.id);
+  options.signal.throwIfAborted();
+  if (!jobId) throw new Error(t.get('course.navItem.lessons.activities.package.errors.generic'));
+
+  options.onProcessing();
+  const succeeded = await waitForMediaJob(jobId, options.signal);
+  options.signal.throwIfAborted();
+
+  const details = await packageApi.get(created.asset.id);
+  if (succeeded && details?.currentVersion?.status === 'ready') return;
+
+  const failedVersion = details?.versions.find((version) => version.status === 'failed');
+  const errorCode = (failedVersion?.error as { code?: string } | null)?.code;
+
+  throw new Error(t.get(packageErrorKey(errorCode)));
+}
+
+/**
+ * Polls a media job until it ends.
+ * @returns true when the job completed, false when it failed or was canceled
+ */
+function waitForMediaJob(jobId: string, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const poller = new JobPoller<MediaJobEnvelope>({
+      fetch: () => jobsApi.getMediaJob(jobId),
+      onUpdate: (envelope) => {
+        const status = envelope.job.status;
+        if (status === 'completed' || status === 'failed' || status === 'canceled') {
+          poller.stop();
+          resolve(status === 'completed');
+        }
+      },
+      onError: (error) => {
+        poller.stop();
+        reject(error);
+      }
+    });
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        poller.stop();
+        reject(signal.reason);
+      },
+      { once: true }
+    );
+
+    poller.start();
+  });
 }
