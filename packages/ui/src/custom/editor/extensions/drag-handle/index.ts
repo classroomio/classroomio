@@ -77,13 +77,25 @@ function nodeDOMAtCoords(coords: { x: number; y: number }, options: GlobalDragHa
     .elementsFromPoint(coords.x, coords.y)
     .find((elem: Element) => elem.parentElement?.matches?.('.ProseMirror') || elem.matches(selectors));
 }
-function nodePosAtDOM(node: Element, view: EditorView, options: GlobalDragHandleOptions) {
+/**
+ * Returns the document position of the block rendered by `node`, or `undefined` when the
+ * point inside its box resolves to no block, which happens on 1px dividers.
+ */
+export function nodePosAtDOM(
+  node: Element,
+  view: Pick<EditorView, 'posAtCoords'>,
+  options: Pick<GlobalDragHandleOptions, 'dragHandleWidth'>
+) {
   const boundingRect = node.getBoundingClientRect();
-
-  return view.posAtCoords({
+  const offsetBelowTop = Math.min(1, boundingRect.height / 2);
+  const inside = view.posAtCoords({
     left: boundingRect.left + 50 + options.dragHandleWidth,
-    top: boundingRect.top + 1
+    top: boundingRect.top + offsetBelowTop
   })?.inside;
+
+  if (inside === undefined || inside < 0) return undefined;
+
+  return inside;
 }
 
 function calcNodePos(pos: number, view: EditorView) {
@@ -94,23 +106,19 @@ function calcNodePos(pos: number, view: EditorView) {
 
 export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey: string }) {
   let listType = '';
+  let hoveredBlock: Element | null = null;
+
   function handleDragStart(event: DragEvent, view: EditorView) {
     view.focus();
 
     if (!event.dataTransfer) return;
 
-    const node = nodeDOMAtCoords(
-      {
-        x: event.clientX + 50 + options.dragHandleWidth,
-        y: event.clientY
-      },
-      options
-    );
-
-    if (!(node instanceof Element)) return;
+    const node = hoveredBlock;
+    if (!node?.isConnected) return;
 
     let draggedNodePos = nodePosAtDOM(node, view, options);
-    if (draggedNodePos == null || draggedNodePos < 0) return;
+    if (draggedNodePos === undefined) return;
+
     draggedNodePos = calcNodePos(draggedNodePos, view);
 
     const { from, to } = view.state.selection;
@@ -260,6 +268,7 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
           const excludedTagList = options.excludedTags.concat(['ol', 'ul']).join(', ');
 
           if (!(node instanceof Element) || node.matches(excludedTagList) || notDragging) {
+            hoveredBlock = null;
             hideDragHandle();
             return;
           }
@@ -289,6 +298,7 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
 
           if (!dragHandleElement) return;
 
+          hoveredBlock = node;
           dragHandleElement.style.left = `${rect.left - rect.width}px`;
           dragHandleElement.style.top = `${rect.top}px`;
           showDragHandle();
