@@ -54,6 +54,7 @@
   import { generateSlug, isPublishedComplianceMissingDeadline, isSelfEnrollmentAllowed } from '@cio/utils/functions';
   import { DEFAULT_COMPLIANCE_SETTINGS } from '../utils/compliance-utils';
   import { DeleteModal } from '$features/ui';
+  import { learningPathApi } from '$features/learning-path/api/learning-path.svelte';
   import { contentApi, courseApi } from '$features/course/api';
   import { collectLockedContentItems } from '$features/course/utils/content-lock-utils';
   import { isSingleActivityCourse } from '$features/course/utils/course-format';
@@ -347,6 +348,11 @@
       const response = await courseApi.update(courseApi.course.id, updatePayload, {
         showSuccessToast: !hasTagChanges
       });
+
+      // The update returns data once the server has saved, even if reloading the course then fails.
+      if (response && privacyAtSave !== privacyBaseline) {
+        learningPathApi.markCoursePrivacyChanged();
+      }
 
       if (courseApi.success && response) {
         const draftUnchanged =

@@ -9407,7 +9407,8 @@
         "access_people": "Personas",
         "enabled": "Activado",
         "disabled": "Desactivado",
-        "private_blocked": "Los estudiantes no pueden inscribirse por sí mismos en una ruta privada. Haz pública la ruta para activar esta opción."
+        "private_blocked": "Los estudiantes no pueden inscribirse por sí mismos en una ruta privada. Haz pública la ruta para activar esta opción.",
+        "private_course_blocked": "Los estudiantes no pueden inscribirse por sí mismos mientras esta ruta incluya un curso privado. Quita el curso privado o hazlo público para permitir la autoinscripción."
       },
       "private": {
         "label": "Ruta privada",

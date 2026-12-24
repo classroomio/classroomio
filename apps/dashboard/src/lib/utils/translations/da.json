@@ -9407,7 +9407,8 @@
         "access_people": "Personer",
         "enabled": "Aktiveret",
         "disabled": "Deaktiveret",
-        "private_blocked": "Elever kan ikke tilmelde sig en privat sti selv. Gør stien offentlig for at slå dette til."
+        "private_blocked": "Elever kan ikke tilmelde sig en privat sti selv. Gør stien offentlig for at slå dette til.",
+        "private_course_blocked": "Elever kan ikke tilmelde sig selv, mens denne sti indeholder et privat kursus. Fjern det private kursus eller gør det offentligt for at tillade selvtilmelding."
       },
       "private": {
         "label": "Privat sti",

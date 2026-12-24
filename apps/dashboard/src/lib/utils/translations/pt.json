@@ -9407,7 +9407,8 @@
         "access_people": "Pessoas",
         "enabled": "Ativado",
         "disabled": "Desativado",
-        "private_blocked": "Os alunos não podem se inscrever sozinhos em um caminho privado. Torne o caminho público para ativar esta opção."
+        "private_blocked": "Os alunos não podem se inscrever sozinhos em um caminho privado. Torne o caminho público para ativar esta opção.",
+        "private_course_blocked": "Os alunos não podem se inscrever sozinhos enquanto este caminho incluir um curso privado. Remova o curso privado ou torne-o público para permitir a autoinscrição."
       },
       "private": {
         "label": "Caminho privado",

@@ -9407,7 +9407,8 @@
         "access_people": "Personnes",
         "enabled": "Activé",
         "disabled": "Désactivé",
-        "private_blocked": "Les étudiants ne peuvent pas s'inscrire eux-mêmes à un parcours privé. Rendez le parcours public pour activer cette option."
+        "private_blocked": "Les étudiants ne peuvent pas s'inscrire eux-mêmes à un parcours privé. Rendez le parcours public pour activer cette option.",
+        "private_course_blocked": "Les étudiants ne peuvent pas s'inscrire eux-mêmes tant que ce parcours contient un cours privé. Retirez le cours privé ou rendez-le public pour autoriser l'auto-inscription."
       },
       "private": {
         "label": "Parcours privé",
