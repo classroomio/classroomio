@@ -12,6 +12,7 @@
   import { locale, t } from '$lib/utils/functions/translations';
   import { currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { kbApi } from '../api';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
   import { pickDefaultKbPageEmoji } from '../utils/kb-page-emoji';
@@ -80,7 +81,10 @@
     const nextTab = tabs.find((item) => item.id === value);
     if (!nextTab || nextTab.id === tab) return;
 
-    goto(nextTab.href);
+    goto(nextTab.href).catch((error) => {
+      console.error('Failed to open Knowledge Base tab:', error);
+      snackbar.error('snackbar.something');
+    });
   }
 
   function kbPageHref(kbPageId: string) {
