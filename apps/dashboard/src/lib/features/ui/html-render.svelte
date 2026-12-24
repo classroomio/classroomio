@@ -3,20 +3,23 @@
   import { renderMathInElement } from '@cio/ui/tools/render-math';
 
   let { children, className = '', id = '', disableMaxWidth = false } = $props();
-  let container: HTMLElement | undefined;
+  let container: HTMLElement | null | undefined;
 
   onMount(() => {
     if (!container) return;
 
     let renderScheduled = false;
+    let destroyed = false;
 
     const renderMath = async () => {
-      if (!container || renderScheduled) return;
+      if (destroyed || !container || renderScheduled) return;
 
       renderScheduled = true;
 
       try {
         await tick();
+        if (destroyed || !container) return;
+
         renderMathInElement(container);
       } finally {
         renderScheduled = false;
@@ -34,7 +37,10 @@
       subtree: true
     });
 
-    return () => observer.disconnect();
+    return () => {
+      destroyed = true;
+      observer.disconnect();
+    };
   });
 </script>
 
