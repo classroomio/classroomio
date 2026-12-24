@@ -161,7 +161,9 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 
 Checked on real previews (December 2026):
 
-1. **`railway environment new --duplicate <env>` copies service config and variables.**
+1. **`railway environment new --duplicate <env>` copies service config and variables.** It also
+   copies the triggers that deploy `main`, so the workflow removes them from the preview. Without
+   that, a merge to `main` replaces your branch. To update a preview, run the workflow again.
 2. **A duplicated env's Postgres starts with a copy of staging's data**, not empty (see
    [Database behavior](#database-behavior)).
 3. **The demo seed needs staging's Postgres to have a public TCP proxy.** `railway run` runs on
@@ -197,8 +199,9 @@ OBJECT_STORAGE_SECRET_ACCESS_KEY=${{cio-storage.OBJECT_STORAGE_SECRET_ACCESS_KEY
 OBJECT_STORAGE_FORCE_PATH_STYLE=true
 OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}/media
 
-# cio-dashboard
-CSP_MEDIA_SRC_DOMAINS=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
+# cio-dashboard (the extra hosts serve the demo data's images and videos)
+CSP_MEDIA_SRC_DOMAINS=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}},assets.cdn.clsrio.com,images.unsplash.com,i.ytimg.com,api.dicebear.com,cdn.userjot.com
+CSP_FRAME_SRC_DOMAINS=www.youtube.com,www.youtube-nocookie.com
 CSP_CONNECT_SRC_DOMAINS=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
 ```
 
