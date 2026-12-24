@@ -347,6 +347,18 @@ export const updateExerciseParam = z
         'Release flag: false holds the exercise back from every student until it is released. Not a way to make students finish earlier items first.'
       ),
     allowMultipleAttempts: z.boolean().optional().describe('Whether students can re-take the exercise.'),
+    randomizeQuestionOrder: z
+      .boolean()
+      .optional()
+      .describe(
+        'Show each student the questions in a new random order on every attempt. Questions only move inside their own exercise section. A question that refers to the previous one stays right after it, and a section containing a numbered reference ("Question 1") stays in written order. Teachers still see the written order.'
+      ),
+    randomizeOptionOrder: z
+      .boolean()
+      .optional()
+      .describe(
+        'Shuffle single and multiple choice options for each student. A question with an option like "All of the above", "None of the above", "Both of the above" or comparable phrases in several other languages, or with numbered options in order, keeps its written option order. True/false, star and thumbs options never move.'
+      ),
     completionPolicy: z
       .enum(['submitted', 'passed', 'none'])
       .optional()
@@ -373,6 +385,8 @@ export const updateExerciseParam = z
       data.dueBy !== undefined ||
       data.isUnlocked !== undefined ||
       data.allowMultipleAttempts !== undefined ||
+      data.randomizeQuestionOrder !== undefined ||
+      data.randomizeOptionOrder !== undefined ||
       data.completionPolicy !== undefined ||
       data.passThreshold !== undefined,
     {

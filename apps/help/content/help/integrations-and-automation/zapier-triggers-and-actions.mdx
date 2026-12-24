@@ -65,14 +65,14 @@ Every trigger returns the event fields listed below plus the shared envelope fie
 - **Key**: `new_submission`
 - **When it fires**: A student submits an exercise.
 - **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `submittedAt`, `gradedAt`, `isLate`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
+- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `presentedOrder`, `submittedAt`, `gradedAt`, `isLate`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
 
 ### 6. Submission Status Changed
 
 - **Key**: `submission_status_changed`
 - **When it fires**: A submission is graded or its grading status changes.
 - **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `previousStatusId`, `previousStatus`, `previousGradingState`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `submittedAt`, `gradedAt`, `isLate`, `actorProfileId`, `actor`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
+- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `previousStatusId`, `previousStatus`, `previousGradingState`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `presentedOrder`, `submittedAt`, `gradedAt`, `isLate`, `actorProfileId`, `actor`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
 
 ### 7. Lesson Completed
 

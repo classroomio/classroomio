@@ -245,7 +245,7 @@ The rule for every AI feature: **the language model writes and explains, the Com
 
 1. **Org-level question bank.** Move questions out of single exercises into a bank with skills, difficulty, tags and usage stats. Exercises include fixed questions or "draw N random questions from these skills at this difficulty". Replaces the `exercise_template` jsonb blob over time.
 2. **Notation and locale settings** per org and course: decimal comma vs point, thousands separator, `×` vs `·`, unit system, keyboard layout per grade band. The grader and `MathText` read the same settings, so `0,5` is accepted in a decimal-comma academy.
-3. **Exam mode.** Timer, question and option shuffling, attempt limits, calculator policy and a printable answer key. The exercise-question-types PRD already lists attempt and test controls as missing.
+3. **Exam mode.** Timer, attempt limits, calculator policy and a printable answer key. Question and option shuffling already shipped (`prd/exercise-question-shuffle`). The exercise-question-types PRD lists the remaining attempt and test controls as missing.
 4. **Printable worksheets.** Export any exercise or bank selection to PDF with an answer key and worked solutions, for academies that still run paper classes.
 5. **Imports and exports.** QTI, Moodle XML, the LaTeX `exam` class, and Word documents with equations (OMML to LaTeX), with exports in the same formats so customers are never locked in.
 6. **Graph questions.** `GRAPH_PLOT` (plot points, lines and parabolas on a coordinate plane, graded geometrically) and `GRAPH_READ` (read a value off a provided graph), with JSXGraph. Re-enable `HOTSPOT` (id 16) for geometry diagrams.

@@ -519,6 +519,13 @@
       "when": 1797537301309,
       "tag": "0073_plan_model_starter_growth_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797946696455,
+      "tag": "0075_exercise_question_shuffle",
+      "breakpoints": true
     }
   ]
 }

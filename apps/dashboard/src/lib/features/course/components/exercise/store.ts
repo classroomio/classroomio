@@ -3,7 +3,8 @@ import type {
   AnswerData,
   ExerciseSectionAfterBehavior,
   ExerciseSectionColorTheme,
-  ExerciseSectionDisplayMode
+  ExerciseSectionDisplayMode,
+  PresentedOrder
 } from '@cio/question-types';
 
 import type { Question } from '$features/course/types';
@@ -44,6 +45,7 @@ export interface QuestionnaireMetaData {
   exerciseId: string | null;
   currentSectionIndex: number;
   sectionPhase: 'overview' | 'questions';
+  presentedOrder: PresentedOrder | null;
 }
 
 export interface ExerciseSectionState {
@@ -69,6 +71,8 @@ export interface QuestionnaireState {
   sectionDisplayMode: ExerciseSectionDisplayMode;
   totalSubmissions: number;
   allowMultipleAttempts?: boolean;
+  randomizeQuestionOrder?: boolean;
+  randomizeOptionOrder?: boolean;
   completionPolicy?: 'submitted' | 'passed' | 'none';
   passThreshold?: number | null;
   slug?: string | null;
@@ -87,7 +91,8 @@ const initAnswerState: QuestionnaireMetaData = {
   comment: '',
   exerciseId: null,
   currentSectionIndex: 0,
-  sectionPhase: 'overview'
+  sectionPhase: 'overview',
+  presentedOrder: null
 };
 
 export const questionnaireMetaData: Writable<QuestionnaireMetaData> = writable(initAnswerState);
@@ -104,6 +109,8 @@ export const questionnaire: Writable<QuestionnaireState> = writable({
   sectionDisplayMode: 'one_question',
   totalSubmissions: 0,
   allowMultipleAttempts: false,
+  randomizeQuestionOrder: false,
+  randomizeOptionOrder: false,
   completionPolicy: 'submitted',
   passThreshold: 100,
   slug: ''
@@ -128,7 +135,8 @@ export function reset() {
     comment: '',
     progressValue: 100,
     currentSectionIndex: 0,
-    sectionPhase: 'overview'
+    sectionPhase: 'overview',
+    presentedOrder: null
   }));
 
   clearQuestionnaireValidation();

@@ -20,6 +20,12 @@ export const ZPublicApiCourseExerciseResponse = z.object({
   isUnlocked: z.boolean().nullable(),
   dueBy: nullableTimestamp,
   allowMultipleAttempts: z.boolean(),
+  randomizeQuestionOrder: z.boolean().describe('Each student sees the questions in a new random order per attempt'),
+  randomizeOptionOrder: z
+    .boolean()
+    .describe(
+      'Each student sees choice options shuffled, except questions with "All/Both of the above" or numerically ordered options'
+    ),
   sectionDisplayMode: z.string().nullable().describe('one_question | all_questions'),
   completionPolicy: z.string().describe('submitted | passed | none'),
   passThreshold: z.number().nullable(),
@@ -108,6 +114,24 @@ const submissionStudent = z
 
 const overallStatus = z.enum(['auto_graded', 'manual_required', 'hybrid']);
 
+const presentedOrder = z
+  .object({
+    questions: z
+      .array(z.number())
+      .describe('Question ids in the order supplied at submission, normalized when the submission was created'),
+    options: z
+      .record(z.string(), z.array(z.number()))
+      .describe('Option ids in the order supplied, keyed by question id; only questions with a recorded option order'),
+    sectionOffsets: z
+      .record(z.string(), z.number().int().min(0))
+      .optional()
+      .describe("Start index in questions, keyed by section id; '' for unsectioned")
+  })
+  .nullable()
+  .describe(
+    'Order supplied at submission, normalized at creation and returned as stored; null when none was sent or matched. Options may be incomplete.'
+  );
+
 export const ZPublicApiCourseSubmissionListItemResponse = z.object({
   id: z.string().uuid(),
   exerciseId: z.string().uuid(),
@@ -124,6 +148,7 @@ export const ZPublicApiCourseSubmissionListItemResponse = z.object({
     .describe(
       'Submitted on or before the exercise due date. true when there is no due date; null when there is one but the submission time is missing'
     ),
+  presentedOrder,
   submittedAt: nullableTimestamp
 });
 
@@ -136,6 +161,7 @@ export const ZPublicApiCourseSubmissionResponse = z.object({
   overallStatus: overallStatus.nullable(),
   total: z.number().nullable(),
   feedback: z.string().nullable(),
+  presentedOrder,
   submittedAt: nullableTimestamp,
   updatedAt: nullableTimestamp
 });

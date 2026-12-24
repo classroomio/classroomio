@@ -3,6 +3,7 @@
   import { scale } from 'svelte/transition';
   import {
     buildWordBankChips,
+    buildWordBankChipsFromBank,
     countWordBankBlanks,
     filledBlanksFromPlacements,
     matchFilledBlanksToChipIds,
@@ -34,10 +35,15 @@
     return Array.isArray(raw) ? (raw as string[]).map((s) => String(s ?? '')) : [];
   });
 
+  const bank = $derived.by(() => {
+    const raw = question.settings?.bank;
+    return Array.isArray(raw) ? (raw as string[]).map((s) => String(s ?? '')) : null;
+  });
+
   const blankCount = $derived(countWordBankBlanks(template));
   const segments = $derived(parseWordBankTemplate(template));
 
-  const baseChips = $derived(buildWordBankChips(correctAnswers, distractors));
+  const baseChips = $derived(bank ? buildWordBankChipsFromBank(bank) : buildWordBankChips(correctAnswers, distractors));
   let shuffledChips = $state<WordBankChip[]>([]);
   let chipsSourceKey = $state('');
 
@@ -60,10 +66,10 @@
   }
 
   function syncChipsOrder() {
-    const key = JSON.stringify({ template, ca: correctAnswers, d: distractors });
+    const key = JSON.stringify({ template, ca: correctAnswers, d: distractors, b: bank });
     if (key === chipsSourceKey) return;
     chipsSourceKey = key;
-    shuffledChips = shuffleWordBankChips(baseChips);
+    shuffledChips = bank ? baseChips : shuffleWordBankChips(baseChips, key);
   }
 
   function syncPlacementFromAnswer() {

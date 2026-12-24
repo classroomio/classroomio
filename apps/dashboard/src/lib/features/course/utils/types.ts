@@ -955,3 +955,4 @@ export type ListCertificateRequestsSuccess = Extract<
 >;
 export type CourseCertificateRequest = ListCertificateRequestsSuccess['data'][number];
 export type CourseCertificateRequestsPagination = ListCertificateRequestsSuccess['pagination'];
+export type OrderView = 'authored' | 'seen';

@@ -7,7 +7,7 @@
   import { ExercisePage } from '$features/course/pages';
   import { questionnaire, questionnaireMetaData, reset } from '$features/course/components/exercise/store';
   import { courseApi } from '$features/course/api';
-  import { isOrgStudent } from '$lib/utils/store/app';
+  import { isCourseLearnerView, isOrgStudent } from '$lib/utils/store/app';
   import { profile } from '$lib/utils/store/user';
   import { exerciseRemoteUpdateNotice, hydrateExercisePageData } from '$features/course/utils/exercise-page-utils';
   import { hasQuestionnaireChanges } from '$features/course/utils/exercise-state-merge';
@@ -53,7 +53,7 @@
       reset();
     }
 
-    hydrateExercisePageData(data.exercise, currentExerciseId);
+    hydrateExercisePageData(data.exercise, currentExerciseId, $isCourseLearnerView);
   });
 
   $effect(() => {
@@ -111,6 +111,7 @@
       isFetching={false}
       submissions={data.submissions ?? []}
       mySubmissions={data.mySubmissions ?? []}
+      myAnswerKey={data.myAnswerKey ?? null}
     />
   {/if}
 </Page.Root>
