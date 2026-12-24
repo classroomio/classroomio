@@ -72,7 +72,13 @@
       onPrev={() => console.log('prev')}
       onNext={() => console.log('next')}
     >
-      <PublicCourse.PublicLessonView lesson={LESSON_FIXTURE} videoCaptionsLabel="Captions" callout={CALLOUT_FIXTURE} />
+      <PublicCourse.PublicLessonView
+        lesson={LESSON_FIXTURE}
+        videoCaptionsLabel="Captions"
+        playbackErrorLabel="Loading this video failed."
+        playbackReloadLabel="Reload video"
+        callout={CALLOUT_FIXTURE}
+      />
     </PublicCourse.PublicCourseShell>
   {/snippet}
 </Story>
@@ -99,6 +105,8 @@
       <PublicCourse.PublicLessonView
         lesson={LESSON_LOCKED_FIXTURE}
         videoCaptionsLabel="Captions"
+        playbackErrorLabel="Loading this video failed."
+        playbackReloadLabel="Reload video"
         callout={CALLOUT_FIXTURE}
       />
     </PublicCourse.PublicCourseShell>
@@ -121,7 +129,13 @@
       hasPrev={activeIndex > 0}
       hasNext={activeIndex >= 0 && activeIndex < flatItems.length - 1}
     >
-      <PublicCourse.PublicLessonView lesson={LESSON_FIXTURE} videoCaptionsLabel="Captions" callout={CALLOUT_FIXTURE}>
+      <PublicCourse.PublicLessonView
+        lesson={LESSON_FIXTURE}
+        videoCaptionsLabel="Captions"
+        playbackErrorLabel="Loading this video failed."
+        playbackReloadLabel="Reload video"
+        callout={CALLOUT_FIXTURE}
+      >
         {#snippet titleActions()}
           <div class="ui:flex ui:shrink-0 ui:items-center ui:gap-2">
             <PublicCourse.CopyPageButton
@@ -164,7 +178,13 @@
       hasPrev={activeIndex > 0}
       hasNext={activeIndex >= 0 && activeIndex < flatItems.length - 1}
     >
-      <PublicCourse.PublicLessonView lesson={LESSON_FIXTURE} videoCaptionsLabel="Captions" callout={CALLOUT_FIXTURE}>
+      <PublicCourse.PublicLessonView
+        lesson={LESSON_FIXTURE}
+        videoCaptionsLabel="Captions"
+        playbackErrorLabel="Loading this video failed."
+        playbackReloadLabel="Reload video"
+        callout={CALLOUT_FIXTURE}
+      >
         {#snippet outlineActions()}
           <PublicCourse.OutlineRailActions
             pageUrl={DEMO_PAGE_URL}
@@ -196,7 +216,13 @@
       hasPrev={activeIndex > 0}
       hasNext={activeIndex >= 0 && activeIndex < flatItems.length - 1}
     >
-      <PublicCourse.PublicLessonView lesson={LESSON_FIXTURE} videoCaptionsLabel="Captions" callout={CALLOUT_FIXTURE}>
+      <PublicCourse.PublicLessonView
+        lesson={LESSON_FIXTURE}
+        videoCaptionsLabel="Captions"
+        playbackErrorLabel="Loading this video failed."
+        playbackReloadLabel="Reload video"
+        callout={CALLOUT_FIXTURE}
+      >
         {#snippet content()}
           <div class="flex flex-col gap-6">
             <div class="rounded-lg border p-4 text-sm">The host app renders the lesson blocks here.</div>

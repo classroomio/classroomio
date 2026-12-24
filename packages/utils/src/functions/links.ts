@@ -34,8 +34,8 @@ export function splitLinks(rawInput = ''): string[] {
 }
 
 /**
- * Ensures an input string (or extracted iframe src) has an HTTP or HTTPS scheme.
- * Defaults to https:// if no protocol is present.
+ * Returns an input string (or extracted iframe src) as an https:// URL, replacing http:// and adding the scheme when
+ * it is missing. Everything after the scheme is kept as written.
  */
 export function ensureHttpsProtocol(rawLink = ''): string {
   const extracted = extractIframeSrcOrUrl(rawLink);
@@ -43,7 +43,7 @@ export function ensureHttpsProtocol(rawLink = ''): string {
     return '';
   }
 
-  return /^https?:\/\//i.test(extracted) ? extracted : `https://${extracted}`;
+  return `https://${extracted.replace(/^https?:\/\//i, '')}`;
 }
 
 /**

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { t } from '$lib/utils/functions/translations';
-  import { extractUniqueLinks, normalizeHttpUrl } from '@cio/utils';
-  import { addExternalVideosToLesson } from './video-card-utils';
+  import { ensureHttpsProtocol, extractUniqueLinks } from '@cio/utils';
+  import { addExternalVideosToLesson, filterDuplicateVideoLinks, getExistingLessonVideos } from './video-card-utils';
+  import { findUnplayableVideoLinks, probeVideoUrl } from './video-url-probe';
   import AddedVideoList from './added-video-list.svelte';
+  import { lessonVideoUpload } from '$features/course/components/lesson/store';
 
   import { InputField } from '@cio/ui/custom/input-field';
   import { Button } from '@cio/ui/base/button';
@@ -18,6 +20,15 @@
   let genericLinks = $state('');
   let error = $state('');
   let isSubmitting = $state(false);
+  let linkCheck: AbortController | null = null;
+
+  const isDialogOpen = $derived($lessonVideoUpload.isModalOpen);
+
+  $effect(() => {
+    if (!isDialogOpen) return;
+
+    return () => linkCheck?.abort();
+  });
 
   function isValidLink(link = ''): boolean {
     const trimmed = link.trim();
@@ -37,7 +48,7 @@
     if (isSubmitting) return;
 
     const dedupedValidLinks = extractUniqueLinks(genericLinks, (link) =>
-      isValidLink(link) ? normalizeHttpUrl(link) : null
+      isValidLink(link) ? ensureHttpsProtocol(link.trim()) : null
     );
 
     if (dedupedValidLinks.length === 0) {
@@ -53,17 +64,36 @@
     }
 
     isSubmitting = true;
+    linkCheck = new AbortController();
+    const { signal } = linkCheck;
 
     try {
-      const addedCount = await addExternalVideosToLesson({
-        links: dedupedValidLinks,
+      const { uniqueLinks, duplicateLinks } = filterDuplicateVideoLinks(
+        dedupedValidLinks,
+        'generic',
+        getExistingLessonVideos(lessonId)
+      );
+      const unplayableLinks = await findUnplayableVideoLinks(uniqueLinks, (url) => probeVideoUrl(url, { signal }));
+      if (signal.aborted) return;
+
+      if (unplayableLinks.length > 0) {
+        error = $t('course.navItem.lessons.materials.tabs.video.add_video.unplayable_link', {
+          links: unplayableLinks.join(', ')
+        });
+
+        return;
+      }
+
+      await addExternalVideosToLesson({
+        links: uniqueLinks,
+        duplicateLinks,
         type: 'generic',
-        lessonId
+        lessonId,
+        onAdded
       });
 
       genericLinks = '';
       error = '';
-      if (addedCount > 0) onAdded();
     } catch (err) {
       error = typeof err === 'string' ? err : (err as Error)?.message || 'Failed to add video';
     } finally {

@@ -19,9 +19,11 @@
     /** The videos go to a picker that captured them (see `captureLessonVideoPicks`), not to a lesson. */
     picking?: boolean;
     onClose?: () => void;
+    /** Called when a link is saved to the media library, which can be after the dialog has closed. */
+    onLinkSaved?: () => void;
   }
 
-  let { lessonId = '', single = false, picking = false, onClose = () => {} }: Props = $props();
+  let { lessonId = '', single = false, picking = false, onClose = () => {}, onLinkSaved = () => {} }: Props = $props();
 
   const hasTarget = $derived(Boolean(lessonId) || picking);
   const tabs = $derived(
@@ -29,12 +31,27 @@
   );
   let currentTab = $state(String(CONSTANTS.videoTabs[0].value));
 
-  function handleLinkAdded() {
-    snackbar.success('snackbar.media_manager.video_added');
-    $lessonVideoUpload.isModalOpen = false;
-  }
+  let dialogSession = $state(0);
 
-  const onLinkAdded = $derived(hasTarget ? undefined : handleLinkAdded);
+  const isDialogOpen = $derived($lessonVideoUpload.isModalOpen);
+  const onLinkAdded = $derived(hasTarget ? undefined : createLinkAddedHandler(dialogSession));
+
+  $effect(() => {
+    if (!isDialogOpen) return;
+
+    return () => {
+      dialogSession += 1;
+    };
+  });
+
+  /** Handles links submitted in one opening of the dialog, so a late save cannot close a later opening. */
+  function createLinkAddedHandler(session: number) {
+    return () => {
+      snackbar.success('snackbar.media_manager.video_added');
+      if (session === dialogSession) $lessonVideoUpload.isModalOpen = false;
+      onLinkSaved();
+    };
+  }
 </script>
 
 <Dialog.Root

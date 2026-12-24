@@ -31,6 +31,8 @@
     return null;
   });
   const playLabel = $derived(video.playLabel ?? 'Play video');
+  const playbackErrorLabel = $derived(video.playbackErrorLabel ?? 'Loading this video failed.');
+  const playbackReloadLabel = $derived(video.playbackReloadLabel ?? 'Reload video');
   const title = $derived(video.title?.trim() || playLabel);
 
   function withAutoplay(url: string): string {
@@ -45,6 +47,18 @@
     }
 
     playing = true;
+  }
+
+  async function handlePlaybackReload(): Promise<boolean> {
+    if (!video.resolveUrl) return true;
+
+    const freshUrl = await video.resolveUrl().catch(() => null);
+
+    if (!freshUrl) return false;
+
+    resolvedUrl = freshUrl;
+
+    return true;
   }
 </script>
 
@@ -113,6 +127,9 @@
           width: '100%',
           maxHeight: '100%',
           isLearnerView: true,
+          playbackErrorLabel,
+          playbackReloadLabel,
+          onPlaybackReload: video.resolveUrl ? handlePlaybackReload : undefined,
           onBeforeHlsLoad: video.hls ? video.onBeforeHlsLoad : undefined
         }}
       />

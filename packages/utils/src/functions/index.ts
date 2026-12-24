@@ -17,6 +17,7 @@ export * from './links';
 export * from './vimeo';
 export * from './youtube';
 export * from './video';
+export * from './video-playback-error';
 export * from './course-content';
 export * from './course-banner-image';
 export * from './whisper-language';

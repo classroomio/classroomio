@@ -471,13 +471,14 @@ describe('runVideoImport', () => {
   });
 
   it('only counts download claims recent enough to belong to a running worker', async () => {
-    const before = Date.now();
+    const startedAt = Date.now();
     await runVideoImport(importInput('/recording.mp4'));
+    const finishedAt = Date.now();
 
     const claimedSince = Date.parse(mocks.countDownloadingVideoImports.mock.calls[0][2]);
     const twoHoursFifteen = (2 * 60 + 15) * 60 * 1000;
-    expect(before - claimedSince).toBeGreaterThanOrEqual(twoHoursFifteen);
-    expect(Date.now() - claimedSince).toBeLessThan(twoHoursFifteen + 1000);
+    expect(claimedSince + twoHoursFifteen).toBeGreaterThanOrEqual(startedAt);
+    expect(claimedSince + twoHoursFifteen).toBeLessThanOrEqual(finishedAt);
   });
 
   it('finishes an already downloaded video without waiting for the organization', async () => {

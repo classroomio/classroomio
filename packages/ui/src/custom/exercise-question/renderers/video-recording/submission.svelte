@@ -35,7 +35,14 @@
       <div class="ui:max-w-xl ui:overflow-hidden ui:rounded-md">
         <MediaPlayer
           source={{ type: 'upload', url: playbackUrl }}
-          options={{ controls: true, playsinline: true, width: '100%', maxHeight: '360px' }}
+          options={{
+            controls: true,
+            playsinline: true,
+            width: '100%',
+            maxHeight: '360px',
+            playbackErrorLabel: label('common.video_playback_error', 'Loading this video failed.'),
+            playbackReloadLabel: label('common.video_playback_reload', 'Reload video')
+          }}
         />
       </div>
     {:else}

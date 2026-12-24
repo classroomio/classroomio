@@ -28,7 +28,7 @@ The block also repeats that map in its block-level `contents` field, which is de
 
 ## Video
 
-A YouTube, Vimeo, Google Drive, generic page, or uploaded video. An uploaded video that finished encoding plays from its HLS manifest: `link` is the manifest's path on this API, and `playbackUrl` is a signed URL that stops working after 4 hours.
+A YouTube, Vimeo or Google Drive video, a direct link to a video file (`generic`), or an uploaded video. An uploaded video that finished encoding plays from its HLS manifest: `link` is the manifest's path on this API, and `playbackUrl` is a signed URL that stops working after 4 hours.
 
 ```json
 {
@@ -48,6 +48,8 @@ A YouTube, Vimeo, Google Drive, generic page, or uploaded video. An uploaded vid
   }
 }
 ```
+
+The public API and the MCP server save a video link without checking that it plays. Only the dashboard's **Embed Link** tab makes that check, because it loads the file in the teacher's own browser. Before you send a `generic` link, make sure it opens a video file, such as a URL ending in `.mp4` or `.webm`, and not a web page that shows a video.
 
 ## Slides
 

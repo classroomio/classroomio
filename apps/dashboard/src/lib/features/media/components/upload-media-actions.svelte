@@ -37,6 +37,10 @@
     wasLinkModalOpen = isLinkModalOpen;
   });
 
+  function handleLinkSaved() {
+    if (!wasLinkModalOpen) onUploaded();
+  }
+
   $effect(() => {
     const completedCount = mediaUploadManager.completedCount;
     if (completedCount === refreshedCompletedCount) return;
@@ -57,4 +61,4 @@
   onSelect={() => mediaUploadManager.open()}
 />
 
-<AddVideoModal />
+<AddVideoModal onLinkSaved={handleLinkSaved} />

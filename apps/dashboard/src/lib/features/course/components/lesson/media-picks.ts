@@ -48,6 +48,22 @@ export function addLessonVideos(videos: LessonVideo[]): void {
   lessonApi.updateLessonState('videos', videos, { append: true });
 }
 
+/**
+ * Remembers where picked videos go now, for videos that are still being saved.
+ * @returns a function that adds the videos there and returns true, or returns false when that picker has closed since.
+ */
+export function holdLessonVideoPicks(): (videos: LessonVideo[]) => boolean {
+  const handler = videoHandler;
+
+  return (videos) => {
+    if (videoHandler !== handler) return false;
+
+    addLessonVideos(videos);
+
+    return true;
+  };
+}
+
 export function addLessonDocuments(documents: LessonDocument[]): void {
   if (documents.length === 0) return;
 
