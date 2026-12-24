@@ -10021,8 +10021,8 @@
       "import": "Import"
     },
     "templates": {
-      "page_title": "Start a new course",
-      "page_subtitle": "Pick a template to pre-fill the module structure for the kind of course you're building — everything stays editable after.",
+      "page_title": "Templates",
+      "page_subtitle": "Start a page from a ready-made layout with real example content. Everything stays editable.",
       "heading": "Templates",
       "browse": "Browse templates",
       "browser_title": "Page templates",
@@ -10038,7 +10038,6 @@
       "create_success": "Page created from template",
       "create_error": "Could not create page from template.",
       "use_template": "Use template",
-      "modules_included": "{count, plural, =1 {1 module included} other {# modules included}}",
       "your_templates_heading": "Your saved templates",
       "your_templates_description": "Pages you marked as templates for this organization.",
       "your_templates_empty": "Save a page as a template to reuse it here.",
@@ -10071,7 +10070,30 @@
       "apply_title": "Use a template on this page",
       "apply_description": "The template fills this empty page with its content and sub-pages. An untitled page also takes the template's title.",
       "apply_success": "Template applied to this page",
-      "apply_error": "Could not apply the template. Templates can only fill an empty page."
+      "apply_error": "Could not apply the template. Templates can only fill an empty page.",
+      "search": "Search templates",
+      "categories_label": "Template categories",
+      "categories": {
+        "all": "All templates",
+        "product_docs": "Product docs",
+        "help_center": "Help center",
+        "team": "Team & internal",
+        "training": "Training & courses",
+        "saved": "Saved templates"
+      },
+      "category_descriptions": {
+        "all": "Every template, from product docs to course outlines.",
+        "product_docs": "Guides, feature pages, release notes and developer docs for your product.",
+        "help_center": "Customer-facing answers, how-tos and policies for your help site.",
+        "team": "Handbooks, processes, runbooks and notes for how your team works.",
+        "training": "Course outlines with modules and lessons ready to convert into a course.",
+        "saved": "Pages you saved as templates for this organization."
+      },
+      "sub_pages": "{count, plural, =0 {Single page} one {# sub-page} other {# sub-pages}}",
+      "saved_label": "Saved template",
+      "includes": "Includes",
+      "preview": "Preview",
+      "no_match": "No templates match “{query}”"
     },
     "workspace": {
       "empty_title": "No page selected",

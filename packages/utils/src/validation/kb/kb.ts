@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { ZSlug } from '../shared/slug';
+import { KB_BUILT_IN_TEMPLATE_IDS } from '../../constants/kb-page-templates/ids';
 
 export const KB_PAGE_ORIGINS = ['organization', 'lesson_capture'] as const;
 export const KB_PAGE_VISIBILITIES = ['private', 'team', 'public'] as const;
@@ -147,17 +148,10 @@ export const ZReplaceKbPageShares = z.object({
   grants: z.array(ZKbPageShareGrant).max(100).default([])
 });
 
-export const ZCreateKbPageFromCourseTemplate = z
+export const ZCreateKbPageFromBuiltInTemplate = z
   .object({
     organizationId: z.string().uuid(),
-    templateId: z.enum([
-      'cohort_bootcamp',
-      'self_paced_video',
-      'single_workshop',
-      'semester_course',
-      'certification_prep',
-      'blank_course'
-    ])
+    templateId: z.enum(KB_BUILT_IN_TEMPLATE_IDS)
   })
   .extend(ZKbTemplateDestination.shape)
   .refine(hasOneDestination, { message: TEMPLATE_DESTINATION_MESSAGE });
@@ -231,7 +225,7 @@ export type TDuplicateKbPage = z.infer<typeof ZDuplicateKbPage>;
 export type TKbPageTagAssignment = z.infer<typeof ZKbPageTagAssignment>;
 export type TReplaceKbPageShares = z.infer<typeof ZReplaceKbPageShares>;
 export type TKbPageShareGrant = z.infer<typeof ZKbPageShareGrant>;
-export type TCreateKbPageFromCourseTemplate = z.infer<typeof ZCreateKbPageFromCourseTemplate>;
+export type TCreateKbPageFromBuiltInTemplate = z.infer<typeof ZCreateKbPageFromBuiltInTemplate>;
 export type TUpdateKbPageVisibility = z.infer<typeof ZUpdateKbPageVisibility>;
 export type TConvertKbPageToCourse = z.infer<typeof ZConvertKbPageToCourse>;
 export type TConvertKbPageCourseLesson = z.infer<typeof ZConvertKbPageCourseLesson>;

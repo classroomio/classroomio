@@ -613,7 +613,7 @@ input[type='checkbox'] {
   color: rgb(0 0 0 / 0.45);
 }
 
-.tiptap .table-of-contents-block__list {
+.tiptap ul.table-of-contents-block__list {
   margin: 0;
   padding: 0;
   list-style: none;

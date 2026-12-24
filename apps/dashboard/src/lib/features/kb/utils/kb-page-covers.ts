@@ -1,3 +1,5 @@
+import { kbPageCoverUrl } from '@cio/utils/constants/kb-page-templates';
+
 export type KbPageCover = {
   id: string;
   label: string;
@@ -21,9 +23,7 @@ export const KB_PAGE_COVERS: KbPageCover[] = [
   { id: '1507525428034-b723cf961d3e', label: 'Sunrise beach', category: 'coast' }
 ];
 
-export function kbPageCoverUrl(photoId: string, width = 2000) {
-  return `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=${width}&h=${Math.round(width / 4)}&q=75`;
-}
+export { kbPageCoverUrl };
 
 export function pickDefaultKbPageCover(kbPageId: string) {
   const hash = [...kbPageId].reduce((sum, char) => sum + char.charCodeAt(0), 0);

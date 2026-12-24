@@ -5,7 +5,7 @@ import {
   getRequestBaseUrl,
   type InferResponseType
 } from '$lib/utils/services/api';
-import type { TConvertKbPageToCourse, TCreateKbPageFromCourseTemplate } from '@cio/utils/validation/kb';
+import type { TConvertKbPageToCourse, TCreateKbPageFromBuiltInTemplate } from '@cio/utils/validation/kb';
 import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
 import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
 import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
@@ -44,7 +44,7 @@ import type {
   PermanentDeleteKbPageRequest,
   GetKbPageSharesRequest,
   ReplaceKbPageSharesRequest,
-  CreateKbPageFromCourseTemplateRequest,
+  CreateKbPageFromBuiltInTemplateRequest,
   KbPageResponseData,
   KbSpace,
   KbSpaceVisibility,
@@ -619,18 +619,18 @@ class KbApi extends BaseApiWithErrors {
     return created;
   }
 
-  async createFromCourseTemplate(
-    templateId: TCreateKbPageFromCourseTemplate['templateId'],
+  async createFromBuiltInTemplate(
+    templateId: TCreateKbPageFromBuiltInTemplate['templateId'],
     destination: KbTemplateDestination = {}
   ) {
     const org = get(currentOrg);
     if (!org.id) return null;
 
-    let result = null as KbPageResponseData<CreateKbPageFromCourseTemplateRequest> | null;
+    let result = null as KbPageResponseData<CreateKbPageFromBuiltInTemplateRequest> | null;
 
-    await this.execute<CreateKbPageFromCourseTemplateRequest>({
+    await this.execute<CreateKbPageFromBuiltInTemplateRequest>({
       requestFn: () =>
-        classroomio.kb['from-course-template'].$post({
+        classroomio.kb['from-built-in-template'].$post({
           json: {
             organizationId: org.id,
             templateId,
@@ -640,7 +640,7 @@ class KbApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         result = response.data ?? null;
       },
-      logContext: 'createFromCourseTemplate'
+      logContext: 'createFromBuiltInTemplate'
     });
 
     return result;

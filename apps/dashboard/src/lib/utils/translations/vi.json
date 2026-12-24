@@ -10061,7 +10061,35 @@
       "apply_title": "Dùng mẫu cho trang này",
       "apply_description": "Mẫu sẽ điền nội dung và các trang con vào trang trống này. Trang chưa có tiêu đề cũng sẽ lấy tiêu đề của mẫu.",
       "apply_success": "Đã áp dụng mẫu cho trang này",
-      "apply_error": "Không thể áp dụng mẫu. Mẫu chỉ có thể điền vào một trang trống."
+      "apply_error": "Không thể áp dụng mẫu. Mẫu chỉ có thể điền vào một trang trống.",
+      "page_title": "Mẫu",
+      "page_subtitle": "Bắt đầu một trang từ bố cục có sẵn với nội dung mẫu thực tế. Mọi thứ vẫn có thể chỉnh sửa.",
+      "search": "Tìm mẫu",
+      "categories_label": "Danh mục mẫu",
+      "categories": {
+        "all": "Tất cả mẫu",
+        "product_docs": "Tài liệu sản phẩm",
+        "help_center": "Trung tâm trợ giúp",
+        "team": "Nhóm và nội bộ",
+        "training": "Đào tạo và khóa học",
+        "saved": "Mẫu đã lưu"
+      },
+      "category_descriptions": {
+        "all": "Tất cả mẫu, từ tài liệu sản phẩm đến đề cương khóa học.",
+        "product_docs": "Hướng dẫn, trang tính năng, ghi chú phát hành và tài liệu cho nhà phát triển về sản phẩm của bạn.",
+        "help_center": "Câu trả lời, hướng dẫn và chính sách dành cho khách hàng trên trang trợ giúp của bạn.",
+        "team": "Sổ tay, quy trình, runbook và ghi chú về cách nhóm của bạn làm việc.",
+        "training": "Đề cương khóa học với các mô-đun và bài học sẵn sàng chuyển thành khóa học.",
+        "saved": "Các trang bạn đã lưu làm mẫu cho tổ chức này."
+      },
+      "sub_pages": "{count, plural, =0 {Một trang} other {# trang con}}",
+      "saved_label": "Mẫu đã lưu",
+      "includes": "Bao gồm",
+      "preview": "Xem trước",
+      "no_match": "Không có mẫu nào khớp với “{query}”",
+      "create_success": "Đã tạo trang từ mẫu",
+      "create_error": "Không thể tạo trang từ mẫu.",
+      "your_templates_empty": "Lưu một trang làm mẫu để dùng lại tại đây."
     },
     "trash": {
       "restore": "Khôi phục"

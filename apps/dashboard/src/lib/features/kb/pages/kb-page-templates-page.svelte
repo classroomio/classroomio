@@ -1,44 +1,35 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import type { TCreateKbPageFromCourseTemplate } from '@cio/utils/validation/kb';
+  import * as Page from '@cio/ui/base/page';
+  import type { TCreateKbPageFromBuiltInTemplate } from '@cio/utils/validation/kb';
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { kbApi } from '../api';
-  import KbPageTemplatesGallery from '../components/kb-page-templates-gallery.svelte';
+  import KbPageTemplatePicker from '../components/kb-page-template-picker.svelte';
+  import type { KbTemplatePickerItem } from '../utils/types';
 
-  let applyingTemplateId = $state<string | null>(null);
+  let applyingKey = $state<string | null>(null);
 
-  function kbPageHref(kbPageId: string) {
-    return resolve(`${$currentOrgPath}/kb/${kbPageId}`, {});
-  }
-
-  async function handleUseBuiltIn(templateId: TCreateKbPageFromCourseTemplate['templateId']) {
-    if (!$currentOrg.id) {
-      return;
+  async function createFromItem(item: KbTemplatePickerItem, spaceId: string | undefined) {
+    if (item.source === 'saved') {
+      return kbApi.createKbPageFromTemplate(item.id, { spaceId });
     }
 
-    applyingTemplateId = templateId;
-    const spaceId = kbApi.newKbPageSpaceId() ?? undefined;
-    const result = await kbApi.createFromCourseTemplate(templateId, { spaceId });
-    applyingTemplateId = null;
+    const templateId = item.id as TCreateKbPageFromBuiltInTemplate['templateId'];
+    const result = await kbApi.createFromBuiltInTemplate(templateId, { spaceId });
 
-    if (!result?.rootKbPage) {
-      snackbar.error('kb.templates.create_error');
-      return;
-    }
-
-    snackbar.success('kb.templates.create_success');
-    await kbApi.listSidebar();
-    await goto(kbPageHref(result.rootKbPage.id));
+    return result?.rootKbPage ?? null;
   }
 
-  async function handleUseOrgTemplate(templateKbPageId: string) {
-    applyingTemplateId = templateKbPageId;
+  async function handleUse(item: KbTemplatePickerItem) {
+    if (!$currentOrg.id) return;
+
+    applyingKey = item.key;
     const spaceId = kbApi.newKbPageSpaceId() ?? undefined;
-    const created = await kbApi.createKbPageFromTemplate(templateKbPageId, { spaceId });
-    applyingTemplateId = null;
+    const created = await createFromItem(item, spaceId);
+    applyingKey = null;
 
     if (!created) {
       snackbar.error('kb.templates.create_error');
@@ -47,7 +38,7 @@
 
     snackbar.success('kb.templates.create_success');
     await kbApi.listSidebar();
-    await goto(kbPageHref(created.id));
+    await goto(resolve(`${$currentOrgPath}/kb/${created.id}`, {}));
   }
 
   $effect(() => {
@@ -57,23 +48,12 @@
   });
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-  <div class="border-border border-b px-6 py-6">
-    <div class="mx-auto w-full max-w-4xl">
-      <h1 class="text-2xl font-semibold">{$t('kb.templates.page_title')}</h1>
-      <p class="ui:text-muted-foreground mt-2 text-sm leading-relaxed">
-        {$t('kb.templates.page_subtitle')}
-      </p>
-    </div>
-  </div>
-
-  <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-    <div class="mx-auto w-full max-w-4xl">
-      <KbPageTemplatesGallery
-        {applyingTemplateId}
-        onUseCourseTemplate={handleUseBuiltIn}
-        onUseOrgTemplate={handleUseOrgTemplate}
-      />
-    </div>
-  </div>
-</div>
+<Page.Root class="h-full min-h-0 gap-0 overflow-hidden">
+  <Page.Header class="my-0 border-b px-6 py-3">
+    <Page.HeaderContent>
+      <Page.Title>{$t('kb.templates.page_title')}</Page.Title>
+      <Page.Subtitle>{$t('kb.templates.page_subtitle')}</Page.Subtitle>
+    </Page.HeaderContent>
+  </Page.Header>
+  <KbPageTemplatePicker class="min-h-0 flex-1" {applyingKey} onUse={handleUse} />
+</Page.Root>

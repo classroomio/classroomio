@@ -10061,7 +10061,35 @@
       "apply_title": "Utiliser un modèle sur cette page",
       "apply_description": "Le modèle remplit cette page vide avec son contenu et ses sous-pages. Une page sans titre prend aussi le titre du modèle.",
       "apply_success": "Modèle appliqué à cette page",
-      "apply_error": "Impossible d'appliquer le modèle. Un modèle ne peut remplir qu'une page vide."
+      "apply_error": "Impossible d'appliquer le modèle. Un modèle ne peut remplir qu'une page vide.",
+      "page_title": "Modèles",
+      "page_subtitle": "Créez une page à partir d'une mise en page prête à l'emploi avec un vrai contenu d'exemple. Tout reste modifiable.",
+      "search": "Rechercher des modèles",
+      "categories_label": "Catégories de modèles",
+      "categories": {
+        "all": "Tous les modèles",
+        "product_docs": "Documentation produit",
+        "help_center": "Centre d'aide",
+        "team": "Équipe et interne",
+        "training": "Formations et cours",
+        "saved": "Modèles enregistrés"
+      },
+      "category_descriptions": {
+        "all": "Tous les modèles, de la documentation produit aux plans de cours.",
+        "product_docs": "Guides, pages de fonctionnalités, notes de version et documentation développeur pour votre produit.",
+        "help_center": "Réponses, tutoriels et politiques destinés aux clients pour votre site d'aide.",
+        "team": "Manuels, processus, procédures et notes sur le fonctionnement de votre équipe.",
+        "training": "Plans de cours avec modules et leçons, prêts à être convertis en cours.",
+        "saved": "Les pages que vous avez enregistrées comme modèles pour cette organisation."
+      },
+      "sub_pages": "{count, plural, =0 {Page unique} one {# sous-page} other {# sous-pages}}",
+      "saved_label": "Modèle enregistré",
+      "includes": "Contient",
+      "preview": "Aperçu",
+      "no_match": "Aucun modèle ne correspond à « {query} »",
+      "create_success": "Page créée à partir du modèle",
+      "create_error": "Impossible de créer la page à partir du modèle.",
+      "your_templates_empty": "Enregistrez une page comme modèle pour la réutiliser ici."
     },
     "trash": {
       "restore": "Restaurer"

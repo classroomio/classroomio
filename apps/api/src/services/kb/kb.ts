@@ -60,7 +60,7 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { BASIC_ORGANIZATION_KB_PAGE_LIMIT, PLAN } from '@cio/utils/plans/constants';
 import type {
   TCreateKbPage,
-  TCreateKbPageFromCourseTemplate,
+  TCreateKbPageFromBuiltInTemplate,
   TCreateKbPageFromTemplate,
   TDuplicateKbPage,
   TListKbPagesQuery,
@@ -73,7 +73,7 @@ import type {
 } from '@cio/utils/validation/kb';
 import { KB_PAGE_VERIFICATION_DAYS } from '@cio/utils/validation/kb';
 import { resolveSlugCollision } from '@cio/utils/validation/shared/slug';
-import { getCourseTemplateById } from '@cio/utils/constants/kb-page-course-templates';
+import { getKbBuiltInTemplateById, kbPageCoverUrl, type KbTemplatePage } from '@cio/utils/constants/kb-page-templates';
 import type { TKbPage, TPlan } from '@db/types';
 import { assertKbPageNotSynced, assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
 import { htmlToMarkdown } from '@api/utils/html-to-markdown';
@@ -863,27 +863,76 @@ export async function createKbPageFromTemplateService(
 }
 
 /**
- * Builds a course outline from a built-in course template: an intro note and one sub-page per module. With
- * `targetKbPageId` it fills that empty page in place; otherwise it creates a new page in `spaceId` or the default
- * placement.
+ * Creates `templatePage`'s sub-pages under `parentId`, each with its own content and sub-pages, depth first.
  */
-export async function createKbPageFromCourseTemplateService(
+async function createKbTemplateSubPages(params: {
+  organizationId: string;
+  ownerId: string;
+  placement: KbPagePlacement;
+  parentId: string;
+  templatePage: KbTemplatePage;
+  firstSortOrder: number;
+}): Promise<KbPageListRow[]> {
+  const created: KbPageListRow[] = [];
+  const children = params.templatePage.children ?? [];
+
+  for (const [index, childTemplate] of children.entries()) {
+    const child = await createKbPage({
+      organizationId: params.organizationId,
+      ownerId: params.ownerId,
+      title: childTemplate.title,
+      content: '',
+      plainText: '',
+      origin: 'organization',
+      visibility: params.placement.visibility,
+      spaceId: params.placement.spaceId,
+      status: 'draft',
+      isTemplate: false,
+      courseId: null,
+      lessonId: null,
+      videoAnchors: [],
+      parentId: params.parentId,
+      sortOrder: params.firstSortOrder + index,
+      icon: childTemplate.icon
+    });
+
+    await addKbPageNoteBlock(child.id, childTemplate.html, params.ownerId);
+    created.push(await refreshedKbPage(child.id));
+
+    const grandchildren = await createKbTemplateSubPages({
+      ...params,
+      parentId: child.id,
+      templatePage: childTemplate,
+      firstSortOrder: 0
+    });
+    created.push(...grandchildren);
+  }
+
+  return created;
+}
+
+/**
+ * Applies a built-in template: its note, icon and cover on the root page, and one sub-page per template sub-page,
+ * each with its own content. With `targetKbPageId` it fills that empty page in place; otherwise it creates a new
+ * page in `spaceId` or the default placement.
+ */
+export async function createKbPageFromBuiltInTemplateService(
   ownerId: string,
   organizationId: string,
   roleId: number,
-  data: TCreateKbPageFromCourseTemplate
+  data: TCreateKbPageFromBuiltInTemplate
 ) {
   if (!isOrgTeamRole(roleId)) {
     throw new AppError('Forbidden', ErrorCodes.FORBIDDEN, 403);
   }
 
-  const template = getCourseTemplateById(data.templateId);
+  const template = getKbBuiltInTemplateById(data.templateId);
 
   if (!template) {
     throw new AppError('Template not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  const introHtml = template.introHtml ?? '';
+  const coverImageUrl = kbPageCoverUrl(template.coverPhotoId);
   let rootKbPageId: string;
   let childOwnerId = ownerId;
   let childPlacement: KbPagePlacement;
@@ -897,7 +946,7 @@ export async function createKbPageFromCourseTemplateService(
       targetKbPageId: data.targetKbPageId
     });
 
-    if (template.modules.length > 0) {
+    if (template.children?.length) {
       await assertOrganizationKbPageCreationAllowed(organizationId, ownerId);
     }
 
@@ -905,9 +954,9 @@ export async function createKbPageFromCourseTemplateService(
       target,
       userId: ownerId,
       title: data.keepTitle ? null : template.title,
-      icon: template.emoji,
-      coverImageUrl: null,
-      addBlocks: (tx) => addKbPageNoteBlock(target.id, introHtml, ownerId, tx)
+      icon: template.icon,
+      coverImageUrl,
+      addBlocks: (tx) => addKbPageNoteBlock(target.id, template.html, ownerId, tx)
     });
 
     const child = templateChildPlacement(target, ownerId);
@@ -928,32 +977,6 @@ export async function createKbPageFromCourseTemplateService(
       organizationId,
       ownerId,
       title: template.title,
-      content: introHtml,
-      plainText: htmlToPlainText(introHtml),
-      origin: 'organization',
-      visibility: childPlacement.visibility,
-      spaceId: childPlacement.spaceId,
-      status: 'draft',
-      isTemplate: false,
-      courseId: null,
-      lessonId: null,
-      videoAnchors: [],
-      parentId: null,
-      sortOrder: 0,
-      icon: template.emoji
-    });
-
-    rootKbPageId = created.id;
-    await addKbPageNoteBlock(created.id, introHtml, ownerId);
-  }
-
-  const children: KbPageListRow[] = [];
-
-  for (const [index, moduleTitle] of template.modules.entries()) {
-    const child = await createKbPage({
-      organizationId,
-      ownerId: childOwnerId,
-      title: moduleTitle,
       content: '',
       plainText: '',
       origin: 'organization',
@@ -964,17 +987,24 @@ export async function createKbPageFromCourseTemplateService(
       courseId: null,
       lessonId: null,
       videoAnchors: [],
-      parentId: rootKbPageId,
-      sortOrder: firstChildSortOrder + index
+      parentId: null,
+      sortOrder: 0,
+      icon: template.icon,
+      coverImageUrl
     });
 
-    const refreshedChild = await getKbPageById(child.id);
-
-    if (refreshedChild) {
-      children.push(refreshedChild);
-    }
+    rootKbPageId = created.id;
+    await addKbPageNoteBlock(created.id, template.html, ownerId);
   }
 
+  const children = await createKbTemplateSubPages({
+    organizationId,
+    ownerId: childOwnerId,
+    placement: childPlacement,
+    parentId: rootKbPageId,
+    templatePage: template,
+    firstSortOrder: firstChildSortOrder
+  });
   const refreshedRoot = await refreshedKbPage(rootKbPageId);
 
   return {

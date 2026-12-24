@@ -4,7 +4,7 @@ import {
   ZCreateKbPageCommentReply,
   ZCreateKbPageCommentThread,
   ZCreateKbPageFromTemplate,
-  ZCreateKbPageFromCourseTemplate,
+  ZCreateKbPageFromBuiltInTemplate,
   ZConvertKbPageToCourse,
   ZListKbPagesQuery,
   ZKbPageCommentIdParam,
@@ -54,7 +54,7 @@ import {
   createKbPageService,
   convertKbPageToTemplateService,
   createKbPageFromTemplateService,
-  createKbPageFromCourseTemplateService,
+  createKbPageFromBuiltInTemplateService,
   deleteKbPageService,
   duplicateKbPageService,
   favoriteKbPageService,
@@ -269,10 +269,10 @@ export const kbRouter = new Hono()
     }
   )
   .post(
-    '/from-course-template',
+    '/from-built-in-template',
     authMiddleware,
     orgMemberMiddleware,
-    zValidator('json', ZCreateKbPageFromCourseTemplate),
+    zValidator('json', ZCreateKbPageFromBuiltInTemplate),
     async (c) => {
       try {
         const user = c.get('user')!;
@@ -283,11 +283,11 @@ export const kbRouter = new Hono()
           return c.json({ success: false, error: 'Organization mismatch', code: 'FORBIDDEN' }, 403);
         }
 
-        const data = await createKbPageFromCourseTemplateService(user.id, organizationId, c.get('userRole')!, body);
+        const data = await createKbPageFromBuiltInTemplateService(user.id, organizationId, c.get('userRole')!, body);
 
         return c.json({ success: true, data }, 201);
       } catch (error) {
-        return handleError(c, error, 'Failed to create page from course template');
+        return handleError(c, error, 'Failed to create page from built-in template');
       }
     }
   )

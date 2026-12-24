@@ -279,6 +279,26 @@ One compact row (about 52px) for a file that is uploading or has uploaded, meant
 />
 ```
 
+### Split picker (`src/custom/split-picker/`)
+
+Two-pane picker shell: a sidebar with `SplitPicker.Search` and a `SplitPicker.Nav` of `SplitPicker.NavItem` rows (label, optional icon snippet and count) on the left, and the `children` content pane on the right. The panes stack on small screens. `SlideEmbedPicker` and the Knowledge Base template picker use it. See `Molecules/SplitPicker` in Storybook.
+
+```svelte
+<script lang="ts">
+  import * as SplitPicker from '@cio/ui/custom/split-picker';
+</script>
+
+<SplitPicker.Root>
+  {#snippet sidebar()}
+    <SplitPicker.Search bind:value={query} placeholder="Search" />
+    <SplitPicker.Nav label="Categories">
+      <SplitPicker.NavItem label="All" count={24} active onclick={() => {}} />
+    </SplitPicker.Nav>
+  {/snippet}
+  <div>Content</div>
+</SplitPicker.Root>
+```
+
 ### Slide embed (`src/custom/slide-embed/`)
 
 Guided picker, added-embed card, and 16:9 iframe for lesson slide decks. Copy is passed via `labels` so the dashboard can translate. The picker accepts a **full iframe** and offers a one-click switch when the pasted embed belongs to a different platform than the selected tab; pasted width/height are ignored and the frame always uses `aspect-video`. Platform marks use the official product logos (Google Slides, Canva, PowerPoint, Keynote, Figma, Prezi, Pitch, Gamma, SlideShare, Beautiful.ai). See `Molecules/SlideEmbed` in Storybook.

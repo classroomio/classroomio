@@ -416,7 +416,7 @@
   "kb/kb.ts POST /:kbPageId/unset-template": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts POST /:kbPageId/versions/:versionId/restore": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts POST /ask": "authMiddleware,orgMemberMiddleware,kbAskRateLimiter",
-  "kb/kb.ts POST /from-course-template": "authMiddleware,orgMemberMiddleware",
+  "kb/kb.ts POST /from-built-in-template": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts POST /from-template": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts POST /import": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts POST /spaces": "authMiddleware,orgMemberMiddleware",

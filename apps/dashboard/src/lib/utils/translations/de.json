@@ -10061,7 +10061,35 @@
       "apply_title": "Vorlage auf dieser Seite verwenden",
       "apply_description": "Die Vorlage füllt diese leere Seite mit ihrem Inhalt und ihren Unterseiten. Eine Seite ohne Titel übernimmt auch den Titel der Vorlage.",
       "apply_success": "Vorlage auf diese Seite angewendet",
-      "apply_error": "Die Vorlage konnte nicht angewendet werden. Vorlagen können nur eine leere Seite füllen."
+      "apply_error": "Die Vorlage konnte nicht angewendet werden. Vorlagen können nur eine leere Seite füllen.",
+      "page_title": "Vorlagen",
+      "page_subtitle": "Beginne eine Seite mit einem fertigen Layout und echtem Beispielinhalt. Alles bleibt bearbeitbar.",
+      "search": "Vorlagen durchsuchen",
+      "categories_label": "Vorlagenkategorien",
+      "categories": {
+        "all": "Alle Vorlagen",
+        "product_docs": "Produktdokumentation",
+        "help_center": "Hilfecenter",
+        "team": "Team & intern",
+        "training": "Schulungen & Kurse",
+        "saved": "Gespeicherte Vorlagen"
+      },
+      "category_descriptions": {
+        "all": "Alle Vorlagen, von Produktdokumentation bis zu Kursgliederungen.",
+        "product_docs": "Anleitungen, Funktionsseiten, Versionshinweise und Entwicklerdokumentation für dein Produkt.",
+        "help_center": "Antworten, Anleitungen und Richtlinien für Kunden auf deiner Hilfeseite.",
+        "team": "Handbücher, Prozesse, Runbooks und Notizen zur Arbeitsweise deines Teams.",
+        "training": "Kursgliederungen mit Modulen und Lektionen, bereit zur Umwandlung in einen Kurs.",
+        "saved": "Seiten, die du für diese Organisation als Vorlage gespeichert hast."
+      },
+      "sub_pages": "{count, plural, =0 {Einzelne Seite} one {# Unterseite} other {# Unterseiten}}",
+      "saved_label": "Gespeicherte Vorlage",
+      "includes": "Enthält",
+      "preview": "Vorschau",
+      "no_match": "Keine Vorlage passt zu „{query}“",
+      "create_success": "Seite aus Vorlage erstellt",
+      "create_error": "Seite konnte nicht aus der Vorlage erstellt werden.",
+      "your_templates_empty": "Speichere eine Seite als Vorlage, um sie hier wiederzuverwenden."
     },
     "trash": {
       "restore": "Wiederherstellen"

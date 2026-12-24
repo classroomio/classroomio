@@ -9948,7 +9948,35 @@
       "apply_title": "Usa un modello in questa pagina",
       "apply_description": "Il modello riempie questa pagina vuota con il suo contenuto e le sottopagine. Una pagina senza titolo prende anche il titolo del modello.",
       "apply_success": "Modello applicato a questa pagina",
-      "apply_error": "Impossibile applicare il modello. I modelli possono riempire solo una pagina vuota."
+      "apply_error": "Impossibile applicare il modello. I modelli possono riempire solo una pagina vuota.",
+      "page_title": "Modelli",
+      "page_subtitle": "Crea una pagina da un layout pronto con contenuti di esempio reali. Tutto resta modificabile.",
+      "search": "Cerca modelli",
+      "categories_label": "Categorie di modelli",
+      "categories": {
+        "all": "Tutti i modelli",
+        "product_docs": "Documentazione prodotto",
+        "help_center": "Centro assistenza",
+        "team": "Team e interno",
+        "training": "Formazione e corsi",
+        "saved": "Modelli salvati"
+      },
+      "category_descriptions": {
+        "all": "Tutti i modelli, dalla documentazione di prodotto alle scalette dei corsi.",
+        "product_docs": "Guide, pagine delle funzionalità, note di rilascio e documentazione per sviluppatori del tuo prodotto.",
+        "help_center": "Risposte, guide pratiche e policy per i clienti del tuo sito di assistenza.",
+        "team": "Manuali, processi, runbook e note su come lavora il tuo team.",
+        "training": "Scalette di corsi con moduli e lezioni pronte da trasformare in un corso.",
+        "saved": "Pagine che hai salvato come modelli per questa organizzazione."
+      },
+      "sub_pages": "{count, plural, =0 {Pagina singola} one {# sottopagina} other {# sottopagine}}",
+      "saved_label": "Modello salvato",
+      "includes": "Include",
+      "preview": "Anteprima",
+      "no_match": "Nessun modello corrisponde a “{query}”",
+      "create_success": "Pagina creata dal modello",
+      "create_error": "Impossibile creare la pagina dal modello.",
+      "your_templates_empty": "Salva una pagina come modello per riutilizzarla qui."
     },
     "trash": {
       "restore": "Ripristinare"

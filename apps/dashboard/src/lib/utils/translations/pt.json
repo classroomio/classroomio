@@ -10061,7 +10061,35 @@
       "apply_title": "Usar um modelo nesta página",
       "apply_description": "O modelo preenche esta página vazia com o seu conteúdo e subpáginas. Uma página sem título também recebe o título do modelo.",
       "apply_success": "Modelo aplicado a esta página",
-      "apply_error": "Não foi possível aplicar o modelo. Os modelos só podem preencher uma página vazia."
+      "apply_error": "Não foi possível aplicar o modelo. Os modelos só podem preencher uma página vazia.",
+      "page_title": "Modelos",
+      "page_subtitle": "Comece uma página a partir de um layout pronto com conteúdo de exemplo real. Tudo continua editável.",
+      "search": "Pesquisar modelos",
+      "categories_label": "Categorias de modelos",
+      "categories": {
+        "all": "Todos os modelos",
+        "product_docs": "Documentação do produto",
+        "help_center": "Central de ajuda",
+        "team": "Equipe e interno",
+        "training": "Treinamentos e cursos",
+        "saved": "Modelos salvos"
+      },
+      "category_descriptions": {
+        "all": "Todos os modelos, da documentação do produto a roteiros de curso.",
+        "product_docs": "Guias, páginas de recursos, notas de versão e documentação para desenvolvedores do seu produto.",
+        "help_center": "Respostas, tutoriais e políticas para os clientes do seu site de ajuda.",
+        "team": "Manuais, processos, runbooks e notas sobre como sua equipe trabalha.",
+        "training": "Roteiros de curso com módulos e aulas prontos para virar um curso.",
+        "saved": "Páginas que você salvou como modelos para esta organização."
+      },
+      "sub_pages": "{count, plural, =0 {Página única} one {# subpágina} other {# subpáginas}}",
+      "saved_label": "Modelo salvo",
+      "includes": "Inclui",
+      "preview": "Pré-visualização",
+      "no_match": "Nenhum modelo corresponde a “{query}”",
+      "create_success": "Página criada a partir do modelo",
+      "create_error": "Não foi possível criar a página a partir do modelo.",
+      "your_templates_empty": "Salve uma página como modelo para reutilizá-la aqui."
     },
     "trash": {
       "restore": "Restaurar"

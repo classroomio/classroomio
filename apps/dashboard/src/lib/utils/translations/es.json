@@ -10061,7 +10061,35 @@
       "apply_title": "Usar una plantilla en esta página",
       "apply_description": "La plantilla rellena esta página vacía con su contenido y subpáginas. Una página sin título también toma el título de la plantilla.",
       "apply_success": "Plantilla aplicada a esta página",
-      "apply_error": "No se pudo aplicar la plantilla. Las plantillas solo pueden rellenar una página vacía."
+      "apply_error": "No se pudo aplicar la plantilla. Las plantillas solo pueden rellenar una página vacía.",
+      "page_title": "Plantillas",
+      "page_subtitle": "Crea una página a partir de un diseño listo con contenido de ejemplo real. Todo sigue siendo editable.",
+      "search": "Buscar plantillas",
+      "categories_label": "Categorías de plantillas",
+      "categories": {
+        "all": "Todas las plantillas",
+        "product_docs": "Documentación de producto",
+        "help_center": "Centro de ayuda",
+        "team": "Equipo e interno",
+        "training": "Formación y cursos",
+        "saved": "Plantillas guardadas"
+      },
+      "category_descriptions": {
+        "all": "Todas las plantillas, desde documentación de producto hasta esquemas de cursos.",
+        "product_docs": "Guías, páginas de funciones, notas de versión y documentación para desarrolladores de tu producto.",
+        "help_center": "Respuestas, guías prácticas y políticas para los clientes de tu sitio de ayuda.",
+        "team": "Manuales, procesos, runbooks y notas sobre cómo trabaja tu equipo.",
+        "training": "Esquemas de cursos con módulos y lecciones listos para convertirse en un curso.",
+        "saved": "Páginas que guardaste como plantillas para esta organización."
+      },
+      "sub_pages": "{count, plural, =0 {Página única} one {# subpágina} other {# subpáginas}}",
+      "saved_label": "Plantilla guardada",
+      "includes": "Incluye",
+      "preview": "Vista previa",
+      "no_match": "Ninguna plantilla coincide con «{query}»",
+      "create_success": "Página creada a partir de la plantilla",
+      "create_error": "No se pudo crear la página a partir de la plantilla.",
+      "your_templates_empty": "Guarda una página como plantilla para reutilizarla aquí."
     },
     "trash": {
       "restore": "Restaurar"

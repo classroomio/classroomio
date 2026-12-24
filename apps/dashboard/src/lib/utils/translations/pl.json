@@ -10061,7 +10061,35 @@
       "apply_title": "Użyj szablonu na tej stronie",
       "apply_description": "Szablon wypełnia tę pustą stronę swoją treścią i podstronami. Strona bez tytułu przejmuje też tytuł szablonu.",
       "apply_success": "Szablon zastosowano do tej strony",
-      "apply_error": "Nie udało się zastosować szablonu. Szablon może wypełnić tylko pustą stronę."
+      "apply_error": "Nie udało się zastosować szablonu. Szablon może wypełnić tylko pustą stronę.",
+      "page_title": "Szablony",
+      "page_subtitle": "Zacznij stronę od gotowego układu z prawdziwą przykładową treścią. Wszystko można edytować.",
+      "search": "Szukaj szablonów",
+      "categories_label": "Kategorie szablonów",
+      "categories": {
+        "all": "Wszystkie szablony",
+        "product_docs": "Dokumentacja produktu",
+        "help_center": "Centrum pomocy",
+        "team": "Zespół i wewnętrzne",
+        "training": "Szkolenia i kursy",
+        "saved": "Zapisane szablony"
+      },
+      "category_descriptions": {
+        "all": "Wszystkie szablony, od dokumentacji produktu po konspekty kursów.",
+        "product_docs": "Przewodniki, opisy funkcji, informacje o wydaniach i dokumentacja dla programistów Twojego produktu.",
+        "help_center": "Odpowiedzi, poradniki i zasady dla klientów na Twojej stronie pomocy.",
+        "team": "Podręczniki, procesy, runbooki i notatki o tym, jak pracuje Twój zespół.",
+        "training": "Konspekty kursów z modułami i lekcjami gotowe do zamiany w kurs.",
+        "saved": "Strony zapisane jako szablony dla tej organizacji."
+      },
+      "sub_pages": "{count, plural, =0 {Jedna strona} one {# podstrona} few {# podstrony} many {# podstron} other {# podstrony}}",
+      "saved_label": "Zapisany szablon",
+      "includes": "Zawiera",
+      "preview": "Podgląd",
+      "no_match": "Żaden szablon nie pasuje do „{query}”",
+      "create_success": "Utworzono stronę z szablonu",
+      "create_error": "Nie udało się utworzyć strony z szablonu.",
+      "your_templates_empty": "Zapisz stronę jako szablon, aby użyć jej tutaj ponownie."
     },
     "trash": {
       "restore": "Przywróć"

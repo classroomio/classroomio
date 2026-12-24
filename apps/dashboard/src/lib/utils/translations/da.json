@@ -10060,7 +10060,35 @@
       "apply_title": "Brug en skabelon på denne side",
       "apply_description": "Skabelonen udfylder denne tomme side med indhold og undersider. En side uden titel får også skabelonens titel.",
       "apply_success": "Skabelonen er anvendt på siden",
-      "apply_error": "Skabelonen kunne ikke anvendes. Skabeloner kan kun udfylde en tom side."
+      "apply_error": "Skabelonen kunne ikke anvendes. Skabeloner kan kun udfylde en tom side.",
+      "page_title": "Skabeloner",
+      "page_subtitle": "Start en side fra et færdigt layout med rigtigt eksempelindhold. Alt kan stadig redigeres.",
+      "search": "Søg i skabeloner",
+      "categories_label": "Skabelonkategorier",
+      "categories": {
+        "all": "Alle skabeloner",
+        "product_docs": "Produktdokumentation",
+        "help_center": "Hjælpecenter",
+        "team": "Team og internt",
+        "training": "Træning og kurser",
+        "saved": "Gemte skabeloner"
+      },
+      "category_descriptions": {
+        "all": "Alle skabeloner, fra produktdokumentation til kursusoversigter.",
+        "product_docs": "Vejledninger, funktionssider, udgivelsesnoter og udviklerdokumentation til dit produkt.",
+        "help_center": "Svar, vejledninger og politikker til kunderne på dit hjælpesite.",
+        "team": "Håndbøger, processer, runbooks og noter om, hvordan dit team arbejder.",
+        "training": "Kursusoversigter med moduler og lektioner, klar til at blive et kursus.",
+        "saved": "Sider, du har gemt som skabeloner for denne organisation."
+      },
+      "sub_pages": "{count, plural, =0 {Enkelt side} one {# underside} other {# undersider}}",
+      "saved_label": "Gemt skabelon",
+      "includes": "Indeholder",
+      "preview": "Forhåndsvisning",
+      "no_match": "Ingen skabeloner matcher “{query}”",
+      "create_success": "Side oprettet fra skabelon",
+      "create_error": "Kunne ikke oprette side fra skabelon.",
+      "your_templates_empty": "Gem en side som skabelon for at genbruge den her."
     },
     "trash": {
       "restore": "Gendan"
