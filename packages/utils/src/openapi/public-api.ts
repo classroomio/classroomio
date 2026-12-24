@@ -446,6 +446,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/learning-paths/{pathId}/courses/order': 'Reorder learning path courses',
   'DELETE /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Remove a course from a learning path',
   'GET /public-api/v1/learning-paths/{pathId}/available-courses': 'List courses available to a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/courses/{courseId}/exercises': "List a learning path course's exercises",
   'GET /public-api/v1/learning-paths/{pathId}/members': 'List learning path members',
   'POST /public-api/v1/learning-paths/{pathId}/members': 'Add learning path members',
   'GET /public-api/v1/learning-paths/{pathId}/bulk-enrollment/{jobId}': 'Get a queued member add status',
@@ -458,7 +459,14 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths"
+  'PATCH /public-api/v1/learning-paths/{pathId}/courses/{courseId}': 'Update a course in a learning path',
+  'GET /public-api/v1/learning-paths/{pathId}/report': 'Get the learning path report',
+  'GET /public-api/v1/learning-paths/{pathId}/report/export': 'Export the learning path report as CSV',
+  'GET /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'List groups enrolled in a learning path',
+  'POST /public-api/v1/learning-paths/{pathId}/enrollment-rules': 'Enroll a group in a learning path',
+  'DELETE /public-api/v1/learning-paths/{pathId}/enrollment-rules/{ruleId}': 'Remove a group from a learning path',
+  'PUT /public-api/v1/learning-paths/{pathId}/tags': 'Set learning path tags',
+  'GET /public-api/v1/enrolled': "List the key creator's enrolled items"
 };
 
 const OPERATION_TAGS = [

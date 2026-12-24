@@ -34,7 +34,7 @@ describe('parseMyLearningFilters', () => {
   });
 
   it('ignores values it does not know, including the removed completed status', () => {
-    const filters = parseMyLearningFilters(new URLSearchParams('status=completed&sort=due&order=sideways'));
+    const filters = parseMyLearningFilters(new URLSearchParams('status=completed&sort=deadline&order=sideways'));
 
     expect(filters).toEqual(DEFAULT_MY_LEARNING_FILTERS);
   });

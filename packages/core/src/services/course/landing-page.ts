@@ -262,6 +262,8 @@ export async function updateCourseLandingPageService(
     overview: payload.overview,
     cost: payload.cost,
     currency: payload.currency,
+    bannerImageAlt: payload.bannerImageAlt,
+    estimatedMinutes: payload.estimatedMinutes,
     metadata: metadata
       ? {
           ...metadata,

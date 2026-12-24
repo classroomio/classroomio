@@ -1,10 +1,15 @@
 import type { DbOrTxClient } from '@cio/db/drizzle';
+import { lockAccountRoot } from '@cio/db/queries/limits';
 import {
+  addMemberSource,
   enrollBulkMember,
   enrollMember,
+  enrollRuleMember,
   initializeMemberCourseProgress,
   listLearningPathCourses,
-  ensureLearningPathCourseGrants
+  ensureLearningPathCourseGrants,
+  lockLearningPathMemberSources,
+  lockOrgLearningPathMembers
 } from '@cio/db/queries/learning-path';
 import {
   createOrganizationMember,
@@ -12,7 +17,7 @@ import {
   getUserOrgRolesMap
 } from '@cio/db/queries/organization';
 import { ROLE } from '@cio/utils/constants';
-import type { TLearningPathMember } from '@cio/db/types';
+import type { TLearningPathMember, TLearningPathMemberSourceKind } from '@cio/db/types';
 import { env } from '../../config/env';
 import type { StudentSeatRequest } from '../organization/student-capacity';
 
@@ -42,23 +47,43 @@ export interface EnrollCorePath {
   organizationId: string;
 }
 
+export class EnrollmentRuleRemovedError extends Error {
+  readonly ruleId: string;
+
+  constructor(ruleId: string) {
+    super(`Enrollment rule ${ruleId} is no longer live`);
+    this.name = 'EnrollmentRuleRemovedError';
+    this.ruleId = ruleId;
+  }
+}
+
 export interface EnrollCoreInput {
   profileId: string;
   email?: string | null;
   roleId: number;
   grantedByProfileId?: string;
+  /** How the member got in; defaults to an admin adding them directly. */
+  source?: TLearningPathMemberSourceKind;
+  /** Required with `source: 'RULE'`. */
+  ruleId?: string;
 }
 
 /**
- * Core enrollment primitive shared by the API sync path and the queued
- * bulk-enroll worker. Ensures org membership (skipping org team members only
- * on self-hosted installs), upserts the path member, initializes progress
+ * Core enrollment primitive shared by the API sync path, the queued
+ * bulk-enroll worker and enrollment rules. Ensures org membership (skipping org team members only
+ * on self-hosted installs), upserts the path member, records how they got in, initializes progress
  * cache, and always grants path courses to STUDENT members. Tutors get the
  * path membership and progress cache but no course grants.
  *
  * Quota enforcement is injected so the API can fire milestone notifications
  * while the worker uses a silent locked check.
  */
+export async function enrollProfileCore(
+  path: EnrollCorePath,
+  input: EnrollCoreInput & { source: 'RULE' },
+  tx: DbOrTxClient,
+  assertCapacity: AssertStudentCapacity
+): Promise<TLearningPathMember | null>;
 export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
@@ -79,32 +104,39 @@ export async function enrollProfileCore(
   assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
-  const member = options?.enqueuedAt
-    ? await enrollBulkMember(
-        {
-          learningPathId: path.id,
-          profileId: input.profileId,
-          email: input.email ?? null,
-          roleId: input.roleId,
-          status: 'NOT_STARTED'
-        },
-        options.enqueuedAt,
-        tx
-      )
-    : await enrollMember(
-        {
-          learningPathId: path.id,
-          profileId: input.profileId,
-          email: input.email ?? null,
-          roleId: input.roleId,
-          status: 'NOT_STARTED'
-        },
-        tx
-      );
+  await lockAccountRoot(path.organizationId, tx);
+  await lockOrgLearningPathMembers(path.organizationId, tx);
+  await lockLearningPathMemberSources(path.id, input.profileId, tx);
+
+  const memberData = {
+    learningPathId: path.id,
+    profileId: input.profileId,
+    email: input.email ?? null,
+    roleId: input.roleId,
+    status: 'NOT_STARTED' as const
+  };
+  let member: TLearningPathMember | null;
+
+  if (options?.enqueuedAt) {
+    member = await enrollBulkMember(memberData, options.enqueuedAt, tx);
+  } else if (input.source === 'RULE') {
+    member = await enrollRuleMember(memberData, tx);
+  } else {
+    member = await enrollMember(memberData, tx);
+  }
 
   // A removal that landed after the bulk enqueue stands: report, don't resurrect.
   if (!member) {
     return null;
+  }
+
+  const sourceLive = await addMemberSource(
+    { memberId: member.id, source: input.source ?? 'DIRECT', ruleId: input.ruleId },
+    tx
+  );
+
+  if (sourceLive === false) {
+    throw new EnrollmentRuleRemovedError(input.ruleId ?? '');
   }
 
   if (member.roleId === ROLE.STUDENT) {

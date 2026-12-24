@@ -60,7 +60,7 @@ export const v1LearningPathInvitesRouter = new Hono()
       tags: [LEARNING_PATH_INVITES_TAG],
       responses: {
         200: {
-          description: 'Invite link returned; repeat calls return the same link',
+          description: 'Invite link returned; repeat calls return the same link, and a disabled link is returned as is',
           content: { 'application/json': { schema: PathInviteLinkResponseSchema } }
         },
         400: errorResponses.badRequest,
@@ -86,7 +86,7 @@ export const v1LearningPathInvitesRouter = new Hono()
   .patch(
     '/:pathId/invite-link',
     describeRoute({
-      description: `Disable or re-enable the learning path's student join link; ${PATH_TEAM_RULE}.`,
+      description: `Disable or re-enable the join link. Re-enabling a disabled link issues a new URL; an active link is returned unchanged; ${PATH_TEAM_RULE}.`,
       tags: [LEARNING_PATH_INVITES_TAG],
       responses: {
         200: {

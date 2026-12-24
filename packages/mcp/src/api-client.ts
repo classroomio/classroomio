@@ -145,6 +145,7 @@ import type {
   TPublicApiUpdateOrganizationCustomization,
   TPublicApiUpdateTeamMember,
   TPublicApiAddLearningPathCourses,
+  TPublicApiAddLearningPathEnrollmentRule,
   TPublicApiAddLearningPathMembers,
   TPublicApiAvailablePathCoursesQuery,
   TPublicApiCreateLearningPath,
@@ -153,7 +154,9 @@ import type {
   TPublicApiPathMembersQuery,
   TPublicApiReorderPathCourses,
   TPublicApiSetLearningPathInviteLinkRevoked,
+  TPublicApiSetLearningPathTags,
   TPublicApiUpdateLearningPath,
+  TPublicApiUpdateLearningPathCourse,
   TPublicApiUpdateLearningPathMemberRole
 } from '@cio/utils/validation/public-api';
 
@@ -1548,6 +1551,59 @@ export class ClassroomIoApiClient {
     return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
       method: 'DELETE'
     });
+  }
+
+  async listLearningPathCourseExercises(pathId: string, courseId: string) {
+    return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}/exercises`, {
+      method: 'GET'
+    });
+  }
+
+  async updateLearningPathCourse(pathId: string, courseId: string, payload: TPublicApiUpdateLearningPathCourse) {
+    return this.request(`${learningPathPath(pathId)}/courses/${encodeURIComponent(courseId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async getLearningPathReport(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/report`, { method: 'GET' });
+  }
+
+  async exportLearningPathReportCsv(pathId: string) {
+    const response = await this.send(`${learningPathPath(pathId)}/report/export`, { method: 'GET' });
+
+    if (!response.ok) {
+      const errorPayload = (await response.json().catch(() => null)) as ApiFailure | null;
+      throw toApiError(response.status, errorPayload);
+    }
+
+    const csv = await response.text();
+    const contentType = response.headers.get('content-type') ?? '';
+    const mimeType = contentType.split(';')[0].trim() || 'text/csv';
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const fileNameMatch = /filename="([^"]+)"/.exec(disposition);
+    const fileName = fileNameMatch?.[1] ?? 'learning-path-report.csv';
+
+    return { fileName, mimeType, csv };
+  }
+
+  async listLearningPathEnrollmentRules(pathId: string) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules`, { method: 'GET' });
+  }
+
+  async addLearningPathEnrollmentRule(pathId: string, payload: TPublicApiAddLearningPathEnrollmentRule) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules`, { method: 'POST', body: payload });
+  }
+
+  async removeLearningPathEnrollmentRule(pathId: string, ruleId: string) {
+    return this.request(`${learningPathPath(pathId)}/enrollment-rules/${encodeURIComponent(ruleId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async setLearningPathTags(pathId: string, payload: TPublicApiSetLearningPathTags) {
+    return this.request(`${learningPathPath(pathId)}/tags`, { method: 'PUT', body: payload });
   }
 
   async listLearningPathMembers(pathId: string, query: Partial<TPublicApiPathMembersQuery> = {}) {

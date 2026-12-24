@@ -10,6 +10,7 @@ import { env } from '../config/env';
 import { log } from '../utils/logger';
 import { registerWorkerShutdown } from '../utils/shutdown';
 import {
+  processLearningPathDueReminderScan,
   processNotifyCourseExercise,
   processNotifyCourseSessionUpdate,
   processSessionReminderScan
@@ -34,6 +35,8 @@ const worker = new Worker(
         return processSessionReminderScan();
       case JOB_NAMES.notifications.notifyCourseSessionUpdate:
         return processNotifyCourseSessionUpdate(job.data);
+      case JOB_NAMES.notifications.learningPathDueReminderScan:
+        return processLearningPathDueReminderScan();
       default:
         throw new Error(`Unknown notifications job: ${job.name}`);
     }
@@ -41,8 +44,9 @@ const worker = new Worker(
   { connection, concurrency }
 );
 
-// Repeatable scheduler: run the session-reminder scan every 15 minutes.
+// Repeatable schedulers: the session-reminder scan every 15 minutes, the learning-path due-reminder scan hourly.
 const SESSION_REMINDER_SCAN_INTERVAL_MS = 15 * 60 * 1_000;
+const LEARNING_PATH_DUE_REMINDER_SCAN_INTERVAL_MS = 60 * 60 * 1_000;
 const schedulerConnection = createRedisConnection();
 const notificationsQueue = new Queue(QUEUE_NAMES.notifications, { connection: schedulerConnection });
 
@@ -56,6 +60,19 @@ async function registerSchedulers(): Promise<void> {
     log.info('session-reminder-scan-scheduler-registered', { everyMs: SESSION_REMINDER_SCAN_INTERVAL_MS });
   } catch (err) {
     log.error('session-reminder-scan-scheduler-register-failed', { error: errorMessage(err) });
+  }
+
+  try {
+    await notificationsQueue.upsertJobScheduler(
+      'learning-path-due-reminder-scan-scheduler',
+      { every: LEARNING_PATH_DUE_REMINDER_SCAN_INTERVAL_MS },
+      { name: JOB_NAMES.notifications.learningPathDueReminderScan, data: {} }
+    );
+    log.info('learning-path-due-reminder-scan-scheduler-registered', {
+      everyMs: LEARNING_PATH_DUE_REMINDER_SCAN_INTERVAL_MS
+    });
+  } catch (err) {
+    log.error('learning-path-due-reminder-scan-scheduler-register-failed', { error: errorMessage(err) });
   }
 }
 

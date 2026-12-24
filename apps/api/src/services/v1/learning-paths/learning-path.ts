@@ -7,7 +7,7 @@ import type {
 
 import { ROLE } from '@cio/utils/constants';
 import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
-import { getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
+import { getLearningPathTagsByPathIds, getMemberByPathAndProfile } from '@cio/db/queries/learning-path';
 import {
   assertCanManageLearningPath,
   createLearningPathService,
@@ -15,7 +15,7 @@ import {
   getLearningPathDetail,
   listOrgLearningPaths,
   resolveLearningPath,
-  updateLearningPathService
+  updateLearningPathSettingsService
 } from '@api/services/learning-path/learning-path';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
@@ -99,7 +99,10 @@ export async function listLearningPathsService(
   });
 }
 
-/** Reads one org path with ordered courses, student and certificate counts; members, tutors and admins only. */
+/**
+ * Reads one org path with its courses, tags, duration, and student and certificate counts; members, tutors and
+ * admins only. Staff also see hidden and unpublished courses; `courseIds` is always the order learners see.
+ */
 export async function getLearningPathService(
   orgId: string,
   actorId: string | null,
@@ -111,9 +114,14 @@ export async function getLearningPathService(
   await assertLearningPathReadAccess(path, resolvedActorId, orgRoles);
 
   const detail = await getLearningPathDetail(path.id, resolvedActorId, orgRoles);
-  const courseIds = detail.courses.map((course) => course.courseId);
+  const tagsByPath = await getLearningPathTagsByPathIds([path.id]);
+  const courseIds = detail.courses.filter((course) => course.visibility === 'active').map((course) => course.courseId);
 
-  return { ...detail, courseIds };
+  return {
+    ...detail,
+    courseIds,
+    tags: tagsByPath.get(path.id) ?? []
+  };
 }
 
 /** Creates an unpublished path with cost in one transaction; org admins only. */
@@ -163,8 +171,9 @@ export async function deletePublicApiLearningPathService(
 
 /**
  * Updates an org path (certificate changes need a certificates plan); path tutors and org admins only.
- * Publishing an unpublished path also publishes the courses in it that the caller teaches or administers,
- * unless `publishOptions.publishCourses` is false.
+ * `replacesCourseCertificates` is merged into the certificate settings. Publishing an unpublished
+ * path also publishes the courses in it that the caller teaches or administers, unless
+ * `publishOptions.publishCourses` is false.
  */
 export async function updatePublicApiLearningPathService(
   orgId: string,
@@ -180,7 +189,7 @@ export async function updatePublicApiLearningPathService(
 
   const update = await withLandingPageHeroVideo(orgId, path, payload);
 
-  return updateLearningPathService(path.id, resolvedActorId, update, orgRoles, publishOptions);
+  return updateLearningPathSettingsService(path.id, resolvedActorId, update, orgRoles, publishOptions);
 }
 
 /**

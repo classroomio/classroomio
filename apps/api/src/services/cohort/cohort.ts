@@ -69,7 +69,15 @@ import {
   insertGroupMembersOnConflictDoNothing,
   promoteStudentGroupMembers
 } from '@cio/db/queries/group';
-import { grantCourseAccess, revokeCohortGrants } from '@cio/db/queries/learning-path';
+import {
+  grantCourseAccess,
+  listEnrollmentRulesByCohort,
+  lockCohortEnrollmentRules,
+  lockOrgLearningPathMembers,
+  removeEnrollmentRule,
+  revokeCohortGrants
+} from '@cio/db/queries/learning-path';
+import { revokeRemovedEnrollmentRule } from '@cio/core/services/learning-path/enrollment-rules';
 import { recordDirectCourseGrantsBulk } from '@api/services/course/enrollment-grants';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
@@ -93,6 +101,7 @@ import type { StudentMilestoneNotification } from '../organization/student-limit
 import type { TGroupmember } from '@cio/db/types';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureLearnersEnrolled } from '@api/services/product-events';
+import { scheduleEnrollmentRuleSync } from '@api/services/learning-path/progress-sync-jobs';
 
 type CohortMemberEnrollment = {
   profileId: string;
@@ -435,12 +444,33 @@ export async function updateCohort(cohortId: string, data: TUpdateCohort) {
 
 export async function deleteCohort(cohortId: string) {
   try {
-    const deleted = await deleteCohortQuery(cohortId);
-    if (!deleted) {
-      throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
-    }
+    return await db.transaction(async (tx) => {
+      await lockCohortEnrollmentRules(cohortId, tx);
 
-    return deleted;
+      const cohort = await getCohortById(cohortId, tx);
+
+      if (cohort) {
+        await lockOrgLearningPathMembers(cohort.organizationId, tx);
+      }
+
+      const rules = await listEnrollmentRulesByCohort(cohortId, tx);
+
+      for (const rule of rules) {
+        await removeEnrollmentRule(rule.id, tx);
+      }
+
+      for (const rule of rules) {
+        await revokeRemovedEnrollmentRule({ id: rule.id, learningPathId: rule.learningPathId }, tx);
+      }
+
+      const deleted = await deleteCohortQuery(cohortId, tx);
+
+      if (!deleted) {
+        throw new AppError('Cohort not found', ErrorCodes.COHORT_NOT_FOUND, 404);
+      }
+
+      return deleted;
+    });
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -965,6 +995,8 @@ async function addCohortMembersWithCourseGate(
       })
     );
 
+    scheduleEnrollmentRuleSync({ cohortId });
+
     return { results, skippedPathOnlyCourseIds };
   } catch (error) {
     if (error instanceof AppError) throw error;
@@ -995,6 +1027,8 @@ export async function removeCohortMemberService(
 
       return removed;
     });
+
+    scheduleEnrollmentRuleSync({ cohortId });
 
     const cohort = await getCohortById(cohortId);
     if (cohort) {
@@ -1110,6 +1144,8 @@ export async function updateCohortMemberService(cohortId: string, memberId: stri
 
       return { updated, enrollment, orgMembership };
     });
+
+    scheduleEnrollmentRuleSync({ cohortId });
 
     if (result.orgMembership?.studentMilestoneNotification) {
       notifyStudentMilestone(result.orgMembership.studentMilestoneNotification).catch((error) => {

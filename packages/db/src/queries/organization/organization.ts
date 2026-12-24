@@ -1,6 +1,10 @@
 import * as schema from '@db/schema';
 
 import { inviteHoldsSeatSql } from './invite-status';
+import {
+  lockLearningPathMemberSources,
+  lockOrgLearningPathMembers
+} from '@db/queries/learning-path/learning-path-member';
 import type { OrganizationPlan, OrganizationWithMemberAndPlans, OrganizationWithPlans } from './types';
 import type {
   TNewOrganization,
@@ -622,6 +626,22 @@ export const deleteOrganizationMember = async (orgId: string, memberId: number, 
 export const deleteOrganizationAudienceMember = async (orgId: string, memberId: number) => {
   try {
     return await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ profileId: schema.organizationmember.profileId })
+        .from(schema.organizationmember)
+        .where(
+          and(
+            eq(schema.organizationmember.organizationId, orgId),
+            eq(schema.organizationmember.id, memberId),
+            eq(schema.organizationmember.roleId, ROLE.STUDENT)
+          )
+        )
+        .limit(1);
+
+      if (existing?.profileId) {
+        await lockLearningPathMembersForOrgProfiles(orgId, [existing.profileId], tx);
+      }
+
       const [deleted] = await tx
         .delete(schema.organizationmember)
         .where(
@@ -744,6 +764,42 @@ export const deleteProgramMembershipsForOrgProfiles = async (
 };
 
 /**
+ * Takes the per-member source lock (see `lockLearningPathMemberSources`) for the profiles' live
+ * memberships in this org's paths, in `(learningPathId, profileId)` order, so audience deletion
+ * serializes with enrollment-rule revocation instead of deadlocking against it. Needs a
+ * transaction client; the lock is released at commit.
+ */
+export async function lockLearningPathMembersForOrgProfiles(
+  orgId: string,
+  profileIds: string[],
+  dbClient: DbOrTxClient
+): Promise<void> {
+  if (profileIds.length === 0) return;
+
+  await lockOrgLearningPathMembers(orgId, dbClient);
+
+  const pairs = await dbClient
+    .select({
+      learningPathId: schema.learningPathMember.learningPathId,
+      profileId: schema.learningPathMember.profileId
+    })
+    .from(schema.learningPathMember)
+    .innerJoin(
+      schema.learningPath,
+      and(
+        eq(schema.learningPath.id, schema.learningPathMember.learningPathId),
+        eq(schema.learningPath.organizationId, orgId)
+      )
+    )
+    .where(and(inArray(schema.learningPathMember.profileId, profileIds), isNull(schema.learningPathMember.removedAt)))
+    .orderBy(schema.learningPathMember.learningPathId, schema.learningPathMember.profileId);
+
+  for (const pair of pairs) {
+    await lockLearningPathMemberSources(pair.learningPathId, pair.profileId, dbClient);
+  }
+}
+
+/**
  * Soft-removes path memberships for profiles in the org's paths (sets
  * `removedAt`), keeping their progress and certificates. Scoped through
  * `learning_path.organization_id`, so other orgs are left alone.
@@ -758,6 +814,8 @@ export const softRemoveLearningPathMembershipsForOrgProfiles = async (
   }
 
   try {
+    await lockLearningPathMembersForOrgProfiles(orgId, profileIds, dbClient);
+
     const orgPathIds = dbClient
       .select({ id: schema.learningPath.id })
       .from(schema.learningPath)
@@ -774,6 +832,21 @@ export const softRemoveLearningPathMembershipsForOrgProfiles = async (
         )
       )
       .returning({ id: schema.learningPathMember.id });
+
+    if (removed.length > 0) {
+      await dbClient
+        .update(schema.learningPathMemberSource)
+        .set({ revokedAt: new Date().toISOString() })
+        .where(
+          and(
+            inArray(
+              schema.learningPathMemberSource.learningPathMemberId,
+              removed.map((member) => member.id)
+            ),
+            isNull(schema.learningPathMemberSource.revokedAt)
+          )
+        );
+    }
 
     return removed.length;
   } catch (error) {

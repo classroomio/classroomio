@@ -379,6 +379,8 @@ Learning path tools:
 - `add_learning_path_courses`
 - `reorder_learning_path_courses`
 - `remove_learning_path_course`
+- `update_learning_path_course`
+- `list_learning_path_course_exercises`
 - `list_learning_path_members`
 - `get_learning_path_member`
 - `add_learning_path_members`
@@ -391,6 +393,11 @@ Learning path tools:
 - `get_learning_path_analytics`
 - `list_learning_path_certificates`
 - `download_learning_path_certificate`
+- `export_learning_path_report`
+- `list_learning_path_enrollment_rules`
+- `add_learning_path_enrollment_rule`
+- `remove_learning_path_enrollment_rule`
+- `set_learning_path_tags`
 
 They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-character public IDs anywhere a path ID goes.
 
@@ -399,13 +406,15 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `list_org_learning_paths` | read | paged (`page`, `limit`, `search`, `status`, `enrollment`, `completion`, `sort`, `order`); `status` is `published`, `unpublished` or `private`; returns `{ data, pagination }` |
 | `get_learning_path` | read | settings, ordered course IDs, curriculum (each course with `isPublished`), student and certificate counts |
 | `create_learning_path` | write | always created **unpublished**; publish with `update_learning_path`, which also publishes the courses in it that the key creator teaches or administers when the key has `course:write` |
-| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers, when the key has `course:write`; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished |
+| `update_learning_path` | write, idempotent | name, description, slug, price and currency, unlock and enrollment settings, welcome email, certificate, cover image, `isPublished`, `isPrivate` (hides the path from the landing page, catalog and Explore, removes its public page and turns self-enrollment off). Publishing an unpublished path also publishes its unpublished courses that the key creator teaches or administers, when the key has `course:write`; templates, compliance courses without a deadline and paid courses without a payment link stay unpublished; the certificate's `replacesCourseCertificates` choice replaces course certificates only when the path certificate is downloadable, and never for a learner who also holds the course outside the path |
 | `update_learning_path_landing_page` | write, idempotent | landing page copy and `heroVideo` (a video link, a media library `assetId`, or `null`); `landingPage` keeps the current hero video when it leaves `heroVideo` out |
 | `delete_learning_path` | destructive | revokes the course access the path granted; progress and other enrollments stay |
 | `list_learning_path_available_courses` | read | active courses not yet in the path (PUBLIC-type ones are listed but can't be added; a tutor sees only courses they are a member of); paged |
 | `add_learning_path_courses` | write | `courseIds`, appended in order; existing students are granted them |
 | `reorder_learning_path_courses` | write, idempotent | full ordered course ID list |
 | `remove_learning_path_course` | destructive | unlinks the course; members keep their course access and progress, including access the path granted (which opens the course while the path is published) |
+| `list_learning_path_course_exercises` | read | one path course's exercises by title, for choosing the required exercise with `update_learning_path_course` |
+| `update_learning_path_course` | write, idempotent | sets one course's path requirement (`kind` plus `minProgressPercent`, `exerciseId` or `passThreshold`), its due date (`dueKind` with `dueDate` or `dueDays`), or hides it from learners with `isActive: false` without removing it; every member is re-synced in the background |
 | `list_learning_path_members` | read | paged (`search`, `roleId`, `status`); returns `{ data, pagination, enrolledTotal }` |
 | `get_learning_path_member` | read | one member with progress in each published course; takes the member id, not the profile id |
 | `add_learning_path_members` | write | by `profileId` or `email`, as student (3) or tutor (2); give tutors by `profileId`; more than 50 are normally queued and return `mode: "queued"` with a `jobId`; running out of student seats returns 403 `UPGRADE_REQUIRED`, or, if seats run out while a bulk add runs, the rest are reported in `failed` as `QUOTA_EXCEEDED` |
@@ -414,12 +423,17 @@ They call `/public-api/v1/learning-paths`. Path tools work with UUIDs or 8-chara
 | `remove_learning_path_member` | destructive | revokes the course access only the path granted; direct enrollments stay |
 | `get_learning_path_invite_link` | read | the student join link, or null |
 | `create_learning_path_invite_link` | write, idempotent | creates the join link once; repeat calls return it |
-| `set_learning_path_invite_link_revoked` | write, idempotent | disables or re-enables the join link; the URL stays the same |
+| `set_learning_path_invite_link_revoked` | destructive | disables or re-enables the join link; re-enabling a disabled link issues a new URL and the old one stops working, while enabling a link that is already active returns it unchanged |
 | `get_learning_path_analytics` | read | summary, per-course funnel, stuck lessons and exercises, students |
 | `list_learning_path_certificates` | read | issued certificates, newest first, with the member id for downloading |
 | `download_learning_path_certificate` | read | a member's valid certificate as PDF or PNG; needs a plan with certificates |
+| `export_learning_path_report` | read | one row per student and visible course, with status, completion and due dates, overdue, blocked, and enrollment source; `format: "json"` (default) returns the rows as JSON, `format: "csv"` returns the CSV file, the same table as the dashboard export |
+| `list_learning_path_enrollment_rules` | read | the groups enrolled in the path (cohorts or all learners), with member counts and how many would leave if each group were removed |
+| `add_learning_path_enrollment_rule` | write | enrolls a cohort (`kind: "COHORT"` with `cohortId`) or every active student in the org (`kind: "ALL_LEARNERS"`, org admin only); current members are enrolled in the background and later joiners are added automatically; `sendWelcomeEmail` emails only members who newly join through the rule, so members already in the path must be notified separately |
+| `remove_learning_path_enrollment_rule` | destructive | removes a group from the path; people with no other way in leave and lose its course access, anyone enrolled another way keeps it; ask the user first |
+| `set_learning_path_tags` | write, idempotent | replaces the path's topics with the given org tag IDs (see `list_tags`); an empty list clears them |
 
-Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
+Scopes: `learning_path:read` for reads, `learning_path:write` for writes, which includes adding and removing members. `get_learning_path_analytics` needs `analytics:read`. `export_learning_path_report` needs `learning_path:read` in both formats. `update_learning_path_landing_page` sends `PATCH /public-api/v1/learning-paths/:pathId`, so it is metered as `update_learning_path` (1 credit).
 
 Existing MCP keys that hold the default scope set were given both learning path scopes; a key created with a narrower scope list is left unchanged. Connections made by signing in (OAuth) that were approved with changes allowed were given both, read-only connections were given `learning_path:read`, and connections whose app requested a narrower list are unchanged.
 

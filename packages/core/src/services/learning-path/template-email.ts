@@ -2,10 +2,12 @@ import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
 import { EmailRegistry, type EmailId } from '@cio/email';
 import { enqueueEmailSend, isRedisConfigured } from '@cio/jobs';
 
+import { getStudentEmailDeliveryLocale } from '../email/localization';
+
 /**
  * Slim template-email enqueue that runs in both the API and the worker
  * runtime. Mirrors the API's `enqueueTransactionalEmail` (registry validation,
- * preference respect, idempotent job ids); returns false instead of throwing on
+ * preference respect, the org's student-email locale, idempotent job ids); returns false instead of throwing on
  * delivery failure so one bad email never fails an enrollment chunk or a
  * progress sync.
  */
@@ -44,13 +46,18 @@ export async function enqueueWorkerTemplateEmail(
     }
   }
 
+  const organizationId = input.preference?.organizationId;
+  const locale = await getStudentEmailDeliveryLocale(organizationId, template);
+
   const jobId = await enqueueEmailSend(
     {
       kind: 'template',
       template,
       to: input.to,
       fields: validatedFields,
-      from: input.from
+      from: input.from,
+      organizationId,
+      locale
     },
     input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}
   );

@@ -8,7 +8,12 @@ const mocks = vi.hoisted(() => ({
   getActiveOrganizationPlan: vi.fn(),
   claimMemberCertificateEarned: vi.fn(),
   claimMemberCompleted: vi.fn(),
-  emitWebhookEvent: vi.fn()
+  emitWebhookEvent: vi.fn(),
+  pathCertificatesReplaceCourseCertificate: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: mocks.pathCertificatesReplaceCourseCertificate
 }));
 
 vi.mock('@cio/db/queries/course/course', () => ({
@@ -75,6 +80,7 @@ describe('assertCertificateDownloadAllowed', () => {
     mocks.getCourseCertificationRow.mockResolvedValue({ orgId: 'org-1', type: 'SELF_PACED', certificate: {} });
     mocks.getCourseById.mockResolvedValue([{ certificate: { isDownloadable: true } }]);
     mocks.getCourseOrganizationId.mockResolvedValue('org-1');
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(false);
   });
 
   it('allows a learner who met the requirements when the plan includes certificates', async () => {
@@ -95,6 +101,25 @@ describe('assertCertificateDownloadAllowed', () => {
     });
   });
 
+  it('rejects when a path certificate replaces the course certificate and none was earned before', async () => {
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(true);
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: 'EARLY_ADOPTER' });
+
+    await expect(assertCertificateDownloadAllowed('course-1', 'ada')).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      statusCode: 403
+    });
+    expect(mocks.claimMemberCertificateEarned).not.toHaveBeenCalled();
+  });
+
+  it('still allows a certificate earned before the replacement policy applied', async () => {
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(true);
+    mocks.getCourseProgress.mockResolvedValue({ ...completedProgress, certificateEarnedAt: '2026-09-01T00:00:00Z' });
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: 'EARLY_ADOPTER' });
+
+    await expect(assertCertificateDownloadAllowed('course-1', 'ada')).resolves.toBeUndefined();
+  });
+
   it('rejects a certificate earned before the org moved to the Basic plan', async () => {
     mocks.getCourseProgress.mockResolvedValue({ ...completedProgress, certificateEarnedAt: '2026-09-01T00:00:00Z' });
     mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: 'BASIC' });
@@ -112,6 +137,7 @@ describe('evaluateCourseCertification webhooks', () => {
     mocks.getCourseCertificationRow.mockResolvedValue({ orgId: 'org-1', type: 'SELF_PACED', certificate: {} });
     mocks.claimMemberCompleted.mockResolvedValue(true);
     mocks.claimMemberCertificateEarned.mockResolvedValue(true);
+    mocks.pathCertificatesReplaceCourseCertificate.mockResolvedValue(false);
   });
 
   it('emits course.completed without a certificate when the plan has no certificates', async () => {

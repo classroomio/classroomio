@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { ROLE } from '@cio/utils/constants';
@@ -22,6 +22,8 @@ export interface TLearningPathMemberWithProfile extends TLearningPathMember {
   profileEmail?: string | null;
   currentCourseTitle?: string | null;
   currentCourseOrder?: number | null;
+  /** Earliest due date among visible courses whose requirement is not met yet. */
+  nextDueAt?: string | null;
 }
 
 export interface TListMembersResult {
@@ -55,6 +57,8 @@ export interface TPathMemberCourseDetail {
   startedAt: string | null;
   completedAt: string | null;
   updatedAt: string | null;
+  dueAt: string | null;
+  unlockedAt: string | null;
 }
 
 export interface TPathMemberDetail {
@@ -156,6 +160,40 @@ export async function enrollBulkMember(
     console.error('enrollBulkMember error:', error);
     throw new Error(
       `Failed to bulk-enroll member in learning path: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Rule-enrollment member upsert. An active member who is no longer a student (an admin promoted
+ * them to tutor after the rule picked its targets) keeps their role and nothing is returned, so
+ * the caller skips them instead of demoting them back to student. A soft-removed member is
+ * re-enrolled as a student.
+ */
+export async function enrollRuleMember(
+  data: TNewLearningPathMember,
+  dbClient: DbOrTxClient = db
+): Promise<TLearningPathMember | null> {
+  try {
+    const [member] = await dbClient
+      .insert(schema.learningPathMember)
+      .values(data)
+      .onConflictDoUpdate({
+        target: [schema.learningPathMember.learningPathId, schema.learningPathMember.profileId],
+        set: {
+          ...resetCacheWhenReactivatedSet(),
+          removedAt: null,
+          roleId: sql`CASE WHEN ${schema.learningPathMember.removedAt} IS NULL THEN ${schema.learningPathMember.roleId} ELSE EXCLUDED.role_id END`
+        },
+        setWhere: sql`${schema.learningPathMember.removedAt} IS NOT NULL OR ${schema.learningPathMember.roleId} = ${ROLE.STUDENT}`
+      })
+      .returning();
+
+    return member ?? null;
+  } catch (error) {
+    console.error('enrollRuleMember error:', error);
+    throw new Error(
+      `Failed to enroll rule member in learning path: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
 }
@@ -362,6 +400,31 @@ export async function countActivePathStudents(learningPathId: string, dbClient: 
   }
 }
 
+/** Earliest open due date of a member row among learner-visible courses. */
+function memberNextDueAtSql(): SQL<string | null> {
+  return sql<string | null>`(
+    SELECT MIN(lpmc.due_at)
+    FROM ${schema.learningPathMemberCourse} lpmc
+    JOIN ${schema.learningPathCourse} lpc ON lpc.id = lpmc.learning_path_course_id
+    JOIN ${schema.course} c ON c.id = lpc.course_id
+    WHERE lpmc.learning_path_member_id = ${schema.learningPathMember.id}
+      AND lpmc.completed_at IS NULL
+      AND lpmc.due_at IS NOT NULL
+      AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
+  )`;
+}
+
+/** Whether a member row holds a live source of the given kind, or of the given rule. */
+function memberHasSourceSql(filter: { source?: string; ruleId?: string }): SQL<boolean> {
+  return sql<boolean>`EXISTS (
+    SELECT 1 FROM ${schema.learningPathMemberSource} lpms
+    WHERE lpms.learning_path_member_id = ${schema.learningPathMember.id}
+      AND lpms.revoked_at IS NULL
+      ${filter.source ? sql`AND lpms.source = ${filter.source}` : sql``}
+      ${filter.ruleId ? sql`AND lpms.rule_id = ${filter.ruleId}` : sql``}
+  )`;
+}
+
 /**
  * Lists active members in a learning path with profile details.
  * Returns paginated result with total count.
@@ -381,6 +444,10 @@ export async function listLearningPathMembers(
       isNull(schema.learningPathMember.removedAt),
       options?.status ? eq(schema.learningPathMember.status, options.status) : undefined,
       options?.roleId !== undefined ? eq(schema.learningPathMember.roleId, options.roleId) : undefined,
+      options?.overdue ? sql`${memberNextDueAtSql()} < now()` : undefined,
+      options?.source || options?.ruleId
+        ? memberHasSourceSql({ source: options.source, ruleId: options.ruleId })
+        : undefined,
       options?.search
         ? or(
             ilike(schema.profile.fullname, searchPattern),
@@ -415,7 +482,8 @@ export async function listLearningPathMembers(
           avatarUrl: schema.profile.avatarUrl,
           profileEmail: schema.profile.email,
           currentCourseTitle: schema.course.title,
-          currentCourseOrder: pathCoursePositionSql()
+          currentCourseOrder: pathCoursePositionSql(),
+          nextDueAt: memberNextDueAtSql()
         })
         .from(schema.learningPathMember)
         .leftJoin(schema.profile, eq(schema.learningPathMember.profileId, schema.profile.id))
@@ -449,7 +517,8 @@ export async function listLearningPathMembers(
         avatarUrl: row.avatarUrl,
         profileEmail: row.profileEmail ?? null,
         currentCourseTitle: row.currentCourseTitle,
-        currentCourseOrder: row.currentCourseOrder
+        currentCourseOrder: row.currentCourseOrder,
+        nextDueAt: row.nextDueAt
       })),
       pagination: {
         page,
@@ -525,7 +594,9 @@ export async function getPathMemberDetail(
         exercisesTotal: schema.learningPathMemberCourse.exercisesTotal,
         startedAt: schema.learningPathMemberCourse.startedAt,
         completedAt: schema.learningPathMemberCourse.completedAt,
-        updatedAt: schema.learningPathMemberCourse.updatedAt
+        updatedAt: schema.learningPathMemberCourse.updatedAt,
+        dueAt: schema.learningPathMemberCourse.dueAt,
+        unlockedAt: schema.learningPathMemberCourse.unlockedAt
       })
       .from(schema.learningPathMemberCourse)
       .innerJoin(
@@ -569,8 +640,8 @@ export async function getPathMemberDetail(
 }
 
 /**
- * Soft-removes a member from a learning path by setting removedAt.
- * Preserves per-course cache and issued certificates.
+ * Soft-removes a member from a learning path by setting removedAt and revokes every live source
+ * they had. Preserves per-course cache and issued certificates.
  */
 export async function removeMember(memberId: string, dbClient: DbOrTxClient = db): Promise<TLearningPathMember | null> {
   try {
@@ -580,6 +651,16 @@ export async function removeMember(memberId: string, dbClient: DbOrTxClient = db
       .set({ removedAt: nowIso })
       .where(eq(schema.learningPathMember.id, memberId))
       .returning();
+
+    await dbClient
+      .update(schema.learningPathMemberSource)
+      .set({ revokedAt: nowIso })
+      .where(
+        and(
+          eq(schema.learningPathMemberSource.learningPathMemberId, memberId),
+          isNull(schema.learningPathMemberSource.revokedAt)
+        )
+      );
 
     return removed || null;
   } catch (error) {
@@ -690,9 +771,42 @@ export async function updateMemberProgress(
 }
 
 /**
+ * Locks an organization's path memberships until the transaction ends, so audience deletion and
+ * enrollment cannot interleave new or reactivated members between the deletion's lock scans.
+ * Acquired before any per-member lock; released at commit.
+ */
+export async function lockOrgLearningPathMembers(organizationId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`learning-path-org-members:${organizationId}`}))`
+    );
+  } catch (error) {
+    console.error('lockOrgLearningPathMembers error:', error);
+    throw new Error(
+      `Failed to lock organization learning path members: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Locks a member row until the transaction ends, so progress syncs of one member run one at a time.
  * Returns the row as committed by any sync that held the lock before, or null if the member was removed.
  */
+export async function lockLearningPathMemberSources(
+  learningPathId: string,
+  profileId: string,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  try {
+    await dbClient.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`learning-path-member:${learningPathId}:${profileId}`}))`
+    );
+  } catch (error) {
+    console.error('lockLearningPathMemberSources error:', error);
+    throw new Error(`Failed to lock learning path member: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function lockMemberForProgressSync(
   memberId: string,
   dbClient: DbOrTxClient
@@ -899,6 +1013,11 @@ export async function upsertMemberCourseProgress(
       unlockedAt: data.unlockedAt ?? (data.status === 'LOCKED' ? null : nowIso),
       startedAt: data.startedAt ?? null,
       completedAt: data.completedAt ?? null,
+      openedAt: data.openedAt ?? null,
+      dueAt: data.dueAt ?? null,
+      lastReminderKind: data.lastReminderKind ?? null,
+      lastReminderSentAt: data.lastReminderSentAt ?? null,
+      overdueReminderCount: data.overdueReminderCount ?? 0,
       updatedAt: nowIso
     };
 
@@ -923,6 +1042,37 @@ export async function upsertMemberCourseProgress(
     throw new Error(
       `Failed to upsert member course progress: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Stamps the first time a member opened a path course; later opens keep the first time. Returns
+ * whether this call stamped it.
+ */
+export async function markMemberCourseOpened(
+  memberId: string,
+  learningPathCourseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const nowIso = new Date().toISOString();
+    const rows = await dbClient
+      .insert(schema.learningPathMemberCourse)
+      .values({ learningPathMemberId: memberId, learningPathCourseId, openedAt: nowIso, updatedAt: nowIso })
+      .onConflictDoUpdate({
+        target: [
+          schema.learningPathMemberCourse.learningPathMemberId,
+          schema.learningPathMemberCourse.learningPathCourseId
+        ],
+        set: { openedAt: nowIso, updatedAt: nowIso },
+        setWhere: isNull(schema.learningPathMemberCourse.openedAt)
+      })
+      .returning({ id: schema.learningPathMemberCourse.id });
+
+    return rows.length > 0;
+  } catch (error) {
+    console.error('markMemberCourseOpened error:', error);
+    throw new Error(`Failed to mark member course opened: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

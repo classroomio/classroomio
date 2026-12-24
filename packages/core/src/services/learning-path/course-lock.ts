@@ -1,14 +1,12 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import { getCourseById } from '@cio/db/queries/course/course';
 import { isCourseTeamMemberOrOrgAdmin } from '@cio/db/queries/group';
 import {
-  getCourseCompletionStatsForProfile,
-  getCourseIdsInPath,
+  getMemberByPathAndProfile,
   getPathsContainingCourseForMember,
   hasLiveNonPathGrant
 } from '@cio/db/queries/learning-path';
 
-import { findPathOrderBlocker, isPathCourseUnlocked } from './path-course-state';
+import { findPathRequirementBlocker } from './path-course-state';
 
 export interface TCoursePathLock {
   pathId: string;
@@ -19,12 +17,14 @@ export interface TCoursePathLock {
 }
 
 /**
- * The learning path that still locks a course for a learner, with the earlier course they must finish, or null
- * when the course opens. Course team members and org admins, learners with a live grant outside every path,
- * learners who already completed the course, and learners in any path that has unlocked the course (or does not
- * unlock in sequence) are never locked. A path where the course is unpublished does not lock it: the course is
- * not part of that path for learners. Same rule as `isPathCourseUnlocked`, which the path journey and progress
- * sync use.
+ * The learning path that still locks a course for a learner, with the earlier course whose path
+ * requirement they must meet next, or null when the course opens. Course team members and org
+ * admins, learners with a live grant outside every path, learners who already completed the
+ * course, and learners in any path that has unlocked the course (or does not unlock in sequence)
+ * are never locked. A path where the course is unpublished does not lock it: the course is not
+ * part of that path for learners. Same requirement evaluation as the path journey
+ * (`evaluateMemberPathCourses`), so meeting a progress or exercise requirement opens the next
+ * course even though the earlier course itself is not complete.
  */
 export async function getCoursePathLockForStudent(
   courseId: string,
@@ -40,35 +40,34 @@ export async function getCoursePathLockForStudent(
   const hasNonPathGrant = await hasLiveNonPathGrant(courseId, profileId, dbClient);
   if (hasNonPathGrant) return null;
 
-  let firstLock: { path: (typeof memberPaths)[number]; blockingCourseId: string } | null = null;
-  let isRecordedComplete: boolean | null = null;
+  let firstLock: { path: (typeof memberPaths)[number]; blockingCourseId: string; blockingCourseTitle: string } | null =
+    null;
 
   for (const path of memberPaths) {
     if (!path.sequentialUnlock) return null;
 
-    const courseIds = await getCourseIdsInPath(path.id, dbClient);
-    const blockingCourseId = await findPathOrderBlocker(courseIds, courseId, profileId, dbClient);
-    if (!blockingCourseId) return null;
+    const member = await getMemberByPathAndProfile(path.id, profileId, dbClient);
+    if (!member) continue;
 
-    if (isRecordedComplete === null) {
-      const stats = await getCourseCompletionStatsForProfile(courseId, profileId, dbClient);
-      isRecordedComplete = stats.isRecordedComplete;
+    const blocker = await findPathRequirementBlocker(path, member, courseId, dbClient);
+    if (!blocker) return null;
+
+    if (!firstLock) {
+      firstLock = {
+        path,
+        blockingCourseId: blocker.blockingCourseId,
+        blockingCourseTitle: blocker.blockingCourseTitle
+      };
     }
-
-    if (isPathCourseUnlocked({ orderUnlocked: false, hasNonPathGrant, isRecordedComplete })) return null;
-
-    if (!firstLock) firstLock = { path, blockingCourseId };
   }
 
   if (!firstLock) return null;
-
-  const [blockingCourse] = await getCourseById(firstLock.blockingCourseId, dbClient);
 
   return {
     pathId: firstLock.path.id,
     pathPublicId: firstLock.path.publicId ?? null,
     pathName: firstLock.path.name,
     blockingCourseId: firstLock.blockingCourseId,
-    blockingCourseTitle: blockingCourse?.title ?? null
+    blockingCourseTitle: firstLock.blockingCourseTitle
   };
 }

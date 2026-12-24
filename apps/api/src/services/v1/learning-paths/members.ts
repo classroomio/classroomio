@@ -12,15 +12,17 @@ import type {
 import type { JobEnvelope } from '@cio/jobs';
 import type { TLearningPath, TLearningPathMember } from '@cio/db/types';
 
-import { getMemberById, listLearningPathMembers } from '@cio/db/queries/learning-path';
+import { getMemberById } from '@cio/db/queries/learning-path';
 import { assertCanManageLearningPath, getBulkPathEnrollmentStatus } from '@api/services/learning-path/learning-path';
 import {
   type TAddPathMembersResult,
   addPathMembersService,
   getPathMemberDetailService,
+  listPathMembersService,
   removePathMemberService,
   updatePathMemberRoleService
 } from '@api/services/learning-path/member-management';
+import { exportPathReportCsvService, getPathReportService } from '@api/services/learning-path/report';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { assertLearningPathBelongsToOrganization, requireV1Actor, resolveV1OrgRoles } from './learning-path';
@@ -46,21 +48,27 @@ async function getActivePathMember(path: TLearningPath, memberId: string): Promi
   return member;
 }
 
-/** Paged path roster (page, limit, search, roleId, status); tutors and admins only. */
+/**
+ * Paged path roster (page, limit, search, roleId, status, overdue, source, ruleId) with how each member was
+ * enrolled and their next due date; tutors and admins only.
+ */
 export async function listPublicApiLearningPathMembersService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiLearningPathParam,
   query: TPublicApiPathMembersQuery
 ) {
-  const { path } = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
 
-  return listLearningPathMembers(path.id, {
+  return listPathMembersService(managed.path.id, managed.actorId, managed.orgRoles, {
     page: query.page,
     limit: query.limit,
     search: query.search,
     roleId: query.roleId,
-    status: query.status
+    status: query.status,
+    overdue: query.overdue,
+    source: query.source,
+    ruleId: query.ruleId
   });
 }
 
@@ -106,7 +114,7 @@ export async function addPublicApiLearningPathMembersService(
   return toPublicAddMembersResult(result);
 }
 
-/** One active member with per-course progress in path order; tutors and admins only. */
+/** One active member with how they were enrolled and per-course progress, due and unlock dates; tutors and admins only. */
 export async function getPublicApiLearningPathMemberService(
   orgId: string,
   actorId: string | null,
@@ -179,4 +187,26 @@ function toPublicBulkEnrollmentStatus(envelope: JobEnvelope): TPublicApiPathBulk
     },
     nextPollMs: envelope.nextPollMs
   };
+}
+
+/** One row per student and visible course: status, completion, due date, overdue, blocked, enrollment source. */
+export async function getPublicApiLearningPathReportService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathParam
+) {
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+
+  return getPathReportService(managed.path.id, managed.actorId, managed.orgRoles);
+}
+
+/** The path report as a CSV file, the same table as the dashboard export; tutors and admins only. */
+export async function exportPublicApiLearningPathReportService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLearningPathParam
+) {
+  const managed = await resolveManagedLearningPath(orgId, actorId, params.pathId);
+
+  return exportPathReportCsvService(managed.path.id, managed.actorId, managed.orgRoles);
 }

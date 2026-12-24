@@ -56,6 +56,13 @@ export const MCP_TOOL_CREDIT_COST = {
   get_learning_path_analytics: 0,
   list_learning_path_certificates: 0,
   download_learning_path_certificate: 0,
+  update_learning_path_course: 1,
+  list_learning_path_course_exercises: 0,
+  export_learning_path_report: 0,
+  list_learning_path_enrollment_rules: 0,
+  add_learning_path_enrollment_rule: 1,
+  remove_learning_path_enrollment_rule: 1,
+  set_learning_path_tags: 1,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -362,13 +369,16 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
     toolName === 'list_learning_path_available_courses' ||
+    toolName === 'list_learning_path_course_exercises' ||
     toolName === 'list_learning_path_members' ||
     toolName === 'get_learning_path_member' ||
     toolName === 'get_learning_path_bulk_enrollment_status' ||
     toolName === 'get_learning_path_invite_link' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'list_learning_path_certificates' ||
-    toolName === 'download_learning_path_certificate'
+    toolName === 'download_learning_path_certificate' ||
+    toolName === 'export_learning_path_report' ||
+    toolName === 'list_learning_path_enrollment_rules'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

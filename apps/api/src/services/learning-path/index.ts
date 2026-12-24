@@ -9,3 +9,6 @@ export * from './email';
 export * from './progress-sync-jobs';
 export * from './journey';
 export * from './featured-order';
+export * from './enrollment-rules';
+export * from './tags';
+export * from './report';

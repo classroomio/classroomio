@@ -33,6 +33,12 @@ vi.mock('@cio/db/drizzle', () => ({
   }
 }));
 
+vi.mock('@cio/db/queries/limits', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cio/db/queries/limits')>();
+
+  return { ...actual, lockAccountRoot: vi.fn().mockResolvedValue('org-1') };
+});
+
 vi.mock('@api/services/jobs', () => ({
   enqueueTransactionalEmail: mocks.enqueueTransactionalEmail
 }));
@@ -50,6 +56,9 @@ vi.mock('@cio/db/queries/auth', () => ({
 }));
 
 vi.mock('@cio/db/queries/learning-path', () => ({
+  addMemberSource: vi.fn().mockResolvedValue(true),
+  lockLearningPathMemberSources: vi.fn().mockResolvedValue(undefined),
+  lockOrgLearningPathMembers: vi.fn().mockResolvedValue(undefined),
   getLearningPathById: mocks.getLearningPathById,
   getLearningPathByPublicId: vi.fn(),
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile,

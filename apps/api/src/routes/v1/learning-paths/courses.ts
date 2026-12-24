@@ -3,12 +3,15 @@ import {
   ZPublicApiAvailablePathCoursesQuery,
   ZPublicApiLearningPathCourseParam,
   ZPublicApiLearningPathParam,
+  ZPublicApiUpdateLearningPathCourse,
   ZPublicApiReorderPathCourses
 } from '@cio/utils/validation/public-api';
 import {
   addCoursesToPublicApiLearningPathService,
   listPublicApiAvailablePathCoursesService,
   removeCourseFromPublicApiPathService,
+  updatePublicApiPathCourseService,
+  listPublicApiPathCourseExercisesService,
   reorderPublicApiPathCoursesService
 } from '@api/services/v1/learning-paths';
 
@@ -20,6 +23,8 @@ import {
   LEARNING_PATH_COURSES_TAG,
   PATH_TEAM_RULE,
   PathCourseResponseSchema,
+  PathCourseExercisesResponseSchema,
+  PathCourseSettingsResponseSchema,
   PathCoursesResponseSchema,
   ReorderPathCoursesResponseSchema,
   learningPathForbiddenResponses,
@@ -61,6 +66,39 @@ export const v1LearningPathCoursesRouter = new Hono()
         return c.json({ success: true, data: result.items, pagination: result.pagination }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to list available learning path courses');
+      }
+    }
+  )
+  .get(
+    '/:pathId/courses/:courseId/exercises',
+    describeRoute({
+      description: `List a learning path course's exercises for picking the required exercise; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
+      responses: {
+        200: {
+          description: 'Exercises of the course, by title',
+          content: {
+            'application/json': {
+              schema: PathCourseExercisesResponseSchema
+            }
+          }
+        },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamRead,
+        404: learningPathNotFoundResponse
+      }
+    }),
+    validator('param', ZPublicApiLearningPathCourseParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const exercises = await listPublicApiPathCourseExercisesService(orgId, actorId, params);
+
+        return c.json({ success: true, data: exercises }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to list learning path course exercises');
       }
     }
   )
@@ -185,6 +223,38 @@ export const v1LearningPathCoursesRouter = new Hono()
         );
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to add courses to learning path');
+      }
+    }
+  )
+  .patch(
+    '/:pathId/courses/:courseId',
+    describeRoute({
+      description: `Set a course's completion requirement, due date or visibility inside a learning path. Members are re-synced in the background; ${PATH_TEAM_RULE}.`,
+      tags: [LEARNING_PATH_COURSES_TAG],
+      responses: {
+        200: {
+          description: 'Course settings updated',
+          content: { 'application/json': { schema: PathCourseSettingsResponseSchema } }
+        },
+        400: { description: 'Invalid request body, or the required exercise is not in this course' },
+        401: errorResponses.unauthorized,
+        403: learningPathForbiddenResponses.teamWrite,
+        404: { description: 'Learning path not found, or the course is not in this path' }
+      }
+    }),
+    validator('param', ZPublicApiLearningPathCourseParam),
+    validator('json', ZPublicApiUpdateLearningPathCourse),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const params = c.req.valid('param');
+        const payload = c.req.valid('json');
+        const course = await updatePublicApiPathCourseService(orgId, actorId, params, payload);
+
+        return c.json({ success: true, data: course }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update learning path course');
       }
     }
   );

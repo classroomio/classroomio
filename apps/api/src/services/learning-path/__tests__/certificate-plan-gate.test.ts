@@ -20,7 +20,8 @@ const mocks = vi.hoisted(() => ({
   getActiveOrganizationMemberIdByOrgAndProfile: vi.fn(),
   trackServerEvent: vi.fn(),
   enqueueTransactionalEmail: vi.fn().mockResolvedValue(undefined),
-  enqueueWorkerTemplateEmail: vi.fn().mockResolvedValue(true)
+  enqueueWorkerTemplateEmail: vi.fn().mockResolvedValue(true),
+  evaluateMemberPathCourses: vi.fn()
 }));
 
 const tx = { id: 'test-tx' };
@@ -49,6 +50,10 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   markMemberCompleted: mocks.markMemberCompleted,
   getLearningPathCertificate: mocks.getLearningPathCertificate,
   issueLearningPathCertificate: mocks.issueLearningPathCertificate
+}));
+
+vi.mock('@cio/core/services/learning-path/path-course-state', () => ({
+  evaluateMemberPathCourses: mocks.evaluateMemberPathCourses
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
@@ -111,6 +116,7 @@ const mockPath = {
 
 const mockMember = {
   id: 'm-1',
+  profileId: 'student-1',
   completedAt: null,
   status: 'IN_PROGRESS',
   removedAt: null
@@ -149,8 +155,26 @@ describe('certificate plan gate', () => {
     mocks.getLearningPathById.mockResolvedValue(mockPath);
     mocks.getMemberByPathAndProfile.mockResolvedValue(mockMember);
     mocks.listLearningPathCourses.mockResolvedValue([pathCourse('c-1', 1)]);
-    mocks.listCourseIdsWithLiveNonPathGrant.mockResolvedValue(new Set());
     mocks.getCourseCompletionStatsForProfile.mockResolvedValue(courseStats(true));
+    mocks.evaluateMemberPathCourses.mockImplementation(
+      async (pathArg: { id: string }, memberArg: { profileId: string }) => {
+        const slots = await mocks.listLearningPathCourses(pathArg.id);
+        const states = [];
+
+        for (const slot of slots) {
+          const stats = await mocks.getCourseCompletionStatsForProfile(slot.courseId, memberArg.profileId);
+
+          states.push({
+            slot: { id: slot.id, courseId: slot.courseId },
+            pathCourse: { courseId: slot.courseId },
+            isMet: stats.isComplete,
+            isDone: stats.isComplete
+          });
+        }
+
+        return states;
+      }
+    );
     mocks.getOrganizationById.mockResolvedValue({ id: 'org-1', name: 'Org' });
     mocks.getActiveOrganizationMemberIdByOrgAndProfile.mockResolvedValue(1);
     mocks.markMemberCompleted.mockResolvedValue(true);

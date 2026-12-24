@@ -19,11 +19,11 @@ describe('public API enrolled request contract', () => {
   });
 
   it('accepts each sort and direction, and refuses a completed status', () => {
-    for (const sort of ['recent', 'name', 'progress', 'enrolled']) {
+    for (const sort of ['recent', 'name', 'progress', 'enrolled', 'due']) {
       expect(ZPublicApiEnrolledQuery.safeParse({ sort, order: 'asc' }).success).toBe(true);
     }
 
-    expect(ZPublicApiEnrolledQuery.safeParse({ sort: 'due' }).success).toBe(false);
+    expect(ZPublicApiEnrolledQuery.safeParse({ sort: 'deadline' }).success).toBe(false);
     expect(ZPublicApiEnrolledQuery.safeParse({ order: 'sideways' }).success).toBe(false);
     expect(ZPublicApiEnrolledQuery.safeParse({ status: 'completed' }).success).toBe(false);
     expect(ZPublicApiEnrolledQuery.safeParse({ limit: '101' }).success).toBe(false);

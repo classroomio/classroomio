@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { invitationFields, peopleListItemId, peopleListMembership } from './invited-person-responses';
+import { ZPublicApiInviteLinkResponse } from './invite-link-responses';
 
 // Response shapes for OpenAPI docs only; handlers don't validate against them. Timestamps are Postgres text, not strict ISO.
 const timestamp = z.string();
@@ -272,14 +273,7 @@ export const ZPublicApiRevokeCohortInviteResponse = z.object({
     .describe("The invitation that still carries the person's other courses and cohorts; null when nothing was left.")
 });
 
-export const ZPublicApiCohortInviteLinkResponse = z.object({
-  id: z.string().uuid(),
-  token: z.string(),
-  inviteLink: z.string().describe('Full join URL to share with students'),
-  isRevoked: z.boolean(),
-  joinCount: z.number(),
-  lastUsedAt: nullableTimestamp
-});
+export const ZPublicApiCohortInviteLinkResponse = ZPublicApiInviteLinkResponse;
 
 export const ZPublicApiRemindOverdueCohortGoalsResponse = z.object({
   enqueued: z.number().describe('Email reminders queued for overdue goal assignments.'),

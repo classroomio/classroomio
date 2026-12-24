@@ -35,6 +35,8 @@ export interface TPathJourneyCourse {
   slug: string | null;
   logo: string;
   coverImage: string;
+  /** Alt text for the course banner; empty means decorative. */
+  coverImageAlt: string;
   type: string;
   /** Same rule as the member course cache written by syncPathProgressForMember. */
   status: TPathJourneyCourseStatus;
@@ -84,6 +86,7 @@ type TPathJourneyRow = {
   slug: string | null;
   logo: string | null;
   cover_image: string | null;
+  cover_image_alt: string | null;
   type: string | null;
   lessons_total: number | null;
   lessons_completed: number | null;
@@ -153,7 +156,7 @@ export async function getPathJourney(
       ${latestComplianceCte(profileId)},
       journey_courses AS (
         SELECT tc.course_id, tc."order", tc.added_at,
-          c.title, c.description, c.slug, c.logo, c.banner_image AS cover_image, c.type::text AS type,
+          c.title, c.description, c.slug, c.logo, c.banner_image AS cover_image, c.banner_image_alt AS cover_image_alt, c.type::text AS type,
           cp.lessons_total::int AS lessons_total,
           cp.lessons_completed::int AS lessons_completed,
           cp.exercises_total::int AS exercises_total,
@@ -203,7 +206,7 @@ export async function getPathJourney(
           })} AS is_unlocked
         FROM ordered_courses oc
       )
-      SELECT uc.course_id, uc.position::int AS position, uc.title, uc.description, uc.slug, uc.logo, uc.cover_image, uc.type,
+      SELECT uc.course_id, uc.position::int AS position, uc.title, uc.description, uc.slug, uc.logo, uc.cover_image, uc.cover_image_alt, uc.type,
         uc.lessons_total, uc.lessons_completed, uc.exercises_total, uc.exercises_completed,
         uc.activities_total, uc.activities_completed,
         uc.last_progress_at, uc.has_no_required_items,
@@ -250,6 +253,7 @@ export async function getPathJourney(
           slug: row.slug,
           logo: row.logo ?? '',
           coverImage: row.cover_image ?? '',
+          coverImageAlt: row.cover_image_alt ?? '',
           type: row.type ?? '',
           status: toCourseStatus(isComplete, progress, isUnlocked),
           isUnlocked,
@@ -315,9 +319,18 @@ export async function getLearnerPathSummaries(
   dbClient: DbOrTxClient = db
 ): Promise<TLearnerPathSummary[]> {
   try {
+    const requirementMetSql = sql`(CASE
+      WHEN sc.requirement->>'kind' = 'course_completion' THEN COALESCE(sc.recorded_complete, false)
+      WHEN sc.requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+        AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (sc.requirement->>'exerciseId')::uuid AND ex.course_id = sc.course_id)
+        THEN COALESCE(sc.recorded_complete, false)
+      WHEN sc.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+        THEN sc.cached_completed_at IS NOT NULL
+      ELSE COALESCE(sc.recorded_complete, false) OR sc.cached_completed_at IS NOT NULL END)`;
+
     const rows = await dbClient.execute<TLearnerPathSummaryRow>(sql`
       WITH member_paths AS (
-        SELECT lpm.learning_path_id, lpm.status AS member_status, lpm.enrolled_at,
+        SELECT lpm.id AS member_id, lpm.learning_path_id, lpm.status AS member_status, lpm.enrolled_at,
           lp.public_id, lp.name AS path_name, lp.sequential_unlock
         FROM ${schema.learningPathMember} lpm
         JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id
@@ -352,7 +365,9 @@ export async function getLearnerPathSummaries(
             exercisesTotal: sql`cp.exercises_total`,
             activitiesTotal: sql`cp.activities_total`
           })} AS has_no_required_items,
-          ${hasLiveNonPathGrantSql(sql`c.id`, input.profileId)} AS has_non_path_grant
+          ${hasLiveNonPathGrantSql(sql`c.id`, input.profileId)} AS has_non_path_grant,
+          lpc.requirement,
+          lpmc.completed_at AS cached_completed_at
         FROM member_paths mp
         LEFT JOIN (
           ${schema.learningPathCourse} lpc
@@ -361,12 +376,15 @@ export async function getLearnerPathSummaries(
         LEFT JOIN course_progress cp ON cp.course_id = lpc.course_id
         LEFT JOIN latest_compliance lc ON lc.course_id = lpc.course_id
         LEFT JOIN ${schema.groupmember} gm ON gm.group_id = c.group_id AND gm.profile_id = ${input.profileId}
+        LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+          ON lpmc.learning_path_member_id = mp.member_id AND lpmc.learning_path_course_id = lpc.id
       ),
       ordered_summary_courses AS (
         SELECT sc.*,
+          ${requirementMetSql} AS requirement_met,
           ${previousPathCoursesClearSql({
             clears: pathCourseClearsOrderSql({
-              recordedComplete: sql`sc.recorded_complete`,
+              recordedComplete: requirementMetSql,
               hasNoRequiredItems: sql`sc.has_no_required_items`
             }),
             partitionBy: sql`sc.learning_path_id`,
@@ -377,7 +395,7 @@ export async function getLearnerPathSummaries(
       SELECT osc.learning_path_id AS path_id, osc.public_id, osc.path_name, osc.member_status,
         osc.course_id, osc.course_title, osc.course_order,
         ${pathCourseIsDoneSql({
-          recordedComplete: sql`osc.recorded_complete`,
+          recordedComplete: sql`osc.requirement_met`,
           hasNoRequiredItems: sql`osc.has_no_required_items`,
           isUnlocked: pathCourseIsUnlockedSql({
             sequentialUnlock: sql`osc.sequential_unlock`,

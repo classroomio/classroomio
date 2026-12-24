@@ -60,9 +60,14 @@ export interface TEnrolledPath extends TEnrolledStats {
   slug: string | null;
   description: string;
   coverImage: string | null;
+  coverImageAlt: string | null;
   previewCourses: TPathPreviewCourse[];
   enrolledAt: string;
   completedAt: string | null;
+  /** An admin paused the path: courses reached only through it cannot be opened. */
+  isPaused: boolean;
+  /** Earliest due date among the learner's unfinished visible courses in the path. */
+  nextDueAt: string | null;
 }
 
 export type TEnrolledItem = { kind: 'course'; data: TEnrolledCourse } | { kind: 'learning_path'; data: TEnrolledPath };
@@ -132,10 +137,19 @@ function feedRowIsCompleteSql(): SQL {
  * journey's rules (`pathCourseIsDoneSql`), like the completion cache.
  */
 function enrolledFeedSql(orgId: string, profileId: string): SQL {
+  const requirementMetSql = sql`(CASE
+    WHEN pcp.requirement->>'kind' = 'course_completion' THEN COALESCE(pcp.recorded_complete, false)
+    WHEN pcp.requirement->>'kind' IN ('exercise', 'progress_and_exercise')
+      AND NOT EXISTS (SELECT 1 FROM exercise ex WHERE ex.id = (pcp.requirement->>'exerciseId')::uuid AND ex.course_id = pcp.course_id)
+      THEN COALESCE(pcp.recorded_complete, false)
+    WHEN pcp.requirement->>'kind' IN ('progress', 'exercise', 'progress_and_exercise')
+      THEN pcp.cached_completed_at IS NOT NULL
+    ELSE COALESCE(pcp.recorded_complete, false) OR pcp.cached_completed_at IS NOT NULL END)`;
+
   return sql`
     WITH member_paths AS (
-      SELECT lpm.learning_path_id, lp.name, lpm.enrolled_at, lpm.completed_at, lpm.status AS member_status,
-        lp.sequential_unlock
+      SELECT lpm.id AS member_id, lpm.learning_path_id, lp.name, lpm.enrolled_at, lpm.completed_at,
+        lpm.status AS member_status, lp.sequential_unlock
       FROM ${schema.learningPathMember} lpm
       JOIN ${schema.learningPath} lp ON lp.id = lpm.learning_path_id
       WHERE lpm.profile_id = ${profileId}
@@ -146,7 +160,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         AND lp.is_published
     ),
     path_courses AS (
-      SELECT mp.learning_path_id, mp.sequential_unlock, lpc.course_id, lpc."order", lpc.added_at, c.title
+      SELECT mp.learning_path_id, mp.member_id, mp.sequential_unlock, lpc.id AS path_course_id, lpc.course_id,
+        lpc."order", lpc.added_at, c.title, lpc.requirement
       FROM member_paths mp
       JOIN ${schema.learningPathCourse} lpc ON lpc.learning_path_id = mp.learning_path_id
       JOIN ${schema.course} c ON c.id = lpc.course_id AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
@@ -162,6 +177,16 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         AND ${grantOpensCourseSql(sql`ceg`)}
         AND ${courseOpensForMemberSql(profileId, sql`c`)}
         AND NOT EXISTS (SELECT 1 FROM path_courses pc WHERE pc.course_id = ceg.course_id)
+        AND NOT (
+          ceg.source = 'LEARNING_PATH' AND ceg.learning_path_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM ${schema.learningPathCourse} hidden_link
+            WHERE hidden_link.learning_path_id = ceg.learning_path_id
+              AND hidden_link.course_id = ceg.course_id
+              AND hidden_link.removed_at IS NULL
+              AND NOT hidden_link.is_active
+          )
+        )
       GROUP BY ceg.course_id
     ),
     tracked_courses AS (
@@ -183,19 +208,24 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
           exercisesTotal: sql`cp.exercises_total`,
           activitiesTotal: sql`cp.activities_total`
         })} AS has_no_required_items,
-        ${hasLiveNonPathGrantSql(sql`pc.course_id`, profileId)} AS has_non_path_grant
+        ${hasLiveNonPathGrantSql(sql`pc.course_id`, profileId)} AS has_non_path_grant,
+        pc.requirement,
+        lpmc.completed_at AS cached_completed_at
       FROM path_courses pc
       JOIN course_progress cp ON cp.course_id = pc.course_id
       JOIN ${schema.course} pc_course ON pc_course.id = pc.course_id
       LEFT JOIN ${schema.groupmember} pc_member
         ON pc_member.group_id = pc_course.group_id AND pc_member.profile_id = ${profileId}
       LEFT JOIN latest_compliance pc_compliance ON pc_compliance.course_id = pc.course_id
+      LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+        ON lpmc.learning_path_member_id = pc.member_id AND lpmc.learning_path_course_id = pc.path_course_id
     ),
     path_course_order AS (
       SELECT pcp.*,
+        ${requirementMetSql} AS requirement_met,
         ${previousPathCoursesClearSql({
           clears: pathCourseClearsOrderSql({
-            recordedComplete: sql`pcp.recorded_complete`,
+            recordedComplete: requirementMetSql,
             hasNoRequiredItems: sql`pcp.has_no_required_items`
           }),
           partitionBy: sql`pcp.learning_path_id`,
@@ -206,7 +236,7 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
     path_course_states AS (
       SELECT pco.learning_path_id, pco.course_id,
         ${pathCourseIsDoneSql({
-          recordedComplete: sql`pco.recorded_complete`,
+          recordedComplete: sql`pco.requirement_met`,
           hasNoRequiredItems: sql`pco.has_no_required_items`,
           isUnlocked: pathCourseIsUnlockedSql({
             sequentialUnlock: sql`pco.sequential_unlock`,
@@ -240,12 +270,15 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         NULL::int AS compliance_cycle_number,
         NULL::timestamptz AS compliance_due_date,
         NULL::timestamptz AS compliance_valid_until,
-        NULL::boolean AS compliance_complete
+        NULL::boolean AS compliance_complete,
+        MIN(lpmc.due_at) FILTER (WHERE lpmc.completed_at IS NULL) AS next_due_at
       FROM member_paths mp
       LEFT JOIN path_courses pc ON pc.learning_path_id = mp.learning_path_id
       LEFT JOIN course_progress cp ON cp.course_id = pc.course_id
       LEFT JOIN path_course_states pcs
         ON pcs.learning_path_id = pc.learning_path_id AND pcs.course_id = pc.course_id
+      LEFT JOIN ${schema.learningPathMemberCourse} lpmc
+        ON lpmc.learning_path_member_id = mp.member_id AND lpmc.learning_path_course_id = pc.path_course_id
       GROUP BY mp.learning_path_id, mp.name, mp.enrolled_at, mp.completed_at, mp.member_status
       UNION ALL
       SELECT 'course',
@@ -269,7 +302,8 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
         lc.cycle_number,
         lc.due_date,
         lc.valid_until,
-        ${complianceCycleIsCompleteSql(sql`lc`)}
+        ${complianceCycleIsCompleteSql(sql`lc`)},
+        lc.due_date
       FROM granted_courses gc
       JOIN ${schema.course} c ON c.id = gc.course_id
       JOIN course_progress cp ON cp.course_id = gc.course_id
@@ -307,13 +341,31 @@ function enrolledFeedSql(orgId: string, profileId: string): SQL {
       compliance_status AS feed_compliance_status,
       compliance_cycle_number AS feed_compliance_cycle_number,
       compliance_due_date AS feed_compliance_due_date,
-      compliance_valid_until AS feed_compliance_valid_until
+      compliance_valid_until AS feed_compliance_valid_until,
+      next_due_at AS feed_next_due_at
     FROM scored_rows
   `;
 }
 
+/** Earliest open due date of the learner's membership in the joined `learning_path` row. */
+function pathNextDueAtSql(profileId: string): SQL<string | null> {
+  return sql<string | null>`(
+    SELECT MIN(lpmc.due_at)
+    FROM ${schema.learningPathMemberCourse} lpmc
+    JOIN ${schema.learningPathMember} lpm ON lpm.id = lpmc.learning_path_member_id
+    JOIN ${schema.learningPathCourse} lpc ON lpc.id = lpmc.learning_path_course_id
+    JOIN ${schema.course} c ON c.id = lpc.course_id
+    WHERE lpm.learning_path_id = ${schema.learningPath.id}
+      AND lpm.profile_id = ${profileId}
+      AND lpm.removed_at IS NULL
+      AND lpmc.completed_at IS NULL
+      AND lpmc.due_at IS NOT NULL
+      AND ${pathCourseIsActiveSql({ link: sql`lpc`, course: sql`c` })}
+  )`;
+}
+
 type TFeedOrderColumns = Record<
-  'title' | 'progress' | 'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId',
+  'title' | 'progress' | 'lastProgressAt' | 'enrolledAt' | 'kind' | 'itemId' | 'nextDueAt',
   SQL.Aliased
 >;
 
@@ -336,6 +388,10 @@ function buildFeedOrderBy(columns: TFeedOrderColumns, sort: TEnrolledSortBy, ord
 
   if (sort === 'enrolled') {
     return [sql`${columns.enrolledAt} ${direction}`, asc(columns.kind), asc(columns.itemId)];
+  }
+
+  if (sort === 'due') {
+    return [sql`${columns.nextDueAt} ${direction} NULLS LAST`, ...tiebreakers];
   }
 
   return [sql`${columns.lastProgressAt} ${direction} NULLS LAST`, ...tiebreakers];
@@ -377,7 +433,8 @@ export async function getEnrolled(
         complianceStatus: sql<string | null>`feed_compliance_status`.as('feed_compliance_status'),
         complianceCycleNumber: sql<number | null>`feed_compliance_cycle_number`.as('feed_compliance_cycle_number'),
         complianceDueDate: sql<string | null>`feed_compliance_due_date`.as('feed_compliance_due_date'),
-        complianceValidUntil: sql<string | null>`feed_compliance_valid_until`.as('feed_compliance_valid_until')
+        complianceValidUntil: sql<string | null>`feed_compliance_valid_until`.as('feed_compliance_valid_until'),
+        nextDueAt: sql<string | null>`feed_next_due_at`.as('feed_next_due_at')
       })
       .as(enrolledFeedSql(orgId, profileId));
 
@@ -489,8 +546,11 @@ export async function getEnrolled(
           name: schema.learningPath.name,
           slug: schema.learningPath.slug,
           description: schema.learningPath.description,
-          coverImage: schema.learningPath.coverImage
-        }
+          coverImage: schema.learningPath.coverImage,
+          coverImageAlt: schema.learningPath.coverImageAlt,
+          pausedAt: schema.learningPath.pausedAt
+        },
+        pathNextDueAt: pathNextDueAtSql(profileId)
       })
       .from(feedTotals)
       .leftJoin(feedPage, sql`true`)
@@ -563,11 +623,14 @@ export async function getEnrolled(
       }
 
       if (row.kind === 'learning_path' && row.path) {
+        const { pausedAt, ...path } = row.path;
         items.push({
           kind: 'learning_path',
           data: {
-            ...row.path,
-            previewCourses: previewCoursesByPath.get(row.path.id) ?? [],
+            ...path,
+            isPaused: Boolean(pausedAt),
+            nextDueAt: row.pathNextDueAt,
+            previewCourses: previewCoursesByPath.get(path.id) ?? [],
             enrolledAt: row.enrolledAt,
             completedAt: row.completedAt,
             ...stats

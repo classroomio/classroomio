@@ -184,7 +184,7 @@ export const ANALYTICS_VIZ_TYPES = [
 
 export const ANALYTICS_STATUSES = ['at_risk', 'lagging', 'on_track', 'completed'] as const;
 
-export const ANALYTICS_OVERDUE_KINDS = ['goal', 'compliance', 'exercise'] as const;
+export const ANALYTICS_OVERDUE_KINDS = ['goal', 'compliance', 'exercise', 'path'] as const;
 
 export const ANALYTICS_LOGIN_WINDOWS = [7, 14, 30] as const;
 

@@ -27,6 +27,7 @@ import type { TWebhookEventInput } from '@cio/utils/validation/webhook';
 import { formatVerifyCode } from '@cio/utils/certificate/verify-code';
 import { resolveCertificateStatus } from '@cio/utils/certificate/certificate-status';
 import { getLatestCertificateByCourseProfile } from '@cio/db/queries/certificate/certificate';
+import { pathCertificatesReplaceCourseCertificate } from '@cio/db/queries/learning-path';
 import {
   computeStandardCertificateExpiresAt,
   ensureCertificateIssue
@@ -105,7 +106,11 @@ async function buildCertificationEvaluation(
     blockers.push({ code: 'CERT_NO_CONTENT' });
   }
 
-  const eligibleForCertificate = !!progress.groupMemberId && hasCompletedAllContent && withinDeadline;
+  const meetsRequirements = !!progress.groupMemberId && hasCompletedAllContent && withinDeadline;
+  const replacedByPath = meetsRequirements
+    ? await pathCertificatesReplaceCourseCertificate(courseId, profileId)
+    : false;
+  const eligibleForCertificate = meetsRequirements && !replacedByPath;
 
   return {
     progressPercent,
@@ -339,6 +344,11 @@ export async function assertCertificateDownloadAllowed(courseId: string, profile
   await assertCertificatesEnabled(orgId);
 
   const hasEarnedPreviously = evaluation.certificateEarnedAt != null;
+
+  if (!hasEarnedPreviously && (await pathCertificatesReplaceCourseCertificate(courseId, profileId))) {
+    throw new AppError('Certificate is replaced by the learning path certificate', ErrorCodes.VALIDATION_ERROR, 403);
+  }
+
   const canDownload = hasEarnedPreviously || evaluation.eligibleForCertificate;
 
   if (!canDownload) {

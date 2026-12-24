@@ -20,7 +20,8 @@ const mocks = vi.hoisted(() => ({
   issueLearningPathCertificate: vi.fn(),
   orgHasCertificatesEnabled: vi.fn(),
   transaction: vi.fn(),
-  trackServerEvent: vi.fn()
+  trackServerEvent: vi.fn(),
+  getRequiredExerciseOutcomes: vi.fn(async () => new Map())
 }));
 
 const tx = { id: 'completion-tx' };
@@ -51,6 +52,7 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   markMemberCompleted: mocks.markMemberCompleted,
   lockLearningPathPublicationForShare: mocks.lockLearningPathPublicationForShare,
   lockMemberForProgressSync: mocks.lockMemberForProgressSync,
+  getRequiredExerciseOutcomes: mocks.getRequiredExerciseOutcomes,
   getLearningPathCertificate: mocks.getLearningPathCertificate,
   issueLearningPathCertificate: mocks.issueLearningPathCertificate
 }));

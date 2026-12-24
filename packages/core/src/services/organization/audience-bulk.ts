@@ -10,6 +10,7 @@ import {
   deleteGroupMembershipsForOrgProfiles,
   deleteProgramMembershipsForOrgProfiles,
   getBulkAudienceMembersByIds,
+  lockLearningPathMembersForOrgProfiles,
   softRemoveLearningPathMembershipsForOrgProfiles,
   recordOrganizationMemberAudit,
   revokeActiveOrganizationInvitesByEmails
@@ -139,6 +140,7 @@ async function deleteMembers(
   await recordOrganizationMemberAudit(orgId, buildAuditEntries(members, input, actorProfileId), tx);
 
   if (profileIds.length > 0) {
+    await lockLearningPathMembersForOrgProfiles(orgId, profileIds, tx);
     await deleteGroupMembershipsForOrgProfiles(orgId, profileIds, tx);
     await deleteCohortMembershipsForOrgProfiles(orgId, profileIds, tx);
     await deleteProgramMembershipsForOrgProfiles(orgId, profileIds, tx);

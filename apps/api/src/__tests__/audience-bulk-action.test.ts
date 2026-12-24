@@ -30,6 +30,7 @@ vi.mock('@cio/db/queries/organization', () => ({
   deleteGroupMembershipsForOrgProfiles: vi.fn(),
   deleteProgramMembershipsForOrgProfiles: vi.fn(),
   softRemoveLearningPathMembershipsForOrgProfiles: vi.fn(),
+  lockLearningPathMembersForOrgProfiles: vi.fn(),
   recordOrganizationMemberAudit: vi.fn(),
   resolveAudienceMemberIds: vi.fn(),
   revokeActiveOrganizationInvitesByEmails: vi.fn(),

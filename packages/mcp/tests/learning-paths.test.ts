@@ -179,6 +179,47 @@ describe('ClassroomIoApiClient learning paths', () => {
     });
   });
 
+  it('exportLearningPathReportCsv returns the CSV file with its name and content type', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('student,course\nAda,Intro', {
+        status: 200,
+        headers: {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="report-1.csv"'
+        }
+      })
+    );
+
+    const file = await createClient().exportLearningPathReportCsv(PATH_ID);
+
+    expect(file).toEqual({ fileName: 'report-1.csv', mimeType: 'text/csv', csv: 'student,course\nAda,Intro' });
+    expect(recordedRequest(fetchMock)).toMatchObject({
+      method: 'GET',
+      pathname: `${PATH_ROOT}/report/export`
+    });
+  });
+
+  it('listLearningPathCourseExercises reads the path course exercises', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: [{ id: MEMBER_ID, title: 'Quiz' }] }));
+
+    const result = await createClient().listLearningPathCourseExercises(PATH_ID, COURSE_ID);
+
+    expect(result).toEqual([{ id: MEMBER_ID, title: 'Quiz' }]);
+    expect(recordedRequest(fetchMock)).toMatchObject({
+      method: 'GET',
+      pathname: `${PATH_ROOT}/courses/${COURSE_ID}/exercises`
+    });
+  });
+
+  it('exportLearningPathReportCsv surfaces a failed export as an API error', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: false, error: 'Nope', code: 'FORBIDDEN' }, 403));
+
+    await expect(createClient().exportLearningPathReportCsv(PATH_ID)).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN'
+    });
+  });
+
   it('downloadLearningPathCertificate surfaces a failed download as an API error', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: false, error: 'No certificate', code: 'NOT_FOUND' }, 404));
 
@@ -274,6 +315,22 @@ const TOOL_CASES: ToolCase[] = [
     request: { method: 'DELETE', pathname: `${PATH_ROOT}/courses/${COURSE_ID}` }
   },
   {
+    tool: 'update_learning_path_course',
+    args: { pathId: PATH_ID, courseId: COURSE_ID, isActive: false, dueKind: 'relative_to_enrolment', dueDays: 14 },
+    annotations: WRITE_IDEMPOTENT,
+    request: {
+      method: 'PATCH',
+      pathname: `${PATH_ROOT}/courses/${COURSE_ID}`,
+      body: { isActive: false, dueKind: 'relative_to_enrolment', dueDays: 14 }
+    }
+  },
+  {
+    tool: 'list_learning_path_course_exercises',
+    args: { pathId: PATH_ID, courseId: COURSE_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/courses/${COURSE_ID}/exercises` }
+  },
+  {
     tool: 'list_learning_path_members',
     args: { pathId: PATH_ID, roleId: 3, status: 'COMPLETED' },
     annotations: READ_ONLY,
@@ -344,7 +401,7 @@ const TOOL_CASES: ToolCase[] = [
   {
     tool: 'set_learning_path_invite_link_revoked',
     args: { pathId: PATH_ID, isRevoked: true },
-    annotations: WRITE_IDEMPOTENT,
+    annotations: DESTRUCTIVE,
     request: { method: 'PATCH', pathname: `${PATH_ROOT}/invite-link`, body: { isRevoked: true } }
   },
   {
@@ -358,6 +415,40 @@ const TOOL_CASES: ToolCase[] = [
     args: { pathId: PATH_ID, search: 'ada' },
     annotations: READ_ONLY,
     request: { method: 'GET', pathname: `${PATH_ROOT}/certificates`, query: { page: '1', limit: '20', search: 'ada' } }
+  },
+  {
+    tool: 'export_learning_path_report',
+    args: { pathId: PATH_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/report` }
+  },
+  {
+    tool: 'list_learning_path_enrollment_rules',
+    args: { pathId: PATH_ID },
+    annotations: READ_ONLY,
+    request: { method: 'GET', pathname: `${PATH_ROOT}/enrollment-rules` }
+  },
+  {
+    tool: 'add_learning_path_enrollment_rule',
+    args: { pathId: PATH_ID, kind: 'COHORT', cohortId: PROFILE_ID },
+    annotations: WRITE,
+    request: {
+      method: 'POST',
+      pathname: `${PATH_ROOT}/enrollment-rules`,
+      body: { kind: 'COHORT', cohortId: PROFILE_ID }
+    }
+  },
+  {
+    tool: 'remove_learning_path_enrollment_rule',
+    args: { pathId: PATH_ID, ruleId: MEMBER_ID },
+    annotations: DESTRUCTIVE,
+    request: { method: 'DELETE', pathname: `${PATH_ROOT}/enrollment-rules/${MEMBER_ID}` }
+  },
+  {
+    tool: 'set_learning_path_tags',
+    args: { pathId: PATH_ID, tagIds: [COURSE_ID] },
+    annotations: WRITE_IDEMPOTENT,
+    request: { method: 'PUT', pathname: `${PATH_ROOT}/tags`, body: { tagIds: [COURSE_ID] } }
   }
 ];
 
@@ -453,6 +544,46 @@ describe('learning path tools', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('update_learning_path_course drops requirement fields the kind does not use', async () => {
+    const tools = registerTools(createClient());
+
+    await tools.get('update_learning_path_course')!.handler({
+      pathId: PATH_ID,
+      courseId: COURSE_ID,
+      requirement: { kind: 'progress', minProgressPercent: 80, exerciseId: MEMBER_ID }
+    });
+
+    expect(recordedRequest(fetchMock).body).toEqual({ requirement: { kind: 'progress', minProgressPercent: 80 } });
+  });
+
+  it('update_learning_path_course rejects a relative due date without dueDays before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools
+        .get('update_learning_path_course')!
+        .handler({ pathId: PATH_ID, courseId: COURSE_ID, dueKind: 'relative_to_unlock' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('list_learning_path_members passes the overdue and source filters', async () => {
+    const tools = registerTools(createClient());
+
+    await tools.get('list_learning_path_members')!.handler({ pathId: PATH_ID, overdue: true, source: 'RULE' });
+
+    expect(recordedRequest(fetchMock).query).toEqual({ page: '1', limit: '20', overdue: 'true', source: 'RULE' });
+  });
+
+  it('add_learning_path_enrollment_rule requires a cohort id for a cohort before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools.get('add_learning_path_enrollment_rule')!.handler({ pathId: PATH_ID, kind: 'COHORT' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects a role other than student or tutor before any request', async () => {
     const tools = registerTools(createClient());
 
@@ -470,6 +601,39 @@ describe('learning path tools', () => {
     const result = await tools.get('list_org_learning_paths')!.handler({});
 
     expect(JSON.parse(result.content[0].text!)).toEqual({ data: [{ id: PATH_ID }], pagination });
+  });
+
+  it('export_learning_path_report with csv format returns the report file as a resource', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('student,course\nAda,Intro', {
+        status: 200,
+        headers: { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="report-1.csv"' }
+      })
+    );
+    const tools = registerTools(createClient());
+
+    const result = await tools.get('export_learning_path_report')!.handler({ pathId: PATH_ID, format: 'csv' });
+
+    expect(result.content).toEqual([
+      {
+        type: 'resource',
+        resource: {
+          uri: `classroomio://learning-paths/${PATH_ID}/report-1.csv`,
+          mimeType: 'text/csv',
+          text: 'student,course\nAda,Intro'
+        }
+      }
+    ]);
+    expect(recordedRequest(fetchMock).pathname).toBe(`${PATH_ROOT}/report/export`);
+  });
+
+  it('export_learning_path_report rejects an unknown format before any request', async () => {
+    const tools = registerTools(createClient());
+
+    await expect(
+      tools.get('export_learning_path_report')!.handler({ pathId: PATH_ID, format: 'xml' })
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('download_learning_path_certificate returns a PNG as image content', async () => {
@@ -507,4 +671,16 @@ describe('learning path tools', () => {
       }
     });
   });
+
+  function lastRequest() {
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    const requestedUrl = new URL(String(url));
+
+    return {
+      method: (init as RequestInit).method,
+      pathname: requestedUrl.pathname,
+      query: Object.fromEntries(requestedUrl.searchParams),
+      body: (init as RequestInit).body ? JSON.parse(String((init as RequestInit).body)) : undefined
+    };
+  }
 });

@@ -16,6 +16,10 @@ const mocks = vi.hoisted(() => ({
   upsertLessonCompletion: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/learning-path', () => ({
+  pathCertificatesReplaceCourseCertificate: vi.fn().mockResolvedValue(false)
+}));
+
 vi.mock('@cio/core/services/posthog', () => ({
   captureServerEvent: mocks.captureServerEvent,
   captureCourseEvent: mocks.captureCourseEvent

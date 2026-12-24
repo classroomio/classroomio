@@ -8,6 +8,7 @@ import {
   getPathsContainingCourseForMember,
   issueLearningPathCertificate,
   listActivePathMemberIds,
+  listLearningPathCourses,
   listMembersForProgressReconcile,
   lockLearningPathPublicationForShare,
   lockMemberForProgressSync,
@@ -25,7 +26,9 @@ import { ROLE } from '@cio/utils/constants';
 
 import { orgHasCertificatesEnabled } from '../organization/plan-features';
 import { mapWithConcurrency } from './fanout';
-import { evaluatePathCourses, type TPathCourseState } from './path-course-state';
+import { reminderBaselineKind, OVERDUE_REMINDER_KIND } from '@cio/utils/functions/learning-path-course-rules';
+
+import { evaluateMemberPathCourses, type TPathCourseState } from './path-course-state';
 import { buildLearningPathLoginUrl } from './path-invite-utils';
 import { enqueueWorkerTemplateEmail } from './template-email';
 
@@ -37,7 +40,8 @@ import { enqueueWorkerTemplateEmail } from './template-email';
  * analytics and the member detail page read, and it is where a path is marked
  * complete, its certificate issued and its completion email sent. Whether a
  * course counts as done, and whether it is open, comes from
- * `evaluatePathCourses`, over the courses learners see (published ones).
+ * `evaluateMemberPathCourses`: live progress against each slot's requirement,
+ * over the courses learners see (published, switched on).
  */
 
 export interface TProgressSyncOptions {
@@ -58,6 +62,31 @@ export interface TPathCompletionResult {
   completedAt: string | null;
   certificateId: string | null;
   progressPercent: number;
+}
+
+/**
+ * Whether a learner can open a course through one path: the path is not paused, the course is
+ * visible in it, and it is unlocked for them. A non-sequential path needs no progress reads:
+ * every visible course is open.
+ */
+export async function isCourseOpenInPath(
+  path: TLearningPath,
+  member: Pick<TLearningPathMember, 'id' | 'profileId' | 'enrolledAt'>,
+  courseId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  if (path.pausedAt) return false;
+
+  if (!path.sequentialUnlock) {
+    const slots = await listLearningPathCourses(path.id, dbClient);
+
+    return slots.some((slot) => slot.courseId === courseId);
+  }
+
+  const states = await evaluateMemberPathCourses(path, member, dbClient);
+  const state = states.find((candidate) => candidate.slot.courseId === courseId);
+
+  return Boolean(state?.isUnlocked);
 }
 
 /**
@@ -316,7 +345,7 @@ export async function evaluatePathCompletion(
     return NOT_COMPLETE;
   }
 
-  const states = courseStates ?? (await evaluatePathCourses(path, profileId, dbClient));
+  const states = courseStates ?? (await evaluateMemberPathCourses(path, member, dbClient));
   const recordState = (client: DbOrTxClient) =>
     recordMemberPathState(path, member, profileId, states, recordActivity, client);
   const evaluation = dbClient === db ? await db.transaction(recordState) : await recordState(dbClient);
@@ -356,10 +385,33 @@ type TCourseProgressRow = Pick<
   | 'completedAt'
   | 'startedAt'
   | 'unlockedAt'
->;
+  | 'dueAt'
+> &
+  Partial<Pick<TLearningPathMemberCourse, 'lastReminderKind' | 'lastReminderSentAt' | 'overdueReminderCount'>>;
+
+function sameInstant(left: string | null, right: string | null): boolean {
+  if (!left || !right) return left === right;
+
+  return new Date(left).getTime() === new Date(right).getTime();
+}
+
+/**
+ * Reminder bookkeeping for a member course whose due date was set or moved: thresholds already
+ * reached at this moment count as sent, so the change itself never triggers a reminder.
+ */
+function reminderResetFor(dueAt: string | null, reminderDaysBefore: number[], nowIso: string) {
+  const baseline = dueAt ? reminderBaselineKind(dueAt, reminderDaysBefore, new Date(nowIso)) : null;
+
+  return {
+    lastReminderKind: baseline,
+    lastReminderSentAt: baseline === OVERDUE_REMINDER_KIND ? nowIso : null,
+    overdueReminderCount: 0
+  };
+}
 
 /** The cache row for a course state, keeping the dates the cached row already recorded. */
 function buildCourseProgressRow(
+  path: TLearningPath,
   state: TPathCourseState,
   cached: TLearningPathMemberCourse | null,
   nowIso: string
@@ -368,6 +420,8 @@ function buildCourseProgressRow(
   const completedAt = state.isDone ? (cached?.completedAt ?? nowIso) : null;
   const startedAt = state.progressPercent > 0 ? (cached?.startedAt ?? nowIso) : null;
   const unlockedAt = state.isUnlocked ? (cached?.unlockedAt ?? nowIso) : null;
+  const dueChanged = !cached || !sameInstant(cached.dueAt, state.dueAt);
+  const reminderFields = dueChanged ? reminderResetFor(state.dueAt, path.reminderDaysBefore, nowIso) : {};
 
   return {
     status: state.status,
@@ -378,7 +432,9 @@ function buildCourseProgressRow(
     exercisesTotal: stats.totalExercises,
     completedAt,
     startedAt,
-    unlockedAt
+    unlockedAt,
+    dueAt: state.dueAt,
+    ...reminderFields
   };
 }
 
@@ -412,14 +468,14 @@ async function syncLockedMemberProgress(
     return null;
   }
 
-  const states = await evaluatePathCourses(path, profileId, dbClient);
+  const states = await evaluateMemberPathCourses(path, member, dbClient);
   const cachedRows = await getMemberCourseProgress(member.id, dbClient);
   const cachedByPathCourseId = new Map(cachedRows.map((row) => [row.learningPathCourseId, row]));
   const nowIso = new Date().toISOString();
 
   for (const state of states) {
     const cached = cachedByPathCourseId.get(state.pathCourse.id) ?? null;
-    const courseRow = buildCourseProgressRow(state, cached, nowIso);
+    const courseRow = buildCourseProgressRow(path, state, cached, nowIso);
 
     if (cached && isCourseRowCurrent(cached, courseRow)) {
       continue;

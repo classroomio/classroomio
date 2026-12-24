@@ -23,7 +23,10 @@ const mocks = vi.hoisted(() => ({
   setPublicApiLearningPathInviteLinkRevokedService: vi.fn(),
   getPublicApiLearningPathAnalyticsService: vi.fn(),
   listPublicApiLearningPathCertificatesService: vi.fn(),
-  downloadPublicApiLearningPathCertificateService: vi.fn()
+  downloadPublicApiLearningPathCertificateService: vi.fn(),
+  getPublicApiLearningPathReportService: vi.fn(),
+  exportPublicApiLearningPathReportService: vi.fn(),
+  listPublicApiPathCourseExercisesService: vi.fn()
 }));
 
 vi.mock('@api/services/v1/learning-paths', () => ({
@@ -47,7 +50,10 @@ vi.mock('@api/services/v1/learning-paths', () => ({
   setPublicApiLearningPathInviteLinkRevokedService: mocks.setPublicApiLearningPathInviteLinkRevokedService,
   getPublicApiLearningPathAnalyticsService: mocks.getPublicApiLearningPathAnalyticsService,
   listPublicApiLearningPathCertificatesService: mocks.listPublicApiLearningPathCertificatesService,
-  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService
+  downloadPublicApiLearningPathCertificateService: mocks.downloadPublicApiLearningPathCertificateService,
+  getPublicApiLearningPathReportService: mocks.getPublicApiLearningPathReportService,
+  exportPublicApiLearningPathReportService: mocks.exportPublicApiLearningPathReportService,
+  listPublicApiPathCourseExercisesService: mocks.listPublicApiPathCourseExercisesService
 }));
 
 import { v1LearningPathsRouter } from './index';
@@ -87,6 +93,42 @@ function createTestApp(keyScopes: string[] = []) {
 describe('v1 learning-paths routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('GET courses/:courseId/exercises lists the path course exercises', async () => {
+    mocks.listPublicApiPathCourseExercisesService.mockResolvedValue([
+      { id: MEMBER_ID, title: 'Components And Props Quiz' }
+    ]);
+
+    const response = await createTestApp().request(`/${PATH_ID}/courses/${PROFILE_ID}/exercises`);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      data: [{ id: MEMBER_ID, title: 'Components And Props Quiz' }]
+    });
+    expect(mocks.listPublicApiPathCourseExercisesService).toHaveBeenCalledWith('org-1', 'actor-1', {
+      pathId: PATH_ID,
+      courseId: PROFILE_ID
+    });
+  });
+
+  it('GET report/export downloads the report as a CSV file', async () => {
+    mocks.exportPublicApiLearningPathReportService.mockResolvedValue({
+      fileName: 'learning-path-report.csv',
+      mimeType: 'text/csv',
+      csv: 'student,course\nAda,Intro'
+    });
+
+    const response = await createTestApp().request(`/${PATH_ID}/report/export`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/csv');
+    expect(response.headers.get('content-disposition')).toContain('learning-path-report.csv');
+    expect(await response.text()).toBe('student,course\nAda,Intro');
+    expect(mocks.exportPublicApiLearningPathReportService).toHaveBeenCalledWith('org-1', 'actor-1', {
+      pathId: PATH_ID
+    });
   });
 
   it('PATCH updates a path', async () => {
@@ -514,6 +556,8 @@ describe('v1 learning-paths routes', () => {
         [`POST ${base}/{pathId}/courses`]: ['Learning Path Courses'],
         [`PUT ${base}/{pathId}/courses/order`]: ['Learning Path Courses'],
         [`DELETE ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
+        [`PATCH ${base}/{pathId}/courses/{courseId}`]: ['Learning Path Courses'],
+        [`GET ${base}/{pathId}/courses/{courseId}/exercises`]: ['Learning Path Courses'],
         [`GET ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`POST ${base}/{pathId}/members`]: ['Learning Path Members'],
         [`GET ${base}/{pathId}/bulk-enrollment/{jobId}`]: ['Learning Path Members'],
@@ -525,7 +569,13 @@ describe('v1 learning-paths routes', () => {
         [`PATCH ${base}/{pathId}/invite-link`]: ['Learning Path Invites'],
         [`GET ${base}/{pathId}/analytics`]: ['Academy'],
         [`GET ${base}/{pathId}/certificates`]: ['Learning Path Certificates'],
-        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates']
+        [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates'],
+        [`GET ${base}/{pathId}/report`]: ['Learning Path Members'],
+        [`GET ${base}/{pathId}/report/export`]: ['Learning Path Members'],
+        [`GET ${base}/{pathId}/enrollment-rules`]: ['Learning Path Members'],
+        [`POST ${base}/{pathId}/enrollment-rules`]: ['Learning Path Members'],
+        [`DELETE ${base}/{pathId}/enrollment-rules/{ruleId}`]: ['Learning Path Members'],
+        [`PUT ${base}/{pathId}/tags`]: ['Learning Paths']
       });
     });
 

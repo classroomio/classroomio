@@ -10,7 +10,7 @@ export type TEnrolledKindFilter = (typeof ENROLLED_KIND_FILTERS)[number];
  * `recent` orders by the learner's latest progress, `name` by title, `progress`
  * by percent complete and `enrolled` by when the learner joined.
  */
-export const ENROLLED_SORT_BY = ['recent', 'name', 'progress', 'enrolled'] as const;
+export const ENROLLED_SORT_BY = ['recent', 'name', 'progress', 'enrolled', 'due'] as const;
 export type TEnrolledSortBy = (typeof ENROLLED_SORT_BY)[number];
 
 export const ENROLLED_SORT_ORDERS = ['asc', 'desc'] as const;
@@ -21,7 +21,8 @@ export const ENROLLED_DEFAULT_ORDER: Record<TEnrolledSortBy, TEnrolledSortOrder>
   recent: 'desc',
   name: 'asc',
   progress: 'desc',
-  enrolled: 'desc'
+  enrolled: 'desc',
+  due: 'asc'
 };
 
 /** The longest search term the learner feed accepts, after trimming. */

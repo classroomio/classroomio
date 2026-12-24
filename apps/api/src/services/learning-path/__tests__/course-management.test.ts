@@ -15,7 +15,9 @@ const mocks = vi.hoisted(() => ({
   insertGroupMembersOnConflictDoNothing: vi.fn(),
   grantCourseAccess: vi.fn(),
   updateLearningPath: vi.fn(),
-  scheduleLearningPathProgressSync: vi.fn()
+  scheduleLearningPathProgressSync: vi.fn(),
+  getLearningPathCourseSlot: vi.fn(),
+  getExercisesByCourseId: vi.fn()
 }));
 
 const transactionClient = { id: 'test-transaction-client' };
@@ -40,9 +42,14 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   listActivePathMemberIds: mocks.listActivePathMemberIds,
   grantCourseAccess: mocks.grantCourseAccess,
   getCourseIdsInPath: vi.fn(),
+  getLearningPathCourseSlot: mocks.getLearningPathCourseSlot,
   removeCourseFromPath: vi.fn(),
   reorderLearningPathCourses: vi.fn(),
   updateLearningPath: mocks.updateLearningPath
+}));
+
+vi.mock('@cio/db/queries/exercise', () => ({
+  getExercisesByCourseId: mocks.getExercisesByCourseId
 }));
 
 vi.mock('@cio/db/queries/group', () => ({
@@ -58,7 +65,11 @@ const planGate = vi.hoisted(() => ({ assertLearningPathsEnabled: vi.fn() }));
 
 vi.mock('../plan', () => planGate);
 
-import { addCoursesToPathService, listAddablePathCoursesService } from '../course-management';
+import {
+  addCoursesToPathService,
+  listAddablePathCoursesService,
+  listPathCourseExerciseOptionsService
+} from '../course-management';
 
 describe('addCoursesToPathService always grants', () => {
   beforeEach(() => {
@@ -241,5 +252,40 @@ describe('listAddablePathCoursesService', () => {
       listAddablePathCoursesService('path-1', 'student-1', { 'org-1': ROLE.STUDENT }, { page: 1, limit: 20 })
     ).rejects.toThrow('forbidden');
     expect(mocks.getAddableOrgCourses).not.toHaveBeenCalled();
+  });
+});
+
+describe('listPathCourseExerciseOptionsService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.resolveLearningPath.mockResolvedValue({ id: 'path-1', organizationId: 'org-1' });
+    mocks.assertCanManageLearningPath.mockResolvedValue(undefined);
+  });
+
+  it('returns the in-path course exercises as title-sorted options for a path tutor', async () => {
+    mocks.getLearningPathCourseSlot.mockResolvedValue({ id: 'pc-1', courseId: 'course-1' });
+    mocks.getExercisesByCourseId.mockResolvedValue([
+      { id: 'ex-2', title: 'Zulu quiz' },
+      { id: 'ex-1', title: 'Alpha quiz' }
+    ]);
+
+    const options = await listPathCourseExerciseOptionsService('path-1', 'course-1', 'tutor-1', {
+      'org-1': ROLE.TUTOR
+    });
+
+    expect(options).toEqual([
+      { id: 'ex-1', title: 'Alpha quiz' },
+      { id: 'ex-2', title: 'Zulu quiz' }
+    ]);
+    expect(mocks.getExercisesByCourseId).toHaveBeenCalledWith('course-1');
+  });
+
+  it('404s when the course is not in the path, without listing exercises', async () => {
+    mocks.getLearningPathCourseSlot.mockResolvedValue(null);
+
+    await expect(
+      listPathCourseExerciseOptionsService('path-1', 'course-9', 'tutor-1', { 'org-1': ROLE.TUTOR })
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(mocks.getExercisesByCourseId).not.toHaveBeenCalled();
   });
 });

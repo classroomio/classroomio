@@ -4,7 +4,9 @@ import {
   getInviteLinkByTarget,
   getInviteLinkByTokenHash,
   incrementInviteLinkJoinCount,
+  lockInviteLinkByTarget,
   lockInviteLinkForAccept,
+  rotateInviteLinkToken,
   setInviteLinkRevoked,
   toInviteLinkColumns,
   type TInviteLinkTarget
@@ -13,7 +15,7 @@ import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organiza
 
 import { ROLE } from '@cio/utils/constants';
 import type { TOrganizationmember } from '@cio/db/types';
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { generateInviteToken, hashInviteToken } from '@api/utils/invite-token';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import {
@@ -175,7 +177,33 @@ export async function toggleInviteLinkForResource(
     await handler.assertCanEnableLink?.(resourceId);
   }
 
+  if (!isRevoked && handler.rotatesTokenOnEnable) {
+    return db.transaction(async (tx) => {
+      const locked = await lockInviteLinkByTarget(tx, { resourceType, resourceId }, ROLE.STUDENT);
+
+      if (locked && !locked.isRevoked) return toInviteLinkResponse(locked);
+
+      return rotateInviteLink({ resourceType, resourceId }, ROLE.STUDENT, tx);
+    });
+  }
+
   return toggleInviteLink({ target: { resourceType, resourceId }, isRevoked, profileId });
+}
+
+/** Re-enables a share link under a new token. */
+async function rotateInviteLink(
+  target: TInviteLinkTarget,
+  roleId: number = ROLE.STUDENT,
+  dbClient: DbOrTxClient = db
+): Promise<InviteLinkResponse> {
+  const token = generateInviteToken();
+  const rotated = await rotateInviteLinkToken(target, roleId, { token, tokenHash: hashInviteToken(token) }, dbClient);
+
+  if (!rotated) {
+    throw new AppError('Invite link not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return toInviteLinkResponse(rotated);
 }
 
 export type InviteLinkPreviewResponse = {
@@ -245,7 +273,7 @@ export async function acceptInviteLink(token: string, user: TAuthUser, context: 
 
   const { wasAlreadyOrgMember, enrollResult, bindResult } = await db.transaction(async (tx) => {
     // Re-read under lock: without this a revoke landing mid-request still grants access.
-    const locked = await lockInviteLinkForAccept(tx, inviteId);
+    const locked = await lockInviteLinkForAccept(tx, inviteId, tokenHash);
 
     if (!locked) {
       throw new AppError('Invalid invite link', ErrorCodes.NOT_FOUND, 404);
