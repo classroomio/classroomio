@@ -12,6 +12,14 @@
   import { VideoUploader } from '$lib/utils/services/courses/presign';
   import { MediaUploader } from './media-uploader';
   import { encodeAndUploadHls, cleanupAbortedHlsUpload, type HlsEncodeProgress } from './hls-encoder';
+  import {
+    hasAviSignature,
+    openVideoSource,
+    resolveVideoSourceError,
+    VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS,
+    VideoSourceError,
+    type VideoSourceProblem
+  } from './video-source';
   import { env as publicEnv } from '$env/dynamic/public';
   import { Button } from '@cio/ui/base/button';
   import * as FileDropZone from '@cio/ui/custom/file-drop-zone';
@@ -122,7 +130,20 @@
       return;
     }
 
+    if (videoFile.size === 0) {
+      showInvalidSource('empty');
+      return;
+    }
+
     videoUploader.initUpload();
+    const runAbortController = videoUploader.abortController;
+    const isSupersededRun = () => videoUploader.abortController !== runAbortController;
+    const throwIfRunCancelled = () => {
+      if (runAbortController?.signal.aborted || isSupersededRun()) {
+        throw new Error('Upload cancelled');
+      }
+    };
+
     fileSize = videoFile.size / (1024 * 1024);
     fileName = videoFile.name;
 
@@ -191,8 +212,15 @@
         isLoaded = true;
         return;
       } catch (err) {
+        if (runAbortController?.signal.aborted || isSupersededRun()) return;
+
         console.error('HLS encode failed', err);
         hlsReservedAssetId = null;
+        if (err instanceof VideoSourceError) {
+          showInvalidSource(err.problem);
+          return;
+        }
+
         formRes = {
           type: 'INTERNAL_ERROR',
           status: 500,
@@ -201,12 +229,34 @@
         isLoaded = true;
         return;
       } finally {
-        $lessonVideoUpload.isUploading = false;
+        if (!isSupersededRun()) {
+          hlsReservedAssetId = null;
+          $lessonVideoUpload.isUploading = false;
+        }
       }
     }
 
+    let videoRemainsAttached = false;
+
     try {
+      try {
+        const source = await openVideoSource(videoFile);
+
+        source.dispose();
+      } catch (probeError) {
+        const isAviContainer =
+          probeError instanceof VideoSourceError &&
+          probeError.problem === 'not_video' &&
+          (await hasAviSignature(videoFile));
+
+        if (!isAviContainer) throw probeError;
+      }
+
+      throwIfRunCancelled();
+
       const { url: presignedUrl, fileKey } = await videoUploader.getPresignedUrl(videoFile);
+
+      throwIfRunCancelled();
 
       const [, thumbnailResult] = await Promise.all([
         videoUploader.uploadFile({
@@ -216,7 +266,11 @@
         mediaUploader.uploadVideoThumbnail(videoFile)
       ]);
 
+      throwIfRunCancelled();
+
       const { urls: presignedUrls } = await videoUploader.getDownloadPresignedUrl([fileKey]);
+
+      throwIfRunCancelled();
 
       formRes = {
         url: presignedUrls[fileKey],
@@ -255,6 +309,26 @@
         durationSeconds: normalizedDurationSeconds
       });
       const assetId = asset?.id;
+      const runCancelledAfterRegister = runAbortController?.signal.aborted || isSupersededRun();
+
+      if (runCancelledAfterRegister && assetId) {
+        const isDetached =
+          !_lessonId ||
+          (await mediaApi.detachAsset(assetId, {
+            targetType: 'lesson',
+            targetId: _lessonId,
+            slotType: 'lesson_video',
+            position: lessonVideoPosition
+          }));
+
+        if (isDetached) {
+          await mediaApi.deleteAsset(assetId);
+        } else {
+          videoRemainsAttached = true;
+        }
+      }
+
+      throwIfRunCancelled();
 
       if (_lessonId || isCapturingVideoPicks()) {
         addLessonVideos([
@@ -282,32 +356,57 @@
 
       isLoaded = false;
     } catch (err: any) {
+      if (isSupersededRun()) return;
+
       console.error('Error uploading video', err, '\n\n', err.response);
 
-      if ($lessonVideoUpload.isCancelled) {
+      if (runAbortController?.signal.aborted || $lessonVideoUpload.isCancelled) {
         formRes = {
           type: 'CANCELLED',
           status: 0,
-          message: t.get(`${ADD_VIDEO}.upload_cancelled`)
+          message: t.get(
+            videoRemainsAttached ? `${ADD_VIDEO}.upload_cancelled_attached` : `${ADD_VIDEO}.upload_cancelled`
+          )
         };
+      } else if (err instanceof VideoSourceError) {
+        showInvalidSource(err.problem);
       } else if (err.response) {
         formRes = err.response.data;
       } else {
-        let message = 'An error occurred while uploading the video';
-        if (err instanceof Error) {
-          message = err.message;
+        const sourceError = await resolveVideoSourceError(err, videoFile);
+
+        if (isSupersededRun() || runAbortController?.signal.aborted) return;
+
+        if (sourceError) {
+          showInvalidSource(sourceError.problem);
+        } else {
+          let message = 'An error occurred while uploading the video';
+          if (err instanceof Error) {
+            message = err.message;
+          }
+          formRes = {
+            type: 'INTERNAL_ERROR',
+            status: 500,
+            message
+          };
         }
-        formRes = {
-          type: 'INTERNAL_ERROR',
-          status: 500,
-          message
-        };
       }
     } finally {
-      videoUploader.abortController = null;
-      isLoaded = true;
-      $lessonVideoUpload.isUploading = false;
+      if (!isSupersededRun()) {
+        videoUploader.abortController = null;
+        isLoaded = true;
+        $lessonVideoUpload.isUploading = false;
+      }
     }
+  }
+
+  function showInvalidSource(problem: VideoSourceProblem) {
+    formRes = {
+      type: 'INVALID_SOURCE',
+      status: 422,
+      message: t.get(VIDEO_SOURCE_PROBLEM_MESSAGE_KEYS[problem])
+    };
+    isLoaded = true;
   }
 
   function onFileRejected({ reason }: { reason: FileRejectedReason }) {
@@ -427,7 +526,7 @@
         {$t(`${ADD_VIDEO}.oops`)}
       </h3>
       <p class="text-center text-xs font-normal text-[#ADADAD]">
-        {#if formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message}
+        {#if formRes?.type === 'INVALID_SOURCE' || formRes?.type === 'CANCELLED' || (formRes?.type === 'AUTHORIZATION_ERROR' && formRes.message)}
           {formRes.message}
         {:else}
           {$t(`${ADD_VIDEO}.unsupported_format`)}<br />

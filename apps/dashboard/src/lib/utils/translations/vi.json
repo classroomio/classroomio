@@ -2709,6 +2709,7 @@
                 "upload_not_finished": "Tải lên chưa hoàn tất. Video này chưa có tệp nên không thể thêm.",
                 "cancel_upload": "Hủy tải lên",
                 "upload_cancelled": "Tải lên bị người dùng hủy",
+                "upload_cancelled_attached": "Tải lên đã bị hủy, nhưng video vẫn đính kèm với bài học",
                 "max_files": "{count, plural, one {Bạn có thể tải lên # tệp} other {Bạn có thể tải lên # tệp}}",
                 "max_files_and_size": "(tối đa {size} mỗi cái)",
                 "google_drive_choose": "Chọn từ Google Drive",
@@ -7430,6 +7431,13 @@
       "finalizing": "Đang lưu…",
       "done": "Sẵn sàng",
       "failed": "Tải lên không thành công"
+    },
+    "source_error": {
+      "empty": "Tập tin này trống. Chọn một tập tin video.",
+      "unreadable": "Không thể đọc được tập tin này. Nó có thể đã bị di chuyển hoặc bị xóa hoặc vẫn đang được tải xuống từ bộ lưu trữ đám mây. Chọn lại tập tin.",
+      "too_low_resolution": "Độ phân giải của video này quá thấp. Chọn video có chiều cao ít nhất 360 pixel.",
+      "below_1080": "Video này nhỏ hơn 1080p. Chọn video có độ phân giải đầy đủ gốc.",
+      "not_video": "Tập tin này không phải là một video chúng ta có thể đọc. Chọn video MP4, MOV hoặc MKV."
     }
   },
   "cohorts": {

@@ -1723,6 +1723,13 @@
       "upload_failed": "Failed to upload a video segment. Check your connection and retry.",
       "finalize_failed": "Failed to save the uploaded video."
     },
+    "source_error": {
+      "empty": "This file is empty. Choose a video file.",
+      "not_video": "This file is not a video we can read. Choose an MP4, MOV or MKV video.",
+      "unreadable": "This file could not be read. It may have been moved or deleted, or it is still downloading from cloud storage. Choose the file again.",
+      "too_low_resolution": "This video's resolution is too low. Choose a video at least 360 pixels tall.",
+      "below_1080": "This video is smaller than 1080p. Choose the original full-resolution video."
+    },
     "rungs": {
       "p360": "360p",
       "p720": "720p",
@@ -3597,6 +3604,7 @@
                 "upload_not_finished": "Upload not finished. This video has no file yet, so it can't be added.",
                 "cancel_upload": "Cancel Upload",
                 "upload_cancelled": "Upload cancelled by user",
+                "upload_cancelled_attached": "Upload cancelled, but the video remains attached to the lesson",
                 "max_files": "{count, plural, one {You can upload # file} other {You can upload # files}}",
                 "max_files_and_size": "(up to {size} each)",
                 "google_drive_choose": "Choose from Google Drive",
