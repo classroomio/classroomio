@@ -1,44 +1,48 @@
 <script lang="ts">
-  import type { CourseTemplate } from '@cio/utils/constants/kb-page-course-templates';
-  import * as Card from '@cio/ui/base/card';
-  import { Button } from '@cio/ui/base/button';
   import { cn } from '@cio/ui/tools';
   import { t } from '$lib/utils/functions/translations';
+  import type { KbTemplatePickerItem } from '../utils/types';
 
   interface Props {
-    template: CourseTemplate;
-    loading?: boolean;
-    onUse?: () => void | Promise<void>;
-    class?: string;
+    item: KbTemplatePickerItem;
+    selected?: boolean;
+    onSelect: () => void;
+    onUse: () => void;
   }
 
-  let { template, loading = false, onUse, class: className = '' }: Props = $props();
+  let { item, selected = false, onSelect, onUse }: Props = $props();
 </script>
 
-<Card.Root class={cn('ui:hover:border-primary/40 ui:hover:bg-muted/30 h-full transition-colors', className)}>
-  <Card.Header class="gap-3">
-    <div class="flex items-start gap-3">
-      <div
-        class={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-lg',
-          template.gradient
-        )}
+<button
+  type="button"
+  class={cn(
+    'group flex w-full min-w-0 flex-col overflow-hidden rounded-lg border text-left transition-colors',
+    selected ? 'ui:border-primary ui:ring-primary/30 ring-2' : 'ui:border-border ui:hover:border-primary/50'
+  )}
+  aria-pressed={selected}
+  onclick={onSelect}
+  ondblclick={onUse}
+>
+  <span class="ui:bg-muted relative block aspect-[16/6] w-full overflow-hidden">
+    {#if item.coverUrl}
+      <img src={item.coverUrl} alt="" class="h-full w-full object-cover" loading="lazy" />
+    {/if}
+    {#if item.icon}
+      <span
+        class="ui:bg-background absolute bottom-1.5 left-2 flex h-7 w-7 items-center justify-center rounded-md text-base shadow-sm"
         aria-hidden="true"
       >
-        {template.emoji}
-      </div>
-      <div class="min-w-0 flex-1 space-y-1">
-        <Card.Title class="line-clamp-2 text-sm leading-snug">{template.title}</Card.Title>
-        <p class="ui:text-muted-foreground text-xs font-medium">
-          {$t('kb.templates.modules_included', { count: template.modules.length })}
-        </p>
-      </div>
-    </div>
-
-    <Card.Description class="line-clamp-3 text-xs">{template.description}</Card.Description>
-
-    <Button size="sm" variant="secondary" class="w-full" {loading} onclick={() => onUse?.()}>
-      {$t('kb.templates.use_template')}
-    </Button>
-  </Card.Header>
-</Card.Root>
+        {item.icon}
+      </span>
+    {/if}
+  </span>
+  <span class="flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+    <span class="truncate text-[13px] font-medium">{item.title}</span>
+    <span class="ui:text-muted-foreground line-clamp-1 text-xs">{item.description}</span>
+    <span class="ui:text-muted-foreground/80 text-[11px]">
+      {item.source === 'saved'
+        ? $t('kb.templates.saved_label')
+        : $t('kb.templates.sub_pages', { count: item.subPageTitles.length })}
+    </span>
+  </span>
+</button>

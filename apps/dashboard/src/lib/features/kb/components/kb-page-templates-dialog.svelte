@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { TCreateKbPageFromCourseTemplate } from '@cio/utils/validation/kb';
+  import type { TCreateKbPageFromBuiltInTemplate } from '@cio/utils/validation/kb';
   import * as Dialog from '@cio/ui/base/dialog';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { kbApi } from '../api';
-  import KbPageTemplatesGallery from './kb-page-templates-gallery.svelte';
+  import type { KbTemplatePickerItem } from '../utils/types';
+  import KbPageTemplatePicker from './kb-page-template-picker.svelte';
 
   interface Props {
     open?: boolean;
@@ -17,21 +18,33 @@
   }
 
   let { open = $bindable(false), kbPageId, keepTitle, beforeApply, onApplied }: Props = $props();
-  let applyingTemplateId = $state<string | null>(null);
+  let applyingKey = $state<string | null>(null);
 
-  async function apply(templateId: string, run: () => Promise<unknown>) {
-    if (applyingTemplateId) return;
+  function applyItem(item: KbTemplatePickerItem) {
+    const destination = { targetKbPageId: kbPageId, keepTitle };
 
-    applyingTemplateId = templateId;
+    if (item.source === 'saved') {
+      return kbApi.createKbPageFromTemplate(item.id, destination);
+    }
+
+    const templateId = item.id as TCreateKbPageFromBuiltInTemplate['templateId'];
+
+    return kbApi.createFromBuiltInTemplate(templateId, destination);
+  }
+
+  async function handleUse(item: KbTemplatePickerItem) {
+    if (applyingKey) return;
+
+    applyingKey = item.key;
     let applied: unknown = null;
 
     try {
       const saved = await beforeApply();
-      applied = saved ? await run() : null;
+      applied = saved ? await applyItem(item) : null;
     } catch (error) {
       console.error('Error applying template:', error);
     } finally {
-      applyingTemplateId = null;
+      applyingKey = null;
     }
 
     if (!applied) {
@@ -44,16 +57,6 @@
     await onApplied();
   }
 
-  function handleUseCourseTemplate(templateId: TCreateKbPageFromCourseTemplate['templateId']) {
-    void apply(templateId, () => kbApi.createFromCourseTemplate(templateId, { targetKbPageId: kbPageId, keepTitle }));
-  }
-
-  function handleUseOrgTemplate(templateKbPageId: string) {
-    void apply(templateKbPageId, () =>
-      kbApi.createKbPageFromTemplate(templateKbPageId, { targetKbPageId: kbPageId, keepTitle })
-    );
-  }
-
   $effect(() => {
     if (open) {
       void kbApi.listTemplates();
@@ -62,17 +65,13 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="flex max-h-[85vh] max-w-4xl flex-col gap-0 overflow-hidden p-0">
-    <Dialog.Header class="border-b px-6 py-5">
+  <Dialog.Content class="flex h-[min(720px,90dvh)] min-h-0 max-w-6xl! flex-col gap-0 overflow-hidden p-0">
+    <Dialog.Header class="shrink-0 border-b px-5 py-4">
       <Dialog.Title>{$t('kb.templates.apply_title')}</Dialog.Title>
       <Dialog.Description>{$t('kb.templates.apply_description')}</Dialog.Description>
     </Dialog.Header>
-    <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-      <KbPageTemplatesGallery
-        {applyingTemplateId}
-        onUseCourseTemplate={handleUseCourseTemplate}
-        onUseOrgTemplate={handleUseOrgTemplate}
-      />
-    </div>
+    {#if open}
+      <KbPageTemplatePicker class="min-h-0 flex-1" {applyingKey} onUse={handleUse} />
+    {/if}
   </Dialog.Content>
 </Dialog.Root>

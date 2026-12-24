@@ -9,7 +9,7 @@ import { createKbPageBlock, getKbPageBlocks, updateKbPageBlockLocale } from '@ci
 import { getKbPageVersionHistory } from '@cio/db/queries/kb';
 import { ROLE } from '@cio/utils/constants/roles';
 import {
-  createKbPageFromCourseTemplateService,
+  createKbPageFromBuiltInTemplateService,
   createKbPageFromTemplateService,
   restoreKbPageVersionService
 } from '@api/services/kb/kb';
@@ -97,7 +97,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
   it('fills the open page from a course template and keeps its space, parent and draft status', async () => {
     const targetId = await createEmptySpacePage();
 
-    const result = await createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+    const result = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
       organizationId: orgA,
       templateId: 'cohort_bootcamp',
       targetKbPageId: targetId
@@ -127,10 +127,38 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
     expect(children.every((child) => child.spaceId === ids.handbook && child.visibility === 'team')).toBe(true);
   });
 
+  it('writes the template’s cover and rich content into the page and every sub-page', async () => {
+    const targetId = await createEmptySpacePage();
+
+    await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateId: 'api_integration_guide',
+      targetKbPageId: targetId
+    });
+
+    const target = await getKbPageById(targetId);
+    expect(target?.coverImageUrl).toContain('images.unsplash.com');
+    expect(target?.content).toContain('<pre><code class="language-bash">');
+
+    const children = await listKbPageChildren(targetId);
+    expect(children.map((child) => child.title)).toEqual([
+      'Authentication',
+      'Endpoints',
+      'Webhooks',
+      'Errors & rate limits'
+    ]);
+
+    for (const child of children) {
+      const childBlocks = await getKbPageBlocks(child.id);
+      expect(childBlocks).toHaveLength(1);
+      expect(child.icon).toBeTruthy();
+    }
+  });
+
   it('keeps a title the author already typed', async () => {
     const targetId = await createEmptySpacePage('Friendly');
 
-    await createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+    await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
       organizationId: orgA,
       templateId: 'single_workshop',
       targetKbPageId: targetId,
@@ -170,7 +198,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
     await createKbPageBlock(targetId, { type: 'note', data: {}, content: '<p>Already written</p>' });
 
     await expect(
-      createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
         organizationId: orgA,
         templateId: 'blank_course',
         targetKbPageId: targetId
@@ -181,7 +209,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
   it('lets only one of two simultaneous template fills add content', async () => {
     const targetId = await createEmptySpacePage();
     const applyTemplate = () =>
-      createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
         organizationId: orgA,
         templateId: 'cohort_bootcamp',
         targetKbPageId: targetId
@@ -199,14 +227,14 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
     const targetId = await createEmptySpacePage();
 
     await expect(
-      createKbPageFromCourseTemplateService(ids.student, orgA, ROLE.STUDENT, {
+      createKbPageFromBuiltInTemplateService(ids.student, orgA, ROLE.STUDENT, {
         organizationId: orgA,
         templateId: 'blank_course',
         targetKbPageId: targetId
       })
     ).rejects.toMatchObject({ statusCode: 403 });
     await expect(
-      createKbPageFromCourseTemplateService(ids.adminB, orgB, ROLE.ADMIN, {
+      createKbPageFromBuiltInTemplateService(ids.adminB, orgB, ROLE.ADMIN, {
         organizationId: orgB,
         templateId: 'blank_course',
         targetKbPageId: targetId
@@ -216,7 +244,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
   });
 
   it('creates a new page in the named space when no page is open', async () => {
-    const result = await createKbPageFromCourseTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+    const result = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
       organizationId: orgA,
       templateId: 'single_workshop',
       spaceId: ids.handbook

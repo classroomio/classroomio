@@ -1,4 +1,5 @@
 import { classroomio, type InferRequestType, type InferResponseType } from '$lib/utils/services/api';
+import type { KbTemplateCategory } from '@cio/utils/constants/kb-page-templates';
 
 export type ListKbPagesRequest = typeof classroomio.kb.$get;
 export type ListKbPagesSidebarRequest = typeof classroomio.kb.sidebar.$get;
@@ -45,7 +46,7 @@ export type KbTemplateDestination = Pick<
   InferRequestType<CreateKbPageFromTemplateRequest>['json'],
   'targetKbPageId' | 'spaceId' | 'keepTitle'
 >;
-export type CreateKbPageFromCourseTemplateRequest = (typeof classroomio.kb)['from-course-template']['$post'];
+export type CreateKbPageFromBuiltInTemplateRequest = (typeof classroomio.kb)['from-built-in-template']['$post'];
 export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-template']['$post'];
 export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];
 export type ConvertKbPageToCourseRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$post'];
@@ -201,3 +202,20 @@ export interface KbLessonTargetSection {
   id: string;
   title: string;
 }
+
+export type KbTemplatePickerSource = 'built_in' | 'saved';
+export type KbTemplatePickerCategory = 'all' | KbTemplateCategory | 'saved';
+
+/** One card in the template picker: a built-in template or a page saved as a template. */
+export type KbTemplatePickerItem = {
+  key: string;
+  source: KbTemplatePickerSource;
+  id: string;
+  category: KbTemplateCategory | 'saved';
+  title: string;
+  description: string;
+  icon: string | null;
+  coverUrl: string | null;
+  html: string;
+  subPageTitles: string[];
+};

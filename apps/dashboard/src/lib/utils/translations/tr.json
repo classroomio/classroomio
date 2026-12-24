@@ -9939,7 +9939,35 @@
       "apply_title": "Bu sayfada şablon kullan",
       "apply_description": "Şablon bu boş sayfayı içeriği ve alt sayfalarıyla doldurur. Başlıksız bir sayfa şablonun başlığını da alır.",
       "apply_success": "Şablon bu sayfaya uygulandı",
-      "apply_error": "Şablon uygulanamadı. Şablonlar yalnızca boş bir sayfayı doldurabilir."
+      "apply_error": "Şablon uygulanamadı. Şablonlar yalnızca boş bir sayfayı doldurabilir.",
+      "page_title": "Şablonlar",
+      "page_subtitle": "Gerçek örnek içerikli hazır bir düzenle sayfa başlatın. Her şey düzenlenebilir kalır.",
+      "search": "Şablonlarda ara",
+      "categories_label": "Şablon kategorileri",
+      "categories": {
+        "all": "Tüm şablonlar",
+        "product_docs": "Ürün belgeleri",
+        "help_center": "Yardım merkezi",
+        "team": "Ekip ve şirket içi",
+        "training": "Eğitimler ve kurslar",
+        "saved": "Kayıtlı şablonlar"
+      },
+      "category_descriptions": {
+        "all": "Ürün belgelerinden kurs taslaklarına kadar tüm şablonlar.",
+        "product_docs": "Ürününüz için kılavuzlar, özellik sayfaları, sürüm notları ve geliştirici belgeleri.",
+        "help_center": "Yardım sitenizdeki müşteriler için yanıtlar, nasıl yapılır kılavuzları ve politikalar.",
+        "team": "Ekibinizin çalışma şekli için el kitapları, süreçler, runbook'lar ve notlar.",
+        "training": "Kursa dönüştürülmeye hazır modüller ve derslerle kurs taslakları.",
+        "saved": "Bu kuruluş için şablon olarak kaydettiğiniz sayfalar."
+      },
+      "sub_pages": "{count, plural, =0 {Tek sayfa} one {# alt sayfa} other {# alt sayfa}}",
+      "saved_label": "Kayıtlı şablon",
+      "includes": "İçerik",
+      "preview": "Önizleme",
+      "no_match": "“{query}” ile eşleşen şablon yok",
+      "create_success": "Şablondan sayfa oluşturuldu",
+      "create_error": "Şablondan sayfa oluşturulamadı.",
+      "your_templates_empty": "Burada yeniden kullanmak için bir sayfayı şablon olarak kaydedin."
     },
     "trash": {
       "restore": "Geri Yükle"

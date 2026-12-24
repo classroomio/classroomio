@@ -124,6 +124,7 @@ export {
   DEFAULT_SLIDE_EMBED_PICKER_LABELS
 } from './custom/slide-embed';
 export type { SlideEmbed, SlideEmbedCardLabels, SlideEmbedPickerLabels, SlidePlatformId } from './custom/slide-embed';
+export * as SplitPicker from './custom/split-picker';
 export { AttentionHighlight, type AttentionHighlightProps } from './custom/attention-highlight';
 export { CircularProgress } from './custom/circular-progress';
 export {
