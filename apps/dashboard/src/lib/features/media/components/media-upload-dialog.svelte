@@ -9,11 +9,11 @@
 
   import { UpgradeBanner } from '$features/ui';
   import { snackbar } from '$features/ui/snackbar/store';
-  import { mediaUploadManager } from '$features/media/api';
+  import { encodesVideoInBrowser, mediaUploadManager } from '$features/media/api';
   import {
-    MEDIA_UPLOAD_ACCEPT_ATTRIBUTE,
     MEDIA_UPLOAD_MAX_FILES,
     MEDIA_UPLOAD_MAX_FILE_BYTES,
+    getMediaUploadAcceptAttribute,
     isMediaUploadInFlight,
     resolveMediaUploadSizeLimits,
     splitFilesByStorage
@@ -28,6 +28,7 @@
 
   const deploymentLimits = getResolvedUploadLimits();
   const sizeLimits = resolveMediaUploadSizeLimits(deploymentLimits);
+  const acceptAttribute = getMediaUploadAcceptAttribute(encodesVideoInBrowser());
 
   const isOpen = $derived(mediaUploadManager.view === 'dialog');
   const hasFiles = $derived(mediaUploadManager.items.length > 0);
@@ -127,7 +128,7 @@
       {#if mediaUploadManager.remainingSlots > 0}
         <div class={!$canUploadLessonMedia ? 'pointer-events-none opacity-50' : ''}>
           <FileDropZone.Root
-            accept={MEDIA_UPLOAD_ACCEPT_ATTRIBUTE}
+            accept={acceptAttribute}
             maxFileSize={MEDIA_UPLOAD_MAX_FILE_BYTES}
             onUpload={handleFilesPicked}
             onFileRejected={handleFileRejected}

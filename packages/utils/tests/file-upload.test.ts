@@ -97,4 +97,10 @@ describe('file upload types', () => {
     expect(getFileUploadTypeKeyForMimeType('text/x-python')).toBe('py');
     expect(getFileUploadTypeKeyForMimeType('application/zip')).toBeNull();
   });
+
+  it('resolves the AVI MIME types browsers report to video/x-msvideo', () => {
+    for (const type of ['video/avi', 'video/msvideo', 'video/x-msvideo']) {
+      expect(resolveFileUploadMimeType({ name: 'lecture.avi', type }, ['video/x-msvideo'])).toBe('video/x-msvideo');
+    }
+  });
 });

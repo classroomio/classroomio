@@ -5,6 +5,7 @@ import { presignApi } from '$features/course/api';
 import { cleanupAbortedHlsUpload, encodeAndUploadHls } from '$features/course/components/lesson/video/hls-encoder';
 import { MediaUploader } from '$features/course/components/lesson/video/media-uploader';
 
+import { withCanonicalVideoType } from '../utils/media-upload-utils';
 import type { MediaFileTransferOptions, MediaUploadKind } from '../utils/types';
 import { mediaApi } from './media-manager.svelte';
 
@@ -94,7 +95,8 @@ async function uploadEncodedVideo(file: File, options: MediaFileTransferOptions)
   }
 }
 
-async function uploadSourceVideo(file: File, options: MediaFileTransferOptions): Promise<void> {
+async function uploadSourceVideo(pickedFile: File, options: MediaFileTransferOptions): Promise<void> {
+  const file = withCanonicalVideoType(pickedFile);
   const presigned = await presignApi.getVideoUploadUrl(file.name, file.type, file.size);
   if (!presigned) throw new Error('Failed to get presigned upload URL');
 
