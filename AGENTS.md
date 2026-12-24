@@ -676,6 +676,7 @@ A page can also start from old HTML, for example when the browser restores a tab
 - Use base primitives (`@cio/ui/base/input`, `@cio/ui/base/textarea`, `@cio/ui/base/checkbox`, `@cio/ui/base/label`) only when creating/updating reusable UI components or when no custom field wrapper exists.
 - In app-level form UIs, do not introduce native form controls (`<input>`, `<textarea>`, `<label>`) when equivalent `packages/ui` components exist.
 - **Icon-only buttons** (a `Button` whose content is just an icon, e.g. `size="icon"`) must use `variant="secondary"`.
+- **Lucide icons that take their colour from the container need `class="custom"`.** `apps/dashboard/src/app.css` forces every `svg.lucide-icon` that is not a direct child of a `Button` to the muted grey (white in dark mode). An icon on a selected or primary background (a toggle group item, an active nav row), or one with its own colour class (`text-amber-500`), stays grey unless it has `class="custom"`, as in `nav-main.svelte`.
 - **`ui:` prefix rules in consumer code (`apps/dashboard/**` & `packages/storybook/**`):**
   - **Theme tokens and semantic colors:** Prefix with `ui:` for classes binding to `@cio/ui` theme variables (e.g. `ui:bg-background`, `ui:text-muted-foreground`, `ui:border-input`, `ui:ring-ring`, `ui:text-primary`, `ui:bg-muted`, `ui:border-border`).
   - **Named z-index scale:** Prefix with `ui:` for custom stacking layers defined in `@cio/ui` (`ui:z-app-bar`, `ui:z-app-bar-elevated`, `ui:z-modal`, `ui:z-menu-elevated`).

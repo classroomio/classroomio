@@ -1332,7 +1332,7 @@
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
               {#snippet child({ props })}
-                <IconButton {...props} variant="ghost" size="icon-sm" aria-label={$t('kb.editor.more_actions')}>
+                <IconButton {...props} size="icon-sm" aria-label={$t('kb.editor.more_actions')}>
                   <EllipsisIcon size={16} />
                 </IconButton>
               {/snippet}
@@ -1358,7 +1358,7 @@
               </DropdownMenu.Item>
               {#if kbPageOrigin === 'organization' && !isTemplateKbPage}
                 <DropdownMenu.Item onclick={handleToggleFavorite}>
-                  <StarIcon size={16} class={isFavorited ? 'text-amber-500' : ''} />
+                  <StarIcon size={16} class={isFavorited ? 'custom text-amber-500' : ''} />
                   {isFavorited ? $t('kb.page_menu.remove_favorite') : $t('kb.page_menu.add_favorite')}
                 </DropdownMenu.Item>
               {/if}
@@ -1393,7 +1393,7 @@
                   {$t('kb.convert_course.button')}
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator />
-                <DropdownMenu.Item class="text-red-600" onclick={() => (showDeleteDialog = true)}>
+                <DropdownMenu.Item variant="destructive" onclick={() => (showDeleteDialog = true)}>
                   <TrashIcon size={16} />
                   {$t('kb.editor.delete')}
                 </DropdownMenu.Item>
@@ -1681,8 +1681,8 @@
       <Dialog.Description>{$t('kb.editor.delete_description')}</Dialog.Description>
     </Dialog.Header>
     <Dialog.Footer>
-      <Button variant="secondary" onclick={() => (showDeleteDialog = false)}>{$t('kb.share.cancel')}</Button>
-      <Button variant="destructive" loading={isDeleting} onclick={handleDeleteKbPage}>
+      <Button variant="outline" size="sm" onclick={() => (showDeleteDialog = false)}>{$t('kb.share.cancel')}</Button>
+      <Button variant="destructive" size="sm" loading={isDeleting} onclick={handleDeleteKbPage}>
         {$t('kb.editor.delete_confirm')}
       </Button>
     </Dialog.Footer>

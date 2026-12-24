@@ -64,8 +64,8 @@
 
   {#if canShare}
     <IconButton
-      variant="ghost"
       size="icon-sm"
+      aria-label={$t('kb.page_actions.share')}
       tooltip={$t('kb.page_actions.share')}
       tooltipSide="bottom"
       onclick={onShare}
@@ -76,8 +76,10 @@
 
   {#if canComment}
     <IconButton
-      variant={commentsOpen ? 'secondary' : 'ghost'}
+      variant={commentsOpen ? 'outline' : 'secondary'}
       size="icon-sm"
+      aria-label={$t('kb.page_actions.comments')}
+      aria-pressed={commentsOpen}
       tooltip={$t('kb.page_actions.comments')}
       tooltipSide="bottom"
       onclick={onToggleComments}
@@ -87,8 +89,8 @@
   {/if}
 
   <IconButton
-    variant="ghost"
     size="icon-sm"
+    aria-label={$t('kb.page_actions.copy_link')}
     tooltip={$t('kb.page_actions.copy_link')}
     tooltipSide="bottom"
     onclick={onCopyLink}
@@ -97,8 +99,9 @@
   </IconButton>
 
   <IconButton
-    variant={detailsOpen ? 'secondary' : 'ghost'}
+    variant={detailsOpen ? 'outline' : 'secondary'}
     size="icon-sm"
+    aria-label={$t('kb.page_actions.details')}
     tooltip={$t('kb.page_actions.details')}
     tooltipSide="bottom"
     shortcut={[']']}

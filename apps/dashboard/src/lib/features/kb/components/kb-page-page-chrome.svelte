@@ -163,7 +163,7 @@
       value={title}
       readonly={!canWrite}
       rows={1}
-      class="placeholder:ui:text-muted-foreground/45 mb-2.5 w-full resize-none border-0 bg-transparent p-0 text-[32px] leading-[1.2] font-bold tracking-tight shadow-none outline-none focus:ring-0"
+      class="ui:placeholder:text-muted-foreground/45 mb-2.5 w-full resize-none border-0 bg-transparent p-0 text-[32px] leading-[1.2] font-bold tracking-tight shadow-none outline-none focus:ring-0"
       placeholder={$t('kb.org.new_page_title')}
       oninput={onTitleInput}
       onkeydown={onTitleKeydown}

@@ -200,9 +200,9 @@
     {/if}
 
     <Dialog.Footer>
-      <Button variant="secondary" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
+      <Button variant="outline" size="sm" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
       {#if !alreadyConverted}
-        <Button onclick={handleCreateCourse} loading={isConverting} disabled={!hasLessons}>
+        <Button size="sm" onclick={handleCreateCourse} loading={isConverting} disabled={!hasLessons}>
           <BookOpenIcon size={16} />
           {$t('kb.convert_course.create')}
         </Button>

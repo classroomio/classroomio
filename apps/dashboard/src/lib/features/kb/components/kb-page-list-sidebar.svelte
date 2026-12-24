@@ -320,7 +320,7 @@
             href={kbPageHref(kbPage.id)}
             class={cn(navRowClass, 'gap-1.5', selectedKbPageId === kbPage.id && 'ui:bg-muted font-medium')}
           >
-            <StarIcon size={14} class="shrink-0 text-amber-500" />
+            <StarIcon size={14} class="custom shrink-0 text-amber-500" />
             <span class="truncate">{displayKbPageTitle(kbPage.title)}</span>
           </a>
         {/each}

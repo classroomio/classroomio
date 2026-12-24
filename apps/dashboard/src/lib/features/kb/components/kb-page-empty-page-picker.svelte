@@ -89,7 +89,7 @@
           aria-selected={selectedIndex === index}
           class={cn(
             'flex w-full max-w-md items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-            selectedIndex === index ? 'ui:bg-muted/70' : 'hover:ui:bg-muted/50'
+            selectedIndex === index ? 'ui:bg-muted/70' : 'ui:hover:bg-muted/50'
           )}
           onclick={() => selectItem(index)}
         >

@@ -323,7 +323,7 @@
                   class="ui:bg-primary/10 ui:text-primary mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full"
                   aria-hidden="true"
                 >
-                  <SparklesIcon size={12} />
+                  <SparklesIcon size={12} class="custom" />
                 </div>
               {:else}
                 <UserAvatar

@@ -9,6 +9,7 @@
   import { Button } from '@cio/ui/base/button';
   import { Checkbox } from '@cio/ui/base/checkbox';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
+  import * as Field from '@cio/ui/base/field';
   import * as Page from '@cio/ui/base/page';
   import * as Select from '@cio/ui/base/select';
   import { Skeleton } from '@cio/ui/base/skeleton';
@@ -159,201 +160,212 @@
 
 <UnsavedChanges hasUnsavedChanges={hasChanges} />
 
-<div class="flex h-full min-h-0 flex-col overflow-hidden">
-  <div class="flex h-12 shrink-0 items-center justify-end gap-1 px-3">
-    {#if source && canManage}
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>
-          {#snippet child({ props })}
-            <IconButton {...props} variant="ghost" size="icon" aria-label={$t('kb.sources.settings.more')}>
-              <EllipsisIcon size={16} />
-            </IconButton>
-          {/snippet}
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end" class="w-64">
-          {#if source.accountUrl}
-            <DropdownMenu.Item onclick={() => window.open(source.accountUrl!, '_blank', 'noopener')}>
-              <ExternalLinkIcon size={14} />
-              {$t('kb.sources.settings.open', { provider: providerName })}
-            </DropdownMenu.Item>
-            <DropdownMenu.Separator />
-          {/if}
-          <DropdownMenu.Item class="text-red-600" onclick={disconnect}>
-            <UnlinkIcon size={14} />
-            {$t('kb.sources.settings.disconnect')}
-          </DropdownMenu.Item>
-          <p class="ui:text-muted-foreground px-2 pt-1 pb-1.5 text-xs leading-snug">
-            {$t('kb.sources.settings.disconnect_note')}
-          </p>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
-      <Button size="sm" disabled={isBusy} loading={kbSourcesApi.isSyncing} onclick={syncNow}>
-        <RefreshCwIcon size={14} class={source.activeRun ? 'animate-spin' : ''} />
-        {$t('kb.sources.settings.sync_now')}
-      </Button>
-    {/if}
-  </div>
-
-  <div class="min-h-0 flex-1 overflow-y-auto">
-    <div class="mx-auto w-full max-w-[656px] px-6 pt-10 pb-28">
-      {#if !source || !draft}
-        <div class="flex items-center gap-3">
+<div class="h-full min-h-0 overflow-y-auto">
+  <Page.Root class="mx-auto w-full max-w-3xl px-6">
+    {#if !source || !draft}
+      <Page.Header>
+        <Page.HeaderContent class="flex-row items-center gap-3">
           <Skeleton class="h-9 w-9 rounded-lg" />
           <div class="flex flex-col gap-1.5">
-            <Skeleton class="h-5 w-32" />
-            <Skeleton class="h-3 w-40" />
+            <Skeleton class="h-6 w-32" />
+            <Skeleton class="h-3.5 w-40" />
           </div>
-        </div>
-        <Skeleton class="mt-8 h-40 w-full rounded-lg" />
-      {:else}
-        <div class="flex items-center gap-3">
+        </Page.HeaderContent>
+      </Page.Header>
+      <Skeleton class="h-40 w-full rounded-lg" />
+    {:else}
+      <Page.Header>
+        <Page.HeaderContent class="flex-row items-center gap-3">
           <KbSourceGlyph provider={source.provider} size="lg" />
-          <div class="flex flex-col">
-            <h1 class="text-[22px] leading-tight font-semibold tracking-tight">{providerName}</h1>
-            <span class="ui:text-muted-foreground text-[13px]">{source.accountName}</span>
+          <div class="flex flex-col gap-1">
+            <Page.Title>{providerName}</Page.Title>
+            <Page.Subtitle>{source.accountName}</Page.Subtitle>
           </div>
-        </div>
-
-        <p class="ui:text-muted-foreground mt-3 text-sm">
-          {#if source.activeRun || source.status === 'error' || !source.lastSyncedAt}
-            <KbSourceStatus {source} />
-            {#if source.status === 'error' && source.lastError}
-              <span class="block text-xs text-red-600">{source.lastError}</span>
-            {/if}
-          {:else}
-            {$t('kb.sources.settings.lede', {
-              time: calDateDiff(source.lastSyncedAt),
-              schedule: $t(`kb.sources.settings.lede_${source.schedule}`)
-            })}
-          {/if}
-        </p>
-
-        <section class="mt-8">
-          <h2 class="text-sm font-semibold">{$t('kb.sources.settings.what_syncs')}</h2>
-          <p class="ui:text-muted-foreground mt-0.5 text-[13px]">
-            {$t('kb.sources.settings.what_syncs_description', { provider: providerName })}
-          </p>
-          <div class="mt-3 overflow-hidden rounded-lg border">
-            {#each source.containers as container (container.externalId)}
-              {@const entry = draft.containers.find((item) => item.externalId === container.externalId)}
-              <div class="flex items-center gap-3 border-b px-3.5 py-2.5 last:border-b-0">
-                <Checkbox
-                  checked={entry?.isSynced ?? false}
-                  disabled={!canManage}
-                  onCheckedChange={() => toggleContainer(container.externalId)}
-                />
-                <div class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-[13px] font-medium">{container.name}</span>
-                  <span class="ui:text-muted-foreground text-xs"
-                    >{$t('kb.sources.pages_count', { count: container.pageCount })}</span
-                  >
-                </div>
-                {#if entry?.isSynced}
-                  <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.into')}</span>
-                  <KbSourceSpaceSelect
-                    bind:value={() => entry.targetSpaceId ?? KB_SOURCE_NEW_SPACE, (next) => setTarget(entry, next)}
-                    provider={source.provider}
-                    disabled={!canManage}
-                    class="w-52"
-                  />
-                {:else}
-                  <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.not_synced')}</span>
+        </Page.HeaderContent>
+        {#if canManage}
+          <Page.Action>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <IconButton {...props} aria-label={$t('kb.sources.settings.more')}>
+                    <EllipsisIcon />
+                  </IconButton>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end" class="w-64">
+                {#if source.accountUrl}
+                  <DropdownMenu.Item onclick={() => window.open(source.accountUrl!, '_blank', 'noopener')}>
+                    <ExternalLinkIcon size={14} />
+                    {$t('kb.sources.settings.open', { provider: providerName })}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator />
                 {/if}
-              </div>
-            {/each}
-          </div>
-        </section>
+                <DropdownMenu.Item variant="destructive" onclick={disconnect}>
+                  <UnlinkIcon size={14} />
+                  {$t('kb.sources.settings.disconnect')}
+                </DropdownMenu.Item>
+                <p class="ui:text-muted-foreground px-2 pt-1 pb-1.5 text-xs leading-snug">
+                  {$t('kb.sources.settings.disconnect_note')}
+                </p>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+            <Button disabled={isBusy} loading={kbSourcesApi.isSyncing} onclick={syncNow}>
+              <RefreshCwIcon class={source.activeRun ? 'animate-spin' : ''} />
+              {$t('kb.sources.settings.sync_now')}
+            </Button>
+          </Page.Action>
+        {/if}
+      </Page.Header>
 
-        <section class="mt-8">
-          <h2 class="text-sm font-semibold">{$t('kb.sources.settings.how_changes_flow')}</h2>
-          <p class="ui:text-muted-foreground mt-0.5 text-[13px]">
-            {$t('kb.sources.settings.how_changes_flow_description', { provider: providerName })}
-          </p>
-          <div class="mt-3 overflow-hidden rounded-lg border">
-            <div class="flex items-center gap-3 border-b px-3.5 py-2.5">
-              <span class="flex-1 text-[13px] font-medium">{$t('kb.sources.settings.check_for_changes')}</span>
-              <Select.Root type="single" bind:value={draft.schedule} disabled={!canManage}>
-                <Select.Trigger class="h-8 w-40 text-[13px]">{scheduleLabel(draft.schedule)}</Select.Trigger>
-                <Select.Content>
-                  {#each SCHEDULES as schedule (schedule)}
-                    <Select.Item value={schedule}>{scheduleLabel(schedule)}</Select.Item>
-                  {/each}
-                </Select.Content>
-              </Select.Root>
-            </div>
-            {#if source.provider === 'confluence'}
-              <div class="flex items-center gap-3 px-3.5 py-2.5">
-                <div class="flex flex-1 flex-col">
-                  <span class="text-[13px] font-medium">{$t('kb.sources.settings.skip_restricted')}</span>
-                  <span class="ui:text-muted-foreground text-xs">
-                    {$t('kb.sources.settings.skip_restricted_description', { provider: providerName })}
-                  </span>
-                </div>
-                <Switch bind:checked={draft.skipRestricted} disabled={!canManage} />
-              </div>
-            {:else}
-              <div class="px-3.5 py-2.5">
-                <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.notion_sharing')}</span>
-              </div>
-            {/if}
-          </div>
-        </section>
-
-        <section class="mt-8">
-          <h2 class="text-sm font-semibold">{$t('kb.sources.settings.activity')}</h2>
-          <div class="mt-3 overflow-hidden rounded-lg border">
-            {#each source.runs as run (run.id)}
-              <button
-                type="button"
-                class="hover:ui:bg-muted/60 flex w-full items-center gap-4 border-b px-3.5 py-2.5 text-left text-[13px] last:border-b-0 disabled:cursor-default disabled:hover:bg-transparent"
-                disabled={run.items.length === 0}
-                onclick={() => (openRuns = { ...openRuns, [run.id]: !openRuns[run.id] })}
-              >
-                <span class="ui:text-muted-foreground w-28 shrink-0 text-xs">{runWhen(run)}</span>
-                <span class={`flex-1 ${run.status === 'failed' ? 'text-red-600' : ''}`}>{runSummary(run)}</span>
-                {#if run.items.length > 0}
-                  <ChevronRightIcon
-                    size={12}
-                    class={`ui:text-muted-foreground transition-transform ${openRuns[run.id] ? 'rotate-90' : ''}`}
-                  />
-                {/if}
-              </button>
-              {#if openRuns[run.id] && run.items.length > 0}
-                <ul class="ui:bg-muted/30 flex flex-col gap-1 border-b py-2 pr-3.5 pl-36 text-xs">
-                  {#each run.items as item (item.id)}
-                    <li class="flex gap-2">
-                      {#if item.kbPageId && item.action !== 'removed'}
-                        <a
-                          class="font-medium hover:underline"
-                          href={resolve(`${$currentOrgPath}/kb/${item.kbPageId}`, {})}>{item.title}</a
-                        >
-                      {:else}
-                        <span class="font-medium">{item.title}</span>
-                      {/if}
-                      <span class="ui:text-muted-foreground">
-                        {itemLabel(item.action)}{item.detail ? ` · ${item.detail}` : ''}
-                      </span>
-                    </li>
-                  {/each}
-                </ul>
+      <Page.Body>
+        {#snippet child()}
+          <p class="ui:text-muted-foreground text-sm">
+            {#if source.activeRun || source.status === 'error' || !source.lastSyncedAt}
+              <KbSourceStatus {source} />
+              {#if source.status === 'error' && source.lastError}
+                <span class="ui:text-destructive block text-xs">{source.lastError}</span>
               {/if}
             {:else}
-              <p class="ui:text-muted-foreground px-3.5 py-3 text-[13px]">{$t('kb.sources.activity.empty')}</p>
-            {/each}
-          </div>
-        </section>
-      {/if}
-    </div>
-  </div>
-</div>
+              {$t('kb.sources.settings.lede', {
+                time: calDateDiff(source.lastSyncedAt),
+                schedule: $t(`kb.sources.settings.lede_${source.schedule}`)
+              })}
+            {/if}
+          </p>
 
-<Page.SettingsActions
-  {hasChanges}
-  loading={kbSourcesApi.isSaving}
-  disabled={kbSourcesApi.isSaving}
-  statusLabel={$t('common.unsaved_changes.label')}
-  discardLabel={$t('common.discard')}
-  saveLabel={$t('common.save_changes')}
-  onSave={save}
-  onDiscard={discard}
-/>
+          <Field.Group class="gap-5">
+            <Field.Set>
+              <Field.Legend>{$t('kb.sources.settings.what_syncs')}</Field.Legend>
+              <Field.Description>
+                {$t('kb.sources.settings.what_syncs_description', { provider: providerName })}
+              </Field.Description>
+              <div class="overflow-hidden rounded-lg border">
+                {#each source.containers as container (container.externalId)}
+                  {@const entry = draft.containers.find((item) => item.externalId === container.externalId)}
+                  <div class="flex items-center gap-3 border-b px-3.5 py-2.5 last:border-b-0">
+                    <Checkbox
+                      checked={entry?.isSynced ?? false}
+                      disabled={!canManage}
+                      onCheckedChange={() => toggleContainer(container.externalId)}
+                    />
+                    <div class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate text-[13px] font-medium">{container.name}</span>
+                      <span class="ui:text-muted-foreground text-xs"
+                        >{$t('kb.sources.pages_count', { count: container.pageCount })}</span
+                      >
+                    </div>
+                    {#if entry?.isSynced}
+                      <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.into')}</span>
+                      <KbSourceSpaceSelect
+                        bind:value={() => entry.targetSpaceId ?? KB_SOURCE_NEW_SPACE, (next) => setTarget(entry, next)}
+                        provider={source.provider}
+                        disabled={!canManage}
+                        class="w-52"
+                      />
+                    {:else}
+                      <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.not_synced')}</span>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
+              <Field.Legend>{$t('kb.sources.settings.how_changes_flow')}</Field.Legend>
+              <Field.Description>
+                {$t('kb.sources.settings.how_changes_flow_description', { provider: providerName })}
+              </Field.Description>
+              <div class="overflow-hidden rounded-lg border">
+                <div class="flex items-center gap-3 border-b px-3.5 py-2.5">
+                  <span class="flex-1 text-[13px] font-medium">{$t('kb.sources.settings.check_for_changes')}</span>
+                  <Select.Root type="single" bind:value={draft.schedule} disabled={!canManage}>
+                    <Select.Trigger class="h-8 w-40 text-[13px]">{scheduleLabel(draft.schedule)}</Select.Trigger>
+                    <Select.Content>
+                      {#each SCHEDULES as schedule (schedule)}
+                        <Select.Item value={schedule}>{scheduleLabel(schedule)}</Select.Item>
+                      {/each}
+                    </Select.Content>
+                  </Select.Root>
+                </div>
+                {#if source.provider === 'confluence'}
+                  <div class="flex items-center gap-3 px-3.5 py-2.5">
+                    <div class="flex flex-1 flex-col">
+                      <span class="text-[13px] font-medium">{$t('kb.sources.settings.skip_restricted')}</span>
+                      <span class="ui:text-muted-foreground text-xs">
+                        {$t('kb.sources.settings.skip_restricted_description', { provider: providerName })}
+                      </span>
+                    </div>
+                    <Switch bind:checked={draft.skipRestricted} disabled={!canManage} />
+                  </div>
+                {:else}
+                  <div class="px-3.5 py-2.5">
+                    <span class="ui:text-muted-foreground text-xs">{$t('kb.sources.settings.notion_sharing')}</span>
+                  </div>
+                {/if}
+              </div>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
+              <Field.Legend>{$t('kb.sources.settings.activity')}</Field.Legend>
+              <div class="overflow-hidden rounded-lg border">
+                {#each source.runs as run (run.id)}
+                  <button
+                    type="button"
+                    class="ui:hover:bg-muted/60 flex w-full items-center gap-4 border-b px-3.5 py-2.5 text-left text-[13px] last:border-b-0 disabled:cursor-default disabled:hover:bg-transparent"
+                    disabled={run.items.length === 0}
+                    onclick={() => (openRuns = { ...openRuns, [run.id]: !openRuns[run.id] })}
+                  >
+                    <span class="ui:text-muted-foreground w-28 shrink-0 text-xs">{runWhen(run)}</span>
+                    <span class={`flex-1 ${run.status === 'failed' ? 'text-red-600' : ''}`}>{runSummary(run)}</span>
+                    {#if run.items.length > 0}
+                      <ChevronRightIcon
+                        size={12}
+                        class={`ui:text-muted-foreground transition-transform ${openRuns[run.id] ? 'rotate-90' : ''}`}
+                      />
+                    {/if}
+                  </button>
+                  {#if openRuns[run.id] && run.items.length > 0}
+                    <ul class="ui:bg-muted/30 flex flex-col gap-1 border-b py-2 pr-3.5 pl-36 text-xs">
+                      {#each run.items as item (item.id)}
+                        <li class="flex gap-2">
+                          {#if item.kbPageId && item.action !== 'removed'}
+                            <a
+                              class="font-medium hover:underline"
+                              href={resolve(`${$currentOrgPath}/kb/${item.kbPageId}`, {})}>{item.title}</a
+                            >
+                          {:else}
+                            <span class="font-medium">{item.title}</span>
+                          {/if}
+                          <span class="ui:text-muted-foreground">
+                            {itemLabel(item.action)}{item.detail ? ` · ${item.detail}` : ''}
+                          </span>
+                        </li>
+                      {/each}
+                    </ul>
+                  {/if}
+                {:else}
+                  <p class="ui:text-muted-foreground px-3.5 py-3 text-[13px]">{$t('kb.sources.activity.empty')}</p>
+                {/each}
+              </div>
+            </Field.Set>
+          </Field.Group>
+        {/snippet}
+      </Page.Body>
+    {/if}
+
+    <Page.SettingsActions
+      {hasChanges}
+      loading={kbSourcesApi.isSaving}
+      disabled={kbSourcesApi.isSaving}
+      statusLabel={$t('common.unsaved_changes.label')}
+      discardLabel={$t('common.discard')}
+      saveLabel={$t('common.save_changes')}
+      onSave={save}
+      onDiscard={discard}
+    />
+  </Page.Root>
+</div>

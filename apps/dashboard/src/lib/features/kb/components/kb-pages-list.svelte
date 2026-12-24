@@ -4,8 +4,11 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Button } from '@cio/ui/base/button';
+  import * as Page from '@cio/ui/base/page';
+  import { Skeleton } from '@cio/ui/base/skeleton';
+  import { Empty } from '@cio/ui/custom/empty';
+  import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
-  import { cn } from '@cio/ui/tools';
   import { locale, t } from '$lib/utils/functions/translations';
   import { currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -63,6 +66,7 @@
     },
     { id: 'drafts' as const, label: $t('kb.pages_list.tabs.drafts'), count: draftCount, href: `${listHref}?tab=drafts` }
   ]);
+  const visibleTabs = $derived(tabs.filter((item) => item.id === 'all' || $isOrgTeamMember));
 
   const emptyCopy = $derived(
     tab === 'review'
@@ -71,6 +75,13 @@
         ? { title: $t('kb.pages_list.empty.drafts_title'), body: $t('kb.pages_list.empty.drafts_body') }
         : { title: $t('kb.pages_list.empty.all_title'), body: $t('kb.pages_list.empty.all_body') }
   );
+
+  function handleTabChange(value: string) {
+    const nextTab = tabs.find((item) => item.id === value);
+    if (!nextTab || nextTab.id === tab) return;
+
+    goto(nextTab.href);
+  }
 
   function kbPageHref(kbPageId: string) {
     return resolve(`${$currentOrgPath}/kb/${kbPageId}`, {});
@@ -140,43 +151,45 @@
   </a>
 {/snippet}
 
-<div class="flex min-h-0 flex-1 flex-col">
-  <div class="flex h-11 shrink-0 items-center gap-1 border-b pr-3 pl-4">
-    <nav class="flex gap-0.5" aria-label={$t('kb.sidebar.all_pages')}>
-      {#each tabs as item (item.id)}
-        {#if item.id === 'all' || $isOrgTeamMember}
-          <a
-            href={item.href}
-            class={cn(
-              'flex h-[26px] items-center rounded-md border border-transparent px-2.5 text-[13px]',
-              tab === item.id ? 'ui:bg-muted ui:text-foreground border-border' : 'ui:text-muted-foreground'
-            )}
-            aria-current={tab === item.id ? 'page' : undefined}
-          >
-            {item.label}
-            {#if item.count !== null}
-              <span class="ui:text-muted-foreground ml-1">{item.count}</span>
-            {/if}
-          </a>
-        {/if}
-      {/each}
-    </nav>
-    <span class="flex-1"></span>
-    <Button size="sm" class="h-7 gap-1 px-2.5 text-[13px]" loading={isCreating} onclick={handleNewPage}>
-      <PlusIcon size={14} />
-      {$t('kb.sidebar.new_page')}
-    </Button>
-  </div>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <Page.Root class="gap-0">
+    <div class="px-6">
+      <Page.Header class="mb-0">
+        <Page.HeaderContent>
+          <Page.Title>{$t('kb.workspace_page_title')}</Page.Title>
+        </Page.HeaderContent>
+        <Page.Action>
+          <Button loading={isCreating} onclick={handleNewPage}>
+            <PlusIcon />
+            {$t('kb.sidebar.new_page')}
+          </Button>
+        </Page.Action>
+      </Page.Header>
 
-  <div class="min-h-0 flex-1 overflow-y-auto">
+      <UnderlineTabs.Root value={tab} onValueChange={handleTabChange}>
+        <UnderlineTabs.List class="flex gap-2 border-b">
+          {#each visibleTabs as item (item.id)}
+            <UnderlineTabs.Trigger value={item.id}>
+              {item.label}
+              {#if item.count !== null}
+                <span class="ui:text-muted-foreground ml-1">{item.count}</span>
+              {/if}
+            </UnderlineTabs.Trigger>
+          {/each}
+        </UnderlineTabs.List>
+      </UnderlineTabs.Root>
+    </div>
+
     {#if !isLoaded}
-      <p class="ui:text-muted-foreground px-6 py-4 text-[13px]">{$t('kb.editor.loading')}</p>
+      {#each [0, 1, 2, 3, 4] as index (index)}
+        <div class="flex h-10 items-center gap-2.5 border-b pr-4 pl-6">
+          <Skeleton class="size-4 rounded" />
+          <Skeleton class="h-3.5 w-56" />
+          <Skeleton class="ml-auto h-3.5 w-14" />
+        </div>
+      {/each}
     {:else if isEmpty}
-      <div class="ui:text-muted-foreground mx-auto mt-[18vh] max-w-[360px] text-center">
-        <CheckIcon size={20} class="mx-auto mb-2" />
-        <h3 class="ui:text-foreground mb-1 text-sm font-semibold">{emptyCopy.title}</h3>
-        <p class="text-[13px]">{emptyCopy.body}</p>
-      </div>
+      <Empty title={emptyCopy.title} description={emptyCopy.body} icon={CheckIcon} class="mt-[12vh]" />
     {:else}
       {#each groups as group (group.space.id)}
         <div class="ui:bg-sidebar flex h-[34px] items-center gap-2 border-b px-4 text-[13px] font-medium">
@@ -204,5 +217,5 @@
         {/each}
       {/if}
     {/if}
-  </div>
+  </Page.Root>
 </div>
