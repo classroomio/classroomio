@@ -67,6 +67,7 @@
   import KbPageActionRow from '../components/kb-page-action-row.svelte';
   import KbPageDetailsPanel from '../components/kb-page-details-panel.svelte';
   import KbPageMoveDialog from '../components/kb-page-move-dialog.svelte';
+  import { planKbPageMove, type KbSidebarDropTarget } from '../utils/kb-sidebar-dnd-utils';
   import KbPageDriftNotice from '../components/kb-page-drift-notice.svelte';
   import KbPageCreateLessonDialog from '../components/kb-page-create-lesson-dialog.svelte';
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
@@ -99,7 +100,8 @@
     KbPageCommentThread,
     KbPageDetail,
     KbPageShareVisibility,
-    KbPageSyncedFrom
+    KbPageSyncedFrom,
+    SidebarKbPageItem
   } from '../utils/types';
 
   interface Props {
@@ -945,17 +947,34 @@
     snackbar.success('kb.page_menu.markdown_copied');
   }
 
-  async function handleMove(parentId: string | null) {
-    const updated = await kbApi.updateKbPage(kbPageId, { parentId });
+  /** Keeps the open page's parent and space in step when it, or a page above it, moves in the sidebar. */
+  function followSidebarPlacement(sidebarKbPage: SidebarKbPageItem) {
+    kbPageParentId = sidebarKbPage.parentId ?? null;
+    if (!kbPageDetail || kbPageDetail.spaceId === sidebarKbPage.spaceId) return;
 
-    if (!updated) {
+    const space = kbApi.spaces.find((candidate) => candidate.id === sidebarKbPage.spaceId);
+    kbPageDetail = {
+      ...kbPageDetail,
+      parentId: sidebarKbPage.parentId,
+      spaceId: sidebarKbPage.spaceId,
+      spaceName: space?.name ?? null,
+      spaceIcon: space?.icon ?? null,
+      spaceVisibility: space?.visibility ?? null
+    };
+  }
+
+  async function handleMove(target: KbSidebarDropTarget) {
+    const viewer = { userId: $profile.id ?? '', isTeamMember: $isOrgTeamMember };
+    const move = planKbPageMove(kbApi.sidebarKbPages, kbPageId, target, viewer);
+    if (!move) return;
+
+    const moved = await kbApi.moveKbPage(move);
+    if (!moved) {
       snackbar.error(kbApi.error || 'kb.move.error');
       return;
     }
 
-    kbPageParentId = updated.parentId ?? null;
     snackbar.success('kb.move.success');
-    await kbApi.listSidebar();
   }
 
   async function openHistory() {
@@ -1191,6 +1210,13 @@
     }
 
     void loadKbPage(requestedKbPageId);
+  });
+
+  $effect(() => {
+    const sidebarKbPage = kbApi.sidebarKbPages.find((candidate) => candidate.id === kbPageId);
+    if (!sidebarKbPage) return;
+
+    untrack(() => followSidebarPlacement(sidebarKbPage));
   });
 
   $effect(() => {
@@ -1603,6 +1629,8 @@
   bind:open={showMoveDialog}
   {kbPageId}
   pages={kbApi.sidebarKbPages}
+  spaces={kbApi.spaces}
+  canMoveToSpaces={$isOrgTeamMember}
   currentParentId={kbPageParentId}
   onMove={handleMove}
 />

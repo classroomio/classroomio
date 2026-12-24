@@ -10130,7 +10130,8 @@
           "label": "Bất kỳ ai",
           "hint": "Xuất bản trên trang trợ giúp"
         }
-      }
+      },
+      "reorder_error": "Không thể sắp xếp lại các không gian."
     },
     "pages_list": {
       "tabs": {
@@ -10236,7 +10237,8 @@
       "pages": "Trang",
       "empty": "Không có trang để chuyển vào",
       "success": "Đã chuyển trang",
-      "error": "Không thể chuyển trang này."
+      "error": "Không thể chuyển trang này.",
+      "spaces": "Không gian"
     },
     "palette": {
       "title": "Tìm trong Knowledge Base",

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
-import { db } from '../../drizzle';
+import { db, type DbOrTxClient } from '../../drizzle';
 import * as schema from '../../schema';
 import type { KbPageVideoAnchor } from '../../schema';
 import type { TNewKbPage, TNewKbPageVersion, TKbPage, TKbPageStatus, TKbSpaceVisibility } from '../../types';
@@ -301,7 +301,8 @@ export async function hardDeleteKbPage(kbPageId: string): Promise<void> {
 /** Moves every descendant of a page to the page's visibility and space, and to `status` when given. */
 export async function cascadeKbPagePlacement(
   kbPageId: string,
-  placement: Pick<TKbPage, 'visibility' | 'spaceId'> & { status?: TKbPage['status'] }
+  placement: Pick<TKbPage, 'visibility' | 'spaceId'> & { status?: TKbPage['status'] },
+  dbClient: DbOrTxClient = db
 ): Promise<void> {
   try {
     const queue = [kbPageId];
@@ -309,7 +310,7 @@ export async function cascadeKbPagePlacement(
     while (queue.length > 0) {
       const currentId = queue.shift()!;
 
-      const children = await db
+      const children = await dbClient
         .select({ id: schema.kbPage.id })
         .from(schema.kbPage)
         .where(and(eq(schema.kbPage.parentId, currentId), isNull(schema.kbPage.deletedAt)));
@@ -320,7 +321,7 @@ export async function cascadeKbPagePlacement(
         continue;
       }
 
-      await db
+      await dbClient
         .update(schema.kbPage)
         .set({
           visibility: placement.visibility,
@@ -555,10 +556,11 @@ export async function updateKbPage(
       | 'verifiedBy'
       | 'updatedAt'
     >
-  >
+  >,
+  dbClient: DbOrTxClient = db
 ): Promise<TKbPage | null> {
   try {
-    const [row] = await db.update(schema.kbPage).set(values).where(eq(schema.kbPage.id, kbPageId)).returning();
+    const [row] = await dbClient.update(schema.kbPage).set(values).where(eq(schema.kbPage.id, kbPageId)).returning();
     return row ?? null;
   } catch (error) {
     console.error('updateKbPage error:', error);
@@ -842,5 +844,68 @@ export async function listKbPagesForActor(
   } catch (error) {
     console.error('listKbPagesForActor error:', error);
     throw new Error('Failed to list pages');
+  }
+}
+
+/**
+ * Puts a page at `position` among the siblings of its new placement and renumbers them 0..n, keeping their current
+ * order, and returns the page's final position. Siblings are the workspace pages under the same parent, or at the top
+ * level of the same space (of the same owner for private pages), ordered as the sidebar shows them. The page and its
+ * siblings are locked in id order first, so concurrent moves under one parent wait for each other instead of
+ * deadlocking. Run it inside the transaction that saves the page's new placement.
+ */
+export async function placeKbPageAmongSiblings(
+  kbPage: Pick<TKbPage, 'id' | 'organizationId' | 'parentId' | 'spaceId' | 'visibility' | 'ownerId'>,
+  position: number,
+  dbClient: DbOrTxClient
+): Promise<number> {
+  const placementCondition = kbPage.parentId
+    ? eq(schema.kbPage.parentId, kbPage.parentId)
+    : and(
+        isNull(schema.kbPage.parentId),
+        kbPage.spaceId
+          ? eq(schema.kbPage.spaceId, kbPage.spaceId)
+          : and(
+              isNull(schema.kbPage.spaceId),
+              eq(schema.kbPage.visibility, kbPage.visibility),
+              eq(schema.kbPage.ownerId, kbPage.ownerId)
+            )
+      );
+  const siblingCondition = and(
+    eq(schema.kbPage.organizationId, kbPage.organizationId),
+    eq(schema.kbPage.origin, 'organization'),
+    eq(schema.kbPage.isTemplate, false),
+    isNull(schema.kbPage.deletedAt),
+    ne(schema.kbPage.id, kbPage.id),
+    placementCondition
+  );
+
+  try {
+    await dbClient
+      .select({ id: schema.kbPage.id })
+      .from(schema.kbPage)
+      .where(or(eq(schema.kbPage.id, kbPage.id), siblingCondition))
+      .orderBy(asc(schema.kbPage.id))
+      .for('update');
+
+    const siblings = await dbClient
+      .select({ id: schema.kbPage.id, sortOrder: schema.kbPage.sortOrder })
+      .from(schema.kbPage)
+      .where(siblingCondition)
+      .orderBy(asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt));
+
+    const insertAt = Math.min(Math.max(position, 0), siblings.length);
+    const ordered = [...siblings.slice(0, insertAt), { id: kbPage.id, sortOrder: -1 }, ...siblings.slice(insertAt)];
+
+    for (const [index, sibling] of ordered.entries()) {
+      if (sibling.sortOrder === index) continue;
+
+      await dbClient.update(schema.kbPage).set({ sortOrder: index }).where(eq(schema.kbPage.id, sibling.id));
+    }
+
+    return insertAt;
+  } catch (error) {
+    console.error('placeKbPageAmongSiblings error:', error);
+    throw new Error('Failed to reorder pages');
   }
 }

@@ -58,11 +58,16 @@ export function partitionSidebarSections(kbPages: SidebarKbPageItem[], userId: s
   return { favorites, private: privateKbPages, shared, workspace };
 }
 
+/** Sidebar order between sibling pages: position first, then the most recently edited. */
+export function compareKbPageSortOrder(
+  left: Pick<SidebarKbPageItem, 'sortOrder' | 'updatedAt'>,
+  right: Pick<SidebarKbPageItem, 'sortOrder' | 'updatedAt'>
+) {
+  return left.sortOrder - right.sortOrder || new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime();
+}
+
 function sortTreeNodes(nodes: KbPageTreeNode[]) {
-  nodes.sort(
-    (left, right) =>
-      left.sortOrder - right.sortOrder || new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
-  );
+  nodes.sort(compareKbPageSortOrder);
 
   for (const node of nodes) {
     sortTreeNodes(node.children);

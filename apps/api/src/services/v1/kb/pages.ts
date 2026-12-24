@@ -171,7 +171,8 @@ export async function updatePublicApiKbPageService(
   const pageFields = {
     title: payload.title,
     icon: payload.icon,
-    parentId: payload.parentId
+    parentId: payload.parentId,
+    sortOrder: payload.sortOrder
   };
   const changesPageFields = Object.values(pageFields).some((value) => value !== undefined);
 

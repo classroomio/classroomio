@@ -10418,7 +10418,8 @@
           "label": "Anyone",
           "hint": "Published on your help site"
         }
-      }
+      },
+      "reorder_error": "Could not reorder spaces."
     },
     "pages_list": {
       "tabs": {
@@ -10524,7 +10525,8 @@
       "pages": "Pages",
       "empty": "No pages to move into",
       "success": "Page moved",
-      "error": "Could not move this page."
+      "error": "Could not move this page.",
+      "spaces": "Spaces"
     },
     "palette": {
       "title": "Search the Knowledge Base",

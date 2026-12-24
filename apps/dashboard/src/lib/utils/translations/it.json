@@ -10017,7 +10017,8 @@
           "label": "Chiunque",
           "hint": "Pubblicato sul tuo sito di assistenza"
         }
-      }
+      },
+      "reorder_error": "Impossibile riordinare gli spazi."
     },
     "pages_list": {
       "tabs": {
@@ -10123,7 +10124,8 @@
       "pages": "Pagine",
       "empty": "Nessuna pagina di destinazione",
       "success": "Pagina spostata",
-      "error": "Impossibile spostare questa pagina."
+      "error": "Impossibile spostare questa pagina.",
+      "spaces": "Spazi"
     },
     "palette": {
       "title": "Cerca nella Knowledge Base",

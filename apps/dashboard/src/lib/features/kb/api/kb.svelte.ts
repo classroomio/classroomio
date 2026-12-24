@@ -9,6 +9,7 @@ import type { TConvertKbPageToCourse, TCreateKbPageFromBuiltInTemplate } from '@
 import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
 import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
 import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
+import { applyKbPageMove, type KbPageMove } from '../utils/kb-sidebar-dnd-utils';
 import { get } from 'svelte/store';
 import type {
   KbPageListItem,
@@ -53,6 +54,7 @@ import type {
   ListKbSpacesRequest,
   CreateKbSpaceRequest,
   UpdateKbSpaceRequest,
+  ReorderKbSpacesRequest,
   ListKbReviewRequest,
   PublishKbPageRequest,
   UnpublishKbPageRequest,
@@ -740,6 +742,57 @@ class KbApi extends BaseApiWithErrors {
     }
 
     return updated;
+  }
+
+  /** Shows a sidebar move at once and saves it, then reloads the sidebar so a refused move shows the saved order. */
+  async moveKbPage(move: KbPageMove) {
+    const placement = move.parentId
+      ? { parentId: move.parentId }
+      : move.spaceId
+        ? { spaceId: move.spaceId }
+        : { parentId: null };
+    let saved = false;
+
+    this.sidebarKbPages = applyKbPageMove(this.sidebarKbPages, move);
+
+    await this.execute<UpdateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].$put({
+          param: { kbPageId: move.kbPageId },
+          json: { ...placement, sortOrder: move.position }
+        }),
+      onSuccess: () => {
+        saved = true;
+      },
+      logContext: 'moveKbPage'
+    });
+
+    void this.listSidebar();
+
+    return saved;
+  }
+
+  /** Shows the new space order at once and saves it; reloads the saved order when saving fails. */
+  async reorderSpaces(spaceIds: string[]) {
+    const byId = new Map(this.spaces.map((space) => [space.id, space]));
+    let saved = false;
+
+    this.spaces = spaceIds.flatMap((spaceId) => byId.get(spaceId) ?? []);
+
+    await this.execute<ReorderKbSpacesRequest>({
+      requestFn: () => classroomio.kb.spaces.order.$put({ json: { spaceIds } }),
+      onSuccess: (result) => {
+        saved = true;
+        this.spaces = result.data;
+      },
+      logContext: 'reorderKbSpaces'
+    });
+
+    if (!saved) {
+      await this.listSpaces();
+    }
+
+    return saved;
   }
 
   async listReview() {

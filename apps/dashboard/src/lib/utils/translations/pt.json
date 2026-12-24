@@ -10130,7 +10130,8 @@
           "label": "Qualquer pessoa",
           "hint": "Publicado no seu site de ajuda"
         }
-      }
+      },
+      "reorder_error": "Não foi possível reordenar os espaços."
     },
     "pages_list": {
       "tabs": {
@@ -10236,7 +10237,8 @@
       "pages": "Páginas",
       "empty": "Nenhuma página para onde mover",
       "success": "Página movida",
-      "error": "Não foi possível mover esta página."
+      "error": "Não foi possível mover esta página.",
+      "spaces": "Espaços"
     },
     "palette": {
       "title": "Pesquisar na Knowledge Base",

@@ -22,6 +22,7 @@ import {
   updateKbPage,
   wouldCreateCycle,
   cascadeKbPagePlacement,
+  placeKbPageAmongSiblings,
   ensureKbPageSlug,
   ensureKbSpaceSlugs,
   listKbPagesWithExpiredVerification,
@@ -1013,6 +1014,37 @@ export async function createKbPageFromBuiltInTemplateService(
   };
 }
 
+const KB_PAGE_PLACEMENT_FIELDS = new Set(['parentId', 'spaceId', 'sortOrder']);
+
+/** A move or reorder leaves the page's last edit alone, so lists sorted by last edit do not jump. */
+function isKbPageMoveOnly(data: TUpdateKbPage) {
+  const sentFields = Object.entries(data).filter(([, value]) => value !== undefined);
+
+  return sentFields.length > 0 && sentFields.every(([field]) => KB_PAGE_PLACEMENT_FIELDS.has(field));
+}
+
+/** The space a page moves to the top level of; only a team member may move a shared page between spaces. */
+async function resolveKbPageSpaceMove(params: {
+  organizationId: string;
+  roleId: number;
+  existing: Pick<TKbPage, 'visibility'>;
+  data: TUpdateKbPage;
+}) {
+  if (params.data.parentId) {
+    throw new AppError('Send spaceId or a parentId, not both', ErrorCodes.VALIDATION_ERROR, 400, 'parentId');
+  }
+
+  if (params.existing.visibility === 'private') {
+    throw new AppError('Share a private page to move it into a space', ErrorCodes.VALIDATION_ERROR, 400, 'spaceId');
+  }
+
+  if (!isOrgTeamRole(params.roleId)) {
+    throw new AppError('Only admins and tutors can add pages to a space', ErrorCodes.FORBIDDEN, 403);
+  }
+
+  return getOrganizationKbSpace(params.organizationId, params.data.spaceId!);
+}
+
 export async function updateKbPageService(
   organizationId: string,
   userId: string,
@@ -1035,7 +1067,7 @@ export async function updateKbPageService(
   const nextTitle = data.title ?? existing.title;
   const nextVideoAnchors = data.videoAnchors ?? existing.videoAnchors;
   const nextIsPinned = data.isPinned ?? existing.isPinned;
-  const nextParentId = data.parentId !== undefined ? data.parentId : existing.parentId;
+  let nextParentId = data.parentId !== undefined ? data.parentId : existing.parentId;
   const nextSortOrder = data.sortOrder ?? existing.sortOrder;
   const nextCoverImageUrl = data.coverImageUrl !== undefined ? data.coverImageUrl : existing.coverImageUrl;
   const nextIcon = data.icon !== undefined ? data.icon : existing.icon;
@@ -1068,32 +1100,61 @@ export async function updateKbPageService(
     }
   }
 
-  const updated = await updateKbPage(kbPageId, {
-    title: nextTitle,
-    content: nextContent,
-    plainText: htmlToPlainText(nextContent),
-    videoAnchors: nextVideoAnchors,
-    isPinned: nextIsPinned,
-    parentId: nextParentId,
-    sortOrder: nextSortOrder,
-    coverImageUrl: nextCoverImageUrl,
-    icon: nextIcon,
-    ownerId: nextOwnerId,
-    spaceId: nextSpaceId,
-    updatedBy: userId,
-    updatedAt: new Date().toISOString()
+  if (data.spaceId !== undefined) {
+    const targetSpace = await resolveKbPageSpaceMove({ organizationId, roleId, existing, data });
+    nextSpaceId = targetSpace.id;
+    nextParentId = null;
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const placedSortOrder =
+      data.sortOrder === undefined
+        ? nextSortOrder
+        : await placeKbPageAmongSiblings(
+            {
+              id: kbPageId,
+              organizationId: existing.organizationId,
+              parentId: nextParentId,
+              spaceId: nextSpaceId,
+              visibility: existing.visibility,
+              ownerId: nextOwnerId
+            },
+            data.sortOrder,
+            tx
+          );
+
+    const row = await updateKbPage(
+      kbPageId,
+      {
+        title: nextTitle,
+        content: nextContent,
+        plainText: htmlToPlainText(nextContent),
+        videoAnchors: nextVideoAnchors,
+        isPinned: nextIsPinned,
+        parentId: nextParentId,
+        sortOrder: placedSortOrder,
+        coverImageUrl: nextCoverImageUrl,
+        icon: nextIcon,
+        ownerId: nextOwnerId,
+        spaceId: nextSpaceId,
+        ...(isKbPageMoveOnly(data) ? {} : { updatedBy: userId, updatedAt: new Date().toISOString() })
+      },
+      tx
+    );
+
+    if (row && nextSpaceId !== existing.spaceId) {
+      await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId }, tx);
+    }
+
+    return row;
   });
 
   if (!updated) {
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  if (nextSpaceId !== existing.spaceId) {
-    await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId });
-
-    if (nextSpaceId) {
-      await ensureKbSpaceSlugs(organizationId, nextSpaceId);
-    }
+  if (nextSpaceId && nextSpaceId !== existing.spaceId) {
+    await ensureKbSpaceSlugs(organizationId, nextSpaceId);
   }
 
   if (contentChanged) {

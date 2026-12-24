@@ -10130,7 +10130,8 @@
           "label": "Tout le monde",
           "hint": "Publié sur votre site d'aide"
         }
-      }
+      },
+      "reorder_error": "Impossible de réorganiser les espaces."
     },
     "pages_list": {
       "tabs": {
@@ -10236,7 +10237,8 @@
       "pages": "Pages",
       "empty": "Aucune page de destination",
       "success": "Page déplacée",
-      "error": "Impossible de déplacer cette page."
+      "error": "Impossible de déplacer cette page.",
+      "spaces": "Espaces"
     },
     "palette": {
       "title": "Rechercher dans la Knowledge Base",

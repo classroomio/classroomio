@@ -110,6 +110,14 @@ export const ZPublicApiUpdateKbPage = z
       .optional()
       .describe('Move the page and its subpages to this space; null makes it a private page of its owner'),
     parentId: z.uuid().nullable().optional().describe('Nest the page under this page; null moves it to the top level'),
+    sortOrder: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe(
+        'Position among the pages that share its parent (or the top level of its space), 0 first; applied after any move'
+      ),
     icon: pageIcon.optional()
   })
   .refine(atLeastOneField, { message: 'At least one field is required' })
