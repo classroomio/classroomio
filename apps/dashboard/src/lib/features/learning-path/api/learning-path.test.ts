@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const pathGet = vi.hoisted(() => vi.fn());
+const respond = (data: unknown) => ({ json: async () => ({ success: true, data }) });
+
 vi.mock('$lib/utils/services/api', () => {
   class BaseApiWithErrors {
     isLoading = false;
@@ -19,7 +22,7 @@ vi.mock('$lib/utils/services/api', () => {
     status = 500;
   }
 
-  return { BaseApiWithErrors, ApiError, classroomio: {} };
+  return { BaseApiWithErrors, ApiError, classroomio: { 'learning-path': { ':pathId': { $get: pathGet } } } };
 });
 
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: { success: vi.fn(), error: vi.fn() } }));
@@ -59,13 +62,14 @@ describe('LearningPathApi.ensurePath', () => {
       const path = pathDetail(true);
       return { ...path, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
     };
-    const get = vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true)).mockResolvedValueOnce(detail(false));
+    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true));
+    pathGet.mockReset().mockResolvedValueOnce(respond(detail(false)));
 
     await api.ensurePath('PathB001');
     api.markCoursePrivacyChanged();
 
     await vi.waitFor(() => expect(api.currentPath?.courses[0]?.isPrivate).toBe(false));
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(pathGet).toHaveBeenCalledTimes(1);
   });
 
   it('keeps unsaved edits on the open path when refreshing course privacy', async () => {
@@ -74,7 +78,8 @@ describe('LearningPathApi.ensurePath', () => {
       const path = pathDetail(true);
       return { ...path, description, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
     };
-    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true, 'saved')).mockResolvedValueOnce(detail(false, 'saved'));
+    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true, 'saved'));
+    pathGet.mockReset().mockResolvedValueOnce(respond(detail(false, 'saved')));
 
     await api.ensurePath('PathB001');
     api.currentPath!.description = 'draft';
@@ -86,15 +91,12 @@ describe('LearningPathApi.ensurePath', () => {
 
   it('keeps the open path when the refresh after a privacy change fails', async () => {
     const api = new LearningPathApi();
-    const get = vi
-      .spyOn(api, 'get')
-      .mockResolvedValueOnce(pathDetail(true))
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce(pathDetail(false));
+    vi.spyOn(api, 'get').mockResolvedValueOnce(pathDetail(true)).mockResolvedValueOnce(pathDetail(false));
+    pathGet.mockReset().mockRejectedValueOnce(new Error('offline'));
 
     await api.ensurePath('PathB001');
     api.markCoursePrivacyChanged();
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(pathGet).toHaveBeenCalledTimes(1));
     await Promise.resolve();
 
     expect(api.currentPath?.courses[0]?.isPublished).toBe(true);
@@ -106,11 +108,11 @@ describe('LearningPathApi.ensurePath', () => {
 
   it('loads nothing on a privacy change when no path was opened', () => {
     const api = new LearningPathApi();
-    const get = vi.spyOn(api, 'get');
+    pathGet.mockReset();
 
     api.markCoursePrivacyChanged();
 
-    expect(get).not.toHaveBeenCalled();
+    expect(pathGet).not.toHaveBeenCalled();
   });
 
   it('refetches a reused request that started before a course change', async () => {

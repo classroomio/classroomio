@@ -189,8 +189,13 @@ export class LearningPathApi extends BaseApiWithErrors {
     const changeSeq = this.courseChangeSeq;
 
     try {
-      const detail = await this.get(pathId);
-      if (!detail || this.courseChangeSeq !== changeSeq || this.currentPath?.id !== detail.id) return;
+      // Not `get`: going through `execute` would clear the errors a settings form is showing.
+      const response = await classroomio['learning-path'][':pathId'].$get({ param: { pathId } });
+      const result = await response.json();
+      if (!('data' in result)) return;
+
+      const detail = result.data;
+      if (this.courseChangeSeq !== changeSeq || this.currentPath?.id !== detail.id) return;
 
       const privacy = new Map(detail.courses.map((course) => [course.courseId, course.isPrivate]));
       this.currentPath.courses = this.currentPath.courses.map((course) =>
