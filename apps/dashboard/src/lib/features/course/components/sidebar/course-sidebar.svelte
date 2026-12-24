@@ -5,7 +5,7 @@
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { profile } from '$lib/utils/store/user';
   import { orgs } from '$lib/utils/store/org';
-  import { isStudentExperience } from '$lib/utils/store/app';
+  import { isCourseLearnerView } from '$lib/utils/store/app';
   import Navigation from './course-sidebar-navigation.svelte';
   import SidebarSkeleton from '$features/ui/sidebar/sidebar-skeleton.svelte';
   import PoweredBy from '$features/ui/powered-by.svelte';
@@ -48,7 +48,7 @@
   const attributionCourseSlug = $derived(courseApi.course?.slug ?? null);
   const courseProgress = $derived(getCourseProgress(courseApi.course));
   const showStudentFooterNav = $derived(
-    $isStudentExperience && isCourseReady && sidebar.open && !sidebar.isMobile && courseProgress.total > 0
+    $isCourseLearnerView && isCourseReady && sidebar.open && !sidebar.isMobile && courseProgress.total > 0
   );
 
   function clampSidebarWidth(width: number) {
@@ -120,7 +120,7 @@
   <Sidebar.Root collapsible="icon" class="ui:z-app-bar-elevated" mobileOverlayClass="ui:z-app-bar-elevated">
     <Sidebar.Content>
       {#if isCourseReady}
-        <Navigation path={currentPath} {id} isStudent={$isStudentExperience} />
+        <Navigation path={currentPath} {id} isStudent={$isCourseLearnerView} />
       {:else}
         <Sidebar.Group class="pt-0!">
           <div class="flex h-8 items-center gap-2 rounded-md px-2">
