@@ -111,12 +111,30 @@
     });
   });
 
+  let openedCourseKey: string | null = null;
+
+  function recordCourseOpened(needsRefresh: boolean) {
+    const courseKey = `${data.publicId}:${data.courseId}`;
+    if (openedCourseKey === courseKey) return;
+
+    openedCourseKey = courseKey;
+    void learnerPathStore.markCourseOpened(data.publicId, data.courseId, { refresh: needsRefresh });
+  }
+
   $effect(() => {
     if (!journeySettled || !$isOrgStudent || learnerPathStore.selectedJourneyLoadFailed) return;
 
     const journey = learnerPathStore.selectedJourney;
     const matches = journey && (journey.path.publicId === data.publicId || journey.path.id === data.publicId);
-    if (!matches) goto('/lms/mylearning');
+    if (!matches) {
+      goto('/lms/mylearning');
+      return;
+    }
+
+    const current = journey.courses.find((course) => course.courseId === data.courseId);
+    if (current?.isUnlocked) {
+      recordCourseOpened(!current.isComplete && current.requirement?.kind === 'none');
+    }
   });
 
   const isPathAccessReady = $derived.by(() => {

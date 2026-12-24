@@ -11,6 +11,7 @@
   import { profile } from '$lib/utils/store/user';
   import { currentOrg } from '$lib/utils/store/org';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
+  import { getDurationLabel } from '$features/learning-path/utils/learner-path-display';
   import { coursesApi } from '$features/course/api';
   import CourseFilterPopover, { type FilterGroup } from '$features/course/components/course-filter-popover.svelte';
   import {
@@ -128,6 +129,8 @@
       name: path.name,
       description: path.description ?? '',
       coverImage: path.coverImage ?? undefined,
+      coverImageAlt: path.coverImageAlt ?? null,
+      durationMinutes: path.durationMinutes ?? null,
       courseCount: path.courseCount ?? 0,
       previewCourses: path.previewCourses ?? [],
       cost: path.cost ?? 0,
@@ -251,6 +254,12 @@
     previewOpen = true;
   }
 
+  function pathDurationLabel(minutes: number | null): string | undefined {
+    const label = getDurationLabel(minutes);
+
+    return label ? $t(label.key, label.params) : undefined;
+  }
+
   function openPathPreview(path: (typeof pathItems)[number]) {
     selectedPath = {
       id: path.id,
@@ -258,6 +267,7 @@
       name: path.name,
       description: path.description,
       coverImage: path.coverImage ?? null,
+      coverImageAlt: path.coverImageAlt,
       courseCount: path.courseCount,
       cost: path.cost,
       currency: path.currency ?? null,
@@ -418,6 +428,8 @@
               name={path.name}
               description={path.description}
               coverImage={path.coverImage}
+              coverImageAlt={path.coverImageAlt}
+              durationLabel={pathDurationLabel(path.durationMinutes)}
               courseCount={path.courseCount}
               previewCourses={path.previewCourses}
               progressPercent={0}

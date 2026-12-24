@@ -12,6 +12,7 @@
   } from '@cio/ui';
   import { t } from '$lib/utils/functions/translations';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+  import PathStatusLine from './path-status-line.svelte';
 
   type PathVariantProps = {
     variant: 'path';
@@ -19,6 +20,8 @@
     name: string;
     courseCount: number;
     coursesCompleted: number;
+    isPaused?: boolean;
+    nextDueAt?: string | null;
   };
 
   type CourseVariantProps = {
@@ -33,6 +36,7 @@
     href: string;
     coverGradient?: string;
     coverImage?: string | null;
+    coverImageAlt?: string | null;
     progressPercent: number;
   };
 
@@ -41,6 +45,7 @@
     href,
     coverGradient = 'linear-gradient(135deg, oklch(0.488 0.243 264.376), oklch(0.623 0.214 259.815))',
     coverImage,
+    coverImageAlt = null,
     progressPercent,
     ...rest
   }: Props = $props();
@@ -101,14 +106,14 @@
     {#if coverImage}
       <img
         src={coverImage}
-        alt={heading.aria}
+        alt={pathProps ? (coverImageAlt ?? '') : heading.aria}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
       />
     {:else}
       <img
         src={pathProps ? DEFAULT_LEARNING_PATH_BANNER_IMAGE : DEFAULT_COURSE_BANNER_IMAGE}
-        alt={heading.aria}
+        alt={pathProps ? '' : heading.aria}
         loading="lazy"
         class="absolute inset-0 h-full w-full object-cover"
       />
@@ -125,6 +130,7 @@
 
       {#if pathProps}
         <p class="ui:text-muted-foreground mt-0.5 text-sm">{courseCountLabel}</p>
+        <PathStatusLine isPaused={pathProps.isPaused} nextDueAt={pathProps.nextDueAt} class="mt-2" />
       {:else if courseProps?.partOfPathName}
         <p class="ui:text-muted-foreground mt-0.5 text-sm">
           <span class="inline-flex items-center gap-1">

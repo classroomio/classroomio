@@ -97,7 +97,8 @@
     const snapshot = JSON.parse(savedSnapshot);
     if (!snapshot) return;
     learningPathApi.currentPath.description = snapshot.description;
-    learningPathApi.currentPath.certificate = snapshot.certificate;
+    const replacesCourseCertificates = learningPathApi.currentPath.certificate?.replacesCourseCertificates;
+    learningPathApi.currentPath.certificate = { ...snapshot.certificate, replacesCourseCertificates };
     hasUnsavedChanges = false;
     errors = {};
   }

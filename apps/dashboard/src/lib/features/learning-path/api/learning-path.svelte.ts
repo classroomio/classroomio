@@ -21,7 +21,10 @@ import type {
   UpdateLearningPathData,
   UpdateLearningPathRequest,
   PublicLearningPathItem,
-  RecommendedLearningPath
+  RecommendedLearningPath,
+  MarkPathCourseOpenedRequest,
+  SetPathTagsRequest,
+  UpdatePathSettingsRequest
 } from '../utils/types';
 import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
 import type { GetPathJourneyRequest, PathJourney } from '$features/lms/utils/types';
@@ -41,6 +44,7 @@ import { t } from '$lib/utils/functions/translations';
 import { slugifyForFilename } from '@cio/utils/functions';
 import { pathListScopeQuery, toPathListApiQuery } from '../utils/path-list-filters';
 import type { ListScope } from '$lib/utils/functions/list-scope';
+import { currentlyLearningFeed, myLearningFeed } from '$features/lms/api/enrolled.svelte';
 
 /** Staff workspace API: every request hits team-only endpoints (org admin or assigned tutor). Learner data lives in pathJourneyApi. */
 export class LearningPathApi extends BaseApiWithErrors {
@@ -388,6 +392,49 @@ export class LearningPathApi extends BaseApiWithErrors {
     return res?.data ?? null;
   }
 
+  async setTags(pathId: string, tagIds: string[]): Promise<boolean> {
+    const res = await this.execute<SetPathTagsRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['tags'].$put({
+          param: { pathId },
+          json: { tagIds }
+        }),
+      logContext: 'setting learning path tags',
+      onSuccess: (result) => {
+        if (this.currentPath && (this.currentPath.id === pathId || this.currentPath.publicId === pathId)) {
+          const savedTagIds = result.data.map((tag) => tag.id);
+
+          this.currentPath = { ...this.currentPath, tagIds: savedTagIds };
+        }
+      }
+    });
+
+    return Boolean(res?.success);
+  }
+
+  /**
+   * Saves the path certificate choice. The server merges it into the stored certificate settings,
+   * so unsaved certificate design edits in `currentPath` are neither sent nor overwritten.
+   */
+  async setReplacesCourseCertificates(pathId: string, replacesCourseCertificates: boolean): Promise<boolean> {
+    const res = await this.execute<UpdatePathSettingsRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['settings'].$patch({
+          param: { pathId },
+          json: { replacesCourseCertificates }
+        }),
+      logContext: 'updating learning path certificate choice',
+      onSuccess: () => {
+        const path = this.currentPath;
+        if (!path || (path.id !== pathId && path.publicId !== pathId)) return;
+
+        path.certificate = { ...(path.certificate ?? {}), replacesCourseCertificates };
+      }
+    });
+
+    return Boolean(res?.success);
+  }
+
   async delete(pathId: string): Promise<void> {
     await this.execute<DeleteLearningPathRequest>({
       requestFn: () =>
@@ -639,7 +686,13 @@ class LearnerPathStore extends BaseApiWithErrors {
             remainingExercises: Math.max(0, current.exercisesTotal - current.exercisesCompleted)
           }
         : null,
-      isPathComplete: journey.isComplete && journey.completedCourses === journey.totalCourses
+      isPathComplete: journey.isComplete && journey.completedCourses === journey.totalCourses,
+      isPaused: journey.isPaused,
+      current: {
+        requirement: current.requirement,
+        dueAt: current.dueAt,
+        isComplete: current.isComplete
+      }
     };
   }
 
@@ -750,6 +803,36 @@ class LearnerPathStore extends BaseApiWithErrors {
     });
 
     return { enrolled, error: failureMessage };
+  }
+
+  /**
+   * Records that the learner opened a course through the path, which completes a course with no requirement.
+   * With `refresh`, drops cached journeys and reloads the in-course path widget so it shows the new state.
+   */
+  async markCourseOpened(pathId: string, courseId: string, options: { refresh?: boolean } = {}): Promise<void> {
+    let opened = false;
+    await this.execute<MarkPathCourseOpenedRequest>({
+      requestFn: () =>
+        classroomio['learning-path'][':pathId']['courses'][':courseId']['open'].$post({
+          param: { pathId, courseId }
+        }),
+      logContext: 'recording a course opened through a learning path',
+      onSuccess: () => {
+        opened = true;
+      }
+    });
+    if (!opened || !options.refresh) return;
+
+    this.invalidateJourneyCache();
+
+    if (this.pathContext?.courseId === courseId) {
+      await this.loadPathContext(courseId, pathId);
+    }
+
+    const certificatesRefreshed = this.listCertificates();
+    const learningRefreshed = Promise.all([myLearningFeed.refresh(), currentlyLearningFeed.refresh()]);
+
+    await Promise.all([certificatesRefreshed, learningRefreshed]);
   }
 
   async downloadCertificate(pathId: string, name: string, format: 'pdf' | 'png'): Promise<void> {

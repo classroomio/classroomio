@@ -291,6 +291,7 @@
           name={path.name}
           description={path.description ?? ''}
           coverImage={path.coverImage ?? undefined}
+          coverImageAlt={path.coverImageAlt}
           courseCount={path.courseCount ?? 0}
           previewCourses={path.previewCourses}
           status={path.isPublished ? 'ACTIVE' : 'DRAFT'}

@@ -1,4 +1,4 @@
-import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
 import type {
   AddPathMembersRequest,
   AddPathMembersSuccess,
@@ -14,7 +14,7 @@ import type {
   RemovePathMemberRequest,
   UpdatePathMemberRoleRequest
 } from '../utils/types';
-import { ROLE } from '@cio/utils/constants';
+import { ErrorCodes, ROLE } from '@cio/utils/constants';
 import { t } from '$lib/utils/functions/translations';
 import { snackbar } from '$features/ui/snackbar/store';
 import { toPathMembersRequestQuery } from '../utils/path-people-utils';
@@ -139,6 +139,14 @@ class PathMembersApi extends BaseApiWithErrors {
       onSuccess: () => {
         this.members = this.members.filter((m) => m.id !== memberId);
         snackbar.success(isStudent ? 'learningPath.snackbar.member_removed' : 'learningPath.snackbar.tutor_removed');
+      },
+      onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.LEARNING_PATH_MEMBER_ENROLLED_BY_RULE)) {
+          snackbar.error('learningPath.people.remove.enrolled_by_rule');
+          return;
+        }
+
+        snackbar.error('learningPath.people.remove.failed');
       }
     });
 

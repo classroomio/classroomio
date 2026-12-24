@@ -43,6 +43,7 @@
   import CurrentlyLearningHero from '../components/currently-learning-hero.svelte';
   import LearningPathRow from '../components/learning-path-row.svelte';
   import CourseLibraryRow from '../components/course-library-row.svelte';
+  import PathStatusLine from '../components/path-status-line.svelte';
 
   const SKELETON_COUNT = [0, 1, 2];
 
@@ -56,7 +57,8 @@
     recent: 'learningPath.my_learning.sort_recent',
     name: 'courses.course_filter.name',
     progress: 'learningPath.progress.label',
-    enrolled: 'learningPath.my_learning.sort_enrolled'
+    enrolled: 'learningPath.my_learning.sort_enrolled',
+    due: 'learningPath.my_learning.sort_due'
   };
 
   let view = $state<LearningPathView>('grid');
@@ -240,6 +242,9 @@
         pathId={heroPath.id}
         name={heroPath.name}
         coverImage={heroPath.coverImage}
+        coverImageAlt={heroPath.coverImageAlt}
+        isPaused={heroPath.isPaused}
+        nextDueAt={heroPath.nextDueAt}
         courseCount={heroPath.totalItems}
         progressPercent={heroPath.progress}
         coursesCompleted={heroPath.completedItems}
@@ -349,12 +354,17 @@
                 name={item.data.name}
                 description={item.data.description ?? ''}
                 coverImage={item.data.coverImage}
+                coverImageAlt={item.data.coverImageAlt}
                 courseCount={item.data.totalItems}
                 previewCourses={item.data.previewCourses}
                 progressPercent={item.data.progress}
                 coursesCompleted={item.data.completedItems}
                 labels={learningPathCardLabels}
-              />
+              >
+                {#snippet footer()}
+                  <PathStatusLine isPaused={item.data.isPaused} nextDueAt={item.data.nextDueAt} />
+                {/snippet}
+              </LearningPathCard>
             {:else}
               {@const course = toCourseLibraryItem(item.data)}
               <CourseCard
@@ -384,9 +394,12 @@
                 name={item.data.name}
                 description={item.data.description ?? ''}
                 coverImage={item.data.coverImage}
+                coverImageAlt={item.data.coverImageAlt}
                 courseCount={item.data.totalItems}
                 progressPercent={item.data.progress}
                 coursesCompleted={item.data.completedItems}
+                isPaused={item.data.isPaused}
+                nextDueAt={item.data.nextDueAt}
               />
             {:else}
               {@const course = toCourseLibraryItem(item.data)}

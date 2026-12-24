@@ -1,4 +1,5 @@
 import type { PathDifficulty } from '../utils/types';
+import type { LearnerRequirement } from '../utils/learner-path-display';
 
 export type LearningPathView = 'grid' | 'list';
 export type CourseStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
@@ -60,4 +61,12 @@ export interface CourseInPathContext {
   next: CourseInPathNextInfo | null;
   /** Every course in the path is done. A member who finished the path but has an unfinished course stays complete but sees no "path complete" card. */
   isPathComplete: boolean;
+  isPaused: boolean;
+  current: CourseInPathCurrentInfo;
+}
+
+export interface CourseInPathCurrentInfo {
+  requirement: LearnerRequirement | null;
+  dueAt: string | null;
+  isComplete: boolean;
 }

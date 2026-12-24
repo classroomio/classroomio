@@ -17,7 +17,7 @@ export const MY_LEARNING_PAGE_SIZE = 12;
 /** URL params owned by My Learning's list; merging preserves everything else. */
 export const MY_LEARNING_FILTER_PARAM_KEYS = ['search', 'status', 'sort', 'order'] as const;
 
-export const DEFAULT_MY_LEARNING_SORT: TEnrolledSortBy = 'recent';
+export const DEFAULT_MY_LEARNING_SORT: TEnrolledSortBy = 'due';
 
 export const DEFAULT_MY_LEARNING_FILTERS: MyLearningFilters = {
   search: '',

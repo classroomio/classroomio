@@ -1,6 +1,6 @@
 ---
 title: Tags
-description: Organize and filter courses with organization-scoped tags in ClassroomIO.
+description: Organize and filter courses and learning paths with organization-scoped tags in ClassroomIO.
 ---
 
 Tags in ClassroomIO help teams structure course catalogs and improve discovery across admin
@@ -20,8 +20,9 @@ and student experiences. For step-by-step setup, see [Manage Tags](/organization
   - Configure tag properties used for filtering.
 - Tutor:
   - Assign existing tags to managed courses.
+  - Assign existing tags as topics to learning paths they manage.
 - Student:
-  - Filter and discover courses using tags.
+  - Filter and discover courses and learning paths using tags.
 
 ## Filtering Surfaces
 
@@ -30,6 +31,9 @@ and student experiences. For step-by-step setup, see [Manage Tags](/organization
 - Public `/courses` (your academy/custom domain):
   - Displays published courses.
   - Supports tag filtering with URL query params.
+- Public `/learning-paths` (your academy/custom domain):
+  - Displays published, non-private learning paths.
+  - Supports topic filtering with `?tags=<comma-separated-tag-slugs>`.
 
 :::note[In Progress]
 Archive/restore lifecycle, advanced facet semantics, and expanded LMS filtering UX are being
@@ -38,6 +42,6 @@ incrementally rolled out.
 
 ## Related guides
 
-- [Manage Tags](/organization-and-team/manage-tags) — create tag groups and tags, assign them to courses, and filter by tag
+- [Manage Tags](/organization-and-team/manage-tags) — create tag groups and tags, assign them to courses and learning paths, and filter by tag
 - [Roles and Permissions](/organization-and-team/roles-and-permissions) — how these roles work elsewhere in the dashboard
 - [Course](/reference/course) — course settings and admin areas

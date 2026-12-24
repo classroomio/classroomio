@@ -26,7 +26,8 @@ export async function loginAsStudent(page: Page) {
   await signIn(page, DEMO_STUDENT);
 }
 
-async function signIn(page: Page, credentials: { email: string; password: string }) {
+/** Signs in any seeded account through the dashboard auth proxy. */
+export async function signIn(page: Page, credentials: { email: string; password: string }) {
   const baseURL = process.env.DEMO_BASE_URL ?? 'http://localhost:4173';
 
   // Same-origin auth via the dashboard proxy — avoids Svelte hydration races on

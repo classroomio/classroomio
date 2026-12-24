@@ -524,8 +524,9 @@ Presentational card, badge, and progress bar for learning paths. Import as `impo
 | `name`                                                                      | Path name                                                   |
 | `description`                                                               | Truncated path description                                  |
 | `coverGradient` / `coverImage`                                              | Banner background / image                                   |
+| `coverImageAlt`                                                             | Cover alt text; empty or missing renders `alt=""`           |
 | `courseCount`                                                               | Number of courses in the path                               |
-| `totalHours`                                                                | Estimated duration                                          |
+| `durationLabel`                                                             | Formatted time to complete, shown next to the course count  |
 | `progressPercent`                                                           | Overall progress 0–100                                      |
 | `coursesCompleted`                                                          | Courses completed so far                                    |
 | `certificateEarned`                                                         | A certificate exists: badge and "View certificate" CTA      |

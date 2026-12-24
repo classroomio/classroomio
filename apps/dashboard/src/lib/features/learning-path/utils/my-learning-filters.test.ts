@@ -11,12 +11,12 @@ import {
 } from './my-learning-filters';
 
 describe('parseMyLearningFilters', () => {
-  it('defaults to every unfinished item, most recently active first', () => {
+  it('defaults to every unfinished item, soonest due date first', () => {
     expect(parseMyLearningFilters(new URLSearchParams())).toEqual({
       search: '',
       status: 'all',
-      sort: 'recent',
-      order: 'desc'
+      sort: 'due',
+      order: 'asc'
     });
   });
 
@@ -31,6 +31,7 @@ describe('parseMyLearningFilters', () => {
   it('gives a sort its own direction when the URL names none', () => {
     expect(parseMyLearningFilters(new URLSearchParams('sort=name')).order).toBe('asc');
     expect(parseMyLearningFilters(new URLSearchParams('sort=progress')).order).toBe('desc');
+    expect(parseMyLearningFilters(new URLSearchParams('sort=due')).order).toBe('asc');
   });
 
   it('ignores values it does not know, including the removed completed status', () => {
@@ -76,7 +77,7 @@ describe('hasActiveMyLearningFilters', () => {
     expect(hasActiveMyLearningFilters(DEFAULT_MY_LEARNING_FILTERS)).toBe(false);
     expect(hasActiveMyLearningFilters({ ...DEFAULT_MY_LEARNING_FILTERS, search: 'excel' })).toBe(false);
     expect(hasActiveMyLearningFilters({ ...DEFAULT_MY_LEARNING_FILTERS, status: 'not_started' })).toBe(true);
-    expect(hasActiveMyLearningFilters({ ...DEFAULT_MY_LEARNING_FILTERS, order: 'asc' })).toBe(true);
+    expect(hasActiveMyLearningFilters({ ...DEFAULT_MY_LEARNING_FILTERS, order: 'desc' })).toBe(true);
     expect(hasActiveMyLearningFilters({ ...DEFAULT_MY_LEARNING_FILTERS, sort: 'name', order: 'asc' })).toBe(true);
   });
 });

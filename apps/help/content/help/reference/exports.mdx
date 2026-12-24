@@ -1,7 +1,7 @@
 ---
 title: Exports
 description: Which formats ClassroomIO exports, what each export contains, and the limits that apply.
-last_reviewed: '2026-10-28'
+last_reviewed: '2026-12-22'
 ---
 
 Wherever an **Export as CSV** button has a dropdown beside it, the dropdown offers the other formats. A widget's **Download CSV** toolbar button downloads CSV only. Files are produced in your browser, so there is no job to wait for and no email to watch for.
@@ -60,6 +60,12 @@ The exercise columns are built from every matching student's attempted exercises
 
 **A cohort, then Analytics, then Export.** One row per student in the cohort, up to 50,000 students. Under **All courses** the columns are Name, Email, Progress, Average score, Courses completed, Video, Classroom, Certificates, Last login, and Status. When you pick a course, the export instead uses Now at plus one column per exercise, like the course export above.
 
+### One learning path, every student and course
+
+**A learning path, then Analytics, then Export report.** One row per student and visible course in the path, including hidden-course exclusions: hidden and unpublished courses are left out. This file is generated on the server as CSV.
+
+Columns: profileId, name, email, enrolledVia (how the student got in, such as DIRECT or a cohort), enrolledAt, pathStatus, pathCompletedAt, coursePosition, courseTitle, requirement, courseStatus, progressPercent, completedAt, dueAt, overdue, blocked.
+
 ### Grades and compliance
 
 - **A course, then Marks, then Export**: name, email, one column per exercise, and the average grade.
@@ -84,7 +90,7 @@ A student who has watched every lesson but submitted no required exercises is **
 The 20,000 cap applies to the audience data before a format is chosen, so it holds for CSV, Excel and HTML too, not only PDF. The 50,000 student cap and the 200,000 exercise-score cap apply to the course and cohort Analytics data in the same way. When either cap is reached, the export file says so in its subtitle rather than leaving columns blank.
 
 :::note[No single all-students, all-courses file]
-There is no one export combining every student with every course, row by row. For that level of detail across the whole academy, export one course at a time.
+Across the whole academy, there is no one export combining every student with every course, row by row. For that level of detail across the whole academy, export one course at a time. Within a single learning path, the path report above does combine every student with every visible course.
 :::
 
 ## Related guides

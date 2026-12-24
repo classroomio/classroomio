@@ -95,6 +95,14 @@ export class EnrolledFeed extends BaseApiWithErrors {
     this.loadFailed = false;
   }
 
+  /** Reloads the first page with the query and organization last loaded; does nothing before the first load. */
+  async refresh(): Promise<void> {
+    const loadedScope = this.scope;
+    if (!loadedScope) return;
+
+    await this.load(loadedScope.orgId, this.query);
+  }
+
   /**
    * Appends the next page of the current query. Does nothing while the first
    * page of a new query is loading, since the stored pagination still belongs
