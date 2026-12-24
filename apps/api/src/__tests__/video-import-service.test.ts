@@ -476,8 +476,9 @@ describe('runVideoImport', () => {
 
     const claimedSince = Date.parse(mocks.countDownloadingVideoImports.mock.calls[0][2]);
     const twoHoursFifteen = (2 * 60 + 15) * 60 * 1000;
-    expect(before - claimedSince).toBeGreaterThanOrEqual(twoHoursFifteen);
-    expect(Date.now() - claimedSince).toBeLessThan(twoHoursFifteen + 1000);
+    // The service reads the clock after `before`, so bound the claim window from both sides.
+    expect(claimedSince).toBeGreaterThanOrEqual(before - twoHoursFifteen);
+    expect(claimedSince).toBeLessThanOrEqual(Date.now() - twoHoursFifteen);
   });
 
   it('finishes an already downloaded video without waiting for the organization', async () => {
