@@ -30,6 +30,8 @@ function builtInPickerItem(template: KbBuiltInTemplate): KbTemplatePickerItem {
 
 function savedPickerItem(template: KbPageTemplates[number], untitled: string): KbTemplatePickerItem {
   const plainText = template.plainText?.replace(/\s+/g, ' ').trim() ?? '';
+  const fallbackCover = pickDefaultKbPageCover(template.id);
+  const coverUrl = template.coverImageUrl ?? kbPageCoverUrl(fallbackCover.id, THUMBNAIL_WIDTH);
 
   return {
     key: `saved:${template.id}`,
@@ -39,7 +41,7 @@ function savedPickerItem(template: KbPageTemplates[number], untitled: string): K
     title: template.title?.trim() || untitled,
     description: plainText,
     icon: template.icon,
-    coverUrl: template.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(template.id).id, THUMBNAIL_WIDTH),
+    coverUrl,
     html: template.content ?? '',
     subPageTitles: []
   };

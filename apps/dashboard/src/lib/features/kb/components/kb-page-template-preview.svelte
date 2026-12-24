@@ -52,7 +52,7 @@
           {$t('kb.templates.preview')}
         </p>
         <div class="relative max-h-80 overflow-hidden rounded-md border px-3 py-2">
-          <div class="prose max-w-none [zoom:0.55]">
+          <div class="template-preview prose max-w-none [zoom:0.55]">
             <SafeHtmlContent content={item.html} />
           </div>
           <div
@@ -67,3 +67,31 @@
     <Button size="sm" {loading} {disabled} onclick={onUse}>{$t('kb.templates.use_template')}</Button>
   </div>
 </div>
+
+<style>
+  .template-preview :global(ul[data-type='taskList']) {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .template-preview :global(li[data-type='taskItem']) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .template-preview :global(li[data-type='taskItem']::before) {
+    content: '';
+    flex-shrink: 0;
+    width: 0.9em;
+    height: 0.9em;
+    border: 1.5px solid currentColor;
+    border-radius: 0.2em;
+    opacity: 0.6;
+    transform: translateY(0.1em);
+  }
+
+  .template-preview :global(li[data-type='taskItem'] p) {
+    margin: 0;
+  }
+</style>
