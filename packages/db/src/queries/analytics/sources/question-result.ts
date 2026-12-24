@@ -2,8 +2,9 @@ import { sql } from 'drizzle-orm';
 
 import type { AnalyticsSourceDefinition } from '../types';
 import {
-  baseColumn,
+  flagMetric,
   idDimension,
+  numberMetric,
   percentMetric,
   predicateFilter,
   rowsMetric,
@@ -26,7 +27,9 @@ export const questionResultSource: AnalyticsSourceDefinition = {
     rows: rowsMetric,
     correct_pct: percentMetric('correct_pct'),
     wrong_answer: textMetric('wrong_answer'),
-    question_context: textMetric('question_context')
+    question_context: textMetric('question_context'),
+    time_spent_seconds: numberMetric('time_spent_seconds'),
+    is_timed: flagMetric('is_timed')
   },
   filters: {
     ...scopePushdownFilters,

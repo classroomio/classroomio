@@ -224,6 +224,40 @@ describe('getAnalyticsDashboardSnapshotForActor', () => {
     expect(vi.mocked(runAnalyticsQueryForScope)).toHaveBeenCalledTimes(2);
   });
 
+  it('hides hardest-questions medians resting on fewer than five timed answers', async () => {
+    vi.mocked(getAnalyticsDashboardForScope).mockResolvedValue(
+      dashboardOf([
+        widget('hardest_questions', {
+          viz: 'hbar',
+          spec: {
+            source: 'question_result',
+            dimensions: ['question'],
+            measures: [
+              { metric: 'time_spent_seconds', agg: 'median' },
+              { metric: 'is_timed', agg: 'count_if' }
+            ]
+          }
+        })
+      ])
+    );
+    vi.mocked(runAnalyticsQueryForScope).mockResolvedValue({
+      ...queryOk(),
+      rows: [
+        { question_id: 'q-small-sample', time_spent_seconds__median: 50, is_timed__count_if: 1 },
+        { question_id: 'q-enough-timed', time_spent_seconds__median: 80, is_timed__count_if: 6 }
+      ]
+    });
+
+    const snapshot = await getAnalyticsDashboardSnapshotForActor(ACTOR, COHORT_SCOPE);
+    const entry = widgetOf(snapshot, 'hardest_questions');
+    const rows = (entry.result as { rows: Array<Record<string, unknown>> }).rows;
+
+    expect(rows).toEqual([
+      { question_id: 'q-small-sample', time_spent_seconds__median: null, is_timed__count_if: 1 },
+      { question_id: 'q-enough-timed', time_spent_seconds__median: 80, is_timed__count_if: 6 }
+    ]);
+  });
+
   it('rejects a courseId outside the scope with 404', async () => {
     vi.mocked(getAnalyticsDashboardForScope).mockResolvedValue(dashboardOf([widget('w_course')]));
 

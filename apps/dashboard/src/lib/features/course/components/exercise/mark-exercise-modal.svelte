@@ -6,6 +6,8 @@
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
 
   import { STATUS } from './constants';
+  import { formatDuration } from '$features/course/utils/duration-utils';
+  import { isQuestionTimingEnabled, questionTimeLabel } from '$features/course/utils/question-time-utils';
   import { t } from '$lib/utils/functions/translations';
   import type { SubmissionIdData } from '$features/course/utils/types';
   import type { AnswerData } from '@cio/question-types';
@@ -61,6 +63,27 @@
   let isDeleting = $state(false);
 
   const maxPoints = $derived(getMaxPoints(data.questions));
+
+  const questionTimes = $derived.by(() => {
+    const times: Record<string, string | undefined> = {};
+
+    for (const answer of data.questionAnswers ?? []) {
+      times[String(answer.questionId)] = questionTimeLabel(answer.timeSpentSeconds);
+    }
+
+    return times;
+  });
+
+  const hasSections = $derived((data.questions ?? []).some((question) => question.exerciseSectionId));
+  const emptyTimeHint = $derived(
+    isQuestionTimingEnabled(hasSections, data.sectionDisplayMode)
+      ? $t('course.navItem.lessons.exercises.all_exercises.analytics.individual.time_empty')
+      : undefined
+  );
+
+  const totalTimeSpentSeconds = $derived(
+    (data.questionAnswers ?? []).reduce((sum, answer) => sum + (answer.timeSpentSeconds ?? 0), 0)
+  );
   const sortedQuestions = $derived(
     Array.isArray(data.questions)
       ? [...data.questions]
@@ -265,6 +288,9 @@
             }}
             bind:grades={data.questionAnswerByPoint}
             bind:reasons
+            {questionTimes}
+            {emptyTimeHint}
+            showTimeCoachMark={totalTimeSpentSeconds > 0}
             bind:isGradeWithAI
             bind:isLoading
             disableGrading={false}
@@ -318,6 +344,16 @@
               {total}/{maxPoints}
             </Badge>
           </div>
+          {#if totalTimeSpentSeconds > 0}
+            <div class="flex items-center space-x-4 px-3 py-2 text-sm">
+              <p class="text-sm font-semibold text-gray-500 dark:text-white">
+                {$t('course.navItem.submissions.grading_modal.time_spent')}:
+              </p>
+              <Badge class="w-fit rounded-md bg-gray-100 font-semibold text-black dark:bg-neutral-700 dark:text-white">
+                {formatDuration(totalTimeSpentSeconds)}
+              </Badge>
+            </div>
+          {/if}
           <!-- <div class="flex items-center text-sm p-3">
         <p class="dark:text-white w-1/2">Status</p>
         <div class="flex items-center">

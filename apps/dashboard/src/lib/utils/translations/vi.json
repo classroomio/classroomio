@@ -1871,6 +1871,7 @@
           "early": "Sớm",
           "late": "Muộn",
           "total_grade": "Tổng điểm",
+          "time_spent": "Thời gian đã dành",
           "student": "Học viên",
           "status": "Trạng thái",
           "add_comment": "Thêm nhận xét",
@@ -2104,6 +2105,9 @@
                 "no": "Không có câu trả lời nào được đưa ra",
                 "student_avatar": "Học viên",
                 "answers_for": "Câu trả lời của {name}",
+                "time_coach_title": "🎉 Mới! Theo dõi thời gian đã dành",
+                "time_coach_description": "Giờ bạn có thể xem một học sinh đã dành bao lâu cho một câu hỏi. Điều này hữu ích trong phân tích để hiểu câu hỏi nào mọi người dành nhiều thời gian nhất.",
+                "time_empty": "Không có thời gian nào được ghi lại cho câu hỏi này. Thời gian hiển thị ở đây cho các câu hỏi được trả lời trong những lần làm mới.",
                 "attempts_count": "{count} lần làm",
                 "attempt_label": "Lần làm {number}",
                 "date_unknown": "Không rõ ngày",
@@ -2125,8 +2129,11 @@
                 "other": "Khác",
                 "attempts": "Lần làm",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Trung vị {time}",
+                "median_time_empty": "Thời gian trung vị sẽ hiển thị ở đây khi có {required} học viên có thời gian được ghi lại trong bài làm đã chấm điểm tốt nhất của họ. Hiện có: {timed}."
               },
+              "new_badge": "Mới",
               "loading_submissions": "Đang tải nội dung gửi...",
               "empty_title": "Chưa có bài nộp nào",
               "empty_description": "Bài nộp sẽ xuất hiện ở đây khi học sinh hoàn thành bài tập này."
@@ -2169,7 +2176,9 @@
               "instructions": "Hướng dẫn",
               "close_instructions": "Đóng hướng dẫn",
               "show_more": "Hiển thị thêm",
-              "show_less": "Hiển thị ít hơn"
+              "show_less": "Hiển thị ít hơn",
+              "foreign_draft_warning": "Bài tập này cũng đang mở ở một tab khác, nên tab này không lưu tiến trình của bạn. Tải lại để tiếp tục từ tab kia, hoặc đảm nhận việc lưu tại đây.",
+              "take_over_draft": "Tiếp quản"
             },
             "edit_mode": {
               "delete_modal": "Xóa bài tập",
@@ -8103,7 +8112,12 @@
     "certificate_issued": "{count, plural, other {Đã cấp #}}",
     "question_hint": {
       "context_and_answer": "{context} · câu trả lời sai phổ biến nhất: {answer}",
-      "answer": "Câu trả lời sai phổ biến nhất: {answer}"
+      "answer": "Câu trả lời sai phổ biến nhất: {answer}",
+      "with_median_time": "{hint} · thời gian trung vị {time}",
+      "median_time": "Thời gian trung vị {time}",
+      "with_empty_time_label": "{hint} · thời gian trung vị",
+      "empty_time_label": "Thời gian trung vị",
+      "empty_time_hint": "Thời gian trung vị sẽ hiển thị ở đây khi có {required} học viên có thời gian được ghi lại trong bài làm đã chấm điểm tốt nhất của họ. Hiện có: {timed}. Các câu hỏi hiển thị cùng một lúc không được tính thời gian."
     },
     "chips": {
       "label": "Giới thiệu về trang tổng quan này",
@@ -8155,7 +8169,6 @@
       "section_scorecard": "Một hàng cho mỗi phần khóa học. Điểm danh video là tỷ lệ video bài học đã xem. Việc đi học đều do gia sư chấm.",
       "needs_attention": "Một người học có thể xuất hiện với nhiều lý do.",
       "overdue": "Người học đã nhận được email nhắc nhở theo lịch trước thời hạn. \"Gửi lời nhắc\" sẽ gửi một lời nhắc ngay bây giờ.",
-      "hardest_questions": "Những câu hỏi người học bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất.",
       "logins_per_day": "Học viên đăng nhập mỗi ngày.",
       "students": {
         "all_courses": "Nhấp vào một học viên để xem các khóa học của họ.",
@@ -8175,7 +8188,8 @@
       "direct_students_charted": "Người học trực tiếp không thuộc đoàn hệ nào; họ hiển thị thành một đường riêng.",
       "courses_select": "Chọn một khóa học để mở trang tổng quan của khóa học đó.",
       "paths_select": "Chọn một lộ trình học để mở bảng điều khiển của nó.",
-      "path_students": "Đếm học viên của tất cả lộ trình học đang hoạt động."
+      "path_students": "Đếm học viên của tất cả lộ trình học đang hoạt động.",
+      "hardest_questions_v2": "Những câu hỏi mà học sinh bỏ lỡ nhiều nhất, với câu trả lời sai phổ biến nhất và khi có ít nhất năm học sinh ghi lại thời gian thì thời gian trung vị đã sử dụng."
     },
     "buckets": {
       "progress": {

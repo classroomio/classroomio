@@ -1,18 +1,11 @@
 <script lang="ts">
-  import { TONE_COLORS } from '../../utils/analytics-utils';
-  import type { AnalyticsTone } from '../../utils/types';
+  import { EmptyTimeSlot } from '@cio/ui/custom/empty-time-slot';
 
-  type Item = {
-    key: string;
-    label: string;
-    value: number | null;
-    display: string;
-    hint?: string;
-    tone?: AnalyticsTone;
-  };
+  import { TONE_COLORS } from '../../utils/analytics-utils';
+  import type { HbarItem } from '../../utils/types';
 
   interface Props {
-    items: Item[];
+    items: HbarItem[];
     max?: number;
     onSelect?: (key: string) => void;
   }
@@ -20,7 +13,7 @@
   let { items, max = 100, onSelect }: Props = $props();
 </script>
 
-{#snippet bar(item: Item)}
+{#snippet bar(item: HbarItem)}
   {@const width = item.value === null || max <= 0 ? 0 : Math.min(100, (item.value / max) * 100)}
   <div class="space-y-1">
     <div class="flex items-center justify-between gap-3 text-sm">
@@ -34,7 +27,12 @@
         style:background-color={TONE_COLORS[item.tone ?? 'info']}
       ></div>
     </div>
-    {#if item.hint}
+    {#if item.emptyTime}
+      <p class="ui:text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-left text-xs">
+        {item.emptyTime.label}
+        <EmptyTimeSlot hint={item.emptyTime.hint} class="ui:h-5 ui:w-9" testId="analytics-empty-time" />
+      </p>
+    {:else if item.hint}
       <p class="ui:text-muted-foreground text-left text-xs">{item.hint}</p>
     {/if}
   </div>

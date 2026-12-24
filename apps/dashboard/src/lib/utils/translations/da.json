@@ -1871,6 +1871,7 @@
           "early": "Tidligt",
           "late": "sent",
           "total_grade": "Samlet karakter",
+          "time_spent": "Brugt tid",
           "student": "Studerende",
           "status": "Status",
           "add_comment": "Tilføj kommentar",
@@ -2104,6 +2105,9 @@
                 "no": "Der blev ikke givet noget svar",
                 "student_avatar": "Studerende",
                 "answers_for": "{name}s svar",
+                "time_coach_title": "🎉 Ny! Følg tidsforbrug",
+                "time_coach_description": "Du kan nu se, hvor lang tid en studerende brugte på et spørgsmål. Det er nyttigt i analyser til at forstå, hvilket spørgsmål folk bruger mest tid på.",
+                "time_empty": "Der blev ikke registreret tid for dette spørgsmål. Tiden vises her for spørgsmål, der besvares i nye forsøg.",
                 "attempts_count": "{count} forsøg",
                 "attempt_label": "Forsøg {number}",
                 "date_unknown": "Dato ukendt",
@@ -2125,8 +2129,11 @@
                 "other": "Andet",
                 "attempts": "Forsøg",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Median {time}",
+                "median_time_empty": "Mediantiden vises her, når {required} studerende har en registreret tid i deres bedste bedømte forsøg. Indtil videre: {timed}."
               },
+              "new_badge": "Ny",
               "loading_submissions": "Indlæser indsendelser...",
               "empty_title": "Ingen indlæg endnu",
               "empty_description": "Afleveringer vises her, når eleverne har gennemført denne øvelse."
@@ -2169,7 +2176,9 @@
               "instructions": "Instruktioner",
               "close_instructions": "Luk instruktionerne",
               "show_more": "Vis mere",
-              "show_less": "Vis mindre"
+              "show_less": "Vis mindre",
+              "foreign_draft_warning": "Denne øvelse er også åben i en anden fane, så denne fane gemmer ikke dine fremskridt. Genindlæs for at fortsætte fra den anden fane, eller overtag gemningen her.",
+              "take_over_draft": "Overtag"
             },
             "edit_mode": {
               "delete_modal": "Slet øvelse",
@@ -8103,7 +8112,12 @@
     "certificate_issued": "{count, plural, one {Udstedt} other {# udstedt}}",
     "question_hint": {
       "context_and_answer": "{context} · mest almindelige forkerte svar: {answer}",
-      "answer": "Mest almindelige forkerte svar: {answer}"
+      "answer": "Mest almindelige forkerte svar: {answer}",
+      "with_median_time": "{hint} · mediantid {time}",
+      "median_time": "Mediantid {time}",
+      "with_empty_time_label": "{hint} · mediantid",
+      "empty_time_label": "Mediantid",
+      "empty_time_hint": "Mediantiden vises her, når {required} studerende har en registreret tid i deres bedste bedømte forsøg. Indtil videre: {timed}. Der måles ikke tid på spørgsmål, der vises på én gang."
     },
     "chips": {
       "label": "Om dette dashboard",
@@ -8155,7 +8169,6 @@
       "section_scorecard": "Én række pr. kursusafsnit. Videodeltagelse er andelen af ​​sete lektionsvideoer. Klasseundervisningsdeltagelsen markeres af underviseren.",
       "needs_attention": "En studerende kan optræde af mere end én årsag.",
       "overdue": "Eleverne modtager allerede planlagte påmindelsesmails før en deadline. \"Send påmindelse\" sender en lige nu.",
-      "hardest_questions": "De spørgsmål, eleverne overser mest, med det mest almindelige forkerte svar.",
       "logins_per_day": "Elever, der tilmeldte sig hver dag.",
       "students": {
         "all_courses": "Klik på en elev for at se deres kurser.",
@@ -8175,7 +8188,8 @@
       "direct_students_charted": "Direkte elever er ikke i en kohorte; de vises som deres egen linje.",
       "courses_select": "Vælg et kursus for at åbne dets betjeningspanel.",
       "paths_select": "Vælg et læringsforløb for at åbne dets dashboard.",
-      "path_students": "Tæller studerende i alle aktive læringsforløb."
+      "path_students": "Tæller studerende i alle aktive læringsforløb.",
+      "hardest_questions_v2": "Spørgsmålene, som eleverne savner mest, med det mest almindelige forkerte svar og, når mindst fem elever har en registreret tid, mediantiden brugt."
     },
     "buckets": {
       "progress": {

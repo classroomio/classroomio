@@ -187,6 +187,23 @@ Learner and author UIs for exercise questions (take, preview, review, submission
 
 **Types with heavier or distinct UIs** (textarea editor, file upload, matching/hotspot authoring, link lists) intentionally keep separate `take` / `preview` implementations until a second consumer (for example a dedicated `review` mode) justifies extracting more shared fragments.
 
+`QuestionRenderer` takes an optional `meta` string, shown as muted text at the end of the title row in every non-edit mode. `QuestionList` passes `metaByKey[questionKey]` (keyed like `getExerciseQuestionContractKey`) to each question. The host owns the copy and the rules: the dashboard uses it for the time a student spent on a question and for a median time in submission charts. See `Molecules/ExerciseQuestion` → **Question Time** in Storybook.
+
+```svelte
+<ExerciseQuestion.QuestionRenderer {contract} questionNumber={1} meta="48s" />
+<ExerciseQuestion.QuestionList {contract} metaByKey={{ 'question-1': 'Median 45s' }} />
+```
+
+When a time is missing, pass `emptyTimeHint` (or `emptyTimeHintByKey` on `QuestionList`) to show an `EmptyTimeSlot` where `meta` would be. `meta` wins when both are set, and with neither the title row is unchanged.
+
+### Empty time slot (`src/custom/empty-time-slot/`)
+
+A small dashed box with a timer icon that stands in for a time that is not available. `hint` says why, in a tooltip that opens on hover, keyboard focus and tap, and is the accessible name. Props: `hint`, `class`, `testId`. The host owns the copy. See `Molecules/EmptyTimeSlot` in Storybook.
+
+```svelte
+<EmptyTimeSlot hint="No time was recorded for this question." />
+```
+
 ### Image lightbox (`src/custom/image-lightbox/`)
 
 Full-screen image viewer for screenshots and other detailed images. `ZoomableImage` renders an image uncropped (`object-contain`) as a button with a hover "enlarge" hint. `ImageLightbox` opens one image or a gallery: click or `+`/`-` to zoom (up to 300%), arrow keys or the side buttons to move between images, Esc or a click on the backdrop to close. Both `open` and `index` are bindable. Copy is passed via `labels: ImageLightboxLabels` (`close`, `zoomIn`, `zoomOut`, `previous`, `next`). Exercise question and option images, and image, tab and process blocks, use both in every non-edit mode. See `Molecules/ImageLightbox` in Storybook.

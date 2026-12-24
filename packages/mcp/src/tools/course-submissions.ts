@@ -6,6 +6,7 @@ import {
   ZPublicApiGradeCourseSubmission,
   ZPublicApiUpdateCourseSubmission
 } from '@cio/utils/validation/public-api';
+import { QUESTION_TIME_MAX_SECONDS } from '@cio/utils/constants/question-time';
 
 import type { ClassroomIoApiClient } from '../api-client';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -51,7 +52,7 @@ export function registerCourseSubmissionTools(server: McpServer, apiClient: Clas
 
   server.tool(
     'get_course_submission',
-    `Get one submission with the student's answers and the points given for each; ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers.`,
+    `Get one submission with the student's answers, the points given for each, and timeSpentSeconds: the seconds the student spent on each question while it was on screen (1 to ${QUESTION_TIME_MAX_SECONDS}, or null when no time was recorded; analytics only, it never affects the grade); ${COURSE_TEAM_RULE}. Pair it with get_course_exercise to see the questions and correct answers.`,
     shape(ZGetCourseSubmissionToolInput),
     READ_ONLY,
     async (args) => {

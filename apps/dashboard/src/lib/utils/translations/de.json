@@ -1871,6 +1871,7 @@
           "early": "Früh",
           "late": "Spät",
           "total_grade": "Gesamtnote",
+          "time_spent": "Aufgewendete Zeit",
           "student": "Schüler",
           "status": "Status",
           "add_comment": "Kommentar hinzufügen",
@@ -2104,6 +2105,9 @@
                 "no": "Es wurde keine Antwort gegeben",
                 "student_avatar": "Schüler",
                 "answers_for": "{name}s Antworten",
+                "time_coach_title": "🎉 Neu! Zeitaufwand verfolgen",
+                "time_coach_description": "Sie können jetzt sehen, wie lange ein Student für eine Frage benötigt hat. Das ist in der Analyse nützlich, um zu verstehen, für welche Frage die Menschen am meisten Zeit aufwenden.",
+                "time_empty": "Für diese Frage wurde keine Zeit erfasst. Zeiten erscheinen hier für Fragen, die in neuen Versuchen beantwortet werden.",
                 "attempts_count": "{count, plural, one {# Versuch} other {# Versuche}}",
                 "attempt_label": "Versuch {number}",
                 "date_unknown": "Datum unbekannt",
@@ -2125,8 +2129,11 @@
                 "other": "Andere",
                 "attempts": "Versuche",
                 "unknown_student": "Unknown student",
-                "no_file": "No file"
+                "no_file": "No file",
+                "median_time": "Median {time}",
+                "median_time_empty": "Die Medianzeit erscheint hier, sobald {required} Lernende in ihrem besten bewerteten Versuch eine erfasste Zeit haben. Bisher: {timed}."
               },
+              "new_badge": "Neu",
               "loading_submissions": "Einsendungen werden geladen...",
               "empty_title": "Noch keine Einsendungen",
               "empty_description": "Die Einreichungen werden hier angezeigt, wenn die Schüler diese Übung abgeschlossen haben."
@@ -2169,7 +2176,9 @@
               "instructions": "Anweisungen",
               "close_instructions": "Anweisungen schließen",
               "show_more": "Mehr anzeigen",
-              "show_less": "Weniger anzeigen"
+              "show_less": "Weniger anzeigen",
+              "foreign_draft_warning": "Diese Übung ist auch in einem anderen Tab geöffnet, daher speichert dieser Tab deinen Fortschritt nicht. Lade die Seite neu, um im anderen Tab fortzufahren, oder übernimm das Speichern hier.",
+              "take_over_draft": "Übernehmen"
             },
             "edit_mode": {
               "delete_modal": "Übung löschen",
@@ -8103,7 +8112,12 @@
     "certificate_issued": "{count, plural, one {Ausgegeben} other {# ausgegeben}}",
     "question_hint": {
       "context_and_answer": "{context} · häufigste falsche Antwort: {answer}",
-      "answer": "Häufigste falsche Antwort: {answer}"
+      "answer": "Häufigste falsche Antwort: {answer}",
+      "with_median_time": "{hint} · Medianzeit {time}",
+      "median_time": "Medianzeit {time}",
+      "with_empty_time_label": "{hint} · Medianzeit",
+      "empty_time_label": "Medianzeit",
+      "empty_time_hint": "Die Medianzeit erscheint hier, sobald {required} Lernende in ihrem besten bewerteten Versuch eine erfasste Zeit haben. Bisher: {timed}. Bei Fragen, die alle auf einmal angezeigt werden, wird keine Zeit erfasst."
     },
     "chips": {
       "label": "Über dieses Dashboard",
@@ -8155,7 +8169,6 @@
       "section_scorecard": "Eine Zeile pro Kursabschnitt. Die Videoteilnahme entspricht dem Anteil der angesehenen Lektionsvideos. Die Anwesenheit im Präsenzunterricht wird vom Tutor erfasst.",
       "needs_attention": "Ein Studierender kann aus mehr als einem Grund erscheinen.",
       "overdue": "Die Studierenden erhalten bereits vor einer Frist planmäßige Erinnerungs-E-Mails. Mit dem Klick auf „Erinnerung senden“ wird jetzt eine solche E-Mail versendet.",
-      "hardest_questions": "Die Fragen, die Studierende am häufigsten falsch beantworten, mit der häufigsten falschen Antwort.",
       "logins_per_day": "Studierende, die sich täglich angemeldet haben.",
       "students": {
         "all_courses": "Klicken Sie auf einen Teilnehmer, um dessen Kurse anzuzeigen.",
@@ -8175,7 +8188,8 @@
       "direct_students_charted": "Direkte Studierende sind in keiner Kohorte; sie erscheinen als eigene Linie.",
       "courses_select": "Wählen Sie einen Kurs aus, um dessen Dashboard zu öffnen.",
       "paths_select": "Wähle einen Lernpfad, um sein Dashboard zu öffnen.",
-      "path_students": "Zählt die Teilnehmenden aller aktiven Lernpfade."
+      "path_students": "Zählt die Teilnehmenden aller aktiven Lernpfade.",
+      "hardest_questions_v2": "Die Fragen, die die Schüler am meisten übersehen, mit der häufigsten falschen Antwort und, sobald mindestens fünf Schüler eine aufgezeichnete Zeit haben, die mediane Bearbeitungszeit."
     },
     "buckets": {
       "progress": {

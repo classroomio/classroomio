@@ -44,7 +44,7 @@ const LESSON_ID = 'lesson-1';
 const EXERCISE_ID = 'exercise-1';
 const lessonParams = { courseId: COURSE_ID, memberId: MEMBER_ID, lessonId: LESSON_ID };
 const exerciseParams = { courseId: COURSE_ID, memberId: MEMBER_ID, exerciseId: EXERCISE_ID };
-const answers = [{ questionId: 7, optionId: 70 }];
+const answers = [{ questionId: 7, optionId: 70, timeSpentSeconds: 42 }];
 
 const complete = () => setStudentLessonCompletionService(ORG_ID, ACTOR_ID, lessonParams, { isComplete: true });
 const submit = () => createStudentSubmissionService(ORG_ID, ACTOR_ID, exerciseParams, { answers });

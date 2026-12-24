@@ -6,6 +6,7 @@
   import { toExerciseQuestionModel } from './question-type-utils';
   import { getExerciseQuestionLabels } from './question-labels';
   import { ExerciseQuestion } from '@cio/ui';
+  import QuestionTimeCoachMark from './submissions/question-time-coach-mark.svelte';
   import { NumberBadge } from '@cio/ui/base/number-badge';
   import type { ExerciseSectionState, QuestionnaireMetaData } from './store';
   import { t } from '$lib/utils/functions/translations';
@@ -22,6 +23,12 @@
     isLoading?: boolean;
     /** Optional AI grading copy keyed by question id. */
     reasons?: Record<string, string>;
+    /** Optional formatted time spent per question, keyed by question id. */
+    questionTimes?: Record<string, string | undefined>;
+    /** Shows an empty time slot with this explanation on questions that have no entry in `questionTimes`. */
+    emptyTimeHint?: string;
+    /** Show the time-spent coach mark on the first question's time badge. */
+    showTimeCoachMark?: boolean;
   }
 
   let {
@@ -32,7 +39,10 @@
     disableGrading = true,
     isGradeWithAI = $bindable(false),
     isLoading = $bindable(false),
-    reasons = $bindable({})
+    reasons = $bindable({}),
+    questionTimes = {},
+    emptyTimeHint,
+    showTimeCoachMark = false
   }: Props = $props();
 
   function acceptGradeSuggestion() {
@@ -126,15 +136,22 @@
         <Grade grade={grades[currentQuestion.id]} gradeMax={currentQuestion.points} disableGrading={true} />
       </div>
 
-      <ExerciseQuestion.QuestionRenderer
-        contract={{
-          mode: 'review',
-          question: questionModel,
-          answer: getAnswerForQuestion(questionModel, index),
-          labels: questionLabels,
-          disabled: true
-        }}
-      />
+      <div class="relative">
+        <ExerciseQuestion.QuestionRenderer
+          contract={{
+            mode: 'review',
+            question: questionModel,
+            answer: getAnswerForQuestion(questionModel, index),
+            labels: questionLabels,
+            disabled: true
+          }}
+          meta={questionTimes[currentQuestion.id]}
+          {emptyTimeHint}
+        />
+        {#if showTimeCoachMark && index === 0}
+          <QuestionTimeCoachMark class="ui:top-10" arrowClass="ui:right-6" testId="question-time-coach-mark" />
+        {/if}
+      </div>
     </div>
   {/each}
 {:else}
@@ -146,15 +163,22 @@
         <Grade bind:grade={grades[currentQuestion.id]} gradeMax={currentQuestion.points} {disableGrading} />
       </div>
 
-      <ExerciseQuestion.QuestionRenderer
-        contract={{
-          mode: 'review',
-          question: questionModel,
-          answer: getAnswerForQuestion(questionModel, index),
-          labels: questionLabels,
-          disabled: true
-        }}
-      />
+      <div class="relative">
+        <ExerciseQuestion.QuestionRenderer
+          contract={{
+            mode: 'review',
+            question: questionModel,
+            answer: getAnswerForQuestion(questionModel, index),
+            labels: questionLabels,
+            disabled: true
+          }}
+          meta={questionTimes[currentQuestion.id]}
+          {emptyTimeHint}
+        />
+        {#if showTimeCoachMark && index === 0}
+          <QuestionTimeCoachMark class="ui:top-10" arrowClass="ui:right-6" testId="question-time-coach-mark" />
+        {/if}
+      </div>
 
       {#if isGradeWithAI}
         <ReasonBox

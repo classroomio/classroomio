@@ -40,4 +40,16 @@ describe('public API course student contract', () => {
       }).success
     ).toBe(false);
   });
+
+  it('takes an optional whole, non-negative time per answer', () => {
+    const withTime = (timeSpentSeconds: number) =>
+      ZPublicApiCreateStudentSubmission.safeParse({ answers: [{ questionId: 7, optionId: 70, timeSpentSeconds }] })
+        .success;
+
+    expect(withTime(48)).toBe(true);
+    expect(withTime(0)).toBe(true);
+    expect(withTime(90_000)).toBe(true);
+    expect(withTime(-1)).toBe(false);
+    expect(withTime(1.5)).toBe(false);
+  });
 });

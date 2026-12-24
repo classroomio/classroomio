@@ -6,6 +6,7 @@ import { ZAnalyticsExportSpec, ZAnalyticsQuerySpec } from '@cio/utils/validation
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const COHORT_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_COHORT_ID = '44444444-4444-4444-8444-444444444444';
 const COURSE_ID = '33333333-3333-4333-8333-333333333333';
 const dialect = new PgDialect();
 const scope = { orgId: ORG_ID, type: 'cohort' as const, id: COHORT_ID };
@@ -78,20 +79,25 @@ describe('compileAnalyticsQuery', () => {
     expect(grouped.sql).toContain('bridge');
   });
 
-  it('joins the cohort bridge when filtering by cohort in pushdown', () => {
+  it('filters by cohorts without the bridge when not grouping by cohort', () => {
     const courseScope = { orgId: ORG_ID, type: 'course' as const, id: COURSE_ID };
     const filtered = dialect.sqlToQuery(
       compileAnalyticsQuery(
         ZAnalyticsQuerySpec.parse({
-          source: 'student',
-          measures: [{ metric: 'rows', agg: 'count' }],
-          filters: [{ field: 'cohort', op: 'eq', value: COHORT_ID }]
+          source: 'question_result',
+          dimensions: ['question'],
+          measures: [{ metric: 'time_spent_seconds', agg: 'median' }],
+          filters: [{ field: 'cohort', op: 'in', value: [COHORT_ID, OTHER_COHORT_ID] }]
         }),
         { scope: courseScope, orderedItems: [] }
       ).query
     );
 
-    expect(filtered.sql).toContain('bridge');
+    expect(filtered.sql).not.toContain('bridge');
+    expect(filtered.sql).toContain('EXISTS');
+    expect(filtered.sql).toContain('cohort_member');
+    expect(filtered.params).toContain(COHORT_ID);
+    expect(filtered.params).toContain(OTHER_COHORT_ID);
   });
 
   it('joins the cohort bridge for cohort_summary even without a cohort dimension', () => {
