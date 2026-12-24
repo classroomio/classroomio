@@ -112,6 +112,19 @@ describe('planKbPageMove', () => {
     });
   });
 
+  it('moves a shared private page to its owner top level', () => {
+    const shared = [
+      ...pages,
+      makePage({ id: 'theirs', ownerId: 'them', visibility: 'private', spaceId: null, parentId: 'p1' })
+    ];
+
+    expect(planKbPageMove(shared, 'theirs', { kind: 'private', ownerId: 'them' }, viewer)).toMatchObject({
+      parentId: null,
+      spaceId: null
+    });
+    expect(planKbPageMove(shared, 'theirs', { kind: 'private' }, viewer)).toBeNull();
+  });
+
   it('lets only team members move pages into spaces', () => {
     const student = { userId: 'me', isTeamMember: false };
 

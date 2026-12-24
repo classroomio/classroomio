@@ -1076,35 +1076,55 @@ export async function updateKbPageService(
     nextParentId = null;
   }
 
-  const updated = await updateKbPage(kbPageId, {
-    title: nextTitle,
-    content: nextContent,
-    plainText: htmlToPlainText(nextContent),
-    videoAnchors: nextVideoAnchors,
-    isPinned: nextIsPinned,
-    parentId: nextParentId,
-    sortOrder: nextSortOrder,
-    coverImageUrl: nextCoverImageUrl,
-    icon: nextIcon,
-    ownerId: nextOwnerId,
-    spaceId: nextSpaceId,
-    ...(isKbPageMoveOnly(data) ? {} : { updatedBy: userId, updatedAt: new Date().toISOString() })
+  const updated = await db.transaction(async (tx) => {
+    const placedSortOrder =
+      data.sortOrder === undefined
+        ? nextSortOrder
+        : await placeKbPageAmongSiblings(
+            {
+              id: kbPageId,
+              organizationId: existing.organizationId,
+              parentId: nextParentId,
+              spaceId: nextSpaceId,
+              visibility: existing.visibility,
+              ownerId: nextOwnerId
+            },
+            data.sortOrder,
+            tx
+          );
+
+    const row = await updateKbPage(
+      kbPageId,
+      {
+        title: nextTitle,
+        content: nextContent,
+        plainText: htmlToPlainText(nextContent),
+        videoAnchors: nextVideoAnchors,
+        isPinned: nextIsPinned,
+        parentId: nextParentId,
+        sortOrder: placedSortOrder,
+        coverImageUrl: nextCoverImageUrl,
+        icon: nextIcon,
+        ownerId: nextOwnerId,
+        spaceId: nextSpaceId,
+        ...(isKbPageMoveOnly(data) ? {} : { updatedBy: userId, updatedAt: new Date().toISOString() })
+      },
+      tx
+    );
+
+    if (row && nextSpaceId !== existing.spaceId) {
+      await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId }, tx);
+    }
+
+    return row;
   });
 
   if (!updated) {
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
   }
 
-  if (data.sortOrder !== undefined) {
-    await placeKbPageAmongSiblings(updated, data.sortOrder);
-  }
-
-  if (nextSpaceId !== existing.spaceId) {
-    await cascadeKbPagePlacement(kbPageId, { visibility: existing.visibility, spaceId: nextSpaceId });
-
-    if (nextSpaceId) {
-      await ensureKbSpaceSlugs(organizationId, nextSpaceId);
-    }
+  if (nextSpaceId && nextSpaceId !== existing.spaceId) {
+    await ensureKbSpaceSlugs(organizationId, nextSpaceId);
   }
 
   if (contentChanged) {

@@ -7,7 +7,7 @@ export type KbSidebarDropPosition = 'before' | 'after' | 'inside';
 export type KbSidebarDropTarget =
   | { kind: 'page'; kbPageId: string; position: KbSidebarDropPosition }
   | { kind: 'space'; spaceId: string }
-  | { kind: 'private' };
+  | { kind: 'private'; ownerId?: string };
 
 export type KbPageMove = {
   kbPageId: string;
@@ -74,6 +74,12 @@ function resolvePlacement(
     if (!canTakeTopLevel(moving, { spaceId: target.spaceId, ownerId: null }, viewer)) return null;
 
     return { placement: { ...moving, parentId: null, spaceId: target.spaceId }, anchor: null };
+  }
+
+  if (target.kind === 'private' && target.ownerId) {
+    if (moving.visibility !== 'private' || moving.ownerId !== target.ownerId) return null;
+
+    return { placement: { ...moving, parentId: null, spaceId: null }, anchor: null };
   }
 
   if (target.kind === 'private') {

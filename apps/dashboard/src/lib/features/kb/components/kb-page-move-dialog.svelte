@@ -51,7 +51,7 @@
   <Command.Input bind:value={query} placeholder={$t('kb.move.search')} />
   <Command.List class="ui:max-h-[360px] ui:p-1.5">
     {#if currentParentId && !query.trim() && !showSpaces}
-      <Command.Item value="top-level" onSelect={() => handleSelect({ kind: 'private' })}>
+      <Command.Item value="top-level" onSelect={() => handleSelect({ kind: 'private', ownerId: moving?.ownerId })}>
         <CornerLeftUpIcon class="ui:size-4 ui:text-muted-foreground" />
         <span>{$t('kb.move.top_level')}</span>
       </Command.Item>

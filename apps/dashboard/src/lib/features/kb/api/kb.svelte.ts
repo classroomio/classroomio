@@ -744,9 +744,8 @@ class KbApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Shows a sidebar move at once and saves it; puts the sidebar back when the server refuses it. */
+  /** Shows a sidebar move at once and saves it, then reloads the sidebar so a refused move shows the saved order. */
   async moveKbPage(move: KbPageMove) {
-    const previous = this.sidebarKbPages;
     const placement = move.parentId
       ? { parentId: move.parentId }
       : move.spaceId
@@ -754,7 +753,7 @@ class KbApi extends BaseApiWithErrors {
         : { parentId: null };
     let saved = false;
 
-    this.sidebarKbPages = applyKbPageMove(previous, move);
+    this.sidebarKbPages = applyKbPageMove(this.sidebarKbPages, move);
 
     await this.execute<UpdateKbPageRequest>({
       requestFn: () =>
@@ -768,20 +767,14 @@ class KbApi extends BaseApiWithErrors {
       logContext: 'moveKbPage'
     });
 
-    if (!saved) {
-      this.sidebarKbPages = previous;
-      return false;
-    }
-
     void this.listSidebar();
 
-    return true;
+    return saved;
   }
 
-  /** Shows the new space order at once and saves it; restores the old order when saving fails. */
+  /** Shows the new space order at once and saves it; reloads the saved order when saving fails. */
   async reorderSpaces(spaceIds: string[]) {
-    const previous = this.spaces;
-    const byId = new Map(previous.map((space) => [space.id, space]));
+    const byId = new Map(this.spaces.map((space) => [space.id, space]));
     let saved = false;
 
     this.spaces = spaceIds.flatMap((spaceId) => byId.get(spaceId) ?? []);
@@ -796,7 +789,7 @@ class KbApi extends BaseApiWithErrors {
     });
 
     if (!saved) {
-      this.spaces = previous;
+      await this.listSpaces();
     }
 
     return saved;

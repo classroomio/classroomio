@@ -100,7 +100,8 @@
     KbPageCommentThread,
     KbPageDetail,
     KbPageShareVisibility,
-    KbPageSyncedFrom
+    KbPageSyncedFrom,
+    SidebarKbPageItem
   } from '../utils/types';
 
   interface Props {
@@ -946,6 +947,22 @@
     snackbar.success('kb.page_menu.markdown_copied');
   }
 
+  /** Keeps the open page's parent and space in step when it, or a page above it, moves in the sidebar. */
+  function followSidebarPlacement(sidebarKbPage: SidebarKbPageItem) {
+    kbPageParentId = sidebarKbPage.parentId ?? null;
+    if (!kbPageDetail || kbPageDetail.spaceId === sidebarKbPage.spaceId) return;
+
+    const space = kbApi.spaces.find((candidate) => candidate.id === sidebarKbPage.spaceId);
+    kbPageDetail = {
+      ...kbPageDetail,
+      parentId: sidebarKbPage.parentId,
+      spaceId: sidebarKbPage.spaceId,
+      spaceName: space?.name ?? null,
+      spaceIcon: space?.icon ?? null,
+      spaceVisibility: space?.visibility ?? null
+    };
+  }
+
   async function handleMove(target: KbSidebarDropTarget) {
     const viewer = { userId: $profile.id ?? '', isTeamMember: $isOrgTeamMember };
     const move = planKbPageMove(kbApi.sidebarKbPages, kbPageId, target, viewer);
@@ -957,18 +974,6 @@
       return;
     }
 
-    const space = kbApi.spaces.find((candidate) => candidate.id === move.spaceId);
-    kbPageParentId = move.parentId;
-    if (kbPageDetail && space) {
-      kbPageDetail = {
-        ...kbPageDetail,
-        parentId: move.parentId,
-        spaceId: space.id,
-        spaceName: space.name,
-        spaceIcon: space.icon,
-        spaceVisibility: space.visibility
-      };
-    }
     snackbar.success('kb.move.success');
   }
 
@@ -1205,6 +1210,13 @@
     }
 
     void loadKbPage(requestedKbPageId);
+  });
+
+  $effect(() => {
+    const sidebarKbPage = kbApi.sidebarKbPages.find((candidate) => candidate.id === kbPageId);
+    if (!sidebarKbPage) return;
+
+    untrack(() => followSidebarPlacement(sidebarKbPage));
   });
 
   $effect(() => {

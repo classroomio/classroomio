@@ -175,6 +175,24 @@ describe.skipIf(!shouldRun)('Knowledge Base page moves (database)', () => {
     }
   });
 
+  it('saves concurrent reorders under one parent without losing either', async () => {
+    const parent = await createPage({ title: 'race-parent' });
+    const first = await createPage({ title: 'race-a', parentId: parent, sortOrder: 0 });
+    const second = await createPage({ title: 'race-b', parentId: parent, sortOrder: 1 });
+    await createPage({ title: 'race-c', parentId: parent, sortOrder: 2 });
+
+    await Promise.all([move(first, { sortOrder: 2 }), move(second, { sortOrder: 2 })]);
+
+    const children = await db
+      .select()
+      .from(schema.kbPage)
+      .where(inArray(schema.kbPage.parentId, [parent]));
+    const sortOrders = children.map((page) => page.sortOrder).sort();
+
+    expect(sortOrders).toEqual([0, 1, 2]);
+    expect(children.find((page) => page.title === 'race-c')?.sortOrder).toBe(0);
+  });
+
   it('takes a position through the public API', async () => {
     const updated = await updatePublicApiKbPageService(orgId, ids.admin, { pageId: ids.bFirst }, { sortOrder: 0 });
 
