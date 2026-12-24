@@ -156,7 +156,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'update_kb_page',
-    `Change a Knowledge Base page's title, icon, HTML body, space or parent; only the fields you send change. ${PAGE_WRITE_RULE}`,
+    `Change a Knowledge Base page's title, icon, HTML body, space, parent or position among its sibling pages; only the fields you send change. ${PAGE_WRITE_RULE}`,
     shape(ZUpdateKbPageToolInput),
     WRITE_IDEMPOTENT,
     async (args) => {

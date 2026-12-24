@@ -9,6 +9,7 @@ import type { TConvertKbPageToCourse, TCreateKbPageFromCourseTemplate } from '@c
 import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
 import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
 import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
+import { applyKbPageMove, type KbPageMove } from '../utils/kb-sidebar-dnd-utils';
 import { get } from 'svelte/store';
 import type {
   KbPageListItem,
@@ -53,6 +54,7 @@ import type {
   ListKbSpacesRequest,
   CreateKbSpaceRequest,
   UpdateKbSpaceRequest,
+  ReorderKbSpacesRequest,
   ListKbReviewRequest,
   PublishKbPageRequest,
   UnpublishKbPageRequest,
@@ -740,6 +742,64 @@ class KbApi extends BaseApiWithErrors {
     }
 
     return updated;
+  }
+
+  /** Shows a sidebar move at once and saves it; puts the sidebar back when the server refuses it. */
+  async moveKbPage(move: KbPageMove) {
+    const previous = this.sidebarKbPages;
+    const placement = move.parentId
+      ? { parentId: move.parentId }
+      : move.spaceId
+        ? { spaceId: move.spaceId }
+        : { parentId: null };
+    let saved = false;
+
+    this.sidebarKbPages = applyKbPageMove(previous, move);
+
+    await this.execute<UpdateKbPageRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId'].$put({
+          param: { kbPageId: move.kbPageId },
+          json: { ...placement, sortOrder: move.position }
+        }),
+      onSuccess: () => {
+        saved = true;
+      },
+      logContext: 'moveKbPage'
+    });
+
+    if (!saved) {
+      this.sidebarKbPages = previous;
+      return false;
+    }
+
+    void this.listSidebar();
+
+    return true;
+  }
+
+  /** Shows the new space order at once and saves it; restores the old order when saving fails. */
+  async reorderSpaces(spaceIds: string[]) {
+    const previous = this.spaces;
+    const byId = new Map(previous.map((space) => [space.id, space]));
+    let saved = false;
+
+    this.spaces = spaceIds.flatMap((spaceId) => byId.get(spaceId) ?? []);
+
+    await this.execute<ReorderKbSpacesRequest>({
+      requestFn: () => classroomio.kb.spaces.order.$put({ json: { spaceIds } }),
+      onSuccess: (result) => {
+        saved = true;
+        this.spaces = result.data;
+      },
+      logContext: 'reorderKbSpaces'
+    });
+
+    if (!saved) {
+      this.spaces = previous;
+    }
+
+    return saved;
   }
 
   async listReview() {

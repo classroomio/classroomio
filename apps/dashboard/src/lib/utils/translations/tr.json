@@ -9974,7 +9974,8 @@
           "label": "Herkes",
           "hint": "Yardım sitende yayınlanır"
         }
-      }
+      },
+      "reorder_error": "Alanlar yeniden sıralanamadı."
     },
     "pages_list": {
       "tabs": {
@@ -10080,7 +10081,8 @@
       "pages": "Sayfalar",
       "empty": "Taşınacak sayfa yok",
       "success": "Sayfa taşındı",
-      "error": "Bu sayfa taşınamadı."
+      "error": "Bu sayfa taşınamadı.",
+      "spaces": "Alanlar"
     },
     "palette": {
       "title": "Knowledge Base'de ara",

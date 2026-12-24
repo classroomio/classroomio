@@ -10101,7 +10101,8 @@
           "label": "Alle",
           "hint": "Udgivet på din hjælpeside"
         }
-      }
+      },
+      "reorder_error": "Kunne ikke ændre rækkefølgen af områderne."
     },
     "pages_list": {
       "tabs": {
@@ -10207,7 +10208,8 @@
       "pages": "Sider",
       "empty": "Ingen sider at flytte til",
       "success": "Side flyttet",
-      "error": "Siden kunne ikke flyttes."
+      "error": "Siden kunne ikke flyttes.",
+      "spaces": "Områder"
     },
     "palette": {
       "title": "Søg i Knowledge Base",

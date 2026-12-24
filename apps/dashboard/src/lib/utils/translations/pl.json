@@ -10102,7 +10102,8 @@
           "label": "Każdy",
           "hint": "Opublikowane na twojej stronie pomocy"
         }
-      }
+      },
+      "reorder_error": "Nie udało się zmienić kolejności przestrzeni."
     },
     "pages_list": {
       "tabs": {
@@ -10208,7 +10209,8 @@
       "pages": "Strony",
       "empty": "Brak stron docelowych",
       "success": "Przeniesiono stronę",
-      "error": "Nie udało się przenieść tej strony."
+      "error": "Nie udało się przenieść tej strony.",
+      "spaces": "Przestrzenie"
     },
     "palette": {
       "title": "Szukaj w Knowledge Base",

@@ -67,6 +67,7 @@
   import KbPageActionRow from '../components/kb-page-action-row.svelte';
   import KbPageDetailsPanel from '../components/kb-page-details-panel.svelte';
   import KbPageMoveDialog from '../components/kb-page-move-dialog.svelte';
+  import { planKbPageMove, type KbSidebarDropTarget } from '../utils/kb-sidebar-dnd-utils';
   import KbPageDriftNotice from '../components/kb-page-drift-notice.svelte';
   import KbPageCreateLessonDialog from '../components/kb-page-create-lesson-dialog.svelte';
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
@@ -945,17 +946,30 @@
     snackbar.success('kb.page_menu.markdown_copied');
   }
 
-  async function handleMove(parentId: string | null) {
-    const updated = await kbApi.updateKbPage(kbPageId, { parentId });
+  async function handleMove(target: KbSidebarDropTarget) {
+    const viewer = { userId: $profile.id ?? '', isTeamMember: $isOrgTeamMember };
+    const move = planKbPageMove(kbApi.sidebarKbPages, kbPageId, target, viewer);
+    if (!move) return;
 
-    if (!updated) {
+    const moved = await kbApi.moveKbPage(move);
+    if (!moved) {
       snackbar.error(kbApi.error || 'kb.move.error');
       return;
     }
 
-    kbPageParentId = updated.parentId ?? null;
+    const space = kbApi.spaces.find((candidate) => candidate.id === move.spaceId);
+    kbPageParentId = move.parentId;
+    if (kbPageDetail && space) {
+      kbPageDetail = {
+        ...kbPageDetail,
+        parentId: move.parentId,
+        spaceId: space.id,
+        spaceName: space.name,
+        spaceIcon: space.icon,
+        spaceVisibility: space.visibility
+      };
+    }
     snackbar.success('kb.move.success');
-    await kbApi.listSidebar();
   }
 
   async function openHistory() {
@@ -1603,6 +1617,8 @@
   bind:open={showMoveDialog}
   {kbPageId}
   pages={kbApi.sidebarKbPages}
+  spaces={kbApi.spaces}
+  canMoveToSpaces={$isOrgTeamMember}
   currentParentId={kbPageParentId}
   onMove={handleMove}
 />

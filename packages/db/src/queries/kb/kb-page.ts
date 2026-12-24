@@ -844,3 +844,58 @@ export async function listKbPagesForActor(
     throw new Error('Failed to list pages');
   }
 }
+
+/**
+ * Puts a page at `position` among its siblings and renumbers them 0..n in one transaction, keeping their current
+ * order. Siblings are the workspace pages under the same parent, or at the top level of the same space (of the same
+ * owner for private pages), ordered as the sidebar shows them.
+ */
+export async function placeKbPageAmongSiblings(
+  kbPage: Pick<TKbPage, 'id' | 'organizationId' | 'parentId' | 'spaceId' | 'visibility' | 'ownerId'>,
+  position: number
+): Promise<void> {
+  const placementCondition = kbPage.parentId
+    ? eq(schema.kbPage.parentId, kbPage.parentId)
+    : and(
+        isNull(schema.kbPage.parentId),
+        kbPage.spaceId
+          ? eq(schema.kbPage.spaceId, kbPage.spaceId)
+          : and(
+              isNull(schema.kbPage.spaceId),
+              eq(schema.kbPage.visibility, kbPage.visibility),
+              eq(schema.kbPage.ownerId, kbPage.ownerId)
+            )
+      );
+
+  try {
+    await db.transaction(async (tx) => {
+      const siblings = await tx
+        .select({ id: schema.kbPage.id, sortOrder: schema.kbPage.sortOrder })
+        .from(schema.kbPage)
+        .where(
+          and(
+            eq(schema.kbPage.organizationId, kbPage.organizationId),
+            eq(schema.kbPage.origin, 'organization'),
+            eq(schema.kbPage.isTemplate, false),
+            isNull(schema.kbPage.deletedAt),
+            ne(schema.kbPage.id, kbPage.id),
+            placementCondition
+          )
+        )
+        .orderBy(asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt))
+        .for('update');
+
+      const insertAt = Math.min(Math.max(position, 0), siblings.length);
+      const ordered = [...siblings.slice(0, insertAt), { id: kbPage.id, sortOrder: -1 }, ...siblings.slice(insertAt)];
+
+      for (const [index, sibling] of ordered.entries()) {
+        if (sibling.sortOrder === index) continue;
+
+        await tx.update(schema.kbPage).set({ sortOrder: index }).where(eq(schema.kbPage.id, sibling.id));
+      }
+    });
+  } catch (error) {
+    console.error('placeKbPageAmongSiblings error:', error);
+    throw new Error('Failed to reorder pages');
+  }
+}

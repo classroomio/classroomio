@@ -10102,7 +10102,8 @@
           "label": "Alle",
           "hint": "Auf deiner Hilfeseite veröffentlicht"
         }
-      }
+      },
+      "reorder_error": "Bereiche konnten nicht neu angeordnet werden."
     },
     "pages_list": {
       "tabs": {
@@ -10208,7 +10209,8 @@
       "pages": "Seiten",
       "empty": "Keine Seiten zum Verschieben",
       "success": "Seite verschoben",
-      "error": "Die Seite konnte nicht verschoben werden."
+      "error": "Die Seite konnte nicht verschoben werden.",
+      "spaces": "Bereiche"
     },
     "palette": {
       "title": "Knowledge Base durchsuchen",

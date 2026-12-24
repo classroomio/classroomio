@@ -129,6 +129,7 @@ export const ZUpdateKbPage = z.object({
   videoAnchors: z.array(ZKbPageVideoAnchor).optional(),
   isPinned: z.boolean().optional(),
   parentId: z.string().uuid().nullable().optional(),
+  spaceId: z.uuid().optional(),
   sortOrder: z.number().int().min(0).optional(),
   coverImageUrl: z.string().max(2048).nullable().optional(),
   icon: z.string().max(32).nullable().optional()

@@ -19,6 +19,7 @@
   import { resolve } from '$app/paths';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import { Spinner } from '@cio/ui/base/spinner';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { cn } from '@cio/ui/tools';
   import { currentOrg, currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -26,6 +27,14 @@
   import { kbApi } from '../api';
   import KbSidebarTree from './kb-sidebar-tree.svelte';
   import KbSpaceDialog from './kb-space-dialog.svelte';
+  import KbSidebarDropLine from './kb-sidebar-drop-line.svelte';
+  import { KbSidebarDrag } from '../utils/kb-sidebar-drag.svelte';
+  import {
+    climbKbPageDropAnchor,
+    moveKbSpaceId,
+    planKbPageMove,
+    type KbSidebarDropTarget
+  } from '../utils/kb-sidebar-dnd-utils';
   import {
     buildKbPageTree,
     kbSpaceCollapsedKey,
@@ -59,6 +68,19 @@
     })
   );
   const reviewCount = $derived(kbApi.reviewKbPages.length);
+  const dragViewer = $derived({ userId: $profile.id ?? '', isTeamMember: $isOrgTeamMember });
+  let scrollContainer = $state<HTMLElement | null>(null);
+
+  const drag = new KbSidebarDrag({
+    canDropPage: (kbPageId, target) => planKbPageMove(kbApi.sidebarKbPages, kbPageId, target, dragViewer) !== null,
+    dropPage: (kbPageId, target) => void dropKbPage(kbPageId, target),
+    canDropSpace: (spaceId, targetSpaceId, position) =>
+      $isOrgTeamMember && moveKbSpaceId(spaceIds(), spaceId, targetSpaceId, position) !== null,
+    dropSpace: (spaceId, targetSpaceId, position) => void dropKbSpace(spaceId, targetSpaceId, position),
+    climbPage: (kbPageId, levels) => climbKbPageDropAnchor(kbApi.sidebarKbPages, kbPageId, levels),
+    expandPage: (kbPageId) => expand(kbPageId),
+    expandSpace: (spaceId) => expand(kbSpaceCollapsedKey(spaceId))
+  });
 
   const allPagesHref = $derived(resolve(`${$currentOrgPath}/kb`, {}));
   const reviewHref = $derived(`${allPagesHref}?tab=review`);
@@ -94,6 +116,47 @@
     }
 
     persistExpanded(next);
+  }
+
+  function expand(key: string) {
+    const isSpaceKey = key.startsWith(kbSpaceCollapsedKey(''));
+    if (isSpaceKey ? !expandedIds.has(key) : expandedIds.has(key)) return;
+
+    const next = new Set(expandedIds);
+    if (isSpaceKey) {
+      next.delete(key);
+    } else {
+      next.add(key);
+    }
+
+    persistExpanded(next);
+  }
+
+  function spaceIds() {
+    return kbApi.spaces.map((space) => space.id);
+  }
+
+  async function dropKbPage(kbPageId: string, target: KbSidebarDropTarget) {
+    const move = planKbPageMove(kbApi.sidebarKbPages, kbPageId, target, dragViewer);
+    if (!move) return;
+
+    if (move.parentId) expand(move.parentId);
+    if (move.spaceId) expand(kbSpaceCollapsedKey(move.spaceId));
+
+    const moved = await kbApi.moveKbPage(move);
+    if (!moved) {
+      snackbar.error(kbApi.error || 'kb.move.error');
+    }
+  }
+
+  async function dropKbSpace(spaceId: string, targetSpaceId: string, position: 'before' | 'after') {
+    const next = moveKbSpaceId(spaceIds(), spaceId, targetSpaceId, position);
+    if (!next) return;
+
+    const reordered = await kbApi.reorderSpaces(next);
+    if (!reordered) {
+      snackbar.error('kb.spaces.reorder_error');
+    }
   }
 
   function openSearch() {
@@ -132,6 +195,10 @@
   }
 
   $effect(() => {
+    drag.attach(scrollContainer);
+  });
+
+  $effect(() => {
     if ($currentOrg.id) {
       expandedIds = readExpandedKbPageIds($currentOrg.id);
       void kbApi.listSpaces();
@@ -159,11 +226,22 @@
   });
 </script>
 
-{#snippet sectionTree(title: string, nodes: KbPageTreeNode[], emptyHint: string | null)}
+{#snippet sectionTree(title: string, nodes: KbPageTreeNode[], emptyHint: string | null, acceptsDrop: boolean)}
   {#if nodes.length > 0 || emptyHint}
-    <div class={labelClass}>{title}</div>
+    {@const isDropTarget = acceptsDrop && drag.indicator?.rowKey === 'private'}
+    <div
+      class={cn(labelClass, 'rounded-md', isDropTarget && 'ui:bg-primary/15')}
+      data-kb-row={acceptsDrop ? 'private' : undefined}
+    >
+      {title}
+    </div>
     {#if nodes.length === 0}
-      <p class="ui:text-muted-foreground px-2 pb-1 text-xs">{emptyHint}</p>
+      <p
+        class={cn('ui:text-muted-foreground rounded-md px-2 pb-1 text-xs', isDropTarget && 'ui:bg-primary/15')}
+        data-kb-row={acceptsDrop ? 'private' : undefined}
+      >
+        {emptyHint}
+      </p>
     {:else}
       <KbSidebarTree
         {nodes}
@@ -173,6 +251,7 @@
         {kbPageHref}
         onToggleExpanded={toggleExpanded}
         onAddInside={handleAddInside}
+        {drag}
       />
     {/if}
   {/if}
@@ -197,7 +276,13 @@
     </button>
   </div>
 
-  <div class="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
+  <div
+    bind:this={scrollContainer}
+    class="-mx-2 min-h-0 flex-1 overflow-y-auto px-2"
+    role="presentation"
+    onpointerdown={drag.handlePointerDown}
+    ondragstart={(event) => event.preventDefault()}
+  >
     <button type="button" class={navRowClass} onclick={openSearch}>
       <SearchIcon size={16} class="ui:text-muted-foreground" />
       <span class="flex-1">{$t('kb.sidebar.search_placeholder')}</span>
@@ -259,80 +344,104 @@
 
         {#each spaceTrees as { space, tree } (space.id)}
           {@const isOpen = !expandedIds.has(kbSpaceCollapsedKey(space.id))}
-          <div class="group/row ui:hover:bg-muted flex h-7 items-center gap-1 rounded-md pr-1 pl-1 text-[13px]">
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 items-center gap-1"
-              aria-expanded={isOpen}
-              onclick={() => toggleExpanded(kbSpaceCollapsedKey(space.id))}
+          {@const blockIndicator = drag.indicator?.rowKey === `space:${space.id}` ? drag.indicator : null}
+          <div
+            class={cn('relative', drag.item?.kind === 'space' && drag.item.id === space.id && 'opacity-40')}
+            data-kb-space-block
+            data-id={space.id}
+          >
+            {#if blockIndicator && blockIndicator.position !== 'inside'}
+              <KbSidebarDropLine position={blockIndicator.position} inset={4} />
+            {/if}
+            <div
+              class={cn(
+                'group/row ui:hover:bg-muted flex h-7 items-center gap-1 rounded-md pr-1 pl-1 text-[13px]',
+                drag.indicator?.rowKey === `space-row:${space.id}` && 'ui:bg-primary/15 ui:hover:bg-primary/15'
+              )}
+              data-kb-row="space"
+              data-id={space.id}
+              data-draggable={$isOrgTeamMember}
+              data-collapsed={!isOpen}
+              data-label={space.name}
+              data-icon={space.icon ?? '📁'}
             >
-              <span
-                class={cn(
-                  'ui:text-muted-foreground grid size-[18px] shrink-0 place-items-center transition-transform',
-                  isOpen && 'rotate-90'
-                )}
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 items-center gap-1"
+                aria-expanded={isOpen}
+                onclick={() => toggleExpanded(kbSpaceCollapsedKey(space.id))}
               >
-                <ChevronRightIcon size={12} />
-              </span>
-              <span class="w-4 shrink-0 text-center leading-none">{space.icon ?? '📁'}</span>
-              <span class="truncate">{space.name}</span>
-            </button>
-            {#if $isOrgTeamMember}
-              <div
-                class="hidden items-center group-focus-within/row:flex group-hover/row:flex has-data-[state=open]:flex"
-              >
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <button {...props} type="button" class={iconButtonClass} aria-label={$t('kb.spaces.options')}>
-                        <EllipsisIcon size={14} />
-                      </button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="start" class="w-56">
-                    <DropdownMenu.Item onclick={() => createKbPage({ spaceId: space.id })}>
-                      <SquarePenIcon size={14} />
-                      {$t('kb.sidebar.new_page')}
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item onclick={() => openSpaceDialog(space)}>
-                      <UsersIcon size={14} />
-                      <span class="flex-1">{$t('kb.spaces.who_can_read')}</span>
-                      <span class="ui:text-muted-foreground text-xs">{$t(kbSpaceReaderLabelKey(space.visibility))}</span
-                      >
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Item onclick={() => openSpaceDialog(space)}>
-                      <PencilIcon size={14} />
-                      {$t('kb.spaces.rename')}
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-                <button
-                  type="button"
-                  class={iconButtonClass}
-                  aria-label={$t('kb.sidebar.new_page')}
-                  title={$t('kb.sidebar.new_page')}
-                  onclick={() => createKbPage({ spaceId: space.id })}
+                <span
+                  class={cn(
+                    'ui:text-muted-foreground grid size-[18px] shrink-0 place-items-center transition-transform',
+                    isOpen && 'rotate-90'
+                  )}
                 >
-                  <PlusIcon size={14} />
-                </button>
-              </div>
+                  <ChevronRightIcon size={12} />
+                </span>
+                <span class="w-4 shrink-0 text-center leading-none">{space.icon ?? '📁'}</span>
+                <span class="truncate">{space.name}</span>
+              </button>
+              {#if $isOrgTeamMember}
+                <div
+                  class="hidden items-center group-focus-within/row:flex group-hover/row:flex has-data-[state=open]:flex"
+                  data-kb-no-drag
+                >
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      {#snippet child({ props })}
+                        <button {...props} type="button" class={iconButtonClass} aria-label={$t('kb.spaces.options')}>
+                          <EllipsisIcon size={14} />
+                        </button>
+                      {/snippet}
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="start" class="w-56">
+                      <DropdownMenu.Item onclick={() => createKbPage({ spaceId: space.id })}>
+                        <SquarePenIcon size={14} />
+                        {$t('kb.sidebar.new_page')}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item onclick={() => openSpaceDialog(space)}>
+                        <UsersIcon size={14} />
+                        <span class="flex-1">{$t('kb.spaces.who_can_read')}</span>
+                        <span class="ui:text-muted-foreground text-xs"
+                          >{$t(kbSpaceReaderLabelKey(space.visibility))}</span
+                        >
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator />
+                      <DropdownMenu.Item onclick={() => openSpaceDialog(space)}>
+                        <PencilIcon size={14} />
+                        {$t('kb.spaces.rename')}
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
+                  <button
+                    type="button"
+                    class={iconButtonClass}
+                    aria-label={$t('kb.sidebar.new_page')}
+                    title={$t('kb.sidebar.new_page')}
+                    onclick={() => createKbPage({ spaceId: space.id })}
+                  >
+                    <PlusIcon size={14} />
+                  </button>
+                </div>
+              {/if}
+            </div>
+            {#if isOpen}
+              {#if tree.length === 0}
+                <p class="ui:text-muted-foreground py-1 pl-[42px] text-xs">{$t('kb.spaces.empty')}</p>
+              {:else}
+                <KbSidebarTree
+                  nodes={tree}
+                  {selectedKbPageId}
+                  {expandedIds}
+                  {kbPageHref}
+                  onToggleExpanded={toggleExpanded}
+                  onAddInside={handleAddInside}
+                  {drag}
+                />
+              {/if}
             {/if}
           </div>
-          {#if isOpen}
-            {#if tree.length === 0}
-              <p class="ui:text-muted-foreground py-1 pl-[42px] text-xs">{$t('kb.spaces.empty')}</p>
-            {:else}
-              <KbSidebarTree
-                nodes={tree}
-                {selectedKbPageId}
-                {expandedIds}
-                {kbPageHref}
-                onToggleExpanded={toggleExpanded}
-                onAddInside={handleAddInside}
-              />
-            {/if}
-          {/if}
         {/each}
 
         {#if $isOrgTeamMember}
@@ -347,8 +456,8 @@
         {/if}
       {/if}
 
-      {@render sectionTree($t('kb.sidebar.sections.private'), privateTree, $t('kb.sidebar.private_empty'))}
-      {@render sectionTree($t('kb.sidebar.sections.shared_with_me'), sharedTree, null)}
+      {@render sectionTree($t('kb.sidebar.sections.private'), privateTree, $t('kb.sidebar.private_empty'), true)}
+      {@render sectionTree($t('kb.sidebar.sections.shared_with_me'), sharedTree, null, false)}
     {/if}
   </div>
 
@@ -369,5 +478,15 @@
     </a>
   </div>
 </aside>
+
+{#if drag.item}
+  <div
+    class="ui:bg-background ui:text-foreground pointer-events-none fixed z-50 flex max-w-[220px] items-center gap-1.5 rounded-md border px-2 py-1 text-[13px] shadow-md"
+    style={`left: ${drag.pointer.x + 12}px; top: ${drag.pointer.y + 8}px`}
+  >
+    <span class="w-4 shrink-0 text-center leading-none">{drag.item.icon}</span>
+    <span class="truncate">{drag.item.label}</span>
+  </div>
+{/if}
 
 <KbSpaceDialog bind:open={spaceDialogOpen} space={editingSpace} />
