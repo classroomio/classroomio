@@ -7,6 +7,7 @@
   import * as Select from '@cio/ui/base/select';
   import { Label } from '@cio/ui/base/label';
   import { Button } from '@cio/ui/base/button';
+  import { IconButton } from '@cio/ui/custom/icon-button';
   import { Input } from '@cio/ui/base/input';
   import { currentOrg } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
@@ -232,9 +233,14 @@
                     <Select.Item value="write">{$t('kb.share.permission_write')}</Select.Item>
                   </Select.Content>
                 </Select.Root>
-                <Button variant="ghost" size="icon-sm" onclick={() => removeGrant(grant.profileId)}>
+                <IconButton
+                  size="icon-sm"
+                  aria-label={$t('common.remove')}
+                  tooltip={$t('common.remove')}
+                  onclick={() => removeGrant(grant.profileId)}
+                >
                   <Trash2Icon size={14} />
-                </Button>
+                </IconButton>
               </li>
             {/each}
           </ul>
@@ -317,8 +323,8 @@
     {/if}
 
     <Dialog.Footer>
-      <Button variant="secondary" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
-      <Button loading={isSaving} disabled={!canSave} onclick={handleSave}>{$t('kb.share.save')}</Button>
+      <Button variant="outline" size="sm" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
+      <Button size="sm" loading={isSaving} disabled={!canSave} onclick={handleSave}>{$t('kb.share.save')}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { Button } from '@cio/ui/base/button';
-  import { Checkbox } from '@cio/ui/base/checkbox';
+  import { CheckboxField } from '@cio/ui/custom/checkbox-field';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Spinner } from '@cio/ui/base/spinner';
   import { t } from '$lib/utils/functions/translations';
@@ -109,7 +109,7 @@
         {#each kbSourcesApi.providers as item (item.provider)}
           <button
             type="button"
-            class="hover:ui:bg-muted flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+            class="ui:hover:bg-muted flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!item.configured}
             onclick={() => connect(item.provider)}
           >
@@ -156,16 +156,16 @@
       </Dialog.Header>
       <div class="flex max-h-[50vh] flex-col gap-1 overflow-y-auto px-5 py-3">
         {#each connected.containers as container (container.externalId)}
-          <label class="hover:ui:bg-muted flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-[13px]">
-            <Checkbox
-              checked={selected.has(container.externalId)}
-              onCheckedChange={() => toggle(container.externalId)}
-            />
-            <span class="min-w-0 flex-1 truncate">{container.name}</span>
-            <span class="ui:text-muted-foreground text-xs">
+          <CheckboxField
+            name={`kb-source-container-${container.externalId}`}
+            label={container.name}
+            className="px-2 py-1.5"
+            bind:checked={() => selected.has(container.externalId), () => toggle(container.externalId)}
+          >
+            <span class="ui:text-muted-foreground ml-auto pl-3 text-xs whitespace-nowrap">
               {$t('kb.sources.pages_count', { count: container.pageCount })}
             </span>
-          </label>
+          </CheckboxField>
         {:else}
           <p class="ui:text-muted-foreground py-4 text-center text-[13px]">{$t('kb.sources.add.nothing_shared')}</p>
         {/each}

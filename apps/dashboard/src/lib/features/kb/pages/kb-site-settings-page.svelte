@@ -4,8 +4,8 @@
   import PaletteIcon from '@lucide/svelte/icons/palette';
   import { Button } from '@cio/ui/base/button';
   import * as Field from '@cio/ui/base/field';
-  import * as InputGroup from '@cio/ui/base/input-group';
-  import { Input } from '@cio/ui/base/input';
+  import { DomainInput } from '@cio/ui/custom/domain-input';
+  import { InputField } from '@cio/ui/custom/input-field';
   import * as Page from '@cio/ui/base/page';
   import { Switch } from '@cio/ui/base/switch';
   import {
@@ -80,15 +80,6 @@
     Object.assign(draft, $state.snapshot(kbSiteApi.settings));
   }
 
-  function handlePathInput(event: Event) {
-    draft.address.path = (event.currentTarget as HTMLInputElement).value.trim().toLowerCase();
-  }
-
-  function handleNameInput(event: Event) {
-    const name = (event.currentTarget as HTMLInputElement).value;
-    draft.address.name = name.trim() ? name : null;
-  }
-
   async function save() {
     if (!isReady || !pathIsValid) return;
 
@@ -104,118 +95,117 @@
 <UnsavedChanges bind:hasUnsavedChanges onAbandon={discard} />
 
 <div class="h-full overflow-y-auto">
-  <div class="flex justify-end px-4 pt-3">
-    <Button variant="outline" size="sm" href={liveUrl} target="_blank" rel="noreferrer">
-      <ExternalLinkIcon class="size-3.5" />
-      {$t('kb.site_settings.view_site')}
-    </Button>
-  </div>
+  <Page.Root class="mx-auto w-full max-w-3xl px-6">
+    <Page.Header>
+      <Page.HeaderContent>
+        <Page.Title>{$t('kb.site_settings.heading')}</Page.Title>
+        <Page.Subtitle>{$t('kb.site_settings.description')}</Page.Subtitle>
+      </Page.HeaderContent>
+      <Page.Action>
+        <Button variant="outline" href={liveUrl} target="_blank" rel="noreferrer">
+          <ExternalLinkIcon />
+          {$t('kb.site_settings.view_site')}
+        </Button>
+      </Page.Action>
+    </Page.Header>
 
-  <div class="mx-auto w-full max-w-2xl px-6 pt-6 pb-28">
-    <h1 class="text-2xl font-semibold tracking-tight">{$t('kb.site_settings.heading')}</h1>
-    <p class="ui:text-muted-foreground mt-1 text-sm">{$t('kb.site_settings.description')}</p>
+    <Page.Body>
+      {#snippet child()}
+        <div inert={!isReady} class={isReady ? undefined : 'opacity-60'}>
+          <Field.Group class="gap-5">
+            <Field.Set>
+              <Field.Legend>{$t('kb.site_settings.address.heading')}</Field.Legend>
+              <Field.Description>{$t('kb.site_settings.address.custom_domain')}</Field.Description>
+              <Field.Group>
+                <Field.Field>
+                  <Field.Label for="kb-site-path">{$t('kb.site_settings.address.path')}</Field.Label>
+                  <DomainInput
+                    id="kb-site-path"
+                    prefix={`${academyHost}/`}
+                    suffix=""
+                    placeholder=""
+                    bind:value={() => draft.address.path, (next) => (draft.address.path = next.trim().toLowerCase())}
+                    aria-invalid={!pathIsValid}
+                    autocomplete="off"
+                    spellcheck={false}
+                  />
+                  {#if pathIsValid}
+                    <Field.Description>
+                      {$t('kb.site_settings.address.url')}
+                      <a href={liveUrl} target="_blank" rel="noreferrer">{draftUrl}</a>
+                    </Field.Description>
+                  {:else}
+                    <Field.Error>{$t('kb.site_settings.address.path_invalid')}</Field.Error>
+                  {/if}
+                </Field.Field>
 
-    <div inert={!isReady} class={isReady ? undefined : 'opacity-60'}>
-      <Field.Group class="mt-8 gap-8">
-        <Field.Set class="gap-3">
-          <Field.Legend class="mb-0 text-sm font-semibold">{$t('kb.site_settings.address.heading')}</Field.Legend>
-          <div class="flex flex-col gap-4 rounded-lg border p-4 [&_[data-slot=field]]:gap-1.5">
-            <Field.Field>
-              <Field.Label for="kb-site-path">{$t('kb.site_settings.address.path')}</Field.Label>
-              <InputGroup.Root>
-                <InputGroup.Addon>
-                  <InputGroup.Text class="max-w-56 truncate">{academyHost}/</InputGroup.Text>
-                </InputGroup.Addon>
-                <InputGroup.Input
-                  id="kb-site-path"
-                  value={draft.address.path}
-                  oninput={handlePathInput}
-                  aria-invalid={!pathIsValid}
-                  autocomplete="off"
-                  spellcheck={false}
+                <InputField
+                  name="kb-site-name"
+                  label={$t('kb.site_settings.address.name')}
+                  bind:value={
+                    () => draft.address.name ?? '', (next) => (draft.address.name = next?.trim() ? next : null)
+                  }
+                  maxLength={KB_SITE_NAME_MAX_LENGTH}
+                  placeholder={$t('kb.site.help_center')}
+                  helperMessage={$t('kb.site_settings.address.name_description')}
                 />
-              </InputGroup.Root>
-              {#if pathIsValid}
-                <Field.Description>
-                  {$t('kb.site_settings.address.url')}
-                  <a
-                    href={liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    class="ui:text-foreground font-medium hover:underline"
-                  >
-                    {draftUrl}
-                  </a>
-                </Field.Description>
-              {:else}
-                <Field.Error>{$t('kb.site_settings.address.path_invalid')}</Field.Error>
-              {/if}
-            </Field.Field>
+              </Field.Group>
+            </Field.Set>
 
-            <Field.Field>
-              <Field.Label for="kb-site-name">{$t('kb.site_settings.address.name')}</Field.Label>
-              <Input
-                id="kb-site-name"
-                value={draft.address.name ?? ''}
-                oninput={handleNameInput}
-                maxlength={KB_SITE_NAME_MAX_LENGTH}
-                placeholder={$t('kb.site.help_center')}
-              />
-              <Field.Description>{$t('kb.site_settings.address.name_description')}</Field.Description>
-            </Field.Field>
+            <Field.Separator />
 
-            <p class="ui:text-muted-foreground border-t pt-3 text-xs">{$t('kb.site_settings.address.custom_domain')}</p>
-          </div>
-        </Field.Set>
+            <Field.Set>
+              <Field.Legend>{$t('kb.site_settings.readers.heading')}</Field.Legend>
+              <Field.Description>{$t('kb.site_settings.readers.description')}</Field.Description>
+              <KbSiteSpaceReaders disabled={!isReady} />
+            </Field.Set>
 
-        <Field.Set class="gap-3">
-          <Field.Legend class="mb-0 text-sm font-semibold">{$t('kb.site_settings.readers.heading')}</Field.Legend>
-          <Field.Description class="text-xs">{$t('kb.site_settings.readers.description')}</Field.Description>
-          <KbSiteSpaceReaders disabled={!isReady} />
-        </Field.Set>
+            <Field.Separator />
 
-        <Field.Set class="gap-3">
-          <Field.Legend class="mb-0 text-sm font-semibold">{$t('kb.site_settings.features.heading')}</Field.Legend>
-          <div class="divide-y rounded-lg border">
-            {#each FEATURES as feature (feature.key)}
-              <Field.Field orientation="horizontal" class="items-center justify-between gap-4 px-4 py-3">
+            <Field.Set>
+              <Field.Legend>{$t('kb.site_settings.features.heading')}</Field.Legend>
+              <Field.Group>
+                {#each FEATURES as feature (feature.key)}
+                  <Field.Field orientation="horizontal">
+                    <Switch id={`kb-site-${feature.key}`} bind:checked={draft.features[feature.key]} />
+                    <Field.Content>
+                      <Field.Label for={`kb-site-${feature.key}`}>{$t(feature.title)}</Field.Label>
+                      <Field.Description>{$t(feature.description)}</Field.Description>
+                    </Field.Content>
+                  </Field.Field>
+                {/each}
+              </Field.Group>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
+              <Field.Legend>{$t('kb.site_settings.appearance.heading')}</Field.Legend>
+              <Field.Field orientation="horizontal">
                 <Field.Content>
-                  <Field.Label for={`kb-site-${feature.key}`} class="font-medium">
-                    {$t(feature.title)}
-                  </Field.Label>
-                  <Field.Description class="text-xs">{$t(feature.description)}</Field.Description>
+                  <Field.Label>{$t('kb.site_settings.appearance.title')}</Field.Label>
+                  <Field.Description>{$t('kb.site_settings.appearance.description')}</Field.Description>
                 </Field.Content>
-                <Switch id={`kb-site-${feature.key}`} bind:checked={draft.features[feature.key]} />
+                <Button variant="outline" href={resolve(`${$currentOrgPath}/kb/appearance`, {})}>
+                  <PaletteIcon />
+                  {$t('kb.site_settings.appearance.edit')}
+                </Button>
               </Field.Field>
-            {/each}
-          </div>
-        </Field.Set>
+            </Field.Set>
+          </Field.Group>
+        </div>
+      {/snippet}
+    </Page.Body>
 
-        <Field.Set class="gap-3">
-          <Field.Legend class="mb-0 text-sm font-semibold">{$t('kb.site_settings.appearance.heading')}</Field.Legend>
-          <div class="flex items-center gap-3 rounded-lg border px-4 py-3">
-            <PaletteIcon class="ui:text-muted-foreground size-4 shrink-0" />
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-medium">{$t('kb.site_settings.appearance.title')}</p>
-              <p class="ui:text-muted-foreground text-xs">{$t('kb.site_settings.appearance.description')}</p>
-            </div>
-            <Button variant="outline" size="sm" href={resolve(`${$currentOrgPath}/kb/appearance`, {})}>
-              {$t('kb.site_settings.appearance.edit')}
-            </Button>
-          </div>
-        </Field.Set>
-      </Field.Group>
-    </div>
-  </div>
+    <Page.SettingsActions
+      hasChanges={hasUnsavedChanges}
+      loading={kbSiteApi.isSaving}
+      disabled={!isReady || !pathIsValid}
+      statusLabel={$t('common.unsaved_changes.label')}
+      discardLabel={$t('common.discard')}
+      saveLabel={$t('common.save_changes')}
+      onSave={save}
+      onDiscard={discard}
+    />
+  </Page.Root>
 </div>
-
-<Page.SettingsActions
-  hasChanges={hasUnsavedChanges}
-  loading={kbSiteApi.isSaving}
-  disabled={!isReady || !pathIsValid}
-  statusLabel={$t('common.unsaved_changes.label')}
-  discardLabel={$t('common.discard')}
-  saveLabel={$t('common.save_changes')}
-  onSave={save}
-  onDiscard={discard}
-/>

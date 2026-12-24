@@ -29,7 +29,7 @@
   role="status"
   data-testid="kb-page-drift-notice"
 >
-  <TriangleAlertIcon size={16} class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+  <TriangleAlertIcon size={16} class="custom mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
   <div class="min-w-0 flex-1">
     <p>
       <b class="font-semibold">

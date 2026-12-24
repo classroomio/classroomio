@@ -1,7 +1,6 @@
 <script lang="ts">
-  import HistoryIcon from '@lucide/svelte/icons/history';
+  import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
   import LoaderIcon from '@lucide/svelte/icons/loader';
-  import XIcon from '@lucide/svelte/icons/x';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { SafeHtmlContent } from '@cio/ui/custom/safe-html-content';
@@ -26,6 +25,8 @@
   let endRange = $state(9);
   let isLoading = $state(false);
   let isRestoring = $state(false);
+
+  const hasMoreVersions = $derived(versions.length > endRange);
 
   const selectedVersion = $derived(versions[selectedVersionIndex]);
 
@@ -120,9 +121,9 @@
       class="ui:bg-background ui:border-border absolute inset-y-0 right-0 flex w-full max-w-5xl border-l shadow-xl"
     >
       <div class="ui:bg-background flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header class="ui:border-border flex items-center gap-2 border-b px-4 py-3">
-          <IconButton variant="secondary" size="icon" onclick={() => onClose?.()}>
-            <XIcon size={16} />
+        <header class="ui:border-border flex h-16 shrink-0 items-center gap-3 border-b px-5">
+          <IconButton onclick={() => onClose?.()} aria-label={$t('common.back')} tooltip={$t('common.back')}>
+            <ArrowLeftIcon size={18} />
           </IconButton>
 
           <h2 class="text-sm font-semibold">{$t('kb.editor.version_history.title')}</h2>
@@ -141,7 +142,7 @@
               {$t('kb.editor.version_history.loading')}
             </div>
           {:else if !selectedVersion}
-            <p class="ui:text-muted-foreground text-sm">{$t('kb.editor.version_history.empty')}</p>
+            <p class="ui:text-muted-foreground py-6 text-center text-sm">{$t('kb.editor.version_history.empty')}</p>
           {:else}
             <div class="ui:bg-card ui:border-border rounded-lg border p-4">
               <p class="ui:text-muted-foreground mb-3 text-xs font-medium uppercase">
@@ -193,10 +194,9 @@
       </div>
 
       <div class="ui:border-border ui:bg-muted/30 w-80 shrink-0 overflow-y-auto border-l">
-        <p class="flex items-center gap-2 px-4 py-4 text-sm font-medium">
-          <HistoryIcon size={16} />
-          {$t('kb.editor.version_history.versions')}
-        </p>
+        <div class="ui:border-border flex h-16 shrink-0 items-center border-b px-5">
+          <h3 class="text-base font-semibold">{$t('kb.editor.version_history.versions')}</h3>
+        </div>
 
         {#if isLoading}
           <div class="px-4 py-2">
@@ -209,7 +209,7 @@
               onclick={() => {
                 selectedVersionIndex = index;
               }}
-              class="hover:ui:bg-muted flex w-full flex-col items-start px-4 py-3 text-left {index ===
+              class="ui:hover:bg-muted flex w-full flex-col items-start px-4 py-3 text-left {index ===
               selectedVersionIndex
                 ? 'ui:bg-muted'
                 : ''}"
@@ -223,11 +223,13 @@
             </button>
           {/each}
 
-          <div class="px-4 py-3">
-            <Button variant="secondary" size="sm" onclick={loadMoreVersions}>
-              {$t('kb.editor.version_history.load_more')}
-            </Button>
-          </div>
+          {#if hasMoreVersions}
+            <div class="px-4 py-3">
+              <Button variant="secondary" size="sm" onclick={loadMoreVersions}>
+                {$t('kb.editor.version_history.load_more')}
+              </Button>
+            </div>
+          {/if}
         {/if}
       </div>
     </aside>

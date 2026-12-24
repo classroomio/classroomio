@@ -134,8 +134,8 @@
     </Field.Group>
 
     <Dialog.Footer>
-      <Button variant="secondary" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
-      <Button onclick={handleCreate} loading={isCreating} disabled={!canCreate}>
+      <Button variant="outline" size="sm" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
+      <Button size="sm" onclick={handleCreate} loading={isCreating} disabled={!canCreate}>
         <BookOpenIcon size={16} />
         {$t('kb.lessons.create_button')}
       </Button>

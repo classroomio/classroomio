@@ -453,13 +453,13 @@
           class="ml-auto"
         >
           <ToggleGroup.Item value="desktop" aria-label={$t('kb.appearance.device.desktop')}>
-            <MonitorIcon class="size-4" />
+            <MonitorIcon class="custom size-4" />
           </ToggleGroup.Item>
           <ToggleGroup.Item value="tablet" aria-label={$t('kb.appearance.device.tablet')}>
-            <TabletIcon class="size-4" />
+            <TabletIcon class="custom size-4" />
           </ToggleGroup.Item>
           <ToggleGroup.Item value="phone" aria-label={$t('kb.appearance.device.phone')}>
-            <SmartphoneIcon class="size-4" />
+            <SmartphoneIcon class="custom size-4" />
           </ToggleGroup.Item>
         </ToggleGroup.Root>
       </div>

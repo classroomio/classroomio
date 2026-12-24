@@ -88,26 +88,24 @@
 
         <Field.Set>
           <Field.Legend variant="label">{$t('kb.spaces.readers_label')}</Field.Legend>
-          <RadioGroup.Root bind:value={visibility} class="gap-1">
+          <RadioGroup.Root bind:value={visibility} class="gap-3">
             {#each KB_SPACE_VISIBILITY_OPTIONS as option (option)}
-              <label
-                for={`kb-space-visibility-${option}`}
-                class="ui:hover:bg-muted flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5"
-              >
+              <Field.Field orientation="horizontal" class="items-start">
                 <RadioGroup.Item value={option} id={`kb-space-visibility-${option}`} class="mt-0.5" />
-                <span class="flex flex-col">
-                  <span class="text-[13px] font-medium">{$t(kbSpaceReaderLabelKey(option))}</span>
-                  <span class="ui:text-muted-foreground text-xs">{$t(kbSpaceReaderHintKey(option))}</span>
-                </span>
-              </label>
+                <Field.Content>
+                  <Field.Label for={`kb-space-visibility-${option}`}>{$t(kbSpaceReaderLabelKey(option))}</Field.Label>
+                  <Field.Description class="text-xs">{$t(kbSpaceReaderHintKey(option))}</Field.Description>
+                </Field.Content>
+              </Field.Field>
             {/each}
           </RadioGroup.Root>
         </Field.Set>
       </Field.Group>
 
       <Dialog.Footer>
-        <Button type="button" variant="secondary" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button>
-        <Button type="submit" loading={isSaving} disabled={!canSave}>
+        <Button type="button" variant="outline" size="sm" onclick={() => (open = false)}>{$t('kb.share.cancel')}</Button
+        >
+        <Button size="sm" type="submit" loading={isSaving} disabled={!canSave}>
           {isEditing ? $t('kb.share.save') : $t('kb.spaces.create')}
         </Button>
       </Dialog.Footer>

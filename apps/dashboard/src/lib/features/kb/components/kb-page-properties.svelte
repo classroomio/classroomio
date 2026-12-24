@@ -124,7 +124,7 @@
   {/if}
 
   {#snippet verificationLabel()}
-    <BadgeCheckIcon size={14} />
+    <BadgeCheckIcon size={14} class="custom" />
     {#if verification.state === 'verified'}
       {$t('kb.properties.verified_until', { date: dayjs(verification.until).format('D MMM YYYY') })}
     {:else if verification.state === 'expired'}
