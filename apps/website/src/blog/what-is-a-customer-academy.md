@@ -33,7 +33,7 @@ Start with the questions customers ask in their first month. They usually fall i
 3. Role-based training, such as an admin course for the person who sets up the workspace and a separate one for end users.
 4. A certification for power users, with an exercise they have to pass and a certificate they can share.
 
-You do not need all four on day one. One onboarding path is enough to launch.
+You do not need all four on day one. One onboarding path is enough to launch. When your customers range from brand new to years in, see [how to build a customer academy for beginners and power users](/blog/customer-academy-beginners-power-users).
 
 ## How to build a customer academy
 
