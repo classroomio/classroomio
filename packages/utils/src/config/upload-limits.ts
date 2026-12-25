@@ -7,11 +7,13 @@ function parseUploadLimitMb(value: string | undefined, defaultMb: number): numbe
 
   const parsed = Number(value);
 
-  if (!Number.isFinite(parsed) || parsed <= 0 || !Number.isSafeInteger(parsed * BYTES_PER_MB)) {
+  const bytes = Math.floor(parsed * BYTES_PER_MB);
+
+  if (!Number.isFinite(parsed) || bytes < 1 || bytes > Number.MAX_SAFE_INTEGER) {
     return defaultMb;
   }
 
-  return parsed;
+  return bytes / BYTES_PER_MB;
 }
 
 export type UploadLimits = {
