@@ -7,7 +7,7 @@ function parseUploadLimitMb(value: string | undefined, defaultMb: number): numbe
 
   const parsed = Number(value);
 
-  if (!Number.isFinite(parsed) || parsed <= 0) {
+  if (!Number.isFinite(parsed) || parsed <= 0 || !Number.isFinite(parsed * BYTES_PER_MB)) {
     return defaultMb;
   }
 

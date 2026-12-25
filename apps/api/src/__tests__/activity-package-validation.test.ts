@@ -37,6 +37,15 @@ describe('activity package validation', () => {
     expect(resolveUploadLimits({ UPLOAD_MAX_SCORM_MB: '0' }).scormMb).toBe(500);
   });
 
+  it('falls back to defaults when an upload limit overflows byte conversion', () => {
+    const limits = resolveUploadLimits({ UPLOAD_MAX_VIDEO_MB: '1e308', UPLOAD_MAX_SCORM_MB: '1e308' });
+
+    expect(limits.videoMb).toBe(1024);
+    expect(limits.videoBytes).toBe(1024 * 1024 * 1024);
+    expect(limits.scormMb).toBe(500);
+    expect(Number.isFinite(limits.scormBytes)).toBe(true);
+  });
+
   it('maps SCORM to every paid cloud plan', () => {
     expect(getLicenseFeaturesForPlan(PLAN.BASIC)).not.toContain(LICENSE_FEATURE.SCORM);
     expect(getLicenseFeaturesForPlan(null)).not.toContain(LICENSE_FEATURE.SCORM);
