@@ -152,6 +152,10 @@ export function matchPeopleView(query: ListPeopleQuery): CoursePeopleView | null
   return null;
 }
 
+export function getPersonPath(pathname: string, profileId: string): string {
+  return `${pathname.replace(/\/$/, '')}/${profileId}`;
+}
+
 export function clearPeopleFilters(query: ListPeopleQuery): ListPeopleQuery {
   return applyPeopleView('all', query);
 }
