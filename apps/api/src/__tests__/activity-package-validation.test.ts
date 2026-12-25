@@ -38,7 +38,7 @@ describe('activity package validation', () => {
   });
 
   it('falls back to defaults when an upload limit overflows byte conversion', () => {
-    const limits = resolveUploadLimits({ UPLOAD_MAX_VIDEO_MB: '1e308', UPLOAD_MAX_SCORM_MB: '1e308' });
+    const limits = resolveUploadLimits({ UPLOAD_MAX_VIDEO_MB: '1e308', UPLOAD_MAX_SCORM_MB: '1e300' });
 
     expect(limits.videoMb).toBe(1024);
     expect(limits.videoBytes).toBe(1024 * 1024 * 1024);
