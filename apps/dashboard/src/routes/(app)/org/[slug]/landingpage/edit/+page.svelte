@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { previewLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { fly } from 'svelte/transition';
   import type { Component } from 'svelte';
+  import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -25,6 +27,7 @@
     ExternalLinkIcon,
     GoalIcon,
     HeaderIcon,
+    PathIcon,
     SettingsIcon
   } from '@cio/ui/custom/moving-icons';
   import { t } from '$lib/utils/functions/translations';
@@ -42,11 +45,14 @@
     navigation: ContentIcon,
     hero: HeaderIcon,
     courses: CourseIcon,
+    learningPaths: PathIcon,
     links: ExploreIcon,
     embed: ExternalLinkIcon,
     callout: GoalIcon,
     footer: SettingsIcon
   };
+
+  const sectionLabelKeys: Partial<Record<LandingSectionKey, string>> = { learningPaths: 'learning_paths' };
 
   // Reset selection on every mount so the editor opens to the section list.
   landingPageEditorSelection.set(null);
@@ -59,7 +65,7 @@
   setLandingPageEditContext({
     selectedKey: () => selectedSectionKey,
     selectKey: (key) => landingPageEditorSelection.set(key),
-    labelFor: (key) => t.get(`settings.landing_page.editor.sections.${key}`),
+    labelFor: (key) => t.get(`settings.landing_page.editor.sections.${sectionLabelKeys[key] ?? key}`),
     iconFor: (key) => sectionIcons[key]
   });
 
@@ -90,14 +96,16 @@
   const learnerAccount = $derived(getPreviewOrgLandingLearnerAccount($profile, $currentOrg));
 
   const previewProps = $derived.by(() =>
-    buildOrgLandingPageProps(
-      $currentOrg,
-      previewLandingPageSettings,
-      orgApi.publicCourses,
-      orgApi.hasMorePublicCourses,
+    buildOrgLandingPageProps($currentOrg, previewLandingPageSettings, {
+      courses: orgApi.publicCourses,
+      learningPaths: orgApi.publicLearningPaths,
+      hasMoreCourses: orgApi.hasMorePublicCourses,
+      hasMoreLearningPaths: orgApi.hasMorePublicLearningPaths,
+      coursesLoaded,
       authAction,
-      { coursesLoaded, learnerAccount }
-    )
+      learnerAccount,
+      heroVideo: previewLandingHeroVideo(previewLandingPageSettings.hero.video)
+    })
   );
 
   const ThemeComponent = $derived(landingPageThemeComponents[previewTheme] ?? landingPageThemeComponents.minimal);
@@ -105,7 +113,10 @@
   $effect(() => {
     if (!previewSiteName) return;
 
-    void orgApi.loadPublicCoursesIfNeeded(previewSiteName);
+    untrack(() => {
+      void orgApi.loadPublicCoursesIfNeeded(previewSiteName);
+      void orgApi.loadPublicLearningPathsIfNeeded(previewSiteName);
+    });
   });
 
   $effect(() => {
@@ -159,7 +170,7 @@
 </svelte:head>
 
 <div
-  class="ui:bg-background fixed inset-0 z-250 h-screen w-screen"
+  class="ui:bg-background ui:z-modal fixed inset-0 h-screen w-screen"
   in:fly={{ y: 500, duration: 500 }}
   out:fly={{ y: 500, duration: 500 }}
 >

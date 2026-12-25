@@ -1,7 +1,9 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
+import { toLogSafeError } from '@cio/utils/errors';
 import { db } from '@db/drizzle';
+import { listAccountOrgIdsFor } from '../limits/account-usage';
 
 export interface CreditPurchaseInput {
   orgId: string;
@@ -25,7 +27,7 @@ export async function findCreditPurchaseByOrderId(providerOrderId: string) {
 
     return row ?? null;
   } catch (error) {
-    console.error('findCreditPurchaseByOrderId error:', error);
+    console.error('findCreditPurchaseByOrderId error:', toLogSafeError(error));
     throw new Error('Failed to find credit purchase');
   }
 }
@@ -49,12 +51,13 @@ export async function createCreditPurchase(input: CreditPurchaseInput) {
 
     return row;
   } catch (error) {
-    console.error('createCreditPurchase error:', error);
+    console.error('createCreditPurchase error:', toLogSafeError(error));
     throw new Error('Failed to create credit purchase');
   }
 }
 
-export async function summarizePurchases(orgId: string) {
+/** Purchase totals for one organization, or for every organization in the list. */
+export async function summarizePurchases(orgIds: string | string[]) {
   try {
     const [row] = await db
       .select({
@@ -63,7 +66,12 @@ export async function summarizePurchases(orgId: string) {
         lastPurchaseAt: sql<string | null>`MAX(${schema.aiCreditPurchase.createdAt})`
       })
       .from(schema.aiCreditPurchase)
-      .where(eq(schema.aiCreditPurchase.orgId, orgId));
+      .where(
+        and(
+          inArray(schema.aiCreditPurchase.orgId, Array.isArray(orgIds) ? orgIds : [orgIds]),
+          isNull(schema.aiCreditPurchase.refundedAt)
+        )
+      );
 
     return {
       totalPurchasedTokens: Number(row?.totalPurchasedTokens ?? 0),
@@ -71,7 +79,7 @@ export async function summarizePurchases(orgId: string) {
       lastPurchaseAt: row?.lastPurchaseAt ?? null
     };
   } catch (error) {
-    console.error('summarizePurchases error:', error);
+    console.error('summarizePurchases error:', toLogSafeError(error));
     throw new Error('Failed to summarize purchases');
   }
 }
@@ -85,19 +93,25 @@ export async function listCreditPurchases(orgId: string, limit = 50) {
       .orderBy(desc(schema.aiCreditPurchase.createdAt))
       .limit(limit);
   } catch (error) {
-    console.error('listCreditPurchases error:', error);
+    console.error('listCreditPurchases error:', toLogSafeError(error));
     throw new Error('Failed to list credit purchases');
   }
 }
 
-/** Inserts purchase row and applies balance in one transaction. Caller checks idempotency first. */
+/**
+ * Inserts purchase row and applies balance in one transaction. Caller checks idempotency first. Credits are held on
+ * the account root, so a purchase made for any academy lands in the pool every academy of the account draws from.
+ */
 export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseInput) {
   try {
     return await db.transaction(async (tx) => {
+      const [accountRootId] = await listAccountOrgIdsFor(input.orgId, tx);
+      const creditOrgId = accountRootId ?? input.orgId;
+
       const [purchase] = await tx
         .insert(schema.aiCreditPurchase)
         .values({
-          orgId: input.orgId,
+          orgId: creditOrgId,
           triggeredBy: input.triggeredBy ?? null,
           provider: input.provider ?? 'polar',
           providerOrderId: input.providerOrderId,
@@ -109,28 +123,55 @@ export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseI
         })
         .returning();
 
-      const [existingBalance] = await tx
-        .select({ id: schema.aiCreditBalance.id })
-        .from(schema.aiCreditBalance)
-        .where(eq(schema.aiCreditBalance.orgId, input.orgId))
-        .limit(1);
-
-      if (existingBalance) {
-        await tx
-          .update(schema.aiCreditBalance)
-          .set({
+      await tx
+        .insert(schema.aiCreditBalance)
+        .values({ orgId: creditOrgId, balance: input.tokens })
+        .onConflictDoUpdate({
+          target: schema.aiCreditBalance.orgId,
+          set: {
             balance: sql`${schema.aiCreditBalance.balance} + ${input.tokens}`,
             updatedAt: new Date().toISOString()
-          })
-          .where(eq(schema.aiCreditBalance.orgId, input.orgId));
-      } else {
-        await tx.insert(schema.aiCreditBalance).values({ orgId: input.orgId, balance: input.tokens });
-      }
+          }
+        });
 
       return purchase;
     });
   } catch (error) {
-    console.error('insertCreditPurchaseAndApplyBalance error:', error);
+    console.error('insertCreditPurchaseAndApplyBalance error:', toLogSafeError(error));
     throw new Error('Failed to record credit purchase');
+  }
+}
+
+/**
+ * Marks a purchase refunded and takes its tokens back from the organization balance in one
+ * transaction. Returns null when the order is unknown or was already refunded, so a retried
+ * webhook never deducts twice. The balance floors at zero.
+ */
+export async function refundCreditPurchaseByOrderId(providerOrderId: string) {
+  try {
+    return await db.transaction(async (tx) => {
+      const [refunded] = await tx
+        .update(schema.aiCreditPurchase)
+        .set({ refundedAt: new Date().toISOString() })
+        .where(
+          and(eq(schema.aiCreditPurchase.providerOrderId, providerOrderId), isNull(schema.aiCreditPurchase.refundedAt))
+        )
+        .returning();
+
+      if (!refunded) return null;
+
+      await tx
+        .update(schema.aiCreditBalance)
+        .set({
+          balance: sql`GREATEST(0, ${schema.aiCreditBalance.balance} - ${refunded.tokens})`,
+          updatedAt: new Date().toISOString()
+        })
+        .where(eq(schema.aiCreditBalance.orgId, refunded.orgId));
+
+      return refunded;
+    });
+  } catch (error) {
+    console.error('refundCreditPurchaseByOrderId error:', toLogSafeError(error));
+    throw new Error('Failed to refund credit purchase');
   }
 }

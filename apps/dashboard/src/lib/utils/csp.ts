@@ -63,10 +63,15 @@ function buildCspExtensions(): Record<string, string[]> {
   const pluginAssetOrigin = process.env.PUBLIC_PLUGIN_ASSET_ORIGIN || process.env.PLUGIN_ASSET_ORIGIN;
   const pluginAssetDomains = expandPluginOriginWithSubdomains(parseCspDomains(pluginAssetOrigin));
   const connectSrc = serverUrl ? [...connectSrcBase, serverUrl] : connectSrcBase;
-  const frameSrcList = [...frameSrcBase];
-  if (serverUrl) frameSrcList.push(serverUrl);
-  if (pluginAssetDomains.length) frameSrcList.push(...pluginAssetDomains);
-  const frameSrc = Array.from(new Set(frameSrcList));
+  const htmlContentOrigin = process.env.HTML_CONTENT_ORIGIN || serverUrl;
+  const frameSrc = htmlContentOrigin ? [...frameSrcBase, htmlContentOrigin] : frameSrcBase;
+
+  const contentOrigin = process.env.SCORM_CONTENT_ORIGIN;
+  const contentDomain = process.env.SCORM_CONTENT_DOMAIN?.trim();
+  const contentSources = [contentOrigin, contentDomain ? `https://*.${contentDomain}` : undefined].filter(
+    (source): source is string => !!source && !frameSrc.includes(source)
+  );
+  const frameSrcWithContent = Array.from(new Set([...frameSrc, ...contentSources, ...pluginAssetDomains]));
 
   const imgSrcList = [...mediaSrc];
   if (serverUrl) imgSrcList.push(serverUrl);
@@ -79,7 +84,7 @@ function buildCspExtensions(): Record<string, string[]> {
     extensions['style-src-elem'] = styleSrc;
   }
   if (connectSrc.length) extensions['connect-src'] = connectSrc;
-  if (frameSrc.length) extensions['frame-src'] = frameSrc;
+  if (frameSrcWithContent.length) extensions['frame-src'] = frameSrcWithContent;
   if (fontSrc.length) extensions['font-src'] = fontSrc;
   if (imgSrcList.length) extensions['img-src'] = Array.from(new Set(imgSrcList));
   if (mediaSrc.length) extensions['media-src'] = mediaSrc;

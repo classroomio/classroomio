@@ -411,6 +411,7 @@ async function seedLogins(students: SeedStudent[]) {
 
       return {
         userId: student.id,
+        organizationId: COURSERA_ORG_ID,
         loggedInAt: loggedInAt.toISOString(),
         loggedInDate: loggedInAt.toISOString().slice(0, 10)
       };

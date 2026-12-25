@@ -8,7 +8,7 @@
  * Usage:
  *   [ADMIN_PASSWORD=...] pnpm --filter @cio/db db:create-org "<Org Name>" <email> [PLAN] [site-name] [--dry-run]
  *
- * PLAN is one of BASIC (default), EARLY_ADOPTER, ENTERPRISE.
+ * PLAN is one of BASIC (default), EARLY_ADOPTER, STARTER, GROWTH, SCALE, ENTERPRISE.
  * site-name defaults to a slug of the org name.
  * --dry-run prints what would be created without writing anything.
  *
@@ -38,7 +38,7 @@ import { PLAN } from '@cio/utils/plans';
 
 type PlanName = keyof typeof PLAN;
 
-const VALID_PLANS = new Set<string>([PLAN.BASIC, PLAN.EARLY_ADOPTER, PLAN.ENTERPRISE]);
+const VALID_PLANS = new Set<string>(Object.values(PLAN));
 
 function parseArgs() {
   const args = process.argv.slice(2);

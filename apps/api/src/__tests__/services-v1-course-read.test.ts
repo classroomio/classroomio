@@ -48,6 +48,14 @@ describe('listCoursesService', () => {
     expect(getOrganizationCourses).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, ROLE.ADMIN, query);
   });
 
+  it('passes the pricing filter through to the organization course list', async () => {
+    const pricingQuery = { ...query, pricing: 'paid' as const };
+
+    await listCoursesService(ORG_ID, ACTOR_ID, pricingQuery);
+
+    expect(getOrganizationCourses).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, ROLE.ADMIN, pricingQuery);
+  });
+
   it('scopes the list to the actor when the actor is an org tutor', async () => {
     vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(ROLE.TUTOR);
 

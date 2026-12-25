@@ -19,19 +19,22 @@ export async function listTemplateSettingSync(courseId: string, dbClient: DbOrTx
 
 export async function upsertTemplateSettingSync(
   courseId: string,
-  settingKeys: string[],
+  settings: { settingKey: string; value: unknown }[],
   syncedAt: string,
   dbClient: DbOrTxClient = db
 ) {
-  if (settingKeys.length === 0) return;
+  if (settings.length === 0) return;
 
   try {
     await dbClient
       .insert(schema.courseTemplateSettingSync)
-      .values(settingKeys.map((settingKey) => ({ courseId, settingKey, syncedAt })))
+      .values(settings.map(({ settingKey, value }) => ({ courseId, settingKey, syncedAt, syncedValue: { value } })))
       .onConflictDoUpdate({
         target: [schema.courseTemplateSettingSync.courseId, schema.courseTemplateSettingSync.settingKey],
-        set: { syncedAt }
+        set: {
+          syncedAt: sql`excluded.synced_at`,
+          syncedValue: sql`excluded.synced_value`
+        }
       });
   } catch (error) {
     console.error('upsertTemplateSettingSync error:', error);
@@ -96,6 +99,24 @@ export async function shiftExerciseOrders(
   } catch (error) {
     console.error('shiftExerciseOrders error:', error);
     throw new Error(`Failed to shift exercise order: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function shiftActivityOrders(
+  courseId: string,
+  sectionId: string | null,
+  fromOrder: number,
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const parent = sectionId ? eq(schema.courseActivity.sectionId, sectionId) : isNull(schema.courseActivity.sectionId);
+    await dbClient
+      .update(schema.courseActivity)
+      .set({ order: sql`${schema.courseActivity.order} + 1` })
+      .where(and(eq(schema.courseActivity.courseId, courseId), parent, gte(schema.courseActivity.order, fromOrder)));
+  } catch (error) {
+    console.error('shiftActivityOrders error:', error);
+    throw new Error(`Failed to shift activity order: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

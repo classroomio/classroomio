@@ -20,7 +20,8 @@ import type {
   TSubmissionGradesUpdate,
   TSubmissionUpdate
 } from '@cio/utils/validation/submission';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import {
   createSubmission,
@@ -55,6 +56,7 @@ import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from '@cio/core/utils/s3';
 import { syncComplianceProgressFromSubmission } from '@api/services/course/compliance';
 import { evaluateCourseCertification } from '@api/services/course/completion';
+import { syncCourseProgressInLearningPaths } from '@api/services/learning-path';
 import { isExerciseCompletedForMember } from '@cio/db/queries/course/progression';
 import type { TEventSource } from '@cio/core/services/posthog';
 import { captureExerciseSubmitted } from '@api/services/product-events';
@@ -62,24 +64,61 @@ import { captureExerciseSubmitted } from '@api/services/product-events';
 type SubmissionGradingState = 'queued' | 'processing' | 'awaiting_manual' | 'completed' | 'failed';
 type SubmissionOverallStatus = 'auto_graded' | 'manual_required' | 'hybrid';
 
+/**
+ * Evaluates certification when the member has completed the exercise, then
+ * re-derives the member's learning-path progress. Pass
+ * `{ recordActivity: false }` when a teacher, not the learner, caused the change.
+ */
 async function triggerCertificationIfExerciseComplete(
   courseId: string,
   exerciseId: string,
-  groupMemberId: string
+  groupMemberId: string,
+  syncOptions?: { recordActivity: boolean }
 ): Promise<void> {
   try {
     const profile = await getProfileByGroupMemberId(groupMemberId);
     if (!profile?.id) return;
 
     const isComplete = await isExerciseCompletedForMember(exerciseId, groupMemberId);
-    if (!isComplete) return;
 
-    void evaluateCourseCertification(courseId, profile.id).catch((certError) => {
-      console.error('Failed to evaluate course certification after exercise submission:', certError);
-    });
+    if (isComplete) {
+      // Record completion before syncing paths: a course counts as done on a path
+      // by its recorded completion, so the sync must see the write above.
+      try {
+        await evaluateCourseCertification(courseId, profile.id);
+      } catch (certError) {
+        console.error('Failed to evaluate course certification after exercise submission:', certError);
+      }
+    }
+
+    try {
+      await syncCourseProgressInLearningPaths(courseId, profile.id, undefined, syncOptions);
+    } catch (syncError) {
+      console.error('Failed to sync learning path progress after exercise submission:', syncError);
+    }
   } catch (lookupError) {
     console.error('Failed to check course certification after exercise submission:', lookupError);
   }
+}
+
+/**
+ * Deleting a submission can reopen a course without a learner action, so
+ * re-derive the learning-path cache without recording learner activity.
+ * Evaluates certification first, since a course counts as done on a path by
+ * its recorded completion. Fire-and-forget: the deletion is already saved.
+ */
+function syncLearningPathsAfterSubmissionChange(courseId: string, groupMemberId: string): void {
+  void (async () => {
+    const profile = await getProfileByGroupMemberId(groupMemberId);
+    if (!profile?.id) return;
+
+    await evaluateCourseCertification(courseId, profile.id).catch((certError) => {
+      console.error('Failed to evaluate course certification after a submission change:', certError);
+    });
+    await syncCourseProgressInLearningPaths(courseId, profile.id, undefined, { recordActivity: false });
+  })().catch((syncError) => {
+    console.error('Failed to sync learning path progress after a submission change:', syncError);
+  });
 }
 
 const LEGACY_BOARD_STATUS_LABELS: Record<number, string> = {
@@ -1044,7 +1083,9 @@ export async function updateSubmissionService(
 
     if (updated.gradingState === 'completed' && updated.courseId && updated.submittedBy) {
       await syncComplianceProgressFromSubmission(updated.courseId, updated.submittedBy, updated.exerciseId);
-      await triggerCertificationIfExerciseComplete(updated.courseId, updated.exerciseId, updated.submittedBy);
+      await triggerCertificationIfExerciseComplete(updated.courseId, updated.exerciseId, updated.submittedBy, {
+        recordActivity: false
+      });
     }
 
     if (statusChanged || gradingStateChanged) {
@@ -1166,7 +1207,9 @@ export async function updateSubmissionGradesBatch(
 
     if (updated.courseId && updated.submittedBy) {
       await syncComplianceProgressFromSubmission(updated.courseId, updated.submittedBy, updated.exerciseId);
-      await triggerCertificationIfExerciseComplete(updated.courseId, updated.exerciseId, updated.submittedBy);
+      await triggerCertificationIfExerciseComplete(updated.courseId, updated.exerciseId, updated.submittedBy, {
+        recordActivity: false
+      });
     }
 
     if (statusChanged || currentGradingState !== targetGradingState) {
@@ -1213,6 +1256,10 @@ export async function deleteSubmissionService(submissionId: string, courseId: st
       throw new AppError('Failed to delete submission', ErrorCodes.INTERNAL_ERROR, 500);
     }
 
+    if (deleted.courseId && deleted.submittedBy) {
+      syncLearningPathsAfterSubmissionChange(deleted.courseId, deleted.submittedBy);
+    }
+
     return deleted;
   } catch (error) {
     if (error instanceof AppError) {
@@ -1252,6 +1299,11 @@ async function sendSubmissionUpdateEmail(submissionId: string, newStatusId: numb
   const orgResult = await getCourseWithOrgData(fullSubmission.courseId || '');
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,
@@ -1280,11 +1332,7 @@ async function sendSubmissionUpdateEmail(submissionId: string, newStatusId: numb
         exerciseLink,
         score,
         lessonTitle: fullSubmission.lesson?.title,
-        branding: buildEmailBranding({
-          name: orgResult?.orgName,
-          avatarUrl: orgResult?.orgAvatarUrl,
-          theme: orgResult?.orgTheme
-        })
+        branding
       },
       from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
       idempotencyKey: `submission-update:${submissionId}:${newStatusId}`,
@@ -1332,6 +1380,11 @@ async function sendExerciseSubmissionUpdateEmail(courseId: string, exerciseId: s
   const orgResult = await getCourseWithOrgData(courseId);
 
   const orgName = orgResult?.orgName || 'ClassroomIO';
+  const branding = await buildOrgEmailBranding(
+    orgResult
+      ? { id: orgResult.orgId, name: orgResult.orgName, avatarUrl: orgResult.orgAvatarUrl, theme: orgResult.orgTheme }
+      : undefined
+  );
 
   const baseUrl = getDashboardBaseUrl({
     siteName: orgResult?.orgSiteName,
@@ -1355,11 +1408,7 @@ async function sendExerciseSubmissionUpdateEmail(courseId: string, exerciseId: s
         exerciseTitle: exercise.title,
         exerciseLink,
         submissionLink,
-        branding: buildEmailBranding({
-          name: orgResult?.orgName,
-          avatarUrl: orgResult?.orgAvatarUrl,
-          theme: orgResult?.orgTheme
-        })
+        branding
       },
       from: buildEmailFromName(`${orgName} (via ClassroomIO.com)`),
       idempotencyKey: `exercise-submitted:${courseId}:${exerciseId}:${submittedBy}`,

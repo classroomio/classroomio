@@ -40,8 +40,8 @@
 >
   <Page.Root
     class={asideSlotCount > 0
-      ? 'mx-auto flex w-[90%] px-4 md:max-w-4xl lg:max-w-5xl xl:max-w-6xl'
-      : 'mx-auto flex w-[90%] px-4 md:max-w-2xl lg:max-w-3xl'}
+      ? 'mx-auto flex w-full px-3 sm:w-[90%] sm:px-4 md:max-w-4xl lg:max-w-5xl xl:max-w-6xl'
+      : 'mx-auto flex w-full px-3 sm:w-[90%] sm:px-4 md:max-w-2xl lg:max-w-3xl'}
   >
     <Page.Header>
       <Page.HeaderContent>

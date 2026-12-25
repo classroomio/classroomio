@@ -40,6 +40,7 @@ export type OAuthScopeGroupKey =
   | 'certificates'
   | 'submissions'
   | 'cohorts'
+  | 'learning_paths'
   | 'audience'
   | 'team'
   | 'organization'
@@ -51,3 +52,5 @@ export type OAuthScopeSummary = {
   group: OAuthScopeGroupKey;
   access: OAuthScopeAccess;
 };
+
+export type OAuthConsentGrantedMessage = { type: 'granted'; organizationId: string };

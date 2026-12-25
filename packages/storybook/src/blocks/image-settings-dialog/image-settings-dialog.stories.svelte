@@ -30,6 +30,12 @@
   {/snippet}
 </Story>
 
+<Story name="NaturalFit">
+  {#snippet template(args)}
+    <Block.ImageSettingsDialog {...args} fit="natural" onSave={(settings) => console.log('save', settings)} />
+  {/snippet}
+</Story>
+
 <Story name="ContainFit">
   {#snippet template(args)}
     <Block.ImageSettingsDialog {...args} fit="contain" onSave={(settings) => console.log('save', settings)} />

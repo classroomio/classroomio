@@ -27,20 +27,21 @@
     "api:dev": "pnpm concurrently -n api,core,jobs -c blue,red,yellow \"pnpm --filter=@cio/api run dev\" \"pnpm --filter=@cio/core run dev\" \"pnpm --filter=@cio/jobs-worker run dev\"",
     "jobs:dev": "pnpm --filter=@cio/jobs-worker run dev",
     "docs:dev": "pnpm --filter @cio/docs dev",
-    "docs:build": "pnpm --filter @cio/docs build",
+    "docs:build": "pnpm --filter \"@cio/docs^...\" build && pnpm --filter @cio/docs build",
     "docs:validate": "pnpm --filter @cio/docs validate",
     "docs:check-stale": "pnpm --filter @cio/docs check-stale",
     "help:dev": "pnpm --filter @cio/help dev",
     "help:build": "pnpm --filter @cio/help build",
     "help:validate": "pnpm --filter @cio/help validate",
     "help:check-stale": "pnpm --filter @cio/help check-stale",
+    "docs-export:test": "node --test scripts/docs-export/rebase-markdown-links.test.mjs",
     "website:dev": "pnpm --filter=@cio/website run dev",
     "website:dev:https": "cross-env HTTPS=true pnpm run website:dev",
     "embeds:dev": "pnpm --filter=@cio/embeds --filter=@cio/ui run dev",
     "embeds:dev:https": "cross-env HTTPS=true pnpm run embeds:dev",
     "storybook:dev": "pnpm --filter=@cio/storybook --filter=@cio/ui --filter=@cio/question-types run dev",
     "storybook:dev:https": "cross-env HTTPS=true pnpm run storybook:dev",
-    "mcp:build": "pnpm --filter @cio/question-types build && pnpm --filter @cio/utils build && pnpm --filter @classroomio/mcp build",
+    "mcp:build": "pnpm --filter @cio/question-types build && pnpm --filter @cio/certificates build && pnpm --filter @cio/utils build && pnpm --filter @classroomio/mcp build",
     "plugin-sdk:build": "pnpm --filter @classroomio/plugin-sdk build",
     "plugin-sdk:publish": "pnpm --filter @classroomio/plugin-sdk publish --access public --no-git-checks",
     "db:push": "pnpm --filter @cio/db db push",
@@ -82,7 +83,13 @@
       "@better-auth/oauth-provider>zod": "4.6.1",
       "miniflare>zod": "3.22.3",
       "blume>zod": "^4.3.6",
-      "vite-plugin-mkcert>undici": "^7.24.8"
+      "vite-plugin-mkcert>undici": "^7.24.8",
+      "strnum": "2.1.2",
+      "prosemirror-model": "1.25.9",
+      "prosemirror-view": "1.41.7"
+    },
+    "patchedDependencies": {
+      "blume@1.6.3": "patches/blume@1.6.3.patch"
     }
   },
   "packageManager": "pnpm@10.19.0+sha512.c9fc7236e92adf5c8af42fd5bf1612df99c2ceb62f27047032f4720b33f8eacdde311865e91c411f2774f618d82f320808ecb51718bfa82c060c4ba7c76a32b8"

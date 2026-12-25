@@ -1,23 +1,24 @@
-import { PLAN, STUDENT_LIMITS, TEMPLATE_LIMITS } from './constants';
+import { PLAN } from './constants';
+import { getPlanEntitlements } from './entitlements';
 
 /**
  * Org-scoped resources that carry a per-plan limit and are surfaced to the
- * dashboard. Extend this tuple (plus PLAN_LIMITS) to add a new limited resource.
+ * dashboard. Extend this tuple (plus the entitlements table) to add a new limited resource.
  */
-export const PLAN_LIMIT_RESOURCES = ['students', 'templates'] as const;
+export const PLAN_LIMIT_RESOURCES = [
+  'students',
+  'teamMembers',
+  'academies',
+  'templates',
+  'courses',
+  'aiTokens',
+  'storageBytes',
+  'transcriptionMinutes'
+] as const;
 export type PlanLimitResource = (typeof PLAN_LIMIT_RESOURCES)[number];
 
-/** Per-resource, per-plan numeric caps (Infinity = unlimited). */
-export const PLAN_LIMITS: Record<PlanLimitResource, Record<string, number>> = {
-  students: STUDENT_LIMITS,
-  templates: TEMPLATE_LIMITS
-};
-
 export function getPlanLimit(resource: PlanLimitResource, planName: string | null | undefined): number {
-  const table = PLAN_LIMITS[resource];
-  if (!planName) return table[PLAN.BASIC];
-
-  return table[planName] ?? table[PLAN.BASIC];
+  return getPlanEntitlements(planName)[resource];
 }
 
 /** JSON-safe usage record carried in the account payload. `limit: null` = unlimited. */
@@ -35,8 +36,38 @@ export function isResourceLimitReached(usage: ResourceUsage | undefined): boolea
   return usage.used >= usage.limit;
 }
 
+/** Whole-number share of `limit` that `used` fills, capped at 100. No limit is 0%; a zero limit is full. */
+export function usagePercent(used: number, limit: number | null | undefined): number {
+  if (limit == null || !Number.isFinite(limit)) return 0;
+  if (limit <= 0) return 100;
+
+  return Math.min(100, Math.round((used / limit) * 100));
+}
+
 export function resourceLimitRemaining(usage: ResourceUsage | undefined): number | null {
   if (!usage || usage.limit === null) return null;
 
   return Math.max(0, usage.limit - usage.used);
+}
+
+const STORAGE_UNITS = [
+  { label: 'TB', bytes: 1024 ** 4 },
+  { label: 'GB', bytes: 1024 ** 3 },
+  { label: 'MB', bytes: 1024 ** 2 },
+  { label: 'KB', bytes: 1024 }
+] as const;
+
+/**
+ * Formats a byte count for plan limits and usage, e.g. 25 GB, 1 TB, 1.5 GB or 340 MB. Uses 1024-based units to
+ * match how the storage limits are defined.
+ */
+export function formatStorageBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+
+  const unit = STORAGE_UNITS.find((candidate) => bytes >= candidate.bytes);
+  if (!unit) return `${Math.round(bytes)} B`;
+
+  const value = Math.round((bytes / unit.bytes) * 10) / 10;
+
+  return `${value} ${unit.label}`;
 }

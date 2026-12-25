@@ -255,7 +255,8 @@ function diffOption(
 
 /**
  * Computes diff between current exercise state and incoming update data
- * Returns only the changes that need to be applied
+ * Returns only the changes that need to be applied; question and option ids that are not part of the current
+ * exercise are never deleted or updated.
  */
 export function computeExerciseDiff(
   currentQuestions: CurrentQuestion[],
@@ -273,7 +274,7 @@ export function computeExerciseDiff(
   // Process incoming questions
   for (const incoming of normalizedIncomingQuestions) {
     if (incoming.deletedAt) {
-      if (incoming.id) {
+      if (incoming.id && questionMap.has(incoming.id)) {
         deletedQuestionIds.push(incoming.id);
       }
       continue;
@@ -312,7 +313,7 @@ export function computeExerciseDiff(
 
     for (const incomingOpt of incomingOptions) {
       if (incomingOpt.deletedAt) {
-        if (incomingOpt.id) {
+        if (incomingOpt.id && currentOptionMap.has(incomingOpt.id)) {
           optionDeletes.push(incomingOpt.id);
           processedIncomingOptionIds.add(incomingOpt.id);
         }

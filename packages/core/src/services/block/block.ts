@@ -2,8 +2,9 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   BLOCK_DEFINITIONS,
   blockHasLocalizedContent,
-  getBlockAssetId,
+  listBlockMedia,
   parseBlockData,
+  stripStoredVideoThumbnails,
   type TBlockAttach,
   type TBlockCreate,
   type TBlockDuplicate,
@@ -17,6 +18,7 @@ import type { TBlock, TBlockLocale, TBlockPlacement, TLocale } from '@cio/db/typ
 import type { TBlockChangeSource, TLessonVersionIntent } from '@cio/utils/constants/lesson-version';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
+  bumpBlockVersion,
   bumpBlockVersionIfVersion,
   copyBlockLocales,
   countBlockPlacements,
@@ -51,6 +53,7 @@ import {
 } from '@cio/db/queries/block';
 import {
   createAssetUsage,
+  getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
   getAssetById,
   getAssetOrganizationIdsByAssetIds,
@@ -62,12 +65,15 @@ import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } fro
 import { recordBlockLocaleVersion } from './block-version';
 import { ensureLessonRevisionBaseline, recordLessonRevision } from './lesson-revision';
 import { enrichBlocksMedia, loadLessonBlocks, toLessonBlock, type LessonBlock } from './block-view';
+import { canonicalImageUrl, registerImageAsset } from './image-assets';
 import { positionForAnchor } from './positions';
 
 const LESSON_MEDIA_SLOTS = {
   video: 'lesson_video',
-  document: 'lesson_document'
+  document: 'lesson_document',
+  html: 'lesson_html'
 } as const satisfies Record<TBlockMediaKind, string>;
+const LESSON_IMAGE_SLOT = 'lesson_image';
 const DEFAULT_LOCALE: TLocale = 'en';
 
 export interface BlockActor {
@@ -121,7 +127,7 @@ function validatedBlockData(type: TBlockType, data: unknown): Record<string, unk
     throw new AppError(`Invalid data for a ${type} block`, ErrorCodes.BLOCK_INVALID_DATA, 400);
   }
 
-  return parsed as Record<string, unknown>;
+  return stripStoredVideoThumbnails(type, parsed as Record<string, unknown>);
 }
 
 /**
@@ -145,25 +151,25 @@ async function assertAssetsBelongToOrganization(
   organizationId: string,
   dbClient: DbOrTxClient
 ): Promise<void> {
-  if (!BLOCK_DEFINITIONS[type].media) return;
-
-  const assetId = getBlockAssetId(type, data);
-  if (assetId) {
-    const asset = await getAssetById(assetId, organizationId, dbClient);
-    if (!asset) {
-      throw new AppError('Asset not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
+  for (const item of listBlockMedia(type, data)) {
+    const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
+    if (assetId) {
+      const asset = await getAssetById(assetId, organizationId, dbClient);
+      if (!asset) {
+        throw new AppError('Asset not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
+      }
     }
-  }
 
-  const storageKey = typeof data.key === 'string' ? data.key : '';
-  if (storageKey && !(await isStorageKeyOwnedBy(storageKey, organizationId, dbClient))) {
-    throw new AppError('File not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
+    const storageKey = typeof item.data.key === 'string' ? item.data.key : '';
+    if (storageKey && !(await isStorageKeyOwnedBy(storageKey, organizationId, dbClient))) {
+      throw new AppError('File not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
+    }
   }
 }
 
 /**
- * Rewrites the lesson's media usage rows from its current video and document blocks,
- * so the media library always reflects what each lesson actually plays.
+ * Rewrites the lesson's media usage rows from the videos and documents its blocks play, including
+ * videos kept inside a block such as a tab, so the media library reflects what each lesson plays.
  */
 export async function syncLessonAssetUsages(
   lessonId: string,
@@ -173,15 +179,20 @@ export async function syncLessonAssetUsages(
 ): Promise<void> {
   await touchLessonsUpdatedAt([lessonId], dbClient);
   const rows = await listLessonBlockRows(lessonId, dbClient);
-  await deleteAssetUsagesByTargetSlots('lesson', lessonId, Object.values(LESSON_MEDIA_SLOTS), dbClient);
+  await deleteAssetUsagesByTargetSlots(
+    'lesson',
+    lessonId,
+    [...Object.values(LESSON_MEDIA_SLOTS), LESSON_IMAGE_SLOT],
+    dbClient
+  );
 
   const seen = new Set<string>();
-  for (const [position, row] of rows.entries()) {
-    const assetId = getBlockAssetId(row.block.type, row.block.data);
+  const mediaItems = rows.flatMap((row) => listBlockMedia(row.block.type, row.block.data));
+  for (const [position, item] of mediaItems.entries()) {
+    const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
     if (!assetId) continue;
 
-    const media = BLOCK_DEFINITIONS[row.block.type as TBlockType].media as TBlockMediaKind;
-    const slotType = LESSON_MEDIA_SLOTS[media];
+    const slotType = LESSON_MEDIA_SLOTS[item.media];
 
     const usageKey = `${slotType}:${assetId}`;
     if (seen.has(usageKey)) continue;
@@ -201,6 +212,46 @@ export async function syncLessonAssetUsages(
       dbClient
     );
   }
+
+  const imageUrls = new Set(
+    rows.flatMap((row) => (row.block.type === 'image' ? [String((row.block.data as { url?: unknown }).url ?? '')] : []))
+  );
+  let imagePosition = 0;
+  const linkedImageAssetIds = new Set<string>();
+  for (const url of imageUrls) {
+    const asset = url
+      ? await getActiveAssetBySourceUrl(organizationId, 'upload', canonicalImageUrl(url), dbClient)
+      : null;
+    if (!asset || linkedImageAssetIds.has(asset.id)) continue;
+
+    linkedImageAssetIds.add(asset.id);
+
+    await createAssetUsage(
+      {
+        organizationId,
+        assetId: asset.id,
+        targetType: 'lesson',
+        targetId: lessonId,
+        slotType: LESSON_IMAGE_SLOT,
+        slotKey: null,
+        position: imagePosition++,
+        createdByProfileId: actorProfileId
+      },
+      dbClient
+    );
+  }
+}
+
+async function registerImageBlockAsset(
+  type: TBlockType,
+  data: Record<string, unknown>,
+  organizationId: string,
+  actorProfileId: string | null,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  if (type !== 'image' || typeof data.url !== 'string') return;
+
+  await registerImageAsset({ organizationId, profileId: actorProfileId, url: data.url }, dbClient);
 }
 
 async function syncUsagesForBlockLessons(
@@ -293,6 +344,7 @@ export async function createLessonBlock(
     const scope = await requireLessonScope(lessonId, tx);
     await ensureLessonRevisionBaseline(lessonId, tx);
     await assertAssetsBelongToOrganization(input.type, data, scope.organizationId, tx);
+    await registerImageBlockAsset(input.type, data, scope.organizationId, actorProfileId, tx);
     await lockLessonBlockPositions(lessonId, tx);
 
     const ordered = await getPlacementPositions(lessonId, tx);
@@ -349,6 +401,7 @@ export async function createLessonBlock(
 
 /**
  * Places an existing organization block in this lesson; edits to it show up in every lesson that uses it.
+ * Bumps the block's version, so an edit read before the block was shared fails with a version conflict.
  */
 export async function attachLessonBlock(
   lessonId: string,
@@ -383,6 +436,7 @@ export async function attachLessonBlock(
       },
       tx
     );
+    const sharedBlock = (await bumpBlockVersion(block.id, tx)) ?? block;
 
     await syncLessonAssetUsages(lessonId, scope.organizationId, actorProfileId, tx);
     await recordLessonRevision({
@@ -394,7 +448,7 @@ export async function attachLessonBlock(
       dbClient: tx
     });
 
-    return { placement, block, courseId: scope.courseId };
+    return { placement, block: sharedBlock, courseId: scope.courseId };
   });
 
   await touchCourseUpdatedAt(attached.courseId);
@@ -425,6 +479,8 @@ export async function updateLessonBlock(
     for (const affectedLessonId of affectedLessonIds) {
       await ensureLessonRevisionBaseline(affectedLessonId, tx);
     }
+
+    await registerImageBlockAsset(type, data, scope.organizationId, actorProfileId, tx);
 
     const block = await updateBlockDataIfVersion(blockId, data, input.expectedVersion, tx);
     if (!block) {

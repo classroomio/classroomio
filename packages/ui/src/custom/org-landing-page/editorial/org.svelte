@@ -11,6 +11,7 @@
   import LearningPathCard from '../learning-path-card.svelte';
   import EditableLandingSection from '../editable-section.svelte';
   import LandingThemeScope from '../landing-theme-scope.svelte';
+  import LandingCardGrid from '../landing-card-grid.svelte';
   import { Button } from '../../../base/button';
   import { getCourseTypeLandingMeta, isFeaturedCourseShown } from '../landing-page-utils';
 
@@ -102,41 +103,43 @@
     </EditorialHero>
 
     {#if learningPaths && learningPaths.length > 0}
-      <section id="learning-paths" class="ui:py-10 ui:px-6 ui:md:px-8 ui:bg-[var(--landing-bg)]">
-        <div class="ui:max-w-[1240px] ui:mx-auto">
-          <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-8">
-            <div>
-              <h2
-                class="ui:text-3xl ui:md:text-[40px] ui:font-medium ui:tracking-tight ui:m-0 ui:leading-[1.1] ui:text-[var(--landing-fg)]"
-                style="letter-spacing: -0.025em;"
-              >
-                {labels?.learningPathsHeading ?? 'Learning Paths'}
-              </h2>
+      <EditableLandingSection sectionKey="learningPaths">
+        <section id="learning-paths" class="ui:py-10 ui:px-6 ui:md:px-8 ui:bg-[var(--landing-bg)]">
+          <div class="ui:max-w-[1320px] ui:mx-auto">
+            <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-8">
+              <div>
+                <h2
+                  class="ui:text-3xl ui:md:text-[40px] ui:font-medium ui:tracking-tight ui:m-0 ui:leading-[1.1] ui:text-[var(--landing-fg)]"
+                  style="letter-spacing: -0.025em;"
+                >
+                  {labels?.learningPathsHeading ?? 'Learning Paths'}
+                </h2>
+              </div>
+              {#if hasMoreLearningPaths}
+                <Button
+                  href={disableCourseLinks ? undefined : '/learning-paths'}
+                  variant="outline"
+                  class="ui:rounded-full ui:px-5 ui:font-medium ui:bg-transparent ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-bg-section)]"
+                  disabled={disableCourseLinks}
+                >
+                  {labels?.browseLearningPathsLabel ?? 'Browse all learning paths →'}
+                </Button>
+              {/if}
             </div>
-            {#if hasMoreLearningPaths}
-              <Button
-                href={disableCourseLinks ? undefined : '/learning-paths'}
-                variant="outline"
-                class="ui:rounded-full ui:px-5 ui:font-medium ui:bg-transparent ui:border-[var(--landing-border)] ui:text-[var(--landing-fg)] ui:hover:bg-[var(--landing-bg-section)]"
-                disabled={disableCourseLinks}
-              >
-                {labels?.browseLearningPathsLabel ?? 'Browse all learning paths →'}
-              </Button>
-            {/if}
-          </div>
 
-          <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-4">
-            {#each learningPaths as path (path.id)}
-              <LearningPathCard {path} {disableCourseLinks} {labels} />
-            {/each}
+            <LandingCardGrid count={learningPaths.length} gapClass="ui:gap-4">
+              {#each learningPaths as path (path.id)}
+                <LearningPathCard {path} {disableCourseLinks} {labels} />
+              {/each}
+            </LandingCardGrid>
           </div>
-        </div>
-      </section>
+        </section>
+      </EditableLandingSection>
     {/if}
 
     <EditableLandingSection sectionKey="courses">
       <section id="courses" class="ui:py-10 ui:px-6 ui:md:px-8 ui:bg-[var(--landing-bg)]">
-        <div class="ui:max-w-[1240px] ui:mx-auto">
+        <div class="ui:max-w-[1320px] ui:mx-auto">
           <div class="ui:flex ui:flex-col ui:md:flex-row ui:md:items-end ui:justify-between ui:gap-6 ui:mb-8">
             <div>
               <p class="ui:text-[13px] ui:m-0 ui:mb-2 ui:text-[var(--landing-fg-muted)]">
@@ -192,11 +195,11 @@
               </div>
             {/if}
 
-            <div class="ui:grid ui:grid-cols-1 ui:md:grid-cols-2 ui:lg:grid-cols-3 ui:gap-4">
+            <LandingCardGrid count={filteredCourses.length} gapClass="ui:gap-4">
               {#each filteredCourses as course, index (course.id)}
                 <EditorialCourseCard {course} {index} {disableCourseLinks} {labels} />
               {/each}
-            </div>
+            </LandingCardGrid>
 
             {#if hasMoreCourses}
               <div class="ui:text-center ui:mt-10">

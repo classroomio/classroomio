@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLiveSessionPhase, getReleasedRecordingUrl } from '../src/functions/live-session';
+import {
+  DEFAULT_SESSION_DURATION_MINUTES,
+  getLiveSessionEndsAt,
+  getLiveSessionPhase,
+  getLiveSessionStartsAt,
+  getReleasedRecordingUrl,
+  getSessionDurationMinutes
+} from '../src/functions/live-session';
 
 const start = '2026-10-09T10:00:00.000Z';
 const startMs = new Date(start).getTime();
@@ -50,5 +57,40 @@ describe('getReleasedRecordingUrl', () => {
 
   it('releases the recording once the session ends', () => {
     expect(getReleasedRecordingUrl(session, startMs + minutes(31))).toBe(session.recordingUrl);
+  });
+});
+
+describe('getSessionDurationMinutes', () => {
+  it('keeps a set length and falls back to the default', () => {
+    expect(getSessionDurationMinutes(45)).toBe(45);
+    expect(getSessionDurationMinutes(null)).toBe(DEFAULT_SESSION_DURATION_MINUTES);
+    expect(getSessionDurationMinutes(undefined)).toBe(DEFAULT_SESSION_DURATION_MINUTES);
+  });
+});
+
+describe('getLiveSessionStartsAt', () => {
+  it('turns a Postgres timestamp into an ISO time in UTC', () => {
+    expect(getLiveSessionStartsAt('2026-10-09 03:00:00.123456-07')).toBe('2026-10-09T10:00:00.123Z');
+    expect(getLiveSessionStartsAt('2026-10-09 10:00:00+00')).toBe(start);
+    expect(getLiveSessionStartsAt(start)).toBe(start);
+  });
+
+  it('returns null without a valid start', () => {
+    expect(getLiveSessionStartsAt(null)).toBeNull();
+    expect(getLiveSessionStartsAt('not a date')).toBeNull();
+  });
+});
+
+describe('getLiveSessionEndsAt', () => {
+  it('adds the length to the start', () => {
+    expect(getLiveSessionEndsAt(start, 90)).toBe('2026-10-09T11:30:00.000Z');
+    expect(getLiveSessionEndsAt('2026-10-09T10:00:00+02:00', null)).toBe(
+      new Date(Date.parse('2026-10-09T08:00:00.000Z') + minutes(DEFAULT_SESSION_DURATION_MINUTES)).toISOString()
+    );
+  });
+
+  it('returns null without a valid start', () => {
+    expect(getLiveSessionEndsAt(null, 30)).toBeNull();
+    expect(getLiveSessionEndsAt('not a date', 30)).toBeNull();
   });
 });

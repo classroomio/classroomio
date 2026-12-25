@@ -8,6 +8,7 @@ import { JOB_NAMES, QUEUE_NAMES, createRedisConnection } from '@cio/jobs';
 import { JobCanceledError, errorMessage } from '../utils/cancel';
 import { env } from '../config/env';
 import { log } from '../utils/logger';
+import { registerWorkerShutdown } from '../utils/shutdown';
 import { processExtractAudio, processGenerateThumbnail, processProbeMetadata } from '../processors/media';
 
 const concurrency = Number.parseInt(env.MEDIA_WORKER_CONCURRENCY ?? '2', 10) || 2;
@@ -80,12 +81,8 @@ worker.on('failed', async (job, err) => {
 worker.on('ready', () => log.info('media-worker-ready', { concurrency, queue: QUEUE_NAMES.media }));
 worker.on('error', (err) => log.error('media-worker-error', { error: errorMessage(err) }));
 
-const shutdown = async (signal: string) => {
-  log.info('media-worker-shutdown', { signal });
+registerWorkerShutdown('media', async () => {
+  log.info('media-worker-shutdown');
   await worker.close();
   await connection.quit();
-  process.exit(0);
-};
-
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
-process.on('SIGINT', () => void shutdown('SIGINT'));
+});

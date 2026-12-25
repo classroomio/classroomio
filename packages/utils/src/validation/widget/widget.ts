@@ -1,4 +1,4 @@
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import * as z from 'zod';
 
 export const WIDGET_STATUS_VALUES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
@@ -303,6 +303,7 @@ export const ZWidgetPayloadCourse = z.object({
   price: z.union([z.string(), z.number()]).nullable().optional(),
   lessonCount: z.number().int().nonnegative(),
   exerciseCount: z.number().int().nonnegative().default(0),
+  activityCount: z.number().int().nonnegative().default(0),
   rating: z.number().min(0).max(5).nullable().optional(),
   ratingCount: z.number().int().nonnegative().default(0),
   courseType: z.string().nullable().optional(),
@@ -371,6 +372,7 @@ export const ZWidgetEditorCourse = z.object({
   price: z.union([z.string(), z.number()]).nullable().optional(),
   lessonCount: z.number().int().nonnegative(),
   exerciseCount: z.number().int().nonnegative().default(0),
+  activityCount: z.number().int().nonnegative().default(0),
   courseType: z.string().nullable().optional(),
   createdAt: z.string(),
   tags: z.array(ZWidgetPayloadCourseTag).default([])
@@ -571,7 +573,7 @@ export function getDefaultWidgetConfig(): TWidgetConfig {
 }
 
 export function isPaidWidgetPlan(planName?: string | null): boolean {
-  return planName === PLAN.EARLY_ADOPTER || planName === PLAN.ENTERPRISE;
+  return hasPlanFeature(planName, PLAN_FEATURE.WIDGET_CUSTOMIZATION);
 }
 
 export function resolveWidgetPlanGatedFields(
@@ -579,6 +581,7 @@ export function resolveWidgetPlanGatedFields(
   selectedTheme?: TWidgetThemePreset
 ): TWidgetPlanGatedFields {
   const isPaidPlan = isPaidWidgetPlan(planName);
+  const canRemoveBranding = hasPlanFeature(planName, PLAN_FEATURE.REMOVE_BRANDING);
   const availableThemes: TWidgetThemePreset[] = isPaidPlan ? [...WIDGET_THEME_PRESET_VALUES] : ['classroomio'];
   const themeCandidate = selectedTheme ?? 'classroomio';
   const selectedResolvedTheme = availableThemes.includes(themeCandidate) ? themeCandidate : 'classroomio';
@@ -587,8 +590,8 @@ export function resolveWidgetPlanGatedFields(
     isPaidPlan,
     canUseCustomColors: isPaidPlan,
     canUseCustomCss: isPaidPlan,
-    canToggleBranding: isPaidPlan,
-    isBrandingForced: !isPaidPlan,
+    canToggleBranding: canRemoveBranding,
+    isBrandingForced: !canRemoveBranding,
     availableThemes,
     selectedTheme: selectedResolvedTheme
   };
@@ -605,7 +608,7 @@ export function normalizeWidgetConfig(config?: Partial<TWidgetConfig> | null, pl
     themePreset: planGatedFields.selectedTheme,
     branding: {
       ...parsedConfig.branding,
-      showPoweredBy: isPaidPlan ? parsedConfig.branding.showPoweredBy : true
+      showPoweredBy: planGatedFields.canToggleBranding ? parsedConfig.branding.showPoweredBy : true
     },
     advanced: {
       ...parsedConfig.advanced,

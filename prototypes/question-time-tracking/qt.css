@@ -1,0 +1,162 @@
+.utabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--border);
+  margin: 6px 0 18px;
+}
+.utabs a {
+  padding: 10px 2px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.utabs a.on {
+  color: var(--foreground);
+  border-bottom-color: var(--primary);
+  font-weight: 500;
+}
+.qcard {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.qhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.qnum {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.qtitle {
+  flex: 1;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.qmeta {
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.opts {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0 36px;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.opt .r {
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  border: 1px solid var(--input);
+  flex: none;
+}
+.opt.sel .r {
+  border: 4px solid var(--primary);
+}
+.opt.ok {
+  border-color: color-mix(in oklab, var(--success) 45%, var(--border));
+  background: var(--success-soft);
+}
+.bars {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0 36px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 150px 1fr 28px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.bar .tr {
+  height: 22px;
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.bar .tr i {
+  display: block;
+  height: 100%;
+  background: color-mix(in oklab, var(--primary) 70%, transparent);
+}
+.note {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--primary);
+  background: var(--muted);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.note b {
+  color: var(--foreground);
+}
+.take {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.map {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.map a.card {
+  padding: 16px;
+  display: grid;
+  gap: 4px;
+}
+.map .n {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+.map .t {
+  font-size: 14px;
+  font-weight: 500;
+}
+.map .d {
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+.hl {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+@media (max-width: 900px) {
+  .map {
+    grid-template-columns: 1fr;
+  }
+}

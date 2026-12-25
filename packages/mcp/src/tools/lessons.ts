@@ -41,7 +41,7 @@ const ORDER_DESCRIPTION =
 export const ZCreateLessonToolInput = z.object({
   courseId: z.string().min(1),
   title: z.string().min(1).max(255),
-  order: z.number().int().min(1).describe(ORDER_DESCRIPTION),
+  order: z.number().int().min(1).optional().describe(`${ORDER_DESCRIPTION} Omit it to add the lesson at the end.`),
   sectionId: z.string().uuid().optional(),
   isUnlocked: z.boolean().optional().describe(RELEASE_DESCRIPTION),
   public: z.boolean().optional(),
@@ -88,7 +88,7 @@ const updateLessonShape = ZUpdateLessonToolInput.shape as unknown as ZodRawShape
 export function registerLessonTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'create_lesson',
-    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding, plus transcription when configured.',
+    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding; transcribe it with transcribe_video.',
     createLessonShape,
     CREATE,
     async (args) => {

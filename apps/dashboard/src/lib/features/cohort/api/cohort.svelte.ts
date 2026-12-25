@@ -10,6 +10,8 @@ import type {
   GetCohortInviteLinkRequest,
   ListCohortPeopleQuery,
   ListCohortPeopleRequest,
+  ResendCohortInviteRequest,
+  RevokeCohortInviteRequest,
   ToggleCohortInviteLinkRequest
 } from '../utils/types';
 import type {
@@ -22,14 +24,22 @@ import type {
   TAssignExistingStudentsToCohort
 } from '@cio/utils/validation/cohort';
 import { currentOrg } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
+import { hasAcceptedImportRow } from '$features/course/components/people/invite-utils';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { get } from 'svelte/store';
+import { untrack } from 'svelte';
 import { isStudentExperience } from '$lib/utils/store/app';
 import { snackbar } from '$features/ui/snackbar/store';
+import type { ListScope } from '$lib/utils/functions/list-scope';
+
+export const ENROLLED_COHORTS_SCOPE_QUERY = 'enrolled';
 import { t } from '$lib/utils/functions/translations';
+import { ErrorCodes } from '@cio/utils/constants';
 
 class CohortApi extends BaseApiWithErrors {
   cohorts = $state<Cohort[]>([]);
+  cohortsScope = $state<ListScope | null>(null);
   cohort = $state<CohortDetail | null>(null);
   members = $state<CohortMember[]>([]);
   courses = $state<CohortCourse[]>([]);
@@ -37,6 +47,7 @@ class CohortApi extends BaseApiWithErrors {
   inviteLink = $state<CohortInviteLink>(null);
   isCohortShellLoading = $state(false);
   currentCohortId = $state<string | null>(null);
+  accessDeniedCohortId = $state<string | null>(null);
   /** Which cohort `inviteLink` belongs to, so stale responses can be discarded. */
   activeInviteLinkCohortId = $state<string | null>(null);
   private inviteLinkRequestSeq = 0;
@@ -51,6 +62,12 @@ class CohortApi extends BaseApiWithErrors {
     this.cohorts = this.cohorts.map((item) => (item.id === cohortId ? { ...item, courseCount } : item));
   }
 
+  /** Seeds the cohort list from a page `load`, recording which org it belongs to. */
+  setCohorts(cohorts: Cohort[], orgId: string) {
+    this.cohorts = cohorts;
+    this.cohortsScope = { orgId, query: '' };
+  }
+
   async listCohorts() {
     const org = get(currentOrg);
     if (!org.id) return;
@@ -58,7 +75,7 @@ class CohortApi extends BaseApiWithErrors {
     await this.execute<typeof classroomio.cohort.$get>({
       requestFn: () => classroomio.cohort.$get({ query: { organizationId: org.id } }),
       onSuccess: (data) => {
-        this.cohorts = data.data;
+        this.setCohorts(data.data, org.id);
       },
       logContext: 'listCohorts'
     });
@@ -66,6 +83,8 @@ class CohortApi extends BaseApiWithErrors {
 
   async getCohort(cohortId: string, force = false) {
     if (!force && this.loadedCohortId === cohortId) return;
+    // untrack: the layout $effect would otherwise re-run on the 403 and loop.
+    if (untrack(() => this.accessDeniedCohortId) === cohortId) this.accessDeniedCohortId = null;
 
     await this.execute<(typeof classroomio.cohort)[':cohortId']['$get']>({
       requestFn: () => classroomio.cohort[':cohortId'].$get({ param: { cohortId } }),
@@ -73,12 +92,19 @@ class CohortApi extends BaseApiWithErrors {
         this.cohort = data.data;
         this.loadedCohortId = cohortId;
       },
+      onError: (error) => {
+        if (this.currentCohortId !== cohortId) return;
+        if (error && typeof error === 'object' && 'code' in error && error.code === ErrorCodes.COHORT_FORBIDDEN) {
+          this.accessDeniedCohortId = cohortId;
+        }
+      },
       logContext: 'getCohort'
     });
   }
 
   resetCohortShell(cohortId?: string) {
     this.currentCohortId = cohortId ?? null;
+    this.accessDeniedCohortId = null;
     this.cohort = null;
     this.members = [];
     this.courses = [];
@@ -243,6 +269,26 @@ class CohortApi extends BaseApiWithErrors {
     });
   }
 
+  /** Sends a pending student a fresh link to their organization invite with this cohort on it. */
+  async resendInvite(cohortId: string, email: string) {
+    return this.execute<ResendCohortInviteRequest>({
+      requestFn: () => classroomio.cohort[':cohortId'].invite.resend.$post({ param: { cohortId }, json: { email } }),
+      onSuccess: () => snackbar.success('audience.invite.resend_snackbar_success'),
+      onError: (error) => snackbar.error(error.message || 'snackbar.something'),
+      logContext: 'resendCohortInvite'
+    });
+  }
+
+  /** Removes this cohort from a pending student's organization invite. */
+  async revokeInvite(cohortId: string, email: string) {
+    return this.execute<RevokeCohortInviteRequest>({
+      requestFn: () => classroomio.cohort[':cohortId'].invite.revoke.$post({ param: { cohortId }, json: { email } }),
+      onSuccess: () => snackbar.success('cohorts.people.invite_revoked'),
+      onError: (error) => snackbar.error(error.message || 'snackbar.something'),
+      logContext: 'revokeCohortInvite'
+    });
+  }
+
   // Courses
 
   async listCourses(cohortId: string, force = false) {
@@ -345,20 +391,25 @@ class CohortApi extends BaseApiWithErrors {
    * endpoint so a Cohort ADMIN/TUTOR can invite without org-admin rights.
    * Returns whether the call succeeded so callers can refresh their lists.
    */
-  async inviteStudentsToCohort(cohortId: string, data: TInviteStudentsToCohort): Promise<boolean> {
-    let ok = false;
-
-    await this.execute<(typeof classroomio.cohort)[':cohortId']['invite']['$post']>({
+  async inviteStudentsToCohort(cohortId: string, data: TInviteStudentsToCohort) {
+    const result = await this.execute<(typeof classroomio.cohort)[':cohortId']['invite']['$post']>({
       requestFn: () => classroomio.cohort[':cohortId'].invite.$post({ param: { cohortId }, json: data }),
-      onSuccess: async () => {
+      onSuccess: async (response) => {
         await this.listMembers(cohortId, true);
-        snackbar.success(t.get('cohorts.invite_sent') || 'Invites sent');
-        ok = true;
+
+        if (hasAcceptedImportRow(response.data.rows)) {
+          snackbar.success(t.get('cohorts.invite_sent') || 'Invites sent');
+        }
+      },
+      onError: (error) => {
+        if (showLimitReachedPromptForError(error)) return;
+
+        snackbar.error(error.message || 'snackbar.something');
       },
       logContext: 'inviteStudentsToCohort'
     });
 
-    return ok;
+    return result?.data ?? null;
   }
 
   /**
@@ -466,10 +517,13 @@ class CohortApi extends BaseApiWithErrors {
   // LMS — enrolled cohorts
 
   async listEnrolledCohorts() {
+    const orgId = get(currentOrg).id;
+
     await this.execute<typeof classroomio.cohort.enrolled.$get>({
       requestFn: () => classroomio.cohort.enrolled.$get({}),
       onSuccess: (data) => {
         this.cohorts = data.data;
+        this.cohortsScope = { orgId, query: ENROLLED_COHORTS_SCOPE_QUERY };
       },
       logContext: 'listEnrolledCohorts'
     });

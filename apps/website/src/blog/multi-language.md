@@ -4,7 +4,7 @@ description: 'We now support 8 languages in both our admin dashboard and student
 imageUrl: 'https://assets.cdn.clsrio.com/blog/multi-language-support.png'
 date: '2024-10-08'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Launch Week', 'LMS', 'Internationalisation']
 published: true

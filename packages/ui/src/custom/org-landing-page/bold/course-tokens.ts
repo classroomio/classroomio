@@ -38,5 +38,7 @@ export const courseTokens: CourseLandingTokens = tokenize({
   pricingCurrency: 'ui:text-base ui:text-[var(--landing-bg)]/70 ui:ml-1',
   pricingDiscount: 'ui:text-base ui:text-[var(--landing-bg)]/60 ui:line-through',
   pricingEyebrow: 'ui:text-xs ui:text-[var(--landing-bg)]/70 ui:[letter-spacing:var(--landing-eyebrow-tracking)]',
-  pricingFeature: 'ui:flex ui:items-center ui:gap-2 ui:text-sm ui:text-[var(--landing-bg)]/90'
+  pricingFeature: 'ui:flex ui:items-center ui:gap-2 ui:text-sm ui:text-[var(--landing-bg)]/90',
+  heroHeading: 'ui:text-5xl ui:lg:text-7xl ui:font-black ui:leading-[1.1] ui:tracking-tighter',
+  heroSubheading: 'ui:text-xl ui:leading-relaxed'
 });

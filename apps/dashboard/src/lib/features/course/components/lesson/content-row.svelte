@@ -7,6 +7,7 @@
   import CourseContentIcon from '$features/course/components/course-content-icon.svelte';
   import type { CourseContentItem } from '$features/course/utils/types';
   import { ContentType } from '@cio/utils/constants/content';
+  import { t } from '$lib/utils/functions/translations';
   import { cn } from '@cio/ui/tools';
   import { getSessionIndicatorPhase, liveSessionClock } from '$features/course/utils/live-session-phase';
   import LiveSessionIndicator from './live-session-indicator.svelte';
@@ -63,6 +64,12 @@
   const sessionPhase = $derived(
     item.type === ContentType.Lesson ? getSessionIndicatorPhase(item, $liveSessionClock) : null
   );
+  const displayTitle = $derived(
+    title?.trim() ||
+      (item.type === ContentType.Activity
+        ? $t('course.navItem.lessons.add_content_options.activity_scorm_default_title')
+        : '')
+  );
 </script>
 
 {#if isEditing}
@@ -76,7 +83,7 @@
     {autoFocus}
   />
 {:else}
-  <div class={cn('w-4/5', containerClass)}>
+  <div class={cn('min-w-0 flex-1', containerClass)}>
     <div class={cn('flex items-center gap-2', rowClass)}>
       {#if showIcon}
         <CourseContentIcon type={item.type} size={iconSize} />
@@ -95,7 +102,7 @@
         )}
         data-sveltekit-preload-data={preloadOff && !linkDisabled ? 'off' : undefined}
       >
-        <span class={cn('truncate', !linkDisabled && 'group-hover/title:underline', titleClass)}>{title}</span>
+        <span class={cn('truncate', !linkDisabled && 'group-hover/title:underline', titleClass)}>{displayTitle}</span>
         {#if required}
           <RequirementMarker />
         {/if}

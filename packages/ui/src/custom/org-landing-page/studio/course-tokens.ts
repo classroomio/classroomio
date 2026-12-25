@@ -22,5 +22,7 @@ export const courseTokens: CourseLandingTokens = tokenize({
     ' ui:border ui:border-[var(--landing-border)] ui:[border-radius:var(--landing-radius-card)]',
   instructorAvatar: 'ui:size-16 ui:object-cover ui:[border-radius:var(--landing-radius-card)]',
   reviewCard: 'ui:p-5 ui:border ui:border-[var(--landing-border)]' + ' ui:[border-radius:var(--landing-radius-card)]',
-  pricingShell: 'ui:p-6 ui:border ui:border-[var(--landing-border)]' + ' ui:[border-radius:var(--landing-radius-card)]'
+  pricingShell: 'ui:p-6 ui:border ui:border-[var(--landing-border)]' + ' ui:[border-radius:var(--landing-radius-card)]',
+  heroHeading: 'ui:text-4xl ui:md:text-5xl ui:lg:text-[64px] ui:font-semibold ui:tracking-tight ui:leading-[1.02]',
+  heroSubheading: 'ui:text-base ui:md:text-lg ui:leading-relaxed'
 });

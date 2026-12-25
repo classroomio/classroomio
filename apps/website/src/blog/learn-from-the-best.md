@@ -1,10 +1,10 @@
 ---
 title: 'Learn from the Best and Bypass the Gatekeepers'
-description: 'In today’s digital age, many industries have embraced online solutions, yet education in Africa remains largely tied to physical locations, limiting access to quality learning. Every student should have access to the best teachers in Africa.'
+description: 'Education in Africa is still tied to physical locations. Every student should have access to the best teachers in Africa.'
 imageUrl: 'https://assets.cdn.clsrio.com/blog/learn-from-the-best.png'
 date: '2024-11-13'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Marketplace', 'Future of Education']
 published: true

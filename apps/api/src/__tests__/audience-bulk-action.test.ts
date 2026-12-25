@@ -1,12 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@cio/db/queries/limits', async () => {
+  const organization = await import('@cio/db/queries/organization');
+
+  return {
+    lockAccountRoot: async (orgId: string, client: unknown) => {
+      await organization.lockOrganizationForStudentCapacity(orgId, client as never);
+
+      return orgId;
+    },
+    listAccountOrgIdsFor: async (orgId: string) => [orgId],
+    listActiveLimitGrants: async () => ({ addons: [], overrides: [] }),
+    countAccountStudents: async (orgIds: string[], client: unknown) =>
+      organization.countActiveStudents(orgIds[0], client as never),
+    countNewAccountStudents: async (orgIds: string[], candidates: unknown[], client: unknown) => ({
+      currentCount: await organization.countActiveStudents(orgIds[0], client as never),
+      newStudents: candidates.length
+    })
+  };
+});
+
 vi.mock('@cio/db/queries/organization', () => ({
   getBulkAudienceMembersByIds: vi.fn(),
   getAudienceMatchSample: vi.fn(),
   countAudienceMatchesNotArchived: vi.fn(),
   bulkUpdateOrganizationMemberStatus: vi.fn(),
   bulkDeleteOrganizationAudienceMembers: vi.fn(),
+  deleteCohortMembershipsForOrgProfiles: vi.fn(),
   deleteGroupMembershipsForOrgProfiles: vi.fn(),
+  deleteProgramMembershipsForOrgProfiles: vi.fn(),
+  softRemoveLearningPathMembershipsForOrgProfiles: vi.fn(),
   recordOrganizationMemberAudit: vi.fn(),
   resolveAudienceMemberIds: vi.fn(),
   revokeActiveOrganizationInvitesByEmails: vi.fn(),
@@ -17,6 +40,7 @@ vi.mock('@cio/db/queries/organization', () => ({
 
 vi.mock('@cio/jobs', () => ({
   QUEUE_NAMES: { audience: 'audience' },
+  JOB_NAMES: { audience: { bulkAction: 'bulk-action', pathBulkEnroll: 'path-bulk-enroll' } },
   enqueueAudienceBulkAction: vi.fn(async () => 'job-1'),
   getQueue: vi.fn(),
   getQueueJobEnvelope: vi.fn()
@@ -38,6 +62,7 @@ import {
   bulkUpdateOrganizationMemberStatus,
   countActiveStudents,
   countAudienceMatchesNotArchived,
+  deleteCohortMembershipsForOrgProfiles,
   deleteGroupMembershipsForOrgProfiles,
   getAudienceMatchSample,
   getBulkAudienceMembersByIds,
@@ -160,6 +185,7 @@ describe('applyBulkAudienceAction — delete gate', () => {
 
     expect(result).toMatchObject({ mode: 'completed', succeeded: 2 });
     expect(deleteGroupMembershipsForOrgProfiles).toHaveBeenCalledWith(ORG, ['profile-1', 'profile-2'], {});
+    expect(deleteCohortMembershipsForOrgProfiles).toHaveBeenCalledWith(ORG, ['profile-1', 'profile-2'], {});
     expect(revokeActiveOrganizationInvitesByEmails).toHaveBeenCalled();
     // Audit rows are written before the delete, while the identities still exist.
     expect(recordOrganizationMemberAudit).toHaveBeenCalled();
@@ -324,7 +350,15 @@ describe('applyBulkAudienceAction — plan seats', () => {
 
     await applyBulkAudienceAction(ORG, { target: { mode: 'ids', memberIds: [1, 2, 3] }, action: 'unarchive' }, ACTOR);
 
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 2, {}, DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [
+        { profileId: 'profile-1', email: 'l1@test.dev' },
+        { profileId: 'profile-3', email: 'l3@test.dev' }
+      ],
+      {},
+      DEFER
+    );
   });
 
   it('changes nobody when bringing archived members back would go over the limit', async () => {
@@ -404,7 +438,12 @@ describe('applyBulkAudienceAction — plan seats', () => {
         ACTOR
       )
     ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED });
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 5_000, expect.anything(), DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      many.map((memberId) => ({ memberId })),
+      expect.anything(),
+      DEFER
+    );
     expect(enqueueAudienceBulkAction).not.toHaveBeenCalled();
     expect(getBulkAudienceMembersByIds).not.toHaveBeenCalled();
   });
@@ -428,7 +467,12 @@ describe('applyBulkAudienceAction — plan seats', () => {
     await expect(undoBulkAudienceAction(ORG, token, ACTOR)).rejects.toMatchObject({
       code: ErrorCodes.UPGRADE_REQUIRED
     });
-    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(ORG, 1, {}, DEFER);
+    expect(assertStudentCapacityOrThrow).toHaveBeenCalledWith(
+      ORG,
+      [{ profileId: 'profile-1', email: 'l1@test.dev' }],
+      {},
+      DEFER
+    );
     expect(bulkUpdateOrganizationMemberStatus).not.toHaveBeenCalled();
 
     vi.mocked(bulkUpdateOrganizationMemberStatus).mockResolvedValue([1]);
@@ -635,7 +679,9 @@ describe('getBulkAudienceActionStatus', () => {
   }
 
   it('returns the envelope for a job enqueued by this organization', async () => {
-    vi.mocked(getQueue).mockReturnValue(queueHolding({ id: 'job-1', data: { organizationId: ORG } }));
+    vi.mocked(getQueue).mockReturnValue(
+      queueHolding({ id: 'job-1', name: 'bulk-action', data: { organizationId: ORG } })
+    );
     vi.mocked(getQueueJobEnvelope).mockResolvedValue({
       job: { id: 'job-1', status: 'running' },
       events: [],
@@ -660,5 +706,14 @@ describe('getBulkAudienceActionStatus', () => {
     vi.mocked(getQueue).mockReturnValue(queueHolding(undefined));
 
     await expect(getBulkAudienceActionStatus(ORG, 'job-1')).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('404s for a job of another type in the same queue', async () => {
+    vi.mocked(getQueue).mockReturnValue(
+      queueHolding({ id: 'job-1', name: 'path-bulk-enroll', data: { organizationId: ORG } })
+    );
+
+    await expect(getBulkAudienceActionStatus(ORG, 'job-1')).rejects.toMatchObject({ statusCode: 404 });
+    expect(getQueueJobEnvelope).not.toHaveBeenCalled();
   });
 });

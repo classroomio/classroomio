@@ -24,8 +24,7 @@
     changeLabel?: string;
     onChange?: () => void;
     onRemove?: () => void;
-    onThumbnailSaved?: (thumbnailUrl: string) => void;
-    onMetadataUpdated?: (metadata: Record<string, unknown>) => void;
+    onMetadataUpdated?: (metadata: Record<string, unknown>, sourceAssetId: string) => void;
   }
 
   let {
@@ -36,7 +35,6 @@
     changeLabel,
     onChange,
     onRemove,
-    onThumbnailSaved = (url) => lessonApi.updateLessonVideoThumbnail(index, url),
     onMetadataUpdated = (metadata) => lessonApi.updateLessonVideoMetadata(index, metadata)
   }: Props = $props();
 
@@ -115,7 +113,6 @@
       <VideoCardDropdown
         {video}
         {onRemove}
-        {onThumbnailSaved}
         onHlsMetadataUpdated={onMetadataUpdated}
         onTranscribingChange={(value) => (isTranscribingForVideo = value)}
         menuPlacement="inline"

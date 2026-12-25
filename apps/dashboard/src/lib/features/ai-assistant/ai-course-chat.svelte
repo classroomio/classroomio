@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Sentry from '@sentry/sveltekit';
   import { onMount, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import ChatHeader from '$features/ai-assistant/chat-header.svelte';
@@ -46,7 +47,7 @@
   import { refreshExercisePageData } from '$features/course/utils/exercise-page-utils';
   import { getRequestBaseUrl, apiClient } from '$lib/utils/services/api';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUsePremiumAiModels } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { aiAssistantApi } from '$features/ai-assistant/api/ai-assistant.svelte';
   import { profile } from '$lib/utils/store/user';
@@ -106,9 +107,9 @@
   /** Statuses where the worker stops driving the run, so course data is worth refetching. */
   const RUN_SETTLED_STATUSES = new Set(['completed', 'failed', 'canceled', 'paused']);
 
-  // Read course id from the route. The chat panel is only mounted inside the
-  // course content layout, so `page.params.id` is always the active course.
-  const courseId = $derived(page.params?.id as string);
+  // Read course id from the route. Plain course pages carry it as `id`;
+  // path-mirror pages nest it under `courseId` next to the path `publicId`.
+  const courseId = $derived((page.params?.courseId ?? page.params?.id) as string);
 
   // Extract current lessonId/exerciseId from route params
   const currentLessonId = $derived(page.params?.lessonId as string | undefined);
@@ -135,7 +136,7 @@
   }
 
   function handleSelectModel(id: AgentModelId) {
-    if ($isFreePlan && paidModelIds.includes(id)) {
+    if (!$canUsePremiumAiModels && paidModelIds.includes(id)) {
       openUpgradeModal();
       return;
     }
@@ -156,7 +157,7 @@
   const tokenUsage = $derived(aiAssistantApi.status?.usage ?? null);
 
   $effect(() => {
-    if (!$isFreePlan || !paidModelIds.includes(selectedModel)) {
+    if ($canUsePremiumAiModels || !paidModelIds.includes(selectedModel)) {
       return;
     }
 
@@ -364,7 +365,10 @@
       (item) => item.targetType === 'exercise' && item.targetId === currentExerciseId
     );
     if (courseId && currentExerciseId && currentExerciseChanged) {
-      void refreshExercisePageData(courseId, currentExerciseId);
+      refreshExercisePageData(courseId, currentExerciseId).catch((error) => {
+        console.error('refreshExercisePageData error:', error);
+        Sentry.captureException(error);
+      });
     }
 
     if (courseId) {
@@ -1293,7 +1297,7 @@
       pendingInitialTemplateId = templateFromHome ?? null;
 
       if (model && isAgentModelId(model)) {
-        if ($isFreePlan && paidModelIds.includes(model)) {
+        if (!$canUsePremiumAiModels && paidModelIds.includes(model)) {
           isPreparingPrompt = false;
           openUpgradeModal();
           return;
@@ -1402,7 +1406,7 @@
       {selectedModel}
       {isStudent}
       {tutorBlocked}
-      lockedModelIds={$isFreePlan ? paidModelIds : []}
+      lockedModelIds={!$canUsePremiumAiModels ? paidModelIds : []}
       error={chat.error}
       onSend={handleSend}
       onStop={handleStop}

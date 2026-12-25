@@ -5,7 +5,7 @@ import { getSiteCatalog } from '$lib/server/site-pages';
 export const prerender = false;
 
 export async function GET({ platform }) {
-  const entries = await getChangelog(platform?.env?.USERJOT_API_KEY, platform?.env?.CACHE);
+  const entries = await getChangelog(platform?.env?.CACHE);
   const { pages, lastModifiedByPath } = getSiteCatalog(entries[0]?.publishedAt.slice(0, 10) ?? null);
 
   return new Response(buildSitemapXml(pages, lastModifiedByPath), {

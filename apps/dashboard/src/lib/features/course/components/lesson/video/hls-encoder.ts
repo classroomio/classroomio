@@ -261,7 +261,8 @@ export async function encodeAndUploadHls(opts: EncodeAndUploadOptions): Promise<
     });
     const initBody = await init.json();
     if (!('success' in initBody) || !initBody.success) {
-      throw new HlsEncoderError('encode_failed', 'Failed to init HLS asset');
+      const serverMessage = 'error' in initBody && typeof initBody.error === 'string' ? initBody.error : null;
+      throw new HlsEncoderError('encode_failed', serverMessage ?? 'Failed to init HLS asset');
     }
     const { assetId } = initBody.data;
     reservedAssetId = assetId;
@@ -880,9 +881,14 @@ async function extractAndUploadThumbnails(input: {
       const body = await response.json();
       if ('success' in body && body.success && body.url) {
         candidates.push({ url: body.url, score });
+      } else {
+        Sentry.captureMessage('HLS thumbnail upload was rejected', {
+          level: 'warning',
+          extra: { fileName, status: response.status }
+        });
       }
     } catch (error) {
-      console.warn('Thumbnail upload failed', error);
+      Sentry.captureException(error, { tags: { stage: 'thumbnail' }, extra: { fileName } });
     }
     index += 1;
   }

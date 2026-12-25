@@ -46,6 +46,7 @@ import {
   assertOrgTeamMember,
   assertProfileBelongsToOrganization
 } from '@api/services/v1/shared';
+import { assertActivityKindAllowed } from '@api/services/activity/plan';
 import { assertCertificateChangeAllowed } from '@api/services/course/certificate-plan';
 import { updateCourseWithTags } from '@api/services/course/update-course';
 
@@ -61,10 +62,11 @@ const toTagPreview = ({ id, name, slug, color }: TTag) => ({ id, name, slug, col
 export async function getCourseService(orgId: string, actorId: string | null, params: TPublicApiCourseParam) {
   await assertCourseTeamAccess(orgId, actorId, params.courseId);
 
-  const [course, tags] = await Promise.all([
+  const [courseWithPathLock, tags] = await Promise.all([
     getCourse(params.courseId),
     getCourseTagsForOrganization(orgId, params.courseId)
   ]);
+  const { pathLock: _pathLock, ...course } = courseWithPathLock;
   const outline = buildCourseOutline(course.content);
 
   return { ...course, tags: tags.map(toTagPreview), content: { ...course.content, outline } };
@@ -117,7 +119,8 @@ export async function listCourseStudentsService(
   return listPaginatedCourseMembers(params.courseId, {
     page: query.page,
     limit: query.limit,
-    roleId: ROLE.STUDENT
+    roleId: ROLE.STUDENT,
+    membership: 'joined'
   });
 }
 
@@ -138,6 +141,10 @@ export async function createPublicApiCourseService(
   }
 
   await assertOrgTeamMember(orgId, actorId);
+
+  if (payload.format === 'single_activity') {
+    await assertActivityKindAllowed(orgId, 'scorm');
+  }
 
   const { bannerImageUrl, generateBannerImage, bannerImageQuery, ...courseFields } = payload;
   const banner = await resolveCourseBanner(courseFields.title, {

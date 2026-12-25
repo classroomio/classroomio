@@ -17,6 +17,8 @@ export type BlogPost = {
   date: string;
   categories: Categories[];
   published: boolean;
+  source?: 'blog' | 'changelog';
+  externalUrl?: string;
 };
 
 export type OssFriend = {

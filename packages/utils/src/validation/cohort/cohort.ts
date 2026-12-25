@@ -36,8 +36,8 @@ export const ZAddCohortMembers = z.object({
       })
     )
     .min(1)
-    .refine((members) => members.every((member) => member.profileId || member.email), {
-      message: 'Each member must include a profileId or email'
+    .refine((members) => members.every((member) => Boolean(member.profileId) || Boolean(member.email)), {
+      message: 'Each member must provide a profileId or email'
     })
 });
 export type TAddCohortMembers = z.infer<typeof ZAddCohortMembers>;
@@ -95,6 +95,11 @@ export const ZInviteStudentsToCohort = z.object({
   sendEmail: z.boolean().default(true)
 });
 export type TInviteStudentsToCohort = z.infer<typeof ZInviteStudentsToCohort>;
+
+export const ZCohortInviteByEmail = z.object({
+  email: z.email()
+});
+export type TCohortInviteByEmail = z.infer<typeof ZCohortInviteByEmail>;
 
 export const ZAssignExistingStudentsToCohort = z.object({
   profileIds: z.array(z.string().uuid()).min(1).max(500),

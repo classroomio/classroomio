@@ -7,7 +7,10 @@ import type { OrgAudienceMember, OrgAudiencePagination, OrgAudienceQuery } from 
 import type {
   TCourseReorder,
   TGetAudienceQuery,
+  TGetEarnedCertificates,
+  TGetEnrolled,
   TGetOrganizationCoursesQuery,
+  TGetRecommendedLearningPaths,
   TOrganizationCourseSort,
   TStudentHomeDestination
 } from '@cio/utils/validation/organization';
@@ -16,13 +19,16 @@ import type { TNewOrganizationPlan, TOrganization, TOrganizationPlan } from '@db
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   activateOrganizationPlan,
+  deactivateSupersededOrganizationPlans,
   cancelOrganizationPlan,
   checkSiteNameExists,
+  countOrgAudience,
   countOrganizationAdmins,
   createOrganizationPlan,
   deleteOrganizationAudienceMember,
   deleteOrganizationById,
   deleteOrganizationMember,
+  getActiveOrganizationMemberIdByOrgAndProfile,
   getActiveOrganizationPlan,
   getFirstOrganizationWithPlans,
   getLatestOrgInvitesByEmails,
@@ -59,24 +65,53 @@ import {
 import { countCohortsByOrgForProfile } from '@cio/db/queries/cohort';
 import { countAssetsByOrg } from '@cio/db/queries/assets';
 import { countTagsByOrg, getCourseIdsByTagSlugs, getCourseTagsByCourseIdsForOrganization } from '@cio/db/queries/tag';
+import {
+  countLearningPathsByOrg,
+  countPublicLearningPaths,
+  listPublicLearningPaths
+} from '@cio/db/queries/learning-path';
+import { getEnrolled } from '@cio/db/queries/enrolled';
+import { getEarnedCertificates } from '@cio/db/queries/certificates';
 import { getAccountPrimary } from '@cio/db/queries/account';
 import { getLastLogin, getProfileCourseProgress, getUserExercisesStats } from '@cio/db/queries/student-progress';
 
 import type { OrganizationWithPlans } from '@cio/db/queries/organization/types';
-import { canUseBasicAuthSettings, PLAN } from '@cio/utils/plans';
+import { canUseBasicAuthSettings, hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { isFreeLandingPageTheme, ROLE } from '@cio/utils/constants';
 import { createOrganizationWithOwner } from '@api/services/onboarding';
 import { deriveAudienceMemberStatus } from '@api/utils/audience-member-status';
 import { getProfileById, getProfileByEmail, revokeUserOAuthGrantsInOrganization } from '@cio/db/queries/auth';
+import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { inviteTeamMembers as inviteTeamMembersSecure, recordOrganizationInviteAudits } from './organization/invite';
 import { assertStudentHomeDestination } from './organization/student-home';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
+import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { resolvePublicHeroVideo } from '@api/services/assets/hero-video';
+import { ZHeroVideo, type TPublicHeroVideo } from '@cio/utils/validation/media';
+import { getLandingHeroVideo } from '@cio/utils/validation/organization';
 
 export { updateTeamMemberRole } from './organization/team-role';
 
 const PUBLIC_ORG_LANDING_PAGE_COURSE_LIMIT = 4;
 const ORG_COURSES_PAGE_SIZE = 6;
+
+const PUBLIC_ORG_LANDING_PAGE_LEARNING_PATH_LIMIT = 4;
+const ORG_LEARNING_PATHS_PAGE_SIZE = 6;
+
+/**
+ * Resolves an org id from its public siteName.
+ */
+async function resolveOrgIdBySiteNameOrThrow(siteName: string): Promise<string> {
+  const orgResult = await getOrgIdBySiteName(siteName);
+  const org = orgResult[0];
+
+  if (!org) {
+    throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+  }
+
+  return org.id;
+}
 
 /**
  * Creates a new organization with the current user as owner
@@ -269,6 +304,7 @@ export async function removeAudienceMember(orgId: string, memberId: number, remo
       throw new AppError('Audience member not found', ErrorCodes.ORG_AUDIENCE_REMOVE_FAILED, 404);
     }
 
+    void invalidateOrgStats(orgId).catch(() => {});
     await emitOrganizationMemberWebhookEvent('organization.member.removed', orgId, deleted, removedByProfileId ?? null);
 
     if (deleted.email && removedByProfileId) {
@@ -316,12 +352,7 @@ export async function getPublicCourses(
   pagination?: { page?: number; limit?: number }
 ) {
   try {
-    const orgResult = await getOrgIdBySiteName(siteName);
-    const org = orgResult[0];
-
-    if (!org) {
-      throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
-    }
+    const orgId = await resolveOrgIdBySiteNameOrThrow(siteName);
 
     const isPaginated = pagination !== undefined;
     const limit = isPaginated ? (pagination.limit ?? ORG_COURSES_PAGE_SIZE) : PUBLIC_ORG_LANDING_PAGE_COURSE_LIMIT;
@@ -330,7 +361,7 @@ export async function getPublicCourses(
 
     let filteredCourseIds: string[] | undefined = undefined;
     if (tagSlugs && tagSlugs.length > 0) {
-      filteredCourseIds = await getCourseIdsByTagSlugs(org.id, tagSlugs);
+      filteredCourseIds = await getCourseIdsByTagSlugs(orgId, tagSlugs);
       if (filteredCourseIds.length === 0) {
         return {
           courses: [],
@@ -360,7 +391,7 @@ export async function getPublicCourses(
       offset
     );
     const tagsByCourseId = await getCourseTagsByCourseIdsForOrganization(
-      org.id,
+      orgId,
       courses.map((course) => course.id)
     );
 
@@ -379,6 +410,94 @@ export async function getPublicCourses(
     if (error instanceof AppError) throw error;
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch public courses',
+      ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
+ * Gets one page of the organization's published learning paths that the
+ * user has not joined, newest first (used in lms Explore and Home). Paths the
+ * user finished are left out too; a path they were removed from comes back.
+ * @param orgId - The organization ID
+ * @param userId - The learner's profile ID
+ * @param query - Page, limit and name or description search
+ * @returns The page of paths, its pagination and `catalogTotal`, every published
+ * path including the joined ones, so Explore can tell "nothing published" from
+ * "joined them all"
+ */
+export async function getRecommendedLearningPaths(orgId: string, userId: string, query: TGetRecommendedLearningPaths) {
+  try {
+    const [page, catalogTotal] = await Promise.all([
+      listPublicLearningPaths(orgId, { ...query, excludeMemberProfileId: userId }),
+      countPublicLearningPaths(orgId)
+    ]);
+
+    return { ...page, catalogTotal };
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch recommended learning paths',
+      ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
+ * Gets public learning paths for an organization (landing page)
+ * @param siteName - The organization siteName
+ * @param search - Optional text search on name/description
+ * @param pagination - Optional page/limit; omitted means the landing-page slice
+ * @returns Published learning paths with course counts
+ */
+/**
+ * The org landing page's hero video, ready for an anonymous visitor to play.
+ * @returns null when the landing page has no playable hero video.
+ * @throws AppError 404 when no organization has this site name.
+ */
+export async function getPublicLandingHeroVideo(siteName: string): Promise<TPublicHeroVideo | null> {
+  const organization = await getOrganizationBySiteName(siteName);
+  if (!organization) {
+    throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+  }
+
+  const parsed = ZHeroVideo.safeParse(getLandingHeroVideo(organization.landingpage));
+  if (!parsed.success) return null;
+
+  return resolvePublicHeroVideo(parsed.data, organization.id);
+}
+
+export async function getPublicLearningPaths(
+  siteName: string,
+  search?: string,
+  pagination?: { page?: number; limit?: number }
+) {
+  try {
+    const orgId = await resolveOrgIdBySiteNameOrThrow(siteName);
+
+    const isPaginated = pagination !== undefined;
+    const limit = isPaginated
+      ? (pagination.limit ?? ORG_LEARNING_PATHS_PAGE_SIZE)
+      : PUBLIC_ORG_LANDING_PAGE_LEARNING_PATH_LIMIT;
+    const page = isPaginated ? (pagination.page ?? 1) : 1;
+
+    const result = await listPublicLearningPaths(orgId, { page, limit, search });
+    const offset = (result.pagination.page - 1) * result.pagination.limit;
+
+    return {
+      learningPaths: result.data,
+      hasMoreLearningPaths: offset + result.data.length < result.pagination.total,
+      total: result.pagination.total,
+      page: result.pagination.page,
+      limit: result.pagination.limit,
+      totalPages: result.pagination.totalPages
+    };
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch public learning paths',
       ErrorCodes.COURSES_FETCH_FAILED,
       500
     );
@@ -426,14 +545,16 @@ export async function getOrganizationCourses(
       throw new AppError('Invalid permissions', ErrorCodes.UNAUTHORIZED, 403);
     }
 
-    const { page, limit, search, slug, title, type, status, sort, order } = query;
+    const { page, limit, search, slug, title, type, format, status, pricing, sort, order } = query;
     const listQuery = {
       page,
       limit,
       search,
       tags: query.tags,
       type,
+      format,
       status,
+      pricing,
       sort,
       order
     };
@@ -470,7 +591,9 @@ export async function getOrganizationCourses(
           slug,
           title,
           type,
+          format,
           publishedStatus: status,
+          pricing,
           sortKey: sort,
           order
         });
@@ -504,7 +627,9 @@ export async function getOrganizationCourses(
           slug,
           title,
           type,
+          format,
           publishedStatus: status,
+          pricing,
           sortKey: sort,
           order
         });
@@ -543,14 +668,16 @@ export async function getOrganizationCourses(
 export async function getOrganizationNavCounts(orgId: string, userId: string, userRole: number) {
   try {
     const courseProfileId = userRole === ROLE.ADMIN ? undefined : userId;
-    const [courses, cohorts, media, tags] = await Promise.all([
+    const [courses, cohorts, media, tags, audience, learningPaths] = await Promise.all([
       countOrgCourses({ orgId, profileId: courseProfileId }),
       countCohortsByOrgForProfile(orgId, userId),
       countAssetsByOrg(orgId),
-      countTagsByOrg(orgId)
+      countTagsByOrg(orgId),
+      countOrgAudience(orgId),
+      countLearningPathsByOrg(orgId, { tutorProfileId: courseProfileId })
     ]);
 
-    return { courses, cohorts, media, tags };
+    return { courses, cohorts, media, tags, audience, learningPaths };
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -566,16 +693,78 @@ export async function getOrganizationNavCounts(orgId: string, userId: string, us
  *
  * @param orgId - The organization ID
  * @param userId - User ID for filtering
+ * @param options.nonPathOnly - Only courses with a live non-path grant that are not enroll-only in a learning path
  * @returns Array of enrolled courses
  */
-export async function getUserEnrolledCourses(orgId: string, userId: string) {
+export async function getUserEnrolledCourses(orgId: string, userId: string, options?: { nonPathOnly?: boolean }) {
   try {
-    return getEnrolledCourses({ orgId, profileId: userId });
+    return await getEnrolledCourses({ orgId, profileId: userId, nonPathOnly: options?.nonPathOnly });
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch enrolled courses',
       ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
+ * Gets one page of the user's unfinished courses and learning paths in an
+ * organization, most recently active first unless the query sorts otherwise.
+ * Courses inside a path the user is in are summed into that path's row
+ * instead of listed on their own.
+ *
+ * @param orgId - The organization ID
+ * @param userId - Student's profile ID
+ * @param query - Page, limit, status, kind, title search, sort and order
+ * @returns Page of `{ kind, data }` rows, the filtered total and counts
+ */
+export async function getUserEnrolled(orgId: string, userId: string, query: TGetEnrolled) {
+  try {
+    return await getEnrolled({ orgId, profileId: userId, ...query });
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch enrolled',
+      ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
+ * Gets one page of every completed course and learning path in an
+ * organization, most recently completed first. The list is intentionally
+ * wider than the endpoint name: it returns all completed work, not only
+ * issued certificates, using the completion that certificate issuance
+ * records. A lapsed compliance certificate stays listed with `isExpired`.
+ * Each `{ kind, data }` row carries `certificateAvailable`, saying whether
+ * the download guards would allow it right now. Throws 403 once the
+ * caller's org membership is deactivated: the session's cached org roles
+ * can still admit them for up to an hour, and `orgMemberMiddleware` refuses
+ * them the same way after that.
+ *
+ * @param orgId - The organization ID
+ * @param userId - Student's profile ID
+ * @param query - Page, limit and title search
+ * @returns Page of `{ kind, data }` rows and the filtered total
+ */
+export async function getUserEarnedCertificates(orgId: string, userId: string, query: TGetEarnedCertificates) {
+  try {
+    const [activeOrgMemberId, certificatesEnabled] = await Promise.all([
+      getActiveOrganizationMemberIdByOrgAndProfile(orgId, userId),
+      orgHasCertificatesEnabled(orgId)
+    ]);
+
+    if (!activeOrgMemberId) throw new AppError('UNAUTHORIZED', ErrorCodes.UNAUTHORIZED, 403);
+
+    return await getEarnedCertificates({ orgId, profileId: userId, certificatesEnabled, ...query });
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch certificates',
+      ErrorCodes.CERTIFICATES_FETCH_FAILED,
       500
     );
   }
@@ -598,7 +787,7 @@ export async function getRecommendedCourses(
   order?: 'asc' | 'desc'
 ) {
   try {
-    return getExploreCourses({ orgId, profileId: userId, limit, page, sortKey: sort, order });
+    return await getExploreCourses({ orgId, profileId: userId, limit, page, sortKey: sort, order });
   } catch (error) {
     if (error instanceof AppError) throw error;
     throw new AppError(
@@ -616,7 +805,7 @@ export async function getRecommendedCourses(
  */
 export async function getCoursesByOrgId(orgId: string) {
   try {
-    return getCoursesById(orgId);
+    return await getCoursesById(orgId);
   } catch (error) {
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch courses',
@@ -716,7 +905,7 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       return existingPlan;
     }
 
-    // Subscriptions always attach to the primary workspace, even if a
+    // Subscriptions always attach to the primary organization, even if a
     // secondary org id was supplied at checkout.
     const primary = await getAccountPrimary(data.orgId);
     const targetOrgId = primary?.id ?? data.orgId;
@@ -727,14 +916,23 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       payload: data.payload as Record<string, unknown> | null | undefined
     });
 
-    const plan = await createOrganizationPlan({
-      orgId: targetOrgId,
-      planName: data.planName,
-      subscriptionId: data.subscriptionId,
-      triggeredBy,
-      payload: data.payload,
-      isActive: true,
-      provider: 'polar'
+    const subscriptionId = data.subscriptionId;
+    const plan = await db.transaction(async (tx) => {
+      const createdPlan = await createOrganizationPlan(
+        {
+          orgId: targetOrgId,
+          planName: data.planName,
+          subscriptionId,
+          triggeredBy,
+          payload: data.payload,
+          isActive: true,
+          provider: 'polar'
+        },
+        tx
+      );
+      await deactivateSupersededOrganizationPlans(targetOrgId, subscriptionId, tx);
+
+      return createdPlan;
     });
     void invalidateAnalyticsPlan(targetOrgId);
     return plan;
@@ -786,17 +984,36 @@ function hasBasicAuthChange(existing: TOrganization, data: Partial<TOrganization
 
   const current = (existing.settings ?? {}) as OrgAuthSettings;
 
-  const inviteOnlyChanged =
-    incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
-  const internalEnrollmentChanged =
-    incoming.internalEnrollmentOnly !== undefined &&
-    Boolean(incoming.internalEnrollmentOnly) !== Boolean(current.internalEnrollmentOnly);
+  return incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
+}
 
-  return inviteOnlyChanged || internalEnrollmentChanged;
+function hasInternalEnrollmentEnabled(existing: TOrganization, data: Partial<TOrganization>) {
+  const incoming = data.settings as OrgAuthSettings | null | undefined;
+  if (!incoming?.internalEnrollmentOnly) return false;
+
+  const current = (existing.settings ?? {}) as OrgAuthSettings;
+
+  return !current.internalEnrollmentOnly;
+}
+
+function toBackgroundImage(customization: unknown): string {
+  const auth = (customization as { auth?: { backgroundImage?: unknown } } | null | undefined)?.auth;
+
+  return typeof auth?.backgroundImage === 'string' ? auth.backgroundImage : '';
+}
+
+function hasCustomBrandingChange(existing: TOrganization, data: Partial<TOrganization>) {
+  const nextFavicon = data.favicon ?? '';
+  const faviconChanged = nextFavicon !== '' && nextFavicon !== (existing.favicon ?? '');
+
+  const nextBackground = toBackgroundImage(data.customization);
+  const backgroundChanged = nextBackground !== '' && nextBackground !== toBackgroundImage(existing.customization);
+
+  return faviconChanged || backgroundChanged;
 }
 
 /**
- * Plan gate for the Settings > Authentication > General controls. The dashboard
+ * Plan gate for the Settings > Authentication > General controls, organization-level enrollment and custom branding (favicon, login background). The dashboard
  * disables the switches an org cannot use, but the same fields are writable
  * through `PUT /organization`, so the entitlement is enforced here too.
  *
@@ -810,18 +1027,39 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
   const enterpriseChanged = hasEnterpriseAuthChange(existing, data);
   const basicChanged = hasBasicAuthChange(existing, data);
 
-  if (!enterpriseChanged && !basicChanged) return;
+  const internalEnrollmentEnabled = hasInternalEnrollmentEnabled(existing, data);
+  const brandingChanged = hasCustomBrandingChange(existing, data);
+
+  if (!enterpriseChanged && !basicChanged && !internalEnrollmentEnabled && !brandingChanged) return;
 
   const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
   const activePlan = await getActiveOrganizationPlan(orgId);
   const planName = activePlan?.planName ?? PLAN.BASIC;
 
-  if (enterpriseChanged && !isSelfHosted && planName !== PLAN.ENTERPRISE) {
+  if (enterpriseChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.SSO)) {
     throw new AppError('These authentication settings require an Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 
   if (basicChanged && !canUseBasicAuthSettings(planName, isSelfHosted)) {
     throw new AppError('These authentication settings require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  }
+
+  if (internalEnrollmentEnabled && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.ORG_ENROLLMENT)) {
+    throw new AppError(
+      'Organization-level enrollment requires the Growth plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.ORG_ENROLLMENT
+    );
+  }
+
+  if (brandingChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_BRANDING)) {
+    throw new AppError(
+      'Custom branding requires the Starter plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.CUSTOM_BRANDING
+    );
   }
 }
 
@@ -875,7 +1113,7 @@ export async function updateOrg(
           const activePlan = await getActiveOrganizationPlan(orgId);
           const planName = activePlan?.planName ?? PLAN.BASIC;
 
-          if (planName === PLAN.BASIC) {
+          if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
             throw new AppError('Landing page themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
           }
         }
@@ -996,7 +1234,16 @@ export async function activateOrgPlan(data: TNewOrganizationPlan) {
       throw new AppError('Missing organization plan fields', ErrorCodes.ORG_PLAN_CREATE_FAILED, 400);
     }
 
-    const activatedPlan = await activateOrganizationPlan(data.subscriptionId, data.payload);
+    const subscriptionId = data.subscriptionId;
+    const activatedPlan = await db.transaction(async (tx) => {
+      const plan = await activateOrganizationPlan(subscriptionId, data.payload, data.planName, tx);
+
+      if (plan?.isActive && plan.orgId) {
+        await deactivateSupersededOrganizationPlans(plan.orgId, subscriptionId, tx);
+      }
+
+      return plan;
+    });
 
     if (activatedPlan) {
       if (activatedPlan.orgId) {
@@ -1175,10 +1422,10 @@ export async function getUserAnalytics(userId: string, orgId: string) {
     }
 
     // Get last login
-    const lastSeen = await getLastLogin(userId);
+    const lastSeen = await getLastLogin(orgId, userId);
 
     // Get courses for this org where user is enrolled
-    const courses = await getEnrolledCourses({ orgId, profileId: userId });
+    const courses = await getEnrolledCourses({ orgId, profileId: userId, includeUnopenable: true });
 
     // Build analytics data for each course
     const coursesWithStats = await Promise.all(
@@ -1210,14 +1457,23 @@ export async function getUserAnalytics(userId: string, orgId: string) {
           lessons_count: 0,
           lessons_completed: 0,
           exercises_count: 0,
-          exercises_completed: 0
+          exercises_completed: 0,
+          activities_count: 0,
+          activities_completed: 0
         };
-        // A course's work is its lessons and its exercises, matching
-        // `calcCourseProgress` in the dashboard and the audience roster. The
-        // exercise counts were already here; only the percentage ignored them,
-        // so a learner who watched everything and submitted nothing read 100%.
-        const completedItems = (progressData.lessons_completed || 0) + (progressData.exercises_completed || 0);
-        const totalItems = (progressData.lessons_count || 0) + (progressData.exercises_count || 0);
+        // A course's work is its lessons, its exercises and its activities,
+        // matching `calcCourseProgress` in the dashboard and the audience
+        // roster. The exercise counts were already here; only the percentage
+        // ignored them, so a learner who watched everything and submitted
+        // nothing read 100%.
+        const completedItems =
+          (progressData.lessons_completed || 0) +
+          (progressData.exercises_completed || 0) +
+          (progressData.activities_completed || 0);
+        const totalItems =
+          (progressData.lessons_count || 0) +
+          (progressData.exercises_count || 0) +
+          (progressData.activities_count || 0);
         const progressPercentage = courseProgress ? calcPercentageWithRounding(completedItems, totalItems) : 0;
 
         return {
@@ -1236,11 +1492,13 @@ export async function getUserAnalytics(userId: string, orgId: string) {
     // lookup failed stay excluded, as main does.
     const progressCourses = coursesWithStats.filter((course) => !course.progress_failed);
     const totalItems = progressCourses.reduce(
-      (acc, course) => acc + (course.lessons_count || 0) + (course.exercises_count || 0),
+      (acc, course) =>
+        acc + (course.lessons_count || 0) + (course.exercises_count || 0) + (course.activities_count || 0),
       0
     );
     const completedItems = progressCourses.reduce(
-      (acc, course) => acc + (course.lessons_completed || 0) + (course.exercises_completed || 0),
+      (acc, course) =>
+        acc + (course.lessons_completed || 0) + (course.exercises_completed || 0) + (course.activities_completed || 0),
       0
     );
     const overallCourseProgress = calcPercentageWithRounding(completedItems, totalItems);

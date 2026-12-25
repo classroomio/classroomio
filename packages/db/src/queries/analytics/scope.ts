@@ -3,6 +3,8 @@ import { sql, type SQL } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
 import { ANALYTICS_DEFAULT_PERIOD_DAYS } from '@cio/utils/constants/analytics';
 
+import { pathCourseSql, pathMemberCtes } from './path-scope';
+import { periodStartSql } from './period';
 import type { AnalyticsCompileContext, AnalyticsOrderedItem, AnalyticsScopeRef } from './types';
 
 /**
@@ -16,7 +18,8 @@ export function uuidList(values: readonly string[]): SQL {
 }
 
 /**
- * Restricts `scope_course` to the courses a cohort or course scope covers; org scope adds nothing.
+ * Restricts `scope_course` to the courses a cohort or course scope covers, or the published courses of a learning
+ * path (`path_course`); org scope adds nothing.
  */
 function scopeTypeCourseFilter(scope: AnalyticsScopeRef): SQL {
   if (scope.type === 'cohort') {
@@ -30,11 +33,13 @@ function scopeTypeCourseFilter(scope: AnalyticsScopeRef): SQL {
 
   if (scope.type === 'course') return sql`AND co.id = ${scope.id}`;
 
+  if (scope.type === 'path') return sql`AND co.id IN (SELECT course_id FROM path_course)`;
+
   return sql``;
 }
 
-/** True for profiles with no non-active membership in the org. */
-export function inactiveOrgMemberFilter(profileColumn: SQL, orgId: string): SQL {
+/** True for profiles with no non-active membership in the org, given as an id or as SQL that yields it. */
+export function inactiveOrgMemberFilter(profileColumn: SQL, orgId: string | SQL): SQL {
   return sql`NOT EXISTS (
     SELECT 1
     FROM organizationmember om
@@ -89,7 +94,25 @@ function cohortScopeStudentSql(context: AnalyticsCompileContext): SQL {
       ${cohortFilter}`;
 }
 
-/** Enrollments of the cohort scope, each paired with its cohort id. */
+/** Student members of the learning path scope, excluding inactive org members. */
+function pathScopeStudentSql(context: AnalyticsCompileContext): SQL {
+  const { scope, pushdown } = context;
+  const studentFilter = pushdown.studentIds?.length
+    ? sql`AND lpm.profile_id IN (${uuidList(pushdown.studentIds)})`
+    : sql``;
+
+  return sql`
+    SELECT DISTINCT lpm.profile_id, NULL::uuid AS cohort_id
+    FROM learning_path_member lpm
+    JOIN learning_path lp ON lp.id = lpm.learning_path_id AND lp.organization_id = ${scope.orgId}
+    WHERE lpm.learning_path_id = ${scope.id}
+      AND lpm.role_id = ${ROLE.STUDENT}
+      AND lpm.removed_at IS NULL
+      AND ${inactiveOrgMemberFilter(sql`lpm.profile_id`, scope.orgId)}
+      ${studentFilter}`;
+}
+
+/** Enrollments of a cohort or learning path scope, each paired with its cohort id. */
 function cohortScopeEnrollmentSql(): SQL {
   return sql`
     SELECT
@@ -177,10 +200,27 @@ function orderedItemsSql(items: readonly AnalyticsOrderedItem[]): SQL {
 
 /**
  * The CTEs that scope courses, students and enrollments to the input scope and outline. Spec filters only narrow
- * them, and they must precede `analyticsMetricCtes` in the same WITH clause.
+ * them, and they must precede `analyticsMetricCtes` in the same WITH clause. A learning path scope also defines
+ * `path_course`, `path_member` and `path_member_course` (see `path-scope.ts`).
  */
 export function scopeCtes(context: AnalyticsCompileContext): SQL {
   const courseItem = orderedItemsSql(context.orderedItems);
+
+  if (context.scope.type === 'path') {
+    const periodStart = periodStartSql(context);
+
+    return sql`
+      path_course AS (${pathCourseSql(context.scope)}),
+      scope_course AS (${scopeCourseSql(context)}),
+      scope_student AS (${pathScopeStudentSql(context)}),
+      scope_enrollment AS (${cohortScopeEnrollmentSql()}),
+      scope_member AS (
+        SELECT DISTINCT group_member_id, profile_id, course_id, course_title, course_created_at, enrolled_at, completed_at, certificate_earned_at
+        FROM scope_enrollment
+      ),
+      course_item AS (${courseItem}),
+      ${pathMemberCtes(context.scope, periodStart)}`;
+  }
 
   if (context.scope.type === 'cohort') {
     return sql`

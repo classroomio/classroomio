@@ -8,6 +8,8 @@ export interface PlanData {
     IS_PREMIUM: boolean;
   };
   FEATURES: string[];
+  /** Secondary line shown beneath a feature, keyed by the feature text. */
+  FEATURE_NOTES?: Record<string, string>;
   CTA: {
     LABEL?: string;
     LINK?: string;

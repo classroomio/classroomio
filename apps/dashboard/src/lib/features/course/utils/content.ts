@@ -1,6 +1,7 @@
 import { getCourseOutline } from '@cio/utils/functions/course-content';
 import type { Course, CourseContentItem, CourseContentSection } from './types';
-import { ExerciseIcon, LessonIcon } from '@cio/ui/custom/moving-icons';
+import { getCourseRouteBase } from './functions';
+import { ExerciseIcon, LessonIcon, PackageCheckIcon } from '@cio/ui/custom/moving-icons';
 
 import { ContentType as CourseContentType } from '@cio/utils/constants/content';
 import { flattenNavigableItems } from '@cio/utils/functions/course-progression';
@@ -27,6 +28,10 @@ export const CONTENT_DEFINITIONS = {
   [CourseContentType.Exercise]: {
     label: 'Exercise',
     icon: ExerciseIcon
+  },
+  [CourseContentType.Activity]: {
+    label: 'SCORM package',
+    icon: PackageCheckIcon
   }
 } as const;
 
@@ -36,28 +41,33 @@ const EMPTY_CONTENT = {
   items: [] as ContentItem[]
 };
 
-export function getContentRoute(courseId: string, item: { id: string; type: string }) {
+export function getContentRoute(courseId: string, item: { id: string; type: string }, base?: string) {
+  const root = `${base ?? getCourseRouteBase()}/${courseId}`;
+
   if (item.type === CourseContentType.Lesson) {
-    return `/courses/${courseId}/lessons/${item.id}`;
+    return `${root}/lessons/${item.id}`;
   }
 
   if (item.type === CourseContentType.Exercise) {
-    return `/courses/${courseId}/exercises/${item.id}`;
+    return `${root}/exercises/${item.id}`;
+  }
+
+  if (item.type === CourseContentType.Activity) {
+    return `${root}/activities/${item.id}`;
   }
 
   if (item.type === CourseContentType.Section) {
-    return `/courses/${courseId}/lessons#section-${item.id}`;
+    return `${root}/lessons#section-${item.id}`;
   }
 
   return '';
 }
 
-/**
- * Route that opens a lesson or exercise ready to edit. Exercises edit on their questions tab.
- */
 export function getContentEditRoute(courseId: string, item: { id: string; type: string }) {
   const route = getContentRoute(courseId, item);
-  if (item.type === CourseContentType.Lesson) return `${route}?mode=edit`;
+  if (item.type === CourseContentType.Lesson || item.type === CourseContentType.Activity) {
+    return `${route}?mode=edit`;
+  }
 
   if (item.type === CourseContentType.Exercise) return `${route}?tab=questions`;
 
@@ -68,13 +78,19 @@ export function getCourseContent(course: Course | null) {
   return course?.content ?? EMPTY_CONTENT;
 }
 
-const NAVIGABLE_CONTENT_TYPES = [CourseContentType.Lesson, CourseContentType.Exercise] as const;
+const NAVIGABLE_CONTENT_TYPES = [
+  CourseContentType.Lesson,
+  CourseContentType.Exercise,
+  CourseContentType.Activity
+] as const;
 
 export type ContentProgress = {
   lessonsTotal: number;
   lessonsComplete: number;
   exercisesTotal: number;
   exercisesComplete: number;
+  activitiesTotal: number;
+  activitiesComplete: number;
   total: number;
   completed: number;
   percent: number;
@@ -84,10 +100,12 @@ export function getContentItemsProgress(items: ContentItem[]): ContentProgress {
   const progressItems = items.filter((item) => item.completionPolicy !== 'none');
   const lessons = progressItems.filter((item) => item.type === CourseContentType.Lesson);
   const exercises = progressItems.filter((item) => item.type === CourseContentType.Exercise);
+  const activities = items.filter((item) => item.type === CourseContentType.Activity);
   const lessonsComplete = lessons.filter((item) => item.isComplete).length;
   const exercisesComplete = exercises.filter((item) => item.isComplete).length;
-  const total = lessons.length + exercises.length;
-  const completed = lessonsComplete + exercisesComplete;
+  const activitiesComplete = activities.filter((item) => item.isComplete).length;
+  const total = lessons.length + exercises.length + activities.length;
+  const completed = lessonsComplete + exercisesComplete + activitiesComplete;
   const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   return {
@@ -95,6 +113,8 @@ export function getContentItemsProgress(items: ContentItem[]): ContentProgress {
     lessonsComplete,
     exercisesTotal: exercises.length,
     exercisesComplete,
+    activitiesTotal: activities.length,
+    activitiesComplete,
     total,
     completed,
     percent

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Context, Next } from 'hono';
 import { Hono } from '@api/utils/hono';
 
-import { publicApiScopesMiddleware } from './public-api-scopes';
+import { getPublicApiRouteScope, publicApiScopesMiddleware } from './public-api-scopes';
 
 const COHORT_SCOPES = ['cohort:read', 'cohort:write'];
 const MEDIA_SCOPES = ['media:write'];
@@ -22,6 +22,12 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .use('*', publicApiScopesMiddleware)
     .get('/cohorts', (c) => c.json({ success: true }))
     .post('/cohorts/:cohortId/invite', (c) => c.json({ success: true }, 201))
+    .get('/learning-paths', (c) => c.json({ success: true }))
+    .post('/learning-paths', (c) => c.json({ success: true }, 201))
+    .patch('/learning-paths/:pathId', (c) => c.json({ success: true }))
+    .get('/learning-paths/:pathId/members', (c) => c.json({ success: true }))
+    .post('/learning-paths/:pathId/members', (c) => c.json({ success: true }, 201))
+    .get('/learning-paths/:pathId/analytics', (c) => c.json({ success: true }))
     .get('/courses', (c) => c.json({ success: true }))
     .post('/courses', (c) => c.json({ success: true }, 201))
     .put('/courses/:courseId', (c) => c.json({ success: true }))
@@ -57,8 +63,16 @@ function buildApp(scopes: string[], oauthConsentId: string | null = null) {
     .post('/assets', (c) => c.json({ success: true }, 201))
     .post('/assets/images', (c) => c.json({ success: true }, 201))
     .get('/assets', (c) => c.json({ success: true }))
+    .get('/assets/:assetId', (c) => c.json({ success: true }))
+    .patch('/assets/:assetId', (c) => c.json({ success: true }))
+    .delete('/assets/:assetId', (c) => c.json({ success: true }))
+    .get('/assets/:assetId/thumbnails', (c) => c.json({ success: true }))
+    .post('/assets/:assetId/thumbnails/regenerate', (c) => c.json({ success: true }, 201))
+    .put('/assets/:assetId/thumbnail', (c) => c.json({ success: true }))
     .get('/tags', (c) => c.json({ success: true }))
     .post('/tags', (c) => c.json({ success: true }, 201))
+    .get('/enrolled', (c) => c.json({ success: true }))
+    .post('/enrolled', (c) => c.json({ success: true }, 201))
     .put('/tags/groups/:groupId', (c) => c.json({ success: true }))
     .put('/courses/:courseId/members/:memberId', (c) => c.json({ success: true }));
 
@@ -88,6 +102,28 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/cohorts/c1/invite', { method: 'POST' })).status).toBe(403);
   });
 
+  it('lets learning_path:read reach learning path reads and learning_path:write the writes', async () => {
+    const readApp = buildApp(['learning_path:read']);
+    const writeApp = buildApp(['learning_path:write']);
+
+    expect((await readApp.request('/public-api/v1/learning-paths')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths/p1/members')).status).toBe(200);
+    expect((await readApp.request('/public-api/v1/learning-paths', { method: 'POST' })).status).toBe(403);
+    expect((await writeApp.request('/public-api/v1/learning-paths/p1', { method: 'PATCH' })).status).toBe(200);
+    expect((await writeApp.request('/public-api/v1/learning-paths/p1/members', { method: 'POST' })).status).toBe(201);
+    expect((await readApp.request('/public-api/v1/learning-paths/p1/members', { method: 'POST' })).status).toBe(403);
+    expect((await writeApp.request('/public-api/v1/courses')).status).toBe(403);
+  });
+
+  it('puts learning path analytics behind analytics:read, not learning_path:read', async () => {
+    const pathReadApp = buildApp(['learning_path:read']);
+    const analyticsApp = buildApp(['analytics:read']);
+
+    expect((await pathReadApp.request('/public-api/v1/learning-paths/p1/analytics')).status).toBe(403);
+    expect((await analyticsApp.request('/public-api/v1/learning-paths/p1/analytics')).status).toBe(200);
+    expect((await analyticsApp.request('/public-api/v1/learning-paths/p1/members')).status).toBe(403);
+  });
+
   it('lets analytics:read reach only analytics GETs', async () => {
     const app = buildApp(['analytics:read']);
     const reads = [
@@ -102,6 +138,7 @@ describe('publicApiScopesMiddleware', () => {
       '/public-api/v1/courses/c1/analytics/students',
       '/public-api/v1/cohorts/c1/analytics',
       '/public-api/v1/cohorts/c1/analytics/students',
+      '/public-api/v1/learning-paths/p1/analytics',
       '/public-api/v1/organization/overview',
       '/public-api/v1/audience/p1/analytics'
     ];
@@ -215,10 +252,22 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/assets', { method: 'POST' })).status).toBe(201);
   });
 
-  it('refuses asset reads, because no read route or scope exists on that family yet', async () => {
+  it('lets a media:write key list, read, update and delete library assets', async () => {
     const app = buildApp(MEDIA_SCOPES);
 
+    expect((await app.request('/public-api/v1/assets')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1', { method: 'PATCH' })).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1', { method: 'DELETE' })).status).toBe(200);
+  });
+
+  it('keeps a key without media:write out of the library asset routes', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
     expect((await app.request('/public-api/v1/assets')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1', { method: 'PATCH' })).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1', { method: 'DELETE' })).status).toBe(403);
   });
 
   it('keeps a media:write key out of every other public API route', async () => {
@@ -247,6 +296,22 @@ describe('publicApiScopesMiddleware', () => {
     expect((await app.request('/public-api/v1/assets/images', { method: 'POST' })).status).toBe(403);
   });
 
+  it('lets a media:write key read, regenerate and set video thumbnails', async () => {
+    const app = buildApp(MEDIA_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(200);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(201);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(200);
+  });
+
+  it('keeps a key without media:write out of the video thumbnail routes', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails')).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnails/regenerate', { method: 'POST' })).status).toBe(403);
+    expect((await app.request('/public-api/v1/assets/a1/thumbnail', { method: 'PUT' })).status).toBe(403);
+  });
+
   it('lets course:read list courses but not create one', async () => {
     const app = buildApp(['course:read']);
 
@@ -258,6 +323,21 @@ describe('publicApiScopesMiddleware', () => {
     const app = buildApp(COHORT_SCOPES);
 
     expect((await app.request('/public-api/v1/courses')).status).toBe(403);
+  });
+
+  it("lets course:read read the key creator's own enrolled feed, with no write on that path", async () => {
+    const app = buildApp(['course:read']);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(200);
+    expect((await app.request('/public-api/v1/enrolled', { method: 'POST' })).status).toBe(403);
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/enrolled')).toBe('course:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/enrolled')).toBeNull();
+  });
+
+  it('keeps a key without course:read out of the enrolled feed', async () => {
+    const app = buildApp(COHORT_SCOPES);
+
+    expect((await app.request('/public-api/v1/enrolled')).status).toBe(403);
   });
 
   it('lets course:read list tags but not write them', async () => {
@@ -313,5 +393,39 @@ describe('publicApiScopesMiddleware', () => {
     const response = await buildApp(['cohort:read']).request('/public-api/v1/cohorts/c1/invite', { method: 'POST' });
 
     await expect(response.json()).resolves.toMatchObject({ code: 'FORBIDDEN', requiredScope: 'cohort:write' });
+  });
+});
+
+describe('certificate request scope', () => {
+  it('reads certificate requests with the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/courses/course-1/certificate-requests')).toBe(
+      'course:certificate:read'
+    );
+  });
+});
+
+describe('certificate verification scope', () => {
+  it('opens verify-by-code to the certificate read scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBe(
+      'course:certificate:read'
+    );
+  });
+
+  it('maps no scope for a write to the verify path, so only public_api:* reaches it', () => {
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/certificates/verify/7KQM-4XH2')).toBeNull();
+  });
+});
+
+describe('webhook delivery log scopes', () => {
+  it('reads deliveries with the organization read scope and redelivers with the organization write scope', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries')).toBe('organization:read');
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/deliveries/whd_1')).toBe('organization:read');
+    expect(getPublicApiRouteScope('POST', '/public-api/v1/webhooks/deliveries/whd_1/redeliver')).toBe(
+      'organization:write'
+    );
+  });
+
+  it('keeps the subscription-only scopes of a connected app out of the delivery log', () => {
+    expect(getPublicApiRouteScope('GET', '/public-api/v1/webhooks/samples')).toBe('webhook:subscription:read');
   });
 });

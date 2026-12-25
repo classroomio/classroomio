@@ -1,0 +1,80 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
+  import FaqSection from '$lib/components/homepage/faq-section.svelte';
+  import CtaSection from '$lib/components/homepage/cta-section.svelte';
+  import CustomerVideoCard from '$lib/components/customer-video-card.svelte';
+  import { findStoryVideo } from '$lib/data/homepage-data';
+  import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
+
+  const testimonialVideo = findStoryVideo('Andrew Bedell');
+
+  onMount(() => loadPrototypeScripts(['/home/customers.js', '/home/flow.js']));
+</script>
+
+<PrototypeHead />
+
+<main id="top" class="cu">
+  <div class="cu-wrap cs-crumbs">
+    <nav aria-label="Breadcrumb">
+      <a href="/">Home</a><i>›</i><a href="/customers">Customers</a><i>›</i><span aria-current="page">SensorHubb</span>
+    </nav>
+  </div>
+
+  <section class="cs-hero">
+    <div class="cu-wrap">
+      <div class="cs-hero-box">
+        <span class="cs-logo"><img src="/home/images/sensorhubb-logo.png" alt="SensorHubb" /></span>
+        <h1 id="cs-title" data-split>SensorHubb built its customer training on ClassroomIO</h1>
+      </div>
+    </div>
+  </section>
+
+  <section class="cs-body">
+    <div class="cu-wrap cs-grid">
+      <div class="cs-main">
+        <div class="cs-stats" data-in>
+          <div class="cs-stat"><b>5 stars</b><span>What Andrew would give us</span></div>
+          <div class="cs-stat"><b>Recommended</b><span>For any SaaS platform that trains customers</span></div>
+        </div>
+        <section class="cs-sec" data-in>
+          <h2>Solution</h2>
+          <p>
+            Andrew Bedell built a self-paced programme on ClassroomIO that teaches SensorHubb's customers how to use its
+            product.
+          </p>
+        </section>
+        <section class="cs-sec" data-in>
+          <h2>Results</h2>
+          <p>
+            Andrew found customisation options and edge-case support he had not seen in other learning platforms. He
+            says the team's quick, professional replies show they care about their customers and the experience.
+          </p>
+          <p>He would give ClassroomIO five stars and recommend it for any SaaS platform that trains its customers.</p>
+          <blockquote class="cs-quote">
+            <p>
+              &ldquo;My favorite part of using ClassroomIO has been the extremely professional and prompt response from
+              their team.&rdquo;
+            </p>
+            <cite>Andrew Bedell, Strategy and Operations Intern at SensorHubb</cite>
+          </blockquote>
+        </section>
+        <a class="btn btn-line" href="/customers">← Back to Customers</a>
+      </div>
+      <div class="cs-side">
+        <aside class="cs-aside" data-in>
+          <h2>About the company</h2>
+          <div class="cs-chips"><span>Customer training</span></div>
+          <p>SensorHubb teaches its customers how to use its product with a self-paced programme.</p>
+        </aside>
+        {#if testimonialVideo}
+          <CustomerVideoCard video={testimonialVideo} />
+        {/if}
+      </div>
+    </div>
+  </section>
+
+  <FaqSection />
+
+  <CtaSection />
+</main>

@@ -2,10 +2,13 @@ import 'dotenv/config';
 
 import * as Sentry from '@sentry/node';
 import { consumeHandoffPayload, storeHandoffPayload } from '@api/utils/redis/oauth-handoff';
+import { studentLockGate } from '@api/middlewares/student-lock';
 import {
+  isHlsPathTokenPath,
   isMcpPath,
   isPublicCorsPath,
   isPublicOAuthPath,
+  isUserContentPath,
   mcpCors,
   publicApiCors,
   sessionCors
@@ -22,10 +25,29 @@ import {
 } from '@api/utils/oauth-proxy-redirect';
 import { Hono } from '@api/utils/hono';
 import { setInternalDispatch } from '@api/utils/internal-dispatch';
-import { ErrorCodes, handlePublicApiError } from '@api/utils/errors';
+import { handleAppError } from '@api/utils/app-error-handler';
+import { ErrorCodes } from '@api/utils/errors';
 import { accountRouter } from '@api/routes/account';
+import { activityRouter } from '@api/routes/activity';
 import { agentRouter } from '@api/routes/agent';
-import { auth } from '@cio/db/auth';
+import { auth, setInviteEnrollmentHandler } from '@cio/db/auth';
+import { enrollOrganizationInviteUserCore } from '@cio/core/services/organization/invite-enrollment';
+import { assertStudentCapacityOrThrow } from '@api/services/organization/student-limit';
+import {
+  emitComplianceEnrollmentEvents,
+  ensureComplianceEnrollmentRecordsForProfiles
+} from '@api/services/course/compliance';
+
+setInviteEnrollmentHandler({
+  enroll: (tx, params) =>
+    enrollOrganizationInviteUserCore(tx, {
+      ...params,
+      assertCapacity: assertStudentCapacityOrThrow,
+      ensureCompliance: ensureComplianceEnrollmentRecordsForProfiles
+    }),
+  assertStudentCapacity: assertStudentCapacityOrThrow,
+  announceComplianceRecords: emitComplianceEnrollmentEvents
+});
 import { communityRouter } from '@api/routes/community';
 import { courseRouter } from '@api/routes/course';
 import { dashRouter } from '@api/routes/dash';
@@ -38,7 +60,9 @@ import { jobsRouter } from '@api/routes/jobs';
 import { licenseRouter } from '@api/routes/license';
 import { logger } from 'hono/logger';
 // ROUTES
+import { isDedicatedHtmlContentHost } from '@cio/core/utils/html-content';
 import { hlsRouter } from '@api/routes/hls';
+import { userContentRouter } from '@api/routes/usercontent';
 import { mailRouter } from '@api/routes/mail';
 import { mediaRouter } from '@api/routes/media';
 import { transcriptsRouter } from '@api/routes/transcripts';
@@ -56,11 +80,14 @@ import { organizationSsoRouter } from '@api/routes/organization/sso';
 import { organizationTokenAuthRouter } from '@api/routes/organization/token-auth';
 import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
+import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
-import { publicCourseRouter, orgSiteOgRouter } from '@api/routes/org-site';
+import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
-import rateLimiter from '@api/middlewares/rate-limiter';
+import rateLimiter, { signOutRateLimiter } from '@api/middlewares/rate-limiter';
+import { orgLoginActivity } from '@api/middlewares/org-login-activity';
+import { activityContentHostGate, isContentHostRequest } from '@api/middlewares/activity-content-host';
 import { apiSecureHeadersMiddleware } from '@api/middlewares/secure-headers';
 import { signupGuard } from '@api/middlewares/signup-guard';
 import { ssoDiscoveryRouter } from '@api/routes/sso/discovery';
@@ -72,23 +99,73 @@ import { pluginsRouter } from '@api/routes/plugins';
 import type { HonoBase } from 'hono/hono-base';
 import type { ExtractSchema, MergeSchemaPath, Schema } from 'hono/types';
 import type { AuthSession } from '@api/types/auth';
+import { setInviteBindingHandler } from '@cio/db/auth';
+import { bindProfileInOrg, runBindingSideEffects } from '@api/services/organization/invite-binding';
+
+setInviteBindingHandler(async (tx, params) => {
+  const result = await bindProfileInOrg(tx, params);
+  const sideEffectInput = {
+    orgId: params.orgId,
+    profileId: params.profileId,
+    email: params.email,
+    trigger: params.trigger
+  };
+
+  return {
+    member: result.member,
+    createdMember: result.createdMember,
+    sideEffects: [() => runBindingSideEffects(result, sideEffectInput)]
+  };
+});
+
+const ACTIVITY_TOKEN_PATH_REGEX = /\/activity\/(?:player|scorm\/runtime|content)\/[A-Za-z0-9_.-]+/g;
+
+function redactTokenInLog(message: string): string {
+  return message.replace(ACTIVITY_TOKEN_PATH_REGEX, (match) => {
+    const segments = match.split('/');
+    segments[segments.length - 1] = '[REDACTED]';
+    return segments.join('/');
+  });
+}
 
 // Create Hono app with chaining for RPC support
 const baseApp = new Hono()
   // Middleware
-  .use('*', logger())
-  .use('*', prettyJSON())
-  .use('*', apiSecureHeadersMiddleware)
   .use('*', async (c, next) => {
+    if (isDedicatedHtmlContentHost(c.req.header('host')) && !isUserContentPath(c.req.path)) return c.notFound();
+
+    await next();
+  })
+  .use(
+    '*',
+    logger((message, ...rest) => console.log(redactTokenInLog(message), ...rest))
+  )
+  .use('*', prettyJSON())
+  .use('*', activityContentHostGate)
+  .use('*', (c, next) =>
+    isUserContentPath(c.req.path) || isContentHostRequest(c) ? next() : apiSecureHeadersMiddleware(c, next)
+  )
+  .use('*', async (c, next) => {
+    if (isContentHostRequest(c)) return next();
+
     if (isPublicOAuthPath(c.req.path)) return publicApiCors(c, next);
 
     if (isMcpPath(c.req.path)) return mcpCors(c, next);
+
+    if (isHlsPathTokenPath(c.req.path)) return publicApiCors(c, next);
 
     if (isPublicCorsPath(c.req.path)) return next();
 
     return sessionCors(c, next);
   })
   .use('*', async (c, next) => {
+    if (isContentHostRequest(c)) {
+      c.set('user', null);
+      c.set('session', null);
+      c.set('orgRoles', {});
+
+      return next();
+    }
     if (isPublicCorsPath(c.req.path)) {
       c.set('user', null);
       c.set('session', null);
@@ -127,6 +204,8 @@ const baseApp = new Hono()
     await next();
   })
   .use('*', rateLimiter)
+  .use('*', orgLoginActivity)
+  .use('*', studentLockGate)
   .use('*', upgradeRequiredEvent)
   .use('*', automationChangeLogMiddleware)
 
@@ -137,6 +216,7 @@ const baseApp = new Hono()
     })
   )
   .use('/api/auth/sign-up/*', signupGuard)
+  .use('/api/auth/sign-out', signOutRateLimiter)
   .on(['POST', 'GET'], '/api/auth/*', async (c) => {
     if (c.req.method === 'GET' && isAuthServerDiscoveryPath(c.req.path)) {
       return c.json(buildAuthorizationServerMetadata());
@@ -305,9 +385,11 @@ type AppSchema =
 export const app: HonoBase<AuthSession, AppSchema> = baseApp
   .route('/onboarding', onboardingRouter)
   .route('/account', accountRouter)
+  .route('/activity', activityRouter)
   .route('/course', courseRouter)
   .route('/domain', domainRouter)
   .route('/hls', hlsRouter)
+  .route('/usercontent', userContentRouter)
   .route('/transcripts', transcriptsRouter)
   .route('/mail', mailRouter)
   .route('/media', mediaRouter)
@@ -324,7 +406,9 @@ export const app: HonoBase<AuthSession, AppSchema> = baseApp
   .route('/invite', inviteRouter)
   .route('/org-site/course', publicCourseRouter)
   .route('/org-site/og', orgSiteOgRouter)
+  .route('/org-site/verify', verifyRouter)
   .route('/cohort', cohortRouter)
+  .route('/learning-path', learningPathRouter)
   .route('/analytics', analyticsRouter)
   .route('/unsplash', unsplashRouter)
   .route('/widgets', publicWidgetsRouter)
@@ -335,16 +419,7 @@ export const app: HonoBase<AuthSession, AppSchema> = baseApp
   .route('/oauth', oauthRouter)
 
   // Error handling
-  .onError((err, c) => {
-    Sentry.captureException(err);
-    console.error('Error:', err);
-
-    if (c.req.path.startsWith('/public-api/v1/')) {
-      return handlePublicApiError(c, err, 'Internal Server Error', ErrorCodes.INTERNAL_ERROR);
-    }
-
-    return c.json({ error: 'Internal Server Error' }, 500);
-  });
+  .onError(handleAppError);
 
 // The public API is called over plain HTTP, never through the typed client. Mounted after the
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize

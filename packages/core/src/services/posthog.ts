@@ -119,7 +119,7 @@ export function identifyOrganizationGroup(orgId: string, properties: Record<stri
   });
 }
 
-export type TPlanLimitType = 'students' | 'templates' | 'ai_tokens' | 'workspaces' | 'automation_keys';
+export type TPlanLimitType = 'students' | 'templates' | 'courses' | 'ai_tokens' | 'workspaces' | 'automation_keys';
 
 export function capturePlanLimitReached(input: {
   orgId: string;

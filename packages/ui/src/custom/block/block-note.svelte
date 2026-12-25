@@ -28,7 +28,7 @@
     {/if}
   </div>
 {:else}
-  <div class="ui:mx-auto ui:w-full ui:max-w-2xl">
+  <div class="ui:w-full">
     {#if empty}
       <p class="ui:text-sm ui:text-muted-foreground ui:italic">{emptyLabel}</p>
     {:else if view}

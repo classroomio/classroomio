@@ -7,6 +7,7 @@ import {
   GoalIcon,
   HomeIcon,
   LandingPageIcon,
+  PathIcon,
   PeopleIcon,
   SettingsIcon,
   TagIcon
@@ -151,6 +152,15 @@ export const baseNavConfig: NavItemConfig[] = [
   },
   {
     group: 'content',
+    titleKey: 'org_navigation.learning_paths',
+    path: '/paths',
+    icon: PathIcon,
+    countKey: 'learningPaths',
+    isNew: true,
+    matchPattern: '^/org/[^/]+/paths(/.*)?$'
+  },
+  {
+    group: 'content',
     titleKey: 'org_navigation.cohorts',
     path: '/cohorts',
     icon: GoalIcon,
@@ -195,6 +205,7 @@ export const baseNavConfig: NavItemConfig[] = [
     path: '/audience',
     icon: PeopleIcon,
     upgradeResource: 'students',
+    countKey: 'audience',
     matchPattern: '^/org/[^/]+/audience(/.*)?$' // Matches nested routes
   },
   {
@@ -218,7 +229,6 @@ export const baseNavConfig: NavItemConfig[] = [
     icon: BotIcon,
     requiresAdmin: true,
     disableWhenNotAdmin: true,
-    isNew: true,
     matchPattern: '^/org/[^/]+/(automation|mcp|api|zapier)(/.*)?$',
     nestedRoutes: [
       { path: 'mcp', titleKey: 'automation.tabs.mcp' },
@@ -240,6 +250,10 @@ export const baseNavConfig: NavItemConfig[] = [
       {
         path: 'billing',
         titleKey: 'settings.tabs.billing_tab'
+      },
+      {
+        path: 'video',
+        titleKey: 'settings.tabs.video_tab'
       },
       {
         path: 'ai-credits',

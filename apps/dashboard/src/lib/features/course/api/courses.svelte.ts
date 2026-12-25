@@ -9,11 +9,17 @@ import type {
   OrgCoursesPagination,
   OrgCoursesQuery,
   RecommendedCourses,
+  RecommendedCoursesPagination,
   RecommendedCoursesQuery,
   UserEnrolledCourses
 } from '$features/course/types';
 
 import { SvelteSet } from 'svelte/reactivity';
+import { get } from 'svelte/store';
+import { currentOrg } from '$lib/utils/store/org';
+import type { ListScope } from '$lib/utils/functions/list-scope';
+
+export const ENROLLED_STANDALONE_SCOPE_QUERY = 'nonPathOnly';
 
 /**
  * API class for course operations
@@ -21,17 +27,23 @@ import { SvelteSet } from 'svelte/reactivity';
 export class CoursesApi extends BaseApiWithErrors {
   orgCourses = $state<OrgCourses>([]);
   orgCoursesPagination = $state<OrgCoursesPagination | null>(null);
+  orgCoursesScope = $state<ListScope | null>(null);
   enrolledCourses = $state<UserEnrolledCourses>([]);
+  enrolledCoursesScope = $state<ListScope | null>(null);
   recommendedCourses = $state<RecommendedCourses>([]);
   private recommendedRequestId = 0;
-  recommendedCoursesPagination = $state<{ page: number; limit: number; total: number; totalPages: number } | null>(
-    null
-  );
+  recommendedCoursesPagination = $state<RecommendedCoursesPagination | null>(null);
   private activeOrgCoursesRequestController: AbortController | null = null;
 
   cancelOrgCoursesRequest() {
     this.activeOrgCoursesRequestController?.abort();
     this.activeOrgCoursesRequestController = null;
+  }
+
+  /** Seeds the org course list from a page `load`, recording which org and filters it holds. */
+  setOrgCourses(courses: OrgCourses, scope: ListScope) {
+    this.orgCourses = courses;
+    this.orgCoursesScope = scope;
   }
 
   /** Keeps list UIs in sync after a course is deleted (server data is updated separately on navigation). */
@@ -45,7 +57,8 @@ export class CoursesApi extends BaseApiWithErrors {
    * Fetches org courses for the current organization
    * Org ID is automatically added from currentOrg store
    */
-  async getOrgCourses(tagSlugs: string[] = []) {
+  async getOrgCourses(options: { tagSlugs?: string[] } = {}) {
+    const { tagSlugs = [] } = options;
     const allCourses: OrgCourses = [];
     let page = 1;
     let totalPages = 1;
@@ -75,6 +88,7 @@ export class CoursesApi extends BaseApiWithErrors {
     options: { abortPrevious?: boolean; signal?: AbortSignal } = {}
   ) {
     const normalizedTagSlugs = Array.from(new SvelteSet(tagSlugs.map((tag) => tag.trim()).filter(Boolean)));
+    const scope = toOrgCoursesScope(query, normalizedTagSlugs);
     const requestQuery: GetOrgCoursesRequestQuery = {
       page: String(query.page ?? 1),
       limit: String(query.limit ?? 20),
@@ -82,6 +96,7 @@ export class CoursesApi extends BaseApiWithErrors {
       tags: normalizedTagSlugs.length > 0 ? normalizedTagSlugs.join(',') : undefined,
       type: query.type,
       status: query.status,
+      pricing: query.pricing,
       sort: query.sort,
       order: query.order
     };
@@ -112,6 +127,7 @@ export class CoursesApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         if (response.data) {
           this.orgCourses = response.data;
+          this.orgCoursesScope = scope;
         }
 
         this.orgCoursesPagination = response.pagination;
@@ -129,13 +145,17 @@ export class CoursesApi extends BaseApiWithErrors {
    * Fetches user enrolled courses for the current organization
    * Org ID is automatically added from currentOrg store
    */
-  async getEnrolledCourses() {
+  async getEnrolledCourses(options: { nonPathOnly?: boolean } = {}) {
+    const orgId = get(currentOrg).id;
+    const query = options.nonPathOnly ? ENROLLED_STANDALONE_SCOPE_QUERY : '';
+
     return this.execute<GetUserEnrolledCoursesRequest>({
-      requestFn: () => classroomio.organization.courses.enrolled.$get({}),
+      requestFn: () => classroomio.organization.courses.enrolled.$get({ query: options }),
       logContext: 'fetching enrolled courses',
       onSuccess: (response) => {
         if (response.data) {
           this.enrolledCourses = response.data;
+          this.enrolledCoursesScope = { orgId, query };
         }
       }
     });
@@ -168,7 +188,7 @@ export class CoursesApi extends BaseApiWithErrors {
           this.recommendedCourses = response.data;
         }
         if ('pagination' in response && response.pagination) {
-          this.recommendedCoursesPagination = response.pagination as typeof this.recommendedCoursesPagination;
+          this.recommendedCoursesPagination = response.pagination;
         }
         this.errors = {};
       },
@@ -177,6 +197,23 @@ export class CoursesApi extends BaseApiWithErrors {
       }
     });
   }
+}
+
+function toOrgCoursesScope(query: Partial<OrgCoursesQuery>, tagSlugs: string[]): ListScope {
+  const params = new URLSearchParams();
+  const narrowingEntries: [string, string | undefined][] = [
+    ['search', query.search],
+    ['tags', tagSlugs.join(',')],
+    ['type', query.type],
+    ['status', query.status],
+    ['pricing', query.pricing]
+  ];
+
+  for (const [key, value] of narrowingEntries) {
+    if (value) params.set(key, value);
+  }
+
+  return { orgId: get(currentOrg).id, query: params.toString() };
 }
 
 export const coursesApi = /* @__PURE__ */ new CoursesApi();

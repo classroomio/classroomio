@@ -1,0 +1,303 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`public API organization response contract > ZPublicApiOrganizationResponse keeps its published shape 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "avatarUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Logo URL, null when no logo is set",
+    },
+    "id": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string",
+    },
+    "limits": {
+      "additionalProperties": false,
+      "description": "Current usage against the plan limits. Read-only.",
+      "properties": {
+        "academies": {
+          "additionalProperties": false,
+          "description": "Organizations in the account, counting the primary",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "courses": {
+          "additionalProperties": false,
+          "description": "Courses across the account, excluding templates",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "storageBytes": {
+          "additionalProperties": false,
+          "description": "Media library bytes pooled across the account: uploaded videos and documents. Embeds and student recordings do not count",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "students": {
+          "additionalProperties": false,
+          "description": "Learners holding a seat, pooled across all organizations in the account",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "teamMembers": {
+          "additionalProperties": false,
+          "description": "Admins and tutors counted once per person across the account, including pending invites",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "templates": {
+          "additionalProperties": false,
+          "description": "Course templates",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+        "transcriptionMinutes": {
+          "additionalProperties": false,
+          "description": "Included transcription minutes used this month, pooled across the account. Bought minutes are in GET /organization/transcription",
+          "properties": {
+            "limit": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "Effective limit: the plan limit plus active add-ons and overrides; null when unlimited",
+            },
+            "used": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "used",
+            "limit",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "students",
+        "teamMembers",
+        "academies",
+        "templates",
+        "courses",
+        "storageBytes",
+        "transcriptionMinutes",
+      ],
+      "type": "object",
+    },
+    "name": {
+      "type": "string",
+    },
+    "planName": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Active plan: BASIC, STARTER, GROWTH, SCALE, EARLY_ADOPTER or ENTERPRISE. Read-only.",
+    },
+    "siteName": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "Subdomain of the organization site. Read-only.",
+    },
+    "studentLockAt": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "ISO timestamp from which learners lose access after a downgrade; null when they keep access. Admins and tutors are unaffected. Read-only.",
+    },
+    "theme": {
+      "anyOf": [
+        {
+          "type": "string",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "description": "A preset (blue, rose, green, orange or purple) or a custom hex color",
+    },
+  },
+  "required": [
+    "id",
+    "name",
+    "siteName",
+    "avatarUrl",
+    "theme",
+    "planName",
+    "studentLockAt",
+    "limits",
+  ],
+  "type": "object",
+}
+`;

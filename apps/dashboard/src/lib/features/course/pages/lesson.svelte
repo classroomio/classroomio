@@ -22,6 +22,8 @@
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import LessonVersionHistory from '$features/course/components/lesson/lesson-version-history.svelte';
   import { courseApi, lessonApi } from '$features/course/api';
+  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
+  import { CourseInPathNext } from '$features/learning-path/components';
   import { lessonBlockList } from '$features/course/store/lesson-blocks.svelte';
   import { getBlockContent } from '$features/block/utils/block-list-utils';
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
@@ -72,7 +74,7 @@
     isCourseMobileBottomNavVisible({
       isCourseLearnerView: $isCourseLearnerView,
       isMobile: isMobileStore.current,
-      isLessonOrExercisePage: true,
+      isContentPage: true,
       courseProgress: getCourseProgress(courseApi.course)
     })
   );
@@ -92,7 +94,8 @@
   let sessionHasUnsavedChanges = $state(false);
 
   $effect(() => {
-    hasUnsavedChanges = (lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit;
+    hasUnsavedChanges =
+      ((lessonApi.isDirty || sessionHasUnsavedChanges) && mode === MODES.edit) || lessonBlockList.hasFailedSave;
   });
 
   $effect(() => {
@@ -166,6 +169,13 @@
     if (!sessionJustEnded || !$isStudentExperience) return;
 
     void lessonApi.get(courseId, lessonId);
+  });
+
+  $effect(() => {
+    if (!$profile.id || !$currentOrg.id) return;
+
+    const courseId = courseApi.course?.id;
+    if (courseId) learnerPathStore.loadPathContext(courseId, $page.params.publicId as string | undefined);
   });
 
   function setModeQueryParam(value: (typeof MODES)[keyof typeof MODES]) {
@@ -538,7 +548,7 @@
             className="mb-4"
           />
 
-          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} />
+          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
 
           <PluginSlotRenderer
             target="lesson.after"
@@ -567,6 +577,14 @@
           <Spinner />
         </div>
       {/if}
+
+      {#if $isCourseLearnerView && learnerPathStore.pathContext && mode === MODES.view}
+        <CourseInPathNext
+          pathHref={learnerPathStore.pathContext.pathHref}
+          next={learnerPathStore.pathContext.next}
+          isPathComplete={learnerPathStore.pathContext.isPathComplete}
+        />
+      {/if}
     </div>
 
     {#if showBlockViewComments}
@@ -578,6 +596,12 @@
     {/if}
   {/snippet}
 </Page.Body>
+
+<svelte:window
+  onbeforeunload={(event) => {
+    if (lessonBlockList.hasPendingEdits) event.preventDefault();
+  }}
+/>
 
 <UnsavedChanges bind:hasUnsavedChanges />
 

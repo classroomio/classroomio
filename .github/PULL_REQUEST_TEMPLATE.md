@@ -20,6 +20,13 @@ Fixes # (place issue number here without bracket)
 - [ ] This change adds a new database migration
 - [ ] This change requires a documentation update
 
+## Security fix
+
+<!-- Only for a fix to a reported vulnerability; delete this section otherwise. The weekly release credits each reporter from these lines (see docker/docs/PUBLISHING_IMAGES.md). -->
+
+- [ ] Added the `security` label to this PR
+- [ ] The reporter agreed to be credited publicly, and below this list is one line per reporter in the form `Reported-by: Name @github-handle` (leave it out for a reporter who wants to stay anonymous)
+
 ## How should this be tested?
 
 <!-- Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce. Please also list any relevant details for your test configuration -->
@@ -35,6 +42,7 @@ Fixes # (place issue number here without bracket)
 
 - [ ] Filled out the "How to test" section in this PR
 - [ ] Self-reviewed my own code
+- [ ] If this PR adds an API route or MCP tool: listed the existing endpoints and tools checked and why each was not enough; no new surface repeats an existing operation with only a different filter
 - [ ] Commented on my code in hard-to-understand bits
 - [ ] Ran `pnpm build`
 - [ ] Checked for warnings, there are none

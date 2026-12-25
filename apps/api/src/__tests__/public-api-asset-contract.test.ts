@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { ZPublicApiAssetUploadResponse, ZPublicApiCreateAsset } from '@cio/utils/validation/public-api';
+import {
+  ZPublicApiAsset,
+  ZPublicApiAssetsQuery,
+  ZPublicApiAssetUploadResponse,
+  ZPublicApiCreateAsset,
+  ZPublicApiCreateDocumentUpload,
+  ZPublicApiUpdateAsset
+} from '@cio/utils/validation/public-api';
 
 /**
  * Contract tests for the asset upload resource. These exist so a change to an
@@ -59,6 +66,20 @@ describe('ZPublicApiCreateAsset', () => {
   });
 });
 
+describe('ZPublicApiCreateDocumentUpload', () => {
+  const document = { fileName: 'syllabus.pdf', mimeType: 'application/pdf', byteSize: 1024 };
+
+  it('accepts a supported document type', () => {
+    expect(ZPublicApiCreateDocumentUpload.safeParse(document).success).toBe(true);
+  });
+
+  it('rejects content types a browser would render, and video', () => {
+    for (const mimeType of ['text/html', 'image/svg+xml', 'video/mp4']) {
+      expect(ZPublicApiCreateDocumentUpload.safeParse({ ...document, mimeType }).success, mimeType).toBe(false);
+    }
+  });
+});
+
 describe('ZPublicApiAssetUploadResponse', () => {
   it('exposes only the asset id, upload URL and expiry', () => {
     const result = ZPublicApiAssetUploadResponse.safeParse({
@@ -90,5 +111,26 @@ describe('ZPublicApiAssetUploadResponse', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe('library asset contract', () => {
+  it('filters the list by any asset kind', () => {
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'html' }).success).toBe(true);
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'image', status: 'archived' }).success).toBe(true);
+    expect(ZPublicApiAssetsQuery.safeParse({ kind: 'spreadsheet' }).success).toBe(false);
+  });
+
+  it('needs at least one field to update an asset', () => {
+    expect(ZPublicApiUpdateAsset.safeParse({}).success).toBe(false);
+    expect(ZPublicApiUpdateAsset.safeParse({ title: '   ' }).success).toBe(false);
+    expect(ZPublicApiUpdateAsset.safeParse({ title: 'Quiz page' }).success).toBe(true);
+    expect(ZPublicApiUpdateAsset.safeParse({ status: 'archived' }).success).toBe(true);
+  });
+
+  it('keeps the storage layout out of the public asset shape', () => {
+    expect(Object.keys(ZPublicApiAsset.shape)).not.toEqual(
+      expect.arrayContaining(['storageKey', 'storageProvider', 'organizationId'])
+    );
   });
 });

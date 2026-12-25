@@ -4,7 +4,7 @@ description: 'EduAI Hub invited us to talk about ClassroomIO to Edtech AI reserc
 imageUrl: 'https://assets.cdn.clsrio.com/blog/classroomio-at-unilag-eduai-research.png'
 date: '2024-09-25'
 author: Rotimi Best
-avatar: /blog/best.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/best/best-192x192.png
 role: Founder
 tags: ['Educators', 'University', 'AI']
 published: true

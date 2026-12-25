@@ -72,7 +72,8 @@ const certificate = {
   issuedAt: '2026-10-13T12:15:30.000Z',
   expiresAt: null,
   cycleNumber: null,
-  status: 'valid'
+  status: 'valid',
+  verifyCode: '7X9A-2B4Q'
 };
 
 const submissionInput = {
@@ -212,6 +213,8 @@ const inputs: Record<TWebhookEventType, Record<string, unknown>> = {
     lessonId: ids.lesson,
     startsAt: '2026-11-01T10:00:00.000Z',
     previousStartsAt: '2026-10-25T10:00:00.000Z',
+    durationMinutes: 60,
+    endsAt: '2026-11-01T11:00:00.000Z',
     callUrl: 'https://meet.example.com/abc',
     actorProfileId: ids.actor
   },
@@ -520,7 +523,7 @@ describe('webhook event enrichment', () => {
     expect(enriched).toMatchObject({ compliance: null, startedAt: null, score: null });
   });
 
-  it('adds the certificate download link', async () => {
+  it('adds the certificate download and verification links', async () => {
     const enriched = await enrichWebhookEventData(
       ids.org,
       'course.certificate.issued',
@@ -529,8 +532,19 @@ describe('webhook event enrichment', () => {
 
     expect(enriched.certificate).toMatchObject({
       displayId: 'ACME-2026-0042',
-      downloadUrl: expect.stringContaining(`/courses/${ids.course}/certificates`)
+      verifyCode: '7X9A-2B4Q',
+      downloadUrl: expect.stringContaining(`/courses/${ids.course}/certificates`),
+      verifyUrl: expect.stringMatching(/\/verify\?code=7X9A-2B4Q$/)
     });
+  });
+
+  it('leaves verifyUrl null for a certificate without a verify code', async () => {
+    const enriched = await enrichWebhookEventData(ids.org, 'course.certificate.issued', {
+      ...inputs['course.certificate.issued'],
+      certificate: { ...certificate, verifyCode: null }
+    });
+
+    expect(enriched.certificate).toMatchObject({ verifyCode: null, verifyUrl: null });
   });
 
   it('adds the section and course progress to lesson and exercise completions', async () => {

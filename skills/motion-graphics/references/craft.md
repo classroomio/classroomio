@@ -27,6 +27,8 @@ What fixed it was not more animation. It was **depth, light, real material and c
 
 ## 2. The look
 
+> This section describes the dark cinematic look. For vertical product and customer shorts use the light editorial look in `light-shorts.md` instead: the user called dark navy panels "AI slop". Choose by asking what the film is for.
+
 - **Dark cinematic panels.** Deep radial gradients (near-black with a coloured core), film grain (`grain` 0.2) and a vignette. Each cue gets its own temperature: cool blue-black for problems, warm amber for payoffs, and the brand colour only where the brand is the subject.
 - **Light is the accent colour.** Glowing text (`glow(rgb, strength)`), screen-blended light plates, SVG light trails with a bright head, flashes between scenes.
 - **Real material.**

@@ -1,17 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: vi.fn() }));
-vi.mock('@cio/db/queries/organization', () => ({ getOrganizationMemberRoleId: vi.fn() }));
+vi.mock('@cio/db/queries/organization', () => ({
+  getOrganizationMemberRoleId: vi.fn(),
+  setOrganizationLandingHeroVideo: vi.fn()
+}));
+vi.mock('@api/services/assets/hero-video', () => ({ buildHeroVideoFromInput: vi.fn() }));
 vi.mock('@cio/db/queries/course', () => ({ getCourseById: vi.fn() }));
 vi.mock('@cio/core/services/course/course', () => ({}));
 vi.mock('@api/services/organization', () => ({ reorderOrgCourses: vi.fn() }));
 
 import { ROLE } from '@cio/utils/constants';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { getOrganizationMemberRoleId } from '@cio/db/queries/organization';
+import { getOrganizationMemberRoleId, setOrganizationLandingHeroVideo } from '@cio/db/queries/organization';
+import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import { getCourseById } from '@cio/db/queries/course';
 import { reorderOrgCourses } from '@api/services/organization';
-import { setPublicApiFeaturedCoursesService } from '@api/services/v1/organization/landing-page';
+import {
+  setPublicApiFeaturedCoursesService,
+  setPublicApiLandingHeroVideoService
+} from '@api/services/v1/organization/landing-page';
 
 const ORG_ID = 'org-1';
 const ACTOR_ID = 'actor-1';
@@ -83,5 +91,69 @@ describe('setPublicApiFeaturedCoursesService', () => {
       setPublicApiFeaturedCoursesService(ORG_ID, ACTOR_ID, { courseIds: [COURSE_ID] })
     ).rejects.toMatchObject({ statusCode: 400 });
     expect(reorderOrgCourses).not.toHaveBeenCalled();
+  });
+});
+
+describe('setPublicApiLandingHeroVideoService', () => {
+  const ASSET_ID = '55555555-5555-4555-8555-555555555555';
+  const storedVideo = {
+    type: 'upload' as const,
+    link: `/hls/${ASSET_ID}/master.m3u8`,
+    assetId: ASSET_ID,
+    fileName: 'Welcome',
+    metadata: { title: 'Welcome', thumbnailUrl: 'https://cdn.test/thumb.jpg', hls: true }
+  };
+
+  beforeEach(() => {
+    vi.mocked(setOrganizationLandingHeroVideo).mockResolvedValue({ landingpage: {} });
+  });
+
+  it('stores the video built from the input and reports it without its storage path', async () => {
+    vi.mocked(buildHeroVideoFromInput).mockResolvedValue(storedVideo);
+
+    const result = await setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: { assetId: ASSET_ID } });
+
+    expect(buildHeroVideoFromInput).toHaveBeenCalledWith({ assetId: ASSET_ID }, ORG_ID);
+    expect(setOrganizationLandingHeroVideo).toHaveBeenCalledWith(ORG_ID, storedVideo);
+    expect(result).toEqual({
+      video: {
+        type: 'upload',
+        url: null,
+        assetId: ASSET_ID,
+        title: 'Welcome',
+        thumbnailUrl: 'https://cdn.test/thumb.jpg'
+      }
+    });
+  });
+
+  it('removes the video with null', async () => {
+    vi.mocked(buildHeroVideoFromInput).mockResolvedValue(null);
+
+    await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).resolves.toEqual({
+      video: null
+    });
+    expect(setOrganizationLandingHeroVideo).toHaveBeenCalledWith(ORG_ID, null);
+  });
+
+  it.each([
+    ['a tutor', ROLE.TUTOR],
+    ['a student', ROLE.STUDENT],
+    ['a user of another org', null]
+  ])('returns 403 for %s', async (_label, role) => {
+    vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(role as never);
+
+    await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).rejects.toMatchObject({
+      statusCode: 403
+    });
+    expect(setOrganizationLandingHeroVideo).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when the organization is gone', async () => {
+    vi.mocked(buildHeroVideoFromInput).mockResolvedValue(null);
+    vi.mocked(setOrganizationLandingHeroVideo).mockResolvedValue(undefined as never);
+
+    await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).rejects.toMatchObject({
+      statusCode: 404
+    });
   });
 });

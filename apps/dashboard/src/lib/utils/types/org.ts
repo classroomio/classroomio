@@ -1,5 +1,5 @@
 import type { LandingPageAppearance } from '@cio/utils/validation/organization';
-
+import type { THeroVideo } from '@cio/utils/validation/media';
 export type OrgLandingPageTheme =
   | 'minimal'
   | 'bold'
@@ -119,6 +119,8 @@ export interface OrgLandingPageHero {
     href: string;
   };
   image?: string;
+  /** Plays in the hero in place of `image`. */
+  video?: THeroVideo;
   stats?: OrgLandingPageHeroStat[];
   /** Small kicker above the heading. Used by templates that render one (e.g. Tech). */
   eyebrow?: string;

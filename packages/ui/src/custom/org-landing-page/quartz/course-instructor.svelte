@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CourseInstructor, CourseLandingPageLabels } from '../types';
   import SafeHtmlContent from '../../safe-html-content/safe-html-content.svelte';
+  import { UserAvatar } from '../../user-avatar';
   import QuartzCourseSection from './course-section.svelte';
 
   interface Props {
@@ -22,11 +23,12 @@
     heading={labels?.instructorHeading ?? 'Taught by a practitioner'}
   >
     <div class="ui:flex ui:gap-5">
-      {#if avatarSrc}
-        <img src={avatarSrc} alt="" class="ui:size-14 ui:shrink-0 ui:rounded-[14px] ui:object-cover" />
-      {:else}
-        <span class="ui:size-14 ui:shrink-0 ui:rounded-[14px] ui:bg-[var(--landing-card-soft)]"></span>
-      {/if}
+      <UserAvatar
+        src={avatarSrc}
+        alt=""
+        class="ui:size-14 ui:shrink-0 ui:rounded-[14px] ui:[&_img]:object-cover"
+        iconClass="ui:size-full"
+      />
       <div class="ui:min-w-0">
         <h3
           class="ui:m-0 ui:text-[17px] ui:text-[var(--landing-fg)] ui:[font-weight:var(--landing-heading-weight)] ui:[letter-spacing:var(--landing-heading-tracking)]"

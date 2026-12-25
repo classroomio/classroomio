@@ -1,9 +1,16 @@
-import { PLANS } from '@cio/utils/plans';
+import { PUBLIC_API_OPENAPI_URL } from '@cio/utils/openapi/public-api';
+import {
+  CLOUD_PRICING_PLANS,
+  FREE_PRICING_PLAN,
+  formatUsd,
+  getPlanFeatureLines,
+  getYearlyPricePerMonth
+} from '@cio/utils/plans';
 import { STATIC_SITE_PAGES, type SitePage } from '$lib/data/site-pages';
 import { UI_FEATURE_AREAS } from '$lib/data/ui-feature-map';
 import { faqs } from '$lib/utils/faqs';
+import { SITE_ORIGIN } from '$lib/data/site-origin';
 import type { ChangelogEntry } from '$lib/utils/types';
-import { SITE_ORIGIN } from './upstreams';
 
 type ResourceLink = { title: string; path: string; description: string };
 type ResourceSection = { heading: string; intro?: string; links: ResourceLink[] };
@@ -62,6 +69,17 @@ const LLMS_SECTIONS: ResourceSection[] = [
         description: 'Add questions, sections and completion rules.'
       },
       {
+        title: 'Understand learning paths',
+        path: '/help/learning-paths/understand-learning-paths.md',
+        description:
+          'Sequence several courses into one program, and choose between a course, a learning path and a cohort.'
+      },
+      {
+        title: 'Create your first learning path',
+        path: '/help/learning-paths/create-your-first-learning-path.md',
+        description: 'Create a learning path and finish its Setup checklist.'
+      },
+      {
         title: 'Invite students',
         path: '/help/manage-students/invite-students.md',
         description: 'Invite learners by email or reusable link.'
@@ -100,7 +118,8 @@ const LLMS_SECTIONS: ResourceSection[] = [
   },
   {
     heading: 'Developer docs and API',
-    intro: 'The REST API, MCP server, OAuth, webhooks and token auth. Every docs page is also available as Markdown.',
+    intro:
+      'The REST API, MCP server, OAuth, webhooks, Zapier and token auth. Every docs page is also available as Markdown. Zapier: 14 instant triggers and 13 actions; the listing is at https://zapier.com/apps/classroomio/integrations (agent-readable: https://zapier.com/apps/classroomio/integrations.md).',
     links: [
       {
         title: 'Developer docs index',
@@ -133,9 +152,20 @@ const LLMS_SECTIONS: ResourceSection[] = [
         description: 'Endpoint reference for the public API at `https://api.classroomio.com/public-api/v1`.'
       },
       {
-        title: 'OpenAPI description',
-        path: '/docs/openapi.json',
-        description: 'Machine-readable OpenAPI description of the public API.'
+        title: 'Public API OpenAPI spec',
+        path: PUBLIC_API_OPENAPI_URL,
+        description:
+          'Machine-readable OpenAPI description of the product REST API at `https://api.classroomio.com/public-api/v1`, including courses, cohorts, learning paths and analytics.'
+      },
+      {
+        title: 'Learning paths API reference',
+        path: '/docs/api/reference#learning-paths',
+        description: 'Endpoints for learning paths, their courses, members, invite link and certificates.'
+      },
+      {
+        title: 'Build a learning path with MCP',
+        path: '/docs/developers/mcp/course-editing#build-a-learning-path',
+        description: 'Prompts and steps for creating a learning path and enrolling learners from an MCP client.'
       },
       {
         title: 'MCP overview',
@@ -155,7 +185,7 @@ const LLMS_SECTIONS: ResourceSection[] = [
       {
         title: 'OAuth for integrations',
         path: '/docs/developers/oauth.md',
-        description: 'Let a third-party platform act on a workspace with admin approval.'
+        description: 'Let a third-party platform act on an organization with admin approval.'
       },
       {
         title: 'Webhooks',
@@ -172,6 +202,12 @@ const LLMS_SECTIONS: ResourceSection[] = [
         title: 'API catalog',
         path: '/docs/.well-known/api-catalog',
         description: 'RFC 9727 linkset of the APIs documented here.'
+      },
+      {
+        title: 'Docs retrieval API description',
+        path: '/docs/openapi.json',
+        description:
+          "OpenAPI description of the docs site's own page-retrieval endpoints (page JSON, navigation and Markdown copies). It does not describe the product API."
       }
     ]
   },
@@ -232,6 +268,8 @@ const LLMS_SECTIONS: ResourceSection[] = [
 ];
 
 function absolute(path: string): string {
+  if (path.startsWith('https://')) return path;
+
   return `${SITE_ORIGIN}${path}`;
 }
 
@@ -356,7 +394,7 @@ export type LlmsTxtInput = {
 export function buildLlmsTxt(input: LlmsTxtInput): string {
   const header = `# ClassroomIO
 
-> ClassroomIO is an open-source learning platform for running customer, partner and employee academies: courses, cohorts, live classes, exercises, certificates, a public API and an MCP server. Use the Cloud product or self-host it.
+> ClassroomIO is an open-source customer education platform that helps companies create, manage and deliver the courses that teach customers how to use their product: courses, cohorts, live classes, exercises, certificates, a public API and an MCP server. Use the Cloud product or self-host it.
 
 Use this index to find machine-readable documentation and product resources. It lists every area of the product and every public page. Follow the linked indexes when you need individual pages.
 
@@ -364,14 +402,15 @@ Use this index to find machine-readable documentation and product resources. It 
 
 - Build and sell online courses, cohorts and live classes under your own brand and domain.
 - Train customers, partners and employees with tracked progress, exercises and certificates.
-- Automate courses, learners and organization data through the REST API, webhooks, OAuth or the MCP server.
+- Automate courses, learners and organization data through the REST API, webhooks, OAuth, Zapier or the MCP server.
+- Connect ClassroomIO to thousands of apps with Zapier: 14 instant triggers and 13 actions, listed at https://zapier.com/apps/classroomio/integrations.
 - Self-host the full stack on your own infrastructure with Docker.
 
 ## How agents should use ClassroomIO
 
 - To answer how-to questions, read the help center. Fetch its index below, then open the matching article as Markdown.
 - To find what is new, read the latest releases below. The changelog and its feed are the source of truth for what shipped and when.
-- For API calls, read the API guide and OpenAPI description before choosing an operation. Ask for approval before changing a user's data.
+- For API calls, read the API guide and the public API OpenAPI spec before choosing an operation. \`/docs/openapi.json\` describes only the docs retrieval API. Ask for approval before changing a user's data.
 - For MCP, use an OAuth-capable client and let the user authorize access to their organization.
 - Help pages live at \`${SITE_ORIGIN}/help\` and developer pages at \`${SITE_ORIGIN}/docs\`. Append \`.md\` to either to read a page as Markdown.`;
 
@@ -385,23 +424,26 @@ Use this index to find machine-readable documentation and product resources. It 
   return `${header}\n\n${sections.join('\n\n')}\n`;
 }
 
-function formatPlanPrice(plan: (typeof PLANS)[keyof typeof PLANS]): string {
-  const { CURRENCY, MONTHLY, YEARLY } = plan.PRICE;
-  if (Number.isNaN(Number(MONTHLY))) return MONTHLY;
-
-  return `${CURRENCY}${MONTHLY}/month or ${CURRENCY}${YEARLY}/year`;
-}
-
 export function buildPricingMarkdown(): string {
-  const planBlocks = Object.values(PLANS).map((plan) => {
-    const features = plan.FEATURES.map((feature) => `- ${feature}`).join('\n');
+  const freeBlock = `## ${FREE_PRICING_PLAN.name}\n\n${FREE_PRICING_PLAN.description}\n\n**Price:** $0\n\n- ${FREE_PRICING_PLAN.learnersLabel}\n${FREE_PRICING_PLAN.features.map((feature) => `- ${feature.text}`).join('\n')}`;
+  const planBlocks = CLOUD_PRICING_PLANS.map((plan) => {
+    const yearlyPerMonth = getYearlyPricePerMonth(plan);
+    const price =
+      plan.monthlyPrice === null || plan.yearlyPrice === null || yearlyPerMonth === null
+        ? `${plan.customPrice}, ${plan.customBill}`
+        : `${formatUsd(plan.monthlyPrice)}/month, or ${formatUsd(plan.yearlyPrice)}/year billed yearly`;
+    const features = getPlanFeatureLines(plan)
+      .map((feature) => (feature.note ? `- ${feature.text}, ${feature.note}` : `- ${feature.text}`))
+      .join('\n');
 
-    return `## ${plan.NAME}\n\n${plan.DESCRIPTION}\n\n**Price:** ${formatPlanPrice(plan)}\n\n${features}`;
+    return `## ${plan.name}\n\n${plan.description}\n\n**Price:** ${price}\n\n${features}`;
   });
 
   return `# ClassroomIO pricing
 
-> Basic is free. Upgrade for more students, higher AI limits, video upload and a custom domain. Canonical page: ${absolute('/pricing')}
+> Plans are sized by learners. Canonical page: ${absolute('/pricing')}
+
+${freeBlock}
 
 ${planBlocks.join('\n\n')}
 

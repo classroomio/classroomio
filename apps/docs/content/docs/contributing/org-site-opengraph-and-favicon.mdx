@@ -68,7 +68,7 @@ GET /org-site/og/:siteName.png
 
 The `.png` suffix is optional; `normalizeOrgOgSiteName()` strips it before lookup.
 
-The handler returns `image/png` with `ETag`, `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, and falls back to `https://brand.cdn.clsrio.com/og/classroomio-opengraph.jpg` on 404 or render errors.
+The handler returns `image/png` with `ETag`, `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, and falls back to `https://classroomio.com/og/classroomio.png` on 404 or render errors.
 
 ### Render pipeline
 
@@ -139,6 +139,8 @@ Discord, Slack, iMessage, etc. cache **embed metadata** and **images** independe
 `getBaseMetaTags()` in `metaTags.server.ts` sets title, description, and `og:image` for org sites.
 
 The root `+layout.svelte` adds the canonical URL and `og:url` from the current page URL, so the root server load does not re-run on every navigation. A page's own `pageMetaTags` override both.
+
+Array fields such as `openGraph.images` are replaced only when the page supplies a non-empty array; an empty array keeps the org default.
 
 **OG image URL priority** (`resolveOrgSiteOgImageUrl`):
 

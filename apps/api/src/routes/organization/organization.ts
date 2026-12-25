@@ -10,15 +10,20 @@ import {
   ZEarlyAdopterSubscriptionEvent,
   ZAudienceExportQuery,
   ZBulkAudienceAction,
+  ZEnrolledCoursesQuery,
   ZGetAudienceQuery,
   ZGetCoursesBySiteName,
   ZActivateLandingTemplate,
   ZGetPublicLandingPageQuery,
   ZPreviewLandingTemplateQuery,
+  ZGetEarnedCertificates,
+  ZGetEnrolled,
   ZGetLinkInvite,
   ZGetOrgSetup,
   ZGetOrganizationCoursesQuery,
   ZGetOrganizations,
+  ZGetLearningPathsBySiteName,
+  ZGetRecommendedLearningPaths,
   ZGetUserAnalytics,
   ZImportAudienceMembers,
   ZMarkOrgPlanPastDue,
@@ -29,8 +34,12 @@ import {
   ZToggleLinkInvite,
   ZUndoBulkAudienceAction,
   ZUpdateOrgPlan,
-  ZUpdateOrganization
+  ZUpdateOrganization,
+  ZGetLandingHeroVideoBySiteName,
+  getLandingHeroVideo
 } from '@cio/utils/validation/organization';
+import type { THeroVideo } from '@cio/utils/validation/media';
+import { assertHeroVideoInOrg } from '@api/services/assets/hero-video';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import {
   assignAudienceToCourses,
@@ -61,9 +70,14 @@ import {
   getPublicOrgLandingPageDescriptor,
   activateLandingTemplate,
   previewOrganizationLandingTemplate,
+  getPublicLearningPaths,
+  getPublicLandingHeroVideo,
   getRecommendedCourses,
   getUserAnalytics,
+  getUserEarnedCertificates,
   getUserEnrolledCourses,
+  getUserEnrolled,
+  getRecommendedLearningPaths,
   removeAudienceMember,
   removeTeamMember,
   reorderOrgCourses,
@@ -79,10 +93,10 @@ import { assetsRouter } from '@api/routes/organization/assets';
 import { joinOrganization } from '@api/services/organization/join';
 import { markOrgPlanPastDue } from '@api/services/organization/payment-status';
 import { organizationAiTutorRouter } from '@api/routes/organization/ai-tutor';
+import { organizationTranscriptionRouter } from '@api/routes/organization/transcription';
 import { organizationMemberEmailNotificationsRouter } from '@api/routes/organization/member-email-notifications';
 import { organizationStudentHomeRouter } from '@api/routes/organization/student-home';
 import { authMiddleware } from '@api/middlewares/auth';
-import { authOrApiKeyMiddleware } from '@api/middlewares/auth-or-api-key';
 import { apiKeyMiddleware } from '@api/middlewares/api-key';
 import { authOrAutomationKeyMiddleware } from '@api/middlewares/auth-or-automation-key';
 import { automationRouter } from '@api/routes/organization/automation';
@@ -108,6 +122,8 @@ import { searchRouter } from '@api/routes/organization/search';
 import { tagsRouter } from '@api/routes/organization/tags';
 import { widgetsRouter } from '@api/routes/organization/widgets';
 import { zValidator } from '@hono/zod-validator';
+import { ZLearningPathReorder } from '@cio/utils/validation/learning-path';
+import { reorderOrgLearningPaths } from '@api/services/learning-path';
 import { ZGetRecommendedCourses } from '@cio/utils/validation/course';
 import { studentEmailTemplatesRouter } from '@api/routes/organization/email-templates';
 
@@ -123,9 +139,9 @@ export const organizationRouter = new Hono()
    * GET /organization
    * Gets organizations with optional filters
    * Query params: siteName (string, optional), customDomain (string, optional), isCustomDomainVerified (boolean, optional)
-   * Accepts: User session OR API key (for server-side routes)
+   * Server key only: the result spans tenants and carries billing identifiers.
    */
-  .get('/', authOrApiKeyMiddleware, zValidator('query', ZGetOrganizations), async (c) => {
+  .get('/', apiKeyMiddleware, zValidator('query', ZGetOrganizations), async (c) => {
     try {
       const filters = c.req.valid('query');
       const organizations = await getOrganizationsWithFilters(filters);
@@ -144,9 +160,9 @@ export const organizationRouter = new Hono()
   })
   /**
    * GET /organization/first
-   * Gets the first organization (for self-hosted single-org mode). Requires API key.
+   * Gets the first organization (for self-hosted single-org mode). Server key only.
    */
-  .get('/first', authOrApiKeyMiddleware, async (c) => {
+  .get('/first', apiKeyMiddleware, async (c) => {
     try {
       const org = await getFirstOrgForSelfHosted();
       return c.json(
@@ -627,6 +643,65 @@ export const organizationRouter = new Hono()
     }
   })
   /**
+   * GET /organization/learning-paths/public
+   * Gets published learning paths for an organization (public landing page)
+   * Query params: siteName (string), search (string, optional), page/limit (optional)
+   * No authentication required - returns only published paths
+   */
+  .get('/learning-paths/public', zValidator('query', ZGetLearningPathsBySiteName), async (c) => {
+    try {
+      const { siteName, search, page, limit } = c.req.valid('query');
+      const pagination = page !== undefined || limit !== undefined ? { page, limit } : undefined;
+      const result = await getPublicLearningPaths(siteName, search || undefined, pagination);
+
+      return c.json(
+        {
+          success: true,
+          data: result
+        },
+        200
+      );
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch public learning paths');
+    }
+  })
+  /**
+   * GET /organization/landing-page/hero-video/public
+   * The org landing page's hero video, signed for anonymous visitors (public route, no authentication)
+   */
+  .get('/landing-page/hero-video/public', zValidator('query', ZGetLandingHeroVideoBySiteName), async (c) => {
+    try {
+      const { siteName } = c.req.valid('query');
+      const heroVideo = await getPublicLandingHeroVideo(siteName);
+
+      return c.json({ success: true, data: { heroVideo } }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch the landing page hero video');
+    }
+  })
+  /**
+   * POST /organization/learning-paths/reorder
+   * Sets which published learning paths the landing page and public catalog show first, in order
+   * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-learning-paths
+   */
+  .post(
+    '/learning-paths/reorder',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('json', ZLearningPathReorder),
+    async (c) => {
+      try {
+        const { learningPaths } = c.req.valid('json');
+        const orgId = c.req.header('cio-org-id')!;
+        const result = await reorderOrgLearningPaths(orgId, learningPaths);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to reorder learning paths');
+      }
+    }
+  )
+  /**
    * POST /organization/courses/reorder
    * Persists the manual display order of organization courses (landing page + public catalog)
    * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-courses
@@ -648,22 +723,86 @@ export const organizationRouter = new Hono()
    * Gets enrolled courses for a user in an organization (used in lms)
    * Requires authentication and organization membership
    */
-  .get('/courses/enrolled', authMiddleware, orgMemberMiddleware, async (c) => {
+  .get(
+    '/courses/enrolled',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('query', ZEnrolledCoursesQuery),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+
+        const orgId = c.req.header('cio-org-id')!;
+        const { nonPathOnly } = c.req.valid('query');
+        const result = await getUserEnrolledCourses(orgId, user.id, { nonPathOnly });
+
+        return c.json(
+          {
+            success: true,
+            data: result
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch courses');
+      }
+    }
+  )
+  /**
+   * GET /organization/enrolled
+   * Gets one page of the caller's unfinished courses and learning paths in an organization
+   * (used in lms). Each item is `{ kind: 'course' | 'learning_path', data }`. `status`, `kind`
+   * and `search` filter the rows, `sort` and `order` order them (most recently active first by
+   * default), and `counts` carries the faceted totals.
+   * Requires authentication and organization membership
+   */
+  .get('/enrolled', authMiddleware, orgMemberMiddleware, zValidator('query', ZGetEnrolled), async (c) => {
     try {
       const user = c.get('user')!;
-
       const orgId = c.req.header('cio-org-id')!;
-      const result = await getUserEnrolledCourses(orgId, user.id);
+      const query = c.req.valid('query');
+
+      const { items, total, counts } = await getUserEnrolled(orgId, user.id, query);
+      const totalPages = Math.ceil(total / query.limit);
 
       return c.json(
         {
           success: true,
-          data: result
+          data: items,
+          pagination: { page: query.page, limit: query.limit, total, totalPages },
+          counts
         },
         200
       );
     } catch (error) {
-      return handleError(c, error, 'Failed to fetch courses');
+      return handleError(c, error, 'Failed to fetch enrolled');
+    }
+  })
+  /**
+   * GET /organization/certificates
+   * Gets one page of the caller's downloadable certificates in an organization, newest first
+   * (used in lms Certificates). Each item is `{ kind: 'course' | 'learning_path', data }`.
+   * Requires authentication and organization membership
+   */
+  .get('/certificates', authMiddleware, orgMemberMiddleware, zValidator('query', ZGetEarnedCertificates), async (c) => {
+    try {
+      const user = c.get('user')!;
+      const orgId = c.req.header('cio-org-id')!;
+      const query = c.req.valid('query');
+
+      const { items, total } = await getUserEarnedCertificates(orgId, user.id, query);
+      const totalPages = Math.ceil(total / query.limit);
+
+      return c.json(
+        {
+          success: true,
+          data: items,
+          pagination: { page: query.page, limit: query.limit, total, totalPages }
+        },
+        200
+      );
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch certificates');
     }
   })
   /**
@@ -701,8 +840,42 @@ export const organizationRouter = new Hono()
     }
   )
   /**
+   * GET /organization/learning-paths/recommended
+   * Gets published learning paths the caller has not joined (finished paths count as joined and are left out), newest first
+   * (used in lms Explore and Home). `catalogTotal` counts every published path, joined or not.
+   * Query params: search, page, limit
+   * Requires authentication and organization membership
+   */
+  .get(
+    '/learning-paths/recommended',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('query', ZGetRecommendedLearningPaths),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
+        const query = c.req.valid('query');
+
+        const { data, pagination, catalogTotal } = await getRecommendedLearningPaths(orgId, user.id, query);
+
+        return c.json(
+          {
+            success: true,
+            data,
+            pagination,
+            catalogTotal
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch recommended learning paths');
+      }
+    }
+  )
+  /**
    * GET /organization/nav-counts
-   * Lightweight unfiltered totals for org sidebar items (courses, cohorts, media, tags)
+   * Lightweight unfiltered totals for org sidebar items (courses, cohorts, media, tags, audience)
    */
   .get('/nav-counts', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
@@ -996,6 +1169,8 @@ export const organizationRouter = new Hono()
       const orgId = c.req.header('cio-org-id')!;
 
       const data = c.req.valid('json') as Partial<TOrganization>;
+      const heroVideo = getLandingHeroVideo(data.landingpage) as THeroVideo | null | undefined;
+      await assertHeroVideoInOrg(heroVideo, orgId);
 
       const organization = await updateOrg(orgId, data);
 
@@ -1115,5 +1290,6 @@ export const organizationRouter = new Hono()
   .route('/widgets', widgetsRouter)
   .route('/assets', assetsRouter)
   .route('/ai-tutor', organizationAiTutorRouter)
+  .route('/transcription', organizationTranscriptionRouter)
   .route('/student-home', organizationStudentHomeRouter)
   .route('/member/email-notifications', organizationMemberEmailNotificationsRouter);

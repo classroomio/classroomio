@@ -6,7 +6,7 @@
   import { getBlockEditHost } from '../../utils/block-host';
   import type { BlockPickerProps } from '../../utils/types';
 
-  let { open, onPick, onClose }: BlockPickerProps<'video'> = $props();
+  let { open, onPick, onClose, single = false }: BlockPickerProps<'video'> & { single?: boolean } = $props();
 
   const host = getBlockEditHost();
 
@@ -28,4 +28,4 @@
   }
 </script>
 
-<AddVideoModal lessonId={host.lessonId} onClose={handleClose} />
+<AddVideoModal lessonId={host.lessonId} {single} onClose={handleClose} />

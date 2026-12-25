@@ -1,10 +1,13 @@
 import { Context, Next } from 'hono';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { env } from '@cio/core/config/env';
+import { secretsMatch } from '@api/utils/secret-compare';
 import { isUserOrgAdmin } from '@cio/db/queries/organization';
 
-export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next) => {
+export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   try {
     const orgId = c.req.header('cio-org-id');
 
@@ -19,10 +22,12 @@ export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next) => {
       );
     }
 
+    if (!isValidUuid(orgId)) return invalidIdResponse(c, 'organization');
+
     const user = c.get('user');
     const authHeader = c.req.header('Authorization');
     const apiKey = authHeader?.startsWith('Bearer ') ? authHeader.replace('Bearer ', '').trim() : null;
-    const isApiKeyRequest = Boolean(apiKey && env.PRIVATE_SERVER_KEY && apiKey === env.PRIVATE_SERVER_KEY);
+    const isApiKeyRequest = Boolean(apiKey && env.PRIVATE_SERVER_KEY && secretsMatch(apiKey, env.PRIVATE_SERVER_KEY));
     const actorId = user?.id ?? c.req.header('x-cio-actor-id');
 
     if (!actorId) {

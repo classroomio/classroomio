@@ -94,7 +94,7 @@
     <div
       class={isFullBleedView
         ? 'flex w-full flex-1 flex-col'
-        : 'mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4'}
+        : `mx-auto flex w-full ${isSettingsRoute ? 'max-w-[1600px]' : 'max-w-6xl'} flex-1 flex-col gap-4 px-4`}
     >
       {#if data.orgName === '*'}
         <div class="grid auto-rows-min gap-4 md:grid-cols-3">

@@ -217,6 +217,28 @@ body {
   margin: 20px 0;
 }
 
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin-block: 1.5rem;
+  font-size: 15px;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid #e5e7eb;
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: 600;
+  background-color: #f9fafb;
+}
+
 .prose figure + em {
   display: block;
   font-size: 14px;
@@ -228,6 +250,10 @@ body {
 
 .prose img {
   border-radius: var(--radius-xl);
+}
+
+.prose pre {
+  margin-block: 2.5rem;
 }
 
 .hero-bg {

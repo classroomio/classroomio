@@ -12,18 +12,20 @@ import {
   getNewsfeedByCourseId,
   getNewsfeedByCourseIdPaginated,
   getNewsfeedById,
+  getNewsfeedCommentAuthorAndCourse,
   getNewsfeedCommentById,
   getNewsfeedCommentDepth,
   getNewsfeedCommentThread,
-  getNewsfeedCommentsByFeedId,
   getNewsfeedForEmail,
   updateNewsfeed,
   updateNewsfeedComment
 } from '@cio/db/queries/newsfeed';
 
 import { env } from '@cio/core/config/env';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 
 /**
  * Bounds pathological chains. Far beyond any real conversation — nesting is not
@@ -67,13 +69,14 @@ export async function listNewsfeedPaginated(courseId: string, options: { cursor?
 }
 
 /**
- * Gets a newsfeed item by ID
+ * Gets a newsfeed item of a course
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @returns Newsfeed item
  */
-export async function getNewsfeedItem(feedId: string): Promise<TCourseNewsfeed> {
+export async function getNewsfeedItem(courseId: string, feedId: string): Promise<TCourseNewsfeed> {
   try {
-    const feed = await getNewsfeedById(feedId);
+    const feed = await getNewsfeedById(courseId, feedId);
     if (!feed) {
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
     }
@@ -132,14 +135,19 @@ export async function createNewsfeedService(
 }
 
 /**
- * Updates a newsfeed item (content and isPinned only)
+ * Updates a newsfeed item of a course (content and isPinned only)
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @param data Partial newsfeed update data
  * @returns Updated newsfeed item
  */
-export async function updateNewsfeedService(feedId: string, data: TNewsfeedUpdate): Promise<TCourseNewsfeed> {
+export async function updateNewsfeedService(
+  courseId: string,
+  feedId: string,
+  data: TNewsfeedUpdate
+): Promise<TCourseNewsfeed> {
   try {
-    const updated = await updateNewsfeed(feedId, {
+    const updated = await updateNewsfeed(courseId, feedId, {
       ...data,
       content: data.content === undefined ? undefined : sanitizeHtml(data.content)
     });
@@ -163,17 +171,19 @@ export async function updateNewsfeedService(feedId: string, data: TNewsfeedUpdat
 }
 
 /**
- * Updates a newsfeed item's reaction
+ * Updates the reaction of a newsfeed item of a course
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @param reaction Reaction data
  * @returns Updated newsfeed item
  */
 export async function updateNewsfeedReactionService(
+  courseId: string,
   feedId: string,
   reaction: TCourseNewsfeed['reaction']
 ): Promise<TCourseNewsfeed> {
   try {
-    const updated = await updateNewsfeed(feedId, { reaction });
+    const updated = await updateNewsfeed(courseId, feedId, { reaction });
     if (!updated) {
       // If no row was updated, it usually means the feed doesn't exist.
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
@@ -194,13 +204,14 @@ export async function updateNewsfeedReactionService(
 }
 
 /**
- * Deletes a newsfeed item
+ * Deletes a newsfeed item of a course
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @returns Deleted newsfeed item
  */
-export async function deleteNewsfeedService(feedId: string): Promise<TCourseNewsfeed> {
+export async function deleteNewsfeedService(courseId: string, feedId: string): Promise<TCourseNewsfeed> {
   try {
-    const deleted = await deleteNewsfeed(feedId);
+    const deleted = await deleteNewsfeed(courseId, feedId);
     if (!deleted) {
       // If no row was deleted, it usually means the feed doesn't exist.
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
@@ -221,29 +232,14 @@ export async function deleteNewsfeedService(feedId: string): Promise<TCourseNews
 }
 
 /**
- * Gets comments for a newsfeed item
- * @param feedId Newsfeed ID
- * @returns Array of comments
- */
-export async function getNewsfeedComments(feedId: string) {
-  try {
-    return await getNewsfeedCommentsByFeedId(feedId);
-  } catch (error) {
-    throw new AppError(
-      error instanceof Error ? error.message : 'Failed to get newsfeed comments',
-      ErrorCodes.INTERNAL_ERROR,
-      500
-    );
-  }
-}
-
-/**
- * Gets a comment subtree for a newsfeed item
+ * Gets a comment subtree for a newsfeed item of a course
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @param options rootId, cursor, childCursor, rootLimit, childLimit, maxDepth
  * @returns The subtree with pagination metadata
  */
 export async function getNewsfeedCommentThreadService(
+  courseId: string,
   feedId: string,
   options: {
     rootId?: number;
@@ -255,7 +251,7 @@ export async function getNewsfeedCommentThreadService(
   }
 ) {
   try {
-    const feed = await getNewsfeedById(feedId);
+    const feed = await getNewsfeedById(courseId, feedId);
     if (!feed) {
       throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
     }
@@ -286,7 +282,8 @@ export async function getNewsfeedCommentThreadService(
 }
 
 /**
- * Creates a newsfeed comment
+ * Creates a comment on a newsfeed item of a course
+ * @param courseId Course ID
  * @param feedId Newsfeed ID
  * @param authorId Group member ID (author)
  * @param content Comment content
@@ -294,12 +291,18 @@ export async function getNewsfeedCommentThreadService(
  * @returns Created comment
  */
 export async function createNewsfeedCommentService(
+  courseId: string,
   feedId: string,
   authorId: string,
   content: string,
   parentId?: number
 ) {
   try {
+    const feed = await getNewsfeedById(courseId, feedId);
+    if (!feed) {
+      throw new AppError('Newsfeed item not found', ErrorCodes.INTERNAL_ERROR, 404);
+    }
+
     // Validate parentId when provided
     if (parentId !== undefined) {
       const parentComment = await getNewsfeedCommentById(parentId);
@@ -349,6 +352,16 @@ export async function createNewsfeedCommentService(
       500
     );
   }
+}
+
+/**
+ * Throws 404 to a STUDENT-role member of the comment's course while that course does not open to them.
+ */
+export async function assertStudentSeesNewsfeedCommentCourse(commentId: number, profileId: string): Promise<void> {
+  const commentInfo = await getNewsfeedCommentAuthorAndCourse(commentId);
+  if (!commentInfo?.courseId) return;
+
+  await assertEnrolledStudentCourseAccess({ courseId: commentInfo.courseId, profileId });
 }
 
 /**
@@ -424,10 +437,11 @@ async function sendNewsfeedPostEmail(feedId: string, authorId: string) {
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 
@@ -479,10 +493,11 @@ async function sendNewsfeedCommentEmail(feedId: string, commentContent: string, 
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 

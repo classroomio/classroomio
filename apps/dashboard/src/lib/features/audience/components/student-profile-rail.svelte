@@ -8,7 +8,7 @@
 
   import { t } from '$lib/utils/functions/translations';
   import type { AudienceAnalytics, AudienceAnalyticsCourse } from '../utils/types';
-  import { formatLastSeen } from '../utils/audience-utils';
+  import { formatLastSeen, hasAudienceCourseStarted, isAudienceCourseComplete } from '../utils/audience-utils';
 
   let {
     analytics
@@ -17,12 +17,12 @@
   } = $props();
 
   function isComplete(course: AudienceAnalyticsCourse): boolean {
-    return course.lessons_count > 0 && course.lessons_completed === course.lessons_count;
+    return isAudienceCourseComplete(course);
   }
 
   let completedCourses = $derived(analytics.courses.filter(isComplete).length);
   let inProgressCourses = $derived(
-    analytics.courses.filter((course) => !isComplete(course) && course.lessons_completed > 0).length
+    analytics.courses.filter((course) => !isComplete(course) && hasAudienceCourseStarted(course)).length
   );
 
   function gradeLabel(grade: number | null): string {

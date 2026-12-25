@@ -1,64 +1,24 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+import {
+  getCrossedStudentMilestone,
+  notifyStudentMilestone,
+  type StudentMilestoneNotification
+} from '@cio/core/services/organization/student-milestone';
+import { isPaymentBlocked } from '@cio/utils/plans';
+import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 import { env } from '@cio/core/config/env';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import {
   type StudentCapacityCheck,
   StudentCapacityError,
-  checkStudentCapacity
+  type StudentSeatRequest,
+  checkStudentCapacity,
+  findCountedStudentCandidates
 } from '@cio/core/services/organization/student-capacity';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
-import {
-  countActiveStudents,
-  getActiveOrganizationPlan,
-  getOrganizationAdminEmails,
-  getOrganizationById,
-  updateOrganization
-} from '@cio/db/queries/organization';
 
-type StudentMilestone = 'half' | 'reached';
-
-export type StudentMilestoneNotification = {
-  orgId: string;
-  milestone: StudentMilestone;
-  studentCount: number;
-  studentLimit: number;
-};
-
-/**
- * Emails org admins once when the org crosses a student-count milestone (50%
- * of the limit, or the limit itself). The "already notified" state is persisted
- * on `organization.settings` so each milestone fires at most once, ever — no
- * repeat emails on every subsequent blocked attempt.
- */
-export async function notifyStudentMilestone(notification: StudentMilestoneNotification): Promise<void> {
-  const { orgId, milestone, studentCount, studentLimit } = notification;
-  const org = await getOrganizationById(orgId);
-  if (!org) return;
-
-  const notified = org.settings?.studentLimitNotified ?? {};
-  if (notified[milestone]) return;
-
-  const admins = await getOrganizationAdminEmails(orgId);
-  if (admins.length) {
-    const upgradeUrl = `${getDashboardBaseUrl()}/org/${org.siteName}?upgrade=true`;
-    const template = milestone === 'reached' ? 'studentLimitReached' : 'studentLimitApproaching';
-
-    await enqueueTransactionalEmail(template, {
-      to: admins.map((admin) => admin.email),
-      fields: { orgName: org.name, studentCount, studentLimit, upgradeUrl },
-      idempotencyKey: `student-limit-${milestone}:${orgId}`
-    });
-  }
-
-  // Reaching the limit implies the halfway mark was passed too, so a bulk jump
-  // straight past 50% never fires the halfway email afterwards.
-  const updatedNotified = milestone === 'reached' ? { half: true, reached: true } : { ...notified, half: true };
-
-  await updateOrganization(orgId, { settings: { ...org.settings, studentLimitNotified: updatedNotified } });
-}
+export { findCountedStudentCandidates, notifyStudentMilestone };
+export type { StudentMilestoneNotification, StudentSeatRequest };
 
 /**
  * How many more students the org can take, or `Infinity` when unlimited.
@@ -70,41 +30,38 @@ export async function notifyStudentMilestone(notification: StudentMilestoneNotif
 export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
+  const { plan, limit, used } = await getStudentSeatState(orgId, dbClient);
 
-  if (isPaymentBlocked(activePlan)) return 0;
-
-  const limit = getStudentLimit(activePlan?.planName);
+  if (isPaymentBlocked(plan)) return 0;
 
   if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
 
-  const currentCount = await countActiveStudents(orgId, dbClient);
-
-  return Math.max(0, limit - currentCount);
+  return Math.max(0, limit - used);
 }
 
 /**
- * Throws `UPGRADE_REQUIRED` when adding `additionalStudents` new student-role
- * members would push the org past its plan's student limit, or when the plan's
- * payment has been failing past the block date. Self-hosted orgs and plans with
- * an unlimited allowance are exempt from the limit.
+ * Throws `UPGRADE_REQUIRED` when the people in `request` who are new to the
+ * account would push it past its plan's student limit, or when the plan's
+ * payment has been failing past the block date. People who already hold a
+ * learner seat anywhere in the account take no new seat. Self-hosted orgs and
+ * plans with an unlimited allowance are exempt from the limit.
  *
  * When the addition is allowed and crosses a milestone (50% or the limit), it
  * fires a one-time admin email (fire-and-forget). Blocked attempts do NOT email.
  */
 export async function assertStudentCapacityOrThrow(
   orgId: string,
-  additionalStudents: number,
+  request: StudentSeatRequest,
   dbClient: DbOrTxClient = db,
   options: { deferNotification?: boolean } = {}
 ): Promise<StudentMilestoneNotification | null> {
   let check: StudentCapacityCheck | null;
 
   try {
-    check = await checkStudentCapacity(orgId, additionalStudents, dbClient);
+    check = await checkStudentCapacity(orgId, request, dbClient);
   } catch (error) {
     if (error instanceof StudentCapacityError) {
-      throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403);
+      throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403, 'students');
     }
 
     throw error;
@@ -112,12 +69,32 @@ export async function assertStudentCapacityOrThrow(
 
   if (!check) return null;
 
-  const { planName, limit, currentCount, newCount } = check;
-  const halfway = Math.ceil(limit / 2);
-  const crossedReached = currentCount < limit && newCount >= limit;
-  const crossedHalf = currentCount < halfway && newCount >= halfway;
+  const notification = buildStudentMilestoneNotification(orgId, check);
 
-  if (crossedReached) {
+  if (notification && !options.deferNotification) {
+    notifyStudentMilestone(notification).catch((error) => {
+      console.error('notifyStudentMilestone error:', error);
+    });
+  }
+
+  return notification;
+}
+
+/**
+ * Converts a seat check into the deferred admin milestone email, if a 50%-of-limit
+ * or at-limit milestone was crossed. Lets identity-binding accept paths build the
+ * same notification from the check the binding already ran.
+ */
+export function buildStudentMilestoneNotification(
+  orgId: string,
+  check: StudentCapacityCheck | null
+): StudentMilestoneNotification | null {
+  if (!check) return null;
+
+  const { planName, limit, currentCount, newCount } = check;
+  const notification = getCrossedStudentMilestone(orgId, currentCount, newCount, limit);
+
+  if (notification?.milestone === 'reached') {
     capturePlanLimitReached({
       orgId,
       limitType: 'students',
@@ -128,18 +105,5 @@ export async function assertStudentCapacityOrThrow(
     });
   }
 
-  if (crossedReached || crossedHalf) {
-    const milestone: StudentMilestone = crossedReached ? 'reached' : 'half';
-    const notification = { orgId, milestone, studentCount: newCount, studentLimit: limit };
-
-    if (!options.deferNotification) {
-      notifyStudentMilestone(notification).catch((error) => {
-        console.error('notifyStudentMilestone error:', error);
-      });
-    }
-
-    return notification;
-  }
-
-  return null;
+  return notification;
 }

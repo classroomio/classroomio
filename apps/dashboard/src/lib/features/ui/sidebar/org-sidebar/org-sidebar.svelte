@@ -33,7 +33,7 @@
       <NavMain />
     </Sidebar.Content>
 
-    <Sidebar.Footer class="gap-4!">
+    <Sidebar.Footer class="gap-2!">
       <WhatsNewCard />
       <UpgradeTrigger />
       <SidebarFooterMenu />

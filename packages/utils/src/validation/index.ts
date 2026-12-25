@@ -2,6 +2,7 @@ export * from './constants';
 export * from './shared';
 
 export * from './account';
+export * from './activity';
 export * from './agent';
 export * from './attendance';
 export * from './block';
@@ -29,4 +30,5 @@ export * from './invite-link';
 export * from './plugin';
 export * from './webhook';
 export * from './analytics';
+export * from './learning-path';
 export * from './automation';

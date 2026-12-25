@@ -3,11 +3,6 @@
   import { CtaButton } from '$lib/components/ui';
 </script>
 
-<svelte:head>
-  <title>Payment received | ClassroomIO</title>
-  <meta name="robots" content="noindex" />
-</svelte:head>
-
 <section>
   <PageHeader className="mx-auto flex max-w-content flex-col items-center justify-center px-6 text-center md:px-10">
     <h1 class="text-display flex flex-col items-center text-balance text-slate-900">

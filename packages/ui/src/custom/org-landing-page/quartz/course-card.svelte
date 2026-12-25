@@ -1,6 +1,11 @@
 <script lang="ts">
   import type { CourseItem, OrgLandingPageLabels } from '../types';
-  import { getCourseCoverImage, getCourseTypeLandingMeta, getPrimaryCourseTag } from '../landing-page-utils';
+  import {
+    getCourseCoverImage,
+    getCourseTypeLandingMeta,
+    getPrimaryCourseTag,
+    getSingleActivityCourseSummary
+  } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -13,6 +18,7 @@
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
   const primaryTag = $derived(getPrimaryCourseTag(course));
   const cover = $derived(getCourseCoverImage(course));
+  const singleActivitySummary = $derived(getSingleActivityCourseSummary(course, labels));
 
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
@@ -37,12 +43,19 @@
 
     return course.lessonCount === 1 ? '1 lesson' : `${course.lessonCount} lessons`;
   });
+
+  const activitiesLabel = $derived.by(() => {
+    if (!course.activityCount) return undefined;
+    if (labels?.activitiesLabel) return labels.activitiesLabel(course.activityCount);
+
+    return course.activityCount === 1 ? '1 activity' : `${course.activityCount} activities`;
+  });
 </script>
 
 <svelte:element
   this={href ? 'a' : 'div'}
   {href}
-  class="ui:group ui:flex ui:flex-col ui:min-h-[260px] ui:no-underline ui:border-r ui:border-b ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:transition-colors {disableCourseLinks
+  class="ui:group ui:flex ui:flex-col ui:min-h-[260px] ui:no-underline ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-card)] ui:transition-colors {disableCourseLinks
     ? 'ui:cursor-default'
     : 'ui:cursor-pointer ui:hover:bg-[var(--landing-card-soft)]'}"
   aria-disabled={disableCourseLinks}
@@ -80,7 +93,12 @@
 
     <div class="ui:mt-auto ui:pt-6 ui:flex ui:items-center ui:justify-between ui:gap-4">
       <span class="ui:flex ui:flex-wrap ui:gap-x-3 ui:gap-y-1 ui:text-[13px] ui:text-[var(--landing-fg-faint)]">
-        {#if lessonsLabel}<span>{lessonsLabel}</span>{/if}
+        {#if singleActivitySummary}
+          <span>{singleActivitySummary}</span>
+        {:else}
+          {#if lessonsLabel}<span>{lessonsLabel}</span>{/if}
+          {#if activitiesLabel}<span>{activitiesLabel}</span>{/if}
+        {/if}
         {#if courseTypeMeta}<span>{courseTypeMeta.label}</span>{/if}
         {#if course.duration}<span>{course.duration}</span>{/if}
       </span>

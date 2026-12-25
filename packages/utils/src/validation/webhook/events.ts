@@ -75,7 +75,8 @@ const certificateInput = z
     issuedAt: z.string(),
     expiresAt: z.string().nullable(),
     cycleNumber: z.number().nullable(),
-    status: z.string()
+    status: z.string(),
+    verifyCode: z.string().nullable()
   })
   .strict();
 
@@ -182,6 +183,8 @@ const lessonSessionInput = z
     lessonId: z.string(),
     startsAt: z.string().nullable(),
     previousStartsAt: z.string().nullable(),
+    durationMinutes: z.number().int().positive(),
+    endsAt: z.string().nullable(),
     callUrl: z.string().nullable(),
     actorProfileId: z.string().nullable()
   })
@@ -288,7 +291,10 @@ const complianceDetailsRef = z
   })
   .strict();
 
-const certificateData = certificateInput.extend({ downloadUrl: z.string().nullable() });
+const certificateData = certificateInput.extend({
+  downloadUrl: z.string().nullable(),
+  verifyUrl: z.string().nullable()
+});
 
 const organizationInviteData = organizationInviteInput.extend({
   actor: personRef.nullable(),

@@ -132,21 +132,6 @@
 </script>
 
 <svelte:head>
-  <title>Compliance Training | ClassroomIO</title>
-  <meta
-    name="description"
-    content="Keep your employees compliant and track who's falling behind. Turn policies and SOPs into certified training with renewals, grace periods, and audit evidence."
-  />
-  <meta property="og:title" content="Keep your employees compliant and track who's falling behind." />
-  <meta
-    property="og:description"
-    content="Turn policies and SOPs into certified training. Track compliance, renewals, grace periods, and audit evidence in one place."
-  />
-  <meta name="twitter:title" content="Keep your employees compliant and track who's falling behind." />
-  <meta
-    name="twitter:description"
-    content="Turn policies and SOPs into certified training. Track compliance, renewals, grace periods, and audit evidence in one place."
-  />
   <script
     type="module"
     src="https://assets.cdn.clsrio.com/embeds/question-type-picker/question-type-picker.js"

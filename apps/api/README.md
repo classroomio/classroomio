@@ -3,7 +3,7 @@
 ## Supported Features
 
 1. Certificate download for students.
-2. Uploading videos to cloudflare (for storage) and Muse.ai (for transcription)
+2. Uploading videos to cloudflare (for storage) and AssemblyAI (for transcription)
 
 ## Running locally with video upload + playback
 
@@ -33,8 +33,8 @@ CLOUDFLARE_ACCESS_KEY=…
 CLOUDFLARE_SECRET_ACCESS_KEY=…
 # (or OBJECT_STORAGE_ENDPOINT / OBJECT_STORAGE_ACCESS_KEY_ID / OBJECT_STORAGE_SECRET_ACCESS_KEY)
 
-# Optional — only needed if you want extract-audio → Whisper transcripts
-OPENAI_API_KEY=…
+# Optional — only needed if you want extract-audio → AssemblyAI transcripts
+ASSEMBLYAI_API_KEY=…
 
 # Optional — Redis enables the BullMQ media job pipeline. Without it the
 # asset row is still created, but no transcription/thumbnail jobs run.
@@ -45,6 +45,11 @@ REDIS_URL=redis://localhost:6379
 # route uses session auth, so most of the time you can leave this unset.
 # Same value must also be set as a Cloudflare secret on tenant-router for prod.
 HLS_SIGNING_SECRET=…
+
+# HTML lesson blocks. Pages are served from /usercontent/html on this API unless HTML_CONTENT_ORIGIN
+# points at a separate domain. The signing secret falls back to HLS_SIGNING_SECRET, then BETTER_AUTH_SECRET.
+HTML_CONTENT_ORIGIN=
+HTML_CONTENT_SIGNING_SECRET=
 ```
 
 `apps/dashboard/.env`:
@@ -52,6 +57,10 @@ HLS_SIGNING_SECRET=…
 ```bash
 # Already required by the existing API client — used as the HLS base URL too.
 PUBLIC_SERVER_URL=http://localhost:3000
+
+# Set to the same value as the API's HTML_CONTENT_ORIGIN when it is set. The dashboard reads only its own
+# environment to allow HTML lesson block frames; unset, it allows PUBLIC_SERVER_URL.
+HTML_CONTENT_ORIGIN=
 ```
 
 ### Run

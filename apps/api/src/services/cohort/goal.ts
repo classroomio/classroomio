@@ -2,6 +2,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { createOrganizationCanRemoveBrandingResolver } from '@cio/db/queries/organization/branding';
 import {
   countAssignmentsByStatus,
   countCohortGoals,
@@ -11,7 +12,7 @@ import {
   getCoursesByCohort,
   getLatestCompletionRecordsForProfilesAndCourses,
   getMaxScoresForProfilesAndCourses,
-  getNonComplianceCourseCompletions,
+  getRecordedCourseCompletions,
   getCohortById,
   getCohortGoalAssignments,
   getCohortGoalById,
@@ -313,22 +314,16 @@ export async function evaluateGoal(goalId: string): Promise<{ evaluated: number 
   const profileIds = studentMembers.map((member) => member.profileId!);
   const courseIds = goal.courseIds ?? [];
 
-  const [completionRecords, nonComplianceCompletions, scoreMap, existingAssignments] = await Promise.all([
+  const [completionRecords, recordedCompletions, scoreMap, existingAssignments] = await Promise.all([
     getLatestCompletionRecordsForProfilesAndCourses(profileIds, courseIds),
-    getNonComplianceCourseCompletions(profileIds, courseIds),
+    getRecordedCourseCompletions(profileIds, courseIds),
     goal.type === 'score' || goal.type === 'pass_rate'
       ? getMaxScoresForProfilesAndCourses(profileIds, courseIds)
       : Promise.resolve(new Map<string, number>()),
     getCohortGoalAssignments(goalId)
   ]);
 
-  const completionByKey = new Map<string, { status: string; score: number | null }>();
-  for (const record of completionRecords) {
-    completionByKey.set(`${record.profileId}:${record.courseId}`, {
-      status: record.status,
-      score: record.score
-    });
-  }
+  const scoredRecordKeys = new Set(completionRecords.map((record) => `${record.profileId}:${record.courseId}`));
 
   const previousByMember = new Map(existingAssignments.map((assignment) => [assignment.cohortMemberId, assignment]));
 
@@ -346,22 +341,13 @@ export async function evaluateGoal(goalId: string): Promise<{ evaluated: number 
 
     const completedCourseIds = courseIds.filter((courseId) => {
       const key = `${member.profileId}:${courseId}`;
-      const record = completionByKey.get(key);
 
-      if (record) {
-        if (goal.type === 'score' || goal.type === 'pass_rate') {
-          const score = scoreMap.get(key);
-          return typeof score === 'number' && score >= (goal.scoreThreshold ?? 100);
-        }
-        if (record.status === 'compliant') return true;
+      if (goal.type === 'score' || goal.type === 'pass_rate') {
+        const score = scoredRecordKeys.has(key) ? scoreMap.get(key) : undefined;
+        return typeof score === 'number' && score >= (goal.scoreThreshold ?? 100);
       }
 
-      // Fallback: non-compliance course where every lesson is completed.
-      if (goal.type !== 'score' && goal.type !== 'pass_rate') {
-        return nonComplianceCompletions.has(key);
-      }
-
-      return false;
+      return recordedCompletions.has(key);
     });
 
     const completed = completedCourseIds.length;
@@ -462,7 +448,7 @@ function dayKey(now: Date): string {
  */
 async function enqueueCohortGoalReminder(
   context: CohortGoalReminderContext,
-  options: { email: string; daysUntilDue: number; idempotencyKey: string }
+  options: { email: string; daysUntilDue: number; idempotencyKey: string; canRemoveBranding: boolean }
 ): Promise<boolean> {
   const baseUrl = getDashboardBaseUrl({
     siteName: context.organizationSiteName,
@@ -472,7 +458,8 @@ async function enqueueCohortGoalReminder(
   const branding = buildEmailBranding({
     name: context.organizationName,
     avatarUrl: context.organizationAvatarUrl,
-    theme: context.organizationTheme
+    theme: context.organizationTheme,
+    canRemoveBranding: options.canRemoveBranding
   });
   const from = buildEmailFromName(`${context.organizationName} (via ClassroomIO.com)`);
 
@@ -510,6 +497,7 @@ export async function runCohortGoalReminderScan(): Promise<{
 }> {
   const now = new Date();
   const contexts = await listAssignmentsForReminderScan();
+  const resolveCanRemoveBranding = createOrganizationCanRemoveBrandingResolver();
   let remindersEnqueued = 0;
 
   for (const context of contexts) {
@@ -525,7 +513,13 @@ export async function runCohortGoalReminderScan(): Promise<{
 
     try {
       const idempotencyKey = `cohort-goal-reminder:${context.assignment.id}:${daysUntilDue}:${dayKey(now)}`;
-      const enqueued = await enqueueCohortGoalReminder(context, { email: context.email, daysUntilDue, idempotencyKey });
+      const canRemoveBranding = await resolveCanRemoveBranding(context.organizationId);
+      const enqueued = await enqueueCohortGoalReminder(context, {
+        email: context.email,
+        daysUntilDue,
+        idempotencyKey,
+        canRemoveBranding
+      });
       if (enqueued) remindersEnqueued += 1;
     } catch (error) {
       console.error(`runCohortGoalReminderScan: enqueue failed for assignment ${context.assignment.id}`, error);
@@ -556,6 +550,7 @@ export async function sendOverdueCohortGoalRemindersNow(
   let skipped = 0;
   let cursor: CohortGoalReminderCursor | undefined;
   let truncated = false;
+  const resolveCanRemoveBranding = createOrganizationCanRemoveBrandingResolver();
 
   for (let page = 0; page < MAX_MANUAL_REMINDER_PAGES; page += 1) {
     const result = await listOverdueAssignmentReminderContexts(cohortId, filters, cursor);
@@ -571,7 +566,13 @@ export async function sendOverdueCohortGoalRemindersNow(
       let queued = false;
 
       try {
-        queued = await enqueueCohortGoalReminder(context, { email: context.email, daysUntilDue, idempotencyKey });
+        const canRemoveBranding = await resolveCanRemoveBranding(context.organizationId);
+        queued = await enqueueCohortGoalReminder(context, {
+          email: context.email,
+          daysUntilDue,
+          idempotencyKey,
+          canRemoveBranding
+        });
       } catch (error) {
         console.error(
           `sendOverdueCohortGoalRemindersNow: enqueue failed for assignment ${context.assignment.id}`,

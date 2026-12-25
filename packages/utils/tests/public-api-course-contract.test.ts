@@ -20,4 +20,11 @@ describe('public API course request contract', () => {
     expect(ZPublicApiCoursesQuery.safeParse({ sort: 'title' }).success).toBe(false);
     expect(ZPublicApiCoursesQuery.safeParse({ search: 'a'.repeat(201) }).success).toBe(false);
   });
+
+  it('accepts only free or paid as the pricing filter', () => {
+    expect(ZPublicApiCoursesQuery.parse({ pricing: 'free' })).toMatchObject({ pricing: 'free' });
+    expect(ZPublicApiCoursesQuery.parse({ pricing: 'paid' })).toMatchObject({ pricing: 'paid' });
+    expect(ZPublicApiCoursesQuery.safeParse({ pricing: 'all' }).success).toBe(false);
+    expect(ZPublicApiCoursesQuery.safeParse({ pricing: 'premium' }).success).toBe(false);
+  });
 });

@@ -70,7 +70,7 @@
 
 {#if courseApi.course}
   <div
-    class="fixed inset-0 z-250 h-screen w-screen bg-white"
+    class="ui:z-modal fixed inset-0 h-screen w-screen bg-white"
     in:fly={{ y: 500, duration: 500 }}
     out:fly={{ y: 500, duration: 500 }}
   >

@@ -9,7 +9,7 @@
     component: Block.Video,
     args: {
       title: 'Self Hosting ClassroomIO: An introduction to the Dashboard',
-      thumbnailUrl: '/images/classroomio-course-img-template.jpg',
+      thumbnailUrl: '/images/course-default-image.webp',
       durationLabel: '4:12',
       channelLine: 'Modern Web Development with React',
       metaLine: 'YouTube · Oct 27, 2026',
@@ -94,7 +94,7 @@
       <Block.Video
         {...args}
         thumbnailUrl="/images/missing-thumbnail.jpg"
-        fallbackThumbnailUrl="/images/classroomio-course-img-template.jpg"
+        fallbackThumbnailUrl="/images/course-default-image.webp"
         editable={false}
       />
     </div>

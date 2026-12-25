@@ -19,15 +19,19 @@
     coursesApi.enrolledCourses.reduce((acc, course) => {
       const exercisesCompleted =
         'exercisesCompleted' in course && typeof course.exercisesCompleted === 'number' ? course.exercisesCompleted : 0;
+      const activitiesCompleted =
+        'activitiesCompleted' in course && typeof course.activitiesCompleted === 'number'
+          ? course.activitiesCompleted
+          : 0;
 
-      return acc + (course.progressRate || 0) + exercisesCompleted;
+      return acc + (course.progressRate || 0) + exercisesCompleted + activitiesCompleted;
     }, 0)
   );
 
   let totalLessons = $derived(
     coursesApi.enrolledCourses.reduce((acc, course) => {
       const progressCounts = getCourseProgressCounts(course);
-      return acc + progressCounts.lessons + progressCounts.exercises;
+      return acc + progressCounts.lessons + progressCounts.exercises + progressCounts.activities;
     }, 0)
   );
 

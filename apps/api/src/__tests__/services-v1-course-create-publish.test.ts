@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   buildLinks: vi.fn(),
   assertOrgTeamMember: vi.fn(),
   assertCourseTeamAccess: vi.fn(),
+  assertActivityKindAllowed: vi.fn(),
   emitWebhook: vi.fn()
 }));
 
@@ -29,6 +30,7 @@ vi.mock('@cio/core/services/course/landing-page', () => ({
   buildCourseLinks: mocks.buildLinks
 }));
 vi.mock('@cio/core/services/webhook/emit', () => ({ emitCoursePublishWebhookEvent: mocks.emitWebhook }));
+vi.mock('@api/services/activity/plan', () => ({ assertActivityKindAllowed: mocks.assertActivityKindAllowed }));
 vi.mock('@api/services/v1/shared', () => ({
   assertAutomationActor: vi.fn(),
   assertOrgTeamMember: mocks.assertOrgTeamMember,
@@ -103,6 +105,46 @@ describe('course create, publish and unpublish services', () => {
     expect(result.course.isPublished).toBe(false);
     expect(result.banner).toMatchObject({ applied: true, source: 'unsplash' });
     expect(result).toMatchObject(LINKS);
+  });
+
+  it('checks the SCORM plan before creating a single-activity course', async () => {
+    mocks.resolveBanner.mockResolvedValue({ applied: false, imageUrl: null, source: null, reason: 'off' });
+    mocks.createCourse.mockResolvedValue({ course: unpublishedCourse, groupId: 'g', memberId: 'm' });
+
+    await createPublicApiCourseService('org-1', 'actor-1', {
+      title: 'Safety',
+      description: 'About safety',
+      type: 'SELF_PACED',
+      format: 'single_activity'
+    });
+
+    expect(mocks.assertActivityKindAllowed).toHaveBeenCalledWith('org-1', 'scorm');
+
+    mocks.assertActivityKindAllowed.mockRejectedValue(new Error('UPGRADE_REQUIRED'));
+    mocks.createCourse.mockClear();
+
+    await expect(
+      createPublicApiCourseService('org-1', 'actor-1', {
+        title: 'Safety',
+        description: 'About safety',
+        type: 'SELF_PACED',
+        format: 'single_activity'
+      })
+    ).rejects.toThrow('UPGRADE_REQUIRED');
+    expect(mocks.createCourse).not.toHaveBeenCalled();
+  });
+
+  it('skips the SCORM plan check for a standard course', async () => {
+    mocks.resolveBanner.mockResolvedValue({ applied: false, imageUrl: null, source: null, reason: 'off' });
+    mocks.createCourse.mockResolvedValue({ course: unpublishedCourse, groupId: 'g', memberId: 'm' });
+
+    await createPublicApiCourseService('org-1', 'actor-1', {
+      title: 'Safety',
+      description: 'About safety',
+      type: 'SELF_PACED'
+    });
+
+    expect(mocks.assertActivityKindAllowed).not.toHaveBeenCalled();
   });
 
   it('reports why no banner was applied without failing the create', async () => {

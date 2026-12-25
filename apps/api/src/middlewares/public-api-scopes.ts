@@ -1,24 +1,32 @@
 import { Context, Next } from 'hono';
 import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organization';
 
-import { ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
+import { isZapierPublicApiRoute } from '@cio/utils/constants/zapier';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
+import { getConnectedAppKind } from '@api/services/oauth/clients';
 
 const COHORT_PATH = /^(?:\/public-api\/v1)?\/cohorts(?:\/|$)/;
+const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
 const COURSE_STUDENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/members\/[^/]+\/(?:lessons|exercises)(?:\/|$)/;
-const COURSE_MEMBER_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments)(?:\/|$)/;
+const COURSE_MEMBER_PATH =
+  /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:members|invites|enrollments|activities\/[^/]+\/results)(?:\/|$)/;
+const WEBHOOK_DELIVERY_PATH = /^(?:\/public-api\/v1)?\/webhooks\/deliveries(?:\/|$)/;
 const WEBHOOK_SUBSCRIPTION_PATH = /^(?:\/public-api\/v1)?\/webhooks(?:\/|$)/;
 const IDENTITY_PATH = /^(?:\/public-api\/v1)?\/me\/?$/;
 
 export function isPublicApiIdentityPath(path: string): boolean {
   return IDENTITY_PATH.test(path);
 }
-const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificates?(?:\/|$)/;
-const COURSE_CONTENT_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings)(?:\/|$)/;
+const CERTIFICATE_VERIFY_PATH = /^(?:\/public-api\/v1)?\/certificates\/verify(?:\/|$)/;
+const COURSE_CERTIFICATE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/certificate(?:s|-requests)?(?:\/|$)/;
+const COURSE_CONTENT_PATH =
+  /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:sections|lessons|content|settings|activities)(?:\/|$)/;
+const SCORM_PACKAGE_PATH = /^(?:\/public-api\/v1)?\/scorm-packages(?:\/|$)/;
 const COURSE_CLONE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/clone\/?$/;
 const COURSE_STRUCTURE_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/structure\/?$/;
-const COURSE_PUBLISH_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:publish|unpublish)\/?$/;
+const COURSE_PUBLISH_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:publish|unpublish|convert-to-standard)\/?$/;
 const COURSE_RELATED_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/related\/?$/;
 const COURSE_EXERCISE_PATH = /^(?:\/public-api\/v1)?\/(?:courses\/[^/]+\/exercises|exercise-templates)(?:\/|$)/;
 const COURSE_SUBMISSION_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/(?:submissions|marks)(?:\/|$)/;
@@ -29,11 +37,12 @@ const ORGANIZATION_DOMAIN_PATH = /^(?:\/public-api\/v1)?\/organization\/domain(?
 const ORGANIZATION_PATH = /^(?:\/public-api\/v1)?\/organization(?:\/|$)/;
 const ANALYTICS_QUERY_PATH = new RegExp(`^(?:/public-api/v1)?/analytics/${ORG_ANALYTICS_PAGE.slug}/query/?$`);
 const ANALYTICS_PATH =
-  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
+  /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/learning-paths\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
+const ENROLLED_PATH = /^(?:\/public-api\/v1)?\/enrolled\/?$/;
 
 export function getPublicApiRouteScope(method: string, path: string): TOrganizationApiKeyScope | null {
   const isRead = method === 'GET' || method === 'HEAD';
@@ -44,14 +53,18 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return 'analytics:read';
   }
 
-  // The analytics pages of cohorts, the organization and the audience sit under paths the family rules below
-  // would claim, so they are mapped first.
+  // The analytics pages of cohorts, learning paths, the organization and the audience sit under paths the family
+  // rules below would claim, so they are mapped first.
   if (ANALYTICS_PATH.test(path) && isRead) {
     return 'analytics:read';
   }
 
   if (COHORT_PATH.test(path)) {
     return isRead ? 'cohort:read' : 'cohort:write';
+  }
+
+  if (LEARNING_PATH_PATH.test(path)) {
+    return isRead ? 'learning_path:read' : 'learning_path:write';
   }
 
   if (AUDIENCE_PATH.test(path)) {
@@ -78,12 +91,20 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return method === 'GET' || method === 'HEAD' ? 'course:member:read' : 'course:member:write';
   }
 
+  if (CERTIFICATE_VERIFY_PATH.test(path) && isRead) {
+    return 'course:certificate:read';
+  }
+
   if (COURSE_CERTIFICATE_PATH.test(path)) {
     return method === 'GET' || method === 'HEAD' ? 'course:certificate:read' : 'course:certificate:write';
   }
 
   if (COURSE_CONTENT_PATH.test(path) || COURSE_TEMPLATE_PATH.test(path)) {
     return method === 'GET' || method === 'HEAD' ? 'course:read' : 'course:write';
+  }
+
+  if (SCORM_PACKAGE_PATH.test(path)) {
+    return isRead ? 'course:read' : 'course:write';
   }
 
   if (COURSE_CLONE_PATH.test(path)) {
@@ -102,6 +123,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : method === 'POST' ? 'course:write' : null;
   }
 
+  if (ENROLLED_PATH.test(path)) {
+    return isRead ? 'course:read' : null;
+  }
+
   // The handler limits these keys to a tagIds- or addTagIds-only body; every other course field still needs public_api:*.
   if (COURSE_ITEM_PATH.test(path) && method === 'PUT') {
     return 'course:tag:write';
@@ -111,10 +136,8 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : null;
   }
 
-  // Only writes are mapped: there is no read route on this family yet, so a GET
-  // falls through to null and is refused rather than opened by a write scope.
   if (MEDIA_PATH.test(path)) {
-    return method === 'GET' || method === 'HEAD' ? null : 'media:write';
+    return 'media:write';
   }
 
   if (COURSE_EXERCISE_PATH.test(path)) {
@@ -129,6 +152,10 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : 'course:tag:write';
   }
 
+  if (WEBHOOK_DELIVERY_PATH.test(path)) {
+    return isRead ? 'organization:read' : 'organization:write';
+  }
+
   if (WEBHOOK_SUBSCRIPTION_PATH.test(path)) {
     return isRead ? 'webhook:subscription:read' : 'webhook:subscription:write';
   }
@@ -137,11 +164,25 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
 }
 
 // public_api:* opens every route; a route-level scope opens only the routes mapped above.
-export const publicApiScopesMiddleware = async (c: Context, next: Next) => {
+export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise<void | ApiErrorResponse> => {
   const automationKey = c.get('automationKey');
 
   if (!automationKey) {
     return c.json({ success: false, error: 'Unauthorized', code: ErrorCodes.UNAUTHORIZED }, 401);
+  }
+
+  const oauthClientId = c.get('oauthClientId');
+  const isZapierConnection = oauthClientId !== undefined && getConnectedAppKind(oauthClientId) === 'zapier';
+
+  if (isZapierConnection && !isZapierPublicApiRoute(c.req.method, c.req.path)) {
+    return c.json(
+      {
+        success: false,
+        error: 'Zapier connections can only call the routes the ClassroomIO Zapier app uses',
+        code: ErrorCodes.FORBIDDEN
+      },
+      403
+    );
   }
 
   if (isPublicApiIdentityPath(c.req.path)) return next();

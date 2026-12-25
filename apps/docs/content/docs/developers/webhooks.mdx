@@ -1,13 +1,13 @@
 ---
 title: Webhooks
 description: Receive signed, real-time ClassroomIO events in Slack, your CRM, or your own backend.
-last_reviewed: '2026-10-31'
+last_reviewed: '2026-12-13'
 ---
 
 Webhooks let ClassroomIO send an HTTP `POST` to a URL you control whenever something happens in your organization, such as a student finishing a course or a submission being graded. Use them to keep a CRM in sync, alert tutors in Slack, or trigger your own workflows.
 
 :::info[Plan requirement]
-Webhooks share the entitlement of the REST API. On cloud they require an **Early Adopter** or **Enterprise** plan. Self-hosted installs require **Enterprise**.
+Webhooks share the entitlement of the REST API. On cloud they require the **Growth**, **Scale** or **Enterprise** plan; Early Adopter orgs keep access. Self-hosted installs require **Enterprise**.
 :::
 
 ## Set up a webhook
@@ -26,10 +26,10 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | --- | --- |
 | `organization.invite.created` | A team or student invite is created |
 | `organization.invite.accepted` | A team or student invite is accepted |
-| `organization.invite.revoked` | A team or student invite is revoked, or a team invite is replaced |
-| `course.invite.created` | A student invite is created |
-| `course.invite.accepted` | A student accepts a course invite or joins through a course invite link |
-| `course.invite.revoked` | A student invite is revoked |
+| `organization.invite.revoked` | A team or student invite is revoked, a team invite is replaced, or a course or cohort is removed from a student invite |
+| `course.invite.created` | A student is invited to a course: a course is added to their organization invite, or a course invite is created |
+| `course.invite.accepted` | A student accepts a course invite, accepts an organization invite that carries the course, or joins through a course invite link |
+| `course.invite.revoked` | A student invite is revoked, or the course is removed from a student's organization invite |
 | `course.member.added` | A member is added to a course |
 | `course.member.removed` | A member is removed from a course |
 | `course.completed` | A student completes a course. Sent whether or not certificates are enabled for the organization |
@@ -47,7 +47,7 @@ Leave the secret blank to have ClassroomIO generate one. Every delivery is signe
 | `course.unpublished` | A course is unpublished |
 | `cohort.member.added` | A person is added to a cohort |
 | `cohort.member.removed` | A person is removed from a cohort |
-| `lesson.session.scheduled` | A live session is scheduled or moved |
+| `lesson.session.scheduled` | A live session is scheduled, moved or removed, or its call link or length changes |
 | `course.payment_request.created` | A student asks to pay for a paid course |
 
 Recommended defaults: `course.invite.accepted`, `course.member.added`, `course.completed`, `course.certificate.issued`, and `course.submission.created`.
@@ -98,7 +98,7 @@ Every event uses the envelope shown above. This section lists the `data` object 
 
 #### `organization.invite.created`
 
-A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience` and cohort invites, with `roleId` 3. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
+A team or student invite is created. It doesn't confirm that an email was sent. Student invites come from Audience import, `POST /public-api/v1/audience`, cohort invites and `POST /public-api/v1/cohorts/{id}/members`, course email invites (the dashboard, `POST /public-api/v1/courses/{id}/invites` and `/enrollments`, MCP and Zapier), `POST /public-api/v1/courses/{courseId}/enrollments` with `activate: true`, and assigning courses to pending members, with `roleId` 3. Removing a course or cohort from a student invite issues a replacement invite when other access is left on it and fires this event (the replacement of an expired invite stays expired), and so does **Resend invite** on a course or cohort **People** page. Renewing a student's invite replaces the old one without an `organization.invite.revoked` event.
 
 ```json
 {
@@ -128,7 +128,7 @@ A team or student invite is created. It doesn't confirm that an email was sent. 
 
 #### `organization.invite.accepted`
 
-A team or student invite is accepted.
+A team or student invite is accepted. Also sent when SSO or token-auth sign-in, `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, joining the academy, self-enrolling or a reusable invite link fulfils a pending student invite automatically. Those paths fulfil invites only when they prove the person owns the email: a verified address, a sign-in through the organization's own SSO provider, a signed token, or an admin activating the student.
 
 ```json
 {
@@ -161,7 +161,7 @@ A team or student invite is accepted.
 
 #### `organization.invite.revoked`
 
-A team or student invite is revoked, or a team invite is replaced.
+A team or student invite is revoked, or a team invite is replaced. Removing a course or cohort from a student invite also revokes that invite: `reason` is `superseded` when a replacement invite keeps the student's other access, and `revoked_for_access` when nothing is left on it. The replacement fires `organization.invite.created`.
 
 ```json
 {
@@ -191,7 +191,7 @@ A team or student invite is revoked, or a team invite is replaced.
 
 #### `course.invite.created`
 
-A student invite is created.
+A student is invited to a course: a course is added to their organization invite (Audience import with courses, course email invites, enrollments, or assigning courses to pending members), or a course invite is created. For email invitations `inviteId` is the organization invite id, and `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount` and `allowedDomains` are `null`.
 
 ```json
 {
@@ -218,14 +218,12 @@ A student invite is created.
     "email": "sam@example.com",
     "externalId": null
   },
-  "roleId": 3,
-  "role": "student",
-  "expiresAt": "2026-11-01T00:00:00.000Z",
-  "maxUses": 10,
-  "usedCount": 0,
-  "allowedDomains": [
-    "example.com"
-  ],
+  "roleId": null,
+  "role": null,
+  "expiresAt": null,
+  "maxUses": null,
+  "usedCount": null,
+  "allowedDomains": null,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
     "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
@@ -234,13 +232,13 @@ A student invite is created.
 }
 ```
 
-`inviteId` identifies the email invite. `inviteLinkId` is always `null` for this event.
+`inviteId` identifies the invite: the organization invite for email invitations. `inviteLinkId` is always `null` for this event.
 
 #### `course.invite.accepted`
 
 A student accepts an email invite or joins through a course invite link, and enrolls.
 
-`inviteId` is set when an email invite is accepted, and `inviteLinkId` is set when someone joins through a course invite link. Exactly one of them is non-null.
+`inviteId` is set when an email invite is accepted, and `inviteLinkId` is set when someone joins through a course invite link. Exactly one of them is non-null. The event also fires once for each course on an organization invite when that invite is accepted, including when SSO or token sign-in, joining the academy, self-enrolling or a reusable invite link fulfils it automatically. `inviteId` is then the organization invite id, and `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount` and `allowedDomains` are `null`. Those paths fulfil invites only when they prove the person owns the email: a verified address, a sign-in through the organization's own SSO provider, or a signed token.
 
 ```json
 {
@@ -267,14 +265,12 @@ A student accepts an email invite or joins through a course invite link, and enr
     "email": "student@example.com",
     "externalId": null
   },
-  "roleId": 3,
-  "role": "student",
-  "expiresAt": "2026-11-01T00:00:00.000Z",
-  "maxUses": 10,
-  "usedCount": 1,
-  "allowedDomains": [
-    "example.com"
-  ],
+  "roleId": null,
+  "role": null,
+  "expiresAt": null,
+  "maxUses": null,
+  "usedCount": null,
+  "allowedDomains": null,
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
     "student": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1",
@@ -287,7 +283,7 @@ A student accepts an email invite or joins through a course invite link, and enr
 
 #### `course.invite.revoked`
 
-A student invite is revoked.
+A student invite is revoked. It also fires when the course is removed from a student's organization invite, from the course **People** page or `POST /public-api/v1/courses/{id}/invites/{inviteId}/revoke` with an organization invite id. `inviteId` is then the organization invite that carried the course. When the student keeps other access, that invite is replaced and the replacement fires `organization.invite.created`.
 
 ```json
 {
@@ -382,11 +378,11 @@ A member is added to a course, by an admin or by accepting an invite.
 }
 ```
 
-`memberId` is the course membership id. `profileId` is `null` until a pending member signs up. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `source.oauthClientId` holds the OAuth client ID when the enrollment was created by a connected application (such as Zapier), or `null` otherwise. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
+`memberId` is the course membership id. `profileId` is `null` only for a staff member added by email who has not signed up; students are added to a course only after they join. When a student joins by accepting an organization invite, `source.inviteId` is the organization invite id. `enrolledAt` is when the membership was created. `source.method` is `invite`, `invite_link`, `self_enroll`, `import`, `api`, `sso`, `payment`, `admin` or `cohort`, and the other `source` fields hold the matching id or `null`. `source.oauthClientId` holds the OAuth client ID when the enrollment was created by a connected application (such as Zapier), or `null` otherwise. `actor` is the admin or tutor who added the member, or `null` when the student joined by themselves. `roleId` is `1` for admin, `2` for tutor, `3` for student.
 
 #### `course.member.removed`
 
-A member is removed from a course. `progressAtRemoval` is the student's progress at that moment, so you can keep a record without calling back. It is `null` for staff. `reason` is `null` unless one was given.
+A member is removed from a course. Not sent when the membership goes because the person was deleted from the organization's audience; listen for `organization.member.removed` instead. `progressAtRemoval` is the student's progress at that moment, so you can keep a record without calling back. It is `null` for staff. `reason` is `null` unless one was given.
 
 ```json
 {
@@ -531,13 +527,15 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
   },
   "compliance": null,
   "certificate": {
-    "id": null,
+    "id": "9f3a2b1c-0000-4000-8000-0000000000c1",
     "displayId": "N° 0042",
     "issuedAt": "2026-10-13T12:15:30.000Z",
     "expiresAt": null,
     "cycleNumber": null,
     "status": "valid",
-    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates"
+    "downloadUrl": "https://acme.myclassroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/certificates",
+    "verifyCode": "7X9A-2B4Q",
+    "verifyUrl": "https://acme.myclassroomio.com/verify?code=7X9A-2B4Q"
   },
   "links": {
     "dashboard": "https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/people",
@@ -547,7 +545,7 @@ A certificate is earned. Sent right after `course.completed`, and only when cert
 }
 ```
 
-`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate for compliance courses and `null` for other courses, which do not store one. `expiresAt` and `cycleNumber` are set for compliance courses. `downloadUrl` opens the student's certificate page and needs them to be signed in.
+`certificate.displayId` is the id printed on the certificate. `certificate.id` is the stored certificate id. It is `null` when no certificate record was created for this award, for example a compliance course with downloads turned off. `certificate.verifyCode` is the 8-character code printed as `XXXX-XXXX` and `certificate.verifyUrl` is its public verification URL (`https://<org host>/verify?code=XXXX-XXXX`); both are `null` when `id` is `null`. `expiresAt` is set for compliance courses and for standard courses with `expiresAfterMonths`. `cycleNumber` is the compliance cycle, or `1` for standard courses, and is `null` when `id` is `null`. `downloadUrl` opens the student's certificate page and needs them to be signed in.
 
 ### Submissions
 
@@ -893,7 +891,7 @@ A compliance requirement is waived for a student.
 
 #### `organization.member.added`
 
-A person joins the organization, by accepting an invite, signing up to an open academy, or being imported.
+A person joins the organization, by accepting an invite, signing up to an open academy, being imported, being activated with `activate: true` on `POST /public-api/v1/courses/{courseId}/enrollments`, being added to a cohort directly, self-enrolling in a course or learning path when they aren't yet in the organization, or being changed from cohort tutor or admin to student when they aren't yet in the organization. When the person already had a pending membership from an invitation, that membership is linked to their account and this event is not sent. `organization.invite.accepted` is sent for each live student invitation that is fulfilled; an expired invitation or a team invitation sends neither event.
 
 ```json
 {
@@ -1078,7 +1076,7 @@ A course is unpublished.
 
 #### `course.payment_request.created`
 
-A student asks to pay for a paid course. `student.id` is set only when the requester is already a member of your organization, otherwise it is `null`.
+A student asks to pay for a paid course. `student.id` is set only when the requester is already a member of your organization, otherwise it is `null`. `studentName` and `email` are what the requester typed. `student.name` is the requester's profile name when they are already a member, otherwise the name they typed, and `student.email` is always the email they typed.
 
 ```json
 {
@@ -1156,7 +1154,7 @@ A person is added to a cohort.
 
 #### `cohort.member.removed`
 
-A person is removed from a cohort.
+A person is removed from a cohort. Not sent when the membership goes because the person was deleted from the organization's audience; listen for `organization.member.removed` instead.
 
 ```json
 {
@@ -1195,7 +1193,7 @@ A person is removed from a cohort.
 
 #### `lesson.session.scheduled`
 
-A live session is scheduled or moved, or its call link changes.
+A live session is scheduled or moved, or its call link or length changes. It is also sent when a session's time is removed, with `startsAt` and `endsAt` set to `null`.
 
 ```json
 {
@@ -1203,6 +1201,8 @@ A live session is scheduled or moved, or its call link changes.
   "lessonId": "000000f3-0000-4000-8000-0000000000f3",
   "startsAt": "2026-11-01T10:00:00.000Z",
   "previousStartsAt": "2026-10-25T10:00:00.000Z",
+  "durationMinutes": 60,
+  "endsAt": "2026-11-01T11:00:00.000Z",
   "callUrl": "https://meet.example.com/abc",
   "actorProfileId": "000000b2-0000-4000-8000-0000000000b2",
   "course": {
@@ -1235,7 +1235,7 @@ A live session is scheduled or moved, or its call link changes.
 }
 ```
 
-`startsAt` and `previousStartsAt` are ISO 8601 times in UTC.
+`startsAt`, `previousStartsAt` and `endsAt` are ISO 8601 times in UTC. `durationMinutes` is the session's length, 60 (one hour) when none is set, and `endsAt` is `startsAt` plus that length (`null` when the session has no start). When only the length changes, `previousStartsAt` equals `startsAt`.
 
 
 ## Verify the signature
@@ -1286,6 +1286,14 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 
 ## Changelog
 
+### 2026-12-14
+
+- `lesson.session.scheduled`: Added `durationMinutes` and `endsAt`, and the event is now also sent when a session's length changes. `startsAt` and `previousStartsAt` are now ISO 8601 times in UTC, as documented; before, they came in the database's text format, such as `2026-11-01 10:00:00+00`.
+
+### 2026-12-13
+
+- Added the delivery log API: list, get and redeliver deliveries under `/public-api/v1/webhooks/deliveries`, and the matching MCP tools.
+
 ### 2026-10-31
 
 - `course.member.added`: Added `oauthClientId` (string or `null`) to the `source` object. Integration platforms like Zapier can inspect this field to identify which client performed an enrollment action and filter out self-triggered events to avoid loops.
@@ -1304,13 +1312,42 @@ If a Standard Webhooks receiver rejects the signature for a webhook created befo
 - Invite events include `roleId`, `role` and `expiresAt`. Course invites also include `maxUses`, `usedCount` and `allowedDomains`, and `organization.invite.accepted` includes `acceptedBy`.
 - New events: `compliance.record.status_changed`, `compliance.record.waived`, `organization.member.added`, `organization.member.removed`, `organization.member.updated`, `course.published`, `course.unpublished`, `cohort.member.added`, `cohort.member.removed`, `lesson.session.scheduled` and `course.payment_request.created`.
 
+## Delivery log API
+
+The delivery log is also available over the public API and MCP, for organization admins. Use an API key or MCP key created by an org admin, or an OAuth connection granted the organization scopes below. The `webhook:subscription:*` scopes of connected apps such as Zapier do not open them. The same plan requirement applies as for the rest of webhooks. Deliveries are kept for 30 days, then deleted.
+
+| Endpoint | Purpose | Key scope |
+| --- | --- | --- |
+| `GET /public-api/v1/webhooks/deliveries` | List deliveries, newest first | `organization:read` |
+| `GET /public-api/v1/webhooks/deliveries/{deliveryId}` | Get one delivery | `organization:read` |
+| `POST /public-api/v1/webhooks/deliveries/{deliveryId}/redeliver` | Queue another attempt | `organization:write` |
+
+The list accepts these query parameters:
+
+| Param | Notes |
+| --- | --- |
+| `webhookId` | Only deliveries to this webhook |
+| `status` | `PENDING`, `SUCCESS`, `FAILED` or `GAVE_UP` |
+| `eventType` | One event name from the [events](#events) table, or `webhook.test` for test events |
+| `from`, `to` | ISO 8601 timestamps with a time zone offset; only deliveries created in this range |
+| `limit` | 1 to 100. Default: 20 |
+| `cursor` | `data.nextCursor` from the previous page. Omit for the newest deliveries |
+
+The response is `{ "success": true, "data": { "items": [...], "nextCursor": "..." } }`. `nextCursor` is `null` on the last page. Each item has `id`, `webhookId`, `eventId`, `eventType`, `status`, `attempt`, `isTest`, `responseStatus`, `durationMs`, `errorMessage`, `nextAttemptAt`, `deliveredAt` and `createdAt`.
+
+The single-delivery response adds `requestHeaders`, `responseBody` and `payload`. `responseBody` is the start of your server's response, limited to 2,048 characters. Signing secrets, tokens and other credential-like values are masked, and the signing secret is never returned.
+
+Redelivering keeps the original event id and works for a delivery in any status, including `GAVE_UP`. It returns `409` while the webhook is disabled or while the delivery is still `PENDING`, and `404` when the delivery does not exist in your organization, including one already deleted by the daily 30-day cleanup.
+
+The MCP server offers the same actions as `list_webhook_deliveries`, `get_webhook_delivery` and `redeliver_webhook_delivery`.
+
 ## Management API
 
 Organization admins can also manage webhooks over the dashboard API under `/organization/webhooks` (list, create, update, delete, regenerate secret, send a test event, and list or redeliver deliveries). These routes use your dashboard session and are not part of the public API-key surface.
 
 ## Managed subscriptions (REST hooks)
 
-The ClassroomIO Zapier app creates and manages webhook subscriptions programmatically via the public API (`/public-api/v1/webhooks/subscriptions`) using the `webhook:subscription:write` scope. Other OAuth apps can't create subscriptions yet: their target URLs are refused.
+[The ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations) creates and manages webhook subscriptions programmatically via the public API (`/public-api/v1/webhooks/subscriptions`) using the `webhook:subscription:write` scope. Other OAuth apps can't create subscriptions yet: their target URLs are refused.
 
 These managed subscriptions:
 

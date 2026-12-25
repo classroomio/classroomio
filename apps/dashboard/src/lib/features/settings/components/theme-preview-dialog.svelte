@@ -3,14 +3,20 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import XIcon from '@lucide/svelte/icons/x';
+  import PaintbrushIcon from '@lucide/svelte/icons/paintbrush';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as Tabs from '@cio/ui/base/tabs';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
-  import { mockOrgLandingPageProps, mockCourseLandingPageProps } from '@cio/ui/custom/org-landing-page';
+  import {
+    mockOrgLandingPageProps,
+    mockCourseLandingPageProps,
+    mockLearningPathLandingPageProps
+  } from '@cio/ui/custom/org-landing-page';
   import {
     landingPageThemeComponents,
-    courseLandingPageThemeComponents
+    courseLandingPageThemeComponents,
+    learningPathLandingPageThemeComponents
   } from '$features/org/utils/landing-page-components';
   import { landingPageThemes } from '$features/org/utils/landing-page';
   import { t } from '$lib/utils/functions/translations';
@@ -23,13 +29,14 @@
   } from '@cio/utils/validation/organization';
 
   interface Props {
+    onApply?: (theme: LandingPageTheme) => void;
     onApplyTemplate?: (templateId: string, installationId?: string, contributionId?: string) => Promise<void> | void;
   }
 
-  let { onApplyTemplate }: Props = $props();
+  let { onApply, onApplyTemplate }: Props = $props();
 
   type LandingPageTheme = (typeof landingPageThemes)[number];
-  type PreviewView = 'home' | 'course';
+  type PreviewView = 'home' | 'course' | 'learning-path';
 
   const validThemes = new Set<LandingPageTheme>(landingPageThemes);
 
@@ -38,10 +45,20 @@
   const previewContributionId = $derived(page.url.searchParams.get('pluginContributionId'));
   const isNative = $derived(previewParam ? validThemes.has(previewParam as LandingPageTheme) : false);
   const previewNativeTheme = $derived(isNative ? (previewParam as LandingPageTheme) : null);
+  const previewTheme = $derived(previewNativeTheme);
   const isPluginPreview = $derived(
     Boolean(previewParam && !isNative && previewInstallationId && previewContributionId)
   );
-  const open = $derived(Boolean(previewParam));
+
+  let closeRequested = $state(false);
+
+  const open = $derived(Boolean(previewParam) && !closeRequested);
+
+  $effect(() => {
+    if (previewParam) {
+      closeRequested = false;
+    }
+  });
 
   let previewView = $state<PreviewView>('home');
   let pluginDescriptor = $state<PublicLandingPluginDescriptor | null>(null);
@@ -101,6 +118,12 @@
       : null
   );
 
+  const LearningPathComponent = $derived(
+    previewTheme
+      ? (learningPathLandingPageThemeComponents[previewTheme] ?? learningPathLandingPageThemeComponents.minimal)
+      : null
+  );
+
   const orgPreviewProps = $derived({
     ...mockOrgLandingPageProps,
     embed: undefined
@@ -111,7 +134,13 @@
     theme: previewNativeTheme ?? mockCourseLandingPageProps.theme
   });
 
+  const learningPathPreviewProps = $derived({
+    ...mockLearningPathLandingPageProps,
+    theme: previewTheme ?? mockLearningPathLandingPageProps.theme
+  });
+
   function closePreview() {
+    closeRequested = true;
     const nextUrl = new URL(page.url);
     nextUrl.searchParams.delete('preview');
     nextUrl.searchParams.delete('pluginInstallationId');
@@ -130,8 +159,13 @@
   }
 
   async function handleApplyCurrent() {
-    if (!previewParam || !onApplyTemplate) return;
-    await onApplyTemplate(previewParam, previewInstallationId ?? undefined, previewContributionId ?? undefined);
+    if (!previewParam) return;
+
+    if (onApplyTemplate) {
+      await onApplyTemplate(previewParam, previewInstallationId ?? undefined, previewContributionId ?? undefined);
+    } else if (onApply && previewTheme) {
+      onApply(previewTheme);
+    }
     closePreview();
   }
 </script>
@@ -146,8 +180,11 @@
     >
 
     <div class="absolute top-3 right-3 z-[9999] flex items-center gap-2">
-      {#if onApplyTemplate && previewParam}
-        <Button size="sm" onclick={handleApplyCurrent}>Use This Template</Button>
+      {#if (onApplyTemplate || (onApply && previewTheme)) && previewParam}
+        <Button size="sm" onclick={handleApplyCurrent}>
+          <PaintbrushIcon size={16} />
+          {$t('settings.landing_page.gallery.apply_theme')}
+        </Button>
       {/if}
       <IconButton variant="secondary" aria-label="Close preview" onclick={closePreview}>
         <XIcon size={16} />
@@ -184,6 +221,8 @@
             <ThemeComponent {...orgPreviewProps} disableCourseLinks={true} />
           {:else if previewView === 'course' && CourseComponent}
             <CourseComponent {...coursePreviewProps} />
+          {:else if previewView === 'learning-path' && LearningPathComponent}
+            <LearningPathComponent {...learningPathPreviewProps} />
           {/if}
         </div>
       {/if}
@@ -203,6 +242,9 @@
           </Tabs.Trigger>
           <Tabs.Trigger value="course" class="rounded-full px-4">
             {$t('settings.landing_page.preview_tabs.course')}
+          </Tabs.Trigger>
+          <Tabs.Trigger value="learning-path" class="rounded-full px-4">
+            {$t('settings.landing_page.preview_tabs.learning_path')}
           </Tabs.Trigger>
         </Tabs.List>
       </Tabs.Root>

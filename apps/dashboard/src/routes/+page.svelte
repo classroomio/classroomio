@@ -10,6 +10,7 @@
   import { buildOrgLandingPageProps, normalizeLandingPageSettings } from '$features/org/utils/landing-page';
   import { PublicPluginLandingFrame } from '$features/org';
   import { projectPublicLandingPageViewModel } from '@cio/utils/validation/organization';
+  import { toLandingHeroVideo } from '$features/ui/hero-video/utils';
   import { user, profile } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
@@ -20,9 +21,7 @@
   const hasSetupError = $derived(!appInitApi.loading && !!appInitApi.error);
 
   const pageTitle = $derived(
-    data.isOrgSite && data.org
-      ? data.org.name
-      : 'ClassroomIO - One Platform for Customer, Partner, and Employee Training'
+    data.isOrgSite && data.org ? data.org.name : 'ClassroomIO | AI-Native Customer Education Platform'
   );
 
   const authAction = $derived(
@@ -49,14 +48,15 @@
   const landingPageProps = $derived.by(() => {
     if (!data.isOrgSite || !data.org) return null;
 
-    return buildOrgLandingPageProps(
-      data.org,
-      normalizeLandingPageSettings(data.org.landingpage),
-      data.courses,
-      data.hasMoreCourses,
+    return buildOrgLandingPageProps(data.org, normalizeLandingPageSettings(data.org.landingpage), {
+      courses: data.courses,
+      learningPaths: data.learningPaths,
+      hasMoreCourses: data.hasMoreCourses,
+      hasMoreLearningPaths: data.hasMoreLearningPaths,
       authAction,
-      { learnerAccount }
-    );
+      learnerAccount,
+      heroVideo: toLandingHeroVideo(data.heroVideo)
+    });
   });
 
   const pluginViewModel = $derived.by(() => {

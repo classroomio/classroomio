@@ -6,6 +6,8 @@ export type CourseLandingTokens = {
   heading: string;
   body: string;
   headingRule: string;
+  heroHeading: string;
+  heroSubheading: string;
 
   socialProofShell: string;
   socialProofItem: string;
@@ -109,6 +111,11 @@ export const baseCourseTokens: CourseLandingTokens = {
     ' ui:[text-transform:var(--landing-heading-case)]',
   body: 'ui:text-base ui:text-[var(--landing-fg-muted)] ui:leading-relaxed',
   headingRule: 'ui:hidden',
+  heroHeading:
+    'ui:text-3xl ui:sm:text-4xl ui:lg:text-5xl ui:leading-[1.1]' +
+    ' ui:[font-weight:var(--landing-heading-weight)]' +
+    ' ui:[letter-spacing:var(--landing-heading-tracking)]',
+  heroSubheading: 'ui:text-base ui:sm:text-lg ui:leading-relaxed',
 
   socialProofShell: 'ui:py-8 ui:px-4 ui:border-y ui:border-[var(--landing-border)]',
   socialProofItem: 'ui:flex ui:flex-col ui:items-center ui:gap-1 ui:text-[var(--landing-fg)]',

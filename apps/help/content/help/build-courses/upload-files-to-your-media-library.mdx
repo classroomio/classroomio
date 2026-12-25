@@ -6,7 +6,9 @@ last_reviewed: '2026-11-10'
 
 Open **Media** in the sidebar and select **Upload files**. Choose up to 5 videos or documents, then minimize the uploader and keep working: the uploads continue in the bottom-right corner of every dashboard page.
 
-![Upload files dialog on the Media page with five files: two completed, two uploading and one waiting](./images/upload-files-to-your-media-library/overview.webp)
+Pages you add to HTML lesson blocks are also saved to the media library as **HTML** files. Pick one again from the **Library** tab of an HTML block, or rename it from the block: the new name shows in every block and in the library. Images you add to image blocks, in the dashboard or through an AI client, also appear in the library as **Image** files. Images linked from another website, such as an Unsplash photo, are not added. Deleting an image from the library removes it from the library only; image blocks that use it keep showing it.
+
+![Upload files dialog on the Media page with four files: three uploading and one waiting, under the Storage limit meter](./images/upload-files-to-your-media-library/overview.webp)
 
 ## Before you start
 
@@ -15,6 +17,7 @@ Uploading files requires a paid plan.
 - **File types:** MP4, MOV, AVI, and MKV videos, and PDF, DOCX, DOC, CSV, XLSX, XLS, IPYNB, and PY documents.
 - **How many:** up to 5 files can be in progress at a time. When one finishes, you can add another.
 - **Size:** videos can be up to 1 GB each and documents up to 5 MB each. A self-hosted deployment can set different limits; the **Upload files** dialog shows the limits that apply to you.
+- **Storage:** on ClassroomIO Cloud, uploaded videos, documents, HTML pages and images used in image blocks count toward your plan's storage: none on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. Starter, Growth, and Scale can add 1 TB at a time for $50 a month each. A self-hosted deployment has no plan storage quota. **Settings → Billing** shows how much you have used. Video links such as YouTube do not count.
 
 Files uploaded here go to the media library only. They are not added to a lesson until you pick them from the **Library** tab of a video or document block.
 
@@ -57,9 +60,9 @@ A finished file shows **Completed**, and the uploader's title changes to the num
 
 A failed file shows **Failed** with the reason. Select **Try again** on its row to restart that file, or **Remove file** to drop it. The other files are not affected.
 
-If a file is rejected before it starts, check its type and size against [Before you start](#before-you-start).
+If a file is rejected before it starts, check its type and size against [Before you start](#before-you-start). If the message says the file doesn't fit in your storage, delete media you no longer use from the **Media** page, add storage, or upgrade your plan. On Starter, Growth, and Scale, admins of the primary organization can select **Add 1 TB for $50/month** on the storage meter. The action is not shown in an additional organization, so switch to the primary organization first; see [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing#add-storage). The usage figure the uploader checks does not update when you delete media, so reload the dashboard before retrying a large file.
 
-A video card on the **Media** page that shows **Upload not finished** has no file yet: it is still uploading, or its upload stopped. This includes a student's exercise video recording whose upload has not completed. It cannot be added to a lesson until the upload finishes. If a file you uploaded stopped, delete the card and upload the file again. Leave a student's recording in place; it updates when their upload completes.
+A video card on the **Media** page that shows **Upload not finished** has no file yet: it is still uploading, its upload stopped, or it is being imported from a link, for example by Zapier. This includes a student's exercise video recording whose upload has not completed. It cannot be added to a lesson until the upload finishes. If a file you uploaded stopped, delete the card and upload the file again. Leave a student's recording in place; it updates when their upload completes. Leave an importing video in place too: it updates when the download finishes, and is removed if the download fails.
 
 ## Add a video link instead
 

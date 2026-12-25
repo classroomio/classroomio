@@ -1,7 +1,7 @@
 ---
 title: Developers Guide
-description: Run the ClassroomIO monorepo locally — prerequisites, install, environment setup, and the apps you can start.
-last_reviewed: "2026-08-31"
+description: Run the ClassroomIO monorepo locally — prerequisites, environment setup, database, dev servers, production builds, and troubleshooting.
+last_reviewed: "2026-11-30"
 ---
 
 This page gets the ClassroomIO monorepo running on your machine. If you'd rather skip local setup
@@ -12,8 +12,13 @@ entirely, see [Gitpod Setup](/contributing/gitpod) for a ready-made cloud worksp
 - **[Node.js](https://nodejs.org/)** (>=24.22.1, see `.nvmrc`) — required
 - **[pnpm](https://pnpm.io/installation)** (v10) — required; the package scripts call `pnpm` directly, so npm/yarn are not substitutes
 - **[Docker](https://docs.docker.com/engine/install/)** — required; runs Postgres + Redis, no local install of those needed
+- **ffmpeg / ffprobe** — optional; only for media and thumbnail background jobs
 
 The monorepo's primary apps are `website` (marketing site), `api` (backend: PDF/video processing, email, notifications), `dashboard` (the LMS web app), `zapier` (the Zapier integration app), and `docs`/`help` (this documentation). Shared code lives under `packages/` (`packages/db`, `packages/utils`, `packages/ui`).
+
+On Windows, run the commands in Git Bash.
+
+## Local setup
 
 ### 1. Fork and clone the repository
 
@@ -31,23 +36,90 @@ pnpm i
 
 ### 3. Configure environment variables
 
-Each app reads its own `.env`. In `apps/api`, `apps/jobs`, and `apps/dashboard`, duplicate `.env.example` to `.env` and fill in the values. Generate every secret with `openssl rand -hex 32` rather than copying the example text — and generate `PRIVATE_SERVER_KEY` **once**, then paste the identical value into both `apps/api/.env` and `apps/dashboard/.env`. It authenticates the dashboard's server-to-server calls to the API; a mismatch is the most common cause of a dashboard that renders but can't load any data.
+Each app reads its **own** `.env`. In `apps/api` and `apps/dashboard`, duplicate `.env.example` to `.env` and fill in the values below. Generate each secret by running this and pasting the output:
 
-`apps/dashboard/.env` also needs `PRIVATE_SERVER_URL` set (used by the SSR auth proxy) — without it, login fails with "API upstream not configured."
+```bash
+openssl rand -hex 32
+```
 
-For background workers, copy the API env too: `cp apps/api/.env apps/jobs/.env`.
+The two `PRIVATE_SERVER_KEY` values **must match**. They authenticate the dashboard's server-to-server calls to the API, so generate it once and paste the same value into both files. A mismatch is the most common cause of a dashboard that renders but can't load any data.
+
+`apps/api/.env`:
+
+```bash
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/classroomio"
+REDIS_URL="redis://localhost:6379"
+PUBLIC_SERVER_URL="http://localhost:3002"
+TRUSTED_ORIGINS="http://localhost:5173"
+BETTER_AUTH_SECRET="paste output of: openssl rand -hex 32"
+PRIVATE_SERVER_KEY="paste output of: openssl rand -hex 32"
+DASHBOARD_ORIGIN="http://localhost:5173"
+```
+
+`apps/dashboard/.env`:
+
+```bash
+PUBLIC_SERVER_URL="http://localhost:3002"
+PRIVATE_SERVER_URL="http://localhost:3002"
+PRIVATE_SERVER_KEY="paste the same value as in apps/api/.env"
+PUBLIC_IS_SELFHOSTED=false
+```
+
+`PRIVATE_SERVER_URL` is used by the dashboard's SSR auth proxy. Without it, login fails with "API upstream not configured."
+
+`apps/jobs/.env` (for the background workers) links to the API's file, so don't copy `.env.example` there. Run this from the repository root:
+
+```bash
+ln -s ../api/.env apps/jobs/.env
+```
+
+Git Bash on Windows may copy the file instead of linking it. In that case, repeat any later `apps/api/.env` change in `apps/jobs/.env`.
+
+Optional settings:
+
+- `LICENSE_KEY` in `apps/api/.env` for self-hosted Enterprise-only features (SSO, token-auth, no-tracking).
+- Matching `UPLOAD_MAX_*_MB` values in **both** `apps/api/.env` and `apps/dashboard/.env`. Defaults are 5 MB documents, 2 MB assignment files, 1 GB videos.
+- SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_SENDER`, `SMTP_PASSWORD`) in `apps/api/.env` for auth emails and `apps/jobs/.env` for all other emails (one edit covers both when the files are linked). Email is off by default and the app runs fine without it; a free sandbox such as Mailtrap is enough for local testing.
+
+Environment variables are read when a process starts, so restart the affected dev server after editing any `.env`.
 
 ### 4. Start Postgres and Redis, then seed the database
 
 ```bash
-docker compose -f docker-compose.yaml up -d postgres redis
+docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres redis
 cp packages/db/.env.example packages/db/.env
+pnpm --workspace-concurrency=1 --filter @cio/api^... --filter @cio/dashboard^... --filter @cio/jobs-worker^... build
 pnpm --filter @cio/db db:setup:seed
 ```
 
-The db scripts run with their own working directory and read `DATABASE_URL` from `packages/db/.env`, not `apps/api/.env` — both need to point at the same database.
+The build step compiles the workspace packages that the seed script and the dev servers import. It builds one package at a time to avoid the `prebuild` race described in [Troubleshooting](#troubleshooting).
 
-### 5. Run the app services
+`--env-file apps/api/.env` is required. The compose file validates `PRIVATE_SERVER_KEY` and `BETTER_AUTH_SECRET` for every service, even when you only start `postgres` and `redis`, so finish step 3 first.
+
+The db scripts run with their own working directory and read `DATABASE_URL` from `packages/db/.env`, not `apps/api/.env`. Both need to point at the same database.
+
+### 5. Object storage (optional)
+
+Media uploads (video, documents, images) need S3-compatible storage. Start the bundled store (SeaweedFS):
+
+```bash
+docker compose --env-file apps/api/.env -f docker-compose.yaml --profile storage up -d storage storage-init
+```
+
+Then add these to `apps/api/.env`:
+
+```bash
+OBJECT_STORAGE_ENDPOINT=http://localhost:9000
+OBJECT_STORAGE_PUBLIC_ENDPOINT=http://localhost:9000
+OBJECT_STORAGE_ACCESS_KEY_ID=classroomio
+OBJECT_STORAGE_SECRET_ACCESS_KEY=classroomio-local-dev-secret
+OBJECT_STORAGE_FORCE_PATH_STYLE=true
+OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL=http://localhost:9000/media
+```
+
+`storage-init` creates the `videos`, `documents` and `media` buckets (`media` is public-read). There is no web console; browse buckets with any S3 client such as `rclone` or the AWS CLI. Without storage, image and media thumbnails show "Failed to load", which is expected.
+
+### 6. Run the app services
 
 In separate terminals:
 
@@ -59,20 +131,93 @@ pnpm api:dev
 pnpm dashboard:dev
 ```
 
-If you see `Failed to resolve entry for package "@cio/..."`, the shared workspace packages haven't been built yet — run `pnpm build` once, then retry.
+Do not use `pnpm dev`. It starts the whole monorepo and trips turbo's concurrency limit.
 
-Default local URLs: API at `http://localhost:3002`, dashboard at `http://localhost:5173`.
+If you see `Failed to resolve entry for package "@cio/..."`, the shared workspace packages haven't been built yet. Run `pnpm build` once, then retry.
 
-Optional: `pnpm website:dev` for the marketing site, `pnpm dev --filter=@cio/docs` for these docs.
+To test over HTTPS, for example from a phone on your local network, run `pnpm dashboard:dev:https` (or `pnpm dashboard:dev:https:fresh`). It provisions local certificates with `mkcert` and binds to `0.0.0.0`. Other devices will show a certificate warning, because the CA is only installed on your development machine.
 
-### 6. Log in
+Default local URLs:
 
-Visit `http://localhost:5173/login` and sign in with the seeded demo account — see
-[Login with Demo Accounts](/contributing/demo-accounts) for credentials.
+| Service | URL |
+| --- | --- |
+| API | `http://localhost:3002` |
+| Dashboard | `http://localhost:5173` |
+| Postgres | `localhost:5432` |
+| Redis | `localhost:6379` |
+| Object storage (optional) | `localhost:9000` |
 
-## Object storage (optional)
+### 7. Run other apps (optional)
 
-Media uploads (video, documents, images) need S3-compatible storage. Run the bundled store (SeaweedFS) locally with `docker compose -f docker-compose.yaml --profile storage up -d storage storage-init`, then point `apps/api/.env`'s `OBJECT_STORAGE_*` variables at it. See the full variable list in the root [README](https://github.com/classroomio/classroomio#getting-started).
+- **website**: `pnpm website:dev`
+- **docs**: `CHOKIDAR_USEPOLLING=true pnpm dev --filter=@cio/docs`. It needs Node 24 (per `.nvmrc`), and the polling flag prevents an `EMFILE` error on macOS when other dev servers are already running.
+
+The docs' API reference is built from an OpenAPI spec fetched from the published copy on the ClassroomIO CDN (regenerated from `main`) when the dev server starts (`apps/docs/scripts/fetch-openapi.mjs`), not from your local `api`. To preview unmerged public API changes, generate the spec from your local code:
+
+```bash
+# from apps/api, with local Redis running
+pnpm --workspace-concurrency=1 --filter @cio/api^... build   # picks up changes under packages/
+npx tsx scripts/upload-openapi-spec.ts --docs
+```
+
+`--docs` writes the spec into `apps/docs` and skips the upload. Without that flag, the script replaces the published spec on Cloudflare R2 whenever R2 credentials are set.
+
+Then run `node scripts/fetch-openapi.mjs --skip-fetch` and `pnpm exec blume dev` from `apps/docs`. `pnpm dev --filter=@cio/docs` re-runs `fetch-openapi.mjs` on every start and overwrites your local copy.
+
+### 8. Log in
+
+Visit `http://localhost:5173/login` and sign in with `admin@test.com` and `123456`. See [Login with Demo Accounts](/contributing/demo-accounts) for the other seeded accounts.
+
+## Running the production build locally
+
+To run built output (`pnpm build`, then `pnpm start`) instead of the dev servers:
+
+- **API**: run `pnpm start` from `apps/api`. It loads `apps/api/.env` itself, but only from the directory you start it in.
+- **Jobs worker**: run `pnpm start` from `apps/jobs`. It loads `apps/jobs/.env` from the directory you start it in. Without a worker, queued emails and media jobs are not processed. Bulk audience actions have their own worker: run `pnpm start:audience` from the same directory.
+- **Dashboard**: the built server (`node build/index.js`) does **not** read `apps/dashboard/.env`; only `pnpm dashboard:dev` does. Export the variables into the shell first:
+
+  ```bash
+  cd apps/dashboard
+  set -a && source .env && set +a
+  PORT=5173 pnpm start
+  ```
+
+  `PUBLIC_*` values are also baked in at build time, so rebuild the dashboard after changing them.
+
+## Enabling the AI Course Assistant
+
+The in-course AI chat is **disabled by default**. Each model in the picker needs its provider's API key in `apps/api/.env`:
+
+```bash
+GOOGLE_API_KEY=AIza...        # Gemini 3.1 Flash Lite (default model)
+OPENAI_API_KEY=sk-...         # GPT-5.4 Mini
+ANTHROPIC_API_KEY=sk-ant-...  # Claude Sonnet 4.6
+MOONSHOT_API_KEY=sk-...       # Kimi K2.6
+```
+
+Set `GOOGLE_API_KEY` at least: students always use the default model. The chat turns on when a Google, OpenAI or Anthropic key is set; `MOONSHOT_API_KEY` alone does not enable it.
+
+The AI button shows unless `PUBLIC_IS_AI_ENABLED=false` is set for the dashboard. When the chat panel opens, the dashboard calls `GET /agent/status`; without a Google, OpenAI or Anthropic key, a notice that the AI tutor isn't enabled replaces the message input. The API returns 503 `AI_NOT_CONFIGURED` if the selected model's provider key is missing. For optional Tinybird observability, set `TINYBIRD_TOKEN` (and optionally `TINYBIRD_BASE_URL`) in `apps/api/.env`.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `required variable PRIVATE_SERVER_KEY is missing a value` (or `BETTER_AUTH_SECRET`) from `docker compose up` | Compose validates every service's env, even when you only start `postgres` and `redis` | Add `--env-file apps/api/.env` to the `docker compose` command |
+| `DATABASE_URL or PRIVATE_DATABASE_URL ... required` | `packages/db/.env` is missing | `cp packages/db/.env.example packages/db/.env` |
+| `password authentication failed for user "postgres"` | `localhost:5432` is another project's Postgres | Stop that container or free port 5432, then run `docker compose --env-file apps/api/.env -f docker-compose.yaml up -d postgres` |
+| `Failed to resolve entry for package "@cio/*"` | Shared packages aren't built (`dist/` is missing) | `pnpm build`, then re-run the dev commands |
+| `pnpm build` fails in `@cio/embeds` (or another app) with `Could not resolve "../file-upload.js" from packages/utils/dist/...`, and `@cio/db:build` shows `SIGINT` | Known issue: the `prebuild` script in `packages/db` rebuilds `@cio/question-types`, `@cio/utils`, `@cio/jobs` and `@cio/email` itself. The `@cio/utils` build starts with `rimraf dist`, so it can delete `utils/dist` while turbo is building another package that imports it | Run `pnpm build --concurrency=1`, or simply re-run `pnpm build`. Add `--force` to ignore turbo's cache. Removing the `prebuild` line from `packages/db/package.json` is another potential fix, because `pnpm build` already builds those packages first. Without it, `pnpm --filter @cio/db build` no longer builds them, so use `pnpm --filter @cio/db... build` instead |
+| `ERR_MODULE_NOT_FOUND` on a `@cio/*/dist/...` path from `db:setup:seed` | Shared packages aren't built yet (`dist/` is missing) | `pnpm --filter @cio/db^... build`, then re-run `db:setup:seed` |
+| `API upstream not configured` (502) on login | The dashboard's SSR proxy has no upstream | Set `PRIVATE_SERVER_URL=http://localhost:3002` in `apps/dashboard/.env` and restart the dashboard |
+| Dashboard renders but no data loads | `PRIVATE_SERVER_KEY` differs between the API and dashboard | Paste the same value into both files and restart both |
+| Login still fails after fixing the upstream | API auth env is empty | Fill `BETTER_AUTH_SECRET`, `TRUSTED_ORIGINS` and `PUBLIC_SERVER_URL` in `apps/api/.env` and restart the API |
+| Login says `Invalid email or password` | Wrong demo password | Use `admin@test.com` and `123456` |
+| `ZodError ... REDIS_URL ... received undefined` | `apps/jobs/.env` is missing `REDIS_URL` | Link or copy `apps/api/.env` into `apps/jobs/.env` |
+| `invalid task configuration ... persistent tasks ... concurrency` | `pnpm dev` starts the whole monorepo | Use `pnpm api:dev` and `pnpm dashboard:dev` |
+| `Error starting FSEvents stream`, and the `@cio/ui` CSS watcher crashes (macOS) | macOS cap on concurrent file-watch streams, usually from stale watchers | `pnpm dashboard:dev:fresh`, or `pnpm dev:kill-watchers [--all]` and retry |
+| "Something unexpected occurred" on a cold load of a chart page | Intermittent Vite SSR circular dependency in `layerchart` | Reload the page, or restart `pnpm dashboard:dev` |
+| `'rm'/'cp' is not recognized` or `spawn EINVAL` (Windows) | Unix command in a script | Run `pnpm i` to get the cross-platform scripts, and use Git Bash |
 
 ## Contributing your changes
 

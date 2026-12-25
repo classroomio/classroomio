@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prototype map · Question time tracking · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="qt.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body data-nav="">
+    <div class="app">
+      <aside class="sidebar" id="side"></aside>
+      <div class="main">
+        <header class="topbar">
+          <nav class="crumbs"><span class="here">Question time tracking</span></nav>
+          <div class="top-actions"><a class="btn btn-sm btn-outline" href="index.html">Prototype map</a>
+            <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+          </div>
+        </header>
+        <main class="content">
+          <div class="wrap">
+            <div class="page-head"><div><h1 class="page-title">Question time tracking</h1><p class="page-sub">Four small additions to screens that already exist. The highlighted bits are the only changes. Everything else is as it is today.</p></div></div>
+            <div class="map"><a class="card" href="exercise-individual.html"><span class="n">Teacher</span><span class="t">Submissions → Individual</span><span class="d">A small time in each question card header.</span></a><a class="card" href="exercise-summary.html"><span class="n">Teacher</span><span class="t">Submissions → Summary</span><span class="d">A median in each existing chart card.</span></a><a class="card" href="analytics-hardest.html"><span class="n">Analytics</span><span class="t">Hardest questions</span><span class="d">One phrase added to the existing hint line.</span></a><a class="card" href="student-start.html"><span class="n">Student</span><span class="t">Start screen</span><span class="d">One line saying time is recorded.</span></a></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="shell.js"></script>
+  </body>
+</html>

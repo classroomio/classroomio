@@ -15,6 +15,7 @@ import {
 } from '@cio/question-types';
 import { IMAGE_BLOCK_FITS, ZBlockLocale, ZBlockType } from '@cio/utils/validation/block';
 import { ZExerciseSectionAfterBehavior } from '@cio/utils/validation/exercise';
+import { ContentType } from '@cio/utils/constants/content';
 import { ZCourseLandingPageUpdate, ZCourseLandingPageMetadataUpdateFields } from '@cio/utils/validation/course';
 
 // courseId is NOT a parameter — it's injected from the authenticated request context.
@@ -151,7 +152,9 @@ export const addLessonNoteBlockParam = z
 
 export const removeLessonBlockParam = z.object({
   lessonId: z.string(),
-  blockId: zLessonBlockId.describe('The text (note) block to remove, from get_lesson_content.')
+  blockId: zLessonBlockId.describe(
+    'The block to remove, from get_lesson_content: a text (note), chart, flashcards, tabs, multiple choice or process block.'
+  )
 });
 
 export const moveLessonBlockParam = z
@@ -188,10 +191,46 @@ export const addLessonImageBlockParam = z
       .url({ protocol: /^https$/ })
       .describe('https URL of the image, exactly as the teacher or a tool result gave it. Never invent one.'),
     alt: z.string().max(300).optional().describe('Short description of the image for screen readers.'),
-    fit: z.enum(IMAGE_BLOCK_FITS).optional().describe('cover crops to fill the frame; contain shows the whole image.'),
+    fit: z
+      .enum(IMAGE_BLOCK_FITS)
+      .optional()
+      .describe(
+        'cover crops to fill a 16:9 frame; contain shows the whole image inside that frame; natural shows the whole image at its own shape, no wider than the column or the file. Omitted means cover.'
+      ),
     ...blockAnchorFields
   })
   .refine(singleAnchor, singleAnchorMessage);
+
+/**
+ * The input of a `write_lesson_<type>_block` tool: the block's content in the type's agent shape, plus either
+ * the block to replace or where to place a new one.
+ */
+export function writeLessonAuthoredBlockParam(dataSchema: z.ZodType<Record<string, unknown>>) {
+  return z
+    .object({
+      lessonId: z.string(),
+      blockId: zLessonBlockId
+        .optional()
+        .describe(
+          'Replace the content of this existing block (from get_lesson_content). Leave out to add a new block.'
+        ),
+      expectedVersion: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe('Required with blockId: the version get_lesson_content returned for that block.'),
+      data: dataSchema.describe('The whole content of the block.'),
+      ...blockAnchorFields
+    })
+    .refine(singleAnchor, singleAnchorMessage)
+    .refine((data) => !data.blockId || data.expectedVersion !== undefined, {
+      message: 'Pass the expectedVersion get_lesson_content returned when you pass blockId'
+    })
+    .refine((data) => !(data.blockId && (data.afterBlockId || data.beforeBlockId)), {
+      message: 'Pass afterBlockId or beforeBlockId only when adding a new block; use move_lesson_block to move one'
+    });
+}
 
 export const updateLessonBlockSettingsParam = z.object({
   lessonId: z.string(),
@@ -550,20 +589,20 @@ export const reorderContentParam = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        type: z.enum(['LESSON', 'EXERCISE']),
+        type: z.enum([ContentType.Lesson, ContentType.Exercise, ContentType.Activity]),
         order: z
           .number()
           .int()
           .min(1)
           .optional()
           .describe(
-            'New order within the section, or the top-level position when the item is outside any section. Top-level positions must be unique across sections, lessons and exercises.'
+            'New order within the section, or the top-level position when the item is outside any section. Top-level positions must be unique across sections, lessons, exercises and activities.'
           ),
         sectionId: z.string().nullable().optional().describe('Move item to a different section')
       })
     )
     .optional()
-    .describe('Reorder or move lessons/exercises')
+    .describe('Reorder or move lessons, exercises and activities')
 });
 
 export const lessonHistoryParam = z.object({ lessonId: z.string(), locale: ZBlockLocale.default('en') });

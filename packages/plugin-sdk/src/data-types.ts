@@ -161,7 +161,7 @@ export interface PluginIssuedCertificate {
   profileId: string;
   cycleNumber: number;
   issuedAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   status: string;
   verificationUrl: string | null;
 }

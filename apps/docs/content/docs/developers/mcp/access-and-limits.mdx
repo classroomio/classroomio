@@ -5,34 +5,43 @@ description: Understand what a connected client can access and which changes nee
 
 ## What can the client access?
 
-When you connect a client by signing in, it acts as you in one workspace, the one you chose on the approval screen. It can use only the ClassroomIO actions covered by the permissions you approved **and** by your role: you must be an admin of that workspace. If you stop being an admin, the client loses access immediately and its connection is removed. Removing the app in **Automation → MCP → Connected apps** also cuts off its access immediately. To use another workspace, connect again and choose it.
+When you connect a client by signing in, it acts as you in one organization, the one you chose on the approval screen. It can use only the ClassroomIO actions covered by the permissions you approved **and** by your role: you must be an admin of that organization. Its tool list leaves out the tools those permissions don't cover. If you stop being an admin, the client loses access immediately and its connection is removed. Removing the app in **Automation → MCP → Connected apps** also cuts off its access immediately. To use another organization, connect again and choose it.
 
 Requests from a connected app are subject to your plan's [rate limits](#limits).
 
 ### MCP keys (existing keys only)
 
-New MCP keys can no longer be created. An existing MCP key belongs to one organization. It can access only the ClassroomIO actions allowed by its selected scopes **and** by the permissions of the person who created it. For example, a tutor's key does not gain organization administrator access. Removing that person's access also removes the key's access.
+New MCP keys can no longer be created. An existing MCP key belongs to one organization. It can access only the ClassroomIO actions allowed by its selected scopes **and** by the permissions of the person who created it. For example, a tutor's key does not gain organization administrator access. The key stops working, with `401`, once its creator is no longer an admin of the organization (demoted or removed).
 
-The client may receive course, student, or organization data that the key can read. Connect a client you trust, and keep the key private. You can rotate or revoke keys in **Automation → MCP**.
+The client may receive course, learning-path, student, or organization data that the key can read. Connect a client you trust, and keep the key private. You can rotate or revoke keys in **Automation → MCP**.
 
-MCP keys cannot access the entire public API. If the client says an action is unavailable or unauthorized, check the key's scopes and the creator's role in the relevant course or organization. A key with a custom scope selection does not gain new scopes automatically.
+MCP keys cannot access the entire public API. If the client says an action is unavailable or unauthorized, check the key's scopes and the creator's role in the relevant course, learning path, or organization. A key with a custom scope selection does not gain new scopes automatically.
+
+### New tools
+
+MCP keys that hold the default scopes receive the permissions of new tools. Starting with learning paths, connections approved with changes allowed do too, and read-only connections receive only the new read permissions. Keys created with a narrower custom scope list, and connections whose app requested a narrower list, are unchanged.
+
+Some MCP clients keep the tool list from when you first connected. If a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
 
 ## Review changes before they go live
 
-The client writes directly into your courses, and new courses start unpublished, so nothing reaches students until you ask the client to publish. Changes to a lesson's content and blocks are saved in each lesson's version history, where you can review and restore earlier versions; title, order and video changes are not. Edits to a published course can take effect immediately, so ask the client to describe what it will change first. Inviting people, sending notifications, and testing email templates may send messages; repeating a request can send them again.
+The client writes directly into your courses and learning paths, and new courses and paths start unpublished, so nothing reaches students until you ask the client to publish. Publishing a learning path also publishes the courses in it that you teach or administer when the client has `course:write`, without the readiness check that publishing a single course runs, so review those courses first. Changes to a lesson's content and blocks are saved in each lesson's version history, where you can review and restore earlier versions; title, order and video changes are not. Edits to a published course can take effect immediately, so ask the client to describe what it will change first. Inviting people, sending notifications, and testing email templates may send messages; repeating a request can send them again. Enrolling or removing learning-path members, changing invite links, and deleting a path can grant or revoke student access to its courses. Enrolling a course student with `activate` creates their account if they have none and can use a plan seat without emailing them an invite.
 
-Deleting a section also deletes its lessons and exercises. Deleting an exercise deletes its submissions. ClassroomIO blocks deletion of lessons, sections, content, or answered questions with student work unless the request explicitly forces it; forcing deletion also removes the affected work. Resetting a learner's progress discards their recorded progress. Changing the site's subdomain breaks every link to the old one, and removing a custom domain takes the site off that domain.
+Deleting a section also deletes its lessons and exercises. Deleting an exercise deletes its submissions. ClassroomIO blocks deletion of lessons, sections, content, or answered questions with student work unless the request explicitly forces it; forcing deletion also removes the affected work. Resetting a learner's progress discards their recorded progress. Renaming an HTML page in the media library with `update_asset` renames it in every lesson that uses it, and `delete_asset` permanently removes an asset that nothing uses (an image used only in a lesson image block does not block the deletion). Changing the site's subdomain breaks every link to the old one, and removing a custom domain takes the site off that domain.
 
 ## Limits
 
-Requests are limited per minute, separately for reads, writes, and publishes. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
+Requests are limited per minute, separately for reads and writes; publishing or unpublishing a course counts as a write. The limits depend on your plan and apply to each connected app or MCP key and to your whole organization. The dashboard does not show them. Going over a limit returns a `429`; wait up to a minute, then retry.
 
 Analytics tools add fixed per-key budgets on top of the plan limits: **60 Academy analytics queries per minute** and **20 analytics snapshots per minute** for each key, plus **20 overdue-goal reminders per minute**. These limiters are fail-closed: when Redis is unavailable, the request fails with `503` and code `RATE_LIMIT_UNAVAILABLE` instead of going through. See [Rate limits](/api/rate-limits) and [API errors](/api/errors).
 
-| Plan | Each app or key (read / write / publish) | Whole organization (read / write / publish) |
+| Plan | Each app or key (read / write) | Whole organization (read / write) |
 | --- | --- | --- |
-| Free | 30 / 10 / 1 | 60 / 20 / 2 |
-| Early Adopter | 60 / 20 / 3 | 120 / 40 / 5 |
-| Enterprise | 180 / 60 / 10 | 360 / 120 / 20 |
+| Free | 30 / 10 | 60 / 20 |
+| Starter and Early Adopter | 60 / 20 | 120 / 40 |
+| Growth | 100 / 100 | 100 / 100 |
+| Scale and Enterprise | 1,000 / 1,000 | 1,000 / 1,000 |
 
-On ClassroomIO Cloud, some actions, such as changing certificate settings, saving email templates or connecting a custom domain, require a paid plan. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).
+On ClassroomIO Cloud, remote MCP requests also count toward a separate limit of **100 HTTP requests per minute** for each source IP address, whatever the plan. That budget is shared by every MCP client and other non-exempt ClassroomIO request from the same IP, signed in or not. It is checked before the plan limits, so MCP traffic from one IP can't exceed 100 requests a minute even on Scale or Enterprise. Going over it returns a `429` with `Retry-After` and `X-RateLimit-Scope: global`; wait for `Retry-After`, then retry.
+
+On ClassroomIO Cloud, some actions, such as changing certificate settings or connecting a custom domain, require a paid plan. Saving email templates needs Growth, Scale or Enterprise (or Early Adopter) and returns `403` `UPGRADE_REQUIRED` on Free and Starter. Regenerating video thumbnails (`regenerate_asset_thumbnails`) needs Growth, Scale or Enterprise and returns `403` `UPGRADE_REQUIRED` on Free, Starter and Early Adopter. Self-hosted instances have no plan limits. If a request fails, see [API errors](/api/errors) and [rate limits](/api/rate-limits).

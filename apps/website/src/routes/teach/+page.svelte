@@ -68,19 +68,6 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Teach | ClassroomIO</title>
-  <meta property="og:image" itemprop="image" content="https://brand.cdn.clsrio.com/og/teach.png" />
-  <meta property="og:title" content="Teach on ClassroomIO" />
-  <meta property="og:description" content="On ClassroomIO you can make side income while doing what you love." />
-
-  <meta property="og:image:secure_url" itemprop="image" content="https://brand.cdn.clsrio.com/og/teach.png" />
-
-  <meta name="twitter:title" content="Teach on ClassroomIO" />
-  <meta name="twitter:description" content="On ClassroomIO you can make side income while doing what you love." />
-  <meta name="twitter:image" content="https://brand.cdn.clsrio.com/og/teach.png" />
-</svelte:head>
-
 <section>
   <PageHeader className="mx-auto max-w-content px-6 md:px-10">
     <div class="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">

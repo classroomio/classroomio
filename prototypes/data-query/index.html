@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data Query prototype · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="data-query.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="map">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="badge badge-info">Prototype</span>
+        <button class="btn btn-ghost" id="theme">◐ Theme</button>
+      </div>
+      <h1 style="margin-top:14px">Data Query</h1>
+      <p class="lead">Org admins query their academy's data in CIOQL, a read-only SQL subset over curated, tenant-scoped datasets. Spec: <span class="mono">prd/data-query/README.md</span>.</p>
+
+      <div class="map-section">Org admin · dashboard</div>
+      <div class="map-grid">
+        <a class="card map-card" href="query-editor.html"><h3>Automation → Data</h3><p>Schema browser with PII badges, editor, examples, results, and every result state: empty, running, unknown column, PII forbidden, row cap, timeout, no rows.</p></a>
+        <a class="card map-card" href="api-key-scopes.html"><h3>API key scopes</h3><p>Create-key dialog with the new <span class="mono">data:read</span> and <span class="mono">data:read:pii</span> scopes and the PII warning.</p></a>
+      </div>
+
+      <div class="map-section">No UI</div>
+      <div class="map-grid">
+        <div class="card map-card"><h3>Public API</h3><p><span class="mono">GET /public-api/v1/data/schema</span>, <span class="mono">POST /public-api/v1/data/query</span>, <span class="mono">POST /public-api/v1/data/export</span>.</p></div>
+        <div class="card map-card"><h3>MCP</h3><p><span class="mono">get_data_schema</span>, <span class="mono">query_data</span>, <span class="mono">export_data</span>, with results wrapped as untrusted organization data.</p></div>
+      </div>
+    </div>
+    <script>document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };</script>
+  </body>
+</html>

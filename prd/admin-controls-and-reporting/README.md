@@ -99,7 +99,7 @@ CREATE INDEX idx_analytics_login_events_user_logged_in ON analytics_login_events
 
 - **`status` replaces nothing.** `verified` means "invite accepted", not "allowed in".
 - **`last_active_at` is load-bearing at this scale.** Filtering and sorting a paginated list of 20 000 learners against a raw event table will not hold up. Maintained by `insertPageEvents` (`queries/tracking/tracking.ts:12`) on ingest, reconciled nightly in the existing maintenance worker (`apps/jobs/src/workers/maintenance.ts`) from `analytics_page_event` and `lesson_completion.updated_at`. Backfill both in the migration.
-- **Last login stays a lateral** `MAX(logged_in_at)` against `analytics_login_events` — cheap with the new index. `session.updated_at` is a fallback inside `getLastLogin`, but sessions are pruned on expiry, so login events are the durable source and the only thing we filter on.
+- **Last login stays a lateral** `MAX(logged_in_at)` against `analytics_login_events`, filtered to the organization — cheap with the new index. Sessions are global and pruned on expiry, so org-scoped login events are the only source.
 - **Enforce status in the access gate** — add `status = 'ACTIVE'` to the org-membership join in `isUserCourseMemberOrOrgAdmin` and `isCourseTeamMemberOrOrgAdmin` (Finding 2), and treat non-`ACTIVE` as not-a-member in `getAccountData` (`apps/api/src/services/account/profile.ts`) and `orgMemberMiddleware` / `orgTeamMemberMiddleware`.
 - **Exclude `ARCHIVED` from `countActiveStudents`** (Finding 1).
 
@@ -128,7 +128,7 @@ Added as optional `status`, `inviteStatus`, `enrollment`, `completion`, `lastLog
 
 Rewrite `getOrganizationAudience` (line 740). Same shape out, new predicates in:
 
-- `lastLoginAt` — `LEFT JOIN LATERAL (SELECT MAX(logged_in_at) … WHERE user_id = profile.id)`.
+- `lastLoginAt` — `LEFT JOIN LATERAL (SELECT MAX(logged_in_at) … WHERE user_id = profile.id AND organization_id = org)`.
 - `lastActiveAt` — read `organizationmember.last_active_at` directly.
 - `inviteStatus` — join the latest `organization_invite` per email so status filters **in SQL**; keep `deriveAudienceMemberStatus` for the final mapping so one function still owns the rule.
 - `enrollment` — `EXISTS (SELECT 1 FROM groupmember gm JOIN "group" g ON g.id = gm.group_id WHERE gm.profile_id = profile.id AND g.organization_id = :orgId)`.

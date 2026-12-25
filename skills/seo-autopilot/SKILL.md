@@ -89,6 +89,7 @@ Use every data source that is connected: Search Console, Ahrefs or a similar too
 ## Limits
 
 - Follow the ship mode above. Before you ship, run the repo's lint, type check and build, then load the changed pages and look at them. Do not write test files.
+- After creating a PR (including in `"PR for review"` ship mode), follow the **After creating a PR** rules in `AGENTS.md`: watch for PR comments, auto-fix valid in-scope feedback, and ask the user as a question for anything you don't think we should fix.
 - Do not send email, submit a directory listing, create an account or post to social media. Draft it and list it in the report for the owner to send.
 - Do not delete or redirect a page that gets traffic or has links pointing at it without flagging it in the report first.
 - Do not change the product, its prices or its claims. If a page and the product disagree, the product is right.

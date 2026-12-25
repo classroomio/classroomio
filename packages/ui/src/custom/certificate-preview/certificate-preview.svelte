@@ -23,6 +23,8 @@
     /** The cert canvas is always 1100x780; tweak only if you need a different aspect. */
     width?: number;
     height?: number;
+    onEdit?: (key: string, fixed?: string) => void;
+    onBackgroundClick?: () => void;
   }
 
   let {
@@ -33,13 +35,16 @@
     showControls = false,
     class: className,
     width = 1100,
-    height = 780
+    height = 780,
+    onEdit,
+    onBackgroundClick
   }: Props = $props();
 
   const MIN_SCALE = 0.18;
   const MAX_SCALE = 1.5;
 
   let stageElement = $state<HTMLDivElement | null>(null);
+  let iframeElement = $state<HTMLIFrameElement | null>(null);
   let manualScale = $state<number | null>(typeof zoom === 'number' ? clamp(zoom) : null);
   let fitScale = $state(0.4);
 
@@ -50,6 +55,36 @@
         ? renderCertificatePresentationDocument(design, data)
         : ''
   );
+
+  $effect(() => {
+    const html = renderedHtml;
+    const doc = iframeElement?.contentDocument;
+    if (!doc) return;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const el = target?.closest('[data-edit]') as HTMLElement | null;
+      if (el) {
+        const key = el.getAttribute('data-edit');
+        if (key) {
+          e.preventDefault();
+          e.stopPropagation();
+          onEdit?.(key);
+        }
+      } else {
+        onBackgroundClick?.();
+      }
+    };
+
+    doc.addEventListener('click', handleClick);
+
+    return () => {
+      doc.removeEventListener('click', handleClick);
+    };
+  });
 
   const isFit = $derived(zoom === 'fit' && manualScale == null);
   const scale = $derived(isFit ? fitScale : (manualScale ?? clamp(typeof zoom === 'number' ? zoom : 0.4)));
@@ -96,16 +131,14 @@
   class={cn('ui:relative ui:flex ui:h-full ui:w-full ui:items-center ui:justify-center ui:overflow-hidden', className)}
 >
   <div class="ui:origin-center" style:width="{width}px" style:height="{height}px" style:transform="scale({scale})">
-    {#key renderedHtml}
-      <iframe
-        title="Certificate preview"
-        srcdoc={renderedHtml}
-        sandbox="allow-scripts"
-        class="ui:h-full ui:w-full ui:rounded-sm ui:border-0 ui:shadow-[0_18px_40px_rgba(0,0,0,0.18),0_6px_12px_rgba(0,0,0,0.12)]"
-        style:width="{width}px"
-        style:height="{height}px"
-      ></iframe>
-    {/key}
+    <iframe
+      bind:this={iframeElement}
+      title="Certificate preview"
+      sandbox="allow-same-origin"
+      class="ui:h-full ui:w-full ui:rounded-sm ui:border-0 ui:shadow-[0_18px_40px_rgba(0,0,0,0.18),0_6px_12px_rgba(0,0,0,0.12)]"
+      style:width="{width}px"
+      style:height="{height}px"
+    ></iframe>
   </div>
 
   {#if showControls}

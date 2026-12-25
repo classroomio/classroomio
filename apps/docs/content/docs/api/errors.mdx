@@ -19,22 +19,24 @@ When a request fails, the API returns an HTTP error status and a JSON body that 
 
 - `error` is meant for people. Don't match on it, since the wording can change.
 - `code` is stable. Use it in your code to decide what to do.
-- `field` names the input that failed. It is present on validation errors and on conflicts that name a field (e.g. `SITENAME_EXISTS` with `field: 'siteName'`).
+- `field` names the input that failed. It is present on most validation errors (a malformed ID in the path or a header can be reported without it) and on conflicts that name a field (e.g. `SITENAME_EXISTS` with `field: 'siteName'`).
 
 ## HTTP status codes
 
 | Status        | Meaning                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `200` / `201` | The request worked                                                                                                                                           |
-| `400`         | The request body or query is invalid                                                                                                                         |
-| `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked                                                                             |
-| `403`         | The credential can't call this endpoint — missing scope, read-only connection, or a plan without API access                                                  |
+| `200` / `201` / `202` | The request worked (`202`: accepted and queued; where the endpoint documents a status route, poll it with the returned `jobId`) |
+| `400`         | The request body, query, or a path parameter such as an ID is invalid                                                                                        |
+| `401`         | The credential (API key or OAuth token) is missing, invalid, expired, or revoked, or an API or MCP key's creator is no longer an org admin                  |
+| `403`         | The credential can't call this endpoint — missing scope, read-only connection, a plan without API access (`UPGRADE_REQUIRED`, checked on every request), or a full plan limit such as storage |
+| `402`         | The account has run out of transcription minutes (`TRANSCRIPTION_MINUTES_EXHAUSTED`), or the plan doesn't allow the action, such as another organization (`PLAN_UPGRADE_REQUIRED`) |
 | `404`         | The resource doesn't exist, or belongs to another organization                                                                                               |
 | `409`         | The request conflicts with the resource's current state                                                                                                      |
-| `413`         | The declared upload size is over the limit                                                                                                                   |
-| `429`         | Too many requests. See [Rate limits](/api/rate-limits)                                                                                                       |
+| `413`         | The declared upload size, or a linked video's declared size, is over the limit; a link without a declared size can be accepted with `202` and fail later |
+| `422`         | A video link can't be imported: it isn't allowed, can't be downloaded without signing in, or isn't a video                                                  |
+| `429`         | Too many requests (see [Rate limits](/api/rate-limits)), or the organization's video import limit (`IMPORT_LIMIT_REACHED`) — not a rate limit, so wait rather than retry faster |
 | `500`         | Something went wrong on our side                                                                                                                             |
-| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later |
+| `503`         | A safety check, such as a rate limit, couldn't run. A fail-closed analytics, reminder, email-template test, or course-invite request is refused; retry later. Also returned when a learning path member add of more than 50 can't be queued in time, a video import can't be queued, or a video upload's processing or encode can't be queued (`MEDIA_PROCESSING_NOT_QUEUED`) |
 
 ## Common errors
 
@@ -50,7 +52,7 @@ Status `401`
 }
 ```
 
-**Fix:** Check that the header is `Authorization: Bearer <credential>` and that it hasn't been rotated, revoked, or — for an OAuth access token — expired. Access tokens last 10 minutes; refresh the token and retry. See [Authentication](/api/authentication).
+**Fix:** Check that the header is `Authorization: Bearer <credential>` and that it hasn't been rotated, revoked, or — for an OAuth access token — expired, and that the admin who created the key is still an admin of the organization. Access tokens last 10 minutes; refresh the token and retry. See [Authentication](/api/authentication).
 
 ### Missing scope
 
@@ -77,7 +79,51 @@ An OAuth connection, such as Zapier, gets `INSUFFICIENT_SCOPE` instead, with the
 }
 ```
 
-**Fix:** Reconnect the app and grant the permission. A connection made read-only can't call endpoints whose scopes change workspace data, but it keeps `webhook:subscription:write` so it can still manage the subscriptions its triggers need.
+**Fix:** Reconnect the app and grant the permission. A connection made read-only can't call endpoints whose scopes change organization data, but it keeps `webhook:subscription:write` so it can still manage the subscriptions its triggers need.
+
+A token issued to the ClassroomIO Zapier app gets `FORBIDDEN` on any route the app doesn't call, even when its scopes cover the route:
+
+```json
+{
+  "success": false,
+  "error": "Zapier connections can only call the routes the ClassroomIO Zapier app uses",
+  "code": "FORBIDDEN"
+}
+```
+
+### Storage limit reached
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "This organization has reached its 100 GB storage limit. Upgrade your plan or delete media to upload more.",
+  "code": "STORAGE_LIMIT_REACHED"
+}
+```
+
+Uploaded videos, documents, HTML pages and images used in image blocks count toward the plan's storage: no uploads on Free, 100 GB on Starter, 50 GB on Early Adopter, 500 GB on Growth, 2 TB on Scale, and unlimited on Enterprise. `POST /assets` and `POST /assets/documents` check the declared `byteSize` before reserving anything, `POST /assets/import` checks the size the link declares, and `PATCH /assets/{assetId}` checks the asset's size before restoring an archived upload, since archived media doesn't count. Creating an HTML page, or saving an image block with an uploaded image the media library doesn't hold yet, fails with this error when the file doesn't fit. On Free, which has no storage, the message is "Uploading videos and documents requires a paid plan. Embed videos from YouTube or Vimeo instead." External videos such as YouTube links don't count.
+
+**Fix:** Delete media the organization no longer uses, upgrade the plan, or, on Starter, Growth and Scale, have an admin of the primary organization buy the extra storage add-on in the dashboard (1 TB for $50 a month each). `GET /organization` returns the bytes used and the limit, which includes active add-ons, in `data.limits.storageBytes` (`used` and `limit`, where `null` means unlimited).
+
+### Feature not on the plan
+
+Status `403`
+
+```json
+{
+  "success": false,
+  "error": "Learning paths require the Growth plan or higher",
+  "code": "UPGRADE_REQUIRED"
+}
+```
+
+The organization's plan doesn't include the feature. For example, learning paths are on Early Adopter, Growth, Scale and Enterprise: on Free and Starter, creating a path, editing it, and adding or reordering its courses fail. Listing, reading, deleting a path and removing a course still work.
+
+Other gates use the same error with `field` set to the feature: `scorm` (creating or changing SCORM packages and activities, and creating courses from packages, need Growth or above), `verifiableCertificates` (setting a certificate expiry needs Growth or above), `orgEnrollment` (turning on organization-only enrollment needs Growth or above), `videoThumbnailRegeneration` (`POST /assets/{assetId}/thumbnails/regenerate` needs Growth or above; Early Adopter does not include it) and `customBranding` (a favicon or login background image needs Starter or above). Content and settings already saved keep working after a downgrade.
+
+**Fix:** Upgrade the plan. `GET /organization` returns `planName`.
 
 ### Resource not found
 
@@ -120,19 +166,113 @@ Status `503`, with `code` `RATE_LIMIT_UNAVAILABLE`. Creating course invites is r
 
 ### Staff can't be enrolled
 
-Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization.
+Status `409`, with `code` `STAFF_CANNOT_ENROLL`, from `POST /courses/{courseId}/enrollments` when the email belongs to an admin or tutor in your organization, whether they have joined or are still invited. `POST /cohorts/{cohortId}/members` reports the same code for that entry in its `errors[]` list when a student entry's email or profile belongs to an admin or tutor.
 
-**Fix:** Add admins and tutors to the course from the dashboard.
+**Fix:** Add admins and tutors to the course from the dashboard, or to the cohort with the tutor role.
 
 ### Rate limit unavailable
 
 Status `503` with `code` `RATE_LIMIT_UNAVAILABLE`. The Academy analytics query, analytics snapshot, overdue-goal reminder, email-template test-email, and course-invite limiters are fail-closed: when Redis cannot be reached to check the budget, the request is refused instead of going through. Retry once Redis is reachable again. See [Fail-closed limits](/api/rate-limits#fail-closed-limits).
 
+### Media job already in progress
+
+Status `409`, with `code` `CONFLICT`, from thumbnail regeneration when the same asset already has an active media job (video processing, thumbnail generation, or transcription). Thumbnailing and transcription have no organization-wide cap — regenerating a video's thumbnails, or transcribing it, succeeds even while other assets in the organization are mid-pipeline.
+
+HLS encoding (the ladder a lesson video upload triggers) is the only concurrency-limited step: each organization encodes one video at a time. That limit lives in the background job pipeline, not at the API — queuing an upload or regenerating thumbnails never fails because of it. An HLS encode past the cap waits in the queue and normally runs automatically once the organization's slot frees up. The wait is bounded, not indefinite: under sustained saturation (a deep same-organization backlog) it can exhaust its retry budget — about 24 hours, polled every 30 seconds — and the asset is marked failed and written to the dead-letter table rather than waiting forever.
+
+**Fix:** On `409`, wait for the asset's own active job to finish and call the endpoint again. The HLS cap itself needs no client action while it's draining normally. If an encode is dead-lettered after exhausting its wait budget, it needs an operator replay (re-enqueue the `hls-encode` job for that asset) — it does not resume on its own.
+
+### Transcription is turned off
+
+Status `403`, with `code` `TRANSCRIPTION_DISABLED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the organization has video transcription turned off. Transcription is off for every organization until an admin turns it on. A linked YouTube video is not affected: it fetches the platform's captions, which use no minutes.
+
+**Fix:** An admin turns it on in **Settings → Video**, or with `PATCH /organization/transcription` and `{ "enabled": true }`.
+
+### Not enough transcription minutes
+
+Status `402`, with `code` `TRANSCRIPTION_MINUTES_EXHAUSTED`, from `POST /assets/{assetId}/transcribe` for an uploaded video when the account doesn't have enough minutes left for it. A video uses one minute per started minute of audio, and minutes held by transcriptions already queued or running count as used. A linked YouTube video uses no minutes. If the minutes run out after the request was accepted, the transcription job fails with the same code in its `error` instead of finishing, and the dashboard shows it.
+
+**Fix:** Check the balance with `GET /organization/transcription`. Included minutes reset on the first of each month (UTC). An admin can buy more minutes in **Settings → Video**; buying minutes isn't available through the API.
+
+### Student seat limit reached
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` with `activate: true` when activating the student needs a seat and your plan has none left. This is not the plan-without-API-access error: the same key keeps working for other calls. Activating with a key whose creator is not an org admin returns `403` with `code` `ORG_TEAM_NOT_AUTHORIZED`.
+
+**Fix:** Upgrade the plan or free a seat, then call the endpoint again.
+
+### Member has not accepted their invite
+
+Status `409`, with `code` `CONFLICT`, from the student activity routes (`PUT /courses/{courseId}/members/{memberId}/lessons/{lessonId}/completion` and `POST /courses/{courseId}/members/{memberId}/exercises/{exerciseId}/submissions`) when the course member was added by email and has no ClassroomIO account yet, so there is nowhere to record their progress.
+
+**Fix:** Have an org admin enroll them again with `POST /courses/{courseId}/enrollments` and `activate: true`. The member keeps the same `memberId`.
+
 ### Organization member is archived
 
-Status `409`, with `code` `ORG_MEMBER_ARCHIVED`, from `POST /courses/{courseId}/enrollments` and `POST /courses/{courseId}/members` when the email belongs to an archived organization member. Archived members cannot gain a course seat until they are restored.
+Status `409`, with `code` `ORG_MEMBER_ARCHIVED`, from `POST /courses/{courseId}/enrollments` and `POST /courses/{courseId}/members` when the email belongs to an archived organization member. Archived members cannot gain a course seat until they are restored. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
 
 **Fix:** Restore the member from **Audience** with the **Archived** status filter, then call the endpoint again.
+
+### Member has not joined
+
+Status `409`, with `code` `MEMBER_NOT_JOINED`, from `POST /courses/{courseId}/members` when the email belongs to a pending organization member who has not accepted their invite yet.
+
+**Fix:** Call `POST /courses/{courseId}/enrollments` instead. It adds the course to the member's organization invite, and they join the course when they accept. This works for students only; a pending admin or tutor must accept their team invite first.
+
+### Already in the course
+
+Status `409`, with `code` `COURSE_MEMBER_EXISTS`, from `POST /courses/{courseId}/members` when the person is already a member of the course.
+
+**Fix:** No action is needed. Look the member up with `GET /courses/{courseId}/members` if you need their id.
+
+### Email linked to another account
+
+Status `409`, with `code` `ORG_MEMBER_EMAIL_LINKED_TO_OTHER_ACCOUNT` and `field: 'email'`, when the email already belongs to a different account in your organization. It can happen when two requests add the same person at the same time.
+
+**Fix:** Retry the request. If it fails again, check the person in **Audience**.
+
+### No student seats left
+
+Status `403`, with `code` `UPGRADE_REQUIRED`, from `POST /courses/{courseId}/enrollments` when inviting a new student would pass your plan's student limit. `POST /cohorts/{cohortId}/members` reports the same code for that person in its `errors[]` list instead of failing the whole request.
+
+**Fix:** Free a seat by revoking unused invitations or archiving students, or upgrade the plan. See [Understand usage and plan limits](https://classroomio.com/help/get-started/understand-usage-and-plan-limits).
+
+### Organization still has courses
+
+Status `409`, with `code` `ORGANIZATION_HAS_COURSES`, from `DELETE /organization/academies/{academyId}` when the additional organization still has courses, course templates included. Nothing is deleted.
+
+**Fix:** Delete every course in that organization, then delete the organization again. Its members, groups, quizzes, contacts and deleted courses are removed with it.
+
+### Academy closed to learners
+
+Status `403`, with `code` `ORGANIZATION_STUDENT_LOCKED`, when a learner opens an additional organization whose `studentLockAt` date has passed. This happens when the account has more organizations than its plan allows: the most recently created organizations beyond the limit close to learners 14 days after the downgrade. Admins and tutors keep full access, and the primary organization is never closed. `GET /organization` returns `studentLockAt` (null while learners have access).
+
+**Fix:** Upgrade the plan or add an extra organization. Learners get access back within a day.
+
+### Video link can't be imported
+
+`POST /assets/import` checks the link before it creates anything:
+
+- Status `422`, `IMPORT_URL_NOT_ALLOWED`: the link isn't `https`, contains a username or password, uses a port other than 443, or points to a private or internal address.
+- Status `422`, `IMPORT_SOURCE_UNAVAILABLE`: the link answered with an error, or couldn't be reached in time.
+- Status `422`, `IMPORT_SOURCE_NOT_VIDEO`: the link returned a web page, such as a sign-in page, or a file that isn't an MP4, MOV, AVI or MKV video, or — when the link passes the URL policy above — it is a Google Drive link that names no file. A Drive link that names no file but isn't `https` or uses a port other than 443 gets `IMPORT_URL_NOT_ALLOWED` instead.
+- Status `413`, `VALIDATION_ERROR`: the link declared a file larger than the maximum video file size.
+- Status `403`, `STORAGE_LIMIT_REACHED`: the video would take the organization past its plan's storage limit. See [Storage limit reached](#storage-limit-reached).
+
+**Fix:** Use a link that downloads the file without signing in. For Google Drive, share the file, or the folder it is in, with **Anyone with the link**; in a Google Workspace account, sharing only with people in your organization is not enough. For Zoom, turn on cloud recording sharing and turn off the authentication and passcode requirements for shared recordings. The error message names the likely cause: for Drive links that pass the URL policy above, whether Google asked to sign in, couldn't find the file, or the link names no file — a Drive link that fails the URL policy reports that policy problem instead; for Zoom links, the recording settings to change; for a file that isn't a video, only that it isn't one.
+
+A link that doesn't declare its size is accepted with `202`; the limit is enforced while the file downloads. A file that turns out too large fails in the background and its asset is removed, so check the accepted import with `POST /assets/{assetId}/complete`: it answers `200` once the download finishes, `409` while it is queued or still running, and `404` after a failed import removed the asset.
+
+### Video processing could not be queued
+
+Status `503`, with `code` `MEDIA_PROCESSING_NOT_QUEUED`, from `POST /assets/{assetId}/complete` when the upload was recorded but its media processing (thumbnails) or adaptive-bitrate encoding could not be queued. The error message names the stage that was not accepted.
+
+**Fix:** Call `POST /assets/{assetId}/complete` again with the same `assetId`. The upload stays recorded, so do not upload the file again. A video imported from a link is also kept. If nothing has updated it for about 3 hours, ClassroomIO starts trying to queue its processing again by itself. Call `complete` if you don't want to wait for that.
+
+### Too many video imports
+
+Status `429`, with `code` `IMPORT_LIMIT_REACHED`, from `POST /assets/import` when your organization already has 5 imports queued or downloading and the link isn't one of them.
+
+**Fix:** Retry after one of them finishes.
 
 ## Next steps
 

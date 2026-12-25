@@ -1,7 +1,7 @@
 ---
 title: Add or upload a video
 description: Add hosted video links, upload a video file, or reuse a video from the media library.
-last_reviewed: '2026-11-10'
+last_reviewed: '2026-12-17'
 ---
 
 Open a lesson in **Edit** mode, add a **Video** block, and select **Change Video** on it. Choose a hosted link, upload, or library video, then check playback in **Preview**.
@@ -12,7 +12,7 @@ Open a lesson in **Edit** mode, add a **Video** block, and select **Change Video
 
 ### 1. Add a video block
 
-Open the course's **Content**, choose the lesson, and select **Edit**. Choose **Video** in the **Add content** row. You need administrator or tutor access to the course.
+Open the course's **Content**, choose the lesson, and select **Edit**. Choose **Video** from the bar of block types. You need administrator or tutor access to the course.
 
 The new block shows an example video. Point to the block and select **Change Video** to open the **Add a Video** dialog. Use the same button later to replace a video that is already in the lesson.
 
@@ -24,7 +24,7 @@ Choose the source that matches your material:
 
 - **Youtube Link** or **Vimeo Link**: paste the video link and select **Add Video**. Check each link if adding several.
 - **Embed Link**: use the supported video embed URL in the form.
-- **Library**: search your media library and select **Add** on the video you want. A video marked **Upload not finished** has no file yet and cannot be added; upload it again or pick another video. To fill the library with several files at once, see [Upload files to your media library](/build-courses/upload-files-to-your-media-library).
+- **Library**: search your media library and select **Add** on the video you want. A video marked **Upload not finished** has no file yet and cannot be added. If it is being imported from a link, wait for the download to finish; otherwise upload it again or pick another video. To fill the library with several files at once, see [Upload files to your media library](/build-courses/upload-files-to-your-media-library).
 - **Google Drive**: choose a video through the Google picker. Students still need permission to view it in Drive.
 
 For a Vimeo video with domain restrictions, allow the academy host shown in the dialog. Keep the full unlisted link, including its privacy key. Test external sources using the access a student actually has.
@@ -48,6 +48,12 @@ Open the **⋮** (Video options) menu on the video block and select **Edit**. In
 ![Video options menu on a lesson video block with Edit, Manage thumbnails, and Generate transcription](./images/add-or-upload-a-video/edit-video.webp)
 
 This is the video's own menu, not the block's **⋯** (Block actions) menu. The video belongs to your media library, so the new name appears on the **Media** page and on the video's card in the lesson editor and in the lesson's settings, in every lesson that uses it. **Edit** appears on every video that has an entry in your media library, including linked YouTube and Vimeo videos.
+
+## Change the thumbnail
+
+Open the **⋮** (Video options) menu on the video block and select **Manage thumbnails**. Select **Upload file** to use your own image, or **Select from video**, pick one of the frames ClassroomIO cut from the video and select **Done**. Then select **Save thumbnail**. The new thumbnail shows everywhere the video is used.
+
+On Growth, Scale, and Enterprise, select **Regenerate** in **Select from video** to cut new frames from an uploaded video; a progress bar shows while the frames are cut. Free, Starter, and Early Adopter plans can still pick a generated frame or upload their own image, and see **Regenerate** turned off next to an **Upgrade** button. **Manage thumbnails** appears only for uploaded videos. Linked YouTube and Vimeo videos have no file to cut frames from, so select **Edit** instead and change the thumbnail in the **Edit Asset** dialog.
 
 :::warning[Video-watch completion needs uploaded video]
 YouTube, Vimeo, Google Drive, and other external embeds do not supply ClassroomIO's video-watch completion tracking. Upload the video or use a manual lesson completion rule when students must complete the lesson to continue.

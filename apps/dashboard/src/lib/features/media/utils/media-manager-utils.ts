@@ -100,7 +100,6 @@ export function mapAssetToLessonVideo(
   metadata?: {
     title?: string;
     description?: string;
-    thumbnailUrl?: string;
     duration?: number;
     aspectRatio?: string;
     createdAt?: string;
@@ -116,7 +115,6 @@ export function mapAssetToLessonVideo(
     metadata: {
       title: asset.title ?? undefined,
       description: asset.description ?? undefined,
-      thumbnailUrl: asset.thumbnailUrl ?? undefined,
       duration: asset.durationSeconds ?? undefined,
       aspectRatio: asset.aspectRatio ?? undefined,
       createdAt: asset.createdAt ?? undefined,
@@ -160,7 +158,8 @@ export function getTargetTypeLabel(targetType: string): string {
   const keyMap: Record<string, string> = {
     lesson: 'media_manager.usage.target.lesson',
     exercise: 'media_manager.usage.target.exercise',
-    question: 'media_manager.usage.target.question'
+    question: 'media_manager.usage.target.question',
+    activity: 'media_manager.usage.target.activity'
   };
   return t.get(keyMap[targetType] ?? 'media_manager.usage.target.unknown');
 }
@@ -168,7 +167,9 @@ export function getTargetTypeLabel(targetType: string): string {
 export function getSlotTypeLabel(slotType: string): string {
   const keyMap: Record<string, string> = {
     lesson_video: 'media_manager.usage.slot_type.lesson_video',
-    lesson_document: 'media_manager.usage.slot_type.lesson_document'
+    lesson_document: 'media_manager.usage.slot_type.lesson_document',
+    lesson_html: 'media_manager.usage.slot_type.lesson_html',
+    activity_package: 'media_manager.usage.slot_type.activity_package'
   };
   return t.get(keyMap[slotType] ?? 'media_manager.usage.slot_type.unknown');
 }

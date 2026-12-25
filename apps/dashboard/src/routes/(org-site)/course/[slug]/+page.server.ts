@@ -4,6 +4,7 @@ import type { GetOrganizationRequest } from '$features/org/utils/types';
 import type { AccountOrg } from '$features/app/types';
 import { toPublicOrg } from '$features/app/public-org';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
+import { buildCoverOpenGraphImages } from '$lib/utils/functions/og-image';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
 import { error, redirect } from '@sveltejs/kit';
 
@@ -68,7 +69,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
   }
 
   const canonicalUrl = new URL(url.pathname, url.origin).href;
-  const ogImage = course.bannerImage || '';
+  const ogImage = course.bannerImage || undefined;
 
   const pageMetaTags = Object.freeze({
     title: course.title,
@@ -79,16 +80,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
       url: canonicalUrl,
       title: course.title,
       description: course.description,
-      images: [
-        {
-          url: ogImage,
-          alt: course.title,
-          width: 1200,
-          height: 630,
-          secureUrl: ogImage.startsWith('https://') ? ogImage : undefined,
-          type: 'image/jpeg'
-        }
-      ]
+      images: buildCoverOpenGraphImages(ogImage, course.title)
     },
     twitter: {
       handle: '@classroomio',
@@ -96,7 +88,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
       cardType: 'summary_large_image' as const,
       title: course.title,
       description: course.description,
-      image: ogImage || undefined,
+      image: ogImage,
       imageAlt: course.title
     }
   }) satisfies MetaTagsProps;

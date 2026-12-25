@@ -225,7 +225,7 @@ cmd_preview() {
   done
   [[ -n $out ]] || die "output file required"
   local src=$(conf $dir source) fps=$(conf $dir fps) w=$(conf $dir width) h=$(conf $dir height)
-  local base="[0:v]scale=$w:$h:flags=lanczos,format=yuv444p[base];"
+  local base="[0:v]scale=${w}:${h}:flags=lanczos,format=yuv444p[base];"
   if (( sfx )); then
     ffmpeg -y -v error -stats -i $src -framerate $fps -i $frames/f_%05d.png -i $dir/renders/sfx-stem.wav \
       -filter_complex "$base$(graphics_filter);[0:a][2:a]amix=inputs=2:normalize=0:duration=first[a]" \

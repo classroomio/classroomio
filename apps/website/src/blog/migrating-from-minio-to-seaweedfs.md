@@ -1,10 +1,10 @@
 ---
 title: 'Migrating from MinIO to SeaweedFS'
-description: 'By the end of this article, you should be able to migrate from MinIO to SeaweedFS without losing your files, or set up a new instance with SeaweedFS as the default file storage.'
+description: 'How to migrate from MinIO to SeaweedFS without losing files, or set up a new instance with SeaweedFS as the default storage.'
 imageUrl: '/blog/migrating-from-minio-to-seaweedfs.png'
 date: '2026-10-08'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['Self-host', 'Company Update']
 published: true

@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
   import { getOrgNavigationGroups } from '$features/ui/navigation/org-navigation';
-  import { HoverableItem, PremiumIcon } from '@cio/ui/custom/moving-icons';
+  import { HoverableItem, ZapIcon } from '@cio/ui/custom/moving-icons';
   import { formatCompactCount } from '@cio/utils/functions';
   import { orgNavCountsApi } from './org-nav-counts.svelte';
   import { PluginIcon, pluginsApi, PluginPopover } from '$features/plugins';
@@ -154,7 +154,7 @@
                                 {$t('automation.tabs.new_badge')}
                               </Sidebar.MenuBadge>
                             {:else if item.upgrade}
-                              <PremiumIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
+                              <ZapIcon {isHovered} size={16} class="ui:text-primary ml-auto" />
                             {:else if item.count}
                               <Sidebar.MenuBadge>{formatCompactCount(item.count)}</Sidebar.MenuBadge>
                             {/if}
@@ -175,7 +175,7 @@
                             <a href={subItem.url} {...props} data-testid={subItem.testId}>
                               <span>{subItem.title}</span>
                               {#if subItem.isPaid && $isFreePlan}
-                                <PremiumIcon size={16} class="ui:text-primary ml-auto" />
+                                <ZapIcon size={16} class="ui:text-primary ml-auto" />
                               {/if}
                             </a>
                           {/snippet}

@@ -1,4 +1,10 @@
-import { CERTIFICATE_WIDTH, DEFAULT_CERTIFICATE_DESIGN, FONTS_READY_CLASS, LEGACY_THEME_MAP } from './constants';
+import {
+  CERTIFICATE_WIDTH,
+  DEFAULT_CERTIFICATE_DESIGN,
+  DEFAULT_VERIFY_PLACEMENTS,
+  FONTS_READY_CLASS,
+  LEGACY_THEME_MAP
+} from './constants';
 import type {
   CertificateDesign,
   CertificatePresentation,
@@ -14,7 +20,7 @@ import { renderClassique } from './templates/classique';
 import { renderMinimal } from './templates/minimal';
 import { renderNoir } from './templates/noir';
 import { renderPoster } from './templates/poster';
-import { BASE_STYLES, FONTS_LINK_HREF, type TemplateRenderer } from './templates/shared';
+import { BASE_STYLES, EDITABLE_STYLES, FONTS_LINK_HREF, type TemplateRenderer } from './templates/shared';
 
 const RENDERERS: Record<CertificateTemplateId, TemplateRenderer> = {
   classique: renderClassique,
@@ -67,13 +73,21 @@ export function resolveCertificateDesign(stored?: StoredCertificateRecord | null
     }
   ];
 
+  const storedPlacements = (design?.verifyPlacements as CertificateDesign['verifyPlacements']) ?? {};
+  const defaults = DEFAULT_CERTIFICATE_DESIGN.verifyPlacements ?? DEFAULT_VERIFY_PLACEMENTS;
+  const verifyPlacements: CertificateDesign['verifyPlacements'] = {
+    ...defaults,
+    ...storedPlacements
+  } as CertificateDesign['verifyPlacements'];
+
   return {
     templateId,
     accentColor,
     subtitle: design?.subtitle ?? DEFAULT_CERTIFICATE_DESIGN.subtitle,
     descriptionOverride: design?.descriptionOverride,
     signatories,
-    idFormat: design?.idFormat ?? DEFAULT_CERTIFICATE_DESIGN.idFormat
+    idFormat: design?.idFormat ?? DEFAULT_CERTIFICATE_DESIGN.idFormat,
+    verifyPlacements
   };
 }
 
@@ -130,6 +144,18 @@ export function renderCertificate(design: CertificateDesign, data: CertificateRe
   const renderer = RENDERERS[templateId];
   const { body, styles } = renderer({ design: { ...design, templateId }, data });
 
+  const status = data.status ?? 'valid';
+  const statusWrapperStyle =
+    status === 'revoked' ? 'opacity:0.55;filter:grayscale(1);' : status === 'expired' ? 'opacity:0.8;' : '';
+  const stampHtml =
+    status === 'revoked'
+      ? `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);border:5px solid #dc2626;color:#dc2626;font-weight:800;letter-spacing:0.14em;font-size:32px;padding:6px 28px;border-radius:12px;background:rgba(255,255,255,0.7);text-transform:uppercase;pointer-events:none;">Revoked</div>`
+      : status === 'expired'
+        ? `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);border:5px solid #d97706;color:#d97706;font-weight:800;letter-spacing:0.14em;font-size:32px;padding:6px 28px;border-radius:12px;background:rgba(255,255,255,0.7);text-transform:uppercase;pointer-events:none;">Expired</div>`
+        : '';
+  const wrappedBody =
+    status !== 'valid' ? `<div style="position:relative;${statusWrapperStyle}">${body}${stampHtml}</div>` : body;
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -141,7 +167,7 @@ export function renderCertificate(design: CertificateDesign, data: CertificateRe
   <link rel="stylesheet" href="${FONTS_LINK_HREF}">
 </head>
 <body>
-${body}
+${wrappedBody}
 <script>
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function() {
@@ -169,7 +195,9 @@ ${body}
 export function renderCertificateDocument(design: CertificateDesign, data: CertificateRenderData): string {
   const { html, styles } = renderCertificate(design, data);
 
-  return html.replace('</head>', `<style>${styles}</style></head>`);
+  const previewStyles = styles + '\n' + EDITABLE_STYLES;
+
+  return html.replace('</head>', `<style>${previewStyles}</style></head>`);
 }
 
 export function renderCertificatePresentation(
@@ -205,9 +233,27 @@ export function renderCertificatePresentationDocument(
   presentation: CertificatePresentation | CertificateDesign | null | undefined,
   data: CertificateRenderData
 ): string {
-  const { html, styles } = renderCertificatePresentation(presentation, data);
+  if (presentation && typeof presentation === 'object') {
+    if ('kind' in presentation && presentation.kind === 'preset') {
+      const base = resolveCertificateDesign({ design: { templateId: presentation.presetId } });
+      const design: CertificateDesign = {
+        ...base,
+        ...(presentation.overrides ?? {}),
+        templateId: presentation.presetId
+      };
+      return renderCertificateDocument(design, data);
+    }
 
-  return `<!DOCTYPE html>
+    if (!('kind' in presentation) && !isCertificateDocument(presentation) && 'templateId' in presentation) {
+      return renderCertificateDocument(presentation as CertificateDesign, data);
+    }
+
+    const { html, styles } = renderCertificatePresentation(presentation, data);
+    if (html.trimStart().startsWith('<!DOCTYPE html')) {
+      return html.replace('</head>', `<style>${styles}\n${EDITABLE_STYLES}</style></head>`);
+    }
+
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -233,4 +279,7 @@ ${html}
 </script>
 </body>
 </html>`;
+  }
+
+  return renderCertificateDocument(resolveCertificateDesign(null), data);
 }

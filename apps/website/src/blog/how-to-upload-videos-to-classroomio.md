@@ -1,10 +1,10 @@
 ---
 title: 'How to Upload Videos to ClassroomIO'
-description: 'A technical guide for developers who want to add training videos to their product without building video hosting, streaming and progress tracking themselves.'
+description: 'A guide for developers adding training videos to their product without building video hosting, streaming or progress.'
 imageUrl: '/blog/how-to-upload-videos-to-classroomio.png'
 date: '2026-11-13'
 author: Hamzat Abdul-muizz
-avatar: /blog/hamza.jpg
+avatar: https://assets.cdn.clsrio.com/www/team/hamzat/hamzat-192x192.png
 role: QA/Developer Relations Engineer
 tags: ['API', 'Developers']
 published: true
@@ -23,7 +23,7 @@ Uploading the file is only the first step. Once the video is attached to a lesso
 
 - **It becomes part of a course.** The video sits inside a lesson, so your learners watch it in the same place they read notes, take exercises and earn certificates.
 - **It streams smoothly.** ClassroomIO converts the video to adaptive streaming (HLS), so it plays well on slow and fast connections alike.
-- **It can be transcribed.** When transcription is enabled, ClassroomIO creates a transcript, and the course AI assistant can use it to answer learners' questions about what the video says.
+- **You can transcribe it.** An admin turns transcription on in **Settings → Video**, then admins and tutors start a transcript per video, and the course AI assistant can use it to answer learners' questions about what the video says. Each run uses the account's transcription minutes; nothing is transcribed automatically.
 - **Learners pick up where they left off.** Playback resumes from where each learner stopped watching.
 - **You stay in control.** You can read the lesson back through the API at any time. Uploaded videos come back as short-lived signed links, so the files are never publicly exposed.
 

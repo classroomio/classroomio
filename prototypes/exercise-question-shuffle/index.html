@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exercise Question Shuffle prototype · Acme Academy · ClassroomIO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app-theme.css" />
+    <link rel="stylesheet" href="shuffle.css" />
+    <script>
+      if (localStorage.cioTheme === 'dark' || (!localStorage.cioTheme && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    </script>
+  </head>
+  <body>
+    <div class="map">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="badge badge-info">Prototype</span>
+        <button class="btn btn-ghost" id="theme">◐ Theme</button>
+      </div>
+      <h1 style="margin-top:14px">Exercise Question Shuffle</h1>
+      <p class="lead">Teachers shuffle question and answer-option order per student, and see what each student saw when they grade. Spec: <span class="mono">prd/exercise-question-shuffle/README.md</span>.</p>
+
+      <div class="map-section">Teacher · dashboard</div>
+      <div class="map-grid">
+        <a class="card map-card" href="settings.html"><h3>Exercise → Settings</h3><p>The two new switches, "Shuffle questions" and "Shuffle answer options", under Allow multiple attempts.</p></a>
+        <a class="card map-card" href="submissions.html"><h3>Exercise → Submissions</h3><p>Summary table "Question order by student", Individual view with Original / Shuffled order tabs and "Seen as #n" chips, and the grading modal with the same tabs.</p></a>
+      </div>
+
+      <div class="map-section">No UI</div>
+      <div class="map-grid">
+        <div class="card map-card"><h3>Server shuffle</h3><p>A new random order on every attempt, picked on the server. The student payload carries no answer key.</p></div>
+        <div class="card map-card"><h3>Public API and MCP</h3><p>Exercise flags and per-submission <span class="mono">presentedOrder</span>, see the PRD checklist.</p></div>
+      </div>
+    </div>
+    <script>document.getElementById('theme').onclick = function () { var d = document.documentElement.classList.toggle('dark'); localStorage.cioTheme = d ? 'dark' : 'light'; };</script>
+  </body>
+</html>

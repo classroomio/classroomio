@@ -1,3 +1,4 @@
+import { ROLE } from '@cio/utils/constants';
 import { Polar } from '@polar-sh/sdk';
 import { TOKEN_PACK } from '@cio/utils/plans';
 import { dev } from '$app/environment';
@@ -34,6 +35,10 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
 
   if (!org?.siteName) {
     return new Response('You are not a member of this organization', { status: 403 });
+  }
+
+  if (org.roleId !== ROLE.ADMIN) {
+    return new Response('Only organization admins can manage billing', { status: 403 });
   }
 
   const quantityRaw = Number(url.searchParams.get('quantity') ?? '1');

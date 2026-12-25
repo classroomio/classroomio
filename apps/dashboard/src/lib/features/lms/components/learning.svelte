@@ -16,9 +16,8 @@
   } from '$features/course/utils/compliance-utils';
   import { getStudentCourseContinuePath } from '$features/course/utils/student-course-navigation';
 
-  const gotoCourse = (id: string | undefined) => {
-    if (!id) return;
-    goto(getStudentCourseContinuePath(id));
+  const gotoCourse = (course: { id: string; pathPublicId: string | null }) => {
+    goto(getStudentCourseContinuePath(course.id, course.pathPublicId));
   };
 
   let highlightedCourses = $derived.by(() => {
@@ -65,7 +64,7 @@
           <div class="p-5">
             <span class="flex flex-col items-start gap-3 pb-5 lg:flex-row">
               <img
-                src={course.bannerImage || '/images/classroomio-course-img-template.jpg'}
+                src={course.bannerImage || '/images/course-default-image.webp'}
                 alt="course"
                 class="hidden lg:block lg:h-[60px] lg:w-[60px]"
               />
@@ -93,7 +92,7 @@
                   </div>
                 {/if}
               </div>
-              <Button variant="outline" onclick={() => gotoCourse(course.id)}>
+              <Button variant="outline" onclick={() => gotoCourse(course)}>
                 {$t('dashboard.continue')}
               </Button>
             </span>

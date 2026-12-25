@@ -15,6 +15,7 @@ export function toEffectiveCertificateSettings(course: TCertificateCourse) {
     theme: stored.theme ?? design.templateId,
     design,
     deadline: stored.deadline ?? null,
-    emailMessage: stored.emailMessage ?? null
+    emailMessage: stored.emailMessage ?? null,
+    expiresAfterMonths: stored.expiresAfterMonths ?? null
   };
 }

@@ -15,6 +15,7 @@ const envSchema = z.object({
   OBJECT_STORAGE_BUCKET_VIDEOS: z.string().optional(),
   OBJECT_STORAGE_BUCKET_DOCUMENTS: z.string().optional(),
   OBJECT_STORAGE_BUCKET_MEDIA: z.string().optional(),
+  OBJECT_STORAGE_BUCKET_SCORM: z.string().optional(),
   OBJECT_STORAGE_MEDIA_PUBLIC_BASE_URL: z.string().optional(),
   OBJECT_STORAGE_PUBLIC_ENDPOINT: z.string().optional(),
 
@@ -26,11 +27,13 @@ const envSchema = z.object({
 
   /** Concurrency tuning per worker process. */
   MEDIA_WORKER_CONCURRENCY: z.string().optional(),
+  ACTIVITY_PACKAGE_WORKER_CONCURRENCY: z.string().optional(),
   TRANSCRIBE_WORKER_CONCURRENCY: z.string().optional(),
   EMAIL_WORKER_CONCURRENCY: z.string().optional(),
   WEBHOOK_WORKER_CONCURRENCY: z.string().optional(),
   AGENT_COURSE_GENERATION_WORKER_CONCURRENCY: z.string().optional(),
   HLS_DISPATCH_CONCURRENCY: z.string().optional(),
+  MEDIA_IMPORT_WORKER_CONCURRENCY: z.string().optional(),
 
   /**
    * Fly.io machine that runs the HLS encoder. Unset disables dispatch, so the
@@ -47,8 +50,15 @@ const envSchema = z.object({
   /** Where the encoder calls back to. Must be reachable from Fly. */
   ENCODER_CALLBACK_API_URL: z.string().optional(),
 
-  /** Optional OpenAI key — when unset, transcribe-audio jobs no-op and OpenAI-backed agent runs fail config checks. */
+  /** Optional OpenAI key — used by OpenAI-backed agent runs. */
   OPENAI_API_KEY: z.string().optional(),
+
+  /** Optional AssemblyAI key — when unset, transcribe-audio jobs no-op. */
+  ASSEMBLYAI_API_KEY: z.string().optional(),
+  /** Comma-separated AssemblyAI speech models in fallback order (default 'assemblyai-stt-3-7,universal-2'). */
+  ASSEMBLYAI_SPEECH_MODELS: z.string().optional(),
+  /** AssemblyAI API origin; set to https://api.eu.assemblyai.com for EU data residency. */
+  ASSEMBLYAI_BASE_URL: z.string().optional(),
 
   /** Supadata API key for YouTube caption fetching. Leave unset to disable YouTube transcript jobs. */
   SUPADATA_API_KEY: z.string().optional(),

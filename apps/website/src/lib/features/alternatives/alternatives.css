@@ -301,6 +301,7 @@
   background: linear-gradient(180deg, #e8eeff 0%, #f1f0fa 55%, #fafafa 100%);
   padding: clamp(40px, 6vw, 80px) clamp(20px, 5vw, 64px) clamp(48px, 6vw, 80px);
   overflow: hidden;
+  text-align: left;
 }
 
 .alternative-page .hero::before {

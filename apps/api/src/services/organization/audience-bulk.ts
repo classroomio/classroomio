@@ -15,7 +15,15 @@ import {
 import { ROLE } from '@cio/utils/constants';
 import { emitOrganizationMemberUpdatedWebhookEvent } from '@cio/core/services/webhook/emit';
 import { db } from '@cio/db/drizzle';
-import { QUEUE_NAMES, enqueueAudienceBulkAction, getQueue, getQueueJobEnvelope, type JobEnvelope } from '@cio/jobs';
+import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
+import {
+  JOB_NAMES,
+  QUEUE_NAMES,
+  enqueueAudienceBulkAction,
+  getQueue,
+  getQueueJobEnvelope,
+  type JobEnvelope
+} from '@cio/jobs';
 import {
   type OrganizationMemberStatus,
   bulkUpdateOrganizationMemberStatus,
@@ -227,7 +235,12 @@ export async function applyBulkAudienceAction(
       data.action !== 'delete' &&
       (data.target.mode !== 'filter' || data.target.filter.status === 'ARCHIVED');
     const queuedMilestone = takesSeatsBack
-      ? await assertStudentCapacityOrThrow(orgId, memberIds.length, db, { deferNotification: true })
+      ? await assertStudentCapacityOrThrow(
+          orgId,
+          memberIds.map((memberId) => ({ memberId })),
+          db,
+          { deferNotification: true }
+        )
       : null;
 
     // Ids, not the filter: the target was verified against the admin's preview
@@ -252,8 +265,11 @@ export async function applyBulkAudienceAction(
   }
 
   let milestone: StudentMilestoneNotification | null = null;
-  const assertSeats = async (tx: Parameters<typeof assertStudentCapacityOrThrow>[2], seats: number) => {
-    milestone = await assertStudentCapacityOrThrow(orgId, seats, tx, { deferNotification: true });
+  const assertSeats = async (
+    tx: Parameters<typeof assertStudentCapacityOrThrow>[2],
+    candidates: Parameters<typeof assertStudentCapacityOrThrow>[1]
+  ) => {
+    milestone = await assertStudentCapacityOrThrow(orgId, candidates, tx, { deferNotification: true });
   };
 
   try {
@@ -264,6 +280,10 @@ export async function applyBulkAudienceAction(
       actorProfileId,
       { assertSeats }
     );
+
+    if (data.action === 'delete' && outcome.succeeded > 0) {
+      void invalidateOrgStats(orgId).catch(() => {});
+    }
 
     sendStudentMilestone(milestone);
     return toCompletedResult(orgId, actorProfileId, data.action, outcome);
@@ -300,7 +320,8 @@ export async function undoBulkAudienceAction(
       const revertableIds = stillApplied.map((member) => member.id);
 
       if (record.appliedStatus === 'ARCHIVED' && record.status === 'ACTIVE') {
-        milestone = await assertStudentCapacityOrThrow(orgId, revertableIds.length, tx, { deferNotification: true });
+        const seatCandidates = stillApplied.map((member) => ({ profileId: member.profileId, email: member.email }));
+        milestone = await assertStudentCapacityOrThrow(orgId, seatCandidates, tx, { deferNotification: true });
       }
 
       const changedIds = await bulkUpdateOrganizationMemberStatus(
@@ -384,7 +405,7 @@ export async function getBulkAudienceActionStatus(orgId: string, jobId: string, 
   const job = await getQueue(QUEUE_NAMES.audience).getJob(jobId);
   const payloadOrgId = (job?.data as { organizationId?: string } | undefined)?.organizationId;
 
-  if (!job || payloadOrgId !== orgId) {
+  if (!job || job.name !== JOB_NAMES.audience.bulkAction || payloadOrgId !== orgId) {
     throw new AppError('Bulk action not found', ErrorCodes.NOT_FOUND, 404);
   }
 

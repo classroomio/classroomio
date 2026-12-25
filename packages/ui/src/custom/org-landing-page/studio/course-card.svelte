@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CourseItem, OrgLandingPageLabels } from '../types';
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-  import { getCourseTypeLandingMeta } from '../landing-page-utils';
+  import { getCourseTypeLandingMeta, getOptionalCourseCoverImage } from '../landing-page-utils';
 
   interface Props {
     course: CourseItem;
@@ -12,6 +12,7 @@
   let { course, disableCourseLinks = false, labels }: Props = $props();
 
   const courseTypeMeta = $derived(getCourseTypeLandingMeta(course));
+  const cover = $derived(getOptionalCourseCoverImage(course));
 
   const href = $derived.by(() => {
     if (disableCourseLinks) return undefined;
@@ -22,6 +23,8 @@
     if (!cost) return labels?.freeLabel ?? 'Free';
     return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cost);
   }
+
+  const priceText = $derived(course.price || formatCurrency(course.cost, course.currency));
 </script>
 
 <a
@@ -35,8 +38,8 @@
   <div
     class="ui:relative ui:h-[200px] ui:bg-[var(--landing-card-soft)]/50 ui:border-b ui:border-[var(--landing-border)] ui:p-5 ui:overflow-hidden"
   >
-    {#if course.bannerImage}
-      <img src={course.bannerImage} alt="" class="ui:absolute ui:inset-0 ui:w-full ui:h-full ui:object-cover" />
+    {#if cover}
+      <img src={cover} alt="" class="ui:absolute ui:inset-0 ui:w-full ui:h-full ui:object-cover" />
     {/if}
     <div
       class="ui:relative ui:flex ui:items-start ui:justify-between"
@@ -53,9 +56,11 @@
   </div>
   <div class="ui:p-5 ui:flex ui:items-end ui:justify-between ui:gap-3 ui:flex-1">
     <div class="ui:flex-1 ui:min-w-0">
-      <p class="ui:text-[13px] ui:text-[var(--landing-fg-muted)] ui:mb-1.5 ui:m-0">
-        {course.price || formatCurrency(course.cost, course.currency)}
-      </p>
+      {#if priceText}
+        <p class="ui:text-[13px] ui:text-[var(--landing-fg-muted)] ui:mb-1.5 ui:m-0">
+          {priceText}
+        </p>
+      {/if}
       <h3 class="ui:text-base ui:font-medium ui:tracking-tight ui:leading-snug ui:m-0">
         {course.title}
       </h3>

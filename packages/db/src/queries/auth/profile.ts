@@ -132,10 +132,16 @@ export const getProfileByEmail = async (email: string) => {
   return profile;
 };
 
-export async function getProfilesByEmails(emails: string[]) {
+export async function getProfilesByEmails(emails: string[], dbClient: DbOrTxClient = db) {
   if (emails.length === 0) return [];
 
-  return db.select().from(schema.profile).where(inArray(schema.profile.email, emails));
+  return dbClient.select().from(schema.profile).where(inArray(schema.profile.email, emails));
+}
+
+export async function getProfilesByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+
+  return db.select().from(schema.profile).where(inArray(schema.profile.id, ids));
 }
 
 export const updateProfile = async (
@@ -229,5 +235,34 @@ export async function setProfileFullnameIfUnset(
   } catch (error) {
     console.error('setProfileFullnameIfUnset error:', error);
     throw new Error('Failed to set profile full name');
+  }
+}
+
+/**
+ * Creates the profile of an auth user that has none, the way signup does: the email prefix as full name and a
+ * unique username. Leaves an existing profile untouched.
+ */
+export async function ensureProfileForAuthUser(
+  user: { id: string; email: string; emailVerified: boolean },
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    const emailPrefix = user.email.split('@')[0] || 'user';
+    const verifiedAt = user.emailVerified ? new Date().toISOString() : undefined;
+
+    await dbClient
+      .insert(schema.profile)
+      .values({
+        id: user.id,
+        username: `${emailPrefix}-${user.id}`,
+        fullname: emailPrefix,
+        email: user.email,
+        isEmailVerified: user.emailVerified,
+        verifiedAt
+      })
+      .onConflictDoNothing({ target: schema.profile.id });
+  } catch (error) {
+    console.error('ensureProfileForAuthUser error:', error);
+    throw new Error('Failed to create the account profile');
   }
 }

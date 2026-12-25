@@ -22,9 +22,9 @@ vi.mock('$lib/utils/services/api', () => ({
 }));
 
 vi.mock('$lib/utils/store/org', () => ({
-  isFreePlan: {
+  canUseAdvancedAnalytics: {
     subscribe(run: (value: boolean) => void) {
-      run(plan.isFree);
+      run(!plan.isFree);
 
       return () => {};
     }
@@ -276,6 +276,7 @@ describe('analytics refresh', () => {
       pendingCount: 0,
       cohortCount: 2,
       activeCohortCount: 0,
+      pathCount: 0,
       studentTarget: null,
       courses: [{ id: 'course-1', title: 'Leadership', isGrouped: true, hasPassRequired: false }]
     },

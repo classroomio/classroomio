@@ -1,29 +1,12 @@
 import { Polar } from '@polar-sh/sdk';
-import { PLANS } from '@cio/utils/plans';
+import { getPlanForPolarProductId, isPurchasableProductId } from '@cio/utils/plans';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { RequestEvent } from './$types';
-import { classroomio, getApiHeaders } from '$lib/utils/services/api';
-
-const SUBSCRIPTION_PRODUCT_IDS = new Set(
-  Object.values(PLANS)
-    .flatMap((plan) => {
-      const cta = plan.CTA as { PRODUCT_ID?: string; PRODUCT_ID_YEARLY?: string };
-      return [cta.PRODUCT_ID, cta.PRODUCT_ID_YEARLY];
-    })
-    .filter((id): id is string => Boolean(id))
-);
-
-/**
- * Sends the customer back to the page they upgraded from. Only in-app paths are accepted:
- * `//host` and `/\host` are protocol-relative URLs that would redirect off-site.
- */
-function getReturnPath(returnTo: string | null, fallbackPath: string) {
-  if (!returnTo || !returnTo.startsWith('/')) return fallbackPath;
-  if (returnTo.startsWith('//') || returnTo.startsWith('/\\')) return fallbackPath;
-
-  return returnTo;
-}
+import { getAccountOrganizations } from '$features/settings/api/billing.server';
+import { resolveSubscribeAccess } from '$features/settings/utils/billing-portal-utils';
+import { getReturnPath } from '$lib/utils/functions/return-path';
+import { UPGRADE_CONFIRMATION_PARAM, UPGRADE_PARAM, UPGRADE_PLAN_PARAM } from '$lib/utils/store/upgrade-modal';
 
 export const GET = async ({ url, locals, cookies }: RequestEvent) => {
   const { user } = locals;
@@ -38,27 +21,29 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
     return new Response('Missing orgId', { status: 400 });
   }
 
-  const accountResponse = await classroomio.account.$get(undefined, getApiHeaders(cookies));
+  const organizations = await getAccountOrganizations(cookies);
 
-  if (!accountResponse.ok) {
+  if (!organizations) {
     return new Response('Failed to fetch account data', { status: 500 });
   }
 
-  const accountData = await accountResponse.json();
+  const access = resolveSubscribeAccess(organizations, orgId);
 
-  if (!accountData.success) {
-    return new Response('Failed to fetch account data', { status: 500 });
+  if (access.status === 'forbidden') {
+    return new Response('Only organization admins can manage billing', { status: 403 });
   }
 
-  const org = accountData.organizations?.find((candidate) => candidate.id === orgId);
+  if (access.status === 'not-eligible') {
+    return new Response('Plans are bought from the primary organization', { status: 409 });
+  }
 
-  if (!org?.siteName || !org.memberId) {
-    return new Response('You are not a member of this organization', { status: 403 });
+  if (access.status === 'has-subscription') {
+    return new Response('This organization already has a subscription; change its plan instead', { status: 409 });
   }
 
   const productId = url.searchParams.get('products');
 
-  if (!productId || !SUBSCRIPTION_PRODUCT_IDS.has(productId)) {
+  if (!isPurchasableProductId(productId)) {
     return new Response('Unknown product', { status: 400 });
   }
 
@@ -71,21 +56,23 @@ export const GET = async ({ url, locals, cookies }: RequestEvent) => {
     server: dev ? 'sandbox' : 'production'
   });
 
-  const returnPath = getReturnPath(url.searchParams.get('returnTo'), `/org/${org.siteName}`);
+  const returnPath = getReturnPath(url.searchParams.get('returnTo'), `/org/${access.orgSlug}`);
   const successUrl = new URL(returnPath, url.origin);
 
-  successUrl.searchParams.set('upgrade', 'true');
-  successUrl.searchParams.set('confirmation', 'true');
+  const purchasedPlan = getPlanForPolarProductId(productId)?.plan ?? '';
+
+  successUrl.searchParams.set(UPGRADE_PARAM, 'true');
+  successUrl.searchParams.set(UPGRADE_CONFIRMATION_PARAM, 'true');
+  successUrl.searchParams.set(UPGRADE_PLAN_PARAM, purchasedPlan);
 
   const checkout = await polar.checkouts.create({
     products: [productId],
-    customerEmail: accountData.profile?.email ?? user.email,
-    customerName: accountData.profile?.fullname || undefined,
+    customerEmail: user.email,
     successUrl: successUrl.toString(),
     metadata: {
-      orgId: org.id,
-      orgSlug: org.siteName,
-      triggeredBy: String(org.memberId)
+      orgId: access.orgId,
+      orgSlug: access.orgSlug,
+      triggeredBy: String(access.memberId)
     }
   });
 

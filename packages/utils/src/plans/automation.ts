@@ -1,5 +1,5 @@
 import { ORG_ANALYTICS_TOOLS } from '../constants/analytics-pages';
-import { PLAN } from './constants';
+import { getPlanEntitlements, PLAN_ENTITLEMENTS, type PlanApiEntitlements } from './entitlements';
 
 export const AUTOMATION_TYPE = {
   MCP: 'mcp',
@@ -28,10 +28,34 @@ export const MCP_TOOL_CREDIT_COST = {
   reorder_course_content: 1,
   clone_course: 1,
   set_featured_courses: 1,
+  set_featured_learning_paths: 1,
+  set_landing_page_hero_video: 1,
   update_course_landing_page: 1,
   tag_courses: 1,
   create_course_exercise: 1,
   update_course_exercise: 1,
+  list_org_learning_paths: 0,
+  get_learning_path: 0,
+  create_learning_path: 1,
+  update_learning_path: 1,
+  update_learning_path_landing_page: 1,
+  delete_learning_path: 1,
+  list_learning_path_available_courses: 0,
+  add_learning_path_courses: 1,
+  reorder_learning_path_courses: 1,
+  remove_learning_path_course: 1,
+  list_learning_path_members: 0,
+  get_learning_path_member: 0,
+  add_learning_path_members: 1,
+  get_learning_path_bulk_enrollment_status: 0,
+  update_learning_path_member_role: 1,
+  remove_learning_path_member: 1,
+  get_learning_path_invite_link: 0,
+  create_learning_path_invite_link: 1,
+  set_learning_path_invite_link_revoked: 1,
+  get_learning_path_analytics: 0,
+  list_learning_path_certificates: 0,
+  download_learning_path_certificate: 0,
   create_course_exercise_from_template: 1,
   delete_course_exercise: 1,
   add_exercise_question: 1,
@@ -48,6 +72,8 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_template: 0,
   create_course_from_template: 1,
   save_course_as_template: 1,
+  set_course_template_sharing: 1,
+  push_course_template_updates: 1,
   list_org_cohorts: 0,
   get_cohort: 0,
   list_cohort_members: 0,
@@ -79,7 +105,9 @@ export const MCP_TOOL_CREDIT_COST = {
   get_org_goals_overview: 0,
   list_my_enrolled_cohorts: 0,
   list_my_cohort_goals: 0,
+  list_my_enrollments: 0,
   invite_students_to_cohort: 1,
+  revoke_cohort_invite: 1,
   assign_students_to_cohort: 1,
   get_cohort_invite_link: 0,
   create_cohort_invite_link: 1,
@@ -97,8 +125,14 @@ export const MCP_TOOL_CREDIT_COST = {
   revoke_course_invite: 1,
   get_course_certificate: 0,
   list_course_certificates: 0,
+  list_course_certificate_requests: 0,
   download_course_certificate: 0,
   update_course_certificate: 1,
+  verify_certificate: 0,
+  get_course_certificate_details: 0,
+  revoke_course_certificate: 1,
+  reinstate_course_certificate: 1,
+  update_certificate_metadata: 1,
   list_course_sections: 0,
   create_course_section: 1,
   update_course_section: 1,
@@ -115,8 +149,22 @@ export const MCP_TOOL_CREDIT_COST = {
   update_course_lesson_comment: 1,
   delete_course_lesson_comment: 1,
   list_lesson_blocks: 0,
+  get_lesson_html_page: 0,
   add_lesson_block: 1,
+  list_assets: 0,
+  get_asset: 0,
+  update_asset: 1,
+  delete_asset: 1,
   create_image_upload: 1,
+  create_document_upload: 1,
+  complete_video_upload: 0,
+  get_asset_thumbnails: 0,
+  regenerate_asset_thumbnails: 1,
+  transcribe_video: 1,
+  get_transcription_settings: 0,
+  get_transcription_history: 0,
+  update_transcription_settings: 1,
+  set_asset_thumbnail: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
   set_lesson_block_content: 1,
@@ -154,6 +202,9 @@ export const MCP_TOOL_CREDIT_COST = {
   update_audience_member: 1,
   remove_audience_member: 1,
   set_audience_status: 1,
+  list_webhook_deliveries: 0,
+  get_webhook_delivery: 0,
+  redeliver_webhook_delivery: 1,
   list_team_members: 0,
   get_team_member: 0,
   update_team_member: 1,
@@ -174,81 +225,52 @@ export const MCP_TOOL_CREDIT_COST = {
   create_tag_group: 1,
   update_tag_group: 1,
   set_course_tags: 1,
+  list_academies: 0,
+  create_academy: 1,
+  delete_academy: 1,
   get_domain: 0,
   update_domain: 1,
   connect_custom_domain: 1,
   refresh_custom_domain: 1,
   remove_custom_domain: 1,
   get_organization_customization: 0,
-  update_organization_customization: 1
+  update_organization_customization: 1,
+  get_course_activity: 0,
+  list_course_activity_results: 0,
+  export_course_activity_results: 0,
+  get_course_activity_student_results: 0,
+  list_scorm_packages: 0,
+  get_scorm_package: 0,
+  get_scorm_package_download_url: 0,
+  create_course_activity: 1,
+  update_course_activity: 1,
+  update_course_activity_settings: 1,
+  attach_course_activity_package: 1,
+  detach_course_activity_package: 1,
+  delete_course_activity: 1,
+  reset_course_activity_student: 1,
+  convert_course_to_standard: 1,
+  create_scorm_package_upload: 1,
+  create_courses_from_scorm_packages: 1,
+  create_scorm_package_version: 1,
+  process_scorm_package_version: 1,
+  set_scorm_package_current_version: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
 export type TAutomationUsageCategory = (typeof AUTOMATION_USAGE_CATEGORY)[keyof typeof AUTOMATION_USAGE_CATEGORY];
 
-export type McpAutomationLimits = {
-  maxActiveKeys: number;
-  rateLimits: {
-    perKey: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-    perOrg: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-  };
-};
+export type McpAutomationLimits = Pick<PlanApiEntitlements, 'maxActiveKeys' | 'rateLimits'>;
 
-export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = {
-  [PLAN.BASIC]: {
-    maxActiveKeys: 1,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 30,
-        writePerMinute: 10,
-        publishPerMinute: 1
-      },
-      perOrg: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 2
-      }
-    }
-  },
-  [PLAN.EARLY_ADOPTER]: {
-    maxActiveKeys: 5,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 3
-      },
-      perOrg: {
-        readPerMinute: 120,
-        writePerMinute: 40,
-        publishPerMinute: 5
-      }
-    }
-  },
-  [PLAN.ENTERPRISE]: {
-    maxActiveKeys: 25,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 180,
-        writePerMinute: 60,
-        publishPerMinute: 10
-      },
-      perOrg: {
-        readPerMinute: 360,
-        writePerMinute: 120,
-        publishPerMinute: 20
-      }
-    }
-  }
-};
+export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = Object.fromEntries(
+  Object.keys(PLAN_ENTITLEMENTS).map((planName) => [planName, toMcpAutomationLimits(planName)])
+);
+
+function toMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
+  const { api } = getPlanEntitlements(planName);
+
+  return { maxActiveKeys: api.maxActiveKeys, rateLimits: api.rateLimits };
+}
 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
@@ -269,6 +291,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_org_goals_overview' ||
     toolName === 'list_my_enrolled_cohorts' ||
     toolName === 'list_my_cohort_goals' ||
+    toolName === 'list_my_enrollments' ||
     toolName === 'get_cohort_invite_link' ||
     toolName === 'list_course_members' ||
     toolName === 'get_course_member' ||
@@ -276,14 +299,28 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_invites' ||
     toolName === 'get_course_certificate' ||
     toolName === 'list_course_certificates' ||
+    toolName === 'list_course_certificate_requests' ||
     toolName === 'download_course_certificate' ||
+    toolName === 'verify_certificate' ||
+    toolName === 'get_course_certificate_details' ||
     toolName === 'list_course_sections' ||
+    toolName === 'get_course_activity' ||
+    toolName === 'list_course_activity_results' ||
+    toolName === 'export_course_activity_results' ||
+    toolName === 'get_course_activity_student_results' ||
+    toolName === 'list_scorm_packages' ||
+    toolName === 'get_scorm_package' ||
+    toolName === 'get_scorm_package_download_url' ||
     toolName === 'list_course_lessons' ||
     toolName === 'get_course_lesson' ||
     toolName === 'list_course_lesson_translations' ||
     toolName === 'list_course_lesson_history' ||
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
+    toolName === 'get_lesson_html_page' ||
+    toolName === 'list_assets' ||
+    toolName === 'get_asset' ||
+    toolName === 'get_asset_thumbnails' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
     toolName === 'get_exercise_template' ||
@@ -308,6 +345,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_student_analytics' ||
     toolName === 'list_audience_members' ||
     toolName === 'get_audience_member' ||
+    toolName === 'list_webhook_deliveries' ||
+    toolName === 'get_webhook_delivery' ||
     toolName === 'list_team_members' ||
     toolName === 'get_team_member' ||
     toolName === 'get_team_invite_link' ||
@@ -315,8 +354,21 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_email_template' ||
     toolName === 'get_organization' ||
     toolName === 'list_tags' ||
+    toolName === 'list_academies' ||
     toolName === 'get_domain' ||
-    toolName === 'get_organization_customization'
+    toolName === 'get_organization_customization' ||
+    toolName === 'get_transcription_settings' ||
+    toolName === 'get_transcription_history' ||
+    toolName === 'list_org_learning_paths' ||
+    toolName === 'get_learning_path' ||
+    toolName === 'list_learning_path_available_courses' ||
+    toolName === 'list_learning_path_members' ||
+    toolName === 'get_learning_path_member' ||
+    toolName === 'get_learning_path_bulk_enrollment_status' ||
+    toolName === 'get_learning_path_invite_link' ||
+    toolName === 'get_learning_path_analytics' ||
+    toolName === 'list_learning_path_certificates' ||
+    toolName === 'download_learning_path_certificate'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }
@@ -325,9 +377,5 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
 }
 
 export function getMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
-  if (!planName) {
-    return MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
-  }
-
-  return MCP_AUTOMATION_LIMITS_BY_PLAN[planName] ?? MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
+  return toMcpAutomationLimits(planName);
 }

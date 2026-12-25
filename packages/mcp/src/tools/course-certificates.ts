@@ -1,9 +1,14 @@
 import {
+  ZPublicApiCertificateIdParam,
+  ZPublicApiCertificateMetadata,
   ZPublicApiCourseCertificateMemberParam,
   ZPublicApiCourseParam,
   ZPublicApiDownloadCourseCertificateQuery,
   ZPublicApiListCourseCertificatesQuery,
-  ZPublicApiUpdateCourseCertificate
+  ZPublicApiPaginationQuery,
+  ZPublicApiRevokeCertificate,
+  ZPublicApiUpdateCourseCertificate,
+  ZPublicApiVerifyCodeParam
 } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
@@ -13,6 +18,7 @@ import type { ZodRawShapeCompat } from '@modelcontextprotocol/sdk/server/zod-com
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false };
 const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };
+const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true };
 
 const COURSE_MEMBER_RULE =
   'the API key creator must be a course member (directly or through a program) or an org admin';
@@ -28,14 +34,37 @@ export const ZListCourseCertificatesToolInput = ZPublicApiListCourseCertificates
   courseId: ZPublicApiCourseParam.shape.courseId
 });
 
+export const ZListCourseCertificateRequestsToolInput = ZPublicApiPaginationQuery.extend({
+  courseId: ZPublicApiCourseParam.shape.courseId
+});
+
 export const ZDownloadCourseCertificateToolInput = ZPublicApiCourseCertificateMemberParam.extend(
   ZPublicApiDownloadCourseCertificateQuery.shape
+);
+
+export const ZVerifyCertificateToolInput = ZPublicApiVerifyCodeParam;
+
+export const ZGetCertificateDetailsToolInput = ZPublicApiCertificateIdParam;
+
+export const ZRevokeCertificateToolInput = ZPublicApiCertificateIdParam.extend(ZPublicApiRevokeCertificate.shape);
+
+export const ZReinstateCertificateToolInput = ZPublicApiCertificateIdParam;
+
+export const ZUpdateCertificateMetadataToolInput = ZPublicApiCertificateIdParam.extend(
+  ZPublicApiCertificateMetadata.shape
 );
 
 const getCourseCertificateShape = ZGetCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const updateCourseCertificateShape = ZUpdateCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
 const listCourseCertificatesShape = ZListCourseCertificatesToolInput.shape as unknown as ZodRawShapeCompat;
+const listCourseCertificateRequestsShape =
+  ZListCourseCertificateRequestsToolInput.shape as unknown as ZodRawShapeCompat;
 const downloadCourseCertificateShape = ZDownloadCourseCertificateToolInput.shape as unknown as ZodRawShapeCompat;
+const verifyCertificateShape = ZVerifyCertificateToolInput.shape as unknown as ZodRawShapeCompat;
+const getCertificateDetailsShape = ZGetCertificateDetailsToolInput.shape as unknown as ZodRawShapeCompat;
+const revokeCertificateShape = ZRevokeCertificateToolInput.shape as unknown as ZodRawShapeCompat;
+const reinstateCertificateShape = ZReinstateCertificateToolInput.shape as unknown as ZodRawShapeCompat;
+const updateCertificateMetadataShape = ZUpdateCertificateMetadataToolInput.shape as unknown as ZodRawShapeCompat;
 
 export function registerCourseCertificateTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
@@ -75,6 +104,18 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
   );
 
   server.tool(
+    'list_course_certificate_requests',
+    `List the students who asked for a course's certificate while it was unavailable, newest first; ${COURSE_TEAM_RULE}. reason is PLAN when the organization was on the Free plan and DISABLED when the course had certificates turned off.`,
+    listCourseCertificateRequestsShape,
+    READ_ONLY,
+    async (args) => {
+      const { courseId, ...query } = ZListCourseCertificateRequestsToolInput.parse(args);
+      const result = await apiClient.listCourseCertificateRequests(courseId, query);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
     'download_course_certificate',
     `Download the certificate a student earned as a PDF or PNG, rendered with the course's current design; ${COURSE_TEAM_RULE}. Get memberId from list_course_certificates.`,
     downloadCourseCertificateShape,
@@ -99,6 +140,66 @@ export function registerCourseCertificateTools(server: McpServer, apiClient: Cla
           }
         ]
       };
+    }
+  );
+
+  server.tool(
+    'verify_certificate',
+    "Verify a certificate in the API key's organization by its printed code (XXXX-XXXX, case and hyphens ignored) and return its public view: status, recipient, course, organization, dates and custom fields. A malformed, unknown or other-organization code fails with 404.",
+    verifyCertificateShape,
+    READ_ONLY,
+    async (args) => {
+      const { code } = ZVerifyCertificateToolInput.parse(args);
+      const result = await apiClient.verifyCertificate(code);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'get_course_certificate_details',
+    `Get full details of an issued certificate including profile, verify code, status, metadata, expiration and its revoke/reinstate history (events, newest first); ${COURSE_TEAM_RULE}.`,
+    getCertificateDetailsShape,
+    READ_ONLY,
+    async (args) => {
+      const { courseId, certificateId } = ZGetCertificateDetailsToolInput.parse(args);
+      const result = await apiClient.getCertificateDetails(courseId, certificateId);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'revoke_course_certificate',
+    `Revoke an issued certificate with a required reason and an optional internal note; ${COURSE_TEAM_RULE}. The API key creator is recorded as the person who revoked it.`,
+    revokeCertificateShape,
+    DESTRUCTIVE,
+    async (args) => {
+      const { courseId, certificateId, ...payload } = ZRevokeCertificateToolInput.parse(args);
+      const result = await apiClient.revokeCertificate(courseId, certificateId, payload);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'reinstate_course_certificate',
+    `Reinstate a previously revoked certificate, clearing the revocation fields; ${COURSE_TEAM_RULE}. The API key creator is recorded in the certificate's history, which keeps the earlier revocation.`,
+    reinstateCertificateShape,
+    WRITE,
+    async (args) => {
+      const { courseId, certificateId } = ZReinstateCertificateToolInput.parse(args);
+      const result = await apiClient.reinstateCertificate(courseId, certificateId);
+      return jsonContent(result);
+    }
+  );
+
+  server.tool(
+    'update_certificate_metadata',
+    `Update metadata (max 5 keys, ~40-char key, 500-char value) for an issued certificate; ${COURSE_TEAM_RULE}.`,
+    updateCertificateMetadataShape,
+    WRITE,
+    async (args) => {
+      const { courseId, certificateId, ...payload } = ZUpdateCertificateMetadataToolInput.parse(args);
+      const result = await apiClient.updateCertificateMetadata(courseId, certificateId, payload);
+      return jsonContent(result);
     }
   );
 }
