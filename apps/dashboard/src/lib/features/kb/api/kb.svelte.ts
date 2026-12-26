@@ -67,13 +67,14 @@ import type {
   GetKbPageMarkdownRequest
 } from '../utils/types';
 
-/** How long a loaded sidebar is reused when a Knowledge Base screen mounts before it is read again. */
-const SIDEBAR_REUSE_MS = 30_000;
+/** How long a loaded sidebar or review list is reused when a Knowledge Base screen mounts before it is read again. */
+const LIST_REUSE_MS = 30_000;
 
 class KbApi extends BaseApiWithErrors {
   private sidebarScope: ListScope | null = null;
   private sidebarLoadedAt = 0;
   private reviewScope: ListScope | null = null;
+  private reviewLoadedAt = 0;
   kbPages = $state<KbPageListItem[]>([]);
   sidebarKbPages = $state<SidebarKbPageItem[]>([]);
   isSidebarLoaded = $state(false);
@@ -178,7 +179,7 @@ class KbApi extends BaseApiWithErrors {
    * Loads the sidebar unless this organization's sidebar was read in the last `maxAgeMs`. Concurrent callers share
    * one request. Use `listSidebar` after a change that must show up right away.
    */
-  async ensureSidebar(maxAgeMs = SIDEBAR_REUSE_MS) {
+  async ensureSidebar(maxAgeMs = LIST_REUSE_MS) {
     const orgId = get(currentOrg).id;
     if (!orgId) return;
 
@@ -523,6 +524,7 @@ class KbApi extends BaseApiWithErrors {
         }),
       onSuccess: () => {
         deleted = true;
+        this.refreshPageLists();
       },
       logContext: 'deleteKbPage'
     });
@@ -827,6 +829,7 @@ class KbApi extends BaseApiWithErrors {
       onSuccess: (result) => {
         this.reviewKbPages = result.data;
         this.reviewScope = { orgId, query: '' };
+        this.reviewLoadedAt = Date.now();
       },
       logContext: 'listKbReview',
       onError: () => {
@@ -836,10 +839,16 @@ class KbApi extends BaseApiWithErrors {
     this.isReviewLoaded = true;
   }
 
-  /** Loads the review list once per organization; concurrent callers share one request. */
-  async ensureReview() {
+  /**
+   * Loads the review list unless this organization's list was read in the last `maxAgeMs`. Concurrent callers share
+   * one request. Use `listReview` after a change that must show up right away.
+   */
+  async ensureReview(maxAgeMs = LIST_REUSE_MS) {
     const orgId = get(currentOrg).id;
-    if (!orgId || isListFor(this.reviewScope, { orgId, query: '' })) return;
+    if (!orgId) return;
+
+    const isFresh = isListFor(this.reviewScope, { orgId, query: '' }) && Date.now() - this.reviewLoadedAt < maxAgeMs;
+    if (isFresh) return;
 
     await shareInFlight(`kb-review:${orgId}`, () => this.listReview());
   }

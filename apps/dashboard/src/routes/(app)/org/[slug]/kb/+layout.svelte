@@ -7,6 +7,7 @@
   import KbShortcuts from '$features/kb/components/kb-shortcuts.svelte';
   import { kbPageCommentsPanelDefinition } from '$features/kb/panel';
   import { kbApi } from '$features/kb/api';
+  import { isOrgTeamMember } from '$lib/utils/store/org';
 
   let { children } = $props();
 
@@ -17,8 +18,12 @@
   let workspaceElement = $state<HTMLDivElement>();
 
   function handleVisibilityChange() {
-    if (document.visibilityState === 'visible') {
-      void kbApi.ensureSidebar();
+    if (document.visibilityState !== 'visible') return;
+
+    void kbApi.ensureSidebar();
+
+    if ($isOrgTeamMember) {
+      void kbApi.ensureReview();
     }
   }
 
