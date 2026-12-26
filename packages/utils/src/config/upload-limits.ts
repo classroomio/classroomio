@@ -4,7 +4,7 @@ function parseUploadLimit(value: string | undefined, defaultMb: number): { mb: n
   const parsed = value === undefined || value === '' ? NaN : Number(value);
   const bytes = Math.floor(parsed * BYTES_PER_MB);
 
-  if (!Number.isFinite(parsed) || bytes < 1 || bytes > Number.MAX_SAFE_INTEGER) {
+  if (!Number.isFinite(parsed) || parsed <= 0 || bytes > Number.MAX_SAFE_INTEGER) {
     return { mb: defaultMb, bytes: defaultMb * BYTES_PER_MB };
   }
 
