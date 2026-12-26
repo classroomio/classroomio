@@ -10463,7 +10463,26 @@
       "empty_description": "Denne side har intet udgivet indhold endnu."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# læser} other {# læsere}} fandt dette nyttigt · {notHelpful} gjorde ikke"
+      "reader_feedback": "{helpful, plural, one {# læser} other {# læsere}} fandt dette nyttigt · {notHelpful} gjorde ikke",
+      "add_cover": "Tilføj forside",
+      "change_cover": "Skift forside",
+      "remove_cover": "Fjern forside",
+      "cover_upload_success": "Forside opdateret",
+      "cover_upload_error": "Kunne ikke uploade forsidebilledet.",
+      "cover_remove_success": "Forside fjernet",
+      "cover_remove_error": "Kunne ikke fjerne forsiden.",
+      "cover_picker": {
+        "title": "Sideforside",
+        "gallery": "Galleri",
+        "credit": "Fotos fra Unsplash, gratis at bruge.",
+        "categories": {
+          "all": "Alle",
+          "nature": "Natur",
+          "mountains": "Bjerge",
+          "sky": "Himmel og rum",
+          "coast": "Kyst"
+        }
+      }
     },
     "sources": {
       "title": "Kilder",

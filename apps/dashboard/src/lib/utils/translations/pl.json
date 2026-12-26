@@ -10464,7 +10464,26 @@
       "empty_description": "Ta strona nie ma jeszcze opublikowanej treści."
     },
     "page": {
-      "reader_feedback": "Pomocne dla: {helpful, plural, one {# czytelnik} few {# czytelnicy} many {# czytelników} other {# czytelnika}} · niepomocne: {notHelpful}"
+      "reader_feedback": "Pomocne dla: {helpful, plural, one {# czytelnik} few {# czytelnicy} many {# czytelników} other {# czytelnika}} · niepomocne: {notHelpful}",
+      "add_cover": "Dodaj okładkę",
+      "change_cover": "Zmień okładkę",
+      "remove_cover": "Usuń okładkę",
+      "cover_upload_success": "Okładka zaktualizowana",
+      "cover_upload_error": "Nie udało się przesłać obrazu okładki.",
+      "cover_remove_success": "Okładka usunięta",
+      "cover_remove_error": "Nie udało się usunąć okładki.",
+      "cover_picker": {
+        "title": "Okładka strony",
+        "gallery": "Galeria",
+        "credit": "Zdjęcia z Unsplash, do bezpłatnego użytku.",
+        "categories": {
+          "all": "Wszystkie",
+          "nature": "Natura",
+          "mountains": "Góry",
+          "sky": "Niebo i kosmos",
+          "coast": "Wybrzeże"
+        }
+      }
     },
     "sources": {
       "title": "Źródła",

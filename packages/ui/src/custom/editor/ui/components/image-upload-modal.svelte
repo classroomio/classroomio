@@ -9,7 +9,10 @@
   import UploadCloudIcon from '@lucide/svelte/icons/upload-cloud';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import { cn } from '$src/tools';
   import type { UnsplashPhoto } from '../../types';
+
+  type ImageUploadTab = 'upload' | 'library' | 'unsplash' | 'link';
 
   interface Props {
     editor?: Editor;
@@ -23,6 +26,15 @@
     /** Content of an extra tab for picking an image the host already stores, such as a media library. */
     library?: Snippet<[{ select: (url: string) => void }]>;
     libraryLabel?: string;
+    /** Content shown in the Unsplash tab until the user searches, such as a curated set of photos. */
+    unsplashBrowse?: Snippet<[{ select: (url: string) => void }]>;
+    unsplashLabel?: string;
+    /** Called with the picked Unsplash photo so the host can trigger Unsplash's download tracking. */
+    onUnsplashSelect?: (photo: UnsplashPhoto) => void;
+    title?: string;
+    initialTab?: ImageUploadTab;
+    /** Replaces the default dialog width classes. */
+    class?: string;
   }
 
   let {
@@ -34,17 +46,25 @@
     cropAspect,
     enableCrop = !!cropAspect,
     library,
-    libraryLabel = 'Library'
+    libraryLabel = 'Library',
+    unsplashBrowse,
+    unsplashLabel = 'Unsplash',
+    onUnsplashSelect,
+    title = 'Insert image',
+    initialTab,
+    class: className
   }: Props = $props();
 
-  const tabs = $derived([
-    ...(onImageUpload ? [{ label: 'Upload', value: 'upload' }] : []),
-    ...(library ? [{ label: libraryLabel, value: 'library' }] : []),
-    ...(onSearchUnsplash ? [{ label: 'Unsplash', value: 'unsplash' }] : []),
-    { label: 'Link', value: 'link' }
+  const UNSPLASH_UTM = 'utm_source=classroomio&utm_medium=referral';
+
+  const tabs = $derived<{ label: string; value: ImageUploadTab }[]>([
+    ...(onImageUpload ? [{ label: 'Upload', value: 'upload' as const }] : []),
+    ...(library ? [{ label: libraryLabel, value: 'library' as const }] : []),
+    ...(onSearchUnsplash ? [{ label: unsplashLabel, value: 'unsplash' as const }] : []),
+    { label: 'Link', value: 'link' as const }
   ]);
 
-  let currentTab = $state(tabs[0].value);
+  let currentTab = $state<ImageUploadTab>(initialTab ?? tabs[0].value);
   let cropperSrc = $state('');
   let isUploading = $state(false);
 
@@ -54,6 +74,9 @@
   let isSearching = $state(false);
   let unsplashImages: UnsplashPhoto[] = $state([]);
   let searchError = $state('');
+  let searchedQuery = $state('');
+
+  const showUnsplashBrowse = $derived(!!unsplashBrowse && (!searchQuery.trim() || !searchedQuery));
 
   function handleImageSelect(src: string) {
     if (!src) return;
@@ -63,6 +86,11 @@
       editor.chain().focus().setImage({ src }).run();
     }
     open = false;
+  }
+
+  function handleUnsplashPhotoSelect(photo: UnsplashPhoto) {
+    onUnsplashSelect?.(photo);
+    handleImageSelect(photo.urls.regular);
   }
 
   async function uploadSelectedFile(file: File) {
@@ -94,8 +122,14 @@
 
   async function handleUnsplashSearch() {
     if (!onSearchUnsplash) return;
+    if (unsplashBrowse && !searchQuery.trim()) {
+      searchedQuery = '';
+      return;
+    }
+
     isSearching = true;
     searchError = '';
+    searchedQuery = searchQuery.trim();
     try {
       unsplashImages = await onSearchUnsplash(searchQuery || 'nature landscape architecture');
     } catch (error) {
@@ -109,9 +143,9 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="ui:z-[300]! ui:w-[95%] ui:max-w-2xl!">
+  <Dialog.Content class={cn('ui:z-[300]! ui:w-[95%]', className ?? 'ui:max-w-2xl!')}>
     <Dialog.Header>
-      <Dialog.Title>Insert image</Dialog.Title>
+      <Dialog.Title>{title}</Dialog.Title>
     </Dialog.Header>
     <div class="ui:w-full ui:p-2">
       <UnderlineTabs.Root bind:value={currentTab}>
@@ -187,7 +221,9 @@
                   <SearchIcon size={16} />
                 </Button>
               </form>
-              {#if searchError}
+              {#if showUnsplashBrowse && unsplashBrowse}
+                {@render unsplashBrowse({ select: handleImageSelect })}
+              {:else if searchError}
                 <p class="ui:py-7 ui:text-center ui:text-sm ui:text-destructive">{searchError}</p>
               {:else if unsplashImages.length > 0}
                 <div class="ui:grid ui:max-h-[400px] ui:grid-cols-4 ui:gap-3 ui:overflow-y-auto ui:p-1">
@@ -195,8 +231,9 @@
                     <div>
                       <button
                         type="button"
-                        onclick={() => handleImageSelect(photo.urls.regular)}
-                        class="ui:group ui:relative ui:aspect-[3/2] ui:overflow-hidden ui:rounded-md"
+                        data-unsplash-result
+                        onclick={() => handleUnsplashPhotoSelect(photo)}
+                        class="ui:group ui:relative ui:aspect-[3/2] ui:w-full ui:overflow-hidden ui:rounded-md"
                       >
                         <img
                           src={photo.urls.regular}
@@ -206,12 +243,18 @@
                       </button>
                       {#if photo.user?.name}
                         <p class="ui:mt-1 ui:truncate ui:text-center ui:text-xs ui:font-light ui:text-muted-foreground">
-                          By
                           <a
-                            href="https://unsplash.com/@{photo.user.username}"
+                            href="https://unsplash.com/@{photo.user.username}?{UNSPLASH_UTM}"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="ui:hover:text-primary ui:underline">{photo.user.name}</a
+                          >
+                          on
+                          <a
+                            href="https://unsplash.com/?{UNSPLASH_UTM}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="ui:hover:text-primary ui:underline">Unsplash</a
                           >
                         </p>
                       {/if}

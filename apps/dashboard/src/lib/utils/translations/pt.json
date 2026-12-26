@@ -10464,7 +10464,26 @@
       "empty_description": "Esta página ainda não tem conteúdo publicado."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# leitor achou} other {# leitores acharam}} isto útil · {notHelpful} não"
+      "reader_feedback": "{helpful, plural, one {# leitor achou} other {# leitores acharam}} isto útil · {notHelpful} não",
+      "add_cover": "Adicionar capa",
+      "change_cover": "Alterar capa",
+      "remove_cover": "Remover capa",
+      "cover_upload_success": "Capa atualizada",
+      "cover_upload_error": "Não foi possível enviar a imagem de capa.",
+      "cover_remove_success": "Capa removida",
+      "cover_remove_error": "Não foi possível remover a capa.",
+      "cover_picker": {
+        "title": "Capa da página",
+        "gallery": "Galeria",
+        "credit": "Fotos do Unsplash, de uso gratuito.",
+        "categories": {
+          "all": "Todas",
+          "nature": "Natureza",
+          "mountains": "Montanhas",
+          "sky": "Céu e espaço",
+          "coast": "Litoral"
+        }
+      }
     },
     "sources": {
       "title": "Fontes",

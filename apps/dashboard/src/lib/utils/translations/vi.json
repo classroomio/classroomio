@@ -10464,7 +10464,26 @@
       "empty_description": "Trang này chưa có nội dung được xuất bản."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# người đọc} other {# người đọc}} thấy hữu ích · {notHelpful} người thì không"
+      "reader_feedback": "{helpful, plural, one {# người đọc} other {# người đọc}} thấy hữu ích · {notHelpful} người thì không",
+      "add_cover": "Thêm ảnh bìa",
+      "change_cover": "Đổi ảnh bìa",
+      "remove_cover": "Gỡ ảnh bìa",
+      "cover_upload_success": "Đã cập nhật ảnh bìa",
+      "cover_upload_error": "Không thể tải ảnh bìa lên.",
+      "cover_remove_success": "Đã gỡ ảnh bìa",
+      "cover_remove_error": "Không thể gỡ ảnh bìa.",
+      "cover_picker": {
+        "title": "Ảnh bìa trang",
+        "gallery": "Thư viện",
+        "credit": "Ảnh từ Unsplash, miễn phí sử dụng.",
+        "categories": {
+          "all": "Tất cả",
+          "nature": "Thiên nhiên",
+          "mountains": "Núi",
+          "sky": "Bầu trời và vũ trụ",
+          "coast": "Bờ biển"
+        }
+      }
     },
     "sources": {
       "title": "Nguồn",

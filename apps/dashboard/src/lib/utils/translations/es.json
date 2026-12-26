@@ -10464,7 +10464,26 @@
       "empty_description": "Esta página aún no tiene contenido publicado."
     },
     "page": {
-      "reader_feedback": "A {helpful, plural, one {# lector le resultó} other {# lectores les resultó}} útil · a {notHelpful} no"
+      "reader_feedback": "A {helpful, plural, one {# lector le resultó} other {# lectores les resultó}} útil · a {notHelpful} no",
+      "add_cover": "Añadir portada",
+      "change_cover": "Cambiar portada",
+      "remove_cover": "Quitar portada",
+      "cover_upload_success": "Portada actualizada",
+      "cover_upload_error": "No se pudo subir la imagen de portada.",
+      "cover_remove_success": "Portada eliminada",
+      "cover_remove_error": "No se pudo quitar la portada.",
+      "cover_picker": {
+        "title": "Portada de la página",
+        "gallery": "Galería",
+        "credit": "Fotos de Unsplash, de uso gratuito.",
+        "categories": {
+          "all": "Todas",
+          "nature": "Naturaleza",
+          "mountains": "Montañas",
+          "sky": "Cielo y espacio",
+          "coast": "Costa"
+        }
+      }
     },
     "sources": {
       "title": "Fuentes",

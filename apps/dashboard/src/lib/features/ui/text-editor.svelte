@@ -21,7 +21,7 @@
   import type { Snippet } from 'svelte';
   import { cn } from '@cio/ui/tools';
   import { uploadImage } from '$lib/utils/services/upload';
-  import { queryUnsplash } from './upload-widget/utils';
+  import { queryUnsplash, trackUnsplashDownload } from './upload-widget/utils';
 
   interface Props {
     placeholder?: string | ((node: any) => string);
@@ -107,6 +107,7 @@
     {onEditorDestroy}
     onImageUpload={uploadImage}
     onSearchUnsplash={queryUnsplash}
+    onUnsplashSelect={trackUnsplashDownload}
     {expandable}
     bind:expanded
     {expandedTitle}

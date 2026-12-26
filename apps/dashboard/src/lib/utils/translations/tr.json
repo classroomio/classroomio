@@ -10336,7 +10336,26 @@
       "empty_description": "Bu sayfanın henüz yayınlanmış içeriği yok."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# okuyucu} other {# okuyucu}} bunu faydalı buldu · {notHelpful} bulmadı"
+      "reader_feedback": "{helpful, plural, one {# okuyucu} other {# okuyucu}} bunu faydalı buldu · {notHelpful} bulmadı",
+      "add_cover": "Kapak ekle",
+      "change_cover": "Kapağı değiştir",
+      "remove_cover": "Kapağı kaldır",
+      "cover_upload_success": "Kapak güncellendi",
+      "cover_upload_error": "Kapak görseli yüklenemedi.",
+      "cover_remove_success": "Kapak kaldırıldı",
+      "cover_remove_error": "Kapak kaldırılamadı.",
+      "cover_picker": {
+        "title": "Sayfa kapağı",
+        "gallery": "Galeri",
+        "credit": "Unsplash fotoğrafları, ücretsiz kullanım.",
+        "categories": {
+          "all": "Tümü",
+          "nature": "Doğa",
+          "mountains": "Dağlar",
+          "sky": "Gökyüzü ve uzay",
+          "coast": "Sahil"
+        }
+      }
     },
     "sources": {
       "title": "Kaynaklar",
