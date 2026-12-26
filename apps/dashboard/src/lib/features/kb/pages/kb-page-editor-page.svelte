@@ -333,7 +333,7 @@
     const blockListPromise = kbPage.origin === 'organization' ? loadBlockList(targetKbPageId) : Promise.resolve(null);
     const tagIdsPromise =
       kbPage.origin === 'organization' && nextCanWrite
-        ? Promise.all([tagApi.getTagGroups(), kbApi.getKbPageTags(targetKbPageId)]).then(([, tags]) =>
+        ? Promise.all([tagApi.ensureTagGroups(), kbApi.getKbPageTags(targetKbPageId)]).then(([, tags]) =>
             tags.map((tag) => tag.id)
           )
         : Promise.resolve(null);
@@ -382,7 +382,7 @@
       void kbCitationsApi.loadPageLessons(targetKbPageId);
     }
     rememberRecentKbPage($currentOrg.id, targetKbPageId);
-    void orgApi.getOrgTeam();
+    void orgApi.ensureOrgTeam();
     await kbPageCommentsApi.listThreads(kbPageId);
     focusThreadFromQuery();
   }
@@ -1205,11 +1205,12 @@
   });
 
   $effect(() => {
-    if (!requestedKbPageId || !$currentOrg.id) {
+    const targetKbPageId = requestedKbPageId;
+    if (!targetKbPageId || !$currentOrg.id) {
       return;
     }
 
-    void loadKbPage(requestedKbPageId);
+    void untrack(() => loadKbPage(targetKbPageId));
   });
 
   $effect(() => {

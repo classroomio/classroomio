@@ -78,8 +78,7 @@
       return;
     }
 
-    kbApi.listSidebar();
-    kbApi.fetchUsage();
+    kbApi.ensureSidebar();
 
     if (mode === 'trash') {
       kbApi.listTrash();
