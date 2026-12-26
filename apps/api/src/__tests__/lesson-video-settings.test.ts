@@ -29,12 +29,12 @@ describe('lesson video settings', () => {
     vi.clearAllMocks();
   });
 
-  it('falls back to the defaults when the lesson has no video yet', async () => {
+  it('names no look when the lesson has no video yet, so the video service picks it', async () => {
     mocks.getLatestRef.mockResolvedValue(null);
 
     expect(
       await resolveLessonVideoSettings({ organizationId: ORGANIZATION_ID, lessonId: LESSON_ID, language: 'en' })
-    ).toEqual({ theme: 'chalkboard', voice: true });
+    ).toEqual({ theme: undefined, voice: true });
   });
 
   it('reuses the look and voice saved on the pointer row', async () => {
@@ -58,12 +58,12 @@ describe('lesson video settings', () => {
     ).toEqual({ theme: 'sketch', voice: false });
   });
 
-  it('ignores a stored theme the service no longer offers', async () => {
-    mocks.getLatestRef.mockResolvedValue(ref({ theme: 'neon' }));
+  it('keeps a stored look it has never heard of, because the service owns the list', async () => {
+    mocks.getLatestRef.mockResolvedValue(ref({ theme: 'neon.pink' }));
 
     expect(
       (await resolveLessonVideoSettings({ organizationId: ORGANIZATION_ID, lessonId: LESSON_ID, language: 'en' })).theme
-    ).toBe('chalkboard');
+    ).toBe('neon.pink');
   });
 
   it('saves the settings on the pointer row', async () => {

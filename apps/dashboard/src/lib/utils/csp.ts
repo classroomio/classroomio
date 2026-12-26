@@ -76,7 +76,7 @@ function lessonVideoSources(): string[] {
   return parseCspDomains(process.env.PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN);
 }
 
-const LESSON_VIDEO_DIRECTIVES = ['script-src', 'connect-src', 'frame-src', 'media-src', 'img-src'];
+const LESSON_VIDEO_DIRECTIVES = ['script-src', 'connect-src', 'frame-src', 'media-src', 'img-src', 'font-src'];
 
 function withLessonVideoSources(extensions: Record<string, string[]>): Record<string, string[]> {
   const sources = lessonVideoSources();

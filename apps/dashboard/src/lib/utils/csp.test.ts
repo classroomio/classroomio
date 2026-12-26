@@ -61,6 +61,15 @@ describe('applyCspExtensions', () => {
     }
   });
 
+  it("lets the fonts of a video's look load from the player origin", () => {
+    vi.stubEnv('PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN', 'https://video.example.com');
+
+    const response = new Response('', { headers: { 'content-security-policy': "font-src 'self' data:" } });
+    const header = applyCspExtensions(response).headers.get('content-security-policy');
+
+    expect(header).toBe("font-src 'self' data: https://video.example.com");
+  });
+
   it('leaves the policy untouched without a configured player origin', () => {
     vi.stubEnv('PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN', '');
 

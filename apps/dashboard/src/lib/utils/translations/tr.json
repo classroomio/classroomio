@@ -9913,11 +9913,6 @@
       "cancel": "İptal",
       "regenerate": "Videoyu yeniden oluştur"
     },
-    "theme": {
-      "chalkboard": "Kara tahta",
-      "tablet": "Tablet mürekkebi",
-      "sketch": "Eskiz defteri"
-    },
     "state": {
       "generating": "Çiziyor ve anlatıyor…",
       "unavailable": "Video hizmeti şu anda kullanılamıyor. Birazdan tekrar deneyin.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Video stüdyosu",
-      "theme": "Görünüm",
       "language": "Dil",
       "voice": "Stüdyo sesi",
       "settings": "Ayarlar",

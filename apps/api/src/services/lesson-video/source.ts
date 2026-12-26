@@ -63,10 +63,12 @@ function toMarkdownImage(url: string, label = ''): string {
  */
 export function lessonVideoGenerationKey(input: {
   contentHash: string;
-  theme: string;
+  theme?: string;
   voice: 'cloud' | 'browser';
 }): string {
-  return createHash('sha256').update([input.contentHash, input.theme, input.voice].join('\n\u0000')).digest('hex');
+  return createHash('sha256')
+    .update([input.contentHash, input.theme ?? '', input.voice].join('\n\u0000'))
+    .digest('hex');
 }
 
 const READABLE_FIELDS = ['title', 'question', 'heading', 'name', 'label', 'text', 'answer', 'body', 'note', 'value'];

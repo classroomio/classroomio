@@ -9929,11 +9929,6 @@
       "cancel": "キャンセル",
       "regenerate": "動画を再生成"
     },
-    "theme": {
-      "chalkboard": "黒板",
-      "tablet": "タブレットインク",
-      "sketch": "スケッチブック"
-    },
     "state": {
       "generating": "描画とナレーションの準備中…",
       "unavailable": "動画サービスに接続できません。しばらくしてからもう一度お試しください。",
@@ -9954,7 +9949,6 @@
     },
     "studio": {
       "title": "ビデオスタジオ",
-      "theme": "スタイル",
       "language": "言語",
       "voice": "スタジオの音声",
       "settings": "設定",

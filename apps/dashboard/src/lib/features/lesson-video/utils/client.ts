@@ -2,7 +2,7 @@ import { getRequestBaseUrl } from '$lib/utils/services/api';
 import { t } from '$lib/utils/functions/translations';
 
 import { createLessonVideoSseParser } from './sse';
-import type { LessonVideo, LessonVideoEvent, LessonVideoTheme } from './types';
+import type { LessonVideo, LessonVideoEvent } from './types';
 
 export type LessonVideoRead =
   | { state: 'unconfigured' }
@@ -102,7 +102,7 @@ export async function readLessonVideo(courseId: string, lessonId: string, langua
 export async function saveLessonVideoSettings(
   courseId: string,
   lessonId: string,
-  settings: { theme?: LessonVideoTheme; voice?: boolean },
+  settings: { theme?: string; voice?: boolean },
   language = 'en'
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const base = getRequestBaseUrl();
@@ -175,7 +175,7 @@ export async function generateLessonVideo(
   courseId: string,
   lessonId: string,
   options: {
-    theme?: LessonVideoTheme;
+    theme?: string;
     voice?: boolean;
     language?: string;
     force?: boolean;

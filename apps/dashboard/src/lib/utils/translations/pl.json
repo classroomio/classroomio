@@ -9913,11 +9913,6 @@
       "cancel": "Anuluj",
       "regenerate": "Wygeneruj film ponownie"
     },
-    "theme": {
-      "chalkboard": "Tablica",
-      "tablet": "Tusz tabletu",
-      "sketch": "Szkicownik"
-    },
     "state": {
       "generating": "Rysowanie i narracja…",
       "unavailable": "Usługa wideo jest teraz niedostępna. Spróbuj ponownie za chwilę.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Studio wideo",
-      "theme": "Styl",
       "language": "Język",
       "voice": "Głos studia",
       "settings": "Ustawienia",

@@ -9911,11 +9911,6 @@
       "cancel": "Cancel",
       "regenerate": "Regenerate video"
     },
-    "theme": {
-      "chalkboard": "Chalkboard",
-      "tablet": "Tablet ink",
-      "sketch": "Sketch notebook"
-    },
     "state": {
       "generating": "Drawing and narrating…",
       "unavailable": "The video service is unavailable right now. Try again in a moment.",
@@ -9936,7 +9931,6 @@
     },
     "studio": {
       "title": "Video studio",
-      "theme": "Look",
       "language": "Language",
       "voice": "Studio voice",
       "settings": "Settings",

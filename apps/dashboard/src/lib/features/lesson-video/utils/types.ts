@@ -12,16 +12,6 @@ export type LessonVideoEventName = 'op' | 'clip' | 'done' | 'error';
 
 export type LessonVideoEvent = { event: LessonVideoEventName; data: Record<string, unknown> };
 
-export type LessonVideoTheme = 'chalkboard' | 'tablet' | 'sketch';
-
-export const LESSON_VIDEO_THEME_OPTIONS: { value: LessonVideoTheme; labelKey: string }[] = [
-  { value: 'chalkboard', labelKey: 'lesson_video.theme.chalkboard' },
-  { value: 'tablet', labelKey: 'lesson_video.theme.tablet' },
-  { value: 'sketch', labelKey: 'lesson_video.theme.sketch' }
-];
-
-export const DEFAULT_LESSON_VIDEO_THEME: LessonVideoTheme = 'chalkboard';
-
 /**
  * Every audio clip, the script and the studio chrome itself load from the service origin; nothing
  * player-side lives here. The studio asks its host to publish, save and close, so the lesson video
@@ -41,7 +31,15 @@ export interface LessonVideoElement extends HTMLElement {
   ingest?: (frame: LessonVideoIngestFrame) => void;
 }
 
-export const LESSON_VIDEO_STUDIO_ACTIONS = ['generate', 'publish', 'unpublish', 'save', 'close', 'pick-image'] as const;
+export const LESSON_VIDEO_STUDIO_ACTIONS = [
+  'generate',
+  'publish',
+  'unpublish',
+  'save',
+  'look',
+  'close',
+  'pick-image'
+] as const;
 
 export type LessonVideoStudioAction = (typeof LESSON_VIDEO_STUDIO_ACTIONS)[number];
 
@@ -61,6 +59,8 @@ export interface LessonVideoImage {
 
 export interface LessonVideoStudioActionDetail {
   action?: LessonVideoStudioAction;
+  /** Comes with `look`: the name of the look the teacher chose. */
+  theme?: string;
   /** Comes with `pick-image`, and takes the picture the teacher chose. */
   onPick?: (image: LessonVideoImage) => void;
 }

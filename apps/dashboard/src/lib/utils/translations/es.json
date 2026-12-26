@@ -9913,11 +9913,6 @@
       "cancel": "Cancelar",
       "regenerate": "Regenerar vídeo"
     },
-    "theme": {
-      "chalkboard": "Pizarra",
-      "tablet": "Tinta de tableta",
-      "sketch": "Cuaderno de bocetos"
-    },
     "state": {
       "generating": "Dibujando y narrando…",
       "unavailable": "El servicio de vídeo no está disponible ahora mismo. Inténtalo de nuevo en un momento.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Estudio de vídeo",
-      "theme": "Estilo",
       "language": "Idioma",
       "voice": "Voz del estudio",
       "settings": "Ajustes",

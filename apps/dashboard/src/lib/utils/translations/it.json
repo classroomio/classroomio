@@ -9913,11 +9913,6 @@
       "cancel": "Annulla",
       "regenerate": "Rigenera video"
     },
-    "theme": {
-      "chalkboard": "Lavagna",
-      "tablet": "Inchiostro tablet",
-      "sketch": "Quaderno di schizzi"
-    },
     "state": {
       "generating": "Disegna e racconta…",
       "unavailable": "Il servizio video non è disponibile in questo momento. Riprova tra poco.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Studio video",
-      "theme": "Stile",
       "language": "Lingua",
       "voice": "Voce dello studio",
       "settings": "Impostazioni",

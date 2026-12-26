@@ -157,7 +157,8 @@ export async function startGeneration(
     lessonTitle: string;
     text: string;
     language: string;
-    theme: string;
+    /** Absent when nobody chose one. The service then picks it and says so in `playback.theme`. */
+    theme?: string;
     /** `cloud` narrates with the service's voice; `browser` leaves narration to the player. */
     voice: 'cloud' | 'browser';
     contentHash: string;

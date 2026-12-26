@@ -8,7 +8,11 @@ import {
   updateLessonVideoRefSettings
 } from '@cio/db/queries/lesson-video-ref';
 import type { TLessonVideoRef } from '@cio/db/types';
-import type { TLessonVideoLanguage, TLessonVideoTheme } from '@cio/utils/validation/lesson-video';
+import {
+  ZLessonVideoTheme,
+  type TLessonVideoLanguage,
+  type TLessonVideoTheme
+} from '@cio/utils/validation/lesson-video';
 
 import { chargeLessonVideo, chargeOwedLessonVideos, noteLessonVideoReceipt } from './billing';
 import {
@@ -38,7 +42,7 @@ export interface LessonVideoRequest {
   lessonTitle: string;
   courseTitle: string;
   language: TLessonVideoLanguage;
-  theme: TLessonVideoTheme;
+  theme?: TLessonVideoTheme;
   voice: 'cloud' | 'browser';
   force: boolean;
   regenerationKey?: string;
@@ -119,6 +123,7 @@ async function* finishGeneration(input: {
 
         const videoId = typeof event.data.videoId === 'string' ? event.data.videoId : '';
         const playback = event.data.playback ?? null;
+        const shownTheme = ZLessonVideoTheme.safeParse((playback as { theme?: unknown } | null)?.theme);
 
         if (!videoId)
           throw new AppError('The service finished without a video id', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
@@ -143,7 +148,7 @@ async function* finishGeneration(input: {
           serviceVideoId: videoId,
           contentHash: input.contentHash,
           language: input.request.language,
-          theme: input.request.theme,
+          theme: shownTheme.data ?? input.request.theme,
           voiceEnabled: input.request.voice === 'cloud',
           generatedAt: charge?.generatedAt
         });

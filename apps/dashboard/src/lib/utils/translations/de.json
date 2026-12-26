@@ -9913,11 +9913,6 @@
       "cancel": "Abbrechen",
       "regenerate": "Video neu erstellen"
     },
-    "theme": {
-      "chalkboard": "Tafel",
-      "tablet": "Tablet-Tinte",
-      "sketch": "Skizzenbuch"
-    },
     "state": {
       "generating": "Zeichnet und erzählt…",
       "unavailable": "Der Videodienst ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Video-Studio",
-      "theme": "Stil",
       "language": "Sprache",
       "voice": "Studio-Stimme",
       "settings": "Einstellungen",
