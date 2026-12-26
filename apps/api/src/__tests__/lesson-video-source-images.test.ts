@@ -58,4 +58,17 @@ describe('the images of a lesson in its video source', () => {
 
     expect(text).toBe('');
   });
+
+  it('keep a whole image when the cap cuts the next one on its line', async () => {
+    listAgentLessonBlocks.mockResolvedValue([
+      {
+        type: 'note',
+        content: `<p>${'a'.repeat(11_940)} <img src="https://media.example.com/a.png" alt="a"> <img src="https://media.example.com/b-long-name.png" alt="b"></p>`
+      }
+    ]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text.trimEnd().endsWith('![a](https://media.example.com/a.png)')).toBe(true);
+    expect(text.split('![')).toHaveLength(2);
+  });
 });

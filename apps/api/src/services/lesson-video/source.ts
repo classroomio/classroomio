@@ -21,14 +21,20 @@ function collapse(text: string): string {
 }
 
 const MARKDOWN_IMAGE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)/g;
+const WHOLE_IMAGE = /^!\[(?:\\.|[^\]\\])*\]\([^)]*\)/;
 
 /** Cuts a long lesson at the cap, leaving out an image whose address the cut would break. */
 function trimToLimit(text: string): string {
   if (text.length <= LESSON_VIDEO_MAX_TEXT_CHARS) return text;
 
-  return text
-    .slice(0, LESSON_VIDEO_MAX_TEXT_CHARS)
-    .replace(/!\[[^\n]*$/, (tail) => (/\]\([^)\s]*\)/.test(tail) ? tail : ''));
+  const kept = text.slice(0, LESSON_VIDEO_MAX_TEXT_CHARS);
+  const lastImageAt = kept.lastIndexOf('![');
+  if (lastImageAt < 0) return kept;
+
+  const lastImage = kept.slice(lastImageAt);
+  const isCutOff = !lastImage.includes('\n') && !WHOLE_IMAGE.test(lastImage);
+
+  return isCutOff ? kept.slice(0, lastImageAt) : kept;
 }
 
 function toMarkdownImage(url: string, label = ''): string {
