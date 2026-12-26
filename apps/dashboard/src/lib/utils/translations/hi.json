@@ -10328,6 +10328,13 @@
         "contact_support": "सपोर्ट से संपर्क करें",
         "contact_support_hint": "कोई व्यक्ति जवाब देगा।",
         "error": "अभी जवाब नहीं मिल सका। थोड़ी देर में फिर कोशिश करें।"
+      },
+      "browse_by_topic": "विषय के अनुसार ब्राउज़ करें",
+      "view_all_articles": "{count, plural, one {# लेख देखें} other {सभी # लेख देखें}}",
+      "paths": {
+        "ask_title": "AI से पूछें",
+        "ask_description": "हमारे लेखों से तुरंत जवाब",
+        "support_description": "{name} टीम से बात करें"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "होम पेज",
-        "hero": "हीरो बैकग्राउंड",
-        "hero_gradient": "एक्सेंट ग्रेडिएंट",
-        "hero_image": "कवर इमेज",
-        "hero_plain": "सादा",
+        "hero": "हीरो शैली",
+        "hero_silk": "सिल्क",
+        "hero_aurora": "ऑरोरा",
+        "hero_dots": "जीवंत बिंदु",
+        "hero_image": "फ़ोटो",
         "hero_image_pick": "कवर चुनें",
         "colorful_topics": "हर विषय को रंग दें",
         "colorful_topics_description": "हर विषय कार्ड को अपना रंग दें ताकि पाठक उसे तुरंत पहचान सकें।",
@@ -10402,7 +10410,7 @@
         "popular_searches": "लोकप्रिय खोजें",
         "popular_searches_description": "अल्पविराम से अलग किए गए 6 शब्द तक। ये खोज बॉक्स के नीचे शॉर्टकट के रूप में दिखते हैं।",
         "support_url": "सहायता लिंक",
-        "support_url_description": "\"अब भी मदद चाहिए?\" कार्ड के लिए https:// या mailto: लिंक। कार्ड छिपाने के लिए खाली छोड़ें।",
+        "support_url_description": "\"सपोर्ट से संपर्क करें\" के लिए https:// या mailto: लिंक। छिपाने के लिए खाली छोड़ें।",
         "support_url_invalid": "https:// या mailto: से शुरू होने वाला लिंक इस्तेमाल करें",
         "popular_searches_placeholder": "रिफ़ंड, प्रमाणपत्र, पासवर्ड रीसेट",
         "support_url_placeholder": "mailto:support@example.com"

@@ -10328,6 +10328,13 @@
         "contact_support": "Support kontaktieren",
         "contact_support_hint": "Eine Person antwortet dir.",
         "error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal."
+      },
+      "browse_by_topic": "Nach Thema durchsuchen",
+      "view_all_articles": "{count, plural, one {# Artikel ansehen} other {Alle # Artikel ansehen}}",
+      "paths": {
+        "ask_title": "KI fragen",
+        "ask_description": "Sofortige Antworten aus unseren Artikeln",
+        "support_description": "Sprich mit dem Team von {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Startseite",
-        "hero": "Hero-Hintergrund",
-        "hero_gradient": "Akzentverlauf",
-        "hero_image": "Titelbild",
-        "hero_plain": "Schlicht",
+        "hero": "Hero-Stil",
+        "hero_silk": "Seide",
+        "hero_aurora": "Polarlicht",
+        "hero_dots": "Lebendige Punkte",
+        "hero_image": "Foto",
         "hero_image_pick": "Titelbild wählen",
         "colorful_topics": "Jedes Thema einfärben",
         "colorful_topics_description": "Geben Sie jeder Themenkarte eine eigene Farbe, damit Leser sie auf einen Blick erkennen.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Beliebte Suchbegriffe",
         "popular_searches_description": "Bis zu 6 Begriffe, durch Kommas getrennt. Sie erscheinen als Kurzlinks unter dem Suchfeld.",
         "support_url": "Support-Link",
-        "support_url_description": "Ein https://- oder mailto:-Link für die Karte „Brauchen Sie noch Hilfe?“. Leer lassen, um die Karte auszublenden.",
+        "support_url_description": "Ein https://- oder mailto:-Link für „Support kontaktieren“. Leer lassen, um ihn auszublenden.",
         "support_url_invalid": "Verwenden Sie einen Link, der mit https:// oder mailto: beginnt",
         "popular_searches_placeholder": "Rückerstattungen, Zertifikate, Passwort zurücksetzen",
         "support_url_placeholder": "mailto:support@example.com"

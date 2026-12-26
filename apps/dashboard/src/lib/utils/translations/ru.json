@@ -10328,6 +10328,13 @@
         "contact_support": "Связаться с поддержкой",
         "contact_support_hint": "Вам ответит человек.",
         "error": "Сейчас не удалось получить ответ. Попробуйте ещё раз чуть позже."
+      },
+      "browse_by_topic": "Темы",
+      "view_all_articles": "{count, plural, one {Все # статья} few {Все # статьи} many {Все # статей} other {Все # статьи}}",
+      "paths": {
+        "ask_title": "Спросить ИИ",
+        "ask_description": "Мгновенные ответы из наших статей",
+        "support_description": "Напишите команде {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Главная страница",
-        "hero": "Фон шапки",
-        "hero_gradient": "Акцентный градиент",
-        "hero_image": "Обложка",
-        "hero_plain": "Однотонный",
+        "hero": "Стиль шапки",
+        "hero_silk": "Шёлк",
+        "hero_aurora": "Сияние",
+        "hero_dots": "Живые точки",
+        "hero_image": "Фото",
         "hero_image_pick": "Выбрать обложку",
         "colorful_topics": "Окрашивать каждую тему",
         "colorful_topics_description": "Задайте каждой карточке темы свой цвет, чтобы читатели сразу её замечали.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Популярные запросы",
         "popular_searches_description": "До 6 слов через запятую. Они показываются как быстрые ссылки под полем поиска.",
         "support_url": "Ссылка на поддержку",
-        "support_url_description": "Ссылка https:// или mailto: для карточки «Нужна помощь?». Оставьте пустым, чтобы скрыть карточку.",
+        "support_url_description": "Ссылка https:// или mailto: для «Связаться с поддержкой». Оставьте пустым, чтобы скрыть.",
         "support_url_invalid": "Используйте ссылку, начинающуюся с https:// или mailto:",
         "popular_searches_placeholder": "Возвраты, Сертификаты, Сброс пароля",
         "support_url_placeholder": "mailto:support@example.com"

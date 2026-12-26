@@ -10308,6 +10308,13 @@
         "contact_support": "Contact support",
         "contact_support_hint": "A person will reply.",
         "error": "Couldn't get an answer right now. Try again in a moment."
+      },
+      "browse_by_topic": "Browse by topic",
+      "view_all_articles": "{count, plural, one {View # article} other {View all # articles}}",
+      "paths": {
+        "ask_title": "Ask AI",
+        "ask_description": "Instant answers from our articles",
+        "support_description": "Talk to the {name} team"
       }
     },
     "appearance": {
@@ -10371,10 +10378,11 @@
       },
       "home": {
         "heading": "Home page",
-        "hero": "Hero background",
-        "hero_gradient": "Accent gradient",
-        "hero_image": "Cover image",
-        "hero_plain": "Plain",
+        "hero": "Hero style",
+        "hero_silk": "Silk",
+        "hero_aurora": "Aurora",
+        "hero_dots": "Living dots",
+        "hero_image": "Photo",
         "hero_image_pick": "Choose a cover",
         "colorful_topics": "Colour each topic",
         "colorful_topics_description": "Give every topic card its own colour so readers spot it at a glance.",
@@ -10382,7 +10390,7 @@
         "popular_searches": "Popular searches",
         "popular_searches_description": "Up to 6 terms, separated by commas. They appear as shortcuts under the search box.",
         "support_url": "Support link",
-        "support_url_description": "An https:// or mailto: link for the \"Still need help?\" card. Leave empty to hide the card.",
+        "support_url_description": "An https:// or mailto: link for \"Contact support\". Leave empty to hide it.",
         "support_url_invalid": "Use a link that starts with https:// or mailto:",
         "popular_searches_placeholder": "Refunds, Certificates, Reset password",
         "support_url_placeholder": "mailto:support@example.com"

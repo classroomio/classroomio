@@ -10327,6 +10327,13 @@
         "contact_support": "Kontakt support",
         "contact_support_hint": "En person svarer dig.",
         "error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt."
+      },
+      "browse_by_topic": "Gennemse efter emne",
+      "view_all_articles": "{count, plural, one {Vis # artikel} other {Vis alle # artikler}}",
+      "paths": {
+        "ask_title": "Spørg AI",
+        "ask_description": "Øjeblikkelige svar fra vores artikler",
+        "support_description": "Tal med {name}-teamet"
       }
     },
     "appearance": {
@@ -10390,10 +10397,11 @@
       },
       "home": {
         "heading": "Forside",
-        "hero": "Baggrund i toppen",
-        "hero_gradient": "Accentgradient",
-        "hero_image": "Forsidebillede",
-        "hero_plain": "Ensfarvet",
+        "hero": "Hero-stil",
+        "hero_silk": "Silke",
+        "hero_aurora": "Nordlys",
+        "hero_dots": "Levende prikker",
+        "hero_image": "Foto",
         "hero_image_pick": "Vælg et forsidebillede",
         "colorful_topics": "Farv hvert emne",
         "colorful_topics_description": "Giv hvert emnekort sin egen farve, så læserne hurtigt kan få øje på det.",
@@ -10401,7 +10409,7 @@
         "popular_searches": "Populære søgninger",
         "popular_searches_description": "Op til 6 ord, adskilt af kommaer. De vises som genveje under søgefeltet.",
         "support_url": "Supportlink",
-        "support_url_description": "Et https://- eller mailto:-link til kortet \"Brug for mere hjælp?\". Lad feltet være tomt for at skjule kortet.",
+        "support_url_description": "Et https://- eller mailto:-link til \"Kontakt support\". Lad feltet stå tomt for at skjule det.",
         "support_url_invalid": "Brug et link, der starter med https:// eller mailto:",
         "popular_searches_placeholder": "Refusioner, Certifikater, Nulstil adgangskode",
         "support_url_placeholder": "mailto:support@example.com"

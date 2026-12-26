@@ -6,6 +6,7 @@ import {
   normalizeKbSiteSettings,
   ZKbSiteSettings
 } from '../src/validation/kb/site';
+import { ZPublicApiUpdateKbSiteSettings } from '../src/validation/public-api/kb';
 
 describe('normalizeKbSiteSettings', () => {
   it('returns the defaults for an empty record', () => {
@@ -49,6 +50,26 @@ describe('normalizeKbSiteSettings', () => {
       popularSearches: ['Refunds', 'Certificates'],
       supportUrl: null
     });
+  });
+
+  it('defaults the hero to silk', () => {
+    expect(normalizeKbSiteSettings(undefined).home.hero).toBe('silk');
+  });
+
+  it('keeps each hero style', () => {
+    for (const hero of ['silk', 'aurora', 'dots', 'image']) {
+      expect(normalizeKbSiteSettings({ home: { hero } }).home.hero).toBe(hero);
+    }
+  });
+
+  it('moves the retired gradient and plain heroes to silk', () => {
+    expect(normalizeKbSiteSettings({ home: { hero: 'gradient' } }).home.hero).toBe('silk');
+    expect(normalizeKbSiteSettings({ home: { hero: 'plain' } }).home.hero).toBe('silk');
+  });
+
+  it('lets the public API set a hero style but not a retired one', () => {
+    expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { hero: 'aurora' } }).success).toBe(true);
+    expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { hero: 'gradient' } }).success).toBe(false);
   });
 
   it('rejects a hero image that is a url', () => {

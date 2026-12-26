@@ -16,7 +16,7 @@ export const KB_SITE_THEMES = [
   'quartz'
 ] as const;
 
-export const KB_SITE_HERO_STYLES = ['gradient', 'image', 'plain'] as const;
+export const KB_SITE_HERO_STYLES = ['silk', 'aurora', 'dots', 'image'] as const;
 export const KB_SITE_MAX_POPULAR_SEARCHES = 6;
 
 export const KB_SITE_DEFAULT_PATH = 'help';
@@ -162,7 +162,7 @@ export type TKbSiteFeatures = z.infer<typeof ZKbSiteFeatures>;
 export type TKbSiteSettings = z.infer<typeof ZKbSiteSettings>;
 
 export const DEFAULT_KB_SITE_HOME: TKbSiteHome = {
-  hero: 'gradient',
+  hero: 'silk',
   heroImage: null,
   colorfulTopics: true,
   greeting: true,

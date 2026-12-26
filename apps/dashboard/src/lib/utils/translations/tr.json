@@ -10200,6 +10200,13 @@
         "contact_support": "Destekle iletişime geç",
         "contact_support_hint": "Bir kişi yanıt verecek.",
         "error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
+      },
+      "browse_by_topic": "Konuya göre göz at",
+      "view_all_articles": "{count, plural, one {# makaleyi gör} other {# makalenin tümünü gör}}",
+      "paths": {
+        "ask_title": "Yapay zekaya sor",
+        "ask_description": "Makalelerimizden anında yanıtlar",
+        "support_description": "{name} ekibiyle konuşun"
       }
     },
     "appearance": {
@@ -10263,10 +10270,11 @@
       },
       "home": {
         "heading": "Ana sayfa",
-        "hero": "Hero arka planı",
-        "hero_gradient": "Vurgu gradyanı",
-        "hero_image": "Kapak görseli",
-        "hero_plain": "Düz",
+        "hero": "Kahraman alanı stili",
+        "hero_silk": "İpek",
+        "hero_aurora": "Kutup ışıkları",
+        "hero_dots": "Canlı noktalar",
+        "hero_image": "Fotoğraf",
         "hero_image_pick": "Kapak seç",
         "colorful_topics": "Her konuyu renklendir",
         "colorful_topics_description": "Okuyucuların bir bakışta fark etmesi için her konu kartına kendi rengini verin.",
@@ -10274,7 +10282,7 @@
         "popular_searches": "Popüler aramalar",
         "popular_searches_description": "Virgülle ayrılmış en fazla 6 terim. Arama kutusunun altında kısayol olarak görünürler.",
         "support_url": "Destek bağlantısı",
-        "support_url_description": "\"Hâlâ yardıma mı ihtiyacınız var?\" kartı için bir https:// veya mailto: bağlantısı. Kartı gizlemek için boş bırakın.",
+        "support_url_description": "\"Destekle iletişime geç\" için bir https:// veya mailto: bağlantısı. Gizlemek için boş bırakın.",
         "support_url_invalid": "https:// veya mailto: ile başlayan bir bağlantı kullanın",
         "popular_searches_placeholder": "İadeler, Sertifikalar, Şifre sıfırlama",
         "support_url_placeholder": "mailto:support@example.com"
