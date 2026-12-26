@@ -58,6 +58,11 @@ describe('editor drag handle', () => {
     const [first, second] = editorElement.querySelectorAll('p');
     vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({ top: 0, left: 40 } as DOMRect);
     vi.spyOn(second, 'getBoundingClientRect').mockReturnValue({ top: 44, left: 40 } as DOMRect);
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      lineHeight: '28px',
+      fontSize: '16px',
+      paddingTop: '0px'
+    } as CSSStyleDeclaration);
     const secondPosition = editor.state.doc.child(0).nodeSize;
     vi.spyOn(editor.view, 'posAtCoords').mockImplementation(({ top }) => {
       const inside = top < 44 ? 0 : secondPosition;
@@ -68,6 +73,7 @@ describe('editor drag handle', () => {
 
     hover('p:first-child');
     const firstTop = parseFloat(handle.style.top);
+    expect(firstTop).toBe(2);
     expect(onMouseMove).toHaveBeenLastCalledWith({ node: editor.state.doc.child(0), pos: 0 });
 
     hover(null);
