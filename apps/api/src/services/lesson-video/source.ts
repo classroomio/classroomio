@@ -20,9 +20,28 @@ function collapse(text: string): string {
     .trim();
 }
 
+/** Cuts a long lesson at the cap, leaving out an image whose address the cut would break. */
+function trimToLimit(text: string): string {
+  if (text.length <= LESSON_VIDEO_MAX_TEXT_CHARS) return text;
+
+  return text
+    .slice(0, LESSON_VIDEO_MAX_TEXT_CHARS)
+    .replace(/!\[[^\n]*$/, (tail) => (/\]\([^)\s]*\)/.test(tail) ? tail : ''));
+}
+
+function toMarkdownImage(url: string, label = ''): string {
+  const alt = label
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\\[\]]/g, '\\$&')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return `![${alt}](${new URL(url).href.replace(/[()]/g, (bracket) => (bracket === '(' ? '%28' : '%29'))})`;
+}
+
 /**
- * The lesson's readable text: each text block converted from HTML to markdown, media
- * blocks reduced to their label.
+ * The lesson's readable text: each text block converted from HTML to markdown, an image
+ * block as a markdown image, so a video can show it, and other media reduced to their label.
  *
  * The cache key covers everything the video is built from: the organization, the lesson
  * id, the course title, the lesson title, the language and the body. Retitling a lesson
@@ -83,10 +102,11 @@ export async function buildLessonVideoSource(input: {
       continue;
     }
 
-    if (block.label) parts.push(block.label);
+    if (block.imageUrl && URL.canParse(block.imageUrl)) parts.push(toMarkdownImage(block.imageUrl, block.label));
+    else if (block.label) parts.push(block.label);
   }
 
-  const body = collapse(parts.join('\n\n')).slice(0, LESSON_VIDEO_MAX_TEXT_CHARS);
+  const body = trimToLimit(collapse(parts.join('\n\n')));
   const text = body ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')
     .update(

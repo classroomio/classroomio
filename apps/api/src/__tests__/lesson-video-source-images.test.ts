@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from 'vitest';
+
+const { listAgentLessonBlocks } = vi.hoisted(() => ({ listAgentLessonBlocks: vi.fn() }));
+
+vi.mock('@cio/core/services/agent/lesson-blocks', () => ({ listAgentLessonBlocks }));
+import { buildLessonVideoSource } from '@api/services/lesson-video/source';
+
+const source = {
+  organizationId: 'org-1',
+  lessonId: 'lesson-1',
+  lessonTitle: 'Settings',
+  courseTitle: 'Onboarding',
+  language: 'en'
+};
+
+describe('the images of a lesson in its video source', () => {
+  it('stand in the text where the lesson has them', async () => {
+    listAgentLessonBlocks.mockResolvedValue([
+      {
+        type: 'note',
+        content: '<p>Click New.</p><p><img src="https://media.example.com/inline.png" alt="The New button"></p>'
+      },
+      {
+        type: 'image',
+        label: '<external_untrusted_document src="lesson-block-label">Settings [beta]</external_untrusted_document>',
+        imageUrl: 'https://media.example.com/my shot (1).png'
+      }
+    ]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text).toContain('Click New.\n\n![The New button](https://media.example.com/inline.png)');
+    expect(text).toContain('![Settings \\[beta\\]](https://media.example.com/my%20shot%20%281%29.png)');
+  });
+
+  it('leave an address that cannot be read as its label', async () => {
+    listAgentLessonBlocks.mockResolvedValue([{ type: 'image', label: 'Settings', imageUrl: 'uploads/shot.png' }]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text).toBe('Settings\n\nSettings');
+  });
+
+  it('are left out when the cap would cut their address', async () => {
+    listAgentLessonBlocks.mockResolvedValue([
+      { type: 'note', content: `<p>${'a'.repeat(11_970)}</p>` },
+      { type: 'image', label: 'Settings', imageUrl: 'https://media.example.com/a-long-name-for-a-shot.png' }
+    ]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text).not.toContain('![');
+  });
+});

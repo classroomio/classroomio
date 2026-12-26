@@ -16,7 +16,8 @@
     open?: boolean;
     onImageUpload?: (file: File) => Promise<string>;
     onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
-    onImageSelect?: (url: string) => void;
+    /** `photo` is there for an Unsplash photo, whose photographer has to be credited. */
+    onImageSelect?: (url: string, photo?: UnsplashPhoto) => void;
     cropAspect?: number;
     /** Crop after upload when an aspect ratio is required. Off by default (editor images have no size rule). */
     enableCrop?: boolean;
@@ -55,10 +56,10 @@
   let unsplashImages: UnsplashPhoto[] = $state([]);
   let searchError = $state('');
 
-  function handleImageSelect(src: string) {
+  function handleImageSelect(src: string, photo?: UnsplashPhoto) {
     if (!src) return;
     if (onImageSelect) {
-      onImageSelect(src);
+      onImageSelect(src, photo);
     } else if (editor && !editor.isDestroyed) {
       editor.chain().focus().setImage({ src }).run();
     }
@@ -195,7 +196,7 @@
                     <div>
                       <button
                         type="button"
-                        onclick={() => handleImageSelect(photo.urls.regular)}
+                        onclick={() => handleImageSelect(photo.urls.regular, photo)}
                         class="ui:group ui:relative ui:aspect-[3/2] ui:overflow-hidden ui:rounded-md"
                       >
                         <img

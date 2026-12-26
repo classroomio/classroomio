@@ -1,5 +1,6 @@
 import type { Component, Snippet } from 'svelte';
 import type { TLocale } from '@cio/db/types';
+import type { UnsplashPhoto } from '@cio/ui/custom/editor';
 import type {
   TBlockCreate,
   TBlockDataByType,
@@ -62,6 +63,11 @@ export interface BlockPickerProps<K extends TBlockType> {
   open: boolean;
   onPick: (items: TBlockDataByType[K][]) => void;
   onClose: () => void;
+}
+
+/** `photo` is there for a photo from Unsplash, whose photographer has to be credited. */
+export interface ImagePickerProps extends Omit<BlockPickerProps<'image'>, 'onPick'> {
+  onPick: (items: TBlockDataByType['image'][], photo?: UnsplashPhoto) => void;
 }
 
 export interface BlockInitialContent<K extends TBlockType> {
