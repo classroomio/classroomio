@@ -32,6 +32,7 @@
     /** Called with the picked Unsplash photo so the host can trigger Unsplash's download tracking. */
     onUnsplashSelect?: (photo: UnsplashPhoto) => void;
     title?: string;
+    /** The tab the modal opens on; it is also shown first. */
     initialTab?: ImageUploadTab;
     /** Rejects larger files before they reach the cropper. */
     maxFileSize?: number;
@@ -62,11 +63,16 @@
 
   const UNSPLASH_UTM = 'utm_source=classroomio&utm_medium=referral';
 
-  const tabs = $derived<{ label: string; value: ImageUploadTab }[]>([
+  const availableTabs = $derived<{ label: string; value: ImageUploadTab }[]>([
     ...(onImageUpload ? [{ label: 'Upload', value: 'upload' as const }] : []),
     ...(library ? [{ label: libraryLabel, value: 'library' as const }] : []),
     ...(onSearchUnsplash ? [{ label: unsplashLabel, value: 'unsplash' as const }] : []),
     { label: 'Link', value: 'link' as const }
+  ]);
+
+  const tabs = $derived([
+    ...availableTabs.filter((tab) => tab.value === initialTab),
+    ...availableTabs.filter((tab) => tab.value !== initialTab)
   ]);
 
   let currentTab = $state<ImageUploadTab>(initialTab ?? tabs[0].value);
