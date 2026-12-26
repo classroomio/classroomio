@@ -92,6 +92,8 @@
   unsplashLabel={$t('kb.page.cover_picker.gallery')}
   unsplashBrowse={gallery}
   cropAspect={COVER_ASPECT}
+  maxFileSize={maxImageSize}
+  onUnsupportedFile={() => snackbar.error('snackbar.landing_page_settings.error.file_size')}
   onImageUpload={handleUpload}
   onSearchUnsplash={queryUnsplash}
   onUnsplashSelect={trackUnsplashDownload}

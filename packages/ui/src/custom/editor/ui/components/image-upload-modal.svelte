@@ -33,6 +33,9 @@
     onUnsplashSelect?: (photo: UnsplashPhoto) => void;
     title?: string;
     initialTab?: ImageUploadTab;
+    /** Rejects larger files before they reach the cropper. */
+    maxFileSize?: number;
+    onUnsupportedFile?: (file: File) => void;
     /** Replaces the default dialog width classes. */
     class?: string;
   }
@@ -52,6 +55,8 @@
     onUnsplashSelect,
     title = 'Insert image',
     initialTab,
+    maxFileSize,
+    onUnsupportedFile,
     class: className
   }: Props = $props();
 
@@ -113,6 +118,11 @@
   }
 
   function handleUnsupportedFile(file: File) {
+    if (onUnsupportedFile) {
+      onUnsupportedFile(file);
+      return;
+    }
+
     window.alert(`Unsupported image: ${file.type}`);
   }
 
@@ -165,6 +175,7 @@
                 onCropped={handleCropped}
                 onFileSelected={enableCrop ? undefined : uploadSelectedFile}
                 onUnsupportedFile={handleUnsupportedFile}
+                {maxFileSize}
                 accept=".jpg, .jpeg, .png, .webp"
                 disabled={isUploading}
                 skipCrop={!enableCrop}
