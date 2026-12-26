@@ -160,6 +160,7 @@ Format and validate the changed files:
 ```bash
 pnpm exec prettier --write apps/help/content/help/<path>.mdx
 pnpm --filter @cio/help validate
+pnpm help:lint-prose apps/help/content/help/<path>.mdx
 pnpm --filter @cio/help build
 ```
 

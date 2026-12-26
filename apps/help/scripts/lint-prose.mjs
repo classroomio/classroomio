@@ -1,0 +1,131 @@
+/**
+ * Flags help pages that are hard to scan: long paragraphs, long sentences,
+ * long list items, dense table cells, steps written as prose, and long pages
+ * with no `##` headings.
+ *
+ * Usage: `pnpm help:lint-prose [paths...] [--strict] [--json]`
+ * Reports only and exits 0 unless `--strict` is passed. With no paths it lints
+ * every article under `content/help`.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const content = resolve(root, 'content/help');
+
+const LIMITS = {
+  paragraphWords: 80,
+  sentenceWords: 40,
+  sentencesPerPage: 2,
+  listItemWords: 50,
+  tableCellWords: 45,
+  headinglessWords: 150
+};
+
+const args = process.argv.slice(2);
+const strict = args.includes('--strict');
+const asJson = args.includes('--json');
+const targets = args.filter((arg) => !arg.startsWith('--'));
+
+function findMdxFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) return findMdxFiles(full);
+    return entry.isFile() && entry.name.endsWith('.mdx') ? [full] : [];
+  });
+}
+
+function stripNonProse(source) {
+  return source.replace(/^---[\s\S]*?\r?\n---/, '').replace(/```[\s\S]*?```/g, '');
+}
+
+function wordCount(text) {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+function splitProseParagraphs(body) {
+  const blocks = body
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+
+  return blocks.filter((block) => !/^(#|\||!\[|[-*]\s|\d+\.\s|:::|<|import )/.test(block));
+}
+
+function looksLikeProseSteps(paragraph) {
+  const sequenceWords = paragraph.match(/\b(then|next|after that|finally)\b/gi) ?? [];
+  const boldLabels = paragraph.match(/\*\*[^*]+\*\*/g) ?? [];
+
+  return sequenceWords.length >= 2 && boldLabels.length >= 3;
+}
+
+function lintBody(body) {
+  const findings = [];
+  const paragraphs = splitProseParagraphs(body);
+
+  for (const paragraph of paragraphs) {
+    const words = wordCount(paragraph);
+    if (words > LIMITS.paragraphWords) {
+      findings.push({ rule: 'long-paragraph', detail: `${words} words: "${paragraph.slice(0, 60)}…"` });
+    }
+    if (looksLikeProseSteps(paragraph)) {
+      findings.push({ rule: 'steps-in-prose', detail: `"${paragraph.slice(0, 60)}…"` });
+    }
+  }
+
+  const longSentences = paragraphs
+    .flatMap((paragraph) => paragraph.split(/(?<=[.!?])\s+/))
+    .filter((sentence) => wordCount(sentence) > LIMITS.sentenceWords);
+  if (longSentences.length >= LIMITS.sentencesPerPage) {
+    findings.push({
+      rule: 'long-sentences',
+      detail: `${longSentences.length} sentences over ${LIMITS.sentenceWords} words`
+    });
+  }
+
+  for (const [, item] of body.matchAll(/^\s*(?:[-*]|\d+\.)\s+(.*)$/gm)) {
+    const words = wordCount(item);
+    if (words > LIMITS.listItemWords) {
+      findings.push({ rule: 'long-list-item', detail: `${words} words: "${item.slice(0, 60)}…"` });
+    }
+  }
+
+  for (const line of body.split('\n').filter((row) => row.startsWith('|'))) {
+    for (const cell of line.split('|').slice(1, -1)) {
+      const words = wordCount(cell);
+      if (words > LIMITS.tableCellWords) {
+        findings.push({ rule: 'dense-table-cell', detail: `${words} words: "${cell.trim().slice(0, 60)}…"` });
+      }
+    }
+  }
+
+  const hasSectionHeading = /^##\s/m.test(body);
+  if (!hasSectionHeading && wordCount(body) > LIMITS.headinglessWords) {
+    findings.push({ rule: 'no-headings', detail: `${wordCount(body)} words and no ## heading` });
+  }
+
+  return findings;
+}
+
+const files = targets.length > 0 ? targets.map((target) => resolve(process.cwd(), target)) : findMdxFiles(content);
+const report = [];
+
+for (const file of files) {
+  const findings = lintBody(stripNonProse(readFileSync(file, 'utf8')));
+  if (findings.length > 0) report.push({ path: relative(root, file), findings });
+}
+
+report.sort((a, b) => b.findings.length - a.findings.length);
+
+if (asJson) {
+  console.log(JSON.stringify(report, null, 2));
+} else {
+  for (const { path, findings } of report) {
+    console.log(`${path} (${findings.length})`);
+    for (const { rule, detail } of findings) console.log(`  ${rule}: ${detail}`);
+  }
+  console.log(`\n${report.length} of ${files.length} pages flagged.`);
+}
+
+if (strict && report.length > 0) process.exit(1);
