@@ -8,6 +8,7 @@ import type {
   TPlacementUpdate,
   TVideoBlockData
 } from '@cio/utils/validation/block';
+import type { LessonVideoStudioControls } from '$features/lesson-video/utils/types';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 
 type BlocksRoute = (typeof classroomio.course)[':courseId']['lesson'][':lessonId']['blocks'];
@@ -53,6 +54,8 @@ export interface BlockEditProps<K extends TBlockType> {
   onRequestImage: () => Promise<string | null>;
   /** Opens the video picker. Resolves with the chosen video, or null when dismissed. */
   onRequestVideo: () => Promise<TVideoBlockData | null>;
+  /** The lesson video studio; undefined where the viewer cannot make or change lesson videos. */
+  lessonVideoStudio?: LessonVideoStudioControls;
 }
 
 export interface BlockPickerProps<K extends TBlockType> {
@@ -86,10 +89,11 @@ export interface BlockViewHost {
   videoPlayer: Snippet<[BlockVideoPlayerProps]>;
 }
 
-/** What the editor's pickers need from the surface they run on. */
+/** What the editor and its pickers need from the surface they run on. */
 export interface BlockEditHost {
   courseId: string;
   lessonId: string;
+  lessonVideoStudio?: LessonVideoStudioControls;
 }
 
 /** The outcome of a data save. A conflict means another save landed first, so the caller can reload and retry. */

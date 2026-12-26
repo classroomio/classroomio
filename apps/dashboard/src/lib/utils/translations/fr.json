@@ -521,7 +521,13 @@
       "organization_has_courses": "Supprimez tous les cours de cette organisation avant de la supprimer.",
       "organization_not_found": "Organisation introuvable.",
       "not_primary_organization": "Basculez vers votre organisation principale pour gérer les organisations de votre compte.",
-      "siteAddressCopied": "Adresse du site copiée"
+      "siteAddressCopied": "Adresse du site copiée",
+      "workspaceCreated": "Espace de travail créé",
+      "workspaceDeleted": "Espace de travail supprimé",
+      "workspace_limit_reached": "Vous avez atteint la limite de votre espace de travail. Contactez-nous pour vous développer.",
+      "workspace_is_primary": "Vous ne pouvez pas supprimer l'espace de travail principal.",
+      "workspace_not_found": "Espace de travail introuvable.",
+      "not_primary_workspace": "Basculez vers votre espace de travail principal pour gérer les espaces de travail de compte."
     },
     "link_invite": {
       "generated": "Invitation de lien générée",
@@ -2013,7 +2019,8 @@
             "tabs": "onglets",
             "multiple_choice": "question à choix multiple",
             "process": "processus",
-            "html": "page HTML"
+            "html": "page HTML",
+            "lesson_video": "Vidéo de leçon"
           },
           "change_kind": {
             "added": "Ajouté",
@@ -3047,7 +3054,8 @@
               "tabs": "Onglets",
               "multiple_choice": "Choix multiple",
               "process": "Processus",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Vidéo de leçon"
             },
             "empty_learner_title": "Cette leçon n'est pas encore prête",
             "empty_learner_description": "Votre instructeur n'a ajouté aucun contenu à cette leçon. Revenez bientôt.",
@@ -3470,7 +3478,9 @@
             "completion_modules_no_package_note": "Aucun paquet n'est encore joint. Les règles multi-modules s'appliqueront une fois qu'un paquet sera téléchargé.",
             "rule_auto_no_package_hint": "Utilise la marque de réussite du paquet s'il en possède une, ou marque comme terminé une fois l'opération achevée.",
             "rule_completed_hint": "Les élèves terminent cette activité simplement en complétant le contenu, indépendamment de leur score.",
-            "rule_score_hint": "Les étudiants terminent cette activité en complétant le contenu et en obtenant au moins {score}%."
+            "rule_score_hint": "Les étudiants terminent cette activité en complétant le contenu et en obtenant au moins {score}%.",
+            "no_package_hint": "Joignez un colis pour consulter sa note de réussite et suivre son achèvement.",
+            "no_package_score_hint": "Les apprenants devront terminer cette activité en obtenant au moins {score}%."
           },
           "instructions": {
             "label": "Instructions pour les apprenants",
@@ -4690,7 +4700,8 @@
     "org_analytics": "Académie",
     "learning_paths": "Parcours d'apprentissage",
     "unlimited_students": "{studentCount} apprenants · Illimité",
-    "plan_usage": "Utilisation du forfait"
+    "plan_usage": "Utilisation du forfait",
+    "upgrade_label": "Mettre à niveau"
   },
   "media_manager": {
     "page_title": "Gestionnaire de médias - ClassroomIO",
@@ -4934,7 +4945,8 @@
       "ai": "IA",
       "search": "Rechercher dans les paramètres...",
       "extensions": "Rallonges",
-      "new_badge": "Nouveau"
+      "new_badge": "Nouveau",
+      "workspace": "Espace de travail"
     },
     "heading": "Paramètres",
     "billing": {
@@ -4981,7 +4993,10 @@
         "add_storage": "Ajouter {amount} de stockage — ${price}/mois",
         "add_storage_hint": "Besoin de plus d'espace ? Le stockage supplémentaire est partagé entre toutes vos organisations, et chaque {amount} est un abonnement mensuel distinct.",
         "downgrade_free": "Passer au plan Free"
-      }
+      },
+      "active": "Vous n'avez aucune facturation active",
+      "provider": "Nous utilisons Polar pour vous aider à gérer votre facturation",
+      "open_billing": "Facturation ouverte"
     },
     "integrations": {
       "heading": "Telegram",
@@ -5981,7 +5996,11 @@
     "create_course": "Créer un cours",
     "crash_course_link": "Suivre le cours accéléré",
     "photo_alt": "L'équipe ClassroomIO devant le siège de ClassroomIO",
-    "close": "Fermer"
+    "close": "Fermer",
+    "we_at": "Nous à",
+    "small_team": "est une petite équipe avec une grande mission : doter les éducateurs d'excellents logiciels pour les aider à avoir un impact sur la vie des gens. L’éducation est le cadeau le plus puissant que vous puissiez offrir à quiconque, et il est tout à fait logique de vous fournir tous les outils dont vous avez besoin pour offrir ce CADEAU à davantage de personnes.",
+    "thank_you": "Merci de nous avoir choisi",
+    "deeply_appreciate": "nous l'apprécions profondément et sommes à votre service."
   },
   "onboarding": {
     "ai_select": "Sélectionnez un assistant IA",
@@ -7294,6 +7313,28 @@
         "confirm": "Changer et continuer"
       },
       "new_badge": "Nouveau"
+    },
+    "workspaces": {
+      "page_title": "Espaces de travail",
+      "page_description": "Gérez les espaces de travail sous votre compte. Les espaces de travail partagent un abonnement unique et une utilisation mutualisée.",
+      "create_cta": "Créer un espace de travail",
+      "create_cta_used": "{used} sur {allowance} utilisé",
+      "create_cta_disabled_limit": "Vous avez atteint la limite d'espace de travail {allowance}. Contactez-nous pour vous développer.",
+      "create_cta_disabled_upgrade": "Le multi-espace de travail est une fonctionnalité d'entreprise.",
+      "upgrade_link": "Mettre à niveau",
+      "primary_badge": "Primaire",
+      "delete_action": "Supprimer",
+      "delete_confirm_title": "Supprimer cet espace de travail ?",
+      "delete_confirm_body": "Cela supprime définitivement l'espace de travail, ses membres et ses cours. Cela ne peut pas être annulé.",
+      "name_label": "Nom de l'espace de travail",
+      "site_name_label": "Sous-domaine Académie",
+      "create_modal_title": "Créer un nouvel espace de travail",
+      "create_modal_submit": "Créer un espace de travail",
+      "cancel": "Annuler",
+      "read_only_badge": "Lecture seule",
+      "usage_banner": "{students} étudiants et {tokens} jetons d'IA utilisés dans {workspaces} espaces de travail ce mois-ci",
+      "secondary_billing_notice": "La facturation est gérée par votre espace de travail principal ({primaryName}).",
+      "go_to_primary": "Accéder à l'espace de travail principal"
     }
   },
   "aiTutor": {
@@ -8787,7 +8828,10 @@
       },
       "plan_required": "Mise à niveau requise pour connecter cette application",
       "no_eligible_title": "Aucune organisation éligible",
-      "no_eligible_description": "Aucune de vos organisations n'a de forfait incluant cette application. Mettez une organisation à niveau et réessayez."
+      "no_eligible_description": "Aucune de vos organisations n'a de forfait incluant cette application. Mettez une organisation à niveau et réessayez.",
+      "workspace_label": "Espace de travail",
+      "no_workspaces_title": "Aucun espace de travail disponible",
+      "no_workspaces_description": "Seuls les administrateurs de l'espace de travail peuvent connecter des applications. Demandez à un administrateur ou connectez-vous avec un compte administrateur."
     },
     "error": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
@@ -9854,5 +9898,66 @@
     },
     "extra_storage_cta": "Ajouter {amount} de stockage",
     "extra_storage_price": "Vous pouvez aussi ajouter du stockage : chaque {amount} supplémentaire coûte ${price} par mois, facturé mensuellement."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Créateur de vidéos"
+    },
+    "action": {
+      "edit": "Modifier la vidéo",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
+      "generate": "Générer la vidéo",
+      "retry": "Réessayer",
+      "close": "Fermer",
+      "cancel": "Annuler",
+      "regenerate": "Régénérer la vidéo"
+    },
+    "theme": {
+      "chalkboard": "Tableau noir",
+      "tablet": "Encre de tablette",
+      "sketch": "Carnet de croquis"
+    },
+    "state": {
+      "generating": "Dessine et raconte…",
+      "unavailable": "Le service vidéo est indisponible pour le moment. Réessayez dans un instant.",
+      "unconfigured": "Le créateur de vidéos n'est pas disponible sur cette installation.",
+      "out_of_credits": "Cette organisation n'a plus de crédits IA.",
+      "conflict": "Cette vidéo a changé pendant sa préparation. Réessayez.",
+      "error": "Une erreur est survenue pendant la création de la vidéo.",
+      "player_failed": "Le lecteur n’a pas pu être chargé."
+    },
+    "status": {
+      "draft": "Brouillon — seule votre équipe pédagogique peut le voir",
+      "published": "Publié — vos apprenants peuvent le voir"
+    },
+    "badge": {
+      "draft": "Brouillon",
+      "published": "Publié"
+    },
+    "studio": {
+      "title": "Studio vidéo",
+      "theme": "Style",
+      "language": "Langue",
+      "voice": "Voix du studio",
+      "settings": "Réglages",
+      "voice_hint": "La narration cloud est facturée au caractère ; la voix du navigateur est gratuite."
+    },
+    "snackbar": {
+      "published": "Publié. Les élèves peuvent regarder cette vidéo.",
+      "unpublished": "Non publié. Seule votre équipe de cours peut la regarder.",
+      "saved_to_lesson": "La vidéo a été ajoutée à cette leçon.",
+      "already_in_lesson": "Cette vidéo est déjà dans la leçon."
+    },
+    "block": {
+      "made_from_lesson": "Créée à partir de cette leçon",
+      "unpublished": "Cette vidéo de leçon n'est pas encore publiée.",
+      "draft": "Brouillon : publiez pour montrer aux élèves"
+    },
+    "regenerate": {
+      "title": "Créer une nouvelle vidéo ?",
+      "body": "Cela crée une nouvelle vidéo à partir du texte actuel de la leçon. Elle démarre en brouillon et abandonne les modifications de l'actuelle. Les élèves continuent de voir la vidéo actuelle jusqu'à la publication de la nouvelle, et cela consomme des crédits IA.",
+      "confirm": "Régénérer la vidéo"
+    }
   }
 }

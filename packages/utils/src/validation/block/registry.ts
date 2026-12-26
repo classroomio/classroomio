@@ -7,6 +7,7 @@ import { documentBlock } from './definitions/document';
 import { flashcardsBlock } from './definitions/flashcards';
 import { htmlBlock } from './definitions/html';
 import { imageBlock } from './definitions/image';
+import { lessonVideoBlock } from './definitions/lesson-video';
 import { multipleChoiceBlock } from './definitions/multiple-choice';
 import { noteBlock } from './definitions/note';
 import { processBlock } from './definitions/process';
@@ -25,7 +26,8 @@ export const BLOCK_DEFINITIONS = {
   tabs: tabsBlock,
   multiple_choice: multipleChoiceBlock,
   process: processBlock,
-  html: htmlBlock
+  html: htmlBlock,
+  lesson_video: lessonVideoBlock
 } as const;
 
 export type TBlockType = keyof typeof BLOCK_DEFINITIONS;

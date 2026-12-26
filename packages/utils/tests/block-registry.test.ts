@@ -64,7 +64,8 @@ describe('block registry', () => {
       html: {
         type: 'html',
         data: { name: 'demo.html', assetId: ASSET_ID, size: 1200, width: 80, height: 400 }
-      }
+      },
+      lesson_video: { type: 'lesson_video', data: { language: 'en' } }
     };
 
     expect(Object.keys(samples).sort()).toEqual([...BLOCK_TYPES].sort());

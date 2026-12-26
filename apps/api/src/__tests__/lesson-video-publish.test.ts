@@ -1,0 +1,139 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getLatestRef: vi.fn(),
+  listPublishedRefs: vi.fn(),
+  setStatus: vi.fn(),
+  getLessonBlocks: vi.fn(),
+  createPlayback: vi.fn(),
+  publishVideo: vi.fn(),
+  unpublishVideo: vi.fn()
+}));
+
+vi.mock('@cio/db/queries/lesson-video-ref', () => ({
+  getLatestLessonVideoRef: mocks.getLatestRef,
+  getLessonVideoRefByServiceVideoId: vi.fn(),
+  listPublishedLessonVideoRefs: mocks.listPublishedRefs,
+  listUnmeteredLessonVideoRefs: vi.fn(async () => []),
+  deleteLessonVideoRef: vi.fn(),
+  setLessonVideoRefStatus: mocks.setStatus,
+  lessonVideoRefIsMetered: () => true,
+  claimLessonVideoRefMetering: vi.fn(),
+  releaseLessonVideoRefMetering: vi.fn()
+}));
+
+vi.mock('@cio/core/services/block/block', () => ({
+  createLessonBlock: vi.fn(),
+  getLessonBlocks: mocks.getLessonBlocks
+}));
+
+vi.mock('@cio/core/services/agent/usage', () => ({
+  recordTokenUsage: vi.fn(),
+  recordFlatCostUnits: vi.fn()
+}));
+
+vi.mock('@api/services/lesson-video/service-client', () => ({
+  createPlayback: mocks.createPlayback,
+  publishVideo: mocks.publishVideo,
+  unpublishVideo: mocks.unpublishVideo,
+  deleteVideo: vi.fn()
+}));
+
+import { approveLessonVideo, unapproveLessonVideo } from '@api/services/lesson-video/read';
+
+const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
+const COURSE_ID = '33333333-3333-4333-8333-333333333333';
+const LESSON_ID = '22222222-2222-4222-8222-222222222222';
+
+function ref(videoId: string, status: 'draft' | 'published') {
+  return {
+    id: `ref-${videoId}`,
+    organizationId: ORGANIZATION_ID,
+    courseId: COURSE_ID,
+    lessonId: LESSON_ID,
+    serviceVideoId: videoId,
+    contentHash: 'a'.repeat(64),
+    language: 'en',
+    status,
+    theme: 'chalkboard',
+    voiceEnabled: true,
+    usageReceipt: null,
+    createdAt: '2026-12-19T09:00:00.000Z',
+    updatedAt: '2026-12-19T09:00:00.000Z'
+  };
+}
+
+describe('lesson video publishing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
+    vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', 'service-key');
+
+    mocks.createPlayback.mockResolvedValue({ url: 'https://video.test/play/1', expiresAt: '2026-12-19T10:00:00.000Z' });
+    mocks.getLessonBlocks.mockResolvedValue([]);
+    mocks.listPublishedRefs.mockResolvedValue([]);
+    mocks.setStatus.mockImplementation(async (input: { status: string }) => ({
+      ...ref('video-new', 'draft'),
+      ...input
+    }));
+  });
+
+  it('publishes the newest pointer, which is the draft a regeneration left above the old video', async () => {
+    mocks.getLatestRef.mockResolvedValue(ref('video-new', 'draft'));
+
+    const view = await approveLessonVideo({
+      organizationId: ORGANIZATION_ID,
+      lessonId: LESSON_ID,
+      language: 'en',
+      viewer: 'team'
+    });
+
+    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.setStatus).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+      serviceVideoId: 'video-new',
+      status: 'published'
+    });
+    expect(view.status).toBe('published');
+  });
+
+  it('retires the video it replaced, so one lesson keeps one public video', async () => {
+    mocks.getLatestRef.mockResolvedValue(ref('video-new', 'draft'));
+    mocks.listPublishedRefs.mockResolvedValue([ref('video-old', 'published'), ref('video-new', 'published')]);
+
+    await approveLessonVideo({
+      organizationId: ORGANIZATION_ID,
+      lessonId: LESSON_ID,
+      language: 'en',
+      viewer: 'team'
+    });
+
+    expect(mocks.unpublishVideo).toHaveBeenCalledTimes(1);
+    expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-old');
+    expect(mocks.setStatus).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+      serviceVideoId: 'video-old',
+      status: 'draft'
+    });
+  });
+
+  it('unpublishes on request, so a student loses the block the video was in', async () => {
+    mocks.getLatestRef.mockResolvedValue(ref('video-new', 'published'));
+
+    const view = await unapproveLessonVideo({
+      organizationId: ORGANIZATION_ID,
+      lessonId: LESSON_ID,
+      language: 'en',
+      viewer: 'team'
+    });
+
+    expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.setStatus).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+      serviceVideoId: 'video-new',
+      status: 'draft'
+    });
+    expect(view.status).toBe('draft');
+    expect(mocks.publishVideo).not.toHaveBeenCalled();
+  });
+});

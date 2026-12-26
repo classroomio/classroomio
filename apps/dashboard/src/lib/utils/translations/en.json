@@ -177,6 +177,28 @@
       "actions_label": "Actions for {name}",
       "open_organization": "Open organization",
       "copy_site_address": "Copy site address"
+    },
+    "workspaces": {
+      "page_title": "Workspaces",
+      "page_description": "Manage the workspaces under your account. Workspaces share a single subscription and pooled usage.",
+      "create_cta": "Create workspace",
+      "create_cta_used": "{used} of {allowance} used",
+      "create_cta_disabled_limit": "You've reached the {allowance}-workspace limit. Contact us to expand.",
+      "create_cta_disabled_upgrade": "Multi-workspace is an Enterprise feature.",
+      "upgrade_link": "Upgrade",
+      "primary_badge": "Primary",
+      "delete_action": "Delete",
+      "delete_confirm_title": "Delete this workspace?",
+      "delete_confirm_body": "This permanently removes the workspace, its members, and its courses. This cannot be undone.",
+      "name_label": "Workspace name",
+      "site_name_label": "Academy subdomain",
+      "create_modal_title": "Create a new workspace",
+      "create_modal_submit": "Create workspace",
+      "cancel": "Cancel",
+      "read_only_badge": "Read-only",
+      "usage_banner": "{students} students and {tokens} AI tokens used across {workspaces} workspaces this month",
+      "secondary_billing_notice": "Billing is managed by your primary workspace ({primaryName}).",
+      "go_to_primary": "Go to primary workspace"
     }
   },
   "verify_email_modal": {
@@ -442,7 +464,11 @@
     "create_course": "Create a course",
     "crash_course_link": "Get the crash course",
     "photo_alt": "The ClassroomIO team outside ClassroomIO HQ",
-    "close": "Close"
+    "close": "Close",
+    "we_at": "We at",
+    "small_team": "are a small team with a large mission to empower educators with great software to help them make an impact in people's lives. Education is the most powerful gift you can give anyone, and it makes perfect sense to provide you with all the tools you need to give this GIFT to more people.",
+    "thank_you": "Thank you for choosing us",
+    "deeply_appreciate": "we deeply appreciate it and are at your service."
   },
   "app": {
     "cancel": "Cancel",
@@ -759,7 +785,8 @@
       "branding": "Branding",
       "ai": "AI",
       "search": "Search settings...",
-      "new_badge": "New"
+      "new_badge": "New",
+      "workspace": "Workspace"
     },
     "subheadings": {
       "view_site": "Your Academy"
@@ -1617,7 +1644,10 @@
         "add_storage": "Add {amount} storage — ${price}/month",
         "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription.",
         "downgrade_free": "Downgrade to Free"
-      }
+      },
+      "active": "You don't have any active billing",
+      "provider": "We use Polar to help manage your billing",
+      "open_billing": "Open billing"
     },
     "ai_credits": {
       "sub_title": "AI credits",
@@ -2150,7 +2180,8 @@
     "learning_paths": "Learning Paths",
     "org_analytics": "Academy",
     "unlimited_students": "{studentCount} learners · Unlimited",
-    "plan_usage": "Plan usage"
+    "plan_usage": "Plan usage",
+    "upgrade_label": "Upgrade"
   },
   "pricing": {
     "plan_names": {
@@ -3726,7 +3757,8 @@
               "tabs": "Tabs",
               "multiple_choice": "Multiple Choice",
               "process": "Process",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Lesson video"
             },
             "ai": {
               "title": "Ask AI to add to this lesson",
@@ -4722,7 +4754,8 @@
             "tabs": "tabs",
             "multiple_choice": "multiple choice question",
             "process": "process",
-            "html": "HTML page"
+            "html": "HTML page",
+            "lesson_video": "Lesson video"
           }
         },
         "no_section": "No section",
@@ -6825,7 +6858,13 @@
       "organization_has_courses": "Delete every course in this organization before deleting it.",
       "organization_not_found": "Organization not found.",
       "not_primary_organization": "Switch to your primary organization to manage your account's organizations.",
-      "siteAddressCopied": "Site address copied"
+      "siteAddressCopied": "Site address copied",
+      "workspaceCreated": "Workspace created",
+      "workspaceDeleted": "Workspace deleted",
+      "workspace_limit_reached": "You've reached your workspace limit. Contact us to expand.",
+      "workspace_is_primary": "You can't delete the primary workspace.",
+      "workspace_not_found": "Workspace not found.",
+      "not_primary_workspace": "Switch to your primary workspace to manage account workspaces."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -9696,7 +9735,10 @@
       },
       "plan_required": "Upgrade to connect this app",
       "no_eligible_title": "No eligible organization",
-      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again."
+      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again.",
+      "workspace_label": "Workspace",
+      "no_workspaces_title": "No workspace available",
+      "no_workspaces_description": "Only workspace admins can connect apps. Ask an admin or sign in with an admin account."
     },
     "error": {
       "generic": "Something went wrong. Please try again.",
@@ -9854,5 +9896,66 @@
     },
     "extra_storage_cta": "Add {amount} storage",
     "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Video Maker"
+    },
+    "action": {
+      "edit": "Edit video",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "generate": "Generate video",
+      "retry": "Try again",
+      "close": "Close",
+      "cancel": "Cancel",
+      "regenerate": "Regenerate video"
+    },
+    "theme": {
+      "chalkboard": "Chalkboard",
+      "tablet": "Tablet ink",
+      "sketch": "Sketch notebook"
+    },
+    "state": {
+      "generating": "Drawing and narrating…",
+      "unavailable": "The video service is unavailable right now. Try again in a moment.",
+      "unconfigured": "Video Maker is not available on this instance.",
+      "out_of_credits": "This organization is out of AI credits.",
+      "conflict": "This video changed while it was being prepared. Try again.",
+      "error": "Something went wrong while making the video.",
+      "player_failed": "The video player could not load."
+    },
+    "status": {
+      "draft": "Draft — only your course team can watch it",
+      "published": "Published — students can watch it"
+    },
+    "badge": {
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "studio": {
+      "title": "Video studio",
+      "theme": "Look",
+      "language": "Language",
+      "voice": "Studio voice",
+      "settings": "Settings",
+      "voice_hint": "Cloud narration bills per character; the browser voice is free."
+    },
+    "snackbar": {
+      "published": "Published. Students can watch this video.",
+      "unpublished": "Unpublished. Only your course team can watch it.",
+      "saved_to_lesson": "Added the video to this lesson.",
+      "already_in_lesson": "This video is already in the lesson."
+    },
+    "block": {
+      "made_from_lesson": "Made from this lesson",
+      "unpublished": "This lesson video is not published yet.",
+      "draft": "Draft: publish to show students"
+    },
+    "regenerate": {
+      "title": "Make a new video?",
+      "body": "This makes a new video from the lesson's current text. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits.",
+      "confirm": "Regenerate video"
+    }
   }
 }

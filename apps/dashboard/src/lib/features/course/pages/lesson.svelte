@@ -9,6 +9,7 @@
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
   import SettingsIcon from '@lucide/svelte/icons/settings';
+  import SquarePlayIcon from '@lucide/svelte/icons/square-play';
 
   import MODES from '$lib/utils/constants/mode';
   import { profile } from '$lib/utils/store/user';
@@ -17,7 +18,7 @@
   import { getCourseProgress } from '$features/course/utils/content';
   import { isCourseMobileBottomNavVisible } from '$features/course/utils/mobile-bottom-nav';
   import { getStudentContentLockReason } from '$features/ai-assistant/utils/content-ask-ai-bar';
-  import { currentOrg } from '$lib/utils/store/org';
+  import { currentOrg, isOrgAdmin } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import LessonVersionHistory from '$features/course/components/lesson/lesson-version-history.svelte';
@@ -28,6 +29,8 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
+  import { LessonVideoStudio } from '$features/lesson-video';
+  import { readLessonVideo } from '$features/lesson-video/utils/client';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -38,9 +41,11 @@
   import { TRANSCRIPT_PANEL_ID } from '$features/course/components/lesson/video/transcript-panel-definition';
   import { sidePanel } from '$features/side-panel';
   import { t } from '$lib/utils/functions/translations';
+  import { ROLE } from '@cio/utils/constants';
   import { ContentType } from '@cio/utils/constants/content';
   import { resolveLessonSlides } from '@cio/utils/functions';
 
+  import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import * as Page from '@cio/ui/base/page';
   import { Spinner } from '@cio/ui/base/spinner';
@@ -82,6 +87,37 @@
 
   let prevModeParam = $state<string | null>(null);
   let settingsOpen = $state(false);
+  let lessonVideoOpen = $state(false);
+  let lessonVideoAvailable = $state(false);
+  let lessonVideoStudio = $state<LessonVideoStudio>();
+  let lessonVideoCheckedForLessonId = '';
+
+  /** The lesson's video blocks as the editor holds them, saved or not, so the studio's chip agrees with the page. */
+  const lessonVideoBlockLanguages = $derived(
+    lessonBlockList.blocks
+      .filter((block) => block.type === 'lesson_video')
+      .map((block) => String((block.data as { language?: string }).language ?? 'en'))
+  );
+
+  const isCourseTeamMember = $derived.by(() => {
+    if ($isCourseLearnerView) return false;
+    if ($isOrgAdmin) return true;
+
+    const teamRoles: number[] = [ROLE.ADMIN, ROLE.TUTOR];
+    const member = courseApi.group.people.find((person) => person.profileId === $profile.id);
+
+    return member !== undefined && teamRoles.includes(Number(member.roleId));
+  });
+
+  $effect(() => {
+    if (!courseId || !lessonId || $isCourseLearnerView || lessonVideoCheckedForLessonId === lessonId) return;
+
+    lessonVideoCheckedForLessonId = lessonId;
+    void readLessonVideo(courseId, lessonId).then((result) => {
+      lessonVideoAvailable = result.state !== 'unconfigured';
+    });
+  });
+
   let lessonBlocksVideoOpen = $state(false);
   let blockListLessonId = '';
   // Derived from the URL so a reload reopens the drawer. The URL is the single source of
@@ -411,6 +447,13 @@
             </IconButton>
           {/if}
 
+          {#if lessonVideoAvailable}
+            <Button variant="secondary" onclick={() => (lessonVideoOpen = true)}>
+              <SquarePlayIcon size={20} />
+              {$t('lesson_video.button.label')}
+            </Button>
+          {/if}
+
           <IconButton
             testId="lesson-settings-open"
             onclick={() => (settingsOpen = true)}
@@ -500,7 +543,14 @@
         />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
-          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
+          <LessonBlocks
+            {mode}
+            {courseId}
+            {lessonId}
+            learnerView={$isCourseLearnerView}
+            lessonVideoStudio={lessonVideoAvailable && isCourseTeamMember ? lessonVideoStudio : undefined}
+            onEdit={toggleMode}
+          />
 
           <!-- {#if mode === MODES.view}
             <LessonMaterialActions
@@ -544,6 +594,19 @@
 />
 
 <UnsavedChanges bind:hasUnsavedChanges />
+
+<LessonVideoStudio
+  bind:this={lessonVideoStudio}
+  {courseId}
+  {lessonId}
+  {lessonTitle}
+  courseTitle={courseApi.course?.title ?? ''}
+  lessonHref={$page.url.pathname}
+  bind:open={lessonVideoOpen}
+  onOpenChange={(isOpen) => (lessonVideoOpen = isOpen)}
+  onVideoChange={() => void lessonBlockList.refresh()}
+  videoBlockLanguages={lessonVideoBlockLanguages}
+/>
 
 <LessonSettingsSheet
   bind:open={settingsOpen}
