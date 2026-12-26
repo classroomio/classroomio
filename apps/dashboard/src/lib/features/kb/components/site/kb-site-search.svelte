@@ -129,7 +129,7 @@
 >
   <InputGroup.Root
     class={variant === 'hero'
-      ? 'h-12! rounded-[var(--landing-radius-pill)]! border-[var(--landing-border)]! bg-[var(--landing-card)]! shadow-sm!'
+      ? 'h-12! rounded-[var(--landing-radius-pill)]! border-[color-mix(in_oklab,var(--landing-fg)_12%,transparent)]! bg-[var(--landing-card)]! shadow-none! @3xl:h-13!'
       : 'h-9! border-[var(--landing-border)]! bg-[var(--landing-card)]!'}
   >
     <InputGroup.Input

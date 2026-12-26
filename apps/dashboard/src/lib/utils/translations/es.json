@@ -10328,6 +10328,13 @@
         "contact_support": "Contactar con soporte",
         "contact_support_hint": "Una persona te responderá.",
         "error": "No se pudo obtener una respuesta ahora. Inténtalo de nuevo en un momento."
+      },
+      "browse_by_topic": "Explorar por tema",
+      "view_all_articles": "{count, plural, one {Ver # artículo} other {Ver los # artículos}}",
+      "paths": {
+        "ask_title": "Preguntar a la IA",
+        "ask_description": "Respuestas al instante a partir de nuestros artículos",
+        "support_description": "Habla con el equipo de {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Página de inicio",
-        "hero": "Fondo de la cabecera",
-        "hero_gradient": "Degradado de acento",
-        "hero_image": "Imagen de portada",
-        "hero_plain": "Liso",
+        "hero": "Estilo de cabecera",
+        "hero_silk": "Seda",
+        "hero_aurora": "Aurora",
+        "hero_dots": "Puntos vivos",
+        "hero_image": "Foto",
         "hero_image_pick": "Elegir una portada",
         "colorful_topics": "Colorear cada tema",
         "colorful_topics_description": "Da a cada tarjeta de tema su propio color para que los lectores la identifiquen de un vistazo.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Búsquedas populares",
         "popular_searches_description": "Hasta 6 términos, separados por comas. Aparecen como accesos directos bajo el cuadro de búsqueda.",
         "support_url": "Enlace de soporte",
-        "support_url_description": "Un enlace https:// o mailto: para la tarjeta \"¿Aún necesitas ayuda?\". Déjalo vacío para ocultar la tarjeta.",
+        "support_url_description": "Un enlace https:// o mailto: para \"Contactar con soporte\". Déjalo vacío para ocultarlo.",
         "support_url_invalid": "Usa un enlace que empiece por https:// o mailto:",
         "popular_searches_placeholder": "Reembolsos, Certificados, Restablecer contraseña",
         "support_url_placeholder": "mailto:support@example.com"

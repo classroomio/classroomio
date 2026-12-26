@@ -10328,6 +10328,13 @@
         "contact_support": "Liên hệ hỗ trợ",
         "contact_support_hint": "Một người sẽ trả lời bạn.",
         "error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
+      },
+      "browse_by_topic": "Duyệt theo chủ đề",
+      "view_all_articles": "{count, plural, other {Xem tất cả # bài viết}}",
+      "paths": {
+        "ask_title": "Hỏi AI",
+        "ask_description": "Câu trả lời tức thì từ các bài viết của chúng tôi",
+        "support_description": "Trò chuyện với đội ngũ {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Trang chủ",
-        "hero": "Nền phần đầu trang",
-        "hero_gradient": "Chuyển màu nhấn",
-        "hero_image": "Ảnh bìa",
-        "hero_plain": "Trơn",
+        "hero": "Kiểu phần đầu trang",
+        "hero_silk": "Lụa",
+        "hero_aurora": "Cực quang",
+        "hero_dots": "Chấm sống động",
+        "hero_image": "Ảnh",
         "hero_image_pick": "Chọn ảnh bìa",
         "colorful_topics": "Tô màu từng chủ đề",
         "colorful_topics_description": "Gán cho mỗi thẻ chủ đề một màu riêng để người đọc nhận ra ngay.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Tìm kiếm phổ biến",
         "popular_searches_description": "Tối đa 6 từ khóa, phân tách bằng dấu phẩy. Chúng hiển thị dưới dạng lối tắt bên dưới ô tìm kiếm.",
         "support_url": "Liên kết hỗ trợ",
-        "support_url_description": "Liên kết https:// hoặc mailto: cho thẻ \"Vẫn cần trợ giúp?\". Để trống để ẩn thẻ.",
+        "support_url_description": "Liên kết https:// hoặc mailto: cho \"Liên hệ hỗ trợ\". Để trống để ẩn.",
         "support_url_invalid": "Dùng liên kết bắt đầu bằng https:// hoặc mailto:",
         "popular_searches_placeholder": "Hoàn tiền, Chứng chỉ, Đặt lại mật khẩu",
         "support_url_placeholder": "mailto:support@example.com"

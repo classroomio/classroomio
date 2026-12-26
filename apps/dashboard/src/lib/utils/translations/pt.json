@@ -10328,6 +10328,13 @@
         "contact_support": "Falar com o suporte",
         "contact_support_hint": "Uma pessoa vai responder.",
         "error": "Não foi possível obter uma resposta agora. Tente novamente em instantes."
+      },
+      "browse_by_topic": "Navegar por tema",
+      "view_all_articles": "{count, plural, one {Ver # artigo} other {Ver todos os # artigos}}",
+      "paths": {
+        "ask_title": "Perguntar à IA",
+        "ask_description": "Respostas instantâneas a partir dos nossos artigos",
+        "support_description": "Fale com a equipe {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Página inicial",
-        "hero": "Fundo do cabeçalho",
-        "hero_gradient": "Gradiente de destaque",
-        "hero_image": "Imagem de capa",
-        "hero_plain": "Simples",
+        "hero": "Estilo do cabeçalho",
+        "hero_silk": "Seda",
+        "hero_aurora": "Aurora",
+        "hero_dots": "Pontos vivos",
+        "hero_image": "Foto",
         "hero_image_pick": "Escolher uma capa",
         "colorful_topics": "Colorir cada tema",
         "colorful_topics_description": "Dê a cada cartão de tema sua própria cor para que os leitores o identifiquem rapidamente.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Pesquisas populares",
         "popular_searches_description": "Até 6 termos, separados por vírgulas. Aparecem como atalhos abaixo da caixa de pesquisa.",
         "support_url": "Link de suporte",
-        "support_url_description": "Um link https:// ou mailto: para o cartão \"Ainda precisa de ajuda?\". Deixe vazio para ocultar o cartão.",
+        "support_url_description": "Um link https:// ou mailto: para \"Falar com o suporte\". Deixe vazio para ocultá-lo.",
         "support_url_invalid": "Use um link que comece com https:// ou mailto:",
         "popular_searches_placeholder": "Reembolsos, Certificados, Redefinir senha",
         "support_url_placeholder": "mailto:support@example.com"

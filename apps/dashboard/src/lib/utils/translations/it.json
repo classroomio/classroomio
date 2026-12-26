@@ -10215,6 +10215,13 @@
         "contact_support": "Contatta il supporto",
         "contact_support_hint": "Una persona ti risponderà.",
         "error": "Impossibile ottenere una risposta ora. Riprova tra un momento."
+      },
+      "browse_by_topic": "Sfoglia per argomento",
+      "view_all_articles": "{count, plural, one {Vedi # articolo} other {Vedi tutti i # articoli}}",
+      "paths": {
+        "ask_title": "Chiedi all'IA",
+        "ask_description": "Risposte immediate dai nostri articoli",
+        "support_description": "Parla con il team di {name}"
       }
     },
     "appearance": {
@@ -10278,10 +10285,11 @@
       },
       "home": {
         "heading": "Home page",
-        "hero": "Sfondo dell'intestazione",
-        "hero_gradient": "Sfumatura di accento",
-        "hero_image": "Immagine di copertina",
-        "hero_plain": "Semplice",
+        "hero": "Stile dell'intestazione",
+        "hero_silk": "Seta",
+        "hero_aurora": "Aurora",
+        "hero_dots": "Punti vivaci",
+        "hero_image": "Foto",
         "hero_image_pick": "Scegli una copertina",
         "colorful_topics": "Colora ogni argomento",
         "colorful_topics_description": "Dai a ogni scheda argomento un colore proprio, così i lettori la riconoscono a colpo d'occhio.",
@@ -10289,7 +10297,7 @@
         "popular_searches": "Ricerche popolari",
         "popular_searches_description": "Fino a 6 termini, separati da virgole. Compaiono come scorciatoie sotto la casella di ricerca.",
         "support_url": "Link di assistenza",
-        "support_url_description": "Un link https:// o mailto: per la scheda \"Serve ancora aiuto?\". Lascia vuoto per nascondere la scheda.",
+        "support_url_description": "Un link https:// o mailto: per \"Contatta il supporto\". Lascia vuoto per nasconderlo.",
         "support_url_invalid": "Usa un link che inizia con https:// o mailto:",
         "popular_searches_placeholder": "Rimborsi, Certificati, Reimposta password",
         "support_url_placeholder": "mailto:support@example.com"

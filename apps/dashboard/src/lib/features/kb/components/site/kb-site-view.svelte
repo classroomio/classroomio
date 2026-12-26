@@ -6,13 +6,15 @@
   import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import { LandingButton, LearnerMenu } from '@cio/ui/custom/org-landing-page';
   import type { LandingLearnerAccount, LandingNavAuthAction } from '@cio/ui/custom/org-landing-page/types';
-  import type { TKbSiteSettings } from '@cio/utils/validation/kb';
+  import type { TKbSiteHeroStyle, TKbSiteSettings } from '@cio/utils/validation/kb';
   import { cn } from '@cio/ui/tools';
   import { t } from '$lib/utils/functions/translations';
   import { pickDefaultKbPageEmoji } from '../../utils/kb-page-emoji';
   import { kbPageCoverUrl } from '../../utils/kb-page-covers';
   import MessageCircleIcon from '@lucide/svelte/icons/message-circle';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import SparklesIcon from '@lucide/svelte/icons/sparkles';
+  import FileTextIcon from '@lucide/svelte/icons/file-text';
   import type { PageOutlineItem } from '@cio/ui';
   import {
     buildKbSiteIndex,
@@ -34,6 +36,7 @@
   import KbSiteToc from './kb-site-toc.svelte';
   import KbSiteTree from './kb-site-tree.svelte';
   import KbSiteMemberNote from './kb-site-member-note.svelte';
+  import KbSiteHeroBackground from './kb-site-hero-background.svelte';
   import LockIcon from '@lucide/svelte/icons/lock';
 
   type Props = {
@@ -101,6 +104,20 @@
 
   const HERO_GRADIENT =
     'radial-gradient(60% 80% at 15% 0%, color-mix(in oklab, var(--landing-accent) 22%, transparent), transparent 70%), radial-gradient(50% 70% at 90% 100%, color-mix(in oklab, var(--landing-accent) 14%, transparent), transparent 70%), var(--landing-card-soft)';
+
+  const HERO_BACKGROUNDS: Record<TKbSiteHeroStyle, string> = {
+    silk: 'color-mix(in oklab, var(--landing-accent) 60%, #000)',
+    aurora: 'var(--landing-card)',
+    dots: 'linear-gradient(color-mix(in oklab, var(--landing-accent) 7%, var(--landing-card)), var(--landing-card))',
+    image: 'var(--landing-card-soft)'
+  };
+  const SUPPORT_TONE = '#10b981';
+  const PREVIEW_ARTICLE_COUNT = 3;
+  const pathClass =
+    'group grid grid-cols-[2rem_1fr] items-center gap-x-3 gap-y-0.5 px-4 py-3.5 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--landing-fg)_2.5%,transparent)]';
+
+  const heroOnDark = $derived(homeSettings.hero === 'silk' || !!heroImageUrl);
+  const heroBackground = $derived(HERO_BACKGROUNDS[homeSettings.hero]);
 
   let heroSearch = $state<{ searchFor: (term: string) => void }>();
   let paletteOpen = $state(false);
@@ -260,57 +277,132 @@
 {/snippet}
 
 {#snippet collectionCards()}
-  <div class="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
+  <div class="mb-3.5 flex items-baseline justify-between gap-3">
+    <h2 class="text-xs font-medium tracking-[0.06em] text-[var(--landing-fg-muted)] uppercase">
+      {$t('kb.site.browse_by_topic')}
+    </h2>
+    <span class="text-[13px] text-[var(--landing-fg-faint)]"
+      >{$t('kb.site.article_count', { count: pages.length })}</span
+    >
+  </div>
+  <div class="grid gap-2.5 @2xl:grid-cols-2 @2xl:gap-3 @5xl:grid-cols-3">
     {#each index.roots as root (root.id)}
-      <a
-        href={hrefFor(root)}
-        data-kb-link={root.slug}
-        class="group relative flex gap-4 overflow-hidden rounded-[max(var(--landing-radius-card),0.75rem)] border border-[var(--landing-border)] bg-[var(--landing-card)] p-5 shadow-[var(--landing-shadow-card)] transition-all hover:-translate-y-0.5 hover:shadow-md"
+      {@const articleCount = countKbSiteDescendants(root)}
+      <div
+        class="flex flex-col overflow-hidden rounded-2xl bg-[var(--landing-card)] shadow-[0_0_0_1px_var(--landing-border)] transition-shadow hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--kb-topic)_40%,var(--landing-border)),0_10px_28px_-16px_color-mix(in_oklab,var(--kb-topic)_50%,rgba(0,0,0,.25))]"
         style:--kb-topic={topicColor(root)}
       >
-        <span class="absolute inset-x-0 top-0 h-1 bg-[var(--kb-topic)] opacity-80"></span>
-        <span
-          class="flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl transition-transform group-hover:scale-105"
-          style:background={topicTint(root, 16)}
+        <a
+          href={hrefFor(root)}
+          data-kb-link={root.slug}
+          class="group block px-3.5 pt-3.5 pb-2.5 @2xl:px-4.5 @2xl:pt-4.5 @2xl:pb-3.5"
         >
-          {@render pageIcon(root, 'text-2xl')}
-        </span>
-        <span class="min-w-0">
-          <span class="flex flex-wrap items-center gap-2 font-semibold group-hover:text-[var(--kb-topic)]">
-            {root.title}
+          <span class="flex flex-wrap items-center gap-2">
+            {@render pageIcon(root, 'text-lg')}
+            <span class="text-[15px] font-medium tracking-[-0.01em] group-hover:text-[var(--kb-topic)]"
+              >{root.title}</span
+            >
             {@render membersBadge(root)}
           </span>
           {#if root.excerpt}
-            <span class="mt-1 line-clamp-2 block text-sm text-[var(--landing-fg-muted)]"
+            <span
+              class="mt-1.5 line-clamp-1 block text-[13px] leading-normal text-[var(--landing-fg-muted)] @2xl:line-clamp-2 @2xl:min-h-[39px]"
               >{getKbSiteSummary(root.excerpt)}</span
             >
           {/if}
-          <span class="mt-3 block text-xs text-[var(--landing-fg-muted)]">
-            {$t('kb.site.article_count', { count: countKbSiteDescendants(root) + 1 })}
-          </span>
-        </span>
-      </a>
+        </a>
+        {#if root.children.length > 0}
+          <div
+            class="mx-2 mt-auto mb-2 rounded-xl px-2.5 pt-2.5"
+            style:background="color-mix(in oklab, var(--kb-topic) 5%, color-mix(in oklab, var(--landing-fg) 3%,
+            var(--landing-card)))"
+          >
+            <div
+              class="overflow-hidden rounded-t-[10px] bg-[var(--landing-card)] shadow-[0_0_0_1px_var(--landing-border),0_1px_3px_rgba(0,0,0,.06)]"
+            >
+              <div
+                class="flex items-center justify-between border-b border-[var(--landing-border-soft)] bg-[color-mix(in_oklab,var(--landing-fg)_2%,var(--landing-card))] px-2.5 py-1.5 text-[11.5px] text-[var(--landing-fg-muted)]"
+              >
+                <span class="font-medium text-[var(--landing-fg)]">{$t('kb.site.articles')}</span>
+                <span>{$t('kb.site.article_count', { count: articleCount })}</span>
+              </div>
+              <ul class="p-1">
+                {#each root.children.slice(0, PREVIEW_ARTICLE_COUNT) as child (child.id)}
+                  <li>
+                    <a
+                      href={hrefFor(child)}
+                      data-kb-link={child.slug}
+                      class="group flex h-7.5 items-center gap-2 rounded-md px-2 text-[13px] transition-colors hover:bg-[color-mix(in_oklab,var(--kb-topic)_8%,transparent)]"
+                    >
+                      <FileTextIcon
+                        class="custom size-3.5 shrink-0 text-[var(--landing-fg-faint)] group-hover:text-[var(--kb-topic)]"
+                      />
+                      <span class="min-w-0 flex-1 truncate">{child.title}</span>
+                      <ChevronRightIcon
+                        class="custom size-3.5 shrink-0 text-[var(--kb-topic)] opacity-0 transition-opacity group-hover:opacity-100"
+                      />
+                    </a>
+                  </li>
+                {/each}
+                <li>
+                  <a
+                    href={hrefFor(root)}
+                    data-kb-link={root.slug}
+                    class="flex h-7.5 items-center gap-2 rounded-md px-2 text-[13px] font-medium text-[var(--kb-topic)] transition-colors hover:bg-[color-mix(in_oklab,var(--kb-topic)_8%,transparent)]"
+                  >
+                    <ArrowRightIcon class="custom size-3.5 shrink-0" />
+                    <span class="truncate">{$t('kb.site.view_all_articles', { count: articleCount })}</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        {/if}
+      </div>
     {/each}
   </div>
 {/snippet}
 
 {#snippet hero()}
   <section
-    class="relative z-10 border-b border-[var(--landing-border)] px-6 py-16 text-center @3xl:py-24"
-    class:text-white={heroImageUrl}
-    style:background={homeSettings.hero === 'gradient' ? HERO_GRADIENT : 'var(--landing-card-soft)'}
+    class={cn(
+      'relative isolate z-10 overflow-hidden px-4 pt-11 pb-9 text-center @3xl:px-6 @3xl:pt-18 @3xl:pb-14',
+      heroOnDark && 'text-white',
+      homeSettings.hero === 'silk' && 'mx-2 mt-2 rounded-[18px] @3xl:mx-3 @3xl:mt-3 @3xl:rounded-3xl'
+    )}
+    style:background={heroBackground}
+    style:--kb-accent-text="color-mix(in oklab, var(--landing-accent) 75%, var(--landing-fg))"
+    data-kb-hero={homeSettings.hero}
   >
     {#if heroImageUrl}
       <img src={heroImageUrl} alt="" class="absolute inset-0 -z-10 size-full object-cover" />
       <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 to-black/35"></div>
+    {:else if homeSettings.hero !== 'image'}
+      <KbSiteHeroBackground hero={homeSettings.hero} accentKey={`${siteTheme}:${settings.accent}`} />
     {/if}
-    <h1 class="text-3xl font-semibold tracking-tight @3xl:text-5xl">
+    <span
+      class={cn(
+        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
+        heroOnDark
+          ? 'border-white/30 bg-white/15 text-white'
+          : 'border-[color-mix(in_oklab,var(--landing-accent)_14%,transparent)] bg-[color-mix(in_oklab,var(--landing-card)_65%,transparent)] text-[var(--kb-accent-text)]'
+      )}
+    >
+      {siteLabel}
+    </span>
+    <h1
+      class="mx-auto mt-3.5 max-w-3xl text-[34px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance @3xl:text-[52px]"
+    >
       {greetingName ? $t('kb.site.hero_greeting', { name: greetingName }) : $t('kb.site.hero_title')}
     </h1>
-    <p class="mt-3 text-base {heroImageUrl ? 'text-white/85' : 'text-[var(--landing-fg-muted)]'}">
+    <p
+      class="mt-3 text-[15px] text-balance @3xl:text-[17px] {heroOnDark
+        ? 'text-white/85'
+        : 'text-[color-mix(in_oklab,var(--landing-fg)_72%,transparent)]'}"
+    >
       {$t('kb.site.hero_subtitle', { count: pages.length })}
     </p>
-    <div class="mt-8 flex justify-center text-left text-[var(--landing-fg)]">
+    <div class="mx-auto mt-7 flex max-w-[560px] justify-center text-left text-[var(--landing-fg)]">
       <KbSiteSearch
         bind:this={heroSearch}
         {siteName}
@@ -323,13 +415,15 @@
       />
     </div>
     {#if homeSettings.popularSearches.length > 0}
-      <div class="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm">
-        <span class={heroImageUrl ? 'text-white/80' : 'text-[var(--landing-fg-muted)]'}>{$t('kb.site.popular')}</span>
+      <div class="mx-auto mt-3.5 flex max-w-[560px] flex-wrap items-center justify-center gap-1.5 text-[13px]">
+        <span class={heroOnDark ? 'text-white/85' : 'text-[color-mix(in_oklab,var(--landing-fg)_72%,transparent)]'}
+          >{$t('kb.site.popular')}</span
+        >
         {#each homeSettings.popularSearches as term (term)}
           <button
             type="button"
-            class="rounded-full border px-3 py-1 transition-colors {heroImageUrl
-              ? 'border-white/40 bg-white/15 text-white hover:bg-white/25'
+            class="rounded-full border px-2.5 py-0.5 transition-colors {heroOnDark
+              ? 'border-white/30 bg-white/12 text-white hover:bg-white/22'
               : 'border-[var(--landing-border)] bg-[var(--landing-card)] hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)]'}"
             onclick={() => heroSearch?.searchFor(term)}
           >
@@ -338,12 +432,66 @@
         {/each}
       </div>
     {/if}
+    {@render helpPaths()}
   </section>
 {/snippet}
 
+{#snippet helpPaths()}
+  {#if askAi || homeSettings.supportUrl}
+    <div
+      class={cn(
+        'mx-auto mt-5 grid max-w-[560px] overflow-hidden rounded-xl border bg-[var(--landing-card)] text-left text-[var(--landing-fg)]',
+        heroOnDark ? 'border-transparent' : 'border-[color-mix(in_oklab,var(--landing-fg)_12%,transparent)]',
+        askAi && homeSettings.supportUrl && '@xl:grid-cols-2'
+      )}
+    >
+      {#if askAi}
+        <button
+          type="button"
+          class={pathClass}
+          style:--kb-tone="var(--kb-accent-text)"
+          onclick={() => (paletteOpen = true)}
+        >
+          {@render pathBody(SparklesIcon, $t('kb.site.paths.ask_title'), $t('kb.site.paths.ask_description'))}
+        </button>
+      {/if}
+      {#if homeSettings.supportUrl}
+        <a
+          href={homeSettings.supportUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class={cn(pathClass, askAi && 'border-t border-[var(--landing-border)] @xl:border-t-0 @xl:border-l')}
+          style:--kb-tone={SUPPORT_TONE}
+        >
+          {@render pathBody(
+            MessageCircleIcon,
+            $t('kb.site.support_action'),
+            $t('kb.site.paths.support_description', { name: orgName })
+          )}
+        </a>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet pathBody(Icon: typeof SparklesIcon, title: string, description: string)}
+  <span
+    class="row-span-2 flex size-8 items-center justify-center rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)] text-[var(--kb-tone)]"
+  >
+    <Icon class="custom size-4" />
+  </span>
+  <span class="flex items-center gap-1 text-sm font-medium">
+    {title}
+    <ArrowRightIcon
+      class="custom size-3.5 text-[var(--landing-fg-faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--kb-tone)]"
+    />
+  </span>
+  <span class="truncate text-[12.5px] text-[var(--landing-fg-muted)]">{description}</span>
+{/snippet}
+
 {#snippet supportCard()}
-  {#if homeSettings.supportUrl}
-    <section class="mx-auto mt-6 px-6 @3xl:px-8 {current ? 'max-w-4xl' : 'max-w-6xl'}">
+  {#if homeSettings.supportUrl && current}
+    <section class="mx-auto mt-6 max-w-4xl px-6 @3xl:px-8">
       <div
         class="flex flex-col items-start gap-4 rounded-2xl border border-[var(--landing-border)] p-6 @2xl:flex-row @2xl:items-center"
         style:background={HERO_GRADIENT}

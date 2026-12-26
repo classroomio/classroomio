@@ -372,6 +372,11 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(renamed.features.askAi).toBe(true);
     });
 
+    it('sets the hero style', async () => {
+      const updated = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { home: { hero: 'aurora' } });
+      expect(updated.home.hero).toBe('aurora');
+    });
+
     it('keeps both of two help center updates sent at the same time', async () => {
       await Promise.all([
         updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { layout: 'section' }),

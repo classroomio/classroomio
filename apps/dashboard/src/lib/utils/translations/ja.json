@@ -10105,6 +10105,13 @@
         "contact_support": "サポートに問い合わせる",
         "contact_support_hint": "担当者が返信します。",
         "error": "今は回答を取得できませんでした。少ししてからもう一度お試しください。"
+      },
+      "browse_by_topic": "トピックから探す",
+      "view_all_articles": "{count, plural, other {# 件の記事をすべて表示}}",
+      "paths": {
+        "ask_title": "AI に質問",
+        "ask_description": "記事からすぐに回答します",
+        "support_description": "{name} のチームに相談する"
       }
     },
     "appearance": {
@@ -10168,10 +10175,11 @@
       },
       "home": {
         "heading": "ホームページ",
-        "hero": "ヒーローの背景",
-        "hero_gradient": "アクセントのグラデーション",
-        "hero_image": "カバー画像",
-        "hero_plain": "なし",
+        "hero": "ヒーローのスタイル",
+        "hero_silk": "シルク",
+        "hero_aurora": "オーロラ",
+        "hero_dots": "リビングドット",
+        "hero_image": "写真",
         "hero_image_pick": "カバーを選択",
         "colorful_topics": "トピックごとに色分け",
         "colorful_topics_description": "トピックカードごとに色を付けて、ひと目で見分けられるようにします。",
@@ -10179,7 +10187,7 @@
         "popular_searches": "よく検索される語句",
         "popular_searches_description": "カンマ区切りで最大 6 語。検索ボックスの下にショートカットとして表示されます。",
         "support_url": "サポートリンク",
-        "support_url_description": "「まだ解決しませんか？」カードに使う https:// または mailto: のリンク。空欄にするとカードを非表示にします。",
+        "support_url_description": "「サポートに問い合わせる」の https:// または mailto: リンク。空欄にすると非表示になります。",
         "support_url_invalid": "https:// または mailto: で始まるリンクを使ってください",
         "popular_searches_placeholder": "返金, 修了証, パスワードのリセット",
         "support_url_placeholder": "mailto:support@example.com"

@@ -21,11 +21,11 @@
   import {
     DEFAULT_KB_SITE_SETTINGS,
     KB_SITE_BREADCRUMB_STYLES,
-    KB_SITE_HERO_STYLES,
     KB_SITE_MAX_POPULAR_SEARCHES,
     ZKbSiteHome,
     KB_SITE_LAYOUTS,
     KB_SITE_THEMES,
+    type TKbSiteHeroStyle,
     type TKbSiteSettings,
     type TKbSiteTheme
   } from '@cio/utils/validation/kb';
@@ -40,8 +40,14 @@
   import { kbSiteApi } from '../api/kb-site.svelte';
   import KbSiteArticleBody from '../components/site/kb-site-article-body.svelte';
   import KbSiteView from '../components/site/kb-site-view.svelte';
+  import KbSiteHeroStylePicker from '../components/kb-site-hero-style-picker.svelte';
   import { KB_PAGE_COVERS, kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
-  import { getKbSiteBasePath, prepareKbSiteArticle, resolveKbSiteTheme } from '../utils/kb-site-utils';
+  import {
+    buildKbSiteThemeStyle,
+    getKbSiteBasePath,
+    prepareKbSiteArticle,
+    resolveKbSiteTheme
+  } from '../utils/kb-site-utils';
 
   type PreviewDevice = 'desktop' | 'tablet' | 'phone';
 
@@ -65,6 +71,7 @@
   const previewLearnerAccount = $derived(getPreviewOrgLandingLearnerAccount($profile, $currentOrg));
   const effectiveTheme = $derived(resolveKbSiteTheme(draft, landingTheme));
   const matchesAcademy = $derived(draft.theme === null);
+  const previewThemeStyle = $derived(buildKbSiteThemeStyle(draft, landingTheme));
   const isDirty = $derived(JSON.stringify(draft) !== JSON.stringify(kbSiteApi.settings));
   const previewPage = $derived(previewSlug ? kbSiteApi.previewPages.get(previewSlug) : undefined);
   const previewCoverUrl = $derived(
@@ -116,8 +123,8 @@
 
   const supportUrlInvalid = $derived(parseSupportUrl(supportUrl.draft) === undefined);
 
-  function handleHeroChange(hero: string) {
-    draft.home.hero = hero as TKbSiteSettings['home']['hero'];
+  function handleHeroChange(hero: TKbSiteHeroStyle) {
+    draft.home.hero = hero;
     if (draft.home.hero === 'image' && !draft.home.heroImage) {
       draft.home.heroImage = KB_PAGE_COVERS[0].id;
     }
@@ -275,14 +282,12 @@
             <Field.Group>
               <Field.Field>
                 <Field.Label>{$t('kb.appearance.home.hero')}</Field.Label>
-                <RadioGroup.Root value={draft.home.hero} onValueChange={handleHeroChange} class="gap-2">
-                  {#each KB_SITE_HERO_STYLES as hero (hero)}
-                    <Field.Field orientation="horizontal">
-                      <RadioGroup.Item value={hero} id={`kb-hero-${hero}`} />
-                      <Field.Label for={`kb-hero-${hero}`}>{$t(`kb.appearance.home.hero_${hero}`)}</Field.Label>
-                    </Field.Field>
-                  {/each}
-                </RadioGroup.Root>
+                <KbSiteHeroStylePicker
+                  value={draft.home.hero}
+                  themeStyle={previewThemeStyle}
+                  imageId={draft.home.heroImage ?? KB_PAGE_COVERS[0].id}
+                  onChange={handleHeroChange}
+                />
               </Field.Field>
 
               {#if draft.home.hero === 'image'}

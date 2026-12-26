@@ -10328,6 +10328,13 @@
         "contact_support": "Skontaktuj się z pomocą",
         "contact_support_hint": "Odpowie Ci człowiek.",
         "error": "Nie udało się teraz uzyskać odpowiedzi. Spróbuj ponownie za chwilę."
+      },
+      "browse_by_topic": "Przeglądaj według tematu",
+      "view_all_articles": "{count, plural, one {Zobacz # artykuł} few {Zobacz wszystkie # artykuły} many {Zobacz wszystkie # artykułów} other {Zobacz wszystkie # artykułu}}",
+      "paths": {
+        "ask_title": "Zapytaj AI",
+        "ask_description": "Natychmiastowe odpowiedzi z naszych artykułów",
+        "support_description": "Porozmawiaj z zespołem {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Strona główna",
-        "hero": "Tło nagłówka",
-        "hero_gradient": "Gradient akcentu",
-        "hero_image": "Obraz okładki",
-        "hero_plain": "Jednolite",
+        "hero": "Styl nagłówka",
+        "hero_silk": "Jedwab",
+        "hero_aurora": "Zorza",
+        "hero_dots": "Żywe kropki",
+        "hero_image": "Zdjęcie",
         "hero_image_pick": "Wybierz okładkę",
         "colorful_topics": "Koloruj każdy temat",
         "colorful_topics_description": "Nadaj każdej karcie tematu własny kolor, aby czytelnicy od razu ją rozpoznali.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Popularne wyszukiwania",
         "popular_searches_description": "Do 6 haseł oddzielonych przecinkami. Pojawiają się jako skróty pod polem wyszukiwania.",
         "support_url": "Link do pomocy",
-        "support_url_description": "Link https:// lub mailto: dla karty „Nadal potrzebujesz pomocy?”. Zostaw puste, aby ukryć kartę.",
+        "support_url_description": "Link https:// lub mailto: do „Skontaktuj się z pomocą”. Zostaw puste, aby go ukryć.",
         "support_url_invalid": "Użyj linku zaczynającego się od https:// lub mailto:",
         "popular_searches_placeholder": "Zwroty, Certyfikaty, Resetowanie hasła",
         "support_url_placeholder": "mailto:support@example.com"

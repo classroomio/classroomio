@@ -10328,6 +10328,13 @@
         "contact_support": "Contacter le support",
         "contact_support_hint": "Une personne vous répondra.",
         "error": "Impossible d’obtenir une réponse pour le moment. Réessayez dans un instant."
+      },
+      "browse_by_topic": "Parcourir par thème",
+      "view_all_articles": "{count, plural, one {Voir # article} other {Voir les # articles}}",
+      "paths": {
+        "ask_title": "Demander à l'IA",
+        "ask_description": "Des réponses instantanées tirées de nos articles",
+        "support_description": "Parlez à l'équipe {name}"
       }
     },
     "appearance": {
@@ -10391,10 +10398,11 @@
       },
       "home": {
         "heading": "Page d'accueil",
-        "hero": "Arrière-plan de l'en-tête",
-        "hero_gradient": "Dégradé d'accent",
-        "hero_image": "Image de couverture",
-        "hero_plain": "Uni",
+        "hero": "Style de l'en-tête",
+        "hero_silk": "Soie",
+        "hero_aurora": "Aurore",
+        "hero_dots": "Points vivants",
+        "hero_image": "Photo",
         "hero_image_pick": "Choisir une couverture",
         "colorful_topics": "Colorer chaque sujet",
         "colorful_topics_description": "Donnez à chaque carte de sujet sa propre couleur pour que les lecteurs la repèrent d'un coup d'œil.",
@@ -10402,7 +10410,7 @@
         "popular_searches": "Recherches populaires",
         "popular_searches_description": "Jusqu'à 6 termes, séparés par des virgules. Ils apparaissent comme raccourcis sous la barre de recherche.",
         "support_url": "Lien de support",
-        "support_url_description": "Un lien https:// ou mailto: pour la carte « Besoin d'aide supplémentaire ? ». Laissez vide pour masquer la carte.",
+        "support_url_description": "Un lien https:// ou mailto: pour « Contacter le support ». Laissez vide pour le masquer.",
         "support_url_invalid": "Utilisez un lien qui commence par https:// ou mailto:",
         "popular_searches_placeholder": "Remboursements, Certificats, Réinitialiser le mot de passe",
         "support_url_placeholder": "mailto:support@example.com"

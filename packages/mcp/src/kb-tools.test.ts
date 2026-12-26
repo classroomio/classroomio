@@ -150,6 +150,7 @@ describe('Knowledge Base MCP tools', () => {
       '/site-settings',
       { home: { greeting: false } }
     ],
+    ['update_kb_site_settings', { home: { hero: 'dots' } }, 'PATCH', '/site-settings', { home: { hero: 'dots' } }],
     [
       'update_kb_site_settings',
       { address: { path: 'support' }, features: { askAi: true } },
