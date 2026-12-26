@@ -37,6 +37,7 @@
   import KbSiteTree from './kb-site-tree.svelte';
   import KbSiteMemberNote from './kb-site-member-note.svelte';
   import KbSiteHeroBackground from './kb-site-hero-background.svelte';
+  import { getKbSilkFallback } from '../../utils/kb-site-silk-presets';
   import LockIcon from '@lucide/svelte/icons/lock';
 
   type Props = {
@@ -105,8 +106,7 @@
   const HERO_GRADIENT =
     'radial-gradient(60% 80% at 15% 0%, color-mix(in oklab, var(--landing-accent) 22%, transparent), transparent 70%), radial-gradient(50% 70% at 90% 100%, color-mix(in oklab, var(--landing-accent) 14%, transparent), transparent 70%), var(--landing-card-soft)';
 
-  const HERO_BACKGROUNDS: Record<TKbSiteHeroStyle, string> = {
-    silk: 'color-mix(in oklab, var(--landing-accent) 60%, #000)',
+  const HERO_BACKGROUNDS: Record<Exclude<TKbSiteHeroStyle, 'silk'>, string> = {
     aurora: 'var(--landing-card)',
     dots: 'linear-gradient(color-mix(in oklab, var(--landing-accent) 7%, var(--landing-card)), var(--landing-card))',
     image: 'var(--landing-card-soft)'
@@ -117,7 +117,9 @@
     'group grid grid-cols-[2rem_1fr] items-center gap-x-3 gap-y-0.5 px-4 py-3.5 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--landing-fg)_2.5%,transparent)]';
 
   const heroOnDark = $derived(homeSettings.hero === 'silk' || !!heroImageUrl);
-  const heroBackground = $derived(HERO_BACKGROUNDS[homeSettings.hero]);
+  const heroBackground = $derived(
+    homeSettings.hero === 'silk' ? getKbSilkFallback(homeSettings.silkPreset) : HERO_BACKGROUNDS[homeSettings.hero]
+  );
 
   let heroSearch = $state<{ searchFor: (term: string) => void }>();
   let paletteOpen = $state(false);
@@ -379,7 +381,11 @@
         <img src={heroImageUrl} alt="" class="absolute inset-0 -z-10 size-full object-cover" />
         <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 to-black/35"></div>
       {:else if homeSettings.hero !== 'image'}
-        <KbSiteHeroBackground hero={homeSettings.hero} accentKey={`${siteTheme}:${settings.accent}`} />
+        <KbSiteHeroBackground
+          hero={homeSettings.hero}
+          silkPreset={homeSettings.silkPreset}
+          accentKey={`${siteTheme}:${settings.accent}`}
+        />
       {/if}
     </div>
     <span

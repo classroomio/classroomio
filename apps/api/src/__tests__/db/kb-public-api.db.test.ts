@@ -377,6 +377,14 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(updated.home.hero).toBe('aurora');
     });
 
+    it('sets the silk preset and keeps the hero style', async () => {
+      const updated = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, {
+        home: { silkPreset: 'midnight' }
+      });
+      expect(updated.home.silkPreset).toBe('midnight');
+      expect(updated.home.hero).toBe('aurora');
+    });
+
     it('keeps both of two help center updates sent at the same time', async () => {
       await Promise.all([
         updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { layout: 'section' }),
