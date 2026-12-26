@@ -21,6 +21,7 @@
     if (document.visibilityState !== 'visible') return;
 
     void kbApi.ensureSidebar();
+    void kbApi.listSpaces();
 
     if ($isOrgTeamMember) {
       void kbApi.ensureReview();
