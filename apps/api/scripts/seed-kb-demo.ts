@@ -32,15 +32,15 @@ import { createKbPageCommentReplyService, createKbPageCommentThreadService } fro
 import { citeKbPageInLessonService, createLessonFromKbPageService } from '@api/services/kb/citations';
 import { createKbSpaceService } from '@api/services/kb/spaces';
 import { updateKbSiteSettingsService } from '@api/services/kb/site';
-import type { TCreateKbSpace } from '@cio/utils/validation/kb';
+import { isKbSitePathAvailable, type TCreateKbSpace } from '@cio/utils/validation/kb';
 
-const TARGET_ORG_ID = process.env.KB_DEMO_ORG_ID;
+const TARGET_ORG_ID = process.env.KB_DEMO_ORG_ID || undefined;
 const LOCAL_DEMO = !TARGET_ORG_ID;
 const ORG_ID = TARGET_ORG_ID ?? '1a1dcddd-1abc-4f72-b644-0bd18191a289';
 const ORG_SITE = LOCAL_DEMO ? 'udemy-test' : requiredEnv('KB_DEMO_ORG_SITE');
 const ADMIN_ID = LOCAL_DEMO ? '7ac00503-8519-43c8-a5ea-b79aeca900b1' : requiredEnv('KB_DEMO_ADMIN_ID');
-const HELP_SITE_PATH = process.env.KB_DEMO_HELP_PATH ?? 'help';
-const HELP_SITE_NAME = process.env.KB_DEMO_HELP_NAME ?? 'Udemy Test Help Center';
+const HELP_SITE_PATH = process.env.KB_DEMO_HELP_PATH || 'help';
+const HELP_SITE_NAME = process.env.KB_DEMO_HELP_NAME || 'Udemy Test Help Center';
 const ADMIN_ROLE = 1;
 const TUTOR_ROLE = 2;
 const MAYA_ID = '8f000000-9000-4000-8000-000000000001';
@@ -539,8 +539,12 @@ async function prepareLocalDemo() {
   await db.update(schema.kbSpace).set({ name: 'Team handbook', icon: '📘' }).where(eq(schema.kbSpace.id, SPACE.team));
 }
 
-/** Fails unless the target org has the given site name and the admin is one of its admins. */
+/** Fails unless the help path is valid, the target org has the given site name and the admin is one of its admins. */
 async function assertTarget() {
+  if (!isKbSitePathAvailable(HELP_SITE_PATH)) {
+    throw new Error('KB_DEMO_HELP_PATH is not a valid help site path: ' + HELP_SITE_PATH);
+  }
+
   const [organization] = await db
     .select({ siteName: schema.organization.siteName })
     .from(schema.organization)
@@ -560,14 +564,25 @@ async function assertTarget() {
   }
 }
 
-/** Creates the demo spaces in the target org, reusing any space that already has the same name. */
+/** Creates the demo spaces in the target org, reusing any space with the same name and visibility. */
 async function createTargetSpaces() {
   const existingSpaces = await db
-    .select({ id: schema.kbSpace.id, name: schema.kbSpace.name })
+    .select({ id: schema.kbSpace.id, name: schema.kbSpace.name, visibility: schema.kbSpace.visibility })
     .from(schema.kbSpace)
     .where(eq(schema.kbSpace.organizationId, ORG_ID));
 
-  for (const key of Object.keys(SPACE) as (keyof typeof SPACE)[]) {
+  const spaceKeys = Object.keys(SPACE) as (keyof typeof SPACE)[];
+  for (const key of spaceKeys) {
+    const defaults = SPACE_DEFAULTS[key];
+    const match = existingSpaces.find((space) => space.name === defaults.name);
+    if (match && match.visibility !== defaults.visibility) {
+      throw new Error(
+        'Space "' + defaults.name + '" exists with visibility ' + match.visibility + ', expected ' + defaults.visibility
+      );
+    }
+  }
+
+  for (const key of spaceKeys) {
     const defaults = SPACE_DEFAULTS[key];
     const match = existingSpaces.find((space) => space.name === defaults.name);
     if (match) {
