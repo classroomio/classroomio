@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Tu plan tiene almacenamiento ilimitado.",
       "limit_see_plans": "Ver planes",
       "limit_full_hint": "Tu almacenamiento de video está lleno. Las nuevas subidas se bloquean hasta que elimines archivos o añadas almacenamiento.",
-      "full_banner": "Tu almacenamiento de video está lleno, por lo que se bloquean las nuevas subidas. Elimina archivos o añade almacenamiento para seguir subiendo.",
-      "full_banner_action": "Resolver almacenamiento",
       "add_storage": "Añadir {amount} por ${price}/mes"
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Quitar",
     "play": "Reproducir video",
     "untitled": "Video sin título"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Has alcanzado el límite de estudiantes, por lo que no pueden unirse nuevos estudiantes. Elimina a un estudiante o mejora tu plan para añadir más.",
+      "action": "Resolver estudiantes"
+    },
+    "storageBytes": {
+      "message": "Tu almacenamiento de video está lleno, por lo que se bloquean las nuevas subidas. Elimina archivos o añade almacenamiento para seguir subiendo.",
+      "action": "Resolver almacenamiento"
+    }
   },
   "limit_reached": {
     "dismiss": "Ahora no",

@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Votre forfait offre un stockage illimité.",
       "limit_see_plans": "Voir les forfaits",
       "limit_full_hint": "Votre stockage vidéo est plein. Les nouveaux téléversements sont bloqués jusqu'à ce que vous supprimiez des fichiers ou ajoutiez du stockage.",
-      "full_banner": "Votre stockage vidéo est plein, les nouveaux téléversements sont donc bloqués. Supprimez des fichiers ou ajoutez du stockage pour continuer.",
-      "full_banner_action": "Régler le stockage",
       "add_storage": "Ajouter {amount} pour ${price}/mois"
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Retirer",
     "play": "Lire la vidéo",
     "untitled": "Vidéo sans titre"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Votre limite d'apprenants est atteinte, aucun nouvel apprenant ne peut donc s'inscrire. Retirez un apprenant ou passez à un forfait supérieur pour en ajouter.",
+      "action": "Régler les apprenants"
+    },
+    "storageBytes": {
+      "message": "Votre stockage vidéo est plein, les nouveaux téléversements sont donc bloqués. Supprimez des fichiers ou ajoutez du stockage pour continuer.",
+      "action": "Régler le stockage"
+    }
   },
   "limit_reached": {
     "dismiss": "Pas maintenant",

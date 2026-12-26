@@ -1712,8 +1712,6 @@
       "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
       "limit_see_plans": "Planları gör",
       "limit_full_hint": "Video depolama alanınız dolu. Medya silene veya depolama ekleyene kadar yeni yüklemeler engellenir.",
-      "full_banner": "Video depolama alanınız dolu olduğu için yeni yüklemeler engellendi. Yüklemeye devam etmek için medya silin veya depolama ekleyin.",
-      "full_banner_action": "Depolamayı düzelt",
       "add_storage": "${price}/ay karşılığında {amount} ekle"
     },
     "filters": {
@@ -9825,6 +9823,16 @@
     "remove": "Kaldır",
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Öğrenen sınırına ulaşıldı, bu yüzden yeni öğrenenler katılamıyor. Bir öğrenen kaldırın veya daha fazlasını eklemek için planınızı yükseltin.",
+      "action": "Öğrenenleri düzelt"
+    },
+    "storageBytes": {
+      "message": "Video depolama alanınız dolu olduğu için yeni yüklemeler engellendi. Yüklemeye devam etmek için medya silin veya depolama ekleyin.",
+      "action": "Depolamayı düzelt"
+    }
   },
   "limit_reached": {
     "dismiss": "Şimdi değil",

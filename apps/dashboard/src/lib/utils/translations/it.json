@@ -1712,8 +1712,6 @@
       "limit_unlimited_hint": "Il tuo piano ha spazio illimitato.",
       "limit_see_plans": "Vedi i piani",
       "limit_full_hint": "Il tuo spazio video è pieno. I nuovi caricamenti sono bloccati finché non elimini dei file o aggiungi spazio.",
-      "full_banner": "Il tuo spazio video è pieno, quindi i nuovi caricamenti sono bloccati. Elimina dei file o aggiungi spazio per continuare a caricare.",
-      "full_banner_action": "Risolvi lo spazio",
       "add_storage": "Aggiungi {amount} a ${price}/mese"
     },
     "filters": {
@@ -9825,6 +9823,16 @@
     "remove": "Rimuovi",
     "play": "Riproduci video",
     "untitled": "Video senza titolo"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Hai raggiunto il limite di studenti, quindi nessun nuovo studente può iscriversi. Rimuovi uno studente o passa a un piano superiore per aggiungerne altri.",
+      "action": "Risolvi gli studenti"
+    },
+    "storageBytes": {
+      "message": "Il tuo spazio video è pieno, quindi i nuovi caricamenti sono bloccati. Elimina dei file o aggiungi spazio per continuare a caricare.",
+      "action": "Risolvi lo spazio"
+    }
   },
   "limit_reached": {
     "dismiss": "Non ora",

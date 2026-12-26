@@ -1791,8 +1791,6 @@
       "limit_unlimited_hint": "Your plan has unlimited storage.",
       "limit_see_plans": "See plans",
       "limit_full_hint": "Your video storage is full. New uploads are blocked until you delete media or add storage.",
-      "full_banner": "Your video storage is full, so new uploads are blocked. Delete media or add storage to keep uploading.",
-      "full_banner_action": "Fix storage",
       "add_storage": "Add {amount} for ${price}/month"
     },
     "filters": {
@@ -9825,6 +9823,16 @@
     "remove": "Remove",
     "play": "Play video",
     "untitled": "Untitled video"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Your learner limit is reached, so no new learners can join. Remove a learner or upgrade your plan to add more.",
+      "action": "Fix learners"
+    },
+    "storageBytes": {
+      "message": "Your video storage is full, so new uploads are blocked. Delete media or add storage to keep uploading.",
+      "action": "Fix storage"
+    }
   },
   "limit_reached": {
     "dismiss": "Not now",

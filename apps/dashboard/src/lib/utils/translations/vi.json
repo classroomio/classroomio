@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
       "limit_see_plans": "Xem các gói",
       "limit_full_hint": "Dung lượng video của bạn đã đầy. Các lần tải lên mới bị chặn cho đến khi bạn xóa tệp hoặc thêm dung lượng.",
-      "full_banner": "Dung lượng video của bạn đã đầy nên các lần tải lên mới bị chặn. Hãy xóa tệp hoặc thêm dung lượng để tiếp tục tải lên.",
-      "full_banner_action": "Xử lý dung lượng",
       "add_storage": "Thêm {amount} với ${price}/tháng"
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Xóa",
     "play": "Phát video",
     "untitled": "Video chưa có tiêu đề"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Đã đạt giới hạn học viên nên không thể thêm học viên mới. Hãy xóa một học viên hoặc nâng cấp gói để thêm nhiều hơn.",
+      "action": "Xử lý học viên"
+    },
+    "storageBytes": {
+      "message": "Dung lượng video của bạn đã đầy nên các lần tải lên mới bị chặn. Hãy xóa tệp hoặc thêm dung lượng để tiếp tục tải lên.",
+      "action": "Xử lý dung lượng"
+    }
   },
   "limit_reached": {
     "dismiss": "Để sau",

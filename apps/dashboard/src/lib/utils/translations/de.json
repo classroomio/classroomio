@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Dein Plan hat unbegrenzten Speicher.",
       "limit_see_plans": "Pläne ansehen",
       "limit_full_hint": "Dein Videospeicher ist voll. Neue Uploads sind gesperrt, bis du Medien löschst oder Speicher hinzufügst.",
-      "full_banner": "Dein Videospeicher ist voll, daher sind neue Uploads gesperrt. Lösche Medien oder füge Speicher hinzu, um weiter hochzuladen.",
-      "full_banner_action": "Speicher beheben",
       "add_storage": "{amount} für ${price}/Monat hinzufügen"
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Entfernen",
     "play": "Video abspielen",
     "untitled": "Video ohne Titel"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Das Lernendenlimit ist erreicht, daher können keine neuen Lernenden beitreten. Entferne einen Lernenden oder wechsle in einen größeren Tarif.",
+      "action": "Lernendenlimit beheben"
+    },
+    "storageBytes": {
+      "message": "Dein Videospeicher ist voll, daher sind neue Uploads gesperrt. Lösche Medien oder füge Speicher hinzu, um weiter hochzuladen.",
+      "action": "Speicher beheben"
+    }
   },
   "limit_reached": {
     "dismiss": "Nicht jetzt",

@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Din plan har ubegrænset lagerplads.",
       "limit_see_plans": "Se planer",
       "limit_full_hint": "Dit videolager er fuldt. Nye uploads er blokeret, indtil du sletter medier eller tilføjer lager.",
-      "full_banner": "Dit videolager er fuldt, så nye uploads er blokeret. Slet medier eller tilføj lager for at fortsætte.",
-      "full_banner_action": "Løs lagerproblem",
       "add_storage": "Tilføj {amount} for ${price}/måned"
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Fjern",
     "play": "Afspil video",
     "untitled": "Video uden titel"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Grænsen for kursister er nået, så nye kursister kan ikke tilmelde sig. Fjern en kursist, eller opgrader din plan for at tilføje flere.",
+      "action": "Løs kursistgrænsen"
+    },
+    "storageBytes": {
+      "message": "Dit videolager er fuldt, så nye uploads er blokeret. Slet medier eller tilføj lager for at fortsætte.",
+      "action": "Løs lagerproblem"
+    }
   },
   "limit_reached": {
     "dismiss": "Ikke nu",

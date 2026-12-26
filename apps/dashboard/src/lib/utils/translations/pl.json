@@ -4864,8 +4864,6 @@
       "limit_unlimited_hint": "Twój plan ma nielimitowane miejsce.",
       "limit_see_plans": "Zobacz plany",
       "limit_full_hint": "Twoja pamięć wideo jest pełna. Nowe przesyłanie jest zablokowane, dopóki nie usuniesz plików lub nie dodasz pamięci.",
-      "full_banner": "Twoja pamięć wideo jest pełna, więc nowe przesyłanie jest zablokowane. Usuń pliki lub dodaj pamięć, aby kontynuować.",
-      "full_banner_action": "Napraw pamięć",
       "add_storage": "Dodaj {amount} za ${price}/mies."
     },
     "common": {
@@ -9825,6 +9823,16 @@
     "remove": "Usuń",
     "play": "Odtwórz wideo",
     "untitled": "Wideo bez tytułu"
+  },
+  "limit_banner": {
+    "students": {
+      "message": "Osiągnięto limit uczących się, więc nowe osoby nie mogą dołączyć. Usuń jedną z nich lub zmień plan na wyższy, aby dodać więcej.",
+      "action": "Napraw limit uczących się"
+    },
+    "storageBytes": {
+      "message": "Twoja pamięć wideo jest pełna, więc nowe przesyłanie jest zablokowane. Usuń pliki lub dodaj pamięć, aby kontynuować.",
+      "action": "Napraw pamięć"
+    }
   },
   "limit_reached": {
     "dismiss": "Nie teraz",
