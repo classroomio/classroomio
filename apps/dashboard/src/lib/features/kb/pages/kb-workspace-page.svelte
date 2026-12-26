@@ -85,6 +85,12 @@
     }
   });
 
+  function handleVisibilityChange() {
+    if (document.visibilityState !== 'visible' || mode !== 'trash') return;
+
+    void kbApi.listTrash();
+  }
+
   onMount(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -93,6 +99,8 @@
     }
   });
 </script>
+
+<svelte:document onvisibilitychange={handleVisibilityChange} />
 
 <div class="flex h-full min-h-0 w-full overflow-hidden">
   <section class="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
