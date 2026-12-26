@@ -192,9 +192,9 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
       handle.classList.add('drag-handle');
 
       function hideHandleOnPointerOut(event: MouseEvent) {
-        const nextElement = event.relatedTarget as Node | null;
+        const nextElement = event.relatedTarget as globalThis.Node | null;
         const isStillInside = view.dom.contains(nextElement) || handle.contains(nextElement);
-        const isStartingDrag = event.buttons > 0 && handle.contains(event.target as Node);
+        const isStartingDrag = event.buttons > 0 && handle.contains(event.target as globalThis.Node);
 
         if (!isStillInside && !isStartingDrag) hideDragHandle();
       }
