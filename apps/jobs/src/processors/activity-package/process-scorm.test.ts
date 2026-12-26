@@ -270,7 +270,7 @@ describe('processScormPackage', () => {
   });
 
   it('rejects an oversized ZIP against the real object size', async () => {
-    process.env.UPLOAD_MAX_SCORM_MB = '0.001';
+    process.env.UPLOAD_MAX_SCORM_MB = '0.0009765625';
 
     await expect(processScormPackage(payload)).rejects.toBeInstanceOf(UnrecoverableError);
     expect((state.versions.get(payload.packageVersionId) as Record<string, unknown>).error).toMatchObject({
