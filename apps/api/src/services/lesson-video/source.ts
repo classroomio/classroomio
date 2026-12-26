@@ -20,6 +20,8 @@ function collapse(text: string): string {
     .trim();
 }
 
+const MARKDOWN_IMAGE = /!\[(?:\\.|[^\]\\])*\]\([^)]*\)/g;
+
 /** Cuts a long lesson at the cap, leaving out an image whose address the cut would break. */
 function trimToLimit(text: string): string {
   if (text.length <= LESSON_VIDEO_MAX_TEXT_CHARS) return text;
@@ -88,26 +90,33 @@ export async function buildLessonVideoSource(input: {
   const blocks = await listAgentLessonBlocks(input.lessonId, input.language as TLocale);
 
   const parts: string[] = [];
+  let hasText = false;
 
   for (const block of blocks) {
     if (block.content) {
       const markdown = htmlToMarkdown(block.content);
       if (markdown) parts.push(markdown);
+      hasText ||= markdown.replace(MARKDOWN_IMAGE, '').trim() !== '';
       continue;
     }
 
     if (block.data) {
       const readable = readableText(block.data);
       if (readable) parts.push(readable);
+      hasText ||= readable !== '';
       continue;
     }
 
-    if (block.imageUrl && URL.canParse(block.imageUrl)) parts.push(toMarkdownImage(block.imageUrl, block.label));
-    else if (block.label) parts.push(block.label);
+    if (block.imageUrl && URL.canParse(block.imageUrl)) {
+      parts.push(toMarkdownImage(block.imageUrl, block.label));
+    } else if (block.label) {
+      parts.push(block.label);
+      hasText = true;
+    }
   }
 
   const body = trimToLimit(collapse(parts.join('\n\n')));
-  const text = body ? `${input.lessonTitle}\n\n${body}` : '';
+  const text = hasText ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')
     .update(
       [input.organizationId, input.lessonId, input.language, input.courseTitle, input.lessonTitle, body].join(

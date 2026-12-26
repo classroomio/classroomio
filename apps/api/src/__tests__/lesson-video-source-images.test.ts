@@ -48,4 +48,14 @@ describe('the images of a lesson in its video source', () => {
 
     expect(text).not.toContain('![');
   });
+
+  it('are not enough for a video on their own', async () => {
+    listAgentLessonBlocks.mockResolvedValue([
+      { type: 'image', label: 'Settings', imageUrl: 'https://media.example.com/a.png' },
+      { type: 'note', content: '<p><img src="https://media.example.com/b.png" alt="b"></p>' }
+    ]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text).toBe('');
+  });
 });
