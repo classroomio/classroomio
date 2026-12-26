@@ -44,7 +44,9 @@ function stripCodeFences(source) {
   for (const line of source.split('\n')) {
     const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
 
-    if (fence === null && marker) {
+    const opens = marker && !(marker[1][0] === '`' && marker[2].includes('`'));
+
+    if (fence === null && opens) {
       fence = { character: marker[1][0], length: marker[1].length };
       continue;
     }
@@ -52,7 +54,10 @@ function stripCodeFences(source) {
     if (fence !== null) {
       const closes =
         marker && marker[1][0] === fence.character && marker[1].length >= fence.length && marker[2].trim() === '';
-      if (closes) fence = null;
+      if (closes) {
+        fence = null;
+        kept.push('');
+      }
       continue;
     }
 
