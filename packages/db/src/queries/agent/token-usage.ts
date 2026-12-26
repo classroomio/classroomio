@@ -7,6 +7,13 @@ function toOrgIdList(orgIds: string | string[]): string[] {
   return Array.isArray(orgIds) ? orgIds : [orgIds];
 }
 
+/** Waits until the account's other open charges have committed, and holds back later ones until this transaction ends. */
+async function waitForEarlierCharges(tx: Pick<typeof db, 'execute'>, accountRootId: string): Promise<void> {
+  const lockKey = `ai_credit_charge:${accountRootId}`;
+
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+}
+
 /** Cost units used since `since` by one organization, or by every organization in the list. */
 export async function getMonthlyTokenUsage(orgIds: string | string[], since: Date): Promise<number> {
   try {
@@ -92,6 +99,8 @@ export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsagePa
         costUnits: params.costUnits,
         model: params.model
       });
+
+      await waitForEarlierCharges(tx, params.creditOrgId);
 
       const [usageRow] = await tx
         .select({
