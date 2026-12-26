@@ -9935,8 +9935,6 @@
       "add_cover": "Add cover",
       "change_cover": "Change cover",
       "remove_cover": "Remove cover",
-      "add_cover_description": "Upload a wide image for the top of this page.",
-      "upload_cover_prompt": "Choose an image to upload",
       "cover_upload_success": "Cover updated",
       "cover_upload_error": "Could not upload cover image.",
       "cover_remove_success": "Cover removed",
@@ -9962,9 +9960,7 @@
       },
       "cover_picker": {
         "title": "Page cover",
-        "description": "Pick a photo or upload your own.",
         "gallery": "Gallery",
-        "upload": "Upload",
         "credit": "Photos from Unsplash, free to use.",
         "categories": {
           "all": "All",

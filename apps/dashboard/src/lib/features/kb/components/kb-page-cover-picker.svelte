@@ -1,113 +1,101 @@
 <script lang="ts">
   import CheckIcon from '@lucide/svelte/icons/check';
-  import * as Dialog from '@cio/ui/base/dialog';
-  import * as Tabs from '@cio/ui/base/tabs';
   import { Button } from '@cio/ui/base/button';
-  import { cn } from '@cio/ui/tools';
+  import { ImageUploadModal } from '@cio/ui/custom/editor';
   import { t } from '$lib/utils/functions/translations';
-  import { KB_PAGE_COVER_CATEGORIES, KB_PAGE_COVERS, kbPageCoverUrl, type KbPageCover } from '../utils/kb-page-covers';
-  import KbPageCoverUpload from './kb-page-cover-upload.svelte';
+  import { snackbar } from '$features/ui/snackbar/store';
+  import { uploadImage } from '$lib/utils/services/upload';
+  import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import { queryUnsplash, trackUnsplashDownload } from '$features/ui/upload-widget/utils';
+  import { KB_PAGE_COVER_CATEGORIES, KB_PAGE_COVERS, kbPageCoverUrl } from '../utils/kb-page-covers';
 
   interface Props {
     open?: boolean;
     currentUrl?: string | null;
     onSelect: (url: string) => void | Promise<void>;
-    onRemove: () => void | Promise<void>;
   }
 
-  let { open = $bindable(false), currentUrl = null, onSelect, onRemove }: Props = $props();
+  let { open = $bindable(false), currentUrl = null, onSelect }: Props = $props();
 
-  let showUpload = $state(false);
+  const COVER_ASPECT = 3;
+  const maxImageSize = getResolvedUploadLimits().landingImageBytes;
+
   let activeCategory = $state<string>('all');
 
   const visibleCovers = $derived(
     activeCategory === 'all' ? KB_PAGE_COVERS : KB_PAGE_COVERS.filter((cover) => cover.category === activeCategory)
   );
 
-  async function choose(cover: KbPageCover) {
-    open = false;
-    await onSelect(kbPageCoverUrl(cover.id));
-  }
+  /** Returns an empty URL on failure so the modal stays open without its own alert. */
+  async function handleUpload(file: File): Promise<string> {
+    if (file.size > maxImageSize) {
+      snackbar.error('snackbar.landing_page_settings.error.file_size');
+      return '';
+    }
 
-  async function remove() {
-    open = false;
-    await onRemove();
+    try {
+      return await uploadImage(file);
+    } catch {
+      snackbar.error('kb.page.cover_upload_error');
+      return '';
+    }
   }
 </script>
 
-<Dialog.Root bind:open>
-  <Dialog.Content class="max-w-3xl">
-    <Dialog.Header>
-      <Dialog.Title>{$t('kb.page.cover_picker.title')}</Dialog.Title>
-      <Dialog.Description>{$t('kb.page.cover_picker.description')}</Dialog.Description>
-    </Dialog.Header>
+{#snippet gallery({ select }: { select: (url: string) => void })}
+  <div class="mb-3 flex flex-wrap gap-1.5">
+    {#each ['all', ...KB_PAGE_COVER_CATEGORIES] as category (category)}
+      <Button
+        type="button"
+        size="sm"
+        variant={activeCategory === category ? 'secondary' : 'outline'}
+        aria-pressed={activeCategory === category}
+        onclick={() => (activeCategory = category)}
+      >
+        {$t(`kb.page.cover_picker.categories.${category}`)}
+      </Button>
+    {/each}
+  </div>
 
-    <Tabs.Root value="gallery">
-      <div class="flex items-center justify-between gap-3">
-        <Tabs.List>
-          <Tabs.Trigger value="gallery">{$t('kb.page.cover_picker.gallery')}</Tabs.Trigger>
-          <Tabs.Trigger value="upload">{$t('kb.page.cover_picker.upload')}</Tabs.Trigger>
-        </Tabs.List>
-
-        {#if currentUrl}
-          <Button variant="ghost" size="sm" onclick={remove}>{$t('kb.page.remove_cover')}</Button>
+  <div class="grid max-h-[24rem] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4">
+    {#each visibleCovers as cover (cover.id)}
+      {@const url = kbPageCoverUrl(cover.id)}
+      <button
+        type="button"
+        class="group relative aspect-[16/7] overflow-hidden rounded-md border"
+        title={cover.label}
+        onclick={() => select(url)}
+      >
+        <img
+          src={kbPageCoverUrl(cover.id, 640)}
+          alt={cover.label}
+          loading="lazy"
+          class="size-full object-cover transition-opacity group-hover:opacity-80"
+        />
+        {#if currentUrl === url}
+          <span class="bg-background/90 absolute top-2 right-2 rounded-full p-1">
+            <CheckIcon size={12} />
+          </span>
         {/if}
-      </div>
+      </button>
+    {/each}
+  </div>
 
-      <Tabs.Content value="gallery" class="mt-3">
-        <div class="mb-3 flex flex-wrap gap-1.5">
-          {#each ['all', ...KB_PAGE_COVER_CATEGORIES] as category (category)}
-            <button
-              type="button"
-              class={cn(
-                'ui:hover:bg-muted rounded-full border px-3 py-1 text-xs transition-colors',
-                activeCategory === category && 'ui:bg-foreground ui:text-background ui:hover:bg-foreground'
-              )}
-              onclick={() => (activeCategory = category)}
-            >
-              {$t(`kb.page.cover_picker.categories.${category}`)}
-            </button>
-          {/each}
-        </div>
+  <p class="ui:text-muted-foreground mt-3 text-xs">{$t('kb.page.cover_picker.credit')}</p>
+{/snippet}
 
-        <div class="grid max-h-[22rem] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
-          {#each visibleCovers as cover (cover.id)}
-            {@const url = kbPageCoverUrl(cover.id)}
-            <button
-              type="button"
-              class="group relative aspect-[16/6] overflow-hidden rounded-lg border"
-              title={cover.label}
-              onclick={() => choose(cover)}
-            >
-              <img
-                src={kbPageCoverUrl(cover.id, 640)}
-                alt={cover.label}
-                loading="lazy"
-                class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-              {#if currentUrl === url}
-                <span class="bg-background/90 absolute top-2 right-2 rounded-full p-1">
-                  <CheckIcon size={12} />
-                </span>
-              {/if}
-            </button>
-          {/each}
-        </div>
-
-        <p class="ui:text-muted-foreground mt-3 text-xs">{$t('kb.page.cover_picker.credit')}</p>
-      </Tabs.Content>
-
-      <Tabs.Content value="upload" class="mt-3">
-        <Button variant="secondary" onclick={() => (showUpload = true)}>{$t('kb.page.add_cover')}</Button>
-      </Tabs.Content>
-    </Tabs.Root>
-  </Dialog.Content>
-</Dialog.Root>
-
-<KbPageCoverUpload
-  bind:open={showUpload}
-  onUploaded={async (url) => {
-    open = false;
-    await onSelect(url);
-  }}
+<ImageUploadModal
+  bind:open
+  title={$t('kb.page.cover_picker.title')}
+  class="max-w-4xl!"
+  initialTab="unsplash"
+  unsplashLabel={$t('kb.page.cover_picker.gallery')}
+  unsplashBrowse={gallery}
+  cropAspect={COVER_ASPECT}
+  maxFileSize={maxImageSize}
+  onUnsupportedFile={() => snackbar.error('snackbar.landing_page_settings.error.file_size')}
+  onImageUpload={handleUpload}
+  onSearchUnsplash={queryUnsplash}
+  onUnsplashSelect={trackUnsplashDownload}
+  onImageSelect={(url) => void onSelect(url)}
 />

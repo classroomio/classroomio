@@ -195,7 +195,6 @@
     bind:open={showCoverPicker}
     currentUrl={coverImageUrl}
     onSelect={(url) => onCoverSelected?.(url)}
-    onRemove={() => onCoverRemoved?.()}
   />
 {/if}
 

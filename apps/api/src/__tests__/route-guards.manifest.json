@@ -645,6 +645,7 @@
   "transcripts/transcripts.ts HEAD /:assetId/track.vtt": "(none)",
   "transcripts/transcripts.ts OPTIONS /:assetId/track.vtt": "(none)",
   "unsplash/unsplash.ts POST /": "unsplashRateLimit,unsplashGlobalRateLimit",
+  "unsplash/unsplash.ts POST /download": "authMiddleware,unsplashDownloadRateLimit",
   "usercontent/html.ts GET /:assetId": "(none)",
   "usercontent/index.ts MOUNT /html htmlContentRouter": "(mount)",
   "v1/analytics/compliance.ts GET /": "inherited:use:createAuthenticationFailureRateLimiter,inherited:use:automationKeyOrOAuthMiddleware,inherited:use:publicApiScopesMiddleware,inherited:use:createRateLimiter,inherited:use:v1AutomationUsageMiddleware",

@@ -17,6 +17,7 @@
     canComment?: boolean;
     commentsOpen?: boolean;
     detailsOpen?: boolean;
+    shareOpen?: boolean;
     onShare?: () => void;
     onToggleComments?: () => void;
     onCopyLink: () => void;
@@ -33,6 +34,7 @@
     canComment = false,
     commentsOpen = false,
     detailsOpen = false,
+    shareOpen = false,
     onShare,
     onToggleComments,
     onCopyLink,
@@ -64,6 +66,7 @@
 
   {#if canShare}
     <IconButton
+      variant={shareOpen ? 'secondary' : 'outline'}
       size="icon-sm"
       aria-label={$t('kb.page_actions.share')}
       tooltip={$t('kb.page_actions.share')}
@@ -76,7 +79,7 @@
 
   {#if canComment}
     <IconButton
-      variant={commentsOpen ? 'outline' : 'secondary'}
+      variant={commentsOpen ? 'secondary' : 'outline'}
       size="icon-sm"
       aria-label={$t('kb.page_actions.comments')}
       aria-pressed={commentsOpen}
@@ -89,6 +92,7 @@
   {/if}
 
   <IconButton
+    variant="outline"
     size="icon-sm"
     aria-label={$t('kb.page_actions.copy_link')}
     tooltip={$t('kb.page_actions.copy_link')}
@@ -99,7 +103,7 @@
   </IconButton>
 
   <IconButton
-    variant={detailsOpen ? 'outline' : 'secondary'}
+    variant={detailsOpen ? 'secondary' : 'outline'}
     size="icon-sm"
     aria-label={$t('kb.page_actions.details')}
     tooltip={$t('kb.page_actions.details')}
