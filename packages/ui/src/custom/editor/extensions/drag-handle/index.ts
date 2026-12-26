@@ -248,13 +248,9 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
             return;
           }
 
-          const node = nodeDOMAtCoords(
-            {
-              x: Math.min(event.clientX + 50 + options.dragHandleWidth, view.dom.getBoundingClientRect().right - 1),
-              y: event.clientY
-            },
-            options
-          );
+          const editorRight = view.dom.getBoundingClientRect().right;
+          const lookupX = Math.min(event.clientX + 50 + options.dragHandleWidth, editorRight - 1);
+          const node = nodeDOMAtCoords({ x: lookupX, y: event.clientY }, options);
 
           const isBetweenBlocks = !node || node.matches('ol, ul');
           if (isBetweenBlocks) return;

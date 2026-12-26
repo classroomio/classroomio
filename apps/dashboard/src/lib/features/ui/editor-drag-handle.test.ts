@@ -8,6 +8,7 @@ const EDITOR_RIGHT = 700;
 let editor: ReturnType<typeof initEditor>;
 let editorElement: HTMLElement;
 let elementUnderPointer: Element | null;
+const onMouseMove = vi.fn();
 
 function openEditor(content: string) {
   editorElement = document.createElement('div');
@@ -19,7 +20,8 @@ function openEditor(content: string) {
       dragHandleWidth: 20,
       scrollTreshold: 100,
       excludedTags: ['pre', 'code', 'table p'],
-      customNodes: []
+      customNodes: [],
+      onMouseMove
     })
   );
   vi.spyOn(editor.view, 'posAtCoords').mockReturnValue(null);
@@ -37,6 +39,7 @@ function isHandleVisible() {
 
 beforeEach(() => {
   elementUnderPointer = null;
+  onMouseMove.mockClear();
   document.elementsFromPoint = vi.fn((x: number) =>
     elementUnderPointer && x < EDITOR_RIGHT ? [elementUnderPointer, editor.view.dom] : [editor.view.dom]
   );
@@ -50,6 +53,32 @@ afterEach(() => {
 });
 
 describe('editor drag handle', () => {
+  it('moves to the next block after a gap and reports that block', () => {
+    openEditor('<p>one</p><p>two</p>');
+    const [first, second] = editorElement.querySelectorAll('p');
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({ top: 0, left: 40 } as DOMRect);
+    vi.spyOn(second, 'getBoundingClientRect').mockReturnValue({ top: 44, left: 40 } as DOMRect);
+    const secondPosition = editor.state.doc.child(0).nodeSize;
+    vi.spyOn(editor.view, 'posAtCoords').mockImplementation(({ top }) => {
+      const inside = top < 44 ? 0 : secondPosition;
+
+      return { pos: inside + 1, inside };
+    });
+    const handle = editorElement.querySelector<HTMLElement>('.drag-handle')!;
+
+    hover('p:first-child');
+    const firstTop = parseFloat(handle.style.top);
+    expect(onMouseMove).toHaveBeenLastCalledWith({ node: editor.state.doc.child(0), pos: 0 });
+
+    hover(null);
+    expect(parseFloat(handle.style.top)).toBe(firstTop);
+    expect(onMouseMove).toHaveBeenCalledTimes(1);
+
+    hover('p:nth-child(2)');
+    expect(parseFloat(handle.style.top)).toBe(firstTop + 44);
+    expect(onMouseMove).toHaveBeenLastCalledWith({ node: editor.state.doc.child(1), pos: secondPosition });
+  });
+
   it('stays visible in the gap between two paragraphs', () => {
     openEditor('<p>one</p><p>two</p>');
     hover('p');
