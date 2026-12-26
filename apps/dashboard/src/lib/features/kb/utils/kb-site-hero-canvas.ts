@@ -87,7 +87,8 @@ const SILK_VERTEX = 'attribute vec2 at; void main(){ gl_Position = vec4(at, 0., 
 const SILK_FRAGMENT = `precision highp float;
 uniform vec2 size;
 uniform float time;
-uniform vec3 accent;
+uniform vec3 mainColor;
+uniform vec3 shiftColor;
 float lum(vec3 c){ return dot(pow(c, vec3(2.2)), vec3(.2126,.7152,.0722)); }
 vec3 cap(vec3 c, float most){ float l = lum(c); return l > most ? c * pow(most / l, 1. / 2.2) : c; }
 void main(){
@@ -96,8 +97,8 @@ void main(){
   for (float i = 1.; i < 5.; i++) { p.x += .55 / i * sin(i * 1.7 * p.y + t * 1.6 + i); p.y += .42 / i * cos(i * 1.5 * p.x + t * 1.2 + i * 2.); }
   float fold = .5 + .5 * sin(p.x * 2.2 + p.y * 1.4);
   float sheen = pow(.5 + .5 * sin(p.x * 3.1 - p.y * 2.3 + t), 5.);
-  vec3 base = cap(accent, .13);
-  vec3 shifted = cap(mix(accent, accent.brg, .3), .14);
+  vec3 base = cap(mainColor, .13);
+  vec3 shifted = cap(shiftColor, .14);
   vec3 c = mix(base * .3, base, smoothstep(0., 1., fold));
   c = mix(c, shifted, .55 * smoothstep(.3, 1., .5 + .5 * sin(p.y * 2.4 + t)));
   c = cap(c + sheen * .16, .17);
@@ -106,10 +107,10 @@ void main(){
 }`;
 
 /**
- * Slow folds of light in the accent colour, drawn with WebGL. Brightness is capped so white text stays readable
- * with any accent. Returns null without WebGL, leaving the flat accent background behind the canvas.
+ * Slow folds of light that blend a main colour into a shifted one, drawn with WebGL. Brightness is capped so white
+ * text stays readable with any colours. Returns null without WebGL, leaving the flat background behind the canvas.
  */
-export function createKbHeroSilk(canvas: HTMLCanvasElement, accent: Rgb): KbHeroRenderer | null {
+export function createKbHeroSilk(canvas: HTMLCanvasElement, colors: [Rgb, Rgb]): KbHeroRenderer | null {
   const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
   if (!gl) return null;
 
@@ -139,8 +140,9 @@ export function createKbHeroSilk(canvas: HTMLCanvasElement, accent: Rgb): KbHero
 
   const sizeLocation = gl.getUniformLocation(program, 'size');
   const timeLocation = gl.getUniformLocation(program, 'time');
-  const accentLocation = gl.getUniformLocation(program, 'accent');
-  const accentUnit = accent.map((channel) => channel / 255);
+  const mainLocation = gl.getUniformLocation(program, 'mainColor');
+  const shiftLocation = gl.getUniformLocation(program, 'shiftColor');
+  const [mainUnit, shiftUnit] = colors.map((color) => color.map((channel) => channel / 255));
 
   return {
     draw: (seconds) => {
@@ -148,7 +150,8 @@ export function createKbHeroSilk(canvas: HTMLCanvasElement, accent: Rgb): KbHero
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(sizeLocation, canvas.width, canvas.height);
       gl.uniform1f(timeLocation, seconds + 20);
-      gl.uniform3fv(accentLocation, accentUnit);
+      gl.uniform3fv(mainLocation, mainUnit);
+      gl.uniform3fv(shiftLocation, shiftUnit);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     destroy: () => gl.getExtension('WEBGL_lose_context')?.loseContext()

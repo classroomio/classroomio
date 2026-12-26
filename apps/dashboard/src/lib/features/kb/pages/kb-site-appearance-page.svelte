@@ -41,6 +41,7 @@
   import KbSiteArticleBody from '../components/site/kb-site-article-body.svelte';
   import KbSiteView from '../components/site/kb-site-view.svelte';
   import KbSiteHeroStylePicker from '../components/kb-site-hero-style-picker.svelte';
+  import KbSiteSilkPresetPicker from '../components/kb-site-silk-preset-picker.svelte';
   import { KB_PAGE_COVERS, kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
   import {
     buildKbSiteThemeStyle,
@@ -284,11 +285,23 @@
                 <Field.Label>{$t('kb.appearance.home.hero')}</Field.Label>
                 <KbSiteHeroStylePicker
                   value={draft.home.hero}
+                  silkPreset={draft.home.silkPreset}
                   themeStyle={previewThemeStyle}
                   imageId={draft.home.heroImage ?? KB_PAGE_COVERS[0].id}
                   onChange={handleHeroChange}
                 />
               </Field.Field>
+
+              {#if draft.home.hero === 'silk'}
+                <Field.Field>
+                  <Field.Label>{$t('kb.appearance.home.silk_preset')}</Field.Label>
+                  <KbSiteSilkPresetPicker
+                    value={draft.home.silkPreset}
+                    themeStyle={previewThemeStyle}
+                    onChange={(preset) => (draft.home.silkPreset = preset)}
+                  />
+                </Field.Field>
+              {/if}
 
               {#if draft.home.hero === 'image'}
                 <Field.Field>

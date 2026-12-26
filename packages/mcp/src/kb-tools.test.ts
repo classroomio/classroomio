@@ -153,6 +153,13 @@ describe('Knowledge Base MCP tools', () => {
     ['update_kb_site_settings', { home: { hero: 'dots' } }, 'PATCH', '/site-settings', { home: { hero: 'dots' } }],
     [
       'update_kb_site_settings',
+      { home: { silkPreset: 'ocean' } },
+      'PATCH',
+      '/site-settings',
+      { home: { silkPreset: 'ocean' } }
+    ],
+    [
+      'update_kb_site_settings',
       { address: { path: 'support' }, features: { askAi: true } },
       'PATCH',
       '/site-settings',

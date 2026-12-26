@@ -17,6 +17,7 @@ export const KB_SITE_THEMES = [
 ] as const;
 
 export const KB_SITE_HERO_STYLES = ['silk', 'aurora', 'dots', 'image'] as const;
+export const KB_SITE_SILK_PRESETS = ['accent', 'ocean', 'sunset', 'violet', 'forest', 'midnight'] as const;
 export const KB_SITE_MAX_POPULAR_SEARCHES = 6;
 
 export const KB_SITE_DEFAULT_PATH = 'help';
@@ -111,15 +112,18 @@ export const ZKbSiteFeatures = z.object({
 
 export const ZKbSiteLayout = z.enum(KB_SITE_LAYOUTS);
 export const ZKbSiteHeroStyle = z.enum(KB_SITE_HERO_STYLES);
+export const ZKbSiteSilkPreset = z.enum(KB_SITE_SILK_PRESETS);
 export const ZKbSiteBreadcrumbStyle = z.enum(KB_SITE_BREADCRUMB_STYLES);
 export const ZKbSiteTheme = z.enum(KB_SITE_THEMES);
 
 /**
  * The help center home page. The hero image is a photo id from the curated cover gallery, never a free URL.
+ * The Silk preset picks the gradient the Silk hero draws; `accent` follows the site accent.
  * The support link must be https or mailto so it cannot run script.
  */
 export const ZKbSiteHome = z.object({
   hero: ZKbSiteHeroStyle,
+  silkPreset: ZKbSiteSilkPreset,
   heroImage: z
     .string()
     .regex(/^[0-9a-f-]{8,60}$/)
@@ -156,6 +160,7 @@ export type TKbSiteLayout = z.infer<typeof ZKbSiteLayout>;
 export type TKbSiteBreadcrumbStyle = z.infer<typeof ZKbSiteBreadcrumbStyle>;
 export type TKbSiteTheme = z.infer<typeof ZKbSiteTheme>;
 export type TKbSiteHeroStyle = z.infer<typeof ZKbSiteHeroStyle>;
+export type TKbSiteSilkPreset = z.infer<typeof ZKbSiteSilkPreset>;
 export type TKbSiteHome = z.infer<typeof ZKbSiteHome>;
 export type TKbSiteAddress = z.infer<typeof ZKbSiteAddress>;
 export type TKbSiteFeatures = z.infer<typeof ZKbSiteFeatures>;
@@ -163,6 +168,7 @@ export type TKbSiteSettings = z.infer<typeof ZKbSiteSettings>;
 
 export const DEFAULT_KB_SITE_HOME: TKbSiteHome = {
   hero: 'silk',
+  silkPreset: 'accent',
   heroImage: null,
   colorfulTopics: true,
   greeting: true,
@@ -218,6 +224,7 @@ function normalizeKbSiteHome(value: unknown): TKbSiteHome {
   const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const shape = ZKbSiteHome.shape;
   const hero = shape.hero.safeParse(record.hero);
+  const silkPreset = shape.silkPreset.safeParse(record.silkPreset);
   const heroImage = shape.heroImage.safeParse(record.heroImage);
   const colorfulTopics = shape.colorfulTopics.safeParse(record.colorfulTopics);
   const greeting = shape.greeting.safeParse(record.greeting);
@@ -226,6 +233,7 @@ function normalizeKbSiteHome(value: unknown): TKbSiteHome {
 
   return {
     hero: hero.success ? hero.data : DEFAULT_KB_SITE_HOME.hero,
+    silkPreset: silkPreset.success ? silkPreset.data : DEFAULT_KB_SITE_HOME.silkPreset,
     heroImage: heroImage.success ? heroImage.data : DEFAULT_KB_SITE_HOME.heroImage,
     colorfulTopics: colorfulTopics.success ? colorfulTopics.data : DEFAULT_KB_SITE_HOME.colorfulTopics,
     greeting: greeting.success ? greeting.data : DEFAULT_KB_SITE_HOME.greeting,
