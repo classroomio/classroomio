@@ -241,6 +241,8 @@ Verdict: <one blunt line>
 - view-source pricing page shows $ amounts
 ```
 
+After opening the fix PR, follow the **After creating a PR** rules in `AGENTS.md`: watch for PR comments (human and automated reviewers), auto-fix valid in-scope feedback, and ask the user as a question for anything you don't think we should fix.
+
 ### 2. `seo/roast-roadmap.md`
 
 Ordered by revenue impact, not by audit category:
@@ -268,6 +270,7 @@ Revenue impact column states what money it blocks in one plain sentence. No seve
 - [ ] Fast REVENUE fixes in the PR, the rest at the top of the roadmap
 - [ ] `seo/roast-roadmap.md` ordered by revenue impact with owners
 - [ ] Verification commands in the PR description pass
+- [ ] Watched for PR comments after opening the PR, auto-fixed valid feedback, and asked the user about any comment not being fixed
 - [ ] Fluff listed once at the bottom, untouched
 
 ## Related
