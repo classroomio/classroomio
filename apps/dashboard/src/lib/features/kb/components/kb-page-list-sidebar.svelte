@@ -204,7 +204,7 @@
       void kbApi.listSpaces();
 
       if ($isOrgTeamMember) {
-        void kbApi.listReview();
+        void kbApi.ensureReview();
       }
     }
   });
