@@ -65,6 +65,8 @@ import type { GetTeamRequest } from '../utils/types';
 import { ROLE, ErrorCodes } from '@cio/utils/constants';
 import { ROLE_LABEL } from '$lib/utils/constants/roles';
 import { get } from 'svelte/store';
+import { isListFor, type ListScope } from '$lib/utils/functions/list-scope';
+import { shareInFlight } from '$lib/utils/functions/share-in-flight';
 import { goto } from '$app/navigation';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { resolve } from '$app/paths';
@@ -87,6 +89,7 @@ const PUBLISHED_COURSES_ORDERING_LIMIT = 100;
  * API class for organization operations
  */
 class OrgApi extends BaseApiWithErrors {
+  private teamScope: ListScope | null = null;
   teamMembers = $state<OrganizationTeamMembers>([]);
   audience = $state<OrganizationAudience>([]);
   audiencePagination = $state<OrganizationAudiencePagination | null>(null);
@@ -143,6 +146,8 @@ class OrgApi extends BaseApiWithErrors {
    * @returns Team members array
    */
   async getOrgTeam() {
+    const orgId = get(currentOrg).id;
+
     return this.execute<GetTeamRequest>({
       requestFn: () => classroomio.organization.team.$get(),
       logContext: 'fetching organization team',
@@ -157,8 +162,17 @@ class OrgApi extends BaseApiWithErrors {
 
         // Update both API state and store
         this.teamMembers = mappedTeam;
+        this.teamScope = { orgId, query: '' };
       }
     });
+  }
+
+  /** Loads the team once per organization, for readers such as mention pickers; concurrent callers share one request. */
+  async ensureOrgTeam() {
+    const orgId = get(currentOrg).id;
+    if (!orgId || isListFor(this.teamScope, { orgId, query: '' })) return;
+
+    await shareInFlight(`org-team:${orgId}`, () => this.getOrgTeam());
   }
 
   /**

@@ -105,8 +105,8 @@
   }
 
   $effect(() => {
-    if ($isOrgTeamMember && !kbApi.isReviewLoaded) {
-      void kbApi.listReview();
+    if ($isOrgTeamMember) {
+      void kbApi.ensureReview();
     }
   });
 

@@ -83,8 +83,8 @@
   }
 
   $effect(() => {
-    if (canEdit && orgApi.teamMembers.length === 0) {
-      void orgApi.getOrgTeam();
+    if (canEdit) {
+      void orgApi.ensureOrgTeam();
     }
   });
 </script>

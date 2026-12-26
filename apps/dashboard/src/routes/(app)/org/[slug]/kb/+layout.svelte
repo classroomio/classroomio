@@ -6,6 +6,8 @@
   import { searchStore } from '$features/search/store/search-store.svelte';
   import KbShortcuts from '$features/kb/components/kb-shortcuts.svelte';
   import { kbPageCommentsPanelDefinition } from '$features/kb/panel';
+  import { kbApi } from '$features/kb/api';
+  import { isOrgTeamMember } from '$lib/utils/store/org';
 
   let { children } = $props();
 
@@ -14,6 +16,16 @@
   sidePanel.register(kbPageCommentsPanelDefinition);
 
   let workspaceElement = $state<HTMLDivElement>();
+
+  function handleVisibilityChange() {
+    if (document.visibilityState !== 'visible') return;
+
+    void kbApi.ensureSidebar();
+
+    if ($isOrgTeamMember) {
+      void kbApi.ensureReview();
+    }
+  }
 
   onMount(() => {
     searchStore.close();
@@ -26,6 +38,8 @@
     };
   });
 </script>
+
+<svelte:document onvisibilitychange={handleVisibilityChange} />
 
 <KbShortcuts />
 

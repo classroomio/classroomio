@@ -10,6 +10,8 @@ import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
 import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
 import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
 import { applyKbPageMove, type KbPageMove } from '../utils/kb-sidebar-dnd-utils';
+import { isListFor, type ListScope } from '$lib/utils/functions/list-scope';
+import { shareInFlight } from '$lib/utils/functions/share-in-flight';
 import { get } from 'svelte/store';
 import type {
   KbPageListItem,
@@ -65,7 +67,14 @@ import type {
   GetKbPageMarkdownRequest
 } from '../utils/types';
 
+/** How long a loaded sidebar or review list is reused when a Knowledge Base screen mounts before it is read again. */
+const LIST_REUSE_MS = 30_000;
+
 class KbApi extends BaseApiWithErrors {
+  private sidebarScope: ListScope | null = null;
+  private sidebarLoadedAt = 0;
+  private reviewScope: ListScope | null = null;
+  private reviewLoadedAt = 0;
   kbPages = $state<KbPageListItem[]>([]);
   sidebarKbPages = $state<SidebarKbPageItem[]>([]);
   isSidebarLoaded = $state(false);
@@ -155,6 +164,8 @@ class KbApi extends BaseApiWithErrors {
       requestFn: () => classroomio.kb.sidebar.$get(),
       onSuccess: (result) => {
         this.sidebarKbPages = result.data;
+        this.sidebarScope = { orgId: org.id, query: '' };
+        this.sidebarLoadedAt = Date.now();
       },
       logContext: 'listSidebarKbPages',
       onError: () => {
@@ -162,6 +173,20 @@ class KbApi extends BaseApiWithErrors {
       }
     });
     this.isSidebarLoaded = true;
+  }
+
+  /**
+   * Loads the sidebar unless this organization's sidebar was read in the last `maxAgeMs`. Concurrent callers share
+   * one request. Use `listSidebar` after a change that must show up right away.
+   */
+  async ensureSidebar(maxAgeMs = LIST_REUSE_MS) {
+    const orgId = get(currentOrg).id;
+    if (!orgId) return;
+
+    const isFresh = isListFor(this.sidebarScope, { orgId, query: '' }) && Date.now() - this.sidebarLoadedAt < maxAgeMs;
+    if (isFresh) return;
+
+    await shareInFlight(`kb-sidebar:${orgId}`, () => this.listSidebar());
   }
 
   async listTrash() {
@@ -499,6 +524,7 @@ class KbApi extends BaseApiWithErrors {
         }),
       onSuccess: () => {
         deleted = true;
+        this.refreshPageLists();
       },
       logContext: 'deleteKbPage'
     });
@@ -796,10 +822,14 @@ class KbApi extends BaseApiWithErrors {
   }
 
   async listReview() {
+    const orgId = get(currentOrg).id;
+
     await this.execute<ListKbReviewRequest>({
       requestFn: () => classroomio.kb.review.$get(),
       onSuccess: (result) => {
         this.reviewKbPages = result.data;
+        this.reviewScope = { orgId, query: '' };
+        this.reviewLoadedAt = Date.now();
       },
       logContext: 'listKbReview',
       onError: () => {
@@ -807,6 +837,20 @@ class KbApi extends BaseApiWithErrors {
       }
     });
     this.isReviewLoaded = true;
+  }
+
+  /**
+   * Loads the review list unless this organization's list was read in the last `maxAgeMs`. Concurrent callers share
+   * one request. Use `listReview` after a change that must show up right away.
+   */
+  async ensureReview(maxAgeMs = LIST_REUSE_MS) {
+    const orgId = get(currentOrg).id;
+    if (!orgId) return;
+
+    const isFresh = isListFor(this.reviewScope, { orgId, query: '' }) && Date.now() - this.reviewLoadedAt < maxAgeMs;
+    if (isFresh) return;
+
+    await shareInFlight(`kb-review:${orgId}`, () => this.listReview());
   }
 
   /** Re-reads the lists that show status, owner and verification after a page changes. */

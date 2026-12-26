@@ -24,22 +24,38 @@ import {
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { snackbar } from '$features/ui/snackbar/store';
+import { get } from 'svelte/store';
+import { currentOrg } from '$lib/utils/store/org';
+import { isListFor, type ListScope } from '$lib/utils/functions/list-scope';
+import { shareInFlight } from '$lib/utils/functions/share-in-flight';
 
 class TagApi extends BaseApiWithErrors {
+  private tagGroupsScope: ListScope | null = null;
   tagGroups = $state<OrganizationTagGroups>([]);
   courseTags = $state<OrganizationCourseTags>([]);
 
   async getTagGroups() {
+    const orgId = get(currentOrg).id;
+
     return this.execute<GetTagGroupsRequest>({
       requestFn: () => classroomio.organization.tags.$get(),
       logContext: 'fetching organization tags',
       onSuccess: (response) => {
         this.tagGroups = response.data;
+        this.tagGroupsScope = { orgId, query: '' };
       },
       onError: () => {
         snackbar.error('snackbar.tags.fetch_failed');
       }
     });
+  }
+
+  /** Loads the tag groups once per organization; concurrent callers share one request. */
+  async ensureTagGroups() {
+    const orgId = get(currentOrg).id;
+    if (!orgId || isListFor(this.tagGroupsScope, { orgId, query: '' })) return;
+
+    await shareInFlight(`tag-groups:${orgId}`, () => this.getTagGroups());
   }
 
   async createTagGroup(fields: TTagGroupCreate): Promise<CreatedTagGroup | null> {
