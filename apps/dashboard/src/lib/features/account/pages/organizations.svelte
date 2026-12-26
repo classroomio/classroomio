@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Avatar from '@cio/ui/base/avatar';
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
   import { CompactLoader } from '@cio/ui/custom/compact-loader';
@@ -21,7 +22,6 @@
     filterOrganizationRows,
     formatLastActive,
     getOrganizationHue,
-    getOrganizationInitials,
     sortOrganizationRows,
     type OrganizationSort,
     type OrganizationSortKey
@@ -29,6 +29,7 @@
   import { getPrimaryOrgName } from '$features/org/utils/add-organization-utils';
   import { currentOrg, isPrimaryOrganization, managedOrgs } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { shortenName } from '$lib/utils/functions/string';
   import { t } from '$lib/utils/functions/translations';
 
   let confirmDeleteId = $state<string | null>(null);
@@ -161,17 +162,14 @@
           </Table.Header>
           <Table.Body>
             {#each visibleRows as row (row.id)}
-              {@const hue = getOrganizationHue(row.id)}
               {@const lastActive = formatLastActive(row.lastActiveAt)}
               <Table.Row>
                 <Table.Cell>
                   <div class="flex items-center gap-3">
-                    <div
-                      class="flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-                      style="background: oklch(.93 .05 {hue}); color: oklch(.4 .15 {hue})"
-                    >
-                      {getOrganizationInitials(row.name)}
-                    </div>
+                    <Avatar.Root class="flex size-9 shrink-0 items-center justify-center rounded-lg">
+                      <Avatar.Image src={row.avatarUrl} alt={row.name} />
+                      <Avatar.Fallback class="rounded-lg text-xs">{shortenName(row.name)}</Avatar.Fallback>
+                    </Avatar.Root>
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
                         <span class="max-w-60 truncate font-medium" title={row.name}>{row.name}</span>

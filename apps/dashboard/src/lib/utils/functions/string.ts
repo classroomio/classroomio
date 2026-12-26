@@ -3,5 +3,8 @@ export function capitalizeFirstLetter(val: string): string {
 }
 
 export function shortenName(name: string | null | undefined): string {
-  return name?.substring(0, 2)?.toUpperCase() || '';
+  return Array.from(name?.trim() ?? '')
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 }

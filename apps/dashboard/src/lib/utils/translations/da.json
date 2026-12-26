@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Videolageret er fuldt",
     "platform": "Platform",
     "home": "Hjem",
     "content": "Indhold",
@@ -4862,6 +4863,7 @@
       "limit_unlimited": "{used} brugt",
       "limit_unlimited_hint": "Din plan har ubegrænset lagerplads.",
       "limit_see_plans": "Se planer",
+      "limit_full_hint": "Dit videolager er fuldt. Nye uploads er blokeret, indtil du sletter medier eller tilføjer lager.",
       "add_storage": "Tilføj {amount} for ${price}/måned"
     },
     "common": {
@@ -9822,6 +9824,16 @@
     "play": "Afspil video",
     "untitled": "Video uden titel"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Grænsen for kursister er nået, så nye kursister kan ikke tilmelde sig. Fjern en kursist, eller opgrader din plan for at tilføje flere.",
+      "action": "Løs kursistgrænsen"
+    },
+    "storageBytes": {
+      "message": "Dit videolager er fuldt, så nye uploads er blokeret. Slet medier eller tilføj lager for at fortsætte.",
+      "action": "Løs lagerproblem"
+    }
+  },
   "limit_reached": {
     "dismiss": "Ikke nu",
     "admin_only": "Bed en organisationsadministrator om at foretage denne ændring.",
@@ -9839,7 +9851,7 @@
       "templates": "Grænsen for skabeloner er nået",
       "courses": "Grænsen for kurser er nået",
       "aiTokens": "AI-kreditter opbrugt",
-      "storageBytes": "Lageret er fuldt",
+      "storageBytes": "Du har nået din videogrænse",
       "feature": "Opgradering påkrævet"
     },
     "body": {
@@ -9849,7 +9861,7 @@
       "templates": "Du har gemt det maksimale antal skabeloner, dit abonnement tillader.",
       "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
       "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
-      "storageBytes": "Denne fil kan ikke være i dit abonnements lager. Slet medier for at frigøre plads, eller skift til et abonnement med mere lager.",
+      "storageBytes": "Der er ikke mere plads i din plans videolager til denne upload. Slet medier for at frigøre plads, eller tilføj mere lager.",
       "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
     },
     "extra_storage_cta": "Tilføj {amount} lagerplads",

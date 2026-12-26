@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "El almacenamiento de video está lleno",
     "platform": "Plataforma",
     "home": "Inicio",
     "content": "Contenido",
@@ -4862,6 +4863,7 @@
       "limit_unlimited": "{used} usados",
       "limit_unlimited_hint": "Tu plan tiene almacenamiento ilimitado.",
       "limit_see_plans": "Ver planes",
+      "limit_full_hint": "Tu almacenamiento de video está lleno. Las nuevas subidas se bloquean hasta que elimines archivos o añadas almacenamiento.",
       "add_storage": "Añadir {amount} por ${price}/mes"
     },
     "common": {
@@ -9822,6 +9824,16 @@
     "play": "Reproducir video",
     "untitled": "Video sin título"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Has alcanzado el límite de estudiantes, por lo que no pueden unirse nuevos estudiantes. Elimina a un estudiante o mejora tu plan para añadir más.",
+      "action": "Resolver estudiantes"
+    },
+    "storageBytes": {
+      "message": "Tu almacenamiento de video está lleno, por lo que se bloquean las nuevas subidas. Elimina archivos o añade almacenamiento para seguir subiendo.",
+      "action": "Resolver almacenamiento"
+    }
+  },
   "limit_reached": {
     "dismiss": "Ahora no",
     "admin_only": "Pide a un administrador de la organización que haga este cambio.",
@@ -9839,7 +9851,7 @@
       "templates": "Límite de plantillas alcanzado",
       "courses": "Límite de cursos alcanzado",
       "aiTokens": "Créditos de IA agotados",
-      "storageBytes": "Almacenamiento lleno",
+      "storageBytes": "Has alcanzado tu límite de video",
       "feature": "Se requiere una mejora de plan"
     },
     "body": {
@@ -9849,7 +9861,7 @@
       "templates": "Has guardado el máximo de plantillas que permite tu plan.",
       "courses": "Tu plan incluye un número limitado de cursos y lo has alcanzado. Cambia a un plan de pago para tener cursos ilimitados.",
       "aiTokens": "Los créditos de IA de este mes se han agotado en tu plan.",
-      "storageBytes": "Este archivo no cabe en el almacenamiento de tu plan. Elimina archivos multimedia para liberar espacio, o cambia a un plan con más almacenamiento.",
+      "storageBytes": "Ya no queda espacio en el almacenamiento de video de tu plan para esta subida. Elimina archivos para liberar espacio o añade más almacenamiento.",
       "feature": "Esto no está incluido en tu plan actual."
     },
     "extra_storage_cta": "Añadir {amount} de almacenamiento",

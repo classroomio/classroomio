@@ -9,7 +9,8 @@
     variants: {
       variant: {
         default: { root: 'ui:bg-primary/20', indicator: 'ui:bg-primary' },
-        muted: { root: 'ui:bg-muted', indicator: 'ui:bg-muted-foreground/40' }
+        muted: { root: 'ui:bg-muted', indicator: 'ui:bg-muted-foreground/40' },
+        destructive: { root: 'ui:bg-destructive/20', indicator: 'ui:bg-destructive' }
       }
     },
     defaultVariants: {

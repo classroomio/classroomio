@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Le stockage vidéo est plein",
     "platform": "Plateforme",
     "home": "Accueil",
     "content": "Contenu",
@@ -4862,6 +4863,7 @@
       "limit_unlimited": "{used} utilisés",
       "limit_unlimited_hint": "Votre forfait offre un stockage illimité.",
       "limit_see_plans": "Voir les forfaits",
+      "limit_full_hint": "Votre stockage vidéo est plein. Les nouveaux téléversements sont bloqués jusqu'à ce que vous supprimiez des fichiers ou ajoutiez du stockage.",
       "add_storage": "Ajouter {amount} pour ${price}/mois"
     },
     "common": {
@@ -9822,6 +9824,16 @@
     "play": "Lire la vidéo",
     "untitled": "Vidéo sans titre"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Votre limite d'apprenants est atteinte, aucun nouvel apprenant ne peut donc s'inscrire. Retirez un apprenant ou passez à un forfait supérieur pour en ajouter.",
+      "action": "Régler les apprenants"
+    },
+    "storageBytes": {
+      "message": "Votre stockage vidéo est plein, les nouveaux téléversements sont donc bloqués. Supprimez des fichiers ou ajoutez du stockage pour continuer.",
+      "action": "Régler le stockage"
+    }
+  },
   "limit_reached": {
     "dismiss": "Pas maintenant",
     "admin_only": "Demandez à un administrateur de l'organisation d'effectuer ce changement.",
@@ -9839,7 +9851,7 @@
       "templates": "Limite de modèles atteinte",
       "courses": "Limite de cours atteinte",
       "aiTokens": "Crédits IA épuisés",
-      "storageBytes": "Stockage plein",
+      "storageBytes": "Vous avez atteint votre limite vidéo",
       "feature": "Mise à niveau requise"
     },
     "body": {
@@ -9849,7 +9861,7 @@
       "templates": "Vous avez enregistré le nombre maximal de modèles autorisé par votre forfait.",
       "courses": "Votre forfait inclut un nombre limité de cours et vous l'avez atteint. Passez à un forfait payant pour des cours illimités.",
       "aiTokens": "Les crédits IA de ce mois sont épuisés sur votre forfait.",
-      "storageBytes": "Ce fichier ne tient pas dans le stockage de votre forfait. Supprimez des médias pour libérer de l'espace, ou passez à un forfait avec plus de stockage.",
+      "storageBytes": "Il n'y a plus de place dans le stockage vidéo de votre forfait pour ce téléversement. Supprimez des fichiers pour libérer de l'espace ou ajoutez du stockage.",
       "feature": "Ceci n'est pas inclus dans votre forfait actuel."
     },
     "extra_storage_cta": "Ajouter {amount} de stockage",

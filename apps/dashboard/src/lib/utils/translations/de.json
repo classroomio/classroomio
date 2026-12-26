@@ -4656,6 +4656,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Videospeicher ist voll",
     "platform": "Plattform",
     "home": "Startseite",
     "content": "Inhalte",
@@ -4862,6 +4863,7 @@
       "limit_unlimited": "{used} belegt",
       "limit_unlimited_hint": "Dein Plan hat unbegrenzten Speicher.",
       "limit_see_plans": "Pläne ansehen",
+      "limit_full_hint": "Dein Videospeicher ist voll. Neue Uploads sind gesperrt, bis du Medien löschst oder Speicher hinzufügst.",
       "add_storage": "{amount} für ${price}/Monat hinzufügen"
     },
     "common": {
@@ -9822,6 +9824,16 @@
     "play": "Video abspielen",
     "untitled": "Video ohne Titel"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Das Lernendenlimit ist erreicht, daher können keine neuen Lernenden beitreten. Entferne einen Lernenden oder wechsle in einen größeren Tarif.",
+      "action": "Lernendenlimit beheben"
+    },
+    "storageBytes": {
+      "message": "Dein Videospeicher ist voll, daher sind neue Uploads gesperrt. Lösche Medien oder füge Speicher hinzu, um weiter hochzuladen.",
+      "action": "Speicher beheben"
+    }
+  },
   "limit_reached": {
     "dismiss": "Nicht jetzt",
     "admin_only": "Bitten Sie einen Organisationsadministrator, diese Änderung vorzunehmen.",
@@ -9839,7 +9851,7 @@
       "templates": "Vorlagenlimit erreicht",
       "courses": "Kurslimit erreicht",
       "aiTokens": "KI-Credits aufgebraucht",
-      "storageBytes": "Speicher voll",
+      "storageBytes": "Du hast dein Videolimit erreicht",
       "feature": "Upgrade erforderlich"
     },
     "body": {
@@ -9849,7 +9861,7 @@
       "templates": "Sie haben die maximale Anzahl an Vorlagen gespeichert, die Ihr Plan erlaubt.",
       "courses": "Ihr Plan enthält eine begrenzte Anzahl von Kursen, und Sie haben sie erreicht. Wechseln Sie zu einem kostenpflichtigen Plan für unbegrenzte Kurse.",
       "aiTokens": "Die KI-Credits dieses Monats sind in Ihrem Plan aufgebraucht.",
-      "storageBytes": "Diese Datei passt nicht in den Speicher Ihres Plans. Löschen Sie Medien, um Platz zu schaffen, oder wechseln Sie zu einem Plan mit mehr Speicher.",
+      "storageBytes": "Im Videospeicher deines Tarifs ist kein Platz mehr für diesen Upload. Lösche Medien, um Platz zu schaffen, oder füge mehr Speicher hinzu.",
       "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten."
     },
     "extra_storage_cta": "{amount} Speicher hinzufügen",

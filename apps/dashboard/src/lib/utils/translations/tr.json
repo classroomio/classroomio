@@ -1711,6 +1711,7 @@
       "limit_unlimited": "{used} kullanıldı",
       "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
       "limit_see_plans": "Planları gör",
+      "limit_full_hint": "Video depolama alanınız dolu. Medya silene veya depolama ekleyene kadar yeni yüklemeler engellenir.",
       "add_storage": "${price}/ay karşılığında {amount} ekle"
     },
     "filters": {
@@ -1968,6 +1969,7 @@
     "activities_label": "Etkinlikler"
   },
   "org_navigation": {
+    "storage_full": "Video depolama alanı dolu",
     "platform": "Platform",
     "home": "Home",
     "content": "Content",
@@ -9822,6 +9824,16 @@
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Öğrenen sınırına ulaşıldı, bu yüzden yeni öğrenenler katılamıyor. Bir öğrenen kaldırın veya daha fazlasını eklemek için planınızı yükseltin.",
+      "action": "Öğrenenleri düzelt"
+    },
+    "storageBytes": {
+      "message": "Video depolama alanınız dolu olduğu için yeni yüklemeler engellendi. Yüklemeye devam etmek için medya silin veya depolama ekleyin.",
+      "action": "Depolamayı düzelt"
+    }
+  },
   "limit_reached": {
     "dismiss": "Şimdi değil",
     "admin_only": "Bu değişikliği yapması için bir kuruluş yöneticisinden isteyin.",
@@ -9839,7 +9851,7 @@
       "templates": "Şablon sınırına ulaşıldı",
       "courses": "Kurs sınırına ulaşıldı",
       "aiTokens": "Yapay zeka kredileri tükendi",
-      "storageBytes": "Depolama dolu",
+      "storageBytes": "Video limitinize ulaştınız",
       "feature": "Yükseltme gerekli"
     },
     "body": {
@@ -9849,7 +9861,7 @@
       "templates": "Planınızın izin verdiği en fazla şablon sayısını kaydettiniz.",
       "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
       "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
-      "storageBytes": "Bu dosya planınızın depolama alanına sığmıyor. Yer açmak için medya silin ya da daha fazla depolama içeren bir plana geçin.",
+      "storageBytes": "Planınızın video depolama alanında bu yükleme için yer kalmadı. Yer açmak için medya silin veya daha fazla depolama ekleyin.",
       "feature": "Bu, mevcut planınıza dahil değildir."
     },
     "extra_storage_cta": "{amount} depolama ekle",

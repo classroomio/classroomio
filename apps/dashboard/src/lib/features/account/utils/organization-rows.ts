@@ -56,13 +56,6 @@ export function sortOrganizationRows(rows: OrganizationRow[], sort: Organization
   return sorted;
 }
 
-export function getOrganizationInitials(name: string): string {
-  const words = name.split(':')[0].trim().split(/\s+/);
-  const lastWord = words[words.length - 1] ?? '';
-
-  return lastWord.slice(0, 2).toUpperCase();
-}
-
 export function getOrganizationHue(organizationId: string): number {
   let hash = 0;
   for (const character of organizationId) {
