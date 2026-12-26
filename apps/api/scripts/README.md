@@ -117,3 +117,12 @@ pnpm --filter @cio/api seed:kb-demo
 ```
 
 It creates four spaces (Team handbook, Help center, Student handbook and a Confluence-synced Field Operations space), pages with owners, drafts, verified and expired pages, links, a comment thread, feedback, a deleted page in Trash, a Confluence source with three runs, help site settings, and a published course, Customer Support Academy, whose lessons cite KB pages (including citations whose page has changed since). Run it on a freshly seeded database. If the demo pages already exist it prints a message and changes nothing.
+
+To seed another organization, such as a staging org, set `KB_DEMO_ORG_ID`, `KB_DEMO_ORG_SITE` (the organization's site name) and `KB_DEMO_ADMIN_ID` (a profile that is an admin of that organization). Optionally set `KB_DEMO_HELP_PATH` (default `help`) and `KB_DEMO_HELP_NAME` (default `Udemy Test Help Center`) for the help site address.
+
+```bash
+KB_DEMO_ORG_ID=<org id> KB_DEMO_ORG_SITE=<site name> KB_DEMO_ADMIN_ID=<admin profile id> \
+  KB_DEMO_HELP_PATH=help KB_DEMO_HELP_NAME="Acme Help Center" pnpm --filter @cio/api seed:kb-demo
+```
+
+The script stops unless the site name matches the organization and the profile is one of its admins. It creates the Team handbook, Help center and Student handbook spaces, or reuses spaces that already have those names. It skips the parts that need the local demo users: their member roles, page owners, the comment thread and the attributed edit. It also gives the course the slug `customer-support-academy-<site name>`. Existing rows are not changed apart from the organization's help site settings, which it overwrites.
