@@ -42,16 +42,22 @@ const UPCOMING_BLOCKS = [
  * `lockedTypes` marked with an upgrade icon.
  */
 export function getAddBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
-  return BLOCK_TYPES.map((type) => ({
-    type,
-    label: t.get(blockTypeLabelKey(type)),
-    description: t.get(`${BLOCKS_KEY}.descriptions.${type}`),
-    caption: t.get(`${BLOCKS_KEY}.captions.${type}`),
-    group: t.get(`${BLOCKS_KEY}.groups.${BLOCK_GROUPS[type]}`),
-    icon: BLOCK_EDITORS[type].icon,
-    isNew: NEW_BLOCK_TYPES.includes(type),
-    upgradeLabel: lockedTypes.includes(type) ? t.get('upgrade.required') : undefined
-  }));
+  const upgradeRequiredLabel = t.get('upgrade.required');
+
+  return BLOCK_TYPES.map((type) => {
+    const upgradeLabel = lockedTypes.includes(type) ? upgradeRequiredLabel : undefined;
+
+    return {
+      type,
+      label: t.get(blockTypeLabelKey(type)),
+      description: t.get(`${BLOCKS_KEY}.descriptions.${type}`),
+      caption: t.get(`${BLOCKS_KEY}.captions.${type}`),
+      group: t.get(`${BLOCKS_KEY}.groups.${BLOCK_GROUPS[type]}`),
+      icon: BLOCK_EDITORS[type].icon,
+      isNew: NEW_BLOCK_TYPES.includes(type),
+      upgradeLabel
+    };
+  });
 }
 
 /**
