@@ -43,3 +43,12 @@
     <AddBlock.Item {choice} hideLabelOnMobile onSelect={(type) => console.log('add', type)} />
   {/snippet}
 </Story>
+
+<Story name="UpgradeRequired">
+  {#snippet template()}
+    <AddBlock.Item
+      choice={{ ...choice, upgradeLabel: 'Upgrade required' }}
+      onSelect={(type) => console.log('upgrade', type)}
+    />
+  {/snippet}
+</Story>

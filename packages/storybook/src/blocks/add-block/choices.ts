@@ -96,6 +96,10 @@ export const CATALOG_CHOICES: AddBlockChoice[] = ALL_CHOICES.map((choice) => ({
   isNew: NEW_TYPES.includes(choice.type)
 }));
 
+export const LOCKED_HTML_CHOICES: AddBlockChoice[] = CATALOG_CHOICES.map((choice) =>
+  choice.type === 'html' ? { ...choice, upgradeLabel: 'Upgrade required' } : choice
+);
+
 export const UPCOMING_CHOICES: AddBlockChoice[] = [
   {
     type: 'upcoming_audio',

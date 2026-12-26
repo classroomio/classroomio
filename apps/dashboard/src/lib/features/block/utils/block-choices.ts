@@ -38,9 +38,10 @@ const UPCOMING_BLOCKS = [
 ] as const;
 
 /**
- * Every block type in registry order, with its catalog group and description, and recently added types marked new.
+ * Every block type in registry order, with its catalog group and description, recently added types marked new, and
+ * `lockedTypes` marked with an upgrade icon.
  */
-export function getAddBlockChoices(): AddBlockChoice[] {
+export function getAddBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
   return BLOCK_TYPES.map((type) => ({
     type,
     label: t.get(blockTypeLabelKey(type)),
@@ -48,15 +49,16 @@ export function getAddBlockChoices(): AddBlockChoice[] {
     caption: t.get(`${BLOCKS_KEY}.captions.${type}`),
     group: t.get(`${BLOCKS_KEY}.groups.${BLOCK_GROUPS[type]}`),
     icon: BLOCK_EDITORS[type].icon,
-    isNew: NEW_BLOCK_TYPES.includes(type)
+    isNew: NEW_BLOCK_TYPES.includes(type),
+    upgradeLabel: lockedTypes.includes(type) ? t.get('upgrade.required') : undefined
   }));
 }
 
 /**
  * The few choices pinned to the add bar and the empty lesson: the common types, then the newest ones.
  */
-export function getDockBlockChoices(): AddBlockChoice[] {
-  const choices = getAddBlockChoices();
+export function getDockBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
+  const choices = getAddBlockChoices(lockedTypes);
 
   return DOCK_BLOCK_TYPES.flatMap((type) => choices.filter((choice) => choice.type === type));
 }
@@ -64,7 +66,7 @@ export function getDockBlockChoices(): AddBlockChoice[] {
 /**
  * Every block type for the All blocks catalog, followed by planned types shown as disabled Coming soon tiles.
  */
-export function getCatalogBlockChoices(): AddBlockChoice[] {
+export function getCatalogBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
   const upcoming = UPCOMING_BLOCKS.map(({ type, group, icon }) => ({
     type: `upcoming_${type}`,
     label: t.get(`${BLOCKS_KEY}.upcoming.${type}`),
@@ -76,5 +78,5 @@ export function getCatalogBlockChoices(): AddBlockChoice[] {
     comingSoon: true
   }));
 
-  return [...getAddBlockChoices(), ...upcoming];
+  return [...getAddBlockChoices(lockedTypes), ...upcoming];
 }

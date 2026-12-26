@@ -3,7 +3,7 @@
   import AudioLinesIcon from '@lucide/svelte/icons/audio-lines';
   import CodeIcon from '@lucide/svelte/icons/code';
   import * as AddBlock from '@cio/ui/custom/add-block';
-  import { CATALOG_CHOICES } from './choices';
+  import { CATALOG_CHOICES, LOCKED_HTML_CHOICES } from './choices';
   import { FIELDS } from './catalog-fields';
 
   const UPCOMING = [
@@ -74,6 +74,14 @@
   {#snippet template(args)}
     <div class="w-[340px]">
       <AddBlock.Catalog {...args} onSelect={() => {}} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="UpgradeRequired">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-[560px]">
+      <AddBlock.Catalog {...args} choices={LOCKED_HTML_CHOICES} onSelect={() => {}} />
     </div>
   {/snippet}
 </Story>
