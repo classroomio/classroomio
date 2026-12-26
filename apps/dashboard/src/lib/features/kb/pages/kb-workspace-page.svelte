@@ -11,8 +11,8 @@
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import { DeleteModal } from '$features/ui';
   import { calDateDiff } from '$lib/utils/functions/date';
-  import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
-  import { profile } from '$lib/utils/store/user';
+  import { currentOrgId, currentOrgPath } from '$lib/utils/store/org';
+  import { profileId } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { kbApi } from '../api';
   import KbPageEditorPage from './kb-page-editor-page.svelte';
@@ -74,7 +74,7 @@
   }
 
   $effect(() => {
-    if (!$profile.id || !$currentOrg.id) {
+    if (!$profileId || !$currentOrgId) {
       return;
     }
 

@@ -21,8 +21,8 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { snackbar } from '$features/ui/snackbar/store';
   import { cn } from '@cio/ui/tools';
-  import { currentOrg, currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
-  import { profile } from '$lib/utils/store/user';
+  import { currentOrgId, currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
+  import { profileId } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { kbApi } from '../api';
   import KbSidebarTree from './kb-sidebar-tree.svelte';
@@ -56,7 +56,7 @@
   let spaceDialogOpen = $state(false);
   let editingSpace = $state<KbSpace | null>(null);
 
-  const sections = $derived(partitionSidebarSections(kbApi.sidebarKbPages, $profile.id ?? ''));
+  const sections = $derived(partitionSidebarSections(kbApi.sidebarKbPages, $profileId ?? ''));
   const privateTree = $derived(buildKbPageTree(sections.private));
   const sharedTree = $derived(buildKbPageTree(sections.shared));
   const spaceTrees = $derived(
@@ -68,7 +68,7 @@
     })
   );
   const reviewCount = $derived(kbApi.reviewKbPages.length);
-  const dragViewer = $derived({ userId: $profile.id ?? '', isTeamMember: $isOrgTeamMember });
+  const dragViewer = $derived({ userId: $profileId ?? '', isTeamMember: $isOrgTeamMember });
   let scrollContainer = $state<HTMLElement | null>(null);
 
   const drag = new KbSidebarDrag({
@@ -102,8 +102,8 @@
   function persistExpanded(next: Set<string>) {
     expandedIds = next;
 
-    if ($currentOrg.id) {
-      writeExpandedKbPageIds($currentOrg.id, next);
+    if ($currentOrgId) {
+      writeExpandedKbPageIds($currentOrgId, next);
     }
   }
 
@@ -199,8 +199,8 @@
   });
 
   $effect(() => {
-    if ($currentOrg.id) {
-      expandedIds = readExpandedKbPageIds($currentOrg.id);
+    if ($currentOrgId) {
+      expandedIds = readExpandedKbPageIds($currentOrgId);
       void kbApi.listSpaces();
 
       if ($isOrgTeamMember) {

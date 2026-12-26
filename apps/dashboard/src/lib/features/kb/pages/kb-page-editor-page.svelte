@@ -40,8 +40,8 @@
   import { kbPageBlockApi } from '../api/kb-page-block.svelte';
   import { sidePanel } from '$features/side-panel';
   import { tagApi } from '$features/tag/api';
-  import { currentOrgPath, currentOrg } from '$lib/utils/store/org';
-  import { profile } from '$lib/utils/store/user';
+  import { currentOrgPath, currentOrg, currentOrgId } from '$lib/utils/store/org';
+  import { profile, profileId } from '$lib/utils/store/user';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { kbApi, kbCitationsApi, kbPageCommentsApi, kbSourcesApi } from '../api';
@@ -527,7 +527,7 @@
     kbPageCommentsBridge.bindEditorContext({
       kbPageId,
       canComment,
-      currentUserId: $profile.id,
+      currentUserId: $profileId,
       mentionItems,
       handlers: {
         onSelectThread: (threadId) => {
@@ -1207,7 +1207,7 @@
 
   $effect(() => {
     const targetKbPageId = requestedKbPageId;
-    if (!targetKbPageId || !$currentOrg.id) {
+    if (!targetKbPageId || !$currentOrgId) {
       return;
     }
 

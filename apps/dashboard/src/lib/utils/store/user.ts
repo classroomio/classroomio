@@ -1,6 +1,6 @@
 import type { TProfile, TUser } from '@cio/db/types';
 
-import { writable } from 'svelte/store';
+import { derived, writable } from 'svelte/store';
 
 interface UserStore {
   openAuthModal: boolean;
@@ -55,3 +55,6 @@ export const defaultProfileState: TProfile = {
 export const user = writable<UserStore>(defaultUserState);
 
 export const profile = writable<TProfile>(defaultProfileState);
+
+/** The signed-in profile's id. Unlike `profile`, it only notifies when the id changes. */
+export const profileId = derived(profile, ($profile) => $profile.id);
