@@ -24,7 +24,7 @@ function fitCanvas(canvas: HTMLCanvasElement, ratio: number) {
 /** A dot grid in the accent colour that ripples slowly, stays quiet behind the centred text and brightens near the pointer. */
 export function createKbHeroDots(canvas: HTMLCanvasElement, accent: Rgb): KbHeroRenderer | null {
   const context = canvas.getContext('2d');
-  const host = canvas.parentElement;
+  const host = canvas.closest<HTMLElement>('[data-kb-hero]') ?? canvas.parentElement;
   if (!context || !host) return null;
 
   const pointer = { x: -999, y: -999 };

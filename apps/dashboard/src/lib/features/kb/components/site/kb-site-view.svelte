@@ -132,6 +132,7 @@
     paletteOpen = !paletteOpen;
   }
   const layout = $derived(settings.layout);
+  const showsHelpPaths = $derived(!current && index.roots.length > 0 && layout !== 'page');
   const askAi = $derived(settings.features.askAi);
   const isCollection = $derived(
     !!current && path.length === 1 && current.children.length > 0 && (layout === 'hub' || layout === 'section')
@@ -366,20 +367,21 @@
 {#snippet hero()}
   <section
     class={cn(
-      'relative isolate z-10 overflow-hidden px-4 pt-11 pb-9 text-center @3xl:px-6 @3xl:pt-18 @3xl:pb-14',
+      'relative isolate z-10 px-4 pt-11 pb-9 text-center @3xl:px-6 @3xl:pt-18 @3xl:pb-14',
       heroOnDark && 'text-white',
       homeSettings.hero === 'silk' && 'mx-2 mt-2 rounded-[18px] @3xl:mx-3 @3xl:mt-3 @3xl:rounded-3xl'
     )}
-    style:background={heroBackground}
     style:--kb-accent-text="color-mix(in oklab, var(--landing-accent) 75%, var(--landing-fg))"
     data-kb-hero={homeSettings.hero}
   >
-    {#if heroImageUrl}
-      <img src={heroImageUrl} alt="" class="absolute inset-0 -z-10 size-full object-cover" />
-      <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 to-black/35"></div>
-    {:else if homeSettings.hero !== 'image'}
-      <KbSiteHeroBackground hero={homeSettings.hero} accentKey={`${siteTheme}:${settings.accent}`} />
-    {/if}
+    <div class="absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" style:background={heroBackground}>
+      {#if heroImageUrl}
+        <img src={heroImageUrl} alt="" class="absolute inset-0 -z-10 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 to-black/35"></div>
+      {:else if homeSettings.hero !== 'image'}
+        <KbSiteHeroBackground hero={homeSettings.hero} accentKey={`${siteTheme}:${settings.accent}`} />
+      {/if}
+    </div>
     <span
       class={cn(
         'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
@@ -490,7 +492,7 @@
 {/snippet}
 
 {#snippet supportCard()}
-  {#if homeSettings.supportUrl && current}
+  {#if homeSettings.supportUrl && !showsHelpPaths}
     <section class="mx-auto mt-6 max-w-4xl px-6 @3xl:px-8">
       <div
         class="flex flex-col items-start gap-4 rounded-2xl border border-[var(--landing-border)] p-6 @2xl:flex-row @2xl:items-center"

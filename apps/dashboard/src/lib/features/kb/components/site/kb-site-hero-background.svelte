@@ -18,6 +18,7 @@
   let probe = $state<HTMLSpanElement | null>(null);
   let accent = $state<[number, number, number] | null>(null);
   let darkKey = $state('');
+  let auroraPaused = $state(false);
 
   onMount(() => {
     const root = document.documentElement;
@@ -61,27 +62,41 @@
   }
 
   function runKbHeroLoop(element: HTMLCanvasElement, renderer: KbHeroRenderer) {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let visible = false;
 
     const loop = (time: number) => {
       renderer.draw(time / 1000);
-      if (visible && !still) frame = requestAnimationFrame(loop);
+      if (visible && !motionQuery.matches) frame = requestAnimationFrame(loop);
+    };
+    const restart = () => {
+      cancelAnimationFrame(frame);
+      if (visible) frame = requestAnimationFrame(loop);
     };
     const watcher = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
       visible = entry.isIntersecting;
-      if (visible) frame = requestAnimationFrame(loop);
+      restart();
     });
     watcher.observe(element);
+    motionQuery.addEventListener('change', restart);
     renderer.draw(0);
 
     return () => {
       visible = false;
       cancelAnimationFrame(frame);
       watcher.disconnect();
+      motionQuery.removeEventListener('change', restart);
       renderer.destroy();
+    };
+  }
+
+  function pauseWhenHidden(element: HTMLElement) {
+    const watcher = new IntersectionObserver(([entry]) => (auroraPaused = !entry.isIntersecting));
+    watcher.observe(element);
+
+    return {
+      destroy: () => watcher.disconnect()
     };
   }
 </script>
@@ -89,7 +104,12 @@
 <span bind:this={probe} class="hidden text-[var(--landing-accent)]" aria-hidden="true"></span>
 
 {#if hero === 'aurora'}
-  <div class="kb-aurora pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+  <div
+    use:pauseWhenHidden
+    class="kb-aurora pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+    class:kb-aurora-paused={auroraPaused}
+    aria-hidden="true"
+  >
     <i></i><i></i><i></i>
   </div>
 {:else}
@@ -145,6 +165,10 @@
       oklch(from var(--landing-accent) 0.8 calc(c * 0.6) calc(h - 50)) 55%,
       var(--landing-card)
     );
+  }
+
+  .kb-aurora.kb-aurora-paused i:nth-child(n) {
+    animation-play-state: paused;
   }
 
   :global(.dark) .kb-aurora i {
