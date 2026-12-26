@@ -1,21 +1,22 @@
 <script lang="ts">
-  import { KB_SITE_HERO_STYLES, type TKbSiteHeroStyle } from '@cio/utils/validation/kb';
+  import { KB_SITE_HERO_STYLES, type TKbSiteHeroStyle, type TKbSiteSilkPreset } from '@cio/utils/validation/kb';
   import { t } from '$lib/utils/functions/translations';
   import { kbPageCoverUrl } from '../utils/kb-page-covers';
+  import { getKbSilkSwatch } from '../utils/kb-site-silk-presets';
 
   type Props = {
     value: TKbSiteHeroStyle;
+    silkPreset: TKbSiteSilkPreset;
     themeStyle: string;
     imageId: string;
     onChange: (hero: TKbSiteHeroStyle) => void;
   };
 
-  let { value, themeStyle, imageId, onChange }: Props = $props();
+  let { value, silkPreset, themeStyle, imageId, onChange }: Props = $props();
 
-  const TILE_BACKGROUNDS: Record<TKbSiteHeroStyle, string> = {
-    silk: 'radial-gradient(80% 90% at 20% 10%, color-mix(in oklab, var(--landing-accent) 75%, #000), transparent 70%), radial-gradient(70% 80% at 90% 100%, color-mix(in oklab, var(--landing-accent) 55%, #fff 10%), transparent 70%), color-mix(in oklab, var(--landing-accent) 45%, #000)',
-    aurora:
-      'radial-gradient(45% 70% at 15% 10%, color-mix(in oklab, var(--landing-accent) 45%, var(--landing-card)), transparent 70%), radial-gradient(45% 70% at 90% 15%, color-mix(in oklab, var(--landing-accent) 30%, var(--landing-card)), transparent 70%), radial-gradient(50% 60% at 55% 95%, color-mix(in oklab, var(--landing-accent) 25%, var(--landing-card)), transparent 70%), color-mix(in oklab, var(--landing-accent) 9%, var(--landing-card))',
+  const AURORA_TONE = 'oklch(from var(--landing-accent) clamp(max(0.6, calc(0.74 - c)), l, 0.78) c h)';
+  const TILE_BACKGROUNDS: Record<Exclude<TKbSiteHeroStyle, 'silk'>, string> = {
+    aurora: `radial-gradient(45% 70% at 15% 10%, color-mix(in oklab, ${AURORA_TONE} 80%, var(--landing-card)), transparent 70%), radial-gradient(45% 70% at 90% 15%, color-mix(in oklab, oklch(from var(--landing-accent) clamp(max(0.72, calc(0.84 - c)), calc(l + 0.1), 0.86) c calc(h + 18)) 65%, var(--landing-card)), transparent 70%), radial-gradient(50% 60% at 55% 95%, color-mix(in oklab, oklch(from var(--landing-accent) clamp(max(0.64, calc(0.78 - c)), l, 0.82) calc(c * 0.85) calc(h - 18)) 60%, var(--landing-card)), transparent 70%), color-mix(in oklab, ${AURORA_TONE} 14%, var(--landing-card))`,
     dots: 'radial-gradient(circle, color-mix(in oklab, var(--landing-accent) 55%, transparent) 1px, transparent 1.4px) 0 0 / 7px 7px, linear-gradient(color-mix(in oklab, var(--landing-accent) 7%, var(--landing-card)), var(--landing-card))',
     image: 'var(--landing-card-soft)'
   };
@@ -25,6 +26,7 @@
   {#each KB_SITE_HERO_STYLES as hero (hero)}
     {@const selected = value === hero}
     {@const onDark = hero === 'silk' || hero === 'image'}
+    {@const background = hero === 'silk' ? getKbSilkSwatch(silkPreset) : TILE_BACKGROUNDS[hero]}
     <button
       type="button"
       aria-pressed={selected}
@@ -36,7 +38,7 @@
     >
       <span
         class="relative flex h-14 flex-col items-center justify-center gap-1 overflow-hidden rounded border border-black/5"
-        style="{themeStyle}; background: {TILE_BACKGROUNDS[hero]}"
+        style="{themeStyle}; background: {background}"
         aria-hidden="true"
       >
         {#if hero === 'image'}

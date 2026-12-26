@@ -685,6 +685,7 @@ async function main() {
     breadcrumbs: 'auto',
     home: {
       hero: 'image',
+      silkPreset: 'accent',
       heroImage: '1497366216548-37526070297c',
       colorfulTopics: true,
       greeting: true,

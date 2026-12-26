@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { TKbSiteSilkPreset } from '@cio/utils/validation/kb';
+  import { getKbSilkShaderColors } from '../../utils/kb-site-silk-presets';
   import {
     createKbHeroDots,
     createKbHeroSilk,
@@ -9,10 +11,11 @@
 
   type Props = {
     hero: KbSiteAnimatedHero;
+    silkPreset: TKbSiteSilkPreset;
     accentKey: string;
   };
 
-  let { hero, accentKey }: Props = $props();
+  let { hero, silkPreset, accentKey }: Props = $props();
 
   let canvas = $state<HTMLCanvasElement | null>(null);
   let probe = $state<HTMLSpanElement | null>(null);
@@ -41,7 +44,9 @@
     if (hero === 'aurora' || !canvas || !accent) return;
 
     const renderer: KbHeroRenderer | null =
-      hero === 'dots' ? createKbHeroDots(canvas, accent) : createKbHeroSilk(canvas, accent);
+      hero === 'dots'
+        ? createKbHeroDots(canvas, accent)
+        : createKbHeroSilk(canvas, getKbSilkShaderColors(silkPreset, accent));
     if (!renderer) return;
 
     return runKbHeroLoop(canvas, renderer);
@@ -113,7 +118,7 @@
     <i></i><i></i><i></i>
   </div>
 {:else}
-  {#key `${hero}:${accent?.join(',')}`}
+  {#key `${hero}:${silkPreset}:${accent?.join(',')}`}
     <canvas bind:this={canvas} class="pointer-events-none absolute inset-0 -z-10 block size-full" aria-hidden="true"
     ></canvas>
   {/key}
@@ -122,6 +127,11 @@
 <style>
   .kb-aurora {
     background: color-mix(in oklab, var(--landing-accent) 9%, var(--landing-card));
+    background: color-mix(
+      in oklab,
+      oklch(from var(--landing-accent) clamp(max(0.6, calc(0.74 - c)), l, 0.78) c h) 14%,
+      var(--landing-card)
+    );
     mask-image: linear-gradient(#000 60%, transparent);
   }
 
@@ -138,7 +148,11 @@
     left: -10%;
     top: -35%;
     background: color-mix(in oklab, var(--landing-accent) 45%, var(--landing-card));
-    background: color-mix(in oklab, oklch(from var(--landing-accent) 0.74 calc(c * 0.8) h) 70%, var(--landing-card));
+    background: color-mix(
+      in oklab,
+      oklch(from var(--landing-accent) clamp(max(0.6, calc(0.74 - c)), l, 0.78) c h) 80%,
+      var(--landing-card)
+    );
   }
 
   .kb-aurora i:nth-child(2) {
@@ -149,7 +163,7 @@
     background: color-mix(in oklab, var(--landing-accent) 35%, var(--landing-card));
     background: color-mix(
       in oklab,
-      oklch(from var(--landing-accent) 0.74 calc(c * 0.75) calc(h + 55)) 60%,
+      oklch(from var(--landing-accent) clamp(max(0.72, calc(0.84 - c)), calc(l + 0.1), 0.86) c calc(h + 18)) 65%,
       var(--landing-card)
     );
   }
@@ -162,7 +176,7 @@
     background: color-mix(in oklab, var(--landing-accent) 30%, var(--landing-card));
     background: color-mix(
       in oklab,
-      oklch(from var(--landing-accent) 0.8 calc(c * 0.6) calc(h - 50)) 55%,
+      oklch(from var(--landing-accent) clamp(max(0.64, calc(0.78 - c)), l, 0.82) calc(c * 0.85) calc(h - 18)) 60%,
       var(--landing-card)
     );
   }

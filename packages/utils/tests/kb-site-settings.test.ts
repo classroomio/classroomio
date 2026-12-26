@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_KB_SITE_SETTINGS,
   KB_SITE_RESERVED_PATHS,
+  KB_SITE_SILK_PRESETS,
   isKbSitePathAvailable,
   normalizeKbSiteSettings,
   ZKbSiteSettings
@@ -44,6 +45,7 @@ describe('normalizeKbSiteSettings', () => {
 
     expect(home).toEqual({
       hero: 'image',
+      silkPreset: 'accent',
       heroImage: '1506905925346-21bda4d32df4',
       colorfulTopics: false,
       greeting: true,
@@ -70,6 +72,23 @@ describe('normalizeKbSiteSettings', () => {
   it('lets the public API set a hero style but not a retired one', () => {
     expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { hero: 'aurora' } }).success).toBe(true);
     expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { hero: 'gradient' } }).success).toBe(false);
+  });
+
+  it('defaults the silk preset to the accent so existing sites keep their look', () => {
+    expect(normalizeKbSiteSettings(undefined).home.silkPreset).toBe('accent');
+    expect(normalizeKbSiteSettings({ home: { hero: 'silk' } }).home.silkPreset).toBe('accent');
+  });
+
+  it('keeps each silk preset and drops an unknown one', () => {
+    for (const silkPreset of KB_SITE_SILK_PRESETS) {
+      expect(normalizeKbSiteSettings({ home: { silkPreset } }).home.silkPreset).toBe(silkPreset);
+    }
+    expect(normalizeKbSiteSettings({ home: { silkPreset: 'neon' } }).home.silkPreset).toBe('accent');
+  });
+
+  it('lets the public API set a silk preset but not an unknown one', () => {
+    expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { silkPreset: 'sunset' } }).success).toBe(true);
+    expect(ZPublicApiUpdateKbSiteSettings.safeParse({ home: { silkPreset: 'neon' } }).success).toBe(false);
   });
 
   it('rejects a hero image that is a url', () => {
