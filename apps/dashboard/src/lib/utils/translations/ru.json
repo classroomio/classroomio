@@ -10464,7 +10464,26 @@
       "empty_description": "На этой странице ещё нет опубликованного содержимого."
     },
     "page": {
-      "reader_feedback": "Полезно для {helpful, plural, one {# читателя} few {# читателей} many {# читателей} other {# читателя}} · бесполезно: {notHelpful}"
+      "reader_feedback": "Полезно для {helpful, plural, one {# читателя} few {# читателей} many {# читателей} other {# читателя}} · бесполезно: {notHelpful}",
+      "add_cover": "Добавить обложку",
+      "change_cover": "Изменить обложку",
+      "remove_cover": "Удалить обложку",
+      "cover_upload_success": "Обложка обновлена",
+      "cover_upload_error": "Не удалось загрузить обложку.",
+      "cover_remove_success": "Обложка удалена",
+      "cover_remove_error": "Не удалось удалить обложку.",
+      "cover_picker": {
+        "title": "Обложка страницы",
+        "gallery": "Галерея",
+        "credit": "Фото с Unsplash, бесплатно.",
+        "categories": {
+          "all": "Все",
+          "nature": "Природа",
+          "mountains": "Горы",
+          "sky": "Небо и космос",
+          "coast": "Побережье"
+        }
+      }
     },
     "sources": {
       "title": "Источники",

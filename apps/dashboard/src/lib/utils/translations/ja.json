@@ -10241,7 +10241,26 @@
       "empty_description": "このページには公開済みのコンテンツがまだありません。"
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# 人の読者} other {# 人の読者}}が役に立ったと回答 · {notHelpful} 人が役に立たなかったと回答"
+      "reader_feedback": "{helpful, plural, one {# 人の読者} other {# 人の読者}}が役に立ったと回答 · {notHelpful} 人が役に立たなかったと回答",
+      "add_cover": "カバーを追加",
+      "change_cover": "カバーを変更",
+      "remove_cover": "カバーを削除",
+      "cover_upload_success": "カバーを更新しました",
+      "cover_upload_error": "カバー画像をアップロードできませんでした。",
+      "cover_remove_success": "カバーを削除しました",
+      "cover_remove_error": "カバーを削除できませんでした。",
+      "cover_picker": {
+        "title": "ページカバー",
+        "gallery": "ギャラリー",
+        "credit": "Unsplash の写真（無料で利用可）。",
+        "categories": {
+          "all": "すべて",
+          "nature": "自然",
+          "mountains": "山",
+          "sky": "空と宇宙",
+          "coast": "海岸"
+        }
+      }
     },
     "sources": {
       "title": "ソース",

@@ -18,6 +18,7 @@ export interface EdraEditorProps {
   class?: string;
   onImageUpload?: (file: File) => Promise<string>;
   onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
+  onUnsplashSelect?: (photo: UnsplashPhoto) => void;
   emailSafe?: boolean;
   extraExtensions?: Extensions;
 }
@@ -79,4 +80,5 @@ export interface UnsplashPhoto {
   user: { name: string; username: string };
   urls: { regular: string };
   alt_description: string;
+  links?: { download_location?: string };
 }

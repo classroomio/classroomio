@@ -10351,7 +10351,26 @@
       "empty_description": "Questa pagina non ha ancora contenuti pubblicati."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# lettore l'ha trovato} other {# lettori l'hanno trovato}} utile · {notHelpful} no"
+      "reader_feedback": "{helpful, plural, one {# lettore l'ha trovato} other {# lettori l'hanno trovato}} utile · {notHelpful} no",
+      "add_cover": "Aggiungi copertina",
+      "change_cover": "Cambia copertina",
+      "remove_cover": "Rimuovi copertina",
+      "cover_upload_success": "Copertina aggiornata",
+      "cover_upload_error": "Impossibile caricare l'immagine di copertina.",
+      "cover_remove_success": "Copertina rimossa",
+      "cover_remove_error": "Impossibile rimuovere la copertina.",
+      "cover_picker": {
+        "title": "Copertina della pagina",
+        "gallery": "Galleria",
+        "credit": "Foto da Unsplash, gratuite.",
+        "categories": {
+          "all": "Tutte",
+          "nature": "Natura",
+          "mountains": "Montagne",
+          "sky": "Cielo e spazio",
+          "coast": "Costa"
+        }
+      }
     },
     "sources": {
       "title": "Fonti",

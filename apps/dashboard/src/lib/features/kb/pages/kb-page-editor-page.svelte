@@ -167,6 +167,7 @@
   let selectedTagIds = $state<string[]>([]);
   let isTagPopoverOpen = $state(false);
   let showShareDialog = $state(false);
+  let moreMenuOpen = $state(false);
   let isLoading = $state(true);
   let isSaving = $state(false);
   let isSavingTags = $state(false);
@@ -1310,6 +1311,7 @@
       {canComment}
       commentsOpen={commentsPanelOpen}
       {detailsOpen}
+      shareOpen={showShareDialog}
       onShare={() => (showShareDialog = true)}
       onToggleComments={toggleCommentsPanel}
       onCopyLink={handleCopyLink}
@@ -1329,10 +1331,15 @@
       {/snippet}
       {#snippet menu()}
         {#if canWrite}
-          <DropdownMenu.Root>
+          <DropdownMenu.Root bind:open={moreMenuOpen}>
             <DropdownMenu.Trigger>
               {#snippet child({ props })}
-                <IconButton {...props} size="icon-sm" aria-label={$t('kb.editor.more_actions')}>
+                <IconButton
+                  {...props}
+                  variant={moreMenuOpen ? 'secondary' : 'outline'}
+                  size="icon-sm"
+                  aria-label={$t('kb.editor.more_actions')}
+                >
                   <EllipsisIcon size={16} />
                 </IconButton>
               {/snippet}

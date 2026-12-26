@@ -10464,7 +10464,26 @@
       "empty_description": "इस पेज पर अभी कोई प्रकाशित सामग्री नहीं है।"
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# पाठक} other {# पाठकों}} को यह उपयोगी लगा · {notHelpful} को नहीं"
+      "reader_feedback": "{helpful, plural, one {# पाठक} other {# पाठकों}} को यह उपयोगी लगा · {notHelpful} को नहीं",
+      "add_cover": "कवर जोड़ें",
+      "change_cover": "कवर बदलें",
+      "remove_cover": "कवर हटाएँ",
+      "cover_upload_success": "कवर अपडेट हुआ",
+      "cover_upload_error": "कवर इमेज अपलोड नहीं हो सकी।",
+      "cover_remove_success": "कवर हटाया गया",
+      "cover_remove_error": "कवर हटाया नहीं जा सका।",
+      "cover_picker": {
+        "title": "पेज कवर",
+        "gallery": "गैलरी",
+        "credit": "Unsplash की तस्वीरें, मुफ़्त उपयोग के लिए।",
+        "categories": {
+          "all": "सभी",
+          "nature": "प्रकृति",
+          "mountains": "पहाड़",
+          "sky": "आकाश और अंतरिक्ष",
+          "coast": "तट"
+        }
+      }
     },
     "sources": {
       "title": "स्रोत",

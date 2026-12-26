@@ -35,6 +35,7 @@
     onEditorDestroy?: () => void;
     onImageUpload?: (file: File) => Promise<string>;
     onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
+    onUnsplashSelect?: (photo: UnsplashPhoto) => void;
     showDragHandle?: boolean;
     /** Enables a large editor sheet, opened by setting `expanded`; both editors stay in sync. */
     expandable?: boolean;
@@ -62,6 +63,7 @@
     onEditorReady,
     onImageUpload,
     onSearchUnsplash,
+    onUnsplashSelect,
     showDragHandle = true,
     expandable = false,
     expanded = $bindable(false),
@@ -203,6 +205,7 @@
         {placeholder}
         {onImageUpload}
         {onSearchUnsplash}
+        {onUnsplashSelect}
         {extraExtensions}
       />
     </div>

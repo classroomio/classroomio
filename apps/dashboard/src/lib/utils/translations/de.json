@@ -10464,7 +10464,26 @@
       "empty_description": "Diese Seite hat noch keine veröffentlichten Inhalte."
     },
     "page": {
-      "reader_feedback": "{helpful, plural, one {# Leser fand} other {# Leser fanden}} das hilfreich · {notHelpful} nicht"
+      "reader_feedback": "{helpful, plural, one {# Leser fand} other {# Leser fanden}} das hilfreich · {notHelpful} nicht",
+      "add_cover": "Titelbild hinzufügen",
+      "change_cover": "Titelbild ändern",
+      "remove_cover": "Titelbild entfernen",
+      "cover_upload_success": "Titelbild aktualisiert",
+      "cover_upload_error": "Titelbild konnte nicht hochgeladen werden.",
+      "cover_remove_success": "Titelbild entfernt",
+      "cover_remove_error": "Titelbild konnte nicht entfernt werden.",
+      "cover_picker": {
+        "title": "Seiten-Titelbild",
+        "gallery": "Galerie",
+        "credit": "Fotos von Unsplash, kostenlos nutzbar.",
+        "categories": {
+          "all": "Alle",
+          "nature": "Natur",
+          "mountains": "Berge",
+          "sky": "Himmel & Weltraum",
+          "coast": "Küste"
+        }
+      }
     },
     "sources": {
       "title": "Quellen",
