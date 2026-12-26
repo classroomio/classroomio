@@ -5,7 +5,8 @@
  *
  * Usage: `pnpm help:lint-prose [paths...] [--strict] [--json]`
  * Reports only and exits 0 unless `--strict` is passed. With no paths it lints
- * every article under `content/help`.
+ * every article under `content/help`. Relative paths resolve from the directory
+ * pnpm was started in, which is the repository root when run with `pnpm -w`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -36,8 +37,35 @@ function findMdxFiles(dir) {
   });
 }
 
+function stripCodeFences(source) {
+  const kept = [];
+  let fence = null;
+
+  for (const line of source.split('\n')) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+
+    if (fence === null && marker) {
+      fence = { character: marker[1][0], length: marker[1].length };
+      continue;
+    }
+
+    if (fence !== null) {
+      const closes =
+        marker && marker[1][0] === fence.character && marker[1].length >= fence.length && marker[2].trim() === '';
+      if (closes) fence = null;
+      continue;
+    }
+
+    kept.push(line);
+  }
+
+  return kept.join('\n');
+}
+
 function stripNonProse(source) {
-  return source.replace(/^---[\s\S]*?\r?\n---/, '').replace(/```[\s\S]*?```/g, '');
+  const withoutFrontmatter = source.replace(/^---[\s\S]*?\r?\n---/, '');
+
+  return stripCodeFences(withoutFrontmatter).replace(/^[ \t]*:::.*$/gm, '');
 }
 
 function wordCount(text) {
@@ -50,43 +78,73 @@ function splitProseParagraphs(body) {
     .map((block) => block.trim())
     .filter(Boolean);
 
-  return blocks.filter((block) => !/^(#|\||!\[|[-*]\s|\d+\.\s|:::|<|import )/.test(block));
+  return blocks.filter((block) => !/^(#|\||!\[|[-*]\s|\d+\.\s|<|import )/.test(block));
 }
 
 function collectListItems(body) {
-  const items = [];
-  let current = null;
+  const finished = [];
+  const open = [];
   let sawBlank = false;
 
+  const closeFrom = (depth) => {
+    while (open.length > depth) finished.push(open.pop().text);
+  };
+
   for (const line of body.split('\n')) {
-    const marker = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    const marker = line.match(/^(\s*)([-*]|\d+\.)(\s+)(.*)$/);
+
     if (marker) {
-      if (current !== null) items.push(current);
-      current = marker[1];
+      const markerIndent = marker[1].length;
+      while (open.length > 0 && open[open.length - 1].markerIndent >= markerIndent) finished.push(open.pop().text);
+      open.push({
+        markerIndent,
+        contentIndent: markerIndent + marker[2].length + marker[3].length,
+        text: marker[4]
+      });
       sawBlank = false;
       continue;
     }
 
-    if (current === null) continue;
+    if (open.length === 0) continue;
 
     if (line.trim() === '') {
       sawBlank = true;
       continue;
     }
 
-    const isContinuation = /^\s+\S/.test(line) || !sawBlank;
-    if (!isContinuation || /^(#|\||:::|<)/.test(line.trim())) {
-      items.push(current);
-      current = null;
+    const indent = line.length - line.trimStart().length;
+    const startsBlock = /^(#|\||<)/.test(line.trim());
+
+    if (startsBlock && indent === 0) {
+      closeFrom(0);
+      sawBlank = false;
       continue;
     }
 
-    if (!/^\s*!\[/.test(line)) current += ` ${line.trim()}`;
+    if (sawBlank) {
+      let owner = open.length;
+      while (owner > 0 && open[owner - 1].contentIndent > indent) owner -= 1;
+      closeFrom(owner);
+    }
+
+    sawBlank = false;
+    if (open.length === 0) continue;
+
+    if (!/^\s*!\[/.test(line)) open[open.length - 1].text += ` ${line.trim()}`;
   }
 
-  if (current !== null) items.push(current);
+  closeFrom(0);
 
-  return items;
+  return finished;
+}
+
+function splitTableCells(row) {
+  const trimmed = row
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '');
+
+  return trimmed.split(/(?<!\\)\|/);
 }
 
 function looksLikeProseSteps(paragraph) {
@@ -127,8 +185,8 @@ function lintBody(body) {
     }
   }
 
-  for (const line of body.split('\n').filter((row) => row.startsWith('|'))) {
-    for (const cell of line.split('|').slice(1, -1)) {
+  for (const row of body.split('\n').filter((line) => line.trimStart().startsWith('|'))) {
+    for (const cell of splitTableCells(row)) {
       const words = wordCount(cell);
       if (words > LIMITS.tableCellWords) {
         findings.push({ rule: 'dense-table-cell', detail: `${words} words: "${cell.trim().slice(0, 60)}…"` });
