@@ -53,6 +53,42 @@ function splitProseParagraphs(body) {
   return blocks.filter((block) => !/^(#|\||!\[|[-*]\s|\d+\.\s|:::|<|import )/.test(block));
 }
 
+function collectListItems(body) {
+  const items = [];
+  let current = null;
+  let sawBlank = false;
+
+  for (const line of body.split('\n')) {
+    const marker = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    if (marker) {
+      if (current !== null) items.push(current);
+      current = marker[1];
+      sawBlank = false;
+      continue;
+    }
+
+    if (current === null) continue;
+
+    if (line.trim() === '') {
+      sawBlank = true;
+      continue;
+    }
+
+    const isContinuation = /^\s+\S/.test(line) || !sawBlank;
+    if (!isContinuation || /^(#|\||:::|<)/.test(line.trim())) {
+      items.push(current);
+      current = null;
+      continue;
+    }
+
+    if (!/^\s*!\[/.test(line)) current += ` ${line.trim()}`;
+  }
+
+  if (current !== null) items.push(current);
+
+  return items;
+}
+
 function looksLikeProseSteps(paragraph) {
   const sequenceWords = paragraph.match(/\b(then|next|after that|finally)\b/gi) ?? [];
   const boldLabels = paragraph.match(/\*\*[^*]+\*\*/g) ?? [];
@@ -84,7 +120,7 @@ function lintBody(body) {
     });
   }
 
-  for (const [, item] of body.matchAll(/^\s*(?:[-*]|\d+\.)\s+(.*)$/gm)) {
+  for (const item of collectListItems(body)) {
     const words = wordCount(item);
     if (words > LIMITS.listItemWords) {
       findings.push({ rule: 'long-list-item', detail: `${words} words: "${item.slice(0, 60)}…"` });
@@ -108,7 +144,8 @@ function lintBody(body) {
   return findings;
 }
 
-const files = targets.length > 0 ? targets.map((target) => resolve(process.cwd(), target)) : findMdxFiles(content);
+const callerDirectory = process.env.INIT_CWD ?? process.cwd();
+const files = targets.length > 0 ? targets.map((target) => resolve(callerDirectory, target)) : findMdxFiles(content);
 const report = [];
 
 for (const file of files) {
