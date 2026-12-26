@@ -22,4 +22,10 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 A lesson holds one video block per language. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it.
 
+**Dig deeper.** A student who stops a lesson video can ask about it and read a short answer from the lesson. When the lesson has more to tell than the answer does, the student can turn it into a short follow-up video. The lesson video itself never changes. It is off until the course team switches it on in the course's AI Tutor settings. Switching it off again hides a student's questions and closes their follow-ups without deleting them, and switching it on brings them back.
+
+The course team sees up to 300 questions and how many students asked each one, without names, and can add a checked follow-up under the lesson video for every student. An added follow-up stays there until the team removes it.
+
+Dig deeper does not use AI credits. Each student can get 40 answers and 5 follow-up videos in a calendar month (UTC), and the whole organization 4,000 answers and 500 follow-up videos. A question the lesson does not answer uses none of these, but is limited to the same 40 for a student and 4,000 for an organization. Asking the same question again about the same video and reopening a follow-up are free.
+
 **Credits.** Each generation spends AI credits, metered once from what the generation actually used. A `done` event delivered twice, or a retry after a failed charge, bills exactly once.

@@ -9958,6 +9958,78 @@
       "title": "Tạo video mới?",
       "body": "Thao tác này tạo video mới từ nội dung hiện tại của bài học. Video bắt đầu ở dạng bản nháp và bỏ các chỉnh sửa trên video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và việc này dùng tín dụng AI.",
       "confirm": "Tạo lại video"
+    },
+    "dig_deeper": {
+      "title": "Tìm hiểu sâu hơn",
+      "end_prompt": "Có phần nào bạn muốn được giải thích thêm không?",
+      "watch_again": "Xem lại",
+      "scene": "Cảnh {number}: {title}",
+      "scene_number": "Cảnh {number}",
+      "suggested_scene": "Câu hỏi về cảnh này",
+      "suggested_lesson": "Câu hỏi về bài học này",
+      "own_question": "Hoặc đặt câu hỏi của bạn",
+      "placeholder": "Bạn muốn được giải thích thêm điều gì?",
+      "ask": "Hỏi",
+      "empty": "Hãy nhập câu hỏi trước.",
+      "looking": "Đang tìm trong bài học của bạn…",
+      "quote_label": "Trích từ bài học của bạn",
+      "ai_label": "Do AI tạo. Giáo viên của bạn chưa kiểm tra.",
+      "partial": "Bài học của bạn chỉ trả lời một phần câu hỏi này.",
+      "explain": "Giải thích trên bảng",
+      "drawing": "Đang vẽ phần giải thích của bạn…",
+      "drawing_note": "Việc này mất vài giây.",
+      "ask_another": "Đặt câu hỏi khác",
+      "back": "Quay lại bài học",
+      "back_at": "Quay lại bài học tại {time}",
+      "left": "Còn {left} trên {limit} video bảng trong tháng này",
+      "no_videos_left": "Bạn đã dùng hết {limit} video bảng của tháng này. Bạn vẫn có thể hỏi và đọc câu trả lời. Bạn sẽ có thêm vào {date}.",
+      "not_in_lesson": {
+        "title": "Bài học của bạn không trả lời câu này",
+        "description": "Chúng tôi chỉ trả lời dựa trên bài học của bạn.",
+        "ask_teacher": "Bạn có thể hỏi giáo viên trong phần bình luận bên dưới bài học này."
+      },
+      "off_topic": {
+        "title": "Câu này không thuộc bài học",
+        "description": "Hãy hỏi về điều mà bài học giải thích."
+      },
+      "failure": {
+        "answer": "Chúng tôi không trả lời được. Câu này không bị tính vào số câu hỏi của bạn. Hãy thử lại sau giây lát.",
+        "video": "Chúng tôi không mở được phần giải thích này. Hãy thử lại sau giây lát.",
+        "limit": "Bạn đã dùng hết câu hỏi của tháng này. Bạn sẽ có thêm vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "unanswered_limit": "Tháng này bạn đã hỏi quá nhiều câu mà bài học không trả lời. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "organization_limit": "Trường của bạn đã đạt giới hạn câu hỏi và giải thích của tháng này.",
+        "off": "Giáo viên của bạn đã tắt Tìm hiểu sâu hơn."
+      },
+      "follow_up": "Phần giải thích thêm",
+      "checked": "Giáo viên của bạn đã kiểm tra",
+      "added_title": "Thêm về bài học này",
+      "own_title": "Phần giải thích của bạn",
+      "own_description": "Chỉ bạn thấy danh sách này. Giáo viên thấy câu hỏi nhưng không thấy tên bạn, và có thể chia sẻ một phần giải thích với lớp.",
+      "asked_at": "Hỏi tại {time}, AI trả lời",
+      "read": "Đọc",
+      "watch": "Xem",
+      "teacher": {
+        "description": "Học viên có thể hỏi về video bài học, nhận câu trả lời ngắn từ nội dung bài học và biến nó thành một video ngắn. Video bài học của bạn không bao giờ thay đổi.",
+        "switch": "Cho phép học viên tìm hiểu sâu hơn trong khóa học này",
+        "off_note": "Học viên không còn thấy nút Tìm hiểu sâu hơn, các câu hỏi và phần giải thích của họ. Không có gì bị xóa: bật lại để khôi phục tất cả.",
+        "asked": "Học viên đã hỏi gì",
+        "asked_description": "Tên không được hiển thị. Câu hỏi không thuộc bài học được bỏ qua.",
+        "none": "Chưa có câu hỏi",
+        "all": "Tất cả ({count})",
+        "no_answer_count": "Bài học không có câu trả lời ({count})",
+        "no_answer": "Bài học không có câu trả lời",
+        "where": "{lesson}, cảnh {scene}. Học viên: {count}",
+        "in_lesson": "Trong bài học",
+        "remove": "Gỡ bỏ",
+        "review": "Xem và thêm",
+        "review_title": "Kiểm tra phần giải thích này",
+        "review_description": "Nếu bạn thêm vào, mọi học viên sẽ thấy nó dưới video bài học, được đánh dấu là bạn đã kiểm tra.",
+        "title_label": "Tiêu đề học viên thấy",
+        "title_hint": "Một học viên đã viết câu hỏi này. Hãy viết lại nếu nó tiết lộ điều gì về họ.",
+        "add": "Thêm vào bài học",
+        "added_snackbar": "Đã thêm. Mọi học viên thấy nó dưới video bài học.",
+        "save_failed": "Chưa lưu được. Hãy thử lại."
+      }
     }
   }
 }

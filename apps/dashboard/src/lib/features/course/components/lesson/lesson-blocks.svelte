@@ -23,10 +23,19 @@
     lessonId: string;
     learnerView?: boolean;
     lessonVideoStudio?: BlockEditHost['lessonVideoStudio'];
+    hasComments?: boolean;
     onEdit?: () => void;
   }
 
-  let { mode, courseId, lessonId, learnerView = false, lessonVideoStudio, onEdit }: Props = $props();
+  let {
+    mode,
+    courseId,
+    lessonId,
+    learnerView = false,
+    lessonVideoStudio,
+    hasComments = false,
+    onEdit
+  }: Props = $props();
 
   const POLL_INTERVAL_MS = 10_000;
 
@@ -36,7 +45,10 @@
     getReadingDensitySpacingClass(lessonApi.lesson?.readingDensity ?? DEFAULT_READING_DENSITY)
   );
   const viewBlocks = $derived(lessonBlockList.blocks.map((block) => toBlockViewModel(block, locale)));
-  const viewHost: BlockViewHost = { videoPlayer: lessonVideoPlayer };
+  const viewHost = $derived<BlockViewHost>({
+    videoPlayer: lessonVideoPlayer,
+    lesson: { courseId, lessonId, hasComments }
+  });
   const editHost = $derived<BlockEditHost>({ courseId, lessonId, lessonVideoStudio });
   const showsEncodingState = $derived(isEditing || $isOrgStudent !== true);
   const canAddFromPreview = $derived(!learnerView && Boolean(onEdit));

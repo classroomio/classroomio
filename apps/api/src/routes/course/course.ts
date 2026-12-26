@@ -37,6 +37,7 @@ import { assertActivityKindAllowed } from '@api/services/activity/plan';
 import { attendanceRouter } from '@api/routes/course/attendance';
 import { activityRouter } from '@api/routes/course/activity';
 import { courseAiTutorRouter } from '@api/routes/course/ai-tutor';
+import { courseDigDeeperRouter } from '@api/routes/course/dig-deeper';
 import { liveSessionReminderRouter } from '@api/routes/course/live-session-reminder';
 import { certificateManageRouter } from '@api/routes/course/certificate-manage';
 import { certificateRequestRouter } from '@api/routes/course/certificate-request';
@@ -661,6 +662,7 @@ export const courseRouter = new Hono()
   .route('/:courseId/members', membersRouter)
   .route('/:courseId/invites', invitesRouter)
   .route('/:courseId/ai-tutor', courseAiTutorRouter)
+  .route('/:courseId/dig-deeper', courseDigDeeperRouter)
   .route('/:courseId/live-session-reminders', liveSessionReminderRouter)
   .route('/presign', presignRouter)
   .route('/', certificateManageRouter)

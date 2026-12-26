@@ -9958,6 +9958,78 @@
       "title": "Lav en ny video?",
       "body": "Dette laver en ny video ud fra lektionens nuværende tekst. Den starter som kladde og erstatter redigeringerne på den nuværende. Eleverne ser den nuværende video, indtil du udgiver den nye, og det bruger AI-kreditter.",
       "confirm": "Generér video igen"
+    },
+    "dig_deeper": {
+      "title": "Gå dybere",
+      "end_prompt": "Er der en del, du vil have forklaret nærmere?",
+      "watch_again": "Se igen",
+      "scene": "Scene {number}: {title}",
+      "scene_number": "Scene {number}",
+      "suggested_scene": "Spørgsmål om denne scene",
+      "suggested_lesson": "Spørgsmål om denne lektion",
+      "own_question": "Eller stil dit eget spørgsmål",
+      "placeholder": "Hvad vil du have forklaret nærmere?",
+      "ask": "Spørg",
+      "empty": "Skriv et spørgsmål først.",
+      "looking": "Vi leder i din lektion…",
+      "quote_label": "Fra din lektion",
+      "ai_label": "Lavet af AI. Din lærer har ikke tjekket det.",
+      "partial": "Din lektion besvarer kun en del af dette.",
+      "explain": "Forklar det på tavlen",
+      "drawing": "Vi tegner din uddybning…",
+      "drawing_note": "Det tager et par sekunder.",
+      "ask_another": "Stil et andet spørgsmål",
+      "back": "Tilbage til lektionen",
+      "back_at": "Tilbage til lektionen ved {time}",
+      "left": "{left} af {limit} tavlevideoer tilbage denne måned",
+      "no_videos_left": "Du har brugt alle {limit} tavlevideoer for denne måned. Du kan stadig spørge og læse svar. Du får flere den {date}.",
+      "not_in_lesson": {
+        "title": "Din lektion besvarer ikke dette",
+        "description": "Vi svarer kun ud fra din lektion.",
+        "ask_teacher": "Du kan spørge din lærer i kommentarerne under lektionen."
+      },
+      "off_topic": {
+        "title": "Det handler ikke om denne lektion",
+        "description": "Spørg om noget, som lektionen forklarer."
+      },
+      "failure": {
+        "answer": "Vi kunne ikke svare på dette. Det talte ikke som et af dine spørgsmål. Prøv igen om lidt.",
+        "video": "Vi kunne ikke åbne denne uddybning. Prøv igen om lidt.",
+        "limit": "Du har brugt alle dine spørgsmål for denne måned. Du får flere den {date}. Du kan stadig åbne de svar, du har.",
+        "unanswered_limit": "Du har stillet for mange spørgsmål i denne måned, som din lektion ikke svarer på. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",
+        "organization_limit": "Din skole har nået sin grænse for uddybninger og svar i denne måned.",
+        "off": "Din lærer har slået Gå dybere fra."
+      },
+      "follow_up": "Uddybning",
+      "checked": "Tjekket af din lærer",
+      "added_title": "Mere om denne lektion",
+      "own_title": "Dine uddybninger",
+      "own_description": "Kun du ser denne liste. Din lærer ser spørgsmålene uden dit navn og kan dele en uddybning med klassen.",
+      "asked_at": "Spurgt ved {time}, besvaret af AI",
+      "read": "Læs",
+      "watch": "Se",
+      "teacher": {
+        "description": "Elever kan spørge om en lektionsvideo, få et kort svar ud fra lektionens tekst og gøre det til en kort video. Din lektionsvideo ændrer sig aldrig.",
+        "switch": "Lad elever gå dybere i dette kursus",
+        "off_note": "Elever ser ikke længere knappen Gå dybere, deres spørgsmål eller deres uddybninger. Intet er slettet: slå det til igen for at få alt tilbage.",
+        "asked": "Hvad eleverne spurgte om",
+        "asked_description": "Navne vises ikke. Spørgsmål, der ikke handler om lektionen, er udeladt.",
+        "none": "Ingen spørgsmål endnu",
+        "all": "Alle ({count})",
+        "no_answer_count": "Intet svar i lektionen ({count})",
+        "no_answer": "Intet svar i lektionen",
+        "where": "{lesson}, scene {scene}. Elever: {count}",
+        "in_lesson": "I lektionen",
+        "remove": "Fjern",
+        "review": "Se og tilføj",
+        "review_title": "Tjek denne uddybning",
+        "review_description": "Hvis du tilføjer den, ser alle elever den under lektionsvideoen, markeret som tjekket af dig.",
+        "title_label": "Titel, som elever ser",
+        "title_hint": "En elev har skrevet dette spørgsmål. Omformulér det, hvis det siger noget om eleven.",
+        "add": "Tilføj til lektionen",
+        "added_snackbar": "Tilføjet. Alle elever ser den under lektionsvideoen.",
+        "save_failed": "Det blev ikke gemt. Prøv igen."
+      }
     }
   }
 }

@@ -9958,6 +9958,78 @@
       "title": "Yeni video oluşturulsun mu?",
       "body": "Bu, dersin güncel metninden yeni bir video oluşturur. Taslak olarak başlar ve mevcut videodaki düzenlemeleri siler. Yenisini yayımlayana kadar öğrenciler mevcut videoyu görür ve AI kredisi kullanılır.",
       "confirm": "Videoyu yeniden oluştur"
+    },
+    "dig_deeper": {
+      "title": "Daha derine in",
+      "end_prompt": "Daha ayrıntılı açıklanmasını istediğin bir bölüm var mı?",
+      "watch_again": "Tekrar izle",
+      "scene": "Sahne {number}: {title}",
+      "scene_number": "Sahne {number}",
+      "suggested_scene": "Bu sahneyle ilgili sorular",
+      "suggested_lesson": "Bu dersle ilgili sorular",
+      "own_question": "Ya da kendi sorunu sor",
+      "placeholder": "Neyin daha ayrıntılı açıklanmasını istiyorsun?",
+      "ask": "Sor",
+      "empty": "Önce bir soru yaz.",
+      "looking": "Dersinde arıyoruz…",
+      "quote_label": "Dersinden",
+      "ai_label": "Yapay zekâ hazırladı. Öğretmenin kontrol etmedi.",
+      "partial": "Dersin bunun yalnızca bir kısmını yanıtlıyor.",
+      "explain": "Tahtada açıkla",
+      "drawing": "Açıklaman çiziliyor…",
+      "drawing_note": "Bu birkaç saniye sürer.",
+      "ask_another": "Başka bir soru sor",
+      "back": "Derse dön",
+      "back_at": "Derse {time} noktasından dön",
+      "left": "Bu ay kalan tahta videosu: {left} / {limit}",
+      "no_videos_left": "Bu ayki {limit} tahta videosunun hepsini kullandın. Yine de soru sorabilir ve yanıtları okuyabilirsin. Yenileri {date} tarihinde gelecek.",
+      "not_in_lesson": {
+        "title": "Dersin bunu yanıtlamıyor",
+        "description": "Yalnızca dersine göre yanıt veriyoruz.",
+        "ask_teacher": "Bu dersin altındaki yorumlarda öğretmenine sorabilirsin."
+      },
+      "off_topic": {
+        "title": "Bu, dersle ilgili değil",
+        "description": "Dersin anlattığı bir şey hakkında soru sor."
+      },
+      "failure": {
+        "answer": "Bunu yanıtlayamadık. Sorularından biri olarak sayılmadı. Birazdan tekrar dene.",
+        "video": "Bu açıklamayı açamadık. Birazdan tekrar dene.",
+        "limit": "Bu ayki sorularının hepsini kullandın. Yenileri {date} tarihinde gelecek. Mevcut yanıtlarını yine de açabilirsin.",
+        "unanswered_limit": "Bu ay dersinin yanıtlamadığı çok fazla soru sordun. {date} tarihinde yeniden sorabilirsin. Mevcut yanıtlarını yine de açabilirsin.",
+        "organization_limit": "Okulun bu ayki soru ve açıklama sınırına ulaştı.",
+        "off": "Öğretmenin Daha derine in özelliğini kapattı."
+      },
+      "follow_up": "Ek açıklama",
+      "checked": "Öğretmenin kontrol etti",
+      "added_title": "Bu ders hakkında daha fazlası",
+      "own_title": "Açıklamaların",
+      "own_description": "Bu listeyi yalnızca sen görürsün. Öğretmenin soruları adın olmadan görür ve bir açıklamayı sınıfla paylaşabilir.",
+      "asked_at": "{time} noktasında soruldu, yapay zekâ yanıtladı",
+      "read": "Oku",
+      "watch": "İzle",
+      "teacher": {
+        "description": "Öğrenciler bir ders videosu hakkında soru sorabilir, ders metninden kısa bir yanıt alabilir ve bunu kısa bir videoya dönüştürebilir. Ders videon hiç değişmez.",
+        "switch": "Bu kursta öğrencilerin daha derine inmesine izin ver",
+        "off_note": "Öğrenciler artık Daha derine in düğmesini, sorularını ve açıklamalarını görmez. Hiçbir şey silinmez: her şeyi geri getirmek için yeniden açın.",
+        "asked": "Öğrencilerin sordukları",
+        "asked_description": "Adlar gösterilmez. Dersle ilgili olmayan sorular listelenmez.",
+        "none": "Henüz soru yok",
+        "all": "Tümü ({count})",
+        "no_answer_count": "Derste yanıtı yok ({count})",
+        "no_answer": "Derste yanıtı yok",
+        "where": "{lesson}, sahne {scene}. Öğrenci: {count}",
+        "in_lesson": "Derste",
+        "remove": "Kaldır",
+        "review": "İzle ve ekle",
+        "review_title": "Bu açıklamayı kontrol et",
+        "review_description": "Eklersen bütün öğrenciler onu ders videosunun altında, senin kontrol ettiğin belirtilerek görür.",
+        "title_label": "Öğrencilerin gördüğü başlık",
+        "title_hint": "Bu soruyu bir öğrenci yazdı. Onun hakkında bir şey söylüyorsa değiştir.",
+        "add": "Derse ekle",
+        "added_snackbar": "Eklendi. Bütün öğrenciler onu ders videosunun altında görür.",
+        "save_failed": "Kaydedilmedi. Tekrar dene."
+      }
     }
   }
 }

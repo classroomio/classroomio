@@ -63,6 +63,34 @@ export const ZLessonVideoServiceVideoParam = z.object({
   videoId: z.string().min(1).max(128)
 });
 
+export const LESSON_VIDEO_QUESTION_MIN_LENGTH = 3;
+export const LESSON_VIDEO_QUESTION_MAX_LENGTH = 200;
+export const LESSON_VIDEO_FOLLOW_UP_TITLE_MAX_LENGTH = 200;
+
+/** A question and where in the lesson video the student stopped. */
+export const ZLessonVideoQuestionBody = z.object({
+  language: ZLessonVideoLanguage.default(LESSON_VIDEO_DEFAULT_LANGUAGE),
+  question: z
+    .string()
+    .trim()
+    .min(LESSON_VIDEO_QUESTION_MIN_LENGTH)
+    .max(LESSON_VIDEO_QUESTION_MAX_LENGTH)
+    .regex(/[\p{L}\p{N}]/u),
+  sceneIndex: z.number().int().min(0).max(50),
+  segmentIndex: z.number().int().min(0).max(500),
+  positionMs: z.number().int().min(0).max(7_200_000)
+});
+
+export const ZLessonVideoQuestionParam = z.object({ questionId: z.uuid() });
+export const ZLessonVideoFollowUpParam = z.object({ followUpId: z.uuid() });
+
+export const ZLessonVideoQuestionSettingBody = z.object({ enabled: z.boolean() });
+
+export const ZLessonVideoFollowUpAddBody = z.object({
+  title: z.string().trim().min(LESSON_VIDEO_QUESTION_MIN_LENGTH).max(LESSON_VIDEO_FOLLOW_UP_TITLE_MAX_LENGTH)
+});
+
+export type TLessonVideoQuestionBody = z.infer<typeof ZLessonVideoQuestionBody>;
 export type TLessonVideoExplainBody = z.infer<typeof ZLessonVideoExplainBody>;
 export type TLessonVideoLanguage = z.infer<typeof ZLessonVideoLanguage>;
 export type TLessonVideoTheme = z.infer<typeof ZLessonVideoTheme>;

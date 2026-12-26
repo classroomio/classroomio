@@ -9958,6 +9958,78 @@
       "title": "Criar um novo vídeo?",
       "body": "Isto cria um novo vídeo a partir do texto atual da lição. Começa como rascunho e descarta as edições do atual. Os alunos continuam a ver o vídeo atual até publicares o novo, e consome créditos de IA.",
       "confirm": "Regenerar vídeo"
+    },
+    "dig_deeper": {
+      "title": "Aprofundar",
+      "end_prompt": "Há alguma parte que você quer que expliquemos mais?",
+      "watch_again": "Assistir de novo",
+      "scene": "Cena {number}: {title}",
+      "scene_number": "Cena {number}",
+      "suggested_scene": "Perguntas sobre esta cena",
+      "suggested_lesson": "Perguntas sobre esta aula",
+      "own_question": "Ou faça a sua própria pergunta",
+      "placeholder": "O que você quer que expliquemos mais?",
+      "ask": "Perguntar",
+      "empty": "Escreva uma pergunta primeiro.",
+      "looking": "Procurando na sua aula…",
+      "quote_label": "Da sua aula",
+      "ai_label": "Feito por IA. Seu professor não verificou.",
+      "partial": "Sua aula responde só a uma parte disto.",
+      "explain": "Explicar no quadro",
+      "drawing": "Desenhando a sua explicação…",
+      "drawing_note": "Isso leva alguns segundos.",
+      "ask_another": "Fazer outra pergunta",
+      "back": "Voltar para a aula",
+      "back_at": "Voltar para a aula em {time}",
+      "left": "Restam {left} de {limit} vídeos de quadro neste mês",
+      "no_videos_left": "Você usou todos os {limit} vídeos de quadro deste mês. Ainda pode perguntar e ler respostas. Você terá mais em {date}.",
+      "not_in_lesson": {
+        "title": "Sua aula não responde a isto",
+        "description": "Só respondemos com base na sua aula.",
+        "ask_teacher": "Você pode perguntar ao seu professor nos comentários abaixo desta aula."
+      },
+      "off_topic": {
+        "title": "Isso não é sobre esta aula",
+        "description": "Pergunte algo sobre o que a aula explica."
+      },
+      "failure": {
+        "answer": "Não conseguimos responder. Não contou como uma das suas perguntas. Tente de novo daqui a pouco.",
+        "video": "Não conseguimos abrir esta explicação. Tente de novo daqui a pouco.",
+        "limit": "Você usou todas as perguntas deste mês. Você terá mais em {date}. Ainda pode abrir as respostas que tem.",
+        "unanswered_limit": "Neste mês você fez perguntas demais que a sua aula não responde. Você poderá perguntar de novo em {date}. Ainda pode abrir as respostas que tem.",
+        "organization_limit": "Sua escola atingiu o limite de perguntas e explicações deste mês.",
+        "off": "Seu professor desativou Aprofundar."
+      },
+      "follow_up": "Explicação extra",
+      "checked": "Verificado pelo seu professor",
+      "added_title": "Mais sobre esta aula",
+      "own_title": "Suas explicações",
+      "own_description": "Só você vê esta lista. Seu professor vê as perguntas, sem o seu nome, e pode compartilhar uma explicação com a turma.",
+      "asked_at": "Perguntado em {time}, respondido por IA",
+      "read": "Ler",
+      "watch": "Assistir",
+      "teacher": {
+        "description": "Os alunos podem perguntar sobre um vídeo da aula, receber uma resposta curta com base no texto da aula e transformá-la em um vídeo curto. O vídeo da sua aula nunca muda.",
+        "switch": "Permitir que os alunos aprofundem neste curso",
+        "off_note": "Os alunos não veem mais o botão Aprofundar, suas perguntas nem suas explicações. Nada é apagado: ative de novo para recuperar tudo.",
+        "asked": "O que os alunos perguntaram",
+        "asked_description": "Os nomes não são mostrados. Perguntas que não são sobre a aula ficam de fora.",
+        "none": "Nenhuma pergunta ainda",
+        "all": "Todas ({count})",
+        "no_answer_count": "Sem resposta na aula ({count})",
+        "no_answer": "Sem resposta na aula",
+        "where": "{lesson}, cena {scene}. Alunos: {count}",
+        "in_lesson": "Na aula",
+        "remove": "Remover",
+        "review": "Assistir e adicionar",
+        "review_title": "Verifique esta explicação",
+        "review_description": "Se você a adicionar, todos os alunos a veem abaixo do vídeo da aula, marcada como verificada por você.",
+        "title_label": "Título que os alunos veem",
+        "title_hint": "Um aluno escreveu esta pergunta. Reescreva se ela disser algo sobre ele.",
+        "add": "Adicionar à aula",
+        "added_snackbar": "Adicionada. Todos os alunos a veem abaixo do vídeo da aula.",
+        "save_failed": "Não foi salvo. Tente de novo."
+      }
     }
   }
 }

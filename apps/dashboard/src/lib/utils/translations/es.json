@@ -9958,6 +9958,78 @@
       "title": "¿Crear un vídeo nuevo?",
       "body": "Esto crea un vídeo nuevo a partir del texto actual de la lección. Empieza como borrador y descarta los cambios del actual. Los estudiantes siguen viendo el vídeo actual hasta que publiques el nuevo, y consume créditos de IA.",
       "confirm": "Regenerar vídeo"
+    },
+    "dig_deeper": {
+      "title": "Profundizar",
+      "end_prompt": "¿Hay alguna parte que quieras que te expliquemos más?",
+      "watch_again": "Ver de nuevo",
+      "scene": "Escena {number}: {title}",
+      "scene_number": "Escena {number}",
+      "suggested_scene": "Preguntas sobre esta escena",
+      "suggested_lesson": "Preguntas sobre esta lección",
+      "own_question": "O haz tu propia pregunta",
+      "placeholder": "¿Qué quieres que te expliquemos más?",
+      "ask": "Preguntar",
+      "empty": "Primero escribe una pregunta.",
+      "looking": "Buscando en tu lección…",
+      "quote_label": "De tu lección",
+      "ai_label": "Hecho por IA. Tu profesor no lo ha revisado.",
+      "partial": "Tu lección solo responde a una parte de esto.",
+      "explain": "Explicarlo en la pizarra",
+      "drawing": "Dibujando tu explicación…",
+      "drawing_note": "Tarda unos segundos.",
+      "ask_another": "Hacer otra pregunta",
+      "back": "Volver a la lección",
+      "back_at": "Volver a la lección en {time}",
+      "left": "Te quedan {left} de {limit} videos de pizarra este mes",
+      "no_videos_left": "Has usado los {limit} videos de pizarra de este mes. Aún puedes preguntar y leer respuestas. Tendrás más el {date}.",
+      "not_in_lesson": {
+        "title": "Tu lección no responde a esto",
+        "description": "Solo respondemos a partir de tu lección.",
+        "ask_teacher": "Puedes preguntarle a tu profesor en los comentarios de esta lección."
+      },
+      "off_topic": {
+        "title": "Eso no es sobre esta lección",
+        "description": "Pregunta algo sobre lo que explica la lección."
+      },
+      "failure": {
+        "answer": "No pudimos responder. No contó como una de tus preguntas. Inténtalo de nuevo en un momento.",
+        "video": "No pudimos abrir esta explicación. Inténtalo de nuevo en un momento.",
+        "limit": "Has usado todas tus preguntas de este mes. Tendrás más el {date}. Aún puedes abrir las respuestas que tienes.",
+        "unanswered_limit": "Este mes has hecho demasiadas preguntas que tu lección no responde. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",
+        "organization_limit": "Tu escuela ha alcanzado su límite de preguntas y explicaciones de este mes.",
+        "off": "Tu profesor ha desactivado Profundizar."
+      },
+      "follow_up": "Explicación adicional",
+      "checked": "Revisado por tu profesor",
+      "added_title": "Más sobre esta lección",
+      "own_title": "Tus explicaciones",
+      "own_description": "Solo tú ves esta lista. Tu profesor ve las preguntas, sin tu nombre, y puede compartir una explicación con la clase.",
+      "asked_at": "Preguntado en {time}, respondido por IA",
+      "read": "Leer",
+      "watch": "Ver",
+      "teacher": {
+        "description": "Los estudiantes pueden preguntar sobre un video de la lección, recibir una respuesta breve a partir del texto de la lección y convertirla en un video corto. El video de tu lección nunca cambia.",
+        "switch": "Permitir que los estudiantes profundicen en este curso",
+        "off_note": "Los estudiantes ya no ven el botón Profundizar, sus preguntas ni sus explicaciones. No se borra nada: actívalo de nuevo para recuperarlo todo.",
+        "asked": "Lo que preguntaron los estudiantes",
+        "asked_description": "No se muestran nombres. Se omiten las preguntas que no son sobre la lección.",
+        "none": "Aún no hay preguntas",
+        "all": "Todas ({count})",
+        "no_answer_count": "Sin respuesta en la lección ({count})",
+        "no_answer": "Sin respuesta en la lección",
+        "where": "{lesson}, escena {scene}. Estudiantes: {count}",
+        "in_lesson": "En la lección",
+        "remove": "Quitar",
+        "review": "Ver y añadir",
+        "review_title": "Revisa esta explicación",
+        "review_description": "Si la añades, todos los estudiantes la verán debajo del video de la lección, marcada como revisada por ti.",
+        "title_label": "Título que ven los estudiantes",
+        "title_hint": "Esta pregunta la escribió un estudiante. Cámbiala si dice algo sobre esa persona.",
+        "add": "Añadir a la lección",
+        "added_snackbar": "Añadida. Todos los estudiantes la ven debajo del video de la lección.",
+        "save_failed": "No se guardó. Inténtalo de nuevo."
+      }
     }
   }
 }
