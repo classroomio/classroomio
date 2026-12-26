@@ -1,0 +1,280 @@
+/* Public help site. Reuses kb.css tokens and block styles. */
+
+.site-head {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  background: color-mix(in oklch, var(--background) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  width: 216px;
+}
+
+.brand .ws-mark {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.brand span.muted {
+  font-weight: 400;
+}
+
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 360px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--faint);
+  background: var(--background);
+}
+
+.search-trigger:hover {
+  border-color: var(--ring);
+}
+
+.search-trigger kbd {
+  margin-left: auto;
+}
+
+.site-head .spacer {
+  flex: 1;
+}
+
+.site {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 220px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.site-nav {
+  position: sticky;
+  top: calc(var(--bar-h) + 56px);
+  align-self: start;
+  height: calc(100vh - var(--bar-h) - 56px);
+  overflow-y: auto;
+  padding: 20px 12px 40px 24px;
+}
+
+.site-nav .side-label:first-child {
+  margin-top: 0;
+}
+
+.site-nav .tree-row {
+  color: var(--muted-foreground);
+}
+
+.site-nav .tree-row.active {
+  color: var(--foreground);
+}
+
+.site-nav .lock-note {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.site-main .doc {
+  padding-top: 40px;
+}
+
+.site-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 32px;
+  color: var(--muted-foreground);
+}
+
+.site-meta .ic {
+  color: var(--muted-foreground);
+}
+
+.site-crumbs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--muted-foreground);
+}
+
+.learn-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 48px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.learn-card .file-ic {
+  width: 40px;
+  height: 40px;
+}
+
+.learn-card small {
+  display: block;
+  color: var(--muted-foreground);
+}
+
+.learn-card .btn {
+  margin-left: auto;
+}
+
+.helpful {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted-foreground);
+}
+
+.toc {
+  position: sticky;
+  top: calc(var(--bar-h) + 56px);
+  align-self: start;
+  padding: 44px 24px 0 0;
+}
+
+.toc h5 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.toc a {
+  display: block;
+  padding: 3px 0 3px 10px;
+  border-left: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.toc a:hover {
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
+
+.home {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 72px 32px 120px;
+}
+
+.home h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.home .lede {
+  margin: 0 0 24px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+}
+
+.home .search-trigger {
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px 40px;
+  margin-top: 48px;
+}
+
+.home-grid h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-grid h3 .ic {
+  color: var(--muted-foreground);
+}
+
+.home-grid a {
+  display: block;
+  padding: 4px 0;
+  color: var(--muted-foreground);
+}
+
+.home-grid a:hover {
+  color: var(--foreground);
+}
+
+.site .doc {
+  padding-left: 48px;
+  padding-right: 48px;
+}
+
+@media (max-width: 1100px) {
+  .site {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .toc {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .site {
+    grid-template-columns: 1fr;
+  }
+
+  .site-nav,
+  .brand span.muted {
+    display: none;
+  }
+
+  .search-trigger {
+    width: auto;
+    flex: 1;
+  }
+
+  .brand {
+    width: auto;
+  }
+
+  .site .doc,
+  .home {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+}

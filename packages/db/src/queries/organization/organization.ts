@@ -22,18 +22,26 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   not,
+  notExists,
   notInArray,
   or,
   sql
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
-import { PLAN } from '@cio/utils/plans';
+import { PLAN, type BillingInterval } from '@cio/utils/plans';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { OrganizationMemberStatus } from './member-lifecycle';
 import type { TAudienceSortBy, TAudienceSortOrder } from '@cio/utils/validation/organization';
+
+const planBillingIntervalSql =
+  sql<BillingInterval | null>`CASE COALESCE(organization_plan.payload->>'recurringInterval', organization_plan.payload->>'recurring_interval') WHEN 'year' THEN 'yearly' WHEN 'month' THEN 'monthly' END`.as(
+    'billingInterval'
+  );
 
 export function getOrgIdBySiteName(siteName: string) {
   return db.select().from(schema.organization).where(eq(schema.organization.siteName, siteName)).limit(1);
@@ -80,6 +88,25 @@ export async function isVerifiedCustomDomainHostname(hostname: string): Promise<
   }
 }
 
+/**
+ * The billing customer behind an org plan row: the plan subscription's customer, else the customer of the latest
+ * add-on subscription on the same org, so an org on a plan granted by hand that bought an add-on can still open its
+ * billing portal.
+ */
+function planCustomerIdSql() {
+  return sql<string | null>`COALESCE(
+    organization_plan.payload->>'customerId',
+    organization_plan.payload->>'customer_id',
+    (
+      SELECT COALESCE(oa.payload->>'customerId', oa.payload->>'customer_id')
+      FROM organization_addon oa
+      WHERE oa.org_id = organization_plan.org_id
+      ORDER BY oa.created_at DESC
+      LIMIT 1
+    )
+  )`;
+}
+
 export const getOrganizationByProfileId = async (
   profileId: string,
   dbClient: DbOrTxClient = db
@@ -94,10 +121,8 @@ export const getOrganizationByProfileId = async (
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          )
+        customerId: planCustomerIdSql().as('customerId'),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -143,7 +168,8 @@ export const getOrganizationByProfileId = async (
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }
@@ -1104,10 +1130,36 @@ export async function countActiveStudents(orgId: string, dbClient: DbOrTxClient 
 }
 
 /**
+ * Pending admin/tutor invite emails for an organization, lower-cased. Used to
+ * avoid counting a re-invite as an extra seat.
+ */
+export async function listPendingTeamMemberInviteEmails(orgId: string, dbClient: DbOrTxClient = db): Promise<string[]> {
+  try {
+    const rows = await dbClient
+      .select({ email: schema.organizationInvite.email })
+      .from(schema.organizationInvite)
+      .where(
+        and(
+          eq(schema.organizationInvite.organizationId, orgId),
+          inArray(schema.organizationInvite.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+          isNull(schema.organizationInvite.acceptedAt),
+          eq(schema.organizationInvite.isRevoked, false),
+          gt(schema.organizationInvite.expiresAt, new Date().toISOString()),
+          isNotNull(schema.organizationInvite.email)
+        )
+      );
+
+    return [...new Set(rows.flatMap((row) => (row.email ? [row.email.toLowerCase()] : [])))];
+  } catch (error) {
+    console.error('listPendingTeamMemberInviteEmails error:', error);
+    throw new Error('Failed to list pending team member invite emails');
+  }
+}
+
+/**
  * Seat-holding student memberships whose person has not joined yet: added or invited, with no account linked and no
  * revoked or expired latest invite. A subset of `countActiveStudents`.
- */
-export async function countNotJoinedSeatHolders(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+ */ export async function countNotJoinedSeatHolders(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {
     const [row] = await dbClient
       .select({ count: count(schema.organizationmember.id) })
@@ -1267,10 +1319,8 @@ export const getOrganizations = async (filters?: {
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          )
+        customerId: planCustomerIdSql().as('customerId'),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -1311,7 +1361,8 @@ export const getOrganizations = async (filters?: {
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }
@@ -1331,11 +1382,10 @@ export const getFreePlanOrganizationsOverStudentLimit = async (
   limit: number
 ): Promise<Array<TOrganization & { studentCount: number }>> => {
   try {
-    const paidPlans = [PLAN.EARLY_ADOPTER, PLAN.ENTERPRISE] as ('EARLY_ADOPTER' | 'ENTERPRISE')[];
     const paidOrgIds = db
       .select({ orgId: schema.organizationPlan.orgId })
       .from(schema.organizationPlan)
-      .where(and(eq(schema.organizationPlan.isActive, true), inArray(schema.organizationPlan.planName, paidPlans)));
+      .where(and(eq(schema.organizationPlan.isActive, true), ne(schema.organizationPlan.planName, 'BASIC')));
 
     const studentCount = count(schema.organizationmember.id);
     const rows = await db
@@ -1394,10 +1444,8 @@ export const getFirstOrganizationWithPlans = async (): Promise<
         isActive: schema.organizationPlan.isActive,
         provider: schema.organizationPlan.provider,
         subscriptionId: schema.organizationPlan.subscriptionId,
-        customerId:
-          sql`COALESCE(organization_plan.payload->>'customerId', organization_plan.payload->>'customer_id')`.as(
-            'customerId'
-          )
+        customerId: planCustomerIdSql().as('customerId'),
+        billingInterval: planBillingIntervalSql
       }
     })
     .from(schema.organization)
@@ -1433,7 +1481,8 @@ export const getFirstOrganizationWithPlans = async (): Promise<
         isActive: row.plan.isActive,
         provider: row.plan.provider,
         subscriptionId: row.plan.subscriptionId,
-        customerId: row.plan.customerId as string | null
+        customerId: row.plan.customerId as string | null,
+        billingInterval: row.plan.billingInterval
       });
     }
   }
@@ -1627,16 +1676,37 @@ export const markOrganizationPlanPastDue = async (
   return existing ?? null;
 };
 
+const supersedingPlan = alias(schema.organizationPlan, 'superseding_plan');
+
+function hasNoNewerActivePolarPlan() {
+  return notExists(
+    db
+      .select({ id: supersedingPlan.id })
+      .from(supersedingPlan)
+      .where(
+        and(
+          eq(supersedingPlan.orgId, schema.organizationPlan.orgId),
+          eq(supersedingPlan.isActive, true),
+          eq(supersedingPlan.provider, 'polar'),
+          gt(supersedingPlan.id, schema.organizationPlan.id)
+        )
+      )
+  );
+}
+
 /**
- * Activates an organization plan by subscription ID and clears any recorded payment failure.
- * An event older than the stored subscription state is ignored and the plan is returned unchanged.
+ * Activates an organization plan by subscription ID, switches it to `planName` when given, and clears any recorded
+ * payment failure. An event older than the stored subscription state, or for a subscription a newer active Polar
+ * plan replaced, is ignored and the plan is returned unchanged.
  * @param subscriptionId Subscription ID
  * @param payload Payload data to update
+ * @param planName Plan the subscription now bills for
  * @returns Activated organization plan record, or null when it does not exist
  */
 export const activateOrganizationPlan = async (
   subscriptionId: string,
   payload: TOrganizationPlan['payload'],
+  planName?: TOrganizationPlan['planName'],
   dbClient: DbOrTxClient = db
 ): Promise<TOrganizationPlan | null> => {
   const [plan] = await dbClient
@@ -1646,9 +1716,16 @@ export const activateOrganizationPlan = async (
       deactivatedAt: null,
       paymentFailedAt: null,
       payload,
+      ...(planName ? { planName } : {}),
       updatedAt: sql`timezone('utc'::text, now())`
     })
-    .where(and(eq(schema.organizationPlan.subscriptionId, subscriptionId), isNotNewerThanEvent(payload)))
+    .where(
+      and(
+        eq(schema.organizationPlan.subscriptionId, subscriptionId),
+        isNotNewerThanEvent(payload),
+        hasNoNewerActivePolarPlan()
+      )
+    )
     .returning();
 
   if (plan) {
@@ -1662,6 +1739,44 @@ export const activateOrganizationPlan = async (
     .limit(1);
 
   return existing ?? null;
+};
+
+/**
+ * Deactivates the org's other active Polar plans that are older than the plan for `keepSubscriptionId`, so the newest
+ * subscription is the org's only active Polar plan.
+ * @returns The plans that were deactivated
+ */
+export const deactivateSupersededOrganizationPlans = async (
+  orgId: string,
+  keepSubscriptionId: string,
+  dbClient: DbOrTxClient = db
+): Promise<TOrganizationPlan[]> => {
+  try {
+    const keptPlanId = dbClient
+      .select({ id: schema.organizationPlan.id })
+      .from(schema.organizationPlan)
+      .where(eq(schema.organizationPlan.subscriptionId, keepSubscriptionId));
+
+    return await dbClient
+      .update(schema.organizationPlan)
+      .set({
+        isActive: false,
+        deactivatedAt: sql`timezone('utc'::text, now())`,
+        updatedAt: sql`timezone('utc'::text, now())`
+      })
+      .where(
+        and(
+          eq(schema.organizationPlan.orgId, orgId),
+          eq(schema.organizationPlan.isActive, true),
+          ne(schema.organizationPlan.subscriptionId, keepSubscriptionId),
+          lt(schema.organizationPlan.id, keptPlanId)
+        )
+      )
+      .returning();
+  } catch (error) {
+    console.error('deactivateSupersededOrganizationPlans error:', error);
+    throw new Error('Failed to deactivate superseded organization plans');
+  }
 };
 
 /**
@@ -1760,16 +1875,25 @@ export const getOrganizationPlanStatus = async (orgId: string, dbClient: DbOrTxC
   return result;
 };
 
+/**
+ * The organization's active plan. Rows are ordered so the lookup is deterministic when a legacy row and a paid
+ * subscription are both still active.
+ */
 export const getActiveOrganizationPlan = async (orgId: string, dbClient: DbOrTxClient = db) => {
   const [plan] = await dbClient
     .select()
     .from(schema.organizationPlan)
     .where(and(eq(schema.organizationPlan.orgId, orgId), eq(schema.organizationPlan.isActive, true)))
+    .orderBy(
+      desc(schema.organizationPlan.isActive),
+      desc(schema.organizationPlan.updatedAt),
+      desc(schema.organizationPlan.id)
+    )
     .limit(1);
 
   if (plan) return plan;
 
-  // Secondary workspaces inherit their primary's plan.
+  // Secondary organizations inherit their primary's plan.
   const [org] = await dbClient
     .select({ parentOrganizationId: schema.organization.parentOrganizationId })
     .from(schema.organization)

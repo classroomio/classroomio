@@ -1,7 +1,11 @@
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { assetReferencedByGlobalTemplate } from '@cio/db/queries/course';
 import { env } from '../../config/env';
-import { startMediaJob, startTranscriptionOnlyMediaJob, startYoutubeCaptionsJob } from '../jobs/media-jobs';
+import { type DbOrTxClient, db } from '@cio/db/drizzle';
+import { lockAccountRoot } from '@cio/db/queries/limits';
+import { assertVideoUploadPlan } from '../organization/plan-features';
+import { assertStorageCapacityOrThrow } from './storage-limit';
+import { startMediaJob } from '../jobs/media-jobs';
 import type {
   TAssetAttach,
   TAssetCreateAndAttach,
@@ -29,12 +33,16 @@ import {
   createAssetUsage,
   createHlsAssetPlaceholder,
   createOrGetAssetByStorageKey,
+  getMeteredBytesByStorageKey,
   deleteAsset,
   deleteAssetUsage,
+  lockAssetForDelete,
   finalizeHlsAsset as finalizeHlsAssetQuery,
   finalizeHls1080Rendition,
   assetLocationsReferencedElsewhere,
   getAssetById,
+  getAssetOrganizationIdsByAssetIds,
+  getAssetOrganizationIdsByStorageKeys,
   getAssetStorageSummaryByOrg,
   listAssetsByOrg,
   listAssetsForExport,
@@ -45,18 +53,32 @@ import {
   getActivityNavInfoByIds,
   getLessonNavInfoByIds,
   getMediaTranscriptByAsset,
+  recordDeadLetterJob,
   updateMediaTranscriptContent
 } from '@cio/db/queries';
 
 import {
+  abortUnfinishedVideoUploads,
+  cleanupAbortSignal,
   deleteFromS3,
   generateTranscriptVttPresignedUrl,
   generateUploadPresignedUrl,
+  headDocumentObject,
+  headVideoObject,
   TRANSCRIPT_VTT_PRESIGN_SECONDS
 } from '../../utils/s3';
 import { extractVimeoDetails, toCanonicalVimeoUrl, getYoutubeVideoId } from '@cio/utils';
-import { getS3Client, getStorageConfig } from '../../config/storage';
-import { enqueueAssetStorageCleanup, isRedisConfigured, type TAssetStorageCleanupPayload } from '@cio/jobs';
+import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
+import { getAssetRawFileBucket, getS3Client, getStorageConfig } from '../../config/storage';
+import {
+  enqueueAdmitMediaJob,
+  enqueueAssetStorageCleanup,
+  isRedisConfigured,
+  JOB_NAMES,
+  QUEUE_NAMES,
+  type TAssetStorageCleanupPayload,
+  withQueueDeadline
+} from '@cio/jobs';
 import type { TAsset } from '@cio/db/types';
 
 type YouTubeOEmbedResponse = {
@@ -428,13 +450,31 @@ export async function listOrganizationAssetsService(orgId: string, query: TAsset
   }
 }
 
-export interface CreateAssetFromUploadOptions {
-  /**
-   * Skip the automatic YouTube caption prefetch. Set by callers that create
-   * many YouTube assets at once (e.g. attaching a playlist), where prefetching
-   * every one would spend a provider credit per video up front.
-   */
-  skipYoutubeCaptionPrefetch?: boolean;
+/**
+ * A caller-supplied `storageKey` for an upload asset must not resolve to an
+ * object another organization owns — otherwise an org member could register
+ * an asset over another tenant's known object key and have it processed
+ * (media pipeline, HLS encode) under their own asset. Mirrors the ownership
+ * check `findUnauthorizedDownloadKeys` already applies to download presigns:
+ * a `<uuid>/` prefix is either an organization id or the id of an asset the
+ * public API created, and a bare key an existing asset already claims is
+ * scoped to that asset's organization too.
+ */
+async function assertStorageKeyOwnedByOrg(orgId: string, storageKey: string): Promise<void> {
+  const prefix = readOrganizationIdFromFileKey(storageKey);
+  const [prefixAssetOwners, claimingOwners] = await Promise.all([
+    prefix ? getAssetOrganizationIdsByAssetIds([prefix]) : Promise.resolve(new Map<string, string>()),
+    prefix ? Promise.resolve(new Map<string, string[]>()) : getAssetOrganizationIdsByStorageKeys([storageKey])
+  ]);
+
+  const ownerOrgIds = resolveFileKeyOwnerOrganizationIds(storageKey, {
+    prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,
+    claimingOrganizationIds: claimingOwners.get(storageKey)
+  });
+
+  if (ownerOrgIds.length > 0 && !ownerOrgIds.includes(orgId)) {
+    throw new AppError('Storage key does not belong to this organization', ErrorCodes.FORBIDDEN, 403);
+  }
 }
 
 function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUpload) {
@@ -453,19 +493,54 @@ function buildAssetValues(orgId: string, profileId: string, data: TAssetCreateUp
     thumbnailUrl: data.thumbnailUrl ?? null,
     durationSeconds: data.durationSeconds ?? null,
     aspectRatio: data.aspectRatio ?? null,
-    isExternal: data.isExternal,
+    isExternal: data.provider === 'upload' ? false : data.isExternal,
     status: 'active' as const,
     metadata: data.metadata ?? {},
     createdByProfileId: profileId
   };
 }
 
-function scheduleAssetBackgroundWork(
-  orgId: string,
-  profileId: string,
-  asset: TAsset,
-  options: CreateAssetFromUploadOptions = {}
-): void {
+function getStoredUploadBytes(data: TAssetCreateUpload): number {
+  if (data.provider !== 'upload') return 0;
+
+  return data.byteSize ?? 0;
+}
+
+/**
+ * For an uploaded video or document with a storage key, replaces the client-reported size with the size of the object
+ * in storage, so a missing or understated `byteSize` cannot dodge the storage limit.
+ */
+async function assertVideoUploadAllowed(orgId: string, data: Pick<TAssetCreateUpload, 'provider' | 'kind'>) {
+  if (data.provider !== 'upload' || data.kind !== 'video') return;
+
+  await assertVideoUploadPlan(orgId);
+}
+
+async function withMeasuredUploadBytes(data: TAssetCreateUpload): Promise<TAssetCreateUpload> {
+  if (data.provider !== 'upload' || !data.storageKey) return data;
+  if (data.kind !== 'video' && data.kind !== 'document') return data;
+
+  const head =
+    data.kind === 'video' ? await headVideoObject(data.storageKey) : await headDocumentObject(data.storageKey);
+  if (!head.exists) return data;
+
+  return { ...data, byteSize: head.byteSize };
+}
+
+async function reserveUploadCapacity(orgId: string, data: TAssetCreateUpload, dbClient: DbOrTxClient): Promise<void> {
+  const uploadBytes = getStoredUploadBytes(data);
+  if (uploadBytes <= 0) return;
+
+  await lockAccountRoot(orgId, dbClient);
+
+  const storedBytes = data.storageKey
+    ? await getMeteredBytesByStorageKey(orgId, data.provider, data.storageKey, dbClient)
+    : 0;
+
+  await assertStorageCapacityOrThrow(orgId, Math.max(0, uploadBytes - storedBytes), dbClient);
+}
+
+function scheduleAssetBackgroundWork(orgId: string, profileId: string, asset: TAsset): void {
   // Fire-and-forget: enqueue lesson-video post-processing for new uploads.
   // Errors are logged but never block the asset response.
   if (asset.kind === 'video' && asset.provider === 'upload' && asset.storageKey) {
@@ -477,43 +552,33 @@ function scheduleAssetBackgroundWork(
     });
   }
 
-  // Fire-and-forget: enqueue YouTube captions fetch for new YouTube embeds.
-  // The worker checks plan gating and API key availability before calling Supadata.
-  if (
-    asset.kind === 'video' &&
-    asset.provider === 'youtube' &&
-    asset.sourceUrl &&
-    !options.skipYoutubeCaptionPrefetch
-  ) {
-    const videoId = (asset.metadata as { videoId?: string } | undefined)?.videoId;
-    if (videoId) {
-      void enqueueYoutubeCaptionsFetchForAsset({
-        organizationId: orgId,
-        assetId: asset.id,
-        triggeredByProfileId: profileId,
-        youtubeVideoId: videoId,
-        canonicalUrl: asset.sourceUrl
-      });
-    }
-  }
-
   // Vimeo oEmbed is slow and third-party controlled. Reads and writes return
   // the persisted asset immediately while the bounded queue repairs metadata.
   queueVimeoBackfill(asset);
 }
 
-export async function createAssetFromUploadService(
-  orgId: string,
-  profileId: string,
-  data: TAssetCreateUpload,
-  options: CreateAssetFromUploadOptions = {}
-) {
+export async function createAssetFromUploadService(orgId: string, profileId: string, input: TAssetCreateUpload) {
   try {
-    const asset = await createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data));
-    scheduleAssetBackgroundWork(orgId, profileId, asset, options);
+    await assertVideoUploadAllowed(orgId, input);
+    const data = await withMeasuredUploadBytes(input);
+
+    if (data.provider === 'upload' && data.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, data.storageKey);
+    }
+
+    const asset = await db.transaction(async (tx) => {
+      await reserveUploadCapacity(orgId, data, tx);
+
+      return createOrGetAssetByStorageKey(buildAssetValues(orgId, profileId, data), tx);
+    });
+    scheduleAssetBackgroundWork(orgId, profileId, asset);
 
     return asset;
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to create asset',
       ErrorCodes.ASSET_CREATE_FAILED,
@@ -523,12 +588,18 @@ export async function createAssetFromUploadService(
 }
 
 export async function createAndAttachAssetService(orgId: string, profileId: string, input: TAssetCreateAndAttach) {
+  if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
+    throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
   try {
-    if (input.attach.slotType === ACTIVITY_PACKAGE_SLOT) {
-      throw new AppError('Attach a package through the activity service', ErrorCodes.VALIDATION_ERROR, 400);
+    if (input.asset.provider === 'upload' && input.asset.storageKey) {
+      await assertStorageKeyOwnedByOrg(orgId, input.asset.storageKey);
     }
 
-    const assetValues = buildAssetValues(orgId, profileId, input.asset);
+    await assertVideoUploadAllowed(orgId, input.asset);
+    const measuredAsset = await withMeasuredUploadBytes(input.asset);
+    const assetValues = buildAssetValues(orgId, profileId, measuredAsset);
     const usageValues = {
       organizationId: orgId,
       targetType: input.attach.targetType,
@@ -538,7 +609,11 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
       position: input.attach.position ?? null,
       createdByProfileId: profileId
     };
-    const result = await createAssetAndUsage(assetValues, usageValues);
+    const result = await db.transaction(async (tx) => {
+      await reserveUploadCapacity(orgId, measuredAsset, tx);
+
+      return createAssetAndUsage(assetValues, usageValues, tx);
+    });
     scheduleAssetBackgroundWork(orgId, profileId, result.asset);
 
     return result;
@@ -556,42 +631,47 @@ export async function createAndAttachAssetService(orgId: string, profileId: stri
   }
 }
 
-async function enqueueMediaPostProcessingForAsset(input: {
+/**
+ * Queues an uploaded video's media job through the admission job, which retries it and waits while another job owns
+ * the asset. Returns false, and records a dead letter, when the admission itself could not be queued.
+ */
+export async function enqueueMediaPostProcessingForAsset(input: {
   organizationId: string;
   assetId: string;
   storageKey: string;
-  triggeredByProfileId: string;
-}): Promise<void> {
+  triggeredByProfileId: string | null;
+}): Promise<boolean> {
   try {
-    await startMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      storageKey: input.storageKey,
-      triggeredByProfileId: input.triggeredByProfileId,
-      withTranscription: Boolean(process.env.OPENAI_API_KEY)
-    });
+    if (!isRedisConfigured()) {
+      // No queue to retry admission through without Redis — fall back to the
+      // direct call, same as before. startMediaJob still creates the
+      // media_job row and just skips the BullMQ enqueue in that case.
+      await startMediaJob(input);
+      return true;
+    }
+
+    await enqueueAdmitMediaJob(input);
+    return true;
   } catch (error) {
     console.error('enqueueMediaPostProcessingForAsset failed:', error);
-  }
-}
 
-async function enqueueYoutubeCaptionsFetchForAsset(input: {
-  organizationId: string;
-  assetId: string;
-  triggeredByProfileId: string;
-  youtubeVideoId: string;
-  canonicalUrl: string;
-}): Promise<void> {
-  try {
-    await startYoutubeCaptionsJob({
+    await recordDeadLetterJob({
       organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId,
-      youtubeVideoId: input.youtubeVideoId,
-      canonicalUrl: input.canonicalUrl
+      domain: 'media',
+      runId: null,
+      queueName: 'org-media-job-cap',
+      jobName: 'enqueue-media-post-processing',
+      bullmqJobId: null,
+      payload: input as unknown as Record<string, unknown>,
+      error: {
+        code: error instanceof AppError ? error.code : ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to enqueue media post-processing'
+      }
+    }).catch((dlqError) => {
+      console.error('enqueueMediaPostProcessingForAsset dead-letter write failed:', dlqError);
     });
-  } catch (error) {
-    console.error('enqueueYoutubeCaptionsFetchForAsset failed:', error);
+
+    return false;
   }
 }
 
@@ -616,9 +696,28 @@ export async function getAssetService(orgId: string, assetId: string) {
   }
 }
 
+/**
+ * Restoring an archived upload puts its bytes back on the account's storage, so it must fit the storage limit.
+ */
+async function reserveRestoreCapacity(orgId: string, assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  await lockAccountRoot(orgId, dbClient);
+
+  const asset = await getAssetById(assetId, orgId, dbClient);
+  if (!asset || asset.status !== 'archived' || asset.isExternal) return;
+
+  const source = (asset.metadata as { source?: string } | null)?.source;
+  if (source === 'exercise_video_recording') return;
+
+  await assertStorageCapacityOrThrow(orgId, Number(asset.byteSize ?? 0), dbClient);
+}
+
 export async function updateAssetService(orgId: string, assetId: string, data: TAssetUpdate) {
   try {
-    const updated = await updateAsset(assetId, orgId, data);
+    const updated = await db.transaction(async (tx) => {
+      if (data.status === 'active') await reserveRestoreCapacity(orgId, assetId, tx);
+
+      return updateAsset(assetId, orgId, data, tx);
+    });
     return assertAssetExists(updated);
   } catch (error) {
     if (error instanceof AppError) {
@@ -692,9 +791,8 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
         ];
 
   const keys: TAssetStorageCleanupPayload['keys'] = [];
-  if (asset.kind !== 'scorm' && asset.provider === 'upload' && asset.storageKey) {
-    const bucket = asset.kind === 'document' ? config.bucketDocuments : config.bucketVideos;
-    keys.push({ bucket, key: asset.storageKey });
+  if (asset.kind !== 'scorm' && asset.kind !== 'image' && asset.provider === 'upload' && asset.storageKey) {
+    keys.push({ bucket: getAssetRawFileBucket(asset.kind), key: asset.storageKey });
   }
 
   const shared = await assetLocationsReferencedElsewhere(
@@ -709,8 +807,44 @@ async function buildAssetStorageCleanupPayload(asset: TAsset): Promise<TAssetSto
 }
 
 /**
- * Purge an asset's object-storage files. Idempotent — missing objects are
- * fine. Runs in the maintenance worker after the asset row is already gone.
+ * Queues the removal of files no asset needs any more. When the job can't be queued, or the queue does not answer
+ * within 5 seconds, the payload is kept as a dead letter instead, because nothing else records where the files are.
+ * A late answer can leave both a job and a dead letter, which is harmless: deleting is idempotent. Never throws, so a
+ * cleanup problem never fails the delete or import that asked for it.
+ */
+export async function queueAssetStorageCleanup(payload: TAssetStorageCleanupPayload): Promise<void> {
+  try {
+    const enqueued = enqueueAssetStorageCleanup(payload);
+    await withQueueDeadline(enqueued, 'asset-storage-cleanup enqueue');
+  } catch (error) {
+    console.error('queueAssetStorageCleanup error:', { payload, error });
+
+    const deadLetter = {
+      organizationId: payload.organizationId,
+      domain: 'media',
+      runId: null,
+      queueName: QUEUE_NAMES.storageCleanup,
+      jobName: JOB_NAMES.storageCleanup.assetStorageCleanup,
+      bullmqJobId: null,
+      payload: payload as unknown as Record<string, unknown>,
+      error: {
+        code: ErrorCodes.INTERNAL_ERROR,
+        message: error instanceof Error ? error.message : 'Failed to queue storage cleanup'
+      }
+    };
+
+    await recordDeadLetterJob(deadLetter).catch((deadLetterError) => {
+      console.error('queueAssetStorageCleanup dead-letter write failed:', { payload, deadLetterError });
+    });
+  }
+}
+
+/**
+ * Purge object-storage files no asset needs any more, and abort the unfinished video uploads the payload names.
+ * Idempotent — missing objects are fine. Each storage request gives up after 15 seconds, so a storage service that
+ * stops answering cannot hold the job or request running the purge. A prefix delete does not report objects storage
+ * refused inside a batch.
+ * @throws when a request fails or does not answer, or a single file's delete is refused, so the cleanup job retries.
  */
 export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): Promise<void> {
   for (const { bucket, prefix } of payload.prefixes) {
@@ -718,10 +852,14 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
   }
 
   for (const { bucket, key } of payload.keys) {
-    const result = await deleteFromS3({ Bucket: bucket, Key: key });
+    const result = await deleteFromS3({ Bucket: bucket, Key: key }, cleanupAbortSignal());
     if (!result.success) {
       throw new Error(`Failed to delete ${bucket}/${key}: ${result.error ?? 'unknown error'}`);
     }
+  }
+
+  for (const uploadPrefix of payload.unfinishedVideoUploadPrefixes ?? []) {
+    await abortUnfinishedVideoUploads(uploadPrefix);
   }
 }
 
@@ -787,25 +925,22 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       }
     }
 
-    const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
-    if (liveUsages.length > 0) {
-      throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
-    }
-
     const cleanupPayload = await buildAssetStorageCleanupPayload(asset);
 
-    const deleted = await deleteAsset(assetId, orgId);
-    assertAssetExists(deleted);
+    const deleted = await db.transaction(async (tx) => {
+      await lockAssetForDelete(assetId, orgId, tx);
 
-    // Storage cleanup is a best-effort background sweep: a failed enqueue must
-    // not fail the delete the user just confirmed. Orphaned objects can be
-    // reconciled later, and the keys are logged here for traceability.
-    if (isRedisConfigured()) {
-      try {
-        await enqueueAssetStorageCleanup(cleanupPayload);
-      } catch (error) {
-        console.error('deleteAssetService: failed to enqueue storage cleanup', { assetId, error });
+      const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
+      const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
+      if (blockingUsages.length > 0) {
+        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
       }
+
+      return assertAssetExists(await deleteAsset(assetId, orgId, tx));
+    });
+
+    if (isRedisConfigured()) {
+      await queueAssetStorageCleanup(cleanupPayload);
     } else {
       console.warn('deleteAssetService: Redis not configured, skipping storage cleanup enqueue', {
         assetId,
@@ -1183,16 +1318,20 @@ async function deleteHlsAssetObjectsOnce(bucket: string, prefix: string): Promis
 
   let continuationToken: string | undefined;
   do {
+    const listAbortSignal = cleanupAbortSignal();
     const list = await client.send(
-      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken })
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
+      { abortSignal: listAbortSignal }
     );
     const keys = (list.Contents ?? []).map((entry) => entry.Key).filter((k): k is string => Boolean(k));
     if (keys.length) {
+      const deleteAbortSignal = cleanupAbortSignal();
       await client.send(
         new DeleteObjectsCommand({
           Bucket: bucket,
           Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true }
-        })
+        }),
+        { abortSignal: deleteAbortSignal }
       );
     }
     continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;
@@ -1372,6 +1511,9 @@ function contentTypeFor(path: string, overrides?: Record<string, string>): strin
 }
 
 export async function initHlsAssetService(orgId: string, profileId: string, data: TInitHlsAsset) {
+  await assertVideoUploadPlan(orgId);
+  await assertStorageCapacityOrThrow(orgId, data.byteSize);
+
   try {
     const asset = await createHlsAssetPlaceholder({
       organizationId: orgId,
@@ -1450,6 +1592,41 @@ export async function batchPresignHlsService(
   }
 }
 
+async function sumHlsAssetBytes(bucket: string, prefix: string): Promise<number> {
+  const { ListObjectsV2Command } = await import('@aws-sdk/client-s3');
+  const client = getS3Client();
+
+  let total = 0;
+  let continuationToken: string | undefined;
+  do {
+    const list = await client.send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken })
+    );
+    total += (list.Contents ?? []).reduce((sum, entry) => sum + (entry.Size ?? 0), 0);
+    continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return total;
+}
+
+async function rejectHlsAssetOverLimit(
+  orgId: string,
+  assetId: string,
+  bucket: string,
+  prefix: string,
+  error: unknown
+): Promise<never> {
+  try {
+    await deleteHlsAssetObjects(bucket, prefix);
+  } catch (cleanupError) {
+    console.error('finalizeHlsAssetService: failed to delete rejected HLS objects', cleanupError);
+  }
+
+  await deleteAsset(assetId, orgId);
+
+  throw error;
+}
+
 export async function finalizeHlsAssetService(
   orgId: string,
   assetId: string,
@@ -1493,27 +1670,34 @@ export async function finalizeHlsAssetService(
       hls1080Status
     };
 
+    const measuredBytes = await sumHlsAssetBytes(config.bucketVideos, prefix);
+    if (measuredBytes <= 0) {
+      throw new AppError('No uploaded HLS files found for this asset', ErrorCodes.VALIDATION_ERROR, 409);
+    }
+
+    const reservedBytes = Number(asset.byteSize ?? 0);
+    try {
+      await assertStorageCapacityOrThrow(orgId, Math.max(0, measuredBytes - reservedBytes));
+    } catch (error) {
+      if (error instanceof AppError && error.code === ErrorCodes.STORAGE_LIMIT_REACHED) {
+        return await rejectHlsAssetOverLimit(orgId, assetId, config.bucketVideos, prefix, error);
+      }
+
+      throw error;
+    }
+
     const updated = await finalizeHlsAssetQuery(assetId, orgId, {
       manifestKey: data.manifestKey,
       audioKey: data.audioKey ?? null,
       durationSeconds: data.durationSeconds != null ? Math.round(data.durationSeconds) : null,
       aspectRatio: data.aspectRatio ?? null,
-      byteSize: data.byteSize,
+      byteSize: measuredBytes,
       thumbnailUrl,
       thumbnailCandidates,
       metadata
     });
 
     const finalized = assertAssetExists(updated);
-
-    if (data.audioKey && process.env.OPENAI_API_KEY) {
-      void enqueueAudioTranscriptionForAsset({
-        organizationId: orgId,
-        assetId,
-        audioKey: data.audioKey,
-        triggeredByProfileId: profileId
-      });
-    }
 
     return finalized;
   } catch (error) {
@@ -1679,28 +1863,6 @@ export async function finalizeHls1080Service(orgId: string, assetId: string, dat
       ErrorCodes.ASSET_UPDATE_FAILED,
       500
     );
-  }
-}
-
-/**
- * HLS assets ship audio as HLS segments (dedicated `audio/` playlist or muxed
- * into a video rendition). The transcription pipeline demuxes those segments
- * server-side before calling Whisper.
- */
-async function enqueueAudioTranscriptionForAsset(input: {
-  organizationId: string;
-  assetId: string;
-  audioKey: string;
-  triggeredByProfileId: string;
-}): Promise<void> {
-  try {
-    await startTranscriptionOnlyMediaJob({
-      organizationId: input.organizationId,
-      assetId: input.assetId,
-      triggeredByProfileId: input.triggeredByProfileId
-    });
-  } catch (error) {
-    console.error('enqueueAudioTranscriptionForAsset failed:', error);
   }
 }
 

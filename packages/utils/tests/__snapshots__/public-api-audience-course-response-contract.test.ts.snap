@@ -2046,6 +2046,14 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
         },
       ],
     },
+    "templateShareScope": {
+      "description": "ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "title": {
       "type": "string",
     },
@@ -2087,6 +2095,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseDeta
     "isTemplate",
     "templateId",
     "publicForAll",
+    "templateShareScope",
     "seedKey",
     "createdVia",
     "logo",
@@ -2748,6 +2757,14 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
         },
       ],
     },
+    "templateShareScope": {
+      "description": "ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "title": {
       "type": "string",
     },
@@ -2792,6 +2809,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseList
     "isTemplate",
     "templateId",
     "publicForAll",
+    "templateShareScope",
     "seedKey",
     "createdVia",
     "logo",
@@ -3413,6 +3431,14 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
         },
       ],
     },
+    "templateShareScope": {
+      "description": "ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "title": {
       "type": "string",
     },
@@ -3454,6 +3480,7 @@ exports[`public API audience and course response contract > ZPublicApiCourseResp
     "isTemplate",
     "templateId",
     "publicForAll",
+    "templateShareScope",
     "seedKey",
     "createdVia",
     "logo",
@@ -5167,6 +5194,14 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
             },
           ],
         },
+        "templateShareScope": {
+          "description": "ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can",
+          "enum": [
+            "ORGANIZATION",
+            "ACCOUNT",
+          ],
+          "type": "string",
+        },
         "title": {
           "type": "string",
         },
@@ -5208,6 +5243,7 @@ exports[`public API audience and course response contract > ZPublicApiCreateCour
         "isTemplate",
         "templateId",
         "publicForAll",
+        "templateShareScope",
         "seedKey",
         "createdVia",
         "logo",

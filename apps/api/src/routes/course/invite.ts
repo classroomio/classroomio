@@ -25,6 +25,7 @@ import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member'
 import { createCourseInviteRateLimit } from '@api/middlewares/course-invite-rate-limit';
 import { extractClientIp } from '@api/utils/redis/key-generators';
 import { handleError } from '@api/utils/errors';
+import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
 const createInviteRateLimit = createCourseInviteRateLimit((c) => {
@@ -38,22 +39,28 @@ export const invitesRouter = new Hono()
    * GET /course/:courseId/invites
    * Lists secure invites for a course (team/admin only)
    */
-  .get('/', authMiddleware, courseTeamMemberMiddleware, zValidator('param', ZCourseInviteParam), async (c) => {
-    try {
-      const { courseId } = c.req.valid('param');
-      const invites = await listStudentInvites(courseId);
+  .get(
+    '/',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const { courseId } = c.req.valid('param');
+        const invites = await listStudentInvites(courseId);
 
-      return c.json(
-        {
-          success: true,
-          data: invites
-        },
-        200
-      );
-    } catch (error) {
-      return handleError(c, error, 'Failed to list invites');
+        return c.json(
+          {
+            success: true,
+            data: invites
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to list invites');
+      }
     }
-  })
+  )
   /**
    * POST /course/:courseId/invites
    * Creates a secure student invite token for a course (team/admin only)
@@ -63,7 +70,7 @@ export const invitesRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     createInviteRateLimit,
-    zValidator('param', ZCourseInviteParam),
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
     zValidator('json', ZCreateCourseInvite),
     async (c) => {
       try {
@@ -89,16 +96,22 @@ export const invitesRouter = new Hono()
    * GET /course/:courseId/invites/link
    * Returns the course's shareable join link, or null if one was never created.
    */
-  .get('/link', authMiddleware, courseTeamMemberMiddleware, zValidator('param', ZCourseInviteParam), async (c) => {
-    try {
-      const { courseId } = c.req.valid('param');
-      const invite = await fetchInviteLinkForResource('COURSE', courseId);
+  .get(
+    '/link',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const { courseId } = c.req.valid('param');
+        const invite = await fetchInviteLinkForResource('COURSE', courseId);
 
-      return c.json({ success: true, data: invite }, 200);
-    } catch (error) {
-      return handleError(c, error, 'Failed to load course invite link');
+        return c.json({ success: true, data: invite }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load course invite link');
+      }
     }
-  })
+  )
   /**
    * POST /course/:courseId/invites/link
    * Returns the course's shareable join link, creating it on first call.
@@ -108,7 +121,7 @@ export const invitesRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     createInviteRateLimit,
-    zValidator('param', ZCourseInviteParam),
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
     async (c) => {
       try {
         const user = c.get('user')!;
@@ -129,7 +142,7 @@ export const invitesRouter = new Hono()
     '/link',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseInviteParam),
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
     zValidator('json', ZToggleInviteLink),
     async (c) => {
       try {
@@ -152,7 +165,7 @@ export const invitesRouter = new Hono()
     '/resend',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseInviteParam),
+    zValidator('param', ZCourseInviteParam, invalidIdParamHook),
     zValidator('json', ZResendCourseInvite),
     async (c) => {
       try {
@@ -181,7 +194,7 @@ export const invitesRouter = new Hono()
     '/:inviteId/revoke',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseInviteRevokeParam),
+    zValidator('param', ZCourseInviteRevokeParam, invalidIdParamHook),
     async (c) => {
       try {
         const { courseId, inviteId } = c.req.valid('param');
@@ -208,7 +221,7 @@ export const invitesRouter = new Hono()
     '/:inviteId/audit',
     authMiddleware,
     courseTeamMemberMiddleware,
-    zValidator('param', ZCourseInviteAuditParam),
+    zValidator('param', ZCourseInviteAuditParam, invalidIdParamHook),
     async (c) => {
       try {
         const { courseId, inviteId } = c.req.valid('param');

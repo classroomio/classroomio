@@ -18,7 +18,7 @@ import { ROLE } from '@cio/utils/constants';
 import type { TAudienceBulkAction } from '@cio/utils/validation/organization';
 
 import { emitOrganizationMemberUpdatedWebhookEvent, emitOrganizationMemberWebhookEvent } from '../webhook/emit';
-import { StudentCapacityError, checkStudentCapacity } from './student-capacity';
+import { type StudentSeatCandidate, StudentCapacityError, checkStudentCapacity } from './student-capacity';
 
 /**
  * The applier, shared by the API's synchronous path and the queue worker.
@@ -69,15 +69,23 @@ export type BulkApplyInput = {
 };
 
 export type BulkApplyOptions = {
-  /** Runs in the apply transaction before any change, with the seats the action takes back. */
-  assertSeats?: (tx: DbOrTxClient, seats: number) => Promise<unknown>;
+  /** Runs in the apply transaction before any change, with the people whose seats the action takes back. */
+  assertSeats?: (tx: DbOrTxClient, candidates: StudentSeatCandidate[]) => Promise<unknown>;
 };
 
-/** Only archived members are off the seat count, so any move out of ARCHIVED takes a seat again. */
-export function countSeatsTakenBack(members: Pick<BulkAudienceMemberRow, 'status'>[], action: TAudienceBulkAction) {
-  if (action === 'archive' || action === 'delete') return 0;
+/**
+ * Only archived members are off the seat count, so any move out of ARCHIVED may take a seat again. The seat check
+ * decides which of them are new to the account.
+ */
+export function listSeatsTakenBack(
+  members: Pick<BulkAudienceMemberRow, 'status' | 'profileId' | 'email'>[],
+  action: TAudienceBulkAction
+): StudentSeatCandidate[] {
+  if (action === 'archive' || action === 'delete') return [];
 
-  return members.filter((member) => member.status === 'ARCHIVED').length;
+  return members
+    .filter((member) => member.status === 'ARCHIVED')
+    .map((member) => ({ profileId: member.profileId, email: member.email }));
 }
 
 /** Resolved but unchanged — usually already in the target state. */
@@ -204,9 +212,9 @@ export async function applyAudienceBulkActionToMembers(
       throw new AudienceBulkError('NO_MATCHING_MEMBERS', 'No matching learners to act on');
     }
 
-    const seats = countSeatsTakenBack(members, input.action);
-    if (seats > 0 && options.assertSeats) {
-      await options.assertSeats(tx, seats);
+    const seatCandidates = listSeatsTakenBack(members, input.action);
+    if (seatCandidates.length > 0 && options.assertSeats) {
+      await options.assertSeats(tx, seatCandidates);
     }
 
     if (input.action === 'delete') {
@@ -279,7 +287,8 @@ export async function runQueuedAudienceBulkAction(payload: {
   let succeeded = 0;
   const failed: { memberId: number; reason: string }[] = [];
   const changedIds: number[] = [];
-  const assertSeats = (tx: DbOrTxClient, seats: number) => checkStudentCapacity(organizationId, seats, tx);
+  const assertSeats = (tx: DbOrTxClient, candidates: StudentSeatCandidate[]) =>
+    checkStudentCapacity(organizationId, candidates, tx);
 
   for (let index = 0; index < memberIds.length; index += chunkSize) {
     const chunk = memberIds.slice(index, index + chunkSize);

@@ -50,6 +50,7 @@
 
   function handleInvite(e: MouseEvent) {
     e.stopPropagation();
+
     goto(resolve(`/paths/${publicId}/people?add=true`, {}));
   }
 

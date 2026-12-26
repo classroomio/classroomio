@@ -58,6 +58,21 @@ export const ZDeadLetterCleanupPayload = z.object({
 });
 export type TDeadLetterCleanupPayload = z.infer<typeof ZDeadLetterCleanupPayload>;
 
+/**
+ * Start a media job for an asset off the request path. While another job already owns the asset (`CONFLICT`), the
+ * admission waits and tries again. There is no organization-wide cap. `triggeredByProfileId` is null when the
+ * profile that requested the work no longer exists.
+ */
+export const ZAdmitMediaJobPayload = z.object({
+  organizationId: z.string().min(1),
+  assetId: z.string().min(1),
+  storageKey: z.string().min(1),
+  triggeredByProfileId: z.string().min(1).nullable(),
+  kind: z.enum(['pipeline', 'transcription']).default('pipeline')
+});
+export type TAdmitMediaJobInput = z.input<typeof ZAdmitMediaJobPayload>;
+export type TAdmitMediaJobPayload = z.infer<typeof ZAdmitMediaJobPayload>;
+
 /** Retention windows for diagnostic events and replaced package versions. */
 export const ZScormRetentionPayload = z.object({
   unpinnedVersionDays: z.number().int().positive().default(30),
@@ -65,12 +80,6 @@ export const ZScormRetentionPayload = z.object({
 });
 export type TScormRetentionPayload = z.infer<typeof ZScormRetentionPayload>;
 
-/**
- * Sweep `media_job` rows that are still `queued` / `running` but haven't been
- * touched in `staleAfterMinutes`. Marks them `failed` so the active-job guard
- * stops blocking new runs after a worker crash, server restart, or lost
- * BullMQ job.
- */
 /**
  * Aggregation of raw analytics page events into the daily rollup tables.
  * Without `daysAgo` it rolls up yesterday and today so far; with it, only that
@@ -81,29 +90,19 @@ export const ZAnalyticsDailyRollupPayload = z.object({
 });
 export type TAnalyticsDailyRollupPayload = z.infer<typeof ZAnalyticsDailyRollupPayload>;
 
+/**
+ * Sweep `media_job` rows that are still `queued` / `running` but haven't been
+ * touched in `staleAfterMinutes`. Rows whose BullMQ job is gone are marked
+ * `failed` so the active-job guard stops blocking new runs. Rows still waiting
+ * for a worker longer than `waitingAlertAfterMinutes`, or held by one longer
+ * than `activeAlertAfterMinutes`, raise an alert.
+ */
 export const ZMediaJobReapPayload = z.object({
-  staleAfterMinutes: z.number().int().positive().default(30)
+  staleAfterMinutes: z.number().int().positive().default(30),
+  waitingAlertAfterMinutes: z.number().int().positive().default(60),
+  activeAlertAfterMinutes: z.number().int().positive().default(240)
 });
 export type TMediaJobReapPayload = z.infer<typeof ZMediaJobReapPayload>;
-
-const ZBucketKey = z.object({ bucket: z.string().min(1), key: z.string().min(1) });
-const ZBucketPrefix = z.object({ bucket: z.string().min(1), prefix: z.string().min(1) });
-
-/**
- * Purge every object backing a deleted asset from object storage. The asset
- * DB row (and its cascaded usages/jobs/transcript rows) is already gone by the
- * time this runs, so the producer captures the concrete keys/prefixes up front
- * and passes them here. Deletion is idempotent — missing objects are fine.
- */
-export const ZAssetStorageCleanupPayload = z.object({
-  assetId: z.string().min(1),
-  organizationId: z.string().min(1),
-  /** Whole object trees to sweep (e.g. HLS `{assetId}/`, `thumbnails/{assetId}/`). */
-  prefixes: z.array(ZBucketPrefix).default([]),
-  /** Individual objects (e.g. raw upload, transcript VTT). */
-  keys: z.array(ZBucketKey).default([])
-});
-export type TAssetStorageCleanupPayload = z.infer<typeof ZAssetStorageCleanupPayload>;
 
 /**
  * Nightly repair of `organizationmember.last_active_at`. Page-event ingest keeps

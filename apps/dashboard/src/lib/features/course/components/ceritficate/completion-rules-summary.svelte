@@ -7,7 +7,7 @@
   import { getHighlightHref } from '$lib/routing/go-and-highlight';
   import { NAVIGATION_SOURCE, NAVIGATION_SOURCE_PARAM, ROUTE_NAME, ROUTE_SECTIONS } from '$lib/routing/routes';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
 
   const DEADLINE_DATE_TOKEN = '__CLASSROOMIO_DEADLINE_DATE__';
 
@@ -34,7 +34,7 @@
     };
   });
   const editRulesHref = $derived(courseId ? getEditRulesHref(courseId) : undefined);
-  const isEditRulesLocked = $derived($isFreePlan);
+  const isEditRulesLocked = $derived(!$canUseCertificates);
 
   function getEditRulesHref(id: string) {
     return getHighlightHref(ROUTE_NAME.COURSE_SETTINGS, ROUTE_SECTIONS[ROUTE_NAME.COURSE_SETTINGS].COMPLETION_RULES, {

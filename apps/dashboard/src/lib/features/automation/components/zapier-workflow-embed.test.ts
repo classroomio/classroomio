@@ -27,7 +27,7 @@ describe('ZapierWorkflowEmbed', () => {
     expect(body).not.toContain('embed-fallback');
   });
 
-  it('renders the Workflow Element with the client id and every published template', () => {
+  it('renders the Workflow Element with the client id and every template', () => {
     const { body } = render(ZapierWorkflowEmbed, { props });
 
     expect(body).toContain('<zapier-workflow');

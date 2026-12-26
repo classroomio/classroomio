@@ -71,7 +71,6 @@ export default defineConfig({
       { label: 'Developers', path: 'https://classroomio.com/docs/developers', icon: 'terminal' },
       { label: 'API', path: 'https://classroomio.com/docs/api', icon: 'code' }
     ],
-    // New groups must nest inside a section below — register-sidebar-pages.mjs only recurses into those.
     sidebar: [
       '/',
       {
@@ -255,6 +254,10 @@ export default defineConfig({
               {
                 label: 'Add or upload a video',
                 root: '/build-courses/add-or-upload-a-video'
+              },
+              {
+                label: 'Turn on video transcription and buy minutes',
+                root: '/build-courses/turn-on-video-transcription-and-buy-minutes'
               },
               {
                 label: 'Add slides and presentations',

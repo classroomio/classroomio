@@ -33,6 +33,29 @@ export type BillingPortalAccess =
   | { status: 'forbidden' }
   | { status: 'no-customer' };
 
+export type PlanChangeAccess =
+  | { status: 'allowed'; subscriptionId: string; planName: string | null }
+  | { status: 'forbidden' }
+  | { status: 'no-subscription' };
+
+export type SubscribeAccess =
+  | { status: 'allowed'; orgId: string; orgSlug: string; memberId: number }
+  | { status: 'forbidden' }
+  | { status: 'not-eligible' }
+  | { status: 'has-subscription' };
+
+export type AddonCheckoutKey = 'extra-organization' | 'extra-storage';
+
+export type AddonCheckoutAccess =
+  | { status: 'allowed'; orgId: string; orgSlug: string; memberId: number }
+  | { status: 'forbidden' }
+  | { status: 'not-eligible' };
+
+export type TranscriptionCheckoutAccess =
+  | { status: 'allowed'; orgId: string; orgSlug: string }
+  | { status: 'forbidden' }
+  | { status: 'not-eligible' };
+
 export type TeamMemberStatusTab = 'all' | 'active' | 'pending';
 export type TeamMemberRoleFilter = 'all' | 'admin' | 'tutor';
 
@@ -47,3 +70,15 @@ export interface FeaturedPathsDraft {
   siteName: string;
   paths: FeaturedPathItem[];
 }
+
+export type GetTranscriptionRequest = typeof classroomio.organization.transcription.$get;
+export type UpdateTranscriptionRequest = typeof classroomio.organization.transcription.$put;
+export type GetTranscriptionHistoryRequest = (typeof classroomio.organization.transcription)['history']['$get'];
+
+export type GetTranscriptionSuccess = Extract<InferResponseType<GetTranscriptionRequest>, { success: true }>;
+type GetTranscriptionHistorySuccess = Extract<InferResponseType<GetTranscriptionHistoryRequest>, { success: true }>;
+
+export type TranscriptionSummaryData = GetTranscriptionSuccess['data'];
+export type TranscriptionHistoryData = GetTranscriptionHistorySuccess['data'];
+export type TranscriptionUsageEntry = TranscriptionHistoryData['usage'][number];
+export type TranscriptionPurchaseEntry = TranscriptionHistoryData['purchases'][number];

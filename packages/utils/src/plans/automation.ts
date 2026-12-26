@@ -1,5 +1,5 @@
 import { ORG_ANALYTICS_TOOLS } from '../constants/analytics-pages';
-import { PLAN } from './constants';
+import { getPlanEntitlements, PLAN_ENTITLEMENTS, type PlanApiEntitlements } from './entitlements';
 
 export const AUTOMATION_TYPE = {
   MCP: 'mcp',
@@ -72,6 +72,8 @@ export const MCP_TOOL_CREDIT_COST = {
   get_course_template: 0,
   create_course_from_template: 1,
   save_course_as_template: 1,
+  set_course_template_sharing: 1,
+  push_course_template_updates: 1,
   list_org_cohorts: 0,
   get_cohort: 0,
   list_cohort_members: 0,
@@ -149,10 +151,19 @@ export const MCP_TOOL_CREDIT_COST = {
   list_lesson_blocks: 0,
   get_lesson_html_page: 0,
   add_lesson_block: 1,
+  list_assets: 0,
+  get_asset: 0,
+  update_asset: 1,
+  delete_asset: 1,
   create_image_upload: 1,
   create_document_upload: 1,
+  complete_video_upload: 0,
   get_asset_thumbnails: 0,
   regenerate_asset_thumbnails: 1,
+  transcribe_video: 1,
+  get_transcription_settings: 0,
+  get_transcription_history: 0,
+  update_transcription_settings: 1,
   set_asset_thumbnail: 1,
   attach_lesson_block: 1,
   update_lesson_block: 1,
@@ -214,6 +225,9 @@ export const MCP_TOOL_CREDIT_COST = {
   create_tag_group: 1,
   update_tag_group: 1,
   set_course_tags: 1,
+  list_academies: 0,
+  create_academy: 1,
+  delete_academy: 1,
   get_domain: 0,
   update_domain: 1,
   connect_custom_domain: 1,
@@ -246,69 +260,17 @@ export const MCP_TOOL_CREDIT_COST = {
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
 export type TAutomationUsageCategory = (typeof AUTOMATION_USAGE_CATEGORY)[keyof typeof AUTOMATION_USAGE_CATEGORY];
 
-export type McpAutomationLimits = {
-  maxActiveKeys: number;
-  rateLimits: {
-    perKey: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-    perOrg: {
-      readPerMinute: number;
-      writePerMinute: number;
-      publishPerMinute: number;
-    };
-  };
-};
+export type McpAutomationLimits = Pick<PlanApiEntitlements, 'maxActiveKeys' | 'rateLimits'>;
 
-export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = {
-  [PLAN.BASIC]: {
-    maxActiveKeys: 1,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 30,
-        writePerMinute: 10,
-        publishPerMinute: 1
-      },
-      perOrg: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 2
-      }
-    }
-  },
-  [PLAN.EARLY_ADOPTER]: {
-    maxActiveKeys: 5,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 60,
-        writePerMinute: 20,
-        publishPerMinute: 3
-      },
-      perOrg: {
-        readPerMinute: 120,
-        writePerMinute: 40,
-        publishPerMinute: 5
-      }
-    }
-  },
-  [PLAN.ENTERPRISE]: {
-    maxActiveKeys: 25,
-    rateLimits: {
-      perKey: {
-        readPerMinute: 180,
-        writePerMinute: 60,
-        publishPerMinute: 10
-      },
-      perOrg: {
-        readPerMinute: 360,
-        writePerMinute: 120,
-        publishPerMinute: 20
-      }
-    }
-  }
-};
+export const MCP_AUTOMATION_LIMITS_BY_PLAN: Record<string, McpAutomationLimits> = Object.fromEntries(
+  Object.keys(PLAN_ENTITLEMENTS).map((planName) => [planName, toMcpAutomationLimits(planName)])
+);
+
+function toMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
+  const { api } = getPlanEntitlements(planName);
+
+  return { maxActiveKeys: api.maxActiveKeys, rateLimits: api.rateLimits };
+}
 
 export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsageCategory {
   if (
@@ -356,6 +318,8 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_course_lesson_comments' ||
     toolName === 'list_lesson_blocks' ||
     toolName === 'get_lesson_html_page' ||
+    toolName === 'list_assets' ||
+    toolName === 'get_asset' ||
     toolName === 'get_asset_thumbnails' ||
     toolName === 'get_course_exercise_notify_status' ||
     toolName === 'list_exercise_templates' ||
@@ -390,8 +354,11 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_email_template' ||
     toolName === 'get_organization' ||
     toolName === 'list_tags' ||
+    toolName === 'list_academies' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'get_transcription_settings' ||
+    toolName === 'get_transcription_history' ||
     toolName === 'list_org_learning_paths' ||
     toolName === 'get_learning_path' ||
     toolName === 'list_learning_path_available_courses' ||
@@ -410,9 +377,5 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
 }
 
 export function getMcpAutomationLimits(planName: string | null | undefined): McpAutomationLimits {
-  if (!planName) {
-    return MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
-  }
-
-  return MCP_AUTOMATION_LIMITS_BY_PLAN[planName] ?? MCP_AUTOMATION_LIMITS_BY_PLAN[PLAN.BASIC];
+  return toMcpAutomationLimits(planName);
 }

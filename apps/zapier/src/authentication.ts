@@ -1,9 +1,10 @@
 import type { Authentication, Bundle, ZObject } from 'zapier-platform-core';
 import { canOAuthScopesChangeData } from '@cio/utils/constants/oauth-scopes';
-import { ZAPIER_OAUTH_SCOPES } from '@cio/utils/constants/zapier';
+import { ZAPIER_OAUTH_SCOPES, ZAPIER_PUBLIC_API_ROUTES } from '@cio/utils/constants/zapier';
 import type { TPublicApiMeResponse } from '@cio/utils/validation/public-api';
 
 import { oauthTokenUrl, publicApiResource } from './lib/config';
+import { PUBLIC_API_PATH } from './lib/paths';
 
 const SCOPE = ZAPIER_OAUTH_SCOPES.join(' ');
 
@@ -32,7 +33,7 @@ export const authentication: Authentication = {
         scope: SCOPE,
         // Reconnects must also land on the consent screen: better-auth skips it when the stored grant already covers the request.
         prompt: 'consent',
-        resource: '{{process.env.CIO_API_ORIGIN}}/public-api/v1'
+        resource: `{{process.env.CIO_API_ORIGIN}}${PUBLIC_API_PATH}`
       }
     },
     getAccessToken: async (z, bundle) => {
@@ -73,6 +74,6 @@ export const authentication: Authentication = {
     autoRefresh: true,
     enablePkce: true
   },
-  test: { url: '{{process.env.CIO_API_ORIGIN}}/public-api/v1/me' },
+  test: { url: `{{process.env.CIO_API_ORIGIN}}${PUBLIC_API_PATH}${ZAPIER_PUBLIC_API_ROUTES.getIdentity.path}` },
   connectionLabel: getConnectionLabel
 };

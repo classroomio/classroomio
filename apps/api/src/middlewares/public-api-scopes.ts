@@ -3,7 +3,9 @@ import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organizatio
 
 import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
 import { ORG_ANALYTICS_PAGE } from '@cio/utils/constants/analytics-pages';
+import { isZapierPublicApiRoute } from '@cio/utils/constants/zapier';
 import { organizationApiKeyHasScopes } from '@api/services/organization/automation-key';
+import { getConnectedAppKind } from '@api/services/oauth/clients';
 
 const COHORT_PATH = /^(?:\/public-api\/v1)?\/cohorts(?:\/|$)/;
 const LEARNING_PATH_PATH = /^(?:\/public-api\/v1)?\/learning-paths(?:\/|$)/;
@@ -37,7 +39,6 @@ const ANALYTICS_QUERY_PATH = new RegExp(`^(?:/public-api/v1)?/analytics/${ORG_AN
 const ANALYTICS_PATH =
   /^(?:\/public-api\/v1)?(?:\/analytics|\/courses\/[^/]+\/analytics|\/cohorts\/[^/]+\/analytics|\/learning-paths\/[^/]+\/analytics|\/organization\/overview|\/audience\/[^/]+\/analytics)(?:\/|$)/;
 const MEDIA_PATH = /^(?:\/public-api\/v1)?\/assets(?:\/|$)/;
-const MEDIA_THUMBNAILS_PATH = /^(?:\/public-api\/v1)?\/assets\/[^/]+\/thumbnails\/?$/;
 const TAG_PATH = /^(?:\/public-api\/v1)?\/tags(?:\/|$)/;
 const COURSE_ITEM_PATH = /^(?:\/public-api\/v1)?\/courses\/[^/]+\/?$/;
 const COURSE_LIST_PATH = /^(?:\/public-api\/v1)?\/courses\/?$/;
@@ -135,12 +136,7 @@ export function getPublicApiRouteScope(method: string, path: string): TOrganizat
     return isRead ? 'course:read' : null;
   }
 
-  // Only writes are mapped: there is no read route on this family yet, so a GET
-  // falls through to null and is refused rather than opened by a write scope.
   if (MEDIA_PATH.test(path)) {
-    const isRead = method === 'GET' || method === 'HEAD';
-    if (isRead) return MEDIA_THUMBNAILS_PATH.test(path) ? 'media:write' : null;
-
     return 'media:write';
   }
 
@@ -173,6 +169,20 @@ export const publicApiScopesMiddleware = async (c: Context, next: Next): Promise
 
   if (!automationKey) {
     return c.json({ success: false, error: 'Unauthorized', code: ErrorCodes.UNAUTHORIZED }, 401);
+  }
+
+  const oauthClientId = c.get('oauthClientId');
+  const isZapierConnection = oauthClientId !== undefined && getConnectedAppKind(oauthClientId) === 'zapier';
+
+  if (isZapierConnection && !isZapierPublicApiRoute(c.req.method, c.req.path)) {
+    return c.json(
+      {
+        success: false,
+        error: 'Zapier connections can only call the routes the ClassroomIO Zapier app uses',
+        code: ErrorCodes.FORBIDDEN
+      },
+      403
+    );
   }
 
   if (isPublicApiIdentityPath(c.req.path)) return next();

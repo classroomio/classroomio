@@ -1,8 +1,9 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { toLogSafeError } from '@cio/utils/errors';
 import { db } from '@db/drizzle';
+import { listAccountOrgIdsFor } from '../limits/account-usage';
 
 export interface CreditPurchaseInput {
   orgId: string;
@@ -55,7 +56,8 @@ export async function createCreditPurchase(input: CreditPurchaseInput) {
   }
 }
 
-export async function summarizePurchases(orgId: string) {
+/** Purchase totals for one organization, or for every organization in the list. */
+export async function summarizePurchases(orgIds: string | string[]) {
   try {
     const [row] = await db
       .select({
@@ -64,7 +66,12 @@ export async function summarizePurchases(orgId: string) {
         lastPurchaseAt: sql<string | null>`MAX(${schema.aiCreditPurchase.createdAt})`
       })
       .from(schema.aiCreditPurchase)
-      .where(and(eq(schema.aiCreditPurchase.orgId, orgId), isNull(schema.aiCreditPurchase.refundedAt)));
+      .where(
+        and(
+          inArray(schema.aiCreditPurchase.orgId, Array.isArray(orgIds) ? orgIds : [orgIds]),
+          isNull(schema.aiCreditPurchase.refundedAt)
+        )
+      );
 
     return {
       totalPurchasedTokens: Number(row?.totalPurchasedTokens ?? 0),
@@ -91,14 +98,20 @@ export async function listCreditPurchases(orgId: string, limit = 50) {
   }
 }
 
-/** Inserts purchase row and applies balance in one transaction. Caller checks idempotency first. */
+/**
+ * Inserts purchase row and applies balance in one transaction. Caller checks idempotency first. Credits are held on
+ * the account root, so a purchase made for any academy lands in the pool every academy of the account draws from.
+ */
 export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseInput) {
   try {
     return await db.transaction(async (tx) => {
+      const [accountRootId] = await listAccountOrgIdsFor(input.orgId, tx);
+      const creditOrgId = accountRootId ?? input.orgId;
+
       const [purchase] = await tx
         .insert(schema.aiCreditPurchase)
         .values({
-          orgId: input.orgId,
+          orgId: creditOrgId,
           triggeredBy: input.triggeredBy ?? null,
           provider: input.provider ?? 'polar',
           providerOrderId: input.providerOrderId,
@@ -110,23 +123,16 @@ export async function insertCreditPurchaseAndApplyBalance(input: CreditPurchaseI
         })
         .returning();
 
-      const [existingBalance] = await tx
-        .select({ id: schema.aiCreditBalance.id })
-        .from(schema.aiCreditBalance)
-        .where(eq(schema.aiCreditBalance.orgId, input.orgId))
-        .limit(1);
-
-      if (existingBalance) {
-        await tx
-          .update(schema.aiCreditBalance)
-          .set({
+      await tx
+        .insert(schema.aiCreditBalance)
+        .values({ orgId: creditOrgId, balance: input.tokens })
+        .onConflictDoUpdate({
+          target: schema.aiCreditBalance.orgId,
+          set: {
             balance: sql`${schema.aiCreditBalance.balance} + ${input.tokens}`,
             updatedAt: new Date().toISOString()
-          })
-          .where(eq(schema.aiCreditBalance.orgId, input.orgId));
-      } else {
-        await tx.insert(schema.aiCreditBalance).values({ orgId: input.orgId, balance: input.tokens });
-      }
+          }
+        });
 
       return purchase;
     });

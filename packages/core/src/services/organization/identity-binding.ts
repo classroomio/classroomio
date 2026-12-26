@@ -137,9 +137,13 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-async function assertSeatForNewStudent(orgId: string, tx: DbOrTxClient): Promise<StudentCapacityCheck | null> {
+async function assertSeatForNewStudent(
+  orgId: string,
+  student: { profileId: string; email: string },
+  tx: DbOrTxClient
+): Promise<StudentCapacityCheck | null> {
   try {
-    return await checkStudentCapacity(orgId, 1, tx);
+    return await checkStudentCapacity(orgId, [student], tx);
   } catch (error) {
     if (error instanceof StudentCapacityError) {
       throw new AppError(error.message, ErrorCodes.UPGRADE_REQUIRED, 403);
@@ -203,7 +207,7 @@ async function resolveOrganizationMember(
     }
 
     const becomesStudent = params.inviteRoleId === ROLE.STUDENT && Number(byProfile.roleId) !== ROLE.STUDENT;
-    const seatCheck = becomesStudent ? await assertSeatForNewStudent(orgId, tx) : null;
+    const seatCheck = becomesStudent ? await assertSeatForNewStudent(orgId, { profileId, email }, tx) : null;
 
     return { member: byProfile, createdMember: false, linkedPendingMember: false, seatCheck };
   }
@@ -220,7 +224,7 @@ async function resolveOrganizationMember(
 
     const finalRoleId = params.inviteRoleId ?? Number(byEmail.roleId);
     const needsSeat = finalRoleId === ROLE.STUDENT && (await hasLapsedStudentInvite(orgId, byEmail.id, tx));
-    const seatCheck = needsSeat ? await assertSeatForNewStudent(orgId, tx) : null;
+    const seatCheck = needsSeat ? await assertSeatForNewStudent(orgId, { profileId, email }, tx) : null;
     const linked = await updateOrganizationMemberById(tx, byEmail.id, { profileId, verified: true });
     if (!linked) throw new AppError('Failed to link organization membership', ErrorCodes.INTERNAL_ERROR, 500);
 
@@ -228,7 +232,7 @@ async function resolveOrganizationMember(
   }
 
   const roleId = await resolveRoleForNewMember(orgId, params.roleForNewMember, tx);
-  const seatCheck = roleId === ROLE.STUDENT ? await assertSeatForNewStudent(orgId, tx) : null;
+  const seatCheck = roleId === ROLE.STUDENT ? await assertSeatForNewStudent(orgId, { profileId, email }, tx) : null;
   const created = await createOrganizationMember(
     { organizationId: orgId, profileId, email, roleId, verified: true },
     tx

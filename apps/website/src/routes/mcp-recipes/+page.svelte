@@ -155,7 +155,7 @@
 
   <PageSignupCTA
     header="One prompt away from a real course."
-    subText="Spin up a free workspace, paste a recipe, and watch your agent build it."
+    subText="Spin up a free organization, paste a recipe, and watch your agent build it."
     btnLabel="Get started free"
   />
 </section>

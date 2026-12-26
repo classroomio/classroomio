@@ -50,9 +50,7 @@ export type TExtractAudioPayload = z.infer<typeof ZExtractAudioPayload>;
 export const ZTranscribeAudioPayload = z.object({
   mediaJobId: z.string().uuid(),
   assetId: z.string().uuid(),
-  actorContext: ZActorContext,
-  /** Provider override; defaults to `openai` in the worker. */
-  provider: z.enum(['openai', 'assemblyai', 'deepgram']).optional()
+  actorContext: ZActorContext
 });
 export type TTranscribeAudioPayload = z.infer<typeof ZTranscribeAudioPayload>;
 
@@ -76,3 +74,16 @@ export const ZHlsEncodePayload = z.object({
   actorContext: ZActorContext
 });
 export type THlsEncodePayload = z.infer<typeof ZHlsEncodePayload>;
+
+export const ZVideoImportPayload = z.object({
+  assetId: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  actorId: z.string().uuid(),
+  /** The resolved download link. Never logged: it opens the video without signing in. */
+  sourceUrl: z.string().url(),
+  /** Generation this job belongs to, stored on the asset when assigned at queue time. */
+  attemptId: z.string().uuid().optional(),
+  /** Times this job was put back because its organization was already downloading another import. */
+  downloadWaits: z.number().int().nonnegative().optional()
+});
+export type TVideoImportPayload = z.infer<typeof ZVideoImportPayload>;

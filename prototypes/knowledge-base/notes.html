@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My notes · ClassroomIO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="kb.css" />
+    <style>
+      .from {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 0;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+
+      .from blockquote {
+        flex: 1;
+        margin: 0;
+        padding-left: 12px;
+        border-left: 3px solid var(--mark);
+        font-size: 15px;
+      }
+
+      .from small {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+
+      .lesson {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 56px 32px;
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .lesson h1 {
+        font-size: 28px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        margin: 6px 0 20px;
+      }
+
+      .lesson .sel {
+        background: color-mix(in oklch, var(--primary) 22%, transparent);
+        border-radius: 2px;
+      }
+
+      .lesson mark {
+        background: var(--mark);
+        color: inherit;
+        border-radius: 2px;
+      }
+
+      .float-bar {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 8px;
+        background: var(--popover);
+        box-shadow: var(--shadow-pop);
+        font-size: 13px;
+        position: relative;
+        top: -6px;
+      }
+
+      .float-bar button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 5px;
+      }
+
+      .float-bar button:hover {
+        background: var(--accent);
+      }
+    </style>
+  </head>
+  <body class="with-bar">
+    <div class="proto-bar"></div>
+    <div class="kb-app">
+      <nav class="side" id="side"></nav>
+      <main class="main" id="main"></main>
+    </div>
+    <script src="icons.js"></script>
+    <script src="shared.js"></script>
+    <script src="data.js"></script>
+    <script src="blocks.js"></script>
+    <script>
+      const NOTES = [
+        { id: 'isolation', group: 'Field Safety 101', title: 'Isolation, the bits I forget', updated: '2d ago' },
+        { id: 'ppe', group: 'Field Safety 101', title: 'PPE by voltage class', updated: '1w ago' },
+        { id: 'calls', group: 'Customer Support Onboarding', title: 'Outage call script', updated: '3w ago' },
+        { id: 'loto-saved', group: 'Saved from Halden Help', title: 'Lockout/tagout procedure', updated: 'Saved 2d ago', saved: true }
+      ];
+      let view = 'notes';
+      let current = 'isolation';
+
+      function renderSide() {
+        const groups = [...new Set(NOTES.map((note) => note.group))];
+        $('#side').innerHTML = `
+          <div class="side-top"><button class="ws"><span class="ws-mark">H</span><span>Halden Academy</span>${icon('chevronDown', 14)}</button></div>
+          <div class="side-scroll">
+            <a class="nav-item" href="#">${icon('home')}<span>Home</span></a>
+            <a class="nav-item" href="#">${icon('book')}<span>My courses</span></a>
+            <a class="nav-item active" href="#">${icon('bookmark')}<span>My notes</span></a>
+            <a class="nav-item" href="public.html">${icon('life')}<span>Help</span></a>
+            ${groups.map((group) => `<div class="side-label">${group}</div>${NOTES.filter((note) => note.group === group).map((note) => `<div class="tree-row ${note.id === current && view === 'notes' ? 'active' : ''}" data-note="${note.id}" style="padding-left:8px">${icon(note.saved ? 'bookmark' : 'page', 15)}<span class="label">${note.title}</span></div>`).join('')}`).join('')}
+          </div>`;
+        $$('[data-note]').forEach((row) => row.addEventListener('click', () => { current = row.dataset.note; view = 'notes'; render(); }));
+      }
+
+      function renderNote() {
+        const note = NOTES.find((item) => item.id === current);
+        if (note.saved) {
+          const page = PAGES.find((item) => item.id === 'lockout-tagout');
+          $('#main').innerHTML = `<div class="topbar"><div class="crumbs"><span>Saved from Halden Help</span><span class="sep">${icon('chevronRight', 12)}</span><span class="here">${page.title}</span></div><span class="spacer"></span><span class="meta">Always shows the current version</span><button class="icon-btn" data-tip="Remove from my notes">${icon('bookmark')}</button></div>
+            <div class="scroll"><article class="doc"><h1 class="doc-title">${page.title}</h1><div class="props"><span class="prop">${icon('verified', 14)}Verified by ${PEOPLE[page.owner].name}</span><span class="prop">Updated ${page.updated}</span></div><div class="blocks">${BLOCKS[page.id].map((block) => `<div class="blk ${block.t}">${blockInner(block, false)}</div>`).join('')}</div></article></div>`;
+          return;
+        }
+
+        $('#main').innerHTML = `
+          <div class="topbar"><div class="crumbs"><span>${note.group}</span><span class="sep">${icon('chevronRight', 12)}</span><span class="here">${note.title}</span></div><span class="spacer"></span><span class="meta">Only you can see your notes</span><button class="icon-btn" data-tip="Ask about my notes" id="ask">${icon('sparkles')}</button><button class="icon-btn" data-tip="More">${icon('more')}</button></div>
+          <div class="scroll"><article class="doc">
+            <h1 class="doc-title" contenteditable="true">${note.title}</h1>
+            <div class="props"><button class="prop" id="to-lesson">${icon('book', 14)}Field Safety 101 · Isolation basics</button><span class="prop">Edited ${note.updated}</span></div>
+            <div class="blocks">
+              <div class="from">${icon('highlighter', 16, 'muted')}<blockquote>Release stored energy and wait 5 minutes before testing.<small>Highlighted in Isolation basics · opens the lesson at this line</small></blockquote></div>
+              <div class="blk p"><div class="ce" contenteditable="true">I keep testing straight away. The 5 minutes is for capacitors in the switchgear, not the line itself.</div></div>
+              <div class="from">${icon('highlighter', 16, 'muted')}<blockquote>Only the person who applied a lock can remove it.<small>Highlighted in Lockout/tagout in practice</small></blockquote></div>
+              <div class="blk todo">${blockInner({ t: 'todo', items: [{ text: 'Ask Tunde what happens on a shift change', done: false }, { text: 'Get my own lock from stores', done: true }] }, true)}</div>
+            </div>
+          </article></div>`;
+        $('#to-lesson').addEventListener('click', () => { view = 'lesson'; render(); });
+        $('#ask').addEventListener('click', () => toast('Ask across your notes and the lessons they came from'));
+      }
+
+      function renderLesson() {
+        $('#main').innerHTML = `
+          <div class="topbar"><div class="crumbs"><span>Field Safety 101</span><span class="sep">${icon('chevronRight', 12)}</span><span class="here">Isolation basics</span></div><span class="spacer"></span><button class="btn ghost" id="back">${icon('bookmark', 14)}My notes</button></div>
+          <div class="scroll"><div class="lesson">
+            <span class="muted">Lesson 3 of 9</span>
+            <h1>Isolation basics</h1>
+            <p>Isolation means making sure no energy can reach the equipment while you work on it. That includes energy you cannot see: pressure in a line, charge in a capacitor, a spring under tension.</p>
+            <p>After you apply your lock, <mark>release stored energy and wait 5 minutes before testing.</mark> Then test for zero energy with a calibrated tester.</p>
+            <p><span class="float-bar"><button>${icon('highlighter', 14)}Highlight</button><button>${icon('compose', 14)}Add note</button><button>${icon('sparkles', 14)}Ask</button></span><br /><span class="sel">Every person working on the equipment applies their own lock.</span> Nobody shares a lock, and nobody removes a lock that is not theirs.</p>
+          </div></div>`;
+        $('#back').addEventListener('click', () => { view = 'notes'; render(); });
+      }
+
+      function render() {
+        renderSide();
+        view === 'notes' ? renderNote() : renderLesson();
+        $('.pb-slot').innerHTML = `<span class="pb-group"><span class="pb-label">Screen</span><button data-view="notes" class="${view === 'notes' ? 'on' : ''}">My notes</button><button data-view="lesson" class="${view === 'lesson' ? 'on' : ''}">Capturing in a lesson</button></span>`;
+        $$('[data-view]').forEach((button) => button.addEventListener('click', () => { view = button.dataset.view; render(); }));
+      }
+
+      initProtoBar('notes');
+      render();
+    </script>
+  </body>
+</html>

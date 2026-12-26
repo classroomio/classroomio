@@ -94,7 +94,7 @@ Creates an organization, makes the given email its verified admin, and attaches 
 pnpm --filter @cio/db db:create-org "<Org Name>" <email> [PLAN] [site-name] [--dry-run]
 ```
 
-`PLAN` is `BASIC` (default), `EARLY_ADOPTER` or `ENTERPRISE`. `site-name` defaults to a slug of the organization name. `--dry-run` prints what would be created and writes nothing.
+`PLAN` is `BASIC` (default), `EARLY_ADOPTER`, `STARTER`, `GROWTH`, `SCALE` or `ENTERPRISE`. `site-name` defaults to a slug of the organization name. `--dry-run` prints what would be created and writes nothing.
 
 Without a password the admin signs in by choosing **Forgot password** on the login page, which creates their password. To give the admin a password from the start, set `ADMIN_PASSWORD` (8–128 characters, but no more than 72 UTF-8 bytes) in the environment. It is read from the environment so it stays out of shell history and process listings, and it is refused if the user already has a password:
 
@@ -161,7 +161,7 @@ pnpm seed --organizations --organization-members --organization-plan
 | `--accounts`             | User accounts                                          |
 | `--organizations`        | Demo organizations                                     |
 | `--organization-members` | Org membership records                                 |
-| `--organization-plan`    | Organization plan records (enterprise + early adopter) |
+| `--organization-plan`    | Organization plan records (Enterprise and Early Adopter; Starter, Growth and Scale on a full seed) |
 | `--groups`               | Course groups                                          |
 | `--group-members`        | Group membership records                               |
 | `--courses`              | Demo courses                                           |
@@ -206,5 +206,7 @@ To time every preset widget against it, run `apps/api/scripts/measure-analytics.
 | `enterprise-student@test.com`    | `123456` | Student | Enterprise    |
 | `early-adopter@test.com`         | `123456` | Admin   | Early Adopter |
 | `early-adopter-student@test.com` | `123456` | Student | Early Adopter |
+
+A full seed (without `--organization`) also creates Starter Test (`starter-test`), Growth Test (`growth-test`) and Scale Test (`scale-test`) organizations to try each plan's limits. `admin@test.com` and `student@test.com` are also the admin and student of Starter Test, `enterprise@test.com` and `enterprise-student@test.com` of Growth Test, and `early-adopter@test.com` and `early-adopter-student@test.com` of Scale Test.
 
 Mock user credentials are defined in `users.json`. The demo accounts above use the password `123456`.

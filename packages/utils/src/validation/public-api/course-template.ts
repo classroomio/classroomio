@@ -2,13 +2,13 @@ import * as z from 'zod';
 
 import { ZPublicApiPaginationQuery } from './pagination';
 
-export const COURSE_TEMPLATE_SOURCES = ['org', 'global'] as const;
+export const COURSE_TEMPLATE_SOURCES = ['org', 'account', 'global'] as const;
 
 export const ZPublicApiCourseTemplatesQuery = ZPublicApiPaginationQuery.extend({
   source: z
     .enum(['all', ...COURSE_TEMPLATE_SOURCES])
     .default('all')
-    .describe("org = the organization's own templates, global = curated templates shared with every organization")
+    .describe('org = own templates, account = shared by another organization in the account, global = curated')
 });
 export type TPublicApiCourseTemplatesQuery = z.infer<typeof ZPublicApiCourseTemplatesQuery>;
 

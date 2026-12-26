@@ -7,6 +7,9 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
+  gt,
+  gte,
   like,
   lt,
   ne,
@@ -101,10 +104,68 @@ export async function createAsset(values: TNewAsset, dbClient: DbOrTxClient = db
   }
 }
 
-export async function createOrGetAssetByStorageKey(values: TNewAsset, dbClient: DbOrTxClient = db): Promise<TAsset> {
+/** Bytes an uploaded asset already holds under this storage key, 0 when none is stored or it no longer counts. */
+export async function getMeteredBytesByStorageKey(
+  orgId: string,
+  provider: string,
+  storageKey: string,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const [row] = await dbClient
+    .select({ byteSize: schema.asset.byteSize })
+    .from(schema.asset)
+    .where(
+      and(
+        eq(schema.asset.organizationId, orgId),
+        eq(schema.asset.provider, provider),
+        eq(schema.asset.storageKey, storageKey),
+        eq(schema.asset.isExternal, false),
+        ne(schema.asset.status, 'archived')
+      )
+    )
+    .limit(1);
+
+  return Number(row?.byteSize ?? 0);
+}
+
+/**
+ * Inserts the asset, or returns the row already holding its storage key.
+ * With `updateOnConflict: false` an existing row is returned untouched, whatever its kind.
+ */
+export async function createOrGetAssetByStorageKey(
+  values: TNewAsset,
+  dbClient: DbOrTxClient = db,
+  options: { updateOnConflict?: boolean } = {}
+): Promise<TAsset> {
   try {
     if (!values.storageKey) {
       return createAsset(values, dbClient);
+    }
+
+    if (options.updateOnConflict === false) {
+      const [inserted] = await dbClient
+        .insert(schema.asset)
+        .values(values)
+        .onConflictDoNothing({
+          target: [schema.asset.organizationId, schema.asset.provider, schema.asset.storageKey]
+        })
+        .returning();
+      if (inserted) return inserted;
+
+      const [existing] = await dbClient
+        .select()
+        .from(schema.asset)
+        .where(
+          and(
+            eq(schema.asset.organizationId, values.organizationId),
+            eq(schema.asset.provider, values.provider ?? 'upload'),
+            eq(schema.asset.storageKey, values.storageKey)
+          )
+        )
+        .limit(1);
+      if (!existing) throw new Error('Failed to create or get asset');
+
+      return existing;
     }
 
     const [createdOrUpdated] = await dbClient
@@ -375,6 +436,7 @@ export interface InitHlsAssetInput {
   title: string | null;
   byteSize: number | null;
   mimeType: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 /**
@@ -400,7 +462,8 @@ export async function createHlsAssetPlaceholder(
         mimeType: input.mimeType,
         isExternal: false,
         status: 'processing',
-        createdByProfileId: input.createdByProfileId
+        createdByProfileId: input.createdByProfileId,
+        ...(input.metadata ? { metadata: input.metadata } : {})
       })
       .returning();
 
@@ -556,6 +619,19 @@ export async function getAssetOrganizationIdsByStorageKeys(
 
 export type AssetHlsStatus = 'none' | 'pending' | 'converting' | 'ready' | 'failed' | 'skipped';
 
+/**
+ * The asset status once its encode will produce nothing: an uploaded video still `processing` becomes
+ * `active`, because its original file plays. Without this it could not be archived and would be missing
+ * from the active media list.
+ */
+function statusAfterUnfinishedEncode() {
+  return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then 'active' else ${schema.asset.status} end`;
+}
+
+/**
+ * Records where an asset's HLS encode got to. A `failed` or `skipped` encode also makes the uploaded
+ * video active, since nothing else will.
+ */
 export async function setAssetHlsStatus(
   assetId: string,
   orgId: string,
@@ -563,9 +639,15 @@ export async function setAssetHlsStatus(
   dbClient: DbOrTxClient = db
 ): Promise<void> {
   try {
+    const isUnfinished = hlsStatus === 'failed' || hlsStatus === 'skipped';
+
     await dbClient
       .update(schema.asset)
-      .set({ hlsStatus, updatedAt: new Date().toISOString() })
+      .set({
+        hlsStatus,
+        updatedAt: new Date().toISOString(),
+        ...(isUnfinished ? { status: statusAfterUnfinishedEncode() } : {})
+      })
       .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)));
   } catch (error) {
     console.error('setAssetHlsStatus error:', error);
@@ -574,9 +656,56 @@ export async function setAssetHlsStatus(
 }
 
 /**
+ * Puts a `converting` asset back to `pending`, but only while `attempt` is still
+ * the one that claimed it, so a dispatch that lost its claim cannot reset the
+ * attempt that replaced it.
+ */
+export async function releaseConvertingClaim(
+  assetId: string,
+  orgId: string,
+  attempt: number,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.asset)
+      .set({ hlsStatus: 'pending', updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
+        )
+      );
+  } catch (error) {
+    console.error('releaseConvertingClaim error:', error);
+    throw new Error(`Failed to release HLS claim: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Holds a transaction-scoped lock on an organization's HLS encodes, so the
+ * media-hls worker's capacity count and asset claim can be serialized into
+ * one atomic decision instead of two separate round-trips. Keyed with a
+ * different salt than `lockAssetMediaJobs`'s asset-scoped lock so the two
+ * keyspaces can't collide. Released when `dbClient`'s transaction ends.
+ */
+export async function lockOrgHlsEncodes(orgId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 1))`);
+  } catch (error) {
+    console.error('lockOrgHlsEncodes error:', error);
+    throw new Error('Failed to lock organization HLS encodes');
+  }
+}
+
+/**
  * Claim an asset for conversion, so two dispatchers cannot encode the same one.
  * A claim older than 30 minutes is reclaimable: the encoder is a disposable
  * machine, so a lost claim means the machine died rather than that it is busy.
+ * Every claim bumps `hlsAttempt`, which scopes the encoder's callback token to
+ * this attempt alone.
  */
 export async function claimAssetForHlsEncode(
   assetId: string,
@@ -586,7 +715,11 @@ export async function claimAssetForHlsEncode(
   try {
     const [claimed] = await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'converting', updatedAt: new Date().toISOString() })
+      .set({
+        hlsStatus: 'converting',
+        hlsAttempt: sql`${schema.asset.hlsAttempt} + 1`,
+        updatedAt: new Date().toISOString()
+      })
       .where(
         and(
           eq(schema.asset.id, assetId),
@@ -607,13 +740,43 @@ export async function claimAssetForHlsEncode(
 }
 
 /**
+ * Counts this organization's assets currently claimed for HLS encoding
+ * (`hls_status = 'converting'`), using the same 30-minute staleness window
+ * `claimAssetForHlsEncode` already uses so a crashed encoder machine can't
+ * wedge the organization's slot open forever. Used by the `media-hls`
+ * dispatcher to cap concurrent Fly machines per organization.
+ */
+export async function countConvertingHlsEncodesForOrg(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ value: count() })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.hlsStatus, 'converting'),
+          sql`${schema.asset.updatedAt} >= now() - interval '30 minutes'`
+        )
+      );
+
+    return row?.value ?? 0;
+  } catch (error) {
+    console.error('countConvertingHlsEncodesForOrg error:', error);
+    throw new Error(
+      `Failed to count converting HLS encodes for organization: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
  * Refresh a converting asset's `updatedAt` so a long encode is not reclaimed by
  * the stale-claim window, without being able to move a finished or failed asset
- * back to `converting`. Returns false when the job no longer owns the asset.
+ * back to `converting`. Returns false when the job's attempt no longer owns the asset.
  */
 export async function touchConvertingAsset(
   assetId: string,
   orgId: string,
+  attempt: number,
   dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   try {
@@ -624,7 +787,8 @@ export async function touchConvertingAsset(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
         )
       )
       .returning();
@@ -638,9 +802,46 @@ export async function touchConvertingAsset(
 
 /**
  * Mark a conversion failed, conditional on the asset still being `converting`,
- * so a superseded job's failure cannot un-ready an asset another job finalized.
+ * so a superseded job's failure cannot un-ready an asset another job finalized, and on
+ * the attempt still being current, so an earlier attempt cannot fail a re-queued one.
  */
 export async function failConvertingAsset(
+  assetId: string,
+  orgId: string,
+  attempt: number,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [failed] = await dbClient
+      .update(schema.asset)
+      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
+        )
+      )
+      .returning();
+
+    return Boolean(failed);
+  } catch (error) {
+    console.error('failConvertingAsset error:', error);
+    throw new Error(`Failed to fail converting asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Marks an HLS encode failed unless another dispatch already owns the
+ * asset's current state — `ready` (a conversion already completed) or
+ * `converting` (a claim this dispatch never made, since it never bumped
+ * `hlsAttempt`, is in flight right now). A dispatch that exhausts its
+ * capacity-wait budget without ever claiming — e.g. an operator's replay of
+ * a stale dead-letter row that has since finalized or been reclaimed by a
+ * newer dispatch — must not be able to stomp on either.
+ */
+export async function failHlsEncodeUnlessReady(
   assetId: string,
   orgId: string,
   dbClient: DbOrTxClient = db
@@ -653,15 +854,16 @@ export async function failConvertingAsset(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          ne(schema.asset.hlsStatus, 'ready'),
+          ne(schema.asset.hlsStatus, 'converting')
         )
       )
       .returning();
 
     return Boolean(failed);
   } catch (error) {
-    console.error('failConvertingAsset error:', error);
-    throw new Error(`Failed to fail converting asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('failHlsEncodeUnlessReady error:', error);
+    throw new Error(`Failed to fail HLS encode: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -680,7 +882,7 @@ export async function reapStuckHlsEncodes(
   try {
     return await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode(), updatedAt: new Date().toISOString() })
       .where(
         and(
           eq(schema.asset.hlsStatus, 'converting'),
@@ -702,12 +904,14 @@ export interface FinalizeServerHlsInput {
 }
 
 /**
- * Record the finished ladder. Conditional on the asset still being `converting`,
- * so a superseded or reclaimed job cannot overwrite a newer result.
+ * Record the finished ladder. Conditional on the asset still being `converting`
+ * under the same attempt, so a superseded or reclaimed job cannot overwrite a
+ * newer result.
  */
 export async function finalizeServerHls(
   assetId: string,
   orgId: string,
+  attempt: number,
   input: FinalizeServerHlsInput,
   dbClient: DbOrTxClient = db
 ): Promise<TAsset | null> {
@@ -726,7 +930,8 @@ export async function finalizeServerHls(
         and(
           eq(schema.asset.id, assetId),
           eq(schema.asset.organizationId, orgId),
-          eq(schema.asset.hlsStatus, 'converting')
+          eq(schema.asset.hlsStatus, 'converting'),
+          eq(schema.asset.hlsAttempt, attempt)
         )
       )
       .returning();
@@ -764,6 +969,313 @@ export async function markAssetUploadComplete(
     throw new Error(
       `Failed to mark asset upload complete: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
+  }
+}
+
+/**
+ * Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may
+ * already be recorded, and such a video can be `active` when its encode ended before its other processing was queued.
+ */
+function unfinishedVideoImportCondition() {
+  return and(
+    eq(schema.asset.kind, 'video'),
+    or(
+      eq(schema.asset.status, 'processing'),
+      and(eq(schema.asset.status, 'active'), isNotNull(schema.asset.storageKey))
+    ),
+    sql`${schema.asset.metadata} ? 'import'`
+  );
+}
+
+function pendingVideoImportCondition() {
+  return and(unfinishedVideoImportCondition(), sql`${schema.asset.storageKey} IS NULL`);
+}
+
+/**
+ * Transaction-scoped advisory lock that serializes reserving video imports for one organization, so two
+ * requests cannot both count the same free slot. Salted apart from the media job locks.
+ */
+export async function lockOrgVideoImports(orgId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 2))`);
+  } catch (error) {
+    console.error('lockOrgVideoImports error:', error);
+    throw new Error(`Failed to lock video imports: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Serializes queueing one import's download, so of two requests for it only the first queues it and the attempt id of
+ * a running download never changes. Held only by that import's requests, so a slow queue never holds up the
+ * organization's other imports. Released when the transaction ends.
+ */
+export async function lockVideoImportAsset(assetId: string, dbClient: DbOrTxClient): Promise<void> {
+  try {
+    await dbClient.execute(sql`select pg_advisory_xact_lock(hashtextextended(${assetId}, 3))`);
+  } catch (error) {
+    console.error('lockVideoImportAsset error:', error);
+    throw new Error(`Failed to lock video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** How many video imports from a link the organization has queued or downloading. */
+export async function countPendingVideoImports(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.asset)
+      .where(and(eq(schema.asset.organizationId, orgId), pendingVideoImportCondition()));
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countPendingVideoImports error:', error);
+    throw new Error(
+      `Failed to count pending video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * How many of the organization's video imports, other than `exceptAssetId`, a worker claimed for downloading at or
+ * after `claimedSince` and has not finished downloading.
+ */
+export async function countDownloadingVideoImports(
+  orgId: string,
+  exceptAssetId: string,
+  claimedSince: string,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          ne(schema.asset.id, exceptAssetId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'state' = 'downloading'`,
+          gte(schema.asset.updatedAt, claimedSince)
+        )
+      );
+
+    return row?.count ?? 0;
+  } catch (error) {
+    console.error('countDownloadingVideoImports error:', error);
+    throw new Error(
+      `Failed to count downloading video imports: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** The organization's unfinished import of the link with this hash, or null. */
+export async function findPendingVideoImportBySource(
+  orgId: string,
+  sourceHash: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [pending] = await dbClient
+      .select()
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          pendingVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
+        )
+      )
+      .limit(1);
+
+    return pending ?? null;
+  } catch (error) {
+    console.error('findPendingVideoImportBySource error:', error);
+    throw new Error(`Failed to find pending video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Refreshes when an unfinished import of the link was last touched and returns it, or null when none is waiting.
+ * Callers hold the organization's video import lock so a stale sweep cannot remove it while it is requeued.
+ */
+export async function touchPendingVideoImportBySource(
+  orgId: string,
+  sourceHash: string,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const updatedAt = new Date().toISOString();
+    const [pending] = await dbClient
+      .update(schema.asset)
+      .set({ updatedAt })
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          unfinishedVideoImportCondition(),
+          sql`${schema.asset.metadata} -> 'import' ->> 'sourceHash' = ${sourceHash}`
+        )
+      )
+      .returning();
+
+    return pending ?? null;
+  } catch (error) {
+    console.error('touchPendingVideoImportBySource error:', error);
+    throw new Error(
+      `Failed to mark pending video import as queued: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+export type TVideoImportCursor = { updatedAt: string; id: string };
+
+/** Video imports from a link last touched before `updatedBefore`, oldest first, optionally after a cursor. */
+export async function listStaleVideoImports(
+  updatedBefore: string,
+  limit: number,
+  cursor?: TVideoImportCursor,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: string; organizationId: string; updatedAt: string | null }>> {
+  try {
+    const cursorCondition = cursor
+      ? or(
+          gt(schema.asset.updatedAt, cursor.updatedAt),
+          and(eq(schema.asset.updatedAt, cursor.updatedAt), gt(schema.asset.id, cursor.id))
+        )
+      : undefined;
+
+    return await dbClient
+      .select({ id: schema.asset.id, organizationId: schema.asset.organizationId, updatedAt: schema.asset.updatedAt })
+      .from(schema.asset)
+      .where(and(unfinishedVideoImportCondition(), lt(schema.asset.updatedAt, updatedBefore), cursorCondition))
+      .orderBy(asc(schema.asset.updatedAt), asc(schema.asset.id))
+      .limit(limit);
+  } catch (error) {
+    console.error('listStaleVideoImports error:', error);
+    throw new Error(`Failed to list stale video imports: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Deletes a video import that never finished downloading. A row whose file was already recorded is
+ * left alone, so a late cleanup cannot remove a completed video. With `untouchedSince`, so is a row updated
+ * after it. Returns the deleted row, or null.
+ */
+export async function deletePendingVideoImport(
+  assetId: string,
+  orgId: string,
+  untouchedSince?: string,
+  dbClient: DbOrTxClient = db,
+  expectedAttemptId?: string
+): Promise<TAsset | null> {
+  try {
+    const [deleted] = await dbClient
+      .delete(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          pendingVideoImportCondition(),
+          untouchedSince ? lt(schema.asset.updatedAt, untouchedSince) : undefined,
+          expectedAttemptId
+            ? sql`${schema.asset.metadata} -> 'import' ->> 'attemptId' = ${expectedAttemptId}`
+            : undefined
+        )
+      )
+      .returning();
+
+    return deleted || null;
+  } catch (error) {
+    console.error('deletePendingVideoImport error:', error);
+    throw new Error(
+      `Failed to delete pending video import: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/**
+ * Merges `patch` into an import's marker and returns the updated row, or null when the asset is gone or no
+ * longer an import, so a late claim can't turn a finished video back into an unfinished one.
+ */
+export async function patchVideoImportMarker(
+  assetId: string,
+  orgId: string,
+  patch: Record<string, unknown>,
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({
+        metadata: sql`jsonb_set(${schema.asset.metadata}, '{import}', (${schema.asset.metadata} -> 'import') || ${JSON.stringify(patch)}::jsonb)`,
+        updatedAt: new Date().toISOString()
+      })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          sql`${schema.asset.metadata} ? 'import'`
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('patchVideoImportMarker error:', error);
+    throw new Error(`Failed to update video import: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Records the file an import downloaded, only while `executionId` still holds the import. Returns null when
+ * another execution took over, the import already finished, or the asset is gone.
+ */
+export async function recordVideoImportSource(
+  assetId: string,
+  orgId: string,
+  executionId: string,
+  source: { storageKey: string; byteSize: number; mimeType: string },
+  dbClient: DbOrTxClient = db
+): Promise<TAsset | null> {
+  try {
+    const [updated] = await dbClient
+      .update(schema.asset)
+      .set({ ...source, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.asset.id, assetId),
+          eq(schema.asset.organizationId, orgId),
+          sql`${schema.asset.metadata} -> 'import' ->> 'executionId' = ${executionId}`
+        )
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('recordVideoImportSource error:', error);
+    throw new Error(
+      `Failed to record video import source: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+/** Removes one top-level key from `assets.metadata`, leaving the rest of the column as it is. */
+export async function removeAssetMetadataKey(
+  assetId: string,
+  orgId: string,
+  key: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  try {
+    await dbClient
+      .update(schema.asset)
+      .set({
+        metadata: sql`coalesce(${schema.asset.metadata}, '{}'::jsonb) - ${key}::text`,
+        updatedAt: new Date().toISOString()
+      })
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)));
+  } catch (error) {
+    console.error('removeAssetMetadataKey error:', error);
+    throw new Error(`Failed to remove asset metadata key: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -831,6 +1343,30 @@ export async function deleteAsset(assetId: string, orgId: string, dbClient: DbOr
   }
 }
 
+/**
+ * Takes the row lock a delete needs. A usage insert references the asset and waits behind this lock, so a usage
+ * check made after it cannot miss a lesson that is committing the asset at the same moment.
+ * @returns false when the asset does not exist in the organization.
+ */
+export async function lockAssetForDelete(
+  assetId: string,
+  orgId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  try {
+    const [row] = await dbClient
+      .select({ id: schema.asset.id })
+      .from(schema.asset)
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)))
+      .for('update');
+
+    return Boolean(row);
+  } catch (error) {
+    console.error('lockAssetForDelete error:', error);
+    throw new Error(`Failed to lock asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function createAssetUsage(values: TNewAssetUsage, dbClient: DbOrTxClient = db): Promise<TAssetUsage> {
   try {
     const slotType = values.slotType ?? 'lesson_video';
@@ -885,9 +1421,10 @@ export async function createAssetUsage(values: TNewAssetUsage, dbClient: DbOrTxC
  */
 export async function createAssetAndUsage(
   assetValues: TNewAsset,
-  usageValues: Omit<TNewAssetUsage, 'assetId'>
+  usageValues: Omit<TNewAssetUsage, 'assetId'>,
+  dbClient: DbOrTxClient = db
 ): Promise<{ asset: TAsset; usage: TAssetUsage }> {
-  return db.transaction(async (tx) => {
+  return dbClient.transaction(async (tx) => {
     const asset = await createOrGetAssetByStorageKey(assetValues, tx);
     const alreadyAttached = await assetUsageExistsForTarget(
       asset.id,
@@ -1118,6 +1655,33 @@ export async function listAssetsForExport(
   } catch (error) {
     console.error('listAssetsForExport error:', error);
     throw new Error(`Failed to list assets for export: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Bytes the organization stores in its media library: uploaded (non-external) assets that are not archived.
+ * This is the figure the plan storage limit is measured against.
+ */
+export async function sumOrganizationStorageBytes(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  try {
+    const [row] = await dbClient
+      .select({
+        totalBytes: sql<number>`coalesce(sum(${schema.asset.byteSize}), 0)::bigint`.as('total_bytes')
+      })
+      .from(schema.asset)
+      .where(
+        and(
+          eq(schema.asset.organizationId, orgId),
+          eq(schema.asset.isExternal, false),
+          ne(schema.asset.status, 'archived'),
+          sql`coalesce(${schema.asset.metadata}->>'source', '') <> 'exercise_video_recording'`
+        )
+      );
+
+    return Number(row?.totalBytes ?? 0);
+  } catch (error) {
+    console.error('sumOrganizationStorageBytes error:', error);
+    throw new Error(`Failed to sum organization storage: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

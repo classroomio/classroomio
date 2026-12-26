@@ -22,7 +22,11 @@
   import { buildResourceInviteLink } from '$features/people/utils/invite-link-utils';
   import type { OrgTeamMember } from '$lib/utils/types/org';
   import InviteOutcomeList from '$features/course/components/people/invite-outcome-list.svelte';
-  import { getImportOutcomeLabelKey, type InviteOutcomeRow } from '$features/course/components/people/invite-utils';
+  import {
+    getImportOutcomeLabelKey,
+    hasAcceptedImportRow,
+    type InviteOutcomeRow
+  } from '$features/course/components/people/invite-utils';
   import { cohortApi } from '../api';
 
   interface Props {
@@ -204,7 +208,7 @@
     }));
     onMembersChanged?.();
 
-    return true;
+    return hasAcceptedImportRow(result.rows);
   }
 
   async function generateInviteLink() {
@@ -289,12 +293,13 @@
             />
           {/if}
           {#if $isStudentLimitReached}
-            <UpgradeBanner removeParams={['add']}>{$t(`${INVITE_MODAL}.student_limit_reached`)}</UpgradeBanner>
+            <UpgradeBanner removeParams={['add']}
+              >{$t(`${INVITE_MODAL}.student_limit_existing_seats_only`)}</UpgradeBanner
+            >
           {/if}
           <BulkEmailSection
             onInvite={inviteNewStudents}
             descriptionKey="cohorts.people.invite_new_students_description"
-            disabled={$isStudentLimitReached}
           />
           <InviteOutcomeList titleKey="course.navItem.people.invite_modal.outcomes.title" items={inviteOutcomes} />
         </div>

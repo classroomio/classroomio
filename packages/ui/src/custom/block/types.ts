@@ -159,12 +159,15 @@ export interface HtmlBlockLabels {
   more: string;
   change: string;
   download: string;
+  immediateInteraction: string;
+  immediateInteractionHint: string;
   resizeWidth: string;
   resizeHeight: string;
   editWithAi: string;
   aiPlaceholder: string;
   aiSubmit: string;
   generating: string;
+  rename: string;
 }
 
 export type HtmlTemplateTone = 'orange' | 'pink' | 'red' | 'yellow' | 'blue' | 'green';
@@ -180,6 +183,7 @@ export interface HtmlTemplate {
 export interface HtmlSourceDialogLabels {
   title: string;
   addTab: string;
+  libraryTab: string;
   codeTab: string;
   upload: string;
   uploadHint: string;

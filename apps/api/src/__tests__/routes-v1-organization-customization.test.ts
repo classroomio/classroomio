@@ -47,7 +47,8 @@ const CUSTOMIZATION = {
   dashboard: { community: true, exercise: false, bannerImage: null, bannerText: 'Welcome' },
   course: { newsfeed: true, grading: true },
   apps: { comments: true },
-  auth: { backgroundImage: 'https://cdn.example.com/bg.png' }
+  auth: { backgroundImage: 'https://cdn.example.com/bg.png' },
+  catalog: { hideFreePrice: false }
 };
 
 const app = new Hono().route('/public-api/v1', v1Router);
@@ -96,6 +97,7 @@ describe('PATCH /public-api/v1/organization/customization', () => {
     ['an empty banner text', { dashboard: { bannerText: '' } }],
     ['the course tabs', { course: { newsfeed: false, grading: false } }],
     ['lesson comments', { apps: { comments: false } }],
+    ['the free price setting', { catalog: { hideFreePrice: true } }],
     ['the login background', { auth: { backgroundImage: 'http://cdn.example.com/bg.png' } }],
     ['a removed login background', { auth: { backgroundImage: null } }]
   ])('updates %s', async (_label, payload) => {
@@ -124,6 +126,7 @@ describe('PATCH /public-api/v1/organization/customization', () => {
     ['empty sections', { dashboard: {}, auth: {} }],
     ['only fields this route does not own', { theme: 'rose', apps: { poll: true } }],
     ['a toggle that is not a boolean', { dashboard: { community: 'yes' } }],
+    ['a free price setting that is not a boolean', { catalog: { hideFreePrice: 'yes' } }],
     ['a banner image that is not a URL', { dashboard: { bannerImage: 'banner.png' } }],
     ['a javascript: login background', { auth: { backgroundImage: 'javascript:alert(1)' } }],
     ['a null banner text', { dashboard: { bannerText: null } }],

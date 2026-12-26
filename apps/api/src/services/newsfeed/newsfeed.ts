@@ -22,7 +22,8 @@ import {
 } from '@cio/db/queries/newsfeed';
 
 import { env } from '@cio/core/config/env';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 
@@ -436,10 +437,11 @@ async function sendNewsfeedPostEmail(feedId: string, authorId: string) {
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 
@@ -491,10 +493,11 @@ async function sendNewsfeedCommentEmail(feedId: string, commentContent: string, 
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 

@@ -229,6 +229,7 @@
         {locale}
         content={getBlockContent(block, locale)}
         onDataChange={(data: Record<string, unknown>) => api.setData(block.id, data)}
+        onDataCommit={(data: Record<string, unknown>) => api.commitData(block.id, data)}
         onContentChange={(content: string) => api.setContent(block.id, locale, content)}
         onRequestSource={editor.picker ? () => requestSource(block) : undefined}
         onRequestImage={requestImage}

@@ -3,6 +3,7 @@ import {
   countCourseStudents,
   countOrgTemplates,
   canUseCourseTemplate,
+  isAccountSharedCourseTemplate,
   getActivitiesByCourseId,
   getCourseById,
   getCourseOrganizationId,
@@ -10,29 +11,34 @@ import {
   getExercisesByCourseId,
   getLessonsByCourseId,
   getQuestionsByExerciseIds,
+  listAccountTemplateCards,
   listGlobalTemplateCards,
   listOrgTemplateCards,
+  listUsableTemplateCards,
   listTemplateHighlights,
   lockOrganizationForUpdate,
+  setCourseTemplateShareScope,
   updateCourse
 } from '@db/queries';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
+import { getOrganizationFamilyRootId } from '@cio/db/queries/account';
 import { generateUniqueCourseSlug } from '@cio/core/services/course/landing-page';
 import { scheduleCoursePathsProgressSync } from '@cio/core/services/learning-path/progress-sync-jobs';
 import { env } from '@cio/core/config/env';
-import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
+import { getEffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { isSelfEnrollmentAllowed } from '@cio/utils/functions';
 import type { CourseProgressionMode } from '@cio/utils/functions/course-progression';
-import { getPlanLimit } from '@cio/utils/plans';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { slugifyTitle } from '@cio/utils/validation';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { cloneCourse } from '@api/services/course/clone';
+import { seedTemplateSettingBaseline } from '@api/services/course/template-sync';
+import { notifyTemplateShared } from '@api/services/course/template-sharing-notify';
 
 async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db) {
-  const plan = await getActiveOrganizationPlan(orgId, dbClient);
-  const limit = getPlanLimit('templates', plan?.planName);
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const limit = effective.limits.templates.limit;
   if (!Number.isFinite(limit)) return;
 
   const used = await countOrgTemplates(orgId, dbClient);
@@ -40,7 +46,7 @@ async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db
     capturePlanLimitReached({
       orgId,
       limitType: 'templates',
-      plan: plan?.planName,
+      plan: effective.planName,
       limit,
       current: used,
       blocked: true
@@ -49,7 +55,8 @@ async function assertTemplateCapacity(orgId: string, dbClient: DbOrTxClient = db
     throw new AppError(
       `Your plan includes ${limit} template${limit === 1 ? '' : 's'}`,
       ErrorCodes.UPGRADE_REQUIRED,
-      403
+      403,
+      'templates'
     );
   }
 }
@@ -75,27 +82,126 @@ async function requireUsableTemplate(templateId: string, orgId: string) {
   }
 
   const templateOrgId = await getCourseOrganizationId(templateId);
-  const allowed = canUseCourseTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID);
+  const [courseFamilyRootId, requesterFamilyRootId] = await Promise.all([
+    templateOrgId ? getOrganizationFamilyRootId(templateOrgId) : Promise.resolve(null),
+    getOrganizationFamilyRootId(orgId)
+  ]);
+  const familyScope = { courseFamilyRootId, requesterFamilyRootId };
+  const allowed = canUseCourseTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID, familyScope);
   if (!allowed) {
     throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
   }
 
   const platformOrgId = env.PLATFORM_TEMPLATES_ORG_ID;
   const curated = Boolean(platformOrgId && templateOrgId === platformOrgId && template.publicForAll);
+  const shared = templateOrgId !== orgId && isAccountSharedCourseTemplate(template, familyScope);
 
-  return { template, templateOrgId, global: templateOrgId !== orgId, curated };
+  return { template, templateOrgId, global: templateOrgId !== orgId, curated, shared };
 }
 
 export async function listCourseTemplates(orgId: string) {
-  const orgCards = await listOrgTemplateCards(orgId);
   const platformOrgId = env.PLATFORM_TEMPLATES_ORG_ID;
-  const globalCards = platformOrgId ? await listGlobalTemplateCards(platformOrgId) : [];
+  const familyRootId = await getOrganizationFamilyRootId(orgId);
+  const [orgCards, globalCards, accountCards] = await Promise.all([
+    listOrgTemplateCards(orgId),
+    platformOrgId ? listGlobalTemplateCards(platformOrgId) : Promise.resolve([]),
+    listAccountTemplateCards(familyRootId, orgId)
+  ]);
   const globalIds = new Set(globalCards.map((card) => card.id));
+  const account = accountCards.filter((card) => !globalIds.has(card.id)).map(accountTemplateCard);
 
   return {
     org: orgCards.filter((card) => !globalIds.has(card.id)),
+    account,
     global: globalCards
   };
+}
+
+function accountTemplateCard(card: {
+  id: string;
+  title: string;
+  description: string | null;
+  type: string | null;
+  bannerImage: string | null;
+  createdAt: string | null;
+  templateShareScope: 'ORGANIZATION' | 'ACCOUNT';
+  lastUsedAt: string | null;
+  sourceOrganizationId: string;
+  sourceOrganizationName: string;
+  sourceOrganizationAvatarUrl: string | null;
+}) {
+  return {
+    id: card.id,
+    title: card.title,
+    description: card.description,
+    type: card.type,
+    bannerImage: card.bannerImage,
+    createdAt: card.createdAt,
+    templateShareScope: card.templateShareScope,
+    lastUsedAt: card.lastUsedAt,
+    sourceOrg: {
+      id: card.sourceOrganizationId,
+      name: card.sourceOrganizationName,
+      avatarUrl: card.sourceOrganizationAvatarUrl
+    }
+  };
+}
+
+export type AvailableTemplatesQuery = { search?: string; page: number; limit: number };
+
+/** One page of the templates the organization can start a course from, for the create-course picker. */
+export async function listAvailableTemplates(orgId: string, query: AvailableTemplatesQuery) {
+  const familyRootId = await getOrganizationFamilyRootId(orgId);
+  const { items, total } = await listUsableTemplateCards({
+    familyRootId,
+    requesterOrgId: orgId,
+    platformOrgId: env.PLATFORM_TEMPLATES_ORG_ID,
+    search: query.search,
+    page: query.page,
+    limit: query.limit
+  });
+
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+}
+
+/** Publishes a template to the account library, or withdraws it back to its own organization. */
+export async function setTemplateSharing(
+  courseId: string,
+  orgId: string,
+  scope: 'ORGANIZATION' | 'ACCOUNT',
+  actor: { userId: string; name: string }
+) {
+  const course = await requireOrgCourse(courseId, orgId);
+  if (!course.isTemplate) {
+    throw new AppError('Only templates can be shared', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  const updated = await setCourseTemplateShareScope(courseId, scope);
+  if (!updated) {
+    throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  if (course.templateShareScope !== scope) {
+    await notifyTemplateShared({
+      templateId: courseId,
+      templateTitle: course.title,
+      templateUpdatedAt: course.updatedAt,
+      sourceOrgId: orgId,
+      actorUserId: actor.userId,
+      actorName: actor.name,
+      action: scope === 'ACCOUNT' ? 'shared' : 'unshared'
+    });
+  }
+
+  return { id: updated.id, shareScope: updated.templateShareScope };
 }
 
 function templatePreviewSettings(template: {
@@ -244,6 +350,7 @@ export async function getCourseTemplatePreview(templateId: string, orgId: string
     description: template.description,
     type: template.type,
     bannerImage: template.bannerImage,
+    shareScope: template.templateShareScope,
     global,
     curated,
     counts: {
@@ -343,7 +450,7 @@ export async function createCourseFromTemplate(templateId: string, orgId: string
   await requireUsableTemplate(templateId, orgId);
   const slug = await generateUniqueCourseSlug(slugifyTitle(title));
 
-  return cloneCourse(templateId, {
+  const created = await cloneCourse(templateId, {
     title,
     userId,
     slug,
@@ -353,4 +460,7 @@ export async function createCourseFromTemplate(templateId: string, orgId: string
     templateId,
     setSourceIds: true
   });
+  await seedTemplateSettingBaseline(created.id, templateId);
+
+  return created;
 }

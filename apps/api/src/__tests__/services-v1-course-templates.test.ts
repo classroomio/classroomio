@@ -7,11 +7,20 @@ const { PLATFORM_ORG_ID, mocks } = vi.hoisted(() => ({
     getCourseOrganizationId: vi.fn(),
     listOrgTemplateCards: vi.fn(),
     listGlobalTemplateCards: vi.fn(),
+    listAccountTemplateCards: vi.fn(),
+    listUsableTemplateCards: vi.fn(),
+    setCourseTemplateShareScope: vi.fn(),
+    getOrganizationFamilyRootId: vi.fn(),
+    listTemplateLinkedCopies: vi.fn(),
+    notifyTemplateShared: vi.fn(),
     countOrgTemplates: vi.fn(),
     lockOrganizationForUpdate: vi.fn(),
     getOrganizationMemberRoleId: vi.fn(),
     getActiveOrganizationPlan: vi.fn(),
-    cloneCourse: vi.fn()
+    templateLimitOverride: { value: undefined as number | undefined },
+    cloneCourse: vi.fn(),
+    getOrganizationById: vi.fn(),
+    upsertTemplateSettingSync: vi.fn()
   }
 }));
 
@@ -22,6 +31,7 @@ vi.mock('@db/queries', async () => {
 
   return {
     canUseCourseTemplate: access.canUseCourseTemplate,
+    isAccountSharedCourseTemplate: access.isAccountSharedCourseTemplate,
     countCourseStudents: vi.fn(),
     countOrgTemplates: mocks.countOrgTemplates,
     getCourseById: mocks.getCourseById,
@@ -32,10 +42,14 @@ vi.mock('@db/queries', async () => {
     getLessonsByCourseId: vi.fn().mockResolvedValue([]),
     getQuestionsByExerciseIds: vi.fn().mockResolvedValue([]),
     listGlobalTemplateCards: mocks.listGlobalTemplateCards,
+    listAccountTemplateCards: mocks.listAccountTemplateCards,
+    listUsableTemplateCards: mocks.listUsableTemplateCards,
     listOrgTemplateCards: mocks.listOrgTemplateCards,
     listTemplateHighlights: vi.fn().mockResolvedValue([]),
     lockOrganizationForUpdate: mocks.lockOrganizationForUpdate,
-    updateCourse: vi.fn()
+    setCourseTemplateShareScope: mocks.setCourseTemplateShareScope,
+    updateCourse: vi.fn(),
+    upsertTemplateSettingSync: mocks.upsertTemplateSettingSync
   };
 });
 
@@ -43,8 +57,30 @@ vi.mock('@db/drizzle', () => ({
   db: { transaction: vi.fn((run: (tx: unknown) => unknown) => run({ tx: true })) }
 }));
 
+vi.mock('@cio/db/queries/account', () => ({
+  getOrganizationFamilyRootId: mocks.getOrganizationFamilyRootId,
+  listOrganizationsForAccount: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('@api/services/course/template-sharing-notify', () => ({
+  notifyTemplateShared: mocks.notifyTemplateShared
+}));
+
+vi.mock('@cio/core/services/organization/effective-limits', () => ({
+  getEffectiveOrgLimits: async (orgId: string) => {
+    const plan = await mocks.getActiveOrganizationPlan(orgId);
+    const planLimit = getPlanLimit('templates', plan?.planName);
+
+    return {
+      planName: plan?.planName ?? null,
+      limits: { templates: { limit: mocks.templateLimitOverride.value ?? planLimit } }
+    };
+  }
+}));
+
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: mocks.getActiveOrganizationPlan,
+  getOrganizationById: mocks.getOrganizationById,
   getOrganizationMemberRoleId: mocks.getOrganizationMemberRoleId
 }));
 
@@ -58,12 +94,14 @@ vi.mock('@api/services/course/clone', () => ({ cloneCourse: mocks.cloneCourse })
 
 import { ROLE } from '@cio/utils/constants';
 import { PLAN } from '@cio/utils/plans/constants';
+import { getPlanLimit } from '@cio/utils/plans';
 import { ErrorCodes } from '@api/utils/errors';
 import {
   createCourseFromTemplateService,
   getCourseTemplateService,
   listCourseTemplatesService,
-  saveCourseAsTemplateService
+  saveCourseAsTemplateService,
+  setCourseTemplateSharingService
 } from '@api/services/v1/courses/templates';
 
 const ORG_ID = 'org-1';
@@ -101,12 +139,16 @@ const firstPage = { source: 'all' as const, page: 1, limit: 20 };
 
 describe('services/v1/courses/templates', () => {
   beforeEach(() => {
+    mocks.templateLimitOverride.value = undefined;
     vi.clearAllMocks();
     mocks.getOrganizationMemberRoleId.mockResolvedValue(ROLE.ADMIN);
     mocks.getCourseById.mockResolvedValue([template()]);
     mocks.getCourseOrganizationId.mockResolvedValue(ORG_ID);
     mocks.listOrgTemplateCards.mockResolvedValue([card('org-a'), card('org-b')]);
     mocks.listGlobalTemplateCards.mockResolvedValue([card('global-a')]);
+    mocks.listAccountTemplateCards.mockResolvedValue([]);
+    mocks.listUsableTemplateCards.mockResolvedValue({ items: [], total: 0 });
+    mocks.getOrganizationFamilyRootId.mockResolvedValue(ORG_ID);
     mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.EARLY_ADOPTER });
     mocks.countOrgTemplates.mockResolvedValue(0);
     mocks.cloneCourse.mockResolvedValue({ id: 'new-course' });
@@ -156,6 +198,16 @@ describe('services/v1/courses/templates', () => {
   });
 
   describe('listCourseTemplatesService', () => {
+    it('publishes the share scope as shareScope without the internal field', async () => {
+      mocks.listOrgTemplateCards.mockResolvedValue([{ ...card('org-a'), templateShareScope: 'ACCOUNT' as const }]);
+
+      const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
+      const item = result.items[0] as Record<string, unknown>;
+
+      expect(item.shareScope).toBe('ACCOUNT');
+      expect(item).not.toHaveProperty('templateShareScope');
+    });
+
     it('lists org templates first, then global ones, each with its source', async () => {
       const result = await listCourseTemplatesService(ORG_ID, ACTOR_ID, firstPage);
 
@@ -249,6 +301,11 @@ describe('services/v1/courses/templates', () => {
           templateId: TEMPLATE_ID
         })
       );
+      expect(mocks.upsertTemplateSettingSync).toHaveBeenCalledWith(
+        'new-course',
+        expect.arrayContaining([expect.objectContaining({ settingKey: 'pricing' })]),
+        expect.any(String)
+      );
     });
 
     it("is a 404 for another organization's template and copies nothing", async () => {
@@ -267,6 +324,19 @@ describe('services/v1/courses/templates', () => {
       await expect(
         createCourseFromTemplateService(ORG_ID, ACTOR_ID, { templateId: TEMPLATE_ID }, { title: 'New' })
       ).resolves.toEqual({ id: 'new-course' });
+    });
+  });
+
+  describe('setCourseTemplateSharingService', () => {
+    it('names the organization, not the key, as the actor in the share email', async () => {
+      mocks.getOrganizationById.mockResolvedValue({ id: ORG_ID, name: 'Brightpath' });
+      mocks.setCourseTemplateShareScope.mockResolvedValue({ id: TEMPLATE_ID, templateShareScope: 'ACCOUNT' });
+
+      await setCourseTemplateSharingService(ORG_ID, ACTOR_ID, { templateId: TEMPLATE_ID }, { scope: 'ACCOUNT' });
+
+      expect(mocks.notifyTemplateShared).toHaveBeenCalledWith(
+        expect.objectContaining({ actorName: 'Brightpath', actorUserId: ACTOR_ID })
+      );
     });
   });
 
@@ -300,6 +370,16 @@ describe('services/v1/courses/templates', () => {
         saveCourseAsTemplateService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { title: 'New' })
       ).rejects.toMatchObject({ statusCode: 403, code: ErrorCodes.UPGRADE_REQUIRED });
       expect(mocks.cloneCourse).not.toHaveBeenCalled();
+    });
+
+    it('uses the effective limit, so a granted template is accepted', async () => {
+      mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.BASIC });
+      mocks.countOrgTemplates.mockResolvedValue(1);
+      mocks.templateLimitOverride.value = 3;
+
+      await expect(
+        saveCourseAsTemplateService(ORG_ID, ACTOR_ID, { courseId: COURSE_ID }, { title: 'New' })
+      ).resolves.toBeDefined();
     });
 
     it.each([

@@ -9,7 +9,15 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   enqueueGenerateThumbnailOnly: vi.fn(),
   isRedisConfigured: vi.fn(() => true),
-  logRedisUnavailableOnce: vi.fn()
+  logRedisUnavailableOnce: vi.fn(),
+  getActiveOrganizationPlan: vi.fn(),
+  env: { PUBLIC_IS_SELFHOSTED: 'false' }
+}));
+
+vi.mock('@cio/core/config/env', () => ({ env: mocks.env }));
+
+vi.mock('@cio/db/queries/organization', () => ({
+  getActiveOrganizationPlan: mocks.getActiveOrganizationPlan
 }));
 
 vi.mock('@cio/db/queries', () => ({
@@ -37,6 +45,8 @@ vi.mock('@cio/core/utils/redis/redis', () => ({
 }));
 
 import { startThumbnailRegenJob } from '@cio/core/services/jobs/media-jobs';
+import { PLAN } from '@cio/utils/plans';
+import { regeneratePublicApiAssetThumbnailsService } from '@api/services/v1/media/thumbnails';
 
 const organizationId = 'a0ed903e-5fc2-4426-a5f3-8573bd36d154';
 const assetId = 'd7efc006-e133-4aee-9944-0bce676407bc';
@@ -59,6 +69,8 @@ const input = { organizationId, assetId, triggeredByProfileId: null };
 describe('startThumbnailRegenJob', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'false';
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.GROWTH });
     mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
     mocks.createMediaJob.mockResolvedValue({ id: 'job-1' });
@@ -118,12 +130,99 @@ describe('startThumbnailRegenJob', () => {
     );
   });
 
-  it('answers 409 and enqueues nothing while a job is active', async () => {
+  it('answers 409 and enqueues nothing while a job is active for the same asset', async () => {
     mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
     mocks.hasActiveMediaJobForAsset.mockResolvedValue(true);
 
     await expect(startThumbnailRegenJob(input)).rejects.toMatchObject({ statusCode: 409 });
     expect(mocks.createMediaJob).not.toHaveBeenCalled();
     expect(mocks.enqueueGenerateThumbnailOnly).not.toHaveBeenCalled();
+  });
+
+  it('succeeds even while the organization has another active media job (thumbnailing has no org-wide cap)', async () => {
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+    // hasActiveMediaJobForAsset is scoped to this asset only; an active job for a
+    // different asset in the same org must never block this one.
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
+
+    const job = await startThumbnailRegenJob(input);
+
+    expect(job).toMatchObject({ id: 'job-1' });
+    expect(mocks.createMediaJob).toHaveBeenCalled();
+    expect(mocks.enqueueGenerateThumbnailOnly).toHaveBeenCalled();
+  });
+
+  it.each([PLAN.BASIC, PLAN.STARTER, PLAN.EARLY_ADOPTER])(
+    'answers 403 UPGRADE_REQUIRED on %s and creates no job',
+    async (planName) => {
+      mocks.getActiveOrganizationPlan.mockResolvedValue({ planName });
+      mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+
+      await expect(startThumbnailRegenJob(input)).rejects.toMatchObject({
+        statusCode: 403,
+        code: 'UPGRADE_REQUIRED',
+        field: 'videoThumbnailRegeneration'
+      });
+      expect(mocks.getActiveOrganizationPlan).toHaveBeenCalledWith(organizationId, expect.anything());
+      expect(mocks.createMediaJob).not.toHaveBeenCalled();
+      expect(mocks.enqueueGenerateThumbnailOnly).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([PLAN.GROWTH, PLAN.SCALE, PLAN.ENTERPRISE])('starts the job on %s', async (planName) => {
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName });
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+
+    await startThumbnailRegenJob(input);
+
+    expect(mocks.createMediaJob).toHaveBeenCalled();
+  });
+
+  it('does not plan-gate self-hosted deployments', async () => {
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'true';
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.STARTER });
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+
+    await startThumbnailRegenJob(input);
+
+    expect(mocks.getActiveOrganizationPlan).not.toHaveBeenCalled();
+    expect(mocks.createMediaJob).toHaveBeenCalled();
+  });
+});
+
+describe('POST /public-api/v1/assets/:assetId/thumbnails/regenerate service', () => {
+  const actorId = 'f3b1f6d2-5f1e-4f0b-9a37-0d6b9a8c2e11';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.env.PUBLIC_IS_SELFHOSTED = 'false';
+    mocks.transaction.mockImplementation(async (run: (tx: object) => unknown) => run({ id: 'tx' }));
+    mocks.hasActiveMediaJobForAsset.mockResolvedValue(false);
+    mocks.createMediaJob.mockResolvedValue({ id: 'job-1', status: 'queued' });
+    mocks.updateMediaJob.mockImplementation(async (id: string, patch: object) => ({ id, status: 'queued', ...patch }));
+    mocks.enqueueGenerateThumbnailOnly.mockResolvedValue({ rootJobId: 'root', jobIds: ['root'] });
+    mocks.getAssetById.mockResolvedValue(asset({ storageKey: 'org/source.mp4' }));
+  });
+
+  it.each([PLAN.STARTER, PLAN.EARLY_ADOPTER])(
+    'rejects a %s organization with 403 UPGRADE_REQUIRED',
+    async (planName) => {
+      mocks.getActiveOrganizationPlan.mockResolvedValue({ planName });
+
+      await expect(regeneratePublicApiAssetThumbnailsService(organizationId, actorId, assetId)).rejects.toMatchObject({
+        statusCode: 403,
+        code: 'UPGRADE_REQUIRED'
+      });
+      expect(mocks.createMediaJob).not.toHaveBeenCalled();
+    }
+  );
+
+  it('starts the job for a Growth organization', async () => {
+    mocks.getActiveOrganizationPlan.mockResolvedValue({ planName: PLAN.GROWTH });
+
+    await expect(regeneratePublicApiAssetThumbnailsService(organizationId, actorId, assetId)).resolves.toEqual({
+      jobId: 'job-1',
+      status: 'queued'
+    });
   });
 });

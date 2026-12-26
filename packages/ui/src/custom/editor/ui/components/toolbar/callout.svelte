@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Editor } from '@tiptap/core';
   import { onMount } from 'svelte';
+  import { onEditorEventDeferred } from '../../../utils';
   import * as DropdownMenu from '$src/base/dropdown-menu';
   import { buttonVariants } from '$src/base/button';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -33,17 +34,11 @@
 
   let activeStyle = $state(readStyle());
 
-  onMount(() => {
-    const sync = () => {
+  onMount(() =>
+    onEditorEventDeferred(editor, 'transaction', () => {
       activeStyle = readStyle();
-    };
-
-    editor.on('transaction', sync);
-
-    return () => {
-      editor.off('transaction', sync);
-    };
-  });
+    })
+  );
 
   function selectStyle(next: string) {
     if (next === DEFAULT_VALUE) {

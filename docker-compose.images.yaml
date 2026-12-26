@@ -144,6 +144,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-docker-local-client-id}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-docker-local-client-secret}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ASSEMBLYAI_API_KEY: ${ASSEMBLYAI_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
@@ -165,6 +166,7 @@ services:
       # compose directly, set strong values yourself — the stack refuses to start otherwise.
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
       WEBHOOK_ALLOW_PRIVATE_NETWORKS: ${WEBHOOK_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: ${MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS:-false}
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
       LICENSE_KEY: ${LICENSE_KEY:-}
       UNSPLASH_API_KEY: ${UNSPLASH_API_KEY:-}
@@ -232,6 +234,8 @@ services:
       PRIVATE_SERVER_KEY: ${PRIVATE_SERVER_KEY:?set a strong PRIVATE_SERVER_KEY in .env}
       PUBLIC_IS_SELFHOSTED: ${PUBLIC_IS_SELFHOSTED:-true}
       WEBHOOK_ALLOW_PRIVATE_NETWORKS: ${WEBHOOK_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS: ${MEDIA_IMPORT_ALLOW_PRIVATE_NETWORKS:-false}
+      MEDIA_IMPORT_WORKER_CONCURRENCY: ${MEDIA_IMPORT_WORKER_CONCURRENCY:-2}
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-classroomio}
       # Object storage (workers stream object bytes). Mirrors the api service.
       OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
@@ -247,14 +251,19 @@ services:
       OBJECT_STORAGE_BUCKET_MEDIA: ${OBJECT_STORAGE_BUCKET_MEDIA:-media}
       OBJECT_STORAGE_BUCKET_SCORM: ${OBJECT_STORAGE_BUCKET_SCORM:-scorm}
       UPLOAD_MAX_SCORM_MB: ${UPLOAD_MAX_SCORM_MB:-}
+      UPLOAD_MAX_VIDEO_MB: ${UPLOAD_MAX_VIDEO_MB:-}
       # Email (worker sends invites, notifications, etc.).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_SENDER: ${SMTP_SENDER:-}
-      # Transcription + OpenAI-backed agent runs.
+      # OpenAI-backed agent runs.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Uploaded-video transcription.
+      ASSEMBLYAI_API_KEY: ${ASSEMBLYAI_API_KEY:-}
+      ASSEMBLYAI_SPEECH_MODELS: ${ASSEMBLYAI_SPEECH_MODELS:-}
+      ASSEMBLYAI_BASE_URL: ${ASSEMBLYAI_BASE_URL:-}
       CIO_DEPLOYMENT_METHOD: ${CIO_DEPLOYMENT_METHOD:-}
       CIO_TELEMETRY_DISABLED: ${CIO_TELEMETRY_DISABLED:-}
       LICENSE_KEY: ${LICENSE_KEY:-}

@@ -1013,6 +1013,14 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
         },
       ],
     },
+    "templateShareScope": {
+      "description": "ORGANIZATION when only its own organization can use the template, ACCOUNT when every organization in the account can",
+      "enum": [
+        "ORGANIZATION",
+        "ACCOUNT",
+      ],
+      "type": "string",
+    },
     "title": {
       "type": "string",
     },
@@ -1054,6 +1062,7 @@ exports[`public tag contract > ZPublicApiUpdateCourseResponse 1`] = `
     "isTemplate",
     "templateId",
     "publicForAll",
+    "templateShareScope",
     "seedKey",
     "createdVia",
     "logo",

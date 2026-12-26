@@ -1,9 +1,11 @@
 import * as z from 'zod';
 
-const AssetKind = z.enum(['video', 'document', 'image', 'audio', 'other', 'scorm']);
+import { ZUuid } from '../shared/id';
+
+export const AssetKind = z.enum(['video', 'document', 'html', 'image', 'audio', 'other', 'scorm']);
 const AssetProvider = z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']);
 export type TAssetProvider = z.infer<typeof AssetProvider>;
-const AssetStatus = z.enum(['active', 'archived']);
+export const AssetStatus = z.enum(['active', 'archived']);
 const AssetTargetType = z.enum(['lesson', 'exercise', 'question', 'activity']);
 
 export const ACTIVITY_PACKAGE_SLOT = 'activity_package';
@@ -56,7 +58,7 @@ export const ZAssetCreateUpload = z
 export type TAssetCreateUpload = z.infer<typeof ZAssetCreateUpload>;
 
 export const ZAssetGetParam = z.object({
-  assetId: z.string().min(1)
+  assetId: ZUuid
 });
 export type TAssetGetParam = z.infer<typeof ZAssetGetParam>;
 
@@ -108,7 +110,7 @@ export const ZAssetDetach = z
 export type TAssetDetach = z.infer<typeof ZAssetDetach>;
 
 export const ZAssetUsageParams = z.object({
-  assetId: z.string().min(1)
+  assetId: ZUuid
 });
 export type TAssetUsageParams = z.infer<typeof ZAssetUsageParams>;
 
@@ -143,7 +145,7 @@ export type TAssetThumbnailSelect = z.infer<typeof ZAssetThumbnailSelect>;
 
 export const ZInitHlsAsset = z.object({
   fileName: z.string().min(1),
-  byteSize: z.coerce.number().int().min(0),
+  byteSize: z.coerce.number().int().min(1),
   mimeType: z.string().min(1),
   title: z.string().optional()
 });
