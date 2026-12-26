@@ -250,16 +250,19 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
 
           const node = nodeDOMAtCoords(
             {
-              x: event.clientX + 50 + options.dragHandleWidth,
+              x: Math.min(event.clientX + 50 + options.dragHandleWidth, view.dom.getBoundingClientRect().right - 1),
               y: event.clientY
             },
             options
           );
 
-          const notDragging = node?.closest('.not-draggable');
-          const excludedTagList = options.excludedTags.concat(['ol', 'ul']).join(', ');
+          const isBetweenBlocks = !node || node.matches('ol, ul');
+          if (isBetweenBlocks) return;
 
-          if (!(node instanceof Element) || node.matches(excludedTagList) || notDragging) {
+          const isExcluded = options.excludedTags.some((selector) => node.matches(selector));
+          const notDragging = node.closest('.not-draggable');
+
+          if (isExcluded || notDragging) {
             hideDragHandle();
             return;
           }
