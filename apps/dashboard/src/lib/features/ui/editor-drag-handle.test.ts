@@ -52,7 +52,97 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'elementsFromPoint');
 });
 
+function pointAt(element: Element, position: number) {
+  elementUnderPointer = element;
+  vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: position + 1, inside: position });
+}
+
+function dispatchDrag(type: string, target: Element, coordinates = { clientX: 100, clientY: 10 }) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...coordinates });
+  const transferred = new Map<string, string>();
+  Object.defineProperty(event, 'dataTransfer', {
+    value: {
+      clearData: () => transferred.clear(),
+      setData: (format: string, value: string) => transferred.set(format, value),
+      getData: (format: string) => transferred.get(format) ?? '',
+      setDragImage: vi.fn(),
+      files: []
+    }
+  });
+  target.dispatchEvent(event);
+
+  return event;
+}
+
+describe('dragging a line by the handle', () => {
+  it('starts inside a parent that cancels dragstart', () => {
+    openEditor('<p>one</p><p>two</p>');
+    editorElement.ondragstart = () => false;
+    pointAt(editorElement.querySelector('p')!, 0);
+
+    const dragStart = dispatchDrag('dragstart', editorElement.querySelector('.drag-handle')!);
+
+    expect(dragStart.defaultPrevented).toBe(false);
+    expect(editor.view.dragging?.slice.content.textBetween(0, 5)).toBe('one');
+  });
+
+  it('forgets the dragged line when the drag ends outside the editor', () => {
+    openEditor('<p>one</p><p>two</p>');
+    const handle = editorElement.querySelector('.drag-handle')!;
+    pointAt(editorElement.querySelector('p')!, 0);
+    dispatchDrag('dragstart', handle);
+    dispatchDrag('dragend', handle);
+
+    expect(editor.view.dragging).toBeNull();
+  });
+
+  it('keeps a numbered item in its own list when it is dropped on another item', () => {
+    openEditor('<ol><li><p>one</p></li><li><p>two</p></li></ol>');
+    const [firstItem, secondItem] = editorElement.querySelectorAll('li');
+    pointAt(firstItem, 1);
+    dispatchDrag('dragstart', editorElement.querySelector('.drag-handle')!);
+
+    const endOfSecondItem = editor.state.doc.child(0).nodeSize - 3;
+    vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: endOfSecondItem, inside: endOfSecondItem - 4 });
+    dispatchDrag('drop', secondItem);
+
+    expect(editor.getHTML()).toContain('<ol><li><p>two</p></li><li><p>one</p></li></ol>');
+  });
+
+  it('does not move a selected numbered item when something else is dropped', () => {
+    openEditor('<ol><li><p>one</p></li></ol><p>end</p>');
+    const handle = editorElement.querySelector('.drag-handle')!;
+    pointAt(editorElement.querySelector('li')!, 1);
+    dispatchDrag('dragstart', handle);
+    dispatchDrag('dragend', handle);
+
+    const endOfLastLine = editor.state.doc.content.size - 1;
+    vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: endOfLastLine, inside: endOfLastLine - 4 });
+    dispatchDrag('drop', editorElement.querySelector(':scope p:last-child')!);
+
+    expect(editor.getHTML()).toContain('<ol><li><p>one</p></li></ol><p>end</p>');
+  });
+
+  it('does not scroll on the final drag event at 0,0', () => {
+    openEditor('<p>one</p>');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    dispatchDrag('drag', editorElement.querySelector('.drag-handle')!, { clientX: 0, clientY: 0 });
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
 describe('editor drag handle', () => {
+  it('hides when the pointer moves on to another editor', () => {
+    openEditor('<p>one</p>');
+    const otherEditor = document.createElement('div');
+    otherEditor.className = 'tiptap';
+    hover('p');
+    editor.view.dom.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: otherEditor }));
+
+    expect(isHandleVisible()).toBe(false);
+  });
+
   it('moves to the next block after a gap and reports that block', () => {
     openEditor('<p>one</p><p>two</p>');
     const [first, second] = editorElement.querySelectorAll('p');

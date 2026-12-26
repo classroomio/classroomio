@@ -2,7 +2,7 @@ import { Fragment, Node, Slice } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 
 import { EditorView } from '@tiptap/pm/view';
-import { Extension } from '@tiptap/core';
+import { Extension, findParentNodeClosestToPos } from '@tiptap/core';
 import { serializeForClipboard } from './ClipboardSerializer';
 
 export interface GlobalDragHandleOptions {
@@ -16,11 +16,10 @@ export interface GlobalDragHandleOptions {
    */
   scrollTreshold: number;
 
-  /*
-   * The css selector to query for the drag handle. (eg: '.custom-handle').
-   * If handle element is found, that element will be used as drag handle. If not, a default handle will be created
+  /**
+   * The element to use as this editor's drag handle. If omitted, a default handle is created
    */
-  dragHandleSelector?: string;
+  dragHandleElement?: HTMLElement;
 
   /**
    * Tags to be excluded for drag handle
@@ -182,36 +181,41 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
     }
   }
 
-  function hideHandleOnEditorOut(event: MouseEvent) {
-    if (event.target instanceof Element) {
-      // Keep handle visible while cursor moves into editor descendants or handle children.
-      const relatedTarget = event.relatedTarget as HTMLElement;
-      const isInsideEditor = !!relatedTarget?.closest('.tiptap, .drag-handle');
-
-      if (isInsideEditor) return;
-    }
-    hideDragHandle();
-  }
-
   return new Plugin({
     key: new PluginKey(options.pluginKey),
     view: (view) => {
-      const handleBySelector = options.dragHandleSelector
-        ? document.querySelector<HTMLElement>(options.dragHandleSelector)
-        : null;
-      dragHandleElement = handleBySelector ?? document.createElement('div');
-      dragHandleElement.draggable = true;
-      dragHandleElement.dataset.dragHandle = '';
-      dragHandleElement.classList.add('drag-handle');
+      const editorWrapper = view.dom.parentElement;
+      const handle = options.dragHandleElement ?? document.createElement('div');
+      dragHandleElement = handle;
+      handle.draggable = true;
+      handle.dataset.dragHandle = '';
+      handle.classList.add('drag-handle');
+
+      function hideHandleOnPointerOut(event: MouseEvent) {
+        const nextElement = event.relatedTarget as Node | null;
+        const isStillInside = view.dom.contains(nextElement) || handle.contains(nextElement);
+        const isStartingDrag = event.buttons > 0 && handle.contains(event.target as Node);
+
+        if (!isStillInside && !isStartingDrag) hideDragHandle();
+      }
 
       function onDragHandleDragStart(e: DragEvent) {
+        // svelte-dnd-action cancels every dragstart that bubbles up to one of its items.
+        e.stopPropagation();
         handleDragStart(e, view);
       }
 
-      dragHandleElement.addEventListener('dragstart', onDragHandleDragStart);
+      function onDragHandleDragEnd() {
+        view.dragging = null;
+      }
+
+      handle.addEventListener('dragstart', onDragHandleDragStart);
 
       function onDragHandleDrag(e: DragEvent) {
         hideDragHandle();
+        // Browsers report the last drag event of a drag at 0,0.
+        if (e.clientX === 0 && e.clientY === 0) return;
+
         const scrollY = window.scrollY;
         if (e.clientY < options.scrollTreshold) {
           window.scrollTo({ top: scrollY - 30, behavior: 'smooth' });
@@ -220,24 +224,28 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
         }
       }
 
-      dragHandleElement.addEventListener('drag', onDragHandleDrag);
+      handle.addEventListener('drag', onDragHandleDrag);
+      handle.addEventListener('dragend', onDragHandleDragEnd);
+      handle.addEventListener('mouseout', hideHandleOnPointerOut);
 
       hideDragHandle();
 
-      if (!handleBySelector) {
-        view?.dom?.parentElement?.appendChild(dragHandleElement);
+      if (!options.dragHandleElement) {
+        editorWrapper?.appendChild(handle);
       }
-      view?.dom?.parentElement?.addEventListener('mouseout', hideHandleOnEditorOut);
+      editorWrapper?.addEventListener('mouseout', hideHandleOnPointerOut);
 
       return {
         destroy: () => {
-          if (!handleBySelector) {
-            dragHandleElement?.remove?.();
+          if (!options.dragHandleElement) {
+            handle.remove();
           }
-          dragHandleElement?.removeEventListener('drag', onDragHandleDrag);
-          dragHandleElement?.removeEventListener('dragstart', onDragHandleDragStart);
+          handle.removeEventListener('drag', onDragHandleDrag);
+          handle.removeEventListener('dragend', onDragHandleDragEnd);
+          handle.removeEventListener('dragstart', onDragHandleDragStart);
+          handle.removeEventListener('mouseout', hideHandleOnPointerOut);
           dragHandleElement = null;
-          view?.dom?.parentElement?.removeEventListener('mouseout', hideHandleOnEditorOut);
+          editorWrapper?.removeEventListener('mouseout', hideHandleOnPointerOut);
         }
       };
     },
@@ -305,6 +313,8 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
         drop: (view, event) => {
           view.dom.classList.remove('dragging');
           hideDragHandle();
+          if (!view.dragging) return;
+
           let droppedNode: Node | null = null;
           const dropPos = view.posAtCoords({
             left: event.clientX,
@@ -320,7 +330,7 @@ export function DragHandlePlugin(options: GlobalDragHandleOptions & { pluginKey:
 
           const resolvedPos = view.state.doc.resolve(dropPos.pos);
 
-          const isDroppedInsideList = resolvedPos.parent.type.name === 'listItem';
+          const isDroppedInsideList = findParentNodeClosestToPos(resolvedPos, (node) => node.type.name === 'listItem');
 
           // If the selected node is a list item and is not dropped inside a list, we need to wrap it inside <ol> tag otherwise ol list items will be transformed into ul list item when dropped
           if (
@@ -360,7 +370,7 @@ const GlobalDragHandle = Extension.create({
         pluginKey: 'globalDragHandle',
         dragHandleWidth: this.options.dragHandleWidth,
         scrollTreshold: this.options.scrollTreshold,
-        dragHandleSelector: this.options.dragHandleSelector,
+        dragHandleElement: this.options.dragHandleElement,
         excludedTags: this.options.excludedTags,
         customNodes: this.options.customNodes,
         onMouseMove: this.options.onMouseMove
