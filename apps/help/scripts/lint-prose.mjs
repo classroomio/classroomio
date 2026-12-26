@@ -143,6 +143,32 @@ function collectListItems(body) {
   return finished;
 }
 
+function isTableDelimiterRow(line) {
+  return line.includes('|') && line.includes('-') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(line);
+}
+
+function collectTableRows(body) {
+  const lines = body.split('\n');
+  const rows = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const startsTable =
+      /(?<!\\)\|/.test(lines[index]) && index + 1 < lines.length && isTableDelimiterRow(lines[index + 1]);
+    if (!startsTable) continue;
+
+    rows.push(lines[index]);
+
+    let next = index + 2;
+    while (next < lines.length && lines[next].trim() !== '') {
+      rows.push(lines[next]);
+      next += 1;
+    }
+    index = next;
+  }
+
+  return rows;
+}
+
 function splitTableCells(row) {
   const trimmed = row
     .trim()
@@ -190,7 +216,7 @@ function lintBody(body) {
     }
   }
 
-  for (const row of body.split('\n').filter((line) => line.trimStart().startsWith('|'))) {
+  for (const row of collectTableRows(body)) {
     for (const cell of splitTableCells(row)) {
       const words = wordCount(cell);
       if (words > LIMITS.tableCellWords) {
