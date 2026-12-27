@@ -30,14 +30,11 @@
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer } from '../utils/player-loader';
   import {
-    DEFAULT_LESSON_VIDEO_THEME,
     LESSON_VIDEO_LANGUAGE_OPTIONS,
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
-    LESSON_VIDEO_THEME_OPTIONS,
     type LessonVideoElement,
     type LessonVideoShown,
-    type LessonVideoStudioActionDetail,
-    type LessonVideoTheme
+    type LessonVideoStudioActionDetail
   } from '../utils/types';
 
   interface Props {
@@ -69,7 +66,7 @@
   }: Props = $props();
 
   type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
-  type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus };
+  type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus; theme?: string };
 
   let state = $state<State>('loading');
   let playerOrigin = $state('');
@@ -82,7 +79,8 @@
   let stageStarted = $state(false);
   let status = $state<LessonVideoStatus | null>(null);
   let language = $state(initialLanguage);
-  let theme = $state<LessonVideoTheme>(DEFAULT_LESSON_VIDEO_THEME);
+  /** The name of the look, as the studio gave it. Undefined until someone chose one or a video has one. */
+  let theme = $state<string>();
   let voice = $state(true);
   let videoExists = $state(false);
   let readInLesson = $state(false);
@@ -115,7 +113,6 @@
   const inLesson = $derived(
     lessonVideoInLesson({ blockLanguages: videoBlockLanguages, language, videoExists, readInLesson })
   );
-  const themeLabelKey = $derived(LESSON_VIDEO_THEME_OPTIONS.find((option) => option.value === theme)?.labelKey ?? '');
   const statusLabel = $derived(
     status === 'published' ? t.get('lesson_video.status.published') : t.get('lesson_video.status.draft')
   );
@@ -174,7 +171,8 @@
 
       const element = document.createElement(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as LessonVideoElement;
       element.className = 'block h-full w-full';
-      setAttributeValue(element, 'theme', theme);
+      setAttributeValue(element, 'look-menu', '');
+      setAttributeValue(element, 'theme', theme ?? null);
       setAttributeValue(element, 'voice', voice ? 'cloud' : 'browser');
       setAttributeValue(element, 'language', language);
       setAttributeValue(element, 'image-picker', '');
@@ -242,12 +240,13 @@
   }
 
   function handleStudioAction(event: Event) {
-    const { action, onPick } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
+    const { action, theme: look, onPick } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
     if (action === 'generate') void generate();
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
+    if (action === 'look' && look) void changeTheme(look);
     if (action === 'close') handleOpenChange(false);
     if (action === 'pick-image') onImagePicked = onPick ?? null;
   }
@@ -276,6 +275,7 @@
 
     if (result.state === 'missing') {
       playerOrigin = result.playerOrigin;
+      theme = undefined;
       clearVideo();
       state = 'missing';
 
@@ -292,7 +292,7 @@
     }
 
     playerOrigin = result.video.playerOrigin;
-    theme = (result.video.theme as LessonVideoTheme) ?? DEFAULT_LESSON_VIDEO_THEME;
+    theme = result.video.theme;
     voice = result.video.voice ?? true;
 
     if (shouldRegenerate) {
@@ -315,14 +315,16 @@
 
   /** The token and status a finished generation leaves behind, or null when the frame is unusable. */
   function readDoneFrame(data: Record<string, unknown>): LessonVideoAdopted | null {
-    const playback = data.playback as { token?: unknown } | null | undefined;
+    const playback = data.playback as { token?: unknown; theme?: unknown } | null | undefined;
     const token = typeof playback?.token === 'string' ? playback.token : '';
     const nextStatus = data.status;
     const nextVideoId = typeof data.videoId === 'string' ? data.videoId : '';
 
     if (!token || !nextVideoId || (nextStatus !== 'draft' && nextStatus !== 'published')) return null;
 
-    return { videoId: nextVideoId, token, status: nextStatus };
+    const look = typeof playback?.theme === 'string' ? playback.theme : undefined;
+
+    return { videoId: nextVideoId, token, status: nextStatus, theme: look };
   }
 
   /**
@@ -333,9 +335,11 @@
     videoExists = true;
     videoId = adopted.videoId;
     status = adopted.status;
+    theme = adopted.theme ?? theme;
     state = 'ready';
 
     if (studio) {
+      setAttributeValue(studio, 'theme', theme ?? null);
       setAttributeValue(studio, 'token', adopted.token);
       setAttributeValue(studio, 'status', status);
     }
@@ -482,7 +486,7 @@
   }
 
   async function changeTheme(value: string) {
-    theme = value as LessonVideoTheme;
+    theme = value;
     if (studio) setAttributeValue(studio, 'theme', theme);
 
     if (!videoExists) return;
@@ -638,18 +642,6 @@
       {/if}
 
       <div class="flex flex-wrap items-center gap-3 text-sm" aria-label={$t('lesson_video.studio.settings')}>
-        <div class="flex items-center gap-2">
-          <span class="ui:text-muted-foreground">{$t('lesson_video.studio.theme')}</span>
-          <Select.Root type="single" value={theme} onValueChange={changeTheme}>
-            <Select.Trigger class="w-36">{$t(themeLabelKey)}</Select.Trigger>
-            <Select.Content>
-              {#each LESSON_VIDEO_THEME_OPTIONS as option (option.value)}
-                <Select.Item value={option.value}>{$t(option.labelKey)}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
-        </div>
-
         <div class="flex items-center gap-2">
           <span class="ui:text-muted-foreground">{$t('lesson_video.studio.language')}</span>
           <Select.Root

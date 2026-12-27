@@ -9913,11 +9913,6 @@
       "cancel": "Annuller",
       "regenerate": "Generér video igen"
     },
-    "theme": {
-      "chalkboard": "Tavle",
-      "tablet": "Tablet-blæk",
-      "sketch": "Skitsebog"
-    },
     "state": {
       "generating": "Tegner og fortæller…",
       "unavailable": "Videotjenesten er ikke tilgængelig lige nu. Prøv igen om et øjeblik.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Videostudie",
-      "theme": "Look",
       "language": "Sprog",
       "voice": "Studiestemme",
       "settings": "Indstillinger",

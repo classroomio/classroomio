@@ -9913,11 +9913,6 @@
       "cancel": "Hủy",
       "regenerate": "Tạo lại video"
     },
-    "theme": {
-      "chalkboard": "Bảng phấn",
-      "tablet": "Mực máy tính bảng",
-      "sketch": "Sổ phác thảo"
-    },
     "state": {
       "generating": "Đang vẽ và thuyết minh…",
       "unavailable": "Dịch vụ video hiện không khả dụng. Hãy thử lại sau giây lát.",
@@ -9938,7 +9933,6 @@
     },
     "studio": {
       "title": "Studio video",
-      "theme": "Phong cách",
       "language": "Ngôn ngữ",
       "voice": "Giọng studio",
       "settings": "Cài đặt",

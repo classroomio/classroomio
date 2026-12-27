@@ -265,6 +265,22 @@ describe('prepareLessonVideo', () => {
     expect(browserVoiceKey).not.toBe(tabletKey);
   });
 
+  it('stores the look the service picked when nobody named one', async () => {
+    mocks.getRefByHash.mockResolvedValue(null);
+    mocks.startGeneration.mockResolvedValue(
+      sseResponse([
+        'event: done\ndata: {"videoId":"video-2","usageReceipt":' +
+          JSON.stringify(signedReceipt()) +
+          ',"playback":{"token":"t","playerUrl":"p","expiresAt":"e","theme":"paper"}}\n\n'
+      ])
+    );
+
+    await collect(await prepare({ theme: undefined }));
+
+    expect(mocks.startGeneration.mock.calls[0][1].theme).toBeUndefined();
+    expect(mocks.saveRef).toHaveBeenCalledWith(expect.objectContaining({ theme: 'paper' }));
+  });
+
   it('refuses a regeneration that answers with the video we already hold, instead of replacing it', async () => {
     mocks.getRefByVideoId.mockResolvedValue({ id: 'ref-old', serviceVideoId: VIDEO_ID, status: 'published' });
     mocks.startGeneration.mockResolvedValue(

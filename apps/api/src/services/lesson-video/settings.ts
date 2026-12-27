@@ -1,20 +1,16 @@
 import { getLatestLessonVideoRef, updateLessonVideoRefSettings } from '@cio/db/queries/lesson-video-ref';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
-import {
-  LESSON_VIDEO_DEFAULT_THEME,
-  type TLessonVideoLanguage,
-  type TLessonVideoSettingsBody,
-  type TLessonVideoTheme
+import type {
+  TLessonVideoLanguage,
+  TLessonVideoSettingsBody,
+  TLessonVideoTheme
 } from '@cio/utils/validation/lesson-video';
 
 export interface LessonVideoSettings {
-  theme: TLessonVideoTheme;
+  /** Absent until the lesson has a video: the video service then picks the look. */
+  theme?: TLessonVideoTheme;
   /** True when the service narrates, false when the player speaks. */
   voice: boolean;
-}
-
-function isTheme(value: string | undefined): value is TLessonVideoTheme {
-  return value === 'chalkboard' || value === 'tablet' || value === 'sketch';
 }
 
 /**
@@ -34,11 +30,10 @@ export async function resolveLessonVideoSettings(input: {
     language: input.language
   });
 
-  const storedTheme = ref && isTheme(ref.theme) ? ref.theme : LESSON_VIDEO_DEFAULT_THEME;
   const storedVoice = ref?.voiceEnabled ?? true;
 
   return {
-    theme: input.requested?.theme ?? storedTheme,
+    theme: input.requested?.theme ?? ref?.theme,
     voice: input.requested?.voice ?? storedVoice
   };
 }
@@ -65,5 +60,5 @@ export async function saveLessonVideoSettings(input: {
     throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
   }
 
-  return { theme: isTheme(updated.theme) ? updated.theme : LESSON_VIDEO_DEFAULT_THEME, voice: updated.voiceEnabled };
+  return { theme: updated.theme, voice: updated.voiceEnabled };
 }

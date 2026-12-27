@@ -177,6 +177,55 @@ describe('lesson video studio opened from a block', () => {
     expect(client.generateLessonVideo).not.toHaveBeenCalled();
   });
 
+  it('asks the studio for its look menu, and saves the look it reports as it is', async () => {
+    client.saveLessonVideoSettings.mockResolvedValue({ ok: true });
+    const { studio } = renderStudio();
+    studio.openVideo('es');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    const element = document.querySelector('cio-lesson-video-studio')!;
+
+    expect(element.hasAttribute('look-menu')).toBe(true);
+    expect(element.getAttribute('theme')).toBe('sketch');
+
+    await waitFor(() => expect(client.fetchLessonVideoEditToken).toHaveBeenCalled());
+    element.dispatchEvent(
+      new CustomEvent('cio-studio-action', { bubbles: true, detail: { action: 'look', theme: 'paper.garden' } })
+    );
+
+    await waitFor(() =>
+      expect(client.saveLessonVideoSettings).toHaveBeenCalledWith(
+        'course-1',
+        'lesson-1',
+        { theme: 'paper.garden' },
+        'es'
+      )
+    );
+    expect(element.getAttribute('theme')).toBe('paper.garden');
+  });
+
+  it('names no look for a language without a video, after showing a video that has one', async () => {
+    const { studio } = renderStudio();
+    studio.openVideo('es');
+    await waitFor(() =>
+      expect(document.querySelector('cio-lesson-video-studio')?.getAttribute('theme')).toBe('sketch')
+    );
+    const sendAction = (action: string) =>
+      document
+        .querySelector('cio-lesson-video-studio')!
+        .dispatchEvent(new CustomEvent('cio-studio-action', { bubbles: true, detail: { action } }));
+    sendAction('close');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).toBeNull());
+
+    client.readLessonVideo.mockResolvedValue({ state: 'missing', playerOrigin: 'http://127.0.0.1:4100' });
+    studio.openVideo('fr');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    expect(document.querySelector('cio-lesson-video-studio')?.hasAttribute('theme')).toBe(false);
+
+    sendAction('generate');
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalled());
+    expect(client.generateLessonVideo.mock.calls[0][2]).toMatchObject({ language: 'fr', theme: undefined });
+  });
+
   it('asks before regenerating, and cancelling leaves the studio closed', async () => {
     const { studio } = renderStudio();
 

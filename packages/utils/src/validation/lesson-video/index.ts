@@ -22,24 +22,23 @@ export const LESSON_VIDEO_DEFAULT_LANGUAGE = 'en';
 /** The one name lesson videos have in an organization's AI usage. */
 export const LESSON_VIDEO_USAGE_NAME = 'Video Maker';
 
-/** The three looks the video service renders. The service owns what each one looks like. */
-export const LESSON_VIDEO_THEMES = ['chalkboard', 'tablet', 'sketch'] as const;
-
-export const LESSON_VIDEO_DEFAULT_THEME = 'chalkboard';
-
 export const LESSON_VIDEO_STATUSES = ['draft', 'published'] as const;
 
 /** The service voice narrates and bills per character; the browser voice is free and offline. */
 export const LESSON_VIDEO_VOICES = ['cloud', 'browser'] as const;
 
 export const ZLessonVideoLanguage = z.enum(LESSON_VIDEO_LANGUAGES);
-export const ZLessonVideoTheme = z.enum(LESSON_VIDEO_THEMES);
+/** The name of a look. The video service owns which looks exist, so any well-formed name is stored as it is. */
+export const ZLessonVideoTheme = z
+  .string()
+  .max(16)
+  .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)?$/);
 
 export const ZLessonVideoVoice = z.enum(LESSON_VIDEO_VOICES);
 
 export const ZLessonVideoExplainBody = z.object({
   language: ZLessonVideoLanguage.default(LESSON_VIDEO_DEFAULT_LANGUAGE),
-  /** Omit to reuse the theme saved on the lesson's video pointer, or the default. */
+  /** Omit to reuse the theme saved on the lesson's video pointer. Without one the service picks the look. */
   theme: ZLessonVideoTheme.optional(),
   /** Omit to reuse the voice saved on the pointer: cloud narration, or the free browser voice. */
   voice: z.boolean().optional(),
