@@ -1,9 +1,12 @@
 import { enforceTokenBalance } from '@cio/core/services/agent/usage';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
+  claimLessonVideoVoice,
   getLessonVideoRefByHash,
   getLessonVideoRefByServiceVideoId,
   hasLessonVideoVoiceCharge,
+  refreshLessonVideoVoice,
+  releaseLessonVideoVoice,
   saveLessonVideoRef,
   updateLessonVideoRefSettings
 } from '@cio/db/queries/lesson-video-ref';
@@ -17,6 +20,7 @@ import {
 import { chargeLessonVideo, chargeOwedLessonVideos, noteLessonVideoReceipt } from './billing';
 import {
   LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS,
+  LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS,
   requireLessonVideoService,
   requireVoiceUnitsPerThousandCharacters,
   type LessonVideoServiceConfig
@@ -194,11 +198,14 @@ async function voiceStoredVideo(
   const video = { videoId: serviceVideoId, organizationId, lessonId };
   const serviceAbort = new AbortController();
   const response = await startStudioVoice(config, video, serviceAbort.signal);
+  let sawDone = false;
   let metered = false;
 
   for await (const event of await readServiceEvents(response, serviceAbort)) {
     if (event.event === 'error') throw new Error(`the service answered ${String(event.data.code)}`);
     if (event.event !== 'done') continue;
+
+    sawDone = true;
 
     const charge = await noteLessonVideoReceipt({
       organizationId,
@@ -212,6 +219,8 @@ async function voiceStoredVideo(
     metered = charge ? await chargeLessonVideo(charge.id) : false;
   }
 
+  if (!sawDone) throw new Error('the service ended without its final answer');
+
   const playback = await createPlayback(config, { ...video, viewer: 'team' });
   if (playback.voice !== 'cloud') throw new Error('the service left the video without a studio voice');
 
@@ -220,12 +229,34 @@ async function voiceStoredVideo(
   return { playback, metered };
 }
 
+/** Voices a stored video that cannot be deleted meanwhile, so what the voice cost is always charged to its video. */
+async function voiceClaimedVideo(
+  config: LessonVideoServiceConfig,
+  request: { ref: TLessonVideoRef; userId: string }
+): Promise<{ playback: ServicePlayback; metered: boolean }> {
+  const claimId = await claimLessonVideoVoice(request.ref.id);
+  if (!claimId) throw new Error('the video was deleted');
+
+  const refreshing = setInterval(() => {
+    refreshLessonVideoVoice(claimId).catch((error) =>
+      console.error('lesson-video: refreshing a voice claim failed', error)
+    );
+  }, LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS);
+
+  try {
+    return await voiceStoredVideo(config, request);
+  } finally {
+    clearInterval(refreshing);
+    await releaseLessonVideoVoice(claimId);
+  }
+}
+
 async function* studioVoiceEvents(
   config: LessonVideoServiceConfig,
   request: { ref: TLessonVideoRef; userId: string }
 ): AsyncGenerator<LessonVideoStreamEvent> {
   const { serviceVideoId, status } = request.ref;
-  const voiced = await voiceStoredVideo(config, request).catch((error) => {
+  const voiced = await voiceClaimedVideo(config, request).catch((error) => {
     console.error('lesson-video: adding the studio voice failed', { serviceVideoId }, error);
 
     throw new AppError(
@@ -335,7 +366,9 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
     if (stored) {
       const replay = await playbackForStored(config, request, stored.serviceVideoId);
 
-      if (replay?.voice === 'browser' && request.voice === 'cloud') {
+      const lacksVoice = replay?.voice === 'browser' || (replay?.voice === 'cloud' && !stored.voiceEnabled);
+
+      if (lacksVoice && request.voice === 'cloud') {
         const events = await prepareStudioVoice({ ref: stored, userId: request.userId });
 
         return { cached: false, contentHash: source.hash, events };

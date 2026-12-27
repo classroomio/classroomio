@@ -491,7 +491,7 @@
 
     if (!videoExists) return;
 
-    const result = await saveLessonVideoSettings(courseId, lessonId, { theme }, language);
+    const result = await saveLessonVideoSettings(courseId, lessonId, { theme }, language, videoId);
 
     if (!result.ok) snackbar.error(result.error);
     if (!open) onVideoChange?.();
@@ -527,7 +527,7 @@
 
     if (!videoExists) return;
 
-    const result = await saveLessonVideoSettings(courseId, lessonId, { voice }, language);
+    const result = await saveLessonVideoSettings(courseId, lessonId, { voice }, language, videoId);
 
     if (!result.ok) snackbar.error(result.error);
     if (!open) onVideoChange?.();

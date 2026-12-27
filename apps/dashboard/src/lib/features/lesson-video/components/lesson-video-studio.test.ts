@@ -154,7 +154,13 @@ describe('the studio voice switch of a video the browser reads', () => {
     await voiceSwitch().onCheckedChange(false);
 
     expect(client.addLessonVideoStudioVoice).not.toHaveBeenCalled();
-    expect(client.saveLessonVideoSettings).toHaveBeenCalledWith('course-1', 'lesson-1', { voice: false }, 'en');
+    expect(client.saveLessonVideoSettings).toHaveBeenCalledWith(
+      'course-1',
+      'lesson-1',
+      { voice: false },
+      'en',
+      'video-1'
+    );
   });
 });
 
@@ -197,7 +203,8 @@ describe('lesson video studio opened from a block', () => {
         'course-1',
         'lesson-1',
         { theme: 'paper.garden' },
-        'es'
+        'es',
+        'video-1'
       )
     );
     expect(element.getAttribute('theme')).toBe('paper.garden');

@@ -305,7 +305,7 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoPublishQuery),
     zValidator('json', ZLessonVideoSettingsBody),
     async (c) => {
       try {
@@ -313,11 +313,18 @@ export const lessonVideoRouter = new Hono()
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const language = c.req.valid('query').language as TLessonVideoLanguage;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoPublishQuery;
         const settings = c.req.valid('json') as TLessonVideoSettingsBody;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
-        const saved = await saveLessonVideoSettings({ organizationId: orgId, lessonId, language, settings });
+        const { serviceVideoId } = await requireRef({ organizationId: orgId, lessonId, language, videoId });
+        const saved = await saveLessonVideoSettings({
+          organizationId: orgId,
+          lessonId,
+          language,
+          serviceVideoId,
+          settings
+        });
 
         return c.json({ success: true as const, data: saved }, 200);
       } catch (error) {

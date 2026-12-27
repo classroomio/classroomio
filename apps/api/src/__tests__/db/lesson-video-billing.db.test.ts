@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { and, eq, ne } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chargeLessonVideo, noteLessonVideoReceipt } from '@api/services/lesson-video/billing';
 import { attachLessonVideoBlock, enrichLessonVideoBlocks } from '@api/services/lesson-video/blocks';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
 import { deleteLessonVideo, getLessonVideoForLesson } from '@api/services/lesson-video/read';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
+import { buildLessonVideoSource } from '@api/services/lesson-video/source';
 import { getTeamLeaderboard } from '@cio/core/services/agent/usage';
 import { createLessonBlock } from '@cio/core/services/block/block';
 import { db } from '@cio/db/drizzle';
@@ -41,6 +42,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
   let generations = 0;
   let voiceCalls = 0;
   let voiceReply: Reply;
+  let beforeDelete = async () => {};
   const voices = new Map<string, 'cloud' | 'browser'>();
   let userId = '';
   let groupId = '';
@@ -195,6 +197,8 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
       return;
     }
 
+    if (request.method === 'DELETE') await beforeDelete();
+
     const isMissing = missingVideos.has(requestedId);
     response.writeHead(isMissing ? 404 : 200, { 'content-type': 'application/json' });
     response.end(
@@ -223,6 +227,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     repairCharging();
     generations = 0;
     voiceCalls = 0;
+    beforeDelete = async () => {};
     voices.clear();
     missingVideos.clear();
     videoId = `video-${randomUUID()}`;
@@ -636,6 +641,140 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
       await turnVoiceOn();
 
       expect(await charged()).toEqual(once);
+    });
+
+    it('counts a stream that ends without its final answer as a failure, and charges once when asked again', async () => {
+      voiceReply = (response, id) => {
+        voices.set(id, 'cloud');
+        writeEvent(response, 'op', { seq: 1 });
+        response.end();
+      };
+
+      await expect(turnVoiceOn()).rejects.toMatchObject({ code: 'LESSON_VIDEO_VOICE_FAILED' });
+      expect((await open())?.voice).toBe(false);
+      expect(await charged()).toEqual(withoutVoice);
+
+      const lesson = {
+        organizationId,
+        lessonId,
+        lessonTitle: 'Leaves',
+        courseTitle: 'Biology',
+        language: 'en' as const
+      };
+      const { hash } = await buildLessonVideoSource(lesson);
+      await db
+        .update(schema.lessonVideoRef)
+        .set({ contentHash: hash })
+        .where(eq(schema.lessonVideoRef.serviceVideoId, videoId));
+      voiceReply = giveVoice;
+      await generate();
+      await generate();
+      await turnVoiceOn();
+
+      expect((await readRef())?.voiceEnabled).toBe(true);
+      expect(generations).toBe(0);
+      expect(await charged()).toEqual(once);
+    });
+
+    it('keeps the video while its voice is made, and charges the voice alone', async () => {
+      let finishVoice = () => {};
+      const voiceMade = new Promise<void>((resolve) => (finishVoice = resolve));
+      voiceReply = async (response, id) => {
+        await voiceMade;
+        await giveVoice(response, id);
+      };
+      const turnedOn = turnVoiceOn();
+      await vi.waitFor(() => expect(voiceCalls).toBe(1));
+
+      const removal = await remove().catch((error) => error);
+      finishVoice();
+      await turnedOn.catch(() => {});
+
+      expect(await charged()).toEqual(once);
+      expect(removal).toMatchObject({ statusCode: 409, code: 'LESSON_VIDEO_VOICE_IN_PROGRESS' });
+
+      await remove();
+
+      expect(await readRef()).toBeNull();
+      expect(await charged()).toEqual(once);
+    });
+
+    it.each([
+      { minutesAgo: 1, isDeleted: false },
+      { minutesAgo: 20, isDeleted: true }
+    ])('is deleted $isDeleted when a voice request died $minutesAgo minutes ago', async ({ minutesAgo, isDeleted }) => {
+      const ref = await readRef();
+      const startedAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+      await db.insert(schema.lessonVideoVoiceClaim).values({ lessonVideoRefId: ref!.id, startedAt });
+      await remove().catch(() => {});
+
+      expect((await readRef()) === null).toBe(isDeleted);
+    });
+
+    it('keeps the video while a voice takes longer than a claim lasts', async () => {
+      let finishVoice = () => {};
+      const voiceMade = new Promise<void>((resolve) => (finishVoice = resolve));
+      voiceReply = async (response, id) => {
+        await voiceMade;
+        await giveVoice(response, id);
+      };
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+      try {
+        const turnedOn = turnVoiceOn();
+        await vi.waitFor(() => expect(voiceCalls).toBe(1));
+        const claims = schema.lessonVideoVoiceClaim;
+        const ref = await readRef();
+        const longAgo = new Date(Date.now() - 20 * 60_000).toISOString();
+        await db.update(claims).set({ startedAt: longAgo }).where(eq(claims.lessonVideoRefId, ref!.id));
+        vi.advanceTimersByTime(60_000);
+        await vi.waitFor(async () => {
+          const [claim] = await db.select().from(claims).where(eq(claims.lessonVideoRefId, ref!.id));
+          expect(Date.parse(claim.startedAt)).toBeGreaterThan(Date.parse(longAgo));
+        });
+
+        await expect(remove()).rejects.toMatchObject({ code: 'LESSON_VIDEO_VOICE_IN_PROGRESS' });
+
+        finishVoice();
+        await turnedOn;
+
+        expect(await charged()).toEqual(once);
+      } finally {
+        finishVoice();
+        vi.useRealTimers();
+      }
+    });
+
+    it('can be deleted after its voice failed', async () => {
+      voiceReply = (response) => {
+        writeEvent(response, 'error', { code: 'PROVIDER_UNAVAILABLE', message: 'Failed' });
+        response.end();
+      };
+      await expect(turnVoiceOn()).rejects.toMatchObject({ code: 'LESSON_VIDEO_VOICE_FAILED' });
+      await remove();
+
+      expect(await readRef()).toBeNull();
+    });
+
+    it('asks for no voice once the video is being deleted, and charges nothing again', async () => {
+      let finishDelete = () => {};
+      let deleting = () => {};
+      const deleteStarted = new Promise<void>((resolve) => (deleting = resolve));
+      const deleteReleased = new Promise<void>((resolve) => (finishDelete = resolve));
+      beforeDelete = async () => {
+        deleting();
+        await deleteReleased;
+      };
+      const removal = remove();
+      await deleteStarted;
+      const turnedOn = turnVoiceOn().catch((error) => error);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      finishDelete();
+      await removal;
+
+      expect(await turnedOn).toMatchObject({ code: 'LESSON_VIDEO_VOICE_FAILED' });
+      expect(voiceCalls).toBe(0);
+      expect(await charged()).toEqual(withoutVoice);
     });
 
     it('asks for no voice without credits', async () => {
