@@ -10035,7 +10035,11 @@
       "space_description": "Przestrzeń decyduje, kto może czytać stronę.",
       "space_picker": "Przestrzeń",
       "space_picker_empty": "Wybierz przestrzeń",
-      "space_hint": "Strona przeniesiona z Prywatnych do przestrzeni zaczyna jako wersja robocza."
+      "space_hint": "Strona przeniesiona z Prywatnych do przestrzeni zaczyna jako wersja robocza.",
+      "private_label": "Prywatne",
+      "private_description": "Tylko Ty i dodane przez Ciebie osoby możecie otworzyć tę stronę.",
+      "people_heading": "Osoby z dostępem",
+      "add_people": "Dodaj osoby"
     },
     "sidebar": {
       "footer": {

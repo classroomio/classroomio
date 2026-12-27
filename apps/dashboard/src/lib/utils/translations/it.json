@@ -9922,7 +9922,11 @@
       "space_description": "Lo spazio decide chi può leggere la pagina.",
       "space_picker": "Spazio",
       "space_picker_empty": "Scegli uno spazio",
-      "space_hint": "Una pagina spostata da Privato a uno spazio inizia come bozza."
+      "space_hint": "Una pagina spostata da Privato a uno spazio inizia come bozza.",
+      "private_label": "Privato",
+      "private_description": "Solo tu e le persone che aggiungi potete aprire questa pagina.",
+      "people_heading": "Persone con accesso",
+      "add_people": "Aggiungi persone"
     },
     "sidebar": {
       "footer": {

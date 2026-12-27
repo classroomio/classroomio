@@ -155,6 +155,22 @@
             <Field.Separator />
 
             <Field.Set>
+              <Field.Legend>{$t('kb.site_settings.appearance.heading')}</Field.Legend>
+              <Field.Field orientation="horizontal">
+                <Field.Content>
+                  <Field.Label>{$t('kb.site_settings.appearance.title')}</Field.Label>
+                  <Field.Description>{$t('kb.site_settings.appearance.description')}</Field.Description>
+                </Field.Content>
+                <Button variant="outline" href={resolve(`${$currentOrgPath}/kb/appearance`, {})}>
+                  <PaletteIcon />
+                  {$t('kb.site_settings.appearance.edit')}
+                </Button>
+              </Field.Field>
+            </Field.Set>
+
+            <Field.Separator />
+
+            <Field.Set>
               <Field.Legend>{$t('kb.site_settings.readers.heading')}</Field.Legend>
               <Field.Description>{$t('kb.site_settings.readers.description')}</Field.Description>
               <KbSiteSpaceReaders disabled={!isReady} />
@@ -175,22 +191,6 @@
                   </Field.Field>
                 {/each}
               </Field.Group>
-            </Field.Set>
-
-            <Field.Separator />
-
-            <Field.Set>
-              <Field.Legend>{$t('kb.site_settings.appearance.heading')}</Field.Legend>
-              <Field.Field orientation="horizontal">
-                <Field.Content>
-                  <Field.Label>{$t('kb.site_settings.appearance.title')}</Field.Label>
-                  <Field.Description>{$t('kb.site_settings.appearance.description')}</Field.Description>
-                </Field.Content>
-                <Button variant="outline" href={resolve(`${$currentOrgPath}/kb/appearance`, {})}>
-                  <PaletteIcon />
-                  {$t('kb.site_settings.appearance.edit')}
-                </Button>
-              </Field.Field>
             </Field.Set>
           </Field.Group>
         </div>

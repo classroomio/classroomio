@@ -10035,7 +10035,11 @@
       "space_description": "Der Bereich bestimmt, wer die Seite lesen darf.",
       "space_picker": "Bereich",
       "space_picker_empty": "Bereich auswählen",
-      "space_hint": "Eine aus Privat in einen Bereich verschobene Seite beginnt als Entwurf."
+      "space_hint": "Eine aus Privat in einen Bereich verschobene Seite beginnt als Entwurf.",
+      "private_label": "Privat",
+      "private_description": "Nur du und die Personen, die du hinzufügst, können diese Seite öffnen.",
+      "people_heading": "Personen mit Zugriff",
+      "add_people": "Personen hinzufügen"
     },
     "sidebar": {
       "footer": {

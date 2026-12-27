@@ -10035,7 +10035,11 @@
       "space_description": "L'espace détermine qui peut lire la page.",
       "space_picker": "Espace",
       "space_picker_empty": "Choisir un espace",
-      "space_hint": "Une page déplacée de Privé vers un espace devient un brouillon."
+      "space_hint": "Une page déplacée de Privé vers un espace devient un brouillon.",
+      "private_label": "Privé",
+      "private_description": "Seuls vous et les personnes que vous ajoutez pouvez ouvrir cette page.",
+      "people_heading": "Personnes ayant accès",
+      "add_people": "Ajouter des personnes"
     },
     "sidebar": {
       "footer": {

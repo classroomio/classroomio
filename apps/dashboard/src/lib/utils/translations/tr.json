@@ -9913,7 +9913,11 @@
       "space_description": "Sayfayı kimin okuyabileceğine alan karar verir.",
       "space_picker": "Alan",
       "space_picker_empty": "Bir alan seç",
-      "space_hint": "Özel'den bir alana taşınan sayfa taslak olarak başlar."
+      "space_hint": "Özel'den bir alana taşınan sayfa taslak olarak başlar.",
+      "private_label": "Özel",
+      "private_description": "Bu sayfayı yalnızca siz ve eklediğiniz kişiler açabilir.",
+      "people_heading": "Erişimi olan kişiler",
+      "add_people": "Kişi ekle"
     },
     "sidebar": {
       "footer": {

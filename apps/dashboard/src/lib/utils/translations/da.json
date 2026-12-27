@@ -10034,7 +10034,11 @@
       "space_description": "Området bestemmer, hvem der kan læse siden.",
       "space_picker": "Område",
       "space_picker_empty": "Vælg et område",
-      "space_hint": "En side flyttet fra Privat til et område starter som kladde."
+      "space_hint": "En side flyttet fra Privat til et område starter som kladde.",
+      "private_label": "Privat",
+      "private_description": "Kun du og de personer, du tilføjer, kan åbne denne side.",
+      "people_heading": "Personer med adgang",
+      "add_people": "Tilføj personer"
     },
     "sidebar": {
       "footer": {
