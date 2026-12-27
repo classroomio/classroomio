@@ -9873,7 +9873,14 @@
       "save": "Kaydet"
     },
     "convert_course": {
-      "course_title": "Kurs başlığı"
+      "course_title": "Kurs başlığı",
+      "overview_lesson": "Genel bakış",
+      "tree_description": "Her alt sayfa bir ders olur, kendi alt sayfaları olan alt sayfalar ise bölüm olur. Dışarıda bırakmak istediğiniz sayfaların işaretini kaldırın. Bu dönüştürmede yapay zeka kullanılmaz.",
+      "empty_page": "İçerik yok, bu yüzden atlanıyor",
+      "lesson_count": "{count, plural, one {# ders} other {# ders}}",
+      "copies_page_blocks": "{blocks} kopyalanır",
+      "outline_error": "Bu sayfanın alt sayfaları yüklenemedi.",
+      "retry": "Tekrar dene"
     },
     "editor": {
       "convert_to_template": "Şablona dönüştürün",

@@ -10450,6 +10450,15 @@
       "create_error": "テンプレートからページを作成できませんでした。",
       "your_templates_empty": "ページをテンプレートとして保存すると、ここで再利用できます。",
       "use_template": "テンプレートを使用"
+    },
+    "convert_course": {
+      "overview_lesson": "概要",
+      "tree_description": "各サブページがレッスンになり、独自のサブページを持つサブページはセクションになります。除外するページのチェックを外してください。この変換にAIは使用しません。",
+      "empty_page": "内容がないためスキップされます",
+      "lesson_count": "{count, plural, other {#件のレッスン}}",
+      "copies_page_blocks": "{blocks}をコピー",
+      "outline_error": "このページのサブページを読み込めませんでした。",
+      "retry": "再試行"
     }
   }
 }

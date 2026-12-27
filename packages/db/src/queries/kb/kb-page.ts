@@ -252,6 +252,53 @@ export async function listKbPageChildren(kbPageId: string): Promise<KbPageListRo
   }
 }
 
+/** Every live page below a page, parents before their children and siblings in sort order. */
+export async function listKbPageDescendants(kbPageId: string): Promise<KbPageListRow[]> {
+  try {
+    const descendants: KbPageListRow[] = [];
+    const visited = new Set([kbPageId]);
+    let parentIds = [kbPageId];
+
+    while (parentIds.length > 0) {
+      const children = await db
+        .select(kbPageListSelect)
+        .from(schema.kbPage)
+        .innerJoin(schema.profile, eq(schema.kbPage.ownerId, schema.profile.id))
+        .leftJoin(schema.course, eq(schema.kbPage.courseId, schema.course.id))
+        .leftJoin(schema.lesson, eq(schema.kbPage.lessonId, schema.lesson.id))
+        .leftJoin(schema.kbSpace, eq(schema.kbPage.spaceId, schema.kbSpace.id))
+        .where(and(inArray(schema.kbPage.parentId, parentIds), isNull(schema.kbPage.deletedAt)))
+        .orderBy(asc(schema.kbPage.sortOrder), desc(schema.kbPage.updatedAt));
+      const unvisited = children.filter((child) => !visited.has(child.id));
+
+      unvisited.forEach((child) => visited.add(child.id));
+      descendants.push(...unvisited);
+      parentIds = unvisited.map((child) => child.id);
+    }
+
+    return descendants;
+  } catch (error) {
+    console.error('listKbPageDescendants error:', error);
+    throw new Error('Failed to list page descendants');
+  }
+}
+
+/** Links the page to the course it was converted into, unless another conversion linked it first. */
+export async function claimKbPageConvertedCourse(kbPageId: string, courseId: string): Promise<boolean> {
+  try {
+    const claimed = await db
+      .update(schema.kbPage)
+      .set({ convertedCourseId: courseId, updatedAt: new Date().toISOString() })
+      .where(and(eq(schema.kbPage.id, kbPageId), isNull(schema.kbPage.convertedCourseId)))
+      .returning({ id: schema.kbPage.id });
+
+    return claimed.length > 0;
+  } catch (error) {
+    console.error('claimKbPageConvertedCourse error:', error);
+    throw new Error('Failed to link page to course');
+  }
+}
+
 export async function listTrashedKbPages(ownerId: string, organizationId: string): Promise<KbPageListRow[]> {
   try {
     return db
