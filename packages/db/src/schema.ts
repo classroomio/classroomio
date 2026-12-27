@@ -1980,6 +1980,7 @@ export const lessonVideoRef = pgTable(
     status: varchar('status', { length: 16 }).default('draft').notNull(),
     theme: varchar('theme', { length: 16 }).default('chalkboard').notNull(),
     voiceEnabled: boolean('voice_enabled').default(true).notNull(),
+    regenerationKey: varchar('regeneration_key', { length: 64 }),
     generatedAt: timestamp('generated_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()

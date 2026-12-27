@@ -337,15 +337,36 @@ export async function createLessonBlock(
   input: TBlockCreate,
   options: BlockActor = {}
 ): Promise<LessonBlock> {
+  const { block } = await createLessonBlockOnce(lessonId, input, null, options);
+
+  return block;
+}
+
+/**
+ * Creates a block unless the lesson has one of its type whose data `isSame` accepts, and then returns that one.
+ * Requests at the same moment get the same block.
+ */
+export async function createLessonBlockOnce(
+  lessonId: string,
+  input: TBlockCreate,
+  isSame: ((data: Record<string, unknown>) => boolean) | null,
+  options: BlockActor = {}
+): Promise<{ block: LessonBlock; created: boolean }> {
   const actorProfileId = options.actorProfileId ?? null;
   const data = validatedBlockData(input.type, input.data);
 
-  const created = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     await ensureLessonRevisionBaseline(lessonId, tx);
     await assertAssetsBelongToOrganization(input.type, data, scope.organizationId, tx);
     await registerImageBlockAsset(input.type, data, scope.organizationId, actorProfileId, tx);
     await lockLessonBlockPositions(lessonId, tx);
+
+    const rows = isSame ? await listLessonBlockRows(lessonId, tx) : [];
+    const existing = rows.find(
+      ({ block }) => block.type === input.type && isSame?.(block.data as Record<string, unknown>)
+    );
+    if (existing) return { ...existing, courseId: scope.courseId, created: false };
 
     const ordered = await getPlacementPositions(lessonId, tx);
     const position = positionForAnchor(ordered, input);
@@ -391,12 +412,13 @@ export async function createLessonBlock(
       dbClient: tx
     });
 
-    return { placement, block, courseId: scope.courseId };
+    return { placement, block, courseId: scope.courseId, created: true };
   });
 
-  await touchCourseUpdatedAt(created.courseId);
+  if (result.created) await touchCourseUpdatedAt(result.courseId);
+  const block = await hydrateSingleBlock(result.placement, result.block);
 
-  return hydrateSingleBlock(created.placement, created.block);
+  return { block, created: result.created };
 }
 
 /**

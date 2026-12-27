@@ -268,6 +268,20 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
     expect(callsTo('/questions')).toHaveLength(1);
   });
 
+  it('hands a repeated question back at the place it was asked from this time', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    await ask(school, student);
+    const again = await send(student, 'POST', `${lessonPath(school)}/questions`, {
+      ...asked('Why are leaves green?'),
+      sceneIndex: 3,
+      positionMs: 9_000
+    });
+
+    expect(again.body.data.question).toMatchObject({ sceneIndex: 3, positionMs: 9_000 });
+  });
+
   it('keeps questions apart that differ only in a symbol', async () => {
     const [school] = schools;
     const [student] = school.students;

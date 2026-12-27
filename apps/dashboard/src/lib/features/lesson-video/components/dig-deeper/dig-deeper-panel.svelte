@@ -58,8 +58,8 @@
     isDraftMissing = text.length < LESSON_VIDEO_QUESTION_MIN_LENGTH || !/[\p{L}\p{N}]/u.test(text);
     if (isDraftMissing) return;
 
-    await api.ask(text, moment);
-    if (!api.failure) draft = '';
+    const isAnswered = await api.ask(text, moment);
+    if (isAnswered) draft = '';
   }
 
   function submitOnEnter(event: KeyboardEvent) {
@@ -71,8 +71,8 @@
 </script>
 
 <Sheet.Root bind:open>
-  <Sheet.Content class="ui:w-full ui:gap-0 ui:sm:max-w-md">
-    <Sheet.Header class="ui:border-b ui:border-border">
+  <Sheet.Content class="w-full! gap-0! sm:max-w-md!">
+    <Sheet.Header class="ui:border-border border-b">
       <Sheet.Title>{$t('lesson_video.dig_deeper.title')}</Sheet.Title>
       <Sheet.Description>
         {moment.sceneTitle
@@ -81,27 +81,27 @@
       </Sheet.Description>
     </Sheet.Header>
 
-    <div class="ui:flex ui:flex-1 ui:flex-col ui:gap-4 ui:overflow-y-auto ui:p-4" aria-live="polite">
+    <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4" aria-live="polite">
       {#if question}
-        <p class="ui:w-fit ui:max-w-full ui:rounded-lg ui:bg-muted ui:px-3 ui:py-2 ui:font-medium ui:break-words">
+        <p class="ui:bg-muted w-fit max-w-full rounded-lg px-3 py-2 font-medium break-words">
           {question}
         </p>
       {/if}
 
       {#if api.step === 'looking'}
-        <p class="ui:flex ui:items-center ui:gap-2 ui:text-sm ui:text-muted-foreground">
+        <p class="ui:text-muted-foreground flex items-center gap-2 text-sm">
           <Spinner />
           {$t('lesson_video.dig_deeper.looking')}
         </p>
       {:else if api.current?.outcome === 'answered'}
         <p>{api.current.answer}</p>
         {#if api.current.isPartial}
-          <p class="ui:text-sm ui:text-muted-foreground">{$t('lesson_video.dig_deeper.partial')}</p>
+          <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.dig_deeper.partial')}</p>
         {/if}
         {#if api.current.quote}
           <LessonQuote quote={api.current.quote} />
         {/if}
-        <p class="ui:flex ui:items-center ui:gap-2 ui:text-sm ui:text-muted-foreground">
+        <p class="ui:text-muted-foreground flex items-center gap-2 text-sm">
           <InfoIcon class="size-4 shrink-0" />
           {$t('lesson_video.dig_deeper.ai_label')}
         </p>
@@ -128,15 +128,15 @@
       {/if}
 
       {#if api.step === 'drawing'}
-        <div class="ui:flex ui:items-center ui:gap-3 ui:rounded-lg ui:border ui:border-border ui:p-3">
+        <div class="ui:border-border flex items-center gap-3 rounded-lg border p-3">
           <Spinner />
           <div>
-            <p class="ui:font-medium">{$t('lesson_video.dig_deeper.drawing')}</p>
-            <p class="ui:text-sm ui:text-muted-foreground">{$t('lesson_video.dig_deeper.drawing_note')}</p>
+            <p class="font-medium">{$t('lesson_video.dig_deeper.drawing')}</p>
+            <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.dig_deeper.drawing_note')}</p>
           </div>
         </div>
       {:else if api.current?.outcome === 'answered'}
-        <div class="ui:flex ui:flex-wrap ui:gap-2">
+        <div class="flex flex-wrap gap-2">
           {#if videoOffer === 'offered'}
             <Button onclick={() => api.current && onExplain(api.current)}>
               <PlayIcon class="size-4" />
@@ -150,7 +150,7 @@
           {/if}
         </div>
         {#if videoOffer === 'used_up' && left}
-          <p class="ui:text-sm ui:text-muted-foreground">
+          <p class="ui:text-muted-foreground text-sm">
             {$t('lesson_video.dig_deeper.no_videos_left', { limit: left.videoLimit, date: resetDate })}
           </p>
         {/if}
@@ -158,13 +158,13 @@
 
       {#if showsForm}
         {#if !api.suggestions}
-          <div class="ui:flex ui:flex-col ui:gap-2">
-            <Skeleton class="ui:h-10 ui:w-full" />
-            <Skeleton class="ui:h-10 ui:w-full" />
+          <div class="flex flex-col gap-2">
+            <Skeleton class="h-10 w-full" />
+            <Skeleton class="h-10 w-full" />
           </div>
         {:else if suggested.questions.length > 0}
-          <div class="ui:flex ui:flex-col ui:gap-2">
-            <h3 class="ui:text-sm ui:font-medium">
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium">
               {suggested.isFromScene
                 ? $t('lesson_video.dig_deeper.suggested_scene')
                 : $t('lesson_video.dig_deeper.suggested_lesson')}
@@ -172,7 +172,7 @@
             {#each suggested.questions as suggestion (suggestion)}
               <Button
                 variant="outline"
-                class="ui:h-auto ui:justify-between ui:py-2 ui:text-left ui:whitespace-normal"
+                class="h-auto! justify-between! py-2! text-left whitespace-normal!"
                 onclick={() => api.ask(suggestion, moment)}
               >
                 {suggestion}
@@ -184,7 +184,7 @@
 
         <Field.Field data-invalid={isDraftMissing}>
           <Field.Label for="dig-deeper-question">{$t('lesson_video.dig_deeper.own_question')}</Field.Label>
-          <div class="ui:flex ui:items-end ui:gap-2">
+          <div class="flex items-end gap-2">
             <Textarea
               id="dig-deeper-question"
               rows={2}
@@ -206,7 +206,7 @@
       {/if}
     </div>
 
-    <Sheet.Footer class="ui:border-t ui:border-border">
+    <Sheet.Footer class="ui:border-border border-t">
       <Button variant="secondary" onclick={onBack}>
         <PlayIcon class="size-4" />
         {moment.ended
@@ -214,7 +214,7 @@
           : $t('lesson_video.dig_deeper.back_at', { time: formatVideoTime(moment.timeMs) })}
       </Button>
       {#if canAsk && left}
-        <p class="ui:text-center ui:text-sm ui:text-muted-foreground">
+        <p class="ui:text-muted-foreground text-center text-sm">
           {$t('lesson_video.dig_deeper.left', { left: left.videos, limit: left.videoLimit })}
         </p>
       {/if}

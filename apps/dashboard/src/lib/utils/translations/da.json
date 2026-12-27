@@ -9980,7 +9980,7 @@
         "description": "Spørg om noget, som lektionen forklarer."
       },
       "failure": {
-        "answer": "Vi kunne ikke svare på dette. Det talte ikke som et af dine spørgsmål. Prøv igen om lidt.",
+        "answer": "Vi kunne ikke svare på dette. Prøv igen om lidt.",
         "video": "Vi kunne ikke åbne denne uddybning. Prøv igen om lidt.",
         "limit": "Du har brugt alle dine spørgsmål for denne måned. Du får flere den {date}. Du kan stadig åbne de svar, du har.",
         "unanswered_limit": "Du har stillet for mange spørgsmål i denne måned, som din lektion ikke svarer på. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",

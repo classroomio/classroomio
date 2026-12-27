@@ -32,6 +32,15 @@ describe('pickSuggestions', () => {
       isFromScene: false
     });
   });
+
+  it('offers a question once when several scenes have it', () => {
+    const repeated = [
+      { index: 0, title: 'Leaves', questions: ['Why green?', 'why green?'] },
+      { index: 1, title: 'Roots', questions: ['Why Green?', 'What do roots do?'] }
+    ];
+
+    expect(pickSuggestions(repeated, 0, []).questions).toEqual(['Why green?', 'What do roots do?']);
+  });
 });
 
 describe('toFailure', () => {

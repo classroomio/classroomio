@@ -12,11 +12,13 @@ CREATE TABLE IF NOT EXISTS "lesson_video_ref" (
   "status" varchar(16) DEFAULT 'draft' NOT NULL,
   "theme" varchar(16) DEFAULT 'chalkboard' NOT NULL,
   "voice_enabled" boolean DEFAULT true NOT NULL,
+  "regeneration_key" varchar(64),
   "generated_at" timestamp with time zone,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 ALTER TABLE "lesson_video_ref" ADD COLUMN IF NOT EXISTS "generated_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "lesson_video_ref" ADD COLUMN IF NOT EXISTS "regeneration_key" varchar(64);--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "lesson_video_charge" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "organization_id" uuid NOT NULL,
@@ -82,7 +84,11 @@ BEGIN
     WHERE usage.model = 'lesson-video-tts'
       OR EXISTS (
         SELECT 1 FROM "lesson_video_ref" ref
-        WHERE ref.organization_id = usage.org_id AND ref.usage_receipt->'receipt'->'llm'->>'model' = usage.model
+        WHERE ref.organization_id = usage.org_id
+          AND ref.course_id = usage.course_id
+          AND ref.usage_receipt->'receipt'->'llm'->>'model' = usage.model
+          AND (ref.usage_receipt->'receipt'->'llm'->>'promptTokens')::integer = usage.prompt_tokens
+          AND (ref.usage_receipt->'receipt'->'llm'->>'completionTokens')::integer = usage.completion_tokens
       );
   END IF;
 END $$;--> statement-breakpoint

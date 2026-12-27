@@ -9980,7 +9980,7 @@
         "description": "Pregunta algo sobre lo que explica la lección."
       },
       "failure": {
-        "answer": "No pudimos responder. No contó como una de tus preguntas. Inténtalo de nuevo en un momento.",
+        "answer": "No pudimos responder. Inténtalo de nuevo en un momento.",
         "video": "No pudimos abrir esta explicación. Inténtalo de nuevo en un momento.",
         "limit": "Has usado todas tus preguntas de este mes. Tendrás más el {date}. Aún puedes abrir las respuestas que tienes.",
         "unanswered_limit": "Este mes has hecho demasiadas preguntas que tu lección no responde. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",

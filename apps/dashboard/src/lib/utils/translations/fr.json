@@ -9980,7 +9980,7 @@
         "description": "Posez une question sur ce que la leçon explique."
       },
       "failure": {
-        "answer": "Nous n’avons pas pu répondre. Cela n’a pas été compté dans vos questions. Réessayez dans un instant.",
+        "answer": "Nous n’avons pas pu répondre. Réessayez dans un instant.",
         "video": "Nous n’avons pas pu ouvrir cette explication. Réessayez dans un instant.",
         "limit": "Vous avez utilisé toutes vos questions de ce mois. Vous en aurez d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
         "unanswered_limit": "Vous avez posé ce mois-ci trop de questions auxquelles votre leçon ne répond pas. Vous pourrez en reposer le {date}. Vous pouvez toujours ouvrir vos réponses.",

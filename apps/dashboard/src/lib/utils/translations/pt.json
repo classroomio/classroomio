@@ -9980,7 +9980,7 @@
         "description": "Pergunte algo sobre o que a aula explica."
       },
       "failure": {
-        "answer": "Não conseguimos responder. Não contou como uma das suas perguntas. Tente de novo daqui a pouco.",
+        "answer": "Não conseguimos responder. Tente de novo daqui a pouco.",
         "video": "Não conseguimos abrir esta explicação. Tente de novo daqui a pouco.",
         "limit": "Você usou todas as perguntas deste mês. Você terá mais em {date}. Ainda pode abrir as respostas que tem.",
         "unanswered_limit": "Neste mês você fez perguntas demais que a sua aula não responde. Você poderá perguntar de novo em {date}. Ainda pode abrir as respostas que tem.",

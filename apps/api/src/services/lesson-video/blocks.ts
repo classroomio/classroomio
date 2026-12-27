@@ -1,4 +1,4 @@
-import { createLessonBlock, getLessonBlocks } from '@cio/core/services/block/block';
+import { createLessonBlockOnce } from '@cio/core/services/block/block';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { getLatestLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
 import { getOrgIdByCourseId } from '@cio/db/queries/course';
@@ -51,19 +51,13 @@ export async function attachLessonVideoBlock(input: {
   }
 
   const language = isLessonVideoLanguage(input.language) ? input.language : LESSON_VIDEO_DEFAULT_LANGUAGE;
-  const existing = (await getLessonBlocks(input.lessonId)).find(
-    (block) => block.type === LESSON_VIDEO_BLOCK_TYPE && blockLanguage(block.data) === language
-  );
 
-  if (existing) return { block: existing, created: false };
-
-  const block = await createLessonBlock(
+  return createLessonBlockOnce(
     input.lessonId,
     { type: LESSON_VIDEO_BLOCK_TYPE, data: { language } },
+    (data) => blockLanguage(data) === language,
     { actorProfileId: input.actorProfileId }
   );
-
-  return { block, created: true };
 }
 
 /**

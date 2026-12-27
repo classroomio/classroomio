@@ -1,4 +1,5 @@
 import {
+  changePublishedLessonVideo,
   deleteLessonVideoRef,
   forgetSettledLessonVideoCharges,
   getLatestLessonVideoRef,
@@ -8,9 +9,10 @@ import {
   lockLessonVideoRef,
   setLessonVideoRefStatus
 } from '@cio/db/queries/lesson-video-ref';
-import { db } from '@cio/db/drizzle';
+import { db, type TxClient } from '@cio/db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { LESSON_VIDEO_DEFAULT_LANGUAGE } from '@cio/utils/validation/lesson-video';
 
 import { getLessonBlocks } from '@cio/core/services/block/block';
 
@@ -72,22 +74,22 @@ async function toView(input: {
   };
 }
 
+/**
+ * Reads the video `videoId` names, or the lesson's newest in one language. A lesson without a video in the
+ * default language answers with its newest in any other, so a video made in another language stays in reach.
+ */
 export async function getLessonVideoForLesson(input: {
   organizationId: string;
   lessonId: string;
   language: string;
+  videoId?: string;
   viewer: 'team' | 'student';
 }): Promise<LessonVideoView | null> {
   const config = requireLessonVideoService();
 
   await chargeOwedLessonVideos(input.organizationId);
 
-  const ref = await getLatestLessonVideoRef({
-    organizationId: input.organizationId,
-    lessonId: input.lessonId,
-    language: input.language
-  });
-
+  const ref = await findRef(input);
   if (!ref) return null;
 
   const inLesson = await lessonHasVideoBlock(input.lessonId, ref.language);
@@ -99,6 +101,26 @@ export async function getLessonVideoForLesson(input: {
 
     throw error;
   }
+}
+
+async function findRef(input: {
+  organizationId: string;
+  lessonId: string;
+  language: string;
+  videoId?: string;
+}): Promise<TLessonVideoRef | null> {
+  const { organizationId, lessonId, language, videoId } = input;
+
+  if (videoId) {
+    const named = await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId });
+
+    return named?.lessonId === lessonId ? named : null;
+  }
+
+  const newest = await getLatestLessonVideoRef({ organizationId, lessonId, language });
+  if (newest || language !== LESSON_VIDEO_DEFAULT_LANGUAGE) return newest;
+
+  return getLatestLessonVideoRef({ organizationId, lessonId });
 }
 
 async function lessonHasVideoBlock(lessonId: string, language: string): Promise<boolean> {
@@ -155,20 +177,16 @@ function tokenExpiry(token: string): string | null {
 
 /**
  * Issues the short-lived token the studio needs to save a narration edit or an assistant change.
- * The lesson's own pointer row decides which video it belongs to, so a caller can never ask for a
- * token on somebody else's video.
+ * It is for the video `videoId` names, or the lesson's newest, and never for a video of another lesson.
  */
 export async function issueLessonVideoEditToken(input: {
   organizationId: string;
   lessonId: string;
   language: string;
+  videoId?: string;
 }): Promise<LessonVideoEditToken> {
   const config = requireLessonVideoService();
-  const ref = await requireRef({
-    organizationId: input.organizationId,
-    lessonId: input.lessonId,
-    language: input.language
-  });
+  const ref = await requireRef(input);
   const issued = await createEditToken(config, { videoId: ref.serviceVideoId });
 
   return { token: issued.token, expiresAt: issued.expiresAt ?? tokenExpiry(issued.token) };
@@ -184,19 +202,13 @@ export async function approveLessonVideo(input: {
   const config = requireLessonVideoService();
   const ref = await requireRef(input);
 
-  await publishVideo(config, ref.serviceVideoId);
+  const updated = await changePublishedLessonVideo(ref, async (tx) => {
+    await publishVideo(config, ref.serviceVideoId);
+    const published = await saveStatus(ref, 'published', tx);
+    await retireOlderPublishedRefs(config, published, tx);
 
-  const updated = await setLessonVideoRefStatus({
-    organizationId: input.organizationId,
-    serviceVideoId: ref.serviceVideoId,
-    status: 'published'
+    return published;
   });
-
-  if (!updated) {
-    throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
-  }
-
-  await retireOlderPublishedRefs({ config, organizationId: input.organizationId, published: updated });
 
   const inLesson = await lessonHasVideoBlock(input.lessonId, updated.language);
 
@@ -207,32 +219,36 @@ export async function approveLessonVideo(input: {
  * One lesson and language has one public video: when a new one is published, the pointer it
  * replaced stops being public, so a token held for the old video can never outlive it.
  */
-async function retireOlderPublishedRefs(input: {
-  config: LessonVideoServiceConfig;
-  organizationId: string;
-  published: TLessonVideoRef;
-}): Promise<void> {
-  const publishedRefs = await listPublishedLessonVideoRefs({
-    organizationId: input.organizationId,
-    lessonId: input.published.lessonId,
-    language: input.published.language
-  });
+async function retireOlderPublishedRefs(
+  config: LessonVideoServiceConfig,
+  published: TLessonVideoRef,
+  tx: TxClient
+): Promise<void> {
+  const { organizationId, lessonId, language } = published;
+  const publishedRefs = await listPublishedLessonVideoRefs({ organizationId, lessonId, language }, tx);
 
   for (const ref of publishedRefs) {
-    if (ref.serviceVideoId === input.published.serviceVideoId) continue;
+    if (ref.serviceVideoId === published.serviceVideoId) continue;
 
     try {
-      await unpublishVideo(input.config, ref.serviceVideoId);
+      await unpublishVideo(config, ref.serviceVideoId);
     } catch (error) {
       if (!isServiceVideoMissing(error)) throw error;
     }
 
-    await setLessonVideoRefStatus({
-      organizationId: input.organizationId,
-      serviceVideoId: ref.serviceVideoId,
-      status: 'draft'
-    });
+    await setLessonVideoRefStatus({ organizationId, serviceVideoId: ref.serviceVideoId, status: 'draft' }, tx);
   }
+}
+
+async function saveStatus(
+  { organizationId, serviceVideoId }: TLessonVideoRef,
+  status: TLessonVideoRefStatus,
+  tx: TxClient
+): Promise<TLessonVideoRef> {
+  const saved = await setLessonVideoRefStatus({ organizationId, serviceVideoId, status }, tx);
+  if (!saved) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+
+  return saved;
 }
 
 export async function unapproveLessonVideo(input: {
@@ -245,17 +261,11 @@ export async function unapproveLessonVideo(input: {
   const config = requireLessonVideoService();
   const ref = await requireRef(input);
 
-  await unpublishVideo(config, ref.serviceVideoId);
+  const updated = await changePublishedLessonVideo(ref, async (tx) => {
+    await unpublishVideo(config, ref.serviceVideoId);
 
-  const updated = await setLessonVideoRefStatus({
-    organizationId: input.organizationId,
-    serviceVideoId: ref.serviceVideoId,
-    status: 'draft'
+    return saveStatus(ref, 'draft', tx);
   });
-
-  if (!updated) {
-    throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
-  }
 
   const inLesson = await lessonHasVideoBlock(input.lessonId, updated.language);
 

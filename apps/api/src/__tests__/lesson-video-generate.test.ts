@@ -114,7 +114,7 @@ describe('prepareLessonVideo', () => {
     process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS = '1500';
     mocks.buildSource.mockResolvedValue({ text: 'Photosynthesis turns light into sugar.', hash: 'hash-1' });
     mocks.enforceTokenBalance.mockResolvedValue({ remaining: 100_000 });
-    mocks.saveRef.mockResolvedValue({ id: 'ref-1' });
+    mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'draft' });
     mocks.getRefByVideoId.mockResolvedValue(null);
     mocks.note.mockImplementation(async (usage: Record<string, unknown>) => ({
       id: 'charge-1',
@@ -298,6 +298,22 @@ describe('prepareLessonVideo', () => {
     });
     expect(mocks.saveRef).not.toHaveBeenCalled();
     expect(mocks.recordTokens).not.toHaveBeenCalled();
+  });
+
+  it('answers a retry of one regeneration with the video that attempt made', async () => {
+    mocks.getRefByVideoId.mockResolvedValue({
+      id: 'ref-1',
+      serviceVideoId: VIDEO_ID,
+      regenerationKey: 'regeneration-attempt-1'
+    });
+    mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'published' });
+    mocks.startGeneration.mockResolvedValue(
+      sseResponse([`event: done\ndata: ${JSON.stringify({ videoId: VIDEO_ID, usageReceipt: signedReceipt() })}\n\n`])
+    );
+
+    const events = await collect(await prepare({ force: true, regenerationKey: 'regeneration-attempt-1' }));
+
+    expect(events[0].data).toMatchObject({ videoId: VIDEO_ID, status: 'published' });
   });
 
   it('does not charge voice when the service reports the browser voice', async () => {

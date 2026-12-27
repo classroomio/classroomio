@@ -25,6 +25,9 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
   failure = $state<DigDeeperFailure | null>(null);
   isSaving = $state(false);
 
+  /** Grows with every review that opens or closes, so an answer for an earlier one is dropped. */
+  private reviewCount = 0;
+
   private readonly routes = classroomio.course[':courseId']['dig-deeper'];
 
   constructor(private readonly courseId: string) {
@@ -57,6 +60,8 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
   }
 
   async openReview(question: CourseQuestion) {
+    this.reviewCount += 1;
+    const thisReview = this.reviewCount;
     this.reviewed = question;
     this.review = null;
     this.failure = null;
@@ -69,15 +74,16 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
         }),
       logContext: 'opening a follow-up for review',
       onSuccess: (response) => {
-        if (this.reviewed?.id === question.id) this.review = response.data;
+        if (thisReview === this.reviewCount) this.review = response.data;
       },
       onError: (error) => {
-        if (this.reviewed?.id === question.id) this.failure = toFailure(error, 'video');
+        if (thisReview === this.reviewCount) this.failure = toFailure(error, 'video');
       }
     });
   }
 
   closeReview() {
+    this.reviewCount += 1;
     this.reviewed = null;
     this.review = null;
   }
@@ -92,6 +98,7 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
       return;
     }
 
+    const thisReview = this.reviewCount;
     this.isSaving = true;
 
     await this.execute<AddFollowUpRequest>({
@@ -102,7 +109,7 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
         }),
       logContext: 'adding a follow-up to a lesson',
       onSuccess: () => {
-        this.closeReview();
+        if (thisReview === this.reviewCount) this.closeReview();
         snackbar.success('lesson_video.dig_deeper.teacher.added_snackbar');
       },
       onError: () => snackbar.error('lesson_video.dig_deeper.teacher.save_failed')

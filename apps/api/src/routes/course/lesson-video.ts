@@ -8,12 +8,12 @@ import { getLessonById } from '@cio/db/queries/lesson';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   ZLessonVideoExplainBody,
-  ZLessonVideoPublishQuery,
+  ZLessonVideoOfLessonQuery,
   ZLessonVideoQuery,
   ZLessonVideoSettingsBody,
   type TLessonVideoExplainBody,
   type TLessonVideoLanguage,
-  type TLessonVideoPublishQuery,
+  type TLessonVideoOfLessonQuery,
   type TLessonVideoSettingsBody
 } from '@cio/utils/validation/lesson-video';
 import { zValidator } from '@hono/zod-validator';
@@ -160,14 +160,14 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const language = c.req.valid('query').language as TLessonVideoLanguage;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
 
@@ -175,6 +175,7 @@ export const lessonVideoRouter = new Hono()
           organizationId: orgId,
           lessonId,
           language,
+          videoId,
           viewer: 'team'
         });
 
@@ -203,14 +204,14 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoPublishQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const { language, videoId } = c.req.valid('query') as TLessonVideoPublishQuery;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
 
@@ -227,14 +228,14 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoPublishQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const { language, videoId } = c.req.valid('query') as TLessonVideoPublishQuery;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
 
@@ -257,17 +258,17 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const language = c.req.valid('query').language as TLessonVideoLanguage;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
-        const editToken = await issueLessonVideoEditToken({ organizationId: orgId, lessonId, language });
+        const editToken = await issueLessonVideoEditToken({ organizationId: orgId, lessonId, language, videoId });
 
         return c.json({ success: true as const, data: editToken }, 200);
       } catch (error) {
@@ -280,7 +281,7 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoPublishQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
@@ -288,7 +289,7 @@ export const lessonVideoRouter = new Hono()
         const user = c.get('user')!;
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const { language, videoId } = c.req.valid('query') as TLessonVideoPublishQuery;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
         const ref = await requireRef({ organizationId: orgId, lessonId, language, videoId });
@@ -305,7 +306,7 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoPublishQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     zValidator('json', ZLessonVideoSettingsBody),
     async (c) => {
       try {
@@ -313,7 +314,7 @@ export const lessonVideoRouter = new Hono()
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const { language, videoId } = c.req.valid('query') as TLessonVideoPublishQuery;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
         const settings = c.req.valid('json') as TLessonVideoSettingsBody;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));

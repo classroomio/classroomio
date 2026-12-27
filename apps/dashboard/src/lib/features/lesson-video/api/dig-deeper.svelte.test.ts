@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DigDeeperQuestion } from '../utils/dig-deeper-types';
 
 const openVideo = vi.hoisted(() => vi.fn());
+const askQuestion = vi.hoisted(() => vi.fn());
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -12,7 +13,7 @@ vi.mock('$lib/utils/services/api', async () => {
   const base = await vi.importActual<typeof import('$lib/utils/services/api/base.svelte')>(
     '$lib/utils/services/api/base.svelte'
   );
-  const digDeeper = { questions: { ':questionId': { video: { $post: openVideo } } } };
+  const digDeeper = { questions: { $post: askQuestion, ':questionId': { video: { $post: openVideo } } } };
 
   return {
     ...base,
@@ -62,5 +63,39 @@ describe('DigDeeperApi.openFollowUp', () => {
     expect(isOpen).toBe(false);
     expect(digDeeper.opened).toBeNull();
     expect(digDeeper.state?.questions[0]?.hasVideo).toBe(true);
+  });
+
+  it('opens the second try when the first, left one fails', async () => {
+    let failFirst!: (response: Response) => void;
+    openVideo.mockReturnValueOnce(new Promise<Response>((resolve) => (failFirst = resolve)));
+    openVideo.mockResolvedValueOnce(madeVideo());
+    const digDeeper = digDeeperWithQuestion();
+    const first = digDeeper.openFollowUp(question);
+    digDeeper.closeFollowUp();
+    const second = digDeeper.openFollowUp(question);
+    failFirst(new Response(JSON.stringify({ success: false, error: 'down' }), { status: 503 }));
+
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
+    expect(digDeeper.failure).toBeNull();
+    expect(digDeeper.opened).toMatchObject({ videoId: 'video-1' });
+  });
+});
+
+describe('DigDeeperApi.ask', () => {
+  it('only lists an answer that arrives after the student started over', async () => {
+    let answer!: (response: Response) => void;
+    askQuestion.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
+    const digDeeper = digDeeperWithQuestion();
+    const moment = { timeMs: 0, sceneIndex: 0, sceneTitle: '', segmentIndex: 0, sentence: '', ended: false };
+    const asking = digDeeper.ask('What is light?', moment);
+    digDeeper.startOver();
+    const answered = { id: 'question-2', question: 'What is light?' };
+    answer(new Response(JSON.stringify({ success: true, data: { question: answered, left } })));
+
+    expect(await asking).toBe(false);
+    expect(digDeeper.step).toBe('ask');
+    expect(digDeeper.current).toBeNull();
+    expect(digDeeper.state?.questions.map(({ id }) => id)).toEqual(['question-2', 'question-1']);
   });
 });

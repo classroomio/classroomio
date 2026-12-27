@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getCourseById: vi.fn(),
   getLessonById: vi.fn(),
   getLatestRef: vi.fn(),
+  getRefByVideoId: vi.fn(),
   createEditToken: vi.fn()
 }));
 
@@ -36,7 +37,7 @@ vi.mock('@cio/db/queries/lesson', () => ({
 }));
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   getLatestLessonVideoRef: mocks.getLatestRef,
-  getLessonVideoRefByServiceVideoId: vi.fn()
+  getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId
 }));
 vi.mock('@api/services/lesson-video/config', () => ({
   requireLessonVideoService: () => ({
@@ -68,9 +69,9 @@ const OTHER_ORGANIZATION_ID = '44444444-4444-4444-8444-444444444444';
 
 const app = new Hono().route('/course/:courseId/lesson', lessonVideoRouter);
 
-function editTokenRequest(headers: Record<string, string> = {}) {
+function editTokenRequest(headers: Record<string, string> = {}, query = 'language=en') {
   return app.request(
-    `/course/${COURSE_ID}/lesson/${LESSON_ID}/explain-video/edit-token?language=en`,
+    `/course/${COURSE_ID}/lesson/${LESSON_ID}/explain-video/edit-token?${query}`,
     { method: 'POST', headers },
     {}
   );
@@ -108,6 +109,32 @@ describe('POST explain-video/edit-token', () => {
     expect(body.data.token).toBe(editTokenJwt(1_797_752_961));
     expect(body.data.expiresAt).toBe(new Date(1_797_752_961_000).toISOString());
     expect(mocks.createEditToken).toHaveBeenCalledWith(expect.anything(), { videoId: 'video-1' });
+  });
+
+  it('issues it for the video on screen, not for a newer one', async () => {
+    mocks.getRefByVideoId.mockResolvedValue({
+      serviceVideoId: 'video-seen',
+      organizationId: ORGANIZATION_ID,
+      lessonId: LESSON_ID
+    });
+
+    const response = await editTokenRequest({}, 'language=en&videoId=video-seen');
+
+    expect(response.status).toBe(200);
+    expect(mocks.createEditToken).toHaveBeenCalledWith(expect.anything(), { videoId: 'video-seen' });
+  });
+
+  it('refuses a video of another lesson', async () => {
+    mocks.getRefByVideoId.mockResolvedValue({
+      serviceVideoId: 'video-other',
+      organizationId: ORGANIZATION_ID,
+      lessonId: 'another-lesson'
+    });
+
+    const response = await editTokenRequest({}, 'language=en&videoId=video-other');
+
+    expect(response.status).toBe(404);
+    expect(mocks.createEditToken).not.toHaveBeenCalled();
   });
 
   it('rejects a signed-out caller', async () => {

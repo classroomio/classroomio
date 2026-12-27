@@ -101,16 +101,16 @@
   {#key api.opened}
     <section
       use:showWhole
-      class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border ui:bg-card scroll-mt-32"
+      class="ui:border-border ui:bg-card scroll-mt-32 overflow-hidden rounded-xl border"
       aria-label={$t('lesson_video.dig_deeper.follow_up')}
     >
-      <div class="ui:flex ui:flex-wrap ui:items-center ui:justify-between ui:gap-3 ui:p-3">
-        <div class="ui:min-w-0">
-          <p class="ui:font-medium ui:break-words">{api.opened.title}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3">
+        <div class="min-w-0">
+          <p class="font-medium break-words">{api.opened.title}</p>
           {#if api.opened.isChecked}
-            <Badge variant="success" class="ui:mt-1">{$t('lesson_video.dig_deeper.checked')}</Badge>
+            <Badge variant="success" class="mt-1">{$t('lesson_video.dig_deeper.checked')}</Badge>
           {:else}
-            <p class="ui:text-sm ui:text-muted-foreground">{$t('lesson_video.dig_deeper.ai_label')}</p>
+            <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.dig_deeper.ai_label')}</p>
           {/if}
         </div>
         <Button variant="outline" size="sm" onclick={backToLesson}>

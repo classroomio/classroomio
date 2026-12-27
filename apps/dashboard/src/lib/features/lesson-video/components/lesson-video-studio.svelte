@@ -6,10 +6,8 @@
   import * as Dialog from '@cio/ui/base/dialog';
   import { Spinner } from '@cio/ui/base/spinner';
   import { Switch } from '@cio/ui/base/switch';
-  import { snackbar } from '$features/ui/snackbar/store';
+  import { snackbar, snackbarMovesToBottom } from '$features/ui/snackbar/store';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
-  import { snackbarMovesToBottom } from '$features/ui/snackbar/store';
-  import { untrack } from 'svelte';
   import { t } from '$lib/utils/functions/translations';
   import ImagePicker from '$features/block/components/image/image-picker.svelte';
   import type { ImagePickerProps } from '$features/block/utils/types';
@@ -19,6 +17,7 @@
     attachLessonVideoToLesson,
     fetchLessonVideoEditToken,
     generateLessonVideo,
+    LESSON_VIDEO_STREAM_ENDED,
     readLessonVideo,
     saveLessonVideoSettings,
     setLessonVideoPublished,
@@ -62,12 +61,10 @@
   type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
   type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus; theme?: string };
 
-  let state = $state<State>('loading');
+  let loadState = $state<State>('loading');
   let playerOrigin = $state('');
   let error = $state('');
   let generating = $state(false);
-  let publishing = $state(false);
-  let addingVoice = $state(false);
   let playerFailed = $state(false);
   let studioHasSettings = $state(false);
   /** True once the element has an event to draw, so the cover lifts as it starts rather than at `done`. */
@@ -78,6 +75,10 @@
   let theme = $state<string>();
   let voice = $state(true);
   let videoExists = $state(false);
+  /** The video on screen, so a request names it instead of a newer one made meanwhile. */
+  let videoId = $state<string>();
+  /** The video that is getting its studio voice, which can be another one than the video on screen. */
+  let voicingVideoId = $state<string>();
   let readInLesson = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
@@ -87,16 +88,17 @@
   let studio = $state<LessonVideoElement | null>(null);
   let generation: AbortController | null = null;
   let editTokenTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The video on screen, so publishing names it instead of a newer one made meanwhile. */
-  let videoId: string | undefined;
+  /** The video a block asked for. Without one the lesson's newest is shown. */
+  let requestedVideoId: string | undefined;
   let regenerateOnLoad = false;
   /** Counts loads, so an answer for a language the teacher has left is dropped. */
   let latestLoad = 0;
   let stopWatchingRequests: (() => void) | null = null;
 
-  const showStudio = $derived(state === 'ready' || state === 'missing' || generating);
+  const addingVoice = $derived(voicingVideoId !== undefined && voicingVideoId === videoId);
+  const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
 
-  const stageCovered = $derived(state === 'loading' || (generating && !videoExists && !stageStarted));
+  const stageCovered = $derived(loadState === 'loading' || (generating && !videoExists && !stageStarted));
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
 
@@ -109,15 +111,17 @@
     lessonVideoInLesson({ blockLanguages: videoBlockLanguages, language, videoExists, readInLesson })
   );
 
-  /** Opens the studio on the lesson's video in one language. */
-  export function openVideo(videoLanguage: string) {
+  /** Opens the studio on one video, or on the lesson's newest in a language when `shownVideoId` is left out. */
+  export function openVideo(videoLanguage: string, shownVideoId?: string) {
     language = videoLanguage;
+    requestedVideoId = shownVideoId;
     handleOpenChange(true);
   }
 
-  /** Asks before making a new video in one language. The studio opens once the teacher confirms. */
-  export function askToRegenerate(videoLanguage: string) {
+  /** Asks before making a new video in the language and look of one. The studio opens once the teacher confirms. */
+  export function askToRegenerate(videoLanguage: string, shownVideoId?: string) {
     language = videoLanguage;
+    requestedVideoId = shownVideoId;
     regenerateOpen = true;
   }
 
@@ -191,9 +195,10 @@
   async function refreshEditToken() {
     if (!videoExists) return;
 
-    const editToken = await fetchLessonVideoEditToken(courseId, lessonId, language);
+    const shownVideoId = videoId;
+    const editToken = await fetchLessonVideoEditToken(courseId, lessonId, language, shownVideoId);
 
-    if (!editToken || !studio) return;
+    if (!editToken || !studio || videoId !== shownVideoId) return;
 
     setAttributeValue(studio, 'edit-token', editToken.token);
 
@@ -249,17 +254,17 @@
   async function load() {
     const shouldRegenerate = regenerateOnLoad;
     regenerateOnLoad = false;
-    state = 'loading';
+    loadState = 'loading';
     error = '';
 
-    const readingLanguage = untrack(() => language);
+    const readingLanguage = language;
     latestLoad += 1;
     const thisLoad = latestLoad;
-    const result = await readLessonVideo(courseId, lessonId, readingLanguage);
+    const result = await readLessonVideo(courseId, lessonId, readingLanguage, requestedVideoId);
     if (thisLoad !== latestLoad) return;
 
     if (result.state === 'unconfigured') {
-      state = 'unconfigured';
+      loadState = 'unconfigured';
       return;
     }
 
@@ -267,7 +272,7 @@
       playerOrigin = result.playerOrigin;
       theme = undefined;
       clearVideo();
-      state = 'missing';
+      loadState = 'missing';
 
       await tick();
       if (!studio) await mountStudio();
@@ -277,11 +282,12 @@
     if (result.state === 'unavailable') {
       clearVideo();
       error = result.error;
-      state = 'unavailable';
+      loadState = 'unavailable';
       return;
     }
 
     playerOrigin = result.video.playerOrigin;
+    language = result.video.language;
     theme = result.video.theme;
     voice = result.video.voice ?? true;
 
@@ -295,7 +301,7 @@
     videoExists = true;
     videoId = result.video.videoId;
     readInLesson = result.video.inLesson;
-    state = 'ready';
+    loadState = 'ready';
 
     await tick();
 
@@ -326,7 +332,7 @@
     videoId = adopted.videoId;
     status = adopted.status;
     theme = adopted.theme ?? theme;
-    state = 'ready';
+    loadState = 'ready';
 
     if (studio) {
       setAttributeValue(studio, 'theme', theme ?? null);
@@ -341,10 +347,15 @@
     if (force && !regenerationKey) regenerationKey = crypto.randomUUID();
 
     generation?.abort();
-    generation = new AbortController();
+    const thisGeneration = new AbortController();
+    generation = thisGeneration;
+    requestedVideoId = undefined;
     generating = true;
     stageStarted = false;
     error = '';
+
+    const newestBefore = force ? await readNewestVideoId() : undefined;
+    if (generation !== thisGeneration) return;
 
     await tick();
     if (!studio) await mountStudio();
@@ -357,14 +368,18 @@
       language,
       force,
       regenerationKey: force ? (regenerationKey ?? undefined) : undefined,
-      signal: generation.signal,
+      signal: thisGeneration.signal,
       onEvent: (event) => {
+        if (generation !== thisGeneration) return;
+
         studio?.ingest?.({ event: event.event, data: event.data });
 
         if (event.event === 'op' || event.event === 'clip') stageStarted = true;
         if (event.event === 'done') adopted = readDoneFrame(event.data);
       }
     });
+
+    if (generation !== thisGeneration) return;
 
     generating = false;
 
@@ -389,9 +404,16 @@
         return;
       }
 
+      if (result.code === LESSON_VIDEO_STREAM_ENDED) {
+        resetStudio();
+        await load();
+        showGeneratedOrFailure(newestBefore, result.error);
+        return;
+      }
+
       error = result.error || t.get('lesson_video.state.error');
       resetStudio();
-      state = 'unavailable';
+      loadState = 'unavailable';
       return;
     }
 
@@ -405,6 +427,23 @@
 
     resetStudio();
     await load();
+  }
+
+  async function readNewestVideoId(): Promise<string | undefined> {
+    const newest = await readLessonVideo(courseId, lessonId, language);
+
+    return newest.state === 'ready' ? newest.video.videoId : undefined;
+  }
+
+  /** After a generation whose end never arrived: the video it made is on screen by now, or it failed. */
+  function showGeneratedOrFailure(newestBefore: string | undefined, message: string) {
+    if (!videoId || videoId === newestBefore) {
+      snackbar.error(message);
+      return;
+    }
+
+    regenerationKey = null;
+    onVideoChange?.();
   }
 
   function confirmRegenerate() {
@@ -424,7 +463,7 @@
     if (!open || generating) return;
 
     const loadAtStart = latestLoad;
-    const result = await readLessonVideo(courseId, lessonId, language);
+    const result = await readLessonVideo(courseId, lessonId, language, videoId);
     if (loadAtStart !== latestLoad || generating || result.state !== 'ready') return;
 
     readInLesson = result.video.inLesson;
@@ -435,21 +474,19 @@
   }
 
   async function setPublished(action: 'approve' | 'unpublish', shownVideoId?: string) {
-    publishing = true;
-
     const result = await setLessonVideoPublished(courseId, lessonId, action, language, shownVideoId);
-
-    publishing = false;
 
     if (!result.ok) {
       snackbar.error(result.error);
       return;
     }
 
-    status = result.status;
-    if (studio) {
-      setAttributeValue(studio, 'status', status);
-      setAttributeValue(studio, 'token', result.token);
+    if (videoId === shownVideoId) {
+      status = result.status;
+      if (studio) {
+        setAttributeValue(studio, 'status', status);
+        setAttributeValue(studio, 'token', result.token);
+      }
     }
     onVideoChange?.(
       shownVideoId && !open ? { videoId: shownVideoId, status: result.status, token: result.token } : undefined
@@ -460,7 +497,8 @@
   }
 
   async function saveToLesson() {
-    const result = await attachLessonVideoToLesson(courseId, lessonId, language);
+    const savedLanguage = language;
+    const result = await attachLessonVideoToLesson(courseId, lessonId, savedLanguage);
 
     if (!result.ok) {
       snackbar.error(result.error);
@@ -471,7 +509,7 @@
       result.created ? t.get('lesson_video.snackbar.saved_to_lesson') : t.get('lesson_video.snackbar.already_in_lesson')
     );
 
-    if (result.created) readInLesson = true;
+    if (language === savedLanguage) readInLesson = true;
     onVideoChange?.();
   }
 
@@ -489,11 +527,11 @@
 
   /** The switch stays off until the video has its voice, so a failure leaves the browser's voice as it was. */
   async function addStudioVoice(shownVideoId: string) {
-    addingVoice = true;
+    voicingVideoId = shownVideoId;
 
     const result = await addLessonVideoStudioVoice(courseId, lessonId, language, shownVideoId);
 
-    addingVoice = false;
+    if (voicingVideoId === shownVideoId) voicingVideoId = undefined;
 
     if (!result.ok) {
       snackbar.error(result.error);
@@ -501,12 +539,14 @@
       return;
     }
 
-    voice = true;
-    if (studio) {
-      setAttributeValue(studio, 'voice', 'cloud');
-      setAttributeValue(studio, 'token', result.token);
+    if (videoId === shownVideoId) {
+      voice = true;
+      if (studio) {
+        setAttributeValue(studio, 'voice', 'cloud');
+        setAttributeValue(studio, 'token', result.token);
+      }
     }
-    if (!open) onVideoChange?.();
+    if (!open || videoId !== shownVideoId) onVideoChange?.();
   }
 
   async function changeVoice(enabled: boolean) {
@@ -522,10 +562,6 @@
     if (!result.ok) snackbar.error(result.error);
     if (!open) onVideoChange?.();
   }
-
-  $effect(() => {
-    if (open) void load();
-  });
 
   $effect(() => {
     snackbarMovesToBottom.set(open);
@@ -557,12 +593,16 @@
     open = isOpen;
 
     if (!isOpen) {
+      latestLoad += 1;
       generation?.abort();
+      generation = null;
+      generating = false;
       regenerationKey = null;
       resetStudio();
       reportVideoChange();
     }
 
+    if (isOpen) void load();
     onOpenChange?.(isOpen);
   }
 
@@ -647,11 +687,11 @@
     {/if}
 
     <div class="relative min-h-0 flex-1">
-      {#if state === 'unconfigured'}
+      {#if loadState === 'unconfigured'}
         <div class="flex h-full items-center justify-center px-6">
           <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.unconfigured')}</p>
         </div>
-      {:else if state === 'unavailable'}
+      {:else if loadState === 'unavailable'}
         <div class="flex h-full flex-col items-center justify-center gap-4 px-6">
           <p class="ui:text-muted-foreground max-w-md text-center text-sm">
             {error || $t('lesson_video.state.unavailable')}

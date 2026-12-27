@@ -11,11 +11,16 @@ import { blockTypeLabelKey } from './block-labels';
 
 const BLOCKS_KEY = 'course.navItem.lessons.materials.blocks';
 
+/** A lesson video is added from its own studio, which makes it first. */
+type AddableBlockType = Exclude<TBlockType, 'lesson_video'>;
+
+const ADDABLE_BLOCK_TYPES = BLOCK_TYPES.filter((type): type is AddableBlockType => type !== 'lesson_video');
+
 const NEW_BLOCK_TYPES: readonly TBlockType[] = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
 
 const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
-const BLOCK_GROUPS: Record<TBlockType, string> = {
+const BLOCK_GROUPS: Record<AddableBlockType, string> = {
   note: 'text',
   tabs: 'text',
   process: 'text',
@@ -38,10 +43,10 @@ const UPCOMING_BLOCKS = [
 ] as const;
 
 /**
- * Every block type in registry order, with its catalog group and description, and recently added types marked new.
+ * Every block type a teacher adds from the catalog, in registry order, with its catalog group and description, and recently added types marked new.
  */
 export function getAddBlockChoices(): AddBlockChoice[] {
-  return BLOCK_TYPES.map((type) => ({
+  return ADDABLE_BLOCK_TYPES.map((type) => ({
     type,
     label: t.get(blockTypeLabelKey(type)),
     description: t.get(`${BLOCKS_KEY}.descriptions.${type}`),

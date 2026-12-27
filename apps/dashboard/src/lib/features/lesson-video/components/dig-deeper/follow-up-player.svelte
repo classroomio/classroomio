@@ -35,7 +35,7 @@
   }
 </script>
 
-<div {@attach mountPlayer} {@attach keepClearOfAskAi} class="ui:w-full"></div>
+<div {@attach mountPlayer} {@attach keepClearOfAskAi} class="w-full"></div>
 {#if failed}
-  <p class="ui:p-4 ui:text-sm ui:text-muted-foreground">{$t('lesson_video.state.player_failed')}</p>
+  <p class="ui:text-muted-foreground p-4 text-sm">{$t('lesson_video.state.player_failed')}</p>
 {/if}

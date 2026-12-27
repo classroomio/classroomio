@@ -23,6 +23,13 @@ describe('applyShownVideo', () => {
     expect(list[0]).toEqual(blocks()[0]);
   });
 
+  it('changes every block that shows the video', () => {
+    const list = [...blocks(), blocks()[1]];
+    applyShownVideo(list, { videoId: 'video-1', status: 'draft', token: 'new' });
+
+    expect(list.slice(1).map(({ data }) => data.status)).toEqual(['draft', 'draft']);
+  });
+
   it('leaves the list alone when no block shows the video', () => {
     const list = blocks();
 

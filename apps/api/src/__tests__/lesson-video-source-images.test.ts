@@ -59,6 +59,16 @@ describe('the images of a lesson in its video source', () => {
     expect(text).toBe('');
   });
 
+  it('leave no text for a video when one that is too long pushes the text out', async () => {
+    listWrittenLessonBlocks.mockResolvedValue([
+      { type: 'image', label: 'Settings', imageUrl: `https://media.example.com/${'a'.repeat(12_000)}.png` },
+      { type: 'note', content: '<p>Click New.</p>' }
+    ]);
+    const { text } = await buildLessonVideoSource(source);
+
+    expect(text).toBe('');
+  });
+
   it('keep a whole image when the cap cuts the next one on its line', async () => {
     listWrittenLessonBlocks.mockResolvedValue([
       {

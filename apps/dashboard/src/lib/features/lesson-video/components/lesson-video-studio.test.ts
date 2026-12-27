@@ -3,9 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte/svel
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const client = vi.hoisted(() => ({
+  LESSON_VIDEO_STREAM_ENDED: 'LESSON_VIDEO_STREAM_ENDED',
   readLessonVideo: vi.fn(),
   generateLessonVideo: vi.fn(),
-  fetchLessonVideoEditToken: vi.fn(async () => null),
+  fetchLessonVideoEditToken: vi.fn(async (): Promise<object | null> => null),
   addLessonVideoStudioVoice: vi.fn(),
   attachLessonVideoToLesson: vi.fn(),
   saveLessonVideoSettings: vi.fn(),
@@ -18,8 +19,8 @@ const passthrough = vi.hoisted(
 
 const picker = vi.hoisted(() => vi.fn());
 
-vi.mock('@cio/ui/base/dialog', () => ({
-  Root: passthrough,
+vi.mock('@cio/ui/base/dialog', async () => ({
+  Root: (await import('./test-dialog-root.svelte')).default,
   Content: passthrough,
   Header: passthrough,
   Title: passthrough,
@@ -65,6 +66,7 @@ const publishedVideo = {
   state: 'ready',
   video: {
     videoId: 'video-1',
+    language: 'en',
     playerOrigin: 'http://127.0.0.1:4100',
     status: 'published',
     theme: 'sketch',
@@ -169,7 +171,10 @@ describe('lesson video studio opened from a block', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     vi.clearAllMocks();
-    client.readLessonVideo.mockResolvedValue(publishedVideo);
+    client.readLessonVideo.mockImplementation(async (_course: string, _lesson: string, language: string) => ({
+      ...publishedVideo,
+      video: { ...publishedVideo.video, language }
+    }));
     client.generateLessonVideo.mockResolvedValue({ ok: true });
   });
 
@@ -179,7 +184,7 @@ describe('lesson video studio opened from a block', () => {
     studio.openVideo('es');
 
     await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
-    expect(client.readLessonVideo).toHaveBeenCalledWith('course-1', 'lesson-1', 'es');
+    expect(client.readLessonVideo).toHaveBeenCalledWith('course-1', 'lesson-1', 'es', undefined);
     expect(document.querySelector('cio-lesson-video-studio')?.getAttribute('token')).toBe('token-1');
     expect(client.generateLessonVideo).not.toHaveBeenCalled();
   });
@@ -366,6 +371,7 @@ describe('lesson video studio opened from a block', () => {
     const { studio } = renderStudio();
     studio.openVideo('en');
     await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    expect(screen.queryByText('lesson_video.regenerate.confirm')).toBeNull();
 
     document
       .querySelector('cio-lesson-video-studio')!
@@ -412,5 +418,119 @@ describe('lesson video studio opened from a block', () => {
     picker.mock.calls[0][1].onPick([{ url: 'https://media.example.com/a.jpg' }]);
 
     expect(onPick).toHaveBeenCalledWith({ url: 'https://media.example.com/a.jpg' });
+  });
+
+  const studioElement = () => document.querySelector('cio-lesson-video-studio');
+  const act = (detail: object) => studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail }));
+  const videoNamed = (videoId: string, more: object = {}) => ({
+    ...publishedVideo,
+    video: { ...publishedVideo.video, videoId, playback: { token: `${videoId}-token` }, ...more }
+  });
+
+  it("opens the block's own video, and saves its edits there", async () => {
+    client.readLessonVideo.mockResolvedValue(videoNamed('video-old'));
+    client.fetchLessonVideoEditToken.mockResolvedValueOnce({ token: 'edit-old', expiresAt: null });
+    const { studio } = renderStudio();
+    studio.openVideo('en', 'video-old');
+
+    await waitFor(() => expect(studioElement()?.getAttribute('edit-token')).toBe('edit-old'));
+    expect(client.readLessonVideo).toHaveBeenCalledWith('course-1', 'lesson-1', 'en', 'video-old');
+    expect(client.fetchLessonVideoEditToken).toHaveBeenCalledWith('course-1', 'lesson-1', 'en', 'video-old');
+  });
+
+  it('works on in the language of the video it was given', async () => {
+    client.readLessonVideo.mockResolvedValue(videoNamed('video-es', { language: 'es' }));
+    client.setLessonVideoPublished.mockResolvedValue({ ok: true, status: 'draft', token: 'new' });
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()?.getAttribute('language')).toBe('es'));
+    act({ action: 'unpublish' });
+
+    expect(client.setLessonVideoPublished).toHaveBeenCalledWith('course-1', 'lesson-1', 'unpublish', 'es', 'video-es');
+  });
+
+  it.each([
+    ['voice', { action: 'voice', voice: 'cloud' }, () => client.addLessonVideoStudioVoice, { ok: true, token: 'late' }],
+    [
+      'published state',
+      { action: 'unpublish' },
+      () => client.setLessonVideoPublished,
+      { ok: true, status: 'draft', token: 'late' }
+    ]
+  ])('keeps a late %s off the video opened meanwhile', async (_what, detail, request, answer) => {
+    let finish = (_result: unknown) => {};
+    request().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    client.readLessonVideo.mockResolvedValue(videoNamed('video-a', { voice: false }));
+    const { studio, onVideoChange } = renderStudio();
+    studio.openVideo('en', 'video-a');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+    act(detail);
+    act({ action: 'close' });
+
+    client.readLessonVideo.mockResolvedValue(videoNamed('video-b', { voice: false }));
+    studio.openVideo('en', 'video-b');
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('video-b-token'));
+    onVideoChange.mockClear();
+    finish(answer);
+    await waitFor(() => expect(onVideoChange).toHaveBeenCalled());
+
+    expect(studioElement()?.getAttribute('token')).toBe('video-b-token');
+    expect(studioElement()?.getAttribute('voice')).toBe('browser');
+    expect(studioElement()?.getAttribute('status')).toBe('published');
+    expect(studioElement()?.hasAttribute('voice-pending')).toBe(false);
+  });
+
+  it('shows the video that was made when the end of its stream is lost', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'lost', code: 'LESSON_VIDEO_STREAM_ENDED' });
+    const { studio, onVideoChange } = renderStudio();
+    studio.askToRegenerate('en');
+    client.readLessonVideo
+      .mockResolvedValueOnce(videoNamed('video-1'))
+      .mockResolvedValueOnce(videoNamed('video-1'))
+      .mockResolvedValueOnce(videoNamed('video-2'));
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('video-2-token'));
+    await waitFor(() => expect(onVideoChange).toHaveBeenCalled());
+    expect(snackbar.error).not.toHaveBeenCalled();
+  });
+
+  it('does not take a newer draft that was there already for the video of a lost stream', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'lost', code: 'LESSON_VIDEO_STREAM_ENDED' });
+    client.readLessonVideo.mockImplementation(async (...[, , , videoId]) => videoNamed(videoId ?? 'video-2'));
+    const { studio } = renderStudio();
+    studio.askToRegenerate('en', 'video-1');
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('lost'));
+  });
+
+  it('makes nothing when it is closed before the video to replace is read', async () => {
+    let answer = (_: unknown) => {};
+    client.readLessonVideo.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { studio } = renderStudio();
+    studio.askToRegenerate('en');
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    answer(videoNamed('video-1'));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('says so, and retries the same attempt, when a stream ends without a video', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'lost', code: 'LESSON_VIDEO_STREAM_ENDED' });
+    const { studio } = renderStudio();
+    studio.askToRegenerate('en');
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+    await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('lost'));
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    act({ action: 'regenerate' });
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+    const [first, second] = client.generateLessonVideo.mock.calls.map(([, , options]) => options.regenerationKey);
+
+    expect(second).toBe(first);
   });
 });

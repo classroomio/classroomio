@@ -1,6 +1,5 @@
 import * as schema from '@db/schema';
-import { and, desc, eq } from '@db/drizzle';
-import { db, type DbOrTxClient } from '@db/drizzle';
+import { and, db, desc, eq, sql, type DbOrTxClient, type TxClient } from '@db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@db/types';
 
 export type LessonVideoRefKey = {
@@ -17,6 +16,8 @@ export type SaveLessonVideoRefInput = LessonVideoRefKey & {
   generatedAt?: string;
   theme?: string;
   voiceEnabled?: boolean;
+  /** The regeneration attempt that made this video. */
+  regenerationKey?: string;
 };
 
 function refKeyCondition(input: LessonVideoRefKey) {
@@ -49,10 +50,10 @@ export async function getLessonVideoRefByHash(
 /**
  * The newest pointer for a lesson, whatever its content hash, so a read needs no hash from the
  * caller. `status` narrows it to the newest pointer in that state: a student sees the last video
- * the teacher published even while a newer draft sits above it.
+ * the teacher published even while a newer draft sits above it. Without a `language` it is the newest in any.
  */
 export async function getLatestLessonVideoRef(
-  input: { organizationId: string; lessonId: string; language: string; status?: TLessonVideoRefStatus },
+  input: { organizationId: string; lessonId: string; language?: string; status?: TLessonVideoRefStatus },
   dbClient: DbOrTxClient = db
 ): Promise<TLessonVideoRef | null> {
   const [row] = await dbClient
@@ -62,7 +63,7 @@ export async function getLatestLessonVideoRef(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
         eq(schema.lessonVideoRef.lessonId, input.lessonId),
-        eq(schema.lessonVideoRef.language, input.language),
+        input.language ? eq(schema.lessonVideoRef.language, input.language) : undefined,
         input.status ? eq(schema.lessonVideoRef.status, input.status) : undefined
       )
     )
@@ -116,6 +117,7 @@ export async function saveLessonVideoRef(
         language: input.language,
         status: 'draft',
         ...settings,
+        regenerationKey: input.regenerationKey,
         generatedAt: input.generatedAt,
         createdAt: now,
         updatedAt: now
@@ -181,17 +183,35 @@ export async function updateLessonVideoRefSettings(
 
   if (!target) return null;
 
+  const updatedAt = new Date().toISOString();
   const [row] = await dbClient
     .update(schema.lessonVideoRef)
     .set({
       ...(input.theme ? { theme: input.theme } : {}),
       ...(input.voiceEnabled === undefined ? {} : { voiceEnabled: input.voiceEnabled }),
-      updatedAt: new Date().toISOString()
+      updatedAt
     })
     .where(eq(schema.lessonVideoRef.id, target.id))
     .returning();
 
   return row ?? null;
+}
+
+/**
+ * Runs a change to which video of a lesson is public, one at a time for each lesson and language. The pointers
+ * keep their old state when it fails.
+ */
+export async function changePublishedLessonVideo<T>(
+  input: { lessonId: string; language: string },
+  change: (tx: TxClient) => Promise<T>
+): Promise<T> {
+  const lockKey = `lesson_video_published:${input.lessonId}:${input.language}`;
+
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+
+    return change(tx);
+  });
 }
 
 /** Every published pointer for a lesson and language, so publishing one can retire the rest. */
@@ -216,9 +236,10 @@ export async function setLessonVideoRefStatus(
   input: { organizationId: string; serviceVideoId: string; status: TLessonVideoRefStatus },
   dbClient: DbOrTxClient = db
 ): Promise<TLessonVideoRef | null> {
+  const updatedAt = new Date().toISOString();
   const [row] = await dbClient
     .update(schema.lessonVideoRef)
-    .set({ status: input.status, updatedAt: new Date().toISOString() })
+    .set({ status: input.status, updatedAt })
     .where(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),

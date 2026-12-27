@@ -53,7 +53,7 @@
       <Field.Description>{$t('lesson_video.dig_deeper.teacher.asked_description')}</Field.Description>
 
       {#if questions.length === 0}
-        <Empty.Root class="ui:border ui:border-dashed">
+        <Empty.Root class="border! border-dashed!">
           <Empty.Header>
             <Empty.Title>{$t('lesson_video.dig_deeper.teacher.none')}</Empty.Title>
           </Empty.Header>
@@ -69,11 +69,11 @@
             </Tabs.Trigger>
           </Tabs.List>
         </Tabs.Root>
-        <Item.Group class="ui:gap-2">
+        <Item.Group class="gap-2!">
           {#each shown as question (question.id)}
-            <Item.Root variant="outline" size="sm" class="ui:cursor-default">
-              <Item.Content class="ui:min-w-0">
-                <Item.Title class="ui:break-words">{question.question}</Item.Title>
+            <Item.Root variant="outline" size="sm" class="cursor-default!">
+              <Item.Content class="min-w-0!">
+                <Item.Title class="break-words">{question.question}</Item.Title>
                 <Item.Description>
                   {$t('lesson_video.dig_deeper.teacher.where', {
                     lesson: question.lessonTitle,
@@ -82,7 +82,7 @@
                   })}
                 </Item.Description>
               </Item.Content>
-              <Item.Actions class="ui:flex-wrap">
+              <Item.Actions class="flex-wrap!">
                 {#if question.outcome === 'not_in_lesson'}
                   <Badge variant="outline">{$t('lesson_video.dig_deeper.teacher.no_answer')}</Badge>
                 {:else if question.isAdded && question.followUpId}

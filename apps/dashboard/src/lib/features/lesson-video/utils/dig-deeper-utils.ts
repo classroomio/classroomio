@@ -13,14 +13,22 @@ export function formatVideoTime(timeMs: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** The questions to offer at a scene, filled up from the rest of the lesson when the scene has too few left. */
+/** The questions to offer at a scene, filled up from the rest of the lesson when the scene has too few left. None is offered twice. */
 export function pickSuggestions(
   scenes: SceneSuggestions[],
   sceneIndex: number,
   asked: Pick<DigDeeperQuestion, 'question'>[]
 ): { questions: string[]; isFromScene: boolean } {
   const known = new Set(asked.map(({ question }) => question.toLowerCase()));
-  const fresh = (scene: SceneSuggestions) => scene.questions.filter((question) => !known.has(question.toLowerCase()));
+  const fresh = (scene: SceneSuggestions) =>
+    scene.questions.filter((question) => {
+      const key = question.toLowerCase();
+      if (known.has(key)) return false;
+
+      known.add(key);
+
+      return true;
+    });
   const here = scenes.filter((scene) => scene.index === sceneIndex).flatMap(fresh);
 
   if (here.length >= LEAST_SCENE_SUGGESTIONS) return { questions: here.slice(0, MAX_SUGGESTIONS), isFromScene: true };

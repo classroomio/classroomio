@@ -71,8 +71,8 @@ export interface LessonVideoStudioActionDetail {
 
 /** What a lesson-video block asks of the studio, which holds every action on a lesson's video. */
 export interface LessonVideoStudioControls {
-  openVideo: (language: string) => void;
-  askToRegenerate: (language: string) => void;
+  openVideo: (language: string, videoId?: string) => void;
+  askToRegenerate: (language: string, videoId?: string) => void;
   changePublished: (language: string, action: 'approve' | 'unpublish', videoId?: string) => Promise<void>;
 }
 

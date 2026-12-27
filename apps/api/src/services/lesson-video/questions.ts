@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 
+import { db } from '@cio/db/drizzle';
 import {
   areLessonVideoQuestionsEnabled,
   claimLessonVideoFollowUp,
@@ -150,34 +151,25 @@ function toLimitError({ scope, use }: LessonVideoQuestionLimitReached): AppError
 
 /**
  * Runs a paid call after counting every use it may have against the monthly limits. Throws 429 when one is
- * used up. Afterwards gives back all but the use `spentBy` names, or all of them when the call fails.
+ * used up, and gives all of them back when the call fails. The call itself gives back the ones it did not spend.
  */
 async function withinLimit<T>(
   who: { organizationId: string; profileId: string | null },
   uses: LessonVideoQuestionUse[],
-  call: () => Promise<T>,
-  spentBy: (result: T) => LessonVideoQuestionUse
+  call: (key: LessonVideoQuestionUsageKey) => Promise<T>
 ): Promise<T> {
   const { periodStart } = currentPeriod();
   const key: LessonVideoQuestionUsageKey = { ...who, periodStart };
   const reached = await takeLessonVideoQuestionUses(key, uses, getLessonVideoQuestionLimits());
   if (reached) throw toLimitError(reached);
 
-  let result: T;
-
   try {
-    result = await call();
+    return await call(key);
   } catch (error) {
     await giveBackLessonVideoQuestionUses(key, uses);
 
     throw error;
   }
-
-  const spent = spentBy(result);
-  const unspent = uses.filter((use) => use !== spent);
-  if (unspent.length > 0) await giveBackLessonVideoQuestionUses(key, unspent);
-
-  return result;
 }
 
 function getPublishedVideo(scope: LessonScope & { language: string }): Promise<TLessonVideoRef | null> {
@@ -275,7 +267,7 @@ async function answerOnce(
   }
 }
 
-/** Answers a student's question. Asking the same question again about the same video returns the saved answer. */
+/** Answers a student's question. Asking the same question again about the same video returns the saved answer, at the position it was asked from this time. */
 export async function askLessonVideoQuestion(
   scope: StudentScope,
   body: Omit<TLessonVideoQuestionBody, 'language'>
@@ -288,47 +280,50 @@ export async function askLessonVideoQuestion(
     serviceVideoId: video.serviceVideoId,
     questionKey: questionKeyOf(body.question)
   };
-  const answerAndSave = async () => {
+  const answerAndSave = async (usageKey: LessonVideoQuestionUsageKey) => {
     const answer = await answerQuestion(
       config,
       { videoId: video.serviceVideoId, organizationId: scope.organizationId, lessonId: scope.lessonId },
       { question: body.question, sceneIndex: body.sceneIndex, segmentIndex: body.segmentIndex }
     );
 
-    const created = await createLessonVideoQuestion({
-      ...key,
-      organizationId: scope.organizationId,
-      courseId: scope.courseId,
-      language: scope.language,
-      question: body.question,
-      outcome: answer.outcome,
-      answerId: answer.answerId,
-      answer: answer.answer,
-      isPartial: answer.isPartial,
-      quote: answer.quote,
-      canExplain: answer.canExplain,
-      sceneIndex: body.sceneIndex,
-      positionMs: body.positionMs
+    const unspent = answer.outcome === 'answered' ? 'unanswered' : 'answers';
+    const created = await db.transaction(async (tx) => {
+      await giveBackLessonVideoQuestionUses(usageKey, [unspent], tx);
+
+      return createLessonVideoQuestion(
+        {
+          ...key,
+          organizationId: scope.organizationId,
+          courseId: scope.courseId,
+          language: scope.language,
+          question: body.question,
+          outcome: answer.outcome,
+          answerId: answer.answerId,
+          answer: answer.answer,
+          isPartial: answer.isPartial,
+          quote: answer.quote,
+          canExplain: answer.canExplain,
+          sceneIndex: body.sceneIndex,
+          positionMs: body.positionMs
+        },
+        tx
+      );
     });
     const saved = created ?? (await findOwnLessonVideoQuestion(key));
     if (!saved) throw new AppError('Question not found', ErrorCodes.LESSON_VIDEO_QUESTION_NOT_FOUND, 404);
 
-    return { saved, outcome: answer.outcome };
+    return saved;
   };
-  const answerWithinLimit = async () => {
-    const answered = await withinLimit(scope, ['answers', 'unanswered'], answerAndSave, ({ outcome }) =>
-      outcome === 'answered' ? 'answers' : 'unanswered'
-    );
-
-    return answered.saved;
-  };
+  const answerWithinLimit = () => withinLimit(scope, ['answers', 'unanswered'], answerAndSave);
 
   const existing = await findOwnLessonVideoQuestion(key);
   const saved = existing ?? (await answerOnce(key, answerWithinLimit));
   const own = await getLessonVideoQuestion({ questionId: saved.id, courseId: scope.courseId, owner: scope });
   const left = await questionsLeft(scope.organizationId, scope.profileId);
+  const view = toQuestionView(own ?? { question: saved, followUp: null });
 
-  return { question: toQuestionView(own ?? { question: saved, followUp: null }), left };
+  return { question: { ...view, sceneIndex: body.sceneIndex, positionMs: body.positionMs }, left };
 }
 
 async function playFollowUp(followUp: TLessonVideoFollowUp): Promise<LessonVideoFollowUpPlayback> {
@@ -384,7 +379,7 @@ async function makeFollowUp(
       return { followUp, played: { playerOrigin: config.playerOrigin, playback: made.playback } };
     };
 
-    return await withinLimit({ organizationId, profileId }, ['videos'], make, () => 'videos');
+    return await withinLimit({ organizationId, profileId }, ['videos'], make);
   } catch (error) {
     await releaseLessonVideoFollowUp(question.id);
 

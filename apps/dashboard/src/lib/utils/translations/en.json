@@ -9978,7 +9978,7 @@
         "description": "Ask something about what the lesson explains."
       },
       "failure": {
-        "answer": "We could not answer this. It did not count as one of your questions. Try again in a moment.",
+        "answer": "We could not answer this. Try again in a moment.",
         "video": "We could not open this follow-up. Try again in a moment.",
         "limit": "You have used all your questions for this month. You get more on {date}. You can still open the answers you have.",
         "unanswered_limit": "You have asked too many questions this month that your lesson does not answer. You can ask again on {date}. You can still open the answers you have.",

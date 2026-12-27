@@ -106,9 +106,10 @@ export async function markLessonVideoCharged(
   input: { id: string; voiceCharacters: number },
   tx: TxClient
 ): Promise<void> {
+  const chargedAt = new Date().toISOString();
   await tx
     .update(charge)
-    .set({ chargedAt: new Date().toISOString(), chargedVoiceCharacters: input.voiceCharacters })
+    .set({ chargedAt, chargedVoiceCharacters: input.voiceCharacters })
     .where(eq(charge.id, input.id));
 }
 

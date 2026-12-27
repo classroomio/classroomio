@@ -109,11 +109,12 @@ export async function takeLessonVideoQuestionUses(
 /** Gives back uses that were counted for a call that did not spend them. */
 export async function giveBackLessonVideoQuestionUses(
   key: LessonVideoQuestionUsageKey,
-  uses: LessonVideoQuestionUse[]
+  uses: LessonVideoQuestionUse[],
+  dbClient: DbOrTxClient = db
 ): Promise<void> {
   const set = Object.fromEntries(uses.map((use) => [use, sql`GREATEST(${usage[use]} - 1, 0)`]));
 
-  await db.transaction(async (tx) => {
+  await dbClient.transaction(async (tx) => {
     if (key.profileId) await tx.update(usage).set(set).where(usageRow(key));
 
     await tx

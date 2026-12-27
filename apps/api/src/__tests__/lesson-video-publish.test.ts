@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
+  changePublishedLessonVideo: (_video: unknown, change: (tx: object) => unknown) => change({}),
   getLatestLessonVideoRef: mocks.getLatestRef,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
   listPublishedLessonVideoRefs: mocks.listPublishedRefs,
@@ -87,11 +88,14 @@ describe('lesson video publishing', () => {
     });
 
     expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
-    expect(mocks.setStatus).toHaveBeenCalledWith({
-      organizationId: ORGANIZATION_ID,
-      serviceVideoId: 'video-new',
-      status: 'published'
-    });
+    expect(mocks.setStatus).toHaveBeenCalledWith(
+      {
+        organizationId: ORGANIZATION_ID,
+        serviceVideoId: 'video-new',
+        status: 'published'
+      },
+      expect.anything()
+    );
     expect(view.status).toBe('published');
   });
 
@@ -124,11 +128,14 @@ describe('lesson video publishing', () => {
 
     expect(mocks.unpublishVideo).toHaveBeenCalledTimes(1);
     expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-old');
-    expect(mocks.setStatus).toHaveBeenCalledWith({
-      organizationId: ORGANIZATION_ID,
-      serviceVideoId: 'video-old',
-      status: 'draft'
-    });
+    expect(mocks.setStatus).toHaveBeenCalledWith(
+      {
+        organizationId: ORGANIZATION_ID,
+        serviceVideoId: 'video-old',
+        status: 'draft'
+      },
+      expect.anything()
+    );
   });
 
   it('unpublishes on request, so a student loses the block the video was in', async () => {
@@ -142,11 +149,14 @@ describe('lesson video publishing', () => {
     });
 
     expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
-    expect(mocks.setStatus).toHaveBeenCalledWith({
-      organizationId: ORGANIZATION_ID,
-      serviceVideoId: 'video-new',
-      status: 'draft'
-    });
+    expect(mocks.setStatus).toHaveBeenCalledWith(
+      {
+        organizationId: ORGANIZATION_ID,
+        serviceVideoId: 'video-new',
+        status: 'draft'
+      },
+      expect.anything()
+    );
     expect(view.status).toBe('draft');
     expect(mocks.publishVideo).not.toHaveBeenCalled();
   });

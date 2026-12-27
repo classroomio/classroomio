@@ -64,8 +64,9 @@
           mounted = element;
           frame.replaceChildren(element);
         }
+        failed = false;
       } catch {
-        failed = true;
+        if (!cancelled) failed = true;
       }
     })();
 
@@ -76,8 +77,8 @@
 </script>
 
 {#if media.playback}
-  <div class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border ui:bg-card" class:hidden={isFollowUpOpen}>
-    <div bind:this={container} {@attach keepClearOfAskAi} class="ui:w-full"></div>
+  <div class="ui:border-border ui:bg-card overflow-hidden rounded-xl border" class:hidden={isFollowUpOpen}>
+    <div bind:this={container} {@attach keepClearOfAskAi} class="w-full"></div>
   </div>
   {#if IS_AI_ENABLED && lesson && mounted}
     <DigDeeper
@@ -91,15 +92,13 @@
     />
   {/if}
   {#if media.status === 'draft'}
-    <p class="ui:text-muted-foreground ui:mt-2 ui:text-sm">{$t('lesson_video.block.draft')}</p>
+    <p class="ui:text-muted-foreground mt-2 text-sm">{$t('lesson_video.block.draft')}</p>
   {/if}
   {#if failed}
-    <p class="ui:mt-2 ui:text-sm ui:text-muted-foreground">{$t('lesson_video.state.player_failed')}</p>
+    <p class="ui:text-muted-foreground mt-2 text-sm">{$t('lesson_video.state.player_failed')}</p>
   {/if}
 {:else}
-  <div
-    class="ui:rounded-xl ui:border ui:border-dashed ui:border-border ui:bg-muted/40 ui:p-6 ui:text-sm ui:text-muted-foreground"
-  >
+  <div class="ui:border-border ui:bg-muted/40 ui:text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
     {$t('lesson_video.block.unpublished')}
   </div>
 {/if}

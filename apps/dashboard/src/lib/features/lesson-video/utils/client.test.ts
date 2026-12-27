@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$lib/utils/services/api', () => ({ getRequestBaseUrl: () => 'http://api.test' }));
 vi.mock('$lib/utils/functions/translations', () => ({ t: { get: (key: string) => key } }));
 
-import { addLessonVideoStudioVoice } from './client';
+import { addLessonVideoStudioVoice, generateLessonVideo } from './client';
 
 const answerWith = (response: Response) =>
   vi.stubGlobal(
@@ -53,5 +53,29 @@ describe('addLessonVideoStudioVoice', () => {
     answerWith(new Response(': waiting\n\n'));
 
     expect(await turnVoiceOn()).toMatchObject({ ok: false, error: 'lesson_video.state.voice_failed' });
+  });
+});
+
+describe('generateLessonVideo', () => {
+  const generate = () => generateLessonVideo('course-1', 'lesson-1', {});
+
+  it('has made a video once its last event arrived', async () => {
+    answerWith(new Response('event: op\ndata: {}\n\nevent: done\ndata: {"videoId":"video-1"}\n\n'));
+
+    expect(await generate()).toEqual({ ok: true });
+  });
+
+  it('has failed when the stream closes before it', async () => {
+    answerWith(new Response(': waiting\n\nevent: op\ndata: {}\n\n'));
+
+    expect(await generate()).toMatchObject({ ok: false, code: 'LESSON_VIDEO_STREAM_ENDED' });
+  });
+
+  it('has lost its end, not failed for good, when the connection drops', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dropped = new ReadableStream({ start: (controller) => controller.error(new TypeError('network error')) });
+    answerWith(new Response(dropped));
+
+    expect(await generate()).toMatchObject({ ok: false, code: 'LESSON_VIDEO_STREAM_ENDED' });
   });
 });

@@ -32,6 +32,7 @@ vi.mock('$lib/utils/functions/translations', () => {
   };
 });
 
+import { loadLessonVideoPlayer } from '$features/lesson-video/utils/player-loader';
 import LessonVideoView from './lesson-video-view.svelte';
 
 const playback = { token: 'token-1', playerUrl: 'http://127.0.0.1:4100/player.js', expiresAt: 'later' };
@@ -74,6 +75,19 @@ describe('lesson video block view', () => {
     await settle();
 
     expect(view.container.querySelector('cio-lesson-video')).toBe(mounted);
+  });
+
+  it('drops its error once a later try loads the player', async () => {
+    vi.mocked(loadLessonVideoPlayer).mockRejectedValueOnce(new Error('offline'));
+    const view = render(LessonVideoView, { props: { block: block() as never } });
+    await settle();
+    expect(view.container.textContent).toContain('lesson_video.state.player_failed');
+
+    await view.rerender({ block: block('token-2') as never });
+    await settle();
+
+    expect(view.container.querySelector('cio-lesson-video')).not.toBeNull();
+    expect(view.container.textContent).not.toContain('lesson_video.state.player_failed');
   });
 
   it('hands a new playback token to the element it already has', async () => {

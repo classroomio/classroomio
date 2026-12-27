@@ -9980,7 +9980,7 @@
         "description": "Hãy hỏi về điều mà bài học giải thích."
       },
       "failure": {
-        "answer": "Chúng tôi không trả lời được. Câu này không bị tính vào số câu hỏi của bạn. Hãy thử lại sau giây lát.",
+        "answer": "Chúng tôi không trả lời được. Hãy thử lại sau giây lát.",
         "video": "Chúng tôi không mở được phần giải thích này. Hãy thử lại sau giây lát.",
         "limit": "Bạn đã dùng hết câu hỏi của tháng này. Bạn sẽ có thêm vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
         "unanswered_limit": "Tháng này bạn đã hỏi quá nhiều câu mà bài học không trả lời. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",

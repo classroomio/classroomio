@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getLatestRef: vi.fn(),
   getOrgIdByCourseId: vi.fn(),
-  createLessonBlock: vi.fn(),
-  getLessonBlocks: vi.fn(),
+  createLessonBlockOnce: vi.fn(),
   getConfig: vi.fn(),
   createPlayback: vi.fn()
 }));
@@ -12,8 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({ getLatestLessonVideoRef: mocks.getLatestRef }));
 vi.mock('@cio/db/queries/course', () => ({ getOrgIdByCourseId: mocks.getOrgIdByCourseId }));
 vi.mock('@cio/core/services/block/block', () => ({
-  createLessonBlock: mocks.createLessonBlock,
-  getLessonBlocks: mocks.getLessonBlocks
+  createLessonBlockOnce: mocks.createLessonBlockOnce
 }));
 vi.mock('@api/services/lesson-video/config', () => ({ getLessonVideoServiceConfig: mocks.getConfig }));
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
@@ -42,13 +40,21 @@ function block(type: string, data: Record<string, unknown> = { language: 'en' })
 const playback = { token: 'token-1', playerUrl: 'https://video.test/player/v1/player.js', expiresAt: 'when' };
 
 describe('lesson video block', () => {
+  let lessonBlocks: { type: string; data: object }[] = [];
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getOrgIdByCourseId.mockResolvedValue(ORGANIZATION_ID);
     mocks.getConfig.mockReturnValue(config);
     mocks.createPlayback.mockResolvedValue(playback);
-    mocks.createLessonBlock.mockResolvedValue({ id: 'block-1' });
-    mocks.getLessonBlocks.mockResolvedValue([]);
+    mocks.createLessonBlockOnce.mockImplementation(
+      async (_lesson: string, _input: object, isSame: (data: object) => boolean) => {
+        const existing = lessonBlocks.find(({ type, data }) => type === 'lesson_video' && isSame(data));
+
+        return existing ? { block: existing, created: false } : { block: { id: 'block-1' }, created: true };
+      }
+    );
+    lessonBlocks = [];
   });
 
   it('adds the published video to the lesson as a block in its language', async () => {
@@ -61,16 +67,17 @@ describe('lesson video block', () => {
       actorProfileId: 'user-1'
     });
 
-    expect(mocks.createLessonBlock).toHaveBeenCalledWith(
+    expect(mocks.createLessonBlockOnce).toHaveBeenCalledWith(
       LESSON_ID,
       { type: 'lesson_video', data: { language: 'fr' } },
+      expect.any(Function),
       { actorProfileId: 'user-1' }
     );
   });
 
   it('adds the video once: asking again returns the block the lesson already has', async () => {
     mocks.getLatestRef.mockResolvedValue(ref());
-    mocks.getLessonBlocks.mockResolvedValue([block('note', {}), block('lesson_video')]);
+    lessonBlocks = [block('note', {}), block('lesson_video')];
 
     const first = await attachLessonVideoBlock({
       courseId: COURSE_ID,
@@ -79,20 +86,20 @@ describe('lesson video block', () => {
       actorProfileId: null
     });
 
-    await attachLessonVideoBlock({
+    const second = await attachLessonVideoBlock({
       courseId: COURSE_ID,
       lessonId: LESSON_ID,
       language: 'en',
       actorProfileId: null
     });
 
+    expect(second).toEqual(first);
     expect(first).toMatchObject({ created: false, block: { id: 'block-lesson_video' } });
-    expect(mocks.createLessonBlock).not.toHaveBeenCalled();
   });
 
   it('reports a newly created block when the lesson has none for this language', async () => {
     mocks.getLatestRef.mockResolvedValue(ref());
-    mocks.getLessonBlocks.mockResolvedValue([block('lesson_video', { language: 'fr' })]);
+    lessonBlocks = [block('lesson_video', { language: 'fr' })];
 
     const attached = await attachLessonVideoBlock({
       courseId: COURSE_ID,
@@ -102,7 +109,7 @@ describe('lesson video block', () => {
     });
 
     expect(attached).toMatchObject({ created: true, block: { id: 'block-1' } });
-    expect(mocks.createLessonBlock).toHaveBeenCalledTimes(1);
+    expect(mocks.createLessonBlockOnce).toHaveBeenCalledTimes(1);
   });
 
   it('adds a draft video to the lesson, so the team can play it before publishing', async () => {
@@ -116,9 +123,10 @@ describe('lesson video block', () => {
     });
 
     expect(attached.created).toBe(true);
-    expect(mocks.createLessonBlock).toHaveBeenCalledWith(
+    expect(mocks.createLessonBlockOnce).toHaveBeenCalledWith(
       LESSON_ID,
       { type: 'lesson_video', data: { language: 'en' } },
+      expect.any(Function),
       { actorProfileId: null }
     );
   });

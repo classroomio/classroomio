@@ -23,10 +23,18 @@ const generation = {
 describe('a generation that runs longer than the call timeout', () => {
   let server: Server;
   let opens = true;
+  let refuses = false;
 
   beforeAll(async () => {
     server = createServer((_request, response) => {
       if (!opens) return;
+
+      if (refuses) {
+        response.writeHead(500, { 'content-type': 'application/json' });
+        response.write('{"error":');
+
+        return;
+      }
 
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       response.write('first ');
@@ -51,6 +59,13 @@ describe('a generation that runs longer than the call timeout', () => {
     const response = await start();
 
     expect(await response.text()).toBe('first last');
+  });
+
+  it('is given up when the service starts a refusal and never ends it', async () => {
+    refuses = true;
+
+    await expect(start()).rejects.toMatchObject({ statusCode: 502 });
+    refuses = false;
   });
 
   it('is given up when it never opens', async () => {

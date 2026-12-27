@@ -12,6 +12,9 @@ export type LessonVideoRead =
 
 export type LessonVideoGenerate = { ok: true } | { ok: false; error: string; code?: string };
 
+/** A generation whose stream closed before its last event. The video may still have been made. */
+export const LESSON_VIDEO_STREAM_ENDED = 'LESSON_VIDEO_STREAM_ENDED';
+
 /** The errors that have their own text here, instead of the one the API sends. */
 const ERROR_TEXT_KEYS: Record<string, string> = {
   TOKEN_LIMIT_REACHED: 'lesson_video.state.out_of_credits',
@@ -37,7 +40,7 @@ async function readEventStream(
   if (!response.ok) return toFailure(await response.json().catch(() => null));
   if (!response.body) return toFailure(null);
 
-  let result: LessonVideoGenerate = { ok: true };
+  let result: LessonVideoGenerate = toFailure({ code: LESSON_VIDEO_STREAM_ENDED });
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   const parser = createLessonVideoSseParser((event) => {
@@ -47,33 +50,46 @@ async function readEventStream(
       return;
     }
 
+    if (event.event === 'done') result = { ok: true };
     onEvent?.(event);
   });
 
-  while (true) {
-    const chunk = await reader.read();
-    if (chunk.done) break;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
 
-    parser.push(decoder.decode(chunk.value, { stream: true }));
+      parser.push(decoder.decode(chunk.value, { stream: true }));
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw error;
+
+    console.error('lesson-video: the stream broke off', error);
   }
 
   return result;
 }
 
-function videoUrl(courseId: string, lessonId: string, language: string): string {
+function videoUrl(courseId: string, lessonId: string, language: string, videoId?: string): string {
   const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language }).toString();
+  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
 
   return `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video?${query}`;
 }
 
 /**
- * Reads the video attached to a lesson. Generation, approval and deletion happen through the
+ * Reads one video of a lesson, or its newest when `videoId` is left out. A lesson without an English video
+ * answers with its newest in another language. Generation, approval and deletion happen through the
  * same session API; the player, the script and the audio belong to the video service.
  */
-export async function readLessonVideo(courseId: string, lessonId: string, language = 'en'): Promise<LessonVideoRead> {
+export async function readLessonVideo(
+  courseId: string,
+  lessonId: string,
+  language = 'en',
+  videoId?: string
+): Promise<LessonVideoRead> {
   try {
-    const response = await fetch(videoUrl(courseId, lessonId, language), {
+    const response = await fetch(videoUrl(courseId, lessonId, language, videoId), {
       credentials: 'include',
       headers: { accept: 'application/json' }
     });
@@ -247,16 +263,17 @@ export type LessonVideoStatus = 'draft' | 'published';
 export type LessonVideoEditToken = { token: string; expiresAt: string | null };
 
 /**
- * Asks our API for the short-lived token the studio writes with. Without one the studio can still
+ * Asks our API for the short-lived token the studio writes to one video with. Without one the studio can still
  * play a video, it just cannot save a narration edit or an assistant change.
  */
 export async function fetchLessonVideoEditToken(
   courseId: string,
   lessonId: string,
-  language = 'en'
+  language = 'en',
+  videoId?: string
 ): Promise<LessonVideoEditToken | null> {
   const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language }).toString();
+  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
 
   try {
     const response = await fetch(

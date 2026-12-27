@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
@@ -61,6 +61,10 @@ describe.skipIf(!shouldRun)('lesson video pointer (database)', () => {
     await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
   });
 
+  beforeEach(async () => {
+    await db.delete(schema.lessonVideoRef).where(eq(schema.lessonVideoRef.organizationId, organizationId));
+  });
+
   it('stays published when the same generation, or none that is known, is saved again', async () => {
     await save('2026-12-19T09:00:00.000Z');
     await publish();
@@ -71,6 +75,7 @@ describe.skipIf(!shouldRun)('lesson video pointer (database)', () => {
   });
 
   it('becomes a draft when a later generation is saved under the same id', async () => {
+    await save('2026-12-19T09:00:00.000Z');
     await publish();
     await save('2026-12-20T09:00:00.000Z');
 
@@ -78,6 +83,7 @@ describe.skipIf(!shouldRun)('lesson video pointer (database)', () => {
   });
 
   it('stays published when an earlier generation arrives late', async () => {
+    await save('2026-12-20T09:00:00.000Z');
     await publish();
     await save('2026-12-19T09:00:00.000Z');
     const ref = await readRef();

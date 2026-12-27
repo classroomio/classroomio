@@ -21,7 +21,7 @@
 </script>
 
 <Dialog.Root open onOpenChange={(isOpen) => !isOpen && api.closeReview()}>
-  <Dialog.Content class="ui:max-h-[90dvh] ui:overflow-y-auto ui:sm:max-w-2xl">
+  <Dialog.Content class="max-h-[90dvh]! overflow-y-auto sm:max-w-2xl!">
     <Dialog.Header>
       <Dialog.Title>{$t('lesson_video.dig_deeper.teacher.review_title')}</Dialog.Title>
       <Dialog.Description>{$t('lesson_video.dig_deeper.teacher.review_description')}</Dialog.Description>
@@ -32,7 +32,7 @@
         <Alert.Description>{$t(`lesson_video.dig_deeper.failure.${failureKey}`)}</Alert.Description>
       </Alert.Root>
     {:else if api.review}
-      <div class="ui:overflow-hidden ui:rounded-xl ui:border ui:border-border">
+      <div class="ui:border-border overflow-hidden rounded-xl border">
         <FollowUpPlayer media={api.review} />
       </div>
       {#if api.review.quote}
@@ -52,7 +52,7 @@
         {/if}
       </Field.Field>
     {:else}
-      <p class="ui:flex ui:items-center ui:gap-2 ui:py-8 ui:text-sm ui:text-muted-foreground">
+      <p class="ui:text-muted-foreground flex items-center gap-2 py-8 text-sm">
         <Spinner />
         {$t('lesson_video.dig_deeper.drawing')}
         {$t('lesson_video.dig_deeper.drawing_note')}

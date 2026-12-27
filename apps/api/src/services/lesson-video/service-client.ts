@@ -109,7 +109,7 @@ async function readJson<T>(response: Response, fallback: string): Promise<T> {
 }
 
 /**
- * Opens an event stream. The call timeout covers only the opening: the caller limits how long the
+ * Opens an event stream. The call timeout covers only the opening, or a refusal to its end: the caller limits how long the
  * open stream may stay silent.
  */
 async function openStream(
@@ -119,28 +119,33 @@ async function openStream(
 ): Promise<Response> {
   const opening = new AbortController();
   const openingTimer = setTimeout(() => opening.abort(), LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS);
-  const response = await serviceRequest(
-    config,
-    path,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...input.headers },
-      body: JSON.stringify(input.body)
-    },
-    input.signal,
-    opening.signal
-  ).finally(() => clearTimeout(openingTimer));
 
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as ServiceErrorBody | null;
-    throw serviceError(errorBody, input.fallback);
+  try {
+    const response = await serviceRequest(
+      config,
+      path,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...input.headers },
+        body: JSON.stringify(input.body)
+      },
+      input.signal,
+      opening.signal
+    );
+
+    if (!response.ok) {
+      const errorBody = (await response.json().catch(() => null)) as ServiceErrorBody | null;
+      throw serviceError(errorBody, input.fallback);
+    }
+
+    if (!response.body) {
+      throw new AppError('The lesson video service sent no stream', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
+    }
+
+    return response;
+  } finally {
+    clearTimeout(openingTimer);
   }
-
-  if (!response.body) {
-    throw new AppError('The lesson video service sent no stream', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
-  }
-
-  return response;
 }
 
 /**

@@ -32,6 +32,10 @@ export class DigDeeperApi extends BaseApi {
   opened = $state<OpenedFollowUp | null>(null);
   openingId = $state<string | null>(null);
 
+  /** Grow with every question or follow-up that starts or is left, so a late answer for an earlier one is dropped. */
+  private askCount = 0;
+  private openCount = 0;
+
   private readonly routes = classroomio.course[':courseId'].lesson[':lessonId']['dig-deeper'];
 
   constructor(
@@ -67,6 +71,7 @@ export class DigDeeperApi extends BaseApi {
   }
 
   startOver() {
+    this.askCount += 1;
     this.step = 'ask';
     this.failure = null;
     this.current = null;
@@ -79,10 +84,12 @@ export class DigDeeperApi extends BaseApi {
     this.step = 'answer';
   }
 
-  async ask(question: string, moment: LessonVideoMoment) {
-    if (this.step === 'looking') return;
+  /** Asks a question. Returns false when it failed or the student went on before the answer came; it is then only kept in their list. */
+  async ask(question: string, moment: LessonVideoMoment): Promise<boolean> {
+    if (this.step === 'looking') return false;
 
     this.startOver();
+    const thisAsk = this.askCount;
     this.pending = question;
     this.step = 'looking';
 
@@ -102,14 +109,20 @@ export class DigDeeperApi extends BaseApi {
       onSuccess: ({ data }) => {
         const others = (this.state?.questions ?? []).filter(({ id }) => id !== data.question.id);
         if (this.state) this.state = { ...this.state, left: data.left, questions: [data.question, ...others] };
+        if (thisAsk !== this.askCount) return;
+
         this.current = data.question;
         this.step = 'answer';
       },
       onError: (error) => {
+        if (thisAsk !== this.askCount) return;
+
         this.failure = toFailure(error, 'answer');
         this.step = 'ask';
       }
     });
+
+    return thisAsk === this.askCount && !this.failure;
   }
 
   /**
@@ -119,6 +132,9 @@ export class DigDeeperApi extends BaseApi {
   async openFollowUp(question: DigDeeperQuestion): Promise<boolean> {
     if (this.openingId) return false;
 
+    this.askCount += 1;
+    this.openCount += 1;
+    const thisOpening = this.openCount;
     this.failure = null;
     this.current = question;
     this.step = 'drawing';
@@ -130,7 +146,7 @@ export class DigDeeperApi extends BaseApi {
       logContext: 'opening a follow-up',
       onSuccess: ({ data }) => {
         const { left, ...media } = data;
-        if (this.openingId === question.id)
+        if (thisOpening === this.openCount)
           this.opened = { ...media, title: question.question, isChecked: question.isChecked };
         if (!this.state) return;
 
@@ -140,7 +156,7 @@ export class DigDeeperApi extends BaseApi {
         this.state = { ...this.state, left, questions };
       },
       onError: (error) => {
-        if (this.openingId !== question.id) return;
+        if (thisOpening !== this.openCount) return;
 
         this.failure = toFailure(error, 'video');
         if (this.failure !== 'limit' || !this.state) return;
@@ -150,7 +166,7 @@ export class DigDeeperApi extends BaseApi {
       }
     });
 
-    if (this.openingId !== question.id) return false;
+    if (thisOpening !== this.openCount) return false;
 
     this.openingId = null;
     this.step = 'answer';
@@ -161,21 +177,24 @@ export class DigDeeperApi extends BaseApi {
   async openAdded(followUp: AddedFollowUp) {
     if (this.openingId) return;
 
+    this.openCount += 1;
+    const thisOpening = this.openCount;
     this.openingId = followUp.id;
 
     await this.execute<OpenAddedFollowUpRequest>({
       requestFn: () => this.routes.added[':followUpId'].$get({ param: { ...this.lesson, followUpId: followUp.id } }),
       logContext: 'opening a follow-up of the lesson',
       onSuccess: ({ data }) => {
-        if (this.openingId === followUp.id) this.opened = { ...data, title: followUp.title, isChecked: true };
+        if (thisOpening === this.openCount) this.opened = { ...data, title: followUp.title, isChecked: true };
       },
       onError: () => snackbar.error('lesson_video.dig_deeper.failure.video')
     });
 
-    if (this.openingId === followUp.id) this.openingId = null;
+    if (thisOpening === this.openCount) this.openingId = null;
   }
 
   closeFollowUp() {
+    this.openCount += 1;
     this.openingId = null;
     this.opened = null;
   }

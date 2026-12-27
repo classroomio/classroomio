@@ -9980,7 +9980,7 @@
         "description": "Dersin anlattığı bir şey hakkında soru sor."
       },
       "failure": {
-        "answer": "Bunu yanıtlayamadık. Sorularından biri olarak sayılmadı. Birazdan tekrar dene.",
+        "answer": "Bunu yanıtlayamadık. Birazdan tekrar dene.",
         "video": "Bu açıklamayı açamadık. Birazdan tekrar dene.",
         "limit": "Bu ayki sorularının hepsini kullandın. Yenileri {date} tarihinde gelecek. Mevcut yanıtlarını yine de açabilirsin.",
         "unanswered_limit": "Bu ay dersinin yanıtlamadığı çok fazla soru sordun. {date} tarihinde yeniden sorabilirsin. Mevcut yanıtlarını yine de açabilirsin.",

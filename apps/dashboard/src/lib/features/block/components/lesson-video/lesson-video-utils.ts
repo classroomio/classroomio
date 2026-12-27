@@ -20,17 +20,18 @@ export interface LessonVideoBlockMedia {
 }
 
 /**
- * Moves the block that shows this video to its new state, so it does not jump to a newer draft. Returns false
+ * Moves every block that shows this video to its new state, so none jumps to a newer draft. Returns false
  * when no block shows it.
  */
 export function applyShownVideo(blocks: { data: object }[], shown: LessonVideoShown): boolean {
-  const block = blocks.find(({ data }) => (data as LessonVideoBlockMedia).videoId === shown.videoId);
-  if (!block) return false;
+  const showing = blocks.filter(({ data }) => (data as LessonVideoBlockMedia).videoId === shown.videoId);
 
-  const { playback } = block.data as LessonVideoBlockMedia;
-  block.data = { ...block.data, status: shown.status, playback: { ...playback, token: shown.token } };
+  for (const block of showing) {
+    const { playback } = block.data as LessonVideoBlockMedia;
+    block.data = { ...block.data, status: shown.status, playback: { ...playback, token: shown.token } };
+  }
 
-  return true;
+  return showing.length > 0;
 }
 
 /**

@@ -61,8 +61,8 @@ export const ZLessonVideoQuery = z.object({
   language: ZLessonVideoLanguage.default(LESSON_VIDEO_DEFAULT_LANGUAGE)
 });
 
-/** `videoId` names the video on screen, so a newer one made meanwhile is not published in its place. */
-export const ZLessonVideoPublishQuery = ZLessonVideoQuery.extend({
+/** `videoId` names the video on screen, so a newer one made meanwhile is not read or changed in its place. */
+export const ZLessonVideoOfLessonQuery = ZLessonVideoQuery.extend({
   videoId: z.string().trim().min(1).max(128).optional()
 });
 
@@ -103,6 +103,6 @@ export type TLessonVideoLanguage = z.infer<typeof ZLessonVideoLanguage>;
 export type TLessonVideoTheme = z.infer<typeof ZLessonVideoTheme>;
 export type TLessonVideoStatus = (typeof LESSON_VIDEO_STATUSES)[number];
 export type TLessonVideoQuery = z.infer<typeof ZLessonVideoQuery>;
-export type TLessonVideoPublishQuery = z.infer<typeof ZLessonVideoPublishQuery>;
+export type TLessonVideoOfLessonQuery = z.infer<typeof ZLessonVideoOfLessonQuery>;
 export type TLessonVideoSettingsBody = z.infer<typeof ZLessonVideoSettingsBody>;
 export type TLessonVideoVoice = z.infer<typeof ZLessonVideoVoice>;

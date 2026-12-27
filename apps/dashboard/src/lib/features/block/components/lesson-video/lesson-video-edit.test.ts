@@ -11,12 +11,15 @@ const menu = vi.hoisted(() => {
     props.children?.(anchor);
   };
 
-  return { actions, passthrough, item };
+  const trigger = (anchor: unknown, props: { child: (anchor: unknown, given: () => object) => void }) =>
+    props.child(anchor, () => ({ props: {} }));
+
+  return { actions, passthrough, trigger, item };
 });
 
 vi.mock('@cio/ui/base/dropdown-menu', () => ({
   Root: menu.passthrough,
-  Trigger: menu.passthrough,
+  Trigger: menu.trigger,
   Content: menu.passthrough,
   Item: menu.item
 }));
@@ -101,8 +104,16 @@ describe('lesson video block in the editor', () => {
 
     await fireEvent.click(view.getByRole('button', { name: 'lesson_video.action.edit' }));
 
-    expect(studio.openVideo).toHaveBeenCalledWith('es');
+    expect(studio.openVideo).toHaveBeenCalledWith('es', 'video-1');
     expect(view.container.textContent).not.toContain('lesson_video.badge.draft');
+  });
+
+  it('has one named button for its menu', () => {
+    const view = renderCard('draft');
+    const name = 'course.navItem.lessons.materials.tabs.video.simple_card.menu_aria';
+
+    expect(view.getAllByRole('button', { name })).toHaveLength(1);
+    expect(view.container.querySelector('button button')).toBeNull();
   });
 
   it('offers publish for a draft and unpublish for a published video', () => {
@@ -110,8 +121,8 @@ describe('lesson video block in the editor', () => {
     expect(draft.container.textContent).toContain('lesson_video.action.publish');
     menu.actions.forEach((run) => run());
 
-    expect(studio.openVideo).toHaveBeenCalledWith('es');
-    expect(studio.askToRegenerate).toHaveBeenCalledWith('es');
+    expect(studio.openVideo).toHaveBeenCalledWith('es', 'video-1');
+    expect(studio.askToRegenerate).toHaveBeenCalledWith('es', 'video-1');
     expect(studio.changePublished).toHaveBeenCalledWith('es', 'approve', 'video-1');
     cleanup();
     menu.actions.length = 0;

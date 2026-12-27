@@ -8,9 +8,10 @@ type FakeScript = { type: string; src: string; async: boolean; onload?: () => vo
 
 describe('lesson video player loader', () => {
   const scripts: FakeScript[] = [];
+  let isDefined = false;
 
   function installGlobals() {
-    vi.stubGlobal('window', { customElements: { get: () => undefined } });
+    vi.stubGlobal('window', { customElements: { get: () => (isDefined ? function Player() {} : undefined) } });
     vi.stubGlobal('document', {
       createElement: () => {
         const script: FakeScript = { type: '', src: '', async: false };
@@ -25,6 +26,7 @@ describe('lesson video player loader', () => {
 
   afterEach(() => {
     scripts.length = 0;
+    isDefined = false;
     vi.unstubAllGlobals();
     vi.resetModules();
   });
@@ -39,9 +41,23 @@ describe('lesson video player loader', () => {
     expect(scripts[0]!.type).toBe('module');
     expect(scripts[0]!.src).toBe('https://video.example.com/player/v1/player.js');
 
+    isDefined = true;
     scripts[0]!.onload?.();
 
     await expect(pending).resolves.toBeUndefined();
+  });
+
+  it('fails, and can be tried again, when the bundle loads without defining the element', async () => {
+    installGlobals();
+    const { loadLessonVideoPlayer: load } = await import('./player-loader');
+    const pending = load('https://video.example.com');
+    scripts[0]!.onload?.();
+
+    await expect(pending).rejects.toThrow('Failed to load');
+
+    void load('https://video.example.com');
+
+    expect(scripts).toHaveLength(2);
   });
 
   it('injects the bundle once per origin', async () => {

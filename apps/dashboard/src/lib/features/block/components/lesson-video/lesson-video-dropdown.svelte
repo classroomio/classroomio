@@ -12,7 +12,7 @@
   interface Props {
     studio: LessonVideoStudioControls;
     language: string;
-    /** The video the card shows, so a newer one made meanwhile is not published in its place. */
+    /** The video the card shows, so a newer one made meanwhile is not opened or published in its place. */
     videoId?: string;
     /** Absent while the block has no video, which leaves nothing to replace or publish. */
     status?: 'draft' | 'published';
@@ -22,23 +22,27 @@
 </script>
 
 <DropdownMenu.Root>
-  <DropdownMenu.Trigger
-    class="-mt-0.5 -mr-1 flex shrink-0 items-center justify-center"
-    aria-label={$t('course.navItem.lessons.materials.tabs.video.simple_card.menu_aria')}
-  >
-    <IconButton variant="ghost">
-      <EllipsisVerticalIcon size={16} />
-    </IconButton>
+  <DropdownMenu.Trigger>
+    {#snippet child({ props })}
+      <IconButton
+        {...props}
+        variant="ghost"
+        class="-mt-0.5 -mr-1"
+        aria-label={$t('course.navItem.lessons.materials.tabs.video.simple_card.menu_aria')}
+      >
+        <EllipsisVerticalIcon size={16} />
+      </IconButton>
+    {/snippet}
   </DropdownMenu.Trigger>
   <DropdownMenu.Content align="end">
-    <DropdownMenu.Item onclick={() => studio.openVideo(language)}>
+    <DropdownMenu.Item onclick={() => studio.openVideo(language, videoId)}>
       <span class="flex items-center gap-2">
         <PencilIcon size={14} />
         {$t('lesson_video.action.edit')}
       </span>
     </DropdownMenu.Item>
     {#if status}
-      <DropdownMenu.Item onclick={() => studio.askToRegenerate(language)}>
+      <DropdownMenu.Item onclick={() => studio.askToRegenerate(language, videoId)}>
         <span class="flex items-center gap-2">
           <RefreshCwIcon size={14} />
           {$t('lesson_video.action.regenerate')}

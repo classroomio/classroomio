@@ -9980,7 +9980,7 @@
         "description": "Zapytaj o coś, co wyjaśnia lekcja."
       },
       "failure": {
-        "answer": "Nie udało się odpowiedzieć. To pytanie nie zostało policzone. Spróbuj ponownie za chwilę.",
+        "answer": "Nie udało się odpowiedzieć. Spróbuj ponownie za chwilę.",
         "video": "Nie udało się otworzyć wyjaśnienia. Spróbuj ponownie za chwilę.",
         "limit": "Wykorzystano wszystkie pytania w tym miesiącu. Nowe będą dostępne {date}. Nadal możesz otwierać swoje odpowiedzi.",
         "unanswered_limit": "W tym miesiącu zadano zbyt wiele pytań, na które Twoja lekcja nie odpowiada. Znowu możesz pytać {date}. Nadal możesz otwierać swoje odpowiedzi.",

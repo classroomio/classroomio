@@ -98,12 +98,14 @@ async function readServiceEvents(
 /**
  * A regeneration must produce a new video. A service that answers with an id we already hold would
  * have us overwrite — and so silently replace — the video students are watching, so that is an
- * error rather than a save.
+ * error rather than a save. Only the attempt that made the video may be answered with it again.
  */
-async function refuseReusedVideoId(organizationId: string, videoId: string): Promise<void> {
+async function refuseReusedVideoId(organizationId: string, videoId: string, regenerationKey?: string): Promise<void> {
   const existing = await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId });
-
   if (!existing) return;
+
+  const isSameAttempt = regenerationKey !== undefined && existing.regenerationKey === regenerationKey;
+  if (isSameAttempt) return;
 
   throw new AppError(
     'The lesson video service returned a video that already exists instead of a new one',
@@ -132,9 +134,9 @@ async function* finishGeneration(input: {
         if (!videoId)
           throw new AppError('The service finished without a video id', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
 
-        if (input.request.force) await refuseReusedVideoId(input.request.organizationId, videoId);
+        const { organizationId, userId, courseId, lessonId, force, regenerationKey } = input.request;
+        if (force) await refuseReusedVideoId(organizationId, videoId, regenerationKey);
 
-        const { organizationId, userId, courseId, lessonId } = input.request;
         const charge = await noteLessonVideoReceipt({
           organizationId,
           userId,
@@ -145,7 +147,7 @@ async function* finishGeneration(input: {
           receipt: event.data.usageReceipt
         });
 
-        await saveLessonVideoRef({
+        const saved = await saveLessonVideoRef({
           organizationId,
           courseId,
           lessonId,
@@ -154,6 +156,7 @@ async function* finishGeneration(input: {
           language: input.request.language,
           theme: shownTheme.data ?? input.request.theme,
           voiceEnabled: input.request.voice === 'cloud',
+          regenerationKey,
           generatedAt: charge?.generatedAt
         });
 
@@ -161,7 +164,7 @@ async function* finishGeneration(input: {
 
         yield {
           event: 'done',
-          data: { videoId, status: 'draft', cached: false, playback, metered }
+          data: { videoId, status: saved.status, cached: false, playback, metered }
         };
 
         continue;

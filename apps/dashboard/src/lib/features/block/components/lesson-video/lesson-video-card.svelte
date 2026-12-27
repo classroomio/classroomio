@@ -42,7 +42,7 @@
   {metaLine}
   editable
   changeLabel={$t('lesson_video.action.edit')}
-  onChange={() => studio.openVideo(language)}
+  onChange={() => studio.openVideo(language, media.videoId)}
 >
   {#snippet titleBadge()}
     <Badge variant="outline" class="ui:border-primary ui:text-primary">

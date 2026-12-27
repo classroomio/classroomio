@@ -9980,7 +9980,7 @@
         "description": "Frag etwas zu dem, was die Lektion erklärt."
       },
       "failure": {
-        "answer": "Wir konnten das nicht beantworten. Es zählt nicht als eine deiner Fragen. Versuche es gleich noch einmal.",
+        "answer": "Wir konnten das nicht beantworten. Versuche es gleich noch einmal.",
         "video": "Wir konnten diese Vertiefung nicht öffnen. Versuche es gleich noch einmal.",
         "limit": "Du hast alle Fragen für diesen Monat verbraucht. Neue gibt es am {date}. Deine bisherigen Antworten kannst du weiterhin öffnen.",
         "unanswered_limit": "Du hast diesen Monat zu viele Fragen gestellt, die deine Lektion nicht beantwortet. Ab dem {date} kannst du wieder fragen. Deine bisherigen Antworten kannst du weiterhin öffnen.",

@@ -98,20 +98,17 @@ export async function buildLessonVideoSource(input: {
   const blocks = await listWrittenLessonBlocks(input.lessonId, input.language as TLocale);
 
   const parts: string[] = [];
-  let hasText = false;
 
   for (const block of blocks) {
     if (block.content) {
       const markdown = htmlToMarkdown(block.content);
       if (markdown) parts.push(markdown);
-      hasText ||= markdown.replace(MARKDOWN_IMAGE, '').trim() !== '';
       continue;
     }
 
     if (block.data) {
       const readable = readableText(block.data);
       if (readable) parts.push(readable);
-      hasText ||= readable !== '';
       continue;
     }
 
@@ -119,11 +116,11 @@ export async function buildLessonVideoSource(input: {
       parts.push(toMarkdownImage(block.imageUrl, block.label));
     } else if (block.label) {
       parts.push(block.label);
-      hasText = true;
     }
   }
 
   const body = trimToLimit(collapse(parts.join('\n\n')));
+  const hasText = body.replace(MARKDOWN_IMAGE, '').trim() !== '';
   const text = hasText ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')
     .update(

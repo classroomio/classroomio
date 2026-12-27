@@ -23,16 +23,16 @@
 </script>
 
 {#if added.length > 0}
-  <section class="ui:mt-6">
-    <h3 class="ui:font-medium">{$t('lesson_video.dig_deeper.added_title')}</h3>
-    <Item.Group class="ui:mt-3 ui:gap-2">
+  <section class="mt-6">
+    <h3 class="font-medium">{$t('lesson_video.dig_deeper.added_title')}</h3>
+    <Item.Group class="mt-3 gap-2!">
       {#each added as followUp (followUp.id)}
-        <Item.Root variant="outline" size="sm" class="ui:cursor-default">
-          <Item.Content class="ui:min-w-0">
-            <Item.Title class="ui:break-words">{followUp.title}</Item.Title>
+        <Item.Root variant="outline" size="sm" class="cursor-default!">
+          <Item.Content class="min-w-0!">
+            <Item.Title class="break-words">{followUp.title}</Item.Title>
             <Item.Description>
               {formatVideoTime(followUp.durationMs)}
-              <Badge variant="success" class="ui:ml-2">{$t('lesson_video.dig_deeper.checked')}</Badge>
+              <Badge variant="success" class="ml-2">{$t('lesson_video.dig_deeper.checked')}</Badge>
             </Item.Description>
           </Item.Content>
           <Item.Actions>
@@ -54,14 +54,14 @@
 {/if}
 
 {#if answered.length > 0}
-  <section class="ui:mt-6">
-    <h3 class="ui:font-medium">{$t('lesson_video.dig_deeper.own_title')}</h3>
-    <p class="ui:text-sm ui:text-muted-foreground">{$t('lesson_video.dig_deeper.own_description')}</p>
-    <Item.Group class="ui:mt-3 ui:gap-2">
+  <section class="mt-6">
+    <h3 class="font-medium">{$t('lesson_video.dig_deeper.own_title')}</h3>
+    <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.dig_deeper.own_description')}</p>
+    <Item.Group class="mt-3 gap-2!">
       {#each answered as question (question.id)}
-        <Item.Root variant="outline" size="sm" class="ui:cursor-default">
-          <Item.Content class="ui:min-w-0">
-            <Item.Title class="ui:break-words">{question.question}</Item.Title>
+        <Item.Root variant="outline" size="sm" class="cursor-default!">
+          <Item.Content class="min-w-0!">
+            <Item.Title class="break-words">{question.question}</Item.Title>
             <Item.Description>
               {$t('lesson_video.dig_deeper.asked_at', { time: formatVideoTime(question.positionMs) })}
             </Item.Description>
