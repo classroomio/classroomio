@@ -1,5 +1,5 @@
 import * as schema from '@db/schema';
-import { and, db, desc, eq, sql, type DbOrTxClient, type TxClient } from '@db/drizzle';
+import { and, db, desc, eq, type DbOrTxClient } from '@db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@db/types';
 
 export type LessonVideoRefKey = {
@@ -197,26 +197,9 @@ export async function updateLessonVideoRefSettings(
   return row ?? null;
 }
 
-/**
- * Runs a change to which video of a lesson is public, one at a time for each lesson and language. The pointers
- * keep their old state when it fails.
- */
-export async function changePublishedLessonVideo<T>(
-  input: { lessonId: string; language: string },
-  change: (tx: TxClient) => Promise<T>
-): Promise<T> {
-  const lockKey = `lesson_video_published:${input.lessonId}:${input.language}`;
-
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
-
-    return change(tx);
-  });
-}
-
-/** Every published pointer for a lesson and language, so publishing one can retire the rest. */
-export async function listPublishedLessonVideoRefs(
-  input: { organizationId: string; lessonId: string; language: string },
+/** A lesson's videos in one language, newest first. `status` narrows them to one state. */
+export async function listLessonVideoRefs(
+  input: { organizationId: string; lessonId: string; language: string; status?: TLessonVideoRefStatus },
   dbClient: DbOrTxClient = db
 ): Promise<TLessonVideoRef[]> {
   return dbClient
@@ -227,9 +210,10 @@ export async function listPublishedLessonVideoRefs(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
         eq(schema.lessonVideoRef.lessonId, input.lessonId),
         eq(schema.lessonVideoRef.language, input.language),
-        eq(schema.lessonVideoRef.status, 'published')
+        input.status ? eq(schema.lessonVideoRef.status, input.status) : undefined
       )
-    );
+    )
+    .orderBy(desc(schema.lessonVideoRef.createdAt));
 }
 
 export async function setLessonVideoRefStatus(

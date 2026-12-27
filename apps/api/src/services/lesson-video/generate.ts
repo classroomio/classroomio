@@ -19,6 +19,7 @@ import {
 
 import { chargeLessonVideo, chargeOwedLessonVideos, noteLessonVideoReceipt } from './billing';
 import {
+  LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS,
   LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS,
   LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS,
   requireLessonVideoService,
@@ -237,7 +238,8 @@ async function voiceClaimedVideo(
   config: LessonVideoServiceConfig,
   request: { ref: TLessonVideoRef; userId: string }
 ): Promise<{ playback: ServicePlayback; metered: boolean }> {
-  const claimId = await claimLessonVideoVoice(request.ref.id);
+  const deletionStaleBefore = new Date(Date.now() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
+  const claimId = await claimLessonVideoVoice(request.ref.id, deletionStaleBefore);
   if (!claimId) throw new Error('the video was deleted');
 
   const refreshing = setInterval(() => {

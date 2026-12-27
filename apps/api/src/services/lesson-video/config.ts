@@ -5,6 +5,8 @@ export const LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS = 90_000;
 /** A request that adds a voice refreshes its claim, so only one that died leaves a claim older than the timeout. */
 export const LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS = 60_000;
 export const LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS = 5 * LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS;
+/** Publishing, unpublishing or deleting makes at most two calls to the service, so only a request that died leaves an older claim. */
+export const LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS = 3 * LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS;
 export const LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS = 90_000;
 
 const VOICE_UNITS_VARIABLE = 'LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS';

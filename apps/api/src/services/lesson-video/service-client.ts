@@ -56,6 +56,18 @@ export function isServiceVideoMissing(error: unknown): boolean {
   return error instanceof AppError && error.code === SERVICE_VIDEO_NOT_FOUND;
 }
 
+const SERVICE_NOTHING_PUBLISHED = 'NOTHING_PUBLISHED';
+
+/** The service has the video but does not serve it to students. */
+export function isServiceVideoUnpublished(error: unknown): boolean {
+  return error instanceof AppError && error.code === SERVICE_NOTHING_PUBLISHED;
+}
+
+/** The error does not come from the service itself, which may still carry out what it was asked for. */
+export function isServiceOutcomeUnknown(error: unknown): boolean {
+  return error instanceof AppError && error.code === ErrorCodes.LESSON_VIDEO_SERVICE_ERROR;
+}
+
 /** A refused key is the caller's conflict, not a bad gateway, so it keeps that status. */
 const SERVICE_CONFLICT = 'IDEMPOTENCY_CONFLICT';
 

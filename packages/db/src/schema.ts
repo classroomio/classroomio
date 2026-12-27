@@ -1981,6 +1981,7 @@ export const lessonVideoRef = pgTable(
     theme: varchar('theme', { length: 16 }).default('chalkboard').notNull(),
     voiceEnabled: boolean('voice_enabled').default(true).notNull(),
     regenerationKey: varchar('regeneration_key', { length: 64 }),
+    deletingAt: timestamp('deleting_at', { withTimezone: true, mode: 'string' }),
     generatedAt: timestamp('generated_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
@@ -2066,6 +2067,26 @@ export const lessonVideoVoiceClaim = pgTable(
       name: 'lesson_video_voice_claim_lesson_video_ref_id_fkey'
     }).onDelete('cascade'),
     index('idx_lesson_video_voice_claim_ref').on(table.lessonVideoRefId)
+  ]
+);
+
+export const lessonVideoChangeClaim = pgTable(
+  'lesson_video_change_claim',
+  {
+    lessonId: uuid('lesson_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    claimId: uuid('claim_id')
+      .default(sql`gen_random_uuid()`)
+      .notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.lessonId, table.language], name: 'lesson_video_change_claim_pkey' }),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_change_claim_lesson_id_fkey'
+    }).onDelete('cascade')
   ]
 );
 

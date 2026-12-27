@@ -1,15 +1,16 @@
 import {
-  changePublishedLessonVideo,
+  cancelLessonVideoDeletion,
   deleteLessonVideoRef,
   forgetSettledLessonVideoCharges,
   getLatestLessonVideoRef,
   getLessonVideoRefByServiceVideoId,
-  isLessonVideoVoiceClaimed,
-  listPublishedLessonVideoRefs,
-  lockLessonVideoRef,
-  setLessonVideoRefStatus
+  holdLessonVideoChange,
+  listLessonVideoRefs,
+  setLessonVideoRefStatus,
+  startLessonVideoDeletion,
+  type LessonVideoChange
 } from '@cio/db/queries/lesson-video-ref';
-import { db, type TxClient } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { LESSON_VIDEO_DEFAULT_LANGUAGE } from '@cio/utils/validation/lesson-video';
@@ -18,6 +19,7 @@ import { getLessonBlocks } from '@cio/core/services/block/block';
 
 import { chargeOwedLessonVideos } from './billing';
 import { blockLanguage, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
+import { changeLessonVideoInTurn } from './change';
 import {
   LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
   requireLessonVideoService,
@@ -27,6 +29,7 @@ import {
   createEditToken,
   createPlayback,
   deleteVideo,
+  isServiceOutcomeUnknown,
   isServiceVideoMissing,
   publishVideo,
   unpublishVideo,
@@ -192,84 +195,104 @@ export async function issueLessonVideoEditToken(input: {
   return { token: issued.token, expiresAt: issued.expiresAt ?? tokenExpiry(issued.token) };
 }
 
-export async function approveLessonVideo(input: {
+type PublicVideoChange = {
   organizationId: string;
   lessonId: string;
   language: string;
   viewer: 'team' | 'student';
   videoId?: string;
-}): Promise<LessonVideoView> {
-  const config = requireLessonVideoService();
-  const ref = await requireRef(input);
+};
 
-  const updated = await changePublishedLessonVideo(ref, async (tx) => {
-    await publishVideo(config, ref.serviceVideoId);
-    const published = await saveStatus(ref, 'published', tx);
-    await retireOlderPublishedRefs(config, published, tx);
+/** Shows a video to students. It takes the place of the one that was public in its lesson and language. */
+export async function approveLessonVideo(input: PublicVideoChange): Promise<LessonVideoView> {
+  return changePublicVideo(input, 'published');
+}
 
-    return published;
-  });
-
-  const inLesson = await lessonHasVideoBlock(input.lessonId, updated.language);
-
-  return toView({ ref: updated, playerOrigin: config.playerOrigin, viewer: input.viewer, inLesson });
+export async function unapproveLessonVideo(input: PublicVideoChange): Promise<LessonVideoView> {
+  return changePublicVideo(input, 'draft');
 }
 
 /**
- * One lesson and language has one public video: when a new one is published, the pointer it
- * replaced stops being public, so a token held for the old video can never outlive it.
+ * The service serves one public video for a lesson and language, so publishing there replaces the old one in one
+ * step. Our pointers follow. When either side fails, the service is put back to what the pointers say.
  */
-async function retireOlderPublishedRefs(
-  config: LessonVideoServiceConfig,
-  published: TLessonVideoRef,
-  tx: TxClient
-): Promise<void> {
-  const { organizationId, lessonId, language } = published;
-  const publishedRefs = await listPublishedLessonVideoRefs({ organizationId, lessonId, language }, tx);
+async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoRefStatus): Promise<LessonVideoView> {
+  const config = requireLessonVideoService();
+  const named = await requireRef(input);
 
-  for (const ref of publishedRefs) {
-    if (ref.serviceVideoId === published.serviceVideoId) continue;
+  const updated = await changeLessonVideoInTurn(named, async (claimed) => {
+    const ref = await requireRef({ ...input, videoId: named.serviceVideoId });
+    const publicBefore = await listPublicRefs(ref);
 
     try {
-      await unpublishVideo(config, ref.serviceVideoId);
+      if (status === 'published') await publishVideo(config, ref.serviceVideoId);
+      else await unpublishVideo(config, ref.serviceVideoId);
+
+      return await savePublicState(ref, status, claimed);
     } catch (error) {
-      if (!isServiceVideoMissing(error)) throw error;
+      await restorePublicVideo(config, ref, publicBefore);
+
+      throw error;
     }
-
-    await setLessonVideoRefStatus({ organizationId, serviceVideoId: ref.serviceVideoId, status: 'draft' }, tx);
-  }
-}
-
-async function saveStatus(
-  { organizationId, serviceVideoId }: TLessonVideoRef,
-  status: TLessonVideoRefStatus,
-  tx: TxClient
-): Promise<TLessonVideoRef> {
-  const saved = await setLessonVideoRefStatus({ organizationId, serviceVideoId, status }, tx);
-  if (!saved) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
-
-  return saved;
-}
-
-export async function unapproveLessonVideo(input: {
-  organizationId: string;
-  lessonId: string;
-  language: string;
-  viewer: 'team' | 'student';
-  videoId?: string;
-}): Promise<LessonVideoView> {
-  const config = requireLessonVideoService();
-  const ref = await requireRef(input);
-
-  const updated = await changePublishedLessonVideo(ref, async (tx) => {
-    await unpublishVideo(config, ref.serviceVideoId);
-
-    return saveStatus(ref, 'draft', tx);
   });
 
   const inLesson = await lessonHasVideoBlock(input.lessonId, updated.language);
 
   return toView({ ref: updated, playerOrigin: config.playerOrigin, viewer: input.viewer, inLesson });
+}
+
+function listPublicRefs(
+  { organizationId, lessonId, language }: TLessonVideoRef,
+  dbClient?: DbOrTxClient
+): Promise<TLessonVideoRef[]> {
+  return listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' }, dbClient);
+}
+
+async function savePublicState(
+  ref: TLessonVideoRef,
+  status: TLessonVideoRefStatus,
+  claimed: LessonVideoChange
+): Promise<TLessonVideoRef> {
+  const { organizationId, serviceVideoId } = ref;
+
+  return db.transaction(async (tx) => {
+    const isInTurn = await holdLessonVideoChange(claimed, tx);
+    if (!isInTurn) {
+      throw new AppError(
+        'Another change to this video came first. Try again.',
+        ErrorCodes.LESSON_VIDEO_SERVICE_ERROR,
+        503
+      );
+    }
+
+    const publicRefs = status === 'published' ? await listPublicRefs(ref, tx) : [];
+
+    for (const replaced of publicRefs) {
+      if (replaced.serviceVideoId === serviceVideoId) continue;
+
+      await setLessonVideoRefStatus({ organizationId, serviceVideoId: replaced.serviceVideoId, status: 'draft' }, tx);
+    }
+
+    const saved = await setLessonVideoRefStatus({ organizationId, serviceVideoId, status }, tx);
+    if (!saved) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+
+    return saved;
+  });
+}
+
+async function restorePublicVideo(
+  config: LessonVideoServiceConfig,
+  changed: TLessonVideoRef,
+  publicBefore: TLessonVideoRef[]
+): Promise<void> {
+  const [shown] = await listPublicRefs(changed).catch(() => publicBefore);
+
+  try {
+    if (shown) await publishVideo(config, shown.serviceVideoId);
+    else await unpublishVideo(config, changed.serviceVideoId);
+  } catch (error) {
+    console.error('lesson-video: the public video could not be restored', error);
+  }
 }
 
 /**
@@ -286,26 +309,41 @@ export async function deleteLessonVideo(input: {
   const ref = await requireRef(input);
 
   await chargeOwedLessonVideos(input.organizationId);
-  const video = { organizationId: input.organizationId, serviceVideoId: ref.serviceVideoId };
-  const staleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS).toISOString();
+  await changeLessonVideoInTurn(ref, () => deleteInTurn(config, ref));
 
-  await db.transaction(async (tx) => {
-    const isStored = await lockLessonVideoRef(ref.id, tx);
-    if (!isStored) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+  return { videoId: ref.serviceVideoId, deleted: true };
+}
 
-    const isBeingVoiced = await isLessonVideoVoiceClaimed(ref.id, staleBefore, tx);
-    if (isBeingVoiced) {
-      throw new AppError(
-        'The studio voice is being added to this video. Delete it once that is done.',
-        ErrorCodes.LESSON_VIDEO_VOICE_IN_PROGRESS,
-        409
+async function deleteInTurn(config: LessonVideoServiceConfig, ref: TLessonVideoRef): Promise<void> {
+  const video = { organizationId: ref.organizationId, serviceVideoId: ref.serviceVideoId };
+  const claimStaleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS).toISOString();
+  const deletion = await startLessonVideoDeletion(ref.id, claimStaleBefore);
+
+  if (deletion === 'missing') {
+    throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+  }
+
+  if (deletion === 'voicing') {
+    throw new AppError(
+      'The studio voice is being added to this video. Delete it once that is done.',
+      ErrorCodes.LESSON_VIDEO_VOICE_IN_PROGRESS,
+      409
+    );
+  }
+
+  try {
+    await deleteVideo(config, ref.serviceVideoId);
+    await db.transaction(async (tx) => {
+      await deleteLessonVideoRef(video, tx);
+      await forgetSettledLessonVideoCharges(video, tx);
+    });
+  } catch (error) {
+    if (!isServiceOutcomeUnknown(error)) {
+      await cancelLessonVideoDeletion(ref.id).catch((cancelError) =>
+        console.error('lesson-video: a failed deletion could not be cancelled', cancelError)
       );
     }
 
-    await deleteVideo(config, ref.serviceVideoId);
-    await deleteLessonVideoRef(video, tx);
-    await forgetSettledLessonVideoCharges(video, tx);
-  });
-
-  return { videoId: ref.serviceVideoId, deleted: true };
+    throw error;
+  }
 }

@@ -13,12 +13,14 @@ CREATE TABLE IF NOT EXISTS "lesson_video_ref" (
   "theme" varchar(16) DEFAULT 'chalkboard' NOT NULL,
   "voice_enabled" boolean DEFAULT true NOT NULL,
   "regeneration_key" varchar(64),
+  "deleting_at" timestamp with time zone,
   "generated_at" timestamp with time zone,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 ALTER TABLE "lesson_video_ref" ADD COLUMN IF NOT EXISTS "generated_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "lesson_video_ref" ADD COLUMN IF NOT EXISTS "regeneration_key" varchar(64);--> statement-breakpoint
+ALTER TABLE "lesson_video_ref" ADD COLUMN IF NOT EXISTS "deleting_at" timestamp with time zone;--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "lesson_video_charge" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "organization_id" uuid NOT NULL,
@@ -189,4 +191,13 @@ CREATE TABLE IF NOT EXISTS "lesson_video_voice_claim" (
 );--> statement-breakpoint
 ALTER TABLE "lesson_video_voice_claim" DROP CONSTRAINT IF EXISTS "lesson_video_voice_claim_lesson_video_ref_id_fkey";--> statement-breakpoint
 ALTER TABLE "lesson_video_voice_claim" ADD CONSTRAINT "lesson_video_voice_claim_lesson_video_ref_id_fkey" FOREIGN KEY ("lesson_video_ref_id") REFERENCES "lesson_video_ref"("id") ON DELETE CASCADE;--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "idx_lesson_video_voice_claim_ref" ON "lesson_video_voice_claim" ("lesson_video_ref_id");
+CREATE INDEX IF NOT EXISTS "idx_lesson_video_voice_claim_ref" ON "lesson_video_voice_claim" ("lesson_video_ref_id");--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "lesson_video_change_claim" (
+  "lesson_id" uuid NOT NULL,
+  "language" varchar(16) NOT NULL,
+  "claim_id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "started_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "lesson_video_change_claim_pkey" PRIMARY KEY ("lesson_id", "language")
+);--> statement-breakpoint
+ALTER TABLE "lesson_video_change_claim" DROP CONSTRAINT IF EXISTS "lesson_video_change_claim_lesson_id_fkey";--> statement-breakpoint
+ALTER TABLE "lesson_video_change_claim" ADD CONSTRAINT "lesson_video_change_claim_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lesson"("id") ON DELETE CASCADE;

@@ -11,11 +11,15 @@ const mocks = vi.hoisted(() => ({
   unpublishVideo: vi.fn()
 }));
 
+vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) => unknown) => run({}) } }));
+
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
-  changePublishedLessonVideo: (_video: unknown, change: (tx: object) => unknown) => change({}),
+  claimLessonVideoChange: async () => 'claim-1',
+  holdLessonVideoChange: async () => true,
+  releaseLessonVideoChange: async () => {},
   getLatestLessonVideoRef: mocks.getLatestRef,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
-  listPublishedLessonVideoRefs: mocks.listPublishedRefs,
+  listLessonVideoRefs: mocks.listPublishedRefs,
   listOwedLessonVideoCharges: vi.fn(async () => []),
   deleteLessonVideoRef: vi.fn(),
   setLessonVideoRefStatus: mocks.setStatus
@@ -71,6 +75,7 @@ describe('lesson video publishing', () => {
     mocks.createPlayback.mockResolvedValue({ url: 'https://video.test/play/1', expiresAt: '2026-12-19T10:00:00.000Z' });
     mocks.getLessonBlocks.mockResolvedValue([]);
     mocks.listPublishedRefs.mockResolvedValue([]);
+    mocks.getRefByVideoId.mockImplementation(() => mocks.getLatestRef());
     mocks.setStatus.mockImplementation(async (input: { status: string }) => ({
       ...ref('video-new', 'draft'),
       ...input
@@ -126,8 +131,8 @@ describe('lesson video publishing', () => {
       viewer: 'team'
     });
 
-    expect(mocks.unpublishVideo).toHaveBeenCalledTimes(1);
-    expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-old');
+    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.unpublishVideo).not.toHaveBeenCalled();
     expect(mocks.setStatus).toHaveBeenCalledWith(
       {
         organizationId: ORGANIZATION_ID,

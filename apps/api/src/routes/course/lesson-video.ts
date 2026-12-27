@@ -367,18 +367,18 @@ export const lessonVideoRouter = new Hono()
     authMiddleware,
     courseTeamMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoOfLessonQuery),
     async (c) => {
       try {
         requireLessonVideoService();
 
         const courseId = c.req.param('courseId')!;
         const lessonId = c.req.param('lessonId')!;
-        const language = c.req.valid('query').language as TLessonVideoLanguage;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
 
-        const result = await deleteLessonVideo({ organizationId: orgId, lessonId, language });
+        const result = await deleteLessonVideo({ organizationId: orgId, lessonId, language, videoId });
 
         return c.json({ success: true as const, data: result }, 200);
       } catch (error) {

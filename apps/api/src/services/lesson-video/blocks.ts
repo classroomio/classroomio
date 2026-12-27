@@ -1,7 +1,8 @@
 import { createLessonBlockOnce } from '@cio/core/services/block/block';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
-import { getLatestLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
+import { getLatestLessonVideoRef, listLessonVideoRefs } from '@cio/db/queries/lesson-video-ref';
 import { getOrgIdByCourseId } from '@cio/db/queries/course';
+import type { TLessonVideoRef } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   LESSON_VIDEO_DEFAULT_LANGUAGE,
@@ -9,8 +10,14 @@ import {
   type TLessonVideoLanguage
 } from '@cio/utils/validation/lesson-video';
 
-import { getLessonVideoServiceConfig } from './config';
-import { createPlayback, isServiceVideoMissing } from './service-client';
+import { repairPublicVideo } from './change';
+import { getLessonVideoServiceConfig, type LessonVideoServiceConfig } from './config';
+import {
+  createPlayback,
+  isServiceVideoMissing,
+  isServiceVideoUnpublished,
+  type ServicePlayback
+} from './service-client';
 
 export const LESSON_VIDEO_BLOCK_TYPE = 'lesson_video';
 
@@ -60,6 +67,56 @@ export async function attachLessonVideoBlock(input: {
   );
 }
 
+type BlockVideo = { organizationId: string; lessonId: string; viewer: 'team' | 'student' };
+
+function playRef(config: LessonVideoServiceConfig, ref: TLessonVideoRef, video: BlockVideo): Promise<ServicePlayback> {
+  return createPlayback(config, { ...video, videoId: ref.serviceVideoId, theme: ref.theme });
+}
+
+/**
+ * Plays the video a pointer names. A publish that broke off can leave the service on another of the lesson's
+ * videos than our pointer. The service is then put right first; if that fails, or a change is running, the student
+ * gets the video the service has public.
+ */
+async function playPointer(
+  config: LessonVideoServiceConfig,
+  ref: TLessonVideoRef,
+  video: BlockVideo
+): Promise<{ ref: TLessonVideoRef; playback: ServicePlayback }> {
+  try {
+    const playback = await playRef(config, ref, video);
+
+    return { ref, playback };
+  } catch (error) {
+    if (video.viewer !== 'student' || !isServiceVideoUnpublished(error)) throw error;
+
+    const { organizationId, lessonId } = video;
+    const { language } = ref;
+    const isRepaired = await repairPublicVideo(config, { organizationId, lessonId, language }).catch((repairError) => {
+      console.error('lesson-video: the public video could not be repaired', repairError);
+
+      return false;
+    });
+    const pointer = isRepaired
+      ? await getLatestLessonVideoRef({ organizationId, lessonId, language, status: 'published' })
+      : null;
+    const others = await listLessonVideoRefs({ organizationId, lessonId, language });
+    const candidates = pointer ? [pointer, ...others] : others;
+
+    for (const candidate of candidates) {
+      const playback = await playRef(config, candidate, video).catch((playbackError) => {
+        const isNotPublic = isServiceVideoUnpublished(playbackError) || isServiceVideoMissing(playbackError);
+        if (!isNotPublic) throw playbackError;
+
+        return null;
+      });
+      if (playback) return { ref: { ...candidate, status: 'published' }, playback };
+    }
+
+    throw error;
+  }
+}
+
 /**
  * Gives every lesson-video block a short-lived playback token, the same way video blocks receive
  * signed media URLs. The course team also gets draft videos, marked with their status so the block
@@ -90,26 +147,24 @@ export async function enrichLessonVideoBlocks(
   for (const block of videoBlocks) {
     const language = blockLanguage(block.data);
     const publishedOnly = input.viewer !== 'team';
-    const ref = await getLatestLessonVideoRef({
+    const pointer = await getLatestLessonVideoRef({
       organizationId,
       lessonId: block.lessonId,
       language,
       status: publishedOnly ? 'published' : undefined
     });
 
-    if (!ref || (publishedOnly && ref.status !== 'published')) {
+    if (!pointer || (publishedOnly && pointer.status !== 'published')) {
       if (publishedOnly) hidden.add(block.id);
 
       continue;
     }
 
     try {
-      const playback = await createPlayback(config, {
-        videoId: ref.serviceVideoId,
+      const { ref, playback } = await playPointer(config, pointer, {
         organizationId,
         lessonId: block.lessonId,
-        viewer: input.viewer,
-        theme: ref.theme
+        viewer: input.viewer
       });
 
       enriched.set(block.id, {
