@@ -98,15 +98,16 @@ export async function readLessonVideo(courseId: string, lessonId: string, langua
   }
 }
 
-/** Saves the configuration ClassroomIO owns on the lesson's video pointer. */
+/** Saves the configuration ClassroomIO owns on one video of the lesson, or its newest when `videoId` is left out. */
 export async function saveLessonVideoSettings(
   courseId: string,
   lessonId: string,
   settings: { theme?: string; voice?: boolean },
-  language = 'en'
+  language = 'en',
+  videoId?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language }).toString();
+  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
 
   try {
     const response = await fetch(

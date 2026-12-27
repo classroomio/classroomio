@@ -169,6 +169,39 @@ describe.skipIf(!shouldRun)('who may use a lesson video (database)', () => {
     }
   );
 
+  it('PATCH explain-video/settings refuses the video of another school', async () => {
+    const route = { method: 'PATCH', path: `/settings?videoId=${otherSchool.serviceVideoId}`, body: { voice: false } };
+
+    expect(await statusOf(school.tutor, route, school.courseId, school.lessonId)).toBe(404);
+  });
+
+  it('saves the settings on the video they name, not on a newer one', async () => {
+    const { courseId, lessonId, serviceVideoId, tutor } = school;
+    const newerVideoId = `${serviceVideoId}-newer`;
+    const refs = schema.lessonVideoRef;
+    const [{ id, createdAt, ...shown }] = await db.select().from(refs).where(eq(refs.serviceVideoId, serviceVideoId));
+    await db.insert(refs).values({ ...shown, serviceVideoId: newerVideoId, status: 'draft' });
+    const voiceOf = async (videoId: string) => {
+      const [ref] = await db.select().from(refs).where(eq(refs.serviceVideoId, videoId));
+
+      return ref.voiceEnabled;
+    };
+    const save = (voice: boolean) => ({
+      method: 'PATCH',
+      path: `/settings?videoId=${serviceVideoId}`,
+      body: { voice }
+    });
+
+    try {
+      expect(await statusOf(tutor, save(false), courseId, lessonId)).toBe(200);
+      expect(await voiceOf(serviceVideoId)).toBe(false);
+      expect(await voiceOf(newerVideoId)).toBe(true);
+    } finally {
+      await statusOf(tutor, save(true), courseId, lessonId);
+      await db.delete(refs).where(eq(refs.serviceVideoId, newerVideoId));
+    }
+  });
+
   it('lets a tutor of the course and an admin of the school in', async () => {
     const read = { method: 'GET', path: '' };
 

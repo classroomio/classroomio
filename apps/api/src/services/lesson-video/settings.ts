@@ -46,12 +46,14 @@ export async function saveLessonVideoSettings(input: {
   organizationId: string;
   lessonId: string;
   language: TLessonVideoLanguage;
+  serviceVideoId?: string;
   settings: TLessonVideoSettingsBody;
 }): Promise<LessonVideoSettings> {
   const updated = await updateLessonVideoRefSettings({
     organizationId: input.organizationId,
     lessonId: input.lessonId,
     language: input.language,
+    serviceVideoId: input.serviceVideoId,
     theme: input.settings.theme,
     voiceEnabled: input.settings.voice
   });

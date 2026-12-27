@@ -2,6 +2,9 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 export const LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS = 30_000;
 export const LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS = 90_000;
+/** A request that adds a voice refreshes its claim, so only one that died leaves a claim older than the timeout. */
+export const LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS = 60_000;
+export const LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS = 5 * LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS;
 export const LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS = 90_000;
 
 const VOICE_UNITS_VARIABLE = 'LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS';

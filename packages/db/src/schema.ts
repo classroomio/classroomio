@@ -2047,6 +2047,27 @@ export const lessonVideoCharge = pgTable(
   ]
 );
 
+/** A request that is adding the studio voice to a lesson video. The video is not deleted meanwhile. */
+export const lessonVideoVoiceClaim = pgTable(
+  'lesson_video_voice_claim',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    lessonVideoRefId: uuid('lesson_video_ref_id').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.lessonVideoRefId],
+      foreignColumns: [lessonVideoRef.id],
+      name: 'lesson_video_voice_claim_lesson_video_ref_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_lesson_video_voice_claim_ref').on(table.lessonVideoRefId)
+  ]
+);
+
 export const lessonVideoQuestionSetting = pgTable(
   'lesson_video_question_setting',
   {

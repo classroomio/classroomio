@@ -3,9 +3,12 @@ import {
   forgetSettledLessonVideoCharges,
   getLatestLessonVideoRef,
   getLessonVideoRefByServiceVideoId,
+  isLessonVideoVoiceClaimed,
   listPublishedLessonVideoRefs,
+  lockLessonVideoRef,
   setLessonVideoRefStatus
 } from '@cio/db/queries/lesson-video-ref';
+import { db } from '@cio/db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 
@@ -13,7 +16,11 @@ import { getLessonBlocks } from '@cio/core/services/block/block';
 
 import { chargeOwedLessonVideos } from './billing';
 import { blockLanguage, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
-import { requireLessonVideoService, type LessonVideoServiceConfig } from './config';
+import {
+  LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
+  requireLessonVideoService,
+  type LessonVideoServiceConfig
+} from './config';
 import {
   createEditToken,
   createPlayback,
@@ -255,6 +262,10 @@ export async function unapproveLessonVideo(input: {
   return toView({ ref: updated, playerOrigin: config.playerOrigin, viewer: input.viewer, inLesson });
 }
 
+/**
+ * Deletes a video in the service and here. Refuses while its studio voice is being made: the service would lose
+ * a voice that was paid for, and the receipt that arrives later would find no charge to add it to.
+ */
 export async function deleteLessonVideo(input: {
   organizationId: string;
   lessonId: string;
@@ -265,9 +276,26 @@ export async function deleteLessonVideo(input: {
   const ref = await requireRef(input);
 
   await chargeOwedLessonVideos(input.organizationId);
-  await deleteVideo(config, ref.serviceVideoId);
-  await deleteLessonVideoRef({ organizationId: input.organizationId, serviceVideoId: ref.serviceVideoId });
-  await forgetSettledLessonVideoCharges({ organizationId: input.organizationId, serviceVideoId: ref.serviceVideoId });
+  const video = { organizationId: input.organizationId, serviceVideoId: ref.serviceVideoId };
+  const staleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS).toISOString();
+
+  await db.transaction(async (tx) => {
+    const isStored = await lockLessonVideoRef(ref.id, tx);
+    if (!isStored) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+
+    const isBeingVoiced = await isLessonVideoVoiceClaimed(ref.id, staleBefore, tx);
+    if (isBeingVoiced) {
+      throw new AppError(
+        'The studio voice is being added to this video. Delete it once that is done.',
+        ErrorCodes.LESSON_VIDEO_VOICE_IN_PROGRESS,
+        409
+      );
+    }
+
+    await deleteVideo(config, ref.serviceVideoId);
+    await deleteLessonVideoRef(video, tx);
+    await forgetSettledLessonVideoCharges(video, tx);
+  });
 
   return { videoId: ref.serviceVideoId, deleted: true };
 }
