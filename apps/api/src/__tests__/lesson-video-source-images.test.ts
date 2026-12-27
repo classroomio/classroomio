@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { listAgentLessonBlocks } = vi.hoisted(() => ({ listAgentLessonBlocks: vi.fn() }));
+const { listWrittenLessonBlocks } = vi.hoisted(() => ({ listWrittenLessonBlocks: vi.fn() }));
 
-vi.mock('@cio/core/services/agent/lesson-blocks', () => ({ listAgentLessonBlocks }));
+vi.mock('@cio/core/services/agent/lesson-blocks', () => ({ listWrittenLessonBlocks }));
 import { buildLessonVideoSource } from '@api/services/lesson-video/source';
 
 const source = {
@@ -15,7 +15,7 @@ const source = {
 
 describe('the images of a lesson in its video source', () => {
   it('stand in the text where the lesson has them', async () => {
-    listAgentLessonBlocks.mockResolvedValue([
+    listWrittenLessonBlocks.mockResolvedValue([
       {
         type: 'note',
         content: '<p>Click New.</p><p><img src="https://media.example.com/inline.png" alt="The New button"></p>'
@@ -33,14 +33,14 @@ describe('the images of a lesson in its video source', () => {
   });
 
   it('leave an address that cannot be read as its label', async () => {
-    listAgentLessonBlocks.mockResolvedValue([{ type: 'image', label: 'Settings', imageUrl: 'uploads/shot.png' }]);
+    listWrittenLessonBlocks.mockResolvedValue([{ type: 'image', label: 'Settings', imageUrl: 'uploads/shot.png' }]);
     const { text } = await buildLessonVideoSource(source);
 
     expect(text).toBe('Settings\n\nSettings');
   });
 
   it('are left out when the cap would cut their address', async () => {
-    listAgentLessonBlocks.mockResolvedValue([
+    listWrittenLessonBlocks.mockResolvedValue([
       { type: 'note', content: `<p>${'a'.repeat(11_970)}</p>` },
       { type: 'image', label: 'Settings', imageUrl: 'https://media.example.com/a-long-name-for-a-shot.png' }
     ]);
@@ -50,7 +50,7 @@ describe('the images of a lesson in its video source', () => {
   });
 
   it('are not enough for a video on their own', async () => {
-    listAgentLessonBlocks.mockResolvedValue([
+    listWrittenLessonBlocks.mockResolvedValue([
       { type: 'image', label: 'Settings', imageUrl: 'https://media.example.com/a.png' },
       { type: 'note', content: '<p><img src="https://media.example.com/b.png" alt="b"></p>' }
     ]);
@@ -60,7 +60,7 @@ describe('the images of a lesson in its video source', () => {
   });
 
   it('keep a whole image when the cap cuts the next one on its line', async () => {
-    listAgentLessonBlocks.mockResolvedValue([
+    listWrittenLessonBlocks.mockResolvedValue([
       {
         type: 'note',
         content: `<p>${'a'.repeat(11_940)} <img src="https://media.example.com/a.png" alt="a"> <img src="https://media.example.com/b-long-name.png" alt="b"></p>`

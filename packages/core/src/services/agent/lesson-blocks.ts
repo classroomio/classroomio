@@ -97,6 +97,20 @@ function readAgentBlockData(type: string, data: Record<string, unknown>): Record
   }
 }
 
+function isWritten(html: string | null | undefined): html is string {
+  return Boolean(html) && (/<img\b/i.test(html!) || html!.replace(/<[^>]*>|&nbsp;|\s/g, '') !== '');
+}
+
+/** A text block's HTML in `locale`, or in the first language it was written in when `locale` is empty. */
+function readWrittenContent(contents: LessonBlock['contents'], locale: TLocale): string | null {
+  const own = contents[locale];
+  if (isWritten(own)) return own;
+
+  const writtenLocale = (Object.keys(contents) as TLocale[]).sort().find((other) => isWritten(contents[other]));
+
+  return writtenLocale ? contents[writtenLocale]! : (own ?? null);
+}
+
 function toAgentLessonBlock(block: LessonBlock, locale: TLocale): AgentLessonBlock {
   const sharedWithOtherLessons = block.usageCount > 1 ? block.usageCount - 1 : undefined;
 
@@ -210,6 +224,20 @@ export async function listAgentLessonBlocks(lessonId: string, locale: TLocale): 
   const blocks = await loadLessonBlocks(lessonId);
 
   return blocks.map((block) => toAgentLessonBlock(block, locale));
+}
+
+/**
+ * Lists a lesson's blocks like {@link listAgentLessonBlocks}, but a text block that is empty in `locale`
+ * carries the text it has in another language.
+ */
+export async function listWrittenLessonBlocks(lessonId: string, locale: TLocale): Promise<AgentLessonBlock[]> {
+  const blocks = await loadLessonBlocks(lessonId);
+
+  return blocks.map((block) => {
+    const contents = { ...block.contents, [locale]: readWrittenContent(block.contents, locale) };
+
+    return toAgentLessonBlock({ ...block, contents }, locale);
+  });
 }
 
 /**

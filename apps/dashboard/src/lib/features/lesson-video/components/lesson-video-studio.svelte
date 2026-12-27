@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
   import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
-  import XIcon from '@lucide/svelte/icons/x';
   import { Button } from '@cio/ui/base/button';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Spinner } from '@cio/ui/base/spinner';
-  import * as Select from '@cio/ui/base/select';
   import { Switch } from '@cio/ui/base/switch';
   import { snackbar } from '$features/ui/snackbar/store';
   import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
@@ -26,11 +25,10 @@
     type LessonVideoStatus
   } from '../utils/client';
   import { watchRequestsInFlight } from '../utils/in-flight';
-  import { lessonVideoInLesson } from '../utils/in-lesson';
+  import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
   import { toLessonVideoImage } from '../utils/picked-image';
-  import { loadLessonVideoPlayer } from '../utils/player-loader';
+  import { loadLessonVideoPlayer, studioShowsHostSettings } from '../utils/player-loader';
   import {
-    LESSON_VIDEO_LANGUAGE_OPTIONS,
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
     type LessonVideoShown,
@@ -41,8 +39,6 @@
     courseId: string;
     lessonId: string;
     lessonTitle?: string;
-    courseTitle?: string;
-    lessonHref?: string;
     language?: string;
     open?: boolean;
     onOpenChange?: (isOpen: boolean) => void;
@@ -56,9 +52,7 @@
     courseId,
     lessonId,
     lessonTitle = '',
-    courseTitle = '',
-    lessonHref = '',
-    language: initialLanguage = 'en',
+    language: initialLanguage = LESSON_VIDEO_DEFAULT_LANGUAGE,
     open = $bindable(false),
     onOpenChange,
     onVideoChange,
@@ -75,6 +69,7 @@
   let publishing = $state(false);
   let addingVoice = $state(false);
   let playerFailed = $state(false);
+  let studioHasSettings = $state(false);
   /** True once the element has an event to draw, so the cover lifts as it starts rather than at `done`. */
   let stageStarted = $state(false);
   let status = $state<LessonVideoStatus | null>(null);
@@ -102,7 +97,7 @@
   const showStudio = $derived(state === 'ready' || state === 'missing' || generating);
 
   const stageCovered = $derived(state === 'loading' || (generating && !videoExists && !stageStarted));
-  /** The studio element brings its own title, state and Close; the bar closes only while that row is out of sight. */
+  /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
 
   /**
@@ -112,9 +107,6 @@
    */
   const inLesson = $derived(
     lessonVideoInLesson({ blockLanguages: videoBlockLanguages, language, videoExists, readInLesson })
-  );
-  const statusLabel = $derived(
-    status === 'published' ? t.get('lesson_video.status.published') : t.get('lesson_video.status.draft')
   );
 
   /** Opens the studio on the lesson's video in one language. */
@@ -168,6 +160,7 @@
 
     try {
       await loadLessonVideoPlayer(playerOrigin);
+      studioHasSettings = studioShowsHostSettings();
 
       const element = document.createElement(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as LessonVideoElement;
       element.className = 'block h-full w-full';
@@ -176,8 +169,8 @@
       setAttributeValue(element, 'voice', voice ? 'cloud' : 'browser');
       setAttributeValue(element, 'language', language);
       setAttributeValue(element, 'image-picker', '');
-      applyBreadcrumb(element);
-      applyInLesson(element);
+      setAttributeValue(element, 'host-settings', '');
+      applyLesson(element);
       setAttributeValue(element, 'status', status);
       setAttributeValue(element, 'token', playbackToken ?? null);
       element.addEventListener('cio-studio-action', handleStudioAction);
@@ -223,30 +216,27 @@
     if (studio) setAttributeValue(studio, 'edit-token', null);
   }
 
-  function applyInLesson(element: LessonVideoElement) {
+  function applyLesson(element: LessonVideoElement) {
+    setAttributeValue(element, 'lesson-title', lessonTitle || null);
     setAttributeValue(element, 'in-lesson', inLesson ? '' : null);
-  }
-
-  function applyBreadcrumb(element: LessonVideoElement) {
-    const breadcrumb: [string, string][] = [
-      ['lesson-title', lessonTitle],
-      ['course-title', courseTitle],
-      ['lesson-href', lessonHref]
-    ];
-
-    for (const [name, value] of breadcrumb) {
-      setAttributeValue(element, name, value || null);
-    }
+    setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
   }
 
   function handleStudioAction(event: Event) {
-    const { action, theme: look, onPick } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
+    const {
+      action,
+      theme: look,
+      voice: chosenVoice,
+      onPick
+    } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
     if (action === 'generate') void generate();
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
     if (action === 'look' && look) void changeTheme(look);
+    if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
+    if (action === 'regenerate') regenerateOpen = true;
     if (action === 'close') handleOpenChange(false);
     if (action === 'pick-image') onImagePicked = onPick ?? null;
   }
@@ -533,20 +523,6 @@
     if (!open) onVideoChange?.();
   }
 
-  /**
-   * A different language is a different video, so the element is rebuilt rather than re-pointed:
-   * whatever is unsaved belongs to the language the teacher was reading, and must not land in the
-   * other language's script.
-   */
-  async function changeLanguage(value: string) {
-    language = value;
-
-    if (!open) return;
-
-    resetStudio();
-    await load();
-  }
-
   $effect(() => {
     if (open) void load();
   });
@@ -559,8 +535,7 @@
 
   $effect(() => {
     if (studio) {
-      applyBreadcrumb(studio);
-      applyInLesson(studio);
+      applyLesson(studio);
     }
   });
 
@@ -636,77 +611,40 @@
     aria-modal="true"
     aria-label={t.get('lesson_video.studio.title')}
   >
-    <header class="ui:border-border flex shrink-0 flex-wrap items-center gap-3 border-b px-3 py-2">
-      {#if videoExists}
-        <span class="sr-only">{statusLabel}</span>
-      {/if}
-
-      <div class="flex flex-wrap items-center gap-3 text-sm" aria-label={$t('lesson_video.studio.settings')}>
-        <div class="flex items-center gap-2">
-          <span class="ui:text-muted-foreground">{$t('lesson_video.studio.language')}</span>
-          <Select.Root
-            type="single"
-            value={language}
-            onValueChange={changeLanguage}
-            disabled={generating || addingVoice}
-          >
-            <Select.Trigger class="w-32">{language.toUpperCase()}</Select.Trigger>
-            <Select.Content>
-              {#each LESSON_VIDEO_LANGUAGE_OPTIONS as option (option.value)}
-                <Select.Item value={option.value}>{option.label}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
-        </div>
-
-        <label class="flex items-center gap-2" title={$t('lesson_video.studio.voice_hint')}>
+    {#if !studioRowVisible}
+      <header class="ui:border-border flex h-12 shrink-0 items-center gap-2 border-b px-3">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onclick={() => handleOpenChange(false)}
+          aria-label={$t('lesson_video.dig_deeper.back')}
+          title={$t('lesson_video.dig_deeper.back')}
+        >
+          <ArrowLeftIcon class="ui:size-4" />
+        </Button>
+        <p class="truncate text-sm font-medium" title={lessonTitle}>{lessonTitle}</p>
+      </header>
+    {:else if !studioHasSettings}
+      <div class="ui:border-border flex h-12 shrink-0 items-center gap-3 border-b px-3">
+        <label class="flex items-center gap-2 text-sm">
           <Switch checked={voice || addingVoice} disabled={addingVoice} onCheckedChange={changeVoice} />
           <span class="ui:text-muted-foreground" role="status">
             {addingVoice ? $t('lesson_video.state.adding_voice') : $t('lesson_video.studio.voice')}
           </span>
-          {#if addingVoice}
-            <Spinner class="ui:size-4" />
-          {/if}
         </label>
+        {#if videoExists}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={generating || addingVoice}
+            onclick={() => (regenerateOpen = true)}
+          >
+            <RefreshCwIcon class="ui:size-4" />
+            {$t('lesson_video.action.regenerate')}
+          </Button>
+        {/if}
       </div>
-
-      {#if state === 'missing' && !studio}
-        <Button size="sm" disabled={generating} onclick={() => void generate()}>
-          {#if generating}
-            <Spinner class="ui:size-4" />
-          {:else}
-            <RefreshCwIcon class="ui:size-4" />
-          {/if}
-          {$t('lesson_video.action.generate')}
-        </Button>
-      {:else if state === 'ready' && videoExists}
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={generating || addingVoice}
-          onclick={() => (regenerateOpen = true)}
-        >
-          {#if generating}
-            <Spinner class="ui:size-4" />
-          {:else}
-            <RefreshCwIcon class="ui:size-4" />
-          {/if}
-          {$t('lesson_video.action.regenerate')}
-        </Button>
-      {/if}
-
-      {#if !studioRowVisible}
-        <Button
-          variant="outline"
-          size="icon"
-          class="ml-auto"
-          onclick={() => handleOpenChange(false)}
-          aria-label={$t('lesson_video.action.close')}
-        >
-          <XIcon class="ui:size-4" />
-        </Button>
-      {/if}
-    </header>
+    {/if}
 
     <div class="relative min-h-0 flex-1">
       {#if state === 'unconfigured'}
@@ -733,8 +671,9 @@
         {/if}
 
         {#if playerFailed}
-          <div class="ui:bg-background absolute inset-0 flex items-center justify-center px-6">
+          <div class="ui:bg-background absolute inset-0 flex flex-col items-center justify-center gap-4 px-6">
             <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.player_failed')}</p>
+            <Button variant="outline" onclick={() => void load()}>{$t('lesson_video.action.retry')}</Button>
           </div>
         {/if}
       {/if}

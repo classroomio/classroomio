@@ -9909,7 +9909,6 @@
       "unpublish": "Veröffentlichung aufheben",
       "generate": "Video erstellen",
       "retry": "Erneut versuchen",
-      "close": "Schließen",
       "cancel": "Abbrechen",
       "regenerate": "Video neu erstellen"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Studio-Stimme wird hinzugefügt…",
       "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal."
     },
-    "status": {
-      "draft": "Entwurf — nur dein Kursteam kann ihn sehen",
-      "published": "Veröffentlicht — deine Teilnehmenden können ihn sehen"
-    },
     "badge": {
       "draft": "Entwurf"
     },
     "studio": {
       "title": "Video-Studio",
-      "language": "Sprache",
-      "voice": "Studio-Stimme",
-      "settings": "Einstellungen",
-      "voice_hint": "Cloud-Erzählung kostet pro Zeichen; die Browser-Stimme ist kostenlos."
+      "voice": "Studio-Stimme"
     },
     "snackbar": {
       "published": "Veröffentlicht. Teilnehmende können dieses Video ansehen.",

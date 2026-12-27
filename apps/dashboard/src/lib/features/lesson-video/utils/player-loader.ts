@@ -1,4 +1,4 @@
-import { LESSON_VIDEO_ELEMENT_TAG } from '../utils/types';
+import { LESSON_VIDEO_ELEMENT_TAG, LESSON_VIDEO_STUDIO_ELEMENT_TAG } from '../utils/types';
 
 const loadedPlayers = new Map<string, Promise<void>>();
 
@@ -37,4 +37,13 @@ export function loadLessonVideoPlayer(playerOrigin: string): Promise<void> {
   loadedPlayers.set(src, pending);
 
   return pending;
+}
+
+/** Whether the loaded studio shows Studio voice and Regenerate itself. One from an older service leaves them to its host. */
+export function studioShowsHostSettings(): boolean {
+  const studio = window.customElements.get(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as
+    | { observedAttributes?: string[] }
+    | undefined;
+
+  return studio?.observedAttributes?.includes('host-settings') ?? false;
 }

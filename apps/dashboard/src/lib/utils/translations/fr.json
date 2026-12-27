@@ -9909,7 +9909,6 @@
       "unpublish": "Dépublier",
       "generate": "Générer la vidéo",
       "retry": "Réessayer",
-      "close": "Fermer",
       "cancel": "Annuler",
       "regenerate": "Régénérer la vidéo"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Ajout de la voix du studio…",
       "voice_failed": "La voix du studio n’a pas pu être ajoutée. La vidéo garde la voix du navigateur. Réessayez dans un instant."
     },
-    "status": {
-      "draft": "Brouillon — seule votre équipe pédagogique peut le voir",
-      "published": "Publié — vos apprenants peuvent le voir"
-    },
     "badge": {
       "draft": "Brouillon"
     },
     "studio": {
       "title": "Studio vidéo",
-      "language": "Langue",
-      "voice": "Voix du studio",
-      "settings": "Réglages",
-      "voice_hint": "La narration cloud est facturée au caractère ; la voix du navigateur est gratuite."
+      "voice": "Voix du studio"
     },
     "snackbar": {
       "published": "Publié. Les élèves peuvent regarder cette vidéo.",

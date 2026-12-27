@@ -38,7 +38,9 @@ export const LESSON_VIDEO_STUDIO_ACTIONS = [
   'save',
   'look',
   'close',
-  'pick-image'
+  'pick-image',
+  'voice',
+  'regenerate'
 ] as const;
 
 export type LessonVideoStudioAction = (typeof LESSON_VIDEO_STUDIO_ACTIONS)[number];
@@ -61,6 +63,8 @@ export interface LessonVideoStudioActionDetail {
   action?: LessonVideoStudioAction;
   /** Comes with `look`: the name of the look the teacher chose. */
   theme?: string;
+  /** Comes with `voice`: the studio voice, or the browser's own. */
+  voice?: 'cloud' | 'browser';
   /** Comes with `pick-image`, and takes the picture the teacher chose. */
   onPick?: (image: LessonVideoImage) => void;
 }

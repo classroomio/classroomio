@@ -9909,7 +9909,6 @@
       "unpublish": "Fjern udgivelse",
       "generate": "Generer video",
       "retry": "Prøv igen",
-      "close": "Luk",
       "cancel": "Annuller",
       "regenerate": "Generér video igen"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Tilføjer studiestemmen…",
       "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt."
     },
-    "status": {
-      "draft": "Kladde — kun dit kursteam kan se den",
-      "published": "Udgivet — eleverne kan se den"
-    },
     "badge": {
       "draft": "Kladde"
     },
     "studio": {
       "title": "Videostudie",
-      "language": "Sprog",
-      "voice": "Studiestemme",
-      "settings": "Indstillinger",
-      "voice_hint": "Skyfortælling koster pr. tegn; browservoice er gratis."
+      "voice": "Studiestemme"
     },
     "snackbar": {
       "published": "Udgivet. Eleverne kan se denne video.",

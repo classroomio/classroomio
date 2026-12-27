@@ -1,3 +1,15 @@
+/** New videos are made in this language. */
+export const LESSON_VIDEO_DEFAULT_LANGUAGE = 'en';
+
+/** The video the lesson's Video Maker button opens: the default language's, unless the lesson only shows another one. */
+export function lessonVideoToOpen(blockLanguages: string[]): string {
+  if (blockLanguages.length === 0 || blockLanguages.includes(LESSON_VIDEO_DEFAULT_LANGUAGE)) {
+    return LESSON_VIDEO_DEFAULT_LANGUAGE;
+  }
+
+  return blockLanguages[0];
+}
+
 /**
  * Whether the studio's video is one the lesson currently holds.
  *

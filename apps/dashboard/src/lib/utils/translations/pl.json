@@ -9909,7 +9909,6 @@
       "unpublish": "Cofnij publikację",
       "generate": "Wygeneruj wideo",
       "retry": "Spróbuj ponownie",
-      "close": "Zamknij",
       "cancel": "Anuluj",
       "regenerate": "Wygeneruj film ponownie"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Dodawanie głosu studia…",
       "voice_failed": "Nie udało się dodać głosu studia. Wideo zachowuje głos przeglądarki. Spróbuj ponownie za chwilę."
     },
-    "status": {
-      "draft": "Wersja robocza — widzi ją tylko zespół kursu",
-      "published": "Opublikowano — uczniowie mogą to obejrzeć"
-    },
     "badge": {
       "draft": "Wersja robocza"
     },
     "studio": {
       "title": "Studio wideo",
-      "language": "Język",
-      "voice": "Głos studia",
-      "settings": "Ustawienia",
-      "voice_hint": "Narracja w chmurze jest płatna za znak; głos przeglądarki jest darmowy."
+      "voice": "Głos studia"
     },
     "snackbar": {
       "published": "Opublikowano. Uczniowie mogą obejrzeć to wideo.",

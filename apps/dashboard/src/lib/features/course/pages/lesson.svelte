@@ -30,6 +30,7 @@
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
   import { LessonVideoStudio } from '$features/lesson-video';
+  import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
   import { readLessonVideo } from '$features/lesson-video/utils/client';
   import type { LessonVideoShown } from '$features/lesson-video/utils/types';
@@ -456,7 +457,10 @@
           {/if}
 
           {#if lessonVideoAvailable}
-            <Button variant="secondary" onclick={() => lessonVideoStudio?.openVideo(lessonApi.currentLocale)}>
+            <Button
+              variant="secondary"
+              onclick={() => lessonVideoStudio?.openVideo(lessonVideoToOpen(lessonVideoBlockLanguages))}
+            >
               <SquarePlayIcon size={20} />
               {$t('lesson_video.button.label')}
             </Button>
@@ -609,8 +613,6 @@
   {courseId}
   {lessonId}
   {lessonTitle}
-  courseTitle={courseApi.course?.title ?? ''}
-  lessonHref={$page.url.pathname}
   bind:open={lessonVideoOpen}
   onOpenChange={(isOpen) => (lessonVideoOpen = isOpen)}
   onVideoChange={showVideoChange}

@@ -9909,7 +9909,6 @@
       "unpublish": "Anular publicação",
       "generate": "Gerar vídeo",
       "retry": "Tentar novamente",
-      "close": "Fechar",
       "cancel": "Cancelar",
       "regenerate": "Regenerar vídeo"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Adicionando a voz do estúdio…",
       "voice_failed": "Não foi possível adicionar a voz do estúdio. O vídeo mantém a voz do navegador. Tente novamente em instantes."
     },
-    "status": {
-      "draft": "Rascunho — apenas a equipa do curso pode ver",
-      "published": "Publicado — os alunos podem ver"
-    },
     "badge": {
       "draft": "Rascunho"
     },
     "studio": {
       "title": "Estúdio de vídeo",
-      "language": "Idioma",
-      "voice": "Voz do estúdio",
-      "settings": "Definições",
-      "voice_hint": "A narração na nuvem é cobrada por carácter; a voz do navegador é gratuita."
+      "voice": "Voz do estúdio"
     },
     "snackbar": {
       "published": "Publicado. Os alunos podem assistir a este vídeo.",

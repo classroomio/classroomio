@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 
 vi.mock('@cio/core/services/agent/lesson-blocks', () => ({
-  listAgentLessonBlocks: async () => [
+  listWrittenLessonBlocks: async () => [
     { content: '<p>Photosynthesis turns light into sugar.</p>' },
     { content: '<p>Chlorophyll absorbs the light.</p>' },
     { label: 'Diagram: chloroplast' }

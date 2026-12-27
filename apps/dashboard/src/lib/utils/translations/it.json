@@ -9909,7 +9909,6 @@
       "unpublish": "Annulla pubblicazione",
       "generate": "Genera video",
       "retry": "Riprova",
-      "close": "Chiudi",
       "cancel": "Annulla",
       "regenerate": "Rigenera video"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Aggiunta della voce dello studio…",
       "voice_failed": "Non è stato possibile aggiungere la voce dello studio. Il video mantiene la voce del browser. Riprova tra poco."
     },
-    "status": {
-      "draft": "Bozza — solo il team del corso può vederlo",
-      "published": "Pubblicato — gli studenti possono vederlo"
-    },
     "badge": {
       "draft": "Bozza"
     },
     "studio": {
       "title": "Studio video",
-      "language": "Lingua",
-      "voice": "Voce dello studio",
-      "settings": "Impostazioni",
-      "voice_hint": "La narrazione cloud costa per carattere; la voce del browser è gratuita."
+      "voice": "Voce dello studio"
     },
     "snackbar": {
       "published": "Pubblicato. Gli studenti possono guardare questo video.",

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { htmlToMarkdown } from '@api/utils/html-to-markdown';
-import { listAgentLessonBlocks } from '@cio/core/services/agent/lesson-blocks';
+import { listWrittenLessonBlocks } from '@cio/core/services/agent/lesson-blocks';
 import type { TLocale } from '@cio/db/types';
 
 /** The cap the service is told about; a longer lesson is trimmed before it is sent. */
@@ -95,7 +95,7 @@ export async function buildLessonVideoSource(input: {
   courseTitle: string;
   language: string;
 }): Promise<LessonVideoSource> {
-  const blocks = await listAgentLessonBlocks(input.lessonId, input.language as TLocale);
+  const blocks = await listWrittenLessonBlocks(input.lessonId, input.language as TLocale);
 
   const parts: string[] = [];
   let hasText = false;

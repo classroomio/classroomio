@@ -9909,7 +9909,6 @@
       "unpublish": "Yayından kaldır",
       "generate": "Video oluştur",
       "retry": "Tekrar dene",
-      "close": "Kapat",
       "cancel": "İptal",
       "regenerate": "Videoyu yeniden oluştur"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Stüdyo sesi ekleniyor…",
       "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin."
     },
-    "status": {
-      "draft": "Taslak — yalnızca kurs ekibiniz izleyebilir",
-      "published": "Yayınlandı — öğrenciler izleyebilir"
-    },
     "badge": {
       "draft": "Taslak"
     },
     "studio": {
       "title": "Video stüdyosu",
-      "language": "Dil",
-      "voice": "Stüdyo sesi",
-      "settings": "Ayarlar",
-      "voice_hint": "Bulut seslendirme karakter başına ücretlidir; tarayıcı sesi ücretsizdir."
+      "voice": "Stüdyo sesi"
     },
     "snackbar": {
       "published": "Yayınlandı. Öğrenciler bu videoyu izleyebilir.",

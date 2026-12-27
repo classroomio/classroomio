@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { lessonVideoInLesson } from './in-lesson';
+import { lessonVideoInLesson, lessonVideoToOpen } from './in-lesson';
+
+describe('the video that Video Maker opens', () => {
+  it.each([
+    [[], 'en'],
+    [['da', 'en'], 'en'],
+    [['da'], 'da']
+  ])('for a lesson that shows %j is the one in %s', (blockLanguages, language) => {
+    expect(lessonVideoToOpen(blockLanguages)).toBe(language);
+  });
+});
 
 describe('lesson video in-lesson state', () => {
   it('is in the lesson when the lesson holds a block for the video language', () => {

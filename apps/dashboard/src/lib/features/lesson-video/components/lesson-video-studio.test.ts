@@ -26,12 +26,6 @@ vi.mock('@cio/ui/base/dialog', () => ({
   Description: passthrough,
   Footer: passthrough
 }));
-vi.mock('@cio/ui/base/select', () => ({
-  Root: passthrough,
-  Trigger: passthrough,
-  Content: passthrough,
-  Item: passthrough
-}));
 type VoiceSwitch = { checked: boolean; disabled: boolean; onCheckedChange: (enabled: boolean) => Promise<void> };
 const shown = vi.hoisted(() => ({ voiceSwitch: null as unknown }));
 const voiceSwitch = () => shown.voiceSwitch as VoiceSwitch;
@@ -39,7 +33,8 @@ const voiceSwitch = () => shown.voiceSwitch as VoiceSwitch;
 vi.mock('@cio/ui/base/switch', () => ({ Switch: (_anchor: unknown, props: unknown) => (shown.voiceSwitch = props) }));
 vi.mock('$features/block/components/image/image-picker.svelte', () => ({ default: picker }));
 vi.mock('../utils/client', () => client);
-vi.mock('../utils/player-loader', () => ({ loadLessonVideoPlayer: vi.fn(async () => undefined) }));
+const loader = vi.hoisted(() => ({ loadLessonVideoPlayer: vi.fn(), studioShowsHostSettings: vi.fn() }));
+vi.mock('../utils/player-loader', () => loader);
 vi.mock('../utils/in-flight', () => ({ watchRequestsInFlight: vi.fn(() => () => undefined) }));
 vi.mock('$lib/utils/services/api', () => ({ classroomio: {} }));
 vi.mock('$lib/utils/store/limit-reached', () => ({ openLimitReachedPrompt: vi.fn() }));
@@ -88,12 +83,18 @@ function renderStudio() {
   return { studio: component, onVideoChange };
 }
 
-describe('the studio voice switch of a video the browser reads', () => {
+beforeEach(() => {
+  loader.loadLessonVideoPlayer.mockResolvedValue(undefined);
+  loader.studioShowsHostSettings.mockReturnValue(true);
+});
+
+describe('beside a studio of an older service, the voice switch of a video the browser reads', () => {
   const studioElement = () => document.querySelector('cio-lesson-video-studio');
 
   beforeEach(async () => {
     document.body.innerHTML = '';
     vi.clearAllMocks();
+    loader.studioShowsHostSettings.mockReturnValue(false);
     client.readLessonVideo.mockResolvedValue({
       ...publishedVideo,
       video: { ...publishedVideo.video, voice: false }
@@ -291,7 +292,7 @@ describe('lesson video studio opened from a block', () => {
 
     studio.openVideo('en');
     await waitFor(() => expect(client.readLessonVideo).toHaveBeenCalledTimes(1));
-    await fireEvent.click(screen.getByLabelText('lesson_video.action.close'));
+    await fireEvent.click(screen.getByLabelText('lesson_video.dig_deeper.back'));
     studio.openVideo('es');
     await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
     answerEnglish({ ...publishedVideo, video: { ...publishedVideo.video, playback: { token: 'english' } } });
@@ -314,24 +315,86 @@ describe('lesson video studio opened from a block', () => {
     expect(onVideoChange).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves the title, the state and Close to the studio's own row", async () => {
+  it('leaves every control to the one row of the studio', async () => {
     const { studio } = renderStudio();
 
     studio.openVideo('en');
     await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
 
-    expect(screen.queryByLabelText('lesson_video.action.close')).toBeNull();
+    const element = document.querySelector('cio-lesson-video-studio')!;
+    await waitFor(() => expect(screen.queryByLabelText('lesson_video.dig_deeper.back')).toBeNull());
+    expect(element.hasAttribute('host-settings')).toBe(true);
+    expect(element.getAttribute('lesson-title')).toBe('A lesson about Kenya');
+    expect(element.getAttribute('status')).toBe('published');
     expect(screen.queryByText('A lesson about Kenya')).toBeNull();
-    expect(screen.getByText('lesson_video.status.published').className).toBe('sr-only');
+    expect(screen.queryByText('lesson_video.studio.voice')).toBeNull();
+    expect(screen.queryByText('lesson_video.action.regenerate')).toBeNull();
   });
 
-  it("offers Close itself while the studio's own row is not there", async () => {
+  it('keeps Studio voice and Regenerate beside a studio that does not have them', async () => {
+    loader.studioShowsHostSettings.mockReturnValue(false);
+    const { studio } = renderStudio();
+
+    studio.openVideo('en');
+
+    await screen.findByText('lesson_video.studio.voice');
+    expect(screen.getByText('lesson_video.action.regenerate')).toBeTruthy();
+    expect(screen.queryByLabelText('lesson_video.dig_deeper.back')).toBeNull();
+  });
+
+  it("adds the voice the studio's menu asks for, and tells the studio while it waits", async () => {
+    client.readLessonVideo.mockResolvedValue({ ...publishedVideo, video: { ...publishedVideo.video, voice: false } });
+    let finishVoice = (_result: unknown) => {};
+    client.addLessonVideoStudioVoice.mockReturnValue(new Promise((resolve) => (finishVoice = resolve)));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    const element = document.querySelector('cio-lesson-video-studio')!;
+
+    element.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action: 'voice', voice: 'cloud' } }));
+
+    await waitFor(() => expect(element.hasAttribute('voice-pending')).toBe(true));
+    expect(element.getAttribute('voice')).toBe('browser');
+    expect(client.addLessonVideoStudioVoice).toHaveBeenCalledWith('course-1', 'lesson-1', 'en', 'video-1');
+
+    finishVoice({ ok: true, token: 'token-2' });
+    await waitFor(() => expect(element.hasAttribute('voice-pending')).toBe(false));
+    expect(element.getAttribute('voice')).toBe('cloud');
+  });
+
+  it("asks before it regenerates from the studio's menu", async () => {
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+
+    document
+      .querySelector('cio-lesson-video-studio')!
+      .dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action: 'regenerate' } }));
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+  });
+
+  it('offers the way back and another try when the player cannot load', async () => {
+    loader.loadLessonVideoPlayer.mockRejectedValueOnce(new Error('offline'));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await screen.findByText('lesson_video.state.player_failed');
+    expect(screen.getByLabelText('lesson_video.dig_deeper.back')).toBeTruthy();
+
+    await fireEvent.click(screen.getByText('lesson_video.action.retry'));
+
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+  });
+
+  it("offers the way back itself while the studio's own row is not there", async () => {
     client.readLessonVideo.mockResolvedValue({ state: 'unavailable', error: 'down' });
     const { studio } = renderStudio();
 
     studio.openVideo('en');
     await screen.findByText('down');
-    await fireEvent.click(screen.getByLabelText('lesson_video.action.close'));
+    await fireEvent.click(screen.getByLabelText('lesson_video.dig_deeper.back'));
 
     expect(screen.queryByText('down')).toBeNull();
   });

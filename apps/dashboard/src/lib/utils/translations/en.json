@@ -9907,7 +9907,6 @@
       "unpublish": "Unpublish",
       "generate": "Generate video",
       "retry": "Try again",
-      "close": "Close",
       "cancel": "Cancel",
       "regenerate": "Regenerate video"
     },
@@ -9922,19 +9921,12 @@
       "adding_voice": "Adding the studio voice…",
       "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment."
     },
-    "status": {
-      "draft": "Draft — only your course team can watch it",
-      "published": "Published — students can watch it"
-    },
     "badge": {
       "draft": "Draft"
     },
     "studio": {
       "title": "Video studio",
-      "language": "Language",
-      "voice": "Studio voice",
-      "settings": "Settings",
-      "voice_hint": "Cloud narration bills per character; the browser voice is free."
+      "voice": "Studio voice"
     },
     "snackbar": {
       "published": "Published. Students can watch this video.",

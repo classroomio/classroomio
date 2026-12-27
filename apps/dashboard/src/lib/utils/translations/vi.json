@@ -9909,7 +9909,6 @@
       "unpublish": "Hủy xuất bản",
       "generate": "Tạo video",
       "retry": "Thử lại",
-      "close": "Đóng",
       "cancel": "Hủy",
       "regenerate": "Tạo lại video"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Đang thêm giọng studio…",
       "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát."
     },
-    "status": {
-      "draft": "Bản nháp — chỉ nhóm khóa học của bạn xem được",
-      "published": "Đã xuất bản — học viên có thể xem"
-    },
     "badge": {
       "draft": "Bản nháp"
     },
     "studio": {
       "title": "Studio video",
-      "language": "Ngôn ngữ",
-      "voice": "Giọng studio",
-      "settings": "Cài đặt",
-      "voice_hint": "Giọng đọc đám mây tính phí theo ký tự; giọng trình duyệt miễn phí."
+      "voice": "Giọng studio"
     },
     "snackbar": {
       "published": "Đã xuất bản. Học viên có thể xem video này.",

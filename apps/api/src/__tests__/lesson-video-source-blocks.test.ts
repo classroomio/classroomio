@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { listAgentLessonBlocks } = vi.hoisted(() => ({ listAgentLessonBlocks: vi.fn() }));
+const { listWrittenLessonBlocks } = vi.hoisted(() => ({ listWrittenLessonBlocks: vi.fn() }));
 
-vi.mock('@cio/core/services/agent/lesson-blocks', () => ({ listAgentLessonBlocks }));
+vi.mock('@cio/core/services/agent/lesson-blocks', () => ({ listWrittenLessonBlocks }));
 
 import { buildLessonVideoSource } from '@api/services/lesson-video/source';
 
@@ -16,7 +16,7 @@ const source = {
 
 describe('the structured blocks of a lesson in its video source', () => {
   it('read as the words a student sees, without ids or addresses', async () => {
-    listAgentLessonBlocks.mockResolvedValue([
+    listWrittenLessonBlocks.mockResolvedValue([
       { type: 'flashcards', data: { cards: [{ id: 'a', question: 'Why green?', answer: 'Chlorophyll.' }] } },
       {
         type: 'process',

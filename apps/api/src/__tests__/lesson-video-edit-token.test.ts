@@ -32,7 +32,7 @@ vi.mock('@cio/db/queries/lesson', () => ({
   getLessonById: mocks.getLessonById,
   getLessonRowById: mocks.getLessonById,
   getLessonVideoRefs: vi.fn(),
-  listAgentLessonBlocks: vi.fn()
+  listWrittenLessonBlocks: vi.fn()
 }));
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   getLatestLessonVideoRef: mocks.getLatestRef,

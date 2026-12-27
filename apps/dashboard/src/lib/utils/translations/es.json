@@ -9909,7 +9909,6 @@
       "unpublish": "Anular publicación",
       "generate": "Generar vídeo",
       "retry": "Intentar de nuevo",
-      "close": "Cerrar",
       "cancel": "Cancelar",
       "regenerate": "Regenerar vídeo"
     },
@@ -9924,19 +9923,12 @@
       "adding_voice": "Añadiendo la voz del estudio…",
       "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento."
     },
-    "status": {
-      "draft": "Borrador: solo tu equipo del curso puede verlo",
-      "published": "Publicado: tus estudiantes pueden verlo"
-    },
     "badge": {
       "draft": "Borrador"
     },
     "studio": {
       "title": "Estudio de vídeo",
-      "language": "Idioma",
-      "voice": "Voz del estudio",
-      "settings": "Ajustes",
-      "voice_hint": "La narración en la nube cuesta por carácter; la voz del navegador es gratis."
+      "voice": "Voz del estudio"
     },
     "snackbar": {
       "published": "Publicado. Los estudiantes pueden ver este vídeo.",
