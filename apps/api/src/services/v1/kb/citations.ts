@@ -4,7 +4,8 @@ import type {
   TPublicApiCourseLessonParam,
   TPublicApiCreateLessonFromKbPage,
   TPublicApiKbPageParam,
-  TPublicApiLessonKbCitationParam
+  TPublicApiLessonKbCitationParam,
+  TPublicApiUpdateKbPageCitation
 } from '@cio/utils/validation/public-api';
 import {
   citeKbPageInLessonService,
@@ -13,7 +14,8 @@ import {
   listKbPageLessonsService,
   listLessonKbCitationsService,
   markLessonKbCitationReviewedService,
-  removeLessonKbCitationService
+  removeLessonKbCitationService,
+  updateLessonKbCitationService
 } from '@api/services/kb/citations';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
 import { resolveKbApiTeamActor } from './actor';
@@ -80,7 +82,21 @@ export async function citePublicApiKbPageInLessonService(
 ) {
   const userId = await resolveLessonCitationActor(orgId, actorId, params);
 
-  return citeKbPageInLessonService(params.courseId, params.lessonId, userId, payload.pageId);
+  const { pageId, ...settings } = payload;
+
+  return citeKbPageInLessonService(params.courseId, params.lessonId, userId, pageId, settings);
+}
+
+/** Sets whether a cited page is required reading, the lesson heading it supports, its order or its note. */
+export async function updatePublicApiLessonKbCitationService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiLessonKbCitationParam,
+  payload: TPublicApiUpdateKbPageCitation
+) {
+  const userId = await resolveLessonCitationActor(orgId, actorId, params);
+
+  return updateLessonKbCitationService(params.courseId, params.lessonId, userId, params.citationId, payload);
 }
 
 export async function removePublicApiLessonKbCitationService(

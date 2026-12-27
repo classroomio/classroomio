@@ -6,6 +6,7 @@ import {
   KB_SPACE_VISIBILITIES,
   ZKbSiteHome,
   KB_ASK_QUESTION_MAX_LENGTH,
+  KB_CITATION_NOTE_MAX_LENGTH,
   ZKbSiteAddress,
   ZKbSiteFeatures,
   ZKbSiteSettings
@@ -166,10 +167,40 @@ export const ZPublicApiCreateLessonFromKbPage = z.object({
 });
 export type TPublicApiCreateLessonFromKbPage = z.infer<typeof ZPublicApiCreateLessonFromKbPage>;
 
-export const ZPublicApiCiteKbPage = z.object({
+const ZPublicApiKbPageCitationSettings = z.object({
+  isRequired: z
+    .boolean()
+    .optional()
+    .describe('Required reading: learners must read the page to the end before they can complete the lesson'),
+  anchorBlockId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .nullable()
+    .optional()
+    .describe(
+      "The lesson heading the page supports: the heading's id attribute, or its text in lower case with spaces as dashes. null for the whole lesson"
+    ),
+  sortOrder: z.number().int().min(0).max(10_000).optional().describe('Order among the lesson citations, lowest first'),
+  note: z
+    .string()
+    .trim()
+    .max(KB_CITATION_NOTE_MAX_LENGTH)
+    .nullable()
+    .optional()
+    .describe('"Why read this" note shown to learners above the page')
+});
+
+export const ZPublicApiCiteKbPage = ZPublicApiKbPageCitationSettings.extend({
   pageId: z.uuid().describe('A Knowledge Base page the key creator can read')
 });
 export type TPublicApiCiteKbPage = z.infer<typeof ZPublicApiCiteKbPage>;
+
+export const ZPublicApiUpdateKbPageCitation = ZPublicApiKbPageCitationSettings.refine(atLeastOneField, {
+  message: 'At least one field is required'
+});
+export type TPublicApiUpdateKbPageCitation = z.infer<typeof ZPublicApiUpdateKbPageCitation>;
 
 export const ZPublicApiLessonKbCitationParam = ZPublicApiCourseLessonParam.extend({
   citationId: z.uuid()

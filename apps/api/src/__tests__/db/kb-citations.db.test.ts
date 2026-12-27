@@ -10,6 +10,8 @@ import { ROLE } from '@cio/utils/constants';
 import { courseRouter } from '@api/routes/course/course';
 import { kbRouter } from '@api/routes/kb';
 import { getPublicKbPageService } from '@api/services/kb/public-kb-page';
+import { updateLessonWatchProgressService, upsertLessonCompletionService } from '@cio/core/services/lesson/lesson';
+import { getLessonCompletion } from '@cio/db/queries/lesson';
 import { Hono } from '@api/utils/hono';
 
 const enqueuedEmails = vi.hoisted(() => [] as Array<{ template: string; to: unknown }>);
@@ -483,5 +485,153 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
     const citations = await db.select().from(schema.kbPageCitation).where(eq(schema.kbPageCitation.lessonId, lessonId));
     expect(citations).toHaveLength(1);
     expect(citations[0].kbPageId).toBe(kbPageId);
+  });
+
+  describe('required reading', () => {
+    let reading = { id: '', lessonId: '' };
+    let citationId = '';
+
+    const citationsPath = () => `/course/${reading.id}/lesson/${reading.lessonId}/kb-citations`;
+    const completionPath = () => `/course/${reading.id}/lesson/${reading.lessonId}/completion`;
+    const tutor = () => appAs(courseTutorId, { [organizationId]: ROLE.TUTOR });
+    const student = () => appAs(studentId, { [organizationId]: ROLE.STUDENT });
+
+    beforeAll(async () => {
+      reading = await createCourse('reading', {});
+      const cited = await send(tutor(), 'POST', citationsPath(), organizationId, {
+        kbPageId,
+        note: 'Read before your first lockout'
+      });
+      citationId = (await cited.json()).data.citations[0].id;
+    });
+
+    it('lets only the course team make a page required, anchor it and add a note', async () => {
+      const settings = { isRequired: true, anchorBlockId: 'steps', note: 'Read the steps first' };
+
+      const fromStudent = await send(student(), 'PATCH', `${citationsPath()}/${citationId}`, organizationId, settings);
+      expect(fromStudent.status).toBe(403);
+
+      const fromOtherTutor = await send(
+        appAs(otherTutorId, { [organizationId]: ROLE.TUTOR }),
+        'PATCH',
+        `${citationsPath()}/${citationId}`,
+        organizationId,
+        settings
+      );
+      expect(fromOtherTutor.status).toBe(403);
+
+      const fromTutor = await send(tutor(), 'PATCH', `${citationsPath()}/${citationId}`, organizationId, settings);
+      expect(fromTutor.status).toBe(200);
+      expect((await fromTutor.json()).data.citations[0]).toMatchObject(settings);
+    });
+
+    it('shows an enrolled student the page with no reading progress, and hides it from other organizations', async () => {
+      const listed = await send(student(), 'GET', citationsPath(), organizationId);
+      expect(listed.status).toBe(200);
+      expect((await listed.json()).data.citations).toEqual([
+        expect.objectContaining({ id: citationId, isRequired: true, isVisibleToLearners: true, read: null })
+      ]);
+
+      const outsider = await send(
+        appAs(outsiderAdminId, { [otherOrganizationId]: ROLE.ADMIN }),
+        'GET',
+        citationsPath(),
+        organizationId
+      );
+      expect(outsider.status).toBe(403);
+    });
+
+    it('refuses to complete the lesson until the student reads the required page to the end', async () => {
+      const blocked = await send(student(), 'PUT', completionPath(), organizationId, { isComplete: true });
+      expect(blocked.status).toBe(409);
+      expect(await blocked.json()).toMatchObject({ code: 'KB_REQUIRED_READING_INCOMPLETE' });
+
+      const tooFast = await send(student(), 'PUT', `${citationsPath()}/${citationId}/read`, organizationId, {
+        progress: 100,
+        reachedEnd: true
+      });
+      expect(tooFast.status).toBe(200);
+      expect((await tooFast.json()).data.citations[0].read).toMatchObject({ progress: 100, completedAt: null });
+      expect((await send(student(), 'PUT', completionPath(), organizationId, { isComplete: true })).status).toBe(409);
+
+      await db
+        .update(schema.kbPageRead)
+        .set({ openedAt: new Date(Date.now() - 60_000).toISOString() })
+        .where(eq(schema.kbPageRead.profileId, studentId));
+      const read = await send(student(), 'PUT', `${citationsPath()}/${citationId}/read`, organizationId, {
+        progress: 100,
+        reachedEnd: true
+      });
+      expect((await read.json()).data.citations[0].read.completedAt).toEqual(expect.any(String));
+
+      const completed = await send(student(), 'PUT', completionPath(), organizationId, { isComplete: true });
+      expect(completed.status).toBe(200);
+    });
+
+    it('keeps a page read after it changes, so a finished lesson does not lock again', async () => {
+      await db
+        .update(schema.blockLocale)
+        .set({ content: '<p>Isolate, lock out and verify every energy source.</p>' })
+        .where(eq(schema.blockLocale.blockId, blockId));
+      await send(student(), 'PUT', `${citationsPath()}/${citationId}/read`, organizationId, {
+        progress: 20,
+        reachedEnd: false
+      });
+
+      const listed = await (await send(student(), 'GET', citationsPath(), organizationId)).json();
+      expect(listed.data.citations[0].read.completedAt).toEqual(expect.any(String));
+      expect((await send(student(), 'PUT', completionPath(), organizationId, { isComplete: true })).status).toBe(200);
+    });
+
+    it('waits for required reading before a watched video completes the lesson', async () => {
+      const assetId = `asset-${suffix}`;
+      const [videoBlock] = await db
+        .insert(schema.block)
+        .values({ organizationId, type: 'video', data: { type: 'upload', assetId, link: 'https://video.test/a.mp4' } })
+        .returning();
+      const [videoPlacement] = await db
+        .insert(schema.blockPlacement)
+        .values({ lessonId: reading.lessonId, blockId: videoBlock.id, position: 'a0' })
+        .returning();
+      await db
+        .update(schema.lesson)
+        .set({ completionPolicy: 'video_watch' })
+        .where(eq(schema.lesson.id, reading.lessonId));
+      await db.delete(schema.kbPageRead).where(eq(schema.kbPageRead.profileId, studentId));
+      await db.delete(schema.lessonCompletion).where(eq(schema.lessonCompletion.lessonId, reading.lessonId));
+
+      const watched = await updateLessonWatchProgressService(reading.lessonId, studentId, {
+        assetId,
+        positionSeconds: 60,
+        durationSeconds: 60,
+        playedDeltaSeconds: 5
+      } as never);
+      expect(watched).toMatchObject({ isComplete: true, didJustComplete: false });
+      expect((await getLessonCompletion(reading.lessonId, studentId))?.isComplete ?? false).toBe(false);
+
+      await db.insert(schema.kbPageRead).values({
+        organizationId,
+        kbPageId,
+        profileId: studentId,
+        lessonId: reading.lessonId,
+        openedAt: new Date(Date.now() - 60_000).toISOString()
+      });
+      const read = await send(student(), 'PUT', `${citationsPath()}/${citationId}/read`, organizationId, {
+        progress: 100,
+        reachedEnd: true
+      });
+      expect((await read.json()).data.isLessonComplete).toBe(true);
+      expect((await getLessonCompletion(reading.lessonId, studentId))?.isComplete).toBe(true);
+
+      await db.delete(schema.blockPlacement).where(eq(schema.blockPlacement.id, videoPlacement.id));
+      await db.update(schema.lesson).set({ completionPolicy: 'manual' }).where(eq(schema.lesson.id, reading.lessonId));
+    });
+
+    it('lets a tutor mark the lesson complete for a student without reading', async () => {
+      await db.delete(schema.kbPageRead).where(eq(schema.kbPageRead.profileId, studentId));
+
+      const asAdmin = await upsertLessonCompletionService(reading.lessonId, studentId, true, 'admin');
+      expect(asAdmin.isComplete).toBe(true);
+    });
   });
 });

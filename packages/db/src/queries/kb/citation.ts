@@ -32,7 +32,19 @@ export type KbPageCitationRow = {
   citedContentHash: string;
   citedBlockHashes: Record<string, string>;
   citedSourceHash: string | null;
+  isRequired: boolean;
+  anchorBlockId: string | null;
+  sortOrder: number;
+  note: string | null;
   citedAt: string;
+};
+
+/** What a teacher sets on a citation: required reading, the lesson heading it supports, its order and a note. */
+export type KbPageCitationSettings = {
+  isRequired?: boolean;
+  anchorBlockId?: string | null;
+  sortOrder?: number;
+  note?: string | null;
 };
 
 export type KbPageCitingLessonRow = KbPageCitationRow & {
@@ -63,6 +75,10 @@ const citationSelect = {
   citedContentHash: schema.kbPageCitation.citedContentHash,
   citedBlockHashes: schema.kbPageCitation.citedBlockHashes,
   citedSourceHash: schema.kbPageCitation.citedSourceHash,
+  isRequired: schema.kbPageCitation.isRequired,
+  anchorBlockId: schema.kbPageCitation.anchorBlockId,
+  sortOrder: schema.kbPageCitation.sortOrder,
+  note: schema.kbPageCitation.note,
   citedAt: schema.kbPageCitation.citedAt
 };
 
@@ -154,9 +170,11 @@ export async function upsertKbPageCitation(values: {
   lessonId: string;
   citedBy: string;
   fingerprint: KbPageFingerprint;
+  settings?: KbPageCitationSettings;
 }): Promise<KbPageCitationRow> {
   try {
     const now = new Date().toISOString();
+    const settings = values.settings ?? {};
     const [row] = await db
       .insert(schema.kbPageCitation)
       .values({
@@ -167,7 +185,8 @@ export async function upsertKbPageCitation(values: {
         citedContentHash: values.fingerprint.contentHash,
         citedBlockHashes: values.fingerprint.blockHashes,
         citedSourceHash: values.fingerprint.source?.contentHash ?? null,
-        citedAt: now
+        citedAt: now,
+        ...settings
       })
       .onConflictDoUpdate({
         target: [schema.kbPageCitation.lessonId, schema.kbPageCitation.kbPageId],
@@ -175,7 +194,8 @@ export async function upsertKbPageCitation(values: {
           citedContentHash: values.fingerprint.contentHash,
           citedBlockHashes: values.fingerprint.blockHashes,
           citedSourceHash: values.fingerprint.source?.contentHash ?? null,
-          citedAt: now
+          citedAt: now,
+          ...settings
         }
       })
       .returning(citationSelect);
@@ -207,6 +227,26 @@ export async function rebaseKbPageCitations(citationIds: string[], fingerprint: 
   } catch (error) {
     console.error('rebaseKbPageCitations error:', error);
     throw new Error('Failed to update citations');
+  }
+}
+
+/** Changes a citation's settings. Returns null when the citation is not on the lesson. */
+export async function updateKbPageCitationSettings(
+  citationId: string,
+  lessonId: string,
+  settings: KbPageCitationSettings
+): Promise<KbPageCitationRow | null> {
+  try {
+    const [row] = await db
+      .update(schema.kbPageCitation)
+      .set(settings)
+      .where(and(eq(schema.kbPageCitation.id, citationId), eq(schema.kbPageCitation.lessonId, lessonId)))
+      .returning(citationSelect);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('updateKbPageCitationSettings error:', error);
+    throw new Error('Failed to update citation');
   }
 }
 
@@ -242,7 +282,7 @@ export async function getKbPageCitationForLesson(
   }
 }
 
-/** The pages a lesson cites that are not in the trash, oldest citation first. */
+/** The pages a lesson cites that are not in the trash, in the teacher's order and then oldest first. */
 export async function listKbPageCitationsForLesson(lessonId: string): Promise<KbPageLessonCitationRow[]> {
   try {
     return await db
@@ -250,7 +290,7 @@ export async function listKbPageCitationsForLesson(lessonId: string): Promise<Kb
       .from(schema.kbPageCitation)
       .innerJoin(schema.kbPage, eq(schema.kbPageCitation.kbPageId, schema.kbPage.id))
       .where(and(eq(schema.kbPageCitation.lessonId, lessonId), isNull(schema.kbPage.deletedAt)))
-      .orderBy(asc(schema.kbPageCitation.createdAt));
+      .orderBy(asc(schema.kbPageCitation.sortOrder), asc(schema.kbPageCitation.createdAt));
   } catch (error) {
     console.error('listKbPageCitationsForLesson error:', error);
     throw new Error('Failed to list cited pages');

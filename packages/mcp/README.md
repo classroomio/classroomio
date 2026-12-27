@@ -470,6 +470,7 @@ Knowledge Base tools:
 - `create_lesson_from_kb_page`
 - `list_lesson_kb_citations`
 - `cite_kb_page_in_lesson`
+- `update_lesson_kb_citation`
 - `uncite_kb_page_in_lesson`
 - `mark_lesson_kb_citation_reviewed`
 
@@ -503,8 +504,9 @@ They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes nee
 | `list_kb_page_lessons` | read | lessons written from a page: `lessons` (with `isOutdated`) in courses the key creator teaches, an org admin sees all; `lessonCount`, `hiddenLessonCount`, `outdatedLessonCount`, `changedBlockIds` and `changedInSource`; admins and tutors only |
 | `confirm_kb_page_lessons` | write, idempotent | "lessons are still right": clears drift for the outdated lessons in courses the key creator teaches (all for an org admin) and emails the other teachers of those courses |
 | `create_lesson_from_kb_page` | write | drafts a lesson from a copy of the page's blocks in `courseId` (optional `sectionId`) with `title`, and cites the page; the key creator must teach the course, and the key needs `course:write` as well as `kb:write` |
-| `list_lesson_kb_citations` | read | pages a lesson cites that the key creator can read, with `isOutdated` and `changedBlockCount`; `hiddenCount` counts the rest |
-| `cite_kb_page_in_lesson` | write, idempotent | records that a lesson was written from a page; citing a page the lesson already cites resets it to the page's current version |
+| `list_lesson_kb_citations` | read | pages a lesson cites that the key creator can read, with page card details (`kbPageExcerpt`, `kbPageReadingMinutes`, cover, space), `isRequired`, `anchorBlockId`, `sortOrder`, `note`, `isOutdated`, `changedBlockCount`, `isVisibleToLearners` (false for drafts and private pages), `isTeamOnly` and the key creator's own `read` progress; `hiddenCount` counts the rest |
+| `cite_kb_page_in_lesson` | write, idempotent | records that a lesson builds on a page, which learners then see beside the lesson under Go deeper; optional `isRequired`, `anchorBlockId` (the lesson heading's id, or its text in lower case with spaces as dashes), `sortOrder` and `note`; citing a page the lesson already cites resets it to the page's current version |
+| `update_lesson_kb_citation` | write, idempotent | changes `isRequired` (learners must read the page to the end before they can complete the lesson), `anchorBlockId` (null for the whole lesson), `sortOrder` or `note`; only the fields you send change |
 | `uncite_kb_page_in_lesson` | write | removes a citation, leaving the lesson content unchanged; a repeat call returns 404 |
 | `mark_lesson_kb_citation_reviewed` | write, idempotent | marks one lesson as checked against its changed page |
 

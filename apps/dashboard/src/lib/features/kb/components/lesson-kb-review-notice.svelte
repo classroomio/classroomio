@@ -21,7 +21,7 @@
   );
 
   $effect(() => {
-    if (courseId && lessonId) {
+    if (courseId && lessonId && kbCitationsApi.lessonCitationsLessonId !== lessonId) {
       void kbCitationsApi.loadLessonCitations(courseId, lessonId);
     }
   });

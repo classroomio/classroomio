@@ -37,6 +37,7 @@ import {
 } from '@cio/db/queries/course';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
 import { listLessonBlockRows } from '@cio/db/queries/block';
+import { listUnreadRequiredKbPageIds } from '@cio/db/queries/kb/page-read';
 import type { LessonBlock } from '../block/block-view';
 import { db } from '@cio/db/drizzle';
 import {
@@ -612,6 +613,17 @@ function captureLessonCompleted(
   });
 }
 
+async function assertRequiredKbReadingDone(lessonId: string, profileId: string) {
+  const unreadKbPageIds = await listUnreadRequiredKbPageIds(lessonId, profileId);
+  if (unreadKbPageIds.length === 0) return;
+
+  throw new AppError(
+    'Read the required Knowledge Base pages before completing this lesson',
+    ErrorCodes.KB_REQUIRED_READING_INCOMPLETE,
+    409
+  );
+}
+
 export async function upsertLessonCompletionService(
   lessonId: string,
   profileId: string,
@@ -630,6 +642,10 @@ export async function upsertLessonCompletionService(
         ErrorCodes.VALIDATION_ERROR,
         400
       );
+    }
+
+    if (isComplete && completionMethod === 'manual') {
+      await assertRequiredKbReadingDone(lessonId, profileId);
     }
 
     const completionData: TNewLessonCompletion = {
@@ -737,6 +753,34 @@ function buildAggregateWatchProgress(
     videosRequired,
     assets
   };
+}
+
+async function completeLessonByVideoWatch(courseId: string, lessonId: string, profileId: string) {
+  await upsertLessonCompletion({ lessonId, profileId, isComplete: true });
+  await emitCourseWebhookEvent(courseId, 'lesson.completion.updated', { lessonId, profileId, isComplete: true });
+  captureLessonCompleted(courseId, lessonId, profileId, 'video_watch');
+}
+
+/**
+ * Completes a video-watch lesson whose videos were already watched once its last required Knowledge Base page is
+ * read. Returns whether the lesson is complete.
+ */
+export async function completeVideoWatchLessonAfterReadingService(lessonId: string, profileId: string) {
+  const lesson = await getLessonById(lessonId);
+  if (!lesson || lesson.completionPolicy !== 'video_watch') return false;
+
+  const completion = await getLessonCompletion(lessonId, profileId);
+  if (completion?.isComplete) return true;
+
+  const watchProgress = await getLessonWatchProgressService(lessonId, profileId);
+  if (!watchProgress?.isComplete) return false;
+
+  const unreadKbPageIds = await listUnreadRequiredKbPageIds(lessonId, profileId);
+  if (unreadKbPageIds.length > 0) return false;
+
+  await completeLessonByVideoWatch(lesson.courseId, lessonId, profileId);
+
+  return true;
 }
 
 export async function getLessonWatchProgressService(
@@ -865,18 +909,9 @@ export async function updateLessonWatchProgressService(
     const aggregate = buildAggregateWatchProgress(allRows, requiredAssetIds);
     const didJustComplete = (aggregate?.isComplete ?? false) && !wasLessonComplete;
 
-    if (didJustComplete) {
-      await upsertLessonCompletion({
-        lessonId,
-        profileId,
-        isComplete: true
-      });
-      await emitCourseWebhookEvent(lesson.courseId, 'lesson.completion.updated', {
-        lessonId,
-        profileId,
-        isComplete: true
-      });
-      captureLessonCompleted(lesson.courseId, lessonId, profileId, 'video_watch');
+    const completesLesson = didJustComplete && (await listUnreadRequiredKbPageIds(lessonId, profileId)).length === 0;
+    if (completesLesson) {
+      await completeLessonByVideoWatch(lesson.courseId, lessonId, profileId);
     }
 
     if (!aggregate) {
@@ -885,7 +920,7 @@ export async function updateLessonWatchProgressService(
 
     return {
       ...aggregate,
-      didJustComplete
+      didJustComplete: completesLesson
     };
   } catch (error) {
     if (error instanceof AppError) {

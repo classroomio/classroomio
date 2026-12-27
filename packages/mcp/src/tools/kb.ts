@@ -3,6 +3,7 @@ import {
   ZPublicApiCourseLessonParam,
   ZPublicApiCreateLessonFromKbPage,
   ZPublicApiLessonKbCitationParam,
+  ZPublicApiUpdateKbPageCitation,
   ZPublicApiCreateKbPage,
   ZPublicApiCreateKbSpace,
   ZPublicApiKbPageParam,
@@ -67,6 +68,9 @@ export const ZCreateLessonFromKbPageToolInput = ZPublicApiCreateLessonFromKbPage
 export const ZLessonKbCitationsToolInput = ZPublicApiCourseLessonParam;
 export const ZCiteKbPageInLessonToolInput = ZPublicApiCourseLessonParam.extend(ZPublicApiCiteKbPage.shape);
 export const ZLessonKbCitationToolInput = ZPublicApiLessonKbCitationParam;
+export const ZUpdateLessonKbCitationToolInput = ZPublicApiUpdateKbPageCitation.safeExtend(
+  ZPublicApiLessonKbCitationParam.shape
+);
 
 const shape = (schema: { shape: object }) => schema.shape as unknown as ZodRawShapeCompat;
 
@@ -312,7 +316,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'list_lesson_kb_citations',
-    `List the Knowledge Base pages a lesson cites, each marked when the page changed after it was cited. ${COURSE_TEAM_RULE}`,
+    `List the Knowledge Base pages a lesson cites, with whether each is required reading, the heading it supports, its note, and whether the page changed after it was cited. ${COURSE_TEAM_RULE}`,
     shape(ZLessonKbCitationsToolInput),
     READ_ONLY,
     async (args) => {
@@ -323,12 +327,23 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'cite_kb_page_in_lesson',
-    `Record that a lesson was written from a Knowledge Base page the key creator can read, so the lesson is flagged when the page changes. Citing a page the lesson already cites resets it to the page's current version. ${COURSE_TEAM_RULE}`,
+    `Record that a lesson builds on a Knowledge Base page the key creator can read: learners see it beside the lesson under Go deeper, and the lesson is flagged when the page changes. Optionally make it required reading, anchor it to a lesson heading and add a note. Citing a page the lesson already cites resets it to the page's current version. ${COURSE_TEAM_RULE}`,
     shape(ZCiteKbPageInLessonToolInput),
     WRITE_IDEMPOTENT,
     async (args) => {
       const { courseId, lessonId, ...payload } = ZCiteKbPageInLessonToolInput.parse(args);
       return jsonContent(await apiClient.citeKbPageInLesson(courseId, lessonId, payload));
+    }
+  );
+
+  server.tool(
+    'update_lesson_kb_citation',
+    `Set whether a Knowledge Base page cited in a lesson is required reading (learners must read it to the end before completing the lesson), which lesson heading it supports, its order, or its "why read this" note. Get the citation id from list_lesson_kb_citations. ${COURSE_TEAM_RULE}`,
+    shape(ZUpdateLessonKbCitationToolInput),
+    WRITE_IDEMPOTENT,
+    async (args) => {
+      const { courseId, lessonId, citationId, ...payload } = ZUpdateLessonKbCitationToolInput.parse(args);
+      return jsonContent(await apiClient.updateLessonKbCitation(courseId, lessonId, citationId, payload));
     }
   );
 

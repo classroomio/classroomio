@@ -19,6 +19,10 @@
   import type { CourseContentItem } from '$features/course/utils/types';
   import { toggleLessonCompletion } from '$features/course/utils/toggle-lesson-completion';
   import { getLessonCompletionState } from '$features/course/utils/lesson-completion-state';
+  import LockIcon from '@lucide/svelte/icons/lock';
+  import { kbCitationsApi, kbLessonReading } from '$features/kb/api';
+  import { getKbRequiredReading } from '$features/kb/utils/kb-lesson-reading-utils';
+  import { displayKbPageTitle } from '$features/kb/utils/kb-page-list-utils';
 
   interface Props {
     lessonId?: string;
@@ -137,12 +141,28 @@
   const watchVideosRequired = $derived(lessonApi.lesson?.watchProgress?.videosRequired ?? 0);
   const watchVideosComplete = $derived(lessonApi.lesson?.watchProgress?.videosComplete ?? 0);
   const isVideoWatchComplete = $derived(isVideoWatchLesson && (lessonApi.lesson?.watchProgress?.isComplete ?? false));
-  const showVideoWatchCompleteState = $derived(isVideoWatchComplete || (isVideoWatchLesson && isLessonComplete));
+  const showVideoWatchCompleteState = $derived(
+    (isVideoWatchComplete && !isKbReadingBlocking) || (isVideoWatchLesson && isLessonComplete)
+  );
   const isMarkCompleteDisabled = $derived(
     isMarkingComplete || isLessonLocked || isLessonComplete || isVideoWatchLesson
   );
   const showWatchProgress = $derived(
     !!lessonId && $isCourseLearnerView && isVideoWatchLesson && !showVideoWatchCompleteState && !isLessonLocked
+  );
+
+  const kbRequiredReading = $derived(
+    lessonId && kbCitationsApi.lessonCitationsLessonId === lessonId
+      ? getKbRequiredReading(kbCitationsApi.lessonCitations?.citations ?? [])
+      : null
+  );
+  const isKbReadingBlocking = $derived(
+    $isCourseLearnerView && !isLessonComplete && !isLessonLocked && (kbRequiredReading?.unread.length ?? 0) > 0
+  );
+  const kbReadingTooltip = $derived(
+    kbRequiredReading?.unread.length === 1
+      ? $t('kb.reading.gate_one', { title: displayKbPageTitle(kbRequiredReading.unread[0].kbPageTitle) })
+      : $t('kb.reading.gate_many', { count: kbRequiredReading?.unread.length ?? 0 })
   );
 
   const watchProgressTooltip = $derived(
@@ -182,6 +202,35 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+{#snippet kbReadingGate()}
+  {#if isKbReadingBlocking && kbRequiredReading}
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        <button
+          type="button"
+          class="inline-flex shrink-0"
+          aria-label={kbReadingTooltip}
+          data-testid="lesson-kb-reading-gate"
+          onclick={() => kbRequiredReading && kbLessonReading.open(kbRequiredReading.unread[0].id)}
+        >
+          <span
+            class="grid size-[26px] place-items-center rounded-full"
+            style:background="conic-gradient(var(--primary) {(kbRequiredReading.read / kbRequiredReading.total) *
+              360}deg, var(--border) 0deg)"
+          >
+            <span class="ui:bg-background grid size-5 place-items-center rounded-full">
+              <LockIcon size={11} />
+            </span>
+          </span>
+        </button>
+      </Tooltip.Trigger>
+      <Tooltip.Content side="bottom" sideOffset={4}>
+        {kbReadingTooltip}
+      </Tooltip.Content>
+    </Tooltip.Root>
+  {/if}
+{/snippet}
+
 <div class="flex items-center gap-2">
   <Tooltip.Provider>
     {#if showWatchProgress}
@@ -195,13 +244,15 @@
           {watchProgressTooltip}
         </Tooltip.Content>
       </Tooltip.Root>
+      {@render kbReadingGate()}
     {:else if showPrevNext && showMarkComplete && lessonId && !isLessonLocked && !isLessonComplete && !isVideoWatchLesson}
+      {@render kbReadingGate()}
       <Button
         size="sm"
         variant="secondary"
         onclick={() => markLessonComplete(lessonId)}
         loading={isMarkingComplete}
-        disabled={isMarkCompleteDisabled || showVideoWatchCompleteState}
+        disabled={isMarkCompleteDisabled || showVideoWatchCompleteState || isKbReadingBlocking}
       >
         <CircleCheckIcon size={14} filled={isLessonComplete || showVideoWatchCompleteState} />
         <span class="text-xs">{$t('course.navItem.lessons.mark_as')} {$t('course.navItem.lessons.complete')}</span>

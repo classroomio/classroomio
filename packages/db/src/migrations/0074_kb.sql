@@ -435,4 +435,27 @@ CREATE TYPE "public"."ai_usage_source" AS ENUM('course_ai', 'kb_ask_team', 'kb_a
 ALTER TABLE "ai_token_usage" ALTER COLUMN "user_id" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "ai_token_usage" ALTER COLUMN "course_id" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "ai_token_usage" ADD COLUMN "source" "ai_usage_source" DEFAULT 'course_ai' NOT NULL;--> statement-breakpoint
-ALTER TABLE "ai_token_usage" ALTER COLUMN "source" DROP DEFAULT;
+ALTER TABLE "ai_token_usage" ALTER COLUMN "source" DROP DEFAULT;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD COLUMN IF NOT EXISTS "is_required" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD COLUMN IF NOT EXISTS "anchor_block_id" varchar;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "kb_page_citation" ADD COLUMN IF NOT EXISTS "note" varchar(280);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "kb_page_read" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"kb_page_id" uuid NOT NULL,
+	"profile_id" uuid NOT NULL,
+	"lesson_id" uuid,
+	"max_progress" smallint DEFAULT 0 NOT NULL,
+	"read_content_hash" varchar,
+	"opened_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	"completed_at" timestamp with time zone,
+	"updated_at" timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+	CONSTRAINT "kb_page_read_kb_page_profile_key" UNIQUE("kb_page_id","profile_id"),
+	CONSTRAINT "kb_page_read_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action,
+	CONSTRAINT "kb_page_read_kb_page_id_fkey" FOREIGN KEY ("kb_page_id") REFERENCES "public"."kb_page"("id") ON DELETE cascade ON UPDATE no action,
+	CONSTRAINT "kb_page_read_profile_id_fkey" FOREIGN KEY ("profile_id") REFERENCES "public"."profile"("id") ON DELETE cascade ON UPDATE no action,
+	CONSTRAINT "kb_page_read_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "public"."lesson"("id") ON DELETE set null ON UPDATE no action
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "idx_kb_page_read_profile" ON "kb_page_read" USING btree ("profile_id");

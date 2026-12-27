@@ -220,9 +220,29 @@ export const ZPublicApiLessonKbCitationsResponse = z.object({
       kbPageId: z.uuid(),
       kbPageTitle: z.string(),
       kbPageIcon: z.string().nullable(),
+      kbPageCoverImageUrl: z.string().nullable(),
+      kbPageSpaceName: z.string().nullable(),
+      kbPageExcerpt: z.string().describe('The start of the page text'),
+      kbPageReadingMinutes: z.number().int(),
+      kbPageVerifiedUntil: z.string().nullable(),
+      kbPageUpdatedAt: z.string(),
       citedAt: z.string(),
+      isRequired: z.boolean().describe('Learners must read the page to the end before they can complete the lesson'),
+      anchorBlockId: z.string().nullable().describe('The lesson heading the page supports; null for the whole lesson'),
+      sortOrder: z.number().int(),
+      note: z.string().nullable().describe('"Why read this" note shown to learners'),
       isOutdated: z.boolean(),
-      changedBlockCount: z.number().int()
+      changedBlockCount: z.number().int(),
+      isVisibleToLearners: z
+        .boolean()
+        .describe("False for drafts and private pages, which learners of the lesson can't open"),
+      isTeamOnly: z
+        .boolean()
+        .describe('The page is team-only in the Knowledge Base; learners of the lesson can still read it'),
+      read: z
+        .object({ progress: z.number().int(), completedAt: z.string().nullable() })
+        .nullable()
+        .describe("The key creator's own reading progress")
     })
   ),
   hiddenCount: z.number().int().describe('Cited pages the key creator cannot read')

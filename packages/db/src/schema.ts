@@ -15,6 +15,7 @@ import {
   pgView,
   primaryKey,
   serial,
+  smallint,
   text,
   timestamp,
   unique,
@@ -5927,6 +5928,10 @@ export const kbPageCitation = pgTable(
     citedContentHash: varchar('cited_content_hash').notNull(),
     citedBlockHashes: jsonb('cited_block_hashes').$type<Record<string, string>>().default({}).notNull(),
     citedSourceHash: varchar('cited_source_hash'),
+    isRequired: boolean('is_required').default(false).notNull(),
+    anchorBlockId: varchar('anchor_block_id'),
+    sortOrder: integer('sort_order').default(0).notNull(),
+    note: varchar('note', { length: 280 }),
     citedBy: uuid('cited_by'),
     citedAt: timestamp('cited_at', { withTimezone: true, mode: 'string' })
       .default(sql`timezone('utc'::text, now())`)
@@ -5959,6 +5964,53 @@ export const kbPageCitation = pgTable(
     unique('kb_page_citation_lesson_kb_page_key').on(table.lessonId, table.kbPageId),
     index('idx_kb_page_citation_kb_page').on(table.kbPageId),
     index('idx_kb_page_citation_org').on(table.organizationId)
+  ]
+);
+
+export const kbPageRead = pgTable(
+  'kb_page_read',
+  {
+    id: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    kbPageId: uuid('kb_page_id').notNull(),
+    profileId: uuid('profile_id').notNull(),
+    lessonId: uuid('lesson_id'),
+    maxProgress: smallint('max_progress').default(0).notNull(),
+    readContentHash: varchar('read_content_hash'),
+    openedAt: timestamp('opened_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true, mode: 'string' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`timezone('utc'::text, now())`)
+      .notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'kb_page_read_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.kbPageId],
+      foreignColumns: [kbPage.id],
+      name: 'kb_page_read_kb_page_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'kb_page_read_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'kb_page_read_lesson_id_fkey'
+    }).onDelete('set null'),
+    unique('kb_page_read_kb_page_profile_key').on(table.kbPageId, table.profileId),
+    index('idx_kb_page_read_profile').on(table.profileId)
   ]
 );
 
