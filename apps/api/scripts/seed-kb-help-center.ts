@@ -54,6 +54,13 @@ import type { HelpArticle, HelpBlock, HelpOwner, HelpScreenshot, HelpTopic } fro
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SCREENSHOT_DIR = path.join(import.meta.dirname, 'kb-help-center', 'screenshots');
 const TAG_GROUP_NAME = 'Knowledge Base';
+const PORTRAIT_SCREENSHOTS = new Set<HelpScreenshot>([
+  'mobile-dashboard',
+  'mobile-lesson',
+  'login',
+  'signup',
+  'forgot-password'
+]);
 const TAG_COLORS = ['#4f46e5', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#9333ea', '#db2777', '#0d9488'];
 const OWNER_IDS: Record<HelpOwner, string> = { maya: MAYA_ID, daniel: DANIEL_ID, priya: PRIYA_ID, admin: ADMIN_ID };
 
@@ -123,7 +130,9 @@ async function toBlockInput(block: HelpBlock): Promise<TBlockCreate> {
     case 'screenshot': {
       const url = await uploadScreenshot(block.screenshot);
 
-      return { type: 'image', data: { url, alt: block.alt, fit: 'natural' } } as TBlockCreate;
+      const fit = PORTRAIT_SCREENSHOTS.has(block.screenshot) ? 'contain' : 'natural';
+
+      return { type: 'image', data: { url, alt: block.alt, fit } } as TBlockCreate;
     }
     case 'photo':
       return { type: 'image', data: { url: photoUrl(block.photo), alt: block.alt, fit: 'cover' } } as TBlockCreate;
