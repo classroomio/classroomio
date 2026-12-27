@@ -6,6 +6,7 @@ import {
   getLessonVideoRefByServiceVideoId,
   listLessonVideoRefs,
   setLessonVideoRefStatus,
+  releaseLessonVideoChange,
   renewLessonVideoChange,
   startLessonVideoDeletion,
   type LessonVideoChange
@@ -222,7 +223,6 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
 
   const updated = await changeLessonVideoInTurn(named, async (claimed) => {
     const ref = await requireRef({ ...input, videoId: named.serviceVideoId });
-    const publicBefore = await listPublicRefs(ref);
     await requireTurn(claimed);
 
     try {
@@ -231,7 +231,7 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
 
       return await savePublicState(ref, status, claimed);
     } catch (error) {
-      await restoreInTurn(claimed, () => restorePublicVideo(config, ref, publicBefore));
+      await restoreInTurn(claimed, () => restorePublicVideo(config, ref));
 
       throw error;
     }
@@ -256,14 +256,17 @@ async function requireTurn(claimed: LessonVideoChange, dbClient?: DbOrTxClient):
   throw new AppError('Another change to this video came first. Try again.', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 503);
 }
 
-/** Runs `restore` in the turn of `claimed`, or in a new one when another request has taken that turn over. */
+/** Runs `restore` in the turn of `claimed`, or in a new one unless that turn is known to be still its own. */
 async function restoreInTurn(claimed: LessonVideoChange, restore: () => Promise<void>): Promise<void> {
-  const isInTurn = await renewLessonVideoChange(claimed).catch(() => true);
+  const isInTurn = await renewLessonVideoChange(claimed).catch(() => false);
   if (isInTurn) return restore();
 
-  await changeLessonVideoInTurn(claimed, restore).catch((error) =>
-    console.error('lesson-video: no turn came to restore the public video', error)
-  );
+  try {
+    await releaseLessonVideoChange(claimed);
+    await changeLessonVideoInTurn(claimed, restore);
+  } catch (error) {
+    console.error('lesson-video: no turn came to restore the public video', error);
+  }
 }
 
 async function savePublicState(
@@ -291,14 +294,10 @@ async function savePublicState(
   });
 }
 
-async function restorePublicVideo(
-  config: LessonVideoServiceConfig,
-  changed: TLessonVideoRef,
-  publicBefore: TLessonVideoRef[]
-): Promise<void> {
-  const [shown] = await listPublicRefs(changed).catch(() => publicBefore);
-
+async function restorePublicVideo(config: LessonVideoServiceConfig, changed: TLessonVideoRef): Promise<void> {
   try {
+    const [shown] = await listPublicRefs(changed);
+
     if (shown) await publishVideo(config, shown.serviceVideoId);
     else await unpublishVideo(config, changed.serviceVideoId);
   } catch (error) {

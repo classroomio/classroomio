@@ -320,6 +320,32 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     expect(service.publicVideos.get(lessonId)).toBe(newer.videoId);
   });
 
+  it('restores in a new turn when it cannot tell whether it still has its own', async () => {
+    const old = await addVideo();
+    const newer = await addVideo();
+    await approveLessonVideo(named(old));
+    service.delayMs = 300;
+    service.failing.add('publish');
+    const failed = approveLessonVideo(named(newer)).catch((error) => error);
+    await setTimeout(150);
+    service.publicVideos.set(lessonId, newer.videoId);
+    await db.execute(
+      sql.raw(`CREATE OR REPLACE FUNCTION lesson_video_renew_fail() RETURNS trigger AS $$
+        BEGIN RAISE EXCEPTION 'claim not renewed'; END $$ LANGUAGE plpgsql`)
+    );
+    await db.execute(
+      sql.raw(`CREATE OR REPLACE TRIGGER lesson_video_renew_fail BEFORE UPDATE ON lesson_video_change_claim
+        FOR EACH ROW WHEN (OLD.lesson_id = '${lessonId}') EXECUTE FUNCTION lesson_video_renew_fail()`)
+    );
+
+    try {
+      expect(await failed).toMatchObject({ statusCode: 502 });
+      expect(service.publicVideos.get(lessonId)).toBe(old.videoId);
+    } finally {
+      await db.execute(sql.raw('DROP TRIGGER IF EXISTS lesson_video_renew_fail ON lesson_video_change_claim'));
+    }
+  });
+
   it('gives a video no voice when the service deleted it and our row could not be', async () => {
     const video = await addVideo();
     await db.execute(
