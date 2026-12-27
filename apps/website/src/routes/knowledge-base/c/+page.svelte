@@ -29,7 +29,7 @@
       before: 'Copies of docs pasted into lessons',
       after: 'Lessons that cite the page and get flagged when it changes'
     },
-    { before: 'A separate PDF handbook for learners', after: 'A members-only space for enrolled learners' }
+    { before: 'A separate PDF handbook for learners', after: 'A members-only space for signed-in learners' }
   ];
 
   const fit = [

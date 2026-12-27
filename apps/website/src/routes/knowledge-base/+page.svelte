@@ -39,7 +39,7 @@
       item: getDifferentiator('convert'),
       pill: 'Docs to training',
       mock: KbLessonMock,
-      features: ['Create a lesson from a page', 'Convert to course', 'Citations kept']
+      features: ['Create a lesson from a page', 'Lesson cites its page', 'Split a page into a course']
     },
     {
       item: getDifferentiator('notes'),

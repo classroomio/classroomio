@@ -25,13 +25,13 @@ export const KB_DIFFERENTIATORS = [
     key: 'convert',
     title: 'One click from a doc to a lesson',
     description:
-      'Create a lesson from any page, or convert a page and its subpages into a course. The lesson keeps a citation back to the page it came from.'
+      'Create a lesson from any page and it keeps a citation back to that page, or split a long page into the sections and lessons of a new course.'
   },
   {
     key: 'audiences',
     title: 'One knowledge base, three audiences',
     description:
-      'Spaces can be team-only, members-only for enrolled learners, or public as your help center. One tree, one set of permissions.'
+      'Spaces can be team-only, members-only for people signed in to your academy, or public as your help center. One tree, one set of permissions.'
   },
   {
     key: 'funnel',
@@ -219,7 +219,7 @@ export const KB_USE_CASES: KbUseCase[] = [
     title: 'Training companies',
     audience: 'Course creators and training providers',
     description:
-      'Give enrolled learners a members-only handbook beside their courses, and keep a public FAQ for everyone else.',
+      'Give your learners a members-only handbook they see once signed in, and keep a public FAQ for everyone else.',
     spaces: ['Student handbook', 'Public FAQ', 'Instructor playbook']
   },
   {
@@ -264,7 +264,7 @@ export const KB_FAQS: KbFaq[] = [
   {
     question: 'Can I keep some pages private?',
     answer:
-      'Yes. Each space is team-only, members-only for enrolled learners, or public. Internal SOPs, a student handbook and the public help center can live in one knowledge base with different readers.'
+      'Yes. Each space is team-only, members-only for people signed in to your academy, or public. Internal SOPs, a student handbook and the public help center can live in one knowledge base with different readers.'
   },
   {
     question: 'Does Ask AI ever show private pages to the public?',

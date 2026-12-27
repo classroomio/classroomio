@@ -39,7 +39,7 @@
     },
     {
       title: 'Teach straight from the page.',
-      body: 'Create a lesson from any page, or convert a page and its subpages into a course. Each lesson cites the pages it was built on, in the same block editor your team already writes in.',
+      body: 'Create a lesson from any page and it cites the page it was built on, in the same block editor your team already writes in. A long page can also become the sections and lessons of a new course.',
       mock: KbLessonMock,
       wide: true
     },

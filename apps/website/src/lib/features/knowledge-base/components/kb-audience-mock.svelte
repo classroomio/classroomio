@@ -14,7 +14,7 @@
     {
       icon: GraduationCap,
       name: 'Student handbook',
-      who: 'Enrolled learners',
+      who: 'Signed-in members',
       badge: 'Members',
       pages: 'Office hours, grading, code of conduct'
     },
