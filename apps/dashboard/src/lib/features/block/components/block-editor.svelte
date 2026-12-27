@@ -39,20 +39,9 @@
     /** Block types pinned to the Add content row; the lesson set when omitted. */
     dockTypes?: readonly TBlockType[];
     showRail?: boolean;
-    /** `column` pins the Add content row to the bottom of the editor's own column from `md` up, instead of the viewport between the app sidebars. */
-    dockPlacement?: 'viewport' | 'column';
   }
 
-  let {
-    api,
-    locale,
-    host,
-    spacingClass,
-    askAi = true,
-    dockTypes,
-    showRail = true,
-    dockPlacement = 'viewport'
-  }: Props = $props();
+  let { api, locale, host, spacingClass, askAi = true, dockTypes, showRail = true }: Props = $props();
 
   setBlockEditHost(() => host);
 
@@ -258,9 +247,7 @@
 
 {#if api.blocks.length > 0}
   <div
-    class={dockPlacement === 'column'
-      ? 'pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center md:sticky md:inset-x-auto md:mt-4'
-      : 'pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--side-panel-width,0px)] md:left-[var(--sidebar-width,0px)]'}
+    class="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--block-dock-right,var(--side-panel-width,0px))] md:left-[var(--block-dock-left,var(--sidebar-width,0px))]"
     in:fade={{ duration: 150 }}
     out:fade={{ duration: 100 }}
   >

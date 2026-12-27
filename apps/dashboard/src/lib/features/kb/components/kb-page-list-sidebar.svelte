@@ -197,6 +197,7 @@
         }
       },
       onDragEnd: () => {
+        previewSidebarWidth(sidebarWidth);
         stopSidebarResize = null;
       }
     });
