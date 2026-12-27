@@ -10068,6 +10068,7 @@
       "categories_label": "Categorias de modelos",
       "categories": {
         "all": "Todos os modelos",
+        "classroomio": "ClassroomIO",
         "product_docs": "Documentação do produto",
         "help_center": "Central de ajuda",
         "team": "Equipe e interno",
@@ -10076,6 +10077,7 @@
       },
       "category_descriptions": {
         "all": "Todos os modelos, da documentação do produto a roteiros de curso.",
+        "classroomio": "Comece aqui: o que a base de conhecimento pode fazer pela sua academia.",
         "product_docs": "Guias, páginas de recursos, notas de versão e documentação para desenvolvedores do seu produto.",
         "help_center": "Respostas, tutoriais e políticas para os clientes do seu site de ajuda.",
         "team": "Manuais, processos, runbooks e notas sobre como sua equipe trabalha.",

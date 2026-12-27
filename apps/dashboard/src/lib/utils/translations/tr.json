@@ -9946,6 +9946,7 @@
       "categories_label": "Şablon kategorileri",
       "categories": {
         "all": "Tüm şablonlar",
+        "classroomio": "ClassroomIO",
         "product_docs": "Ürün belgeleri",
         "help_center": "Yardım merkezi",
         "team": "Ekip ve şirket içi",
@@ -9954,6 +9955,7 @@
       },
       "category_descriptions": {
         "all": "Ürün belgelerinden kurs taslaklarına kadar tüm şablonlar.",
+        "classroomio": "Buradan başlayın: Bilgi bankasının akademiniz için neler yapabileceği.",
         "product_docs": "Ürününüz için kılavuzlar, özellik sayfaları, sürüm notları ve geliştirici belgeleri.",
         "help_center": "Yardım sitenizdeki müşteriler için yanıtlar, nasıl yapılır kılavuzları ve politikalar.",
         "team": "Ekibinizin çalışma şekli için el kitapları, süreçler, runbook'lar ve notlar.",

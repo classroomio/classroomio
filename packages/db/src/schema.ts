@@ -3159,6 +3159,8 @@ export const organization = pgTable(
       };
       kb?: {
         defaultVisibility?: 'private' | 'team';
+        welcomePage?: 'created' | 'skipped';
+        welcomePageId?: string;
         site?: {
           layout?: string;
           theme?: string | null;

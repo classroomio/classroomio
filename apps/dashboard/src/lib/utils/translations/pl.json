@@ -10068,6 +10068,7 @@
       "categories_label": "Kategorie szablonów",
       "categories": {
         "all": "Wszystkie szablony",
+        "classroomio": "ClassroomIO",
         "product_docs": "Dokumentacja produktu",
         "help_center": "Centrum pomocy",
         "team": "Zespół i wewnętrzne",
@@ -10076,6 +10077,7 @@
       },
       "category_descriptions": {
         "all": "Wszystkie szablony, od dokumentacji produktu po konspekty kursów.",
+        "classroomio": "Zacznij tutaj: co baza wiedzy może zrobić dla Twojej akademii.",
         "product_docs": "Przewodniki, opisy funkcji, informacje o wydaniach i dokumentacja dla programistów Twojego produktu.",
         "help_center": "Odpowiedzi, poradniki i zasady dla klientów na Twojej stronie pomocy.",
         "team": "Podręczniki, procesy, runbooki i notatki o tym, jak pracuje Twój zespół.",

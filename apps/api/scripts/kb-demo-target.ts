@@ -2,7 +2,9 @@ import { and, eq } from 'drizzle-orm';
 
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
+import { claimKbWelcomePageState } from '@cio/db/queries/kb';
 import { createKbSpaceService } from '@api/services/kb/spaces';
+import { createKbWelcomePage } from '@api/services/kb/welcome';
 import { isKbSitePathAvailable, type TCreateKbSpace } from '@cio/utils/validation/kb';
 
 const TARGET_ORG_ID = process.env.KB_DEMO_ORG_ID || undefined;
@@ -94,4 +96,13 @@ export async function createTargetSpaces() {
     SPACE[key] = (created as { id: string }).id;
     console.log('  space', defaults.name);
   }
+}
+
+/** Adds the welcome page every organization gets, even though the demo org already has pages. Safe to run again. */
+export async function seedKbWelcomePage() {
+  const claimed = await claimKbWelcomePageState(ORG_ID, 'created', { overrideSkipped: true });
+  if (!claimed) return;
+
+  const kbPage = await createKbWelcomePage(ORG_ID, ADMIN_ID);
+  console.log('  page', kbPage.title);
 }

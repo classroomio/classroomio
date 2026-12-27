@@ -93,3 +93,15 @@ export async function ensureDefaultKbSpace(organizationId: string, userId: strin
 
   return createKbSpace({ organizationId, ...DEFAULT_KB_SPACE, sortOrder: 0, createdBy: userId });
 }
+
+/** The first team-only space, or a new "Team" space after the existing ones when the org has none. */
+export async function ensureTeamKbSpace(organizationId: string, userId: string) {
+  const [teamSpace] = await listKbSpaces(organizationId, ['team']);
+  if (teamSpace) {
+    return teamSpace;
+  }
+
+  const sortOrder = await getNextKbSpaceSortOrder(organizationId);
+
+  return createKbSpace({ organizationId, ...DEFAULT_KB_SPACE, sortOrder, createdBy: userId });
+}

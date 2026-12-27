@@ -10068,6 +10068,7 @@
       "categories_label": "Categorías de plantillas",
       "categories": {
         "all": "Todas las plantillas",
+        "classroomio": "ClassroomIO",
         "product_docs": "Documentación de producto",
         "help_center": "Centro de ayuda",
         "team": "Equipo e interno",
@@ -10076,6 +10077,7 @@
       },
       "category_descriptions": {
         "all": "Todas las plantillas, desde documentación de producto hasta esquemas de cursos.",
+        "classroomio": "Empieza aquí: lo que la base de conocimientos puede hacer por tu academia.",
         "product_docs": "Guías, páginas de funciones, notas de versión y documentación para desarrolladores de tu producto.",
         "help_center": "Respuestas, guías prácticas y políticas para los clientes de tu sitio de ayuda.",
         "team": "Manuales, procesos, runbooks y notas sobre cómo trabaja tu equipo.",

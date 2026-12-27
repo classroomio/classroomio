@@ -1,3 +1,4 @@
+import { CLASSROOMIO_TEMPLATES } from './kb-page-templates/classroomio';
 import { HELP_CENTER_TEMPLATES } from './kb-page-templates/help-center';
 import { PRODUCT_DOCS_TEMPLATES } from './kb-page-templates/product-docs';
 import { TEAM_TEMPLATES } from './kb-page-templates/team';
@@ -5,7 +6,7 @@ import { TRAINING_TEMPLATES } from './kb-page-templates/training';
 import type { KbBuiltInTemplateId } from './kb-page-templates/ids';
 import type { KbBuiltInTemplateDefinition, KbTemplatePage } from './kb-page-templates/types';
 
-export { KB_BUILT_IN_TEMPLATE_IDS } from './kb-page-templates/ids';
+export { KB_BUILT_IN_TEMPLATE_IDS, KB_WELCOME_TEMPLATE_ID } from './kb-page-templates/ids';
 export type { KbBuiltInTemplateId } from './kb-page-templates/ids';
 
 export { KB_TEMPLATE_CATEGORIES } from './kb-page-templates/types';
@@ -14,6 +15,7 @@ export type { KbTemplateCategory, KbTemplatePage } from './kb-page-templates/typ
 export type KbBuiltInTemplate = KbBuiltInTemplateDefinition<KbBuiltInTemplateId>;
 
 export const KB_BUILT_IN_TEMPLATES: KbBuiltInTemplate[] = [
+  ...CLASSROOMIO_TEMPLATES,
   ...PRODUCT_DOCS_TEMPLATES,
   ...HELP_CENTER_TEMPLATES,
   ...TEAM_TEMPLATES,

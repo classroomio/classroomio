@@ -10068,6 +10068,7 @@
       "categories_label": "Vorlagenkategorien",
       "categories": {
         "all": "Alle Vorlagen",
+        "classroomio": "ClassroomIO",
         "product_docs": "Produktdokumentation",
         "help_center": "Hilfecenter",
         "team": "Team & intern",
@@ -10076,6 +10077,7 @@
       },
       "category_descriptions": {
         "all": "Alle Vorlagen, von Produktdokumentation bis zu Kursgliederungen.",
+        "classroomio": "Hier starten: Was die Wissensdatenbank für deine Akademie leisten kann.",
         "product_docs": "Anleitungen, Funktionsseiten, Versionshinweise und Entwicklerdokumentation für dein Produkt.",
         "help_center": "Antworten, Anleitungen und Richtlinien für Kunden auf deiner Hilfeseite.",
         "team": "Handbücher, Prozesse, Runbooks und Notizen zur Arbeitsweise deines Teams.",

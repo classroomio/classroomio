@@ -10071,6 +10071,7 @@
       "categories_label": "Template categories",
       "categories": {
         "all": "All templates",
+        "classroomio": "ClassroomIO",
         "product_docs": "Product docs",
         "help_center": "Help center",
         "team": "Team & internal",
@@ -10079,6 +10080,7 @@
       },
       "category_descriptions": {
         "all": "Every template, from product docs to course outlines.",
+        "classroomio": "Start here: what the Knowledge Base can do for your academy.",
         "product_docs": "Guides, feature pages, release notes and developer docs for your product.",
         "help_center": "Customer-facing answers, how-tos and policies for your help site.",
         "team": "Handbooks, processes, runbooks and notes for how your team works.",

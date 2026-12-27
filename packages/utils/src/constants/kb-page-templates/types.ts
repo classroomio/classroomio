@@ -1,4 +1,4 @@
-export const KB_TEMPLATE_CATEGORIES = ['product_docs', 'help_center', 'team', 'training'] as const;
+export const KB_TEMPLATE_CATEGORIES = ['classroomio', 'product_docs', 'help_center', 'team', 'training'] as const;
 
 export type KbTemplateCategory = (typeof KB_TEMPLATE_CATEGORIES)[number];
 

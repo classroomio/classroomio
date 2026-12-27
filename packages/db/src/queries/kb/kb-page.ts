@@ -58,6 +58,7 @@ export type SidebarKbPageRow = KbPageListRow & {
   isFavorited: boolean;
 };
 
+/** Workspace pages the owner holds toward the plan limit. The welcome page every organization gets is free. */
 export async function countOrganizationKbPagesByOwner(organizationId: string, ownerId: string): Promise<number> {
   try {
     const [row] = await db
@@ -69,7 +70,8 @@ export async function countOrganizationKbPagesByOwner(organizationId: string, ow
           eq(schema.kbPage.ownerId, ownerId),
           eq(schema.kbPage.origin, 'organization'),
           eq(schema.kbPage.isTemplate, false),
-          isNull(schema.kbPage.deletedAt)
+          isNull(schema.kbPage.deletedAt),
+          sql`${schema.kbPage.id}::text IS DISTINCT FROM (SELECT ${schema.organization.settings} -> 'kb' ->> 'welcomePageId' FROM ${schema.organization} WHERE ${schema.organization.id} = ${organizationId})`
         )
       );
 
