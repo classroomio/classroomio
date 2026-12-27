@@ -9959,7 +9959,11 @@
       "space_description": "スペースによってページの閲覧者が決まります。",
       "space_picker": "スペース",
       "space_picker_empty": "スペースを選択",
-      "space_hint": "非公開からスペースに移動したページは下書きになります。"
+      "space_hint": "非公開からスペースに移動したページは下書きになります。",
+      "private_label": "非公開",
+      "private_description": "このページを開けるのは、あなたと追加したユーザーだけです。",
+      "people_heading": "アクセスできるユーザー",
+      "add_people": "ユーザーを追加"
     },
     "page_actions": {
       "edited_by": "{time}に{name}が編集",

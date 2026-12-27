@@ -10216,8 +10216,8 @@
       "open": "Share",
       "title": "Share page",
       "description": "Choose who on your team can access this page.",
-      "private_label": "Only you",
-      "private_description": "Only you can view and edit this page.",
+      "private_label": "Private",
+      "private_description": "Only you and the people you add can open this page.",
       "public_slug_label": "Public link slug",
       "public_slug_hint": "Used in the public URL for this page.",
       "copy_success": "Link copied",
@@ -10234,7 +10234,8 @@
       "space_description": "The space decides who can read the page.",
       "space_picker": "Space",
       "space_picker_empty": "Pick a space",
-      "space_hint": "A page moved into a space from Private starts as a draft."
+      "space_hint": "A page moved into a space from Private starts as a draft.",
+      "add_people": "Add people"
     },
     "public": {
       "outline": "Pages",
