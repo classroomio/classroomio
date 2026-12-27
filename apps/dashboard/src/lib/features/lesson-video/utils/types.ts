@@ -41,7 +41,7 @@ export interface LessonVideoElement extends HTMLElement {
   ingest?: (frame: LessonVideoIngestFrame) => void;
 }
 
-export const LESSON_VIDEO_STUDIO_ACTIONS = ['generate', 'publish', 'unpublish', 'save', 'close'] as const;
+export const LESSON_VIDEO_STUDIO_ACTIONS = ['generate', 'publish', 'unpublish', 'save', 'close', 'pick-image'] as const;
 
 export type LessonVideoStudioAction = (typeof LESSON_VIDEO_STUDIO_ACTIONS)[number];
 
@@ -50,6 +50,19 @@ export interface LessonVideoShown {
   videoId: string;
   status: 'draft' | 'published';
   token: string;
+}
+
+/** A picture chosen for a video. A photo from Unsplash comes with its photographer. */
+export interface LessonVideoImage {
+  url: string;
+  alt?: string;
+  credit?: { author: string; authorUrl: string; sourceUrl: string };
+}
+
+export interface LessonVideoStudioActionDetail {
+  action?: LessonVideoStudioAction;
+  /** Comes with `pick-image`, and takes the picture the teacher chose. */
+  onPick?: (image: LessonVideoImage) => void;
 }
 
 /** What a lesson-video block asks of the studio, which holds every action on a lesson's video. */

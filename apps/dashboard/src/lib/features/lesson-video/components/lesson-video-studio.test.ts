@@ -16,6 +16,8 @@ const passthrough = vi.hoisted(
   () => (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 );
 
+const picker = vi.hoisted(() => vi.fn());
+
 vi.mock('@cio/ui/base/dialog', () => ({
   Root: passthrough,
   Content: passthrough,
@@ -35,6 +37,7 @@ const shown = vi.hoisted(() => ({ voiceSwitch: null as unknown }));
 const voiceSwitch = () => shown.voiceSwitch as VoiceSwitch;
 
 vi.mock('@cio/ui/base/switch', () => ({ Switch: (_anchor: unknown, props: unknown) => (shown.voiceSwitch = props) }));
+vi.mock('$features/block/components/image/image-picker.svelte', () => ({ default: picker }));
 vi.mock('../utils/client', () => client);
 vi.mock('../utils/player-loader', () => ({ loadLessonVideoPlayer: vi.fn(async () => undefined) }));
 vi.mock('../utils/in-flight', () => ({ watchRequestsInFlight: vi.fn(() => () => undefined) }));
@@ -275,5 +278,20 @@ describe('lesson video studio opened from a block', () => {
     await fireEvent.click(screen.getByLabelText('lesson_video.action.close'));
 
     expect(screen.queryByText('down')).toBeNull();
+  });
+
+  it("opens the dashboard's picker for the studio and hands back what was chosen", async () => {
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    const element = document.querySelector('cio-lesson-video-studio')!;
+    expect(element.hasAttribute('image-picker')).toBe(true);
+
+    const onPick = vi.fn();
+    element.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action: 'pick-image', onPick } }));
+    await waitFor(() => expect(picker).toHaveBeenCalledTimes(1));
+    picker.mock.calls[0][1].onPick([{ url: 'https://media.example.com/a.jpg' }]);
+
+    expect(onPick).toHaveBeenCalledWith({ url: 'https://media.example.com/a.jpg' });
   });
 });

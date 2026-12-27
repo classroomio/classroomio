@@ -33,6 +33,8 @@ export interface AgentLessonBlock {
   data?: Record<string, unknown>;
   version?: number;
   label?: string;
+  /** Where the picture of an image block is stored. */
+  imageUrl?: string;
   sharedWithOtherLessons?: number;
 }
 
@@ -108,11 +110,13 @@ function toAgentLessonBlock(block: LessonBlock, locale: TLocale): AgentLessonBlo
   }
 
   const label = readBlockLabel(block.data);
+  const imageUrl = block.type === IMAGE_BLOCK_TYPE && typeof block.data.url === 'string' ? block.data.url : null;
 
   return {
     blockId: block.id,
     type: block.type,
     ...(label ? { label: wrapUntrustedLabel(label) } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
     sharedWithOtherLessons
   };
 }

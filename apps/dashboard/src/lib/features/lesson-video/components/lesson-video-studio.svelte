@@ -12,6 +12,8 @@
   import { snackbarMovesToBottom } from '$features/ui/snackbar/store';
   import { untrack } from 'svelte';
   import { t } from '$lib/utils/functions/translations';
+  import ImagePicker from '$features/block/components/image/image-picker.svelte';
+  import type { ImagePickerProps } from '$features/block/utils/types';
 
   import {
     addLessonVideoStudioVoice,
@@ -25,6 +27,7 @@
   } from '../utils/client';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { lessonVideoInLesson } from '../utils/in-lesson';
+  import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer } from '../utils/player-loader';
   import {
     DEFAULT_LESSON_VIDEO_THEME,
@@ -33,7 +36,7 @@
     LESSON_VIDEO_THEME_OPTIONS,
     type LessonVideoElement,
     type LessonVideoShown,
-    type LessonVideoStudioAction,
+    type LessonVideoStudioActionDetail,
     type LessonVideoTheme
   } from '../utils/types';
 
@@ -85,6 +88,7 @@
   let readInLesson = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
+  let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
 
   let container = $state<HTMLDivElement | null>(null);
   let studio = $state<LessonVideoElement | null>(null);
@@ -173,6 +177,7 @@
       setAttributeValue(element, 'theme', theme);
       setAttributeValue(element, 'voice', voice ? 'cloud' : 'browser');
       setAttributeValue(element, 'language', language);
+      setAttributeValue(element, 'image-picker', '');
       applyBreadcrumb(element);
       applyInLesson(element);
       setAttributeValue(element, 'status', status);
@@ -237,14 +242,20 @@
   }
 
   function handleStudioAction(event: Event) {
-    const action = (event as CustomEvent<{ action?: LessonVideoStudioAction }>).detail?.action;
+    const { action, onPick } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
     if (action === 'generate') void generate();
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
     if (action === 'close') handleOpenChange(false);
+    if (action === 'pick-image') onImagePicked = onPick ?? null;
   }
+
+  const handleImagePicked: ImagePickerProps['onPick'] = ([image], photo) => {
+    if (image) onImagePicked?.(toLessonVideoImage(image.url, photo));
+    onImagePicked = null;
+  };
 
   async function load() {
     const shouldRegenerate = regenerateOnLoad;
@@ -558,6 +569,7 @@
 
   function resetStudio() {
     clearEditToken();
+    onImagePicked = null;
     container?.replaceChildren();
     studio = null;
   }
@@ -736,4 +748,8 @@
       {/if}
     </div>
   </div>
+{/if}
+
+{#if onImagePicked}
+  <ImagePicker open onPick={handleImagePicked} onClose={() => (onImagePicked = null)} />
 {/if}
