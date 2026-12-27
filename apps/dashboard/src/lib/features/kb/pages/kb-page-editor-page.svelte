@@ -1544,6 +1544,7 @@
                         askAi={false}
                         dockTypes={KB_PAGE_DOCK_BLOCK_TYPES}
                         showRail={false}
+                        dockPlacement="column"
                       />
                     {:else}
                       <BlockReader
