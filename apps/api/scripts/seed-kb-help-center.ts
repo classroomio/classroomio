@@ -205,14 +205,17 @@ function planAdoptions(existing: ExistingPage[]) {
   return plan;
 }
 
+/** Builds every replacement block before removing the old ones, so a failed upload leaves the page untouched. */
 async function replaceBlocks(kbPageId: string, blocks: HelpBlock[]) {
+  const inputs: TBlockCreate[] = [];
+  for (const block of blocks) inputs.push(await toBlockInput(block));
+
   const current = await getKbPageBlocks(kbPageId);
   for (const block of current) {
     await removeKbPagePlacementService(actor(kbPageId), block.placementId);
   }
 
-  for (const block of blocks) {
-    const input = await toBlockInput(block);
+  for (const input of inputs) {
     await createKbPageBlockService(actor(kbPageId), input);
   }
 }
@@ -280,6 +283,17 @@ async function finishPage({ spec, id }: PlacedPage, teamIds: Set<string>) {
   await recordViews(id, spec.views);
 }
 
+async function createKbTagGroup() {
+  const slug = await generateUniqueTagGroupSlug(ORG_ID, TAG_GROUP_NAME);
+
+  return createTagGroup({
+    organizationId: ORG_ID,
+    name: TAG_GROUP_NAME,
+    slug,
+    description: 'Topics used to organise Knowledge Base pages'
+  });
+}
+
 async function ensureTag(name: string) {
   const cached = tagIds.get(name);
   if (cached) return cached;
@@ -290,14 +304,7 @@ async function ensureTag(name: string) {
     return existing.id;
   }
 
-  const group =
-    (await findTagGroupByName(ORG_ID, TAG_GROUP_NAME)) ??
-    (await createTagGroup({
-      organizationId: ORG_ID,
-      name: TAG_GROUP_NAME,
-      slug: await generateUniqueTagGroupSlug(ORG_ID, TAG_GROUP_NAME),
-      description: 'Topics used to organise Knowledge Base pages'
-    }));
+  const group = (await findTagGroupByName(ORG_ID, TAG_GROUP_NAME)) ?? (await createKbTagGroup());
   const slug = await generateUniqueTagSlug(ORG_ID, name);
   const color = TAG_COLORS[tagIds.size % TAG_COLORS.length];
   const created = await createTag({ organizationId: ORG_ID, groupId: group.id, name, slug, color });

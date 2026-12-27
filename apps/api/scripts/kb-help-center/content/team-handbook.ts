@@ -100,7 +100,7 @@ ${callout('warning', 'Never promise an outcome you cannot deliver:', 'When you e
       blocks: [
         {
           type: 'text',
-          html: `<p>This is how we process refund requests. The public policy learners see is in [[billRefunds|Refunds]]; this page is the internal version with the checks behind it. In short: a single-course purchase or Pro plan is refundable within <strong>30 days of purchase</strong> if the learner has completed <strong>less than half of the lessons</strong>. Cohort courses are refundable until the <strong>first live session</strong> starts. Tier 1 can approve anything inside policy. Anything outside it goes to Priya Nair.</p>`
+          html: `<p>This is how we process refund requests. The public policy learners see is in [[billRefunds|Refunds]]; this page is the internal version with the checks behind it. In short: a single self-paced course is refundable within <strong>30 days of purchase</strong> if the learner has completed <strong>less than half of the lessons</strong>. Cohort courses are refundable until the <strong>first live session</strong> starts. <strong>Pro monthly</strong> is never refunded for a partial month; the learner cancels and keeps access to the end of the month. <strong>Pro annual</strong> is refundable in full within <strong>14 days</strong> of the purchase or renewal if fewer than <strong>3 lessons</strong> were completed in that period. Tier 1 can approve anything inside policy. Anything outside it goes to Priya Nair.</p>`
         },
         {
           type: 'process',
@@ -111,11 +111,11 @@ ${callout('warning', 'Never promise an outcome you cannot deliver:', 'When you e
             },
             {
               heading: 'Check the purchase date',
-              body: 'Use the date on the receipt, not the enrollment date. Day 30 counts as inside the window. For Pro annual, the 30 days run from the annual charge, not the original sign-up.'
+              body: 'Use the date on the receipt, not the enrollment date. Day 30 counts as inside the window for a course. For Pro annual, the 14 days run from the latest annual charge, not the original sign-up. Pro monthly charges are not refunded.'
             },
             {
               heading: 'Check progress',
-              body: 'Open the course, go to People, find the learner and read their Progress and lessons completed. Under half the lessons complete is inside policy. For a cohort course, check the date of the first live session instead.'
+              body: 'Open the course, go to People, find the learner and read their Progress and lessons completed. Under half the lessons complete is inside policy for a course; for Pro annual, fewer than 3 lessons completed since the charge. For a cohort course, check the date of the first live session instead.'
             },
             {
               heading: 'Check for a certificate',
