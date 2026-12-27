@@ -32,38 +32,24 @@ import { createKbPageCommentReplyService, createKbPageCommentThreadService } fro
 import { citeKbPageInLessonService, createLessonFromKbPageService } from '@api/services/kb/citations';
 import { createKbSpaceService } from '@api/services/kb/spaces';
 import { updateKbSiteSettingsService } from '@api/services/kb/site';
-import { isKbSitePathAvailable, type TCreateKbSpace } from '@cio/utils/validation/kb';
+import {
+  ADMIN_ID,
+  ADMIN_ROLE,
+  assertTarget,
+  createTargetSpaces,
+  DANIEL_ID,
+  HELP_SITE_NAME,
+  HELP_SITE_PATH,
+  LOCAL_DEMO,
+  MAYA_ID,
+  ORG_ID,
+  ORG_SITE,
+  PRIYA_ID,
+  SPACE,
+  TUTOR_ROLE
+} from './kb-demo-target';
 
-const TARGET_ORG_ID = process.env.KB_DEMO_ORG_ID || undefined;
-const LOCAL_DEMO = !TARGET_ORG_ID;
-const ORG_ID = TARGET_ORG_ID ?? '1a1dcddd-1abc-4f72-b644-0bd18191a289';
-const ORG_SITE = LOCAL_DEMO ? 'udemy-test' : requiredEnv('KB_DEMO_ORG_SITE');
-const ADMIN_ID = LOCAL_DEMO ? '7ac00503-8519-43c8-a5ea-b79aeca900b1' : requiredEnv('KB_DEMO_ADMIN_ID');
-const HELP_SITE_PATH = process.env.KB_DEMO_HELP_PATH || 'help';
-const HELP_SITE_NAME = process.env.KB_DEMO_HELP_NAME || 'Udemy Test Help Center';
-const ADMIN_ROLE = 1;
-const TUTOR_ROLE = 2;
-const MAYA_ID = '8f000000-9000-4000-8000-000000000001';
-const DANIEL_ID = '9a000000-9000-4000-8000-000000000002';
-const PRIYA_ID = '9a000000-9000-4000-8000-000000000004';
-const SPACE = {
-  team: '8f000000-5000-4000-8000-000000000001',
-  help: '8f000000-5000-4000-8000-000000000002',
-  members: '8f000000-5000-4000-8000-000000000003'
-};
-const SPACE_DEFAULTS: Record<keyof typeof SPACE, TCreateKbSpace> = {
-  team: { name: 'Team handbook', icon: '📘', visibility: 'team' },
-  help: { name: 'Help center', icon: '🌐', visibility: 'anyone' },
-  members: { name: 'Student handbook', icon: '🎓', visibility: 'members' }
-};
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(name + ' is required when KB_DEMO_ORG_ID is set');
-
-  return value;
-}
 
 const cover = (photo: string) =>
   'https://images.unsplash.com/photo-' + photo + '?auto=format&fit=crop&w=2000&h=500&q=75';
@@ -537,63 +523,6 @@ async function prepareLocalDemo() {
     .set({ spaceId: SPACE.team, slug: null })
     .where(eq(schema.kbPage.id, '8f000000-2000-4000-8000-000000000005'));
   await db.update(schema.kbSpace).set({ name: 'Team handbook', icon: '📘' }).where(eq(schema.kbSpace.id, SPACE.team));
-}
-
-/** Fails unless the help path is valid, the target org has the given site name and the admin is one of its admins. */
-async function assertTarget() {
-  if (!isKbSitePathAvailable(HELP_SITE_PATH)) {
-    throw new Error('KB_DEMO_HELP_PATH is not a valid help site path: ' + HELP_SITE_PATH);
-  }
-
-  const [organization] = await db
-    .select({ siteName: schema.organization.siteName })
-    .from(schema.organization)
-    .where(eq(schema.organization.id, ORG_ID));
-  if (organization?.siteName !== ORG_SITE) {
-    throw new Error('KB_DEMO_ORG_SITE does not match the site name of organization ' + ORG_ID);
-  }
-
-  const [membership] = await db
-    .select({ roleId: schema.organizationmember.roleId })
-    .from(schema.organizationmember)
-    .where(
-      and(eq(schema.organizationmember.organizationId, ORG_ID), eq(schema.organizationmember.profileId, ADMIN_ID))
-    );
-  if (membership?.roleId !== ADMIN_ROLE) {
-    throw new Error('KB_DEMO_ADMIN_ID is not an admin of organization ' + ORG_ID);
-  }
-}
-
-/** Creates the demo spaces in the target org, reusing any space with the same name and visibility. */
-async function createTargetSpaces() {
-  const existingSpaces = await db
-    .select({ id: schema.kbSpace.id, name: schema.kbSpace.name, visibility: schema.kbSpace.visibility })
-    .from(schema.kbSpace)
-    .where(eq(schema.kbSpace.organizationId, ORG_ID));
-
-  const spaceKeys = Object.keys(SPACE) as (keyof typeof SPACE)[];
-  for (const key of spaceKeys) {
-    const defaults = SPACE_DEFAULTS[key];
-    const match = existingSpaces.find((space) => space.name === defaults.name);
-    if (match && match.visibility !== defaults.visibility) {
-      throw new Error(
-        'Space "' + defaults.name + '" exists with visibility ' + match.visibility + ', expected ' + defaults.visibility
-      );
-    }
-  }
-
-  for (const key of spaceKeys) {
-    const defaults = SPACE_DEFAULTS[key];
-    const match = existingSpaces.find((space) => space.name === defaults.name);
-    if (match) {
-      SPACE[key] = match.id;
-      continue;
-    }
-
-    const created = await createKbSpaceService(ORG_ID, ADMIN_ID, ADMIN_ROLE, defaults);
-    SPACE[key] = (created as { id: string }).id;
-    console.log('  space', defaults.name);
-  }
 }
 
 async function main() {

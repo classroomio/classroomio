@@ -126,3 +126,15 @@ KB_DEMO_ORG_ID=<org id> KB_DEMO_ORG_SITE=<site name> KB_DEMO_ADMIN_ID=<admin pro
 ```
 
 The script stops unless the help path is valid, the site name matches the organization and the profile is one of its admins. It creates the Team handbook (team), Help center (anyone) and Student handbook (members) spaces. It reuses a space that already has one of those names, and stops if that space's visibility differs. It skips the parts that need the local demo users: their member roles, page owners, the comment thread and the attributed edit. It also gives the course the slug `customer-support-academy-<site name>`. Existing rows are not changed apart from the organization's help site settings, which it overwrites.
+
+## Help center content
+
+`seed-kb-help-center.ts` writes a full help center into the same organization: seven Help center topics (Getting started, Taking courses, Certificates, Billing and payments, Account and security, Troubleshooting, Learning with your team) with five to nine articles each, a Support operations section in the Team handbook and a Student handbook essentials section. Articles mix text with callouts, tables and FAQs, YouTube videos, product screenshots, Unsplash photos, charts and step-by-step process blocks. The content lives in `scripts/kb-help-center/content/`, one file per topic, and the screenshots in `scripts/kb-help-center/screenshots/`.
+
+```bash
+pnpm --filter @cio/api seed:kb-help-center
+```
+
+It targets an organization with the same `KB_DEMO_ORG_ID`, `KB_DEMO_ORG_SITE` and `KB_DEMO_ADMIN_ID` variables as `seed:kb-demo`, and the local `udemy-test` organization when they are unset. It needs object storage (the `OBJECT_STORAGE_*` or `CLOUDFLARE_*` variables with a media public URL), because it uploads each screenshot to the media bucket under a content-addressed key and adds it to the media library.
+
+You can run it again at any time. Each topic and article adopts the existing page in its space with the same title, or with one of the older titles it lists, and replaces that page's blocks, cover, icon, owner, tags, verification and status, so page ids, links, reader feedback and analytics are kept. Reader feedback is topped up to the counts in the content, and the daily views for the seven days before today are set from each page's weekly number, replacing any views already recorded for those days. Afterwards, older copies of Help center articles in any of the three spaces go to the Trash, with their lesson citations moved to the page that replaces them, and any other top-level Help center page moves to the Team handbook. It creates any missing tags (in a Knowledge Base tag group) and adds the screenshots to the media library; apart from those, the lesson citations it moves and the spaces it may create, nothing outside the three demo spaces is changed. Page owners fall back to the admin when the named owner is not an admin or tutor of the organization.
