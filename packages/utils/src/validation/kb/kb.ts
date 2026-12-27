@@ -174,7 +174,8 @@ export const ZUpdateKbPageVisibility = z
 
 export const ZConvertKbPageCourseLessonPart = z.union([
   z.object({ html: z.string() }),
-  z.object({ blockId: z.uuid() })
+  z.object({ blockId: z.uuid() }),
+  z.object({ kbPageId: z.uuid() })
 ]);
 
 export const ZConvertKbPageCourseLesson = z.object({

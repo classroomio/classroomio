@@ -50,6 +50,12 @@ export type CreateKbPageFromBuiltInTemplateRequest = (typeof classroomio.kb)['fr
 export type ConvertKbPageToTemplateRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-template']['$post'];
 export type UnsetKbPageTemplateRequest = (typeof classroomio.kb)[':kbPageId']['unset-template']['$post'];
 export type ConvertKbPageToCourseRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$post'];
+export type GetKbPageCourseOutlineSourceRequest = (typeof classroomio.kb)[':kbPageId']['convert-to-course']['$get'];
+export type KbPageCourseOutlineSource = Extract<
+  InferResponseType<GetKbPageCourseOutlineSourceRequest>,
+  { success: true }
+>['data'];
+export type KbPageCourseOutlinePage = KbPageCourseOutlineSource['root'];
 export type DuplicateKbPageRequest = (typeof classroomio.kb)[':kbPageId']['duplicate']['$post'];
 export type GetKbPageMarkdownRequest = (typeof classroomio.kb)[':kbPageId']['markdown']['$get'];
 

@@ -88,7 +88,7 @@ import {
   createLessonFromKbPageService,
   listKbPageLessonsService
 } from '@api/services/kb/citations';
-import { convertKbPageToCourseService } from '@api/services/kb/convert-course';
+import { convertKbPageToCourseService, getKbPageCourseOutlineSourceService } from '@api/services/kb/convert-course';
 import { getKbPageTagsService, replaceKbPageTagsService } from '@api/services/kb/tags';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
@@ -634,10 +634,30 @@ export const kbRouter = new Hono()
       }
     }
   )
+  .get(
+    '/:kbPageId/convert-to-course',
+    authMiddleware,
+    orgMemberMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZKbPageIdParam),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const organizationId = c.get('orgId')!;
+        const { kbPageId } = c.req.valid('param');
+        const data = await getKbPageCourseOutlineSourceService(organizationId, user.id, c.get('userRole')!, kbPageId);
+
+        return c.json({ success: true, data }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to load page tree for course');
+      }
+    }
+  )
   .post(
     '/:kbPageId/convert-to-course',
     authMiddleware,
     orgMemberMiddleware,
+    orgAdminMiddleware,
     zValidator('param', ZKbPageIdParam),
     zValidator('json', ZConvertKbPageToCourse),
     async (c) => {

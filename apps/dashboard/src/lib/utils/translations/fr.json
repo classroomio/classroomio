@@ -9994,7 +9994,12 @@
       "save": "Enregistrer"
     },
     "convert_course": {
-      "course_title": "Titre du cours"
+      "course_title": "Titre du cours",
+      "overview_lesson": "Vue d'ensemble",
+      "tree_description": "Chaque sous-page devient une leçon, et les sous-pages qui ont leurs propres sous-pages deviennent des sections. Décochez les pages à exclure. Aucune IA n'est utilisée pour cette conversion.",
+      "empty_page": "Aucun contenu, elle est ignorée",
+      "lesson_count": "{count, plural, one {# leçon} other {# leçons}}",
+      "copies_page_blocks": "Copie {blocks}"
     },
     "editor": {
       "convert_to_template": "Convertir en modèle",

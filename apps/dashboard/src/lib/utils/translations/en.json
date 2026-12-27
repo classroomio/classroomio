@@ -10126,7 +10126,12 @@
       "empty_error": "Add at least one lesson before creating a course.",
       "already_converted_description": "This page is already linked to a course.",
       "already_converted_body": "Open the existing course, or keep editing this page. Creating another course from the same page is blocked.",
-      "open_course": "Open course"
+      "open_course": "Open course",
+      "overview_lesson": "Overview",
+      "tree_description": "Each sub-page becomes a lesson, and sub-pages with their own sub-pages become sections. Untick pages to leave them out. No AI is used for this conversion.",
+      "empty_page": "No content, so it is skipped",
+      "lesson_count": "{count, plural, one {# lesson} other {# lessons}}",
+      "copies_page_blocks": "Copies {blocks}"
     },
     "comments": {
       "heading": "Comments",

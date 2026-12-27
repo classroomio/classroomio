@@ -9994,7 +9994,12 @@
       "save": "Salvar"
     },
     "convert_course": {
-      "course_title": "Título do curso"
+      "course_title": "Título do curso",
+      "overview_lesson": "Visão geral",
+      "tree_description": "Cada subpágina vira uma lição, e subpáginas com as próprias subpáginas viram seções. Desmarque as páginas que quer deixar de fora. Esta conversão não usa IA.",
+      "empty_page": "Sem conteúdo, por isso é ignorada",
+      "lesson_count": "{count, plural, one {# lição} other {# lições}}",
+      "copies_page_blocks": "Copia {blocks}"
     },
     "editor": {
       "convert_to_template": "Converter em modelo",

@@ -62,7 +62,7 @@
   import KbPagePageChrome from '../components/kb-page-page-chrome.svelte';
   import KbPageProperties from '../components/kb-page-properties.svelte';
   import LockIcon from '@lucide/svelte/icons/lock';
-  import { isOrgTeamMember } from '$lib/utils/store/org';
+  import { isOrgAdmin, isOrgTeamMember } from '$lib/utils/store/org';
   import { kbPublishToastKey } from '../utils/kb-space-utils';
   import KbPageActionRow from '../components/kb-page-action-row.svelte';
   import KbPageDetailsPanel from '../components/kb-page-details-panel.svelte';
@@ -1396,10 +1396,12 @@
                 </DropdownMenu.Item>
               {/if}
               {#if kbPageOrigin === 'organization'}
-                <DropdownMenu.Item onclick={() => (showConvertCourseDialog = true)}>
-                  <BookOpenIcon size={16} />
-                  {$t('kb.convert_course.button')}
-                </DropdownMenu.Item>
+                {#if $isOrgAdmin && !isTemplateKbPage}
+                  <DropdownMenu.Item onclick={() => (showConvertCourseDialog = true)}>
+                    <BookOpenIcon size={16} />
+                    {$t('kb.convert_course.button')}
+                  </DropdownMenu.Item>
+                {/if}
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item variant="destructive" onclick={() => (showDeleteDialog = true)}>
                   <TrashIcon size={16} />

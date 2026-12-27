@@ -9994,7 +9994,12 @@
       "save": "Speichern"
     },
     "convert_course": {
-      "course_title": "Kurstitel"
+      "course_title": "Kurstitel",
+      "overview_lesson": "Überblick",
+      "tree_description": "Jede Unterseite wird zu einer Lektion, und Unterseiten mit eigenen Unterseiten werden zu Abschnitten. Entferne das Häkchen bei Seiten, um sie auszulassen. Für diese Umwandlung wird keine KI verwendet.",
+      "empty_page": "Kein Inhalt, wird übersprungen",
+      "lesson_count": "{count, plural, one {# Lektion} other {# Lektionen}}",
+      "copies_page_blocks": "Kopiert {blocks}"
     },
     "editor": {
       "convert_to_template": "In Vorlage konvertieren",

@@ -22,6 +22,8 @@ import type {
   KbPageTags,
   KbPageVersionHistory,
   ConvertKbPageToCourseRequest,
+  GetKbPageCourseOutlineSourceRequest,
+  KbPageCourseOutlineSource,
   ConvertKbPageToTemplateRequest,
   CreateKbPageFromTemplateRequest,
   CreateKbPageRequest,
@@ -598,6 +600,23 @@ class KbApi extends BaseApiWithErrors {
     });
 
     return updated;
+  }
+
+  async getCourseOutlineSource(kbPageId: string) {
+    let source = null as KbPageCourseOutlineSource | null;
+
+    await this.execute<GetKbPageCourseOutlineSourceRequest>({
+      requestFn: () =>
+        classroomio.kb[':kbPageId']['convert-to-course'].$get({
+          param: { kbPageId }
+        }),
+      onSuccess: (response) => {
+        source = response.data ?? null;
+      },
+      logContext: 'getKbPageCourseOutlineSource'
+    });
+
+    return source;
   }
 
   async convertToCourse(kbPageId: string, payload: TConvertKbPageToCourse) {
