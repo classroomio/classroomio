@@ -15,6 +15,7 @@
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { isMobileStore } from '@cio/ui/hooks/is-mobile.svelte';
   import BlockReader from '$features/block/components/block-reader.svelte';
+  import { lessonApi } from '$features/course/api';
   import type { BlockVideoPlayerProps, BlockViewHost, BlockViewModel } from '$features/block/utils/types';
   import PublicBlockVideoPlayer from '$features/course/components/public/public-block-video-player.svelte';
   import {
@@ -81,10 +82,11 @@
   const isVerified = $derived(kbVerificationState(kbPage?.verifiedUntil).state === 'verified');
   const shownProgress = $derived(isRead ? 100 : Math.max(progress, citation?.read?.progress ?? 0));
 
-  function send(reachedEnd: boolean) {
+  async function send(reachedEnd: boolean) {
     if (!openId) return;
 
-    void kbCitationsApi.recordRead(courseId, lessonId, openId, { progress, reachedEnd });
+    const isLessonComplete = await kbCitationsApi.recordRead(courseId, lessonId, openId, { progress, reachedEnd });
+    if (isLessonComplete) lessonApi.applyServerCompletion(lessonId);
   }
 
   function handleScroll() {
@@ -94,7 +96,7 @@
     progress = scrollable <= 0 ? 100 : Math.min(100, Math.round((scrollEl.scrollTop / scrollable) * 100));
     if (progress >= lastSentProgress + PROGRESS_STEP && progress < 100) {
       lastSentProgress = progress;
-      send(false);
+      void send(false);
     }
   }
 
@@ -110,7 +112,7 @@
 
       endRetries += 1;
       progress = 100;
-      send(true);
+      void send(true);
       scheduleEnd(END_RETRY_MS);
     }, delay);
   }

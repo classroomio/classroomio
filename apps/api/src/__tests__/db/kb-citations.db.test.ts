@@ -10,7 +10,8 @@ import { ROLE } from '@cio/utils/constants';
 import { courseRouter } from '@api/routes/course/course';
 import { kbRouter } from '@api/routes/kb';
 import { getPublicKbPageService } from '@api/services/kb/public-kb-page';
-import { upsertLessonCompletionService } from '@cio/core/services/lesson/lesson';
+import { updateLessonWatchProgressService, upsertLessonCompletionService } from '@cio/core/services/lesson/lesson';
+import { getLessonCompletion } from '@cio/db/queries/lesson';
 import { Hono } from '@api/utils/hono';
 
 const enqueuedEmails = vi.hoisted(() => [] as Array<{ template: string; to: unknown }>);
@@ -580,6 +581,50 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
       const listed = await (await send(student(), 'GET', citationsPath(), organizationId)).json();
       expect(listed.data.citations[0].read.completedAt).toEqual(expect.any(String));
       expect((await send(student(), 'PUT', completionPath(), organizationId, { isComplete: true })).status).toBe(200);
+    });
+
+    it('waits for required reading before a watched video completes the lesson', async () => {
+      const assetId = `asset-${suffix}`;
+      const [videoBlock] = await db
+        .insert(schema.block)
+        .values({ organizationId, type: 'video', data: { type: 'upload', assetId, link: 'https://video.test/a.mp4' } })
+        .returning();
+      const [videoPlacement] = await db
+        .insert(schema.blockPlacement)
+        .values({ lessonId: reading.lessonId, blockId: videoBlock.id, position: 'a0' })
+        .returning();
+      await db
+        .update(schema.lesson)
+        .set({ completionPolicy: 'video_watch' })
+        .where(eq(schema.lesson.id, reading.lessonId));
+      await db.delete(schema.kbPageRead).where(eq(schema.kbPageRead.profileId, studentId));
+      await db.delete(schema.lessonCompletion).where(eq(schema.lessonCompletion.lessonId, reading.lessonId));
+
+      const watched = await updateLessonWatchProgressService(reading.lessonId, studentId, {
+        assetId,
+        positionSeconds: 60,
+        durationSeconds: 60,
+        playedDeltaSeconds: 5
+      } as never);
+      expect(watched).toMatchObject({ isComplete: true, didJustComplete: false });
+      expect((await getLessonCompletion(reading.lessonId, studentId))?.isComplete ?? false).toBe(false);
+
+      await db.insert(schema.kbPageRead).values({
+        organizationId,
+        kbPageId,
+        profileId: studentId,
+        lessonId: reading.lessonId,
+        openedAt: new Date(Date.now() - 60_000).toISOString()
+      });
+      const read = await send(student(), 'PUT', `${citationsPath()}/${citationId}/read`, organizationId, {
+        progress: 100,
+        reachedEnd: true
+      });
+      expect((await read.json()).data.isLessonComplete).toBe(true);
+      expect((await getLessonCompletion(reading.lessonId, studentId))?.isComplete).toBe(true);
+
+      await db.delete(schema.blockPlacement).where(eq(schema.blockPlacement.id, videoPlacement.id));
+      await db.update(schema.lesson).set({ completionPolicy: 'manual' }).where(eq(schema.lesson.id, reading.lessonId));
     });
 
     it('lets a tutor mark the lesson complete for a student without reading', async () => {

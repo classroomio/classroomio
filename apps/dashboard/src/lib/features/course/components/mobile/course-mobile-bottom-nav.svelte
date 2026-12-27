@@ -74,7 +74,12 @@
       ? getKbRequiredReading(kbCitationsApi.lessonCitations?.citations ?? []).unread
       : []
   );
-  const isKbReadingBlocking = $derived(showCompleteToggle && !isLessonComplete && kbUnreadRequired.length > 0);
+  const isKbReadingBlocking = $derived(
+    (showCompleteToggle ||
+      ($isCourseLearnerView && completionState.isVideoWatchLesson && !completionState.isLessonLocked)) &&
+      !isLessonComplete &&
+      kbUnreadRequired.length > 0
+  );
 
   function getNavigableLockReason(target: CourseContentItem | null) {
     if (!target) {

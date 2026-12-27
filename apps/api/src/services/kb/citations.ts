@@ -3,6 +3,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
 import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
+import { completeVideoWatchLessonAfterReadingService } from '@cio/core/services/lesson/lesson';
 import { loadKbPageBlocks } from '@cio/core/services/block/block-view';
 import { createLesson } from '@cio/core/services/lesson/lesson';
 import { deleteLesson } from '@cio/db/queries/lesson';
@@ -517,7 +518,9 @@ export async function getLessonKbCitationPageService(
 
 /**
  * Records how far the caller read a cited page. Reaching the end counts as reading it once the page has been open
- * for a quarter of its reading time (3 to 30 seconds). Returns the lesson's citations with the new progress.
+ * for a quarter of its reading time (3 to 30 seconds), and completes a video-watch lesson whose videos were already
+ * watched once nothing required is left unread. Returns the lesson's citations with the new progress and whether a
+ * video-watch lesson is now complete.
  */
 export async function recordLessonKbPageReadService(
   courseId: string,
@@ -540,8 +543,12 @@ export async function recordLessonKbPageReadService(
     minSecondsOpen: toMinSecondsOpen(kbPage.plainText),
     contentHash: fingerprint.contentHash
   });
+  const isLessonComplete = progress.reachedEnd
+    ? await completeVideoWatchLessonAfterReadingService(lessonId, userId)
+    : false;
+  const citations = await buildLessonKbCitations(viewer, lessonId);
 
-  return buildLessonKbCitations(viewer, lessonId);
+  return { ...citations, isLessonComplete };
 }
 
 export async function removeLessonKbCitationService(

@@ -169,16 +169,24 @@ class KbCitationsApi extends BaseApiWithErrors {
     return kbPage;
   }
 
+  /** Records reading progress. Returns whether the server completed the lesson because of it. */
   async recordRead(courseId: string, lessonId: string, citationId: string, progress: TKbPageReadProgress) {
+    let isLessonComplete = false;
+
     await this.execute<RecordLessonKbPageReadRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].lesson[':lessonId']['kb-citations'][':citationId'].read.$put({
           param: { courseId, lessonId, citationId },
           json: progress
         }),
-      onSuccess: (result) => this.setLessonCitations(lessonId, result.data),
+      onSuccess: (result) => {
+        this.setLessonCitations(lessonId, result.data);
+        isLessonComplete = result.data.isLessonComplete;
+      },
       logContext: 'recordLessonKbPageRead'
     });
+
+    return isLessonComplete;
   }
 
   async removeCitation(courseId: string, lessonId: string, citationId: string) {
