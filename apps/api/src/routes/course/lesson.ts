@@ -56,6 +56,7 @@ import { handleError } from '@api/utils/errors';
 import { getEventSource } from '@api/utils/event-source';
 import { lessonBlockRouter } from '@api/routes/course/lesson-block';
 import { lessonLanguageRouter } from '@api/routes/course/lesson-language';
+import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 
@@ -565,4 +566,5 @@ export const lessonRouter = new Hono()
     );
   })
   .route('/:lessonId/language', lessonLanguageRouter)
-  .route('/:lessonId/blocks', lessonBlockRouter);
+  .route('/:lessonId/blocks', lessonBlockRouter)
+  .route('/', lessonVideoRouter);

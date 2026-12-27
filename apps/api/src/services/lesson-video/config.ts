@@ -1,0 +1,62 @@
+import { AppError, ErrorCodes } from '@cio/utils/errors';
+
+export const LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS = 30_000;
+export const LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS = 90_000;
+
+const VOICE_UNITS_VARIABLE = 'LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS';
+
+/** A receipt is clamped before it is metered, so a compromised service cannot drain an org's credits. */
+export const LESSON_VIDEO_MAX_METERED_TOKENS = 200_000;
+export const LESSON_VIDEO_MAX_METERED_TTS_CHARACTERS = 24_000;
+
+export interface LessonVideoServiceConfig {
+  serviceUrl: string;
+  serviceKey: string;
+  playerOrigin: string;
+}
+
+function readEnv(name: string): string {
+  return (process.env[name] ?? '').trim();
+}
+
+function trimTrailingSlash(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+/** The service is off unless both the URL and the server-to-server key are set. */
+export function getLessonVideoServiceConfig(): LessonVideoServiceConfig | null {
+  const serviceUrl = trimTrailingSlash(readEnv('LESSON_VIDEO_SERVICE_URL'));
+  const serviceKey = readEnv('LESSON_VIDEO_SERVICE_KEY');
+
+  if (!serviceUrl || !serviceKey) return null;
+
+  const playerOrigin = trimTrailingSlash(readEnv('LESSON_VIDEO_PLAYER_ORIGIN')) || serviceUrl;
+
+  return { serviceUrl, serviceKey, playerOrigin };
+}
+
+export function isLessonVideoAvailable(): boolean {
+  return getLessonVideoServiceConfig() !== null;
+}
+
+export function requireLessonVideoService(): LessonVideoServiceConfig {
+  const config = getLessonVideoServiceConfig();
+
+  if (!config) {
+    throw new AppError('Video Maker is not available on this instance.', ErrorCodes.LESSON_VIDEO_UNAVAILABLE, 501);
+  }
+
+  return config;
+}
+
+/** Cost units for 1,000 voiced characters. There is no default: logs and throws a 501 when it is not set. */
+export function requireVoiceUnitsPerThousandCharacters(): number {
+  const units = Number(readEnv(VOICE_UNITS_VARIABLE));
+  if (Number.isFinite(units) && units > 0) return units;
+
+  console.error(
+    `lesson-video: ${VOICE_UNITS_VARIABLE} is not a positive number; no video is made or charged without it`
+  );
+
+  throw new AppError('Video Maker is not available on this instance.', ErrorCodes.LESSON_VIDEO_UNAVAILABLE, 501);
+}

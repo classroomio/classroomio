@@ -22,10 +22,11 @@
     courseId: string;
     lessonId: string;
     learnerView?: boolean;
+    lessonVideoStudio?: BlockEditHost['lessonVideoStudio'];
     onEdit?: () => void;
   }
 
-  let { mode, courseId, lessonId, learnerView = false, onEdit }: Props = $props();
+  let { mode, courseId, lessonId, learnerView = false, lessonVideoStudio, onEdit }: Props = $props();
 
   const POLL_INTERVAL_MS = 10_000;
 
@@ -36,7 +37,7 @@
   );
   const viewBlocks = $derived(lessonBlockList.blocks.map((block) => toBlockViewModel(block, locale)));
   const viewHost: BlockViewHost = { videoPlayer: lessonVideoPlayer };
-  const editHost = $derived<BlockEditHost>({ courseId, lessonId });
+  const editHost = $derived<BlockEditHost>({ courseId, lessonId, lessonVideoStudio });
   const showsEncodingState = $derived(isEditing || $isOrgStudent !== true);
   const canAddFromPreview = $derived(!learnerView && Boolean(onEdit));
   const emptyTitle = $derived(

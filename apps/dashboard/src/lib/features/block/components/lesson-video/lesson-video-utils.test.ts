@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+
+import { applyShownVideo } from './lesson-video-utils';
+
+describe('applyShownVideo', () => {
+  const blocks = () => [
+    { data: { text: 'A note' } },
+    {
+      data: { language: 'en', videoId: 'video-1', status: 'published', playback: { token: 'old', posterUrl: 'still' } }
+    }
+  ];
+
+  it('keeps the block on the same video when it is unpublished', () => {
+    const list = blocks();
+
+    expect(applyShownVideo(list, { videoId: 'video-1', status: 'draft', token: 'new' })).toBe(true);
+    expect(list[1].data).toEqual({
+      language: 'en',
+      videoId: 'video-1',
+      status: 'draft',
+      playback: { token: 'new', posterUrl: 'still' }
+    });
+    expect(list[0]).toEqual(blocks()[0]);
+  });
+
+  it('leaves the list alone when no block shows the video', () => {
+    const list = blocks();
+
+    expect(applyShownVideo(list, { videoId: 'video-2', status: 'draft', token: 'new' })).toBe(false);
+    expect(list).toEqual(blocks());
+  });
+});

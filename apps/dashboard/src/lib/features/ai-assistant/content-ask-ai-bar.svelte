@@ -9,6 +9,7 @@
   import * as Kbd from '@cio/ui/base/kbd';
   import { t } from '$lib/utils/functions/translations';
   import { shouldIgnoreGlobalShortcut } from '$lib/utils/functions/keyboard';
+  import { askAiObstacles, watchStrip } from '$features/ai-assistant/utils/ask-ai-clearance';
   import { sendPromptToAssistant } from '$features/ai-assistant/utils/store';
 
   interface Props {
@@ -31,6 +32,9 @@
   let expanded = $state(false);
   let draft = $state('');
   let textareaRef: HTMLTextAreaElement | null = $state(null);
+  let collapsedBar = $state<HTMLDivElement | null>(null);
+  let windowHeight = $state(0);
+  let isCoveringPlayer = $state(false);
 
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
@@ -38,6 +42,21 @@
   const expandOut = { y: 12, duration: 200, easing: cubicOut };
   const collapseIn = { duration: 200, easing: cubicOut };
   const collapseOut = { duration: 150, easing: cubicOut };
+
+  $effect(() => {
+    if (!collapsedBar || !askAiObstacles.size) {
+      isCoveringPlayer = false;
+
+      return;
+    }
+
+    void bottomClass;
+    const { top, bottom } = collapsedBar.getBoundingClientRect();
+
+    return watchStrip(askAiObstacles, { top, bottom, windowHeight }, (isCovering) => {
+      isCoveringPlayer = isCovering;
+    });
+  });
 
   async function expand() {
     expanded = true;
@@ -99,7 +118,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
+<svelte:window onkeydown={handleWindowKeydown} bind:innerHeight={windowHeight} />
 
 {#if expanded}
   <div
@@ -124,6 +143,8 @@
   </div>
 {:else}
   <div
+    bind:this={collapsedBar}
+    class:invisible={isCoveringPlayer}
     class="pointer-events-none fixed right-0 {bottomClass} left-0 z-50 md:right-[var(--side-panel-width,0px)] md:left-[var(--sidebar-width,0px)]"
     in:fade={collapseIn}
     out:fade={collapseOut}

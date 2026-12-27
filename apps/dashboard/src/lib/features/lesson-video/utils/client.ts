@@ -1,0 +1,309 @@
+import { getRequestBaseUrl } from '$lib/utils/services/api';
+import { t } from '$lib/utils/functions/translations';
+
+import { createLessonVideoSseParser } from './sse';
+import type { LessonVideo, LessonVideoEvent, LessonVideoTheme } from './types';
+
+export type LessonVideoRead =
+  | { state: 'unconfigured' }
+  | { state: 'missing'; playerOrigin: string }
+  | { state: 'ready'; video: LessonVideo }
+  | { state: 'unavailable'; error: string };
+
+export type LessonVideoGenerate = { ok: true } | { ok: false; error: string; code?: string };
+
+/** The errors that have their own text here, instead of the one the API sends. */
+const ERROR_TEXT_KEYS: Record<string, string> = {
+  TOKEN_LIMIT_REACHED: 'lesson_video.state.out_of_credits',
+  IDEMPOTENCY_CONFLICT: 'lesson_video.state.conflict',
+  LESSON_VIDEO_VOICE_FAILED: 'lesson_video.state.voice_failed'
+};
+
+function toFailure(payload: { error?: string; code?: string } | null): { ok: false; error: string; code?: string } {
+  const textKey = ERROR_TEXT_KEYS[payload?.code ?? ''];
+
+  return {
+    ok: false,
+    code: payload?.code,
+    error: textKey ? t.get(textKey) : (payload?.error ?? t.get('lesson_video.state.error'))
+  };
+}
+
+/** Hands each event of an open stream to the caller, and returns how the stream ended. */
+async function readEventStream(
+  response: Response,
+  onEvent?: (event: LessonVideoEvent) => void
+): Promise<LessonVideoGenerate> {
+  if (!response.ok) return toFailure(await response.json().catch(() => null));
+  if (!response.body) return toFailure(null);
+
+  let result: LessonVideoGenerate = { ok: true };
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const parser = createLessonVideoSseParser((event) => {
+    if (event.event === 'error') {
+      const { message, code } = event.data as { message?: string; code?: string };
+      result = toFailure({ error: message, code });
+      return;
+    }
+
+    onEvent?.(event);
+  });
+
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+
+    parser.push(decoder.decode(chunk.value, { stream: true }));
+  }
+
+  return result;
+}
+
+function videoUrl(courseId: string, lessonId: string, language: string): string {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language }).toString();
+
+  return `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video?${query}`;
+}
+
+/**
+ * Reads the video attached to a lesson. Generation, approval and deletion happen through the
+ * same session API; the player, the script and the audio belong to the video service.
+ */
+export async function readLessonVideo(courseId: string, lessonId: string, language = 'en'): Promise<LessonVideoRead> {
+  try {
+    const response = await fetch(videoUrl(courseId, lessonId, language), {
+      credentials: 'include',
+      headers: { accept: 'application/json' }
+    });
+
+    if (response.status === 501) return { state: 'unconfigured' };
+
+    if (response.status === 404) {
+      const payload = (await response.json().catch(() => null)) as { playerOrigin?: string } | null;
+
+      return { state: 'missing', playerOrigin: payload?.playerOrigin ?? '' };
+    }
+
+    if (!response.ok) return { state: 'unavailable', error: t.get('lesson_video.state.unavailable') };
+
+    const payload = (await response.json()) as { data: LessonVideo };
+
+    return { state: 'ready', video: payload.data };
+  } catch (error) {
+    console.error('lesson-video: read failed', error);
+
+    return { state: 'unavailable', error: t.get('lesson_video.state.unavailable') };
+  }
+}
+
+/** Saves the configuration ClassroomIO owns on the lesson's video pointer. */
+export async function saveLessonVideoSettings(
+  courseId: string,
+  lessonId: string,
+  settings: { theme?: LessonVideoTheme; voice?: boolean },
+  language = 'en'
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language }).toString();
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/settings?${query}`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(settings)
+      }
+    );
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      return { ok: false, error: payload?.error ?? t.get('lesson_video.state.error') };
+    }
+
+    return { ok: true };
+  } catch (error) {
+    console.error('lesson-video: saving the settings failed', error);
+
+    return { ok: false, error: t.get('lesson_video.state.error') };
+  }
+}
+
+/**
+ * Places the published video in the lesson as a block the teacher can move. A lesson holds one
+ * block per video, so asking again reports the block it already has instead of stacking copies.
+ */
+export async function attachLessonVideoToLesson(
+  courseId: string,
+  lessonId: string,
+  language = 'en'
+): Promise<{ ok: true; created: boolean } | { ok: false; error: string }> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language }).toString();
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/attach?${query}`,
+      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
+    );
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      return { ok: false, error: payload?.error ?? t.get('lesson_video.state.error') };
+    }
+
+    const payload = (await response.json().catch(() => null)) as { data?: { created?: boolean } } | null;
+
+    return { ok: true, created: payload?.data?.created ?? true };
+  } catch (error) {
+    console.error('lesson-video: attaching the video to the lesson failed', error);
+
+    return { ok: false, error: t.get('lesson_video.state.error') };
+  }
+}
+
+/**
+ * Streams one generation, handing each `op`, `clip` and `done` event to the caller so the board
+ * draws while the rest of the video is still being made.
+ */
+export async function generateLessonVideo(
+  courseId: string,
+  lessonId: string,
+  options: {
+    theme?: LessonVideoTheme;
+    voice?: boolean;
+    language?: string;
+    force?: boolean;
+    /** Names one regeneration attempt, so the service starts a new video and a retry reaches the same one. */
+    regenerationKey?: string;
+    signal?: AbortSignal;
+    onEvent?: (event: LessonVideoEvent) => void;
+  }
+): Promise<LessonVideoGenerate> {
+  try {
+    const response = await fetch(videoUrl(courseId, lessonId, options.language ?? 'en'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+      body: JSON.stringify({
+        language: options.language ?? 'en',
+        theme: options.theme,
+        voice: options.voice,
+        force: options.force ?? false,
+        regenerationKey: options.regenerationKey
+      }),
+      signal: options.signal
+    });
+
+    return await readEventStream(response, options.onEvent);
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') return { ok: false, error: '' };
+
+    console.error('lesson-video: generation failed', error);
+
+    return { ok: false, error: t.get('lesson_video.state.error') };
+  }
+}
+
+/**
+ * Turns the studio voice on for one stored video. Our API has it made when the video has none, and answers with
+ * the token that plays it. Without a voice the video keeps the browser's.
+ */
+export async function addLessonVideoStudioVoice(
+  courseId: string,
+  lessonId: string,
+  language: string,
+  videoId: string
+): Promise<{ ok: true; token: string } | { ok: false; error: string; code?: string }> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language, videoId }).toString();
+  let token = '';
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/voice?${query}`,
+      { method: 'POST', credentials: 'include', headers: { accept: 'text/event-stream' } }
+    );
+    const result = await readEventStream(response, (event) => {
+      const playback = event.data.playback as { token?: string } | undefined;
+      if (event.event === 'done') token = playback?.token ?? '';
+    });
+    if (!result.ok && result.code === 'TOKEN_LIMIT_REACHED') return result;
+  } catch (error) {
+    console.error('lesson-video: adding the studio voice failed', error);
+  }
+
+  return token ? { ok: true, token } : toFailure({ code: 'LESSON_VIDEO_VOICE_FAILED' });
+}
+
+export type LessonVideoStatus = 'draft' | 'published';
+
+export type LessonVideoEditToken = { token: string; expiresAt: string | null };
+
+/**
+ * Asks our API for the short-lived token the studio writes with. Without one the studio can still
+ * play a video, it just cannot save a narration edit or an assistant change.
+ */
+export async function fetchLessonVideoEditToken(
+  courseId: string,
+  lessonId: string,
+  language = 'en'
+): Promise<LessonVideoEditToken | null> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language }).toString();
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/edit-token?${query}`,
+      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
+    );
+
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as { data: LessonVideoEditToken };
+
+    return payload.data;
+  } catch (error) {
+    console.error('lesson-video: asking for an edit token failed', error);
+
+    return null;
+  }
+}
+
+/** Publishes or hides one video of the lesson, or its newest when `videoId` is left out. */
+export async function setLessonVideoPublished(
+  courseId: string,
+  lessonId: string,
+  action: 'approve' | 'unpublish',
+  language = 'en',
+  videoId?: string
+): Promise<{ ok: true; status: LessonVideoStatus; token: string } | { ok: false; error: string }> {
+  const base = getRequestBaseUrl();
+  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
+
+  try {
+    const response = await fetch(
+      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/${action}?${query}`,
+      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
+    );
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      return { ok: false, error: payload?.error ?? t.get('lesson_video.state.error') };
+    }
+
+    const payload = (await response.json()) as { data: { status: LessonVideoStatus; playback: { token: string } } };
+
+    return { ok: true, status: payload.data.status, token: payload.data.playback.token };
+  } catch (error) {
+    console.error('lesson-video: publish failed', error);
+
+    return { ok: false, error: t.get('lesson_video.state.error') };
+  }
+}

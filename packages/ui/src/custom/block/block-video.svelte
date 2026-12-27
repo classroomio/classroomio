@@ -16,6 +16,7 @@
     editable?: boolean;
     changeLabel?: string;
     onChange?: () => void;
+    titleBadge?: Snippet;
     actions?: Snippet;
     status?: Snippet;
     notice?: Snippet;
@@ -33,6 +34,7 @@
     editable = false,
     changeLabel,
     onChange,
+    titleBadge,
     actions,
     status,
     notice,
@@ -132,8 +134,11 @@
     <div class={cn('ui:mt-3 ui:flex ui:min-w-0 ui:gap-3 ui:px-3 ui:pt-3', !editable && 'ui:pb-3')}>
       <div class="ui:min-w-0 ui:flex-1">
         <div class="ui:flex ui:items-start ui:gap-1">
-          <div class="ui:text-foreground ui:min-w-0 ui:flex-1 ui:text-base ui:leading-snug ui:font-semibold">
+          <div
+            class="ui:text-foreground ui:flex ui:min-w-0 ui:flex-1 ui:items-start ui:gap-2 ui:text-base ui:leading-snug ui:font-semibold"
+          >
             <p class="ui:min-w-0 ui:break-words line-clamp-2">{title}</p>
+            {@render titleBadge?.()}
           </div>
           {#if editable && actions}
             {@render actions()}
