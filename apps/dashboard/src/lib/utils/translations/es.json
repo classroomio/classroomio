@@ -10030,7 +10030,11 @@
       "space_description": "El espacio decide quién puede leer la página.",
       "space_picker": "Espacio",
       "space_picker_empty": "Elige un espacio",
-      "space_hint": "Una página movida de Privado a un espacio empieza como borrador."
+      "space_hint": "Una página movida de Privado a un espacio empieza como borrador.",
+      "private_label": "Privado",
+      "private_description": "Solo tú y las personas que añadas pueden abrir esta página.",
+      "people_heading": "Personas con acceso",
+      "add_people": "Añadir personas"
     },
     "sidebar": {
       "footer": {

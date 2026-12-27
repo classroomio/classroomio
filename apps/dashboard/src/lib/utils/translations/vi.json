@@ -10030,7 +10030,11 @@
       "space_description": "Không gian quyết định ai có thể đọc trang.",
       "space_picker": "Không gian",
       "space_picker_empty": "Chọn không gian",
-      "space_hint": "Trang chuyển từ Riêng tư vào không gian sẽ bắt đầu là bản nháp."
+      "space_hint": "Trang chuyển từ Riêng tư vào không gian sẽ bắt đầu là bản nháp.",
+      "private_label": "Riêng tư",
+      "private_description": "Chỉ bạn và những người bạn thêm mới có thể mở trang này.",
+      "people_heading": "Những người có quyền truy cập",
+      "add_people": "Thêm người"
     },
     "sidebar": {
       "footer": {

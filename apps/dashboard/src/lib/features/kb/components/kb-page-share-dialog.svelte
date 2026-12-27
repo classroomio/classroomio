@@ -3,6 +3,7 @@
   import PlusIcon from '@lucide/svelte/icons/plus';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import * as Dialog from '@cio/ui/base/dialog';
+  import * as Field from '@cio/ui/base/field';
   import * as RadioGroup from '@cio/ui/base/radio-group';
   import * as Select from '@cio/ui/base/select';
   import { Label } from '@cio/ui/base/label';
@@ -203,10 +204,9 @@
     </RadioGroup.Root>
 
     {#if selectedVisibility === 'private'}
-      <div class="space-y-3 border-t pt-4">
-        <div>
-          <h3 class="text-sm font-semibold">{$t('kb.share.people_heading')}</h3>
-        </div>
+      <Field.Separator class="ui:my-0" />
+      <Field.Set class="ui:gap-3">
+        <Field.Legend variant="label" class="ui:mb-0">{$t('kb.share.people_heading')}</Field.Legend>
 
         {#if grants.length > 0}
           <ul class="space-y-2">
@@ -247,8 +247,7 @@
         {/if}
 
         <div class="flex flex-wrap items-end gap-2">
-          <div class="min-w-[180px] flex-1 space-y-1">
-            <Label>{$t('kb.share.people_heading')}</Label>
+          <div class="min-w-[180px] flex-1">
             <Select.Root type="single" bind:value={selectedMemberId}>
               <Select.Trigger class="h-9 w-full">
                 {availableMembers.find((member) => member.profileId === selectedMemberId)?.fullname ??
@@ -274,11 +273,16 @@
             </Select.Content>
           </Select.Root>
 
-          <Button variant="secondary" onclick={addGrant}>
+          <IconButton
+            aria-label={$t('kb.share.add_people')}
+            tooltip={$t('kb.share.add_people')}
+            disabled={!selectedMemberId}
+            onclick={addGrant}
+          >
             <PlusIcon size={14} />
-          </Button>
+          </IconButton>
         </div>
-      </div>
+      </Field.Set>
     {/if}
 
     {#if selectedVisibility === 'team'}
