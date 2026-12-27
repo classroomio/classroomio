@@ -232,10 +232,10 @@ export async function enqueueHlsEncode(input: {
  * Per-organization cap on concurrent Fly HLS-encode machines — the one step
  * in the media pipeline that spins up a billed Fly machine per job, so it's
  * the only one with an org-wide cap (see classroomio/classroomio#1873).
- * Raise this per-plan once there's a reason to let some organizations run
- * more than one concurrent encode.
+ * Raised from 1 after a ~900-video SAVIA batch exhausted its one-at-a-time
+ * queue slot; raise further per-plan once there's reason to.
  */
-export const MAX_CONCURRENT_HLS_ENCODES_PER_ORG = 1;
+export const MAX_CONCURRENT_HLS_ENCODES_PER_ORG = 3;
 
 /** Fixed poll interval while only waiting for the organization's HLS-encode slot to free up. */
 export const HLS_ENCODE_CAPACITY_RETRY_DELAY_MS = 30_000;
@@ -248,11 +248,12 @@ export const HLS_ENCODE_CAPACITY_RETRY_DELAY_MS = 30_000;
  * 30-minute staleness window `countConvertingHlsEncodesForOrg` already
  * enforces, so this ceiling isn't what bounds a crashed machine — it's a
  * last-resort safety valve against a structural bug (e.g. a count query that
- * never clears). Sized for a deep per-organization backlog to drain one
- * encode at a time (24 hours at the 30-second poll interval) rather than for
- * how long any single encode should legitimately take.
+ * never clears). Sized for a deep per-organization backlog to drain at
+ * MAX_CONCURRENT_HLS_ENCODES_PER_ORG at a time (3 days at the 30-second poll
+ * interval) rather than for how long any single encode should legitimately
+ * take.
  */
-export const HLS_ENCODE_MAX_CAPACITY_RETRIES = 2_880;
+export const HLS_ENCODE_MAX_CAPACITY_RETRIES = 8_640;
 
 /**
  * Decides, from "is the organization already at its HLS-encode cap", whether
