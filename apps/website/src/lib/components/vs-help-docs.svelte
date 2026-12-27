@@ -69,8 +69,8 @@
     {
       capability: 'Search & quick lookup',
       docs: true,
-      academy: false,
-      note: "When someone already knows what they need, docs win. Pair an academy with your docs; don't replace them."
+      academy: true,
+      note: 'When someone already knows what they need, docs win. The ClassroomIO Knowledge Base adds a searchable help center beside your academy.'
     },
     {
       capability: 'In-product contextual answers',
@@ -145,10 +145,9 @@
   </div>
 
   <p class="text-caption mt-6 text-gray-500">
-    Compared against typical capabilities of Intercom Articles, Zendesk Guide, and Confluence at time of writing. Run
-    your own academy alongside your existing help center. Most teams who launch a <a
-      class="text-blue-700 hover:underline"
-      href="/customer-education">customer academy</a
-    > keep both.
+    Compared against typical capabilities of Intercom Articles, Zendesk Guide, and Confluence at time of writing. Most
+    teams who launch a <a class="text-blue-700 hover:underline" href="/customer-education">customer academy</a> keep
+    their docs, either in their existing help center or in the
+    <a class="text-blue-700 hover:underline" href="/knowledge-base">ClassroomIO Knowledge Base</a> beside the academy.
   </p>
 </Section>

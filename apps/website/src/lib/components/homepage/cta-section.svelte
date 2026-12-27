@@ -1,9 +1,23 @@
-<section class="fx" id="create" aria-label="Ready to help customers get more from your product?">
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+
+  let {
+    title,
+    label = 'Ready to help customers get more from your product?',
+    sub = 'Start free, or talk to us if you want a hand setting things up.'
+  }: { title?: Snippet; label?: string; sub?: string } = $props();
+</script>
+
+<section class="fx" id="create" aria-label={label}>
   <div class="fx-copy">
     <h2 class="h2" data-split data-rv>
-      Ready to help<br /> customers get more<br /> <span class="tone">from your product?</span>
+      {#if title}
+        {@render title()}
+      {:else}
+        Ready to help<br /> customers get more<br /> <span class="tone">from your product?</span>
+      {/if}
     </h2>
-    <p class="sub" data-in data-rv>Start free, or talk to us if you want a hand setting things up.</p>
+    <p class="sub" data-in data-rv>{sub}</p>
     <div class="fx-ctas" data-in data-rv>
       <a class="btn btn-blue btn-lg" href="/signup">Start for free</a><a
         class="btn btn-line btn-lg"

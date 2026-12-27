@@ -10,6 +10,7 @@
   import Handshake from '@lucide/svelte/icons/handshake';
   import History from '@lucide/svelte/icons/history';
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+  import LibraryBig from '@lucide/svelte/icons/library-big';
   import LifeBuoy from '@lucide/svelte/icons/life-buoy';
   import Map from '@lucide/svelte/icons/map';
   import Newspaper from '@lucide/svelte/icons/newspaper';
@@ -64,6 +65,7 @@
       links: [
         { label: 'AI Agents', href: '/ai-agents', icon: Sparkles },
         { label: 'Branded Academies', href: '/branded-academies', icon: LayoutTemplate },
+        { label: 'Knowledge Base', href: '/knowledge-base', icon: LibraryBig },
         { label: 'Analytics', href: '/analytics', icon: ChartNoAxesCombined },
         { label: 'Integrations', href: '/integrations', icon: PlugZap },
         { label: 'Plugins', href: '/plugins', icon: Puzzle },
