@@ -302,6 +302,47 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     expect((await storedVideos()).get(stalled.videoId)).toBe('draft');
   });
 
+  it('leaves the service on the newer video when the request before it lost its turn', async () => {
+    const old = await addVideo();
+    const stalled = await addVideo();
+    const newer = await addVideo();
+    const claims = schema.lessonVideoChangeClaim;
+    await approveLessonVideo(named(old));
+    service.delayMs = 300;
+    const late = approveLessonVideo(named(stalled)).catch((error) => error);
+    await setTimeout(150);
+    const longAgo = new Date(Date.now() - 20 * 60_000).toISOString();
+    await db.update(claims).set({ startedAt: longAgo }).where(eq(claims.lessonId, lessonId));
+    await approveLessonVideo(named(newer));
+
+    expect(await late).toMatchObject({ statusCode: 503 });
+    expect((await storedVideos()).get(newer.videoId)).toBe('published');
+    expect(service.publicVideos.get(lessonId)).toBe(newer.videoId);
+  });
+
+  it('gives a video no voice when the service deleted it and our row could not be', async () => {
+    const video = await addVideo();
+    await db.execute(
+      sql.raw(`CREATE OR REPLACE FUNCTION lesson_video_delete_fail() RETURNS trigger AS $$
+        BEGIN RAISE EXCEPTION 'row not deleted'; END $$ LANGUAGE plpgsql`)
+    );
+    await db.execute(
+      sql.raw(`CREATE OR REPLACE TRIGGER lesson_video_delete_fail BEFORE DELETE ON lesson_video_ref
+        FOR EACH ROW WHEN (OLD.service_video_id = '${video.videoId}') EXECUTE FUNCTION lesson_video_delete_fail()`)
+    );
+    const longAgo = new Date(Date.now() - 60_000).toISOString();
+
+    try {
+      await expect(deleteLessonVideo(named(video))).rejects.toThrow();
+      expect(await claimLessonVideoVoice(video.refId, longAgo)).toBeNull();
+    } finally {
+      await db.execute(sql.raw('DROP TRIGGER IF EXISTS lesson_video_delete_fail ON lesson_video_ref'));
+    }
+
+    await deleteLessonVideo(named(video));
+    expect((await storedVideos()).size).toBe(0);
+  });
+
   it('takes over from a request that died in the middle of a change', async () => {
     const video = await addVideo();
     const startedAt = new Date(Date.now() - 20 * 60_000).toISOString();

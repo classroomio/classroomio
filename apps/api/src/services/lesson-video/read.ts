@@ -4,9 +4,9 @@ import {
   forgetSettledLessonVideoCharges,
   getLatestLessonVideoRef,
   getLessonVideoRefByServiceVideoId,
-  holdLessonVideoChange,
   listLessonVideoRefs,
   setLessonVideoRefStatus,
+  renewLessonVideoChange,
   startLessonVideoDeletion,
   type LessonVideoChange
 } from '@cio/db/queries/lesson-video-ref';
@@ -223,6 +223,7 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
   const updated = await changeLessonVideoInTurn(named, async (claimed) => {
     const ref = await requireRef({ ...input, videoId: named.serviceVideoId });
     const publicBefore = await listPublicRefs(ref);
+    await requireTurn(claimed);
 
     try {
       if (status === 'published') await publishVideo(config, ref.serviceVideoId);
@@ -230,7 +231,7 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
 
       return await savePublicState(ref, status, claimed);
     } catch (error) {
-      await restorePublicVideo(config, ref, publicBefore);
+      await restoreInTurn(claimed, () => restorePublicVideo(config, ref, publicBefore));
 
       throw error;
     }
@@ -248,6 +249,23 @@ function listPublicRefs(
   return listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' }, dbClient);
 }
 
+async function requireTurn(claimed: LessonVideoChange, dbClient?: DbOrTxClient): Promise<void> {
+  const isInTurn = await renewLessonVideoChange(claimed, dbClient);
+  if (isInTurn) return;
+
+  throw new AppError('Another change to this video came first. Try again.', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 503);
+}
+
+/** Runs `restore` in the turn of `claimed`, or in a new one when another request has taken that turn over. */
+async function restoreInTurn(claimed: LessonVideoChange, restore: () => Promise<void>): Promise<void> {
+  const isInTurn = await renewLessonVideoChange(claimed).catch(() => true);
+  if (isInTurn) return restore();
+
+  await changeLessonVideoInTurn(claimed, restore).catch((error) =>
+    console.error('lesson-video: no turn came to restore the public video', error)
+  );
+}
+
 async function savePublicState(
   ref: TLessonVideoRef,
   status: TLessonVideoRefStatus,
@@ -256,14 +274,7 @@ async function savePublicState(
   const { organizationId, serviceVideoId } = ref;
 
   return db.transaction(async (tx) => {
-    const isInTurn = await holdLessonVideoChange(claimed, tx);
-    if (!isInTurn) {
-      throw new AppError(
-        'Another change to this video came first. Try again.',
-        ErrorCodes.LESSON_VIDEO_SERVICE_ERROR,
-        503
-      );
-    }
+    await requireTurn(claimed, tx);
 
     const publicRefs = status === 'published' ? await listPublicRefs(ref, tx) : [];
 
@@ -333,10 +344,6 @@ async function deleteInTurn(config: LessonVideoServiceConfig, ref: TLessonVideoR
 
   try {
     await deleteVideo(config, ref.serviceVideoId);
-    await db.transaction(async (tx) => {
-      await deleteLessonVideoRef(video, tx);
-      await forgetSettledLessonVideoCharges(video, tx);
-    });
   } catch (error) {
     if (!isServiceOutcomeUnknown(error)) {
       await cancelLessonVideoDeletion(ref.id).catch((cancelError) =>
@@ -346,4 +353,9 @@ async function deleteInTurn(config: LessonVideoServiceConfig, ref: TLessonVideoR
 
     throw error;
   }
+
+  await db.transaction(async (tx) => {
+    await deleteLessonVideoRef(video, tx);
+    await forgetSettledLessonVideoCharges(video, tx);
+  });
 }

@@ -4,6 +4,7 @@ import {
   claimLessonVideoChange,
   listLessonVideoRefs,
   releaseLessonVideoChange,
+  renewLessonVideoChange,
   type LessonVideoChange
 } from '@cio/db/queries/lesson-video-ref';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
@@ -75,9 +76,12 @@ export async function repairPublicVideo(
   const claimId = await claimLessonVideoChange({ lessonId, language }, LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS);
   if (!claimId) return false;
 
-  return runClaimed({ lessonId, language, claimId }, async () => {
+  return runClaimed({ lessonId, language, claimId }, async (claimed) => {
     const [shown] = await listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' });
     if (!shown) return false;
+
+    const isInTurn = await renewLessonVideoChange(claimed);
+    if (!isInTurn) return false;
 
     await publishVideo(config, shown.serviceVideoId);
 

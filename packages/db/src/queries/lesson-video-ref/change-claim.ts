@@ -1,5 +1,5 @@
 import * as schema from '@db/schema';
-import { and, db, eq, lt, sql, type DbOrTxClient, type TxClient } from '@db/drizzle';
+import { and, db, eq, lt, sql, type DbOrTxClient } from '@db/drizzle';
 
 const claim = schema.lessonVideoChangeClaim;
 
@@ -31,9 +31,16 @@ export async function claimLessonVideoChange(
   return claimed?.claimId ?? null;
 }
 
-/** Keeps a claim from being taken over until the transaction ends. Returns false when it was taken over already. */
-export async function holdLessonVideoChange(change: LessonVideoChange, tx: TxClient): Promise<boolean> {
-  const rows = await tx.select({ claimId: claim.claimId }).from(claim).where(claimRow(change)).for('update');
+/**
+ * Starts a claim's time again. Returns false when it was taken over already. In a transaction it also keeps the
+ * claim from being taken over until the transaction ends.
+ */
+export async function renewLessonVideoChange(change: LessonVideoChange, dbClient: DbOrTxClient = db): Promise<boolean> {
+  const rows = await dbClient
+    .update(claim)
+    .set({ startedAt: sql`now()` })
+    .where(claimRow(change))
+    .returning({ claimId: claim.claimId });
 
   return rows.length > 0;
 }

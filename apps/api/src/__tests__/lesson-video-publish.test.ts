@@ -15,7 +15,7 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) =>
 
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   claimLessonVideoChange: async () => 'claim-1',
-  holdLessonVideoChange: async () => true,
+  renewLessonVideoChange: async () => true,
   releaseLessonVideoChange: async () => {},
   getLatestLessonVideoRef: mocks.getLatestRef,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
