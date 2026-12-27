@@ -1,5 +1,6 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
+import type { LessonBlock } from '@cio/core/services/block/block-view';
 import type { KbReaderScope } from '@cio/db/queries/kb';
 import { getPublicKbPageByOrgSiteAndSlug } from '@cio/db/queries/kb/kb-page';
 import { upsertKbPageFeedback } from '@cio/db/queries/kb/kb-page-feedback';
@@ -37,6 +38,22 @@ function toPublicKbBlockData(type: string, data: Record<string, unknown>) {
 }
 
 /**
+ * A page's blocks as readers outside the team see them: public data only, and links to pages the reader cannot open
+ * reduced to their label. Types without a public projection are left out.
+ */
+export function toPublicKbBlocks(blocks: LessonBlock[], publicSlugsById: Map<string, string>) {
+  return blocks.flatMap((block) => {
+    const data = toPublicKbBlockData(block.type, block.data);
+    if (!data) return [];
+
+    const storedContent = block.contents[KB_PAGE_BLOCK_LOCALE] ?? null;
+    const content = storedContent ? resolvePublicKbPageLinks(storedContent, publicSlugsById) : null;
+
+    return [{ id: block.id, type: block.type, data, content }];
+  });
+}
+
+/**
  * Loads a help-site page the reader may see, with its public blocks. Types without a public projection are left out.
  */
 export async function getPublicKbPageService(siteName: string, kbPageSlug: string, orgRoles: KbReaderOrgRoles) {
@@ -52,15 +69,7 @@ export async function getPublicKbPageService(siteName: string, kbPageSlug: strin
     const publicSlugsById = hasPageLinks
       ? await loadReadableSlugsById(reader.organizationId, reader.scope)
       : new Map<string, string>();
-    const publicBlocks = blocks.flatMap((block) => {
-      const data = toPublicKbBlockData(block.type, block.data);
-      if (!data) return [];
-
-      const storedContent = block.contents[KB_PAGE_BLOCK_LOCALE] ?? null;
-      const content = storedContent ? resolvePublicKbPageLinks(storedContent, publicSlugsById) : null;
-
-      return [{ id: block.id, type: block.type, data, content }];
-    });
+    const publicBlocks = toPublicKbBlocks(blocks, publicSlugsById);
 
     const siteSettings = await getKbSiteSettingsService(reader.organizationId);
     const citingCourses = siteSettings.features.relatedCourses

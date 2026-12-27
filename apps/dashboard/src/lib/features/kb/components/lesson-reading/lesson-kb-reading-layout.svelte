@@ -1,0 +1,67 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { cn } from '@cio/ui/tools';
+  import { kbCitationsApi, kbLessonReading } from '../../api';
+  import { getKbRequiredReading, kbReadingLayoutForWidth } from '../../utils/kb-lesson-reading-utils';
+  import LessonKbGoDeeperBar from './lesson-kb-go-deeper-bar.svelte';
+  import LessonKbRail from './lesson-kb-rail.svelte';
+  import LessonKbReader from './lesson-kb-reader.svelte';
+
+  interface Props {
+    courseId: string;
+    lessonId: string;
+    enabled: boolean;
+    canOpenInKb: boolean;
+    children: Snippet;
+  }
+
+  let { courseId, lessonId, enabled, canOpenInKb, children }: Props = $props();
+
+  const DEFAULT_CONTENT_CLASS = 'mx-auto w-full overflow-x-hidden md:max-w-[min(48rem,calc(100%-3rem))]';
+
+  let width = $state(0);
+  let contentEl = $state<HTMLElement | null>(null);
+
+  const citations = $derived(
+    kbCitationsApi.lessonCitationsLessonId === lessonId
+      ? (kbCitationsApi.lessonCitations?.citations ?? []).filter((citation) => citation.isVisibleToLearners)
+      : []
+  );
+  const isActive = $derived(enabled && citations.length > 0);
+  const layout = $derived(kbReadingLayoutForWidth(width));
+  const requiredCount = $derived(getKbRequiredReading(citations).total);
+
+  $effect(() => {
+    if (!enabled || !courseId || !lessonId || kbCitationsApi.lessonCitationsLessonId === lessonId) return;
+
+    void kbCitationsApi.loadLessonCitations(courseId, lessonId);
+  });
+
+  $effect(() => {
+    void lessonId;
+
+    return () => kbLessonReading.close();
+  });
+</script>
+
+<div bind:clientWidth={width} class="w-full">
+  {#if isActive}
+    <LessonKbGoDeeperBar {citations} />
+    <div
+      class={cn('flex w-full justify-center', layout === 'wide' && 'gap-10 px-6', layout === 'margin' && 'gap-4 px-6')}
+    >
+      <div
+        bind:this={contentEl}
+        class={layout === 'inline' ? DEFAULT_CONTENT_CLASS : 'min-w-0 flex-1 overflow-x-hidden md:max-w-[44rem]'}
+      >
+        {@render children()}
+      </div>
+      <LessonKbRail {contentEl} {layout} {citations} {requiredCount} />
+    </div>
+    <LessonKbReader {courseId} {lessonId} {citations} {canOpenInKb} />
+  {:else}
+    <div class={DEFAULT_CONTENT_CLASS}>
+      {@render children()}
+    </div>
+  {/if}
+</div>

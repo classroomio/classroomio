@@ -48,6 +48,7 @@ vi.mock('@cio/core/services/webhook/emit', () => ({
   emitWebhookEvent: mocks.emitWebhookEvent,
   emitCourseWebhookEvent: vi.fn()
 }));
+vi.mock('@cio/db/queries/kb/page-read', () => ({ listUnreadRequiredKbPageIds: vi.fn(async () => []) }));
 vi.mock('@cio/core/utils/redis/org-stats-cache', () => ({ invalidateOrgStats: vi.fn() }));
 vi.mock('@cio/core/services/block/block-version', () => ({ sealBlockVersionsOnPublish: vi.fn() }));
 vi.mock('@cio/db/queries/block', () => ({ sealLatestLessonRevisionsForCourse: vi.fn() }));

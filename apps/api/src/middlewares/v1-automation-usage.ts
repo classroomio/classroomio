@@ -110,7 +110,10 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     GET: 'list_lesson_kb_citations',
     POST: 'cite_kb_page_in_lesson'
   },
-  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId': { DELETE: 'uncite_kb_page_in_lesson' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId': {
+    PATCH: 'update_lesson_kb_citation',
+    DELETE: 'uncite_kb_page_in_lesson'
+  },
   '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId/reviewed': {
     POST: 'mark_lesson_kb_citation_reviewed'
   },

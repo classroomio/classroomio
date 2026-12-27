@@ -189,6 +189,13 @@ describe('Knowledge Base MCP tools', () => {
   it.each([
     ['list_lesson_kb_citations', {}, 'GET', '', undefined],
     ['cite_kb_page_in_lesson', { pageId: PAGE_ID }, 'POST', '', { pageId: PAGE_ID }],
+    [
+      'update_lesson_kb_citation',
+      { citationId: CITATION_ID, isRequired: true, note: 'Read before refunds' },
+      'PATCH',
+      `/${CITATION_ID}`,
+      { isRequired: true, note: 'Read before refunds' }
+    ],
     ['uncite_kb_page_in_lesson', { citationId: CITATION_ID }, 'DELETE', `/${CITATION_ID}`, undefined],
     ['mark_lesson_kb_citation_reviewed', { citationId: CITATION_ID }, 'POST', `/${CITATION_ID}/reviewed`, undefined]
   ])('calls the lesson citation route for %s', async (name, args, method, path, body) => {

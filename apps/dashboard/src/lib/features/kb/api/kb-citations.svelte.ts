@@ -1,5 +1,5 @@
 import { classroomio, BaseApiWithErrors } from '$lib/utils/services/api';
-import type { TCreateLessonFromKbPage } from '@cio/utils/validation/kb';
+import type { TCreateLessonFromKbPage, TKbPageCitationSettings, TKbPageReadProgress } from '@cio/utils/validation/kb';
 import type { GetCourseRequest } from '$features/course/utils/types';
 import type {
   CiteKbPageRequest,
@@ -7,12 +7,16 @@ import type {
   CreateLessonFromKbPageRequest,
   KbLessonTargetSection,
   KbPageLessons,
+  GetLessonKbCitationPageRequest,
   KbPageResponseData,
+  LessonKbCitationPage,
   LessonKbCitations,
   ListKbPageLessonsRequest,
   ListLessonKbCitationsRequest,
   MarkLessonKbCitationReviewedRequest,
-  RemoveLessonKbCitationRequest
+  RecordLessonKbPageReadRequest,
+  RemoveLessonKbCitationRequest,
+  UpdateLessonKbCitationRequest
 } from '../utils/types';
 
 /** Lessons written from kb pages: "Used in lessons" on a page, and the pages a lesson cites. */
@@ -109,14 +113,14 @@ class KbCitationsApi extends BaseApiWithErrors {
     });
   }
 
-  async citePage(courseId: string, lessonId: string, kbPageId: string) {
+  async citePage(courseId: string, lessonId: string, kbPageId: string, settings: TKbPageCitationSettings = {}) {
     let cited = false;
 
     await this.execute<CiteKbPageRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].lesson[':lessonId']['kb-citations'].$post({
           param: { courseId, lessonId },
-          json: { kbPageId }
+          json: { kbPageId, ...settings }
         }),
       onSuccess: (result) => {
         cited = true;
@@ -126,6 +130,55 @@ class KbCitationsApi extends BaseApiWithErrors {
     });
 
     return cited;
+  }
+
+  async updateCitation(courseId: string, lessonId: string, citationId: string, settings: TKbPageCitationSettings) {
+    let updated = false;
+
+    await this.execute<UpdateLessonKbCitationRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].lesson[':lessonId']['kb-citations'][':citationId'].$patch({
+          param: { courseId, lessonId, citationId },
+          json: settings
+        }),
+      onSuccess: (result) => {
+        updated = true;
+        this.setLessonCitations(lessonId, result.data);
+      },
+      logContext: 'updateLessonKbCitation'
+    });
+
+    return updated;
+  }
+
+  /** The cited page the lesson reader shows, or null when it cannot be opened. */
+  async loadCitationPage(courseId: string, lessonId: string, citationId: string) {
+    let kbPage: LessonKbCitationPage | null = null;
+
+    await this.execute<GetLessonKbCitationPageRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].lesson[':lessonId']['kb-citations'][':citationId'].page.$get({
+          param: { courseId, lessonId, citationId }
+        }),
+      onSuccess: (result) => {
+        kbPage = result.data;
+      },
+      logContext: 'loadLessonKbCitationPage'
+    });
+
+    return kbPage;
+  }
+
+  async recordRead(courseId: string, lessonId: string, citationId: string, progress: TKbPageReadProgress) {
+    await this.execute<RecordLessonKbPageReadRequest>({
+      requestFn: () =>
+        classroomio.course[':courseId'].lesson[':lessonId']['kb-citations'][':citationId'].read.$put({
+          param: { courseId, lessonId, citationId },
+          json: progress
+        }),
+      onSuccess: (result) => this.setLessonCitations(lessonId, result.data),
+      logContext: 'recordLessonKbPageRead'
+    });
   }
 
   async removeCitation(courseId: string, lessonId: string, citationId: string) {

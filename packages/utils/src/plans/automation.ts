@@ -285,6 +285,7 @@ export const MCP_TOOL_CREDIT_COST = {
   confirm_kb_page_lessons: 1,
   list_lesson_kb_citations: 0,
   cite_kb_page_in_lesson: 1,
+  update_lesson_kb_citation: 1,
   uncite_kb_page_in_lesson: 1,
   mark_lesson_kb_citation_reviewed: 1
 } as const;

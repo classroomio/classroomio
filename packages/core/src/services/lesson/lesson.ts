@@ -37,6 +37,7 @@ import {
 } from '@cio/db/queries/course';
 import { deleteAssetUsagesByTarget } from '@cio/db/queries/assets';
 import { listLessonBlockRows } from '@cio/db/queries/block';
+import { listUnreadRequiredKbPageIds } from '@cio/db/queries/kb/page-read';
 import type { LessonBlock } from '../block/block-view';
 import { db } from '@cio/db/drizzle';
 import {
@@ -612,6 +613,17 @@ function captureLessonCompleted(
   });
 }
 
+async function assertRequiredKbReadingDone(lessonId: string, profileId: string) {
+  const unreadKbPageIds = await listUnreadRequiredKbPageIds(lessonId, profileId);
+  if (unreadKbPageIds.length === 0) return;
+
+  throw new AppError(
+    'Read the required Knowledge Base pages before completing this lesson',
+    ErrorCodes.KB_REQUIRED_READING_INCOMPLETE,
+    409
+  );
+}
+
 export async function upsertLessonCompletionService(
   lessonId: string,
   profileId: string,
@@ -630,6 +642,10 @@ export async function upsertLessonCompletionService(
         ErrorCodes.VALIDATION_ERROR,
         400
       );
+    }
+
+    if (isComplete && completionMethod === 'manual') {
+      await assertRequiredKbReadingDone(lessonId, profileId);
     }
 
     const completionData: TNewLessonCompletion = {

@@ -8,6 +8,13 @@
   import { Input } from '@cio/ui/base/input';
   import * as Popover from '@cio/ui/base/popover';
   import { IconButton } from '@cio/ui/custom/icon-button';
+  import * as Select from '@cio/ui/base/select';
+  import { Switch } from '@cio/ui/base/switch';
+  import { KB_CITATION_NOTE_MAX_LENGTH, type TKbPageCitationSettings } from '@cio/utils/validation/kb';
+  import { getBlockContent } from '$features/block/utils/block-list-utils';
+  import { lessonApi } from '$features/course/api';
+  import { lessonBlockList } from '$features/course/store/lesson-blocks.svelte';
+  import { listKbHeadingAnchors } from '../utils/kb-lesson-reading-utils';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgPath } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -40,6 +47,23 @@
   const results = $derived(
     query.trim() ? searchKbPages(citablePages, query, { limit: PICKER_LIMIT }) : citablePages.slice(0, PICKER_LIMIT)
   );
+
+  const WHOLE_LESSON = '__whole_lesson__';
+
+  const headingAnchors = $derived(
+    listKbHeadingAnchors(lessonBlockList.blocks.map((block) => getBlockContent(block, lessonApi.currentLocale)))
+  );
+
+  function anchorLabel(anchorBlockId: string | null) {
+    if (!anchorBlockId) return $t('kb.lessons.whole_lesson');
+
+    return headingAnchors.find((anchor) => anchor.key === anchorBlockId)?.label ?? $t('kb.lessons.missing_section');
+  }
+
+  async function updateSettings(citationId: string, settings: TKbPageCitationSettings) {
+    const updated = await kbCitationsApi.updateCitation(courseId, lessonId, citationId, settings);
+    if (!updated) snackbar.error('kb.lessons.update_error');
+  }
 
   function kbPageHref(kbPageId: string) {
     return resolve(`${$currentOrgPath}/kb/${kbPageId}`, {});
@@ -76,30 +100,77 @@
   <Field.Legend>{$t('kb.lessons.sources_title')}</Field.Legend>
   <Field.Description>{$t('kb.lessons.sources_description')}</Field.Description>
 
-  <div class="flex flex-col gap-0.5 text-sm">
+  <div class="flex flex-col gap-2 text-sm">
     {#each citations as citation (citation.id)}
-      <div class="ui:hover:bg-muted/60 group -mx-1.5 flex min-h-8 items-center gap-2 rounded-md px-1.5">
-        {#if citation.kbPageIcon}
-          <span class="w-4 text-center text-sm leading-none" aria-hidden="true">{citation.kbPageIcon}</span>
-        {:else}
-          <FileTextIcon size={15} class="ui:text-muted-foreground shrink-0" />
+      <div class="ui:border-border rounded-[9px] border" data-testid="lesson-kb-source-row">
+        <div class="group flex min-h-9 items-center gap-2 px-2.5">
+          {#if citation.kbPageIcon}
+            <span class="w-4 text-center text-sm leading-none" aria-hidden="true">{citation.kbPageIcon}</span>
+          {:else}
+            <FileTextIcon size={15} class="ui:text-muted-foreground shrink-0" />
+          {/if}
+          <a href={kbPageHref(citation.kbPageId)} class="min-w-0 flex-1 truncate font-medium hover:underline">
+            {displayKbPageTitle(citation.kbPageTitle)}
+          </a>
+          {#if citation.isOutdated}
+            <span class="shrink-0 text-xs text-amber-600 dark:text-amber-500">{$t('kb.lessons.page_changed')}</span>
+          {/if}
+          <IconButton
+            variant="ghost"
+            size="icon-xs"
+            class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label={$t('kb.lessons.remove_source')}
+            tooltip={$t('kb.lessons.remove_source')}
+            onclick={() => kbCitationsApi.removeCitation(courseId, lessonId, citation.id)}
+          >
+            <XIcon size={14} />
+          </IconButton>
+        </div>
+        {#if !citation.isVisibleToLearners}
+          <p class="ui:text-muted-foreground px-2.5 pb-1.5 text-xs">{$t('kb.lessons.hidden_from_learners')}</p>
+        {:else if citation.isTeamOnly}
+          <p class="ui:text-muted-foreground px-2.5 pb-1.5 text-xs">{$t('kb.lessons.team_only_shared')}</p>
         {/if}
-        <a href={kbPageHref(citation.kbPageId)} class="min-w-0 flex-1 truncate hover:underline">
-          {displayKbPageTitle(citation.kbPageTitle)}
-        </a>
-        {#if citation.isOutdated}
-          <span class="shrink-0 text-xs text-amber-600 dark:text-amber-500">{$t('kb.lessons.page_changed')}</span>
-        {/if}
-        <IconButton
-          variant="ghost"
-          size="icon-xs"
-          class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-          aria-label={$t('kb.lessons.remove_source')}
-          tooltip={$t('kb.lessons.remove_source')}
-          onclick={() => kbCitationsApi.removeCitation(courseId, lessonId, citation.id)}
+        <div
+          class="ui:border-border ui:text-muted-foreground grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 border-t px-2.5 py-2 text-xs"
         >
-          <XIcon size={14} />
-        </IconButton>
+          <span>{$t('kb.lessons.section')}</span>
+          <Select.Root
+            type="single"
+            value={citation.anchorBlockId ?? WHOLE_LESSON}
+            onValueChange={(value) =>
+              updateSettings(citation.id, { anchorBlockId: value === WHOLE_LESSON ? null : value })}
+          >
+            <Select.Trigger class="h-7 w-full min-w-0 text-xs" data-testid="lesson-kb-source-section">
+              <span class="truncate">{anchorLabel(citation.anchorBlockId)}</span>
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value={WHOLE_LESSON} label={$t('kb.lessons.whole_lesson')}>
+                {$t('kb.lessons.whole_lesson')}
+              </Select.Item>
+              {#each headingAnchors as anchor (anchor.key)}
+                <Select.Item value={anchor.key} label={anchor.label}>{anchor.label}</Select.Item>
+              {/each}
+            </Select.Content>
+          </Select.Root>
+          <span>{$t('kb.lessons.why_read')}</span>
+          <Input
+            value={citation.note ?? ''}
+            placeholder={$t('kb.lessons.why_read_placeholder')}
+            maxlength={KB_CITATION_NOTE_MAX_LENGTH}
+            class="h-7 text-xs"
+            onchange={(event) => updateSettings(citation.id, { note: event.currentTarget.value.trim() || null })}
+          />
+          <span>{$t('kb.lessons.required_reading')}</span>
+          <div class="flex items-center gap-2">
+            <Switch
+              checked={citation.isRequired}
+              data-testid="lesson-kb-source-required"
+              onCheckedChange={(checked) => updateSettings(citation.id, { isRequired: checked })}
+            />
+            <span>{$t('kb.lessons.required_reading_hint')}</span>
+          </div>
+        </div>
       </div>
     {:else}
       <p class="ui:text-muted-foreground py-1">{$t('kb.lessons.no_sources')}</p>

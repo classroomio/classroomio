@@ -29,6 +29,7 @@
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
   import LessonKbReviewNotice from '$features/kb/components/lesson-kb-review-notice.svelte';
+  import LessonKbReadingLayout from '$features/kb/components/lesson-reading/lesson-kb-reading-layout.svelte';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -232,6 +233,12 @@
   const showBlockViewComments = $derived(
     mode === MODES.view &&
       showLessonComments &&
+      !!lessonApi.lesson &&
+      lessonBlockList.isReady &&
+      !($isCourseLearnerView && (!isStudentLessonStateReady || contentLockReason))
+  );
+  const showKbReading = $derived(
+    mode === MODES.view &&
       !!lessonApi.lesson &&
       lessonBlockList.isReady &&
       !($isCourseLearnerView && (!isStudentLessonStateReady || contentLockReason))
@@ -475,7 +482,7 @@
 
 <Page.Body class="w-full gap-0 pb-0!">
   {#snippet child()}
-    <div class="mx-auto w-full overflow-x-hidden md:max-w-[min(48rem,calc(100%-3rem))]">
+    <LessonKbReadingLayout {courseId} {lessonId} enabled={showKbReading} canOpenInKb={!$isCourseLearnerView}>
       {#if isLiveSessionLesson && mode === MODES.view && !($isCourseLearnerView && contentLockReason)}
         <div class="mb-4">
           <LiveSessionCard
@@ -531,7 +538,7 @@
           isPathComplete={learnerPathStore.pathContext.isPathComplete}
         />
       {/if}
-    </div>
+    </LessonKbReadingLayout>
 
     {#if showBlockViewComments}
       <div class="ui:border-border border-t">

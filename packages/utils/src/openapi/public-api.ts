@@ -493,6 +493,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'POST /public-api/v1/kb/pages/{pageId}/lessons/confirm': 'Mark lessons as still right',
   'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations': "List a lesson's cited pages",
   'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations': 'Cite a page in a lesson',
+  'PATCH /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}': 'Update a citation',
   'DELETE /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}': 'Remove a citation',
   'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}/reviewed':
     'Mark a cited lesson as reviewed'

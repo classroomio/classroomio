@@ -1,13 +1,15 @@
 import {
   ZPublicApiCiteKbPage,
   ZPublicApiCourseLessonParam,
-  ZPublicApiLessonKbCitationParam
+  ZPublicApiLessonKbCitationParam,
+  ZPublicApiUpdateKbPageCitation
 } from '@cio/utils/validation/public-api';
 import {
   citePublicApiKbPageInLessonService,
   listPublicApiLessonKbCitationsService,
   markPublicApiLessonKbCitationReviewedService,
-  removePublicApiLessonKbCitationService
+  removePublicApiLessonKbCitationService,
+  updatePublicApiLessonKbCitationService
 } from '@api/services/v1/kb';
 
 import { Hono } from '@api/utils/hono';
@@ -58,7 +60,7 @@ export const v1CourseLessonKbCitationsRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Cite a Knowledge Base page the key creator can read in a lesson; ${COURSE_TEAM_RULE}.`,
+      description: `Cite a Knowledge Base page the key creator can read in a lesson, optionally as required reading anchored to a lesson heading; ${COURSE_TEAM_RULE}.`,
       tags: [KB_CITATIONS_TAG],
       responses: {
         201: jsonResponse('The lesson citations after the change', LessonKbCitationsResponse),
@@ -83,6 +85,37 @@ export const v1CourseLessonKbCitationsRouter = new Hono()
         return c.json({ success: true, data: citations }, 201);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to cite page');
+      }
+    }
+  )
+  .patch(
+    '/:citationId',
+    describeRoute({
+      description: `Set whether a cited page is required reading, the lesson heading it supports, its order or its "why read this" note; ${COURSE_TEAM_RULE}.`,
+      tags: [KB_CITATIONS_TAG],
+      responses: {
+        200: jsonResponse('The lesson citations after the change', LessonKbCitationsResponse),
+        400: { description: 'Invalid body, or no field to change' },
+        401: errorResponses.unauthorized,
+        403: forbidden('course:write'),
+        404: citationNotFound,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiLessonKbCitationParam),
+    validator('json', ZPublicApiUpdateKbPageCitation),
+    async (c) => {
+      try {
+        const citations = await updatePublicApiLessonKbCitationService(
+          c.get('orgId')!,
+          c.get('actorId'),
+          c.req.valid('param'),
+          c.req.valid('json')
+        );
+
+        return c.json({ success: true, data: citations }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update citation');
       }
     }
   )

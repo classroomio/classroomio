@@ -165,6 +165,7 @@ import type {
   TPublicApiUpdateKbSiteSettings,
   TPublicApiCreateLessonFromKbPage,
   TPublicApiCiteKbPage,
+  TPublicApiUpdateKbPageCitation,
   TPublicApiKbAsk,
   TPublicApiUpdateKbSpace,
   TPublicApiVerifyKbPage
@@ -2073,6 +2074,18 @@ export class ClassroomIoApiClient {
 
   async citeKbPageInLesson(courseId: string, lessonId: string, payload: TPublicApiCiteKbPage) {
     return this.request(lessonKbCitationsPath(courseId, lessonId), { method: 'POST', body: payload });
+  }
+
+  async updateLessonKbCitation(
+    courseId: string,
+    lessonId: string,
+    citationId: string,
+    payload: TPublicApiUpdateKbPageCitation
+  ) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
   }
 
   async unciteKbPageInLesson(courseId: string, lessonId: string, citationId: string) {

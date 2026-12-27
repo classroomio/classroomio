@@ -17,6 +17,7 @@ vi.mock('@api/services/v1/kb', () => ({
   listPublicApiLessonKbCitationsService: vi.fn(),
   markPublicApiLessonKbCitationReviewedService: vi.fn(),
   removePublicApiLessonKbCitationService: vi.fn(),
+  updatePublicApiLessonKbCitationService: vi.fn(),
   detachPublicApiKbPageService: vi.fn(),
   disconnectPublicApiKbSourceService: vi.fn(),
   getPublicApiKbSourceService: vi.fn(),
@@ -304,6 +305,7 @@ describe('v1 Knowledge Base routes', () => {
     it.each([
       ['GET', '', undefined, ['course:read', 'kb:read'], 200],
       ['POST', '', { pageId: PAGE_ID }, ['course:write', 'kb:read'], 201],
+      ['PATCH', `/${CITATION_ID}`, { isRequired: true }, ['course:write', 'kb:read'], 200],
       ['DELETE', `/${CITATION_ID}`, undefined, ['course:write', 'kb:read'], 200],
       ['POST', `/${CITATION_ID}/reviewed`, undefined, ['course:write', 'kb:read'], 200]
     ])('needs the course scope and kb:read for %s kb-citations%s', async (method, path, body, scopes, status) => {
@@ -313,10 +315,19 @@ describe('v1 Knowledge Base routes', () => {
       expect((await sendLesson(['public_api:*'], method, path, body)).status).toBe(status);
     });
 
+    it('refuses a citation update with no fields, before calling the service', async () => {
+      const response = await sendLesson(['course:write', 'kb:read'], 'PATCH', `/${CITATION_ID}`, {});
+
+      expect(response.status).toBe(400);
+      expect(kbServices.updatePublicApiLessonKbCitationService).not.toHaveBeenCalled();
+    });
+
     it('lists the scopes of each citation MCP tool and meters it', async () => {
       expect([...MCP_TOOL_SCOPES.get('create_lesson_from_kb_page')!].sort()).toEqual(['course:write', 'kb:write']);
       expect([...MCP_TOOL_SCOPES.get('cite_kb_page_in_lesson')!].sort()).toEqual(['course:write', 'kb:read']);
+      expect([...MCP_TOOL_SCOPES.get('update_lesson_kb_citation')!].sort()).toEqual(['course:write', 'kb:read']);
       expect([...MCP_TOOL_SCOPES.get('list_kb_page_lessons')!]).toEqual(['kb:read']);
+      expect(resolveMcpToolNameForRequest('PATCH', `${lessonPath}/${CITATION_ID}`)).toBe('update_lesson_kb_citation');
       expect(resolveMcpToolNameForRequest('DELETE', `${lessonPath}/${CITATION_ID}`)).toBe('uncite_kb_page_in_lesson');
       expect(resolveMcpToolNameForRequest('POST', `${lessonPath}/${CITATION_ID}/reviewed`)).toBe(
         'mark_lesson_kb_citation_reviewed'

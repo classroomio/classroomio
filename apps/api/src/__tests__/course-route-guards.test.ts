@@ -31,6 +31,7 @@ const STUDENT_WRITE_ROUTES = new Set([
   'POST /:courseId/lesson/:lessonId/comment',
   'PUT /:courseId/lesson/:lessonId/completion',
   'PUT /:courseId/lesson/:lessonId/watch-progress',
+  'PUT /:courseId/lesson/:lessonId/kb-citations/:citationId/read',
   'POST /:courseId/exercise/:exerciseId/submission',
   'POST /:courseId/exercise/:exerciseId/question/:questionId/video-recording/upload/init',
   'POST /:courseId/exercise/:exerciseId/question/:questionId/video-recording/upload/complete',

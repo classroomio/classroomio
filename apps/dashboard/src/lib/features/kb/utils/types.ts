@@ -201,6 +201,13 @@ export type ListLessonKbCitationsRequest = LessonKbCitationsRoute['$get'];
 export type CiteKbPageRequest = LessonKbCitationsRoute['$post'];
 export type RemoveLessonKbCitationRequest = LessonKbCitationsRoute[':citationId']['$delete'];
 export type MarkLessonKbCitationReviewedRequest = LessonKbCitationsRoute[':citationId']['reviewed']['$post'];
+export type UpdateLessonKbCitationRequest = LessonKbCitationsRoute[':citationId']['$patch'];
+export type GetLessonKbCitationPageRequest = LessonKbCitationsRoute[':citationId']['page']['$get'];
+export type RecordLessonKbPageReadRequest = LessonKbCitationsRoute[':citationId']['read']['$put'];
+export type LessonKbCitationPage = Extract<
+  InferResponseType<GetLessonKbCitationPageRequest>,
+  { success: true }
+>['data'];
 export type LessonKbCitations = Extract<InferResponseType<ListLessonKbCitationsRequest>, { success: true }>['data'];
 export type LessonKbCitation = LessonKbCitations['citations'][number];
 

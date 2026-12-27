@@ -369,6 +369,7 @@ export type TKbPageSharePermission = (typeof schema.kbPageSharePermission.enumVa
 export type TKbPageOrigin = (typeof schema.kbPageOrigin.enumValues)[number];
 export type TKbPageCitation = typeof schema.kbPageCitation.$inferSelect;
 export type TNewKbPageCitation = typeof schema.kbPageCitation.$inferInsert;
+export type TKbPageRead = typeof schema.kbPageRead.$inferSelect;
 export type TKbSpace = typeof schema.kbSpace.$inferSelect;
 export type TNewKbSpace = typeof schema.kbSpace.$inferInsert;
 export type TKbUnansweredQuestion = typeof schema.kbUnansweredQuestion.$inferSelect;

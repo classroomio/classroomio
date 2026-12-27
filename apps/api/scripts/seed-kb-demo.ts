@@ -8,6 +8,8 @@ import * as schema from '@cio/db/schema';
 import {
   createKbSource,
   createKbSourceRun,
+  listKbPageCitationsForLesson,
+  updateKbPageCitationSettings,
   upsertKbSourceContainers,
   updateKbSourceContainerSelection
 } from '@cio/db/queries/kb';
@@ -526,6 +528,129 @@ async function prepareLocalDemo() {
   await db.update(schema.kbSpace).set({ name: 'Team handbook', icon: '📘' }).where(eq(schema.kbSpace.id, SPACE.team));
 }
 
+const ACADEMY_LESSONS = [
+  ['refundPolicy', 'Refunds, step by step'],
+  ['videoLessons', 'Helping learners with video playback'],
+  ['escalation', 'When and how to escalate']
+] as const;
+
+async function createSupportAcademy(kbPageIds: Map<string, string>) {
+  const courseSlug = LOCAL_DEMO ? 'customer-support-academy' : 'customer-support-academy-' + ORG_SITE;
+  const { course } = await createCourse(ADMIN_ID, {
+    title: 'Customer Support Academy',
+    description: 'Train new support agents on our policies, tools and tone, written from the Knowledge Base.',
+    type: 'SELF_PACED',
+    organizationId: ORG_ID
+  } as never);
+  await db
+    .update(schema.course)
+    .set({
+      isPublished: true,
+      slug: courseSlug,
+      bannerImage: cover('1521737604893-d14cc237f11d'),
+      logo: cover('1521737604893-d14cc237f11d')
+    })
+    .where(eq(schema.course.id, course.id));
+  const section = await createCourseSection(course.id, { title: 'Week 1: Foundations', courseId: course.id, order: 1 });
+
+  for (const [key, title] of ACADEMY_LESSONS) {
+    const kbPageId = kbPageIds.get(key);
+    if (!kbPageId) continue;
+
+    await createLessonFromKbPageService(ORG_ID, ADMIN_ID, ADMIN_ROLE, kbPageId, {
+      courseId: course.id,
+      sectionId: section.id,
+      title
+    });
+  }
+
+  return { course, section };
+}
+
+async function findRefundLesson() {
+  const [refundLesson] = await db
+    .select({ id: schema.lesson.id, courseId: schema.lesson.courseId })
+    .from(schema.lesson)
+    .innerJoin(schema.kbPageCitation, eq(schema.kbPageCitation.lessonId, schema.lesson.id))
+    .where(and(eq(schema.kbPageCitation.organizationId, ORG_ID), eq(schema.lesson.title, ACADEMY_LESSONS[0][1])))
+    .limit(1);
+
+  return refundLesson;
+}
+
+async function ensureSupportAcademy() {
+  if (await findRefundLesson()) return;
+
+  const titleKeys = new Map(PAGES.map((spec) => [spec.title, spec.key]));
+  const kbPages = await db
+    .select({ id: schema.kbPage.id, title: schema.kbPage.title })
+    .from(schema.kbPage)
+    .where(
+      and(
+        eq(schema.kbPage.organizationId, ORG_ID),
+        inArray(schema.kbPage.title, [...titleKeys.keys()]),
+        isNull(schema.kbPage.deletedAt)
+      )
+    );
+  const kbPageIds = new Map(kbPages.map((kbPage) => [titleKeys.get(kbPage.title)!, kbPage.id]));
+  await createSupportAcademy(kbPageIds);
+}
+
+const GO_DEEPER_READING = [
+  {
+    title: 'Refund policy',
+    isRequired: true,
+    anchorBlockId: 'what-can-be-refunded',
+    note: 'The exact refund windows. Quote them to learners word for word.'
+  },
+  {
+    title: 'Payment methods',
+    isRequired: false,
+    anchorBlockId: 'how-long-a-refund-takes-to-arrive',
+    note: 'Why arrival times differ between cards and wallets.'
+  },
+  {
+    title: 'Refund handling SOP',
+    isRequired: true,
+    anchorBlockId: null,
+    note: 'The checklist support follows once a learner asks.'
+  }
+] as const;
+
+async function seedGoDeeperReading() {
+  const refundLesson = await findRefundLesson();
+  if (!refundLesson?.courseId) return;
+
+  const titles = GO_DEEPER_READING.map((reading) => reading.title);
+  const kbPages = await db
+    .select({ id: schema.kbPage.id, title: schema.kbPage.title })
+    .from(schema.kbPage)
+    .where(
+      and(
+        eq(schema.kbPage.organizationId, ORG_ID),
+        inArray(schema.kbPage.title, titles),
+        isNull(schema.kbPage.deletedAt)
+      )
+    );
+
+  const citations = await listKbPageCitationsForLesson(refundLesson.id);
+
+  for (const [sortOrder, { title, ...reading }] of GO_DEEPER_READING.entries()) {
+    const kbPage = kbPages.find((page) => page.title === title);
+    if (!kbPage) continue;
+
+    const settings = { ...reading, sortOrder };
+    const citation = citations.find((existing) => existing.kbPageId === kbPage.id);
+    if (citation) {
+      await updateKbPageCitationSettings(citation.id, refundLesson.id, settings);
+      continue;
+    }
+
+    await citeKbPageInLessonService(refundLesson.courseId, refundLesson.id, ADMIN_ID, kbPage.id, settings);
+  }
+  console.log('  go deeper reading on', refundLesson.id);
+}
+
 async function main() {
   if (!LOCAL_DEMO) await assertTarget();
 
@@ -542,6 +667,8 @@ async function main() {
   if (existing.length) {
     await seedKbWelcomePage();
     console.log('KB demo content already seeded');
+    await ensureSupportAcademy();
+    await seedGoDeeperReading();
     return;
   }
 
@@ -576,35 +703,7 @@ async function main() {
     } as never);
   }
 
-  const courseSlug = LOCAL_DEMO ? 'customer-support-academy' : 'customer-support-academy-' + ORG_SITE;
-  const { course } = await createCourse(ADMIN_ID, {
-    title: 'Customer Support Academy',
-    description: 'Train new support agents on our policies, tools and tone, written from the Knowledge Base.',
-    type: 'SELF_PACED',
-    organizationId: ORG_ID
-  } as never);
-  await db
-    .update(schema.course)
-    .set({
-      isPublished: true,
-      slug: courseSlug,
-      bannerImage: cover('1521737604893-d14cc237f11d'),
-      logo: cover('1521737604893-d14cc237f11d')
-    })
-    .where(eq(schema.course.id, course.id));
-  const section = await createCourseSection(course.id, { title: 'Week 1: Foundations', courseId: course.id, order: 1 });
-
-  for (const [key, title] of [
-    ['refundPolicy', 'Refunds, step by step'],
-    ['videoLessons', 'Helping learners with video playback'],
-    ['escalation', 'When and how to escalate']
-  ] as const) {
-    await createLessonFromKbPageService(ORG_ID, ADMIN_ID, ADMIN_ROLE, ids.get(key)!, {
-      courseId: course.id,
-      sectionId: section.id,
-      title
-    });
-  }
+  const { course, section } = await createSupportAcademy(ids);
 
   const encrypted = encryptKbSourceToken('demo-token-not-used');
   const source = await createKbSource({
@@ -767,6 +866,8 @@ async function main() {
     }
     await db.update(schema.kbPage).set(patch).where(eq(schema.kbPage.id, kbPageId));
   }
+
+  await seedGoDeeperReading();
 
   console.log('KB demo seeded:', ids.size, 'pages, source', source.id, 'course', course.id);
 }

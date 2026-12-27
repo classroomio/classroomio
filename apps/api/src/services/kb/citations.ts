@@ -2,7 +2,7 @@ import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-versio
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
-import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
+import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { loadKbPageBlocks } from '@cio/core/services/block/block-view';
 import { createLesson } from '@cio/core/services/lesson/lesson';
 import { deleteLesson } from '@cio/db/queries/lesson';
@@ -14,7 +14,12 @@ import {
   listKbPageCitationsForLesson,
   listKbPageCitationsForOrganization,
   listKbPageCitingLessons,
+  listKbPagesByIds,
+  listLearnerReadableCitedKbPageIds,
+  getKbPageReads,
   rebaseKbPageCitations,
+  recordKbPageReadProgress,
+  updateKbPageCitationSettings,
   upsertKbPageCitation,
   type KbPageCitingLessonRow,
   type KbPageFingerprint,
@@ -28,11 +33,12 @@ import { getOrganizationById, getOrganizationMemberRoleId } from '@cio/db/querie
 import { getProfileById } from '@cio/db/queries/auth';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import { ROLE } from '@cio/utils/constants/roles';
-import type { TCreateLessonFromKbPage } from '@cio/utils/validation/kb';
+import type { TCreateLessonFromKbPage, TKbPageCitationSettings, TKbPageReadProgress } from '@cio/utils/validation/kb';
 import { isOrgTeamRole, resolveKbPageAccess } from './access';
 import { computeKbPageDrift, isKbPageCitationOutdated } from './citation-drift';
 import type { KbPageOutdatedLessons } from './verification';
 import { copyKbPageBlocksToLesson } from './convert-course';
+import { toPublicKbBlocks } from './public-kb-page';
 
 async function fingerprintKbPage(kbPageId: string): Promise<KbPageFingerprint> {
   const fingerprints = await getKbPageFingerprints([kbPageId], KB_PAGE_BLOCK_LOCALE);
@@ -292,48 +298,141 @@ export async function createLessonFromKbPageService(
   return { courseId: data.courseId, lessonId: lesson.id };
 }
 
-/** The pages a lesson cites that the caller may read, each marked when the page changed after it was cited. */
-export async function listLessonKbCitationsService(courseId: string, lessonId: string, userId: string) {
+const WORDS_PER_MINUTE = 220;
+const EXCERPT_LENGTH = 220;
+
+function countWords(plainText: string) {
+  return plainText.split(/\s+/).filter(Boolean).length;
+}
+
+function toReadingMinutes(plainText: string) {
+  return Math.max(1, Math.round(countWords(plainText) / WORDS_PER_MINUTE));
+}
+
+/** Seconds a page has to be open before reaching its end counts as reading it: a quarter of its reading time. */
+function toMinSecondsOpen(plainText: string) {
+  const readingSeconds = (countWords(plainText) / WORDS_PER_MINUTE) * 60;
+
+  return Math.min(30, Math.max(3, Math.round(readingSeconds / 4)));
+}
+
+function toExcerpt(plainText: string) {
+  const text = plainText.replace(/\s+/g, ' ').trim();
+  if (text.length <= EXCERPT_LENGTH) return text;
+
+  const cut = text.slice(0, EXCERPT_LENGTH);
+
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : EXCERPT_LENGTH)}…`;
+}
+
+function isTeamOnlyKbPage(kbPage: KbPageListRow) {
+  return kbPage.spaceVisibility ? kbPage.spaceVisibility === 'team' : kbPage.visibility === 'team';
+}
+
+type LessonCitationViewer = {
+  organizationId: string;
+  userId: string;
+  roleId: number | null;
+  isTeam: boolean;
+};
+
+async function resolveLessonCitationViewer(courseId: string, userId: string): Promise<LessonCitationViewer> {
   const { organizationId, roleId } = await resolveCourseOrganization(courseId, userId);
+  const isTeam = roleId !== null && isOrgTeamRole(roleId) && (await isCourseTeamMemberOrOrgAdmin(courseId, userId));
+
+  return { organizationId, userId, roleId, isTeam };
+}
+
+/**
+ * Whether the viewer may open each cited page from the lesson. Course teachers see the pages they can read in the
+ * Knowledge Base; learners see the published, shared pages the lesson cites, team-only ones included.
+ */
+async function resolveReadableCitedKbPages(
+  viewer: LessonCitationViewer,
+  lessonId: string,
+  kbPages: KbPageListRow[]
+): Promise<{ readable: Map<string, KbPageListRow>; learnerReadableIds: Set<string> }> {
+  const learnerReadableIds = await listLearnerReadableCitedKbPageIds(lessonId);
+  const readable = new Map<string, KbPageListRow>();
+
+  for (const kbPage of kbPages) {
+    const canRead = viewer.isTeam
+      ? await canReadKbPage(kbPage, viewer.organizationId, viewer.userId, viewer.roleId!)
+      : learnerReadableIds.has(kbPage.id);
+    if (canRead) readable.set(kbPage.id, kbPage);
+  }
+
+  return { readable, learnerReadableIds };
+}
+
+async function buildLessonKbCitations(viewer: LessonCitationViewer, lessonId: string) {
   const citations = await listKbPageCitationsForLesson(lessonId);
-  if (citations.length === 0 || roleId === null) {
+  if (citations.length === 0 || viewer.roleId === null) {
     return { citations: [], hiddenCount: citations.length };
   }
 
-  const readable: typeof citations = [];
-  for (const citation of citations) {
-    const kbPage = await getKbPageById(citation.kbPageId);
-    if (kbPage && (await canReadKbPage(kbPage, organizationId, userId, roleId))) {
-      readable.push(citation);
-    }
-  }
-
-  const fingerprints = await getKbPageFingerprints(
-    readable.map((citation) => citation.kbPageId),
-    KB_PAGE_BLOCK_LOCALE
+  const kbPages = await listKbPagesByIds(
+    viewer.organizationId,
+    citations.map((citation) => citation.kbPageId)
   );
+  const { readable, learnerReadableIds } = await resolveReadableCitedKbPages(viewer, lessonId, kbPages);
+  const readableCitations = citations.filter((citation) => readable.has(citation.kbPageId));
+  const readableIds = readableCitations.map((citation) => citation.kbPageId);
+  const fingerprints = await getKbPageFingerprints(readableIds, KB_PAGE_BLOCK_LOCALE);
+  const reads = await getKbPageReads(viewer.userId, readableIds);
 
   return {
-    citations: readable.map((citation) => {
+    citations: readableCitations.map((citation) => {
+      const kbPage = readable.get(citation.kbPageId)!;
       const fingerprint = fingerprints.get(citation.kbPageId)!;
       const drift = computeKbPageDrift([citation], fingerprint);
+      const read = reads.get(citation.kbPageId);
 
       return {
         id: citation.id,
         kbPageId: citation.kbPageId,
         kbPageTitle: citation.kbPageTitle,
         kbPageIcon: citation.kbPageIcon,
+        kbPageCoverImageUrl: kbPage.coverImageUrl,
+        kbPageSpaceName: kbPage.spaceName,
+        kbPageExcerpt: toExcerpt(kbPage.plainText),
+        kbPageReadingMinutes: toReadingMinutes(kbPage.plainText),
+        kbPageVerifiedUntil: kbPage.verifiedUntil,
+        kbPageUpdatedAt: kbPage.updatedAt,
         citedAt: citation.citedAt,
+        isRequired: citation.isRequired,
+        anchorBlockId: citation.anchorBlockId,
+        sortOrder: citation.sortOrder,
+        note: citation.note,
         isOutdated: isKbPageCitationOutdated(citation, fingerprint),
-        changedBlockCount: drift.changedBlockIds.length + drift.removedBlockCount
+        changedBlockCount: drift.changedBlockIds.length + drift.removedBlockCount,
+        isVisibleToLearners: learnerReadableIds.has(citation.kbPageId),
+        isTeamOnly: isTeamOnlyKbPage(kbPage),
+        read: read ? { progress: read.maxProgress, completedAt: read.completedAt } : null
       };
     }),
-    hiddenCount: citations.length - readable.length
+    hiddenCount: citations.length - readableCitations.length
   };
 }
 
+/**
+ * The pages a lesson cites that the caller may open, with what a learner needs to pick one: card details, whether it
+ * is required, the lesson heading it supports, the caller's reading progress and whether it changed since it was cited.
+ */
+export async function listLessonKbCitationsService(courseId: string, lessonId: string, userId: string) {
+  const viewer = await resolveLessonCitationViewer(courseId, userId);
+
+  return buildLessonKbCitations(viewer, lessonId);
+}
+
 /** Cites a page the caller may read, from the same organization as the lesson's course. */
-export async function citeKbPageInLessonService(courseId: string, lessonId: string, userId: string, kbPageId: string) {
+export async function citeKbPageInLessonService(
+  courseId: string,
+  lessonId: string,
+  userId: string,
+  kbPageId: string,
+  settings: TKbPageCitationSettings = {}
+) {
   const { organizationId, roleId } = await resolveCourseOrganization(courseId, userId);
   if (roleId === null) {
     throw new AppError('Page not found', ErrorCodes.KB_PAGE_NOT_FOUND, 404);
@@ -342,9 +441,106 @@ export async function citeKbPageInLessonService(courseId: string, lessonId: stri
   const kbPage = await getCitableKbPage(organizationId, userId, roleId, kbPageId);
   const fingerprint = await fingerprintKbPage(kbPage.id);
 
-  await upsertKbPageCitation({ organizationId, kbPageId: kbPage.id, lessonId, citedBy: userId, fingerprint });
+  await upsertKbPageCitation({ organizationId, kbPageId: kbPage.id, lessonId, citedBy: userId, fingerprint, settings });
 
   return listLessonKbCitationsService(courseId, lessonId, userId);
+}
+
+/** Changes whether a cited page is required reading, the lesson heading it supports, its order or its note. */
+export async function updateLessonKbCitationService(
+  courseId: string,
+  lessonId: string,
+  userId: string,
+  citationId: string,
+  settings: TKbPageCitationSettings
+) {
+  const updated = await updateKbPageCitationSettings(citationId, lessonId, settings);
+  if (!updated) {
+    throw new AppError('Citation not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return listLessonKbCitationsService(courseId, lessonId, userId);
+}
+
+async function getReadableLessonCitation(viewer: LessonCitationViewer, lessonId: string, citationId: string) {
+  const citation = await getKbPageCitationForLesson(citationId, lessonId);
+  if (!citation || viewer.roleId === null) {
+    throw new AppError('Citation not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  const [kbPage] = await listKbPagesByIds(viewer.organizationId, [citation.kbPageId]);
+  const { readable } = kbPage
+    ? await resolveReadableCitedKbPages(viewer, lessonId, [kbPage])
+    : { readable: new Map<string, KbPageListRow>() };
+  if (!readable.has(citation.kbPageId)) {
+    throw new AppError('Citation not found', ErrorCodes.NOT_FOUND, 404);
+  }
+
+  return { citation, kbPage };
+}
+
+/**
+ * A cited page as the lesson reader shows it: its details, its blocks as readers outside the team see them, and the
+ * blocks that changed since the lesson cited it.
+ */
+export async function getLessonKbCitationPageService(
+  courseId: string,
+  lessonId: string,
+  userId: string,
+  citationId: string
+) {
+  const viewer = await resolveLessonCitationViewer(courseId, userId);
+  const { citation, kbPage } = await getReadableLessonCitation(viewer, lessonId, citationId);
+  const fingerprint = await fingerprintKbPage(kbPage.id);
+  const drift = computeKbPageDrift([citation], fingerprint);
+  const blocks = toPublicKbBlocks(await getKbPageBlocks(kbPage.id), new Map());
+
+  return {
+    citationId: citation.id,
+    kbPageId: kbPage.id,
+    title: kbPage.title,
+    icon: kbPage.icon,
+    coverImageUrl: kbPage.coverImageUrl,
+    spaceName: kbPage.spaceName,
+    ownerFullname: kbPage.ownerFullname,
+    verifiedUntil: kbPage.verifiedUntil,
+    updatedAt: kbPage.updatedAt,
+    readingMinutes: toReadingMinutes(kbPage.plainText),
+    isRequired: citation.isRequired,
+    note: citation.note,
+    isOutdated: isKbPageCitationOutdated(citation, fingerprint),
+    changedBlockIds: drift.changedBlockIds,
+    blocks
+  };
+}
+
+/**
+ * Records how far the caller read a cited page. Reaching the end counts as reading it once the page has been open
+ * for a quarter of its reading time (3 to 30 seconds). Returns the lesson's citations with the new progress.
+ */
+export async function recordLessonKbPageReadService(
+  courseId: string,
+  lessonId: string,
+  userId: string,
+  citationId: string,
+  progress: TKbPageReadProgress
+) {
+  const viewer = await resolveLessonCitationViewer(courseId, userId);
+  const { kbPage } = await getReadableLessonCitation(viewer, lessonId, citationId);
+  const fingerprint = await fingerprintKbPage(kbPage.id);
+
+  await recordKbPageReadProgress({
+    organizationId: viewer.organizationId,
+    kbPageId: kbPage.id,
+    profileId: userId,
+    lessonId,
+    progress: progress.progress,
+    reachedEnd: progress.reachedEnd,
+    minSecondsOpen: toMinSecondsOpen(kbPage.plainText),
+    contentHash: fingerprint.contentHash
+  });
+
+  return buildLessonKbCitations(viewer, lessonId);
 }
 
 export async function removeLessonKbCitationService(

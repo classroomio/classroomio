@@ -27,6 +27,7 @@ const EXPLICIT_TOOL_SCOPES: Record<string, readonly TOrganizationApiKeyScope[]> 
   create_lesson_from_kb_page: ['kb:write', 'course:write'],
   list_lesson_kb_citations: ['course:read', 'kb:read'],
   cite_kb_page_in_lesson: ['course:write', 'kb:read'],
+  update_lesson_kb_citation: ['course:write', 'kb:read'],
   uncite_kb_page_in_lesson: ['course:write', 'kb:read'],
   mark_lesson_kb_citation_reviewed: ['course:write', 'kb:read']
 };
