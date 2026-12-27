@@ -492,9 +492,9 @@ export async function getLessonCaptureKbPage(params: {
   }
 }
 
-export async function createKbPage(values: TNewKbPage): Promise<TKbPage> {
+export async function createKbPage(values: TNewKbPage, dbClient: DbOrTxClient = db): Promise<TKbPage> {
   try {
-    const [row] = await db.insert(schema.kbPage).values(values).returning();
+    const [row] = await dbClient.insert(schema.kbPage).values(values).returning();
 
     if (!row) {
       throw new Error('Insert returned no row');

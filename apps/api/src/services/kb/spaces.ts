@@ -1,4 +1,5 @@
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import type { DbOrTxClient } from '@cio/db/drizzle';
 import {
   createKbSpace,
   ensureKbSpaceSlugs,
@@ -95,13 +96,13 @@ export async function ensureDefaultKbSpace(organizationId: string, userId: strin
 }
 
 /** The first team-only space, or a new "Team" space after the existing ones when the org has none. */
-export async function ensureTeamKbSpace(organizationId: string, userId: string) {
-  const [teamSpace] = await listKbSpaces(organizationId, ['team']);
+export async function ensureTeamKbSpace(organizationId: string, userId: string, dbClient?: DbOrTxClient) {
+  const [teamSpace] = await listKbSpaces(organizationId, ['team'], dbClient);
   if (teamSpace) {
     return teamSpace;
   }
 
-  const sortOrder = await getNextKbSpaceSortOrder(organizationId);
+  const sortOrder = await getNextKbSpaceSortOrder(organizationId, dbClient);
 
-  return createKbSpace({ organizationId, ...DEFAULT_KB_SPACE, sortOrder, createdBy: userId });
+  return createKbSpace({ organizationId, ...DEFAULT_KB_SPACE, sortOrder, createdBy: userId }, dbClient);
 }

@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
-import { db } from '../../drizzle';
+import { db, type DbOrTxClient } from '../../drizzle';
 import * as schema from '../../schema';
 
 export type TKbWelcomePageState = 'created' | 'skipped';
@@ -31,7 +31,8 @@ export async function getKbWelcomePageState(organizationId: string): Promise<TKb
 export async function claimKbWelcomePageState(
   organizationId: string,
   state: TKbWelcomePageState,
-  options: { whenEmpty?: boolean; overrideSkipped?: boolean } = {}
+  options: { whenEmpty?: boolean; overrideSkipped?: boolean } = {},
+  dbClient: DbOrTxClient = db
 ): Promise<boolean> {
   try {
     const conditions = [eq(schema.organization.id, organizationId)];
@@ -46,7 +47,7 @@ export async function claimKbWelcomePageState(
       );
     }
 
-    const rows = await db
+    const rows = await dbClient
       .update(schema.organization)
       .set({
         settings: sql`jsonb_set(coalesce(${schema.organization.settings}, '{}'::jsonb), '{kb}', coalesce(${schema.organization.settings} -> 'kb', '{}'::jsonb) || jsonb_build_object('welcomePage', ${state}::text))`
@@ -62,9 +63,13 @@ export async function claimKbWelcomePageState(
 }
 
 /** Remembers which page is the welcome page, so it never counts against the plan's page limit. */
-export async function setKbWelcomePageId(organizationId: string, kbPageId: string): Promise<void> {
+export async function setKbWelcomePageId(
+  organizationId: string,
+  kbPageId: string,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
   try {
-    await db
+    await dbClient
       .update(schema.organization)
       .set({
         settings: sql`jsonb_set(coalesce(${schema.organization.settings}, '{}'::jsonb), '{kb}', coalesce(${schema.organization.settings} -> 'kb', '{}'::jsonb) || jsonb_build_object('welcomePageId', ${kbPageId}::text))`
@@ -73,19 +78,6 @@ export async function setKbWelcomePageId(organizationId: string, kbPageId: strin
   } catch (error) {
     console.error('setKbWelcomePageId error:', error);
     throw new Error('Failed to record the welcome page');
-  }
-}
-
-/** Clears the welcome page state, so a failed creation is tried again on the next load. */
-export async function clearKbWelcomePageState(organizationId: string): Promise<void> {
-  try {
-    await db
-      .update(schema.organization)
-      .set({ settings: sql`${schema.organization.settings} #- '{kb,welcomePage}'` })
-      .where(eq(schema.organization.id, organizationId));
-  } catch (error) {
-    console.error('clearKbWelcomePageState error:', error);
-    throw new Error('Failed to clear the welcome page state');
   }
 }
 

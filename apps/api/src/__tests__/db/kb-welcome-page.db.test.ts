@@ -10,10 +10,11 @@ import {
   getKbWelcomePageState,
   softDeleteKbPage
 } from '@cio/db/queries/kb';
+import { updateOrganization } from '@cio/db/queries/organization';
 import { getKbPageBlocks } from '@cio/core/services/block/kb-page-block';
 import { ROLE } from '@cio/utils/constants/roles';
 import { KB_WELCOME_TEMPLATE_ID, getKbBuiltInTemplateById } from '@cio/utils/constants/kb-page-templates';
-import { ensureKbWelcomePage } from '@api/services/kb/welcome';
+import { createKbWelcomePage, ensureKbWelcomePage } from '@api/services/kb/welcome';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 const WELCOME_TITLE = getKbBuiltInTemplateById(KB_WELCOME_TEMPLATE_ID)!.title;
@@ -202,12 +203,35 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
     expect(await countOrganizationKbPagesByOwner(orgId, creatorId)).toBe(0);
   });
 
-  it('lets the demo seed add the page to an org that was skipped, but only once', async () => {
-    const { orgId } = await createOrg('seed');
-    await claimKbWelcomePageState(orgId, 'skipped');
+  it('keeps the welcome page state when other organization settings are saved', async () => {
+    const { orgId } = await createOrg('settings');
+    await ensureKbWelcomePage(orgId, ROLE.ADMIN);
+    const [welcome] = await listOrgPages(orgId);
 
-    expect(await claimKbWelcomePageState(orgId, 'created')).toBe(false);
-    expect(await claimKbWelcomePageState(orgId, 'created', { overrideSkipped: true })).toBe(true);
+    await updateOrganization(orgId, { settings: { kb: { defaultVisibility: 'team' }, internalEnrollmentOnly: true } });
+
+    const [organization] = await db.select().from(schema.organization).where(eq(schema.organization.id, orgId));
+    expect(organization.settings?.kb).toMatchObject({
+      welcomePage: 'created',
+      welcomePageId: welcome.id,
+      defaultVisibility: 'team'
+    });
+    expect(organization.settings?.internalEnrollmentOnly).toBe(true);
+  });
+
+  it('lets the demo seed add the page to an org that was skipped, but only once', async () => {
+    const { orgId, creatorId } = await createOrg('seed');
+    await db
+      .insert(schema.kbPage)
+      .values({ organizationId: orgId, ownerId: creatorId, origin: 'organization', title: 'Demo page' });
+    await ensureKbWelcomePage(orgId, ROLE.ADMIN);
+    expect(await getKbWelcomePageState(orgId)).toBe('skipped');
+
+    expect(await createKbWelcomePage(orgId, creatorId, {})).toBeNull();
+    expect(await createKbWelcomePage(orgId, creatorId, { overrideSkipped: true })).not.toBeNull();
+    expect(await createKbWelcomePage(orgId, creatorId, { overrideSkipped: true })).toBeNull();
+
+    expect((await listOrgPages(orgId)).map((page) => page.title).sort()).toEqual(['Demo page', WELCOME_TITLE]);
     expect(await claimKbWelcomePageState(orgId, 'created', { overrideSkipped: true })).toBe(false);
   });
 });
