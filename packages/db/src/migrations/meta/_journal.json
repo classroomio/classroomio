@@ -526,6 +526,13 @@
       "when": 1798322386875,
       "tag": "0074_lesson_video_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798323056372,
+      "tag": "0075_lesson_video_questions",
+      "breakpoints": true
     }
   ]
 }

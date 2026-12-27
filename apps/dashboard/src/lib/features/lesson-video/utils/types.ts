@@ -37,6 +37,7 @@ export interface LessonVideoIngestFrame {
  * stream produces, so drawing starts on the first frame rather than when the last one arrives.
  */
 export interface LessonVideoElement extends HTMLElement {
+  play?: () => void;
   ingest?: (frame: LessonVideoIngestFrame) => void;
 }
 

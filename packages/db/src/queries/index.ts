@@ -9,6 +9,7 @@ export * from './assets';
 export * from './course';
 export * from './group';
 export * from './lesson';
+export * from './lesson-video-question';
 export * from './lesson-video-ref';
 export * from './block';
 export * from './exercise';

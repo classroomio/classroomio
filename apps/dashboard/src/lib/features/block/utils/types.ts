@@ -87,6 +87,8 @@ export interface BlockVideoPlayerProps {
 /** What a surface (lesson page, public page) supplies so the same views render there. */
 export interface BlockViewHost {
   videoPlayer: Snippet<[BlockVideoPlayerProps]>;
+  /** The lesson a signed-in member reads; absent where anyone can read. */
+  lesson?: { courseId: string; lessonId: string; hasComments: boolean };
 }
 
 /** What the editor and its pickers need from the surface they run on. */
