@@ -45,6 +45,7 @@ import {
   ORG_ID,
   ORG_SITE,
   PRIYA_ID,
+  seedKbWelcomePage,
   SPACE,
   TUTOR_ROLE
 } from './kb-demo-target';
@@ -539,6 +540,7 @@ async function main() {
       )
     );
   if (existing.length) {
+    await seedKbWelcomePage();
     console.log('KB demo content already seeded');
     return;
   }
@@ -548,6 +550,7 @@ async function main() {
   } else {
     await createTargetSpaces();
   }
+  await seedKbWelcomePage();
 
   for (const spec of PAGES) {
     await createPage(spec);

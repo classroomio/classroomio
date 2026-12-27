@@ -45,6 +45,7 @@ import {
   ORG_ID,
   ORG_SITE,
   PRIYA_ID,
+  seedKbWelcomePage,
   SPACE,
   type KbDemoSpace
 } from './kb-demo-target';
@@ -421,6 +422,7 @@ async function resolveSpaces() {
 async function main() {
   if (!LOCAL_DEMO) await assertTarget();
   await resolveSpaces();
+  await seedKbWelcomePage();
 
   const roles = await listActiveOrganizationRoles(ORG_ID, Object.values(OWNER_IDS));
   const teamIds = new Set(roles.filter((role) => role.roleId === 1 || role.roleId === 2).map((role) => role.profileId));

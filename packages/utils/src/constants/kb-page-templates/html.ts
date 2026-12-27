@@ -56,6 +56,10 @@ export function quote(html: string) {
   return `<blockquote><p>${html}</p></blockquote>`;
 }
 
+export function link(href: string, text: string) {
+  return `<a href="${escapeHtml(href)}">${text}</a>`;
+}
+
 export function divider() {
   return '<hr>';
 }

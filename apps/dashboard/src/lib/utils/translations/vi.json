@@ -10072,6 +10072,7 @@
       "categories_label": "Danh mục mẫu",
       "categories": {
         "all": "Tất cả mẫu",
+        "classroomio": "ClassroomIO",
         "product_docs": "Tài liệu sản phẩm",
         "help_center": "Trung tâm trợ giúp",
         "team": "Nhóm và nội bộ",
@@ -10080,6 +10081,7 @@
       },
       "category_descriptions": {
         "all": "Tất cả mẫu, từ tài liệu sản phẩm đến đề cương khóa học.",
+        "classroomio": "Bắt đầu tại đây: cơ sở kiến thức có thể làm gì cho học viện của bạn.",
         "product_docs": "Hướng dẫn, trang tính năng, ghi chú phát hành và tài liệu cho nhà phát triển về sản phẩm của bạn.",
         "help_center": "Câu trả lời, hướng dẫn và chính sách dành cho khách hàng trên trang trợ giúp của bạn.",
         "team": "Sổ tay, quy trình, runbook và ghi chú về cách nhóm của bạn làm việc.",

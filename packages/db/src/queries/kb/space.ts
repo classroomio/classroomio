@@ -1,9 +1,13 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { db } from '../../drizzle';
+import { db, type DbOrTxClient } from '../../drizzle';
 import * as schema from '../../schema';
 import type { TKbSpace, TKbSpaceVisibility, TNewKbSpace } from '../../types';
 
-export async function listKbSpaces(organizationId: string, visibilities?: TKbSpaceVisibility[]): Promise<TKbSpace[]> {
+export async function listKbSpaces(
+  organizationId: string,
+  visibilities?: TKbSpaceVisibility[],
+  dbClient: DbOrTxClient = db
+): Promise<TKbSpace[]> {
   try {
     const conditions = [eq(schema.kbSpace.organizationId, organizationId)];
 
@@ -11,7 +15,7 @@ export async function listKbSpaces(organizationId: string, visibilities?: TKbSpa
       conditions.push(inArray(schema.kbSpace.visibility, visibilities));
     }
 
-    return db
+    return dbClient
       .select()
       .from(schema.kbSpace)
       .where(and(...conditions))
@@ -48,9 +52,9 @@ export async function getKbSpaceForOrganization(organizationId: string, spaceId:
   }
 }
 
-export async function getNextKbSpaceSortOrder(organizationId: string): Promise<number> {
+export async function getNextKbSpaceSortOrder(organizationId: string, dbClient: DbOrTxClient = db): Promise<number> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({ max: sql<number>`coalesce(max(${schema.kbSpace.sortOrder}), -1)` })
       .from(schema.kbSpace)
       .where(eq(schema.kbSpace.organizationId, organizationId));
@@ -62,9 +66,9 @@ export async function getNextKbSpaceSortOrder(organizationId: string): Promise<n
   }
 }
 
-export async function createKbSpace(values: TNewKbSpace): Promise<TKbSpace> {
+export async function createKbSpace(values: TNewKbSpace, dbClient: DbOrTxClient = db): Promise<TKbSpace> {
   try {
-    const [row] = await db.insert(schema.kbSpace).values(values).returning();
+    const [row] = await dbClient.insert(schema.kbSpace).values(values).returning();
 
     if (!row) {
       throw new Error('Insert returned no row');

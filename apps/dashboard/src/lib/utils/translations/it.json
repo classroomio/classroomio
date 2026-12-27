@@ -9959,6 +9959,7 @@
       "categories_label": "Categorie di modelli",
       "categories": {
         "all": "Tutti i modelli",
+        "classroomio": "ClassroomIO",
         "product_docs": "Documentazione prodotto",
         "help_center": "Centro assistenza",
         "team": "Team e interno",
@@ -9967,6 +9968,7 @@
       },
       "category_descriptions": {
         "all": "Tutti i modelli, dalla documentazione di prodotto alle scalette dei corsi.",
+        "classroomio": "Inizia da qui: cosa può fare la knowledge base per la tua accademia.",
         "product_docs": "Guide, pagine delle funzionalità, note di rilascio e documentazione per sviluppatori del tuo prodotto.",
         "help_center": "Risposte, guide pratiche e policy per i clienti del tuo sito di assistenza.",
         "team": "Manuali, processi, runbook e note su come lavora il tuo team.",

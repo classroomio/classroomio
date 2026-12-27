@@ -39,6 +39,7 @@ import {
   updateKbSpaceService
 } from '@api/services/kb/spaces';
 import { getKbSiteSettingsService, updateKbSiteSettingsService } from '@api/services/kb/site';
+import { ensureKbWelcomePage } from '@api/services/kb/welcome';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { importKbPageService } from '@api/services/kb/import';
 import {
@@ -227,6 +228,7 @@ export const kbRouter = new Hono()
     try {
       const user = c.get('user')!;
       const organizationId = c.get('orgId')!;
+      await ensureKbWelcomePage(organizationId, c.get('userRole')!);
       const data = await listKbPagesSidebarService(organizationId, user.id, c.get('userRole')!);
 
       return c.json({ success: true, data }, 200);
@@ -293,6 +295,7 @@ export const kbRouter = new Hono()
   )
   .get('/spaces', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
+      await ensureKbWelcomePage(c.get('orgId')!, c.get('userRole')!);
       const data = await listKbSpacesService(c.get('orgId')!, c.get('userRole')!);
 
       return c.json({ success: true as const, data }, 200);

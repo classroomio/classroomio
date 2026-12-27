@@ -10071,6 +10071,7 @@
       "categories_label": "Skabelonkategorier",
       "categories": {
         "all": "Alle skabeloner",
+        "classroomio": "ClassroomIO",
         "product_docs": "Produktdokumentation",
         "help_center": "Hjælpecenter",
         "team": "Team og internt",
@@ -10079,6 +10080,7 @@
       },
       "category_descriptions": {
         "all": "Alle skabeloner, fra produktdokumentation til kursusoversigter.",
+        "classroomio": "Start her: hvad vidensbasen kan gøre for dit akademi.",
         "product_docs": "Vejledninger, funktionssider, udgivelsesnoter og udviklerdokumentation til dit produkt.",
         "help_center": "Svar, vejledninger og politikker til kunderne på dit hjælpesite.",
         "team": "Håndbøger, processer, runbooks og noter om, hvordan dit team arbejder.",

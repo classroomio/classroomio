@@ -4,6 +4,7 @@
   import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
   import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
   import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
+  import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import UsersIcon from '@lucide/svelte/icons/users';
   import type { Component } from 'svelte';
   import * as SplitPicker from '@cio/ui/custom/split-picker';
@@ -31,6 +32,7 @@
 
   const categories: { id: KbTemplatePickerCategory; icon: Component }[] = [
     { id: 'all', icon: LayoutGridIcon },
+    { id: 'classroomio', icon: SparklesIcon },
     { id: 'product_docs', icon: BookOpenIcon },
     { id: 'help_center', icon: LifeBuoyIcon },
     { id: 'team', icon: UsersIcon },

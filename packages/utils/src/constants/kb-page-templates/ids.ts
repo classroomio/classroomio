@@ -1,3 +1,10 @@
+export const CLASSROOMIO_TEMPLATE_IDS = ['why_classroomio_kb'] as const;
+
+export type ClassroomioTemplateId = (typeof CLASSROOMIO_TEMPLATE_IDS)[number];
+
+/** The built-in template every organization gets as its first Knowledge Base page. */
+export const KB_WELCOME_TEMPLATE_ID: ClassroomioTemplateId = 'why_classroomio_kb';
+
 export const PRODUCT_DOCS_TEMPLATE_IDS = [
   'product_guide',
   'feature_overview',
@@ -43,6 +50,7 @@ export const TRAINING_TEMPLATE_IDS = [
 export type TrainingTemplateId = (typeof TRAINING_TEMPLATE_IDS)[number];
 
 export const KB_BUILT_IN_TEMPLATE_IDS = [
+  ...CLASSROOMIO_TEMPLATE_IDS,
   ...PRODUCT_DOCS_TEMPLATE_IDS,
   ...HELP_CENTER_TEMPLATE_IDS,
   ...TEAM_TEMPLATE_IDS,
