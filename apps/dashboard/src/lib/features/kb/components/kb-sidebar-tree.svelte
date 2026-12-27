@@ -5,6 +5,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
   import { pickDefaultKbPageEmoji } from '../utils/kb-page-emoji';
+  import { KB_SIDEBAR_ACTIVE_ROW_CLASS } from '../utils/kb-sidebar-layout';
   import type { KbPageTreeNode } from '../utils/kb-page-tree-utils';
   import type { KbSidebarDrag } from '../utils/kb-sidebar-drag.svelte';
   import KbSidebarDropLine from './kb-sidebar-drop-line.svelte';
@@ -41,7 +42,7 @@
   <div
     class={cn(
       'group/row ui:hover:bg-muted relative flex h-7 items-center gap-1 rounded-md pr-1 text-[13px]',
-      selectedKbPageId === node.id && 'ui:bg-muted font-medium',
+      selectedKbPageId === node.id && KB_SIDEBAR_ACTIVE_ROW_CLASS,
       drag?.item?.id === node.id && 'opacity-40',
       indicator?.position === 'inside' && 'ui:bg-primary/15 ui:hover:bg-primary/15'
     )}

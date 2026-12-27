@@ -1237,6 +1237,28 @@
     pageBreadcrumbs.set([...spaceCrumbs, ...ancestorCrumbs, { label: breadcrumbTitle, href: kbPageHref(kbPageId) }]);
   });
 
+  /** Publishes the column's viewport offsets so the block editor's fixed Add content row centres on the page column. */
+  function pinBlockDockToColumn(column: HTMLElement) {
+    function syncDockBounds() {
+      const bounds = column.getBoundingClientRect();
+      const viewportWidth = document.documentElement.clientWidth;
+
+      column.style.setProperty('--block-dock-left', `${bounds.left}px`);
+      column.style.setProperty('--block-dock-right', `${viewportWidth - bounds.right}px`);
+    }
+
+    syncDockBounds();
+
+    const observer = new ResizeObserver(syncDockBounds);
+    observer.observe(column);
+    window.addEventListener('resize', syncDockBounds);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', syncDockBounds);
+    };
+  }
+
   onMount(() => {
     detailsOpen = readDetailsOpenPreference();
     window.addEventListener('kb:toggle-details', toggleDetails);
@@ -1416,7 +1438,7 @@
   {/if}
 
   <div class="relative flex min-h-0 w-full flex-1 overflow-hidden">
-    <div class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+    <div class="min-h-0 min-w-0 flex-1 overflow-y-auto" {@attach pinBlockDockToColumn}>
       {#if isLoading}
         <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
           <LoaderIcon size={18} class="mr-2 animate-spin" />

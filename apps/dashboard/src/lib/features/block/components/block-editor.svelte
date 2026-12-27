@@ -247,7 +247,7 @@
 
 {#if api.blocks.length > 0}
   <div
-    class="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--side-panel-width,0px)] md:left-[var(--sidebar-width,0px)]"
+    class="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--block-dock-right,var(--side-panel-width,0px))] md:left-[var(--block-dock-left,var(--sidebar-width,0px))]"
     in:fade={{ duration: 150 }}
     out:fade={{ duration: 100 }}
   >

@@ -116,9 +116,9 @@
       >
         <Button
           type="button"
-          variant="secondary"
+          variant="overlay"
           size="sm"
-          class="bg-background/90 h-7 backdrop-blur-sm"
+          class="h-7"
           loading={isSavingCover}
           onclick={() => (showCoverPicker = true)}
         >
@@ -128,9 +128,9 @@
         {#if coverImageUrl}
           <Button
             type="button"
-            variant="secondary"
+            variant="overlay"
             size="sm"
-            class="bg-background/90 h-7 backdrop-blur-sm"
+            class="h-7"
             loading={isSavingCover}
             onclick={() => onCoverRemoved?.()}
           >
