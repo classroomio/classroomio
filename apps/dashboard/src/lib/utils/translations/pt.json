@@ -10686,7 +10686,9 @@
       "next": "Próxima",
       "back_to_lesson": "Voltar à lição",
       "gate_one": "Leia {title} para concluir esta lição",
-      "gate_many": "{count, plural, one {Leia # página obrigatória para concluir esta lição} other {Leia # páginas obrigatórias para concluir esta lição}}"
+      "gate_many": "{count, plural, one {Leia # página obrigatória para concluir esta lição} other {Leia # páginas obrigatórias para concluir esta lição}}",
+      "load_error": "Não foi possível carregar esta página.",
+      "retry": "Tentar novamente"
     }
   }
 }

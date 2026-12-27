@@ -10685,7 +10685,9 @@
       "next": "Næste",
       "back_to_lesson": "Tilbage til lektionen",
       "gate_one": "Læs {title} for at gennemføre lektionen",
-      "gate_many": "{count, plural, one {Læs # påkrævet side for at gennemføre lektionen} other {Læs # påkrævede sider for at gennemføre lektionen}}"
+      "gate_many": "{count, plural, one {Læs # påkrævet side for at gennemføre lektionen} other {Læs # påkrævede sider for at gennemføre lektionen}}",
+      "load_error": "Siden kunne ikke indlæses.",
+      "retry": "Prøv igen"
     }
   }
 }

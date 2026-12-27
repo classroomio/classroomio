@@ -110,3 +110,13 @@ export function orderKbCitationsByHeadings(citations: LessonKbCitation[], headin
     .sort((a, b) => position(a.citation) - position(b.citation) || a.index - b.index)
     .map(({ citation }) => citation);
 }
+
+const PUBLIC_KB_PAGE_LINK_PATTERN = /<a href="\/kb\/([^"]+)"/g;
+
+/** Points the help-center page links of a page shown in the lesson at the organization's public site, in a new tab. */
+export function toAbsoluteKbPageLinks(html: string, toPublicUrl: (slug: string) => string) {
+  return html.replace(
+    PUBLIC_KB_PAGE_LINK_PATTERN,
+    (_match, slug: string) => `<a target="_blank" rel="noopener" href="${toPublicUrl(decodeURIComponent(slug))}"`
+  );
+}

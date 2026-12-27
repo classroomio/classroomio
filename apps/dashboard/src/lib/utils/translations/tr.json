@@ -10558,7 +10558,9 @@
       "next": "Sonraki",
       "back_to_lesson": "Derse dön",
       "gate_one": "Bu dersi tamamlamak için {title} sayfasını okuyun",
-      "gate_many": "{count, plural, one {Bu dersi tamamlamak için # zorunlu sayfayı okuyun} other {Bu dersi tamamlamak için # zorunlu sayfayı okuyun}}"
+      "gate_many": "{count, plural, one {Bu dersi tamamlamak için # zorunlu sayfayı okuyun} other {Bu dersi tamamlamak için # zorunlu sayfayı okuyun}}",
+      "load_error": "Bu sayfa yüklenemedi.",
+      "retry": "Tekrar dene"
     }
   }
 }

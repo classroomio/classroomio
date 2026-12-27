@@ -10573,7 +10573,9 @@
       "next": "Successiva",
       "back_to_lesson": "Torna alla lezione",
       "gate_one": "Leggi {title} per completare questa lezione",
-      "gate_many": "{count, plural, one {Leggi # pagina obbligatoria per completare questa lezione} other {Leggi # pagine obbligatorie per completare questa lezione}}"
+      "gate_many": "{count, plural, one {Leggi # pagina obbligatoria per completare questa lezione} other {Leggi # pagine obbligatorie per completare questa lezione}}",
+      "load_error": "Impossibile caricare questa pagina.",
+      "retry": "Riprova"
     }
   }
 }

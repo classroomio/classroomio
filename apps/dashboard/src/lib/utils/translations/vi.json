@@ -10686,7 +10686,9 @@
       "next": "Tiếp theo",
       "back_to_lesson": "Quay lại bài học",
       "gate_one": "Đọc {title} để hoàn thành bài học này",
-      "gate_many": "{count, plural, other {Đọc # trang bắt buộc để hoàn thành bài học này}}"
+      "gate_many": "{count, plural, other {Đọc # trang bắt buộc để hoàn thành bài học này}}",
+      "load_error": "Không thể tải trang này.",
+      "retry": "Thử lại"
     }
   }
 }

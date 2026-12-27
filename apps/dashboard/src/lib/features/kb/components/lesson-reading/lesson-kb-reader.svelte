@@ -23,12 +23,13 @@
   } from '$features/course/utils/lesson-reading-density';
   import { calDateDiff } from '$lib/utils/functions/date';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { kbCitationsApi, kbLessonReading } from '../../api';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../../utils/kb-page-covers';
+  import { buildPublicKbPageUrl } from '../../utils/kb-page-public-url';
   import { displayKbPageTitle } from '../../utils/kb-page-list-utils';
   import { kbVerificationState } from '../../utils/kb-space-utils';
-  import { isKbCitationRead, nextUnreadKbCitation } from '../../utils/kb-lesson-reading-utils';
+  import { isKbCitationRead, nextUnreadKbCitation, toAbsoluteKbPageLinks } from '../../utils/kb-lesson-reading-utils';
   import type { LessonKbCitation, LessonKbCitationPage } from '../../utils/types';
   import KbPageBlockSurface from '../kb-page-block-surface.svelte';
   import LessonKbPageIcon from './lesson-kb-page-icon.svelte';
@@ -52,6 +53,7 @@
 
   let kbPage = $state<LessonKbCitationPage | null>(null);
   let isLoading = $state(false);
+  let loadFailed = $state(false);
   let scrollEl = $state<HTMLElement | null>(null);
   let endEl = $state<HTMLElement | null>(null);
   let progress = $state(0);
@@ -64,8 +66,15 @@
   const isRead = $derived(citation ? isKbCitationRead(citation) : false);
   const nextCitation = $derived(nextUnreadKbCitation(citations, openId));
   const viewBlocks = $derived(
-    (kbPage?.blocks ?? []).map((block) => ({ ...block, content: block.content ?? '' }) as BlockViewModel)
+    (kbPage?.blocks ?? []).map(
+      (block) =>
+        ({
+          ...block,
+          content: toAbsoluteKbPageLinks(block.content ?? '', (slug) => buildPublicKbPageUrl($currentOrg, slug))
+        }) as BlockViewModel
+    )
   );
+
   const coverUrl = $derived(
     kbPage ? (kbPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(kbPage.kbPageId).id, 1200)) : null
   );
@@ -106,6 +115,18 @@
     }, delay);
   }
 
+  async function loadPage(citationId: string) {
+    isLoading = true;
+    loadFailed = false;
+    const loaded = await kbCitationsApi.loadCitationPage(courseId, lessonId, citationId);
+    if (kbLessonReading.openCitationId !== citationId) return;
+
+    kbPage = loaded;
+    isLoading = false;
+    loadFailed = !loaded;
+    if (loaded) void kbCitationsApi.recordRead(courseId, lessonId, citationId, { progress: 0, reachedEnd: false });
+  }
+
   $effect(() => {
     const citationId = openId;
     kbPage = null;
@@ -115,14 +136,7 @@
     clearEndTimer();
     if (!citationId) return;
 
-    isLoading = true;
-    void kbCitationsApi.loadCitationPage(courseId, lessonId, citationId).then((loaded) => {
-      if (kbLessonReading.openCitationId !== citationId) return;
-
-      kbPage = loaded;
-      isLoading = false;
-      void kbCitationsApi.recordRead(courseId, lessonId, citationId, { progress: 0, reachedEnd: false });
-    });
+    void loadPage(citationId);
   });
 
   $effect(() => {
@@ -209,7 +223,14 @@
     </div>
 
     <div bind:this={scrollEl} class="min-h-0 flex-1 overflow-y-auto" onscroll={handleScroll}>
-      {#if isLoading || !kbPage}
+      {#if loadFailed && openId}
+        <div class="flex flex-col items-center gap-3 py-16 text-sm" data-testid="lesson-kb-reader-error">
+          <p class="ui:text-muted-foreground">{$t('kb.reading.load_error')}</p>
+          <Button variant="outline" size="sm" onclick={() => openId && loadPage(openId)}
+            >{$t('kb.reading.retry')}</Button
+          >
+        </div>
+      {:else if isLoading || !kbPage}
         <div class="flex justify-center py-16"><Spinner /></div>
       {:else}
         <img src={coverUrl} alt="" class="h-[84px] w-full object-cover" />

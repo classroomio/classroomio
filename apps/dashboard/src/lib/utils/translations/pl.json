@@ -10686,7 +10686,9 @@
       "next": "Dalej",
       "back_to_lesson": "Wróć do lekcji",
       "gate_one": "Przeczytaj {title}, aby ukończyć tę lekcję",
-      "gate_many": "{count, plural, one {Przeczytaj # obowiązkową stronę, aby ukończyć tę lekcję} few {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję} many {Przeczytaj # obowiązkowych stron, aby ukończyć tę lekcję} other {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję}}"
+      "gate_many": "{count, plural, one {Przeczytaj # obowiązkową stronę, aby ukończyć tę lekcję} few {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję} many {Przeczytaj # obowiązkowych stron, aby ukończyć tę lekcję} other {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję}}",
+      "load_error": "Nie udało się wczytać tej strony.",
+      "retry": "Spróbuj ponownie"
     }
   }
 }

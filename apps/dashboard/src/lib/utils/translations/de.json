@@ -10686,7 +10686,9 @@
       "next": "Weiter",
       "back_to_lesson": "Zurück zur Lektion",
       "gate_one": "Lies {title}, um diese Lektion abzuschließen",
-      "gate_many": "{count, plural, one {Lies # Pflichtseite, um diese Lektion abzuschließen} other {Lies # Pflichtseiten, um diese Lektion abzuschließen}}"
+      "gate_many": "{count, plural, one {Lies # Pflichtseite, um diese Lektion abzuschließen} other {Lies # Pflichtseiten, um diese Lektion abzuschließen}}",
+      "load_error": "Diese Seite konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
     }
   }
 }

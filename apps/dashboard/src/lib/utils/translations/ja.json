@@ -10500,7 +10500,9 @@
       "next": "次へ",
       "back_to_lesson": "レッスンに戻る",
       "gate_one": "このレッスンを完了するには{title}を読んでください",
-      "gate_many": "{count, plural, other {このレッスンを完了するには必読ページを#件読んでください}}"
+      "gate_many": "{count, plural, other {このレッスンを完了するには必読ページを#件読んでください}}",
+      "load_error": "このページを読み込めませんでした。",
+      "retry": "再試行"
     }
   }
 }

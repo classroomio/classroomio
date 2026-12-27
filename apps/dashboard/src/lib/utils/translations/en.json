@@ -10797,7 +10797,9 @@
       "next": "Next",
       "back_to_lesson": "Back to lesson",
       "gate_one": "Read {title} to complete this lesson",
-      "gate_many": "{count, plural, one {Read # required page to complete this lesson} other {Read # required pages to complete this lesson}}"
+      "gate_many": "{count, plural, one {Read # required page to complete this lesson} other {Read # required pages to complete this lesson}}",
+      "load_error": "Couldn't load this page.",
+      "retry": "Try again"
     }
   }
 }

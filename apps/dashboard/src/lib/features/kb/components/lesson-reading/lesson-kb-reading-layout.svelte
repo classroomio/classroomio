@@ -4,6 +4,7 @@
   import { kbCitationsApi, kbLessonReading } from '../../api';
   import { getKbRequiredReading, kbReadingLayoutForWidth } from '../../utils/kb-lesson-reading-utils';
   import LessonKbGoDeeperBar from './lesson-kb-go-deeper-bar.svelte';
+  import LessonKbPageCard from './lesson-kb-page-card.svelte';
   import LessonKbRail from './lesson-kb-rail.svelte';
   import LessonKbReader from './lesson-kb-reader.svelte';
 
@@ -21,6 +22,7 @@
 
   let width = $state(0);
   let contentEl = $state<HTMLElement | null>(null);
+  let headingKeys = $state<string[]>([]);
 
   const citations = $derived(
     kbCitationsApi.lessonCitationsLessonId === lessonId
@@ -30,6 +32,9 @@
   const isActive = $derived(enabled && citations.length > 0);
   const layout = $derived(kbReadingLayoutForWidth(width));
   const requiredCount = $derived(getKbRequiredReading(citations).total);
+  const unplacedCitations = $derived(
+    citations.filter((citation) => !citation.anchorBlockId || !headingKeys.includes(citation.anchorBlockId))
+  );
 
   $effect(() => {
     if (!enabled || !courseId || !lessonId || kbCitationsApi.lessonCitationsLessonId === lessonId) return;
@@ -54,9 +59,16 @@
         bind:this={contentEl}
         class={layout === 'inline' ? DEFAULT_CONTENT_CLASS : 'min-w-0 flex-1 overflow-x-hidden md:max-w-[44rem]'}
       >
+        {#if layout === 'inline' && unplacedCitations.length > 0}
+          <div class="mt-4 flex flex-col gap-2" data-testid="lesson-kb-inline-whole-lesson">
+            {#each unplacedCitations as citation (citation.id)}
+              <LessonKbPageCard {citation} variant="row" />
+            {/each}
+          </div>
+        {/if}
         {@render children()}
       </div>
-      <LessonKbRail {contentEl} {layout} {citations} {requiredCount} />
+      <LessonKbRail {contentEl} {layout} {citations} {requiredCount} bind:headingKeys />
     </div>
     <LessonKbReader {courseId} {lessonId} {citations} {canOpenInKb} />
   {:else}

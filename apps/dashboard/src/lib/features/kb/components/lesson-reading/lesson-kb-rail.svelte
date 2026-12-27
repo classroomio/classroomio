@@ -19,16 +19,16 @@
     layout: KbReadingLayout;
     citations: LessonKbCitation[];
     requiredCount: number;
+    headingKeys?: string[];
   }
 
-  let { contentEl, layout, citations, requiredCount }: Props = $props();
+  let { contentEl, layout, citations, requiredCount, headingKeys = $bindable([]) }: Props = $props();
 
   const CARD_GAP_PX = 10;
 
   type Mounted = { element: HTMLElement; instance: ReturnType<typeof mount> };
 
   let railEl = $state<HTMLElement | null>(null);
-  let headingKeys = $state<string[]>([]);
   let positions = $state<Record<string, number>>({});
   let railHeight = $state(0);
   const mounts: Record<string, Mounted> = {};

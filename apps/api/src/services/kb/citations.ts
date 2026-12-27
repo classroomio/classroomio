@@ -2,7 +2,7 @@ import type { TBlockChangeAttribution } from '@cio/utils/constants/lesson-versio
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
-import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
+import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { loadKbPageBlocks } from '@cio/core/services/block/block-view';
 import { createLesson } from '@cio/core/services/lesson/lesson';
 import { deleteLesson } from '@cio/db/queries/lesson';
@@ -34,11 +34,11 @@ import { getProfileById } from '@cio/db/queries/auth';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import { ROLE } from '@cio/utils/constants/roles';
 import type { TCreateLessonFromKbPage, TKbPageCitationSettings, TKbPageReadProgress } from '@cio/utils/validation/kb';
-import { isOrgTeamRole, resolveKbPageAccess } from './access';
+import { isOrgTeamRole, resolveKbPageAccess, resolveKbSiteReaderScope } from './access';
 import { computeKbPageDrift, isKbPageCitationOutdated } from './citation-drift';
 import type { KbPageOutdatedLessons } from './verification';
 import { copyKbPageBlocksToLesson } from './convert-course';
-import { toPublicKbBlocks } from './public-kb-page';
+import { loadReaderKbBlocks } from './public-kb-page';
 
 async function fingerprintKbPage(kbPageId: string): Promise<KbPageFingerprint> {
   const fingerprints = await getKbPageFingerprints([kbPageId], KB_PAGE_BLOCK_LOCALE);
@@ -493,7 +493,8 @@ export async function getLessonKbCitationPageService(
   const { citation, kbPage } = await getReadableLessonCitation(viewer, lessonId, citationId);
   const fingerprint = await fingerprintKbPage(kbPage.id);
   const drift = computeKbPageDrift([citation], fingerprint);
-  const blocks = toPublicKbBlocks(await getKbPageBlocks(kbPage.id), new Map());
+  const readerScope = viewer.isTeam ? 'team' : resolveKbSiteReaderScope(viewer.roleId);
+  const blocks = await loadReaderKbBlocks(viewer.organizationId, readerScope, kbPage.id);
 
   return {
     citationId: citation.id,
