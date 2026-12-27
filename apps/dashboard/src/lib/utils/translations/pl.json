@@ -9999,7 +9999,9 @@
       "tree_description": "Każda podstrona staje się lekcją, a podstrony z własnymi podstronami stają się sekcjami. Odznacz strony, które chcesz pominąć. Ta konwersja nie korzysta z AI.",
       "empty_page": "Brak treści, więc zostanie pominięta",
       "lesson_count": "{count, plural, one {# lekcja} few {# lekcje} many {# lekcji} other {# lekcji}}",
-      "copies_page_blocks": "Kopiuje {blocks}"
+      "copies_page_blocks": "Kopiuje {blocks}",
+      "outline_error": "Nie udało się wczytać podstron tej strony.",
+      "retry": "Spróbuj ponownie"
     },
     "editor": {
       "convert_to_template": "Konwertuj na szablon",

@@ -131,6 +131,23 @@ describe('buildKbPageCourseOutline', () => {
     expect(kbPageCourseOutlineSummary(withoutSection)).toEqual({ sectionCount: 1, lessonCount: 1 });
   });
 
+  it('leaves out the branch below an unticked empty page', () => {
+    const outline = outlineFor(
+      [
+        makePage('guides', { hasContent: false }),
+        makePage('folder', { parentId: 'guides', hasContent: false }),
+        makePage('install', { parentId: 'folder' }),
+        makePage('configure', { parentId: 'guides' })
+      ],
+      ['folder']
+    )!;
+    const folder = outline.sections[1].lessons.find((lesson) => lesson.key === 'folder')!;
+
+    expect(folder.controlsBranch).toBe(true);
+    expect(folder.selected).toBe(false);
+    expect(lessonTitles(outline.sections[1].lessons)).toEqual(['configure']);
+  });
+
   it("keeps a section when only its page's own lesson is unticked", () => {
     const outline = outlineFor(
       [makePage('guides'), makePage('install', { parentId: 'guides' })],

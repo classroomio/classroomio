@@ -9999,7 +9999,9 @@
       "tree_description": "Mỗi trang con trở thành một bài học, và các trang con có trang con riêng trở thành các phần. Bỏ chọn những trang bạn muốn loại ra. Lần chuyển đổi này không dùng AI.",
       "empty_page": "Không có nội dung nên sẽ bị bỏ qua",
       "lesson_count": "{count, plural, other {# bài học}}",
-      "copies_page_blocks": "Sao chép {blocks}"
+      "copies_page_blocks": "Sao chép {blocks}",
+      "outline_error": "Không thể tải các trang con của trang này.",
+      "retry": "Thử lại"
     },
     "editor": {
       "convert_to_template": "Chuyển đổi sang mẫu",

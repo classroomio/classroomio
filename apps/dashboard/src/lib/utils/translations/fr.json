@@ -9999,7 +9999,9 @@
       "tree_description": "Chaque sous-page devient une leçon, et les sous-pages qui ont leurs propres sous-pages deviennent des sections. Décochez les pages à exclure. Aucune IA n'est utilisée pour cette conversion.",
       "empty_page": "Aucun contenu, elle est ignorée",
       "lesson_count": "{count, plural, one {# leçon} other {# leçons}}",
-      "copies_page_blocks": "Copie {blocks}"
+      "copies_page_blocks": "Copie {blocks}",
+      "outline_error": "Impossible de charger les sous-pages de cette page.",
+      "retry": "Réessayer"
     },
     "editor": {
       "convert_to_template": "Convertir en modèle",

@@ -62,6 +62,8 @@
   let courseTitle = $state('');
   let outlineSource = $state<KbPageCourseOutlineSource | null>(null);
   let isLoadingOutline = $state(false);
+  let outlineLoadFailed = $state(false);
+  let outlineRequestId = 0;
   let excludedKeys = $state<string[]>([]);
   let titles = $state<Record<string, string>>({});
   let isConverting = $state(false);
@@ -83,15 +85,23 @@
   );
   const hasLessons = $derived((summary?.lessonCount ?? 0) > 0);
   const hasBlankTitle = $derived(!courseTitle.trim() || (outline ? kbPageCourseOutlineHasBlankTitle(outline) : false));
-  const isReady = $derived(!isLoadingOutline && (outline !== null || structure !== null));
+  const isReady = $derived(!isLoadingOutline && !outlineLoadFailed && (outline !== null || structure !== null));
 
   function rebuildStructure() {
     structure = buildKbPageCourseStructure({ kbPageTitle, blocks, useSections, useTableOfContents });
   }
 
   async function loadOutlineSource() {
+    outlineRequestId += 1;
+    const requestId = outlineRequestId;
     isLoadingOutline = true;
-    outlineSource = await kbApi.getCourseOutlineSource(kbPageId);
+    outlineLoadFailed = false;
+
+    const source = await kbApi.getCourseOutlineSource(kbPageId);
+    if (requestId !== outlineRequestId) return;
+
+    outlineSource = source;
+    outlineLoadFailed = source === null;
     isLoadingOutline = false;
   }
 
@@ -130,14 +140,15 @@
 
     if (!structure) return null;
 
-    return {
-      courseTitle: courseTitle.trim(),
-      sections: structure.sections.map((section) => ({
-        title: section.title,
-        lessons: section.lessons.map((lesson) => ({ title: lesson.title, parts: lesson.parts }))
-      })),
-      unsectionedLessons: structure.unsectionedLessons.map((lesson) => ({ title: lesson.title, parts: lesson.parts }))
-    };
+    const toLessonPayload = (lesson: KbPageCourseLessonDraft) => ({ title: lesson.title, parts: lesson.parts });
+    const sections = structure.sections.map((section) => {
+      const lessons = section.lessons.map(toLessonPayload);
+
+      return { title: section.title, lessons };
+    });
+    const unsectionedLessons = structure.unsectionedLessons.map(toLessonPayload);
+
+    return { courseTitle: courseTitle.trim(), sections, unsectionedLessons };
   }
 
   async function handleCreateCourse() {
@@ -219,8 +230,8 @@
     <Checkbox
       id={checkboxId}
       class="mt-2"
-      checked={lesson.included}
-      disabled={isEmpty || !sectionIncluded}
+      checked={lesson.controlsBranch ? lesson.selected : lesson.included}
+      disabled={!sectionIncluded || (isEmpty && !lesson.controlsBranch)}
       onCheckedChange={(checked) => setIncluded(lesson.key, checked === true)}
       aria-label={lesson.title}
     />
@@ -305,6 +316,11 @@
           <ExternalLinkIcon size={16} />
           {$t('kb.convert_course.open_course')}
         </Button>
+      </div>
+    {:else if outlineLoadFailed}
+      <div class="space-y-3 py-2">
+        <p class="ui:text-destructive text-sm">{$t('kb.convert_course.outline_error')}</p>
+        <Button variant="outline" size="sm" onclick={loadOutlineSource}>{$t('kb.convert_course.retry')}</Button>
       </div>
     {:else if !isReady}
       <div class="space-y-3 py-2">

@@ -9998,7 +9998,9 @@
       "tree_description": "Hver underside bliver en lektion, og undersider med egne undersider bliver sektioner. Fjern markeringen af sider for at udelade dem. Der bruges ingen AI til denne konvertering.",
       "empty_page": "Intet indhold, så den springes over",
       "lesson_count": "{count, plural, one {# lektion} other {# lektioner}}",
-      "copies_page_blocks": "Kopierer {blocks}"
+      "copies_page_blocks": "Kopierer {blocks}",
+      "outline_error": "Kunne ikke indlæse sidens undersider.",
+      "retry": "Prøv igen"
     },
     "editor": {
       "convert_to_template": "Konverter til skabelon",

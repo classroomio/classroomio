@@ -10131,7 +10131,9 @@
       "tree_description": "Each sub-page becomes a lesson, and sub-pages with their own sub-pages become sections. Untick pages to leave them out. No AI is used for this conversion.",
       "empty_page": "No content, so it is skipped",
       "lesson_count": "{count, plural, one {# lesson} other {# lessons}}",
-      "copies_page_blocks": "Copies {blocks}"
+      "copies_page_blocks": "Copies {blocks}",
+      "outline_error": "Could not load the sub-pages of this page.",
+      "retry": "Try again"
     },
     "comments": {
       "heading": "Comments",

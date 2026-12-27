@@ -23,6 +23,11 @@ export interface KbPageCourseOutlineLesson {
   blockTypes: KbPageCourseOutlinePage['blockTypes'];
   hasContent: boolean;
   syncedFrom: string | null;
+  /** Whether the lesson's checkbox also controls the pages below it. */
+  controlsBranch: boolean;
+  /** Ticked by the author, and not left out with a page above it. */
+  selected: boolean;
+  /** Becomes a lesson: selected and with content. */
   included: boolean;
 }
 
@@ -91,17 +96,23 @@ export function buildKbPageCourseOutline(options: OutlineOptions): KbPageCourseO
     depth: number,
     parentIncluded: boolean,
     fallbackTitle = page.title
-  ): KbPageCourseOutlineLesson => ({
-    key,
-    kbPageId: page.id,
-    title: titleFor(key, fallbackTitle),
-    icon: page.icon,
-    depth,
-    blockTypes: page.blockTypes,
-    hasContent: page.hasContent,
-    syncedFrom: page.syncedFrom,
-    included: parentIncluded && page.hasContent && !options.excludedKeys.has(key)
-  });
+  ): KbPageCourseOutlineLesson => {
+    const selected = parentIncluded && !options.excludedKeys.has(key);
+
+    return {
+      key,
+      kbPageId: page.id,
+      title: titleFor(key, fallbackTitle),
+      icon: page.icon,
+      depth,
+      blockTypes: page.blockTypes,
+      hasContent: page.hasContent,
+      syncedFrom: page.syncedFrom,
+      controlsBranch: key === page.id && childrenByParent.has(page.id),
+      selected,
+      included: selected && page.hasContent
+    };
+  };
 
   const flattenBelow = (
     parent: KbPageCourseOutlinePage,
@@ -184,6 +195,12 @@ function toLessonPayload(lesson: KbPageCourseOutlineLesson) {
   return { title: lesson.title.trim(), parts: [{ kbPageId: lesson.kbPageId }] };
 }
 
+function toSectionPayload(section: KbPageCourseOutlineSection) {
+  const lessons = section.lessons.filter((lesson) => lesson.included).map(toLessonPayload);
+
+  return { title: section.title.trim(), lessons };
+}
+
 /** The convert request for the ticked part of the outline: each lesson copies every block of its page. */
 export function kbPageCourseOutlineToPayload(
   outline: KbPageCourseOutline,
@@ -191,12 +208,7 @@ export function kbPageCourseOutlineToPayload(
 ): TConvertKbPageToCourse {
   return {
     courseTitle,
-    sections: outline.sections
-      .filter((section) => section.included)
-      .map((section) => ({
-        title: section.title.trim(),
-        lessons: section.lessons.filter((lesson) => lesson.included).map(toLessonPayload)
-      })),
+    sections: outline.sections.filter((section) => section.included).map(toSectionPayload),
     unsectionedLessons: []
   };
 }

@@ -5,9 +5,8 @@ import { KB_PAGE_BLOCK_LOCALE } from '@cio/core/services/block/kb-page-block';
 import { loadKbPageBlocks, type LessonBlock } from '@cio/core/services/block/block-view';
 import { createCourse, deleteCourse } from '@cio/core/services/course/course';
 import { createCourseSection } from '@cio/core/services/course/section';
-import { createLesson } from '@cio/core/services/lesson/lesson';
+import { createLesson, deleteLessonService } from '@cio/core/services/lesson/lesson';
 import { deleteCourseSection } from '@cio/db/queries/course';
-import { deleteLesson } from '@cio/db/queries/lesson';
 import {
   claimKbPageConvertedCourse,
   getKbPageById,
@@ -229,7 +228,10 @@ function referencedKbPageIds(data: TConvertKbPageToCourse) {
   return new Set(ids);
 }
 
-/** Loads the blocks of the root page and every page the outline copies, and checks each page is in the tree. */
+/**
+ * Loads the blocks of the root page and every page the outline copies, and checks each page is in the tree. The
+ * versions are read before the blocks, so an edit in between makes the lesson look outdated rather than current.
+ */
 async function loadOutlineBlocks(
   kbPage: KbPageListRow,
   data: TConvertKbPageToCourse,
@@ -251,6 +253,7 @@ async function loadOutlineBlocks(
   }
 
   const kbPageIds = [kbPage.id, ...referenced];
+  const fingerprints = await getKbPageFingerprints(kbPageIds, KB_PAGE_BLOCK_LOCALE);
   const blocksByKbPage = new Map<string, LessonBlock[]>();
 
   for (const kbPageId of kbPageIds) {
@@ -258,7 +261,7 @@ async function loadOutlineBlocks(
     blocksByKbPage.set(kbPageId, blocks);
   }
 
-  return blocksByKbPage;
+  return { blocksByKbPage, fingerprints };
 }
 
 function buildCourseDescription(plainText: string) {
@@ -283,7 +286,7 @@ interface CreatedCourseContent {
 /** Removes everything a failed conversion created, so no half-built course is left behind. */
 async function removeConvertedCourse(courseId: string, created: CreatedCourseContent) {
   for (const lessonId of created.lessonIds) {
-    await deleteLesson(lessonId);
+    await deleteLessonService(lessonId);
   }
 
   for (const sectionId of created.sectionIds) {
@@ -318,13 +321,13 @@ export async function convertKbPageToCourseService(
     throw new AppError('Add at least one lesson before creating a course', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  const blocksByKbPage = await loadOutlineBlocks(kbPage, data, organizationId, userId, roleId);
-  const fingerprints = await getKbPageFingerprints([...blocksByKbPage.keys()], KB_PAGE_BLOCK_LOCALE);
+  const { blocksByKbPage, fingerprints } = await loadOutlineBlocks(kbPage, data, organizationId, userId, roleId);
   const unsectionedLessons = data.unsectionedLessons.map((lesson) => planLesson(lesson, kbPage.id, blocksByKbPage));
-  const sections = data.sections.map((section) => ({
-    title: section.title.trim(),
-    lessons: section.lessons.map((lesson) => planLesson(lesson, kbPage.id, blocksByKbPage))
-  }));
+  const sections = data.sections.map((section) => {
+    const lessons = section.lessons.map((lesson) => planLesson(lesson, kbPage.id, blocksByKbPage));
+
+    return { title: section.title.trim(), lessons };
+  });
 
   const description = escapeHtml(buildCourseDescription(kbPage.plainText));
   const { course } = await createCourse(userId, {
