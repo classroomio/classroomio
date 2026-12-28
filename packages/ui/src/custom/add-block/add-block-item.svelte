@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ZapIcon from '@lucide/svelte/icons/zap';
   import { cn } from '../../tools';
   import type { AddBlockChoice } from './types';
 
@@ -23,6 +24,7 @@
   }: Props = $props();
 
   const ChoiceIcon = $derived(choice.icon);
+  const accessibleLabel = $derived(choice.upgradeLabel ? `${choice.label}, ${choice.upgradeLabel}` : choice.label);
 </script>
 
 <button
@@ -34,11 +36,14 @@
       : 'ui:mx-1 ui:cursor-pointer ui:rounded-md ui:px-2.5 ui:py-1.5 ui:text-[12px]'
   )}
   onclick={() => onSelect(choice.type)}
-  title={choice.label}
-  aria-label={choice.label}
+  title={accessibleLabel}
+  aria-label={accessibleLabel}
   data-testid={testId}
 >
   <ChoiceIcon size={14} class="custom" />
+  {#if choice.upgradeLabel}
+    <ZapIcon size={12} class="custom ui:text-primary ui:absolute ui:top-1.5 ui:right-1" />
+  {/if}
   <span class={cn(hideLabel ? 'ui:hidden' : hideLabelOnMobile && 'ui:hidden ui:sm:inline')}>{choice.label}</span>
   {#if choice.isNew && newLabel}
     <span

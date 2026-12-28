@@ -12,6 +12,8 @@ export interface AddBlockChoice {
   group?: string;
   /** Shows a planned block type as a disabled tile with a Coming soon badge. */
   comingSoon?: boolean;
+  /** Shows an upgrade icon, read out with this label. The choice stays selectable so the host can offer the upgrade. */
+  upgradeLabel?: string;
   /** Key into the animated block previews; defaults to `type`. */
   scene?: string;
   /** What students see, shown under the animated preview in `AddBlock.Catalog`. */
