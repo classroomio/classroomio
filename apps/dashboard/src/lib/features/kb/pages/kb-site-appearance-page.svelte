@@ -417,7 +417,7 @@
                     value={draft.accent}
                     oninput={handleAccentInput}
                     aria-label={$t('kb.appearance.theme.accent')}
-                    class="ui:border-border h-9 w-12 cursor-pointer rounded border bg-transparent p-1"
+                    class="ui:border-border h-9 w-12 rounded border bg-transparent p-1"
                   />
                   <Input value={draft.accent} oninput={handleAccentInput} class="font-mono text-sm" maxlength={7} />
                 </Field.Field>

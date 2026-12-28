@@ -656,7 +656,7 @@
   {@const siblings = getKbSiteSiblings(index, node.id)}
   {#if siblings.length > 1}
     <details class="group mt-5 rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)]">
-      <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm">
+      <summary class="flex list-none items-center gap-2 px-4 py-2.5 text-sm">
         <ChevronRightIcon class="custom size-4 transition-transform group-open:rotate-90" />
         <span class="truncate font-medium">{parent?.title ?? siteLabel}</span>
         <span class="ml-auto shrink-0 text-xs text-[var(--landing-fg-muted)]">
@@ -777,7 +777,7 @@
       </aside>
       <article class="min-w-0 flex-1">
         <details class="group mb-4 rounded-lg border border-[var(--landing-border)] @4xl:hidden">
-          <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-medium">
+          <summary class="flex list-none items-center gap-2 px-4 py-2 text-sm font-medium">
             <ChevronRightIcon class="custom size-4 transition-transform group-open:rotate-90" />
             {$t('kb.site.browse')}
           </summary>

@@ -109,7 +109,7 @@
         {#each kbSourcesApi.providers as item (item.provider)}
           <button
             type="button"
-            class="ui:hover:bg-muted flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50"
+            class="ui:hover:bg-muted flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left disabled:opacity-50"
             disabled={!item.configured}
             onclick={() => connect(item.provider)}
           >
