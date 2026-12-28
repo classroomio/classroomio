@@ -2017,6 +2017,7 @@
             "chart": "wykres",
             "flashcards": "fiszki",
             "tabs": "karty",
+            "accordion": "akordeon",
             "multiple_choice": "pytanie wielokrotnego wyboru",
             "process": "proces",
             "html": "strona HTML",
@@ -2688,8 +2689,8 @@
               "remove_video": "Usuń wideo",
               "add_video": {
                 "title": "Dodaj wideo",
-                "single_description": "Ten film wypełni edytowaną kartę. Dodaj jeden film.",
-                "single_link_only": "Wklej jeden link. Karta mieści tylko jeden film.",
+                "single_description": "Ten film wypełni edytowany element. Dodaj jeden film.",
+                "single_link_only": "Wklej jeden link. Element mieści tylko jeden film.",
                 "add_by": "Dodaj przez",
                 "youtube_link": "Link do Youtube'a",
                 "videos_added": "Dodano filmy",
@@ -3052,6 +3053,7 @@
               "chart": "Wykres",
               "flashcards": "Fiszki",
               "tabs": "Karty",
+              "accordion": "Akordeon",
               "multiple_choice": "Wielokrotny wybór",
               "process": "Proces",
               "html": "HTML",
@@ -3135,10 +3137,6 @@
               "add_tab": "Dodaj kartę",
               "remove_tab": "Usuń kartę",
               "new_tab": "Nowa karta",
-              "add_image": "Dodaj obraz",
-              "add_video": "Dodaj wideo",
-              "remove_image": "Usuń obraz",
-              "remove_video": "Usuń wideo",
               "example": {
                 "name_1": "Przegląd",
                 "note_1": "Krótki przegląd tego, co obejmuje ta sekcja.",
@@ -3146,6 +3144,28 @@
                 "note_2": "Co uczestnicy muszą przygotować przed rozpoczęciem.",
                 "name_3": "Zaawansowane",
                 "note_3": "Wejdź głębiej, gdy podstawy są opanowane."
+              }
+            },
+            "item_media": {
+              "add_image": "Dodaj obraz",
+              "add_video": "Dodaj wideo",
+              "remove_image": "Usuń obraz",
+              "remove_video": "Usuń wideo"
+            },
+            "accordion": {
+              "untitled_item": "Element bez tytułu",
+              "title_placeholder": "Tytuł elementu",
+              "body_placeholder": "Napisz, co uczniowie zobaczą po otwarciu tego elementu…",
+              "add_item": "Dodaj element",
+              "remove_item": "Usuń element",
+              "new_item": "Nowy element",
+              "example": {
+                "title_1": "Czego się nauczę?",
+                "body_1": "Główne idee tej lekcji i sposoby ich zastosowania.",
+                "title_2": "Czego potrzebuję, zanim zacznę?",
+                "body_2": "Wymień, co uczniowie powinni przeczytać, zainstalować lub przygotować.",
+                "title_3": "Gdzie mogę uzyskać pomoc?",
+                "body_3": "Powiedz uczniom, jak zadać pytanie, gdy utkną."
               }
             },
             "multiple_choice": {
@@ -3225,6 +3245,7 @@
               "chart": "Wykres z Twoich danych",
               "flashcards": "Fiszki do powtórek",
               "tabs": "Podziel treść na karty",
+              "accordion": "Rozwijane elementy na FAQ i szczegóły",
               "multiple_choice": "Szybkie sprawdzenie wiedzy",
               "process": "Instrukcja krok po kroku",
               "html": "Twoja interaktywna strona",
@@ -3237,6 +3258,7 @@
             "captions": {
               "note": "Kursanci czytają sformatowany tekst, nagłówki i listy w toku lekcji.",
               "tabs": "Kursanci przełączają karty zamiast przewijać każdą sekcję.",
+              "accordion": "Uczniowie otwierają elementy, które chcą przeczytać, i zamykają pozostałe.",
               "process": "Kursanci przechodzą przez ponumerowane kroki, jeden po drugim.",
               "video": "Uczniowie odtwarzają wideo bezpośrednio w lekcji.",
               "slides": "Kursanci przeglądają prezentację bez opuszczania lekcji.",
@@ -6726,6 +6748,7 @@
         "write_lesson_chart_block": "Zapisywanie wykresu",
         "write_lesson_flashcards_block": "Zapisywanie fiszek",
         "write_lesson_tabs_block": "Zapisywanie kart",
+        "write_lesson_accordion_block": "Zapisywanie akordeonu",
         "write_lesson_multiple_choice_block": "Zapisywanie pytania wielokrotnego wyboru",
         "write_lesson_process_block": "Zapisywanie procesu",
         "update_lesson_block_settings": "Aktualizacja ustawień bloku",
@@ -6785,6 +6808,7 @@
         "write_lesson_chart_block": "Zapisano wykres w {title}",
         "write_lesson_flashcards_block": "Zapisano fiszki w {title}",
         "write_lesson_tabs_block": "Zapisano karty w {title}",
+        "write_lesson_accordion_block": "Zapisano akordeon w {title}",
         "write_lesson_multiple_choice_block": "Zapisano pytanie wielokrotnego wyboru w {title}",
         "write_lesson_process_block": "Zapisano proces w {title}",
         "update_lesson_block_settings": "Zaktualizowano blok w {title}",

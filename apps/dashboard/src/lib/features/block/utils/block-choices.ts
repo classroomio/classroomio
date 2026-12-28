@@ -16,13 +16,22 @@ type AddableBlockType = Exclude<TBlockType, 'lesson_video'>;
 
 const ADDABLE_BLOCK_TYPES = BLOCK_TYPES.filter((type): type is AddableBlockType => type !== 'lesson_video');
 
-const NEW_BLOCK_TYPES: readonly TBlockType[] = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
+const NEW_BLOCK_TYPES: readonly TBlockType[] = [
+  'chart',
+  'flashcards',
+  'tabs',
+  'accordion',
+  'multiple_choice',
+  'process',
+  'html'
+];
 
 const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
 const BLOCK_GROUPS: Record<AddableBlockType, string> = {
   note: 'text',
   tabs: 'text',
+  accordion: 'text',
   process: 'text',
   video: 'media',
   slides: 'media',

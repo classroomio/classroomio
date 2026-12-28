@@ -2017,6 +2017,7 @@
             "chart": "graphique",
             "flashcards": "cartes mémoire",
             "tabs": "onglets",
+            "accordion": "accordéon",
             "multiple_choice": "question à choix multiple",
             "process": "processus",
             "html": "page HTML",
@@ -2688,8 +2689,8 @@
               "remove_video": "Supprimer la vidéo",
               "add_video": {
                 "title": "Ajouter une vidéo",
-                "single_description": "Cette vidéo remplit l'onglet que vous modifiez. Ajoutez une seule vidéo.",
-                "single_link_only": "Collez un seul lien. Un onglet ne contient qu'une vidéo.",
+                "single_description": "Cette vidéo remplit l'élément que vous modifiez. Ajoutez une seule vidéo.",
+                "single_link_only": "Collez un seul lien. Un élément ne contient qu'une vidéo.",
                 "add_by": "Ajouter par",
                 "youtube_link": "Lien Youtube",
                 "videos_added": "Vidéos ajoutées",
@@ -3052,6 +3053,7 @@
               "chart": "Graphique",
               "flashcards": "Cartes mémoire",
               "tabs": "Onglets",
+              "accordion": "Accordéon",
               "multiple_choice": "Choix multiple",
               "process": "Processus",
               "html": "HTML",
@@ -3135,10 +3137,6 @@
               "add_tab": "Ajouter un onglet",
               "remove_tab": "Supprimer l’onglet",
               "new_tab": "Nouvel onglet",
-              "add_image": "Ajouter une image",
-              "add_video": "Ajouter une vidéo",
-              "remove_image": "Supprimer l’image",
-              "remove_video": "Supprimer la vidéo",
               "example": {
                 "name_1": "Aperçu",
                 "note_1": "Un bref aperçu de ce que couvre cette section.",
@@ -3146,6 +3144,28 @@
                 "note_2": "Ce dont les apprenants ont besoin avant de commencer.",
                 "name_3": "Avancé",
                 "note_3": "Approfondissez une fois les bases maîtrisées."
+              }
+            },
+            "item_media": {
+              "add_image": "Ajouter une image",
+              "add_video": "Ajouter une vidéo",
+              "remove_image": "Supprimer l’image",
+              "remove_video": "Supprimer la vidéo"
+            },
+            "accordion": {
+              "untitled_item": "Élément sans titre",
+              "title_placeholder": "Titre de l'élément",
+              "body_placeholder": "Écrivez ce que les étudiants voient en ouvrant cet élément…",
+              "add_item": "Ajouter un élément",
+              "remove_item": "Supprimer l'élément",
+              "new_item": "Nouvel élément",
+              "example": {
+                "title_1": "Que vais-je apprendre ?",
+                "body_1": "Les idées principales de cette leçon et comment les appliquer.",
+                "title_2": "De quoi ai-je besoin avant de commencer ?",
+                "body_2": "Listez ce que les étudiants doivent lire, installer ou préparer.",
+                "title_3": "Où puis-je obtenir de l'aide ?",
+                "body_3": "Expliquez aux étudiants comment poser une question lorsqu'ils sont bloqués."
               }
             },
             "multiple_choice": {
@@ -3225,6 +3245,7 @@
               "chart": "Un graphique à partir de vos données",
               "flashcards": "Cartes à retourner pour réviser",
               "tabs": "Répartir le contenu en onglets",
+              "accordion": "Éléments dépliables pour les FAQ et les détails",
               "multiple_choice": "Une vérification rapide des acquis",
               "process": "Un parcours étape par étape",
               "html": "Votre propre page web interactive",
@@ -3237,6 +3258,7 @@
             "captions": {
               "note": "Les apprenants lisent du texte mis en forme, des titres et des listes dans la leçon.",
               "tabs": "Les apprenants passent d’un onglet à l’autre au lieu de faire défiler chaque section.",
+              "accordion": "Les étudiants ouvrent les éléments qu'ils veulent lire et ferment les autres.",
               "process": "Les apprenants avancent étape par étape, une à la fois.",
               "video": "Les apprenants lisent la vidéo directement dans la leçon.",
               "slides": "Les apprenants feuillettent la présentation sans quitter la leçon.",
@@ -6726,6 +6748,7 @@
         "write_lesson_chart_block": "Enregistrement d’un graphique",
         "write_lesson_flashcards_block": "Enregistrement de cartes mémoire",
         "write_lesson_tabs_block": "Enregistrement d’onglets",
+        "write_lesson_accordion_block": "Enregistrement d'un accordéon",
         "write_lesson_multiple_choice_block": "Enregistrement d’une question à choix multiple",
         "write_lesson_process_block": "Enregistrement d’un processus",
         "update_lesson_block_settings": "Mettre à jour les paramètres de blocage",
@@ -6785,6 +6808,7 @@
         "write_lesson_chart_block": "Graphique enregistré dans {title}",
         "write_lesson_flashcards_block": "Cartes mémoire enregistrées dans {title}",
         "write_lesson_tabs_block": "Onglets enregistrés dans {title}",
+        "write_lesson_accordion_block": "Accordéon enregistré dans {title}",
         "write_lesson_multiple_choice_block": "Question à choix multiple enregistrée dans {title}",
         "write_lesson_process_block": "Processus enregistré dans {title}",
         "update_lesson_block_settings": "Mise à jour d'un bloc dans {title}",

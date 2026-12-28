@@ -3584,8 +3584,8 @@
               "remove_video": "ビデオを削除する",
               "add_video": {
                 "title": "ビデオを追加する",
-                "single_description": "このビデオは編集中のタブ全体に表示されます。動画を 1 つ追加します。",
-                "single_link_only": "リンクを 1 つ貼り付けます。 A tab holds a single video.",
+                "single_description": "このビデオは編集中の項目に表示されます。動画を 1 つ追加します。",
+                "single_link_only": "リンクを 1 つ貼り付けます。1 つの項目に追加できる動画は 1 つだけです。",
                 "add_by": "追加者",
                 "youtube_link": "Youtubeリンク",
                 "vimeo_link": "Vimeo リンク",
@@ -3756,6 +3756,7 @@
               "chart": "チャート",
               "flashcards": "フラッシュカード",
               "tabs": "タブ",
+              "accordion": "アコーディオン",
               "multiple_choice": "多肢選択",
               "process": "プロセス",
               "html": "HTML",
@@ -3971,10 +3972,6 @@
               "add_tab": "タブを追加",
               "remove_tab": "タブを削除する",
               "new_tab": "新しいタブ",
-              "add_image": "画像を追加",
-              "add_video": "ビデオを追加",
-              "remove_image": "画像を削除",
-              "remove_video": "Remove video",
               "example": {
                 "name_1": "概要",
                 "note_1": "このセクションの内容を簡単に説明します。",
@@ -3982,6 +3979,28 @@
                 "note_2": "学習者が開始する前に準備する必要があるもの。",
                 "name_3": "上級者向け",
                 "note_3": "基本が快適になったら、さらに深く進んでください。"
+              }
+            },
+            "item_media": {
+              "add_image": "画像を追加",
+              "add_video": "ビデオを追加",
+              "remove_image": "画像を削除",
+              "remove_video": "動画を削除"
+            },
+            "accordion": {
+              "untitled_item": "無題の項目",
+              "title_placeholder": "項目のタイトル",
+              "body_placeholder": "この項目を開いたときに生徒に表示する内容を入力…",
+              "add_item": "項目を追加",
+              "remove_item": "項目を削除",
+              "new_item": "新しい項目",
+              "example": {
+                "title_1": "何を学べますか？",
+                "body_1": "このレッスンの要点と、その活用方法。",
+                "title_2": "始める前に何が必要ですか？",
+                "body_2": "生徒が読むもの、インストールするもの、準備するものを挙げましょう。",
+                "title_3": "どこでサポートを受けられますか？",
+                "body_3": "行き詰まったときの質問方法を生徒に伝えましょう。"
               }
             },
             "multiple_choice": {
@@ -4061,6 +4080,7 @@
               "chart": "データからのグラフ",
               "flashcards": "カードをめくって思い出す練習",
               "tabs": "コンテンツを切り替え可能なタブに分割する",
+              "accordion": "FAQや補足に使える開閉式の項目",
               "multiple_choice": "簡単な知識チェック",
               "process": "段階的なチュートリアル",
               "html": "あなた自身のインタラクティブな Web ページ",
@@ -4073,6 +4093,7 @@
             "captions": {
               "note": "生徒は、レッスンの流れに沿って、書式設定されたテキスト、見出し、リストを読みます。",
               "tabs": "生徒はすべてのセクションをスクロールするのではなく、タブ間を切り替えます。",
+              "accordion": "生徒は読みたい項目を開き、残りは閉じておけます。",
               "process": "生徒は番号が付けられたステップを 1 つずつ進めます。",
               "video": "生徒はレッスンを離れることなく、ビデオをインラインで再生します。",
               "slides": "生徒はレッスンを離れることなくデッキのページをめくっていきます。",
@@ -4755,6 +4776,7 @@
             "chart": "チャート",
             "flashcards": "フラッシュカード",
             "tabs": "タブ",
+            "accordion": "アコーディオン",
             "multiple_choice": "多肢選択問題",
             "process": "プロセス",
             "html": "HTMLページ",
@@ -7597,6 +7619,7 @@
         "write_lesson_chart_block": "チャートの保存",
         "write_lesson_flashcards_block": "Saving flashcards",
         "write_lesson_tabs_block": "Saving tabs",
+        "write_lesson_accordion_block": "アコーディオンを保存中",
         "write_lesson_multiple_choice_block": "多肢選択式の質問を保存する",
         "write_lesson_process_block": "プロセスを保存する",
         "update_lesson_block_settings": "ブロック設定を更新する",
@@ -7647,6 +7670,7 @@
         "write_lesson_chart_block": "Saved a chart in {title}",
         "write_lesson_flashcards_block": "フラッシュカードを {title} に保存しました",
         "write_lesson_tabs_block": "{title} に保存されたタブ",
+        "write_lesson_accordion_block": "{title} にアコーディオンを保存しました",
         "write_lesson_multiple_choice_block": "多肢選択式の質問を {title} に保存しました",
         "write_lesson_process_block": "{title} にプロセスを保存しました",
         "update_lesson_block_settings": "{title} のブロックを更新しました",

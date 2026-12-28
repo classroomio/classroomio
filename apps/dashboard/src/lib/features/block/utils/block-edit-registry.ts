@@ -5,11 +5,15 @@ import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GalleryHorizontalEndIcon from '@lucide/svelte/icons/gallery-horizontal-end';
 import ImageIcon from '@lucide/svelte/icons/image';
 import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+import ListCollapseIcon from '@lucide/svelte/icons/list-collapse';
 import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 import PanelsTopLeftIcon from '@lucide/svelte/icons/panels-top-left';
 import PresentationIcon from '@lucide/svelte/icons/presentation';
 import VideoIcon from '@lucide/svelte/icons/video';
 import type { TBlockType } from '@cio/utils/validation/block';
+import AccordionEdit from '../components/accordion/accordion-edit.svelte';
+import { getAccordionExampleCopy } from '../components/accordion/accordion-labels';
+import { createExampleAccordion } from '../components/accordion/accordion-utils';
 import ChartEdit from '../components/chart/chart-edit.svelte';
 import { getChartExampleCopy } from '../components/chart/chart-labels';
 import { createExampleChart } from '../components/chart/chart-utils';
@@ -101,6 +105,16 @@ export const BLOCK_EDITORS: BlockEditRegistry = {
     createInitial: () => {
       const copy = getTabsExampleCopy();
       const data = createExampleTabs(copy);
+
+      return { data };
+    }
+  },
+  accordion: {
+    icon: ListCollapseIcon,
+    edit: AccordionEdit,
+    createInitial: () => {
+      const copy = getAccordionExampleCopy();
+      const data = createExampleAccordion(copy);
 
       return { data };
     }

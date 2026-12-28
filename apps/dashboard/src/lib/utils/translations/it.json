@@ -3429,8 +3429,8 @@
               "remove_video": "Rimuovi video",
               "add_video": {
                 "title": "Aggiungi un video",
-                "single_description": "Questo video riempie la scheda che stai modificando. Aggiungi un solo video.",
-                "single_link_only": "Incolla un solo link. Ogni scheda contiene un unico video.",
+                "single_description": "Questo video riempie l'elemento che stai modificando. Aggiungi un solo video.",
+                "single_link_only": "Incolla un solo link. Ogni elemento contiene un unico video.",
                 "add_by": "Aggiungi per",
                 "youtube_link": "Collegamento a Youtube",
                 "vimeo_link": "Collegamento Vimeo",
@@ -3733,6 +3733,7 @@
               "chart": "Grafico",
               "flashcards": "Flashcard",
               "tabs": "Schede",
+              "accordion": "Accordion",
               "multiple_choice": "Scelta multipla",
               "process": "Processo",
               "html": "HTML",
@@ -3816,10 +3817,6 @@
               "add_tab": "Aggiungi scheda",
               "remove_tab": "Rimuovi scheda",
               "new_tab": "Nuova scheda",
-              "add_image": "Aggiungi immagine",
-              "add_video": "Aggiungi video",
-              "remove_image": "Rimuovi immagine",
-              "remove_video": "Rimuovi video",
               "example": {
                 "name_1": "Panoramica",
                 "note_1": "Una breve panoramica di cosa tratta questa sezione.",
@@ -3827,6 +3824,28 @@
                 "note_2": "Ciò che i partecipanti devono avere pronto prima di iniziare.",
                 "name_3": "Avanzato",
                 "note_3": "Approfondisci quando le basi sono chiare."
+              }
+            },
+            "item_media": {
+              "add_image": "Aggiungi immagine",
+              "add_video": "Aggiungi video",
+              "remove_image": "Rimuovi immagine",
+              "remove_video": "Rimuovi video"
+            },
+            "accordion": {
+              "untitled_item": "Elemento senza titolo",
+              "title_placeholder": "Titolo dell'elemento",
+              "body_placeholder": "Scrivi cosa vedono gli studenti quando aprono questo elemento…",
+              "add_item": "Aggiungi elemento",
+              "remove_item": "Rimuovi elemento",
+              "new_item": "Nuovo elemento",
+              "example": {
+                "title_1": "Cosa imparerò?",
+                "body_1": "Le idee principali di questa lezione e come applicarle.",
+                "title_2": "Di cosa ho bisogno prima di iniziare?",
+                "body_2": "Elenca ciò che gli studenti devono leggere, installare o preparare.",
+                "title_3": "Dove posso ricevere aiuto?",
+                "body_3": "Spiega agli studenti come fare una domanda quando sono bloccati."
               }
             },
             "multiple_choice": {
@@ -3906,6 +3925,7 @@
               "chart": "Un grafico dai tuoi dati",
               "flashcards": "Schede da girare per ripassare",
               "tabs": "Dividi i contenuti in schede",
+              "accordion": "Elementi espandibili per FAQ e approfondimenti",
               "multiple_choice": "Una rapida verifica",
               "process": "Una guida passo passo",
               "html": "La tua pagina web interattiva",
@@ -3918,6 +3938,7 @@
             "captions": {
               "note": "Gli studenti leggono testo formattato, titoli ed elenchi nella lezione.",
               "tabs": "Gli studenti passano da una scheda all’altra invece di scorrere ogni sezione.",
+              "accordion": "Gli studenti aprono gli elementi che vogliono leggere e chiudono gli altri.",
               "process": "Gli studenti seguono passaggi numerati, uno alla volta.",
               "video": "Gli studenti riproducono il video direttamente nella lezione.",
               "slides": "Gli studenti sfogliano la presentazione senza lasciare la lezione.",
@@ -4586,6 +4607,7 @@
             "chart": "grafico",
             "flashcards": "flashcard",
             "tabs": "schede",
+            "accordion": "accordion",
             "multiple_choice": "domanda a scelta multipla",
             "process": "processo",
             "html": "pagina HTML",
@@ -7380,6 +7402,7 @@
         "write_lesson_chart_block": "Salvataggio di un grafico",
         "write_lesson_flashcards_block": "Salvataggio delle flashcard",
         "write_lesson_tabs_block": "Salvataggio delle schede",
+        "write_lesson_accordion_block": "Salvataggio di un accordion",
         "write_lesson_multiple_choice_block": "Salvataggio di una domanda a scelta multipla",
         "write_lesson_process_block": "Salvataggio di un processo",
         "update_lesson_block_settings": "Aggiornamento delle impostazioni di blocco",
@@ -7439,6 +7462,7 @@
         "write_lesson_chart_block": "Grafico salvato in {title}",
         "write_lesson_flashcards_block": "Flashcard salvate in {title}",
         "write_lesson_tabs_block": "Schede salvate in {title}",
+        "write_lesson_accordion_block": "Accordion salvato in {title}",
         "write_lesson_multiple_choice_block": "Domanda a scelta multipla salvata in {title}",
         "write_lesson_process_block": "Processo salvato in {title}",
         "update_lesson_block_settings": "Aggiornato un blocco in {title}",
