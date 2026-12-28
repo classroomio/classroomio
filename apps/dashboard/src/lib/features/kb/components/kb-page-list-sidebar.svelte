@@ -578,7 +578,7 @@
 
 {#if drag.item}
   <div
-    class="ui:bg-background ui:text-foreground pointer-events-none fixed z-50 flex max-w-[220px] items-center gap-1.5 rounded-md border px-2 py-1 text-[13px] shadow-md"
+    class="ui:bg-background ui:text-foreground pointer-events-none fixed z-50 flex max-w-[220px] items-center gap-1.5 rounded-md border px-2 py-1 text-[13px]"
     style={`left: ${drag.pointer.x + 12}px; top: ${drag.pointer.y + 8}px`}
   >
     <span class="w-4 shrink-0 text-center leading-none">{drag.item.icon}</span>

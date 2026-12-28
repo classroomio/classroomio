@@ -50,7 +50,7 @@
   }
 
   :global(.kb-pages-block-surface [data-block-item][data-kb-changed]) {
-    box-shadow: inset 2px 0 0 rgb(245 158 11 / 0.6);
+    background: linear-gradient(rgb(245 158 11 / 0.6), rgb(245 158 11 / 0.6)) left / 2px 100% no-repeat;
   }
 
   :global(.kb-pages-block-surface) {

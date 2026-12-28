@@ -29,6 +29,7 @@
   import { FREE_PLAN_KEY, getFreePlanCard } from './utils/plan-cards-utils';
   import { getDowngradePath } from './utils/plan-downgrade-utils';
   import {
+    getDefaultBillingInterval,
     getUpgradePlanAction,
     needsEarlyAdopterSwitchConfirmation,
     type UpgradePlanAction
@@ -58,7 +59,10 @@
   const freePlanCard = getFreePlanCard();
 
   let isLoadingPlan: string | null = $state(null);
-  let isYearlyPlan = $state(false);
+  const hasPolarSubscription = $derived(
+    $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId)
+  );
+  let isYearlyPlan = $derived(getDefaultBillingInterval(hasPolarSubscription) === 'yearly');
   let pendingSwitch = $state<PendingSwitch | null>(null);
   let pendingDowngrade = $state<PendingDowngrade | null>(null);
 
@@ -81,7 +85,7 @@
   }
   const orgContext = $derived({
     currentPlanName,
-    hasPolarSubscription: $currentOrgPlan?.provider === 'polar' && Boolean($currentOrgPlan?.subscriptionId),
+    hasPolarSubscription,
     isAdmin: $isOrgAdmin === true,
     isSecondaryOrganization: $isSecondaryOrganization
   });

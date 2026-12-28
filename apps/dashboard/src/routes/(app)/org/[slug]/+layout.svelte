@@ -8,7 +8,7 @@
   import { currentOrg, isOrgPaymentPastDue } from '$lib/utils/store/org';
   import { isOrgStudent } from '$lib/utils/store/app';
   import { appInitApi } from '$features/app/init.svelte';
-  import { AppHeader, PaymentFailedBanner } from '$features/ui';
+  import { AppHeader, PaymentFailedBanner, LimitBanner } from '$features/ui';
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
   import { isOrgChooserAvailable, ORG_CHOOSER_PATH } from '$features/app/utils/post-auth-destination';
 
@@ -83,6 +83,7 @@
   {/if}
 
   <Sidebar.Inset class={isKbWorkspace ? 'h-svh max-h-svh min-h-0 flex-1 overflow-hidden p-0' : undefined}>
+    <LimitBanner />
     {#if isSettingsRoute}
       <div class="flex h-10 items-center px-3 md:hidden">
         <Sidebar.Trigger testId="settings-sidebar-trigger-mobile" />

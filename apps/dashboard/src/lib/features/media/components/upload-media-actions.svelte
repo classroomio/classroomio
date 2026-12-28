@@ -7,6 +7,8 @@
   import { lessonVideoUpload } from '$features/course/components/lesson/store';
   import { mediaUploadManager } from '$features/media/api';
   import { t } from '$lib/utils/functions/translations';
+  import { isStorageLimitReached } from '$lib/utils/store/org';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
 
   interface Props {
     onUploaded?: () => void;
@@ -22,6 +24,16 @@
       onSelect: openVideoLinkModal
     }
   ]);
+
+  function openUploadDialog() {
+    if ($isStorageLimitReached) {
+      openLimitReachedPrompt('storageBytes');
+
+      return;
+    }
+
+    mediaUploadManager.open();
+  }
 
   function openVideoLinkModal() {
     $lessonVideoUpload.isModalOpen = true;
@@ -54,7 +66,7 @@
   icon={UploadIcon}
   {items}
   testId="media-upload"
-  onSelect={() => mediaUploadManager.open()}
+  onSelect={openUploadDialog}
 />
 
 <AddVideoModal />

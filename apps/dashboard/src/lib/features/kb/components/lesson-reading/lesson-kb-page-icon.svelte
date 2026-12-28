@@ -12,7 +12,7 @@
 
 <span
   class={cn(
-    'ui:bg-background inline-grid size-6 shrink-0 place-items-center rounded-md text-[13px] leading-none shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.1)]',
+    'ui:bg-background ui:border-border inline-grid size-6 shrink-0 place-items-center rounded-md border text-[13px] leading-none',
     className
   )}
   aria-hidden="true"

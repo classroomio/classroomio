@@ -1,5 +1,6 @@
 <script lang="ts">
   import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
+  import ZapIcon from '@lucide/svelte/icons/zap';
   import { cn } from '../../tools';
   import CatalogSheet from './add-block-catalog-sheet.svelte';
   import type { AddBlockChoice } from './types';
@@ -75,6 +76,10 @@
       >
         <ChoiceIcon size={isLarge ? 18 : 16} class="custom ui:text-muted-foreground" />
         <span class={labelClass}>{choice.label}</span>
+        {#if choice.upgradeLabel}
+          <ZapIcon size={12} class="custom ui:text-primary ui:absolute ui:top-1.5 ui:right-1.5" />
+          <span class="ui:sr-only">{choice.upgradeLabel}</span>
+        {/if}
         {#if choice.isNew && newLabel}
           <span
             class="ui:bg-primary ui:text-primary-foreground ui:absolute ui:-top-[7px] ui:left-1/2 ui:-translate-x-1/2 ui:rounded-full ui:px-1.5 ui:text-[9px] ui:leading-[14px] ui:font-semibold"

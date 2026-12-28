@@ -1,1 +1,1 @@
-export const FIELDS = ['max', 'min', 'value'] as string[];
+export const FIELDS = ['max', 'min', 'value', 'variant'] as string[];

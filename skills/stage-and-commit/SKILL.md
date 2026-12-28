@@ -55,6 +55,7 @@ Spin up a sub agent for it (the `Agent` tool; a read-only type such as `Explore`
 Then act on the report before committing:
 
 - Fix every inaccurate statement and stage the doc fixes in the same commit.
+- When a fix adds a condition or exception to a help paragraph that is already long, restructure the section instead of appending to it: put the task first and move edge cases into a table or their own short section. Run `pnpm help:lint-prose <path>` on every help page the commit touches and clear what it reports.
 - Recapture every screenshot that shows changed UI following `skills/add-docs-image/SKILL.md`. If one cannot be recaptured now, remove the reference rather than ship a stale image, and name it in the PR as outstanding.
 - If fixing a finding changes code, run the fact-check again on the new diff.
 - If the sub agent finds nothing, say so in your reply.
