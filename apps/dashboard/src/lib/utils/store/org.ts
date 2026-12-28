@@ -306,6 +306,12 @@ export const isStudentLimitReached = derived(currentOrg, ($currentOrg) =>
   isResourceLimitReached($currentOrg.limits?.students)
 );
 
+export const isStorageLimitReached = derived(currentOrg, ($currentOrg) => {
+  const storageUsage = $currentOrg.limits?.storageBytes;
+
+  return isResourceLimitReached(storageUsage) && storageUsage?.limit !== 0;
+});
+
 export const isTeamMemberLimitReached = derived(currentOrg, ($currentOrg) =>
   isResourceLimitReached($currentOrg.limits?.teamMembers)
 );

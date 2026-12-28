@@ -24,6 +24,25 @@
   {/snippet}
 </Story>
 
+<Story name="Variants">
+  {#snippet template()}
+    <div class="w-[400px] space-y-6">
+      <div class="space-y-2">
+        <p class="text-sm font-medium">Default</p>
+        <Progress value={60} />
+      </div>
+      <div class="space-y-2">
+        <p class="text-sm font-medium">Muted</p>
+        <Progress value={60} variant="muted" />
+      </div>
+      <div class="space-y-2">
+        <p class="text-sm font-medium">Destructive</p>
+        <Progress value={100} variant="destructive" />
+      </div>
+    </div>
+  {/snippet}
+</Story>
+
 <Story name="Different Values">
   {#snippet template()}
     <div class="w-[400px] space-y-6">
