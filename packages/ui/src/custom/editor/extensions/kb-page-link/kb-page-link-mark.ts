@@ -1,5 +1,5 @@
 import { Mark, mergeAttributes, type Editor } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import HashIcon from '@lucide/svelte/icons/hash';
 import type { Group } from '../slash-command/groups';
@@ -44,6 +44,13 @@ declare module '@tiptap/core' {
   interface Storage {
     kbPageLink: KbPageLinkStorage;
   }
+}
+
+/** The text node of a page link, labelled with the target's title. */
+function linkContent(markName: string, target: KbPageLinkTarget) {
+  const attrs = { pageId: target.id, href: target.href, headingId: target.headingId ?? null };
+
+  return [{ type: 'text', text: target.title, marks: [{ type: markName, attrs }] }];
 }
 
 const MIN_QUERY_LENGTH = 2;
@@ -148,19 +155,7 @@ export const KbPageLinkMark = Mark.create<KbPageLinkOptions, KbPageLinkStorage>(
         (target) =>
         ({ chain }) =>
           chain()
-            .insertContent([
-              {
-                type: 'text',
-                text: target.title,
-                marks: [
-                  {
-                    type: this.name,
-                    attrs: { pageId: target.id, href: target.href, headingId: target.headingId ?? null }
-                  }
-                ]
-              },
-              { type: 'text', text: ' ' }
-            ])
+            .insertContent([...linkContent(this.name, target), { type: 'text', text: ' ' }])
             .run()
     };
   },
@@ -209,11 +204,21 @@ export const KbPageLinkMark = Mark.create<KbPageLinkOptions, KbPageLinkStorage>(
               if (!pending) return false;
 
               event.preventDefault();
-              void pending.then((target) => {
-                if (editor.isDestroyed) return;
+              const from = view.state.selection.from;
+              view.dispatch(view.state.tr.insertText(text, from));
 
-                if (target) editor.chain().focus().insertKbPageLink(target).run();
-                else editor.chain().focus().insertContent(text).run();
+              let range = { from, to: from + text.length };
+              const followEdits = ({ transaction }: { transaction: Transaction }) => {
+                range = { from: transaction.mapping.map(range.from, 1), to: transaction.mapping.map(range.to, -1) };
+              };
+              editor.on('transaction', followEdits);
+
+              void pending.then((target) => {
+                editor.off('transaction', followEdits);
+                if (!target || editor.isDestroyed) return;
+                if (editor.state.doc.textBetween(range.from, range.to) !== text) return;
+
+                editor.chain().insertContentAt(range, linkContent(this.name, target)).run();
               });
 
               return true;

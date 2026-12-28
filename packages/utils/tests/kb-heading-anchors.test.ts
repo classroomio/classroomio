@@ -5,6 +5,7 @@ import {
   findKbHeadingAnchor,
   listKbHeadingAnchors,
   readKbHeadingFragment,
+  renewKbHeadingIds,
   slugifyKbHeadingAnchor
 } from '../src/functions/kb-heading-anchors';
 
@@ -91,6 +92,17 @@ describe('ensureKbHeadingIds', () => {
   });
 });
 
+describe('renewKbHeadingIds', () => {
+  it('replaces every heading id with a fresh one', () => {
+    let next = 0;
+    const html = '<h2 id="a" data-toc-id="a">Install</h2><p>x</p><h3 data-toc-id="b">Run</h3>';
+
+    expect(renewKbHeadingIds(html, () => `fresh-${++next}`)).toBe(
+      '<h2 id="fresh-1" data-toc-id="fresh-1">Install</h2><p>x</p><h3 id="fresh-2" data-toc-id="fresh-2">Run</h3>'
+    );
+  });
+});
+
 describe('findKbHeadingAnchor', () => {
   const headings = listKbHeadingAnchors(['<h2 data-toc-id="id-1">Install</h2><h2 data-toc-id="id-2">Configure</h2>']);
 
@@ -103,6 +115,16 @@ describe('findKbHeadingAnchor', () => {
     const renamed = listKbHeadingAnchors(['<h2 data-toc-id="id-1">Install the app</h2>']);
 
     expect(findKbHeadingAnchor(renamed, { id: 'id-1', anchor: 'install' })?.anchor).toBe('install-the-app');
+  });
+
+  it('picks the heading whose anchor also matches when copied text repeats an id', () => {
+    const repeated = listKbHeadingAnchors([
+      '<h2 data-toc-id="id-1">Install</h2>',
+      '<h2 data-toc-id="id-1">Upgrade</h2>'
+    ]);
+
+    expect(findKbHeadingAnchor(repeated, { id: 'id-1', anchor: 'upgrade' })?.title).toBe('Upgrade');
+    expect(findKbHeadingAnchor(repeated, { id: 'id-1', anchor: 'stale' })?.title).toBe('Install');
   });
 
   it('returns null for a deleted heading', () => {

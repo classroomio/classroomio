@@ -10507,7 +10507,8 @@
     },
     "heading_link": {
       "copy": "セクションへのリンクをコピー",
-      "copied": "リンクをコピーしました"
+      "copied": "リンクをコピーしました",
+      "copy_failed": "リンクをコピーできませんでした"
     },
     "section_picker": {
       "placeholder": "セクションを検索…",

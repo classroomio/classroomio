@@ -10804,7 +10804,8 @@
     },
     "heading_link": {
       "copy": "Copy link to section",
-      "copied": "Link copied"
+      "copied": "Link copied",
+      "copy_failed": "Couldn't copy the link"
     },
     "section_picker": {
       "placeholder": "Search sections…",

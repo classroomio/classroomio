@@ -1,6 +1,8 @@
 <script lang="ts">
   import CheckIcon from '@lucide/svelte/icons/check';
   import LinkIcon from '@lucide/svelte/icons/link';
+  import XIcon from '@lucide/svelte/icons/x';
+  import { UseClipboard } from '@cio/ui/hooks/use-clipboard.svelte';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import { t } from '$lib/utils/functions/translations';
   import { readKbHeadingTargets } from '../utils/kb-heading-anchor-dom';
@@ -23,7 +25,7 @@
   let hovered = $state<{ element: HTMLElement; anchor: string; top: number; left: number } | null>(null);
   let copiedAnchor = $state<string | null>(null);
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
-  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  const clipboard = new UseClipboard({ delay: COPIED_MS });
 
   function positionFor(heading: HTMLElement) {
     const range = document.createRange();
@@ -72,18 +74,14 @@
       container.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('scroll', onScroll, { capture: true });
       clearTimeout(hideTimer);
-      clearTimeout(copiedTimer);
     };
   });
 
-  async function copyLink() {
+  function copyLink() {
     if (!hovered) return;
 
-    const anchor = hovered.anchor;
-    await navigator.clipboard.writeText(buildUrl(anchor));
-    copiedAnchor = anchor;
-    clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => (copiedAnchor = null), COPIED_MS);
+    copiedAnchor = hovered.anchor;
+    void clipboard.copy(buildUrl(hovered.anchor));
   }
 
   function mountOnBody(node: HTMLElement) {
@@ -101,7 +99,7 @@
 </script>
 
 {#if hovered}
-  {@const isCopied = copiedAnchor === hovered.anchor}
+  {@const status = copiedAnchor === hovered.anchor ? clipboard.status : undefined}
   <div
     {@attach mountOnBody}
     class="fixed z-50"
@@ -112,12 +110,18 @@
     <IconButton
       variant="ghost"
       size="icon-xs"
-      tooltip={isCopied ? $t('kb.heading_link.copied') : $t('kb.heading_link.copy')}
+      tooltip={status === 'success'
+        ? $t('kb.heading_link.copied')
+        : status === 'failure'
+          ? $t('kb.heading_link.copy_failed')
+          : $t('kb.heading_link.copy')}
       aria-label={$t('kb.heading_link.copy')}
       onclick={copyLink}
     >
-      {#if isCopied}
+      {#if status === 'success'}
         <CheckIcon size={14} />
+      {:else if status === 'failure'}
+        <XIcon size={14} />
       {:else}
         <LinkIcon size={14} />
       {/if}

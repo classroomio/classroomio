@@ -118,7 +118,13 @@ describe('links to a section', () => {
       page: pages[0],
       fragment: 'sign-in'
     });
-    expect(parseKbPageUrl('https://acme.example.com/help/setup-guide#h-1', { origins, pages })?.fragment).toBe('h-1');
+    expect(
+      parseKbPageUrl('https://acme.example.com/help/setup-guide#h-1', { origins, pages, sitePath: 'help' })?.fragment
+    ).toBe('h-1');
+    expect(parseKbPageUrl('https://acme.example.com/help/setup-guide', { origins, pages })).toBeNull();
+    expect(
+      parseKbPageUrl('https://acme.example.com/course/setup-guide', { origins, pages, sitePath: 'help' })
+    ).toBeNull();
     expect(parseKbPageUrl('https://acme.example.com/kb/setup-guide', { origins, pages })?.fragment).toBeNull();
     expect(parseKbPageUrl('https://other.example.com/kb/setup-guide', { origins, pages })).toBeNull();
     expect(parseKbPageUrl('https://app.example.com/org/acme/courses/setup-guide', { origins, pages })).toBeNull();
@@ -139,7 +145,7 @@ describe('cited page links in a lesson', () => {
   it('finds the cited page and section a link points at', () => {
     const origins = ['https://acme.example.com'];
 
-    expect(findKbCitationLink('https://acme.example.com/help/setup-guide#sign-in', citations, origins)).toEqual({
+    expect(findKbCitationLink('https://acme.example.com/kb/setup-guide#sign-in', citations, origins)).toEqual({
       citationId: 'c-1',
       kbPageId: PAGE_ID,
       section: 'sign-in'

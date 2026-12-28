@@ -159,18 +159,34 @@ export function ensureKbHeadingIds(html: string, createId: () => string = () => 
   });
 }
 
+/** Gives every heading a fresh stable id, for a copy of text that sits beside the original on the same page. */
+export function renewKbHeadingIds(html: string, createId: () => string = () => crypto.randomUUID()): string {
+  const withoutIds = html.replace(
+    HEADING_PATTERN,
+    (_full, level: string, rawAttrs: string | undefined, inner: string) => {
+      const attrs = removeAttribute(removeAttribute(rawAttrs ?? '', 'id'), 'data-toc-id');
+
+      return `<h${level}${attrs}>${inner}</h${level}>`;
+    }
+  );
+
+  return ensureKbHeadingIds(withoutIds, createId);
+}
+
 /**
  * Finds the heading a link or URL fragment points at: by stable id first, so a renamed heading is still found, then
- * by readable anchor. Returns null when the heading no longer exists.
+ * by readable anchor. When copied text left two headings with the same id, the one whose anchor also matches wins.
+ * Returns null when the heading no longer exists.
  */
 export function findKbHeadingAnchor<Heading extends { id: string | null; anchor: string }>(
   headings: Heading[],
   target: { id?: string | null; anchor?: string | null }
 ): Heading | null {
-  const byId = target.id ? headings.find((heading) => heading.id === target.id) : undefined;
-  if (byId) return byId;
-
   const anchor = target.anchor?.trim();
+  const byId = target.id ? headings.filter((heading) => heading.id === target.id) : [];
+  const byIdAndAnchor = byId.find((heading) => heading.anchor === anchor);
+  if (byIdAndAnchor ?? byId[0]) return byIdAndAnchor ?? byId[0];
+
   if (!anchor) return null;
 
   return headings.find((heading) => heading.anchor === anchor || heading.id === anchor) ?? null;

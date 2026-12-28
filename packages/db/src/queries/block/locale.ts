@@ -115,10 +115,25 @@ export async function listKbPageBlockLocalesWithHeadings(
   }
 }
 
-/** Replaces a block locale's text in place without a history entry, for changes that are not edits. */
-export async function replaceBlockLocaleContent(id: number, content: string, dbClient: DbOrTxClient = db) {
+/**
+ * Replaces a block locale's text in place without a history entry, for changes that are not edits, only while it
+ * still holds `expectedContent`, so a save made meanwhile is never overwritten.
+ * @returns false when the text changed since it was read.
+ */
+export async function replaceBlockLocaleContent(
+  id: number,
+  content: string,
+  expectedContent: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
   try {
-    await dbClient.update(schema.blockLocale).set({ content }).where(eq(schema.blockLocale.id, id));
+    const updated = await dbClient
+      .update(schema.blockLocale)
+      .set({ content })
+      .where(and(eq(schema.blockLocale.id, id), eq(schema.blockLocale.content, expectedContent)))
+      .returning({ id: schema.blockLocale.id });
+
+    return updated.length > 0;
   } catch (error) {
     console.error('replaceBlockLocaleContent error:', error);
     throw new Error(`Failed to replace block text: ${error instanceof Error ? error.message : 'Unknown error'}`);

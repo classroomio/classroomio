@@ -36,7 +36,7 @@
     nextUnreadKbCitation,
     toAbsoluteKbPageLinks
   } from '../../utils/kb-lesson-reading-utils';
-  import { revealKbHeading, waitForKbHeadingTarget } from '../../utils/kb-heading-anchor-dom';
+  import { findKbHeadingTarget, revealKbHeading, waitForKbHeadingTarget } from '../../utils/kb-heading-anchor-dom';
   import type { LessonKbCitation, LessonKbCitationPage } from '../../utils/types';
   import KbPageBlockSurface from '../kb-page-block-surface.svelte';
   import LessonKbPageIcon from './lesson-kb-page-icon.svelte';
@@ -167,6 +167,12 @@
     if (!target) return;
 
     event.preventDefault();
+    if (target.citationId === openId && scrollEl) {
+      const heading = findKbHeadingTarget(scrollEl, target.section);
+      if (heading) revealKbHeading(heading.element);
+      else scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     kbLessonReading.open(target.citationId, target.section);
   }
 

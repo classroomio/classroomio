@@ -10693,7 +10693,8 @@
     },
     "heading_link": {
       "copy": "Sao chép liên kết đến mục",
-      "copied": "Đã sao chép liên kết"
+      "copied": "Đã sao chép liên kết",
+      "copy_failed": "Không thể sao chép liên kết"
     },
     "section_picker": {
       "placeholder": "Tìm mục…",

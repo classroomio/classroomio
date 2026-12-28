@@ -10693,7 +10693,8 @@
     },
     "heading_link": {
       "copy": "अनुभाग का लिंक कॉपी करें",
-      "copied": "लिंक कॉपी हो गया"
+      "copied": "लिंक कॉपी हो गया",
+      "copy_failed": "लिंक कॉपी नहीं हो सका"
     },
     "section_picker": {
       "placeholder": "अनुभाग खोजें…",

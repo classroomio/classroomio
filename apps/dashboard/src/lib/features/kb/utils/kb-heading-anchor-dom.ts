@@ -20,7 +20,10 @@ export function readKbHeadingTargets(root: ParentNode): KbHeadingTarget[] {
     const title = element.textContent?.trim() ?? '';
     if (!title) return [];
 
-    return [{ element, id: element.dataset.tocId || null, title, level: Number(element.tagName.slice(1)) }];
+    const id = element.dataset.tocId || null;
+    const level = Number(element.tagName.slice(1));
+
+    return [{ element, id, title, level }];
   });
 
   return assignKbHeadingAnchors(headings);

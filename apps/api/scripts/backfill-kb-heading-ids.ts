@@ -22,6 +22,7 @@ async function main() {
   let afterId = 0;
   let scanned = 0;
   let changed = 0;
+  let skipped = 0;
 
   while (true) {
     const rows = await listKbPageBlockLocalesWithHeadings(afterId, BATCH_SIZE);
@@ -32,8 +33,14 @@ async function main() {
       const content = ensureKbHeadingIds(row.content);
       if (content === row.content) continue;
 
-      changed += 1;
-      if (shouldExecute) await replaceBlockLocaleContent(row.id, content);
+      if (!shouldExecute) {
+        changed += 1;
+        continue;
+      }
+
+      const isReplaced = await replaceBlockLocaleContent(row.id, content, row.content);
+      if (isReplaced) changed += 1;
+      else skipped += 1;
     }
 
     afterId = rows[rows.length - 1].id;
@@ -41,6 +48,7 @@ async function main() {
 
   const verb = shouldExecute ? 'Updated' : 'Would update';
   console.log(`${verb} ${changed} of ${scanned} kb page text blocks with headings.`);
+  if (skipped > 0) console.log(`Skipped ${skipped} that were edited during the run; run again to cover them.`);
   if (!shouldExecute && changed > 0) console.log('Run again with --execute to apply.');
 }
 

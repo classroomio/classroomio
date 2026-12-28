@@ -10693,7 +10693,8 @@
     },
     "heading_link": {
       "copy": "Copier le lien vers la section",
-      "copied": "Lien copié"
+      "copied": "Lien copié",
+      "copy_failed": "Impossible de copier le lien"
     },
     "section_picker": {
       "placeholder": "Rechercher des sections…",

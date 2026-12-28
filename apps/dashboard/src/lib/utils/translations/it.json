@@ -10580,7 +10580,8 @@
     },
     "heading_link": {
       "copy": "Copia link alla sezione",
-      "copied": "Link copiato"
+      "copied": "Link copiato",
+      "copy_failed": "Impossibile copiare il link"
     },
     "section_picker": {
       "placeholder": "Cerca sezioni…",

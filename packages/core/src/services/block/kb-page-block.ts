@@ -17,6 +17,7 @@ import {
   createBlock,
   createPlacement,
   deletePlacements,
+  getBlockLocale,
   getKbPageBlockScope,
   getOwnerBlockRow,
   getOwnerPlacementPositions,
@@ -29,10 +30,11 @@ import {
   updateKbPageBlockText,
   recordKbPageBlockTextVersion,
   updatePlacement,
+  upsertBlockLocale,
   type LessonBlockRow
 } from '@cio/db/queries/block';
 import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/queries/assets';
-import { ensureKbHeadingIds } from '@cio/utils/functions/kb-heading-anchors';
+import { ensureKbHeadingIds, renewKbHeadingIds } from '@cio/utils/functions/kb-heading-anchors';
 import { sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import {
   assertAssetsBelongToOrganization,
@@ -53,6 +55,17 @@ const KB_PAGE_MEDIA_SLOTS = {
 
 /** Kb pages are written in one locale; the page has no language switcher. */
 export const KB_PAGE_BLOCK_LOCALE: TLocale = DEFAULT_BLOCK_LOCALE;
+
+/** Gives the headings of a block copied onto the same page their own ids, so links to a section stay unambiguous. */
+async function renewCopiedHeadingIds(blockId: string, dbClient: DbOrTxClient): Promise<void> {
+  const copied = await getBlockLocale(blockId, KB_PAGE_BLOCK_LOCALE, dbClient);
+  if (!copied?.content) return;
+
+  const content = renewKbHeadingIds(copied.content);
+  if (content === copied.content) return;
+
+  await upsertBlockLocale({ blockId, locale: KB_PAGE_BLOCK_LOCALE, content }, dbClient);
+}
 
 /** Sanitized page HTML whose headings all carry a stable id, so links to a section survive the heading's rename. */
 function toStoredKbPageHtml(html: string | null | undefined): string {
@@ -380,6 +393,7 @@ export async function duplicateKbPageBlock(
       tx
     );
     await copyBlockLocales(blockId, copy.id, tx);
+    await renewCopiedHeadingIds(copy.id, tx);
 
     await lockOwnerBlockPositions({ kbPageId }, tx);
     const ordered = await getOwnerPlacementPositions({ kbPageId }, tx);

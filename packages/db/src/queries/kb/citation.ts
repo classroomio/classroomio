@@ -22,6 +22,11 @@ export type KbPageFingerprint = {
   blockHashes: Record<string, string>;
   blockOrder: string[];
   source: KbPageSourceVersion | null;
+  /**
+   * The same hashes as fingerprints recorded before heading `data-toc-id`s were left out, so lessons cited then
+   * are not reported as outdated when nothing changed.
+   */
+  legacy?: { contentHash: string; blockHashes: Record<string, string> };
 };
 
 export type KbPageCitationRow = {
@@ -88,6 +93,7 @@ const citationSelect = {
  */
 const HEADING_TOC_ID_PATTERN = '(<h[1-6][^>]*)\\s+data-toc-id="[^"]*"';
 const HEADING_ID_PATTERN = '(<h[1-6][^>]*)\\s+id="[^"]*"';
+const LEGACY_HEADING_ID_PATTERN = '(<h[1-6])\\s+id="[^"]*"';
 
 function hashBlockList(blockHashes: string[]): string {
   return createHash('sha256').update(blockHashes.join(',')).digest('hex');
@@ -129,7 +135,8 @@ export async function getKbPageFingerprints(
       .select({
         kbPageId: schema.blockPlacement.kbPageId,
         blockId: schema.block.id,
-        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${HEADING_TOC_ID_PATTERN}, '\\1', 'g'), ${HEADING_ID_PATTERN}, '\\1', 'g'))`
+        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${HEADING_TOC_ID_PATTERN}, '\\1', 'g'), ${HEADING_ID_PATTERN}, '\\1', 'g'))`,
+        legacyHash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${LEGACY_HEADING_ID_PATTERN}, '\\1', 'g'))`
       })
       .from(schema.blockPlacement)
       .innerJoin(schema.block, eq(schema.blockPlacement.blockId, schema.block.id))
@@ -140,12 +147,12 @@ export async function getKbPageFingerprints(
       .where(and(inArray(schema.blockPlacement.kbPageId, kbPageIds), isNull(schema.block.deletedAt)))
       .orderBy(asc(schema.blockPlacement.kbPageId), sql`${schema.blockPlacement.position} collate "C"`);
 
-    const grouped = new Map<string, Array<{ blockId: string; hash: string }>>();
+    const grouped = new Map<string, Array<{ blockId: string; hash: string; legacyHash: string }>>();
     for (const row of rows) {
       if (!row.kbPageId) continue;
 
       const list = grouped.get(row.kbPageId) ?? [];
-      list.push({ blockId: row.blockId, hash: row.hash });
+      list.push({ blockId: row.blockId, hash: row.hash, legacyHash: row.legacyHash });
       grouped.set(row.kbPageId, list);
     }
 
@@ -156,8 +163,12 @@ export async function getKbPageFingerprints(
       const blockHashes = Object.fromEntries(blocks.map((block) => [block.blockId, block.hash]));
       const contentHash = hashBlockList(blocks.map((block) => block.hash));
       const blockOrder = blocks.map((block) => block.blockId);
+      const legacyBlockHashes = Object.fromEntries(blocks.map((block) => [block.blockId, block.legacyHash]));
+      const legacyContentHash = hashBlockList(blocks.map((block) => block.legacyHash));
+      const legacy = { contentHash: legacyContentHash, blockHashes: legacyBlockHashes };
+      const source = sources.get(kbPageId) ?? null;
 
-      fingerprints.set(kbPageId, { contentHash, blockHashes, blockOrder, source: sources.get(kbPageId) ?? null });
+      fingerprints.set(kbPageId, { contentHash, blockHashes, blockOrder, source, legacy });
     }
 
     return fingerprints;

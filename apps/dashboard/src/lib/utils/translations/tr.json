@@ -10565,7 +10565,8 @@
     },
     "heading_link": {
       "copy": "Bölüm bağlantısını kopyala",
-      "copied": "Bağlantı kopyalandı"
+      "copied": "Bağlantı kopyalandı",
+      "copy_failed": "Bağlantı kopyalanamadı"
     },
     "section_picker": {
       "placeholder": "Bölümlerde ara…",

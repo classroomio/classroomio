@@ -10692,7 +10692,8 @@
     },
     "heading_link": {
       "copy": "Kopiér link til afsnit",
-      "copied": "Link kopieret"
+      "copied": "Link kopieret",
+      "copy_failed": "Linket kunne ikke kopieres"
     },
     "section_picker": {
       "placeholder": "Søg i afsnit…",

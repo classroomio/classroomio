@@ -38,6 +38,7 @@
     KB_PAGE_DOCK_BLOCK_TYPES
   } from '../utils/kb-page-block-owner';
   import { kbPageBlockApi } from '../api/kb-page-block.svelte';
+  import { kbSiteApi } from '../api/kb-site.svelte';
   import { readKbHeadingFragment } from '@cio/utils/functions/kb-heading-anchors';
   import KbHeadingCopyLink from '../components/kb-heading-copy-link.svelte';
   import KbPageSectionPicker from '../components/kb-page-section-picker.svelte';
@@ -263,7 +264,12 @@
   }
 
   function resolvePastedKbPageUrl(url: string) {
-    const parsed = parseKbPageUrl(url, { origins: kbPageLinkOrigins($currentOrg), pages: kbApi.sidebarKbPages });
+    const sitePath = kbSiteApi.settingsLoaded ? kbSiteApi.settings.address.path : null;
+    const parsed = parseKbPageUrl(url, {
+      origins: kbPageLinkOrigins($currentOrg),
+      pages: kbApi.sidebarKbPages,
+      sitePath
+    });
     if (!parsed) return null;
 
     const pageTarget = {
@@ -1345,6 +1351,12 @@
     root.addEventListener('click', handleReaderLinkClick);
 
     return () => root.removeEventListener('click', handleReaderLinkClick);
+  });
+
+  $effect(() => {
+    if (!$currentOrgId || kbSiteApi.settingsLoaded) return;
+
+    void untrack(() => kbSiteApi.loadSettings());
   });
 
   onMount(() => {

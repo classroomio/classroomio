@@ -26,11 +26,12 @@ export function toKbSectionLinkTarget(page: KbPageLinkTarget, heading: TKbHeadin
 
 /**
  * The page a URL points at, with its fragment: a dashboard URL (`/org/<org>/kb/<page id>`) or a help center URL
- * (`/kb/<slug>` or `/<site path>/<slug>`) on one of `origins`. Returns null for any other URL.
+ * (`/kb/<slug>`, or `/<site path>/<slug>` when the help center's `sitePath` is known) on one of `origins`.
+ * Returns null for any other URL, such as a course page whose slug matches a page.
  */
 export function parseKbPageUrl(
   rawUrl: string,
-  options: { origins: string[]; pages: KbLinkablePage[] }
+  options: { origins: string[]; pages: KbLinkablePage[]; sitePath?: string | null }
 ): { page: KbLinkablePage; fragment: string | null } | null {
   let url: URL;
   try {
@@ -47,7 +48,8 @@ export function parseKbPageUrl(
 
   const isKbPath = segments.at(-2) === 'kb';
   const byId = isKbPath ? options.pages.find((page) => page.id === last) : undefined;
-  const isHelpPath = isKbPath || segments.length === 2;
+  const isSitePath = Boolean(options.sitePath) && segments.length === 2 && segments[0] === options.sitePath;
+  const isHelpPath = isKbPath || isSitePath;
   const bySlug = isHelpPath ? options.pages.find((page) => page.slug === last) : undefined;
   const page = byId ?? bySlug;
   if (!page) return null;

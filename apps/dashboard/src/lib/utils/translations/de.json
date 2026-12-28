@@ -10693,7 +10693,8 @@
     },
     "heading_link": {
       "copy": "Link zum Abschnitt kopieren",
-      "copied": "Link kopiert"
+      "copied": "Link kopiert",
+      "copy_failed": "Link konnte nicht kopiert werden"
     },
     "section_picker": {
       "placeholder": "Abschnitte durchsuchen…",

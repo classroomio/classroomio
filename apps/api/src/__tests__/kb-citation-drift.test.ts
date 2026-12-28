@@ -22,6 +22,21 @@ describe('kb page citation drift', () => {
     });
   });
 
+  it('keeps a citation recorded before heading ids were left out of the fingerprint up to date', () => {
+    const withLegacy = {
+      ...fingerprint,
+      legacy: { contentHash: 'then', blockHashes: { intro: 'h1-old-format', steps: 'h2-new', added: 'h3' } }
+    };
+    const citation = {
+      citedContentHash: 'then',
+      citedBlockHashes: withLegacy.legacy.blockHashes,
+      citedAt: '2026-12-01'
+    };
+
+    expect(isKbPageCitationOutdated(citation, withLegacy)).toBe(false);
+    expect(computeKbPageDrift([{ ...citation, citedContentHash: 'other' }], withLegacy).changedBlockIds).toEqual([]);
+  });
+
   it('lists changed and added blocks in page order and counts removed ones', () => {
     const citation = {
       citedContentHash: 'before',
