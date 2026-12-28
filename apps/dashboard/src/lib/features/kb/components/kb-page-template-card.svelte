@@ -29,7 +29,7 @@
     {/if}
     {#if item.icon}
       <span
-        class="ui:bg-background absolute bottom-1.5 left-2 flex h-7 w-7 items-center justify-center rounded-md text-base shadow-sm"
+        class="ui:bg-background absolute bottom-1.5 left-2 flex h-7 w-7 items-center justify-center rounded-md text-base"
         aria-hidden="true"
       >
         {item.icon}

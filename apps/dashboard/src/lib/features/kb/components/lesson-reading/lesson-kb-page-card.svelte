@@ -38,10 +38,9 @@
   data-testid="lesson-kb-page-card"
   data-citation-id={citation.id}
   class={cn(
-    'ui:bg-background ui:focus-visible:ring-ring/50 group relative block w-full overflow-hidden rounded-[10px] border text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-[3px]',
+    'ui:bg-background ui:focus-visible:ring-ring/50 group relative block w-full overflow-hidden rounded-[10px] border text-left transition-[border-color] outline-none focus-visible:ring-[3px]',
     isRequiredUnread ? 'border-red-300 dark:border-red-500/50' : 'ui:border-border',
-    isActive &&
-      (isRequiredUnread ? 'border-red-400 shadow-sm dark:border-red-500/70' : 'ui:border-primary/40 shadow-sm'),
+    isActive && (isRequiredUnread ? 'border-red-400 dark:border-red-500/70' : 'ui:border-primary/40'),
     className
   )}
   onmouseenter={() => (kbLessonReading.activeCitationId = citation.id)}

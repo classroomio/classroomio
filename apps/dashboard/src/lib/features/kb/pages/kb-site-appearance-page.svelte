@@ -485,7 +485,7 @@
       <div class="min-h-0 flex-1 overflow-auto p-4">
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <div
-          class="ui:border-border mx-auto h-full overflow-y-auto rounded-lg border shadow-sm transition-[width]"
+          class="ui:border-border mx-auto h-full overflow-y-auto rounded-lg border transition-[width]"
           style:width={PREVIEW_WIDTHS[device]}
           style:max-width="100%"
           onclick={handlePreviewClick}

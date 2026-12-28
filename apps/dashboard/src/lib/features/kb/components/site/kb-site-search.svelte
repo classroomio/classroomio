@@ -159,7 +159,7 @@
     <div
       bind:this={resultsElement}
       role="listbox"
-      class="absolute top-full right-0 left-0 z-40 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)] py-1 text-left shadow-lg"
+      class="absolute top-full right-0 left-0 z-40 mt-2 max-h-[min(28rem,70vh)] overflow-y-auto rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)] py-1 text-left"
     >
       {#if isAnswering}
         <KbSiteAskAnswer {askApi} {orgName} {basePath} onNavigate={handleResultClick} />
