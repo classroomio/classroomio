@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "Asystent AI",
       "transcript": "Transkrypcja",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Notatka do lekcji"
     },
     "floating": {
       "resize_aria": "Zmień rozmiar okna asystenta",
@@ -10709,6 +10710,18 @@
       "empty": "Brak pasujących sekcji",
       "whole_page": "Cała strona: {title}",
       "sections": "Sekcje"
+    },
+    "take_note": {
+      "open": "Zrób notatkę",
+      "close": "Zamknij notatkę"
+    },
+    "lesson_panel": {
+      "loading": "Wczytywanie notatki…",
+      "load_error": "Nie udało się wczytać tej notatki.",
+      "view_lesson": "Zobacz lekcję",
+      "insert_timestamp": "Wstaw znacznik czasu",
+      "timestamp_hint": "Odtwórz wideo lekcji, aby dodać znaczniki czasu.",
+      "placeholder": "Zapisz notatki do tej lekcji…"
     }
   }
 }

@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "AI सहायक",
       "transcript": "ट्रांसक्रिप्ट",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "पाठ नोट"
     },
     "floating": {
       "resize_aria": "सहायक विंडो का आकार बदलें",
@@ -10709,6 +10710,18 @@
       "empty": "कोई मेल खाता अनुभाग नहीं",
       "whole_page": "पूरा पेज: {title}",
       "sections": "अनुभाग"
+    },
+    "take_note": {
+      "open": "नोट लें",
+      "close": "नोट बंद करें"
+    },
+    "lesson_panel": {
+      "loading": "नोट लोड हो रहा है…",
+      "load_error": "यह नोट लोड नहीं हो सका।",
+      "view_lesson": "पाठ देखें",
+      "insert_timestamp": "टाइमस्टैम्प जोड़ें",
+      "timestamp_hint": "टाइमस्टैम्प जोड़ने के लिए पाठ का वीडियो चलाएँ।",
+      "placeholder": "इस पाठ के बारे में नोट लिखें…"
     }
   }
 }

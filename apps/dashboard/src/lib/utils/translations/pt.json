@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "Assistente de IA",
       "transcript": "Transcrição",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Nota da lição"
     },
     "floating": {
       "resize_aria": "Redimensionar janela do assistente",
@@ -10709,6 +10710,18 @@
       "empty": "Nenhuma seção correspondente",
       "whole_page": "Página inteira: {title}",
       "sections": "Seções"
+    },
+    "take_note": {
+      "open": "Fazer anotação",
+      "close": "Fechar anotação"
+    },
+    "lesson_panel": {
+      "loading": "Carregando anotação…",
+      "load_error": "Não foi possível carregar esta anotação.",
+      "view_lesson": "Ver lição",
+      "insert_timestamp": "Inserir marcação de tempo",
+      "timestamp_hint": "Reproduza o vídeo da lição para adicionar marcações de tempo.",
+      "placeholder": "Escreva anotações sobre esta lição…"
     }
   }
 }

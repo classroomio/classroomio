@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "ИИ-помощник",
       "transcript": "Транскрипция",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Заметка к уроку"
     },
     "floating": {
       "resize_aria": "Изменение размера окна помощника",
@@ -10709,6 +10710,18 @@
       "empty": "Нет подходящих разделов",
       "whole_page": "Вся страница: {title}",
       "sections": "Разделы"
+    },
+    "take_note": {
+      "open": "Сделать заметку",
+      "close": "Закрыть заметку"
+    },
+    "lesson_panel": {
+      "loading": "Загрузка заметки…",
+      "load_error": "Не удалось загрузить эту заметку.",
+      "view_lesson": "Открыть урок",
+      "insert_timestamp": "Вставить метку времени",
+      "timestamp_hint": "Запустите видео урока, чтобы добавлять метки времени.",
+      "placeholder": "Запишите заметки к этому уроку…"
     }
   }
 }

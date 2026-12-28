@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "AI-assistent",
       "transcript": "Transskription",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Lektionsnote"
     },
     "floating": {
       "resize_aria": "Ændr størrelse på assistentvindue",
@@ -10708,6 +10709,18 @@
       "empty": "Ingen matchende afsnit",
       "whole_page": "Hele siden: {title}",
       "sections": "Afsnit"
+    },
+    "take_note": {
+      "open": "Tag note",
+      "close": "Luk note"
+    },
+    "lesson_panel": {
+      "loading": "Indlæser note…",
+      "load_error": "Kunne ikke indlæse denne note.",
+      "view_lesson": "Se lektion",
+      "insert_timestamp": "Indsæt tidsstempel",
+      "timestamp_hint": "Afspil lektionens video for at tilføje tidsstempler.",
+      "placeholder": "Skriv noter om denne lektion…"
     }
   }
 }
