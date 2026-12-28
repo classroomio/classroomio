@@ -1,18 +1,70 @@
 ---
 title: 'Set up token-based authentication'
-description: 'Generate a signing secret and connect an external JWT sign-in flow.'
-last_reviewed: '2026-10-21'
+description: 'Generate a signing secret and sign users in to ClassroomIO from your own app with a short-lived JWT.'
+last_reviewed: '2026-12-28'
 ---
 
-Token Auth signs a user in from another application by exchanging a short-lived JWT. It requires an Enterprise plan and an organization administrator.
+Token Auth signs people in to your academy from your own app, without a ClassroomIO password. Your backend signs a short-lived JSON Web Token (JWT), and ClassroomIO exchanges it for a session. You need an Enterprise plan, an organization admin, and a developer.
 
 ![Token authentication settings for an organization](./images/set-up-token-based-authentication/overview.webp)
 
-1. Open **Settings → Authentication → Token Auth** and select **Generate secret**.
-2. Copy the secret when it is shown. Store it in your backend's secret manager; do not put it in browser code or a client-side configuration file.
-3. Have your backend sign an **HS256** JWT with `sub`, `email`, `iat`, and `exp` claims. Use a short expiry.
-4. Enable Token Auth in the same settings tab and test the handoff with a test user whose email does not have a ClassroomIO account yet. Token Auth refuses emails that already belong to an account.
+## Set up Token Auth
 
-The cloud exchange endpoint is `https://api.classroomio.com/api/auth/token-exchange`. Send the signed token as the `token` query parameter; an optional `redirect` must be a ClassroomIO path beginning with a single `/`, such as `/courses/my-course`; anything else sends the user to `/`. ClassroomIO verifies the token and signs the user in to the organization tied to the secret.
+### 1. Generate the secret
 
-Use **Rotate** if the secret is exposed or due for replacement. Update your backend immediately: tokens signed with the previous secret stop working. **Deactivate** stops new exchanges without deleting the configuration. For payload examples and troubleshooting, see the [Token Auth developer guide](https://classroomio.com/docs/developers/token-auth).
+Open **Settings → Authentication → Token Auth** and select **Generate secret**. Copy the secret now. ClassroomIO doesn't show it again.
+
+:::warning[Keep the secret on your server]
+Anyone with this secret can sign people in to your academy. Store it in your backend's secret manager. Never put it in browser code or a client-side configuration file.
+:::
+
+### 2. Sign a JWT in your backend
+
+Sign the token with the **HS256** algorithm and these claims:
+
+| Claim            | Required | Value                                                         |
+| ---------------- | -------- | ------------------------------------------------------------- |
+| `sub`            | Yes      | A user ID from your system that never changes for that person |
+| `email`          | Yes      | The user's email address                                      |
+| `iat`            | Yes      | When you issued the token                                     |
+| `exp`            | Yes      | When the token expires                                        |
+| `name`, `avatar` | No       | The user's display name, and an image URL                     |
+
+ClassroomIO refuses tokens issued more than 5 minutes ago. Use a short expiry, such as 2 minutes.
+
+### 3. Send the user to ClassroomIO
+
+Redirect the user's browser to this address:
+
+```text
+https://api.classroomio.com/api/auth/token-exchange?token=YOUR_JWT&redirect=/courses/my-course
+```
+
+`redirect` is optional. It must be a ClassroomIO path that starts with a single `/`. Any other value sends the user to `/`.
+
+### 4. Turn on Token Auth
+
+Open the **Token auth actions** (**⋮**) menu and select **Enable**. A new secret starts as **Inactive**.
+
+### 5. Test it
+
+Use a test email address that has no ClassroomIO account. ClassroomIO creates the account, adds it to the organization that owns the secret, and signs it in.
+
+ClassroomIO recognizes a returning person by the token's `sub` value. If a `sub` it hasn't seen comes with an email that already has a ClassroomIO account, the sign-in is refused. That person must use the sign-in they already have.
+
+## Replace, pause, or remove the secret
+
+These actions are in the **⋮** menu on the **Token Auth** tab.
+
+| Action                | What happens                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Rotate secret**     | Creates a new secret. Tokens signed with the old one stop working immediately, so update your backend right away |
+| **Disable**           | Stops new sign-ins through Token Auth and keeps the secret                                                       |
+| **Remove token auth** | Deletes the configuration. This can't be undone, and you need a new secret to start again                        |
+
+Rotate the secret as soon as you think it was exposed.
+
+## Related guides
+
+- [Token Auth developer guide](https://classroomio.com/docs/developers/token-auth) — see a code example and fix errors
+- [Choose allowed sign-in methods](/account-team-security/choose-allowed-sign-in-methods) — control the other ways people sign in

@@ -1,34 +1,74 @@
 ---
 title: Create a self-paced course
-description: Set up a course students can work through on their own schedule.
-last_reviewed: '2026-10-21'
+description: Create a course that students work through on their own schedule, and choose whether they must finish items in order.
+last_reviewed: '2026-12-28'
 ---
 
-Choose **Self Paced** when creating a blank course so students can work through lessons and exercises on their own schedule. Add progression rules when you need them to complete content in a particular order.
+Choose **Self Paced** when you create a course that students work through on their own schedule. You can let them open items in any order or require a fixed order.
 
 ![Create a Course dialog with Self Paced selected](./images/create-a-self-paced-course/overview.webp)
 
+## Before you start
+
+You need:
+
+- **An organization administrator account.** Tutors can edit the courses they have access to, but they cannot create one.
+- **Room for another course.** The Free plan allows 5 courses. At the limit, **Blank course** opens an upgrade prompt.
+
 ## Create the course
 
-### 1. Select Self Paced
+### 1. Open the course creator
 
-Open **Courses → Blank course**, choose **Self Paced**, and select **Next**. Enter **Course name** and **Short Description**, then select **Finish**. Administrators can create courses.
+1. In your organization's dashboard, open **Courses**.
+2. In **Create a new course**, select **Blank course**. If you have hidden the template cards, select **Create Course** instead.
 
-For an existing course, open **Settings → Course type**, choose **Self paced**, and select **Save changes**. Review the effect on your students before changing a live or compliance course.
+### 2. Choose Self Paced
 
-### 2. Add lessons and exercises
+1. If the dialog asks **How would you like to create this course?**, choose **Build a course** and select **Next**. This question appears on plans that support SCORM packages: Growth, Scale, Enterprise, and Early Adopter.
+2. Choose **Self Paced**, then select **Next**.
 
-Open **Content → Add content**. Add sections if they help organize the course, then create lessons and exercises in the intended order. A lesson can combine notes, videos, slide decks, and documents.
+### 3. Enter the course details
 
-### 3. Choose how students progress
+1. Fill in **Course name** and **Short Description**. Both are required.
+2. Select **Finish**.
 
-In **Settings → Completion rules**, under **Student progression**, choose **Free** to let students open any released item in any order, or **Sequential** to require each required item to be finished first.
+ClassroomIO creates an unpublished course with no students and opens its **Content** page.
 
-Set each lesson's completion rule and each exercise's submission, passing, or optional (**None**) requirement. Video-watch completion requires uploaded video; external embeds do not provide that tracking. See [progression and completion](/create-and-deliver/course-progression).
+### 4. Add lessons and exercises
 
-## Check access and publish
+In **Content**, select **Add content** to create lessons and exercises in the order students should take them. Sections are optional. Use them to group items in a long course.
 
-Review items that aren't released yet before publishing; a published course can still contain unavailable content. Choose your enrollment method, publish the course, and test with a separately enrolled demo student. Students can then return to the course and continue their work.
+A lesson can combine notes, videos, slide decks, and documents. See [Create and edit a lesson](/build-courses/create-and-edit-a-lesson).
+
+### 5. Choose how students progress
+
+1. Open **Settings → Completion rules**.
+2. Under **Student progression**, choose a mode:
+   - **Free** lets students open any released item in any order.
+   - **Sequential** opens each item only after the student finishes the required items before it.
+3. Select **Save changes**.
+4. Set the completion rule on each lesson and exercise. See [Control progression and completion](/create-and-deliver/course-progression) for what each rule requires.
+
+The **Video watch** rule tracks uploaded videos only. It cannot track YouTube, Vimeo, or other embedded videos.
+
+### 6. Publish and test
+
+Publishing does not release items you have held back, so check both.
+
+1. In **Content**, check that every item students need is released. To release one, select its lock button (**Release**). To release everything, open **Content options** and select **Release all content**.
+2. In **Settings → Access**, turn on **Publish Course**. This also turns on **Students can enroll themselves**, unless the course is private. Turn that switch off if only people you add or invite should join.
+3. Select **Save changes**.
+4. Enroll a separate test student and work through the first few items with that account.
+
+## Change an existing course to Self paced
+
+:::warning[Check the course before you switch]
+Changing the type changes how students get access and which settings the course has. Review the current students and completion rules first.
+:::
+
+1. Open the course's **Settings**.
+2. Under **Course type**, choose **Self paced**.
+3. Select **Save changes**.
 
 ## Related guides
 

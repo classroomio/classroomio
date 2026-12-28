@@ -1,52 +1,87 @@
 ---
 title: Create an exercise
-description: Create an assessment, add questions and instructions, and configure how students complete it.
-last_reviewed: '2026-10-21'
+description: Create an assessment, add questions and points, and choose what students must do to complete it.
+last_reviewed: '2026-12-28'
 ---
 
-Create an exercise from your course’s **Content → Add content** control. Add questions, answer keys, and points, then save and preview the assessment before students use it.
+Add an exercise from your course's **Content** page, write the questions, and set the correct answers and points. Then choose what counts as complete before students open it.
 
 ![Exercise creation dialog with the exercise title field](./images/create-exercise/overview.webp)
 
+You need administrator or tutor access to the course. You do not need a lesson first.
+
 ## Create the exercise
 
-### 1. Open Add content
+### 1. Add it to the course
 
-Open **Courses**, choose your course, and select **Content**. Select **Add content**, choose **Exercise**, and select **Continue**. To put it in a section, use that section's add control instead. Administrators and tutors with course access can create exercises; a lesson is not required first.
+1. Open your course's **Content** and select **Add content**.
+2. Choose **Exercise**, then select **Continue**.
+3. To place the exercise in a section, choose it under **Section**.
+4. Select **From Scratch**, then **Next**.
+5. Enter a title and select **Finish**.
+6. Select **Open now**.
 
-### 2. Choose a starting point
+To start from prepared questions or have AI write them, see [Create an exercise with AI or a template](/build-courses/create-an-exercise-with-ai-or-a-template). **Use AI** in this dialog is marked **Coming soon**.
 
-Select **From Scratch**, then **Next**. Enter the exercise title and select **Finish**. For prepared questions, select **Use a Template** instead and choose a template.
+### 2. Add instructions
 
-**Use AI** in this dialog is marked **Coming soon**. For other starting methods, see [Create an exercise with AI or a template](/build-courses/create-an-exercise-with-ai-or-a-template).
+On the **Questions** tab, write the instructions for students in the description. Set **Due by** if the exercise has a due date. Submissions after that time are marked **Late** when you grade them.
 
-### 3. Add instructions and questions
+### 3. Add questions
 
-Open the exercise and select **Questions**. Update its title and instructions, then select **Add question**. Choose the question type, write the question, and configure the response options and correct answers where supported. Set the point value for each question.
+1. Select **Add question**.
+2. Choose the [question type](/build-courses/choose-an-exercise-question-type) and write the question.
+3. Add the options and mark the correct answers, if the type has them.
+4. Enter the points. When every question is graded automatically, each one needs more than 0 points before you can save.
 
-Use the menu beside **Add question** to add question sections when the assessment needs separate groups. These are different from sections in the course outline.
+To group questions, open the menu beside **Add question** and select **Add section**. These sections are inside the exercise. They are separate from the sections of the course.
 
-See [question types](/build-courses/choose-an-exercise-question-type) and [answers, points, and grading](/build-courses/set-answers-points-and-automatic-grading) for the scoring requirements.
+### 4. Save and preview
 
-### 4. Save and check the result
+1. Select **Save** and fix any errors it reports.
+2. Select **Preview** to see the exercise as a student would.
+3. Select **Edit** to make changes, then save again.
 
-Select **Save**, resolve any validation errors, then select **Preview**. Return with **Edit** if you need changes. Reordering questions and editing answers require saving the exercise.
+## Choose what counts as complete
 
-## Set completion and availability
+Each exercise has one of these rules:
 
-Open the exercise's **Settings** to choose whether students may make multiple attempts, and whether completion requires submission, passing, or nothing (**None — optional**). Optional exercises stay visible and submittable but do not block progression or count toward certificates. Set the passing threshold when needed and save the settings.
+| Rule                                  | The exercise is complete when                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Submitted — any submission counts** | The student submits it                                                                                    |
+| **Passed — minimum score required**   | The student reaches the **Pass threshold (%)** you enter                                                  |
+| **None — optional**                   | Never required. Students can still submit it, but it does not hold them back or count toward certificates |
 
-Check in **Content** whether the exercise is released. Publishing the course does not release an exercise you have held back, and sequential progression may require earlier work first.
+1. Open the exercise's **Settings** tab.
+2. Turn on **Allow multiple attempts** if students can submit more than once. Their best attempt counts.
+3. Choose a **Completion rule**. For **Passed**, enter the **Pass threshold (%)**.
+4. Select **Save settings**.
 
-Test the saved exercise with an enrolled demo student before sharing it. For a public course, test the signed-out public exercise instead.
+:::warning[Allow another attempt when students must pass]
+With **Passed** and a single attempt, a student who fails cannot continue until you step in. If the exercise has questions you grade yourself, students also wait for your grade.
+:::
 
-## Notify enrolled students
+## Make it available and test it
 
-When the saved exercise is ready and available, open its more-actions menu and select **Notify students** if you want to email enrolled students a link. This sends real email, so check the content and recipients before using it. Watch the progress indicator for the send result.
+1. In **Content**, check that the exercise is released. Publishing the course does not release items you have held back.
+2. Submit the exercise as a separate, enrolled test student. For a public course, open it while signed out instead.
+
+If the course uses **Sequential** [progression](/create-and-deliver/course-progression), the exercise opens only after students complete the required items before it.
+
+## Email students about the exercise
+
+:::warning[This sends email immediately]
+**Notify students** has no confirmation step. Selecting it again sends the email again.
+:::
+
+1. Check that the exercise is saved, released, and in a published course.
+2. Open the menu beside **Save** and select **Notify students**.
+
+Enrolled students get an email with a link to the exercise, except those who have turned off this email. A message then shows how many students were notified.
 
 ## Related guides
 
-- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — configure scoring before students submit
+- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — set up scoring before students submit
 - [Reorder exercise questions](/build-courses/reorder-exercise-questions) — arrange the assessment
 - [Preview an exercise before publishing](/build-courses/preview-an-exercise-before-publishing) — test layout and student access
-- [Control progression and completion](/create-and-deliver/course-progression) — choose when students can continue
+- [Grade an exercise](/create-and-deliver/grade-exercise) — score answers that need a person

@@ -1,50 +1,80 @@
 ---
 title: Create a public course
-description: Publish released lessons and automatically graded exercises that visitors can access without signing in.
-last_reviewed: '2026-10-21'
+description: Create a course that anyone with the link can open without an account, or convert an existing course to Public.
+last_reviewed: '2026-12-28'
 ---
 
-Choose **Public** to share course content without requiring visitors to sign in or enroll. Public exercises support automatically graded question types and run in the visitor’s browser.
+Choose **Public** to share lessons and exercises with anyone who has the link. Visitors do not sign in or enroll, and exercises are scored in their browser.
 
 ![Create a Course dialog with Public selected](./images/create-a-public-course/overview.webp)
 
 ## Before you start
 
-Only publish material you intend anyone with the link to access. Public courses use a different experience from the signed-in student LMS; use a self-paced, live class, or compliance course when you need managed enrollment and student records.
+You need:
 
-## Create and prepare the course
+- **An organization administrator account.** Tutors can edit the courses they have access to, but they cannot create one.
+- **Room for another course.** The Free plan allows 5 courses. At the limit, **Blank course** opens an upgrade prompt.
+- **Content you can share openly.** Anyone with the link can open every item you release. A public course cannot be a private course.
 
-### 1. Select Public
+Choose another type if you need to manage enrollment, keep student records, or grade answers yourself. See [Compare ClassroomIO course types](/create-and-deliver/course-types).
 
-As an administrator, open **Courses → Blank course**, choose **Public**, and select **Next**. Enter the name and short description, then select **Finish**.
+## Create the course
 
-### 2. Add open learning content
+### 1. Open the course creator
 
-Create lessons and exercises in **Content**. Add notes, videos, slides, or documents, and release the items visitors should be able to open.
+1. In your organization's dashboard, open **Courses**.
+2. In **Create a new course**, select **Blank course**. If you have hidden the template cards, select **Create Course** instead.
 
-Public exercises only offer question types that can be graded automatically. Set correct answers and points, and preview every exercise before publishing.
+### 2. Choose Public
 
-### 3. Check the public settings
+1. If the dialog asks **How would you like to create this course?**, choose **Build a course** and select **Next**. This question appears on plans that support SCORM packages: Growth, Scale, Enterprise, and Early Adopter.
+2. Choose **Public**, then select **Next**.
 
-In **Settings**, review the course details, course link, and **Public course callout**. If the link is not set up, select **Set up landing page** under **Course Link** and [configure the course landing page](/publish-and-brand/course-landingpage). The callout can direct visitors to your website or another course.
+### 3. Enter the course details
 
-If you enable **Allow learners to copy lesson pages as Markdown**, released lessons also have a public Markdown URL. Include that extra public access in your review.
+1. Fill in **Course name** and **Short Description**. Both are required.
+2. Select **Finish**.
 
-### 4. Publish and test without signing in
+ClassroomIO creates an unpublished course with no students and opens its **Content** page.
 
-Turn on **Publish Course**, save, and open **View Course Site** in a signed-out browser. Check the outline, released lessons, embedded materials, exercises, and any callout link.
+### 4. Add lessons and exercises
 
-## Convert an existing course
+1. In **Content**, select **Add content** to create lessons and exercises.
+2. In each exercise, set the correct answers and points. The question type picker offers only types that ClassroomIO can grade automatically.
+3. Preview each exercise.
+4. Release the items visitors should open by selecting the lock button (**Release**) on each one.
 
-:::warning[Conversion changes access]
-Changing a course to Public changes its access and exercise experience. Review the content and your need for enrolled-student tracking before converting an existing course.
+### 5. Set the link and the callout
+
+1. In **Settings**, check **Course Link**. If it has no link yet, select **Set up landing page** and [configure the course landing page](/publish-and-brand/course-landingpage).
+2. Fill in **Public course callout** to send visitors to your website or another course. It appears at the bottom of each lesson and in place of items you have not released.
+3. Decide whether to turn on **Allow learners to copy lesson pages as Markdown**. It gives every released lesson a second public URL with the lesson text.
+4. Select **Save changes**.
+
+### 6. Publish and test without signing in
+
+1. In **Settings → Access**, turn on **Publish Course** and select **Save changes**.
+2. Select **View Course Site** in the course header and copy the page address.
+3. Open that address in a private browser window, where you are signed out.
+4. Check the outline, the released lessons, the embedded files, the exercises, and the callout link.
+
+## Convert an existing course to Public
+
+:::warning[Conversion opens the course to everyone]
+Anyone with the link can open the released items after you convert, and the course stops working as an enrolled-student course. Check the content and your need for student records first.
 :::
 
-Choose **Public** under **Settings → Course type**. If the course contains questions that cannot be automatically graded, use **Fix blocking questions** to replace or remove them, save the exercises, and complete the conversion. The course cannot convert until all blocking questions are resolved.
+1. Turn off **Private course** if it is on. Private courses cannot be Public.
+2. In **Settings**, choose **Public** under **Course type** and select **Save changes**. If no question blocks the change, the course is now Public.
+3. If the page lists questions that are not graded automatically, select **Fix in exercise** beside an exercise (**Fix** on a small screen).
+4. Change each listed question to an automatically graded type or delete it, then save the exercise. Repeat for every listed exercise.
+5. Select **Complete Public Conversion** in the banner at the top of the exercise.
+
+The course keeps its current type until you complete the conversion. A course that is a single SCORM package cannot be Public.
 
 ## Related guides
 
-- [Compare ClassroomIO course types](/create-and-deliver/course-types) — choose the delivery and access model
-- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — configure scoring before students submit
+- [Compare ClassroomIO course types](/create-and-deliver/course-types) — choose how students get access
+- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — set up scoring before visitors answer
 - [Add a course callout](/build-courses/add-a-course-callout) — give visitors a next step
 - [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment) — make the finished course available

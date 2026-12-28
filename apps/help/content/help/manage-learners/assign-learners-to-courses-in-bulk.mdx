@@ -1,46 +1,49 @@
 ---
 title: 'Assign students to courses in bulk'
-description: 'Give selected organization students access to one or more courses.'
-last_reviewed: '2026-10-21'
+description: 'Select students in Audience and enroll them in one or more courses at once.'
+last_reviewed: '2026-12-28'
 ---
 
-In **Audience**, select existing students and use **Actions → Assign to Courses** to enroll them in several courses at once.
+In **Audience**, select students and choose **Actions → Assign to Courses** to enroll them all in one or more courses.
 
 ![Assign to Courses dialog with course choices and email notification control](./images/assign-learners-to-courses-in-bulk/overview.webp)
 
-## Before assigning access
+## Before you assign courses
 
-You must be an organization administrator. Select students who already have accounts in the audience. Use [CSV import](/manage-learners/import-learners-from-a-csv-file) for new people or pending invitations.
+You must be an organization administrator, and the students must already have joined your organization. You can't select people with a pending invitation. To add new people, [import a CSV file](/manage-learners/import-learners-from-a-csv-file).
 
-:::warning[Assignments grant access immediately]
-Verify payment before assigning a paid course. Assignment does not collect payment or require the existing student to accept another invitation.
+:::warning[Students get access immediately]
+Verify payment before you assign a paid course. Assigning a course does not collect payment, and students don't have to accept anything.
 :::
 
 ## Assign courses
 
 ### 1. Select students
 
-Open **Audience**, search or filter the list, and select individual student checkboxes. Use the header checkbox for the current page if appropriate.
+Open **Audience**, search or filter the list, and select the checkbox beside each student. The header checkbox selects every student who has joined on the current page.
 
-**Assign to Courses** requires a specific row selection. It is unavailable when you have selected all matching students across the filtered result set. Narrow the list or select the rows you need instead.
+Changing page or filters clears your selection, so assign one page at a time. **Assign to Courses** is unavailable after you use **Select all … matching**.
 
 ### 2. Choose courses
 
-Open **Actions → Assign to Courses**. Search the course list and select each course you want to assign. Check the selected-student count and course names. Courses marked **Path-only** can be enrolled in only through a learning path: they are skipped and named in the result message, so assign the containing learning path instead or turn off **Enroll only in Learning Path** on the course.
+Select **Actions → Assign to Courses**, then select each course.
 
-### 3. Choose notification and assign
+Courses marked **Path-only** are skipped, because students can join them only through a learning path. To give access, assign the learning path that contains the course, or turn off **Enroll only in Learning Path** in the course's settings.
 
-Leave **Send notification email** selected to notify students, or clear it before continuing. Select **Assign**.
+### 3. Notify and assign
 
-ClassroomIO gives the selected existing students access and skips course memberships they already have. Review the result, then check the course's **People** page. The course must be published for students to open its content.
+Keep **Send notification email** selected to notify students, or clear it. Then select **Assign**.
 
-## Assign a collection of courses
+A message shows how many enrollments were added, how many already existed, how many emails were sent, and which path-only courses were skipped. The message says “users”, but it counts each course separately: two students assigned to three new courses show as six.
 
-For a group that should share the same courses and learning goals, [assign students to a cohort](/manage-learners/assign-learners-to-a-cohort) instead. Cohort assignment grants access to its linked courses.
+To confirm, open the course's **People** page. Students can open the course only after it is published.
 
-For courses students should take in a set order, enroll them in a [learning path](/learning-paths/understand-learning-paths). **Assign to Courses** doesn't assign paths: [add students from the path's People page](/learning-paths/invite-add-and-remove-learning-path-students) or choose **Learning Path Access** when you [import a CSV file](/manage-learners/import-learners-from-a-csv-file).
+## Assign a set of courses
+
+- **The same courses and goals for a group:** [assign the students to a cohort](/manage-learners/assign-learners-to-a-cohort). They get access to its courses.
+- **Courses in a set order:** use a [learning path](/learning-paths/understand-learning-paths). **Assign to Courses** doesn't assign paths, so [add students from the path's People page](/learning-paths/invite-add-and-remove-learning-path-students) or choose **Learning Path Access** when you [import a CSV file](/manage-learners/import-learners-from-a-csv-file).
 
 ## Related guides
 
-- [Add one student directly to a course](/manage-learners/add-a-learner-directly-to-a-course)
-- [Review a student's course progress](/manage-learners/review-a-learners-course-progress)
+- [Add one student directly to a course](/manage-learners/add-a-learner-directly-to-a-course) — enroll a single student from the course
+- [Review a student's course progress](/manage-learners/review-a-learners-course-progress) — follow up after enrolling

@@ -1,18 +1,31 @@
 ---
 title: Use widget version history
-description: Review earlier published widget versions and restore one.
-last_reviewed: '2026-10-21'
+description: Put an earlier published version of a course widget back on your website.
+last_reviewed: '2026-12-28'
 ---
 
-Each time you publish a widget, ClassroomIO records a version.
+ClassroomIO saves a version each time you publish a widget. Restore an earlier version when a change you published looks wrong. Only organization admins can publish or restore widgets.
 
-![Widget editor showing the current version in Version History](./images/use-widget-version-history/overview.webp)
+![Widget editor showing the active version under Version History](./images/use-widget-version-history/overview.webp)
 
-1. Open **Distribute → Widgets**, choose a widget, and select **Embed Code**.
-2. Scroll to **Version history**. The list shows version numbers and publication times; the current published version is marked.
-3. Select **Restore** on an earlier version to make it the active published version.
-4. Reload the page where the widget is embedded to confirm the result.
+## Restore a version
 
-Restoring changes what visitors see, so inspect the earlier version's courses and appearance before using it on a public page. See [Choose widget courses, layout, and design](/publish-and-brand/choose-courses-layout-and-design) to make a new version instead.
+1. Go to **Distribute → Widgets**, open the widget, and select **Embed Code** in the left toolbar.
+2. Scroll to **Version History**. Each version shows its number and publication time, and the live version is marked **Active**.
+3. Select **Restore** on the version you want.
+4. Reload the page where the widget is embedded to check it. The change can take a few minutes to appear.
 
-Courses that are **Private** when a visitor loads the widget are left out, even if the version you restore listed them. Making a course private takes it out of the widget within a few minutes, and you do not need to republish.
+:::warning[Restoring takes effect at once]
+There is no confirmation step. The earlier version goes live and replaces the courses, layout, and design in the editor. Changes you haven't published are lost.
+:::
+
+Restoring does not create a new version. If you restore the wrong one, select **Restore** on another. To change the widget instead, [edit its courses, layout, and design](/publish-and-brand/choose-courses-layout-and-design) and publish again.
+
+## Private courses stay hidden
+
+A widget never shows a course marked **Private**, even if the version you restore includes it. When you make a course private, it leaves the widget within a few minutes, and you don't need to publish again.
+
+## Related guides
+
+- [Embed a widget on another website](/publish-and-brand/embed-a-widget-on-another-website) — add the widget to a page
+- [Archive or restore a widget](/publish-and-brand/archive-or-restore-a-widget) — take a widget offline

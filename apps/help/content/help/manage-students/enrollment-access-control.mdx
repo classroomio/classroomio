@@ -1,46 +1,60 @@
 ---
 title: 'Control enrollment access'
-description: 'Coordinate organization signup policies, course self-enrollment, and invitations.'
-last_reviewed: '2026-10-21'
+description: 'Decide who can create an account in your organization and who can join each course.'
+last_reviewed: '2026-12-28'
 ---
 
-Organization signup policies control who can create an account, while course enrollment controls decide how students join a course. Review both before opening or restricting access.
+Two groups of settings control enrollment. Your organization's **Authentication** settings decide who can create an account, and each course's **Access** settings decide who can join it.
 
 ![Organization Authentication settings with signup and internal enrollment controls](./images/enrollment-access-control/overview.webp)
 
-## Set organization policies
-
-Organization administrators open **Settings → Authentication → General**. Review the following controls before saving:
-
-- **Allow public signups:** On allows anyone to create an account. Off requires a valid invitation to sign up: an organization invitation for the email address, or an active course invitation link that admits it.
-- **Internal Enrollment Only:** On limits normal course self-enrollment to existing organization members. Invite outsiders when you want them to join.
-- **Block all new signups:** Prevents new account creation, including invited students. Existing accounts are unaffected.
-
-**Allow public signups** requires a paid plan (Starter, Growth, Scale, Enterprise or Early Adopter) or a self-hosted installation. **Internal Enrollment Only** is an organization-level enrollment control that needs Growth, Scale, Enterprise, Early Adopter or a self-hosted installation. On Free it is locked. On Starter the switch is available, but turning it on and saving fails with an error message saying organization-level enrollment requires the Growth plan or higher. Turning it off still saves, and an organization that turned it on before moving to Starter can keep it on and save its other settings. **Block all new signups** is an Enterprise control in the hosted app. A lock beside a control indicates that your current plan cannot change it.
-
-:::warning[Check invitations before blocking signups]
-A new student cannot create an account while **Block all new signups** is on, even when they have an invitation. Use this setting only when that is the intended result.
-:::
-
-Select **Save changes** after reviewing your choices. These policies apply to the current organization.
-
-## Set course access
-
-Open course **Settings → Access**:
-
-- Turn **Students can enroll themselves** on for normal free-course enrollment, or off when students should receive access from your team.
-- Turn **Publish Course** on when students should be able to see and open the course. Turn **Private course** on to keep a published course out of the landing page, **Explore**, search, widgets and public learning path pages; self-enrollment is forced off, so you enroll students yourself. Check separately which lessons and exercises are released.
-
-A paid course cannot use the normal free self-enrollment path. [Verify payment and grant access](/manage-learners/enroll-learners-in-a-paid-course).
-
 ## Choose an access policy
 
-For open enrollment, allow public signups, turn off internal-only enrollment, and enable self-enrollment on the published free course.
+| Goal                                      | Organization settings                                         | Course settings                                                              |
+| ----------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Anyone can join                           | **Allow public signups** on, **Internal Enrollment Only** off | Free and published, with **Students can enroll themselves** on               |
+| Only your organization's members can join | **Internal Enrollment Only** on                               | Published, with **Students can enroll themselves** on. Invite anyone outside |
+| Only people you invite can join           | Any                                                           | **Students can enroll themselves** off, or **Private course** on             |
 
-For an internal academy, enable **Internal Enrollment Only**. Existing organization members can join courses that allow self-enrollment; outsiders need an invitation.
+For invitation-only access, check whether the course has an active [invite link](/manage-learners/invite-learners-with-a-reusable-link). Anyone who has the link can join.
 
-For invitation-based access, turn off course self-enrollment (or mark the course **Private**) and distribute invitations only to intended students. Review [reusable invite links](/manage-learners/invite-learners-with-a-reusable-link), because anyone holding an active link can join.
+## Control who can sign up
 
-## Test with a student account
+Organization administrators open **Settings → Authentication → General**, change these settings, and select **Save changes**. They apply only to the current organization.
 
-Use a separate demo student to check signup, enrollment, and published content. An administrator's access does not prove what a student can open. To revoke an existing student's access, [remove their course membership](/manage-learners/add-and-remove-people-from-a-course) or [manage their organization membership](/manage-students/find-and-remove-inactive-students).
+| Setting                      | What it does                                                                            | Plans                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Block all new signups**    | Nobody can create an account, even with an invitation. Existing accounts still work     | Enterprise, or self-hosted                                        |
+| **Allow public signups**     | On: anyone can create an account. Off: only people with an invitation can               | Starter, Growth, Scale, Enterprise, Early Adopter, or self-hosted |
+| **Internal Enrollment Only** | Only existing organization members can enroll themselves in courses. Invite anyone else | Growth, Scale, Enterprise, Early Adopter, or self-hosted          |
+
+A lock beside a setting means your plan doesn't include it.
+
+On Starter, the **Internal Enrollment Only** switch is available, but saving it on fails with a message that you need the Growth plan or higher. If it was already on when you moved to Starter, you can keep it on or turn it off.
+
+### Invitations that work when public signups are off
+
+With **Allow public signups** off, a person needs an active email invitation to your organization or one of its courses. A reusable invite link is not enough to create an account: people who already have one can join with the link, but anyone new must first be [invited by email](/manage-students/invite-students).
+
+## Control who can join a course
+
+Open the course and select **Settings → Access**:
+
+| Setting                            | What it does                                                                                                                                                          |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Students can enroll themselves** | On: students can join a free, published course from its landing page. Off: your team adds or invites them                                                             |
+| **Enroll only in Learning Path**   | Students can join only through a learning path that contains the course                                                                                               |
+| **Private course**                 | Hides a published course from your landing page, **Explore**, search, widgets, and public learning path pages. It also turns off self-enrollment, so you add students |
+| **Publish Course**                 | On: enrolled students can open the course                                                                                                                             |
+
+Publishing a course doesn't release every item in it. Check which lessons and exercises are [locked](/deliver-and-engage/understand-locked-course-content) separately.
+
+Students can't enroll themselves in a paid course. [Verify payment, then give access](/manage-learners/enroll-learners-in-a-paid-course).
+
+## Test your settings
+
+Use a separate student account to sign up, enroll, and open the course. Your administrator account can open things that a student can't.
+
+## Remove access
+
+These settings don't remove anyone who has already joined. To do that, [remove the student from the course](/manage-learners/add-and-remove-people-from-a-course) or [archive them in your organization](/manage-students/find-and-remove-inactive-students).

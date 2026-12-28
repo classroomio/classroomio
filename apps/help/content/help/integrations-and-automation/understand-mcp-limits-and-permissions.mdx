@@ -1,17 +1,78 @@
 ---
 title: 'Understand MCP limits and permissions'
-description: 'Check what a connected MCP client can access, who it acts as, and how request limits work.'
-last_reviewed: '2026-12-04'
+description: 'Check what a connected AI app or older MCP key can access, and how many requests it can make each minute.'
+last_reviewed: '2026-12-28'
 ---
 
-A client you connect by signing in acts as you in one organization, with only the permissions you approved. ClassroomIO checks those permissions and your role on each request, and you must be an admin of the organization. If you stop being an admin, the client loses access immediately.
+An AI app you connect by signing in acts as you, in one organization, with only the permissions you approved. The number of requests it can make each minute depends on your plan.
 
-An older MCP key belongs to one organization and has explicit scopes. Course and organization permissions still apply to the person who created the key. A key created by a tutor does not give that tutor administrator access. A key stops working when its creator is no longer an organization admin.
+![Connected apps on the MCP page, with who authorized each app, its permissions and when it was last used](./images/understand-mcp-limits-and-permissions/overview.webp)
 
-When ClassroomIO adds new MCP tools, older keys that hold the default scopes get their permissions. Starting with learning paths, connections you approved with changes allowed get them too, and read-only connections get only the new read permissions. Keys created with a narrower custom scope list, and connections whose app asked for fewer permissions, stay as they are. Some MCP clients keep the tool list from when you first connected: if a new tool doesn't appear, disconnect and reconnect the ClassroomIO server in your client.
+## What a connection can access
 
-MCP can read and change supported course, cohort, learning path, student, and organization data within the connection's access. Review [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits) before connecting a client. Remove a connected app under **Automation → MCP → Connected apps** to cut off its access immediately.
+Within its access, a connection can read and change courses, cohorts, learning paths, students and organization data. ClassroomIO checks the permissions and your role on every request.
 
-Requests are limited per minute for reads and writes; publishing counts as a write. The limits depend on your plan and apply to each connected app or key and to the whole organization; the dashboard does not show them. If you hit one, wait a minute and retry. Academy analytics queries, analytics snapshots, and overdue-goal reminders have additional fixed per-key budgets (60 queries, 20 snapshots, and 20 reminders per minute), and those limiters refuse the request with a `503` when the limit cannot be checked. See [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits#limits) for the numbers. Analytics reads do not consume AI credits; other AI-related product actions may have their own credit rules.
+|                           | Connected app                                             | Older MCP key                                                                        |
+| ------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Acts as                   | The admin who approved it                                 | The person who created it                                                            |
+| Works in                  | One organization                                          | One organization                                                                     |
+| Limited to                | The permissions the admin approved, and their role        | The scopes on the key, and its creator's role. A key created by a tutor doesn't work |
+| Stops working             | As soon as that person is no longer an organization admin | As soon as that person is no longer an organization admin                            |
+| Can you create a new one? | Yes                                                       | No. Connect the app by signing in instead                                            |
 
-A client can expose data returned by permitted tools to its operator. Limit who can use the client, inspect proposed writes before publication, and remove the connected app, or [revoke an older key](/integrations-and-automation/create-rotate-and-revoke-mcp-keys), when it is no longer needed.
+## When ClassroomIO adds new tools
+
+| Connection                                     | What it gets                  |
+| ---------------------------------------------- | ----------------------------- |
+| Connected app with changes allowed             | The new permissions           |
+| Read-only connected app                        | Only the new read permissions |
+| Connected app that asked for fewer permissions | Nothing new                   |
+| Older MCP key with the default scopes          | The new permissions           |
+| Older MCP key with a narrower list of scopes   | Nothing new                   |
+
+For connected apps, this applies to learning path tools and every tool added after them.
+
+:::tip[A new tool doesn't appear]
+Some AI apps keep the tool list from when you first connected. Disconnect the ClassroomIO server in the app, then connect it again.
+:::
+
+## Request limits
+
+Reads and writes are counted separately for each minute, and publishing counts as a write. Each app or key has a limit, and your whole organization shares a second one:
+
+| Plan                      | Each app or key (reads / writes) | Whole organization (reads / writes) |
+| ------------------------- | -------------------------------- | ----------------------------------- |
+| Free                      | 30 / 10                          | 60 / 20                             |
+| Starter and Early Adopter | 60 / 20                          | 120 / 40                            |
+| Growth                    | 100 / 100                        | 100 / 100                           |
+| Scale and Enterprise      | 1,000 / 1,000                    | 1,000 / 1,000                       |
+
+The dashboard doesn't show these limits. If you reach one, wait a minute and try again.
+
+### Analytics limits
+
+These limits apply to each app or key on every plan, in addition to the ones above:
+
+| Request                   | Limit each minute |
+| ------------------------- | ----------------- |
+| Academy analytics queries | 60                |
+| Analytics snapshots       | 20                |
+| Overdue-goal reminders    | 20                |
+
+If ClassroomIO can't check one of these limits, it refuses the request with a `503` error. Try again later.
+
+Reading analytics doesn't use AI credits. Other AI features can have their own credit rules.
+
+## Keep access under control
+
+The person who runs the AI app can see any data its tools return.
+
+- Limit who can use the app.
+- Check the changes it proposes before you let it publish.
+- Remove the app in **Automation → MCP** under **Connected apps** when you no longer need it. Its access ends immediately.
+- [Revoke an older MCP key](/integrations-and-automation/create-rotate-and-revoke-mcp-keys) when you no longer need it.
+
+## Related guides
+
+- [Understand ClassroomIO MCP](/integrations-and-automation/understand-classroomio-mcp): what an AI app can do and what to check before publishing
+- [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits): the technical reference, including limits for each IP address

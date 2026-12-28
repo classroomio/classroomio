@@ -1,44 +1,48 @@
 ---
 title: 'Invite students with a reusable link'
-description: 'Create, share, and disable a course or cohort invitation link.'
-last_reviewed: '2026-10-21'
+description: 'Create one link that lets many students join a course or cohort, and turn it off when you are done.'
+last_reviewed: '2026-12-28'
 ---
 
-Use **Invite link** in a course or cohort invitation dialog to create one link that multiple students can use. Joining a cohort through this link also grants access to its courses.
+Create an invite link for a course or cohort and share it with as many students as you like. Anyone who has the link can join as a student.
 
 ![Invitation dialog with the Invite link tab selected](./images/invite-learners-with-a-reusable-link/overview.webp)
 
-## Before sharing
+## Before you share a link
 
-Administrators and tutors with access to the course or cohort can manage its invite link. Anyone who receives the active link can join as a student, including people it is forwarded to. Someone whose email was already invited to your organization must verify their email address before joining through the link. Use [email invitations](/manage-students/invite-students) when you need to invite named recipients instead.
+Administrators and tutors of a course or cohort can manage its link. Each course or cohort has one student link, and it has no expiry date.
 
-:::warning[The link grants access]
-A shared invitation can grant access to paid courses without collecting payment. For a cohort, review every linked course before distributing its invitation.
+:::warning[Anyone with the link gets access]
+People can forward the link, and it gives access to paid courses without payment. A cohort link includes the cohort's courses, so check them first. To invite only named people, [send email invitations](/manage-students/invite-students).
 :::
+
+A link lets people in only when all of these are true:
+
+- **There is a free student seat** for anyone who doesn't already have one.
+- **New students are allowed to sign up.** With **Allow public signups** off, someone without an account can't sign up from this link unless you also invited their email address. See [Control enrollment access](/manage-students/enrollment-access-control).
+- **The cohort's status is Active**, for a cohort link.
+- **Enroll only in Learning Path is off**, for a course link.
 
 ## Create and share a link
 
-### 1. Open Invite link
+1. Open the course and select **People → Add**, or open the cohort and select **People → Invite**.
+2. Select **Invite link**, then **Create invite link**. If a link already exists, you see it instead.
+3. Check that **Link is active** is on.
+4. Select **Copy invite link** and send it to your students.
 
-Open the course or cohort, select **People → Add** for a course or **People → Invite** for a cohort, then **Invite link**.
+Students open the link, sign in or create an account, and select **Join course** or **Join cohort**. Someone whose email was already invited to your organization must verify that email address before they can join.
 
-### 2. Create the invitation
+Students can join an unpublished course, but they can't open its content until you publish it.
 
-Select **Create invite link** if a link has not been created. If one already exists, the dialog shows the current link.
+## Turn the link off or on
 
-### 3. Copy and distribute it
+Open **Invite link** again and turn off **Link is active**. Nobody can join with the link until you turn it back on. The link itself stays the same.
 
-Select **Copy invite link** and share it with your intended students. Keep **Link is active** on.
+Turning it off does not remove people who already joined. To do that, [remove them from the course](/manage-learners/add-and-remove-people-from-a-course).
 
-Students open the invitation, sign in or create an account, and select **Join course** or **Join cohort**. New account creation still follows [organization signup policies](/manage-students/enrollment-access-control), and available student seats are required. Course content remains hidden from students until published.
-
-## Disable or reuse the link
-
-Return to the same dialog and turn off **Link is active**. Nobody can join through that link while it is disabled. Turn it back on to reuse it.
-
-Disabling the link does not remove people who already joined. [Remove course access](/manage-learners/add-and-remove-people-from-a-course) separately if needed. The dialog also shows how many people have joined with the link.
+While the link is active, the dialog shows how many people have joined with it.
 
 ## Related guides
 
-- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort)
-- [Let students enroll themselves](/manage-learners/let-learners-enroll-themselves)
+- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort) — other ways to add cohort members
+- [Let students enroll themselves](/manage-learners/let-learners-enroll-themselves) — open a free course to anyone who finds it

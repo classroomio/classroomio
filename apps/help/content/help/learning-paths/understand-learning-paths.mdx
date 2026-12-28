@@ -1,69 +1,86 @@
 ---
 title: Understand learning paths
 description: Bundle several courses into one ordered training program or course sequence, and decide when a path fits better than a course or a cohort.
-last_reviewed: '2026-12-11'
+last_reviewed: '2026-12-28'
 ---
 
-A learning path is an ordered sequence of courses that students join once. Joining enrolls them in every course in the path, a course can stay locked until they finish every course before it, and finishing every course can earn one path certificate. Use a path for a training program, a certification track, or any multi-course curriculum.
+A learning path is an ordered set of courses that students join once. Joining enrolls them in every course, and finishing every course can earn one path certificate. Use a path for a training program, a certification track or any curriculum with several courses.
 
 ![Learning Paths page in the admin dashboard listing an organization's paths](./images/understand-learning-paths/overview.webp)
 
 ## Choose a course, a learning path, or a cohort
 
-| If you need to…                                                           | Use                                             | What students get                                                                                                                 |
-| ------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Teach one subject with its own lessons, exercises and certificate         | A [course](/reference/course)                   | Access to one course                                                                                                              |
-| Take students through several courses in a set order, with one enrollment | A learning path                                 | Every course in the path, an optional course-by-course unlock, a progress bar across the courses and an optional path certificate |
-| Give a group of people the same courses, shared goals and a news feed     | A [cohort](/manage-learners/understand-cohorts) | Every course linked to the cohort, the cohort's goals and its news feed. Courses have no set order                                |
+| If you need to…                                                           | Use                                             | What students get                                                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Teach one subject with its own lessons, exercises and certificate         | A [course](/reference/course)                   | Access to one course                                                                                           |
+| Take students through several courses in a set order, with one enrollment | A learning path                                 | Every course in the path, progress across all of them, optional unlocking in order and an optional certificate |
+| Give a group of people the same courses, shared goals and a news feed     | A [cohort](/manage-learners/understand-cohorts) | Every course linked to the cohort, its goals and its news feed. The courses have no set order                  |
 
-A course can belong to several paths and cohorts at once. Adding it does not copy it, so edits to the course reach every path and cohort that includes it.
+A course can belong to several paths and cohorts at once. Adding it doesn't copy it, so an edit to the course appears everywhere it is used.
+
+## Plans and permissions
+
+On ClassroomIO Cloud, learning paths are part of the Early Adopter, Growth, Scale and Enterprise plans. The Free and Starter plans don't include them.
+
+| Who                         | What they can do                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------ |
+| Organization administrators | Create, manage and delete every path. Only they can add, promote or remove a path's tutors |
+| Tutors                      | See and manage only the paths they were added to as tutors                                 |
+
+### If you downgrade
+
+If you move to a plan without learning paths, you can't create paths, change a path's settings, or add and reorder courses. You can still delete a path, remove courses from it and manage its people.
+
+Students who finished a path can keep downloading its certificate while your plan includes certificates and the path's certificate was already on. Starter includes certificates and Free doesn't. You can't turn a path's certificate on after the downgrade.
 
 ## What a learning path includes
 
-Open a path from **Learning Paths** in the admin dashboard sidebar. Its sidebar has:
+Select **Learning Paths** in the admin dashboard sidebar and open a path. Its sidebar has:
 
-- **Courses:** the courses in the path, their order, and the **Unlock courses in order** switch.
-- **Certificates:** the certificate students earn when they finish the whole path.
-- **Analytics:** progress, completion and where students get stuck, across the path's courses.
+- **Courses:** the courses in the path, their order and the **Unlock courses in order** switch.
+- **Certificates:** the certificate students earn when they finish the path.
+- **Analytics:** progress, completion and where students get stuck.
 - **Landing Page:** the public page visitors see before they join, including the price.
 - **People:** the path's students and tutors.
-- **Settings:** the name, description, cover image, welcome email, progression, self-enrollment, private and publish settings.
+- **Settings:** the name, description, cover image, welcome email, progression, self-enrollment, privacy and publishing.
 
 A new path also has a **Setup** checklist. The header shows **Finish setup** with a percentage until every step is done.
 
 ## How students get access
 
-- **Joining a path enrolls the student in every course in it**, including courses that aren't published yet. An unpublished course stays hidden from students and doesn't count toward the path until you publish it.
-- **Adding a course later** enrolls everyone already in the path. Students who already finished the path stay finished, whatever changes later. **Removing a course** stops it counting toward the path but does not take away access students already have (access the path gave them works while the path is published).
-- **Removing a student from the path** ends the course access the path gave them. Their progress stays, and access they have from elsewhere, such as a direct enrollment or a cohort, is not affected.
-- **An unpublished path is hidden from its students**, like an unpublished course: they don't see it, and courses they reach only through it don't open, until you publish it. Their enrollment and progress are kept, and once you publish the path, the work they did in its courses in the meantime counts toward it. See [Publish a learning path](/learning-paths/publish-a-learning-path#unpublish-a-path).
-- With **Unlock courses in order** on, which is the default, each course stays locked until the student completes every course before it. Course team members, organization administrators and students who also hold the course another way, such as a direct enrollment, are never locked out. Students who already completed the course aren't either, unless it is a compliance course whose completion has expired.
+- **Joining the path** enrolls the student in every course in it. An unpublished course stays hidden from them, and doesn't count toward the path, until you publish it.
+- **Adding a course later** enrolls everyone already in the path. Students who already finished stay finished.
+- **Removing a course** stops it counting toward the path. Students keep the access they have. Access that came only from the path works while the path is published.
+- **Removing a student** ends the course access the path gave them. Their progress stays, and so does access they have from a direct enrollment or a cohort.
+- **Unpublishing the path** hides it from its students, along with courses they reach only through it. Their enrollment and progress are kept. Work they do in its courses meanwhile counts once you publish it again. See [Unpublish a path](/learning-paths/publish-a-learning-path#unpublish-a-path).
 
-Students find the paths they are taking under **My Learning** in the LMS, and finished paths under **Certificates**. See [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path) for what they see.
+Students find unfinished paths under **My Learning** in the LMS, and finished ones under **Certificates**. See [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path).
 
-## Who can manage learning paths
+### How courses unlock
 
-- **Organization administrators** can create and delete paths, and manage every path.
-- **Tutors** see and manage only the paths they were added to as tutors. Only administrators can add, promote or remove a path's tutors.
+**Unlock courses in order** is on by default. Each course then stays locked until the student completes every published course before it. These people are never locked out:
 
-On ClassroomIO Cloud, creating and managing learning paths is part of the Early Adopter, Growth, Scale, and Enterprise plans; Starter does not include them. A path issues a certificate only when its **Allow students download certificate** setting is on; see [Set up a learning path certificate](/learning-paths/set-up-a-learning-path-certificate). After a downgrade to Starter, which still includes certificates, no new paths can be created and existing paths can't be edited, so certificates can't be turned on for a path any more. Learners who finished a path whose certificate was already on can keep downloading it.
+- course team members and organization administrators;
+- students who also have the course another way, such as a direct enrollment;
+- students who already completed the course, unless it is a compliance course whose completion has expired.
+
+See [Choose whether courses unlock in order](/learning-paths/add-and-reorder-courses-in-a-learning-path#choose-whether-courses-unlock-in-order) for the full rules.
 
 ## Set up a learning path
 
 Follow these guides in order the first time:
 
 1. [Create your first learning path](/learning-paths/create-your-first-learning-path) — name the path and use its **Setup** checklist.
-2. [Add and reorder courses in a learning path](/learning-paths/add-and-reorder-courses-in-a-learning-path) — choose the courses, their order and whether they unlock in sequence.
-3. [Set up a learning path landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) — write the public page and set a price.
-4. [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment) — decide whether the path is listed and whether students can join themselves.
-5. [Publish a learning path](/learning-paths/publish-a-learning-path) — make the path and its courses available.
-6. [Invite, add, and remove students in a learning path](/learning-paths/invite-add-and-remove-learning-path-students) — enroll people directly, by email, with a join link, or from an import.
-7. [Set up a learning path certificate](/learning-paths/set-up-a-learning-path-certificate) — design the certificate students earn at the end.
-8. [Track a learning path with analytics](/analytics-and-reporting/track-a-learning-path-with-analytics) — follow progress once students start.
+2. [Add and reorder courses](/learning-paths/add-and-reorder-courses-in-a-learning-path) — choose the courses, their order and whether they unlock in sequence.
+3. [Set up the landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) — write the public page and set a price.
+4. [Set up the certificate](/learning-paths/set-up-a-learning-path-certificate) — design it and turn on **Allow students download certificate**, or the path won't issue one.
+5. [Set visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment) — decide whether the path is listed and whether students can join themselves.
+6. [Publish the path](/learning-paths/publish-a-learning-path) — make the path and its courses available.
+7. [Invite and add students](/learning-paths/invite-add-and-remove-learning-path-students) — enroll people directly, by email, with a link or from an import.
+8. [Track the path with analytics](/analytics-and-reporting/track-a-learning-path-with-analytics) — follow progress once students start.
 
 ## Related guides
 
 - [Understand cohorts](/manage-learners/understand-cohorts) — when a group needs shared goals and a news feed rather than a course order
 - [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment#limit-a-course-to-learning-paths) — make a course available only through a learning path
 - [Import learners from a CSV file](/manage-learners/import-learners-from-a-csv-file) — assign learning paths while importing students
-- [Join and complete a learning path](/learner-guides/join-and-complete-a-learning-path) — the student's view of a path

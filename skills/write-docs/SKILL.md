@@ -13,6 +13,7 @@ Create help articles that let a reader finish one job without contacting support
 - Put the answer or outcome before background information.
 - Use the product's exact current labels and behavior. Never document a roadmap item, unfinished control, or inferred behavior as available.
 - Keep the written instructions sufficient on their own. Images confirm location or state; videos demonstrate motion or a long workflow.
+- Use specific words. Replace “relevant,” “appropriate,” “if needed” and similar words with the name, number or condition they hide.
 - Preserve a canonical explanation for each concept. Summarize and link instead of duplicating full instructions across pages.
 - Make every new article discoverable through the sidebar and at least one contextual link from an existing page.
 - Warn before a destructive, irreversible, paid, permission-gated, or behavior-changing action.
@@ -62,6 +63,19 @@ Trace both the normal path and meaningful branches. Confirm:
 - what administrators see versus what students see;
 - exact success, empty, pending, and error states when those affect the task.
 
+These checks catch the mistakes found most often in our guides:
+
+- **A saved setting is not a working setting.** Find the code that reads it before you describe its effect. If nothing reads it, do not promise the effect.
+- **A label in `en.json` is not a visible label.** Find the component that renders it, and check when it renders. Some values, such as a callback URL, appear only after an earlier step.
+- **Take a default from the component or service,** not from the hint text beside the field.
+- **Check a plan limit in the API as well as the UI,** then name the plans. Never write “a paid plan” when some paid plans lack the feature.
+- **Verify every “there is no…” and “not available yet” claim** each time you review the page. These go stale without anyone noticing.
+- **Name every side effect of a control,** such as a switch that also turns on another setting or an action that emails students.
+- **For a removal, revocation or downgrade,** state what happens to access, membership and records separately.
+- **Follow a workaround through the code before you recommend it.** “Delete it and create it again” fails when the delete leaves a record behind.
+- **Give a limit in the unit the code enforces,** such as bytes or characters, and events or attempts.
+- **Before you write “kept” or “you can leave the page,”** check for cleanup jobs, and check that the work runs on the server.
+
 Do not expose implementation-only details unless the reader needs them to make a decision or troubleshoot. If the source and visible UI disagree, document the shipped UI and report the discrepancy instead of guessing.
 
 ### 3. Choose the article pattern
@@ -79,6 +93,8 @@ Do not force every optional section into every article.
 ### 4. Apply the editorial standard
 
 Read [references/editorial-standard.md](references/editorial-standard.md) before drafting or substantially revising a page. It defines titles, introductions, voice, terminology, headings, procedures, callouts, tables, accessibility, and maintenance rules.
+
+When you revise an existing page, treat its text as unverified. Check every claim you keep against the code, not only the ones you add, because restructuring makes an old mistake easier to believe. Then compare the old and new versions and confirm that no condition, limit or side effect was lost. When you correct a claim, search the help center for the same claim and correct it everywhere. Keep existing headings that other pages link to, or update those links.
 
 ### 5. Audit existing images and plan links and media
 
@@ -146,6 +162,7 @@ Check the rendered article, not only its source. Confirm that:
 - the first paragraph answers the title;
 - a reader can complete the task using text alone;
 - every label and navigation path matches the product;
+- no sentence can be read two ways, and no vague word stands in for a fact;
 - conditions and warnings appear before the affected action;
 - headings form a useful in-page table of contents;
 - screenshots sit beside the instruction they clarify and remain legible on mobile;

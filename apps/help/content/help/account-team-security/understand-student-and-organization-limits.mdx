@@ -1,21 +1,40 @@
 ---
 title: 'Understand student and organization limits'
-description: 'Check combined student and organization usage against your plan allowance.'
-last_reviewed: '2026-12-13'
+description: 'Check how many students and organizations your account uses, and free seats or add capacity when you reach a limit.'
+last_reviewed: '2026-12-28'
 ---
 
-The account's **Organizations** screen summarizes combined usage: learner count, monthly AI-token use, and organization count. The screen is not linked from the current Settings navigation; **Settings → Billing** and the organization switcher show your account's organization allowance, for example **2 of 3 used**.
+Open **Settings → Billing** to compare your **Students** and **Organizations** with your plan's limits. To see the count for each organization, switch to the primary organization and open **Settings → Organizations**.
 
 ![Organizations screen showing learners and AI tokens used across the account and a reached organization limit](./images/understand-student-and-organization-limits/overview.webp)
 
-## What is counted
+## What counts
 
-An account includes its primary organization and any additional organizations. The organization count includes all of them. The learner and student count on this screen adds every member with the **Student** role in each organization, so it can be higher than the count used for plan limits. The plan limit leaves out archived students and invitations that were revoked or have expired. Archiving a student or revoking their invitation frees a seat. Removing someone from one course does not remove their organization membership.
+**Organizations:** the primary organization and every additional one.
 
-Additional organizations need a plan that allows them (Growth allows 3 organizations in total and Scale 5, including the primary organization) or the $29 a month extra organization add-on, which is sold only to plans that already allow more than one organization. Learners, storage, courses, and AI credits are pooled across the account, and learners and team members are counted once per person, so a learner in two organizations uses one seat. Learner limits can also prevent invitations or CSV imports. When a limit blocks an action, its message is the best source for the current allowance.
+**Students:** each person with the **Student** role counts once across the whole account, even if they belong to two of your organizations. Pending invitations count. Archived students, and people who never joined and whose invitation was revoked or has expired, don't.
 
-## Reduce usage or increase capacity
+:::note[Why the Organizations page can show more students]
+**Learners across the account** on the **Organizations** page adds up each organization's students, so a student in two organizations counts twice. Your plan limit counts that student once. Use the **Students** meter on **Settings → Billing** to check your limit.
+:::
 
-Review inactive students and unnecessary additional organizations before deleting anything. Export data you need first. If the account needs more capacity, open [Billing](/account-team-security/view-and-change-your-plan) to review a plan change.
+## Free up space
 
-For course-only access, remember that enrollment and organization membership are separate; removing a course enrollment alone may not reduce the organization's student count.
+| To free                     | Do this                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| A student seat              | Archive the student, remove them from the organization, or revoke their pending invitation                                               |
+| A place for an organization | [Delete an additional organization](/account-team-security/delete-an-organization). This is permanent, so export the data you need first |
+
+Removing a student from a course doesn't free a seat, because they still belong to the organization. A seat is freed only when the person isn't a student or invited in any other organization of the account.
+
+## Add capacity
+
+- **More students:** [upgrade your plan](/account-team-security/view-and-change-your-plan). Starter allows 200 students, Growth 1,000, and Scale 5,000.
+- **More organizations:** Growth allows 3 and Scale 5, including the primary one. On either plan you can also buy an extra organization for $29 a month. Free, Starter, and Early Adopter must upgrade first.
+
+When you reach the student limit, ClassroomIO blocks new students, including invitations and CSV imports. The message you see shows your options.
+
+## Related guides
+
+- [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — see every limit and counting rule
+- [Find and remove inactive students](/manage-students/find-and-remove-inactive-students) — decide whose seat to free

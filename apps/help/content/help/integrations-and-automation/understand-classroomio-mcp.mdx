@@ -1,19 +1,62 @@
 ---
 title: 'Understand ClassroomIO MCP'
-description: 'Learn what the ClassroomIO MCP server lets an AI client do and how it is secured.'
-last_reviewed: '2026-12-09'
+description: 'See what an AI app can do in ClassroomIO through MCP, what publishing makes visible, and how access is limited.'
+last_reviewed: '2026-12-28'
 ---
 
-Model Context Protocol (MCP) lets an AI client use ClassroomIO tools through the hosted ClassroomIO MCP server. The client plans the work; the server validates tool input and forwards authenticated requests to the ClassroomIO API.
+Model Context Protocol (MCP) lets an AI app such as Claude work in your ClassroomIO organization. You ask the app for something in plain language, and it uses ClassroomIO tools to do it.
 
-![Automation MCP page showing the connect URL with the Connections and MCP keys tabs](./images/understand-classroomio-mcp/overview.webp)
+![Automation MCP page showing the connect URL and three connection steps](./images/understand-classroomio-mcp/overview.webp)
 
-This video shows the connection from start to finish with Claude: adding ClassroomIO as a custom connector, signing in, and asking Claude about courses and students.
+This video shows how to add ClassroomIO to Claude, sign in and ask about courses and students.
 
 <YouTube id="E--DUOM-ftM" title="Connect ClassroomIO to Claude" />
 
-MCP can create, edit and publish courses and work with exercises, cohorts, learning paths, audience and analytics. New courses start unpublished, and only publishing makes them visible to students, so review the course in your dashboard before you ask the client to publish it. If the client is allowed to publish courses, publishing a learning path also tries to publish its unpublished courses. Templates, compliance courses without a deadline, and paid courses without a payment link stay unpublished, and so does a course whose publish fails, while the path still publishes. Publishing through a path skips the readiness check the client runs when it publishes a single course, so review every unpublished course in the path before you ask the client to publish the path, and check afterwards that each course shows as published on the path's **Courses** page. See [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits) before connecting a client.
+## What an AI app can do
 
-An organization administrator connects a client by signing in with their ClassroomIO account, choosing the organization, and approving the permissions. The connection is limited to that organization, to the permissions approved, and to the administrator's role. ClassroomIO checks those permissions at the API. A connected client is not a way to bypass a user's course role.
+- **Courses and exercises**: create, edit and publish them.
+- **Cohorts and learning paths**: view and change them.
+- **Audience and analytics**: look up students and results, and manage your audience.
 
-Only connect a trusted AI client. The client may receive course or student data returned by tools, so review the client's data-handling rules before granting access. [Connect your client](/integrations-and-automation/connect-claude-code-codex-cursor-or-opencode), and remove it under **Automation → MCP → Connected apps** when the connection is no longer needed. Keys created earlier can still be [rotated or revoked](/integrations-and-automation/create-rotate-and-revoke-mcp-keys).
+New courses start unpublished, so students can't see them until they are published. For the full list of limits, see [MCP access and limits](https://classroomio.com/docs/developers/mcp/access-and-limits).
+
+## How access works
+
+An organization admin connects the app by signing in to ClassroomIO, choosing one organization and approving the permissions. The app can then act only:
+
+- in that organization
+- within the permissions the admin approved
+- within that admin's own role
+
+ClassroomIO checks these limits on every request, so the app can't get around them.
+
+## Check before you publish
+
+Review a new course in your dashboard before you ask the app to publish it.
+
+Take extra care with learning paths. If the app is allowed to publish courses, publishing a path also tries to publish the unpublished courses in it that you teach or administer. This skips the readiness check that runs when the app publishes a single course.
+
+A course in the path stays unpublished when:
+
+- it is a template
+- it is a compliance course without a deadline
+- it is a paid course without a payment link
+- you don't teach or administer it
+- publishing it fails for another reason
+
+The path itself is still published. To avoid surprises:
+
+1. Review every unpublished course in the path.
+2. Ask the app to publish the path.
+3. Open the path's **Courses** page and check that each course shows as published.
+
+## Protect your data
+
+The AI app can receive the course and student data that its tools return. Connect only an app you trust, and read how it stores and uses data before you approve access.
+
+When you no longer need a connection, remove the app in **Automation → MCP** under **Connected apps**. You can also [rotate or revoke MCP keys](/integrations-and-automation/create-rotate-and-revoke-mcp-keys) that were created earlier.
+
+## Related guides
+
+- [Connect Claude Code, Codex, Cursor or OpenCode](/integrations-and-automation/connect-claude-code-codex-cursor-or-opencode): set up your AI app
+- [Understand MCP limits and permissions](/integrations-and-automation/understand-mcp-limits-and-permissions): request limits and what each connection can access

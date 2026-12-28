@@ -1,7 +1,7 @@
 /**
  * Flags help pages that are hard to scan: long paragraphs, long sentences,
- * long list items, dense table cells, steps written as prose, and long pages
- * with no `##` headings.
+ * long list items, dense table cells, steps written as prose, long pages with
+ * no `##` headings, vague or filler words, and "This guide covers" openers.
  *
  * Usage: `pnpm help:lint-prose [paths...] [--strict] [--json]`
  * Reports only and exits 0 unless `--strict` is passed. With no paths it lints
@@ -23,6 +23,11 @@ const LIMITS = {
   tableCellWords: 45,
   headinglessWords: 150
 };
+
+const VAGUE_WORDS =
+  /\b(relevant|appropriate(?:ly)?|as needed|if needed|if necessary|where applicable|as applicable|properly|various|a number of|in some cases|and so on|and more|etc|simply|easily|seamless(?:ly)?|obviously|in order to|note that)\b/gi;
+const META_OPENER =
+  /\b(?:this (?:guide|article|page) (?:covers|explains|walks|shows|describes)|in this (?:guide|article))\b/i;
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
@@ -185,6 +190,15 @@ function looksLikeProseSteps(paragraph) {
   return sequenceWords.length >= 2 && boldLabels.length >= 3;
 }
 
+function stripLabelsAndLinkTargets(body) {
+  return body
+    .replace(/^ {0,3}\[[^\]]+\]:.*$/gm, '')
+    .replace(/\*\*[^*]+\*\*/g, '')
+    .replace(/`[^`]*`/g, '')
+    .replace(/\]\((?:[^()]|\([^()]*\))*\)/g, ']')
+    .replace(/(?<!\n)[ \t]*\n(?!\n)[ \t]*/g, ' ');
+}
+
 function lintBody(body) {
   const findings = [];
   const paragraphs = splitProseParagraphs(body);
@@ -224,6 +238,13 @@ function lintBody(body) {
       }
     }
   }
+
+  const wording = stripLabelsAndLinkTargets(body);
+  const vagueWords = [...new Set((wording.match(VAGUE_WORDS) ?? []).map((word) => word.toLowerCase()))];
+  if (vagueWords.length > 0) findings.push({ rule: 'vague-words', detail: vagueWords.join(', ') });
+
+  const metaOpener = wording.match(META_OPENER);
+  if (metaOpener) findings.push({ rule: 'meta-opener', detail: `"${metaOpener[0]}"` });
 
   const hasSectionHeading = /^##\s/m.test(body);
   if (!hasSectionHeading && wordCount(body) > LIMITS.headinglessWords) {

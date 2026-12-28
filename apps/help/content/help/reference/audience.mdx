@@ -1,132 +1,120 @@
 ---
 title: Audience
-description: Manage all students in your organization, view usage, filter, assign to courses, and handle invites from one place.
-last_reviewed: '2026-12-09'
+description: Look up what each Audience column, status, and filter means, which students use a plan seat, and how saved views work.
+last_reviewed: '2026-12-28'
 ---
 
-**Audience** is your org-wide student directory. It shows every person who belongs to your organization, whether they signed up themselves, accepted a course invite, or were added directly. From here you can search, filter by usage, sort, act on students in bulk, export, and manage pending invites.
-
-For step-by-step tasks, see [Manage Your Audience](/manage-students/manage-your-audience).
-
-:::info[Plan limits]
-Your plan sets a maximum audience size. When you reach the limit, organization admins see an orange banner at the top of the dashboard with a **Fix learners** link, and you cannot invite more students until you upgrade or free up seats. Pending invites count toward the limit. **Archiving a student, or revoking a pending invite, frees their seat.** See [Status values](#status-values).
-:::
-
-## What Audience shows
-
-Audience is separate from course-level **People**. Course People shows who is enrolled in a specific course, plus people who have been invited but have not joined yet. Audience shows everyone in your organization regardless of which courses they have joined.
+**Audience** lists every student in your organization, whether they signed up, accepted an invitation, or were added by you. Use this page to look up what a column, status, or filter means. To invite, export, or archive students, start from [Manage Your Audience](/manage-students/manage-your-audience).
 
 ![The Audience table showing name, email, status, enrollment, progress, last login, last activity and date joined](./images/audience/table-columns.webp)
 
-| Column            | What it means                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| **Name**          | Student's display name                                                                               |
-| **Email**         | Account email address                                                                                |
-| **Status**        | Membership state, or invite state (see [Status values](#status-values))                              |
-| **Enrollment**    | Courses completed out of courses they are enrolled in, for example `1 / 3`                           |
-| **Progress**      | Percentage completed across everything they are enrolled in                                          |
-| **Last Login**    | The last day they used this organization while signed in                                             |
-| **Last Activity** | The last time they did something in this organization, such as opening a page or completing a lesson |
-| **Date Joined**   | When the student joined the organization                                                             |
+A course's **People** page lists only the students in that course. **Audience** covers all of them, including students with no course.
+
+:::info[Plan limits]
+Your plan sets how many students you can have, and pending invites count toward it. At the limit, you can't invite more students, and admins see an orange banner with a **Fix learners** button. To free a seat, archive a student or revoke a pending invite. You can also upgrade your plan.
+:::
+
+## Columns
+
+| Column            | What it means                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| **Name**          | The student's display name. A certificate icon appears once they have earned one.           |
+| **Email**         | The email address of their account or invitation                                            |
+| **Status**        | Their membership or invite status. See [Status values](#status-values).                     |
+| **Enrollment**    | Courses completed out of courses enrolled in, for example `1 / 3`                           |
+| **Progress**      | The percentage of all the items in their courses that they have completed                   |
+| **Last login**    | The last day they used your organization while signed in, or **Never**                      |
+| **Last activity** | The last time they did something in your organization, such as opening a page, or **Never** |
+| **Date Joined**   | When they joined your organization                                                          |
 
 ### Enrollment and Progress are not the same thing
 
-**Enrollment** counts whole courses. **Progress** is a percentage across all the work in them.
+**Enrollment** counts whole courses. **Progress** counts the lessons, exercises, and SCORM packages inside them, so read the two together:
 
-A student showing `0 / 2` and `90%` has finished neither course but is nearly through both. One showing `1 / 2` and `20%` has finished a short course and not started a long one. Read them together.
+| Enrollment | Progress | What it can mean                                                   |
+| ---------- | -------- | ------------------------------------------------------------------ |
+| `0 / 2`    | 90%      | The student is close to finishing both courses                     |
+| `1 / 2`    | 20%      | The student finished a short course and has not started a long one |
 
-Progress counts required **lessons and exercises**, excluding items with a **None** completion rule and matching the figure the student sees on their own course card. Someone who has watched every lesson but submitted no required exercises is not counted as complete.
+Audience counts every item in a course, including items with a **None** completion rule. An exercise counts as done once the student submits it, even if it isn't graded or passed. The figure can therefore differ from the progress in the course itself, which counts required items only.
 
 ## Status values
 
-A student has two kinds of status, and they are independent. Someone can be archived and still hold a pending invite.
+A student has a membership status and an invite status, and the two are independent. The **Status** column shows only one of them:
 
-The column shows **one** of them: the membership state whenever it is anything other than Active, otherwise the invite state. So an archived student with a pending invite reads **Archived**. Rows in a non-active state are greyed as well.
+- **Archived**, if the student is archived, even when they also have a pending invite. The row is greyed.
+- The invite status, for everyone else.
 
 ### Membership status
 
-Applies to people who belong to your organization.
+| Status       | Meaning                                                                                    | Plan seat        |
+| ------------ | ------------------------------------------------------------------------------------------ | ---------------- |
+| **Active**   | The student can use your academy and their courses                                         | Uses a seat      |
+| **Archived** | The student has no access. You keep their record and can restore them when a seat is free. | **Frees a seat** |
 
-| Status       | Meaning                                                     | Plan seat        |
-| ------------ | ----------------------------------------------------------- | ---------------- |
-| **Active**   | Full access to your academy and their courses               | Uses a seat      |
-| **Archived** | Access removed, record kept. Reversible when a seat is free | **Frees a seat** |
-
-Archive is the one to use for dormant students and for suspending access, because it gives you the seat back and keeps their progress.
+Archive a student to suspend their access or when they have stopped learning. You keep their progress and get the seat back.
 
 ### Invite status
 
-Applies to people who have been invited. An archived student never uses a seat, whatever their invite status.
+| Status      | Meaning                                                                                                                             | Plan seat        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **Active**  | The student has an account and is a member. If an admin activated them through the API or MCP, their email may not be verified yet. | Uses a seat      |
+| **Pending** | You sent an invite and the student has not accepted it                                                                              | Uses a seat      |
+| **Expired** | The invite was not accepted within 7 days of being created or last renewed                                                          | **Frees a seat** |
+| **Revoked** | An admin revoked the invite                                                                                                         | **Frees a seat** |
 
-| Status      | Meaning                                                                                                                                 | Plan seat        |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| **Active**  | Student has an account and is a member of your org. One an admin activated through the API or MCP may not have verified their email yet | Uses a seat      |
-| **Pending** | Invite was sent but the student has not yet accepted it                                                                                 | Uses a seat      |
-| **Expired** | The invite passed its expiry, 7 days after it was created or last renewed, before they accepted                                         | **Frees a seat** |
-| **Revoked** | The invite was manually revoked by an admin                                                                                             | **Frees a seat** |
-
-Resending an expired or revoked invite needs a free seat again.
+An archived student never uses a seat, whatever their invite status. Resending an expired or revoked invite needs a free seat.
 
 ## Filters
 
-Every filter combines with the others, and your selection lives in the page address, so you can bookmark a view or send it to a colleague and they see the same list. Defaults are left out of the address, so a plain Audience URL is the default view.
+Audience opens on **Active** students, with the newest first. Select **Filter** to narrow the list or change the sort. Filters combine, so a student must match all of them.
 
-| Filter             | Options                                        |
-| ------------------ | ---------------------------------------------- |
-| **Status**         | Active, Archived                               |
-| **No login in**    | 7, 30, 90 or 180 days, or Never logged in      |
-| **No activity in** | 7, 30, 90 or 180 days, or No activity recorded |
-| **Invite status**  | Active, Pending, Expired, Revoked              |
-| **Enrollment**     | Enrolled, Not enrolled                         |
-| **Completion**     | Not started, In progress, Completed            |
+| Filter             | Options                                           | What it finds                                                                                                                                    |
+| ------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Member status**  | **Active**, **Archived**                          | Students with that membership status                                                                                                             |
+| **No login in**    | **7**, **30**, **90**, **180 days**, **Never**    | Students who have not logged in for that long. **Never** finds students with no login at all.                                                    |
+| **No activity in** | **7**, **30**, **90**, **180 days**, **Never**    | Students with no activity for that long. **Never** finds students with no recorded activity.                                                     |
+| **Invite status**  | **Active**, **Pending**, **Expired**, **Revoked** | Students with that invite status                                                                                                                 |
+| **Enrollment**     | **Enrolled**, **Not enrolled**                    | Students with at least one course, or with none                                                                                                  |
+| **Completion**     | **Not started**, **In progress**, **Completed**   | Enrolled students only. **Completed** means they finished every course they are in. **Not started** means they completed nothing in any of them. |
+| **Certificate**    | **Earned**, **Not earned**                        | Students with at least one course certificate, or with none                                                                                      |
 
-You can also search by name or email, and sort by date joined, name, email, last login or last activity.
+You can also search by name or email. Sort by date joined, name, email, last login, or last activity.
 
-:::note[The time filters find dormant students, not recent ones]
-**No login in 90 days** means exactly that. It returns the people you have not heard from, not the people who were here recently.
-:::
-
-**Completion** describes only students who are enrolled in something. Someone with no enrolments at all matches none of the three options, so use **Enrollment, Not enrolled** to find them.
+Your filters are saved in the page address. Bookmark it, or send it to a colleague to show them the same list.
 
 ### Excluding recent joiners
 
-Set either time filter and an **Exclude recent joiners** toggle appears, switched on by default.
+When you use **No login in** or **No activity in**, an **Exclude recent joiners** checkbox appears, already selected. It leaves out students who joined too recently to be called inactive, so you don't archive them by mistake. They still appear when you clear the filter.
 
-While it is on, **the results leave out anyone who joined too recently to be judged inactive**. They still exist and still appear in an unfiltered Audience; they are simply not returned by this search, so you cannot archive them by mistake.
+| Filter                 | Who is left out                             |
+| ---------------------- | ------------------------------------------- |
+| 7, 30, 90, or 180 days | Students who joined within that same period |
+| **Never**              | Students who joined in the last 7 days      |
 
-"Recently" is measured against **Date Joined**, the same column in the table. That is when the person joined **this organization**, not when they created their ClassroomIO account, so somebody with a three-year-old account who was invited here last week counts as new.
+What counts is when the student joined your organization, not when they created their ClassroomIO account.
 
-The window you picked is also the grace period:
-
-| Filter                     | Left out while the toggle is on       |
-| -------------------------- | ------------------------------------- |
-| **No activity in 90 days** | Anyone who joined in the last 90 days |
-| **No login in 30 days**    | Anyone who joined in the last 30 days |
-| **Never logged in**        | Anyone who joined in the last 7 days  |
-
-**Never logged in** has no window of its own, so it uses a flat 7 days. Someone invited yesterday has technically never logged in, but the invite email may not even have been opened yet.
-
-Turn it off when you want the newest people included, which is the point of auditing an invite batch: "who from last week's 200 invites still hasn't signed in" is only answerable with the toggle off.
+Clear the checkbox to include new students. For example, do this to see who from last week's invites still has not signed in.
 
 ### Saved views
 
-One click for the questions asked most often:
+Select the view name above the table to apply a common set of filters.
 
 ![The saved views selector open, with a red arrow on Inactive 90+ days](./images/audience/saved-views.webp)
 
-- All students
-- Never logged in
-- Inactive 90+ days
-- Inactive 180+ days
-- Enrolled, never started
-- Archived
+- **All students**
+- **Never logged in**
+- **Inactive 90+ days**
+- **Inactive 180+ days**
+- **Enrolled, never started**
+- **Archived**
 
-Change any filter and the selector reads **Custom filters**.
+When your filters don't match any of these, the name reads **Custom filters**.
 
 ## Related guides
 
 - [Manage Your Audience](/manage-students/manage-your-audience) — filter, act in bulk, import and export
-- [Find and Remove Inactive Students](/manage-students/find-and-remove-inactive-students) — the full review-and-archive workflow
+- [Find and Remove Inactive Students](/manage-students/find-and-remove-inactive-students) — review and archive students who stopped logging in
 - [Exports](/reference/exports) — formats, limits, and what each export contains
 - [How Course Enrollment Works](/manage-students/course-enrollment) — how students join courses
-- [Roles and Permissions](/organization-and-team/roles-and-permissions) — difference between students and team members
+- [Roles and Permissions](/organization-and-team/roles-and-permissions) — how students differ from team members

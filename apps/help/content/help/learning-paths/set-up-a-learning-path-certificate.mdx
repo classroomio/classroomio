@@ -1,73 +1,87 @@
 ---
 title: Set up a learning path certificate
 description: Issue one certificate when a student finishes every published course in a learning path, design it, set its certificate ID format, and control downloads.
-last_reviewed: '2026-12-11'
+last_reviewed: '2026-12-28'
 ---
 
-A learning path certificate is issued when a student completes every published course in the path. Turn on **Allow students download certificate** in the path's **Certificates → Settings** to start issuing it, and use **Design** to choose how it looks.
+To issue a certificate for a learning path, turn on **Allow students download certificate** in the path's **Certificates → Settings**. Students then earn the certificate when they complete every published course in the path. Use the **Design** tab to choose how it looks.
 
 ![Learning path Certificates page with the Design tab and the active certificate design](./images/set-up-a-learning-path-certificate/overview.webp)
 
-:::info[Paid plan required]
-On ClassroomIO Cloud, path certificates need a paid plan. On the Free plan, the certificate controls are disabled and **Certificates** offers an upgrade.
+:::info[Plans that include path certificates]
+On ClassroomIO Cloud, you can set up a path certificate on the Early Adopter, Growth, Scale and Enterprise plans. Starter includes course certificates but not learning paths, so you can't change a path's certificate on it. On the Free plan, the certificate controls are disabled and **Certificates** offers an upgrade.
 :::
 
-## How students earn it
+## Turn on the certificate
 
-- A student qualifies when they complete every published course in the path. Each course counts as complete under its own [completion rules](/deliver-and-engage/set-certificate-eligibility-rules): every required lesson, exercise and SCORM activity, with optional items left out. A course with nothing required counts once the student reaches it, and unpublished courses don't count.
-- ClassroomIO issues the certificate automatically at that moment, but only while **Allow students download certificate** is on. Turning it on later issues certificates to students who had already finished (for an unpublished path, once you publish it).
-- A path with no published courses can't be completed; students who already finished it stay finished.
-- An unpublished path can't be completed either, so no certificate or completion email goes out while it is unpublished. When you publish it, students who have finished every published course complete it then, and get the completion email and, while **Allow students download certificate** is on, the certificate. Certificates students already earned stay theirs.
-- When a student finishes the path, they also receive a completion email that says whether a certificate is ready.
+1. Open the learning path and select **Certificates**, then the **Settings** tab.
+2. Under **Rules**, turn on **Allow students download certificate**.
+3. Select **Save changes**. ClassroomIO shows "Certificate settings saved".
 
-The path certificate is separate from each course's own certificate. It uses the path's name and description, and you design it once for the path. Students can still earn each course's certificate when that course issues one.
-
-## Design the certificate
-
-### 1. Open Certificates
-
-Open the learning path and select **Certificates** in its sidebar. The page shows how many certificates have been awarded.
-
-### 2. Open the editor
-
-On the **Design** tab, check **Active design** for the current template, accent color and signatories, then select **Customize design**.
-
-### 3. Choose the design
-
-In the full-screen editor, pick a template, edit the subtitle and description, add up to two signatories with a name, role and signature image, and choose the accent color. Use the export options to download a PDF or PNG preview.
-
-### 4. Set the certificate ID format
-
-Under **Certificate ID format**, type the pattern for each certificate's ID. Use `{seq}` for a unique random reference, `{year}` for the issue year and `{month}` for the month. `{seq}` is required. The default is `N° {seq}`, which prints on an issued certificate as, for example, `N° 3F9A1C0B7D2E4F6A81B3`.
-
-Each issued certificate keeps the ID and date it was issued with, even if you change the format later.
-
-## Turn on issuing and downloads
-
-1. On the **Settings** tab, under **Rules**, turn on **Allow students download certificate**.
-2. Select **Save changes**. ClassroomIO shows "Certificate settings saved".
-
-Students download the certificate from the learning path's page in the LMS, as a PDF or PNG.
+Students who had already finished the path get their certificate now. If the path is unpublished, they get it when you publish it.
 
 :::warning[Turning the switch off stops downloads]
 While **Allow students download certificate** is off, students can't download a certificate they already earned, and no new certificates are issued.
 :::
 
-A student can download their certificate only while all of these are true:
+## Design the certificate
+
+A path has one certificate design, separate from the designs of its courses. The certificate shows the path's name and description.
+
+### 1. Open the editor
+
+Open the path's **Certificates** page. On the **Design** tab, **Active design** shows the current template, accent color and signatories. Select **Customize design**.
+
+### 2. Choose the design
+
+Pick a template and an accent color, and edit the subtitle and description. Add up to two signatories, each with a name, role and signature image.
+
+### 3. Set the certificate ID format
+
+Under **Certificate ID format**, type a pattern with these placeholders:
+
+| Placeholder | What it prints                       |
+| ----------- | ------------------------------------ |
+| `{seq}`     | A unique random reference. Required  |
+| `{year}`    | The year the certificate was issued  |
+| `{month}`   | The month the certificate was issued |
+
+The default is `N° {seq}`, which prints as, for example, `N° 3F9A1C0B7D2E4F6A81B3`. Certificates already issued keep their ID and date if you change the format.
+
+### 4. Check and save
+
+Use the export options to download a PDF or PNG preview, then save the design.
+
+## When students earn it
+
+A student earns the certificate when they complete the last published course in the path. The **Certificates** page shows how many have been awarded.
+
+- **What each course needs:** the student finishes the lessons, exercises and SCORM activities its [completion rules](/deliver-and-engage/set-certificate-eligibility-rules) require. Optional items don't count. A course with nothing required counts once the student reaches it.
+- **Unpublished courses:** they don't count. A path with no published courses can't be completed.
+- **Unpublished paths:** nobody can complete one. When you publish it, students who have finished every published course complete it then.
+
+Students also get a completion email that says whether a certificate is ready. They can still earn each course's own certificate if that course issues one.
+
+## When students can download it
+
+Students download the certificate as a PDF or PNG from the path's page in the LMS. They can download it only while all of these are true:
 
 - they have completed the path;
 - they are still a member of the path and of your organization;
-- **Allow students download certificate** is on and your plan includes certificates.
+- **Allow students download certificate** is on;
+- your plan includes certificates;
+- the path is published, because its page doesn't open for students while it is unpublished.
 
-Students download from the path's page. While the path is unpublished, that page doesn't open for them, so they can't reach **Download** until you publish it again. The card stays under their **Certificates**, and the certificate stays valid and verifiable.
+If you unpublish the path, the certificate stays valid and listed under the student's **Certificates**. They can download it again once you publish the path.
 
-A student who finished the path keeps it completed, and can keep downloading their certificate, whatever changes afterwards: courses added, published or reordered, a reset of their progress in a course, a lapsed compliance course, or being removed from the path and added back.
+A finished path stays finished. Students keep their certificate if you add, publish or reorder courses, reset their progress in a course, or remove them from the path and add them back. A lapsed compliance course doesn't take it away either.
 
-The path's public landing page shows a certificate section only while downloads are on and the landing page's **Certificate** section is set to display.
+## Show the certificate on the public page
+
+Visitors see a certificate section on the path's landing page only while downloads are on and the landing page's **Certificate** section is set to display. See [Set up a learning path landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing).
 
 ## Related guides
 
-- [Set up a learning path landing page and pricing](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) — show the certificate on the public page
-- [Add and reorder courses in a learning path](/learning-paths/add-and-reorder-courses-in-a-learning-path) — what counts as completing each course
+- [Add and reorder courses in a learning path](/learning-paths/add-and-reorder-courses-in-a-learning-path) — choose the courses students must complete
 - [Design a course certificate](/deliver-and-engage/design-a-course-certificate) — certificates for a single course
 - [View and download your certificates](/learner-guides/view-and-download-your-certificates) — what students see

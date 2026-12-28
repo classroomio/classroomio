@@ -1,138 +1,156 @@
 ---
 title: Create Certificates
-description: Configure certificate rules for a course, set completion requirements, and let students download their certificates.
+description: Turn on certificates for a course, decide who earns one, design it, and see how students download and verify it.
+last_reviewed: '2026-12-28'
 ---
 
-Certificates recognize students for completing a course. You configure the rules on a per-course basis — what students must complete and when certificates expire. Students can then download their certificate from the **Certificates** tab in the LMS.
+Turn on **Allow students download certificate** in a course to give students a certificate when they complete it. Students earn it by finishing every required lesson and exercise before the deadline, if you set one.
 
 :::warning[Paid plan required]
-Certificate features require a paid plan. The controls are visible on free plans but disabled. Students still see the
-course's **Certificates** tab and can ask for the certificate; see [Certificate requests](#certificate-requests).
+On the Free plan, the certificate settings are visible but locked. Students still see the **Certificates** tab and can ask for a certificate. See [Certificate requests](#certificate-requests).
 :::
 
-## Configure certificate rules
+## Turn on certificates
 
-Certificate options live in two places in your course. Download and the email message sit on the **Certificates**
-tab, under its **Settings** sub-tab. The rules that decide who qualifies sit in the **Completion rules** section of the
-course's own **Settings** tab. **Certificates > Settings** shows a summary of those rules with a button that takes you
-straight to them.
+1. Open your course and select **Certificates** in the course menu.
+2. Select the **Settings** tab.
+3. Turn on **Allow students download certificate**.
+4. To add your own text to the email students get when they earn the certificate, fill in **Email Message**.
+5. Select **Save changes**.
 
-:::info
-Both places are called Settings. **Certificates > Settings** is a sub-tab inside Certificates. The course **Settings**
-tab is a separate item in the course menu. The table below says which one each option is on.
-:::
+While this is off, students who complete the course still earn a certificate record, but they cannot download the certificate.
 
-| What you want to set                | Where                                      |
-| ----------------------------------- | ------------------------------------------ |
-| Allow students download certificate | **Certificates > Settings**                |
-| Email Message                       | **Certificates > Settings**                |
-| Student progression                 | Course **Settings** > **Completion rules** |
-| Course Completion Deadline          | Course **Settings** > **Completion rules** |
+## Decide who earns one
 
-### On the Certificates tab
+The rules are in the course's own **Settings**, not on the **Certificates** tab. Select **Edit completion rules** on **Certificates → Settings** to go to them, and **Back to certificate settings** to return. On the Free plan, **Edit completion rules** is disabled.
 
-Open your course in the admin dashboard and go to the **Certificates** tab. It opens on the **Design** sub-tab, so
-click **Settings** next to it.
+### 1. Check which items are required
 
-#### 1. Let students download their certificate
+Students must complete every required lesson and exercise. You cannot set a lower percentage. To make an item optional, set its **Completion rule** to **None**.
 
-Under **Rules**, turn on **Allow students download certificate**. Students who qualify still complete the course and
-earn their certificate record when this is off, but they cannot download the certificate itself.
+### 2. Require a passing score
 
-#### 2. Check the completion rules
+This step is optional. To require a minimum score on an exercise:
 
-Under **Completion rules**, a short summary lists student progression and the deadline the course currently uses. Click
-**Edit completion rules** to open the course **Settings** tab with the rules highlighted. On a free plan the button is
-disabled.
+1. Open the exercise's **Settings** tab.
+2. Set **Completion rule** to **Passed** and enter the **Pass threshold (%)**.
+3. Select **Save settings**.
 
-#### 3. Add a custom email message (optional)
+The exercise is incomplete until the student reaches that score. Their best attempt counts.
 
-Enter text under **Email Message**. This message is included in the notification email sent to students when they earn their certificate.
+### 3. Set a deadline
 
-### On the course Settings tab
+This step is optional, except in a compliance course, which needs a deadline before you can publish it.
 
-Click **Edit completion rules** on **Certificates > Settings**, or open the course's **Settings** tab and scroll to
-the **Completion rules** section. When you arrive from the Certificates tab, **Back to certificate settings** at the top
-of the section takes you back.
+1. In the course's **Settings → Completion rules**, enter a date and time in **Course Completion Deadline**. It uses your local time.
+2. Select **Save changes**.
 
-Certificates always require every required lesson and exercise in the course to be complete, so there is no completion percentage to set. Items with a **None** completion rule are optional and do not count toward certificates.
+Students who finish at or before that time qualify. Students who finish later do not earn the certificate. Leave the field empty for no deadline.
 
-#### 1. Choose student progression
+**Student progression**, in the same section, sets the order in which students open items. It does not change who earns a certificate. See [Control progression and completion](/create-and-deliver/course-progression).
 
-Pick **Free** or **Sequential** under **Student progression**. Sequential progression makes students finish each required item
-before the next one unlocks. Either mode still requires every required item to be complete before the certificate is issued.
+## Design the certificate
 
-#### 2. Require a passing score on an exercise (optional)
-
-Every required exercise counts toward completion. To require a minimum score on one, open that exercise's settings, set its
-completion rule to **Passed**, then choose the passing score. The exercise stays incomplete until the student submits an
-attempt that reaches that score. The student's best attempt counts. Set the rule to **None — optional** to exclude an exercise from certificate requirements.
-
-#### 3. Set a deadline (optional)
-
-Enter a date and time in **Course Completion Deadline**. Students must complete every required lesson and exercise at or before this datetime, in local time. A student who finishes exactly on the deadline still qualifies. Leave it empty for no deadline.
-
-## Customize the design and add signatures
-
-Set up how the certificate looks before students download it. On the **Certificates** tab, open the **Design** sub-tab and click **Customize design** to open the certificate editor.
+On the **Certificates** tab, select **Design**, then **Customize design**. A live preview shows each change.
 
 ![Certificate design editor showing the template picker and live preview](/help/certificates-design-editor.webp)
 
-### 1. Pick a template and accent color
+### 1. Choose a template and color
 
-Choose a **Template** and an accent color to match your brand. A live preview shows the result as you change it.
+Choose a design under **Templates** and an accent color under **Colors**.
 
-### 2. Add signatories and signatures
+### 2. Add signatures
 
-Under **Signatories**, turn on **Show signatory 1** and fill in **Signatory 1 name** and **Signatory 1 role**, then
-use **Signature image** to upload a signature graphic. You can enable a second signatory the same way.
+1. Open **Content** and find **Signatories**.
+2. Turn on **Show signatory 1**.
+3. Enter **Signatory 1 name** and **Signatory 1 role**.
+4. To add a signature, upload an image under **Signature image**.
+5. For a second person, turn on **Show signatory 2** and repeat.
 
 ![Signatories section with name, role, and signature image upload](/help/certificates-signatories.webp)
 
-### 3. Set the certificate ID format (optional)
+### 3. Set the ID format and QR code
 
-Set a **Certificate ID format** so every issued certificate carries a unique, verifiable reference.
+Both settings are under **Content** and are optional.
 
-### 4. Verification and expiry
+- **Certificate ID format** sets the unique reference printed on each certificate.
+- **QR Code position** sets the corner for the QR code. Each template keeps its own position.
 
-Course certificates on every paid plan carry a printed verification code (`XXXX-XXXX`) and a QR code that opens `https://<your domain>/verify?code=XXXX-XXXX`. Growth, Scale, Enterprise, and Early Adopter add an expiration rule. On Starter the **Certificates expire** control can be switched on, but saving a new expiry fails with an error message saying that expiry requires the Growth plan or higher.
+Use **Preview as** below the certificate to see how it looks when **Valid**, **Expired**, or **Revoked**.
 
-- In **Customize design**, use **QR Code position** to pick the corner for the QR block; each template keeps its own position. The **Preview as** bar under the certificate shows the **Valid**, **Expired** and **Revoked** states.
-- In **Certificates > Settings → Validity**, turn on **Certificates expire** and set how many months after issue they expire (1–120, default 12). Leave it off for certificates that never expire. Certificates issued from then on use the new rule; existing certificates are not changed. Compliance courses use the retake interval instead and show a note in place of this control. Expiry flips the public status the moment `expiresAt` passes, with no job lag.
-- The verification URL uses your verified custom domain when present, otherwise `https://<siteName>.myclassroomio.com/verify?code=XXXX-XXXX`. Certificates printed before you connected a custom domain keep working on the `myclassroomio.com` address.
+### 4. Save the design
 
-:::info
-Certificates are generated from the course's current design when downloaded. Later design and signature changes also affect new downloads for students who earned certificates earlier.
+Select **Save**.
+
+:::info[Design changes apply to past certificates]
+ClassroomIO creates the file each time a student downloads it, using the current design. A student who earned the certificate earlier gets the new design on their next download.
 :::
 
-## What students see
+## Set when certificates expire
 
-Once a student meets all the configured requirements, their certificate appears in the **Certificates** tab when they open the course in the LMS. They can view and download it from there. On plans with verifiable certificates, the downloaded certificate carries the verification code and QR code, and the tab tells the student when their certificate is **Expired** or **Revoked**; a revoked certificate cannot be downloaded. Anyone can check a code at `https://<your domain>/verify?code=XXXX-XXXX` or by scanning the QR; the page shows recipient, course, org, dates and status without requiring login, and never reveals the learner's email or the revoke reason.
+Expiry requires Growth, Scale, Enterprise, or Early Adopter. Certificates never expire unless you turn it on.
+
+1. Open **Certificates → Settings** and find **Validity**.
+2. Turn on **Certificates expire**.
+3. Enter how many months after issue they expire, from 1 to 120. The default is 12.
+4. Select **Save changes**.
+
+The rule applies to certificates issued from then on. Existing certificates do not change. The public page shows a certificate as expired as soon as its expiry time passes.
+
+- **Starter plan:** you can turn on the switch, but saving fails with an error that asks for the Growth plan or higher.
+- **Compliance courses:** certificates are valid for the course's retake interval, so a note replaces this switch.
+
+## How students download a certificate
+
+Students open the course and select **Certificates**. After they meet every requirement, they can select **Download Certificate** for a PDF or **Download as image** for a PNG.
+
+An expired certificate can still be downloaded. A revoked one cannot. The tab tells the student when either applies.
 
 ![Student certificate view with download buttons](/help/certificates-student-download.webp)
 
+## How anyone can verify a certificate
+
+On every paid plan, course certificates carry a verification code (`XXXX-XXXX`) and a QR code. Anyone can scan the QR code or open the verification page and enter the code, without signing in.
+
+| Detail                   | Value                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Address**              | `https://<your domain>/verify?code=XXXX-XXXX`, using your verified custom domain. Without one, it is `https://<siteName>.myclassroomio.com/verify?code=XXXX-XXXX` |
+| **The page shows**       | Recipient, course, organization, dates, and whether the certificate is valid, expired, or revoked                                                                 |
+| **The page never shows** | The student's email address or the reason a certificate was revoked                                                                                               |
+
+If you connect a custom domain later, certificates printed with the `myclassroomio.com` address keep working.
+
 ## Certificate requests
 
-When the certificate is not available, because your organization is on the Free plan or **Allow students download
-certificate** is off, students who open the course's **Certificates** tab see **Certificates not available** and a
-**Request certificate** button. A student can request once per course; the button then shows **Requested**. Asking again
-creates no second request.
+Students can ask for a certificate that is not available. This happens when your organization is on the Free plan or **Allow students download certificate** is off. The student sees **Certificates not available** and a **Request certificate** button.
 
-Each request emails every verified organization admin. If an email can't be queued, it is retried each time the student opens
-the course's **Certificates** tab while the certificate is still unavailable. On the Free plan the email links to the upgrade options; on a paid plan
-it links to the course's **Certificates > Settings** so you can turn on **Allow students download certificate**.
-Self-hosted organizations always have certificates enabled, so they get the second email.
+Each student can request once per course. The button then shows **Requested**.
 
-To see who asked, open **Certificates > Settings** on the course and click **View requests** under
-**Certificate requests**. A badge next to the heading shows how many students have asked. The list shows each student, the reason (**Free plan** or **Certificates off**) and when they requested.
-Course tutors and admins and organization admins can open it. The same list is available through the public API
-(`GET /public-api/v1/courses/{courseId}/certificate-requests`) and the MCP tool `list_course_certificate_requests`.
+### What administrators receive
+
+Every organization administrator with a verified email address gets an email for each request:
+
+| Your plan           | Where the email links                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| Free                | Your upgrade options                                                                                    |
+| Paid or self-hosted | The course's **Certificates → Settings**, where you can turn on **Allow students download certificate** |
+
+If ClassroomIO cannot send an email, it tries again each time the student opens the **Certificates** tab while the certificate is still unavailable.
+
+### See who asked
+
+1. Open **Certificates → Settings** in the course.
+2. Under **Certificate requests**, select **View requests**. The badge shows how many students have asked.
+
+The list shows each student, the reason (**Free plan** or **Certificates off**), and the request time. Course tutors, course administrators, and organization administrators can open it.
+
+Developers can get the same list from the public API (`GET /public-api/v1/courses/{courseId}/certificate-requests`) or the MCP tool `list_course_certificate_requests`.
 
 ## Related guides
 
-- [How the Admin Dashboard Works](/organization-and-team/admin-dashboard) — certificates issued and recent certifications on the org dashboard
-- [Create Your First Course](/get-started/create-first-course) — course setup overview
-- [Create an Exercise](/create-and-deliver/create-exercise) — create the exercise students must pass
-- [Grade an Exercise](/create-and-deliver/grade-exercise) — grade submissions before certificates are issued
-- [Control Course Progression](/create-and-deliver/course-progression): require completion before the certificate unlocks
-- [Student Dashboard](/reference/student-dashboard) — where students access their certificates
+- [Create an exercise](/create-and-deliver/create-exercise) — create the exercise students must pass
+- [Grade an exercise](/create-and-deliver/grade-exercise) — grade submissions that hold up a certificate
+- [Control progression and completion](/create-and-deliver/course-progression) — choose what counts as complete
+- [Create your first course](/get-started/create-first-course) — set up a course from the start
+- [Student dashboard](/reference/student-dashboard) — see where students find their certificates
+- [How the admin dashboard works](/organization-and-team/admin-dashboard) — see certificates issued across your organization

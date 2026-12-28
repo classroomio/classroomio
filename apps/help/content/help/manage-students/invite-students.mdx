@@ -1,43 +1,61 @@
 ---
 title: 'Invite students by email'
-description: 'Invite new students to your organization and pre-assign them to a course.'
-last_reviewed: '2026-10-21'
+description: 'Email new students an invitation to a course, and check which addresses were invited, added, or skipped.'
+last_reviewed: '2026-12-28'
 ---
 
-Open a course’s **People** page, select **Add → Add Students**, and enter email addresses under **Invite new students**. New students accept the invitation to join your organization and access the course.
+Open a course’s **People** page, select **Add → Add Students**, and enter email addresses under **Invite new students**. New students join your organization and the course when they accept.
 
 ![Course invitation dialog with the Add Students tab and email invitation form](./images/invite-students/overview.webp)
 
 ## Before you invite
 
-Administrators and tutors with course access can invite students. Organization administrators can also browse existing organization students; tutors invite by email without browsing the full audience.
+- **Permission:** administrators and tutors of the course can invite students by email. Only organization administrators can also pick from existing organization students.
+- **Student seats:** each new student takes a seat as soon as you invite them. If you have reached your plan's limit, you can still invite people who already have a student seat in the account.
+- **Signup settings:** while **Block all new signups** is on, an invited student can't create an account. [Check your enrollment access settings](/manage-students/enrollment-access-control).
+- **Publishing:** students can accept before the course is published, but they can't open its content until you publish it.
 
-Check available student seats and [signup policies](/manage-students/enrollment-access-control). When the plan's student limit is reached, the invite box stays available with a notice: you can still add people who already hold a learner seat in the account, and anyone who would need a new seat shows **No seats left** or opens the upgrade prompt. **Block all new signups** prevents new account creation even for invited students. Publish the course before students need to open its content.
-
-:::warning[Invitations grant access]
-For a paid course, confirm payment first. An invitation grants access without collecting the course price.
+:::warning[Invited students don't pay for a paid course]
+Confirm payment before you invite someone to a paid course. The invitation gives access without charging them.
 :::
 
 ## Send invitations
 
 ### 1. Open the invitation form
 
-Open the course, select **People**, then **Add**. Select **Add Students** and find **Invite new students**. Administrators may need to scroll past the existing-student picker.
+Open the course and select **People → Add → Add Students**. Find **Invite new students**. If you are an administrator, it is below the list of existing students.
 
-### 2. Enter recipients
+### 2. Enter email addresses
 
-Enter the students' email addresses in **Email Addresses**, separated by commas, newlines, or semicolons. Check the spelling and use the addresses students will sign in with.
+Enter the addresses in **Email Addresses**, separated by commas, semicolons, or new lines. Use the address each student will sign in with.
 
-Keep **Send invitation email to imported users** selected if students should receive an invitation now. If you turn it off, ClassroomIO does not send the invitation email; arrange the student's join instructions separately.
+Keep **Send invitation email to imported users** selected to email the invitations now. If you clear it, the invitations are created and take seats, but nobody is emailed. Send the emails later with **Resend invite**.
 
-### 3. Invite and review
+### 3. Invite and check the results
 
-Select **Invite Students**. The **Results** list shows each address as **Invited**, **Added to course**, **Already in this course**, **Staff, not a student**, **Archived member**, **No seats left**, **Duplicate in file**, or **Email failed** when the invitation was created but its email could not be sent. Inviting someone whose invitation is still pending sends them a fresh link and shows **Invited** again. If any address is malformed, nothing is sent and an error names up to five of the bad addresses; your list stays in the box so you can correct it and select **Invite Students** again. Check it for skipped addresses, seat limits, or email failures. A successful import and a successfully sent email are separate outcomes.
+Select **Invite Students**. **Results** shows what happened to each address:
+
+| Result                     | What it means                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| **Invited**                | An invitation was created. If the person already had a pending one, they get a new link       |
+| **Added to course**        | They are already your student, so they were enrolled without an invitation                    |
+| **Already in this course** | Nothing changed                                                                               |
+| **Staff, not a student**   | They are on your team, so they were skipped                                                   |
+| **Archived member**        | They were skipped. [Unarchive them](/manage-students/find-and-remove-inactive-students) first |
+| **No seats left**          | They need a student seat and none is free                                                     |
+| **Duplicate in file**      | The address repeats an earlier one                                                            |
+| **Email failed**           | The invitation was created, but the email could not be sent. Use **Resend invite**            |
+
+If an address is malformed, nothing is sent. An error names up to five bad addresses, and your list stays in the box so you can fix it and select **Invite Students** again.
 
 ![Invitation Results list showing Invited, Staff, not a student, Already in this course, and Duplicate in file outcomes](./images/invite-students/invite-results.webp)
 
-New students accept their invitation and create an account if needed. Existing organization students can receive course access directly. Find people who have not joined under **People → Filter → Status → Invited** to resend or revoke their invitation, or [manage pending invitations](/manage-learners/manage-pending-invitations) from **Audience**.
+## Follow up on invitations
 
-## Invite a larger list
+To see who has not joined, open **People → Filter** and choose **Status → Invited**. From each row you can [resend or revoke the invitation](/manage-learners/add-and-remove-people-from-a-course). Organization administrators can also [manage pending invitations in **Audience**](/manage-learners/manage-pending-invitations).
 
-Use [CSV import](/manage-learners/import-learners-from-a-csv-file) when you need row-by-row validation or want to assign multiple courses or cohorts. To share one link yourself, use [a reusable invite link](/manage-learners/invite-learners-with-a-reusable-link).
+## Related guides
+
+- [Import students from a CSV file](/manage-learners/import-learners-from-a-csv-file) — invite a long list, or assign several courses or cohorts at once
+- [Invite students with a reusable link](/manage-learners/invite-learners-with-a-reusable-link) — share one link yourself
+- [Accept an invitation](/learner-guides/accept-an-academy-or-course-invitation) — send this to students who need help joining

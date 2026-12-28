@@ -1,57 +1,76 @@
 ---
 title: Invite a Team Member
-description: Add admins and tutors to your organization by email invite or a reusable invite link.
-last_reviewed: '2026-11-13'
+description: Add an admin or tutor by email or with a shared link, manage pending invitations, and change a role.
+last_reviewed: '2026-12-28'
 ---
 
-Team members are people who help you run your organization — **Admins** have full access, **Tutors** can manage the courses they are assigned to. Both are different from students, who use the LMS and cannot access the admin dashboard.
+Invite admins and tutors from **Settings → Teams**. Email each person an invitation, or share one link with several people. Only organization admins can invite team members.
 
 :::warning[Paid plan required]
-Email invites and link invites for team members require a paid plan.
+Team invitations require a paid plan. The Free plan includes one team member.
 :::
 
-To invite a team member, go to **Settings → Teams**.
+## Before you start
+
+Choose the role each person needs. An **Admin** has full access to the organization. A **Tutor** manages only the courses they are assigned to. See [Roles and permissions](/organization-and-team/roles-and-permissions).
+
+To invite students, see [Invite Students](/manage-students/invite-students) instead.
 
 ## Invite by email
 
-### 1. Enter email addresses
+1. Go to **Settings → Teams**.
+2. Enter one or more email addresses, separated by commas.
+3. Choose **Admin** or **Tutor**.
+4. Select **Send Invite**.
 
-Type one or more email addresses into the invite field. Separate multiple addresses with commas.
+Each person gets an email with a link to join. If an email could not be sent, the address stays in the field so you can try again.
 
-### 2. Select a role
-
-Choose **Admin** or **Tutor** from the role dropdown.
-
-### 3. Send the invite
-
-Click **Send invite**. Each recipient receives an email with a link to join your organization at the selected role.
-
-Invited members appear under the **Pending** tab of the team list, with a **Pending** badge beside their email and **Last activity** showing something like **Sent 3 days ago**, until they accept. Pending invitations expire 7 days after they are sent. To cancel one, select **Revoke invite** in the row's **⋮** menu. To remove a member who has joined, select **Remove** in the same menu and confirm.
+If an address belongs to one of your students, ClassroomIO asks you to confirm. Their role changes only after they accept.
 
 ## Invite by link
 
-A link invite lets you share one URL that anyone can use to join your org at a specific role — useful for onboarding multiple people at once without entering individual email addresses.
+Anyone with this link can join your team, so share it privately.
 
-### 1. Select a role for the link
+1. Choose **Admin** or **Tutor**. Each role has its own link.
+2. Select **Copy invite link**.
+3. Share the link. People join after they sign in or create an account.
 
-Choose **Admin** or **Tutor** in the role selector.
+Someone who already has a pending invitation needs a verified email address to use the link.
 
-### 2. Copy and share
+A shared link has no off switch on the **Teams** page, and copying the other role's link does not cancel it. To turn a link off, contact [ClassroomIO support](mailto:help@classroomio.com), then copy a new one. If your plan includes API access, you can also turn it off through the public API or MCP server.
 
-Click **Copy invite link**, beside the role selector, and share the link however you prefer. Anyone who opens it and signs in (or signs up) joins your org at the selected role. If their email already has a pending invitation in your org, they need a verified email address to join through the link.
+## Manage pending invitations
 
-The Teams page has no separate generate or on/off control for the link. Each role has its own link: selecting the other role and copying again does not revoke the link you shared earlier, and anyone holding that earlier link can still join at its role. To invalidate a shared link, contact [ClassroomIO support](mailto:help@classroomio.com). After that, copy a fresh link from the Teams page. **Copy invite link** is disabled while every team seat is taken, even for someone whose pending invitation already reserves a seat, so free a seat first by revoking a pending invitation or removing a team member, or upgrade for more seats. Revoking an invitation frees a seat only when the invitee doesn't already hold a team seat in another organization of the account. Seats are counted per person across the account, so removing someone frees their seat only once they are removed from every organization in the account.
+Invited people appear under the **Pending** tab until they accept. **Last activity** shows when you sent the invitation. An invitation expires after 7 days.
 
-## Related guides
+| To do this                    | Do this                                                    |
+| ----------------------------- | ---------------------------------------------------------- |
+| Cancel an invitation          | Open the row's **⋮** menu and select **Revoke invite**.    |
+| Send an invitation again      | Revoke it, then invite the same address.                   |
+| Remove someone who has joined | Open the row's **⋮** menu, select **Remove**, and confirm. |
 
-- [Roles and Permissions](/organization-and-team/roles-and-permissions) — what admins and tutors can do
-- [Invite Students](/manage-students/invite-students) — invite students to a specific course (separate from team invites)
-- [Organization](/reference/organization) — org settings overview
+## If Copy invite link is disabled
+
+Every team seat is taken. Each admin and tutor uses a seat, and so does a pending invitation to someone who doesn't already have a seat in your account. To free a seat, revoke an invitation, remove a team member, or upgrade your plan.
+
+Seats are counted per person across all the organizations in your account. Someone who belongs to two of your organizations uses one seat, and it is freed only when you remove them from both. For the same reason, revoking an invitation frees no seat if the person is already on the team of another of your organizations.
 
 ## Change a team member's role
 
-In **Settings → Teams**, use the **Role** menu on the member's row and confirm **Approve**. Only admins can do this, you cannot change your own role, and the organization must keep at least one admin.
+1. In **Settings → Teams**, find the person and open the **Role** menu on their row.
+2. Choose the new role and select **Approve**.
 
-When the role changes, ClassroomIO emails the member (subject: "Your role in Acme Academy has changed", using your organization's name) with the previous role, the new role, who changed it, and when (UTC). This email is always sent and has no notification switch. Members who have not accepted their invite yet are not emailed.
+You can't change your own role, and the organization must keep at least one admin.
 
-Demoting an admin to tutor also revokes the OAuth grants that administrator authorized in this organization, so any app they connected (for example an MCP client signed in through ClassroomIO, or Zapier) loses access immediately, along with the webhook destinations and subscriptions those connections created. Connections authorized by other administrators are unaffected. This is the same cleanup that happens when you [remove a team member](/account-team-security/remove-a-team-member), and since only an admin can authorize a connection, another administrator has to reconnect any shared app afterwards.
+ClassroomIO emails the person their old role, their new role, who changed it, and when (in UTC). You can't turn this email off. People who haven't accepted their invitation don't receive it.
+
+:::warning[Demoting an admin disconnects their apps]
+When an admin becomes a tutor, apps they connected to this organization, such as Zapier or an MCP client, lose access immediately. The webhooks those apps created are removed too. Another admin must reconnect any app your team shares. Apps connected by other admins keep working. [Removing a team member](/account-team-security/remove-a-team-member) has the same effect.
+:::
+
+## Related guides
+
+- [Roles and permissions](/organization-and-team/roles-and-permissions) — compare what admins and tutors can do
+- [Remove a team member](/account-team-security/remove-a-team-member) — end someone's team access
+- [Understand student and organization limits](/account-team-security/understand-student-and-organization-limits) — check your team seats
+- [Organization](/reference/organization) — organization settings overview

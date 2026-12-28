@@ -1,82 +1,127 @@
 ---
 title: Add slides and presentations
-description: Embed a supported presentation in a lesson's slides block using the platform’s iframe code.
-last_reviewed: '2026-11-19'
+description: Embed a deck from Google Slides, Canva, PowerPoint, or another supported platform in a lesson.
+last_reviewed: '2026-12-28'
 ---
 
-Open a lesson in **Edit** mode, add a **Slides** block, and select **Change Slides** on it. Pick the presentation platform and paste its full iframe embed code; a normal share link is not enough.
+Open a lesson in **Edit** mode, add a **Slides** block, and paste the deck's embed code into it. You need the full `<iframe>` code from the presentation platform, because a share link does not work.
 
 ![Add a slide dialog with Google Slides selected, its embed steps, the embed code field, and the preview](./images/add-slides-and-presentations/overview.webp)
 
 ## Add the presentation
 
+You need administrator or tutor access to the course.
+
 ### 1. Add a slides block
 
-Open the course's **Content**, choose the lesson, and select **Edit**. Choose **All blocks** in the bar of block types, then choose **Slides** from the list. Administrators and tutors with course access can add lesson content.
+1. Open the course's **Content**, choose the lesson, and select **Edit**.
+2. In the bar of block types, select **All blocks**, then **Slides**. The new block shows an example deck.
+3. Point to the block and select **Change Slides**. The **Add a slide** dialog opens.
 
-The new block shows an example deck. Point to the block and select **Change Slides** to open the **Add a slide** dialog. Use the same button later to swap the deck in an existing block.
+Use **Change Slides** later to swap the deck in an existing block.
 
-### 2. Choose the platform and get its embed code
+### 2. Get the embed code
 
-Select the platform in the picker. ClassroomIO displays that platform's instructions above **Paste embed code**. Obtain the full iframe snippet from the source presentation, rather than copying the browser address or a download link.
-
-:::warning[Review the source presentation's sharing]
-Publishing or enabling an embed can make the source deck public. Remove private information and check the sharing requirements before generating its embed code. Access restrictions on the source platform still affect students.
+:::warning[Embedding can make the deck public]
+Many platforms publish the deck or open it to anyone with the link when you create embed code. Remove private information first.
 :::
+
+1. In the dialog, select your presentation platform. Its steps appear above **Paste embed code**.
+2. Follow those steps on the platform and copy the full `<iframe>` code. Do not copy the browser address or a download link.
+
+The steps are also listed [for each platform below](#get-the-right-code-for-your-platform).
 
 ### 3. Paste, preview, and add
 
-Paste the iframe snippet into **Paste embed code**. Check the **Preview**, then select **Add slide** when the embed is accepted. If you pasted the embed under the wrong platform, use the **Preview in** button in the notice to switch. The deck replaces the example in the block. ClassroomIO extracts the source URL and sizes the presentation to its lesson player; you do not need to match the iframe's width and height.
+1. Paste the code into **Paste embed code**.
+2. Check the deck under **Preview**.
+3. Select **Add slide**. The deck replaces the example.
 
-A lesson can contain multiple slide decks, each in its own **Slides** block. Repeat the workflow for another presentation, then select **Preview** to review the lesson.
+ClassroomIO sizes the deck to fit the lesson, so the width and height in the code do not matter.
+
+Each **Slides** block holds one deck. Add another block for each further deck, then select **Preview** to check the lesson.
 
 ## Get the right code for your platform
 
 ### Google Slides [#google-slides]
 
-In Google Slides, use **File → Share → Publish to web**, choose **Embed**, publish, and copy the iframe code. Your organization may restrict publishing. See [Google's publishing and embedding instructions](https://support.google.com/docs/answer/183965?hl=en).
+1. In your deck, open **File → Share → Publish to web**.
+2. Select the **Embed** tab, then **Publish**.
+3. Copy the embed code.
+
+Your Google Workspace administrator can block publishing. See [Google's publishing and embedding instructions](https://support.google.com/docs/answer/183965?hl=en).
 
 ### Canva [#canva]
 
-Use Canva's **Embed** sharing option and copy the HTML embed code, rather than the ordinary view link. Review [Canva's embed and unpublish guidance](https://www.canva.com/help/embed-designs/) before making a design available publicly.
+1. Above the editor, select **Share → More**.
+2. Choose **Embed** and confirm. This makes the design public.
+3. Copy the HTML embed code, not the view link.
+
+See [Canva's embed and unpublish guidance](https://www.canva.com/help/embed-designs/).
 
 ### PowerPoint [#powerpoint]
 
-Save the deck to OneDrive and open it in **PowerPoint for the web**. Use its **Embed** sharing option and copy the iframe code. Check [Microsoft's embedding instructions](https://support.microsoft.com/en-gb/powerpoint/embed-a-presentation-in-a-web-page-or-blog) if your account's menus differ. Organization permissions may still require students to sign in.
+1. Save the deck to OneDrive and open it in **PowerPoint for the web**.
+2. Open **File → Share → Embed** and choose any dimensions.
+3. Copy the embed code.
+
+Your Microsoft organization can still require students to sign in. If your menus differ, see [Microsoft's embedding instructions](https://support.microsoft.com/en-gb/powerpoint/embed-a-presentation-in-a-web-page-or-blog).
 
 ### Keynote [#keynote]
 
-Choose **Keynote** in the picker and use its displayed sharing instructions to obtain an iframe for the iCloud presentation. A `.key` file or an ordinary collaboration link is not the required iframe code.
+1. Select **Collaborate** and set access to **Anyone with the link** and **View only**.
+2. Copy the iCloud link, then get the embed code for your website.
+3. Copy the `<iframe>` code.
+
+A `.key` file or the collaboration link alone does not work.
 
 ### Figma Slides [#figma]
 
-Enable the sharing access your students need and copy the embed code for the Slides deck. Use a Slides presentation embed rather than a design-file link. See [Figma's embed guidance](https://help.figma.com/hc/en-us/articles/360039827134-Embed-files-and-prototypes).
+1. Open the Figma Slides file and turn on link sharing for your students.
+2. Copy the embed code of the slides file, not of a Figma design file.
+
+See [Figma's embed guidance](https://help.figma.com/hc/en-us/articles/360039827134-Embed-files-and-prototypes).
 
 ### Prezi [#prezi]
 
-Use the presentation's **Embed** sharing option and copy the code into ClassroomIO with **Prezi** selected.
+1. From the Prezi dashboard, open **Share** on your presentation.
+2. Select **Embed** and copy the code.
 
 ### Pitch [#pitch]
 
-Use the external sharing link's embed-code option. Keep that link available while the deck is embedded. See [Pitch's external sharing guidance](https://help.pitch.com/en/articles/3748926-share-an-external-link-to-your-presentation).
+1. Select **Share → Share externally** and create a public link.
+2. Open the link's **Options** (⋯) menu and choose **Copy embed code**.
+
+Keep that link active for as long as the deck is in your lesson. See [Pitch's external sharing guidance](https://help.pitch.com/en/articles/3748926-share-an-external-link-to-your-presentation).
 
 ### Gamma [#gamma]
 
-Use Gamma's sharing controls to obtain the iframe for your deck, then paste it with **Gamma** selected. See [Gamma's embedding guidance](https://help.gamma.app/en/articles/11047806-can-i-embed-gamma-into-another-site).
+1. Open **Share** and turn on **Allow public access**.
+2. Copy the embed code.
+
+See [Gamma's embedding guidance](https://help.gamma.app/en/articles/11047806-can-i-embed-gamma-into-another-site).
 
 ### SlideShare [#slideshare]
 
-Open the deck's sharing controls and copy its embed code. Select **SlideShare** in ClassroomIO before pasting.
+1. Open the public deck on SlideShare.
+2. Select **Share** under the deck and open the **Embed** tab.
+3. Copy the embed code.
 
 ### Beautiful.ai [#beautiful]
 
-Use the deck's sharing settings to obtain its embed code, then paste it with **Beautiful.ai** selected. Review the source deck's public-sharing requirements first.
+1. Open **Sharing Settings** and switch the deck to **Public**.
+2. Select **Get Embed Code** and copy the code.
 
 ## If the presentation does not load
 
-Confirm that you pasted the full iframe from the selected supported platform. If you paste an embed or link from a different supported platform, ClassroomIO shows a notice such as "This is a Canva embed, not Google Slides." Select **Preview in Canva** to switch the platform and keep your pasted text. **Add slide** stays disabled until the platform matches. If the preview works for you but students see an access prompt, test the source presentation with the same permissions as a student and adjust its sharing.
+| What you see                                            | Why                                                             | What to do                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| "This is a Canva embed, not Google Slides."             | The code is from a different platform than the one you selected | Select **Preview in Canva**. ClassroomIO switches platform and keeps your code |
+| **Add slide** stays disabled                            | The code is incomplete, unsupported, or from another platform   | Copy the full `<iframe>` code again from the platform you selected             |
+| Students see a sign-in or access prompt, but you do not | The deck is not shared with them                                | Open it with a student's access, then change its sharing on the platform       |
+| A deck that worked has stopped loading                  | The original deck was deleted or its sharing was turned off     | Restore the deck or its sharing, or select **Change Slides** and add another   |
 
-Deleting the source presentation or disabling its sharing can break the lesson embed. For a downloadable handout instead, export a PDF and [add it as a document block](/build-courses/add-documents-and-downloads).
+To give students a file to download instead, export the deck as a PDF and [add it as a document block](/build-courses/add-documents-and-downloads).
 
 ## Related guides
 

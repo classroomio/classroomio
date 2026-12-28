@@ -1,32 +1,36 @@
 ---
 title: Use the AI assistant in the course editor
-description: Open the course assistant, ask it to draft or edit content, review and implement its plan, follow a generation run, and revisit past chats.
-last_reviewed: '2026-11-13'
+description: Open the course assistant, ask it to draft or edit content, approve its plan, follow the build, and return to past chats.
+last_reviewed: '2026-12-28'
 ---
 
-The **Assistant** panel lets you chat with an AI helper while you work on a course. It can read your course structure, draft and edit lessons and exercises, and work from a plan you approve. To start a brand-new course from a prompt, see [Create a course with AI](/build-courses/create-a-course-with-ai).
+Select **Assistant** in the course header to chat with an AI helper while you work. It can read your course, draft and edit lessons and exercises, and build larger changes from a plan you approve. To start a new course from a prompt, see [Create a course with AI](/build-courses/create-a-course-with-ai).
 
 ## Before you start
 
-The assistant only appears when AI features are enabled for your deployment. Requests use your organization's AI allowance; see [View and manage AI credits](/account-team-security/view-and-manage-ai-credits). Some models are locked on the free plan, and attaching a document shows **Upgrade to upload documents** there.
+- **AI must be turned on.** The assistant appears only when AI features are enabled for your ClassroomIO deployment.
+- **Requests use your organization's AI allowance.** See [View and manage AI credits](/account-team-security/view-and-manage-ai-credits).
+- **The Free plan has limits.** Some models are locked, and you cannot attach documents. The paperclip shows **Upgrade to upload documents**.
 
 ## Open the assistant
 
-### 1. Use the course header
+Open a course, then use one of these:
 
-Open any course and select **Assistant** in the course header. In a narrow window it shows only its sparkles icon. Select it again to close the panel.
+| Where           | How to open it                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Side panel      | Select **Assistant** in the course header. In a narrow window, the button shows only a sparkles icon. Select it again to close the panel |
+| Floating window | On a wide screen, select **Pop out chat** beside the **Assistant** button                                                                |
+| **Ask AI** bar  | On a lesson or exercise page, select **Ask AI**, or press `Ctrl` + `I` (`⌘` + `I` on Mac). Type your question and press `Enter`          |
 
-### 2. Optional: pop it out
+The **Ask AI** bar is hidden while the assistant is open and while you edit a lesson. Press `Esc` to close the bar without asking.
 
-On wider screens, use **Pop out chat** beside the button to float the assistant over the page while you work. In the floating window, use **Close floating chat** to close it, or the expand control to dock it back to the side.
+To move a floating window back to the side, select **Expand to side panel**. To close it, select **Close floating chat** in the course header.
 
-### 3. Or use the Ask AI bar
+## Ask for something
 
-On a lesson or exercise page (while the assistant panel is closed and you are not editing the lesson), an **Ask AI** bar appears. Select it, or press `Ctrl` + `I` (`⌘` + `I` on Mac), type your question, and press `Enter`. The assistant opens and sends it. Press `Esc` to close the bar.
+### 1. Write your request
 
-## What you can ask
-
-The empty chat suggests starting points. Select one, or type your own request:
+Type a request, or select one of the suggestions in an empty chat:
 
 - **Upload a document to create a course**
 - **Draft a lesson**
@@ -34,51 +38,69 @@ The empty chat suggests starting points. Select one, or type your own request:
 - **Summarize this lesson**
 - **Help me publish this course**
 
-Type `@` in the message box to mention a lesson, exercise, or section so the assistant knows exactly which content you mean. Mentions in replies become links that open that content.
+### 2. Point it to the right content
 
-Use the paperclip to attach a document (PDF, DOCX, PPTX, or ODT, up to 5 MB). Pick a model from the model picker at the bottom right of the message box, and press Enter to send. While the assistant is answering, the picker is replaced by a stop button you can use to interrupt it.
+Type `@` in the message box and choose a lesson, exercise, or section. The assistant then knows which one you mean. Mentions in its replies are links that open that content.
 
-## Review and implement a plan
+To work from a file, select the paperclip and attach a PDF, DOCX, PPTX, or ODT file of up to 5 MB.
 
-For larger work, the assistant proposes a plan card showing sections, lessons, and exercises.
+### 3. Choose a model and send
 
-### 1. Adjust the plan
+Choose a model at the bottom right of the message box, then press `Enter`. While the assistant answers, a stop button replaces the model picker. Select it to interrupt the answer.
 
-Expand the card with **Expand plan**. Select the plan title, a section name, a lesson or exercise title, or a description to edit it in place.
+:::warning[Keep the page open while the assistant works]
+Do not reload the page. Changes appear in the course when the assistant finishes.
+:::
 
-### 2. Check the estimate
+## Review and approve a plan
 
-The card shows **Estimated cost** in tokens and, when known, the percentage of your remaining allowance.
+For larger work, the assistant first shows a plan card with the sections, lessons, and exercises it wants to create. It builds nothing until you select **Implement Plan**.
 
-### 3. Implement or ask for changes
+1. Select **Expand plan** to see the whole plan.
+2. Select any title or description to edit it in place.
+3. Check **Estimated cost**, shown in tokens. When your allowance is known, it also shows the percentage of what you have left.
+4. To ask for a different plan, type in **Tell me what to change about the plan…** and send it.
+5. Select **Implement Plan** to start building.
 
-Select **Implement Plan** to start building. To revise the plan instead, type in **Tell me what to change about the plan…** and send it.
+## Follow the build
 
-## Follow a generation run
+The assistant builds the course in the background, and a progress card shows the completed steps. You cannot send messages in this chat until the build finishes or you cancel it. If the build fails, select **Retry**.
 
-After you implement a plan, the assistant builds the course in the background. A progress card shows the steps completed, and while the run is active the chat input is paused (**Chat is paused while the agent finishes building the course. Pause, cancel, or wait for it to complete.**). Don't reload the page while the agent is running.
+| Button                | What it does                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| **Pause generation**  | Stops at the next safe point and keeps the content created so far                            |
+| **Resume**            | Continues a paused or waiting build                                                          |
+| **Cancel generation** | Ends the build permanently and keeps the content created so far. You can send messages again |
+| **Retry**             | Runs a failed build again, or one stuck before it started                                    |
 
-Use the run controls below the card:
+If a build has not started after 30 seconds, ClassroomIO checks for a problem and can show **Worker not responding**. Select **Retry**. If it still does not start, cancel the build and send your request again.
 
-- **Pause** stops the run at its next safe point. Content already created is kept.
-- **Resume** continues a paused or waiting run. A canceled run cannot be resumed.
-- **Cancel generation** ends the run permanently. Content already created is kept, a summary of the changes is added to the conversation, and the chat input returns.
-- **Retry** appears after a failure, or when a queued run looks stuck.
+### Check what changed
 
-If a run waits more than 30 seconds without starting, you see a **Worker not responding** notice with a **Retry** button. Select **Retry**. If the run still does not start, cancel it and send your request again.
+When a build is completed or canceled, a card lists the items it created or edited, such as **3 items changed**. Select an item to open it.
 
-When a run completes or is canceled, a **changes card** lists the items that were created or edited (for example **3 items changed**, with a status such as **Completed** or **Canceled**). A failed run stays in the run view until you select **Retry** and it finishes. Select an item to open that lesson or exercise. The card is a record, not an approval step: there is no accept or reject button, so review each item yourself. To undo a lesson change afterward, see [Recover drafts and use version history](/build-courses/recover-drafts-and-use-version-history).
+The changes are already saved in your course. The card has no accept or reject button, so open and review each item yourself. To undo a lesson change, see [Recover drafts and use version history](/build-courses/recover-drafts-and-use-version-history).
 
-## Chat history and long conversations
+## Return to a past chat
 
-Select the history icon (**Chat History**) in the panel header to reopen an earlier conversation, or the new-chat icon (**New chat**) to start fresh. These icons are available when the assistant is docked to the side, so dock a floating chat first. Select the conversation title in the panel header to rename it. The header also shows token usage against your allowance.
+The chat controls are at the top of the side panel. If the chat is floating, move it back to the side first.
 
-When a conversation gets too long, the panel shows **Context window is full**. Choose **Compact conversation** to summarize older messages in place, or **Start new chat with summary**.
+- **Reopen a chat:** select the history icon (**Chat History**).
+- **Start a new chat:** select the plus icon (**New chat**).
+- **Rename a chat:** select its title, type a new one, and press `Enter`.
 
-If your monthly tokens run out, the input shows **Monthly AI token limit reached.** with a **Buy more** link.
+The top of the panel also shows how many tokens you have used from your allowance.
+
+## If you cannot send a message
+
+| What you see                                                    | What to do                                                                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Context window is full**                                      | The chat is too long. Select **Compact conversation** to summarize older messages and continue, or **Start new chat with summary** |
+| **Monthly AI token limit reached.**                             | Select **Buy more**, or wait for your monthly allowance to renew                                                                   |
+| **Chat is paused while the agent finishes building the course** | Wait for the build to finish, or cancel it                                                                                         |
 
 ## Related guides
 
-- [Create a course with AI](/build-courses/create-a-course-with-ai)
-- [View and manage AI credits](/account-team-security/view-and-manage-ai-credits)
-- [Create an exercise with AI or a template](/build-courses/create-an-exercise-with-ai-or-a-template)
+- [Create a course with AI](/build-courses/create-a-course-with-ai) — start a new course from a prompt
+- [View and manage AI credits](/account-team-security/view-and-manage-ai-credits) — check your allowance and buy more
+- [Create an exercise with AI or a template](/build-courses/create-an-exercise-with-ai-or-a-template) — ask for a quiz and check its answers

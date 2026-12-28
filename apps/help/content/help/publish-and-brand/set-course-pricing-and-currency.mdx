@@ -1,18 +1,61 @@
 ---
 title: Set course pricing and currency
-description: Set a public course price in the landing page editor.
-last_reviewed: '2026-10-21'
+description: Charge for a course with a payment link, add a discount, or hide the price on free courses.
+last_reviewed: '2026-12-28'
 ---
 
-Pricing is configured for one course at a time in its landing page editor.
+Set a course's price in the **Pricing** section of its landing page. ClassroomIO shows the price and sends buyers to your payment link. It does not collect the payment or enroll the buyer, so you grant access after you confirm the payment.
 
-To stop free courses from showing a price label at all, turn on **Hide the price on free courses** under **Pricing display** in **Settings** > **Customize LMS**, then select **Save changes**. It applies to every free course and learning path in your academy, in the catalog and on their pages, and the enroll button stays. Paid courses still show their price.
+![Course landing page Pricing section with Enable Paid turned on](./images/set-course-pricing-and-currency/overview.webp)
 
-![Course landing page Pricing editor and preview](./images/set-course-pricing-and-currency/overview.webp)
+## Before you start
 
-1. Open **Courses**, choose the course, then select **Landing page**.
-2. Open **Pricing** and turn on **Enable Paid**.
-3. Choose **USD** or **NGN**, enter the **Cost**, and add the required payment link.
-4. Save the page, then preview the course and test its live enrollment flow.
+Create a payment link with your payment provider, such as Stripe or Lemon Squeezy. A paid course can't be saved without one.
 
-The current editor supports **USD** and **NGN**. A paid course needs a valid payment URL; the editor will not save a paid configuration without it. If you want students to join without paying, keep the course free and check **Students can enroll themselves** in course settings. See [Create a Course Landing Page](/publish-and-brand/course-landingpage).
+## Charge for a course
+
+1. Open **Courses**, select the course, and select **Landing Page**.
+2. Select **Pricing** and turn on **Enable Paid**.
+3. Choose the **Currency**: **USD** or **NGN**.
+4. Enter the **Price** as a whole number above 0.
+5. Paste your **Payment Link**. It must start with `http://` or `https://`.
+6. Return to the section list and select **Save**.
+7. Open the live course page and test **Buy Now**.
+
+:::info[Other currencies]
+Only US dollars (**USD**) and Nigerian naira (**NGN**) are available. To charge in another currency, keep the course free, turn off **Students can enroll themselves**, and take payment outside ClassroomIO.
+:::
+
+## Add a discount or a reward
+
+Both settings are optional and sit below the payment link.
+
+- **Discount:** Turn it on and enter a **Discount percentage** from 0 to 100. The page shows the reduced price, rounded to a whole number. Your payment provider sets what the buyer pays, so change the amount there too.
+- **Reward / Gift:** Turn it on and describe what students get for completing the course.
+
+Don't use a 100% discount to make a course free. The page shows **Enroll Now**, but visitors can't enroll because the course is still paid. Turn off **Enable Paid** instead.
+
+## What happens when someone buys
+
+1. The visitor selects **Buy Now** and enters their full name and email.
+2. They select **Next**. ClassroomIO emails one member of the course team about the request, and emails the visitor how to send proof of payment.
+3. They select **Go to payment**, which opens your payment link in a new tab.
+4. You confirm the payment and [give the student access](/manage-learners/enroll-learners-in-a-paid-course). The request email is sent before the visitor pays, so it does not prove payment.
+
+An invitation lets a student join a paid course without paying.
+
+## Hide the price on free courses
+
+A free course shows **Free** by default. To remove that label:
+
+1. Go to **Settings → Customize LMS** and find **Pricing display**.
+2. Turn on **Hide the price on free courses**.
+3. Select **Save changes**.
+
+This applies to every free course and learning path, in the catalog and on their pages. The enroll button stays, and paid courses still show their price.
+
+## Related guides
+
+- [Create a Course Landing Page](/publish-and-brand/course-landingpage) — edit the rest of the page
+- [Enroll students in a paid course](/manage-learners/enroll-learners-in-a-paid-course) — confirm a payment and grant access
+- [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment) — let students join a free course

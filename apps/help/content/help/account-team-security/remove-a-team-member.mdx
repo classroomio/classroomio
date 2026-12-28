@@ -1,21 +1,41 @@
 ---
 title: 'Remove a team member'
-description: 'Remove admin or tutor access after checking course responsibilities.'
-last_reviewed: '2026-10-21'
+description: "Remove an admin or tutor from your organization, or revoke an invitation they haven't accepted."
+last_reviewed: '2026-12-28'
 ---
 
-Organization administrators on a paid plan can remove an admin or tutor from **Settings → Teams**. On the Free plan, the row menu and **Remove selected** are disabled. First check whether that person teaches a course that needs another tutor.
+Remove an admin or tutor from the members list on **Settings → Teams**. They lose access to the organization immediately. You must be an organization admin on a paid plan. On Free, the row menu and **Remove selected** are disabled.
 
 ![Team members table with a row menu open showing Remove](./images/remove-a-team-member/overview.webp)
 
-1. Open the correct organization and go to **Settings → Teams**.
-2. Find the person by searching their name or email, or narrow the table with the role filter and the **All**, **Active** and **Pending** tabs. Check their email, role and last activity.
-3. Open the **⋮** menu on their row and select **Remove**. For an invitation that has not been accepted, the item is **Revoke invite**. To remove several people at once, tick their rows and select **Remove selected**. You cannot select your own row.
-4. Confirm with **Remove** in the dialog.
-5. Check the updated team list and assign another tutor in any affected course **People** page.
+## Before you remove someone
 
-Removal ends that person's team membership. It does not erase course content, submissions, or discussion history they previously authored. Course enrollment is managed separately in each course's **People** page.
+Check whether they teach a course. If they do, add another tutor on that course's **People** page first.
 
-Removing a team member also revokes their OAuth grants in this organization, so connected apps they authorized (for example MCP clients or Zapier) lose access immediately, along with the webhook subscriptions those apps created.
+You can't remove yourself, and an organization must keep at least one admin.
 
-You can invite the person again later. Check the new invitation's role before sending it.
+## Remove the person
+
+1. Switch to the right organization and open **Settings → Teams**.
+2. Find the person. Search by name or email, or filter by role or with the **All**, **Active**, and **Pending** tabs.
+3. Open the **⋮** menu on their row and select **Remove**. For an invitation they haven't accepted, select **Revoke invite**.
+4. In the confirmation, select **Remove**.
+
+To remove more than one person, select the checkboxes on their rows, then select **Remove selected**.
+
+## What changes
+
+| What                                                                    | After you remove them                                                       |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Access to the organization                                              | Ends immediately                                                            |
+| Apps they connected to this organization, such as MCP clients or Zapier | Lose access immediately. Webhook subscriptions those apps created also stop |
+| Course content, submissions, and discussions                            | Stay in place                                                               |
+| Course membership                                                       | Is managed separately, on each course's **People** page                     |
+| Their team seat                                                         | Is freed, unless they are on the team of another of your organizations      |
+
+You can invite the person again later. Check the role before you send the new invitation.
+
+## Related guides
+
+- [Invite a team member by email](/account-team-security/invite-a-team-member-by-email) — add a replacement
+- [Roles and permissions](/organization-and-team/roles-and-permissions) — change someone's role instead of removing them

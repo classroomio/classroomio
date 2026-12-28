@@ -1,16 +1,46 @@
 ---
 title: 'Invite a team member with a link'
-description: 'Copy a role-specific team invitation link and share it with trusted colleagues.'
-last_reviewed: '2026-10-21'
+description: 'Copy a reusable link that lets colleagues join your team as an admin or tutor, and turn it off when you no longer need it.'
+last_reviewed: '2026-12-28'
 ---
 
-A team invitation link lets a colleague join as an **Admin** or **Tutor** without entering their email address. Organization administrator access is required, and on ClassroomIO Cloud so is a paid plan. Each plan includes a number of team members, counting admins and tutors together, including you and pending invitations: Starter 2, Growth 5, Scale 15, and Early Adopter and Enterprise unlimited. Seats are shared across the primary organization and its additional organizations. On plans with a seat limit, **Settings → Teams** shows how many seats are left, and new invitations stop when none are. Someone joining through the link takes a free seat. When none are left, a link you shared earlier refuses new people: they see an error such as "This organization has reached its 5-member team limit" and should ask an organization administrator to free a seat or upgrade the plan. The link still admits someone who already holds a pending invitation to the link's own organization, because that invitation reserved their seat. A pending invitation to another organization of the account doesn't count. **Copy invite link** is disabled while every seat is taken.
+Copy a team invite link from **Settings → Teams** to let colleagues join as an **Admin** or **Tutor** without entering their email addresses. You must be an organization admin, and ClassroomIO Cloud requires a paid plan.
 
 ![Team settings showing the invite link controls](./images/invite-a-team-member-with-a-link/overview.webp)
 
-1. Open **Settings → Teams**.
-2. Select the role to grant. Check [roles and permissions](/organization-and-team/roles-and-permissions) first.
-3. Select **Copy invite link**. ClassroomIO creates or retrieves a link for that role and copies its URL.
-4. Share it privately with the intended colleagues. They follow it and sign in or create an account to join. If their email already has a pending invitation in your org, they need a verified email address to join through the link.
+:::warning[The link gives access to your team]
+Anyone who has the link can join with its role until you turn it off or run out of team seats. The link doesn't expire. Share it privately, and never post an **Admin** link publicly.
+:::
 
-Treat the link as access to your team: anyone with a valid link can try to use it. Review the team list after sharing. If someone joined in error, [remove that member](/account-team-security/remove-a-team-member). For course-only access, use a [student invitation link](/manage-learners/invite-learners-with-a-reusable-link).
+## Copy and share the link
+
+1. Open **Settings → Teams**.
+2. Select **Tutor** or **Admin**. Check [roles and permissions](/organization-and-team/roles-and-permissions) first.
+3. Select **Copy invite link**. Each role has one link, so you get the same link every time.
+4. Send the link privately to your colleagues. They sign in or create an account to join.
+5. Check the members list to confirm that only the right people joined.
+
+If a colleague's email already has a pending invitation in your organization, they must verify their email address before they can join through the link.
+
+If someone joined by mistake, [remove them from the team](/account-team-security/remove-a-team-member). For access to a course only, use a [student invitation link](/manage-learners/invite-learners-with-a-reusable-link).
+
+## Check your team seats
+
+Each person who joins takes a team seat. Admins, tutors, and pending invitations count, and so do you. Your organizations share the same seats. Starter includes 2, Growth 5, and Scale 15. Early Adopter and Enterprise are unlimited.
+
+The **Teams** page shows how many seats are left on plans with a limit. When none are left:
+
+- **Copy invite link** is disabled.
+- A link you already shared refuses new people, with an error such as "This organization has reached its 5-member team limit". Free a seat or upgrade your plan.
+- The link still works for someone who already holds a team seat in your account, or who has a pending invitation to the same organization. A pending invitation to another of your organizations doesn't count.
+
+## Turn off the link
+
+The dashboard has no control to turn off a link. Use `PATCH /team/invite-link` in the public API, on a plan that includes it, or the `set_team_invite_link` MCP tool. After that, **Copy invite link** creates a new link. People who already joined stay on the team.
+
+If you have no access to either, contact [ClassroomIO support](mailto:help@classroomio.com).
+
+## Related guides
+
+- [Invite a team member by email](/account-team-security/invite-a-team-member-by-email) — invite specific people, with invitations that expire
+- [Remove a team member](/account-team-security/remove-a-team-member) — end someone's access

@@ -1,47 +1,83 @@
 ---
 title: 'Assign students to a cohort'
-description: 'Add existing students, invite new students, or share a cohort invitation.'
-last_reviewed: '2026-11-12'
+description: 'Add existing students to a cohort, invite new ones by email, share an invite link, and remove members.'
+last_reviewed: '2026-12-28'
 ---
 
-Use a cohort’s **People → Invite** dialog to add existing students, invite new students by email, or share an invite link. Cohort assignment also grants access to its linked courses.
+Open a cohort and select **People → Invite** to add existing students, invite new ones by email, or share an invite link. Students who join the cohort also get access to its courses.
 
 ![Cohort Invite Members dialog on the Add Students tab, with existing organization students above the Invite new students form](./images/assign-learners-to-a-cohort/overview.webp)
 
-## Before assigning members
+## Before you assign students
 
-Organization administrators and the cohort's administrators or tutors can manage student invitations. Only organization administrators can browse the existing organization student picker and team tutor picker.
+Organization administrators and the cohort's administrators and tutors can invite students. Only organization administrators can pick from existing organization students or add tutors.
 
-Review the cohort's **Courses** first. Assigning a student grants access to those courses, including paid courses without collecting payment. Students only see courses once they are published.
+Students see a cohort course only after it is published. Courses with **Enroll only in Learning Path** turned on are skipped, because students can join them only through a learning path.
+
+:::warning[Joining a cohort gives access to its courses]
+Check the cohort's **Courses** page first. Students get any paid course on it without paying.
+:::
 
 ## Add existing organization students
 
-As an organization administrator, open the cohort and select **People → Invite → Add Students**. Search **Add existing org students**, select the people to add, review the email notification checkbox, and select **Grant Access**.
+1. Open the cohort and select **People → Invite → Add Students**.
+2. Under **Add existing org students**, search for and select the students.
+3. Keep **Send course access email** selected to notify them, or clear it.
+4. Select **Grant Access**.
 
-Existing students receive membership directly. They do not need to accept a new invitation. Check the cohort **People** list and linked course rosters to confirm access. Archived students keep their cohort membership but can't open the cohort until they're unarchived.
+The students join immediately, without accepting an invitation, and appear in the cohort's **People** list.
+
+If you later archive a student, they keep their cohort membership but can't open the cohort until you unarchive them.
 
 ## Invite new students
 
-In **Add Students**, find **Invite new students** and enter email addresses in **Email Addresses**. Choose whether to send invitation emails, then select **Invite Students**.
+1. In **Add Students**, go to **Invite new students**.
+2. Enter the addresses in **Email Addresses**, separated by commas or one per line.
+3. Keep **Send invitation email to imported users** selected to email the invitations now, or clear it.
+4. Select **Invite Students** and check the outcome for each address under **Results**.
 
-New people get one academy invitation that carries this cohort, and each new email takes a student seat while the invitation is pending. They join the cohort and its linked courses when they accept, creating an account if needed. Check [student seats and signup policies](/manage-students/enrollment-access-control) if they cannot join. Organization administrators can use [CSV import](/manage-learners/import-learners-from-a-csv-file) with **Cohort Access** for a larger list.
+Each new address takes a student seat while its invitation is pending. New people join the cohort and its courses when they accept, and create an account if they don't have one. If they can't join, check your [student seats and signup settings](/manage-students/enrollment-access-control).
 
-People who have not accepted yet appear in cohort **People** after the joined members. Each invited row is marked **Pending**, or **Expired** once the invitation has lapsed. To show only them, select the filter and choose **Status → Invited**. Invited people are visible to the cohort's team and organization administrators, not to students. Open the row's **Open actions** menu and select **Resend invite** to send a fresh invitation email, or **Remove from invitation** to take this cohort off the invitation. Other courses and cohorts on it stay; if nothing else is left, the invitation is revoked and its seat freed. An **Expired** row offers only **Resend invite**, which needs a free student seat. Older email-only rows show **Resend invite** and **Remove from cohort**.
+For a long list, organization administrators can [import a CSV file](/manage-learners/import-learners-from-a-csv-file) and choose the cohort under **Cohort Access**.
+
+## Share an invite link
+
+Select **Invite link → Create invite link**, then **Copy invite link**. Anyone with the active link can join the cohort and its courses while the cohort's status is **Active**. Someone whose email was already invited must verify it first.
+
+To stop new people joining, [turn the link off](/manage-learners/invite-learners-with-a-reusable-link).
+
+## Manage pending invitations
+
+People who haven't accepted appear in the cohort's **People** list, marked **Pending**, or **Expired** once the invitation has lapsed. To show only them, select **Filter** and choose **Status → Invited**. The cohort's team and organization administrators can see invited people. Students can't.
+
+Select **Open actions** on the person's row:
+
+| Row                                  | Options                                            |
+| ------------------------------------ | -------------------------------------------------- |
+| **Pending**                          | **Resend invite** and **Remove from invitation**   |
+| **Expired**                          | **Resend invite**, which needs a free student seat |
+| Older row with an email address only | **Resend invite** and **Remove from cohort**       |
+
+**Resend invite** emails a fresh invitation. **Remove from invitation** takes only this cohort off it, so other courses and cohorts stay. If nothing else is left, the invitation is revoked and its seat is freed.
 
 ![Cohort People list with joined members first, then Expired and Pending invited rows, and the actions menu open on a pending row](./images/assign-learners-to-a-cohort/invited-members.webp)
 
-## Share one link
+## Add tutors
 
-Select **Invite link → Create invite link**, then **Copy invite link**. Anyone receiving the active link can join this cohort and its linked courses; someone whose email was already invited must verify it first. [Disable the link](/manage-learners/invite-learners-with-a-reusable-link) when you no longer want it used.
+Organization administrators select **People → Invite → Invite Tutors**, choose people from the organization's team, and select **Finish**.
 
-## Add tutors or remove members
+## Remove a member
 
-Organization administrators can use **Invite Tutors** to select tutors from the organization and finish the assignment. For removal, find the person in cohort **People**, open **Open actions → Remove from cohort**, and review the confirmation carefully.
+1. Find the person in the cohort's **People** list.
+2. Select **Open actions → Remove from cohort**.
+3. Check the email address in the **Delete** dialog, then select **Yes**.
 
-Removing cohort membership does not automatically remove their existing course memberships. Their news feed posts and comments stay, without their name. Review [course access](/manage-learners/add-and-remove-people-from-a-course) separately when a student should leave both the group and its courses.
+A student loses access to the courses they had only through this cohort. They keep courses they also got another way, such as a direct enrollment or another cohort. They stay on each course's roster with their progress. Their news feed posts and comments stay in the cohort without their name.
+
+To take a student off a course completely, [remove them from its roster](/manage-learners/add-and-remove-people-from-a-course). That deletes their records in the course.
 
 ## Related guides
 
-- [Understand cohorts](/manage-learners/understand-cohorts)
-- [Configure cohort goals and settings](/manage-learners/configure-cohort-goals-and-settings)
-- [Track a cohort with analytics](/analytics-and-reporting/track-a-cohort-with-analytics)
+- [Understand cohorts](/manage-learners/understand-cohorts) — decide when a cohort is the right choice
+- [Configure cohort goals and settings](/manage-learners/configure-cohort-goals-and-settings) — set targets and deadlines
+- [Track a cohort with analytics](/analytics-and-reporting/track-a-cohort-with-analytics) — see who is falling behind

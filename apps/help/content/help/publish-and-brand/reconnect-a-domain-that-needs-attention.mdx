@@ -1,18 +1,35 @@
 ---
 title: Reconnect a domain that needs attention
-description: Restore a custom domain after a DNS or connection problem.
-last_reviewed: '2026-10-21'
+description: Restore a custom domain marked Reconnect required and check its DNS records.
+last_reviewed: '2026-12-28'
 ---
 
-A domain marked **Reconnect required** or **Error** needs attention before you rely on it for academy links.
+**Reconnect required** means your custom domain is no longer connected to ClassroomIO. Reconnect it, then make sure your DNS provider has the records ClassroomIO shows.
 
-![Custom domain settings showing Reconnect required and the Reconnect domain action](./images/reconnect-a-domain-that-needs-attention/overview.webp)
+![Custom domain settings showing Reconnect required and the Reconnect domain button](./images/reconnect-a-domain-that-needs-attention/overview.webp)
 
-1. Open **Settings → Domains** and read the current status and instructions.
-2. Compare the displayed DNS records with your DNS provider and restore any missing or changed record.
-3. Choose **Reconnect** for the existing hostname, then use **Refresh** to check its status.
-4. When it shows **Verified**, open the HTTPS academy URL and test sign-in and a course link.
+## Reconnect the domain
 
-A domain pending DNS or verification may simply need more time after a record change. Do not share the custom URL as the main academy address until it works in a browser. See [Set Up a Custom Domain](/publish-and-brand/custom-domain).
+1. Go to **Settings → Domains** and select **Reconnect domain**. ClassroomIO shows the DNS records your domain needs. If the status is already **Verified**, no records appear and you can go to step 5.
+2. Sign in to your DNS provider and compare its records with the ones shown. Add missing records and correct any that differ.
+3. Return to **Settings → Domains**. The page checks your records every 15 seconds while it is open. To check at once, select **Refresh**.
+4. Wait for the status to change to **Verified**.
+5. Open your custom address in a browser with `https://`. Test signing in and opening a course.
 
-For a persistent DNS, certificate, or redirect problem, follow [custom domain and SSL troubleshooting](/troubleshooting-and-reference/troubleshoot-custom-domains-and-ssl).
+Until the domain works in your browser, share your `myclassroomio.com` address instead.
+
+## What each status means
+
+| Status                   | What it means                                                       | What to do                                                                    |
+| ------------------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Reconnect required**   | The domain is no longer connected.                                  | Select **Reconnect domain** and add the records shown.                        |
+| **Pending DNS**          | ClassroomIO can't find your DNS records yet.                        | Check each record marked **Pending**. A new record can take time to be found. |
+| **Pending verification** | Your records were found. The security certificate is being created. | Wait a few minutes.                                                           |
+| **Verified**             | The domain is working.                                              | Nothing.                                                                      |
+
+A custom domain requires the Growth plan or higher.
+
+## Related guides
+
+- [Set Up a Custom Domain](/publish-and-brand/custom-domain) — connect a domain for the first time
+- [Troubleshoot custom domains and SSL](/troubleshooting-and-reference/troubleshoot-custom-domains-and-ssl) — fix a DNS, certificate, or redirect problem that continues

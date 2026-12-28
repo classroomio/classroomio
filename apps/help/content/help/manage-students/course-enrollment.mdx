@@ -1,34 +1,37 @@
 ---
 title: 'Choose how students join a course'
-description: 'Choose between self-enrollment, email invitations, reusable links, and direct course assignments.'
-last_reviewed: '2026-10-21'
+description: 'Compare self-enrollment, email invitations, invite links, direct access, CSV import, and cohorts.'
+last_reviewed: '2026-12-28'
 ---
 
-You can let students enroll themselves, invite them by email or a reusable link, or give existing organization students direct access. Choose the enrollment method before sharing the course.
+Students can enroll themselves in a free course, or you can invite or add them. Choose a method based on who the students are and how many you have.
 
 ![Course People page with enrollment and invitation controls](./images/course-enrollment/overview.webp)
 
-## Choose an enrollment method
+## Compare enrollment methods
 
-- **Open enrollment for a free course:** [Let students enroll themselves](/manage-learners/let-learners-enroll-themselves). Students sign in or create an account and join from the course landing page. This is not available for **Private** courses.
-- **Invite named people:** [Invite students by email](/manage-students/invite-students). New students accept their invitation and create an account if needed.
-- **Share one invitation with a group:** [Create a reusable invite link](/manage-learners/invite-learners-with-a-reusable-link). Anyone who receives the active link can join as a student.
-- **Enroll an existing organization student:** [Grant direct course access](/manage-learners/add-a-learner-directly-to-a-course). The student does not need to accept another invitation.
-- **Enroll many people:** [Import a CSV](/manage-learners/import-learners-from-a-csv-file), or [assign existing students in bulk](/manage-learners/assign-learners-to-courses-in-bulk).
-- **Enroll students across several courses:** [Assign them to a cohort](/manage-learners/assign-learners-to-a-cohort).
+| What you want                                | Method                                                                        | What students do                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Let anyone join a free course                | [Self-enrollment](/manage-learners/let-learners-enroll-themselves)            | Sign in or create an account, then join from the course landing page   |
+| Invite specific people                       | [Email invitation](/manage-students/invite-students)                          | Accept the invitation, and create an account if they don't have one    |
+| Share one link with a group                  | [Reusable invite link](/manage-learners/invite-learners-with-a-reusable-link) | Open the link, sign in, and join. Anyone with the active link can join |
+| Add one student already in your organization | [Direct access](/manage-learners/add-a-learner-directly-to-a-course)          | Nothing                                                                |
+| Add many students already in Audience        | [Bulk assignment](/manage-learners/assign-learners-to-courses-in-bulk)        | Nothing                                                                |
+| Add a long list of new people                | [CSV import](/manage-learners/import-learners-from-a-csv-file)                | Accept the emailed invitation                                          |
+| Give a group the same set of courses         | [Cohort](/manage-learners/assign-learners-to-a-cohort)                        | Nothing if they are already your students. Others accept an invitation |
 
-For a paid course, [verify payment before granting access](/manage-learners/enroll-learners-in-a-paid-course). Invitations and direct assignments grant access without collecting payment.
+Self-enrollment is not available for **Private** or paid courses. For a paid course, [verify payment, then give access yourself](/manage-learners/enroll-learners-in-a-paid-course). Invitations and direct access don't collect payment.
 
-## Prepare the course
+A **Public** course needs no enrollment: visitors read it without signing in. See [Create a public course](/build-courses/create-a-public-course).
 
-Administrators and tutors with course access manage enrollment from **People**. Organization administrators also manage students from **Audience**.
+## Before students join
 
-Review [organization access controls](/manage-students/enrollment-access-control), available student seats, and [course publishing settings](/build-courses/publish-a-course-and-allow-self-enrollment). Joining a course and being able to open its published content are separate checks. A learner who accepts an email invitation sent from **Invite Students** is enrolled in its courses, even if a course is not yet published. The learner can't open a course's content until you publish it. The course's reusable invite link can be accepted before the course is published; the student joins the course but can't open its content until you publish.
+- **Who can enroll students:** administrators and tutors of a course use its **People** page. Organization administrators can also use **Audience**.
+- **Signup and seats:** check your [enrollment access settings](/manage-students/enrollment-access-control) and that you have free student seats.
+- **Publishing:** students can accept an email invitation or join with an invite link before the course is published, but they can't open its content until you [publish it](/build-courses/publish-a-course-and-allow-self-enrollment). Self-enrollment works only on a published course.
 
-Public courses are different: visitors can read anonymously. Use [Create a public course](/build-courses/create-a-public-course) for that access model.
+## Confirm that a student is enrolled
 
-## Confirm enrollment
+Open the course's **People** page and search for the student's name or email. Being enrolled doesn't mean they have started, so [review their course progress](/manage-learners/review-a-learners-course-progress) separately.
 
-Open the course's **People** page and search for the student's name or email. Check their enrollment and progress separately: access does not mean they have started learning. Use [Review a student's course progress](/manage-learners/review-a-learners-course-progress) to follow up.
-
-If the student still cannot join or open the course, use [course access and enrollment troubleshooting](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment).
+If a student can't join or open the course, see [Troubleshoot course access and enrollment](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment).

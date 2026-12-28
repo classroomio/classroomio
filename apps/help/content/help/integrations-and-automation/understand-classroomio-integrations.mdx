@@ -1,19 +1,42 @@
 ---
 title: 'Understand ClassroomIO integrations'
-description: 'Choose the right way to connect another tool to your ClassroomIO academy.'
-last_reviewed: '2026-10-31'
+description: 'Compare Zapier, MCP, the public API, webhooks, SSO, Token Auth and widgets, and choose the one that fits your task.'
+last_reviewed: '2026-12-28'
 ---
 
-ClassroomIO provides several connection paths. Choose by the job you need to do and grant credentials only to trusted systems.
+Choose an integration by what you want to do. Zapier, MCP, API and webhooks are under **Automation** in your dashboard.
 
 ![Automation MCP page with the MCP, API, Zapier, and Webhooks tabs](./images/understand-classroomio-integrations/overview.webp)
 
-- **[Zapier](https://zapier.com/apps/classroomio/integrations)** connects ClassroomIO to thousands of apps (such as CRMs, Slack, spreadsheets, and email platforms) through instant triggers and actions without writing code. Start with [Connect ClassroomIO to Zapier](/integrations-and-automation/connect-classroomio-to-zapier).
-- **MCP** connects an AI client such as Claude Code, Codex, Cursor, OpenCode, VS Code, or Gemini CLI to ClassroomIO tools. Use it for assisted course work and other supported actions. Start with [ClassroomIO MCP](/integrations-and-automation/understand-classroomio-mcp).
-- **Public API** lets your own application make authenticated requests. Create a key under **Automation → API**, then follow the [API request guide](/integrations-and-automation/authenticate-an-api-request).
-- **Webhooks** send event notifications to an endpoint you control. Use [webhook setup](/integrations-and-automation/create-and-manage-webhooks) when your app should react to ClassroomIO events.
-- **SSO** connects an identity provider for academy sign-in. [Set up enterprise SSO](/integrations/enterprise-sso-setup) when your organization manages accounts centrally.
-- **Token Auth** hands a signed-in user from your application to ClassroomIO. It is an Enterprise feature; see [Token Auth setup](/account-team-security/set-up-token-based-authentication).
-- **Embeds and widgets** put course discovery or content on another site. See [embed a course widget](/publish-and-brand/embed-a-widget-on-another-website).
+## Choose an integration
 
-API keys and any older MCP keys belong to one organization. Keep them in a secret manager, check the creator's permissions, and revoke unused credentials. MCP apps you connect by signing in are listed under **Automation → MCP → Connected apps**, where you can remove them. For endpoint schemas and developer examples, open the [developer documentation](https://classroomio.com/docs/developers).
+| You want to                                                           | Use            | Start here                                                                                    |
+| --------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| Connect apps such as CRMs, Slack or spreadsheets without writing code | **Zapier**     | [Connect ClassroomIO to Zapier](/integrations-and-automation/connect-classroomio-to-zapier)   |
+| Ask an AI app such as Claude, Codex or Cursor to work on your courses | **MCP**        | [Understand ClassroomIO MCP](/integrations-and-automation/understand-classroomio-mcp)         |
+| Read or change ClassroomIO data from your own application             | **Public API** | [Authenticate an API request](/integrations-and-automation/authenticate-an-api-request)       |
+| Get a message at your own endpoint when something happens             | **Webhooks**   | [Create and manage webhooks](/integrations-and-automation/create-and-manage-webhooks)         |
+| Let people sign in with your company's identity provider              | **SSO**        | [Set up enterprise SSO](/integrations/enterprise-sso-setup)                                   |
+| Sign people in to ClassroomIO from your own application               | **Token Auth** | [Set up token-based authentication](/account-team-security/set-up-token-based-authentication) |
+| Show your courses on another website                                  | **Widgets**    | [Embed a widget on another website](/publish-and-brand/embed-a-widget-on-another-website)     |
+
+## Check your plan
+
+| Integration                     | Plans on ClassroomIO cloud                              |
+| ------------------------------- | ------------------------------------------------------- |
+| MCP                             | Every plan, with request limits that depend on the plan |
+| Zapier, public API and webhooks | Growth, Scale, Enterprise and Early Adopter             |
+| SSO and Token Auth              | Enterprise                                              |
+
+## Keep your credentials safe
+
+- **API keys and older MCP keys** each belong to one organization and stop working when the admin who created them is no longer an admin. Keep them in a secret manager and revoke the ones you don't use.
+- **AI apps you connect by signing in** are listed in **Automation → MCP** under **Connected apps**, where you can remove them.
+- **Zapier** is listed separately, in **Automation → Zapier**.
+
+Connect only apps and systems you trust with your course and student data.
+
+## Related guides
+
+- [Create and manage API keys](/integrations-and-automation/create-and-manage-api-keys): create, rotate and revoke keys
+- [Developer documentation](https://classroomio.com/docs/developers): technical guides and examples

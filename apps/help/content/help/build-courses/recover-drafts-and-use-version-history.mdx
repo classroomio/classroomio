@@ -1,67 +1,130 @@
 ---
 title: Recover drafts and use version history
-description: Recover an interrupted lesson edit in the same browser, restore a text block, roll the whole lesson back, or undo an AI assistant change.
-last_reviewed: '2026-11-09'
+description: Restore a lesson's text block or the whole lesson, undo an AI assistant change, and recover unsaved exercise edits.
+last_reviewed: '2026-12-28'
 ---
 
-Lessons save a local recovery draft while you edit and keep a history of recent changes in **Version history**: edits to each text block, and blocks being added, removed, moved or changed. Older autosaves are thinned to hourly and then daily snapshots and removed after about 30 days; manual saves, publishes and restores are kept. Changes to the lesson title and to **Lesson settings**, apart from **Videos to enforce**, are not part of Version history. Use draft recovery after an interrupted edit, or use Version history to restore one text block, roll the whole lesson back, or undo an AI assistant change.
+To bring back an earlier version of a lesson, open the lesson, select **Version history** in its header, and choose what to restore. Exercises work differently: unsaved edits are kept as a draft in your browser, and ClassroomIO offers it when you reopen the exercise.
 
 ![Lesson Version history with text and structure entries](./images/recover-drafts-and-use-version-history/overview.webp)
 
-## Recover an interrupted edit
+| You want to                                              | Use                                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------- |
+| Go back to earlier text in one text block                | [Restore one text block](#restore-one-text-block)           |
+| Bring back a removed block, or put the whole lesson back | [Restore the whole lesson](#restore-the-whole-lesson)       |
+| Reverse something the AI assistant did                   | [Undo an AI assistant change](#undo-an-ai-assistant-change) |
+| Get back exercise edits you had not saved                | [Recover an interrupted edit](#recover-an-interrupted-edit) |
 
-When you reopen a lesson that has a different local draft, ClassroomIO asks whether you want to restore it. Accept to load the draft into the editor, review the text, and save it. Declining removes that local recovery draft.
+## Open Version history
 
-A local draft belongs to that browser and lesson language. It is not a backup across devices, and clearing site data can remove it. A draft matching the saved note is cleared automatically.
+You need to be an administrator or a tutor with editing access to the lesson.
 
-Keep the browser open if a save fails. Check your connection, then confirm the **Saved** indicator before leaving the lesson.
+1. Open your course's **Content**, then the lesson.
+2. If the lesson has more than one language, choose the language at the top of **Lesson settings** (the settings icon).
+3. Select **Version history** in the lesson header.
 
-## Review the lesson's history
+Entries are grouped by day, newest first. Select **Fetch more versions** to load older ones. **No versions yet** means there is no saved history for this lesson and language, so check that you chose the right ones.
 
-### 1. Choose the lesson and language
+### What each entry means
 
-Open your course's **Content**, then the lesson. Choose the language you want to review from the top of **Lesson settings** (the settings icon in the lesson header). Administrators and tutors with editing access can open Version history and restore versions.
+| Entry                  | What it shows                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Text block 2 of 3**  | Changes to the text of that block.                                                                                  |
+| **Removed text block** | Changes to a text block that is no longer in the lesson.                                                            |
+| **Structure**          | Blocks that were added, removed, moved, or changed. The first one records the starting layout and lists no changes. |
 
-### 2. Open Version history
+A badge tells you when a change did not come from someone typing in the editor:
 
-Select **Version history** in the lesson header. Entries are grouped by day, newest first:
+| Badge                                               | Who made the change                                                            | Can you undo it?                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------- |
+| **Assistant**                                       | The AI assistant                                                               | Yes                             |
+| **Restore**                                         | A restore or an undo                                                           | Yes                             |
+| The name of an AI client, such as Claude or ChatGPT | An AI client connected through MCP. The author is the person who connected it. | No, but you can restore from it |
+| The name of an API key, or **API**                  | A public API key. The author is the person who created the key.                | No, but you can restore from it |
 
-- **Text entries** show the changes to one text block. When a lesson has several text blocks, the entry says which one, for example **Text block 2 of 3**. Edits to a text block that was later removed are labelled **Removed text block**.
-- **Structure entries** list the blocks that were added, removed, moved or changed at that point. The first structure entry marks the starting point, how the blocks were laid out before the first recorded change, and lists no changes.
-- Entries made by the AI assistant are marked **Assistant**, and entries made by a restore or undo are marked **Restore**.
-- Entries made by an AI client connected through MCP, such as Claude or ChatGPT, show that client's name, with its logo when it is one we have a logo for, and otherwise the first letter of its name in a small badge. The person who connected it is still shown as the author. These entries can be restored from, but not undone with **Undo**.
-- Entries made through a public API key are marked with the key's label, or **API** when the key has no usable label. The key's creator is shown as the author, and these entries can be restored from, but not undone with **Undo**.
+### What is kept, and for how long
 
-Use **Fetch more versions** to load older entries. If the panel shows **No versions yet**, there is no saved history for that selection. Check the lesson and language before assuming the content is lost.
+Edits made close together are saved as one entry. A new entry starts after 10 minutes without changes, or after an hour of continuous editing.
+
+| Age          | Text edits                  | Structure changes          |
+| ------------ | --------------------------- | -------------------------- |
+| Up to 1 day  | Every entry                 | Every entry                |
+| 1 to 2 days  | The last entry of each hour | Every entry                |
+| 2 to 7 days  | The last entry of each hour | The last entry of each day |
+| 7 to 30 days | The last entry of each day  | The last entry of each day |
+| Over 30 days | Deleted                     | Deleted                    |
+
+The newest entry for each text block and for the layout is always kept. So are text entries created by a restore, and entries marked **Saved version** or **Published**. A block with many edits can lose older autosaved text sooner, because ClassroomIO keeps up to 50 autosaved entries per text block and language.
+
+Version history does not record changes to the lesson title or to **Lesson settings**, except **Videos to enforce**.
 
 ## Restore a version
 
 :::warning[Restoring replaces current content]
-Copy any current text you want to keep before restoring. Every restore is saved as a new entry in Version history, so you can restore again if you pick the wrong version. Restores do not change the lesson title or **Lesson settings**, with one exception: restoring the whole lesson puts back the **Videos to enforce** choices from that moment, and undoing a change reverts any **Videos to enforce** choice that change made, because that choice is stored on each video block.
+Copy any current text you want to keep first. Every restore is saved as a new entry, so if you pick the wrong version you can restore again.
 :::
 
 ### Restore one text block
 
-Choose an older text entry and select **Restore this block**. It is not offered on a block's current version or on **Removed text block** entries; use **Restore whole lesson** to bring a removed block back. Only that block's text, in the selected language, goes back to the chosen version. If the block is shared with other lessons, this lesson gets its own copy and the other lessons keep their current text.
+1. In **Version history**, choose an older text entry.
+2. Select **Restore this block**.
+
+Only that block's text in the selected language changes. If the block is shared with other lessons, this lesson gets its own copy and the other lessons keep their text.
+
+The button is not shown on a block's current version or on a **Removed text block** entry. To bring back a removed block, restore the whole lesson.
 
 ### Restore the whole lesson
 
-Choose any entry except the newest, select **Restore whole lesson**, then confirm. The lesson's blocks, their order and settings, and the text of every block in every language go back to how they were at that moment. Blocks added since then are removed from the lesson.
+1. Choose any entry except the newest.
+2. Select **Restore whole lesson**, then confirm.
 
-- A block removed from every lesson can be brought back for 30 days. After that it is deleted for good and the restore skips it.
-- Text that has no saved version from that moment keeps its current content.
-- If a block is now shared with other lessons, this lesson gets its own copy instead of changing theirs.
-- Block order is only recorded from a lesson's first block change onwards, and kept day by day for 30 days. For older entries, the restore puts back the text and the nearest earlier recorded block layout, or leaves the blocks as they are if none is recorded.
+The blocks, their order and settings, and their text in every language go back to how they were at that moment. Blocks added since then are removed from the lesson.
+
+Some content cannot be fully restored:
+
+- **Removed blocks:** a block that was removed from every lesson can be brought back for 30 days. After that it is deleted for good and the restore skips it.
+- **Text without a saved version from that moment:** it keeps its current content.
+- **Blocks now shared with other lessons:** this lesson gets its own copy, and the other lessons do not change.
+- **Older layouts:** the restore uses the nearest earlier layout on record. If there is none, it restores the text and leaves the blocks where they are.
+
+The lesson title and **Lesson settings** do not change, except **Videos to enforce**. Those choices are stored on the video blocks, so they go back too.
 
 ## Undo an AI assistant change
 
-Everything the AI assistant changes in one chat request is grouped together. Choose an entry marked **Assistant** and select **Undo** to revert that whole request: the text it wrote and any blocks it added, removed or moved. Nothing else in the lesson changes. You can also undo a restore the same way.
+Everything the assistant changes in answer to one chat message is one group. To reverse all of it, choose an entry marked **Assistant** and select **Undo**. The text it wrote and the blocks it added, removed, or moved go back, along with any **Videos to enforce** choice it changed. Nothing else in the lesson changes.
 
-Undo is refused when a text block it wrote has been edited since or, if it added, removed, moved or changed blocks, when any block in the lesson has been added, removed, moved or changed since. In that case, restore the version you want instead. When you undo several changes, undo the newest one first. If the assistant moved a block to another lesson, undo the change in the lesson it moved to first, then in the lesson it came from.
+You can undo a restore in the same way.
 
-You can also ask the assistant in chat to undo one of its recent changes or to go back to a recent version. It reads the 20 newest history entries.
+Undo is refused in these cases. Restore the version you want instead.
+
+- A text block that the assistant wrote has been edited since.
+- The assistant added, removed, moved, or changed blocks, and any block in the lesson has been added, removed, moved, or changed since.
+
+When you undo more than one change, start with the newest. If the assistant moved a block to another lesson, undo it in the lesson the block moved to, then in the lesson it came from.
+
+You can also ask the assistant in chat to undo one of its changes or to go back to a version. It can see the 20 newest entries.
+
+## Recover an interrupted edit
+
+### Exercises
+
+While you edit an exercise, unsaved changes are kept as a draft in your browser.
+
+1. Reopen the exercise in the same browser, signed in to the same account.
+2. When ClassroomIO says that it found an unsaved draft, accept to restore it. If you decline, the draft is deleted.
+3. Review the exercise and save it. Restoring a draft does not save it.
+
+If the exercise was changed elsewhere in the meantime, a notice tells you to check the result before you save.
+
+A draft lasts 7 days. It is not a backup: it is not available in another browser or on another device, and clearing your browser's site data deletes it.
+
+### Lessons
+
+Lessons do not keep a draft in the browser. Edits to blocks save to ClassroomIO shortly after you stop typing, so what was saved is in the lesson and in **Version history**.
+
+If a note fails to save, keep the page open, because the unsaved text exists only there. Check your connection, then edit the note again to retry. If you try to leave first, an **Unsaved changes** dialog asks you to **Stay** or **Leave without saving**.
 
 ## Related guides
 
 - [Write lesson content in the editor](/build-courses/write-lesson-content-in-the-editor) — format your lesson notes
-- [Create and edit a lesson](/build-courses/create-and-edit-a-lesson) — add teaching materials
+- [Create and edit a lesson](/build-courses/create-and-edit-a-lesson) — add blocks and check that your changes saved

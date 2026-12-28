@@ -1,81 +1,115 @@
 ---
 title: Create a SCORM course
-description: Turn one SCORM package, or several at once, into a course that is just the package.
-last_reviewed: '2026-10-19'
+description: Turn one SCORM package into a course of its own, or create several courses at once from your media library.
+last_reviewed: '2026-12-28'
 ---
 
-To create a SCORM course, choose **New course → Upload a SCORM package**, give it a title, and upload or attach the package. The course navigation shows **Package** where other courses show Content. Certificates, the landing page, and People work as in any course.
+To create a SCORM course, open **Courses**, select **Blank course**, choose **Upload a SCORM package**, enter the course details, and upload your ZIP. The course contains that one package and nothing else.
 
-![New course dialog with the Upload a SCORM package option](./images/create-a-scorm-course/overview.webp)
+![Create a Course dialog asking for the course name and short description](./images/create-a-scorm-course/overview.webp)
 
 ## Before you start
 
 :::info[SCORM needs Growth, Scale, Enterprise or Early Adopter]
-On ClassroomIO Cloud, SCORM courses are included in the Growth, Scale, and Enterprise plans, and in Early Adopter. On Free and Starter the new-course dialog skips the choice between building a course and uploading a package, and opens the course-type selector directly. Upgrading is the way to get the **Upload a SCORM package** option. On a self-hosted server it needs an enterprise license key that includes SCORM.
+On ClassroomIO Cloud, SCORM courses are included in the Growth, Scale, Enterprise, and Early Adopter plans. On Free and Starter, the dialog does not offer **Upload a SCORM package** and starts with the course type instead. A self-hosted server needs an enterprise license key that includes SCORM.
 :::
 
-A SCORM course holds exactly one SCORM package and no sections or lessons. It is Self-paced — Live class, Public, and Compliance do not apply to a single-package course. To add lessons, exercises, or compliance tracking later, convert it to a standard course in course settings. That step cannot be undone.
+Decide whether you need a SCORM course or a SCORM package inside a standard course:
+
+| You want                                                                 | Create                                                                                  |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| The package to be the whole course                                       | A SCORM course                                                                          |
+| Lessons, exercises, or sections alongside the package                    | A standard course, then [add a SCORM package](/build-courses/add-a-scorm-package)       |
+| Recurring compliance training                                            | A [compliance course](/build-courses/create-a-compliance-course) with the package in it |
+| A certification that must not rely only on the score the package reports | A standard course with the package and a separate graded exercise                       |
+
+A SCORM course is always **Self paced**. To add other content later, you can [convert it to a standard course](#convert-to-a-standard-course), but you cannot convert it back.
 
 ## Create one SCORM course
 
-### 1. Start from New course
+### 1. Choose Upload a SCORM package
 
-Open **Courses** and choose **New course**. The dialog starts with a choice on plans that include SCORM: **Build a course** (today's flow, unchanged) or **Upload a SCORM package**.
+1. In your organization's dashboard, open **Courses**.
+2. In **Create a new course**, select **Blank course**. If you have hidden the template cards, select **Create Course** instead.
+3. Choose **Upload a SCORM package**, then select **Next**.
 
 ![New course choices with Build a course and Upload a SCORM package](./images/create-a-scorm-course/new-course-choices.webp)
 
-Choose **Upload a SCORM package**. When SCORM is not available, the choice is not offered and the course-type selector opens directly: on ClassroomIO Cloud, upgrade to Growth; on a self-hosted server, SCORM needs an enterprise license that includes it.
-
 ### 2. Enter the course details
 
-Enter the title and short description. Creating the course makes the course and its one empty SCORM activity in one step, and lands on the Package page where you can upload or attach the package, exactly as for a SCORM item added to a course.
+Enter the **Course name** and **Short Description**, then select **Finish**. Both are required. The new course opens on its **Package** page.
 
-### 3. Add or upload the package
+### 3. Add the package
 
-On the Package page, choose **Upload package** to open the package modal. Upload a new ZIP on the **Upload** tab or pick an existing package from your organisation's **Library**, and wait while ClassroomIO checks and unpacks it. Large packages can take a few minutes, and you can leave the page. When it is ready, review the modules, the pass mark, and the completion rule, then publish. See [Add a SCORM package](/build-courses/add-a-scorm-package) for the Package, Settings, and Results tabs.
+Choose **Upload package**. Upload a ZIP on the **Upload** tab, or attach a package that is already in your organization from the **Library** tab.
+
+Large packages can take a few minutes to process. Keep the page open until the package is attached. If you leave during the upload, you must upload the file again. If you leave during processing, attach the package from **Library** when processing has finished.
+
+### 4. Check the settings and publish
+
+Review the modules and the pass mark, then open **Settings** and choose the completion rule. See [Choose the completion rule](/build-courses/add-a-scorm-package#completion-rule). When you are ready, [publish the course](/build-courses/publish-a-course-and-allow-self-enrollment).
 
 ## Create several courses at once
 
-To make several SCORM courses at once, open the **Media Manager**, filter by SCORM package, choose **Select**, pick the packages, and choose **Create N courses**. The dialog shows the course title from each manifest. It creates one draft SCORM course per package. Processing or failed packages cannot be selected.
+Use this when the packages are already in your media library. Each package becomes its own course.
 
-![Media Manager SCORM filter with Select and Create courses](./images/create-a-scorm-course/media-manager-bulk.webp)
+1. Open **Media** in the sidebar and filter by **SCORM package**.
+2. Choose **Select** and tick the packages. You can select only packages that have finished processing.
+3. Choose **Create N courses**.
+4. Check each course title and edit it if you want. It starts as the title inside the package.
+5. Confirm.
 
-You can also open **Create course from package** on a single package card. It shows the course title from the manifest and a preview of the SCORM course navigation.
+![Media Manager filtered to SCORM packages, with Select and Create courses](./images/create-a-scorm-course/media-manager-bulk.webp)
+
+The new courses are unpublished and self-paced, you are their tutor, and each one counts toward your plan's course limit. If one course cannot be created, none are.
+
+To create a course from a single package, open the menu on its card and choose **Create course from package**.
 
 ## What a SCORM course looks like
 
-- **Admin navigation:** **Package** sits where Content sits, with the package icon, and opens the package editor with its Package, Settings, and Results tabs. Submissions, Marks, Attendance, and Compliance are hidden. Everything else — News Feed, Certificates, Analytics, Landing Page, People, AI Tutor, Settings — stays.
-- **Learner navigation:** News Feed (when the organization shows it), **Package**, and Certificates. Package is a plain nav item: click to enter, nothing to expand. The module menu lives on the package page. The footer's Previous and Next buttons are hidden; the progress ring stays.
-- **Entry:** the course page, **Continue** buttons on learner home, and `?next=true` all go straight to the package.
-- **Landing page:** the curriculum shows the package with its title, an **N modules** count, and the module titles.
-- **Course cards and rows:** the admin Courses list shows **SCORM · N modules** instead of lesson and exercise counts; use **Filter → Course Format → SCORM** to show only SCORM courses. On the public catalog, a SCORM course shows **N modules**, and a standard course with SCORM activities shows an **Activities** count.
+| Place                     | What is different                                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your course menu          | **Package** replaces **Content**. Submissions, Marks, Attendance, and Compliance are hidden. News Feed, Certificates, Analytics, Landing Page, People, AI Tutor, and Settings stay. |
+| The student's course menu | Shows **Package**, Certificates, and the News Feed if your organization shows it. The progress bar stays, but the **Previous** and **Next** buttons under the menu are hidden.      |
+| Opening the course        | Students go straight to the package.                                                                                                                                                |
+| Landing page              | The curriculum shows the package title, the number of modules, and the module titles.                                                                                               |
+| **Courses** list          | The course shows **SCORM · N modules**. To list only SCORM courses, use **Filter → Course Format → SCORM**.                                                                         |
+| Public catalog            | The course shows **N modules** in place of lesson and exercise counts. A standard course that contains SCORM packages shows an activity count.                                      |
 
-Course progress and certificates need no special case: the course has one item, and it is the package. The SCORM package reports its own score, as with every SCORM platform. For recurring compliance training or high-stakes certification, build a standard course and add a ClassroomIO exercise as a separate graded step alongside the package.
+The package is the only item in the course, so completing the package completes the course. Certificates work as they do in any other course.
 
 ## Convert to a standard course
 
-To add lessons, exercises, or multiple sections later, open **Settings** in the course navigation, scroll to the **Convert to a standard course** card, and choose **Convert to a standard course**.
+Convert the course when you want to add lessons, exercises, or sections. The package stays as the first item and **Content** returns to the course menu.
 
-This sets the course format back to standard, keeps the SCORM package in place as an activity item in the content outline, and restores full course outline editing with sections, lessons, exercises, and other content types. Confirm the dialog — this conversion cannot be undone (a standard course cannot be converted back into a single-activity course).
+:::warning[You cannot undo this]
+A standard course cannot be turned back into a SCORM course.
+:::
 
-While the course remains a single-activity SCORM course, its sole package activity cannot be deleted. You can use **Upload new version** to upload a newer export of the same package, **Swap package** to attach a different package, or **Remove package** to detach the package. Open **Actions → Version history** to restore an earlier version. The course itself can be deleted as usual.
+1. Open **Settings** in the course menu.
+2. Scroll to the **Convert to a standard course** card.
+3. Select **Convert to standard**, then confirm.
 
-## What happens when a plan or license lapses
+## Change or replace the package
 
-Learners keep taking the package, and results stay available. You cannot create new SCORM courses, upload or replace packages, or change package settings until SCORM is included again.
+You cannot delete the package item while the course is a SCORM course. On the **Package** tab you can upload a new version, swap to a different package, or remove the package and add another. You can also restore an earlier version from **Actions → Version history**. See [Replace the package](/build-courses/add-a-scorm-package#replace-the-package).
+
+You can delete the whole course as usual.
+
+## If your plan or license no longer includes SCORM
+
+Students keep taking the package, and results stay available. You cannot create SCORM courses, upload or replace packages, or change package settings until your plan or license includes SCORM again.
 
 ## Troubleshooting
 
-### I cannot add a lesson to a SCORM course
-
-That is by design. A SCORM course holds exactly one SCORM activity. To add lessons, exercises, or sections, convert it to a standard course first in **Settings → Convert to a standard course**.
-
-### I cannot switch a SCORM course to Public
-
-SCORM packages are not available in Public courses, because those are taken without signing in. A course with SCORM packages cannot be switched to Public.
+| What you see                           | Why                                                                                                                                                                    | What to do                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Upload a SCORM package** is missing  | Your plan or license does not include SCORM.                                                                                                                           | Upgrade to Growth or higher, or use a license key that includes SCORM on a self-hosted server. |
+| You cannot add a lesson                | A SCORM course holds one package only.                                                                                                                                 | [Convert it to a standard course](#convert-to-a-standard-course) first.                        |
+| You cannot change the course to Public | A SCORM course is always self-paced. A standard course that contains a SCORM package cannot be Public either, because students take Public courses without signing in. | Keep the course as it is. In a standard course, remove the SCORM items first.                  |
 
 ## Related guides
 
-- [Add a SCORM package](/build-courses/add-a-scorm-package) — packages inside a standard course, completion rules, and replacing versions
-- [Review SCORM results](/analytics-and-reporting/review-scorm-results) — per-learner status, attempts, and CSV export
-- [Create a compliance course](/build-courses/create-a-compliance-course) — recurring training and compliance records
+- [Add a SCORM package](/build-courses/add-a-scorm-package) — completion rules, retakes, and package versions
+- [Review SCORM results](/analytics-and-reporting/review-scorm-results) — see each student's status and attempts and export them as a CSV
+- [Create a compliance course](/build-courses/create-a-compliance-course) — set up recurring training and compliance records

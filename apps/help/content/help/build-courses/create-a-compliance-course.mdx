@@ -1,43 +1,94 @@
 ---
 title: Create a compliance course
-description: Set up required training with a completion deadline, passing rules, and compliance tracking.
-last_reviewed: '2026-10-21'
+description: Create required training with a completion deadline, set the passing rules, and track which students are compliant.
+last_reviewed: '2026-12-28'
 ---
 
-Choose **Compliance** for training that needs a completion deadline and compliance tracking. Add the content and completion requirements, then set the deadline before publishing or enrolling students.
+Choose **Compliance** for required training that students must finish by a deadline. ClassroomIO tracks each student's compliance status, and you must set the deadline before you can publish.
 
 ![Create a Course dialog with Compliance selected](./images/create-a-compliance-course/overview.webp)
 
+## Before you start
+
+You need:
+
+- **An organization administrator account.** Tutors can edit the courses they have access to, but they cannot create one.
+- **Room for another course.** The Free plan allows 5 courses. At the limit, **Blank course** opens an upgrade prompt.
+- **A paid plan.** The Free plan locks **Course Completion Deadline**, and a compliance course cannot be published without one.
+
 ## Create the course
 
-### 1. Select Compliance
+### 1. Open the course creator
 
-As an administrator, open **Courses → Blank course**, choose **Compliance**, and select **Next**. Enter the course name and short description, then select **Finish**.
+1. In your organization's dashboard, open **Courses**.
+2. In **Create a new course**, select **Blank course**. If you have hidden the template cards, select **Create Course** instead.
 
-For an existing course, select **Compliance** under **Settings → Course type**. Review the current students and completion rules before saving a change to the delivery model.
+### 2. Choose Compliance
 
-### 2. Define the training requirements
+1. If the dialog asks **How would you like to create this course?**, choose **Build a course** and select **Next**. This question appears on plans that support SCORM packages: Growth, Scale, Enterprise, and Early Adopter.
+2. Choose **Compliance**, then select **Next**.
 
-Create lessons and exercises from **Content → Add content**. Configure lesson completion and exercise passing rules so students must finish the required work.
+### 3. Enter the course details
 
-Certificates require 100% course completion of required content: every lesson and exercise except items with a **None** completion rule. If an exercise requires a passing score, set its **Completion rule** to **Passed** and choose the **Pass threshold (%)**. See [Control progression and completion](/create-and-deliver/course-progression).
+1. Fill in **Course name** and **Short Description**. Both are required.
+2. Select **Finish**.
 
-### 3. Set the completion deadline
+ClassroomIO creates an unpublished course with no students and opens its **Content** page.
 
-Enter **Course Completion Deadline** in **Settings** and save your changes. The date and time are shown in your local time.
+### 4. Add the training and its completion rules
 
-:::warning[Set the deadline before publishing]
-Compliance courses require a completion deadline before publishing and student enrollment. If publishing takes you to the deadline field, fill it in and save before trying again.
+1. In **Content**, select **Add content** to create lessons and exercises.
+2. Set the **Completion rule** on each one. Every item counts as required unless its rule is **None**.
+3. Where students must pass an exercise, set its rule to **Passed** and enter the **Pass threshold (%)**.
+
+Students must finish every required item to complete the course and earn its certificate. See [Control progression and completion](/create-and-deliver/course-progression) for each rule.
+
+### 5. Set the completion deadline
+
+1. Open **Settings → Completion rules**.
+2. Enter a date and time in **Course Completion Deadline**. It uses your local time and becomes each student's due date.
+3. Select **Save changes**.
+
+:::warning[Set the deadline before you enroll students]
+ClassroomIO lets you enroll students without a deadline, but it does not start a compliance record for them. If you add the deadline later, their record starts the next time they make progress in the course.
 :::
 
-### 4. Publish and verify tracking
+### 6. Publish the course
 
-Review the access settings, publish the course, and enroll a demo student. Open the course's **Compliance** page (or **Analytics → Compliance** for the organization report) to check the student's training status. Membership in **People** and compliance completion are separate: an enrolled student may still be **Not started**.
+Publishing does not release items you have held back, so check both.
 
-For repeat training, review the course's recurrence and retake settings before assigning it to your audience. Completing the content once should be tested separately from the next training cycle.
+1. In **Content**, check that every item students need is released. To release one, select its lock button (**Release**). To release everything, open **Content options** and select **Release all content**.
+2. In **Settings → Access**, turn on **Publish Course**. This also turns on **Students can enroll themselves**, unless the course is private. Turn that switch off if only people you add or invite should join.
+3. Select **Save changes**.
+
+If **Set Certificate Deadline First** appears, select **Go to Completion Deadline**, enter the deadline, and save before you publish again.
+
+### 7. Check the tracking
+
+1. Enroll a separate test student.
+2. Open the course's **Compliance** page and find the student. For all compliance courses together, open **Analytics → Compliance**.
+
+A student who appears in **People** can still be **Not started** in **Compliance**. The first shows enrollment, and the second shows progress on the training.
+
+## Repeat the training
+
+Compliance training repeats in cycles. When a student's completed training expires, ClassroomIO starts a new cycle for that student. The course settings have no control for the renewal period. See [Understand compliance renewals](/deliver-and-engage/configure-recurring-compliance-training).
+
+## Change an existing course to Compliance
+
+:::warning[Check the course before you switch]
+Changing the type changes how students get access and which settings the course has. Review the current students and completion rules first.
+:::
+
+1. Open the course's **Settings**.
+2. Under **Course type**, choose **Compliance**.
+3. Select **Save changes**.
+
+If the course is already published, enter a **Course Completion Deadline** before you save.
 
 ## Related guides
 
+- [Understand compliance renewals](/deliver-and-engage/configure-recurring-compliance-training) — know when the next cycle starts
 - [Control progression and completion](/create-and-deliver/course-progression) — choose when students can continue
 - [Create certificates](/create-and-deliver/certificates) — review certificate eligibility and design
 - [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment) — make the finished course available

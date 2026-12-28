@@ -1,30 +1,55 @@
 ---
 title: 'Delete an organization'
-description: 'Prepare for and delete an additional organization from the primary account.'
-last_reviewed: '2026-12-15'
+description: 'Permanently delete an additional organization: export its data, delete its courses, then delete it from the primary organization.'
+last_reviewed: '2026-12-28'
 ---
 
-Deleting an additional organization is a permanent, destructive action. An administrator of the primary organization can delete it from the **Organizations** screen, where each additional organization has a **Delete** action and a confirmation dialog. An organization that still has courses cannot be deleted: delete its courses first. The primary organization cannot be deleted.
+An admin of the primary organization can delete an additional organization from **Settings → Organizations**. Delete all of its courses first. You can't delete the primary organization.
 
 ![Organizations screen with the Delete this organization confirmation dialog open](./images/delete-an-organization/overview.webp)
 
-## Prepare
+:::danger[This cannot be undone]
+Deleting an organization permanently removes the organization, its team members and students, its groups, quizzes, contacts, and community posts, and the courses you deleted in it. Its team and students lose access to the academy. Don't assume that deleted content or certificates can be recovered.
+:::
 
-Check the organization name and site address carefully. Export any student, course, marks, or report data you must retain, and review active domains, integrations, and billing dependencies. Removing the organization also removes access to its academy data for its team and students. Do not assume deleted content or certificates can be recovered.
-
-## Delete its courses
-
-Switch to the additional organization and delete each of its courses, course templates included, from the course's **Settings** with **Delete Course**. While any course is left, deleting the organization fails with "Delete every course in this organization before deleting it." and nothing is removed.
+If you only want one person to stop working in the academy, [remove the team member](/account-team-security/remove-a-team-member) instead.
 
 ## Delete the organization
 
-1. From an administrator account on the primary organization, open the **Organizations** screen. It is not linked in the Settings sidebar or the organization switcher yet, so open it by its address: while the primary organization is active, add `/settings/organizations` to the dashboard address, so `…/org/<primary-site-name>` becomes `…/org/<primary-site-name>/settings/organizations`. If you still cannot reach it, contact [ClassroomIO support](mailto:help@classroomio.com).
-2. Check the name and academy subdomain on the row, then select **Delete** beside the additional organization.
-3. In **Delete this organization?**, select **Delete** to confirm. This permanently removes the organization, its members and learners, its groups, quizzes, contacts, and the courses you deleted.
-4. Check that the organization no longer appears in your organization switcher.
+### 1. Export what you need
 
-Integrations can do the same through the public API (`DELETE /organization/academies/{academyId}`) or the `delete_academy` MCP tool. Both return `409` with code `ORGANIZATION_HAS_COURSES` while the organization still has courses.
+Export any student, course, marks, or report data you must keep. Review the organization's custom domain, integrations, and billing, and check who depends on them.
 
-Deleting an additional organization frees one slot against your plan's organization count (Growth 3, Scale 5, including the primary organization, plus any extra organizations you bought). If you downgraded and received an email naming organizations that will become inaccessible to students, deleting an organization reduces the excess.
+### 2. Delete its courses
 
-If you only need someone to stop working in the academy, [remove the team member](/account-team-security/remove-a-team-member) instead.
+Switch to the additional organization. Open each course, go to its **Settings**, and select **Delete Course**. Delete its course templates too.
+
+If a course or template is left, ClassroomIO refuses to delete the organization, shows "Delete every course in this organization before deleting it.", and removes nothing.
+
+### 3. Open the Organizations page
+
+Switch to the primary organization and open **Settings → Organizations**. An additional organization doesn't list your organizations there.
+
+### 4. Delete the organization
+
+1. Find the organization and check its name and academy address.
+2. Open the **⋯** menu on its row and select **Delete**.
+3. In **Delete this organization?**, select **Delete**. This is permanent.
+4. Confirm that the organization no longer appears in your organization switcher.
+
+If you can't delete it, contact [ClassroomIO support](mailto:help@classroomio.com).
+
+## What it changes for your plan
+
+Deleting an additional organization frees one place in your [organization limit](/get-started/understand-usage-and-plan-limits#how-organizations-are-counted). If you were emailed that students will lose access to some organizations after a downgrade, deleting one brings you closer to your limit.
+
+If you bought an extra organization you no longer need, cancel that add-on in the [billing portal](/get-started/manage-your-subscription-and-billing#use-the-billing-portal). It is a separate subscription.
+
+## Delete with the API or MCP
+
+Use `DELETE /organization/academies/{academyId}` in the public API, or the `delete_academy` MCP tool. Both delete permanently. While the organization still has courses, they return `409` with the code `ORGANIZATION_HAS_COURSES`.
+
+## Related guides
+
+- [Understand primary and additional organizations](/account-team-security/understand-primary-and-additional-organizations) — check which organization you can delete
+- [Switch between organizations](/account-team-security/switch-between-organizations) — open the organization whose courses you need to delete

@@ -1,28 +1,56 @@
 ---
 title: Help a student download a certificate
-description: Check eligibility and download settings when a student cannot find their course certificate.
-last_reviewed: '2026-10-21'
+description: Find out why a student can't download a course certificate, from unfinished work to a passed deadline, a plan limit or a revoked certificate.
+last_reviewed: '2026-12-28'
 ---
 
-First confirm that the student met the course's certificate rules and that **Allow students download certificate** is on. An eligible student can then open the course's **Certificates** tab in the learning area and download the document.
+A student can download a course certificate when they have completed the course, **Allow students download certificate** is on, and your plan includes certificates. They open the course, select **Certificates**, and select **Download Certificate**.
 
-![Student Certificates page showing incomplete course progress and download controls](./images/help-a-learner-download-a-certificate/overview.webp)
+![Course Certificates page showing incomplete progress and disabled download buttons](./images/help-a-learner-download-a-certificate/overview.webp)
 
-## Check eligibility
+## Find the cause
 
-Open the course's **Settings** and review **Student progression** and any **Course Completion Deadline**. The student must complete every required lesson and exercise in either progression mode; items with a **None** completion rule are optional. For an exercise with a **Passed** completion rule, compare the student's best graded attempt with that exercise's **Pass threshold (%)**. An answer still awaiting instructor review may not count as complete yet.
+| What the student sees                                      | Why                                                                        | What to do                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| "Your course progress is 60%; 100% is required."           | A required lesson or exercise is unfinished                                | [Check their progress](#check-the-students-progress)                           |
+| "The certification deadline has passed."                   | They didn't finish before the **Course Completion Deadline**               | Move the deadline in the course's **Settings → Completion rules**              |
+| **Request certificate** or **Requested**                   | Downloads are off for the course, or your organization is on the Free plan | [Turn on downloads](#turn-on-downloads) or upgrade                             |
+| **Certificate revoked**                                    | Your team revoked it                                                       | [Reinstate it](#reinstate-a-revoked-certificate) if it was a mistake           |
+| "This certificate has expired. You can still download it." | The certificate passed its expiry date                                     | The student can still download it, and it shows as expired                     |
+| The button works but no file appears                       | The browser blocked the download or saved it out of sight                  | Ask them to check their Downloads folder and the browser's download permission |
 
-Certificate features require a paid plan. If the organization is on the Free plan, the certificate controls are disabled and no new certificate can be issued.
+## Check the student's progress
 
-If the student already pressed **Request certificate**, the request is listed on the course and verified organization admins were emailed. Open **Certificates → Settings** on the course and click **View requests** to see who asked and why: **Free plan** or **Certificates off**. See [Certificate requests](/create-and-deliver/certificates#certificate-requests).
+The student must complete every required lesson and exercise, whether **Student progression** is **Free** or **Sequential**. Items with a **None** completion rule are optional.
 
-## Check download access
+For an exercise with a **Passed** rule, compare the student's best graded attempt with the exercise's **Pass threshold (%)**. An attempt that is still waiting for a grade doesn't count yet, so grade it first.
 
-Open **Certificates → Settings** on the course and turn on **Allow students download certificate**, then save. A student may have earned a certificate record while downloads were off; enabling the setting lets eligible students download it. If the certificate was **Revoked**, download is blocked and the learner sees a revoked notice; **Expired** certificates still download but show an expired status.
+## Turn on downloads
 
-Ask the student to reopen the course, select **Certificates**, and use the download control. Check the **People** certificate drawer for **Valid**, **Expired** or **Revoked** and the expiry date. If the certificate was revoked by mistake, select **Reinstate** in the drawer; the student can download it again straight away. If the button opens but no file appears, ask them to check their browser's download permission and Downloads folder. Do not ask them to send private student records through a public support channel.
+1. Open the course and select **Certificates**, then the **Settings** tab.
+2. Turn on **Allow students download certificate** and save.
+3. Ask the student to reopen the course and select **Certificates**.
+
+Students who finished the course while downloads were off can download their certificate once the switch is on.
+
+Certificates need a paid plan on ClassroomIO Cloud. On the Free plan the certificate controls are disabled, no new certificates are issued, and students can't download.
+
+## See who requested a certificate
+
+When a student selects **Request certificate**, ClassroomIO emails your organization's verified administrators and lists the request on the course. Open **Certificates → Settings** and select **View requests** to see who asked and why the certificate was unavailable: **Free plan** or **Certificates off**. See [Certificate requests](/create-and-deliver/certificates#certificate-requests).
+
+## Reinstate a revoked certificate
+
+1. Open the course's **People** page.
+2. In the student's **Certificate** column, select **Revoked**.
+3. Select **Reinstate certificate**. The student can download it again straight away.
+
+:::warning[Keep student records private]
+Don't ask a student to send private records through a public support channel.
+:::
 
 ## Related guides
 
-- [Set certificate eligibility rules](/deliver-and-engage/set-certificate-eligibility-rules) — verify the requirements
-- [Create certificates](/create-and-deliver/certificates) — find the course settings and student view
+- [Set certificate eligibility rules](/deliver-and-engage/set-certificate-eligibility-rules) — decide what students must complete
+- [Create certificates](/create-and-deliver/certificates) — design and settings for course certificates
+- [Review issued certificates](/deliver-and-engage/review-certificate-reports) — check a certificate's code, dates and history

@@ -1,15 +1,42 @@
 ---
 title: 'Choose allowed sign-in methods'
-description: 'Control academy sign-up and sign-in options without locking out users.'
-last_reviewed: '2026-10-21'
+description: 'Control who can sign up to your academy, who can enroll, and which sign-in methods are available.'
+last_reviewed: '2026-12-28'
 ---
 
-Organization administrators can open **Settings → Authentication → General** to control how people join and sign in to their academy.
+Open **Settings → Authentication → General** to control how people sign up, enroll, and sign in to your academy. You must be an organization admin. The settings apply only to the active organization.
 
 ![Authentication settings showing the available sign-in methods](./images/choose-allowed-sign-in-methods/overview.webp)
 
-The page separates **sign-up** controls from **sign-in** methods. To allow new users by invitation only, turn off **Allow public signups** and leave **Block all new signups** off. Turning on **Block all new signups** also prevents invited people without accounts from registering. You can restrict enrollment to internal use and configure a message when sign-up is disabled. Enterprise settings can disable email-and-password or Google authentication. SSO and Token Auth are configured in their own tabs.
+## Choose your settings
 
-Before disabling a method, confirm that admins and students have another working way to enter the academy. Test that path with a separate account, then save the settings. Changing sign-up rules does not remove existing memberships. Changing a sign-in method can prevent users who rely on it from starting a new session.
+| Setting                          | What it does                                                                                                                                               | Plan                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Allow public signups**         | On: anyone can create an account. Off: only people with a valid invitation can                                                                             | Any paid plan                                |
+| **Internal Enrollment Only**     | Only existing members of your organization can enroll themselves in courses. Everyone else needs an invitation, even when a course is open to new students | Growth, Scale, Enterprise, and Early Adopter |
+| **Block all new signups**        | Nobody can create an account, including people you invite. Existing accounts aren't affected                                                               | Enterprise                                   |
+| **Signup Disabled Message**      | The message visitors see while signups are blocked. It appears when **Block all new signups** is on                                                        | Enterprise                                   |
+| **Disable Email/Password Login** | Removes email and password from your academy's login page                                                                                                  | Enterprise                                   |
+| **Disable Google Auth**          | Removes Google from your academy's login and signup pages                                                                                                  | Enterprise                                   |
 
-If you plan to enforce SSO, [configure its access policies](/account-team-security/configure-sso-access-policies) and keep a tested recovery path.
+To accept new students by invitation only, turn off **Allow public signups** and leave **Block all new signups** off.
+
+SSO and Token Auth have their own tabs on this page, on plans that include them.
+
+## Change a setting safely
+
+:::warning[Don't lock out your students]
+If you turn off a sign-in method, people who rely on it can be locked out of your academy. Before you turn one off, confirm that admins and students have another way to sign in.
+:::
+
+1. Test the other sign-in method with a separate account.
+2. Change the setting.
+3. Select **Save changes** in the bar that appears.
+4. Sign in again with the separate account to confirm that it still works.
+
+Changing a signup setting doesn't remove existing members.
+
+## Related guides
+
+- [Configure SSO access policies](/account-team-security/configure-sso-access-policies) — require SSO and keep a tested recovery path
+- [Set up token-based authentication](/account-team-security/set-up-token-based-authentication) — sign users in from your own app

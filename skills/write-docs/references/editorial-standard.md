@@ -27,6 +27,35 @@ Avoid:
 - implementation jargon that the UI does not expose;
 - gendered pronouns for a generic person.
 
+## Clear, specific sentences
+
+Give each sentence one fact and each paragraph one topic. A reader should understand a sentence on the first read.
+
+- Say the main point first, then the condition or exception.
+- Name the actor when it matters: “The import skips path-only courses,” not “path-only courses are skipped.”
+- Split facts joined by a semicolon into two sentences, or a list when there are three or more.
+- State a rule once per page, where the reader acts on it.
+- Cut a sentence that repeats the heading, the step above it, or the screenshot.
+- Describe what the reader sees, not how the system stores or computes it.
+- Never shorten a page by dropping a condition, limit or side effect. Move it to a list, table or subsection.
+
+Replace a vague word with the fact it hides. If you do not know the fact, check the product. Do not guess, and do not keep the vague word.
+
+| Instead of | Write |
+| --- | --- |
+| the relevant page, the appropriate role | the page or role by its name |
+| if needed, as needed, if necessary | the condition: “if the course is paid” |
+| several, various, a number of | the number or the list, when the reader acts on it |
+| may, might | “can” for an ability, or the condition that makes it happen |
+| properly, correctly | the result the reader can see |
+| some users, in some cases | who, or in which case |
+| etc., and so on, and more | the full list, or “such as” before two examples |
+| handle, manage, process | the action: add, remove, rename, resend |
+| this, it (when two things could match) | the noun |
+| in order to, note that, please note | “to”, or nothing |
+
+Test each paragraph with three questions: What does the reader do or decide with this? Could it be read two ways? Would a list or table be faster to scan? Rewrite it if any answer is unclear.
+
 ## Audience and point of view
 
 Choose one primary audience per article.
@@ -56,7 +85,7 @@ Preferred ClassroomIO terms:
 - academy landing page, not org landing page;
 - course landing page for the public page of one course.
 
-The Settings sidebar currently groups **Profile** and **Notifications** under Personal; **Branding**, **Domains**, **Teams**, **Customize LMS**, and **Billing** under Workspace; and AI and authentication items under Extensions. Verify this before writing because navigation can change.
+The Settings sidebar currently groups **Profile** and **Notifications** under Personal; **Branding**, **Domains**, **Teams**, **Customize LMS**, **Emails**, **Billing**, and **Organizations** under Organization; and AI and authentication items under Extensions. Verify this before writing because navigation can change.
 
 Use **Workspace** only when reproducing that exact ClassroomIO interface label. Do not use it as the general name for an organization, a plan allowance, or an account relationship. Preserve third-party product names such as **Google Workspace**.
 
@@ -104,6 +133,8 @@ Frontmatter supplies the H1. Start body sections at `##`.
 - Do not number non-sequential headings.
 - Keep heading wording stable after publication because Blume generates linkable anchors from it.
 - Pin a heavily shared or externally referenced heading with `[#durable-anchor]` before changing its wording.
+
+Give a page with more than about 150 words of body text at least one `##` heading.
 
 Do not add a manual “In this article” list. Blume creates an in-page table of contents from headings.
 
@@ -173,6 +204,11 @@ Place the callout immediately before the relevant action. Avoid consecutive call
 - Use ordered lists only when order matters.
 - Use tables for stable comparisons or references with repeated fields.
 - Do not put long procedural prose or large screenshots in tables; tables collapse poorly on narrow screens.
+- Use the same structure and the same wording for shared steps on sibling pages, such as the “Create a … course” guides.
+- Do not put numbered steps inside `<Tabs>`, because Blume drops the numbers. Use `###` subheadings.
+- Use a table for statuses and their meanings, and for “what you see, why, what to do” troubleshooting.
+- Keep a paragraph to 80 words, a list item to 50 and a table cell to 45. Most should be far shorter. `pnpm help:lint-prose` reports anything longer.
+- Give list items the same grammatical form, and start each one with the word that tells it apart from the others.
 - Use `<Tabs>` only for equivalent variants, such as two identity providers or platform-specific instructions. The reader should need only one tab.
 - Use `<Accordion>` for optional FAQs, long examples, or uncommon detail. Required information stays visible.
 - Use cards on section/index pages to route readers, not as decoration within a normal task article.

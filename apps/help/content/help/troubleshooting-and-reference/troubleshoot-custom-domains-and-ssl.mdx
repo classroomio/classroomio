@@ -1,24 +1,41 @@
 ---
 title: Troubleshoot custom domains and SSL
 description: Check DNS records, domain status, and HTTPS when your academy's custom address does not work.
-last_reviewed: '2026-10-23'
+last_reviewed: '2026-12-28'
 ---
 
-A custom domain cannot serve your academy until the required DNS records are in place and ClassroomIO verifies the connection. If the domain shows **Pending**, **Reconnect required**, or **Error**, start with the status and records shown under **Settings → Domains**.
+Your custom domain works only when your DNS records match the ones ClassroomIO shows and the status is **Verified**. Start with the status under **Settings → Domains**.
 
 ![Custom domain settings showing Reconnect required](../publish-and-brand/images/reconnect-a-domain-that-needs-attention/overview.webp)
 
+## Start with the status
+
+| Status                   | Why you see it                                                                                          | What to do                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Reconnect required**   | The domain is no longer connected to ClassroomIO                                                        | Select **Reconnect domain** to get new DNS records, then add them at your DNS provider |
+| **Pending DNS**          | ClassroomIO can't find your DNS records. They are new, missing, or were changed after the domain worked | [Compare the DNS records](#compare-the-dns-records) and restore any that changed       |
+| **Pending verification** | Your records were found, and the certificate is not ready                                               | Wait a few minutes, then select **Refresh**                                            |
+| **Needs attention**      | The domain exists, but its verification is not complete                                                 | [Compare the DNS records](#compare-the-dns-records), then select **Refresh**           |
+| **Verified**             | The domain is connected                                                                                 | If the address still fails, [check HTTPS and redirects](#check-https-and-redirects)    |
+
 ## Compare the DNS records
 
-Open **Settings → Domains** and compare each displayed record's name, type, and value with the records at your DNS provider. Check that you edited the right hostname: a root domain and a subdomain such as `learn.example.com` use different names. Remove conflicting records only after confirming they serve no other site or mail service.
+When the status is **Reconnect required**, no records are shown until you select **Reconnect domain**.
 
-After you save a DNS change, allow time for the provider's records to update. Use **Refresh** to check the status. If the domain previously worked and now shows **Reconnect required** or **Error**, restore any changed record and select **Reconnect** for the existing hostname.
+1. Open **Settings → Domains** and find the DNS records.
+2. At your DNS provider, open the records for the same hostname. A root domain such as `example.com` and a subdomain such as `learn.example.com` have separate records.
+3. Compare the type, name, and value of each record. Add missing records and correct any that differ.
+4. Remove a conflicting record only after you confirm that no other site or mail service uses it.
+5. Return to **Settings → Domains** and select **Refresh**. A DNS change can take time to be found.
 
 ## Check HTTPS and redirects
 
-Wait for the domain to show **Verified**, then open its `https://` address in a browser. Test academy sign-in and a course link. If the browser still shows a certificate or redirect problem, check whether your DNS provider has a forwarding rule or proxy that sends the hostname somewhere else. Do not share the custom URL as your main academy address until it works.
+1. Wait for the status to show **Verified**.
+2. Open your domain in a browser with `https://` in front of it.
+3. Test signing in and opening a course link.
+4. If the browser shows a certificate or redirect problem, check your DNS provider for a forwarding rule or proxy that sends the hostname somewhere else.
 
-Your default ClassroomIO academy subdomain remains a useful way to reach the academy while you repair a custom domain. See [Add the required DNS records](/publish-and-brand/add-the-required-dns-records) and [Verify your domain and SSL certificate](/publish-and-brand/verify-your-domain-and-ssl-certificate) for the setup checks.
+Until the domain works, share your `myclassroomio.com` address instead.
 
 ## If you need support
 
@@ -26,5 +43,7 @@ Provide the hostname, current ClassroomIO status, DNS record types and values, a
 
 ## Related guides
 
+- [Add the required DNS records](/publish-and-brand/add-the-required-dns-records) — find each record's type, name, and value
+- [Verify your domain and SSL certificate](/publish-and-brand/verify-your-domain-and-ssl-certificate) — confirm the finished setup
 - [Reconnect a domain that needs attention](/publish-and-brand/reconnect-a-domain-that-needs-attention) — retry an existing connection
 - [Set up a custom domain](/publish-and-brand/custom-domain) — review the full setup

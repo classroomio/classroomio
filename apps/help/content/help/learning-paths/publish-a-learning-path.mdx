@@ -1,10 +1,10 @@
 ---
 title: Publish a learning path
 description: Make a learning path available to students, see which of its courses go live with it, and handle courses that stay unpublished.
-last_reviewed: '2026-12-11'
+last_reviewed: '2026-12-28'
 ---
 
-Turn on **Publish Path** in the learning path's **Settings** and select **Save changes**. The path becomes available to students, and ClassroomIO also publishes the unpublished courses in it that you teach or administer.
+To publish a learning path, turn on **Publish Path** in its **Settings** and save. ClassroomIO also publishes the unpublished courses in it that you teach or administer.
 
 ![Learning path Settings with the Publish Path switch and its description](./images/publish-a-learning-path/overview.webp)
 
@@ -12,70 +12,71 @@ Turn on **Publish Path** in the learning path's **Settings** and select **Save c
 
 - [Add the path's courses](/learning-paths/add-and-reorder-courses-in-a-learning-path) and check their order.
 - [Set the price and landing page](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) if visitors will find the path on your academy.
-- Decide whether the path should be private and whether students can enroll themselves. See [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment).
+- [Decide whether the path is private](/learning-paths/set-learning-path-visibility-and-enrollment) and whether students can enroll themselves.
 
 ## Publish the path
 
 ### 1. Open the publish setting
 
-Open the learning path and select **Settings** in its sidebar, then scroll to **Publish Path**. You can also select **Publish** on the **Set up your path** checklist, or **Publish Path** in the path's **⋮** menu. Both open **Settings** with the switch highlighted.
+Open the learning path, select **Settings** in its sidebar, and scroll to **Publish Path**. **Publish** in the **Set up your path** checklist and **Publish Path** in the path's **⋮** menu open the same setting.
 
 ### 2. Turn it on
 
-Set the **Publish Path** switch to **Published**.
+Set the switch to **Published**.
 
 ### 3. Save
 
-Select **Save changes** in the bar at the bottom of the page. If the path had no link yet, ClassroomIO creates one from its name.
+Select **Save changes**. If the path had no link, ClassroomIO creates one from its name.
 
-The path's status changes to published, and **View Path site** and **Copy Path URL** appear in the path's **⋮** menu unless the path is private.
+The path's header now shows **Published**. Unless the path is private, its **⋮** menu also shows **View Path site** and **Copy Path URL**.
 
 :::tip[Publish from the path header]
-If you select **View Path site** while the path is unpublished, ClassroomIO asks you to publish it first. Select **Publish Path** in that dialog to publish and open the public page in one step.
+Select **View Path site** in the header of an unpublished path, then **Publish Path** in the dialog. ClassroomIO publishes the path and opens its public page in one step.
 :::
 
 ## Which courses go live with the path
 
-When you publish a path, ClassroomIO publishes each unpublished course in it that you teach or administer. Organization administrators can publish every course. A tutor publishes only the courses they are a team member of.
+Publishing the path publishes its unpublished courses that you are allowed to publish. For organization administrators, that is every course. For tutors, it is the courses they are a team member of.
 
-A course stays unpublished when its own rules don't allow publishing:
+These courses stay unpublished:
 
 - course templates;
 - compliance courses without a **Course Completion Deadline**;
 - paid courses without a payment link.
 
-Unpublishing the path later does not unpublish its courses.
-
 ## Handle courses that stay unpublished
 
-Students are enrolled in every course in the path, but an unpublished course stays hidden from them until it is published. Their path page leaves it out, it doesn't keep later courses locked, and they can finish the path without it as long as the path has at least one published course. A path with no published courses can't be completed. When a published path has unpublished courses, its **Courses** page shows **Some courses are not published**.
+A published path with unpublished courses shows **Some courses are not published** on its **Courses** page.
 
-1. Fix whatever blocks the course, such as setting the compliance deadline or the course's payment link.
-2. On the path's **Courses** page, select **Publish all courses**, or open a course's **⋮** menu and select **Publish course**.
+1. Fix what blocks the course. Set the compliance deadline or add the course's payment link.
+2. On the path's **Courses** page, select **Publish all courses**. To publish one course, open its **⋮** menu and select **Publish course**.
 
-If a course still won't publish, the error shown is the course's own publishing error. See [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment).
+If a course still won't publish, the message you see is the course's own publishing error. See [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment).
 
-Once a course is published, it appears in the path for every student and counts toward the progress of students who haven't finished the path yet. Students who already finished the path stay finished.
+Until then, the course is hidden from students and doesn't keep later courses locked. Students can finish the path without it, but a path with no published courses can't be completed. Once you publish the course, it counts for students who haven't finished the path. Students who already finished stay finished.
 
 ## What students see after you publish
 
-- A published path that isn't private appears in **Explore** in the LMS, on your academy's `/learning-paths` catalog and on its own public page.
-- Whether visitors can join on their own depends on the path's price and enrollment settings.
-- Students in the path who haven't finished it see it in **My Learning** and can open it and its courses; students who already finished it find it under **Certificates**. Work they did in its courses before you published it counts, and anyone who has finished every course completes the path and gets its completion email, and its certificate if the path offers one.
+- **Where the path appears:** in **Explore** in the LMS, in your academy's `/learning-paths` catalog and on its own public page, unless it is private.
+- **Who can join:** this depends on the path's price and [enrollment settings](/learning-paths/set-learning-path-visibility-and-enrollment).
+- **Students already in the path:** they find it in **My Learning**, or under **Certificates** if they finished it.
+
+Work students did in the courses before you published the path counts. Anyone who has finished every course completes the path straight away and gets the completion email. They also get the certificate if the path issues one.
 
 ## Unpublish a path
 
-Set the **Publish Path** switch to **Unpublished** and select **Save changes**. The path leaves **Explore**, the catalog and its public page, and students can no longer enroll themselves.
+In the path's **Settings**, set **Publish Path** to **Unpublished** and select **Save changes**. The path's courses stay published.
 
-Like an unpublished course, the path is also hidden from the students in it until you publish it again:
+| Who                            | What changes                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitors                       | The path leaves **Explore**, the catalog and its public page. Nobody can enroll themselves                                                     |
+| Students in the path           | It leaves their **Dashboard** and **My Learning**, and its page shows **Path not found**. Courses they reach only through this path don't open |
+| Students who finished          | The path stays finished, and their certificate stays listed under **Certificates**. They can't download it until you publish the path again    |
+| Administrators and path tutors | They still see and manage the path. They can still add students and share the invite link, and the welcome email still goes out                |
 
-- It leaves their **Home** and **My Learning**, and its page shows **Path not found**.
-- Courses they reach only through this path don't open. A course they also joined on their own, or that another published path they are in has unlocked, still opens and appears as usual.
-- The path doesn't keep courses locked or track progress, so nobody completes it, earns its certificate or gets its completion email while it is unpublished.
+A course still opens for a student who also joined it on their own, or who has it unlocked through another published path. Students who join by invite link while the path is unpublished land on their **Dashboard**.
 
-Administrators and the path's tutors still see and manage it. You can still add students from **People**, invite them by email and share the invite link, and the welcome email still goes out. A student who joins with the invite link lands on their **Dashboard** instead of the path. Students who already finished the path stay finished, and the certificates they earned stay listed under **Certificates**.
-
-When you publish the path again, ClassroomIO recalculates it for every student: work they did in its courses in the meantime counts, and anyone who has finished every course completes the path then.
+While the path is unpublished, it doesn't track progress or keep courses locked. Nobody can complete it, earn its certificate or get its completion email. When you publish it again, work students did in its courses meanwhile counts, and anyone who has finished every course completes the path then.
 
 ## Related guides
 

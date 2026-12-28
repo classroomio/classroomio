@@ -1,62 +1,95 @@
 ---
 title: Control progression and completion
-description: Choose how students move through a course and when lessons and exercises count as complete.
-last_reviewed: '2026-12-11'
+description: Choose whether students must follow the course order, and set what counts as finishing each lesson and exercise.
+last_reviewed: '2026-12-28'
 ---
 
-Use **Student progression** to let students open any released item in any order, or require them to finish each required item before the next one opens. Set completion rules on each lesson and exercise to define what counts as finished.
+Two settings decide how students move through a course. **Student progression** decides whether they must follow the course order, and the **Completion rule** on each lesson and exercise decides when that item is finished.
+
+You need administrator or tutor access to the course.
 
 ## Choose the course progression mode
 
 1. Open the course's **Settings → Completion rules**.
-2. Under **Student progression**, choose **Free — students can open any released item** or **Sequential — students finish each required item before the next one opens**.
+2. Under **Student progression**, choose a mode:
+   - **Free** lets students open any released item in any order.
+   - **Sequential** opens each item only after the student finishes the required items before it.
 3. Select **Save changes**.
 
-Administrators and tutors with course access can change these settings. Free progression allows access in any order; it does not change each lesson's completion rule. A learning path that unlocks its courses in order can still lock the whole course for a student until they finish the courses before it, whichever setting you choose here. Sequential progression uses the saved course outline, so review [lesson and exercise order](/build-courses/create-and-reorder-lessons-and-exercises) before enabling it.
+**Sequential** follows the order in **Content**, so [check the order of lessons and exercises](/build-courses/create-and-reorder-lessons-and-exercises) first. Showing or hiding sections does not change it.
 
-Content grouping is a separate presentation choice. Showing sections does not itself require students to follow a sequence.
+A learning path can also hold students back. If the path opens its courses in order, a student cannot open this course until they finish the courses before it, even in **Free** mode.
 
 ## Set lesson completion
 
-Open the lesson and select the settings icon in the lesson header to open **Lesson settings**. Under **Progression**, choose **Completion rule**:
+Each lesson has one of these rules:
 
-- **Manual**: the student marks the lesson complete.
-- **Video watch**: completion depends on watching the uploaded videos selected under **Videos to enforce** to the **Watch threshold (%)**.
-- **None**: the lesson does not block progression.
+| Rule            | The lesson is complete when                                                         |
+| --------------- | ----------------------------------------------------------------------------------- |
+| **Manual**      | The student marks it complete. New lessons use this rule                            |
+| **Video watch** | The student watches enough of the uploaded videos you select                        |
+| **None**        | Never required. The lesson does not hold students back or count toward certificates |
 
-Lesson settings save automatically. Reopen the panel to check the saved choice.
+1. Open the lesson and select the settings icon in its header. The **Lesson settings** panel opens.
+2. Under **Progression**, choose a **Completion rule**.
+3. For **Video watch**, select the videos under **Videos to enforce** and enter the **Watch threshold (%)**.
 
-:::warning[Use uploaded video for watch completion]
-Video-watch tracking only works for uploaded video in a **Video** block, not for a video that is only inside a **Tabs** or **Accordion** block. External sources such as YouTube and Vimeo cannot meet that tracked requirement. For a lesson using only embeds, choose Manual or upload the required video so students can complete the lesson.
+These settings save automatically.
+
+:::warning[Video watch needs an uploaded video]
+**Video watch** tracks videos uploaded to a **Video** block. It cannot track YouTube, Vimeo, or a video inside a **Tabs** or **Accordion** block. Without an uploaded video, students can never complete the lesson, so choose **Manual** instead.
 :::
 
-When video-watch completion is active, skipping ahead is restricted and playback pauses when the student switches tabs. Check your video selection and threshold with a demo student before releasing the lesson.
+While **Video watch** is on, students cannot skip ahead, and the video pauses when they switch to another tab.
 
 ## Set exercise completion
 
-Open the exercise's **Settings** and choose its **Completion rule**:
+Each exercise has one of these rules:
 
-- **Submitted**: completion follows submission.
-- **Passed**: completion requires the **Pass threshold (%)** you set.
-- **None — optional**: the exercise does not block progression and does not count toward course progress or certificates.
+| Rule                                  | The exercise is complete when                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Submitted — any submission counts** | The student submits it. New exercises use this rule                                   |
+| **Passed — minimum score required**   | The student reaches the **Pass threshold (%)**                                        |
+| **None — optional**                   | Never required. The exercise does not hold students back or count toward certificates |
 
-If students must pass, review **Allow multiple attempts** so a failed attempt does not leave them without a route forward. Questions requiring instructor review can leave completion waiting for a grade. Review the warning before saving a passing requirement, especially for an exercise with existing submissions.
+1. Open the exercise's **Settings** tab.
+2. Choose a **Completion rule**. For **Passed**, enter the **Pass threshold (%)**.
+3. Select **Save settings**.
 
-## Keep availability and certificates separate
+Check two things before you use **Passed**:
 
-Holding an item back is different from a progression prerequisite. Publishing the course does not release every lesson or exercise. In **Content**, check which items are held back (select the lock button (**Release**) on an item, or **Release all content** in **Content options**) before diagnosing a student who cannot continue. In a sequential course, a held-back required item that a student hasn't completed also keeps everything after it closed for that student until you release it and they complete it. Holding back an item the student already completed doesn't close later items.
+- **Failed attempts:** turn on **Allow multiple attempts**, or a student who fails cannot continue without your help.
+- **Manual questions:** the exercise stays incomplete until you grade it.
 
-Certificates require 100% course completion of required content: every lesson and exercise except items with a **None** completion rule. Review [certificate settings](/create-and-deliver/certificates) separately from released items and progression.
+Changing the rule can also change the progress of students who have already submitted.
 
-## Verify as a student
+## Release items to students
 
-Use a separately enrolled demo student to complete the actual sequence. Check the first item, that the next item opens, a failed exercise attempt, and the final completion result. Administrator access can bypass the restrictions you are trying to test.
+Progression decides the order. Releasing decides whether an item is open at all, and publishing the course does not release items you have held back.
 
-Public courses use an anonymous learning experience. Test those courses on their signed-out public pages instead of assuming the enrolled-student rules apply identically.
+- To release one item, select its lock button (**Release**) in **Content**.
+- To release everything, open **Content options** and select **Release all content**.
+
+In a **Sequential** course, a required item you hold back also closes everything after it for students who have not completed it. Those items open once you release it and the student completes it. Students who completed it earlier are not affected.
+
+## How completion affects certificates
+
+Students earn a certificate after they complete every required lesson and exercise. Items with the **None** rule are not required. See [Create certificates](/create-and-deliver/certificates).
+
+## Test it as a student
+
+Administrators and tutors can open every item, so test with a separate, enrolled student account. Check that:
+
+1. The first item opens.
+2. Finishing a required item opens the next one.
+3. A failed exercise behaves as you expect.
+4. Finishing the last required item completes the course.
+
+Visitors to a public course have no account, so these student rules do not all apply to them. Test a public course on its public pages while signed out.
 
 ## Related guides
 
-- [Create and reorder lessons and exercises](/build-courses/create-and-reorder-lessons-and-exercises) — set the sequence used by progression
-- [Add or upload a video](/build-courses/add-or-upload-a-video) — choose a source suitable for watch tracking
-- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — make passing requirements meaningful
-- [Create certificates](/create-and-deliver/certificates) — configure the completion reward
+- [Create and reorder lessons and exercises](/build-courses/create-and-reorder-lessons-and-exercises) — set the order that progression follows
+- [Add or upload a video](/build-courses/add-or-upload-a-video) — choose a source that watch tracking supports
+- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — set up scoring for exercises students must pass
+- [Create certificates](/create-and-deliver/certificates) — reward students who complete the course

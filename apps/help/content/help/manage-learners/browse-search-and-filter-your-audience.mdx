@@ -1,36 +1,70 @@
 ---
 title: 'Browse, search, and filter your audience'
-description: 'Find students by enrollment, activity, invitation status, and membership state.'
-last_reviewed: '2026-10-21'
+description: 'Find students by name, email, enrollment, completion, activity, invitation status, or member status.'
+last_reviewed: '2026-12-28'
 ---
 
-Open **Audience** to search your organization’s students and combine filters for enrollment, completion, activity, invitations, and membership state.
+Open **Audience** in the organization sidebar to see your organization's students. Search by name or email, choose a view, or combine filters to find the students you need.
 
-## Open and search Audience
+![Audience page with the Filter menu open, showing sort, order, and filter options](./images/browse-search-and-filter-your-audience/overview.webp)
 
-Organization administrators can open **Audience** from the organization sidebar. Search by name or email to narrow the list. Select a student's name to [open their profile](/manage-learners/view-a-learner-profile-and-activity).
+Only organization administrators can open **Audience**.
 
-The table shows invitation or membership status, completed/enrolled course counts, progress, last login, last activity, and date joined. An enrolled student can still have no learning activity.
+## Read the table
 
-## Use a saved view
+| Column            | What it shows                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Status**        | **Active**, **Pending**, **Expired**, or **Revoked** for the person's invitation, or **Archived** for archived members |
+| **Enrollment**    | Completed courses out of enrolled courses                                                                              |
+| **Progress**      | Overall progress across their courses                                                                                  |
+| **Last login**    | When they last signed in                                                                                               |
+| **Last activity** | When they last logged in, opened a page, or completed a lesson                                                         |
+| **Date Joined**   | When they were added to your organization                                                                              |
 
-Open **All students** above the table and choose a view such as **Never logged in**, **Inactive 90+ days**, **Inactive 180+ days**, **Enrolled, never started**, or **Archived**. These views apply a useful combination of filters; review the visible filter state before taking an action.
+A student can be enrolled in courses and still have no activity. Select a student's name to [open their profile](/manage-learners/view-a-learner-profile-and-activity).
+
+## Use a view
+
+Select **All students** above the table to choose a view. Each one sets filters for you:
+
+| View                        | Students it shows                    |
+| --------------------------- | ------------------------------------ |
+| **Never logged in**         | No recorded login                    |
+| **Inactive 90+ days**       | No activity in the last 90 days      |
+| **Inactive 180+ days**      | No activity in the last 180 days     |
+| **Enrolled, never started** | Enrolled in a course but not started |
+| **Archived**                | Archived members                     |
 
 ## Combine filters
 
-Select **Filter** and choose the conditions you need:
+Select **Filter** to set your own conditions. A student must match all of them.
 
-- **Member status:** Active or Archived.
-- **No login in** and **No activity in:** 7, 30, 90, or 180 days, or Never.
-- **Invite status:** Active, Pending, Expired, or Revoked.
-- **Enrollment:** Enrolled or Not enrolled.
-- **Completion:** Not started, In progress, or Completed.
-- **Certificate:** Earned or Not earned.
+| Filter             | Options                                |
+| ------------------ | -------------------------------------- |
+| **Member status**  | Active or Archived                     |
+| **No login in**    | 7, 30, 90, or 180 days, or Never       |
+| **No activity in** | 7, 30, 90, or 180 days, or Never       |
+| **Invite status**  | Active, Pending, Expired, or Revoked   |
+| **Enrollment**     | Enrolled or Not enrolled               |
+| **Completion**     | Not started, In progress, or Completed |
+| **Certificate**    | Earned or Not earned                   |
 
-Filters combine, so a student must match the selected conditions. With time-based inactivity filters, review **Exclude recent joiners** before deciding someone has been inactive long enough. It is on by default.
+### Leave out new students
 
-Use the sort controls to order by name, email, join date, last login, or last activity. Use **Clear all** to remove filters, and clear search separately if needed. You can bookmark the filtered page URL to return to the same view.
+**Exclude recent joiners** appears when you set **No login in** or **No activity in**, and is on by default. It hides students who joined within the period you chose. With **Never**, it hides students who joined in the last 7 days.
+
+Turn it off to include them.
+
+## Sort, clear, and save
+
+- **Sort:** in **Filter**, choose date joined, name, email, last login, or last activity, then **Asc** or **Desc**.
+- **Clear:** select **Clear all** in **Filter**. Your search and sort order stay, so clear the search box separately.
+- **Save:** bookmark the page. Its address includes your search, filters, and sort order.
 
 ## Act on the results
 
-[Export the filtered audience](/manage-learners/export-your-audience), [assign selected students to courses](/manage-learners/assign-learners-to-courses-in-bulk), or [review inactive students](/manage-students/find-and-remove-inactive-students). Check the selection count before any bulk change.
+Check the number of selected students before any bulk change. You can then:
+
+- [Export the filtered list](/manage-learners/export-your-audience)
+- [Assign selected students to courses](/manage-learners/assign-learners-to-courses-in-bulk)
+- [Archive inactive students](/manage-students/find-and-remove-inactive-students)

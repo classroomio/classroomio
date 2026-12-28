@@ -1,31 +1,55 @@
 ---
 title: Set lesson completion rules
-description: Choose whether a lesson finishes manually, after tracked video viewing, or without a completion requirement.
-last_reviewed: '2026-11-26'
+description: Choose whether students mark a lesson complete, finish it by watching its uploaded videos, or can skip it.
+last_reviewed: '2026-12-28'
 ---
 
-A lesson's **Completion rule** determines when it counts as finished and, in a sequential course, when it stops blocking the next item. Set the rule in the lesson's **Lesson settings** panel.
+A lesson's **Completion rule** decides when it counts as complete. In a sequential course, an incomplete required lesson keeps later content locked. Set the rule in **Lesson settings**. A new lesson uses **Manual**.
 
-## Choose a rule
+## Compare the rules
 
-1. Open the course's **Content** and open the lesson.
-2. Select the settings icon in the lesson header to open **Lesson settings**, then find **Completion rule** under **Progression**.
-3. Choose **Manual**, **Video watch**, or **None**.
-4. For **Video watch**, set **Watch threshold (%)** and, under **Videos to enforce**, select at least one uploaded video.
-5. Close the panel. Lesson settings save automatically; reopen the panel to confirm the choice.
+| Rule            | The lesson is complete when                                                     | Can it lock later content? |
+| --------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| **Manual**      | The student marks it complete                                                   | Yes                        |
+| **Video watch** | The student has watched the videos you choose up to the **Watch threshold (%)** | Yes                        |
+| **None**        | Never required. It doesn't count toward course progress or the certificate      | No                         |
 
-**Manual** lets the student mark the lesson complete. **Video watch** requires the configured share of tracked video viewing. **None** means the lesson does not block progression.
+## Set the rule
 
-You can also mark a lesson optional or required from the course **Content** page. Hover the lesson's card and select the flag button: optional sets the rule to **None**, and making an optional lesson required again sets it to **Manual**, so an earlier **Video watch** rule is not restored. Reopen **Lesson settings** to choose **Video watch** again. **Make everything required**, **Make everything optional** and each section's **Make section required** or **Make section optional** do the same for many items at once, and only change items that are not already in that state. Required lessons show a red `*` after their title.
+1. Open the course's **Content** page and open the lesson.
+2. Select the settings icon in the lesson header to open **Lesson settings**.
+3. Under **Progression**, choose a **Completion rule**.
+4. For **Video watch**, set the **Watch threshold (%)**. It starts at 95.
+5. For **Video watch**, select at least one uploaded video under **Videos to enforce**.
+6. Close the panel. The rule saves automatically.
 
-:::warning[External video cannot meet a watch requirement]
-Watch tracking works for uploaded videos in **Video** blocks, not for videos that are only inside a **Tabs** or **Accordion** block. A YouTube or Vimeo embed alone cannot satisfy **Video watch**. Upload the required video or choose **Manual** instead.
+## Use Video watch
+
+Only uploaded videos in a **Video** block can be tracked. While the rule is on, students can't skip ahead in an enforced video, and it pauses when they switch browser tabs. Test the lesson with an enrolled demo student account.
+
+:::warning[YouTube and Vimeo videos can't be tracked]
+A lesson that only has an embedded video, or a video inside a **Tabs** or **Accordion** block, can't be completed with **Video watch**. Upload the video to a **Video** block, or choose **Manual**.
 :::
 
-When a video-watch rule is active, skipping ahead is restricted and playback pauses when the student switches tabs. Test the lesson as an enrolled demo student before relying on it to unlock the next item.
+## Make lessons optional or required from Content
+
+On the course's **Content** page, hover the lesson's card and select the flag button. Required lessons show a red `*` after their title.
+
+| Change                           | Rule it sets                                               |
+| -------------------------------- | ---------------------------------------------------------- |
+| **Make optional**                | **None**                                                   |
+| **Make required** (was optional) | **Manual**. An earlier **Video watch** rule isn't restored |
+
+To use **Video watch** again, choose it in **Lesson settings**.
+
+To change many lessons and exercises at once, use one of these actions. They skip items that are already in that state.
+
+- **Make everything required** or **Make everything optional** changes the whole course.
+- **Make section required** or **Make section optional** changes one section.
 
 ## Related guides
 
-- [Choose free or sequential progression](/deliver-and-engage/choose-free-or-sequential-progression) — decide when completion unlocks the next item
-- [Add or upload a video](/build-courses/add-or-upload-a-video) — choose a trackable source
-- [Control progression and completion](/create-and-deliver/course-progression) — review the complete rule set
+- [Choose free or sequential progression](/deliver-and-engage/choose-free-or-sequential-progression) — decide whether incomplete items lock later ones
+- [Set exercise completion rules](/deliver-and-engage/set-exercise-completion-rules) — the same choice for exercises
+- [Add or upload a video](/build-courses/add-or-upload-a-video) — upload a video that can be tracked
+- [Control progression and completion](/create-and-deliver/course-progression) — how all the rules work together

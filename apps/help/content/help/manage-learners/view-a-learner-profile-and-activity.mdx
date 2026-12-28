@@ -1,37 +1,55 @@
 ---
 title: 'View a student profile and activity'
-description: "Review a student\u2019s enrolled courses, grades, and recent activity indicators."
-last_reviewed: '2026-10-21'
+description: 'See a student’s courses, grades, and last login, and export their record.'
+last_reviewed: '2026-12-28'
 ---
 
-Select a student’s name in **Audience** to open their profile. Use the profile summary, **Courses**, and **Grades** to review their learning across the organization.
+Select a student’s name in **Audience** to open their profile. It shows their progress and grades in every course they take in your organization.
 
 ![Student profile showing course cards, overall progress, and grades navigation](./images/view-a-learner-profile-and-activity/overview.webp)
 
 ## Open a profile
 
-Organization administrators open **Audience**, search for the student, and select their name. Pending invitations without a student account do not have a full learning profile yet; [review the invitation](/manage-learners/manage-pending-invitations) instead.
+As an organization administrator, open **Audience**, search for the student, and select their name.
 
-If the profile fails to load, select **Retry**. Confirm that you are in the correct organization if the expected student is missing.
+People with a pending invitation have no profile yet. [Check their invitation](/manage-learners/manage-pending-invitations) instead. If you can't find a student, check that you are in the right organization. If the profile shows **Unable to load this student**, select **Retry**.
 
 ## Read the summary
 
-The profile rail shows the student's name and email, last-seen indicator, overall course progress, enrolled and completed course counts, and average grade. Use these together: a student can submit exercises while their lesson completion remains at zero.
+The panel beside the tabs shows the student's name, email, when they were last seen, and these totals:
 
-## Review courses and grades
+| Total                                                | What it means                                         |
+| ---------------------------------------------------- | ----------------------------------------------------- |
+| **Overall Course Progress**                          | How much they have completed across all their courses |
+| **Enrolled Courses**, **Completed**, **In progress** | How many courses are in each state                    |
+| **Average Grade**                                    | Their average across graded exercises                 |
 
-Under **Courses**, review each course's progress percentage, completed lessons, completed exercises, average grade, and completion status. Select a course title to open that course.
+Look at progress and grades together. A student can submit exercises without completing any lessons.
 
-Under **Grades**, expand a course to inspect its exercises and submission or grading status. Where an exercise link is available, open it to review the student's submission. A missing grade does not necessarily mean a zero score; the work may be unsubmitted or awaiting grading.
+## Review courses
 
-For a course-specific view available to the teaching team, use [Review a student's course progress](/manage-learners/review-a-learners-course-progress).
+**Courses** shows a card for each course with its status, progress percentage, completed lessons and exercises, and average grade. Select a course title to open the course.
 
-## Check activity indicators
+## Review grades
 
-Use **Last login** and **Last activity** in [Audience](/manage-learners/browse-search-and-filter-your-audience) to find students who may need follow-up. Last activity also moves when a student opens a page or completes a lesson, so neither value alone proves the student studied course content. Check their course progress for what they actually completed.
+**Grades** lists every exercise under its course, with a score and one of these statuses:
 
-The profile's **Activity** tab currently shows **Activity timeline Coming soon**. A detailed lesson-completion and exercise-submission timeline is not available there yet.
+| Status             | What it means                                          |
+| ------------------ | ------------------------------------------------------ |
+| **Graded**         | The score is final                                     |
+| **Awaiting grade** | The student submitted it, but nobody has graded it yet |
+| **Not submitted**  | There is no submission                                 |
+
+A dash in place of a score means the exercise is not graded. It does not mean zero. Select an exercise to open the student's submission.
+
+Tutors can't open **Audience**. They can [review a student's progress in one course](/manage-learners/review-a-learners-course-progress) instead.
+
+## Check recent activity
+
+The profile's **Activity** tab shows **Activity timeline Coming soon**. A timeline of completed lessons and submissions is not available yet.
+
+Until then, use **Last login** and **Last activity** in [Audience](/manage-learners/browse-search-and-filter-your-audience) to find students who need a follow-up. **Last activity** changes even when a student only logs in or opens a page, so check their course progress to see what they completed.
 
 ## Export a record
 
-Use **Export as CSV**, or the adjacent format menu, to download the profile report. Keep student exports in a location appropriate for personal and learning records.
+Select **Export as CSV**, or open the menu beside it for Excel, PDF, or HTML. The file contains personal and learning records, so store it where only authorized people can open it.

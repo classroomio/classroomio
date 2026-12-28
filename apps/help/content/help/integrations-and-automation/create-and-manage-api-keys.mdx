@@ -1,19 +1,65 @@
 ---
 title: 'Create and manage API keys'
-description: 'Create, rotate, and revoke organization keys for the public API.'
-last_reviewed: '2026-10-21'
+description: 'Create an API key for the ClassroomIO public API, replace it without downtime, and rotate or revoke it.'
+last_reviewed: '2026-12-28'
 ---
 
-Organization administrators with public API access manage credentials under **Automation → API**. If a plan or license upgrade banner appears, API-key creation is unavailable until that requirement is met.
+Open **Automation → API** and select **Generate API key** to create a key for the ClassroomIO public API. The full key is shown only once, so have a secure place ready to store it.
 
 ![API keys page showing a masked active key](./images/create-and-manage-api-keys/overview.webp)
 
-1. Select **Generate key**, give it a name that identifies the application, and save.
-2. Copy the revealed secret immediately into a server-side secret manager. The key list later shows only a masked prefix, status, creation date, and last-use date.
-3. Use it to [authenticate an API request](/integrations-and-automation/authenticate-an-api-request) and verify the application works.
+:::info[Who can create keys]
+You need to be an organization admin. On ClassroomIO cloud, your organization needs the Growth, Scale, Enterprise or Early Adopter plan. A self-hosted installation needs Enterprise. If the page shows an upgrade banner, you can't create, rotate or revoke keys until you meet that requirement.
+:::
 
-Keep separate keys for separate applications. For a planned replacement, create a new key, update the application, test requests with the new key, and then revoke the old key. **Rotate** replaces the existing key's secret immediately, so use it when immediate invalidation is required; requests using the old secret fail until the application is updated. To stop access, choose **Revoke** and confirm. A lost secret cannot be retrieved, so replace or rotate it.
+## Create a key
 
-An API key acts as the administrator who created it. If that person is demoted or removed, the key stops working, so create replacement keys under an administrator who will stay. A key also stops working while the organization's plan does not include the public API; requests fail with `403 UPGRADE_REQUIRED` until it does.
+1. Open **Automation → API**.
+2. Select **Generate API key**. If you already have a key, select the **+** button next to **API keys** instead.
+3. Enter a **Key name** that identifies the application, then select **Create key**.
+4. Copy the key into a secret manager on your server before you close the window.
+5. [Send a test request](/integrations-and-automation/authenticate-an-api-request) with the key.
 
-API keys are tied to the organization that issued them. Do not embed one in browser code, public repositories, screenshots, or support messages. Review the [API reference](https://classroomio.com/docs/api) for supported endpoints and request schemas.
+Create a separate key for each application, so you can revoke one without stopping the others.
+
+The list shows each key's name, the start of the key, **Status**, **Created** and **Last used**. You can't see the full key again. If you lose it, rotate the key or create a new one.
+
+## Replace a key
+
+Choose the method by how quickly the old key has to stop working:
+
+| Method           | Use it when                   | What happens to the old key                                                  |
+| ---------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| Create a new key | You're planning a replacement | It keeps working until you revoke it                                         |
+| **Rotate**       | The key may have been exposed | It stops working immediately. Requests fail until you update the application |
+
+### Replace a key without downtime
+
+1. Create a new key.
+2. Update your application to use it.
+3. Send a test request with the new key.
+4. Revoke the old key.
+
+### Rotate a key
+
+1. Open the key's menu and select **Rotate**.
+2. Confirm, then copy the new key.
+3. Update your application.
+
+## Revoke a key
+
+Open the key's menu, select **Revoke** and confirm. Requests that use the key fail from then on, and you can't turn it back on.
+
+## When a key stops working
+
+- **The creator is no longer an admin.** A key acts as the admin who created it. If that person is removed or changed to another role, the key stops working. Create a replacement as an admin who is staying.
+- **Your plan no longer includes the public API.** Requests fail with `403 UPGRADE_REQUIRED` until you upgrade.
+
+## Keep keys safe
+
+Each key gives access to the one organization that issued it. Don't put a key in browser code, public repositories, screenshots or support messages.
+
+## Related guides
+
+- [Authenticate an API request](/integrations-and-automation/authenticate-an-api-request): send a request and fix access errors
+- [API reference](https://classroomio.com/docs/api): every route, with its request and response fields

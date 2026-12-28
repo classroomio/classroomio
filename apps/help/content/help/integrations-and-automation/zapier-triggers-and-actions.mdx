@@ -1,271 +1,586 @@
 ---
 title: 'Zapier triggers and actions'
-description: 'Reference guide for all 14 instant triggers and 13 actions available in the ClassroomIO Zapier app.'
-last_reviewed: '2026-12-14'
+description: 'Look up the 14 triggers and 13 actions in the ClassroomIO Zapier app, with their keys, inputs, output fields and repeat behavior.'
+last_reviewed: '2026-12-28'
 ---
 
-The [ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations) provides instant triggers and actions to connect your academy to thousands of tools like CRMs, spreadsheets, messaging apps, and email platforms without writing code.
+The [ClassroomIO Zapier app](https://zapier.com/apps/classroomio/integrations) has 14 triggers, which start a Zap when something happens in your organization, and 13 actions, which let a Zap change something in ClassroomIO. Find the one you need in the tables below, then read its section for inputs and output fields.
 
 :::info[Plan requirement]
 Zapier triggers and actions require the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud.
 :::
 
-ClassroomIO triggers are **instant**: they use real-time REST hooks backed by ClassroomIO's webhook engine rather than polling on a schedule. Your Zaps run within seconds of an event occurring in your academy.
+## Find a trigger
 
-:::note[Delivery and retries]
-If your Zap's hook endpoint is unreachable, ClassroomIO retries the event for about 2.6 hours (6 attempts). After the last attempt the delivery is marked failed. Admins are not emailed about Zapier deliveries. Instead, while failures from the last 24 hours are recorded, **Automation › Zapier** shows one of two warnings:
+| Trigger                                                     | Starts a Zap when                                            | Filters                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------ | ----------------------- |
+| [New Course Enrollment](#new-course-enrollment)             | Someone is added to a course                                 | Course, how they joined |
+| [Student Removed From Course](#student-removed-from-course) | Someone is removed from a course                             | Course                  |
+| [Course Completed](#course-completed)                       | A student completes a course                                 | Course                  |
+| [New Certificate](#new-certificate)                         | A course certificate is issued                               | Course                  |
+| [New Exercise Submission](#new-exercise-submission)         | A student submits an exercise                                | Course                  |
+| [Submission Status Changed](#submission-status-changed)     | A submission is graded or its grading status changes         | Course                  |
+| [Lesson Completed](#lesson-completed)                       | A lesson is completed for a student                          | Course                  |
+| [Course Invite Accepted](#course-invite-accepted)           | Someone accepts a course invite or joins by invite link      | Course                  |
+| [New Payment Request](#new-payment-request)                 | Someone requests to pay for a paid course                    | Course                  |
+| [New Organization Member](#new-organization-member)         | Someone joins your organization                              | Role                    |
+| [Compliance Status Changed](#compliance-status-changed)     | A student's compliance status changes                        | Course, status          |
+| [Course Published](#course-published)                       | A course is published                                        | None                    |
+| [Live Session Scheduled](#live-session-scheduled)           | A live session is scheduled, changed or has its time removed | Course                  |
+| [New Cohort Member](#new-cohort-member)                     | Someone is added to a cohort                                 | Cohort                  |
 
-- **Some events didn't reach Zapier**: events from the last 24 hours failed while the trigger is still active. Select **Resend failed events** to send them again.
-- **Some triggers are disabled**: ClassroomIO turned the trigger off after repeated delivery failures, so there is nothing to resend. Fix the receiving end in Zapier, then turn the Zap off and back on to resubscribe the trigger.
+## Find an action
 
-:::
+| Action                                                                | What it does                                                 | If the step runs again       |
+| --------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------- |
+| [Enroll Student in Course](#enroll-student-in-course)                 | Enrolls a student, or invites them if they are new           | Changes nothing              |
+| [Add Student to Organization](#add-student-to-organization)           | Invites a student without a course                           | Renews a pending invite      |
+| [Update Student](#update-student)                                     | Changes a name, or the email on a pending invite             | Applies the update again     |
+| [Remove Student From Organization](#remove-student-from-organization) | Removes a student from your organization and all its courses | Fails: student not found     |
+| [Remove Student From Course](#remove-student-from-course)             | Removes a student, or their invite, from one course          | Succeeds with `not_enrolled` |
+| [Send Course Invite](#send-course-invite)                             | Emails course invites to a list of addresses                 | Sends a new invite link      |
+| [Revoke Course Invite](#revoke-course-invite)                         | Removes a course from an invite, or cancels an invite link   | Changes nothing              |
+| [Reset Student Course Progress](#reset-student-course-progress)       | Clears a student's progress in a course                      | Clears any new progress      |
+| [Mark Lesson Complete](#mark-lesson-complete)                         | Marks a lesson complete for a student                        | Lesson stays complete        |
+| [Add Student to Cohort](#add-student-to-cohort)                       | Adds or invites a student to a cohort                        | Fails for an existing member |
+| [Post to Cohort Feed](#post-to-cohort-feed)                           | Posts an announcement in a cohort                            | Creates another post         |
+| [Create Lesson](#create-lesson)                                       | Adds a lesson to the end of a course                         | Creates another lesson       |
+| [Upload Video to Media Library](#upload-video-to-media-library)       | Adds one or more videos to your media library                | Adds another video           |
 
-ClassroomIO's [page on Zapier](https://zapier.com/apps/classroomio/integrations) lists the same triggers and actions, and has a page for each app you can pair it with, for example [ClassroomIO + HubSpot](https://zapier.com/apps/classroomio/integrations/hubspot).
+ClassroomIO's [page on Zapier](https://zapier.com/apps/classroomio/integrations) lists the same triggers and actions. It also has a page for each app you can pair with ClassroomIO, for example [ClassroomIO + HubSpot](https://zapier.com/apps/classroomio/integrations/hubspot).
 
-Every trigger returns the event fields listed below plus the shared envelope fields `id`, `event_type`, `occurred_at`, and `organization`. Course events also include a `links` object with three labelled URLs: **Admin Course URL** (the course in your dashboard), **Student Course URL** (the learner's course view), and **Course Landing Page URL** (the public course page, filled only when the course is published and has a slug). Organization and cohort events label the first two **Admin URL** and **Student URL**, and their landing URL is empty.
+## How triggers work
 
----
+ClassroomIO triggers are **instant**: ClassroomIO sends each event to Zapier when it happens, so Zapier doesn't have to check on a schedule.
 
-## Instant triggers
+Leave a filter empty to run the Zap for every matching event. When you test a trigger and no real event matches it, Zapier shows sample data instead.
 
-### 1. New Course Enrollment
+### Fields every trigger returns
+
+| Field          | Contents                                        |
+| -------------- | ----------------------------------------------- |
+| `id`           | The event's ID                                  |
+| `event_type`   | The ClassroomIO event name                      |
+| `occurred_at`  | When the event happened                         |
+| `organization` | Your organization's `id`, `name` and `siteName` |
+| `links`        | Up to three URLs, described in the next table   |
+
+The URLs in `links` depend on the type of event:
+
+| Event type            | Dashboard link                                     | Student link                                             | Landing page link                                                                    |
+| --------------------- | -------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Course and compliance | **Admin Course URL**: the course in your dashboard | **Student Course URL**: the student's view of the course | **Course Landing Page URL**: filled only when the course is published and has a slug |
+| Cohort                | **Admin URL**                                      | **Student URL**                                          | Always empty                                                                         |
+| Organization member   | **Admin URL**                                      | Always empty                                             | Always empty                                                                         |
+
+### Groups of fields
+
+Several triggers return the same groups of fields. The sections below refer to them by these names:
+
+| Group                                            | Fields                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `course.*`                                       | `id`, `title`, `slug`, `type`, `isPublished`, `cost`, `currency`, `tags`              |
+| `student.*`, `actor.*`, `member.*`, `reviewer.*` | `id`, `name`, `email`, `externalId`                                                   |
+| `exercise.*`                                     | `id`, `title`, `maxScore`, `passThreshold`, `dueBy`, `allowMultipleAttempts`          |
+| `progress.*`, `courseProgress.*`                 | `lessonsCompleted`, `lessonsTotal`, `exercisesCompleted`, `exercisesTotal`, `percent` |
+| `compliance.*`                                   | `cycleNumber`, `dueDate`, `validUntil`, `completedLate`                               |
+
+`actor` is the person who caused the event.
+
+## Triggers
+
+### New Course Enrollment
+
+Runs when someone is added to a course, however they joined. It also runs for tutors and admins, so add a Zapier filter on `role` if you want students only.
 
 - **Key**: `new_course_enrollment`
-- **When it fires**: A student is added to a course, however they joined.
-- **Inputs**:
-  - `Course`: Only trigger for this course. Leave empty for every course.
-  - `How They Joined`: Only trigger for the selected join methods (`invite`, `invite_link`, `self_enroll`, `admin`, `api`, `import`, `sso`, `payment`, or `cohort`).
-- **Outputs**: `courseId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `enrolledAt`, `actorProfileId`, `actor`, `links`, `course.*`, `student.*`, `source.method`, `source.inviteId`, `source.inviteLinkId`, `source.cohortId`, `source.programId`, `source.apiKeyId`, `source.oauthClientId`.
+- **Filters**: **Course** and **How They Joined**. You can select more than one join method.
+- **Member fields**: `courseId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `enrolledAt`, `actorProfileId`
+- **Source fields**: `source.method`, `source.inviteId`, `source.inviteLinkId`, `source.cohortId`, `source.programId`, `source.apiKeyId`, `source.oauthClientId`
+- **Groups**: `actor.*`, `course.*`, `student.*`
 
-### 2. Student Removed From Course
+`source.method` holds the value behind each **How They Joined** choice:
+
+| How They Joined            | `source.method` |
+| -------------------------- | --------------- |
+| Course invite              | `invite`        |
+| Invite link                | `invite_link`   |
+| Self-enrollment            | `self_enroll`   |
+| Added by an admin or tutor | `admin`         |
+| API or Zapier              | `api`           |
+| Bulk import                | `import`        |
+| Single sign-on             | `sso`           |
+| Paid enrollment            | `payment`       |
+| Added through a cohort     | `cohort`        |
+
+### Student Removed From Course
+
+Runs when someone is removed from a course. It also runs for tutors and admins, so filter on `role` if you want students only.
 
 - **Key**: `course_member_removed`
-- **When it fires**: A student is removed from a course.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `enrolledAt`, `actorProfileId`, `actor`, `reason`, `progressAtRemoval.percent`, `progressAtRemoval.completed`, `progressAtRemoval.lastActiveAt`, `links`, `course.*`, `student.*`.
+- **Filter**: **Course**
+- **Member fields**: `courseId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `enrolledAt`, `actorProfileId`
+- **Removal fields**: `reason`, `progressAtRemoval.percent`, `progressAtRemoval.completed`, `progressAtRemoval.lastActiveAt`
+- **Groups**: `actor.*`, `course.*`, `student.*`
 
-### 3. Course Completed
+### Course Completed
+
+Runs when a student completes every required lesson and exercise in a course. In a compliance course, it runs each time the student becomes compliant.
 
 - **Key**: `course_completed`
-- **When it fires**: A student completes every required lesson in a course.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `memberId`, `profileId`, `completedAt`, `enrolledAt`, `startedAt`, `score`, `attempts`, `timeSpentMinutes`, `progress.lessonsCompleted`, `progress.lessonsTotal`, `progress.exercisesCompleted`, `progress.exercisesTotal`, `progress.percent`, `compliance`, `links`, `course.*`, `student.*`.
+- **Filter**: **Course**
+- **Completion fields**: `courseId`, `memberId`, `profileId`, `completedAt`, `enrolledAt`, `startedAt`, `score`, `attempts`, `timeSpentMinutes`
+- **Groups**: `progress.*`, `compliance.*`, `course.*`, `student.*`
 
-### 4. New Certificate
+### New Certificate
+
+Runs when a course completion certificate is issued to a student. It only runs while your plan includes certificates.
 
 - **Key**: `new_certificate`
-- **When it fires**: A course completion certificate is issued to a student.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `memberId`, `profileId`, `completedAt`, `certificate.id`, `certificate.displayId`, `certificate.issuedAt`, `certificate.expiresAt`, `certificate.cycleNumber`, `certificate.status`, `certificate.verifyUrl`, `certificate.downloadUrl`, `certificate_file`, `progress.*`, `links`, `course.*`, `student.*`.
+- **Filter**: **Course**
+- **Certificate fields**: `certificate.id`, `certificate.displayId`, `certificate.issuedAt`, `certificate.expiresAt`, `certificate.cycleNumber`, `certificate.status`, `certificate.verifyCode`, `certificate.verifyUrl`, `certificate.downloadUrl`, `certificate_file`
+- **Completion fields**: the same fields and groups as [Course Completed](#course-completed)
 
-`certificate_file` (**Certificate File**) is the certificate PDF, which you can pass to a file upload action. `certificate.downloadUrl` (**Certificate Page URL**) is a link to the student's certificate page, which needs the student to sign in, so don't use it in file fields.
+Use the right field for the certificate itself:
 
-### 5. New Exercise Submission
+- `certificate_file` (**Certificate File**) is the certificate PDF. Pass it to file upload actions.
+- `certificate.downloadUrl` (**Certificate Page URL**) is a link to the student's certificate page. The student has to sign in to open it, so don't use it in file fields.
+
+### New Exercise Submission
+
+Runs when a student submits an exercise.
 
 - **Key**: `new_submission`
-- **When it fires**: A student submits an exercise.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `submittedAt`, `gradedAt`, `isLate`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
+- **Filter**: **Course**
+- **ID fields**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`
+- **Result fields**: `statusId`, `status`, `gradingState`, `total`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `submittedAt`, `gradedAt`, `isLate`
+- **Groups**: `reviewer.*`, `course.*`, `exercise.*`, `student.*`
 
-### 6. Submission Status Changed
+### Submission Status Changed
+
+Runs when a submission is graded or its grading status changes.
 
 - **Key**: `submission_status_changed`
-- **When it fires**: A submission is graded or its grading status changes.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `submissionId`, `exerciseId`, `memberId`, `profileId`, `statusId`, `status`, `gradingState`, `total`, `previousStatusId`, `previousStatus`, `previousGradingState`, `percentage`, `passed`, `attemptNumber`, `overallStatus`, `submittedAt`, `gradedAt`, `isLate`, `actorProfileId`, `actor`, `reviewer`, `links`, `course.*`, `exercise.*`, `student.*`.
+- **Filter**: **Course**
+- **Fields**: every field from [New Exercise Submission](#new-exercise-submission), plus the ones below
+- **Previous status fields**: `previousStatusId`, `previousStatus`, `previousGradingState`
+- **Actor fields**: `actorProfileId`, `actor.*`
 
-### 7. Lesson Completed
+### Lesson Completed
+
+Runs when a student marks a lesson complete, or when a lesson completes itself after the student watches enough of its video. It also runs when a tutor, an admin, the API or a Zap marks the lesson complete for them.
 
 - **Key**: `lesson_completed`
-- **When it fires**: A student marks a lesson complete.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `lessonId`, `profileId`, `memberId`, `isComplete`, `lesson.id`, `lesson.title`, `lesson.section.id`, `lesson.section.title`, `courseProgress.lessonsCompleted`, `courseProgress.lessonsTotal`, `courseProgress.exercisesCompleted`, `courseProgress.exercisesTotal`, `courseProgress.percent`, `links`, `course.*`, `student.*`.
+- **Filter**: **Course**
+- **Lesson fields**: `courseId`, `lessonId`, `profileId`, `memberId`, `isComplete`, `lesson.id`, `lesson.title`, `lesson.section.id`, `lesson.section.title`
+- **Groups**: `courseProgress.*`, `course.*`, `student.*`
 
-### 8. Course Invite Accepted
+### Course Invite Accepted
+
+Runs when someone accepts a course invite or joins a course through its invite link.
 
 - **Key**: `course_invite_accepted`
-- **When it fires**: Someone accepts a course invite, or joins a course through its invite link. It also fires once for each course on an organization invite when that invite is accepted; `inviteId` is then the organization invite id, and `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount` and `allowedDomains` are empty.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `inviteId`, `inviteLinkId`, `email`, `actorProfileId`, `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount`, `allowedDomains`, `links`, `course.*`, `actor.*`.
+- **Filter**: **Course**
+- **Fields**: `courseId`, `inviteId`, `inviteLinkId`, `email`, `actorProfileId`, `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount`, `allowedDomains`
+- **Groups**: `actor.*`, `course.*`
 
-### 9. New Payment Request
+Accepting an organization invite runs the trigger once for each course on that invite. `inviteId` is then the organization invite's ID, and `roleId`, `role`, `expiresAt`, `maxUses`, `usedCount` and `allowedDomains` are empty.
+
+### New Payment Request
+
+Runs when someone submits a payment request for a paid course.
 
 - **Key**: `new_payment_request`
-- **When it fires**: A learner submits a payment request for a paid course.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `profileId`, `email`, `studentName`, `links`, `course.*`, `student.*`.
+- **Filter**: **Course**
+- **Groups**: `course.*`, `student.*`
 
-`profileId` and `student.id` are `null` when the requester is not a member yet. `studentName` and `email` are what the requester typed, labeled **Name on Request** and **Email on Request** in Zapier. `student.name` is the requester's profile name when they are already a member, otherwise the name they typed, and `student.email` is always the email they typed.
+The person can be a member of your organization or not, which changes the fields:
 
-### 10. New Organization Member
+| Field                               | Contents                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `courseId`                          | The course they want to pay for                                          |
+| `studentName` (**Name on Request**) | The name they typed                                                      |
+| `email` (**Email on Request**)      | The email they typed                                                     |
+| `profileId`, `student.id`           | Their profile ID, or `null` when they aren't a member yet                |
+| `student.name` (**Student Name**)   | Their profile name when they are a member, otherwise the name they typed |
+| `student.email` (**Student Email**) | Always the email they typed                                              |
+
+### New Organization Member
+
+Runs when someone joins your organization as a student, tutor or admin.
 
 - **Key**: `new_organization_member`
-- **When it fires**: Someone joins the organization as a student, tutor, or admin.
-- **Inputs**: `Role` (optional; `student`, `tutor`, or `admin`).
-- **Outputs**: `memberId`, `profileId`, `email`, `roleId`, `role`, `status`, `actorProfileId`, `member.id`, `member.name`, `member.email`, `member.externalId`, `actor.*`, `links`.
+- **Filter**: **Role** (**Student**, **Tutor** or **Admin**)
+- **Fields**: `memberId`, `profileId`, `email`, `roleId`, `role`, `status`, `actorProfileId`
+- **Groups**: `member.*`, `actor.*`
 
-### 11. Compliance Status Changed
+### Compliance Status Changed
+
+Runs when a student's compliance status changes. It also runs when a student enrolls in a compliance course. `status` is then `not_started` and `previousStatus` is empty.
 
 - **Key**: `compliance_status_changed`
-- **When it fires**: A learner's compliance status changes, for example to `in_grace_period` or `non_compliant`. It also fires when a learner enrolls in a compliance course: `status` is then `not_started` and `previousStatus` is empty.
-- **Inputs**: `Course` (optional), `Status` (optional; one or more of `not_started`, `in_progress`, `compliant`, `expiring_soon`, `in_grace_period`, `non_compliant` and `waived`. The Zap runs only when the new status is one you chose. Leave it empty to run on every change). `expiring_soon` means the training isn't finished and its due date is near, not that a certificate is about to expire; `in_grace_period` and `non_compliant` mean it's overdue.
-- **Outputs**: `courseId`, `recordId`, `memberId`, `profileId`, `cycleNumber`, `actorProfileId`, `status`, `previousStatus`, `trigger`, `dueDate`, `validUntil`, `actor`, `links`, `course.*`, `student.*`.
+- **Filters**: **Course** and **Status**. With one or more statuses selected, the Zap runs only when the new status is one of them.
+- **Fields**: `courseId`, `recordId`, `memberId`, `profileId`, `cycleNumber`, `actorProfileId`, `status`, `previousStatus`, `trigger`, `dueDate`, `validUntil`
+- **Groups**: `actor.*`, `course.*`, `student.*`
 
-### 12. Course Published
+| Status              | Value             | Meaning                                                                                                |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| **Not started**     | `not_started`     | The student hasn't started the training                                                                |
+| **In progress**     | `in_progress`     | The student has started but not finished                                                               |
+| **Compliant**       | `compliant`       | The student finished the training                                                                      |
+| **Expiring soon**   | `expiring_soon`   | The training isn't finished and its due date is near. It doesn't mean a certificate is about to expire |
+| **In grace period** | `in_grace_period` | The training is overdue but still inside the course's grace period                                     |
+| **Non-compliant**   | `non_compliant`   | The training is overdue and no grace period is left                                                    |
+| **Waived**          | `waived`          | The requirement was waived for this student                                                            |
+
+`trigger` says what caused the change: `enrollment`, `submission`, `expiry_scan`, `reminder_scan`, `reset`, `extend` or `waive`.
+
+### Course Published
+
+Runs when a course is published.
 
 - **Key**: `course_published`
-- **When it fires**: A course is published.
-- **Inputs**: None.
-- **Outputs**: `courseId`, `actorProfileId`, `actor`, `links`, `course.*`.
+- **Filter**: none
+- **Fields**: `courseId`, `actorProfileId`
+- **Groups**: `actor.*`, `course.*`
 
-### 13. Live Session Scheduled
+### Live Session Scheduled
+
+Runs when a live session is scheduled or rescheduled, or when its call link or length changes. It also runs when a session's time is removed. `startsAt` and `endsAt` are then empty.
 
 - **Key**: `live_session_scheduled`
-- **When it fires**: A live session is scheduled or rescheduled, or its call link or length changes. It also fires when a session's time is removed, with `startsAt` and `endsAt` empty.
-- **Inputs**: `Course` (optional).
-- **Outputs**: `courseId`, `lessonId`, `startsAt`, `previousStartsAt`, `durationMinutes`, `endsAt`, `callUrl`, `actorProfileId`, `lesson.id`, `lesson.title`, `actor`, `links`, `course.*`.
+- **Filter**: **Course**
+- **Session fields**: `courseId`, `lessonId`, `lesson.id`, `lesson.title`, `startsAt`, `previousStartsAt`, `durationMinutes`, `endsAt`, `callUrl`, `actorProfileId`
+- **Groups**: `actor.*`, `course.*`
 
-### 14. New Cohort Member
+### New Cohort Member
+
+Runs when someone is added to a cohort. It also runs for tutors and admins, so filter on `role` if you want students only.
 
 - **Key**: `new_cohort_member`
-- **When it fires**: A student is added to a cohort.
-- **Inputs**: `Cohort` (optional).
-- **Outputs**: `cohortId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `actorProfileId`, `cohort.id`, `cohort.name`, `actor`, `links`, `student.*`.
-
----
+- **Filter**: **Cohort**
+- **Fields**: `cohortId`, `memberId`, `profileId`, `email`, `roleId`, `role`, `actorProfileId`, `cohort.id`, `cohort.name`
+- **Groups**: `actor.*`, `student.*`
 
 ## Actions
 
-All create actions that take a student accept the student's email address, not a member ID.
+Actions that take a student ask for the student's email address, not a member ID.
 
-### 1. Enroll Student in Course
+:::note[Read-only connections can't run actions]
+Every action fails when ClassroomIO was connected with **Allow Zapier to make changes** turned off. Reconnect ClassroomIO in Zapier and leave the switch on. Connections that already allowed changes received the course content and media permissions that **Create Lesson** and **Upload Video to Media Library** need.
+:::
+
+### Enroll Student in Course
+
+Enrolls a student in a course by email. Someone who hasn't joined your organization is invited first.
 
 - **Key**: `enroll_student`
-- **Description**: Enrolls a student in a course by email, inviting them first if they are new.
-- **Inputs**:
-  - `Course` (required).
-  - `Student Email` (required).
-  - `Send Email` (optional, defaults to on).
-- **Outputs**: `status`, `memberId`, `inviteId`, `inviteKind`, `inviteLink`, `email`. When the student is invited, `inviteId` is their organization invite, which carries this course, and `inviteKind` is `organization`.
-- **Repeat behavior**: If the student is already enrolled or invited, the action succeeds without duplicating records. With **Send Email** on, a repeat sends the invitation email if it was never sent. If the email can't be queued the step fails, but the invitation is kept, so a retry sends it.
+- **Outputs**: `status`, `memberId`, `inviteId`, `inviteKind`, `inviteLink`, `email`
 
-### 2. Add Student to Organization
+| Input             | Required | Details       |
+| ----------------- | -------- | ------------- |
+| **Course**        | Yes      |               |
+| **Student Email** | Yes      |               |
+| **Send Email**    | No       | On by default |
+
+`status` is `enrolled`, `already_enrolled`, `invited` or `already_invited`. For an invited student, `inviteId` is their organization invite, which carries this course, and `inviteKind` is `organization`.
+
+**If the step runs again**: a student who is already enrolled or invited isn't duplicated and the step succeeds. With **Send Email** on, a repeat sends the invitation email only if it was never sent. If the email can't be queued, the step fails but the invitation is kept, so a retry sends it.
+
+**The step fails when**:
+
+- The email belongs to an admin, a tutor or an archived member.
+- Your plan has no free student seats.
+- The course has **Enroll only in Learning Path** turned on and the student isn't enrolled yet.
+- The admin who connected Zapier has reached the [course invite limit](/integrations-and-automation/manage-zapier-connections#course-invite-limits).
+
+### Add Student to Organization
+
+Invites a student to your organization without enrolling them in a course.
 
 - **Key**: `add_student`
-- **Description**: Invites a student to your organization without enrolling them in a course.
-- **Inputs**:
-  - `Student Email` (required).
-  - `Send Email` (optional, defaults to on).
-- **Outputs**: `id`, `profileId`, `name`, `email`.
-- **Repeat behavior**: If the student has already joined, returns the existing record. If they have an invite that hasn't been accepted, the invite is renewed and re-sent, and the existing record is returned. Renewing a pending invite keeps its seat; renewing one that expired or was revoked takes a free student seat, and the step fails if your plan has no seats left.
+- **Outputs**: `id`, `profileId`, `name`, `email`
 
-### 3. Update Student
+| Input             | Required | Details       |
+| ----------------- | -------- | ------------- |
+| **Student Email** | Yes      |               |
+| **Send Email**    | No       | On by default |
+
+**If the step runs again**:
+
+| The student                               | Result                                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| Has joined                                | The step returns their existing record                                                 |
+| Has a pending invite                      | The invite is renewed and sent again. It keeps its seat                                |
+| Has an invite that expired or was revoked | The invite is renewed, which takes a free student seat. The step fails if none is left |
+
+The step also fails when the email is malformed or belongs to an admin or tutor, or when a new student needs a seat and your plan has none left.
+
+If ClassroomIO can't send the invitation email, the step fails but the student stays invited. Resend the invitation from your audience.
+
+### Update Student
+
+Changes the name of a student who has joined, or the email on an invite that hasn't been accepted.
 
 - **Key**: `update_student`
-- **Description**: Updates a student's name, or the email of an invite that hasn't been accepted.
-- **Inputs**:
-  - `Current Email` (required).
-  - `New Name` (optional; applies to students who have joined).
-  - `New Email` (optional; applies to invites that haven't been accepted).
-- **Outputs**: `id`, `profileId`, `name`, `email`, `avatarUrl`, `createdAt`, `status`, `memberStatus`, `lastLoginAt`, `lastActiveAt`, `enrolledCount`, `completedCount`, `progressPercent`, `certificateCount`.
-- **Repeat behavior**: Updates the profile or pending invite in place. Fill in `New Name` for a joined student, or `New Email` for a pending invite. Changing the email of an invite that expired or was revoked renews it, which needs a free student seat.
+- **Profile outputs**: `id`, `profileId`, `name`, `email`, `avatarUrl`, `createdAt`, `status`, `memberStatus`, `lastLoginAt`, `lastActiveAt`
+- **Learning outputs**: `enrolledCount`, `completedCount`, `progressPercent`, `certificateCount`
 
-### 4. Remove Student From Organization
+| Input             | Required                                | Details                                   |
+| ----------------- | --------------------------------------- | ----------------------------------------- |
+| **Current Email** | Yes                                     | Finds the student                         |
+| **New Name**      | For a student who has joined            | Has no effect on a pending invite         |
+| **New Email**     | For an invite that hasn't been accepted | Has no effect on a student who has joined |
+
+ClassroomIO emails the student when their name changes. Changing the email of an invite that expired or was revoked renews the invite, which needs a free student seat.
+
+**The step fails when**:
+
+- You leave out the field that applies to the student.
+- You change the name of a student who also belongs to another organization. Only the student can change it.
+- The new email already belongs to someone in your organization.
+
+### Remove Student From Organization
+
+Removes a student from your organization and all of its courses.
 
 - **Key**: `remove_student`
-- **Description**: Removes a student from your organization and all of its courses.
-- **Inputs**: `Student Email` (required).
-- **Outputs**: `id`, `organizationId`, `roleId`, `profileId`, `email`, `verified`, `status`, `statusChangedAt`, `statusChangedBy`, `lastActiveAt`, `createdAt`.
-- **Repeat behavior**: Removes the member. An already-removed student returns not found.
+- **Input**: **Student Email** (required)
+- **Outputs**: `id`, `organizationId`, `roleId`, `profileId`, `email`, `verified`, `status`, `statusChangedAt`, `statusChangedBy`, `lastActiveAt`, `createdAt`
 
-### 5. Remove Student From Course
+**If the step runs again**: it fails, because no student with that email is left in your organization.
+
+### Remove Student From Course
+
+Removes a student from one course, or cancels their invite to it. The student stays in your organization.
 
 - **Key**: `remove_course_member`
-- **Description**: Removes a student from one course, or cancels their course invite, and keeps them in your organization.
-- **Inputs**: `Course` (required), `Student Email` (required).
-- **Outputs**: `outcome`, `id`, `groupId`, `roleId`, `profileId`, `email`, `createdAt`, `assignedStudentId`, `certificateEarnedAt`, `certificationEmailSentAt`, `inviteId`.
-- **Outcomes**:
-  - `removed`: the student had joined and was removed from the course.
-  - `invite_revoked`: the student was invited but hadn't joined, so the invite no longer gives them this course. An invite that also covers other courses keeps those; `inviteId` is the invite that changed, or the course membership for someone added by email who has no account.
-  - `not_enrolled`: the email has no enrollment or invite in the course, so nothing changed and the step still succeeds.
-- **Repeat behavior**: Safe to repeat: a second run returns `not_enrolled`. An invite that reaches the course only through a cohort fails the step; remove the student from the cohort's invite in ClassroomIO instead.
+- **Inputs**: **Course** and **Student Email** (both required)
+- **Outputs**: `outcome`, `id`, `groupId`, `roleId`, `profileId`, `email`, `createdAt`, `assignedStudentId`, `certificateEarnedAt`, `certificationEmailSentAt`, `inviteId`
 
-### 6. Send Course Invite
+| Outcome          | Meaning                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `removed`        | The student had joined and was removed from the course                                                                     |
+| `invite_revoked` | The student hadn't joined yet, and their invite no longer includes this course. Any other courses on the invite stay on it |
+| `not_enrolled`   | The email has no enrollment or invite in the course, so nothing changed. The step still succeeds                           |
+
+With `invite_revoked`, `inviteId` is the invite that changed. For someone who was added by email and has no account, it is their course membership instead.
+
+**The step fails when**:
+
+- The email belongs to an admin or tutor.
+- The invite reaches the course only through a cohort. Remove the student from the cohort's invite in ClassroomIO instead.
+
+### Send Course Invite
+
+Emails an invite to join a course to one or more addresses. Use [Enroll Student in Course](#enroll-student-in-course) instead when a repeat should change nothing.
 
 - **Key**: `send_course_invite`
-- **Description**: Emails an invite to join a course.
-- **Inputs**: `Course` (required), `Emails` (required list; each address gets the course on its organization invite, people who already joined are enrolled, and admins and tutors are skipped).
-- **Outputs**: `recipients[]` (`email`, `status`, `inviteId`, `inviteKind`, `inviteLink`), `mode`, `invites` (always empty), `inviteLink` (always empty), `duplicatesSkipped`, `delivery.requested`, `delivery.sent`, `delivery.failed`, `delivery.failures`.
-- **Repeat behavior**: Sends a fresh invite link to each address that has not joined; people who already joined are enrolled instead. The new link replaces the previous one, so the address keeps a single invite and the older link opens the newest invite. An address repeated within one request is invited once. A malformed address fails the step before anyone is invited. An address that belongs to an admin or tutor is skipped and listed with status `is_staff`, so an event organizer on a guest list doesn't stop the step. If an address belongs to an archived member, or would exceed your student seats, the step fails after the other addresses were already invited; remove the failing address before replaying. Use **Enroll Student in Course** when repeats should change nothing.
+- **Inputs**: **Course** and **Emails** (both required). **Emails** is a list.
+- **Recipient outputs**: `recipients[]`, each with `email`, `status`, `inviteId`, `inviteKind` and `inviteLink`
+- **Delivery outputs**: `duplicatesSkipped`, `delivery.requested`, `delivery.sent`, `delivery.failed`, `delivery.failures`
+- **Other outputs**: `mode`, plus `invites` and `inviteLink`, which are always empty
 
-### 7. Revoke Course Invite
+What happens depends on the address:
+
+| The address belongs to            | Result                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Someone who hasn't joined         | The course is added to their organization invite and they are emailed a new link                         |
+| Someone who has joined            | They are enrolled in the course                                                                          |
+| An admin or tutor                 | Skipped with status `is_staff`. The step still succeeds, so an organizer on a guest list doesn't stop it |
+| An archived member                | The step fails                                                                                           |
+| Someone your plan has no seat for | The step fails                                                                                           |
+
+The step fails before anyone is invited when an address is malformed or the course has **Enroll only in Learning Path** turned on. In the two failing cases in the table, the remaining addresses have already been invited, so remove the failing address before you replay the step. The step also fails if ClassroomIO can't send one of the emails, or when the connecting admin has reached the [course invite limit](/integrations-and-automation/manage-zapier-connections#course-invite-limits).
+
+**If the step runs again**: each address that hasn't joined gets a new link. The person keeps a single invite, and older links open the newest one. An address repeated in one request is invited once.
+
+### Revoke Course Invite
+
+Removes a course from a pending invite, or cancels a course invite link so it stops working.
 
 - **Key**: `revoke_course_invite`
-- **Description**: Removes this course from a pending invite, or cancels a course invite link so it stops working.
-- **Inputs**: `Course` (required), `Invite` (required). Pick an invite link, or pass an organization invite id from **Send Course Invite** or **Enroll Student in Course** to remove just this course from it. The invite keeps its other courses and cohorts and is revoked only when nothing is left on it.
-- **Outputs**: `id`, `status`, `isRevoked`.
-- **Repeat behavior**: Revokes the invite. Revoking an already-revoked invite succeeds and changes nothing; only an invite that no longer exists returns not found. An organization invite that was already accepted returns a conflict error.
+- **Inputs**: **Course** and **Invite** (both required)
+- **Outputs**: `id`, `status`, `isRevoked`
 
-### 8. Reset Student Course Progress
+For **Invite**, use one of these:
+
+- **An invite link** from the dropdown, to cancel the link.
+- **An organization invite ID** from **Send Course Invite** or **Enroll Student in Course**, to remove only this course. The invite keeps its other courses and cohorts, and is revoked only when nothing is left on it.
+
+**If the step runs again**: revoking an invite that is already revoked succeeds and changes nothing. The step fails with a not found error when the invite no longer exists, and with a conflict error when an organization invite was already accepted.
+
+### Reset Student Course Progress
+
+Clears a student's progress in a course and keeps them enrolled.
+
+:::warning[This can't be undone]
+The step deletes the student's completed lessons, video progress, exercise submissions, attendance, AI chats and course certificate. It also deletes their lesson comments, News Feed comments and News Feed posts, with everyone's comments on those posts.
+:::
 
 - **Key**: `reset_course_progress`
-- **Description**: Clears a student's progress in a course and keeps them enrolled. This can't be undone.
-- **Inputs**: `Course` (required), `Student Email` (required).
-- **Outputs**: `lessonCompletion`, `lessonVideoProgress`, `submissions`, `groupAttendance`, `lessonComments`, `courseNewsfeed`, `courseNewsfeedComments`, `courseCertificateIssues`, `courseCompletionRecords`, `aiChatConversations`.
-- **Repeat behavior**: Resets completed lessons and progress records back to zero.
+- **Inputs**: **Course** and **Student Email** (both required). The student must have joined the course.
+- **Outputs**: the number of records cleared for each type of record
+- **Learning counts**: `lessonCompletion`, `lessonVideoProgress`, `submissions`, `groupAttendance`, `activityCompletions`, `activityAttempts`, `courseCertificateIssues`, `courseCompletionRecords`
+- **Discussion counts**: `lessonComments`, `courseNewsfeed`, `courseNewsfeedComments`, `aiChatConversations`
 
-### 9. Mark Lesson Complete
+### Mark Lesson Complete
+
+Marks a lesson complete for a student.
 
 - **Key**: `mark_lesson_complete`
-- **Description**: Marks a lesson complete for a student.
-- **Inputs**: `Course` (required), `Lesson` (required), `Student Email` (required).
-- **Outputs**: `lessonId`, `memberId`, `isComplete`, `updatedAt`.
-- **Repeat behavior**: Idempotent. Completing an already completed lesson stays complete.
+- **Inputs**: **Course**, **Lesson** and **Student Email** (all required)
+- **Outputs**: `lessonId`, `memberId`, `isComplete`, `updatedAt`
 
-### 10. Add Student to Cohort
+**If the step runs again**: the lesson stays complete, but the [Lesson Completed](#lesson-completed) trigger runs again. Don't start a Zap from **Lesson Completed** that marks the same lesson complete.
+
+**The step fails when**:
+
+- The student hasn't joined the course.
+- The lesson completes automatically when the student watches its video.
+- The student can't open the lesson yet, for example because it is locked.
+
+### Add Student to Cohort
+
+Adds a student to a cohort. A student who hasn't joined your organization is emailed an organization invite that carries the cohort, which takes a student seat.
 
 - **Key**: `add_cohort_member`
-- **Description**: Adds a student to a cohort.
-- **Not joined yet**: A student who has not joined your organization is emailed an organization invite carrying the cohort, which takes a student seat.
-- **Inputs**: `Cohort` (required), `Student Email` (required), `Name` (optional).
-- **Outputs**: `added[]` (`id`, `cohortId`, `profileId`, `roleId`, `email`, `createdAt`), `invited[]` (`index`, `email`, `status` = `invited`, `already_invited`, `enrolled` or `already_enrolled`, `inviteId`), `errors[]`. An admin or tutor email fails the step.
-- **Repeat behavior**: Re-running for an existing member fails with "already a member". Repeating an invite reports `already_invited`.
+- **Added output**: `added[]`, each with `id`, `cohortId`, `profileId`, `roleId`, `email` and `createdAt`
+- **Invited output**: `invited[]`, each with `index`, `email`, `status` and `inviteId`. `status` is `invited`, `already_invited`, `enrolled` or `already_enrolled`
+- **Error output**: `errors[]`
 
-### 11. Post to Cohort Feed
+| Input             | Required | Details                                                           |
+| ----------------- | -------- | ----------------------------------------------------------------- |
+| **Cohort**        | Yes      |                                                                   |
+| **Student Email** | Yes      |                                                                   |
+| **Name**          | No       | ClassroomIO doesn't save it. Use **Update Student** to set a name |
+
+**If the step runs again**: it fails with "already a member" for someone in the cohort, and reports `already_invited` for someone with a pending invite.
+
+The step also fails when the email belongs to an admin, a tutor or an archived member.
+
+### Post to Cohort Feed
+
+Posts an announcement to a cohort's feed. Every run creates a new post.
 
 - **Key**: `post_cohort_announcement`
-- **Description**: Posts an announcement to a cohort's feed.
-- **Inputs**: `Cohort` (required), `Message` (required, as HTML or plain text; line breaks you type are kept), `Pin Post` (optional).
-- **Outputs**: `id`, `createdAt`, `authorId`, `cohortId`, `content`, `reaction`, `isPinned`.
-- **Repeat behavior**: Creates a new announcement post in the cohort feed.
+- **Outputs**: `id`, `createdAt`, `authorId`, `cohortId`, `content`, `reaction`, `isPinned`
 
-### 12. Create Lesson
+| Input        | Required | Details                                           |
+| ------------ | -------- | ------------------------------------------------- |
+| **Cohort**   | Yes      |                                                   |
+| **Message**  | Yes      | HTML or plain text. Line breaks you type are kept |
+| **Pin Post** | No       | Off by default                                    |
+
+### Create Lesson
+
+Adds a lesson to the end of a course, with optional content and video. Every run creates a new lesson.
 
 - **Key**: `create_lesson`
-- **Description**: Adds a lesson to the end of a course, with optional content and video.
-- **Inputs**:
-  - `Course` (required).
-  - `Section` (optional). Leave empty to add the lesson to the course's last section, or to the course itself when it has no sections.
-  - `Title` (required).
-  - `Content` (optional). The lesson note, as HTML or plain text. It appears below the video. Line breaks you type are kept, and a blank line leaves space between paragraphs. A line break next to a block tag such as `<p>`, `<li>` or `<h2>` only lays out the HTML, and text inside `<pre>` or an `<svg>` diagram is left as it is. Unsafe HTML is removed when it is saved.
-  - `Video` (optional). A video file or a link to one; see **Upload Video to Media Library** for the supported files. Zapier gives each step 30 seconds, so a long recording may time out before it finishes uploading. For those, add an **Upload Video to Media Library** step with **Video URL**, then add the video to the lesson in ClassroomIO.
-  - `Release to Students` (optional, defaults to on, as in the dashboard). Turn it off to hold the lesson back until a tutor releases it. An unrecognised value fails the step before anything is created; set it to true or false.
-- **Outputs**: `id`, `title`, `slug`, `order`, `sectionId`, `isUnlocked`, `public`, `videos`.
-- **Repeat behavior**: Creates a new lesson each time. When Release to Students is on, the lesson is released as soon as it is created, before its content is saved. If the content can't be saved after the lesson was created, the step halts and names the lesson it created without content; the released lesson stays visible to students without its content until a tutor adds the content in ClassroomIO or holds the lesson back. Zapier does not replay a halted step, so it does not create a second lesson. If a video was uploaded but the lesson itself can't be created, the step also halts and names the uploaded video's `assetId`: do not upload it again — create the lesson in ClassroomIO and attach that video from the media library. If the step halts because the video's processing couldn't be started, no lesson is created and attaching the video doesn't start it: first [call the API's `complete` endpoint](https://classroomio.com/docs/api#uploading-videos) with that `assetId`, then create the lesson.
+- **Outputs**: `id`, `title`, `slug`, `order`, `sectionId`, `isUnlocked`, `public`, `videos`
 
-### 13. Upload Video to Media Library
+| Input                   | Required | Details                                                                                                                                                  |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Course**              | Yes      |                                                                                                                                                          |
+| **Section**             | No       | Leave empty to use the course's last section, or the course itself when it has no sections                                                               |
+| **Title**               | Yes      |                                                                                                                                                          |
+| **Content**             | No       | The lesson note, as HTML or plain text. It appears below the video                                                                                       |
+| **Video**               | No       | A video file or a link to one, in a [supported format](#upload-video-to-media-library)                                                                   |
+| **Release to Students** | No       | On by default. Turn it off to hold the lesson back until a tutor releases it. A value other than true or false fails the step before anything is created |
+
+#### How content is formatted
+
+- Line breaks you type are kept, and a blank line leaves space between paragraphs.
+- A line break next to a block tag such as `<p>`, `<li>` or `<h2>` only lays out the HTML, so it doesn't add space.
+- Text inside `<pre>` or an `<svg>` diagram is left as it is.
+- Unsafe HTML is removed when the lesson is saved.
+
+#### Add a long video
+
+Zapier gives each step 30 seconds, so a long recording can time out before it finishes uploading. Use an **Upload Video to Media Library** step with **Video URL** instead, then add the video to the lesson in ClassroomIO.
+
+#### If the step halts
+
+Zapier doesn't replay a halted step, so it doesn't create a second lesson. The message names what was already created:
+
+| What failed                           | What exists now                                                                               | What to do                                                                                                                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The content couldn't be saved         | The lesson, without its content. With **Release to Students** on, students can already see it | Add the content in ClassroomIO, or hold the lesson back until it is ready                                                                                                        |
+| The lesson couldn't be created        | The uploaded video, named by its `assetId`                                                    | Don't upload the video again. Create the lesson in ClassroomIO and attach the video from the media library                                                                       |
+| The video's processing couldn't start | The uploaded video, named by its `assetId`, and no lesson                                     | [Call the API's `complete` endpoint](https://classroomio.com/docs/api#uploading-videos) with the `assetId`, then create the lesson. Attaching the video doesn't start processing |
+
+### Upload Video to Media Library
+
+Adds one or more videos to your media library and prepares them for streaming.
 
 - **Key**: `upload_video`
-- **Description**: Uploads a video to your media library and processes it for streaming.
-- **Inputs**: fill in **Video URL** or **Video**, not both.
-  - `Video URL` (optional). A link that downloads the video without signing in, such as a Zoom recording's **Download URL** or a Google Drive file's **Web Content Link**. ClassroomIO downloads it on its own servers, so long recordings work, up to ClassroomIO's maximum video file size, 1 GB. Up to 4 links separated by commas are added as separate videos.
-  - `Video` (optional). An MP4, MOV, AVI or MKV file, or a link to one, uploaded through Zapier. Zapier gives each step 30 seconds, so a long recording may time out before it finishes uploading; use **Video URL** for those.
-  - `Video Title` (optional). Shown in your media library; defaults to the file's name. With several links, each title gets a number, such as `Standup (1)`.
-- **Outputs**: `assetId` (the first video in your media library), `assetIds` (every video the step added), `status`, `hlsStatus`, `fileName`, `mimeType`, `byteSize`. `mimeType` and `byteSize` are empty for **Video URL**.
-- **Links that work**: the link must open the video file itself, not a page. For Zoom, turn on **Allow cloud recording sharing** and turn off **Require users to authenticate before viewing cloud recordings** and **Require passcode to access shared cloud recordings**. For Google Drive, share the file, or the folder it is in, with **Anyone with the link**; in a Google Workspace account, sharing only with people in your organization is not enough. A link that returns a sign-in page or another kind of file fails the step with the reason. When you test the step in the Zap editor, pick a real Drive file: Zapier's sample data has no real file behind it, so its link fails. With several links, if one can't be added after others were, Zapier stops the step and names the links that failed: the other videos are already on their way, so run the step again with only the links that failed. If a download fails later, for example because the link expired, the video is removed from your media library.
-- **Processing**: ClassroomIO makes the thumbnail and streaming versions whether or not a lesson uses the video. Thumbnail and encoding work is queued separately. Videos aren't transcribed automatically. `status: active` only means the video is in your library, not that encoding succeeded: a skipped encode (`hlsStatus: skipped`) also leaves it active, and a failed encode can leave it `processing` with `hlsStatus: failed`. Check `hlsStatus: ready` for successful streaming versions. These outputs are a snapshot taken when the step runs: a newly imported link can return `hlsStatus: none` while its download is still queued, and the output does not update when encoding finishes. Filtering this output for `ready` can therefore stop the run even though encoding succeeds later; check the current state with the `assetId` using the [API instructions for checking an import's progress](https://classroomio.com/docs/api#importing-videos-from-a-link). If an uploaded file's processing can't be queued, the step halts with the video's `assetId` so it is not uploaded again. To queue the processing again, [call the API's `complete` endpoint](https://classroomio.com/docs/api#uploading-videos) with that `assetId`. Adding the video to a lesson from the media library doesn't do this.
-- **Repeat behavior**: Adds another video to your media library each time, except a link whose import hasn't finished yet — still downloading, or downloaded but waiting for processing to be queued — which isn't added twice. A workspace can have 5 link imports queued or downloading at once; Zapier tries another step again later. A workspace's links download one at a time, so several videos from one run arrive one after another.
+- **Video outputs**: `assetId` (the first video added), `assetIds` (every video the step added), `fileName`, `mimeType`, `byteSize`
+- **Processing outputs**: `status`, `hlsStatus`
 
-:::note[Lesson actions and read-only connections]
-**Create Lesson** needs permission to edit course content and upload media, and **Upload Video to Media Library** needs permission to upload media. Connections that allow changes received it automatically. A read-only connection can't use these actions: reconnect ClassroomIO in Zapier and leave **Allow Zapier to make changes** on.
+`mimeType` and `byteSize` are empty when you use **Video URL**.
+
+Fill in **Video URL** or **Video**, not both:
+
+| Input           | Use it for                                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Video URL**   | Long recordings. ClassroomIO downloads the file on its own servers, so Zapier's time limit doesn't apply. Accepts up to 4 links separated by commas, each added as its own video |
+| **Video**       | Short files. An MP4, MOV, AVI or MKV file, or a link to one, uploaded through Zapier. Zapier gives each step 30 seconds, so a long recording can time out                        |
+| **Video Title** | The name in your media library. Defaults to the file's name. With several links, each title gets a number, such as `Standup (1)`                                                 |
+
+Each video can be up to 1 GB. The step fails when your organization has no storage left.
+
+#### Links that work
+
+The link must download the video file itself without signing in, not open a page. A link that returns a sign-in page or another kind of file fails the step with the reason.
+
+| Source       | Field to use                     | Sharing settings                                                                                                                                                                 |
+| ------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zoom         | The recording's **Download URL** | Turn on **Allow cloud recording sharing**. Turn off **Require users to authenticate before viewing cloud recordings** and **Require passcode to access shared cloud recordings** |
+| Google Drive | The file's **Web Content Link**  | Share the file, or its folder, with **Anyone with the link**. In a Google Workspace account, sharing only with people in your organization isn't enough                          |
+
+When you test the step in the Zap editor, pick a real Drive file. Zapier's sample data has no real file behind it, so its link fails.
+
+#### Check that processing finished
+
+ClassroomIO creates the thumbnail and the streaming versions whether or not a lesson uses the video. The two jobs are queued separately. The video is transcribed only when [automatic transcription](/build-courses/turn-on-video-transcription-and-buy-minutes) is on for your organization.
+
+| Output               | Meaning                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `status: active`     | The video is in your library. It doesn't mean the streaming versions were created           |
+| `hlsStatus: none`    | Streaming versions haven't started, for example because a link is still waiting to download |
+| `hlsStatus: ready`   | The streaming versions are ready                                                            |
+| `hlsStatus: skipped` | No streaming versions were made. `status` is still `active`                                 |
+| `hlsStatus: failed`  | Creating the streaming versions failed. `status` can stay `processing`                      |
+
+:::tip[Don't filter this step's output for ready]
+The outputs show the moment the step ran and don't update later. A filter for `ready` can stop a run whose video finishes processing a few minutes afterwards. [Check the import's progress with the API](https://classroomio.com/docs/api#importing-videos-from-a-link) and the `assetId` instead.
 :::
+
+#### If a video fails
+
+| What happened                                    | What to do                                                                                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One of several links couldn't be added           | Zapier stops the step and names the links that failed. The other videos are already on their way, so run the step again with only the failed links                                                                       |
+| A download failed later, such as an expired link | ClassroomIO removes the video from your media library. Run the step again with a working link                                                                                                                            |
+| An uploaded file's processing couldn't be queued | The step halts with the `assetId`. Don't upload the file again. [Call the API's `complete` endpoint](https://classroomio.com/docs/api#uploading-videos) with it. Adding the video to a lesson doesn't restart processing |
+
+#### If the step runs again
+
+- Each run adds another video, except for a link whose import hasn't finished. That link isn't added twice.
+- An organization can have 5 videos from links queued or downloading at once. Zapier tries another step again later.
+- Links download one at a time in each organization, so several videos from one run arrive one after another.
+
+## Delivery and retries
+
+If Zapier can't be reached, ClassroomIO tries to deliver the event 6 times over about 2.6 hours, then marks the delivery as failed. ClassroomIO doesn't email admins about failed Zapier deliveries. **Automation → Zapier** shows a warning while failures from the last 24 hours are recorded:
+
+| Warning                             | What it means                                                                             | What to do                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Some events didn't reach Zapier** | Events failed, and the trigger is still active                                            | Select **Resend failed events**                                                                   |
+| **Some triggers are disabled**      | ClassroomIO turned the trigger off after repeated failures, so there is nothing to resend | Fix the receiving end in Zapier, then turn the Zap off and back on to subscribe the trigger again |
+
+## Related guides
+
+- [Connect ClassroomIO to Zapier](/integrations-and-automation/connect-classroomio-to-zapier): sign in, choose an organization and approve permissions
+- [Manage Zapier connections](/integrations-and-automation/manage-zapier-connections): disconnect Zapier, resend events and fix errors
+- [Create and manage webhooks](/integrations-and-automation/create-and-manage-webhooks): send the same events to your own endpoint
