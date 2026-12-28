@@ -2012,6 +2012,7 @@
             "chart": "diagram",
             "flashcards": "flashcards",
             "tabs": "faner",
+            "accordion": "harmonika",
             "multiple_choice": "multiple choice-spørgsmål",
             "process": "proces",
             "html": "HTML-side"
@@ -2682,8 +2683,8 @@
               "remove_video": "Fjern video",
               "add_video": {
                 "title": "Tilføj en video",
-                "single_description": "Denne video udfylder den fane, du redigerer. Tilføj én video.",
-                "single_link_only": "Indsæt ét link. En fane indeholder kun én video.",
+                "single_description": "Denne video udfylder det element, du redigerer. Tilføj én video.",
+                "single_link_only": "Indsæt ét link. Et element indeholder kun én video.",
                 "add_by": "Tilføj af",
                 "youtube_link": "Youtube link",
                 "videos_added": "Videoer tilføjet",
@@ -3046,6 +3047,7 @@
               "chart": "Diagram",
               "flashcards": "Flashcards",
               "tabs": "Faner",
+              "accordion": "Harmonika",
               "multiple_choice": "Multiple choice",
               "process": "Proces",
               "html": "HTML"
@@ -3128,10 +3130,6 @@
               "add_tab": "Tilføj fane",
               "remove_tab": "Fjern fane",
               "new_tab": "Ny fane",
-              "add_image": "Tilføj billede",
-              "add_video": "Tilføj video",
-              "remove_image": "Fjern billede",
-              "remove_video": "Fjern video",
               "example": {
                 "name_1": "Overblik",
                 "note_1": "Et hurtigt overblik over, hvad dette afsnit handler om.",
@@ -3139,6 +3137,28 @@
                 "note_2": "Det, deltagerne skal have på plads, før de går i gang.",
                 "name_3": "Avanceret",
                 "note_3": "Gå i dybden, når det grundlæggende sidder."
+              }
+            },
+            "item_media": {
+              "add_image": "Tilføj billede",
+              "add_video": "Tilføj video",
+              "remove_image": "Fjern billede",
+              "remove_video": "Fjern video"
+            },
+            "accordion": {
+              "untitled_item": "Punkt uden titel",
+              "title_placeholder": "Punktets titel",
+              "body_placeholder": "Skriv, hvad de studerende ser, når de åbner dette punkt…",
+              "add_item": "Tilføj punkt",
+              "remove_item": "Fjern punkt",
+              "new_item": "Nyt punkt",
+              "example": {
+                "title_1": "Hvad lærer jeg?",
+                "body_1": "Hovedidéerne i denne lektion, og hvordan de anvendes.",
+                "title_2": "Hvad skal jeg bruge, før jeg går i gang?",
+                "body_2": "Skriv, hvad de studerende skal læse, installere eller forberede.",
+                "title_3": "Hvor kan jeg få hjælp?",
+                "body_3": "Fortæl de studerende, hvordan de stiller et spørgsmål, når de går i stå."
               }
             },
             "multiple_choice": {
@@ -3218,6 +3238,7 @@
               "chart": "Et diagram ud fra dine data",
               "flashcards": "Vendekort til genkaldelse",
               "tabs": "Del indhold op i faner",
+              "accordion": "Sammenklappelige punkter til ofte stillede spørgsmål og detaljer",
               "multiple_choice": "Et hurtigt videnstjek",
               "process": "En gennemgang trin for trin",
               "html": "Din egen interaktive webside",
@@ -3230,6 +3251,7 @@
             "captions": {
               "note": "Kursister læser formateret tekst, overskrifter og lister i lektionen.",
               "tabs": "Kursister skifter mellem faner i stedet for at rulle gennem hvert afsnit.",
+              "accordion": "De studerende åbner de punkter, de vil læse, og lukker resten.",
               "process": "Kursister går gennem nummererede trin, ét ad gangen.",
               "video": "Eleverne afspiller videoen direkte i lektionen.",
               "slides": "Kursister blader gennem præsentationen uden at forlade lektionen.",
@@ -6721,6 +6743,7 @@
         "write_lesson_chart_block": "Gemmer et diagram",
         "write_lesson_flashcards_block": "Gemmer flashcards",
         "write_lesson_tabs_block": "Gemmer faner",
+        "write_lesson_accordion_block": "Gemmer en harmonika",
         "write_lesson_multiple_choice_block": "Gemmer et multiple choice-spørgsmål",
         "write_lesson_process_block": "Gemmer en proces",
         "update_lesson_block_settings": "Opdatering af blokindstillinger",
@@ -6780,6 +6803,7 @@
         "write_lesson_chart_block": "Gemte et diagram i {title}",
         "write_lesson_flashcards_block": "Gemte flashcards i {title}",
         "write_lesson_tabs_block": "Gemte faner i {title}",
+        "write_lesson_accordion_block": "Gemte en harmonika i {title}",
         "write_lesson_multiple_choice_block": "Gemte et multiple choice-spørgsmål i {title}",
         "write_lesson_process_block": "Gemte en proces i {title}",
         "update_lesson_block_settings": "Opdaterede en blok i {title}",

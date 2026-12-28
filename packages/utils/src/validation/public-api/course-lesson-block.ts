@@ -1,12 +1,19 @@
 import * as z from 'zod';
 
 import {
+  ACCORDION_MAX_ITEMS,
+  ACCORDION_MIN_ITEMS,
   BLOCK_TYPES,
   HTML_BLOCK_MAX_HEIGHT,
   HTML_BLOCK_MAX_WIDTH,
   HTML_BLOCK_MIN_HEIGHT,
   HTML_BLOCK_MIN_WIDTH,
   HTML_BLOCK_NAME_MAX_LENGTH,
+  TABS_MAX_TABS,
+  TABS_MIN_TABS,
+  ZAccordionAgentInput,
+  ZAccordionBlockData,
+  ZAccordionItem,
   ZBlockLocale,
   ZChartBlockData,
   ZDocumentBlockData,
@@ -59,7 +66,9 @@ const placementSettings = {
   required: z
     .boolean()
     .optional()
-    .describe('For a video block: learners must watch it to complete the lesson. Applies to this lesson only.'),
+    .describe(
+      'For an uploaded video block: learners must watch it to complete a video_watch lesson. Applies to this lesson only.'
+    ),
   watchThreshold: z
     .number()
     .int()
@@ -125,16 +134,56 @@ const ZPublicApiHtmlPage = z
   });
 export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;
 
+const itemVideoField = {
+  video: ZPublicApiLessonVideo.nullable()
+    .optional()
+    .describe(
+      "Not allowed with image or keepImage. Omit it to keep this item's video, unless you send an image; null removes it."
+    )
+};
+
+function hasOneMediaSource(item: { image?: unknown; keepImage?: boolean; video?: unknown }): boolean {
+  return !item.video || (!item.image && !item.keepImage);
+}
+
+const oneMediaSourceIssue = { message: 'Send an image or a video for an item, not both', path: ['video'] };
+
+const ZPublicApiTab = ZTabsAgentInput.shape.tabs.element
+  .extend(itemVideoField)
+  .refine(hasOneMediaSource, oneMediaSourceIssue);
+
+const ZPublicApiTabsInput = ZTabsAgentInput.safeExtend({
+  tabs: z.array(ZPublicApiTab).min(TABS_MIN_TABS).max(TABS_MAX_TABS)
+});
+
+const ZPublicApiAccordionItem = ZAccordionAgentInput.shape.items.element
+  .extend(itemVideoField)
+  .refine(hasOneMediaSource, oneMediaSourceIssue);
+
+const ZPublicApiAccordionInput = ZAccordionAgentInput.safeExtend({
+  items: z.array(ZPublicApiAccordionItem).min(ACCORDION_MIN_ITEMS).max(ACCORDION_MAX_ITEMS)
+});
+
 const authoredBlockSource = {
   chart: ZChartBlockData.describe('The chart title, chart type and data points.'),
   flashcards: ZFlashcardsBlockData.describe('The cards.'),
-  tabs: ZTabsAgentInput.describe('How the tab row is aligned, and the tabs with their names, notes and images.'),
+  tabs: ZPublicApiTabsInput.describe(
+    'How the tab row is aligned, and the tabs with their names, notes, and images or videos.'
+  ),
+  accordion: ZPublicApiAccordionInput.describe('The items with their titles, text, and images or videos, in order.'),
   multiple_choice: ZMultipleChoiceAgentInput.describe('The question, its options and the id of the correct one.'),
   process: ZProcessAgentInput.describe('The ordered steps of the process.')
 };
 
 /** Block types whose whole content the caller writes, under a key named after the type. */
-export const PUBLIC_API_AUTHORED_BLOCK_TYPES = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process'] as const;
+export const PUBLIC_API_AUTHORED_BLOCK_TYPES = [
+  'chart',
+  'flashcards',
+  'tabs',
+  'accordion',
+  'multiple_choice',
+  'process'
+] as const;
 export type TPublicApiAuthoredBlockType = (typeof PUBLIC_API_AUTHORED_BLOCK_TYPES)[number];
 
 export const ZPublicApiCreateLessonBlock = z.discriminatedUnion('type', [
@@ -173,6 +222,7 @@ export const ZPublicApiCreateLessonBlock = z.discriminatedUnion('type', [
   z.object({ type: z.literal('chart'), chart: authoredBlockSource.chart, ...placementAnchor }),
   z.object({ type: z.literal('flashcards'), flashcards: authoredBlockSource.flashcards, ...placementAnchor }),
   z.object({ type: z.literal('tabs'), tabs: authoredBlockSource.tabs, ...placementAnchor }),
+  z.object({ type: z.literal('accordion'), accordion: authoredBlockSource.accordion, ...placementAnchor }),
   z.object({
     type: z.literal('multiple_choice'),
     multiple_choice: authoredBlockSource.multiple_choice,
@@ -202,6 +252,7 @@ export const ZPublicApiUpdateLessonBlock = z
     chart: authoredBlockSource.chart.optional().describe('New content, for a chart block.'),
     flashcards: authoredBlockSource.flashcards.optional().describe('New cards, for a flashcards block.'),
     tabs: authoredBlockSource.tabs.optional().describe('New tabs, for a tabs block.'),
+    accordion: authoredBlockSource.accordion.optional().describe('New items, for an accordion block.'),
     multiple_choice: authoredBlockSource.multiple_choice
       .optional()
       .describe('New question, for a multiple_choice block.'),
@@ -244,13 +295,17 @@ const blockPlaybackFields = {
   playbackUrlExpiresAt: z.string().optional().describe('When `playbackUrl` stops working.')
 };
 
-const ZTabMediaResponse = z.discriminatedUnion('kind', [
+const ZItemMediaResponse = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('image'), data: ZImageBlockData }),
   z.object({ kind: z.literal('video'), data: ZVideoBlockData.safeExtend(blockPlaybackFields) })
 ]);
 
 const ZTabsResponseData = ZTabsBlockData.safeExtend({
-  tabs: z.array(ZTab.extend({ media: ZTabMediaResponse.optional() }))
+  tabs: z.array(ZTab.extend({ media: ZItemMediaResponse.optional() }))
+});
+
+const ZAccordionResponseData = ZAccordionBlockData.safeExtend({
+  items: z.array(ZAccordionItem.extend({ media: ZItemMediaResponse.optional() }))
 });
 
 export const lessonBlockResponseData = {
@@ -264,6 +319,7 @@ export const lessonBlockResponseData = {
   chart: ZChartBlockData,
   flashcards: ZFlashcardsBlockData,
   tabs: ZTabsResponseData,
+  accordion: ZAccordionResponseData,
   multiple_choice: ZMultipleChoiceBlockData,
   process: ZProcessBlockData,
   html: ZHtmlBlockData.safeExtend({

@@ -11,13 +11,22 @@ import { blockTypeLabelKey } from './block-labels';
 
 const BLOCKS_KEY = 'course.navItem.lessons.materials.blocks';
 
-const NEW_BLOCK_TYPES: readonly TBlockType[] = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
+const NEW_BLOCK_TYPES: readonly TBlockType[] = [
+  'chart',
+  'flashcards',
+  'tabs',
+  'accordion',
+  'multiple_choice',
+  'process',
+  'html'
+];
 
 export const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
 const BLOCK_GROUPS: Record<TBlockType, string> = {
   note: 'text',
   tabs: 'text',
+  accordion: 'text',
   process: 'text',
   video: 'media',
   slides: 'media',

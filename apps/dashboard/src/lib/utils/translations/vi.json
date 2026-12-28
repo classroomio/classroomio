@@ -2012,6 +2012,7 @@
             "chart": "biểu đồ",
             "flashcards": "thẻ ghi nhớ",
             "tabs": "thẻ",
+            "accordion": "accordion",
             "multiple_choice": "câu hỏi trắc nghiệm",
             "process": "quy trình",
             "html": "trang HTML"
@@ -2682,8 +2683,8 @@
               "remove_video": "Xóa video",
               "add_video": {
                 "title": "Thêm một video",
-                "single_description": "Video này sẽ nằm trong tab bạn đang chỉnh sửa. Hãy thêm một video.",
-                "single_link_only": "Hãy dán một liên kết. Mỗi tab chỉ chứa một video.",
+                "single_description": "Video này sẽ nằm trong mục bạn đang chỉnh sửa. Hãy thêm một video.",
+                "single_link_only": "Hãy dán một liên kết. Mỗi mục chỉ chứa một video.",
                 "add_by": "Thêm vào",
                 "youtube_link": "Liên kết Youtube",
                 "videos_added": "Video đã thêm",
@@ -3046,6 +3047,7 @@
               "chart": "Biểu đồ",
               "flashcards": "Thẻ ghi nhớ",
               "tabs": "Thẻ",
+              "accordion": "Accordion",
               "multiple_choice": "Trắc nghiệm",
               "process": "Quy trình",
               "html": "HTML"
@@ -3128,10 +3130,6 @@
               "add_tab": "Thêm thẻ",
               "remove_tab": "Xóa thẻ",
               "new_tab": "Thẻ mới",
-              "add_image": "Thêm hình ảnh",
-              "add_video": "Thêm video",
-              "remove_image": "Xóa hình ảnh",
-              "remove_video": "Xóa video",
               "example": {
                 "name_1": "Tổng quan",
                 "note_1": "Tổng quan nhanh về những gì phần này đề cập.",
@@ -3139,6 +3137,28 @@
                 "note_2": "Những gì người học cần chuẩn bị trước khi bắt đầu.",
                 "name_3": "Nâng cao",
                 "note_3": "Đi sâu hơn khi đã nắm vững kiến thức cơ bản."
+              }
+            },
+            "item_media": {
+              "add_image": "Thêm hình ảnh",
+              "add_video": "Thêm video",
+              "remove_image": "Xóa hình ảnh",
+              "remove_video": "Xóa video"
+            },
+            "accordion": {
+              "untitled_item": "Mục chưa có tiêu đề",
+              "title_placeholder": "Tiêu đề mục",
+              "body_placeholder": "Viết nội dung học viên thấy khi mở mục này…",
+              "add_item": "Thêm mục",
+              "remove_item": "Xóa mục",
+              "new_item": "Mục mới",
+              "example": {
+                "title_1": "Tôi sẽ học được gì?",
+                "body_1": "Những ý chính của bài học này và cách áp dụng chúng.",
+                "title_2": "Tôi cần gì trước khi bắt đầu?",
+                "body_2": "Liệt kê những gì học viên nên đọc, cài đặt hoặc chuẩn bị.",
+                "title_3": "Tôi có thể nhận trợ giúp ở đâu?",
+                "body_3": "Hướng dẫn học viên cách đặt câu hỏi khi gặp khó khăn."
               }
             },
             "multiple_choice": {
@@ -3218,6 +3238,7 @@
               "chart": "Biểu đồ từ dữ liệu của bạn",
               "flashcards": "Thẻ lật để luyện ghi nhớ",
               "tabs": "Chia nội dung thành các tab",
+              "accordion": "Các mục thu gọn cho câu hỏi thường gặp và chi tiết",
               "multiple_choice": "Kiểm tra kiến thức nhanh",
               "process": "Hướng dẫn từng bước",
               "html": "Trang web tương tác của riêng bạn",
@@ -3230,6 +3251,7 @@
             "captions": {
               "note": "Học viên đọc văn bản định dạng, tiêu đề và danh sách ngay trong bài học.",
               "tabs": "Học viên chuyển tab thay vì cuộn qua từng phần.",
+              "accordion": "Học viên mở các mục muốn đọc và đóng các mục còn lại.",
               "process": "Học viên đi qua từng bước được đánh số, lần lượt từng bước.",
               "video": "Học viên phát video ngay trong bài học.",
               "slides": "Học viên lật qua bản trình chiếu mà không rời bài học.",
@@ -6721,6 +6743,7 @@
         "write_lesson_chart_block": "Đang lưu biểu đồ",
         "write_lesson_flashcards_block": "Đang lưu thẻ ghi nhớ",
         "write_lesson_tabs_block": "Đang lưu các thẻ",
+        "write_lesson_accordion_block": "Đang lưu accordion",
         "write_lesson_multiple_choice_block": "Đang lưu câu hỏi trắc nghiệm",
         "write_lesson_process_block": "Đang lưu quy trình",
         "update_lesson_block_settings": "Cập nhật cài đặt khối",
@@ -6780,6 +6803,7 @@
         "write_lesson_chart_block": "Đã lưu biểu đồ vào {title}",
         "write_lesson_flashcards_block": "Đã lưu thẻ ghi nhớ vào {title}",
         "write_lesson_tabs_block": "Đã lưu các thẻ vào {title}",
+        "write_lesson_accordion_block": "Đã lưu accordion trong {title}",
         "write_lesson_multiple_choice_block": "Đã lưu câu hỏi trắc nghiệm vào {title}",
         "write_lesson_process_block": "Đã lưu quy trình vào {title}",
         "update_lesson_block_settings": "Đã cập nhật một khối trong {title}",
