@@ -31,7 +31,7 @@ ClassroomIO sends each event to Zapier when it happens. If a delivery fails, Cla
 
 ### Turn a disabled trigger back on
 
-**Some triggers are disabled** means ClassroomIO turned a trigger off after 100 failed delivery attempts in a row. There is nothing to resend, because the trigger is no longer subscribed.
+**Some triggers are disabled** means ClassroomIO turned a trigger off after 100 events in a row failed to reach Zapier. An event counts as failed only after its last retry. There is nothing to resend, because the trigger is no longer subscribed.
 
 1. In Zapier, check that the Zap is on and has no errors.
 2. Check that the Zap's owner still has access to the ClassroomIO connection.

@@ -72,6 +72,8 @@ These checks catch the mistakes found most often in our guides:
 - **Verify every “there is no…” and “not available yet” claim** each time you review the page. These go stale without anyone noticing.
 - **Name every side effect of a control,** such as a switch that also turns on another setting or an action that emails students.
 - **For a removal, revocation or downgrade,** state what happens to access, membership and records separately.
+- **Follow a workaround through the code before you recommend it.** “Delete it and create it again” fails when the delete leaves a record behind.
+- **Give a limit in the unit the code enforces,** such as bytes or characters, and events or attempts.
 - **Before you write “kept” or “you can leave the page,”** check for cleanup jobs, and check that the work runs on the server.
 
 Do not expose implementation-only details unless the reader needs them to make a decision or troubleshoot. If the source and visible UI disagree, document the shipped UI and report the discrepancy instead of guessing.

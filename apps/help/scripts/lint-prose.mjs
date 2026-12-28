@@ -192,9 +192,11 @@ function looksLikeProseSteps(paragraph) {
 
 function stripLabelsAndLinkTargets(body) {
   return body
+    .replace(/^ {0,3}\[[^\]]+\]:.*$/gm, '')
     .replace(/\*\*[^*]+\*\*/g, '')
     .replace(/`[^`]*`/g, '')
-    .replace(/\]\([^)]*\)/g, ']');
+    .replace(/\]\((?:[^()]|\([^()]*\))*\)/g, ']')
+    .replace(/(?<!\n)[ \t]*\n(?!\n)[ \t]*/g, ' ');
 }
 
 function lintBody(body) {
