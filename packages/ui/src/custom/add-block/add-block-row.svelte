@@ -65,7 +65,6 @@
   let wrapperElement = $state<HTMLDivElement | null>(null);
   let rowElement = $state<HTMLDivElement | null>(null);
   let labelsVisible = $state(true);
-  let fullWidth = 0;
   let triggerElement = $state<HTMLButtonElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
   let closing = $state(false);
@@ -74,18 +73,12 @@
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let previousOpen = false;
 
-  function fitLabels() {
-    if (!wrapperElement || !rowElement) return;
-
-    if (labelsVisible) fullWidth = rowElement.offsetWidth;
-
-    labelsVisible = fullWidth <= wrapperElement.clientWidth;
-  }
-
   async function remeasureLabels() {
     labelsVisible = true;
     await tick();
-    fitLabels();
+    if (!wrapperElement || !rowElement) return;
+
+    labelsVisible = rowElement.offsetWidth <= wrapperElement.clientWidth;
   }
 
   const active = $derived(aiOpen || closing);
@@ -146,11 +139,10 @@
   }
 
   onMount(() => {
-    if (!wrapperElement || !rowElement) return;
+    if (!wrapperElement) return;
 
-    const observer = new ResizeObserver(fitLabels);
+    const observer = new ResizeObserver(() => void remeasureLabels());
     observer.observe(wrapperElement);
-    observer.observe(rowElement);
 
     return () => observer.disconnect();
   });
