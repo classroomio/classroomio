@@ -38,6 +38,8 @@ export interface NavItem {
   isPaid?: boolean; // Show upgrade indicator for free plan users
   /** True when this item's plan-limited resource has hit its cap (drives the upgrade indicator). */
   upgrade?: boolean;
+  /** True when this item's alert resource has hit its cap (drives the red warning icon). */
+  alert?: boolean;
   disabled?: boolean;
   // Metadata for breadcrumb generation
   useHashUrl?: boolean; // Use '#' as URL (for collapsible items like settings)
@@ -63,6 +65,8 @@ export interface NavItemConfig {
   isPaid?: boolean; // Show upgrade indicator for free plan users
   /** Plan-limited resource this item represents; when that resource is at its cap, `upgrade` is set. */
   upgradeResource?: PlanLimitResource;
+  /** Plan-limited resource whose cap shows a red warning icon on this item in place of its count. */
+  alertResource?: PlanLimitResource;
   /** Override the default org-nav-* test id derived from `path`. */
   testId?: string;
   group?: string | null; // Group label key for sidebar grouping
@@ -173,6 +177,7 @@ export const baseNavConfig: NavItemConfig[] = [
     path: '/media',
     icon: AttachmentIcon,
     countKey: 'media',
+    alertResource: 'storageBytes',
     matchPattern: '^/org/[^/]+/media(/.*)?$'
   },
   {
@@ -448,6 +453,7 @@ export function getOrgNavigationGroups(
       supportsDynamicSegment: config.supportsDynamicSegment,
       isPaid: config.isPaid,
       upgrade: config.upgradeResource ? Boolean(limitsReached[config.upgradeResource]) : undefined,
+      alert: config.alertResource ? Boolean(limitsReached[config.alertResource]) : undefined,
       count: config.countKey && counts ? counts[config.countKey] : undefined,
       isNew: config.isNew
     };

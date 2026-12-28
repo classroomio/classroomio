@@ -16,7 +16,8 @@
     currentOrgPath,
     currentOrgPlan,
     isOrgAdmin,
-    isSecondaryOrganization
+    isSecondaryOrganization,
+    isStorageLimitReached
   } from '$lib/utils/store/org';
   import { formatBytes, formatBytesSecondary } from '$features/media/utils';
   import type { AssetStorageSummary } from '$features/media/utils';
@@ -36,6 +37,7 @@
   const storageUsedLabel = $derived(formatStorageBytes(storageUsage?.used ?? 0));
   const storageLimitLabel = $derived(storageUsage?.limit == null ? null : formatStorageBytes(storageUsage.limit));
   const storagePercent = $derived(usagePercent(storageUsage?.used ?? 0, storageUsage?.limit));
+  const isStorageFull = $derived($isStorageLimitReached);
 
   const canBuyStorage = $derived(
     canPurchaseExtraStorage({
@@ -90,7 +92,10 @@
       <p class="text-sm font-medium text-gray-600 dark:text-gray-200">{$t('media_manager.storage.limit_title')}</p>
       <div class="flex flex-wrap items-center gap-3">
         {#if storageUsage.limit !== 0}
-          <p class="text-sm tabular-nums">
+          <p
+            class="text-sm tabular-nums {isStorageFull ? 'ui:text-destructive font-medium' : ''}"
+            data-testid="media-storage-used"
+          >
             {#if storageLimitLabel === null}
               {$t('media_manager.storage.limit_unlimited', { used: storageUsedLabel })}
             {:else}
@@ -114,10 +119,19 @@
       </div>
     </div>
     {#if storageLimitLabel !== null && storageUsage.limit !== 0}
-      <Progress value={storagePercent} aria-label={$t('media_manager.storage.limit_title')} />
+      <Progress
+        value={storagePercent}
+        variant={isStorageFull ? 'destructive' : 'default'}
+        aria-label={$t('media_manager.storage.limit_title')}
+      />
     {/if}
-    <p class="text-xs text-gray-500 md:text-sm dark:text-gray-300">
-      {#if storageLimitLabel === null}
+    <p
+      class="text-xs md:text-sm {isStorageFull ? 'ui:text-destructive' : 'text-gray-500 dark:text-gray-300'}"
+      data-testid="media-storage-hint"
+    >
+      {#if isStorageFull}
+        {$t('media_manager.storage.limit_full_hint')}
+      {:else if storageLimitLabel === null}
         {$t('media_manager.storage.limit_unlimited_hint')}
       {:else if storageUsage.limit === 0}
         {$t('media_manager.storage.limit_not_included')}
