@@ -56,6 +56,7 @@
     aiPanel
   }: Props = $props();
 
+  const BREAKPOINT_QUERIES = ['(min-width: 640px)', '(min-width: 768px)'];
   const OPEN_MS = 500;
   const CLOSE_MS = 300;
   const OPEN_EASING = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -144,7 +145,14 @@
     const observer = new ResizeObserver(() => void remeasureLabels());
     observer.observe(wrapperElement);
 
-    return () => observer.disconnect();
+    const breakpoints = BREAKPOINT_QUERIES.map((query) => window.matchMedia(query));
+    const onBreakpointChange = () => void remeasureLabels();
+    breakpoints.forEach((breakpoint) => breakpoint.addEventListener('change', onBreakpointChange));
+
+    return () => {
+      observer.disconnect();
+      breakpoints.forEach((breakpoint) => breakpoint.removeEventListener('change', onBreakpointChange));
+    };
   });
 
   $effect(() => {
