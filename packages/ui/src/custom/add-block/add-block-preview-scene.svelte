@@ -368,6 +368,39 @@
       transform: translate(232px, 120px);
     }
   }
+  @keyframes -global-acccur {
+    0% {
+      opacity: 0;
+      transform: translate(214px, 156px);
+    }
+    8% {
+      opacity: 1;
+    }
+    28% {
+      transform: translate(238px, 116px);
+    }
+    30% {
+      transform: translate(238px, 116px) scale(0.8);
+    }
+    33% {
+      transform: translate(238px, 116px);
+    }
+    62% {
+      transform: translate(238px, 142px);
+    }
+    64% {
+      transform: translate(238px, 142px) scale(0.8);
+    }
+    67%,
+    90% {
+      opacity: 1;
+      transform: translate(238px, 142px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(238px, 142px);
+    }
+  }
   @keyframes -global-procline {
     0%,
     18% {

@@ -45,7 +45,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertAutomationActor, assertCourseTeamAccess, assertLessonInCourse } from '../shared';
 import { toHtmlBlockData } from './html-block-settings';
 import { withBlockPlaybackUrls } from './playback';
-import { resolveLessonVideos } from './videos';
+import { resolveItemVideos, resolveLessonVideos } from './videos';
 
 export function toPublicLessonBlock(block: LessonBlock) {
   const { key: _storageKey, ...data } = block.data as Record<string, unknown> & { key?: string };
@@ -255,7 +255,8 @@ export async function createPublicApiLessonBlockService(
 
   if (payload.type !== 'video') {
     const input = (payload as TAuthoredBlockInputs)[payload.type]!;
-    const data = requireAuthoring(payload.type).fromInput(input, null);
+    const resolvedInput = await resolveItemVideos(orgId, actor, payload.type, input);
+    const data = requireAuthoring(payload.type).fromInput(resolvedInput, null);
     const blockInput = { type: payload.type, data, ...anchor } as TBlockCreate;
     const block = await createLessonBlock(params.lessonId, blockInput, options);
 
@@ -348,7 +349,9 @@ async function resolveUpdatedBlockData(
   assertBlockType(target, authoredType);
   const input = (payload as TAuthoredBlockInputs)[authoredType]!;
 
-  return requireAuthoring(authoredType).fromInput(input, target.data);
+  const resolvedInput = await resolveItemVideos(orgId, actor, authoredType, input);
+
+  return requireAuthoring(authoredType).fromInput(resolvedInput, target.data);
 }
 
 /**

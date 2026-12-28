@@ -2012,6 +2012,7 @@
             "chart": "biểu đồ",
             "flashcards": "thẻ ghi nhớ",
             "tabs": "thẻ",
+            "accordion": "accordion",
             "multiple_choice": "câu hỏi trắc nghiệm",
             "process": "quy trình",
             "html": "trang HTML"
@@ -2682,8 +2683,8 @@
               "remove_video": "Xóa video",
               "add_video": {
                 "title": "Thêm một video",
-                "single_description": "Video này sẽ nằm trong tab bạn đang chỉnh sửa. Hãy thêm một video.",
-                "single_link_only": "Hãy dán một liên kết. Mỗi tab chỉ chứa một video.",
+                "single_description": "Video này sẽ nằm trong mục bạn đang chỉnh sửa. Hãy thêm một video.",
+                "single_link_only": "Hãy dán một liên kết. Mỗi mục chỉ chứa một video.",
                 "add_by": "Thêm vào",
                 "youtube_link": "Liên kết Youtube",
                 "videos_added": "Video đã thêm",
@@ -3046,6 +3047,7 @@
               "chart": "Biểu đồ",
               "flashcards": "Thẻ ghi nhớ",
               "tabs": "Thẻ",
+              "accordion": "Accordion",
               "multiple_choice": "Trắc nghiệm",
               "process": "Quy trình",
               "html": "HTML"
@@ -3128,10 +3130,6 @@
               "add_tab": "Thêm thẻ",
               "remove_tab": "Xóa thẻ",
               "new_tab": "Thẻ mới",
-              "add_image": "Thêm hình ảnh",
-              "add_video": "Thêm video",
-              "remove_image": "Xóa hình ảnh",
-              "remove_video": "Xóa video",
               "example": {
                 "name_1": "Tổng quan",
                 "note_1": "Tổng quan nhanh về những gì phần này đề cập.",
@@ -3139,6 +3137,28 @@
                 "note_2": "Những gì người học cần chuẩn bị trước khi bắt đầu.",
                 "name_3": "Nâng cao",
                 "note_3": "Đi sâu hơn khi đã nắm vững kiến thức cơ bản."
+              }
+            },
+            "item_media": {
+              "add_image": "Thêm hình ảnh",
+              "add_video": "Thêm video",
+              "remove_image": "Xóa hình ảnh",
+              "remove_video": "Xóa video"
+            },
+            "accordion": {
+              "untitled_item": "Mục chưa có tiêu đề",
+              "title_placeholder": "Tiêu đề mục",
+              "body_placeholder": "Viết nội dung học viên thấy khi mở mục này…",
+              "add_item": "Thêm mục",
+              "remove_item": "Xóa mục",
+              "new_item": "Mục mới",
+              "example": {
+                "title_1": "Tôi sẽ học được gì?",
+                "body_1": "Những ý chính của bài học này và cách áp dụng chúng.",
+                "title_2": "Tôi cần gì trước khi bắt đầu?",
+                "body_2": "Liệt kê những gì học viên nên đọc, cài đặt hoặc chuẩn bị.",
+                "title_3": "Tôi có thể nhận trợ giúp ở đâu?",
+                "body_3": "Hướng dẫn học viên cách đặt câu hỏi khi gặp khó khăn."
               }
             },
             "multiple_choice": {
@@ -3218,6 +3238,7 @@
               "chart": "Biểu đồ từ dữ liệu của bạn",
               "flashcards": "Thẻ lật để luyện ghi nhớ",
               "tabs": "Chia nội dung thành các tab",
+              "accordion": "Các mục thu gọn cho câu hỏi thường gặp và chi tiết",
               "multiple_choice": "Kiểm tra kiến thức nhanh",
               "process": "Hướng dẫn từng bước",
               "html": "Trang web tương tác của riêng bạn",
@@ -3230,6 +3251,7 @@
             "captions": {
               "note": "Học viên đọc văn bản định dạng, tiêu đề và danh sách ngay trong bài học.",
               "tabs": "Học viên chuyển tab thay vì cuộn qua từng phần.",
+              "accordion": "Học viên mở các mục muốn đọc và đóng các mục còn lại.",
               "process": "Học viên đi qua từng bước được đánh số, lần lượt từng bước.",
               "video": "Học viên phát video ngay trong bài học.",
               "slides": "Học viên lật qua bản trình chiếu mà không rời bài học.",
@@ -4657,6 +4679,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Dung lượng video đã đầy",
     "platform": "Nền tảng",
     "home": "Trang chủ",
     "content": "Nội dung",
@@ -4864,6 +4887,7 @@
       "limit_unlimited": "Đã dùng {used}",
       "limit_unlimited_hint": "Gói của bạn có dung lượng lưu trữ không giới hạn.",
       "limit_see_plans": "Xem các gói",
+      "limit_full_hint": "Dung lượng video của bạn đã đầy. Các lần tải lên mới bị chặn cho đến khi bạn xóa tệp hoặc thêm dung lượng.",
       "add_storage": "Thêm {amount} với ${price}/tháng"
     },
     "common": {
@@ -6721,6 +6745,7 @@
         "write_lesson_chart_block": "Đang lưu biểu đồ",
         "write_lesson_flashcards_block": "Đang lưu thẻ ghi nhớ",
         "write_lesson_tabs_block": "Đang lưu các thẻ",
+        "write_lesson_accordion_block": "Đang lưu accordion",
         "write_lesson_multiple_choice_block": "Đang lưu câu hỏi trắc nghiệm",
         "write_lesson_process_block": "Đang lưu quy trình",
         "update_lesson_block_settings": "Cập nhật cài đặt khối",
@@ -6780,6 +6805,7 @@
         "write_lesson_chart_block": "Đã lưu biểu đồ vào {title}",
         "write_lesson_flashcards_block": "Đã lưu thẻ ghi nhớ vào {title}",
         "write_lesson_tabs_block": "Đã lưu các thẻ vào {title}",
+        "write_lesson_accordion_block": "Đã lưu accordion trong {title}",
         "write_lesson_multiple_choice_block": "Đã lưu câu hỏi trắc nghiệm vào {title}",
         "write_lesson_process_block": "Đã lưu quy trình vào {title}",
         "update_lesson_block_settings": "Đã cập nhật một khối trong {title}",
@@ -9842,6 +9868,16 @@
     "play": "Phát video",
     "untitled": "Video chưa có tiêu đề"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Đã đạt giới hạn học viên nên không thể thêm học viên mới. Hãy xóa một học viên hoặc nâng cấp gói để thêm nhiều hơn.",
+      "action": "Xử lý học viên"
+    },
+    "storageBytes": {
+      "message": "Dung lượng video của bạn đã đầy nên các lần tải lên mới bị chặn. Hãy xóa tệp hoặc thêm dung lượng để tiếp tục tải lên.",
+      "action": "Xử lý dung lượng"
+    }
+  },
   "limit_reached": {
     "dismiss": "Để sau",
     "admin_only": "Hãy nhờ quản trị viên tổ chức thực hiện thay đổi này.",
@@ -9859,7 +9895,7 @@
       "templates": "Đã đạt giới hạn mẫu",
       "courses": "Đã đạt giới hạn khóa học",
       "aiTokens": "Đã hết tín dụng AI",
-      "storageBytes": "Dung lượng lưu trữ đã đầy",
+      "storageBytes": "Bạn đã đạt giới hạn video",
       "feature": "Cần nâng cấp"
     },
     "body": {
@@ -9869,7 +9905,7 @@
       "templates": "Bạn đã lưu số mẫu tối đa mà gói của bạn cho phép.",
       "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
       "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
-      "storageBytes": "Tệp này không vừa với dung lượng lưu trữ của gói. Hãy xóa phương tiện để giải phóng dung lượng, hoặc chuyển sang gói có nhiều dung lượng hơn.",
+      "storageBytes": "Dung lượng video của gói không còn chỗ cho lần tải lên này. Hãy xóa bớt tệp để giải phóng dung lượng hoặc thêm dung lượng.",
       "feature": "Mục này không có trong gói hiện tại của bạn."
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",

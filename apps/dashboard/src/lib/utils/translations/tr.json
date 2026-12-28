@@ -1711,6 +1711,7 @@
       "limit_unlimited": "{used} kullanıldı",
       "limit_unlimited_hint": "Planınızda sınırsız depolama var.",
       "limit_see_plans": "Planları gör",
+      "limit_full_hint": "Video depolama alanınız dolu. Medya silene veya depolama ekleyene kadar yeni yüklemeler engellenir.",
       "add_storage": "${price}/ay karşılığında {amount} ekle"
     },
     "filters": {
@@ -1968,6 +1969,7 @@
     "activities_label": "Etkinlikler"
   },
   "org_navigation": {
+    "storage_full": "Video depolama alanı dolu",
     "platform": "Platform",
     "home": "Home",
     "content": "Content",
@@ -3396,8 +3398,8 @@
               "remove_video": "Videoyu kaldır",
               "add_video": {
                 "title": "Video Ekle",
-                "single_description": "Bu video, düzenlediğiniz sekmeyi doldurur. Bir video ekleyin.",
-                "single_link_only": "Tek bir bağlantı yapıştırın. Bir sekmede yalnızca bir video olur.",
+                "single_description": "Bu video, düzenlediğiniz öğeyi doldurur. Bir video ekleyin.",
+                "single_link_only": "Tek bir bağlantı yapıştırın. Bir öğede yalnızca bir video olur.",
                 "add_by": "Bunu Ekle",
                 "youtube_link": "Youtube Bağlantısı",
                 "vimeo_link": "Vimeo Bağlantısı",
@@ -3700,6 +3702,7 @@
               "chart": "Grafik",
               "flashcards": "Bilgi kartları",
               "tabs": "Sekmeler",
+              "accordion": "Akordeon",
               "multiple_choice": "Çoktan seçmeli",
               "process": "Süreç",
               "html": "HTML"
@@ -3782,10 +3785,6 @@
               "add_tab": "Sekme ekle",
               "remove_tab": "Sekmeyi kaldır",
               "new_tab": "Yeni sekme",
-              "add_image": "Görsel ekle",
-              "add_video": "Video ekle",
-              "remove_image": "Görseli kaldır",
-              "remove_video": "Videoyu kaldır",
               "example": {
                 "name_1": "Genel bakış",
                 "note_1": "Bu bölümün neleri kapsadığına hızlı bir bakış.",
@@ -3793,6 +3792,28 @@
                 "note_2": "Öğrencilerin başlamadan önce hazır etmesi gerekenler.",
                 "name_3": "İleri düzey",
                 "note_3": "Temeller oturduğunda daha derine inin."
+              }
+            },
+            "item_media": {
+              "add_image": "Görsel ekle",
+              "add_video": "Video ekle",
+              "remove_image": "Görseli kaldır",
+              "remove_video": "Videoyu kaldır"
+            },
+            "accordion": {
+              "untitled_item": "Başlıksız öğe",
+              "title_placeholder": "Öğe başlığı",
+              "body_placeholder": "Öğrencilerin bu öğeyi açtığında ne göreceğini yazın…",
+              "add_item": "Öğe ekle",
+              "remove_item": "Öğeyi kaldır",
+              "new_item": "Yeni öğe",
+              "example": {
+                "title_1": "Ne öğreneceğim?",
+                "body_1": "Bu dersin ana fikirleri ve bunların nasıl uygulanacağı.",
+                "title_2": "Başlamadan önce neye ihtiyacım var?",
+                "body_2": "Öğrencilerin okuması, kurması veya hazırlaması gerekenleri listeleyin.",
+                "title_3": "Nereden yardım alabilirim?",
+                "body_3": "Öğrencilere takıldıklarında nasıl soru soracaklarını anlatın."
               }
             },
             "multiple_choice": {
@@ -3872,6 +3893,7 @@
               "chart": "Verilerinizden bir grafik",
               "flashcards": "Hatırlama için çevirmeli kartlar",
               "tabs": "İçeriği sekmelere ayırın",
+              "accordion": "SSS ve ayrıntılar için açılır kapanır öğeler",
               "multiple_choice": "Kısa bir bilgi kontrolü",
               "process": "Adım adım anlatım",
               "html": "Kendi etkileşimli web sayfanız",
@@ -3884,6 +3906,7 @@
             "captions": {
               "note": "Öğrenciler ders akışında biçimli metin, başlıklar ve listeler okur.",
               "tabs": "Öğrenciler her bölümü kaydırmak yerine sekmeler arasında geçiş yapar.",
+              "accordion": "Öğrenciler okumak istedikleri öğeleri açar, diğerlerini kapatır.",
               "process": "Öğrenciler numaralı adımları tek tek ilerler.",
               "video": "Öğrenciler videoyu doğrudan derste oynatır.",
               "slides": "Öğrenciler dersten ayrılmadan sunumda gezinir.",
@@ -4552,6 +4575,7 @@
             "chart": "grafik",
             "flashcards": "bilgi kartları",
             "tabs": "sekmeler",
+            "accordion": "akordeon",
             "multiple_choice": "çoktan seçmeli soru",
             "process": "süreç",
             "html": "HTML sayfası"
@@ -7339,6 +7363,7 @@
         "write_lesson_chart_block": "Grafik kaydediliyor",
         "write_lesson_flashcards_block": "Bilgi kartları kaydediliyor",
         "write_lesson_tabs_block": "Sekmeler kaydediliyor",
+        "write_lesson_accordion_block": "Akordeon kaydediliyor",
         "write_lesson_multiple_choice_block": "Çoktan seçmeli soru kaydediliyor",
         "write_lesson_process_block": "Süreç kaydediliyor",
         "update_lesson_block_settings": "Blok ayarları güncelleniyor",
@@ -7398,6 +7423,7 @@
         "write_lesson_chart_block": "{title} içine bir grafik kaydedildi",
         "write_lesson_flashcards_block": "{title} içine bilgi kartları kaydedildi",
         "write_lesson_tabs_block": "{title} içine sekmeler kaydedildi",
+        "write_lesson_accordion_block": "{title} içine bir akordeon kaydedildi",
         "write_lesson_multiple_choice_block": "{title} içine çoktan seçmeli bir soru kaydedildi",
         "write_lesson_process_block": "{title} içine bir süreç kaydedildi",
         "update_lesson_block_settings": "{title} içindeki bir blok güncellendi",
@@ -9828,6 +9854,16 @@
     "play": "Videoyu oynat",
     "untitled": "Başlıksız video"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Öğrenen sınırına ulaşıldı, bu yüzden yeni öğrenenler katılamıyor. Bir öğrenen kaldırın veya daha fazlasını eklemek için planınızı yükseltin.",
+      "action": "Öğrenenleri düzelt"
+    },
+    "storageBytes": {
+      "message": "Video depolama alanınız dolu olduğu için yeni yüklemeler engellendi. Yüklemeye devam etmek için medya silin veya depolama ekleyin.",
+      "action": "Depolamayı düzelt"
+    }
+  },
   "limit_reached": {
     "dismiss": "Şimdi değil",
     "admin_only": "Bu değişikliği yapması için bir kuruluş yöneticisinden isteyin.",
@@ -9845,7 +9881,7 @@
       "templates": "Şablon sınırına ulaşıldı",
       "courses": "Kurs sınırına ulaşıldı",
       "aiTokens": "Yapay zeka kredileri tükendi",
-      "storageBytes": "Depolama dolu",
+      "storageBytes": "Video limitinize ulaştınız",
       "feature": "Yükseltme gerekli"
     },
     "body": {
@@ -9855,7 +9891,7 @@
       "templates": "Planınızın izin verdiği en fazla şablon sayısını kaydettiniz.",
       "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
       "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
-      "storageBytes": "Bu dosya planınızın depolama alanına sığmıyor. Yer açmak için medya silin ya da daha fazla depolama içeren bir plana geçin.",
+      "storageBytes": "Planınızın video depolama alanında bu yükleme için yer kalmadı. Yer açmak için medya silin veya daha fazla depolama ekleyin.",
       "feature": "Bu, mevcut planınıza dahil değildir."
     },
     "extra_storage_cta": "{amount} depolama ekle",

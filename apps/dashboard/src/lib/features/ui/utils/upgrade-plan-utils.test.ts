@@ -4,6 +4,7 @@ import {
   UPGRADE_CONFIRMATION_MAX_POLLS,
   UPGRADE_CONFIRMATION_POLL_MS,
   UPGRADE_CONFIRMATION_SLOW_POLL_MS,
+  getDefaultBillingInterval,
   getUpgradeConfirmationPollDelay,
   getUpgradePlanAction,
   isUpgradeConfirmed,
@@ -182,5 +183,15 @@ describe('isUpgradeConfirmed', () => {
     expect(isUpgradeConfirmed({ ...pending, requestedPlan: 'SCALE' })).toBe(false);
     expect(isUpgradeConfirmed({ ...pending, currentPlanName: 'BASIC' })).toBe(false);
     expect(isUpgradeConfirmed({ ...pending, currentPlanName: null })).toBe(false);
+  });
+});
+
+describe('getDefaultBillingInterval', () => {
+  it('opens on yearly for an org that goes through checkout', () => {
+    expect(getDefaultBillingInterval(false)).toBe('yearly');
+  });
+
+  it('opens on monthly for an org whose subscription changes without a checkout', () => {
+    expect(getDefaultBillingInterval(true)).toBe('monthly');
   });
 });

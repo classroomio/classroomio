@@ -1801,6 +1801,7 @@
       "limit_unlimited": "{used} used",
       "limit_unlimited_hint": "Your plan has unlimited storage.",
       "limit_see_plans": "See plans",
+      "limit_full_hint": "Your video storage is full. New uploads are blocked until you delete media or add storage.",
       "add_storage": "Add {amount} for ${price}/month"
     },
     "filters": {
@@ -2127,6 +2128,7 @@
     }
   },
   "org_navigation": {
+    "storage_full": "Video storage is full",
     "platform": "Platform",
     "home": "Home",
     "content": "Content",
@@ -3564,8 +3566,8 @@
               "remove_video": "Remove video",
               "add_video": {
                 "title": "Add a Video",
-                "single_description": "This video fills the tab you're editing. Add one video.",
-                "single_link_only": "Paste one link. A tab holds a single video.",
+                "single_description": "This video fills the item you're editing. Add one video.",
+                "single_link_only": "Paste one link. An item holds a single video.",
                 "add_by": "Add By",
                 "youtube_link": "Youtube Link",
                 "vimeo_link": "Vimeo Link",
@@ -3736,6 +3738,7 @@
               "chart": "Chart",
               "flashcards": "Flashcards",
               "tabs": "Tabs",
+              "accordion": "Accordion",
               "multiple_choice": "Multiple Choice",
               "process": "Process",
               "html": "HTML"
@@ -3950,10 +3953,6 @@
               "add_tab": "Add tab",
               "remove_tab": "Remove tab",
               "new_tab": "New tab",
-              "add_image": "Add image",
-              "add_video": "Add video",
-              "remove_image": "Remove image",
-              "remove_video": "Remove video",
               "example": {
                 "name_1": "Overview",
                 "note_1": "A quick overview of what this section covers.",
@@ -3961,6 +3960,28 @@
                 "note_2": "What learners need in place before they start.",
                 "name_3": "Advanced",
                 "note_3": "Go deeper once the basics are comfortable."
+              }
+            },
+            "item_media": {
+              "add_image": "Add image",
+              "add_video": "Add video",
+              "remove_image": "Remove image",
+              "remove_video": "Remove video"
+            },
+            "accordion": {
+              "untitled_item": "Untitled item",
+              "title_placeholder": "Item title",
+              "body_placeholder": "Write what students see when they open this item…",
+              "add_item": "Add item",
+              "remove_item": "Remove item",
+              "new_item": "New item",
+              "example": {
+                "title_1": "What will I learn?",
+                "body_1": "The main ideas of this lesson and how to apply them.",
+                "title_2": "What do I need before I start?",
+                "body_2": "List anything students should read, install or prepare.",
+                "title_3": "Where can I get help?",
+                "body_3": "Tell students how to ask a question when they get stuck."
               }
             },
             "multiple_choice": {
@@ -4040,6 +4061,7 @@
               "chart": "A chart from your data",
               "flashcards": "Flip cards for recall practice",
               "tabs": "Split content into switchable tabs",
+              "accordion": "Collapsible items for FAQs and detail",
               "multiple_choice": "A quick knowledge check",
               "process": "A step-by-step walkthrough",
               "html": "Your own interactive web page",
@@ -4052,6 +4074,7 @@
             "captions": {
               "note": "Students read formatted text, headings and lists in the lesson flow.",
               "tabs": "Students switch between tabs instead of scrolling through every section.",
+              "accordion": "Students open the items they want to read and close the rest.",
               "process": "Students move through numbered steps, one at a time.",
               "video": "Students play the video inline, without leaving the lesson.",
               "slides": "Students page through the deck without leaving the lesson.",
@@ -4732,6 +4755,7 @@
             "chart": "chart",
             "flashcards": "flashcards",
             "tabs": "tabs",
+            "accordion": "accordion",
             "multiple_choice": "multiple choice question",
             "process": "process",
             "html": "HTML page"
@@ -7554,6 +7578,7 @@
         "write_lesson_chart_block": "Saving a chart",
         "write_lesson_flashcards_block": "Saving flashcards",
         "write_lesson_tabs_block": "Saving tabs",
+        "write_lesson_accordion_block": "Saving an accordion",
         "write_lesson_multiple_choice_block": "Saving a multiple-choice question",
         "write_lesson_process_block": "Saving a process",
         "update_lesson_block_settings": "Updating block settings",
@@ -7604,6 +7629,7 @@
         "write_lesson_chart_block": "Saved a chart in {title}",
         "write_lesson_flashcards_block": "Saved flashcards in {title}",
         "write_lesson_tabs_block": "Saved tabs in {title}",
+        "write_lesson_accordion_block": "Saved an accordion in {title}",
         "write_lesson_multiple_choice_block": "Saved a multiple-choice question in {title}",
         "write_lesson_process_block": "Saved a process in {title}",
         "update_lesson_block_settings": "Updated a block in {title}",
@@ -9843,6 +9869,16 @@
     "play": "Play video",
     "untitled": "Untitled video"
   },
+  "limit_banner": {
+    "students": {
+      "message": "Your learner limit is reached, so no new learners can join. Remove a learner or upgrade your plan to add more.",
+      "action": "Fix learners"
+    },
+    "storageBytes": {
+      "message": "Your video storage is full, so new uploads are blocked. Delete media or add storage to keep uploading.",
+      "action": "Fix storage"
+    }
+  },
   "limit_reached": {
     "dismiss": "Not now",
     "admin_only": "Ask an organization admin to make this change.",
@@ -9860,7 +9896,7 @@
       "templates": "Template limit reached",
       "courses": "Course limit reached",
       "aiTokens": "AI credits used up",
-      "storageBytes": "Storage is full",
+      "storageBytes": "You've reached your video limit",
       "feature": "Upgrade required"
     },
     "body": {
@@ -9870,7 +9906,7 @@
       "templates": "You have saved the most templates your plan allows.",
       "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
       "aiTokens": "This month's AI credits are used up on your plan.",
-      "storageBytes": "This file doesn't fit in the storage on your plan. Delete media to free up space, or move to a plan with more storage.",
+      "storageBytes": "There's no room left in your plan's video storage for this upload. Delete media to free up space, or add more storage.",
       "feature": "This is not included in your current plan."
     },
     "extra_storage_cta": "Add {amount} storage",

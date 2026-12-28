@@ -290,7 +290,7 @@
 {#snippet seatCount(label: string, testId: string)}
   {#if label}
     <span
-      class={['text-sm font-normal', hasSeatAvailable ? 'ui:text-muted-foreground' : 'text-red-500']}
+      class={['text-sm font-normal', $isTeamMemberLimitReached ? 'text-red-500' : 'ui:text-muted-foreground']}
       data-testid={testId}
     >
       {label}

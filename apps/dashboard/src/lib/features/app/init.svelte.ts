@@ -265,11 +265,12 @@ class AppInitApi extends BaseApi {
     const orgSite = params?.isOrgSite
       ? this.data.organizations.find((org) => org.id === params.orgId || org.siteName === params.orgSiteName)
       : undefined;
-    const enforcedLocale = orgSite?.settings?.language?.enforced
-      ? orgSite.settings.language.locale
-      : params?.orgLocaleEnforced
-        ? params.orgLocale
-        : undefined;
+    const cachedEnforcedLocale = params?.orgLocaleEnforced ? params.orgLocale : undefined;
+    const enforcedLocale = orgSite
+      ? orgSite.settings?.language?.enforced
+        ? orgSite.settings.language.locale
+        : undefined
+      : cachedEnforcedLocale;
     if (enforcedLocale) {
       activateLocale(enforcedLocale);
     } else {
@@ -505,7 +506,7 @@ class AppInitApi extends BaseApi {
       if (sequenceAtRequest !== this.accountRefreshSequence) return;
 
       this.data = result;
-      this.setupStores();
+      this.setupStores(this.orgParams);
       licenseApi.syncFromAccount(result.licenseFeatures, get(currentOrg));
     } catch (error) {
       if (isApiError(error) && (error.status === 401 || error.status === 403)) {

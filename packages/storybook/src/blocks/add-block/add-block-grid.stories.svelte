@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import * as AddBlock from '@cio/ui/custom/add-block';
-  import { ALL_CHOICES, CATALOG_CHOICES } from './choices';
+  import { ALL_CHOICES, CATALOG_CHOICES, LOCKED_HTML_CHOICES } from './choices';
   import { FIELDS } from './grid-fields';
 
   const { Story } = defineMeta({
@@ -75,6 +75,14 @@
         moreLabel="All blocks"
         onSelect={() => {}}
       />
+    </div>
+  {/snippet}
+</Story>
+
+<Story name="UpgradeRequired">
+  {#snippet template(args)}
+    <div class="mx-auto w-full max-w-[560px]">
+      <AddBlock.Grid {...args} choices={LOCKED_HTML_CHOICES} newLabel="New" onSelect={() => {}} />
     </div>
   {/snippet}
 </Story>
