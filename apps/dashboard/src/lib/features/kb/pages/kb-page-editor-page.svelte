@@ -80,7 +80,7 @@
     searchKbPages
   } from '../utils/kb-page-navigation-utils';
   import { displayKbPageTitle } from '../utils/kb-page-list-utils';
-  import { KB_PAGE_COMMENTS_PANEL_ID, toggleKbPageCommentsPanel } from '../panel';
+  import { KB_PAGE_COMMENTS_PANEL_ID, openKbPageCommentsPanel, toggleKbPageCommentsPanel } from '../panel';
   import { kbPageCommentsBridge } from '../utils/kb-page-comments-bridge.svelte';
   import {
     buildCommentAnchor,
@@ -510,10 +510,6 @@
     }
   }
 
-  function openCommentsPanel() {
-    toggleKbPageCommentsPanel();
-  }
-
   function toggleCommentsPanel() {
     if (commentsPanelOpen) {
       sidePanel.close();
@@ -553,6 +549,15 @@
     canComment;
     mentionItems;
     syncCommentsBridge();
+  });
+
+  $effect(() => {
+    if (commentsPanelOpen || !pendingComposer) return;
+
+    untrack(() => {
+      const draft = (kbPageCommentsBridge.pendingComposer ?? pendingComposer)?.draft ?? '';
+      if (!draft.trim()) handleCancelPendingComment();
+    });
   });
 
   onDestroy(() => {
@@ -1040,9 +1045,11 @@
 
   function handleStartComment() {
     const target = selectionEditor();
-    if (!target || !canComment || pendingComposer) {
+    if (!target || !canComment) {
       return;
     }
+
+    if (pendingComposer) handleCancelPendingComment();
 
     const threadId = createThreadId();
     const applied = target.chain().focus().setKbPageComment({ threadId }).run();
@@ -1055,7 +1062,7 @@
     if (!isBlockPage) content = target.getHTML();
     pendingComposer = { threadId, anchor, draft: '' };
     activeThreadId = threadId;
-    openCommentsPanel();
+    openKbPageCommentsPanel();
   }
 
   async function handleSubmitPendingComment() {

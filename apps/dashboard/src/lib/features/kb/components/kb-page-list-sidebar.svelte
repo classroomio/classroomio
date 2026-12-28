@@ -349,6 +349,7 @@
       aria-label={$t('kb.sidebar.new_page')}
       title={$t('kb.sidebar.new_page')}
       disabled={isCreating}
+      data-testid="kb-sidebar-new-page"
       onclick={handleNewPage}
     >
       {#if isCreating}

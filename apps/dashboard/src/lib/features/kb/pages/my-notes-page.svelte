@@ -5,7 +5,6 @@
   import { Search } from '@cio/ui/custom/search';
   import { Empty } from '@cio/ui/custom/empty';
   import { Spinner } from '@cio/ui/base/spinner';
-  import * as Page from '@cio/ui/base/page';
   import { profile } from '$lib/utils/store/user';
   import { currentOrg } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
@@ -152,21 +151,21 @@
     </p>
   {/if}
 
-  {#if showSearch}
-    <Page.BodyHeader align="right" class="p-0!">
-      <Search placeholder={$t('kb.list.search')} bind:value={searchValue} />
-    </Page.BodyHeader>
-  {/if}
+  <div class="ui:border-border flex items-end justify-between gap-3 border-b">
+    <UnderlineTabs.Root bind:value={currentTab}>
+      <UnderlineTabs.List class="border-b-0">
+        <UnderlineTabs.Trigger value="all">{$t('kb.list.tabs.all')}</UnderlineTabs.Trigger>
+        {#if showTeamTab}
+          <UnderlineTabs.Trigger value="team">{$t('kb.list.tabs.team')}</UnderlineTabs.Trigger>
+        {/if}
+        <UnderlineTabs.Trigger value="lessons">{$t('kb.list.tabs.from_lessons')}</UnderlineTabs.Trigger>
+      </UnderlineTabs.List>
+    </UnderlineTabs.Root>
 
-  <UnderlineTabs.Root bind:value={currentTab}>
-    <UnderlineTabs.List>
-      <UnderlineTabs.Trigger value="all">{$t('kb.list.tabs.all')}</UnderlineTabs.Trigger>
-      {#if showTeamTab}
-        <UnderlineTabs.Trigger value="team">{$t('kb.list.tabs.team')}</UnderlineTabs.Trigger>
-      {/if}
-      <UnderlineTabs.Trigger value="lessons">{$t('kb.list.tabs.from_lessons')}</UnderlineTabs.Trigger>
-    </UnderlineTabs.List>
-  </UnderlineTabs.Root>
+    {#if showSearch}
+      <Search class="mb-1" placeholder={$t('kb.list.search')} bind:value={searchValue} />
+    {/if}
+  </div>
 
   {#if showTemplatesSection}
     <KbPageTemplatesRow />
