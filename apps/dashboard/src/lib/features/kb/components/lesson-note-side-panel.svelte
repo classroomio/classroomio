@@ -5,7 +5,7 @@
   import { resolve } from '$app/paths';
   import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
-  import type { Content, TiptapEditor } from '@cio/ui/custom/editor';
+  import { VideoTimestampMark, type Content, type TiptapEditor } from '@cio/ui/custom/editor';
   import { TextEditor } from '$features/ui';
   import { courseApi } from '$features/course/api';
   import { lessonVideoBus } from '$features/course/components/lesson/video/lesson-video-bus.svelte';
@@ -29,7 +29,12 @@
   let isSaving = $state(false);
   let loadError = $state<string | null>(null);
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
-  let editorContainer = $state<HTMLDivElement | null>(null);
+
+  const noteExtensions = [
+    VideoTimestampMark.configure({
+      onSeek: ({ assetId, startSeconds }) => lessonVideoBus.seekAsset(assetId, startSeconds)
+    })
+  ];
 
   const currentLesson = $derived(
     getOrderedNavigableContent(courseApi.course).find(
@@ -100,30 +105,15 @@
   function insertCurrentTimestamp() {
     if (!editor || !canInsertTimestamp) return;
 
+    const assetId = lessonVideoBus.assetId;
+    if (!assetId) return;
+
     const startSeconds = Math.floor(lessonVideoBus.currentTimeSeconds);
     const label = formatTimestamp(startSeconds);
-    const timestampLink = `<a data-page-anchor="video" data-asset-id="${lessonVideoBus.assetId}" data-start="${startSeconds}">${label}</a>`;
 
-    editor.chain().focus().insertContent(`<p>${timestampLink}</p>`).run();
+    editor.chain().focus().insertVideoTimestamp({ assetId, startSeconds, label }).run();
 
     scheduleSave(editor.getHTML());
-  }
-
-  function handleTimestampLinkClick(event: MouseEvent) {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
-
-    const anchor = target.closest('a[data-kb-page-anchor="video"]');
-    if (!(anchor instanceof HTMLAnchorElement)) return;
-
-    const startValue = anchor.dataset.start;
-    if (!startValue) return;
-
-    const startSeconds = Number(startValue);
-    if (!Number.isFinite(startSeconds)) return;
-
-    event.preventDefault();
-    lessonVideoBus.seek(startSeconds);
   }
 
   $effect(() => {
@@ -131,17 +121,6 @@
     lessonId;
 
     void loadLessonNote();
-  });
-
-  $effect(() => {
-    const container = editorContainer;
-    if (!container) return;
-
-    container.addEventListener('click', handleTimestampLinkClick);
-
-    return () => {
-      container.removeEventListener('click', handleTimestampLinkClick);
-    };
   });
 
   $effect(() => {
@@ -184,7 +163,7 @@
     {/if}
   </div>
 
-  <div bind:this={editorContainer} class="min-h-0 flex-1 overflow-y-auto p-3">
+  <div class="min-h-0 flex-1 overflow-y-auto p-3">
     {#if isLoading}
       <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
         <LoaderIcon size={18} class="mr-2 animate-spin" />
@@ -201,6 +180,7 @@
           onChange={scheduleSave}
           onReady={bindEditor}
           placeholder={$t('kb.lesson_panel.placeholder')}
+          extraExtensions={noteExtensions}
         />
       </div>
     {/if}

@@ -45,6 +45,11 @@ class LessonVideoBus {
     this.seekFn(seconds);
   }
 
+  /** Seeks the player of `assetId`; does nothing when that video is not on the page. */
+  seekAsset(assetId: string, seconds: number) {
+    this.transcriptSources.get(assetId)?.seek(seconds);
+  }
+
   registerTranscriptSource(source: LessonTranscriptSource) {
     this.transcriptSources.set(source.assetId, source);
   }
