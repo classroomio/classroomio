@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto';
+
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import type { TBlockCreate } from '@cio/utils/validation/block';
 import {
   countOrganizationKbPagesByOwner,
   createKbPage,
@@ -74,7 +77,12 @@ import type {
 } from '@cio/utils/validation/kb';
 import { KB_PAGE_VERIFICATION_DAYS } from '@cio/utils/validation/kb';
 import { resolveSlugCollision } from '@cio/utils/validation/shared/slug';
-import { getKbBuiltInTemplateById, kbPageCoverUrl, type KbTemplatePage } from '@cio/utils/constants/kb-page-templates';
+import {
+  getKbBuiltInTemplateById,
+  kbPageCoverUrl,
+  type KbTemplateBlock,
+  type KbTemplatePage
+} from '@cio/utils/constants/kb-page-templates';
 import type { TKbPage, TPlan } from '@db/types';
 import { assertKbPageNotSynced, assertKbPageWriteAccess, isOrgTeamRole, resolveKbPageAccess } from './access';
 import { htmlToMarkdown } from '@api/utils/html-to-markdown';
@@ -94,6 +102,29 @@ async function addKbPageNoteBlock(kbPageId: string, html: string, actorProfileId
   if (!html) return;
 
   await createKbPageBlock(kbPageId, { type: 'note', data: {}, content: html }, { actorProfileId }, dbClient);
+}
+
+function kbTemplateBlockInput(block: KbTemplateBlock): TBlockCreate {
+  if (block.type === 'note') return { type: 'note', data: {}, content: block.html };
+
+  const items = block.items.map((item) => ({ id: randomUUID(), title: item.title, body: item.body }));
+
+  return { type: 'accordion', data: { items } };
+}
+
+/** Writes a template page's blocks in order: its HTML as a Note, then any further blocks. */
+async function addKbTemplatePageBlocks(
+  kbPageId: string,
+  templatePage: KbTemplatePage,
+  actorProfileId: string,
+  dbClient?: DbOrTxClient
+) {
+  await addKbPageNoteBlock(kbPageId, templatePage.html, actorProfileId, dbClient);
+
+  for (const block of templatePage.blocks ?? []) {
+    const input = kbTemplateBlockInput(block);
+    await createKbPageBlock(kbPageId, input, { actorProfileId }, dbClient);
+  }
 }
 
 async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
@@ -901,7 +932,7 @@ async function createKbTemplateSubPages(params: {
       icon: childTemplate.icon
     });
 
-    await addKbPageNoteBlock(child.id, childTemplate.html, params.ownerId);
+    await addKbTemplatePageBlocks(child.id, childTemplate, params.ownerId);
     created.push(await refreshedKbPage(child.id));
 
     const grandchildren = await createKbTemplateSubPages({
@@ -961,7 +992,7 @@ export async function createKbPageFromBuiltInTemplateService(
       title: data.keepTitle ? null : template.title,
       icon: template.icon,
       coverImageUrl,
-      addBlocks: (tx) => addKbPageNoteBlock(target.id, template.html, ownerId, tx)
+      addBlocks: (tx) => addKbTemplatePageBlocks(target.id, template, ownerId, tx)
     });
 
     const child = templateChildPlacement(target, ownerId);
@@ -999,7 +1030,7 @@ export async function createKbPageFromBuiltInTemplateService(
     });
 
     rootKbPageId = created.id;
-    await addKbPageNoteBlock(created.id, template.html, ownerId);
+    await addKbTemplatePageBlocks(created.id, template, ownerId);
   }
 
   const children = await createKbTemplateSubPages({

@@ -127,15 +127,30 @@ export const PRODUCT_DOCS_TEMPLATES: KbBuiltInTemplateDefinition<ProductDocsTemp
       {
         title: 'FAQ',
         icon: '❓',
-        html: page(
-          heading(3, 'Can I connect more than one email address?'),
-          paragraph('Yes. Each address becomes its own inbox, and views can combine them.'),
-          heading(3, 'Do customers see internal notes?'),
-          paragraph('No. Notes are only visible to your team and are shown with a yellow background.'),
-          heading(3, 'How long do you keep conversation history?'),
-          paragraph('For as long as your workspace exists. You can export or delete it at any time.'),
-          callout('info', 'Still stuck? Contact support from <strong>Help → Contact us</strong>.')
-        )
+        html: paragraph('Short answers to the questions we hear most.'),
+        blocks: [
+          {
+            type: 'accordion',
+            items: [
+              {
+                title: 'Can I connect more than one email address?',
+                body: 'Yes. Each address becomes its own inbox, and views can combine them.'
+              },
+              {
+                title: 'Do customers see internal notes?',
+                body: 'No. Notes are only visible to your team and are shown with a yellow background.'
+              },
+              {
+                title: 'How long do you keep conversation history?',
+                body: 'For as long as your workspace exists. You can export or delete it at any time.'
+              }
+            ]
+          },
+          {
+            type: 'note',
+            html: callout('info', 'Still stuck? Contact support from <strong>Help → Contact us</strong>.')
+          }
+        ]
       }
     ]
   },
@@ -307,32 +322,52 @@ export const PRODUCT_DOCS_TEMPLATES: KbBuiltInTemplateDefinition<ProductDocsTemp
     coverPhotoId: '1553877522-43269d4ea984',
     description: 'Frequently asked questions grouped by topic, with short answers and links to the full guides.',
     html: page(
-      paragraph(
-        'Short answers to the questions we hear most. Each answer links to the full guide when there is more to say.'
-      ),
-      tableOfContents(),
-      heading(2, 'Account'),
-      heading(3, 'How do I change the email on my account?'),
-      paragraph('Go to <strong>Profile → Account</strong>, enter the new address and confirm it from your inbox.'),
-      heading(3, 'Can I have more than one workspace?'),
-      paragraph('Yes. Use the workspace switcher in the top-left corner to create or switch workspaces.'),
-      heading(2, 'Billing'),
-      heading(3, 'When am I charged?'),
-      paragraph('On the same day each month or year, starting from the day you upgraded.'),
-      heading(3, 'Do you offer discounts?'),
-      table(
-        ['Who', 'Discount'],
-        [
-          ['Non-profits', '50%'],
-          ['Education', '40%'],
-          ['Annual billing', '2 months free']
+      paragraph('Short answers to the questions we hear most, grouped by topic. Open a question to read the answer.'),
+      heading(2, 'Account')
+    ),
+    blocks: [
+      {
+        type: 'accordion',
+        items: [
+          {
+            title: 'How do I change the email on my account?',
+            body: 'Go to Profile → Account, enter the new address and confirm it from your inbox.'
+          },
+          {
+            title: 'Can I have more than one workspace?',
+            body: 'Yes. Use the workspace switcher in the top-left corner to create or switch workspaces.'
+          }
         ]
-      ),
-      heading(2, 'Security'),
-      heading(3, 'Where is my data stored?'),
-      paragraph('In the region you chose when you created your workspace: the EU or the US.'),
-      callout('info', 'Did not find your question? <strong>Contact support</strong> and we will add it here.')
-    )
+      },
+      { type: 'note', html: heading(2, 'Billing') },
+      {
+        type: 'accordion',
+        items: [
+          {
+            title: 'When am I charged?',
+            body: 'On the same day each month or year, starting from the day you upgraded.'
+          },
+          {
+            title: 'Do you offer discounts?',
+            body: 'Yes. Non-profits get 50% off, education gets 40% off, and annual billing gives you 2 months free.'
+          }
+        ]
+      },
+      { type: 'note', html: heading(2, 'Security') },
+      {
+        type: 'accordion',
+        items: [
+          {
+            title: 'Where is my data stored?',
+            body: 'In the region you chose when you created your workspace: the EU or the US.'
+          }
+        ]
+      },
+      {
+        type: 'note',
+        html: callout('info', 'Did not find your question? <strong>Contact support</strong> and we will add it here.')
+      }
+    ]
   },
   {
     id: 'troubleshooting_guide',

@@ -2,11 +2,17 @@ export const KB_TEMPLATE_CATEGORIES = ['classroomio', 'product_docs', 'help_cent
 
 export type KbTemplateCategory = (typeof KB_TEMPLATE_CATEGORIES)[number];
 
-/** One page a built-in template writes: a single note of rich HTML, and the sub-pages nested under it. */
+export type KbTemplateAccordionItem = { title: string; body: string };
+
+/** A block a template page adds after its first note. */
+export type KbTemplateBlock = { type: 'note'; html: string } | { type: 'accordion'; items: KbTemplateAccordionItem[] };
+
+/** One page a built-in template writes: a note of rich HTML, any further blocks, and the sub-pages nested under it. */
 export type KbTemplatePage = {
   title: string;
   icon: string;
   html: string;
+  blocks?: KbTemplateBlock[];
   children?: KbTemplatePage[];
 };
 

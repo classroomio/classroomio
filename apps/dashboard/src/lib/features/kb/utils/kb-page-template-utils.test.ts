@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { KB_BUILT_IN_TEMPLATES, KB_TEMPLATE_CATEGORIES } from '@cio/utils/constants/kb-page-templates';
+import {
+  KB_BUILT_IN_TEMPLATES,
+  KB_TEMPLATE_CATEGORIES,
+  kbTemplatePreviewHtml
+} from '@cio/utils/constants/kb-page-templates';
 import {
   buildKbTemplatePickerItems,
   countKbTemplatePickerItems,
@@ -59,12 +63,19 @@ describe('filterKbTemplatePickerItems', () => {
 });
 
 describe('built-in catalogue', () => {
+  it('previews the FAQ template with its accordion questions after the intro', () => {
+    const faq = buildKbTemplatePickerItems([], 'Untitled').find((item) => item.id === 'product_faq')!;
+
+    expect(faq.html).toContain('<h2>Account</h2>');
+    expect(faq.html).toContain('▸ <strong>When am I charged?</strong>');
+  });
+
   it('has at least 20 templates with unique ids, content and a template in every category', () => {
     const ids = KB_BUILT_IN_TEMPLATES.map((template) => template.id);
 
     expect(ids.length).toBeGreaterThanOrEqual(20);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(KB_BUILT_IN_TEMPLATES.every((template) => template.html.length > 200)).toBe(true);
+    expect(KB_BUILT_IN_TEMPLATES.every((template) => kbTemplatePreviewHtml(template).length > 200)).toBe(true);
     expect(KB_TEMPLATE_CATEGORIES.every((category) => ids.some((id) => getCategory(id) === category))).toBe(true);
   });
 });

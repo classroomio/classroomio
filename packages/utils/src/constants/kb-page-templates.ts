@@ -10,7 +10,12 @@ export { KB_BUILT_IN_TEMPLATE_IDS, KB_WELCOME_TEMPLATE_ID } from './kb-page-temp
 export type { KbBuiltInTemplateId } from './kb-page-templates/ids';
 
 export { KB_TEMPLATE_CATEGORIES } from './kb-page-templates/types';
-export type { KbTemplateCategory, KbTemplatePage } from './kb-page-templates/types';
+export type {
+  KbTemplateAccordionItem,
+  KbTemplateBlock,
+  KbTemplateCategory,
+  KbTemplatePage
+} from './kb-page-templates/types';
 
 export type KbBuiltInTemplate = KbBuiltInTemplateDefinition<KbBuiltInTemplateId>;
 
@@ -31,6 +36,21 @@ export function kbPageCoverUrl(photoId: string, width = 2000) {
   const height = Math.round(width / 4);
 
   return `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=${width}&h=${height}&q=75`;
+}
+
+function escapePreviewText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** A template page's HTML followed by its later blocks, for the picker preview. Accordion items show as closed titles. */
+export function kbTemplatePreviewHtml(templatePage: KbTemplatePage): string {
+  const blockHtml = (templatePage.blocks ?? []).map((block) => {
+    if (block.type === 'note') return block.html;
+
+    return block.items.map((item) => '<p>▸ <strong>' + escapePreviewText(item.title) + '</strong></p>').join('');
+  });
+
+  return [templatePage.html, ...blockHtml].join('');
 }
 
 /** Every sub-page a template creates, at any depth. */

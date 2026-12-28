@@ -1,6 +1,7 @@
 import {
   KB_BUILT_IN_TEMPLATES,
   kbPageCoverUrl,
+  kbTemplatePreviewHtml,
   type KbBuiltInTemplate,
   type KbTemplatePage
 } from '@cio/utils/constants/kb-page-templates';
@@ -23,7 +24,7 @@ function builtInPickerItem(template: KbBuiltInTemplate): KbTemplatePickerItem {
     description: template.description,
     icon: template.icon,
     coverUrl: kbPageCoverUrl(template.coverPhotoId, THUMBNAIL_WIDTH),
-    html: template.html,
+    html: kbTemplatePreviewHtml(template),
     subPageTitles: subPageTitles(template)
   };
 }

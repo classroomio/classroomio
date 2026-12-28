@@ -253,6 +253,24 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
     expect(result.rootKbPage).toMatchObject({ spaceId: ids.handbook, visibility: 'team', parentId: null });
   });
 
+  it('writes the FAQ template as notes and accordions, and keeps the answers searchable', async () => {
+    const result = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateId: 'product_faq',
+      spaceId: ids.handbook
+    });
+
+    const blocks = await getKbPageBlocks(result.rootKbPage.id);
+    const blockTypes = blocks.map((block) => block.type);
+    const accordions = blocks.filter((block) => block.type === 'accordion');
+    const page = await getKbPageById(result.rootKbPage.id);
+
+    expect(blockTypes).toEqual(['note', 'accordion', 'note', 'accordion', 'note', 'accordion', 'note']);
+    expect(accordions.map((block) => (block.data as { items: unknown[] }).items.length)).toEqual([2, 2, 1]);
+    expect(page?.plainText).toContain('When am I charged?');
+    expect(page?.plainText).toContain('annual billing gives you 2 months free');
+  });
+
   it('creates a private page when the destination is Private, even when new pages default to a space', async () => {
     await db
       .update(schema.organization)
