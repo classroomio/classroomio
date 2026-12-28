@@ -471,14 +471,17 @@
 
     if (modeKbPageId !== targetKbPageId) {
       modeKbPageId = targetKbPageId;
+      const isEmpty = nextBlockList
+        ? isKbPageBlocksEmpty(readBlockContents(nextBlockList))
+        : isKbPageContentEmpty(kbPage.content);
+      const isPersonal = isPersonalNote(kbPage, nextCanWrite);
+      const requestedMode = $page.url.searchParams.get('mode');
       mode = resolveKbPageOpeningMode({
         canEditContent: nextCanWrite && !kbPage.syncedFrom,
-        requestedMode: $page.url.searchParams.get('mode'),
+        requestedMode,
         isTemplate: kbPage.isTemplate ?? false,
-        isPersonalNote: isPersonalNote(kbPage, nextCanWrite),
-        isEmpty: nextBlockList
-          ? isKbPageBlocksEmpty(readBlockContents(nextBlockList))
-          : isKbPageContentEmpty(kbPage.content)
+        isPersonalNote: isPersonal,
+        isEmpty
       });
       syncModeParam();
     }
@@ -1197,7 +1200,7 @@
     }
 
     event.preventDefault();
-    if (canEditContent) void focusKbPageBody();
+    if (isEditing) void focusKbPageBody();
   }
 
   /** Starts a comment on text selected while reading: marks the quote in its Note block and opens the composer. */
