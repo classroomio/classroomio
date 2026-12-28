@@ -7745,7 +7745,12 @@
     "learning_path_description": "Jeder mit diesem Link kann diesem Lernpfad und allen enthaltenen Kursen beitreten. Teile ihn, statt E-Mails einzeln einzugeben."
   },
   "lms": {
-    "view_landing_page": "Startseite"
+    "view_landing_page": "Startseite",
+    "help_site": {
+      "spaces_label": "Bereiche",
+      "page_count": "{count, plural, one {# Seite} other {# Seiten}}",
+      "open_site": "Hilfecenter öffnen"
+    }
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -10398,7 +10403,8 @@
         "ask_title": "KI fragen",
         "ask_description": "Sofortige Antworten aus unseren Artikeln",
         "support_description": "Sprich mit dem Team von {name}"
-      }
+      },
+      "all_topics": "Alle Themen"
     },
     "appearance": {
       "page_title": "Design des Hilfecenters - ClassroomIO",

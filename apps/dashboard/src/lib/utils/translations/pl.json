@@ -7745,7 +7745,12 @@
     "learning_path_description": "Każdy, kto ma ten link, może dołączyć do tej ścieżki nauki i wszystkich jej kursów. Udostępnij go zamiast wpisywać adresy e-mail jeden po drugim."
   },
   "lms": {
-    "view_landing_page": "Strona główna"
+    "view_landing_page": "Strona główna",
+    "help_site": {
+      "spaces_label": "Sekcje",
+      "page_count": "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}}",
+      "open_site": "Otwórz centrum pomocy"
+    }
   },
   "notifications": {
     "title": "Powiadomienia",
@@ -10398,7 +10403,8 @@
         "ask_title": "Zapytaj AI",
         "ask_description": "Natychmiastowe odpowiedzi z naszych artykułów",
         "support_description": "Porozmawiaj z zespołem {name}"
-      }
+      },
+      "all_topics": "Wszystkie tematy"
     },
     "appearance": {
       "page_title": "Wygląd centrum pomocy - ClassroomIO",

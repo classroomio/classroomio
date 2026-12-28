@@ -7745,7 +7745,12 @@
     "learning_path_description": "इस लिंक वाला कोई भी व्यक्ति इस लर्निंग पाथ और इसके हर कोर्स में शामिल हो सकता है। एक-एक करके ईमेल दर्ज करने के बजाय इसे साझा करें।"
   },
   "lms": {
-    "view_landing_page": "मुखपृष्ठ"
+    "view_landing_page": "मुखपृष्ठ",
+    "help_site": {
+      "spaces_label": "अनुभाग",
+      "page_count": "{count, plural, one {# पेज} other {# पेज}}",
+      "open_site": "सहायता केंद्र खोलें"
+    }
   },
   "notifications": {
     "title": "सूचनाएं",
@@ -10398,7 +10403,8 @@
         "ask_title": "AI से पूछें",
         "ask_description": "हमारे लेखों से तुरंत जवाब",
         "support_description": "{name} टीम से बात करें"
-      }
+      },
+      "all_topics": "सभी विषय"
     },
     "appearance": {
       "page_title": "सहायता केंद्र का रूप - ClassroomIO",

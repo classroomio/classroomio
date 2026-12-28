@@ -6515,7 +6515,12 @@
     "my_courses": "Kurslarım"
   },
   "lms": {
-    "view_landing_page": "Ana Sayfa"
+    "view_landing_page": "Ana Sayfa",
+    "help_site": {
+      "spaces_label": "Bölümler",
+      "page_count": "{count, plural, one {# sayfa} other {# sayfa}}",
+      "open_site": "Yardım merkezini aç"
+    }
   },
   "my_learning": {
     "heading": "Öğrenimlerim",
@@ -10270,7 +10275,8 @@
         "ask_title": "Yapay zekaya sor",
         "ask_description": "Makalelerimizden anında yanıtlar",
         "support_description": "{name} ekibiyle konuşun"
-      }
+      },
+      "all_topics": "Tüm konular"
     },
     "appearance": {
       "page_title": "Yardım merkezi görünümü - ClassroomIO",

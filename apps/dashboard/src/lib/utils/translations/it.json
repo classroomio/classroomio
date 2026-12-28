@@ -6519,7 +6519,12 @@
     "my_courses": "I miei corsi"
   },
   "lms": {
-    "view_landing_page": "Home"
+    "view_landing_page": "Home",
+    "help_site": {
+      "spaces_label": "Sezioni",
+      "page_count": "{count, plural, one {# pagina} other {# pagine}}",
+      "open_site": "Apri il centro assistenza"
+    }
   },
   "my_learning": {
     "heading": "Il mio apprendimento",
@@ -10285,7 +10290,8 @@
         "ask_title": "Chiedi all'IA",
         "ask_description": "Risposte immediate dai nostri articoli",
         "support_description": "Parla con il team di {name}"
-      }
+      },
+      "all_topics": "Tutti gli argomenti"
     },
     "appearance": {
       "page_title": "Aspetto del centro assistenza - ClassroomIO",

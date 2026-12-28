@@ -7745,7 +7745,12 @@
     "learning_path_description": "Cualquier persona con este enlace puede unirse a esta ruta de aprendizaje y a todos sus cursos. Compártelo en lugar de introducir correos uno por uno."
   },
   "lms": {
-    "view_landing_page": "Inicio"
+    "view_landing_page": "Inicio",
+    "help_site": {
+      "spaces_label": "Secciones",
+      "page_count": "{count, plural, one {# página} other {# páginas}}",
+      "open_site": "Abrir centro de ayuda"
+    }
   },
   "notifications": {
     "title": "Notificaciones",
@@ -10398,7 +10403,8 @@
         "ask_title": "Preguntar a la IA",
         "ask_description": "Respuestas al instante a partir de nuestros artículos",
         "support_description": "Habla con el equipo de {name}"
-      }
+      },
+      "all_topics": "Todos los temas"
     },
     "appearance": {
       "page_title": "Apariencia del centro de ayuda - ClassroomIO",

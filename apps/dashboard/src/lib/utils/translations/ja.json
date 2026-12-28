@@ -6728,7 +6728,12 @@
     "my_courses": "My Courses"
   },
   "lms": {
-    "view_landing_page": "ホーム"
+    "view_landing_page": "ホーム",
+    "help_site": {
+      "spaces_label": "セクション",
+      "page_count": "{count, plural, other {#ページ}}",
+      "open_site": "ヘルプセンターを開く"
+    }
   },
   "my_learning": {
     "heading": "私の学び",
@@ -10158,7 +10163,8 @@
         "ask_title": "AI に質問",
         "ask_description": "記事からすぐに回答します",
         "support_description": "{name} のチームに相談する"
-      }
+      },
+      "all_topics": "すべてのトピック"
     },
     "appearance": {
       "page_title": "ヘルプセンターのデザイン - ClassroomIO",

@@ -6742,7 +6742,12 @@
     "my_notes": "My Notes"
   },
   "lms": {
-    "view_landing_page": "Home"
+    "view_landing_page": "Home",
+    "help_site": {
+      "spaces_label": "Sections",
+      "page_count": "{count, plural, one {# page} other {# pages}}",
+      "open_site": "Open help center"
+    }
   },
   "my_learning": {
     "heading": "My Learning",
@@ -10364,7 +10369,8 @@
         "ask_title": "Ask AI",
         "ask_description": "Instant answers from our articles",
         "support_description": "Talk to the {name} team"
-      }
+      },
+      "all_topics": "All topics"
     },
     "appearance": {
       "page_title": "Help center appearance - ClassroomIO",

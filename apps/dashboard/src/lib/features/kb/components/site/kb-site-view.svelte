@@ -47,6 +47,7 @@
     settings: TKbSiteSettings;
     landingTheme: string | null;
     pages: KbSitePageItem[];
+    spaceName?: string | null;
     basePath: string;
     popularPageIds?: string[];
     memberSpaceIds?: string[];
@@ -70,6 +71,7 @@
     settings,
     landingTheme,
     pages,
+    spaceName = null,
     basePath,
     popularPageIds = [],
     memberSpaceIds = [],
@@ -282,11 +284,16 @@
 {#snippet collectionCards()}
   <div class="mb-3.5 flex items-baseline justify-between gap-3">
     <h2 class="text-xs font-medium tracking-[0.06em] text-[var(--landing-fg-muted)] uppercase">
-      {$t('kb.site.browse_by_topic')}
+      {spaceName ?? $t('kb.site.browse_by_topic')}
     </h2>
-    <span class="text-[13px] text-[var(--landing-fg-faint)]"
-      >{$t('kb.site.article_count', { count: pages.length })}</span
-    >
+    <span class="flex items-baseline gap-3 text-[13px] text-[var(--landing-fg-faint)]">
+      {$t('kb.site.article_count', { count: pages.length })}
+      {#if spaceName}
+        <a href={basePath} class="font-medium text-[var(--landing-accent)] hover:underline">
+          {$t('kb.site.all_topics')}
+        </a>
+      {/if}
+    </span>
   </div>
   <div class="grid gap-2.5 @2xl:grid-cols-2 @2xl:gap-3 @5xl:grid-cols-3">
     {#each index.roots as root (root.id)}

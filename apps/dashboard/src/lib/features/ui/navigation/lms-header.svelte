@@ -12,6 +12,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { notificationsApi } from '$features/notifications/api/notifications.svelte';
   import NotificationsPanel from '$features/notifications/components/notifications-panel.svelte';
+  import KbHelpSiteLink from '$features/kb/components/kb-help-site-link.svelte';
 
   interface Props {
     hideSearch?: boolean;
@@ -42,6 +43,8 @@
 
     {#if !hideSearch}
       <VisitOrgSiteBtn variant="outline" labelKey="lms.view_landing_page" pathname="/" icon={ExternalLinkIcon} />
+
+      <KbHelpSiteLink variant="header" />
 
       <Search scope="lms" />
 

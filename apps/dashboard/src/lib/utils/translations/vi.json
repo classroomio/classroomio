@@ -7745,7 +7745,12 @@
     "learning_path_description": "Bất kỳ ai có liên kết này đều có thể tham gia lộ trình học tập này và mọi khóa học trong đó. Hãy chia sẻ liên kết thay vì nhập từng email."
   },
   "lms": {
-    "view_landing_page": "Trang chủ"
+    "view_landing_page": "Trang chủ",
+    "help_site": {
+      "spaces_label": "Mục",
+      "page_count": "{count, plural, other {# trang}}",
+      "open_site": "Mở trung tâm trợ giúp"
+    }
   },
   "notifications": {
     "title": "Thông báo",
@@ -10398,7 +10403,8 @@
         "ask_title": "Hỏi AI",
         "ask_description": "Câu trả lời tức thì từ các bài viết của chúng tôi",
         "support_description": "Trò chuyện với đội ngũ {name}"
-      }
+      },
+      "all_topics": "Tất cả chủ đề"
     },
     "appearance": {
       "page_title": "Giao diện trung tâm trợ giúp - ClassroomIO",

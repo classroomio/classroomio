@@ -7,6 +7,7 @@ import type {
   GetPublicKbPageRequest,
   GetPublicKbSiteRequest,
   PublicKbPage,
+  PublicKbSite,
   PublicKbSitePage,
   UpdateKbSiteSettingsRequest
 } from '../utils/types';
@@ -18,6 +19,8 @@ class KbSiteApi extends BaseApiWithErrors {
   popularPageIds = $state<string[]>([]);
   previewPages = new SvelteMap<string, PublicKbPage | null>();
   isSaving = $state(false);
+  readerSite = $state<PublicKbSite | null>(null);
+  readerSiteOrgId = $state<string | null>(null);
 
   async loadSettings() {
     const result = await this.execute<GetKbSiteSettingsRequest>({
@@ -46,6 +49,27 @@ class KbSiteApi extends BaseApiWithErrors {
       onError: () => {
         this.pages = [];
         this.popularPageIds = [];
+      }
+    });
+  }
+
+  /**
+   * Loads the help site as the signed-in reader sees it, once per organization, so the learner app can link to it.
+   * A missing site leaves `readerSite` empty.
+   */
+  async loadReaderSite(orgId: string, siteName: string) {
+    if (this.readerSiteOrgId === orgId) return;
+
+    this.readerSiteOrgId = orgId;
+    this.readerSite = null;
+
+    await this.execute<GetPublicKbSiteRequest>({
+      requestFn: () => classroomio['org-site'].kb.$get({ query: { siteName } }),
+      logContext: 'loading help center for learners',
+      onSuccess: (result) => {
+        if (this.readerSiteOrgId !== orgId) return;
+
+        this.readerSite = result.data;
       }
     });
   }
