@@ -108,7 +108,7 @@
 
     if (thread?.status === 'resolved') {
       activeTab = 'resolved';
-    } else if (thread?.status === 'open') {
+    } else if (thread?.status === 'open' || pendingComposer?.threadId === activeThreadId) {
       activeTab = 'open';
     }
 
@@ -263,6 +263,7 @@
       <Button
         size="sm"
         variant={activeTab === 'resolved' ? 'default' : 'secondary'}
+        testId="kb-comments-tab-resolved"
         onclick={() => (activeTab = 'resolved')}
       >
         {$t('kb.comments.resolved_heading')} ({resolvedThreads.length})

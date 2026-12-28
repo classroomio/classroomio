@@ -189,6 +189,7 @@
     anchor: TKbPageCommentAnchor;
     draft: string;
   } | null>(null);
+  let submittingThreadId: string | null = null;
   let disconnectCommentStream: (() => void) | null = null;
   let emptyPagePickerDismissed = $state(false);
   let importInputRef = $state<HTMLInputElement | null>(null);
@@ -1049,7 +1050,7 @@
       return;
     }
 
-    if (pendingComposer) handleCancelPendingComment();
+    if (pendingComposer && pendingComposer.threadId !== submittingThreadId) handleCancelPendingComment();
 
     const threadId = createThreadId();
     const applied = target.chain().focus().setKbPageComment({ threadId }).run();
@@ -1072,6 +1073,7 @@
       return;
     }
 
+    submittingThreadId = payload.threadId;
     await kbPageBlockList.flush();
     const nextContent = isBlockPage ? undefined : editor?.getHTML();
 
@@ -1082,11 +1084,14 @@
       content: nextContent
     });
 
+    if (submittingThreadId === payload.threadId) submittingThreadId = null;
     if (!created) {
       return;
     }
 
     if (nextContent !== undefined) content = nextContent;
+    if (pendingComposer?.threadId !== payload.threadId) return;
+
     pendingComposer = null;
     activeThreadId = created.id;
   }

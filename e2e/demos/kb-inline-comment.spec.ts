@@ -30,6 +30,7 @@ test('inline Comment opens the composer every time and posts a thread', async ({
 
   await page.getByTestId('kb-page-comments-toggle').click();
   await expect(closePanel).toBeVisible();
+  await page.getByTestId('kb-comments-tab-resolved').click();
 
   await selectBody(page);
   await page.getByTestId('kb-comment-selection-add').click();
