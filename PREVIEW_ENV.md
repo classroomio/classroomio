@@ -157,6 +157,11 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
   and (for `frontend_backend`) the new api runs with `SKIP_DB_SETUP=true` so it never
   migrates that shared schema itself. See each mode's section above for the trade-offs.
 
+- **A preview never removes the videos of deleted lessons.** `LESSON_VIDEO_DELETE_WITH_LESSON` works on
+  Railway only in an environment named `production`, so staging and every preview ignore it, also when they
+  copied the variable. Outside Railway, leave it out of any environment that runs on a copy of another's
+  database. Deleting a single video in a preview still deletes it in the video service the preview uses.
+
 ## What we've confirmed
 
 Checked on real previews (December 2026):

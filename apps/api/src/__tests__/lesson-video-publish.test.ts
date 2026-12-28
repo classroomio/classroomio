@@ -8,12 +8,15 @@ const mocks = vi.hoisted(() => ({
   getLessonBlocks: vi.fn(),
   createPlayback: vi.fn(),
   publishVideo: vi.fn(),
-  unpublishVideo: vi.fn()
+  unpublishVideo: vi.fn(),
+  noteDeletedLessons: vi.fn()
 }));
 
 vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) => unknown) => run({}) } }));
 
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
+  noteDeletedLessonsWithVideos: mocks.noteDeletedLessons,
+  takeDeletedLessonsWithVideos: async () => [],
   claimLessonVideoChange: async () => 'claim-1',
   renewLessonVideoChange: async () => 7,
   releaseLessonVideoChange: async () => {},
@@ -42,6 +45,8 @@ vi.mock('@api/services/lesson-video/service-client', () => ({
   deleteVideo: vi.fn()
 }));
 
+import { removeVideosOfDeletedLessons, startDeletedLessonVideoSweeper } from '@api/services/lesson-video/change';
+import { isDeletionWithLessonOn } from '@api/services/lesson-video/config';
 import { approveLessonVideo, unapproveLessonVideo } from '@api/services/lesson-video/read';
 
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
@@ -164,5 +169,39 @@ describe('lesson video publishing', () => {
     );
     expect(view.status).toBe('draft');
     expect(mocks.publishVideo).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleting videos along with their lessons', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
+    vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', 'service-key');
+    vi.stubEnv('LESSON_VIDEO_DELETE_WITH_LESSON', '');
+    vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', '');
+  });
+
+  it('is off without the setting, does nothing and says so once', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    startDeletedLessonVideoSweeper();
+
+    expect(await removeVideosOfDeletedLessons()).toBe(0);
+    expect(mocks.noteDeletedLessons).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([[expect.stringContaining('LESSON_VIDEO_DELETE_WITH_LESSON is off')]]);
+    log.mockRestore();
+  });
+
+  it.each([
+    ['true', '', true],
+    ['true', 'production', true],
+    ['true', 'staging', false],
+    ['true', 'classroomio-pr-1954', false],
+    ['false', '', false],
+    ['1', '', false]
+  ])('with the setting %j in Railway environment %j is %s', (setting, environment, expected) => {
+    vi.stubEnv('LESSON_VIDEO_DELETE_WITH_LESSON', setting);
+    vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', environment);
+
+    expect(isDeletionWithLessonOn()).toBe(expected);
   });
 });

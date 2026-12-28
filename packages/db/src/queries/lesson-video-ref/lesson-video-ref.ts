@@ -259,13 +259,37 @@ export async function deleteLessonVideoRef(
 
 export type StoredLessonVideos = { organizationId: string; lessonId: string };
 
+function isDeleted() {
+  return sql`(lesson.id IS NULL OR course.status = 'DELETED') IS TRUE`;
+}
+
 /**
- * Takes lessons that are deleted, or whose course is, while the service still has their videos. A lesson that was
- * taken comes back after `retryAfterMs`, unless it was forgotten by then. One whose video was getting a voice within
+ * Notes since when a lesson with videos in the service is deleted, or its course is, and takes the note back from one
+ * that is there again.
+ */
+export async function noteDeletedLessonsWithVideos(dbClient: DbOrTxClient = db): Promise<void> {
+  await dbClient.execute(sql`
+    UPDATE lesson_video_stored_lesson AS noted
+    SET missing_since = CASE WHEN found.is_deleted THEN now() END
+    FROM (
+      SELECT stored.organization_id, stored.lesson_id, ${isDeleted()} AS is_deleted
+      FROM lesson_video_stored_lesson AS stored
+      LEFT JOIN lesson ON lesson.id = stored.lesson_id
+      LEFT JOIN course ON course.id = lesson.course_id
+      WHERE ${isDeleted()} = (stored.missing_since IS NULL)
+      FOR UPDATE OF stored SKIP LOCKED
+    ) AS found
+    WHERE noted.organization_id = found.organization_id AND noted.lesson_id = found.lesson_id
+  `);
+}
+
+/**
+ * Takes lessons that have been deleted for `keepMs` while the service still has their videos. A lesson that was taken
+ * comes back after `retryAfterMs`, unless it was forgotten by then. One whose video was getting a voice within
  * `voiceTimeoutMs` is left for later, so a voice that was paid for is still charged.
  */
 export async function takeDeletedLessonsWithVideos(
-  input: { retryAfterMs: number; voiceTimeoutMs: number; limit: number },
+  input: { keepMs: number; retryAfterMs: number; voiceTimeoutMs: number; limit: number },
   dbClient: DbOrTxClient = db
 ): Promise<StoredLessonVideos[]> {
   const rows = await dbClient.execute<{ organization_id: string; lesson_id: string }>(sql`
@@ -273,9 +297,7 @@ export async function takeDeletedLessonsWithVideos(
     FROM (
       SELECT stored.organization_id, stored.lesson_id
       FROM lesson_video_stored_lesson AS stored
-      LEFT JOIN lesson ON lesson.id = stored.lesson_id
-      LEFT JOIN course ON course.id = lesson.course_id
-      WHERE (lesson.id IS NULL OR course.status = 'DELETED')
+      WHERE stored.missing_since < now() - ${input.keepMs} * interval '1 millisecond'
         AND (stored.tried_at IS NULL OR stored.tried_at < now() - ${input.retryAfterMs} * interval '1 millisecond')
         AND (stored.voiced_at IS NULL OR stored.voiced_at < now() - ${input.voiceTimeoutMs} * interval '1 millisecond')
       ORDER BY stored.tried_at NULLS FIRST
@@ -287,6 +309,18 @@ export async function takeDeletedLessonsWithVideos(
   `);
 
   return rows.map((row) => ({ organizationId: row.organization_id, lessonId: row.lesson_id }));
+}
+
+/** Whether a lesson is deleted at this moment, or its course is. */
+export async function isLessonDeleted(lessonId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
+  const [found] = await dbClient.execute<{ is_deleted: boolean }>(sql`
+    SELECT ${isDeleted()} AS is_deleted
+    FROM (SELECT ${lessonId}::uuid AS lesson_id) AS stored
+    LEFT JOIN lesson ON lesson.id = stored.lesson_id
+    LEFT JOIN course ON course.id = lesson.course_id
+  `);
+
+  return found?.is_deleted === true;
 }
 
 /** Notes that the service has no videos of this lesson any more. */

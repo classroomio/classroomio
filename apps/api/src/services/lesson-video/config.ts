@@ -43,6 +43,18 @@ export function getLessonVideoServiceConfig(): LessonVideoServiceConfig | null {
   return { serviceUrl, serviceKey, playerOrigin };
 }
 
+/**
+ * Whether this instance may delete videos in the service along with their lessons. Only the one that owns the service's
+ * videos may: a copy of its database would delete them too. A Railway preview copies the variables of the environment
+ * it was made from, so on Railway the setting counts only in `production`.
+ */
+export function isDeletionWithLessonOn(): boolean {
+  const railwayEnvironment = readEnv('RAILWAY_ENVIRONMENT_NAME');
+  const isCopy = railwayEnvironment !== '' && railwayEnvironment !== 'production';
+
+  return readEnv('LESSON_VIDEO_DELETE_WITH_LESSON') === 'true' && !isCopy;
+}
+
 export function isLessonVideoAvailable(): boolean {
   return getLessonVideoServiceConfig() !== null;
 }

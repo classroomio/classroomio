@@ -206,8 +206,12 @@ CREATE TABLE IF NOT EXISTS "lesson_video_stored_lesson" (
   "lesson_id" uuid NOT NULL,
   "tried_at" timestamp with time zone,
   "voiced_at" timestamp with time zone,
+  "missing_since" timestamp with time zone,
+  "last_change" bigint,
   CONSTRAINT "lesson_video_stored_lesson_pkey" PRIMARY KEY ("organization_id", "lesson_id")
 );--> statement-breakpoint
 ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "voiced_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "missing_since" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "last_change" bigint;--> statement-breakpoint
 INSERT INTO "lesson_video_stored_lesson" ("organization_id", "lesson_id")
 SELECT DISTINCT "organization_id", "lesson_id" FROM "lesson_video_ref" ON CONFLICT DO NOTHING;

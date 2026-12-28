@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type ServiceAction = 'publish' | 'unpublish' | 'delete';
@@ -14,7 +14,8 @@ const service = vi.hoisted(() => ({
   late: new Set<string>(),
   lastChange: new Map<string, number>(),
   playbackDelayMs: 0,
-  removedLessons: [] as string[]
+  removedLessons: [] as string[],
+  onLessonRemoved: null as null | (() => PromiseLike<unknown>)
 }));
 
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
@@ -63,6 +64,7 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
       const isUnreachable = service.unreachable.delete('lesson');
       if (isUnreachable) throw new AppError('unreachable', 'LESSON_VIDEO_SERVICE_ERROR', 503);
       service.removedLessons.push(lesson.lessonId);
+      await service.onLessonRemoved?.();
     }
   };
 });
@@ -158,6 +160,8 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
     vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', 'service-key');
     vi.stubEnv('LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS', '1500');
+    vi.stubEnv('LESSON_VIDEO_DELETE_WITH_LESSON', 'true');
+    vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', '');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await db.insert(schema.organization).values({ id: organizationId, name: label });
     const [group] = await db.insert(schema.group).values({ name: label, organizationId }).returning();
@@ -175,6 +179,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     service.failing.clear();
     service.playbackDelayMs = 0;
     service.removedLessons = [];
+    service.onLessonRemoved = null;
     lessonId = await addLesson();
   });
 
@@ -450,7 +455,33 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     expect(block.data).not.toHaveProperty('playback');
   }, 15_000);
 
+  it('numbers a change after the last one when the clock went back', async () => {
+    const old = await addVideo();
+    const newer = await addVideo();
+    await approveLessonVideo(named(old));
+    const ahead = (Date.now() + 60 * 60_000) * 1000;
+    const stored = schema.lessonVideoStoredLesson;
+    await db.update(stored).set({ lastChange: ahead }).where(eq(stored.lessonId, lessonId));
+    service.lastChange.set(lessonId, ahead);
+    await approveLessonVideo(named(newer));
+    expect(service.publicVideos.get(lessonId)).toBe(newer.videoId);
+
+    await unapproveLessonVideo(named(newer));
+    expect(service.publicVideos.has(lessonId)).toBe(false);
+    expect(service.lastChange.get(lessonId)).toBeGreaterThan(ahead);
+  });
+
   describe('when a lesson is deleted', () => {
+    async function deletedDaysAgo(days: number, ...lessons: string[]) {
+      await removeVideosOfDeletedLessons();
+      const stored = schema.lessonVideoStoredLesson;
+      const missingSince = new Date(Date.now() - days * 24 * 60 * 60_000).toISOString();
+      await db
+        .update(stored)
+        .set({ missingSince })
+        .where(and(inArray(stored.lessonId, lessons), isNotNull(stored.missingSince)));
+    }
+
     async function lessonWithStoredVideo(ofCourse = courseId) {
       const slug = randomUUID();
       const [lesson] = await db
@@ -473,6 +504,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
       const gone = await lessonWithStoredVideo();
       const kept = await lessonWithStoredVideo();
       await deleteLesson(gone);
+      await deletedDaysAgo(8, gone, kept);
       await removeVideosOfDeletedLessons();
       await removeVideosOfDeletedLessons(0);
 
@@ -488,6 +520,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
         .returning();
       const lessons = [await lessonWithStoredVideo(course.id), await lessonWithStoredVideo(course.id)];
       await deleteCourse(course.id);
+      await deletedDaysAgo(8, ...lessons);
       await removeVideosOfDeletedLessons();
 
       expect(service.removedLessons).toEqual(expect.arrayContaining(lessons));
@@ -498,6 +531,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     it('deletes the lesson while the service is down, and tries again later', async () => {
       const gone = await lessonWithStoredVideo();
       await deleteLesson(gone);
+      await deletedDaysAgo(8, gone);
       service.unreachable.add('lesson');
       await removeVideosOfDeletedLessons();
       await removeVideosOfDeletedLessons();
@@ -507,12 +541,60 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
       expect(service.removedLessons).toContain(gone);
     });
 
+    async function deletedCourse(lessonCount: number) {
+      const slug = randomUUID();
+      const [course] = await db
+        .insert(schema.course)
+        .values({ title: slug, description: '', groupId, slug, status: 'ACTIVE' })
+        .returning();
+      const lessons: string[] = [];
+      for (let index = 0; index < lessonCount; index += 1) lessons.push(await lessonWithStoredVideo(course.id));
+      await deleteCourse(course.id);
+      const takeBack = () => db.update(schema.course).set({ status: 'ACTIVE' }).where(eq(schema.course.id, course.id));
+
+      return { lessons, takeBack };
+    }
+
+    it('keeps its videos for 7 days', async () => {
+      const gone = await lessonWithStoredVideo();
+      await deleteLesson(gone);
+      await deletedDaysAgo(6.9, gone);
+      await removeVideosOfDeletedLessons(0);
+      expect(service.removedLessons).not.toContain(gone);
+
+      await deletedDaysAgo(7.1, gone);
+      await removeVideosOfDeletedLessons(0);
+      expect(service.removedLessons).toContain(gone);
+    });
+
+    it('counts the 7 days again for a course that was taken back and deleted once more', async () => {
+      const { lessons, takeBack } = await deletedCourse(1);
+      await deletedDaysAgo(8, ...lessons);
+      await takeBack();
+      await removeVideosOfDeletedLessons(0);
+      const courseId = (await db.select().from(schema.lesson).where(eq(schema.lesson.id, lessons[0])))[0].courseId;
+      await deleteCourse(courseId);
+      await removeVideosOfDeletedLessons(0);
+
+      expect(service.removedLessons).not.toContain(lessons[0]);
+    });
+
+    it('keeps the videos of a course that is taken back while others are being deleted', async () => {
+      const { lessons, takeBack } = await deletedCourse(3);
+      await deletedDaysAgo(8, ...lessons);
+      service.onLessonRemoved = takeBack;
+      await removeVideosOfDeletedLessons(0);
+
+      expect(service.removedLessons.filter((id) => lessons.includes(id))).toHaveLength(1);
+    });
+
     it('waits for a voice that is being made, so it is still charged', async () => {
       const gone = await lessonWithStoredVideo();
       const [ref] = await db.select().from(schema.lessonVideoRef).where(eq(schema.lessonVideoRef.lessonId, gone));
       const claimId = await claimLessonVideoVoice(ref.id, new Date().toISOString());
       await deleteLesson(gone);
       await refreshLessonVideoVoice(claimId!, ref);
+      await deletedDaysAgo(8, gone);
       await removeVideosOfDeletedLessons(0);
       expect(service.removedLessons).not.toContain(gone);
 
@@ -526,6 +608,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     it('asks once when several servers look at the same time', async () => {
       const gone = await lessonWithStoredVideo();
       await deleteLesson(gone);
+      await deletedDaysAgo(8, gone);
       await Promise.all(Array.from({ length: 4 }, () => removeVideosOfDeletedLessons()));
 
       expect(service.removedLessons.filter((id) => id === gone)).toHaveLength(1);

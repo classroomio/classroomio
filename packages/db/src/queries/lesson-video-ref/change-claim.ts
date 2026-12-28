@@ -2,8 +2,9 @@ import * as schema from '@db/schema';
 import { and, db, eq, lt, sql, type DbOrTxClient } from '@db/drizzle';
 
 const claim = schema.lessonVideoChangeClaim;
+const stored = schema.lessonVideoStoredLesson;
 
-export type LessonVideoChange = { lessonId: string; language: string; claimId: string };
+export type LessonVideoChange = { organizationId: string; lessonId: string; language: string; claimId: string };
 
 function claimRow({ lessonId, language, claimId }: LessonVideoChange) {
   return and(eq(claim.lessonId, lessonId), eq(claim.language, language), eq(claim.claimId, claimId));
@@ -33,20 +34,35 @@ export async function claimLessonVideoChange(
 
 /**
  * Starts a claim's time again. Returns null when it was taken over already, and otherwise the number of the change
- * the caller makes next: the database's clock in microseconds, so it rises from one change to the next. In a
- * transaction it also keeps the claim from being taken over until the transaction ends.
+ * the caller makes next. It is the database's clock in microseconds, or one more than the lesson's last number when
+ * the clock is not past that. In a transaction it also keeps the claim from being taken over until the transaction ends.
  */
 export async function renewLessonVideoChange(
   change: LessonVideoChange,
   dbClient: DbOrTxClient = db
 ): Promise<number | null> {
-  const [renewed] = await dbClient
-    .update(claim)
-    .set({ startedAt: sql`now()` })
-    .where(claimRow(change))
-    .returning({ number: sql<string>`(extract(epoch from clock_timestamp()) * 1000000)::bigint` });
+  const { organizationId, lessonId } = change;
+  const clock = sql`(extract(epoch from clock_timestamp()) * 1000000)::bigint`;
 
-  return renewed ? Number(renewed.number) : null;
+  return dbClient.transaction(async (tx) => {
+    const renewed = await tx
+      .update(claim)
+      .set({ startedAt: sql`now()` })
+      .where(claimRow(change))
+      .returning({ claimId: claim.claimId });
+    if (renewed.length === 0) return null;
+
+    const [numbered] = await tx
+      .insert(stored)
+      .values({ organizationId, lessonId, lastChange: clock })
+      .onConflictDoUpdate({
+        target: [stored.organizationId, stored.lessonId],
+        set: { lastChange: sql`greatest(${stored.lastChange} + 1, ${clock})` }
+      })
+      .returning({ lastChange: stored.lastChange });
+
+    return numbered.lastChange;
+  });
 }
 
 /** Ends a claim, and leaves a later one alone. */

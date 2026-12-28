@@ -2100,7 +2100,9 @@ export const lessonVideoStoredLesson = pgTable(
     organizationId: uuid('organization_id').notNull(),
     lessonId: uuid('lesson_id').notNull(),
     triedAt: timestamp('tried_at', { withTimezone: true, mode: 'string' }),
-    voicedAt: timestamp('voiced_at', { withTimezone: true, mode: 'string' })
+    voicedAt: timestamp('voiced_at', { withTimezone: true, mode: 'string' }),
+    missingSince: timestamp('missing_since', { withTimezone: true, mode: 'string' }),
+    lastChange: bigint('last_change', { mode: 'number' })
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.lessonId], name: 'lesson_video_stored_lesson_pkey' })]
 );
