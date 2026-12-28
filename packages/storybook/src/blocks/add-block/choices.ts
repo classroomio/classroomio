@@ -11,6 +11,7 @@ import FileTextIcon from '@lucide/svelte/icons/file-text';
 import GalleryHorizontalEndIcon from '@lucide/svelte/icons/gallery-horizontal-end';
 import ImageIcon from '@lucide/svelte/icons/image';
 import ListChecksIcon from '@lucide/svelte/icons/list-checks';
+import ListCollapseIcon from '@lucide/svelte/icons/list-collapse';
 import PanelsTopLeftIcon from '@lucide/svelte/icons/panels-top-left';
 import PresentationIcon from '@lucide/svelte/icons/presentation';
 import VideoIcon from '@lucide/svelte/icons/video';
@@ -25,6 +26,7 @@ export const ALL_CHOICES: AddBlockChoice[] = [
   { type: 'chart', label: 'Chart', icon: ChartColumnIcon },
   { type: 'flashcards', label: 'Flashcards', icon: GalleryHorizontalEndIcon },
   { type: 'tabs', label: 'Tabs', icon: PanelsTopLeftIcon },
+  { type: 'accordion', label: 'Accordion', icon: ListCollapseIcon },
   { type: 'multiple_choice', label: 'Multiple Choice', icon: ListChecksIcon },
   { type: 'process', label: 'Process', icon: ArrowRightIcon },
   { type: 'html', label: 'HTML', icon: CodeXmlIcon }
@@ -71,6 +73,11 @@ const DETAILS: Record<string, { group: string; description: string; caption: str
     description: 'Split content into switchable tabs',
     caption: 'Students switch between tabs instead of scrolling through every section.'
   },
+  accordion: {
+    group: 'Text',
+    description: 'Collapsible items for FAQs and detail',
+    caption: 'Students open the items they want to read and close the rest.'
+  },
   multiple_choice: {
     group: 'Interactive',
     description: 'A quick knowledge check',
@@ -88,7 +95,7 @@ const DETAILS: Record<string, { group: string; description: string; caption: str
   }
 };
 
-const NEW_TYPES = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
+const NEW_TYPES = ['chart', 'flashcards', 'tabs', 'accordion', 'multiple_choice', 'process', 'html'];
 
 export const CATALOG_CHOICES: AddBlockChoice[] = ALL_CHOICES.map((choice) => ({
   ...choice,

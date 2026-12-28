@@ -37,6 +37,7 @@ const TOOLS_WITH_PENDING_COPY = new Set([
   'write_lesson_chart_block',
   'write_lesson_flashcards_block',
   'write_lesson_tabs_block',
+  'write_lesson_accordion_block',
   'write_lesson_multiple_choice_block',
   'write_lesson_process_block',
   'update_lesson_block_settings',
@@ -179,6 +180,7 @@ export function getCompletedToolLine(toolName: string, result: unknown): ToolLin
     case 'write_lesson_chart_block':
     case 'write_lesson_flashcards_block':
     case 'write_lesson_tabs_block':
+    case 'write_lesson_accordion_block':
     case 'write_lesson_multiple_choice_block':
     case 'write_lesson_process_block':
       return {
@@ -423,6 +425,7 @@ export const MUTATION_TOOLS = [
   'write_lesson_chart_block',
   'write_lesson_flashcards_block',
   'write_lesson_tabs_block',
+  'write_lesson_accordion_block',
   'write_lesson_multiple_choice_block',
   'write_lesson_process_block',
   'update_lesson_block_settings',

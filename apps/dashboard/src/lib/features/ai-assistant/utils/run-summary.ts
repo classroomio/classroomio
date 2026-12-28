@@ -132,6 +132,7 @@ const LESSON_BLOCK_CHANGE_TOOLS = new Set([
   'write_lesson_chart_block',
   'write_lesson_flashcards_block',
   'write_lesson_tabs_block',
+  'write_lesson_accordion_block',
   'write_lesson_multiple_choice_block',
   'write_lesson_process_block',
   'update_lesson_block_settings',

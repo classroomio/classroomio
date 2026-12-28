@@ -637,7 +637,7 @@ export function buildAgentTools(
 
     get_lesson_content: tool({
       description:
-        "Get a lesson's blocks in display order. A lesson is a list of blocks: text (note) blocks carry HTML in `content` for the locale; chart, flashcards, tabs, multiple_choice and process blocks carry their content in `data` and a `version` to send back when you change them; video, slides, document and image blocks only carry a `label`. Use a text block's `blockId` with update_lesson_content, add_lesson_note_block and remove_lesson_block, a chart, flashcards, tabs, multiple_choice or process block's `blockId` with its write_lesson_<type>_block tool and remove_lesson_block, and any block's `blockId` with move_lesson_block.",
+        "Get a lesson's blocks in display order. A lesson is a list of blocks: text (note) blocks carry HTML in `content` for the locale; chart, flashcards, tabs, accordion, multiple_choice and process blocks carry their content in `data` and a `version` to send back when you change them; video, slides, document and image blocks only carry a `label`. Use a text block's `blockId` with update_lesson_content, add_lesson_note_block and remove_lesson_block, a chart, flashcards, tabs, accordion, multiple_choice or process block's `blockId` with its write_lesson_<type>_block tool and remove_lesson_block, and any block's `blockId` with move_lesson_block.",
       inputSchema: lessonReadParam,
       execute: async (args) => {
         return executeAgentTool('get_lesson_content', { orgId, userId, courseId, args }, async () => {
@@ -912,7 +912,7 @@ export function buildAgentTools(
 
     remove_lesson_block: tool({
       description:
-        'Remove one block from a lesson: a text (note) block, in every locale, or a chart, flashcards, tabs, multiple choice or process block. Use it to delete content the teacher asked to remove, or after merging a text block into another one with update_lesson_content. Video, slides, document and image blocks cannot be removed; never remove a block the teacher did not ask you to change.',
+        'Remove one block from a lesson: a text (note) block, in every locale, or a chart, flashcards, tabs, accordion, multiple choice or process block. Use it to delete content the teacher asked to remove, or after merging a text block into another one with update_lesson_content. Video, slides, document and image blocks cannot be removed; never remove a block the teacher did not ask you to change.',
       inputSchema: removeLessonBlockParam,
       execute: async (args) => {
         return executeAgentTool('remove_lesson_block', { orgId, userId, courseId, args }, async () => {

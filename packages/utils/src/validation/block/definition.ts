@@ -89,6 +89,8 @@ export interface BlockDefinition<
    * Both receive the data as it is (stored, signed or public), not re-validated.
    */
   embeddedMedia?: {
+    /** The data field that lists the items, each with its own `media`. The caller's input uses the same name. */
+    itemsKey: keyof z.infer<TSchema> & string;
     read: (data: z.infer<TSchema>) => TBlockMediaItem[];
     write: (data: z.infer<TSchema>, items: Record<string, unknown>[]) => z.infer<TSchema>;
   };

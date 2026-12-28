@@ -21,22 +21,6 @@ export function getTabsLabels(): TabsBlockLabels {
   };
 }
 
-export interface TabMediaLabels {
-  addImage: string;
-  addVideo: string;
-  removeImage: string;
-  removeVideo: string;
-}
-
-export function getTabMediaLabels(): TabMediaLabels {
-  return {
-    addImage: t.get(`${KEY}.add_image`),
-    addVideo: t.get(`${KEY}.add_video`),
-    removeImage: t.get(`${KEY}.remove_image`),
-    removeVideo: t.get(`${KEY}.remove_video`)
-  };
-}
-
 export function getNewTabName(): string {
   return t.get(`${KEY}.new_tab`);
 }
