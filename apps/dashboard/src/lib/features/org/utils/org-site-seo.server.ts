@@ -36,10 +36,12 @@ async function listCourseSitemapEntries(siteName: string, origin: string): Promi
 
   return result.body.data.courses
     .filter((course) => Boolean(course.slug))
-    .map((course) => ({
-      loc: new URL(`/course/${encodeURIComponent(course.slug!)}`, origin).href,
-      lastmod: toIsoTimestamp(course.updatedAt)
-    }));
+    .map((course) => {
+      const courseUrl = new URL(`/course/${encodeURIComponent(course.slug!)}`, origin);
+      const lastmod = toIsoTimestamp(course.updatedAt);
+
+      return { loc: courseUrl.href, lastmod };
+    });
 }
 
 /**
@@ -77,11 +79,5 @@ export async function buildRobotsTxt(url: URL, cookies: Cookies): Promise<string
   const siteName = await resolveSiteName(url, cookies);
   if (!siteName) return APP_ROBOTS_TXT;
 
-  const kbSite = await loadCrawlerKbSite(siteName);
-
-  return buildOrgSiteRobotsTxt({
-    origin: url.origin,
-    kbSitePath: kbSite?.settings.address.path ?? null,
-    kbSearchIndexing: kbSite?.settings.features.searchIndexing ?? true
-  });
+  return buildOrgSiteRobotsTxt(url.origin);
 }

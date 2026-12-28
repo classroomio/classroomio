@@ -107,7 +107,7 @@ export const ZKbSiteAddress = z.object({
 
 /**
  * What the public site shows besides the pages. Ask AI is stored now and read by the Ask AI feature.
- * With search indexing off, every help page is noindex, left out of the sitemap and disallowed in robots.txt.
+ * With search indexing off, every help page is noindex and left out of the sitemap.
  */
 export const ZKbSiteFeatures = z.object({
   askAi: z.boolean(),

@@ -12,7 +12,7 @@ export const KB_SITE_NOINDEX = 'noindex,nofollow';
 export const KB_SITE_NOINDEX_FOLLOW = 'noindex,follow';
 
 /** Query parameters that hold a search or a question, so a URL carrying one is a results view, not a page. */
-export const KB_SITE_QUERY_STATE_PARAMS = ['q', 'query', 'search', 'ask'] as const;
+const KB_SITE_QUERY_STATE_PARAMS = ['q', 'query', 'search', 'ask'] as const;
 
 export type KbSiteSpaceVisibility = 'team' | 'members' | 'anyone';
 

@@ -1,4 +1,4 @@
-import { KB_SITE_QUERY_STATE_PARAMS, toIsoTimestamp } from '$features/kb/utils/kb-site-seo';
+import { toIsoTimestamp } from '$features/kb/utils/kb-site-seo';
 
 export type SitemapEntry = { loc: string; lastmod?: string | null };
 
@@ -57,29 +57,20 @@ function segmentRules(segment: string): string[] {
 }
 
 /**
- * robots.txt for an academy host: the site, its courses and its help site are open, the app, sign-in, enrollment
- * and search or ask result URLs are not. With help-site indexing off, the help site is disallowed too.
+ * robots.txt for an academy host: the site, its courses and its help site are open, and the app, sign-in and
+ * enrollment are not. Help pages and search or ask result URLs stay crawlable even when they must not be indexed,
+ * because a crawler only sees their `noindex` tag when it may fetch them.
  */
-export function buildOrgSiteRobotsTxt(params: {
-  origin: string;
-  kbSitePath: string | null;
-  kbSearchIndexing: boolean;
-}) {
+export function buildOrgSiteRobotsTxt(origin: string) {
   const disallowed = [
     ...ORG_SITE_PRIVATE_SEGMENTS.flatMap(segmentRules),
     '/courses/',
     '/course/*/enroll',
-    '/learning-paths/*/enroll',
-    ...KB_SITE_QUERY_STATE_PARAMS.flatMap((param) => [`/*?${param}=`, `/*&${param}=`])
+    '/learning-paths/*/enroll'
   ];
-
-  if (params.kbSitePath && !params.kbSearchIndexing) {
-    disallowed.push(...segmentRules(params.kbSitePath));
-  }
-
   const lines = ['User-agent: *', 'Allow: /', ...disallowed.map((rule) => `Disallow: ${rule}`)];
 
-  return `${lines.join('\n')}\n\nSitemap: ${params.origin}/sitemap.xml\n`;
+  return `${lines.join('\n')}\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
 /**
@@ -101,16 +92,19 @@ export function listKbSitemapEntries(params: {
     params.spaces.filter((space) => space.visibility === 'anyone').map((space) => space.id)
   );
   const publicPages = params.pages.filter((page) => Boolean(page.spaceId) && publicSpaceIds.has(page.spaceId!));
-  const pageEntries = publicPages.map((page) => ({
-    loc: new URL(`${params.basePath}/${encodeURIComponent(page.slug)}`, params.origin).href,
-    lastmod: toIsoTimestamp(page.updatedAt)
-  }));
+  const pageEntries = publicPages.map((page) => {
+    const pageUrl = new URL(`${params.basePath}/${encodeURIComponent(page.slug)}`, params.origin);
+    const lastmod = toIsoTimestamp(page.updatedAt);
+
+    return { loc: pageUrl.href, lastmod };
+  });
   const newestEdit = pageEntries
     .map((entry) => entry.lastmod)
     .filter((lastmod): lastmod is string => Boolean(lastmod))
     .sort()
     .at(-1);
-  const homeEntry = { loc: new URL(params.basePath, params.origin).href, lastmod: newestEdit ?? null };
+  const homeUrl = new URL(params.basePath, params.origin);
+  const homeEntry = { loc: homeUrl.href, lastmod: newestEdit ?? null };
 
   return [homeEntry, ...pageEntries];
 }

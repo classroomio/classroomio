@@ -85,24 +85,21 @@ describe('buildSitemapXml', () => {
 });
 
 describe('buildOrgSiteRobotsTxt', () => {
-  it('opens the site, closes the app and result URLs, and points at the sitemap', () => {
-    const robots = buildOrgSiteRobotsTxt({ origin, kbSitePath: 'help', kbSearchIndexing: true });
+  it('opens the site, closes the app, sign-in and enrollment, and points at the sitemap', () => {
+    const robots = buildOrgSiteRobotsTxt(origin);
     const lines = robots.split('\n');
 
     expect(lines[0]).toBe('User-agent: *');
     expect(lines).toContain('Allow: /');
-    for (const rule of ['/org/', '/lms/', '/login$', '/signup?', '/course/*/enroll', '/*?q=', '/*&ask=']) {
+    for (const rule of ['/org/', '/lms/', '/login$', '/signup?', '/course/*/enroll']) {
       expect(lines).toContain(`Disallow: ${rule}`);
     }
     expect(robots.trim().endsWith('Sitemap: https://halden.classroomio.com/sitemap.xml')).toBe(true);
-    expect(lines.some((line) => line.startsWith('Disallow: /help'))).toBe(false);
   });
 
-  it('disallows the help site when the academy turned indexing off', () => {
-    const lines = buildOrgSiteRobotsTxt({ origin, kbSitePath: 'support', kbSearchIndexing: false }).split('\n');
+  it('leaves help pages and result URLs crawlable so crawlers can read their noindex tag', () => {
+    const lines = buildOrgSiteRobotsTxt(origin).split('\n');
 
-    expect(lines).toEqual(
-      expect.arrayContaining(['Disallow: /support$', 'Disallow: /support/', 'Disallow: /support?'])
-    );
+    expect(lines.some((line) => /Disallow: \/help|\?q=|ask=/.test(line))).toBe(false);
   });
 });
