@@ -2011,6 +2011,7 @@
             "chart": "gráfico",
             "flashcards": "tarjetas",
             "tabs": "pestañas",
+            "accordion": "acordeón",
             "multiple_choice": "pregunta de opción múltiple",
             "process": "proceso",
             "html": "página HTML"
@@ -2681,8 +2682,8 @@
               "remove_video": "Eliminar vídeo",
               "add_video": {
                 "title": "Agregar un vídeo",
-                "single_description": "Este video ocupa la pestaña que estás editando. Añade un solo video.",
-                "single_link_only": "Pega un solo enlace. Cada pestaña admite un único video.",
+                "single_description": "Este video ocupa el elemento que estás editando. Añade un solo video.",
+                "single_link_only": "Pega un solo enlace. Cada elemento admite un único video.",
                 "add_by": "Agregar por",
                 "youtube_link": "Enlace de Youtube",
                 "videos_added": "Vídeos añadidos",
@@ -3045,6 +3046,7 @@
               "chart": "Gráfico",
               "flashcards": "Tarjetas",
               "tabs": "Pestañas",
+              "accordion": "Acordeón",
               "multiple_choice": "Opción múltiple",
               "process": "Proceso",
               "html": "HTML"
@@ -3127,10 +3129,6 @@
               "add_tab": "Añadir pestaña",
               "remove_tab": "Quitar pestaña",
               "new_tab": "Nueva pestaña",
-              "add_image": "Añadir imagen",
-              "add_video": "Añadir vídeo",
-              "remove_image": "Quitar imagen",
-              "remove_video": "Quitar vídeo",
               "example": {
                 "name_1": "Resumen",
                 "note_1": "Un resumen rápido de lo que cubre esta sección.",
@@ -3138,6 +3136,28 @@
                 "note_2": "Lo que los alumnos necesitan tener listo antes de empezar.",
                 "name_3": "Avanzado",
                 "note_3": "Profundiza cuando domines lo básico."
+              }
+            },
+            "item_media": {
+              "add_image": "Añadir imagen",
+              "add_video": "Añadir vídeo",
+              "remove_image": "Quitar imagen",
+              "remove_video": "Quitar vídeo"
+            },
+            "accordion": {
+              "untitled_item": "Elemento sin título",
+              "title_placeholder": "Título del elemento",
+              "body_placeholder": "Escribe lo que verán los estudiantes al abrir este elemento…",
+              "add_item": "Añadir elemento",
+              "remove_item": "Eliminar elemento",
+              "new_item": "Nuevo elemento",
+              "example": {
+                "title_1": "¿Qué voy a aprender?",
+                "body_1": "Las ideas principales de esta lección y cómo aplicarlas.",
+                "title_2": "¿Qué necesito antes de empezar?",
+                "body_2": "Enumera lo que los estudiantes deben leer, instalar o preparar.",
+                "title_3": "¿Dónde puedo obtener ayuda?",
+                "body_3": "Indica a los estudiantes cómo hacer una pregunta cuando se atasquen."
               }
             },
             "multiple_choice": {
@@ -3217,6 +3237,7 @@
               "chart": "Un gráfico a partir de tus datos",
               "flashcards": "Tarjetas para practicar la memoria",
               "tabs": "Divide el contenido en pestañas",
+              "accordion": "Elementos desplegables para preguntas frecuentes y detalles",
               "multiple_choice": "Una comprobación rápida",
               "process": "Un recorrido paso a paso",
               "html": "Tu propia página web interactiva",
@@ -3229,6 +3250,7 @@
             "captions": {
               "note": "Los estudiantes leen texto con formato, títulos y listas dentro de la lección.",
               "tabs": "Los estudiantes cambian de pestaña en lugar de desplazarse por cada sección.",
+              "accordion": "Los estudiantes abren los elementos que quieren leer y cierran el resto.",
               "process": "Los estudiantes avanzan por pasos numerados, uno a la vez.",
               "video": "Los estudiantes reproducen el video dentro de la lección.",
               "slides": "Los estudiantes pasan las diapositivas sin salir de la lección.",
@@ -6707,6 +6729,7 @@
         "write_lesson_chart_block": "Guardando un gráfico",
         "write_lesson_flashcards_block": "Guardando tarjetas",
         "write_lesson_tabs_block": "Guardando pestañas",
+        "write_lesson_accordion_block": "Guardando un acordeón",
         "write_lesson_multiple_choice_block": "Guardando una pregunta de opción múltiple",
         "write_lesson_process_block": "Guardando un proceso",
         "update_lesson_block_settings": "Actualizar la configuración del bloque",
@@ -6766,6 +6789,7 @@
         "write_lesson_chart_block": "Se guardó un gráfico en {title}",
         "write_lesson_flashcards_block": "Se guardaron tarjetas en {title}",
         "write_lesson_tabs_block": "Se guardaron pestañas en {title}",
+        "write_lesson_accordion_block": "Acordeón guardado en {title}",
         "write_lesson_multiple_choice_block": "Se guardó una pregunta de opción múltiple en {title}",
         "write_lesson_process_block": "Se guardó un proceso en {title}",
         "update_lesson_block_settings": "Se actualizó un bloque en {title}",

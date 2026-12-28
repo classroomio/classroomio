@@ -10,6 +10,7 @@
   import { cn } from '../../tools';
   import { blockFrameClass } from './block-frame';
   import InlineText from './block-inline-text.svelte';
+  import { selectElementText } from './select-element-text';
   import type { TabsBlockAlignment, TabsBlockLabels, TabsBlockTab } from './types';
 
   interface Props {
@@ -64,16 +65,6 @@
     return ALIGNMENTS.some((alignment) => alignment === value);
   }
 
-  function selectNameText(element: HTMLElement) {
-    const selection = window.getSelection();
-    if (!selection) return;
-
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-
   async function addTab() {
     const knownIds = new Set(tabs.map((tab) => tab.id));
     onAddTab?.();
@@ -87,7 +78,7 @@
     if (!nameRef) return;
 
     nameRef.focus();
-    selectNameText(nameRef);
+    selectElementText(nameRef);
   }
 
   /** Removes a tab and opens the first tab that is left. */

@@ -103,6 +103,20 @@ export interface ProcessBlockLabels {
   stepCount: (current: number, total: number) => string;
 }
 
+export interface AccordionBlockItem {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export interface AccordionBlockLabels {
+  untitledItem: string;
+  titlePlaceholder: string;
+  bodyPlaceholder: string;
+  addItem: string;
+  removeItem: string;
+}
+
 export type TabsBlockAlignment = 'left' | 'center' | 'right';
 
 export interface TabsBlockTab {

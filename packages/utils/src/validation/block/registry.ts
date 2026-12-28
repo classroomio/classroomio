@@ -2,6 +2,7 @@ import type * as z from 'zod';
 
 import type { BlockAgentAuthoring, TBlockMediaItem, TBlockMediaKind } from './definition';
 
+import { accordionBlock } from './definitions/accordion';
 import { chartBlock } from './definitions/chart';
 import { documentBlock } from './definitions/document';
 import { flashcardsBlock } from './definitions/flashcards';
@@ -23,6 +24,7 @@ export const BLOCK_DEFINITIONS = {
   chart: chartBlock,
   flashcards: flashcardsBlock,
   tabs: tabsBlock,
+  accordion: accordionBlock,
   multiple_choice: multipleChoiceBlock,
   process: processBlock,
   html: htmlBlock

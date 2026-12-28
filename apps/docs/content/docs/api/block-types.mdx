@@ -166,6 +166,34 @@ Up to 10 tabs, each with a name, a short note and an optional image or video. A 
 }
 ```
 
+## Accordion
+
+1 to 20 items that students expand and collapse, each with a title, plain text and an optional image or video. All items start closed, and several can be open at once. An item's one image or video sits in `media`, in the same shape as a tab's.
+
+```json
+{
+  "type": "accordion",
+  "data": {
+    "items": [
+      {
+        "id": "a",
+        "title": "What do I need for the experiment?",
+        "body": "Two leaves, some foil and a sunny window.",
+        "media": {
+          "kind": "image",
+          "data": { "url": "https://images.example.com/materials.png", "alt": "Leaves and foil on a table" }
+        }
+      },
+      {
+        "id": "b",
+        "title": "How long does it take?",
+        "body": "About 20 minutes, then two days of waiting."
+      }
+    ]
+  }
+}
+```
+
 ## Multiple choice
 
 One question with 2 to 10 options and one correct answer, which learners check inside the lesson. It is not graded or saved.
@@ -258,10 +286,10 @@ Every block in a lesson also carries these fields, whichever its type:
 
 `contents` is deprecated: a note's HTML is in `data.contents` and the two are the same map, kept on the block for older readers.
 
-A document, and an uploaded video that was not encoded to HLS, come back with a signed `link` that stops working after about an hour. An HTML block comes back with a signed `url`. A block's `data` does not include the storage key behind its own video, document or page; a video inside a tab still carries one.
+A document, and an uploaded video that was not encoded to HLS, come back with a signed `link` that stops working after about an hour. An HTML block comes back with a signed `url`. A block's `data` does not include the storage key behind its own video, document or page; a video inside a tab or an accordion item still carries one.
 
 ## Writing a block
 
-`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PATCH …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
+`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `accordion`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PATCH …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
 
-The write shape is not always the read shape. A `tabs` block is written with each tab's `image` (`{ url, alt?, fit? }`; leaving `fit` out keeps the tab image's current fit) and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source and a `name`, or with the `assetId` of an HTML page already in the media library (add a `name` to rename that page everywhere it is used), and read back with the page's `assetId`, size and a signed `url`. The name comes from the library, so renaming a page there changes it in every block. A `video` block's poster comes from its asset, or from the YouTube link for YouTube videos. Writing `metadata.thumbnailUrl` on a video block is discarded, so change the poster through the asset's thumbnail endpoints instead. Read a block after writing it when you need the stored form.
+The write shape is not always the read shape. A `tabs` or `accordion` block is written with each item's `image` (`{ url, alt?, fit? }`; leaving `fit` out keeps the item image's current fit) and `keepImage`, and read back with `media`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source and a `name`, or with the `assetId` of an HTML page already in the media library (add a `name` to rename that page everywhere it is used), and read back with the page's `assetId`, size and a signed `url`. The name comes from the library, so renaming a page there changes it in every block. A `video` block's poster comes from its asset, or from the YouTube link for YouTube videos. Writing `metadata.thumbnailUrl` on a video block is discarded, so change the poster through the asset's thumbnail endpoints instead. Read a block after writing it when you need the stored form.

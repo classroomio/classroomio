@@ -153,7 +153,7 @@ export const addLessonNoteBlockParam = z
 export const removeLessonBlockParam = z.object({
   lessonId: z.string(),
   blockId: zLessonBlockId.describe(
-    'The block to remove, from get_lesson_content: a text (note), chart, flashcards, tabs, multiple choice or process block.'
+    'The block to remove, from get_lesson_content: a text (note), chart, flashcards, tabs, accordion, multiple choice or process block.'
   )
 });
 

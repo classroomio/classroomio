@@ -1,10 +1,11 @@
 import {
   TABS_MAX_TABS,
   TABS_MIN_TABS,
-  type TTabMedia,
+  type TBlockItemMedia,
   type TTabsAlignment,
   type TTabsBlockData
 } from '@cio/utils/validation/block';
+import { setItemMedia } from '../item-media/item-media-utils';
 
 export interface TabExampleCopy {
   name: string;
@@ -36,19 +37,8 @@ export function setTabNote(data: TTabsBlockData, tabId: string, note: string): T
   return { ...data, tabs };
 }
 
-/**
- * Sets the one image or video a tab shows, replacing what it had; null clears it.
- */
-export function setTabMedia(data: TTabsBlockData, tabId: string, media: TTabMedia | null): TTabsBlockData {
-  const tabs = data.tabs.map((tab) => {
-    if (tab.id !== tabId) return tab;
-
-    const { media: _previous, ...rest } = tab;
-
-    return media ? { ...rest, media } : rest;
-  });
-
-  return { ...data, tabs };
+export function setTabMedia(data: TTabsBlockData, tabId: string, media: TBlockItemMedia | null): TTabsBlockData {
+  return { ...data, tabs: setItemMedia(data.tabs, tabId, media) };
 }
 
 export function setTabsAlignment(data: TTabsBlockData, align: TTabsAlignment): TTabsBlockData {

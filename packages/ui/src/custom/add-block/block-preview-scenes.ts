@@ -83,6 +83,43 @@ export const BLOCK_PREVIEW_SCENES: Record<string, () => BlockPreviewScene> = {
     ${cursor('tabcur')}`
     ),
 
+  accordion: () => {
+    const titles = ['WHAT IS IT', 'HOW IT WORKS', 'WHEN TO USE IT'];
+    const widths = [
+      [196, 170, 110],
+      [180, 204, 90],
+      [204, 150, 130]
+    ];
+    const windows = ['w3a', 'w3b', 'w3c'];
+    const headerHeight = 26;
+    const bodyHeight = 62;
+    const headerTop = (row: number, openRow: number) => 15 + row * headerHeight + (row > openRow ? bodyHeight : 0);
+    const chevron = (y: number, open: boolean) =>
+      `<path class="lt" d="${open ? `M236 ${y + 15} l4 -4 4 4` : `M236 ${y + 11} l4 4 4 -4`}"/>`;
+    return svg(
+      7,
+      `
+      <rect class="ln" x="20" y="14" width="240" height="142" rx="8"/>
+      ${windows
+        .map(
+          (name, openRow) => `
+        <g ${classAttr(openRow < 2 ? 's off' : 's')} style="animation-name:${name}">
+          ${titles
+            .map((title, row) => {
+              const y = headerTop(row, openRow);
+              const divider = row > 0 ? `<line class="lt" x1="20" y1="${y}" x2="260" y2="${y}"/>` : '';
+              const label = `<text class="$ {row === openRow ? 'tk' : 'tx'}" x="34" y="${y + 16}">${title}</text>`;
+              return divider + label + chevron(y, row === openRow);
+            })
+            .join('')}
+          ${widths[openRow].map((width, line) => bar(34, headerTop(openRow, openRow) + 32 + line * 12, width)).join('')}
+        </g>`
+        )
+        .join('')}
+      ${cursor('acccur')}`
+    );
+  },
+
   process: () => {
     const xs = [48, 109, 170, 231];
     const labels = ['PLAN', 'DRAFT', 'REVIEW', 'SHIP'];
