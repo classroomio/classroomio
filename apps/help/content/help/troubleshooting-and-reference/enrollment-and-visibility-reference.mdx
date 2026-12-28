@@ -1,26 +1,45 @@
 ---
 title: Enrollment and visibility reference
-description: Separate academy signup, course discovery, enrollment, and content access when deciding who can learn.
-last_reviewed: '2026-12-11'
+description: The four checks a student passes to open a lesson, and the settings that control each one.
+last_reviewed: '2026-12-28'
 ---
 
-Signing in to an academy, finding a course, joining it, and opening its content are separate checks. A student may pass one and still be blocked by the next.
+A student passes four separate checks before they can open a lesson: they have an account, they find the course, they join it, and the content is open to them. Passing one check does not pass the next.
 
-![Course People page with enrollment and invitation controls](../manage-students/images/course-enrollment/overview.webp)
+![Course People page listing each student's progress and stage](../manage-students/images/course-enrollment/overview.webp)
 
-## Follow the access path
+## The four checks
 
-1. **Academy account:** Organization signup and authentication settings decide who can create an account and how they sign in.
-2. **Course discovery:** Publication, catalog choices and **Private course** decide whether visitors find the course in the academy or **Explore**. A direct link can work for a published, non-private course that is absent from a listing. A private course's public page is unavailable, it rejects self-enrollment, and students join only when enrolled.
-3. **Enrollment:** A student joins by self-enrollment, an email invitation, a reusable link, direct assignment, a cohort, or a completed paid flow. A course invitation can exist before the course is published.
-4. **Content access:** Published course material can still contain lessons or exercises that aren't released yet. Whether each item is released, sequential progression and, in a learning path that unlocks its courses in order, whether the student finished the courses before it decide when it opens. A course a student holds only through learning paths opens only once one of those paths is published.
+| Check                | Question                               | What controls it                                                                                                                 |
+| -------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Academy account   | Can they sign in to the academy?       | **Settings → Authentication** for your organization                                                                              |
+| 2. Course visibility | Can they find the course?              | **Publish Course**, **Private course**, and the courses featured on your landing page                                            |
+| 3. Enrollment        | Are they on the course?                | Self-enrollment, an invitation, a shared link, a direct assignment, a cohort, a learning path, or access you grant after payment |
+| 4. Content access    | Can they open this lesson or exercise? | Whether the item is released, the course's **Student progression**, and a learning path that opens its courses in order          |
 
-An administrator can confirm course membership under **People**. A student's presence there as a joined member confirms enrollment, not completion. Rows marked **Pending** or **Expired** are invitations that have not been accepted yet. Use [Choose how students join a course](/manage-students/course-enrollment) for each enrollment method and [organization access controls](/manage-students/enrollment-access-control) for signup restrictions.
+## What each course setting changes
 
-Public courses have a different flow: visitors can read without the normal enrolled-student account and course membership path.
+All of these are in the course's **Settings → Access**.
+
+| Setting                                | Public course page | **Explore** and catalog                              | Can students enroll themselves? |
+| -------------------------------------- | ------------------ | ---------------------------------------------------- | ------------------------------- |
+| **Publish Course** off                 | Not available      | Hidden                                               | No                              |
+| **Publish Course** on                  | Available          | Shown                                                | Yes, if the course is free      |
+| **Private course** on                  | Not available      | Hidden                                               | No. You enroll them.            |
+| **Students can enroll themselves** off | Available          | Hidden from **Explore**, still in the public catalog | No. They need an invitation.    |
+| **Enroll only in Learning Path** on    | Available          | Hidden                                               | Only through a learning path    |
+
+## Things to know
+
+- **People shows enrollment, not completion.** A student listed as joined is enrolled. A **Pending** or **Expired** row is an invitation nobody has accepted.
+- **Invitations work before you publish.** A student can accept and be enrolled, but they can't open the content until the course is published.
+- **Learning paths must be published too.** If a student has a course only through learning paths, it opens once at least one of those paths is published.
+- **Public courses skip these checks.** Once it is published, anyone with the link can read a course of the **Public** type without an account or enrollment.
 
 ## Related guides
 
-- [Troubleshoot course access and enrollment](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment) — find a blocked step
-- [Troubleshoot course publishing and visibility](/troubleshooting-and-reference/troubleshoot-course-publishing-and-visibility) — check live discovery
-- [Understand locked content and progression](/learner-guides/understand-locked-content-and-progression) — check an item inside a course
+- [Choose how students join a course](/manage-students/course-enrollment) — compare the enrollment methods
+- [Control enrollment access](/manage-students/enrollment-access-control) — limit who can sign up and enroll
+- [Troubleshoot course access and enrollment](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment) — find the check a student is failing
+- [Troubleshoot course publishing and visibility](/troubleshooting-and-reference/troubleshoot-course-publishing-and-visibility) — fix a course visitors can't find
+- [Understand locked content and progression](/learner-guides/understand-locked-content-and-progression) — the student's view of a locked item

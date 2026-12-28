@@ -1,16 +1,16 @@
 ---
 title: 'Import students from a CSV file'
-description: 'Validate a student list, assign course, cohort or learning path access, and review import results.'
-last_reviewed: '2026-11-12'
+description: 'Upload a list of students, choose their courses, cohorts, or learning paths, and check the result of each row.'
+last_reviewed: '2026-12-28'
 ---
 
-Open **Audience → Import Users**, upload a CSV, and review each row before importing. You can assign courses, cohorts or learning paths before importing.
+Open **Audience → Import Users**, upload a CSV, fix any rows that need it, and choose what the students can access. ClassroomIO emails an invitation to each new student.
 
 ![Import preview table with editable email and name fields and a status for each row](./images/import-learners-from-a-csv-file/overview.webp)
 
 ## Prepare the file
 
-Organization administrators can import up to 1,000 rows per file. Use a UTF-8 `.csv` file no larger than 5 MB, with an `email` column and an optional `name` column. Download the template from the import page if needed.
+Organization administrators can import up to 1,000 rows per file. Use a UTF-8 `.csv` file no larger than 5 MB, with an `email` column and an optional `name` column. Select **Download the template** on the import page for a file with the right columns. Its `courses` column is ignored: you choose courses during the import instead.
 
 ```csv
 email,name
@@ -18,41 +18,95 @@ alex@example.com,Alex Morgan
 jamie@example.com,Jamie Chen
 ```
 
-Split larger lists into multiple files. Student seat limits still apply; **Import Users** can be unavailable when the organization has reached its limit.
+Split a longer list into several files. Each new student takes a seat, and **Import Users** is unavailable once your organization has reached its student limit.
 
 ## Import the students
 
 ### 1. Upload and review
 
-Open **Audience → Import Users**. Drop the CSV into the upload area or select it from your computer. Alternatively, paste addresses into **Email Addresses** and select **Review**.
+Open **Audience → Import Users** and add your list:
 
-Read the preview. Each row is marked **Ready**, **Invalid email**, **Duplicate in file**, or **No email**. Checks that need your organization's data (**Already in audience**, **Staff, not a student**, **Archived member**, **No seats left**) run when you import and appear in the result.
+- Drop the CSV into the upload area or select it from your computer.
+- Or paste addresses into **Email Addresses**, separated by commas or one per line, and select **Review**.
 
-Fix a row without leaving the page: edit its **Email** or **Name** directly in the preview table. The status and the counts above the table update as you type. A blank address shows **No email**, a malformed one **Invalid email**, and an address that repeats an earlier row (ignoring case and spaces) **Duplicate in file**. Rows with a blank or malformed address keep the name from your file, so correcting the address does not lose it. Names are limited to 200 characters. The name is saved with the invitation and becomes the person's profile name when they accept it, unless they have already set a name other than the one ClassroomIO fills in from their email address. A name they chose is never overwritten. If the same address appears on more than one row, the name on the first row is used and names on **Duplicate in file** rows are ignored. The saved name stays with the invitation if you resend it or change the pending member's email. If you import the same pending address again, the saved name is kept when the row's name is blank or missing, even if the earlier invitation was revoked or expired, and a name you supply in the new import replaces it. The name is applied however the person accepts the invitation. Only rows marked **Ready** are imported. The preview shows 20 rows per page; use the page controls below the table to move through a longer list, and the search box above the table to find a person by name or email. The search is not case-sensitive and checks every row, not only the current page, and the page controls appear only when more than 20 rows are showing. The counts above the table and the **Import** button always cover every Ready row, including rows on other pages or hidden by a search. To start over with a different list, use **Choose a different file**. Check warnings about ignored columns or rows beyond the limit. Re-importing someone whose invitation expired or was revoked needs a free seat; a still-pending invitation is renewed without one.
+The preview marks each row with a status:
+
+| Status                | Meaning                                                        |
+| --------------------- | -------------------------------------------------------------- |
+| **Ready**             | The row passed the file checks and is included when you import |
+| **Invalid email**     | The address is malformed                                       |
+| **Duplicate in file** | The address repeats an earlier row, ignoring case and spaces   |
+| **No email**          | The address is blank                                           |
+
+Only **Ready** rows are imported. Checks that need your organization's data (**Already in audience**, **Staff, not a student**, **Archived member**, **No seats left**) run when you import and appear in the result. Check any warnings about ignored columns or rows beyond the limit.
+
+#### Fix rows in the preview
+
+Edit a row's **Email** or **Name** directly in the preview table. The status and the counts above the table update as you type. A row with a blank or malformed address keeps the name from your file, so correcting the address does not lose it. Names are limited to 200 characters.
+
+#### Work with a long list
+
+- The preview shows 20 rows per page. The page controls below the table appear only when more than 20 rows are showing.
+- Use the search box above the table to find a person by name or email. The search is not case-sensitive and checks every row, not only the current page.
+- The counts above the table and the **Import** button always cover every Ready row, including rows on other pages or hidden by a search.
+- To start over with a different list, select **Choose a different file**.
+
+#### How names are saved
+
+The name is saved with the invitation and becomes the person's profile name when they accept that invitation. It isn't applied if they join another way, such as through single sign-on or a reusable organization link.
+
+- A name the person chose is never overwritten. If they have already set a name other than the one ClassroomIO fills in from their email address, it stays.
+- If the same address appears on more than one row, the name on the first row is used and names on **Duplicate in file** rows are ignored.
+- The saved name stays with the invitation if you resend it or change the pending member's email.
+- If you import the same pending address again, the saved name is kept when the row's name is blank or missing, even if the earlier invitation was revoked or expired. A name you supply in the new import replaces it.
 
 ### 2. Choose access
 
-Under **Course Access**, choose no assignment, all courses, or specific courses. Set **Cohort Access** and **Learning Path Access** separately if needed. Assigning a cohort also grants access to the courses linked to it, and assigning a [learning path](/learning-paths/understand-learning-paths) enrolls students in the path and its courses.
+Each setting starts with no assignment. Change the ones you want:
 
-Courses marked **Path-only** (**Enroll only in Learning Path** is on in their settings) cannot be assigned directly or through a cohort. The import skips them and lists them under **Skipped … path-only courses** in the result. To give access, assign the learning path that contains them, which also grants its other courses, or turn off **Enroll only in Learning Path** on the course.
+| Setting                  | What students get                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| **Course Access**        | All courses, or the courses you select                                                             |
+| **Cohort Access**        | The cohorts you choose and the courses in them                                                     |
+| **Learning Path Access** | The [learning paths](/learning-paths/understand-learning-paths) you choose and the courses in them |
 
-:::warning[Review the access you are granting]
-Course and cohort assignments can grant access to paid courses without collecting payment. Confirm the selected courses before importing.
+Courses marked **Path-only** (**Enroll only in Learning Path** is on in their settings) cannot be assigned directly or through a cohort. The import skips them. The result lists them under **Skipped … path-only courses** only when the file includes someone already in your audience. To give access, assign the learning path that contains them, which also grants its other courses, or turn off **Enroll only in Learning Path** on the course.
+
+:::warning[Imported students don't pay for paid courses]
+The courses you choose here, including those in a cohort or learning path, are free to these students even if the course is paid. Check your choices before you import.
 :::
 
-The CSV import page sends invitation emails during the import and currently has no email toggle. Check the recipients before selecting **Import … students**. If you need to create course invitations without sending emails immediately, use [the course invitation dialog](/manage-students/invite-students), which has a notification checkbox.
+The import always sends invitation emails. To invite students without emailing them yet, use [the course invitation dialog](/manage-students/invite-students), which has a checkbox for the email.
 
 ### 3. Import and check the result
 
-Select **Import … students**, using the count shown on the button. Each row in the result shows **Ready** (imported), **Already in audience**, **Invite resent**, **Staff, not a student**, **Archived member**, or **No seats left**. Re-importing someone whose invitation expired or was revoked needs a free seat; a still-pending invitation is replaced with a fresh link and emailed again without one, so the row reads **Invite resent** whether or not its access changed. The new invitation keeps the courses, cohorts and learning paths from the person's earlier pending invitations and adds the ones you selected, so importing someone again never removes access they were already invited to. Check the result for email failures too.
+Select **Import … students**, using the count shown on the button. Each row in the result shows one of these: **Ready** (imported), **Already in audience**, **Invite resent**, **Staff, not a student**, **Archived member** or **No seats left**.
 
-If rows fail, select **Download the rows that failed**, correct them, and retry that smaller list. Do not assume every uploaded row was imported.
+The result does not list emails that failed to send. Compare the invitation and email counts in the notification that appears after the import. Fewer emails than invitations means some failed. The email count also includes course emails to existing students, so it can hide a failure when your file has both. If someone says they got no email, [resend their invitation](/manage-learners/manage-pending-invitations).
+
+When you import someone who already has an invitation:
+
+- If their invitation expired or was revoked, they need a free seat.
+- A still-pending invitation is replaced with a fresh link and emailed again, without a free seat. The row reads **Invite resent** whether or not its access changed.
+- The new invitation keeps the courses, cohorts and learning paths from the person's pending or most recently expired invitation and adds the ones you selected.
+- Access from a revoked invitation isn't restored. Select those courses, cohorts and learning paths again.
+
+To retry the rows that failed:
+
+1. Select **Download the rows that failed**. The file has each person's email, name, and reason.
+2. Delete the rows marked **Invite resent** or **Already in audience**. The file includes them even though they did not fail, and importing **Invite resent** rows again sends those people another invitation.
+3. Fix the remaining rows and import the file.
 
 ## Confirm access
 
-New students accept their invitation and create an account if needed. An imported address that already has a ClassroomIO account, for example from another academy, is linked to that account and enrolled in the selected courses, cohorts and learning paths right away; the person still receives the invitation email. Existing organization students receive the selected access directly, including learning paths. Check [pending invitations](/manage-learners/manage-pending-invitations) and the relevant course or cohort **People** page.
+When each person gets access depends on whether they are already your student:
+
+- **Existing students of your organization** get the courses, cohorts, and learning paths immediately.
+- **Everyone else** gets them when they accept the invitation. They create an account, or sign in if they already have a ClassroomIO account from another academy.
+
+Open **People** in the course or cohort to check who has joined. For people who haven't accepted, check [pending invitations](/manage-learners/manage-pending-invitations).
 
 ## Related guides
 
-- [Assign existing students to courses in bulk](/manage-learners/assign-learners-to-courses-in-bulk)
-- [Control enrollment access](/manage-students/enrollment-access-control)
+- [Assign existing students to courses in bulk](/manage-learners/assign-learners-to-courses-in-bulk) — add courses for people already in Audience
+- [Control enrollment access](/manage-students/enrollment-access-control) — decide who can create an account

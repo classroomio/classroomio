@@ -1,57 +1,63 @@
 ---
 title: Organize courses with tags
-description: Create tag groups and tags, assign them to courses, and filter your course catalog.
-last_reviewed: '2026-10-21'
+description: Create tag groups and tags, add them to courses, and use them to filter your course lists.
+last_reviewed: '2026-12-28'
 ---
 
-Tags help students and course managers find courses by topic, level, or another category. Create tag groups and tags from **Tags**, then assign them in each course’s **Settings**.
+Tags are labels that help you and your students find courses. Each tag belongs to a tag group. For example, a **Difficulty** group can contain **Beginner** and **Advanced** tags.
 
-![Tags page with course categories and tag management controls](./images/manage-tags/overview.webp)
+![Tags page before any tag groups exist, with the Create Tag Group button](./images/manage-tags/overview.webp)
 
-## Who can manage tags
+## Who can use tags
 
-Organization administrators create and edit tag groups and tags. Tutors can assign existing tags to courses they manage. Students can use the course catalog's tag filters without editing the tags.
+| Role    | What they can do                                             |
+| ------- | ------------------------------------------------------------ |
+| Admin   | Create and edit tag groups and tags. Add tags to any course. |
+| Tutor   | Add existing tags to the courses they teach.                 |
+| Student | Filter the public course catalog by tag.                     |
 
 ## Create groups and tags
 
-### 1. Open Tags
+### 1. Create a tag group
 
-In the organization dashboard, open **Tags** under **Create**. A tag group is a category such as “Topic” or “Difficulty”; a tag is a value such as “Security” or “Beginner.”
+Open **Tags** under **Create** in the sidebar and select **Create Tag Group**. If you already have tags, open the menu beside **Create Tag** to find it. Enter a **Group Name**, add a description if you want one, and select **Save**.
 
-### 2. Create a tag group
+### 2. Create a tag
 
-Select **Create Tag Group** in the empty state. If tags already exist, open the menu beside **Create Tag** and choose **Create Tag Group**. Enter **Group Name**, optionally add a description, and select **Save**.
+Select **Create Tag** and enter a **Tag Name**. Choose the tag's group under **Category**, pick a color, and select **Save**.
 
-You need a group before you can create its tags.
+To change a tag or group later, use **Edit Tag** or **Edit Group** on its row. The new name appears on every course that uses it. You can't delete a tag or group from this page.
 
-### 3. Create a tag
+## Add tags to a course
 
-Select **Create Tag**, enter **Tag Name**, and optionally add a description. Choose its group under **Category**, select a color, and select **Save**.
+1. Open the course's **Settings**.
+2. Under **General**, find **Tags** and select **Add tag**.
+3. Select each tag you want. A course can have tags from several groups. Select a tag again to remove it.
+4. Select **Save changes**.
 
-Use the row's actions to edit a tag or group later. Check the associated courses before changing labels students already use.
+A tag has no effect until you add it to a course.
 
-## Assign tags to a course
+## Find courses by tag
 
-### 1. Open the tag picker
+- **In the dashboard:** On **Courses**, select **Filter** and choose one or more tags.
+- **From a tag:** On **Tags**, select the number under **Total Courses** to see the courses that use the tag. Check this list before you rename a tag.
+- **In your public catalog:** Students and visitors open **Filter** and choose tags.
 
-Open the course's **Settings** and find **Tags** under **General**. Select **Add tag**.
+Tags only help people find courses. They don't enroll students or change who can open a course.
 
-### 2. Select and save
+### Other course filters
 
-Select tags from the grouped picker. Select an existing choice again to remove it, or remove its chip. A course can have tags from several categories.
+The **Filter** menu on **Courses** also has these options:
 
-Select **Save changes** to apply the course settings. Creating a tag alone does not assign it to any course.
-
-## Find tagged courses
-
-On **Courses**, use **Filter** to narrow the list by tag, course type, status (**All**, **Published**, **Unpublished** or **Private**) or pricing (**All**, **Free** or **Paid**). **Free** and **Paid** follow the course's payment setting: a course with payment turned on is **Paid**, and one with it turned off is **Free**. If the setting was never chosen, a course with a price above 0 is **Paid** and any other course is **Free**. **Private** lists every course with **Private course** turned on, published or not, so a private course also appears under **Published** or **Unpublished** according to its publish state. The public course catalog also provides a **Filter** panel with tag choices.
-
-On the **Tags** page, select a tag's **Total Courses** count to open the courses associated with it. Use this before editing a label to check where it is used.
-
-Tags organize discovery; they do not enroll students, release content, or change course permissions.
+| Filter            | What it shows                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**        | **All**, **Published**, **Unpublished**, or **Private** courses. A private course also counts as **Published** or **Unpublished**.            |
+| **Pricing**       | **All**, **Free**, or **Paid** courses. **Paid** means **Enable Paid** is on. If it was never set, a course with a price above 0 is **Paid**. |
+| **Course Type**   | Courses of the type you choose.                                                                                                               |
+| **Course Format** | **All**, **Standard**, or **SCORM** courses.                                                                                                  |
 
 ## Related guides
 
-- [Tags](/reference/tags) — understand scope and ownership
-- [Update course details and cover image](/build-courses/update-course-details-and-cover-image) — finish the course presentation
-- [Roles and permissions](/organization-and-team/roles-and-permissions) — check who can manage your organization
+- [Tags](/reference/tags) — how tags and groups relate
+- [Update course details and cover image](/build-courses/update-course-details-and-cover-image) — edit the rest of a course's details
+- [Roles and permissions](/organization-and-team/roles-and-permissions) — see who can manage your organization

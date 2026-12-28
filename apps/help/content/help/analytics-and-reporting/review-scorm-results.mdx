@@ -1,65 +1,102 @@
 ---
 title: Review SCORM results
-description: See every learner's SCORM status, score, time, and attempts, open their attempts, and export them.
-last_reviewed: '2026-10-11'
+description: See each student's status, score, time, and attempts on a SCORM package, export the results, and reset a student who needs to start again.
+last_reviewed: '2026-12-28'
 ---
 
-To review SCORM results, open the SCORM item and switch to the **Results** tab. Four summary cards show enrolled, in progress, completed, and average score (or not started for ungraded packages); the table shows each learner's status, pass or fail, score, best score, time spent, attempts, and last launch, with CSV export.
+Open the SCORM item in your course and select the **Results** tab to see how each student did. You can open a student's attempts, export the results, and reset one student.
 
-![Results tab with the summary and learner table](./images/review-scorm-results/overview.webp)
+![Results tab with the summary and student table](./images/review-scorm-results/overview.webp)
 
 ## Before you start
 
-Results, export, and reset are available to the course team and are never gated by plan or license. When a plan lapses or a self-hosted license no longer includes SCORM, learners keep taking packages and you can still see and export results — only authoring is paused.
+You need to be on the course team. Results, export, and reset stay available if your plan or self-hosted license stops including SCORM. Students can also keep taking packages. Only adding and changing packages is paused.
 
-Scores come from the package itself, as with every SCORM platform. For high-stakes certification, end the course with a ClassroomIO exercise as the graded step.
+:::note[Scores come from the package]
+ClassroomIO records what the package reports and doesn't check it. For high-stakes certification, end the course with a ClassroomIO exercise as the graded step.
+:::
 
-## Read the Results tab
+## Read the results
 
-The tab is modelled on the compliance records table:
+The cards at the top count students who are **Enrolled**, **In progress**, **Completed**, and **Not started**. **In progress** includes students whose status is **Not passed yet**. A graded package also shows the **Average score**, the average of the students' best scores.
 
-- **Summary:** four summary cards report enrolled, in progress, completed, and average score (for graded packages) or not started (for ungraded packages). Score is the attempt score: the average of the modules that report one.
-- **Table:** student, status, pass or fail, score, best score, time spent, attempts, last launched. Attempts counts attempts, not module tries; attempts replaced when the package version changed are left out of this table. The table is sortable and paginated, with CSV export. Use the export menu to download the rows you see.
-- **Empty state:** when nobody has launched yet, the tab explains that scores, attempts, and time appear once learners open the package.
+The table lists every enrolled student, 20 per page. Students who opened the package most recently come first.
 
-Status values are **Not started**, **In progress**, **Not passed yet**, and **Completed**. With the default settings — **All modules** and **Any order** — a package with several modules completes only when every module meets the rule, in any order; the table stays in progress until the last module does. **Graded modules only** can complete while ungraded modules remain incomplete, and **In sequence** requires learners to finish modules in order.
+| Column            | What it shows                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Score**         | The score of the latest attempt. When a package has several modules, this is the average of the modules that report a score.   |
+| **Status**        | Where the student stands, with **Passed** or **Failed** beside it when the package reports one                                 |
+| **Attempts**      | Attempts at the whole package, not tries at each module. Attempts that ended because the package version changed are left out. |
+| **Last launched** | When the student last opened the package                                                                                       |
+| **Best score**    | The highest score from any attempt                                                                                             |
+| **Time spent**    | The time across all counted attempts. You can't sort by this column.                                                           |
 
-## Open a learner's attempts
+### What each status means
 
-Select a row to open the student sheet. It shows every attempt and the **Package version N** each one ran against, and inside it every module try with its status, score, time, location and exit, the answers the package reported, and diagnostic events. When the learner has attempts, it has **Reset for this student**, which deletes that learner's attempts and completion for this item.
+| Status             | Meaning                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| **Not started**    | The student has not opened the package                                     |
+| **In progress**    | The student opened it and has not met the completion rule                  |
+| **Not passed yet** | The student failed a module in the latest attempt and has not met the rule |
+| **Completed**      | The student met the completion rule                                        |
+
+Three package settings decide when a package with several modules is complete:
+
+- **Completion scope:** with **All modules**, the default, every module must meet the rule. With **Graded modules only**, students can leave ungraded modules unfinished.
+- **Module order:** **Any order** is the default. **In sequence** locks each module until the one before it is complete.
+- **Completion rule:** what a module must report. See [Add a SCORM package](/build-courses/add-a-scorm-package).
+
+To see one student's packages beside their exercises, open the student from the course's **People** page. Each package shows its status and best score.
+
+## Export the results
+
+Select **Export as CSV** to download the results. The menu beside it offers other formats. The file contains every student, not only the 20 on screen, with **Pass/fail** in its own column.
+
+## Open a student's attempts
+
+Select a student's name. The sheet lists each attempt and the package version it used, with a **Rule met** badge when the attempt met the completion rule.
 
 ![Student sheet with attempts and module tries](./images/review-scorm-results/learner-attempts.webp)
 
-Interactions read from `cmi.interactions` appear as **N answers reported**. Diagnostics list launch, connect, save, finish, save-on-exit, error, and did-not-connect events, which help when a package is not tracking — open the learner's events, confirm Initialize and Commit, and compare with SCORM Cloud. If it fails there too, the package is at fault.
+Inside an attempt you can see:
 
-## Failed learners and retakes
+- **Each module try:** completion, success, score, time, and the student's last location in the module.
+- **Answers:** open **N answers reported** to see the answers the package sent. Packages that don't send answers show nothing here.
+- **Diagnostics:** the connection events between the package and ClassroomIO, such as **Launched**, **Connected**, **Saved**, **Finished**, and **Did not connect**.
 
-A learner who fails stays incomplete and can open the package again — the failed module starts from the beginning, with no limit on tries. You do not need to reset anything for them to try again.
+## Let a student try again
 
-By default a completed package reopens in review mode and nothing changes. With **Allow retakes** on in the package settings, review mode offers **Start a new attempt**, which opens the next attempt number. Results shows the best score, and the item stays complete. A new compliance cycle starts a new attempt either way.
+| The student                        | What happens when they open the package again                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Failed a module                    | The failed module starts from the beginning. There is no limit on tries, and you don't need to reset anything. |
+| Completed it                       | It opens for review, and nothing they do is saved.                                                             |
+| Completed it, **Allow retakes** on | They can select **Start a new attempt**. The item stays complete, and **Best score** keeps the highest score.  |
+| Has a new compliance cycle         | A new attempt starts, whether or not **Allow retakes** is on.                                                  |
 
-## Reset progress
+## Reset a student
 
-Course progress reset counts and clears activity completions and attempts with everything else, in one transaction. The reset dialog lists SCORM attempts so you can see what will be cleared before confirming. Resetting one student from the sheet only affects that learner and that item.
+:::warning[A reset can't be undone]
+Resetting deletes the student's attempts and their completion of this item.
+:::
 
-The course student page lists SCORM items with status and score next to exercises.
+1. Select the student's name in **Results**.
+2. Select **Reset for this student**. The button appears only when the student has attempts.
+3. Select **Click again to confirm reset**.
+
+This affects one student and one item. To clear a student's work in the whole course, including SCORM attempts, reset their progress from the course's **People** page. The reset dialog shows how many SCORM packages and attempts it will clear.
 
 ## Troubleshooting
 
-### A learner completed before taking the quiz
-
-With the **Automatic** rule, a package with no pass mark in its manifest counts as soon as it reports completed — sometimes before the quiz reports pass or fail. Set the package rule to **Passed** and have the learner try again. See [Add a SCORM package](/build-courses/add-a-scorm-package).
-
-### Results show time but no score
-
-The package reported time without reporting a score. Score is the average of the modules that report one — when none do, the table shows no score. That is expected for packages without a quiz.
-
-### A streamed package shows little data
-
-Packages that stream content from the vendor (for example Rustici Dispatch or Elucidat's default export) report only what the vendor passes on. The table shows what the launcher reported and nothing more.
+| What you see                               | Why                                                                                                                                      | What to do                                                                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No results yet**                         | Nobody has opened the package                                                                                                            | Wait until a student opens it                                                                                                                                   |
+| A student completed before taking the quiz | The rule is **Automatic** and the package has no pass mark. It can report completed before the quiz reports a result.                    | Set **Completion rule** to **Passed**, then have the student try again                                                                                          |
+| Time is recorded but there is no score     | No module reported a score. This is normal for a package without a quiz.                                                                 | Nothing to do                                                                                                                                                   |
+| The package isn't tracking                 | The package didn't connect or didn't save                                                                                                | Open the student's **Diagnostics** and look for **Connected** and **Saved**. Test the same file in SCORM Cloud. If it fails there too, the package is at fault. |
+| A streamed package shows little data       | Packages that load content from the vendor, such as Rustici Dispatch or Elucidat's default export, report only what the vendor passes on | Ask the vendor for a full export                                                                                                                                |
 
 ## Related guides
 
 - [Add a SCORM package](/build-courses/add-a-scorm-package) — completion rules, modules, replacing versions, and streamed-package limits
 - [Create a SCORM course](/build-courses/create-a-scorm-course) — courses that are one package, and converting them
-- [Review course performance and learner progress](/analytics-and-reporting/review-course-performance-and-student-progress) — course-level analytics beyond one package
+- [Review course performance and student progress](/analytics-and-reporting/review-course-performance-and-student-progress) — analytics for the whole course

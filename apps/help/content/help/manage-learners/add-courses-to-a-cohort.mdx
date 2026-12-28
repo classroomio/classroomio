@@ -1,49 +1,53 @@
 ---
 title: 'Add courses to a cohort'
-description: 'Link existing courses to a cohort and understand how members receive access.'
-last_reviewed: '2026-10-21'
+description: 'Add existing courses to a cohort, see who gets access, and remove a course.'
+last_reviewed: '2026-12-28'
 ---
 
-Open the cohort’s **Courses** page and select **Add Courses** to link existing courses. Current cohort students receive access to the added courses, and new cohort students receive access when assigned.
+Open a cohort’s **Courses** page and select **Add Courses**. Students already in the cohort are enrolled in the courses you add, and students who join later get them too.
 
 ![Cohort Courses page with linked courses and the Add Courses control](./images/add-courses-to-a-cohort/overview.webp)
 
 ## Before you add courses
 
-You need organization administrator access or an appropriate administrator or tutor role in the cohort. Create the courses first; this picker links existing courses rather than creating new ones.
+Organization administrators and the cohort's administrators and tutors can add courses. The list shows existing courses only, so [create the course](/build-courses/create-a-course-from-scratch) first.
 
-:::warning[Linked courses grant access]
-Review the cohort's members before linking a course. Adding a paid course can give those students access without collecting payment.
+:::warning[Cohort students get access without paying]
+Check who is in the cohort before you add a paid course. Its students are enrolled without being charged.
 :::
 
-## Link courses
+## Add courses
 
-### 1. Open the course picker
+1. Open **Cohorts**, select the cohort, and select **Courses → Add Courses**.
+2. Search for and select one or more courses.
+3. Select **Add 1 Course** or **Add N Courses**. The button shows how many you selected.
 
-Open **Cohorts**, select the cohort, and open **Courses → Add Courses**.
+The courses appear in the cohort's list, and its current students are enrolled.
 
-### 2. Select the courses
+Students can open a course only after you [publish it](/build-courses/publish-a-course-and-allow-self-enrollment). Until then, your team can see an unpublished course in the cohort, but students can't.
 
-Search the list and select one or more courses. Courses already linked to this cohort are excluded from the available choices. If no courses are available, create the intended course or check whether it is already linked.
+### If a course is missing from the list
 
-### 3. Add and check access
+The list leaves out:
 
-Confirm with **Add 1 Course** or **Add N Courses**, which counts the courses you selected. The linked courses appear in the cohort's list. Existing cohort students are enrolled in those courses; future cohort assignments include them as well.
+- Courses already in this cohort.
+- Courses with **Enroll only in Learning Path** turned on. Students can join these only through a learning path.
+- Courses you don't belong to, unless you are an organization administrator.
 
-Students only have access to published courses. An unpublished course can stay in the cohort while your team prepares it, but remains hidden from students until you [publish it](/build-courses/publish-a-course-and-allow-self-enrollment).
+## Open a course from the cohort
 
-## Open a linked course
+Select a course in the cohort's list to open it in the same tab. To return to the cohort's **Courses** page, select **Back to cohort** at the top of the course sidebar.
 
-Select a course in the cohort's list to open it in the same tab. **Back to cohort** at the top of the course sidebar returns you to the cohort's **Courses** page.
+## Remove a course from a cohort
 
-## Remove a linked course
+Select the trash icon on the course, then select **Yes**. The course itself is not deleted.
 
-Use the course's remove control in the cohort list and confirm the intended course. This removes the cohort link, not the course itself. Existing course memberships are not automatically removed; use [the course roster](/manage-learners/add-and-remove-people-from-a-course) if you need to revoke a student's access.
+Students who were already enrolled keep their access. To end it, [remove them from the course's roster](/manage-learners/add-and-remove-people-from-a-course), which also deletes their records in that course.
 
-If a course is referenced by a learning goal, review that goal when changing the course collection.
+If a [learning goal](/manage-learners/configure-cohort-goals-and-settings) includes the course, edit the goal too.
 
 ## Related guides
 
-- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort)
-- [Configure cohort goals and settings](/manage-learners/configure-cohort-goals-and-settings)
-- [Track a cohort with analytics](/analytics-and-reporting/track-a-cohort-with-analytics)
+- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort) — add the people who need these courses
+- [Configure cohort goals and settings](/manage-learners/configure-cohort-goals-and-settings) — set targets across the courses
+- [Track a cohort with analytics](/analytics-and-reporting/track-a-cohort-with-analytics) — follow the group's progress

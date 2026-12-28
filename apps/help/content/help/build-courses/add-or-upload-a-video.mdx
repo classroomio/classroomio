@@ -1,67 +1,105 @@
 ---
 title: Add or upload a video
-description: Add hosted video links, upload a video file, or reuse a video from the media library.
-last_reviewed: '2026-12-17'
+description: Add a YouTube, Vimeo, or Google Drive video to a lesson, upload your own file, or reuse one from your media library.
+last_reviewed: '2026-12-28'
 ---
 
-Open a lesson in **Edit** mode, add a **Video** block, and select **Change Video** on it. Choose a hosted link, upload, or library video, then check playback in **Preview**.
+Open a lesson in **Edit** mode, add a **Video** block, and select **Change Video** on it. You can paste a link, upload a file, or pick a video from your media library.
 
 ![Add a Video dialog with video source tabs, opened over a video block in the lesson editor](./images/add-or-upload-a-video/overview.webp)
 
-## Choose a source
+:::warning[Upload the video if students must watch it]
+The **Video watch** completion rule tracks uploaded videos only. It cannot track YouTube, Vimeo, Google Drive, or other embedded videos. For those, use the **Manual** completion rule.
+:::
+
+## Before you start
+
+- You need administrator or tutor access to the course.
+- Uploading a file requires a paid plan. You can add links on any plan.
+
+## Add a video
 
 ### 1. Add a video block
 
-Open the course's **Content**, choose the lesson, and select **Edit**. Choose **Video** from the bar of block types. You need administrator or tutor access to the course.
+1. Open the course's **Content**, choose the lesson, and select **Edit**.
+2. Select **Video** in the bar of block types. The new block shows an example video.
+3. Point to the block and select **Change Video**. The **Add a Video** dialog opens.
 
-The new block shows an example video. Point to the block and select **Change Video** to open the **Add a Video** dialog. Use the same button later to replace a video that is already in the lesson.
+Use **Change Video** later to replace a video that is already in the lesson.
 
 ![Video block with the Change Video button in its top corner](./images/add-or-upload-a-video/change-video.webp)
 
-### 2. Add a link or existing video
+### 2. Choose a source
 
-Choose the source that matches your material:
+| Tab              | What to do                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| **Youtube Link** | Paste the video link and select **Add Video**                                                 |
+| **Vimeo Link**   | Paste the full link, including the privacy key of an unlisted video, and select **Add Video** |
+| **Embed Link**   | Paste the video's embed URL                                                                   |
+| **Upload**       | Choose or drop an MP4, MOV, or AVI file                                                       |
+| **Library**      | Find a video in your media library and select **Add**                                         |
+| **Google Drive** | Select **Choose from Google Drive** and pick a video                                          |
 
-- **Youtube Link** or **Vimeo Link**: paste the video link and select **Add Video**. Check each link if adding several.
-- **Embed Link**: use the supported video embed URL in the form.
-- **Library**: search your media library and select **Add** on the video you want. A video marked **Upload not finished** has no file yet and cannot be added. If it is being imported from a link, wait for the download to finish; otherwise upload it again or pick another video. To fill the library with several files at once, see [Upload files to your media library](/build-courses/upload-files-to-your-media-library).
-- **Google Drive**: choose a video through the Google picker. Students still need permission to view it in Drive.
+The sections below cover uploads and the sources that need extra setup.
 
-For a Vimeo video with domain restrictions, allow the academy host shown in the dialog. Keep the full unlisted link, including its privacy key. Test external sources using the access a student actually has.
+### 3. Check the lesson
 
-### 3. Or upload a file
+The first video you add replaces the example. Each further video you add before closing the dialog gets its own block directly below.
 
-Video uploads require a paid plan. Select **Upload** and choose or drop a video file. Follow the file-size limit displayed by the uploader; it can depend on your deployment's configuration. When your plan's storage is full, choosing a file opens **You've reached your video limit** instead; see [When your storage is full](/build-courses/upload-files-to-your-media-library#when-your-storage-is-full).
+1. Close the dialog.
+2. To move a video, drag its block by the handle.
+3. To delete one, open the block's **⋯** (Block actions) menu and select **Remove block**.
+4. Select **Preview** and play each video before students open the lesson.
 
-Keep the tab open while the upload runs. Wait for the uploaded video to appear in the lesson before closing the dialog. Upload and processing are separate states: check the status and playback rather than treating a progress bar alone as completion. Use **Cancel Upload** if you need to stop.
+## Upload a file
 
-## Check the lesson
+1. In the **Add a Video** dialog, select **Upload**.
+2. Choose or drop one video file. The uploader shows the largest size it accepts.
+3. Keep the browser tab open until the video appears in the lesson. To stop, select **Cancel Upload**.
+4. Play the video to confirm it works. ClassroomIO processes the file after the upload, so a full progress bar does not mean it is ready.
 
-The first video you add replaces the example. Each further video you add in the same dialog becomes its own video block directly below it. Close the dialog, confirm the videos appear where you want them, and drag a block by its handle to move it. To delete a video, open the block's **⋯** (Block actions) menu and choose **Remove block**.
+If **You've reached your video limit** opens, your plan's storage is full. See [When your storage is full](/build-courses/upload-files-to-your-media-library#when-your-storage-is-full).
 
-Select **Preview** and test playback before students use the lesson.
+To upload several videos at once, [add them to your media library](/build-courses/upload-files-to-your-media-library) and then use the **Library** tab.
+
+## Make sure students can play it
+
+| Source                                         | What to check                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Vimeo with domain restrictions                 | Add the address shown in the dialog to the video's privacy settings in Vimeo                              |
+| Google Drive                                   | Set sharing in Drive to "Anyone with the link can view", or give your students access                     |
+| A library video marked **Upload not finished** | It has no file yet, so you cannot add it. If it is importing from a link, wait. Otherwise upload it again |
+
+For any linked video, test with a student's access. A video that plays for you can still be blocked for them.
 
 ## Rename a video
 
-Open the **⋮** (Video options) menu on the video block and select **Edit**. In the **Edit Asset** dialog, change the **File Name**, **Description**, or thumbnail, then select **Save Changes**.
+1. Open the **⋮** (Video options) menu on the video. This is not the block's **⋯** (Block actions) menu.
+2. Select **Edit**.
+3. In **Edit Asset**, change the **File Name** or **Description**.
+4. Select **Save Changes**.
 
 ![Video options menu on a lesson video block with Edit, Manage thumbnails, and Generate transcription](./images/add-or-upload-a-video/edit-video.webp)
 
-This is the video's own menu, not the block's **⋯** (Block actions) menu. The video belongs to your media library, so the new name appears on the **Media** page and on the video's card in the lesson editor and in the lesson's settings, in every lesson that uses it. **Edit** appears on every video that has an entry in your media library, including linked YouTube and Vimeo videos.
+The video belongs to your media library, so the new name appears on the **Media** page and in every lesson that uses the video. **Edit** appears on every video in your media library, including linked YouTube and Vimeo videos.
 
 ## Change the thumbnail
 
-Open the **⋮** (Video options) menu on the video block and select **Manage thumbnails**. Select **Upload file** to use your own image, or **Select from video**, pick one of the frames ClassroomIO cut from the video and select **Done**. Then select **Save thumbnail**. The new thumbnail shows everywhere the video is used.
+For an uploaded video:
 
-On Growth, Scale, and Enterprise, select **Regenerate** in **Select from video** to cut new frames from an uploaded video; a progress bar shows while the frames are cut. Free, Starter, and Early Adopter plans can still pick a generated frame or upload their own image, and see **Regenerate** turned off next to an **Upgrade** button. **Manage thumbnails** appears only for uploaded videos. Linked YouTube and Vimeo videos have no file to cut frames from, so select **Edit** instead and change the thumbnail in the **Edit Asset** dialog.
+1. Open the **⋮** (Video options) menu and select **Manage thumbnails**.
+2. Choose an image:
+   - Select **Upload file** to use your own.
+   - Select **Select from video**, pick a frame, and select **Done**.
+3. Select **Save thumbnail**. The new thumbnail appears everywhere the video is used.
 
-:::warning[Video-watch completion needs uploaded video]
-YouTube, Vimeo, Google Drive, and other external embeds do not supply ClassroomIO's video-watch completion tracking. Upload the video or use a manual lesson completion rule when students must complete the lesson to continue.
-:::
+To get different frames, select **Regenerate** in **Select from video**. **Regenerate** is available on Growth, Scale, and Enterprise. On Free, Starter, and Early Adopter it is turned off, but you can still pick an existing frame or upload an image.
+
+Linked YouTube and Vimeo videos do not have **Manage thumbnails**. Select **Edit** and change the thumbnail in **Edit Asset**.
 
 ## Related guides
 
 - [Create and edit a lesson](/build-courses/create-and-edit-a-lesson) — add and arrange lesson blocks
 - [Control progression and completion](/create-and-deliver/course-progression) — choose when students can continue
 - [Add slides and presentations](/build-courses/add-slides-and-presentations) — embed a slide deck in its own block
-- [Troubleshoot video uploads and playback](/troubleshooting-and-reference/troubleshoot-video-uploads-and-playback) — check failed uploads and student playback
+- [Troubleshoot video uploads and playback](/troubleshooting-and-reference/troubleshoot-video-uploads-and-playback) — fix failed uploads and student playback

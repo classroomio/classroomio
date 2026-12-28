@@ -1,18 +1,51 @@
 ---
 title: 'View and change your plan'
-description: 'Review your active subscription and manage plan changes from Billing.'
-last_reviewed: '2026-12-14'
+description: 'Check your plan, price, and usage in Billing, then upgrade, switch, or start a downgrade.'
+last_reviewed: '2026-12-28'
 ---
 
-Open **Settings → Billing** in your primary organization to see the plan banner: your plan, its price and billing period, and usage meters for students, team members, organizations, and storage against the plan's limits. The storage meter appears only when the plan or the account has upload storage in use, so a Free account with no uploads has none. Below the banner, admins see the **Plans** cards. Additional organizations show the account's plan with a note that their billing belongs to the primary account. Only organization admins see **Open billing portal**, and only for plans billed through a billing provider (manually granted plans show no button); other members see a note that only admins can manage billing.
+Open **Settings → Billing** to see your plan, its price, and how much of each limit you use. Organization admins of the primary organization can also change the plan there.
 
 ![Billing details page showing the plan banner with Open billing portal and usage meters, and the plan cards](./images/view-and-change-your-plan/overview.webp)
 
-## Review a plan change
+## Check your plan
 
-1. Check the active plan under **Settings → Billing**.
-2. Select **Upgrade plan** or **Change plan** in the banner to jump to the plan cards. A card for a higher plan shows **Upgrade** when the organization has no Polar subscription yet (for example Free, manually granted plans, or Early Adopter billed elsewhere), which opens checkout, and **Switch to** when it already has a Polar subscription. A card for a lower plan always shows **Switch to** and opens the downgrade confirmation, which sends you to the billing portal, or to ClassroomIO support when the organization has no Polar billing account. Only organization admins can start checkout or switch plans. Select **Open billing portal** (organization admins only, provider-billed plans) to manage the existing subscription in the billing portal.
-3. Before you select **Switch to**, check the price, billing period, and limits on the card: on a higher plan it changes the subscription right away. Choosing a lower plan, or **Downgrade to Free**, first opens a confirmation that lists the usage above the new plan's limits and the features you would lose, then you make the change in the billing portal or through support; see [Move to a lower plan or Free](/get-started/manage-your-subscription-and-billing#move-to-a-lower-plan-or-free). Early Adopter organizations also confirm separately, because Early Adopter benefits end when you switch. With **Upgrade**, review the quoted price, renewal, and limits in checkout before paying.
-4. Return to ClassroomIO and verify that the plan displayed in Billing has updated.
+The banner shows your plan, its price and billing period, and meters for **Students**, **Team members**, **Organizations**, and **Storage**. The storage meter is hidden when your plan has no upload storage and the account holds no files.
 
-A lower plan may allow fewer organizations or students. Check [student and organization limits](/account-team-security/understand-student-and-organization-limits) before changing plans. If you need invoices, payment details, or cancellation, ask an organization admin to use **Open billing portal**; its options depend on your billing provider. Early Adopter shows **Upgrade plan** instead of **Open billing portal**, so contact [ClassroomIO support](mailto:help@classroomio.com) for invoices or cancellation on that plan. Do not change a subscription based only on a feature banner—read the portal confirmation first.
+What else you see depends on your role and the active organization:
+
+| You are                                    | What you see                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| An admin of the primary organization       | Plan actions in the banner, and the **Plans** cards below it                    |
+| Another member of the primary organization | The banner without actions, because only organization admins can manage billing |
+| Anyone in an additional organization       | The account's plan, and a message that the primary organization manages billing |
+
+## Change your plan
+
+1. On **Settings → Billing**, select **Upgrade plan** or **Change plan** to go to the **Plans** cards.
+2. Choose **Monthly** or **Annually**, then check the price and limits on the card you want.
+3. Select the button on the card. The table below explains each one.
+4. Return to **Settings → Billing** and confirm that the new plan appears.
+
+| Button on the card                                   | What happens                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Upgrade**                                          | Checkout opens. You see this when you have no Polar subscription. Polar is ClassroomIO's billing provider          |
+| **Switch to** a higher plan                          | Your Polar subscription changes and you are charged immediately, without a checkout page                           |
+| **Switch to** a lower plan, or **Downgrade to Free** | A confirmation lists what you lose, then sends you to the billing portal or ClassroomIO support to make the change |
+
+:::warning[Leaving Early Adopter is permanent]
+If you are on Early Adopter, ClassroomIO asks you to confirm before you move to another plan. Early Adopter benefits that the new plan doesn't include end when you switch, and you can't switch back.
+:::
+
+A lower plan can allow fewer students and organizations. Before you downgrade, check [student and organization limits](/account-team-security/understand-student-and-organization-limits) and read [Move to a lower plan or Free](/get-started/manage-your-subscription-and-billing#move-to-a-lower-plan-or-free).
+
+## Find invoices, payment details, or cancel
+
+Select **Open billing portal** in the banner. It appears for organization admins when a billing provider handles the plan. Manually granted plans don't have it.
+
+Early Adopter shows **Upgrade plan** instead. If you pay for Early Adopter through Polar, select **Downgrade to Free**, then **Open billing portal** in the confirmation. If you pay elsewhere, contact [ClassroomIO support](mailto:help@classroomio.com).
+
+## Related guides
+
+- [Manage your subscription and billing](/get-started/manage-your-subscription-and-billing) — add storage, use the billing portal, and see what happens after you cancel
+- [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) — compare prices, limits, and features

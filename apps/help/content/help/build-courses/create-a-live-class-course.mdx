@@ -1,42 +1,83 @@
 ---
 title: Create a live class course
-description: Create an instructor-led course and add scheduled sessions with join links.
-last_reviewed: '2026-10-21'
+description: Create an instructor-led course, schedule live sessions on its lessons, and set the reminder emails students get.
+last_reviewed: '2026-12-28'
 ---
 
-Choose **Live Class** for an instructor-led course, then schedule sessions on its lessons. Selecting the course type does not create a meeting or set a session time.
+Choose **Live Class** when you teach a course in scheduled sessions. You then add a meeting link and a time to each lesson you teach live, because choosing the type does not create a meeting.
 
 ![Create a Course dialog with Live Class selected](./images/create-a-live-class-course/overview.webp)
 
+## Before you start
+
+You need:
+
+- **An organization administrator account.** Tutors can edit the courses they have access to, but they cannot create one.
+- **Room for another course.** The Free plan allows 5 courses. At the limit, **Blank course** opens an upgrade prompt.
+- **A meeting link for each session.** Create it in your own meeting tool, such as Zoom or Google Meet. ClassroomIO does not create meetings.
+
 ## Create the course
 
-### 1. Select Live Class
+### 1. Open the course creator
 
-As an administrator, open **Courses → Blank course**, choose **Live Class**, and select **Next**. Enter **Course name** and **Short Description**, then select **Finish**.
+1. In your organization's dashboard, open **Courses**.
+2. In **Create a new course**, select **Blank course**. If you have hidden the template cards, select **Create Course** instead.
 
-For an existing course, select **Live class** under **Settings → Course type** and select **Save changes**. Review existing enrollment and completion rules before changing the type.
+### 2. Choose Live Class
 
-### 2. Add the content and sessions
+1. If the dialog asks **How would you like to create this course?**, choose **Build a course** and select **Next**. This question appears on plans that support SCORM packages: Growth, Scale, Enterprise, and Early Adopter.
+2. Choose **Live Class**, then select **Next**.
 
-Use **Content → Add content** to create lessons and exercises. Open a lesson and select the settings icon in its header to open **Lesson settings**, where the **Live session** section holds the time and join link.
+### 3. Enter the course details
 
-Follow [Run a live class](/create-and-deliver/live-class) to finish scheduling and verify the student-facing session card. You need a meeting link from your chosen meeting provider; creating the course does not create one for you.
+1. Fill in **Course name** and **Short Description**. Both are required.
+2. Select **Finish**.
 
-### 3. Review reminders and grading
+ClassroomIO creates an unpublished course with no students and opens its **Content** page.
 
-In course **Settings**, review **Session email reminders**. Choose reminder times that suit the session, then save your changes. Check exercise question types and points before students submit; the course type alone does not supply correct answers or a grading rubric.
+### 4. Schedule the sessions
 
-Use **Submissions** or **Marks** to review student work that needs instructor scoring.
+1. In **Content**, select **Add content** and create a lesson for each session.
+2. Open the lesson and select the settings icon in its header. The **Lesson settings** panel opens.
+3. Under **Live session**, enter the join link, date and time, and timezone.
+4. Select **Save session**.
 
-## Release content and enroll students
+[Run a live class](/create-and-deliver/live-class) explains each field and what students see before, during, and after the session.
 
-Students can't open lessons and exercises you haven't released. Select the lock button (**Release**) on each item in **Content** when it should be available (or **Release all content** in **Content options**), publish the course, and choose an enrollment method.
+### 5. Set the reminder emails
 
-For a scheduled session, the welcome email can include a calendar invite for the next session. Test the actual invitation and session link with a demo student before the class.
+ClassroomIO emails students 24 hours and 1 hour before each session. To change those times:
+
+1. Open **Settings → Session email reminders**.
+2. Add or remove reminders. You can have up to 5, each between 15 minutes and 7 days before the session.
+3. Select **Save changes**.
+
+### 6. Check the grading
+
+The course type does not grade exercises. Before students submit, set the correct answers and points in each exercise. You score open-ended answers yourself in **Submissions**, and **Marks** shows each student's scores.
+
+### 7. Publish and test
+
+Publishing does not release items you have held back, so check both.
+
+1. In **Content**, check that every item students need is released. To release one, select its lock button (**Release**). To release everything, open **Content options** and select **Release all content**.
+2. In **Settings → Access**, turn on **Publish Course**. This also turns on **Students can enroll themselves**, unless the course is private. Turn that switch off if only people you add or invite should join.
+3. Select **Save changes**.
+4. Enroll a separate test student. If a session is already scheduled, check that the welcome email has a calendar invite for the next session and that the join link works.
+
+## Change an existing course to Live class
+
+:::warning[Check the course before you switch]
+Changing the type changes how students get access and which settings the course has. Review the current students and completion rules first.
+:::
+
+1. Open the course's **Settings**.
+2. Under **Course type**, choose **Live class**.
+3. Select **Save changes**.
 
 ## Related guides
 
+- [Run a live class](/create-and-deliver/live-class) — schedule sessions and change their times
 - [Create and edit a lesson](/build-courses/create-and-edit-a-lesson) — add teaching materials
-- [Run a live class](/create-and-deliver/live-class) — schedule meetings and session reminders
-- [Customize the welcome email](/manage-students/welcome-email) — set expectations for new students
+- [Customize the welcome email](/manage-students/welcome-email) — tell new students what to expect
 - [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment) — make the finished course available

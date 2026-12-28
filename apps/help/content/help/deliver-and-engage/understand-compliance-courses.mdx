@@ -1,7 +1,7 @@
 ---
 title: Understand compliance courses
-description: Learn how compliance assignments, due dates, validity, and renewal cycles work.
-last_reviewed: '2026-10-21'
+description: See how compliance due dates, validity, and renewal cycles work, and what each status means.
+last_reviewed: '2026-12-28'
 ---
 
 A compliance course tracks whether each assigned student is current on required training. Each student has a current cycle with a status, due date, and, after completion, a validity period.
@@ -12,15 +12,31 @@ See [Certificate and compliance cycle](/troubleshooting-and-reference/certificat
 
 ## How a cycle works
 
-1. Assign students to a [compliance course](/build-courses/create-a-compliance-course).
-2. Students complete the required course content and meet the passing score.
-3. ClassroomIO records their completion and the date their training remains valid through.
-4. When that validity ends, a new cycle begins so the student can complete the course again.
+1. A student joins a [compliance course](/build-courses/create-a-compliance-course) that has a completion deadline.
+2. The student completes every required lesson and exercise before the deadline.
+3. ClassroomIO records the completion. The training is valid for 12 months by default.
+4. When the training expires, a new cycle begins.
 
-Open the course and choose **Compliance** to see the course overview and the **Students** list. A student can open the same area to see **Current cycle** and **Past cycles**.
+A new cycle is overdue as soon as it opens, and it does not reset completed lessons or exercises. See [Understand compliance renewals](/deliver-and-engage/configure-recurring-compliance-training) for what to change so students can renew.
+
+Open the course and select **Compliance** to see the course overview and the **Students** list. Students open the same page to see their **Current cycle** and **Past cycles**.
 
 ## Understand the statuses
 
-**No record** means no current compliance record is available. **Not started** and **In progress** describe work before completion. **Compliant** means the student currently meets the requirement. **Expiring soon** warns that validity is close to ending; **In grace period** and **Non-compliant** indicate an obligation that needs attention. **Waived** means an administrator excused the current cycle.
+| Status              | What it means                                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No record**       | The student has no compliance record for the course                                                                                                                         |
+| **Not started**     | The cycle is open, and no progress is recorded                                                                                                                              |
+| **In progress**     | The student has completed a lesson, submitted an exercise or finished a SCORM package                                                                                       |
+| **Compliant**       | The student completed the training, and it is still valid                                                                                                                   |
+| **Expiring soon**   | The student has not finished, and the due date is 30 days away or less. The status changes 30, 7 or 1 days before the due date                                              |
+| **In grace period** | The due date has passed, but the course's grace period has not ended. The course settings have no grace period control, so you see this only if one was set through the API |
+| **Non-compliant**   | The due date and any grace period have passed without completion                                                                                                            |
+| **Waived**          | A tutor or administrator excused the student from the current cycle                                                                                                         |
 
-Use [organization compliance reporting](/analytics-and-reporting/report-on-compliance-status) to review the status of all assigned students across courses.
+ClassroomIO does not email students about compliance due dates, so tell them yourself.
+
+## Related guides
+
+- [Create a compliance course](/build-courses/create-a-compliance-course) — set the deadline and the completion rules
+- [Report on compliance status](/analytics-and-reporting/report-on-compliance-status) — review every assigned student across courses

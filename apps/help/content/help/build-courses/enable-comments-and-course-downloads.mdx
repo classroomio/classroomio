@@ -1,45 +1,58 @@
 ---
 title: Enable comments and course downloads
-description: Control lesson comments, student PDF downloads, and public lesson Markdown export.
-last_reviewed: '2026-10-21'
+description: Turn lesson comments on or off, publish lessons as Markdown, and see which download settings work today.
+last_reviewed: '2026-12-28'
 ---
 
-Use course **Settings** to control lesson comments and PDF downloads. Public lesson Markdown export has its own setting, while the separate **Course download** button currently shows **Coming soon**.
+Open a course's **Settings** to turn lesson comments on or off and to let visitors copy public lessons as Markdown. The PDF and whole-course download settings are visible, but they do not give students a download yet.
 
-## Enable lesson comments
+You need administrator or tutor access to the course.
 
-1. Open the course's **Settings → Content**.
+## Turn lesson comments on or off
+
+1. Open the course's **Settings** and find the **Content** section.
 2. Turn **Lesson comments** on or off.
 3. Select **Save changes**.
 
-Administrators and tutors with course access can edit these settings. Turning course comments off prevents students from viewing and adding comments across lessons. An individual lesson can also disable comments, so check **Lesson comments** in that lesson's **Lesson settings** panel (the settings icon in the lesson header) if comments are unavailable while the course-level control is on. An organization admin can turn comments off across the LMS under **Settings → Customize LMS → Apps → Live comments**. All three levels must allow comments for students to see them in a lesson.
+When this is off, students cannot view or add comments in any lesson of the course.
+
+### If comments do not appear in a lesson
+
+Comments show only when all three of these settings are on:
+
+| Setting      | Where to find it                                                                                       | Who can change it                       |
+| ------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Whole LMS    | **Settings → Customize LMS → Apps → Live comments** in the organization's settings                     | Organization administrators             |
+| Whole course | **Settings → Content → Lesson comments** in the course                                                 | Administrators and tutors of the course |
+| One lesson   | **Lesson comments** in **Lesson settings**. Open the lesson and select the settings icon in its header | Administrators and tutors of the course |
+
+## Let visitors copy lessons as Markdown
+
+:::warning[This publishes your lesson text]
+**Allow learners to copy lesson pages as Markdown** gives every released lesson of a public course its own public Markdown URL. Turn it on only for content you want to share openly.
+:::
+
+1. Open **Settings → Access**.
+2. Turn on **Allow learners to copy lesson pages as Markdown**.
+3. Select **Save changes**.
+4. Open a public lesson page while signed out and check that **Copy Page** appears.
+
+**Copy Page** exports the lesson as Markdown and leaves out videos.
 
 ## Allow lesson PDF downloads
 
-Lesson PDF downloads require a paid plan.
+**Lesson download** in **Settings → Access** is meant to let registered students download lessons as PDF. It requires a paid plan.
 
-1. In course **Settings → Access**, turn on **Lesson download**.
-2. Select **Save changes**.
-3. Open a lesson as a registered demo student and check its PDF download action.
-
-This setting allows registered students to download lessons as PDF. It is separate from adding a PDF or Word file to a lesson as a **Document** block. See [Add documents and downloads](/build-courses/add-documents-and-downloads) for document blocks.
-
-## Allow public Markdown export
-
-:::warning[This creates public text access]
-Enabling **Allow learners to copy lesson pages as Markdown** exposes a public Markdown URL for each released public lesson. Enable it only for content you intend to make available that way.
-:::
-
-Turn on the Markdown setting under **Access** and select **Save changes**. Public lesson pages show **Copy Page**, which exports the lesson content as Markdown and excludes videos. Test the signed-out public page to confirm the result.
+You can turn it on and save it, but lesson pages do not show a PDF download button today. To give students a file now, [add a PDF or Word file as a **Document** block](/build-courses/add-documents-and-downloads).
 
 ## Downloading a whole course
 
-The **Course download → Download** control currently displays **Coming soon**. It does not produce a working course backup or migration package. Do not rely on it to preserve your only copy of course material.
+**Course download** has a **Download** button that shows **Coming soon**. It does not create a backup, so keep your own copy of your course material.
 
-To reuse content inside ClassroomIO, [clone the course](/build-courses/duplicate-or-import-a-course) or [save it as a template](/build-courses/save-a-course-as-a-template).
+To reuse a course inside ClassroomIO, [clone it](/build-courses/duplicate-or-import-a-course) or [save it as a template](/build-courses/save-a-course-as-a-template).
 
 ## Related guides
 
-- [Add documents and downloads](/build-courses/add-documents-and-downloads) — attach student resources
-- [Create a public course](/build-courses/create-a-public-course) — review anonymous lesson access
+- [Add documents and downloads](/build-courses/add-documents-and-downloads) — give students files to download
+- [Create a public course](/build-courses/create-a-public-course) — share lessons without sign-in
 - [Duplicate or import a course](/build-courses/duplicate-or-import-a-course) — reuse an existing course

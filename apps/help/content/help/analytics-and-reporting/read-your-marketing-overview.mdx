@@ -1,39 +1,65 @@
 ---
 title: Read your marketing overview
-description: Understand the visitor, enrollment, and course activity shown on your organization's Marketing page.
-last_reviewed: '2026-10-28'
+description: See how many people visit your public site, view your courses, enroll, and complete them on the Marketing analytics page.
+last_reviewed: '2026-12-28'
 ---
 
-Open **Analytics → Marketing** in your organization sidebar to see how people find your organization's public site, view courses, enroll, and complete them. The page combines summary counts with traffic and course breakdowns for the date range you select.
+Open **Analytics → Marketing** in your organization sidebar to see how many people visit your public site, view your courses, enroll, and complete them.
 
 ![Organization Marketing page with visitor and enrollment cards, tabs, and a traffic chart](./images/read-your-marketing-overview/overview.webp)
 
 ## Choose a date range
 
-Select **Last 7 days**, **Last 30 days**, or **Last 90 days** at the top of **Marketing**. All cards and tabs use the selected range. Select **Refresh** if you need to request the latest available figures.
+Select **Last 7 days**, **Last 30 days**, or **Last 90 days**. The page opens on **Last 30 days**, and every card and tab uses the range you select. Days run in Coordinated Universal Time (UTC).
 
-The four headline cards show **Landing views**, **Unique visitors**, **Course page views**, and **Enrollments** in that range. A view is an event, so several page visits by one person can produce more views than visitors.
+New visits can take about two hours to appear. ClassroomIO totals them every two hours, so **Refresh** loads the latest totals but can't show visits that are not counted yet.
 
-## Read the tabs
+## Read the summary cards
 
-- **Overview** brings the traffic chart, conversion funnel, top courses, popular course types, and top countries together.
-- **Funnel** shows landing views, course page views, enrollments, and completions in sequence.
-- **Geography** shows the countries associated with visitors and their enrollments.
-- **Course types** shows courses ranked by views and enrollments grouped by course type.
+| Card                  | What it counts                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Landing views**     | Views of your academy's landing page. One person who opens it three times adds three views.                |
+| **Unique visitors**   | Different visitors each day, added up over the range. Someone who returns on another day is counted again. |
+| **Course page views** | Views of your public course pages                                                                          |
+| **Enrollments**       | Times a student enrolled in a course                                                                       |
 
-**Traffic over time** plots views and enrollments by day. The chart's view series combines academy landing page and course page views; the **Landing views** headline card counts only academy landing page views.
+## Choose a tab
 
-The funnel compares aggregate events in the chosen range. Its percentages divide each step's count by the previous step's count. They don't follow one fixed group of visitors through every stage, so treat them as an orientation signal rather than a person-by-person conversion rate.
+| Tab              | What it shows                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Overview**     | The traffic chart, funnel, top courses, popular course types, and top countries on one page                    |
+| **Funnel**       | Landing views, course page views, enrollments, and completions, in that order                                  |
+| **Geography**    | The 10 countries with the most page views, and the enrollments from each                                       |
+| **Course types** | Up to 10 courses ranked by views, and enrollments grouped by course type. Courses without a view are left out. |
+
+**Traffic over time** shows views and enrollments by day. Its views add landing page and course page views together, so they are higher than the **Landing views** card.
+
+:::note[The funnel doesn't follow individual people]
+Each percentage divides a step's count by the count of the step before it. The people who enrolled in the range may have visited before it started. Use the percentages to spot where numbers fall sharply, not as an exact conversion rate.
+:::
+
+## Look closer at one course
+
+Select a course in **Top courses by views** to open it. From the course sidebar, open:
+
+- **Analytics** for progress, scores, and the student list.
+- **Submissions** for exercise work.
+- **Marks** for grades.
+
+To see one student's courses and grades, open **Audience** and select the student.
 
 ## Marketing or Academy?
 
-Both pages have **Last 7 days**, **Last 30 days**, and **Last 90 days** ranges. **Marketing** counts how people reach your public site: visits, course page views, enrollments, and completions as events in a date range. It doesn't follow individual students.
+**Marketing** counts events on your public site. **Academy** follows your students after they enroll.
 
-**Analytics → Academy** shows how your students are doing after they enroll: progress, scores, logins, overdue work, and how each cohort compares. It adds **All time**, which is its default, and some cards always show the current state even when you pick a shorter range. Those cards carry a **Now** tag. On the Free and Starter plans, only **Last 7 days** is available for Academy, and the longer ranges are locked. Organization administrators can open it. See [Monitor students across your organization](/analytics-and-reporting/monitor-students-across-your-organization).
+|                  | **Marketing**                                           | **Academy**                                                                                        |
+| ---------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Use it for**   | Visits, course page views, enrollments, and completions | Progress, scores, logins, overdue work, and cohort comparisons                                     |
+| **Time ranges**  | 7, 30, or 90 days                                       | 7, 30, or 90 days, or **All time**, the default. Free and Starter plans have **Last 7 days** only. |
+| **Range covers** | Every figure                                            | Some figures. Cards with a **Now** tag always show the current state.                              |
+| **Who opens it** | Your team                                               | Organization administrators                                                                        |
 
-## Go deeper
-
-Select a course in **Top courses by views** to open that course. Its **Analytics** page in the sidebar shows summary cards, score charts, and a **Students** table. Use **Submissions** for exercise work and **Marks** for grades. Use **Audience** to inspect an individual student's courses and grades.
+See [Monitor students across your organization](/analytics-and-reporting/monitor-students-across-your-organization) for the **Academy** page.
 
 ## Related guides
 

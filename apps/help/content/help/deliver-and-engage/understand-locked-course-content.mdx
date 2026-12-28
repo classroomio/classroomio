@@ -1,25 +1,62 @@
 ---
 title: Understand locked course content
-description: Check whether an item is released, whether sequential progression blocks it, and whether a learning path still locks the course when a student cannot open course content.
-last_reviewed: '2026-10-21'
+description: Match the message a student sees on a locked lesson or exercise to its cause, then release the item, fix the completion rule or check the learning path.
+last_reviewed: '2026-12-28'
 ---
 
-A student can't open an item for one of three reasons: you haven't released it (they see **Not released yet**), the course is sequential and an earlier required item is unfinished (they see **Complete previous content first**, and the item's page names the item to finish), or the course is in a learning path that unlocks its courses in order and the student hasn't finished every course before it. In that last case every item is locked, and the course page shows **Complete the previous course first** with the first unfinished course and the path. Giving the student their own access to the course, for example with **Audience → Actions → Assign to Courses**, a cohort or the course invite link, also opens it; a course with **Enroll only in Learning Path** turned on can't be given that way. Publishing the course does not change any of these.
+The message on the locked item tells you why a student can't open it. Find the message below, then follow the matching check. Publishing the course doesn't unlock anything.
 
-## Find the blocking rule
+| What the student sees                  | Why                                                                                                | What to do                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Not released yet**                   | A tutor or administrator is holding the item back                                                  | [Release the item](#release-a-held-back-item)       |
+| **Complete previous content first**    | The course is sequential and an earlier required item is unfinished. The page names the item       | [Check the earlier item](#check-the-earlier-item)   |
+| **Complete the previous course first** | The course is in a learning path that unlocks courses in order. Every item in the course is locked | [Check the learning path](#check-the-learning-path) |
 
-1. Open the course's **Settings → Completion rules** and check **Student progression**. With **Sequential**, the student must complete earlier required items in the saved course order.
-2. In **Content**, check whether the lesson or exercise is held back (its lock button's tooltip reads **Release**). Releasing it removes the hold for every student; in a sequential course they still need to finish earlier required items. In a sequential course, a held-back required item that a student hasn't completed also keeps every later item closed for that student until you release it and they complete it. Holding back an item the student already completed doesn't close later items.
-3. If an earlier lesson is unfinished, inspect its **Completion rule**. A **Video watch** rule needs an uploaded video and its configured watch threshold.
-4. If an earlier exercise is unfinished, inspect whether it requires **Submitted**, **Passed**, or **None — optional**. Optional exercises never block sequential progression. A passing rule may wait for instructor grading or another attempt.
-5. If every item shows **Complete the previous course first**, open the learning path the notice names and check the student's progress on the course it names. That course, and any other unfinished course before this one, must be finished first.
+## Release a held-back item
 
-After changing a rule or releasing an item, save it and test with a separately enrolled demo student. Administrator access can bypass restrictions and give a misleading result.
+Open the course's **Content** page. If an item's lock button shows the tooltip **Release**, the item is held back from every student. Select the button to release it.
 
-For a student-facing explanation, share [Understand locked content and progression](/learner-guides/understand-locked-content-and-progression).
+In a sequential course, releasing an item is not always enough:
+
+- Students still have to finish the required items before it.
+- A held-back required item also keeps every later item closed for students who haven't completed it. Later items open once you release it and the student completes it.
+- Holding back an item a student already completed doesn't close later items for that student.
+
+## Check the earlier item
+
+### 1. Confirm the course is sequential
+
+Open the course's **Settings → Completion rules** and check **Student progression**. With **Sequential**, students complete required items in the order shown on the **Content** page.
+
+### 2. Check the rule on the unfinished item
+
+Open the item the message names and check its **Completion rule**.
+
+| Item     | Rule                | What the student still has to do                                                                                   |
+| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Lesson   | **Manual**          | Mark the lesson complete                                                                                           |
+| Lesson   | **Video watch**     | Watch the enforced uploaded videos up to the **Watch threshold (%)**. A lesson with no uploaded video can't finish |
+| Exercise | **Submitted**       | Submit the exercise once                                                                                           |
+| Exercise | **Passed**          | Reach the **Pass threshold (%)**. The student may be waiting for a grade, or need another attempt                  |
+| Either   | **None** (optional) | Nothing. Optional items never block the next item                                                                  |
+
+## Check the learning path
+
+The message names the first unfinished course and the learning path. The student must finish that course and any other unfinished course before this one.
+
+1. Open the learning path the message names.
+2. On **People**, open the student's row menu and select **View** to see their progress in each course.
+
+To open the course without waiting, give the student their own access to it. Use **Audience → Actions → Assign to Courses**, a cohort, or the course's invite link. You can't do this for a course with **Enroll only in Learning Path** turned on.
+
+## Test the fix as a student
+
+Save your change, then open the course with a separate demo student account. Administrators and tutors can open locked content, so your own account doesn't show what students see.
+
+To explain a lock to a student, share [Understand locked content and progression](/learner-guides/understand-locked-content-and-progression).
 
 ## Related guides
 
-- [Choose free or sequential progression](/deliver-and-engage/choose-free-or-sequential-progression) — change the course-wide mode
-- [Set lesson completion rules](/deliver-and-engage/set-lesson-completion-rules) — inspect lesson requirements
-- [Set exercise completion rules](/deliver-and-engage/set-exercise-completion-rules) — inspect passing requirements
+- [Choose free or sequential progression](/deliver-and-engage/choose-free-or-sequential-progression) — change the order rule for the whole course
+- [Set lesson completion rules](/deliver-and-engage/set-lesson-completion-rules) — change what finishes a lesson
+- [Set exercise completion rules](/deliver-and-engage/set-exercise-completion-rules) — change what finishes an exercise

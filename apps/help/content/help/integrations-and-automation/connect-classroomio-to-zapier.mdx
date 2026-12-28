@@ -1,65 +1,98 @@
 ---
 title: 'Connect ClassroomIO to Zapier'
-description: 'Connect your organization to Zapier so Zaps can react to your courses and update your students.'
-last_reviewed: '2026-12-09'
+description: 'Connect your organization to Zapier so Zaps can react to course events and enroll, update or remove students.'
+last_reviewed: '2026-12-28'
 ---
 
-Connect ClassroomIO to Zapier to start Zaps when something happens in your organization, such as a student finishing a course, and to let Zaps enroll, update, or remove students. Only organization administrators can connect Zapier.
+Add ClassroomIO to a Zap, sign in, choose your organization and select **Allow access**. Your Zaps can then start when something happens in your organization, such as a student finishing a course, and can enroll, update or remove students.
 
-:::info[Plan requirement]
-Zapier uses the same entitlement as the public API: Growth, Scale, Enterprise or Early Adopter on ClassroomIO cloud. It is not available on self-hosted installations.
-:::
+![Zapier tab in Automation with Create a Zap in the header and the embedded Zapier section below it](./images/connect-classroomio-to-zapier/overview.webp)
 
-![Zapier tab in Automation with Create a Zap in the header and the embedded Zapier section listing ClassroomIO's ready-made Zaps](./images/connect-classroomio-to-zapier/overview.webp)
+## Before you start
 
-## Connect from Zapier
+- You need to be an organization admin. Tutors can't connect Zapier.
+- Your organization needs the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Zapier uses the same plan access as the public API.
+- Self-hosted installations can't use the ClassroomIO Zapier app. Use webhooks with Zapier's **Webhooks by Zapier** trigger, and API keys for actions.
+
+## Connect Zapier
 
 ### 1. Add ClassroomIO to a Zap
 
-Open [ClassroomIO on Zapier](https://zapier.com/apps/classroomio/integrations) and start a Zap, or create a new Zap in the Zapier editor and search for **ClassroomIO** as the trigger or action app.
+Start from either place:
+
+- **From ClassroomIO**: open **Automation → Zapier** and select **Create a Zap**. The Zap editor opens in a new tab.
+- **From Zapier**: open [ClassroomIO on Zapier](https://zapier.com/apps/classroomio/integrations) and start a Zap, or create a Zap in the Zapier editor.
+
+Search for **ClassroomIO** and add it as the trigger or an action.
 
 ### 2. Sign in and choose your organization
 
-Select **Sign in** when Zapier prompts for account authorization:
+1. Select **Sign in** when Zapier asks you to connect an account.
+2. Sign in with your ClassroomIO admin account if you aren't signed in already.
+3. Under **Organization**, select the organization to connect.
 
-1. Sign in with your ClassroomIO administrator account if you are not already signed in.
-2. If you administer more than one organization, select the organization you want to connect. Organizations that are not on an eligible plan appear disabled with an upgrade prompt. If none of your organizations is on an eligible plan, ClassroomIO shows **No eligible organization** instead.
+An organization without an eligible plan is listed but can't be selected. If none of your organizations has an eligible plan, the screen shows **No eligible organization**.
 
-### 3. Review the permissions and allow access
+### 3. Choose what Zapier can do
 
-The consent screen shows the ClassroomIO integration name, a **Verified** badge confirming the official integration, and the exact permission areas requested.
+Check that the screen shows the **Verified** badge, which marks the official ClassroomIO integration. Read the list of permissions, then decide on **Allow Zapier to make changes**:
 
-Zapier requests a fixed, least-privilege permission set required to power its triggers and actions. Review the list and select **Allow access** to complete the connection and return to Zapier.
+| Switch         | Triggers | Actions                                                   |
+| -------------- | -------- | --------------------------------------------------------- |
+| On             | Run      | Run                                                       |
+| Off, read-only | Run      | Fail with a message that says the connection is read-only |
 
-To give Zapier read-only access, turn off **Allow Zapier to make changes** before you select **Allow access**. A read-only connection can run triggers, but its actions fail with a message saying the connection is read-only. The consent screen shows every time you connect or reconnect, and the access you approve replaces the access Zapier had before. To allow changes later, reconnect ClassroomIO in Zapier and leave the switch on. To make a connection read-only, reconnect it with the switch off. If you connected another Zapier account to the same organization with the same ClassroomIO login and it allows changes, that account stops working until you reconnect it; reconnecting that account with changes allowed widens the shared grant again.
+### 4. Allow access
 
-## Connect from ClassroomIO
+Select **Allow access**. You return to Zapier with ClassroomIO connected, and the **Connection** section appears on **Automation → Zapier** without a page reload.
 
-You can also start connecting directly from the ClassroomIO dashboard:
+## Set up a Zap inside ClassroomIO
 
-1. Open your organization and navigate to **Automation → Zapier**.
-2. Select **Create a Zap** to open the Zap editor in a new tab, where you can add ClassroomIO as a trigger or action.
-3. Or use the Zapier section on the same page. Search for the app you want to connect to ClassroomIO, or pick one of ClassroomIO's ready-made Zaps and select **Use this workflow** to set it up without leaving ClassroomIO. If you don't have a Zapier account yet, Zapier offers to create one with the name and email from your ClassroomIO profile, and creates it only after you accept. Zapier needs a first and last name for this, so if your profile name is a single word, ClassroomIO sends it as your first name and **ClassroomIO** as your last name. You can change your name later on your [Zapier profile](https://zapier.com/app/settings/profile).
+The Zapier section on **Automation → Zapier** lets you build a Zap without leaving ClassroomIO:
 
-Signing in to Zapier on this page doesn't connect ClassroomIO by itself. The connection is made when you add ClassroomIO to a Zap and select **Allow access**. The **Connection** section then appears above the Zapier section, without reloading the page.
+1. Search for the app you want to connect to ClassroomIO, or find one of ClassroomIO's ready-made Zaps.
+2. Select **Use this workflow** on a ready-made Zap to set it up.
+3. Sign in to Zapier, or accept Zapier's offer to create an account.
+4. Connect ClassroomIO when the Zap asks for it, and select **Allow access**.
 
-## What Zapier can do
+Signing in to Zapier here doesn't connect ClassroomIO by itself. The connection is made only when you select **Allow access**.
 
-When you authorize Zapier, it requests access to the following areas of your organization:
+:::info[What a new Zapier account uses]
+Zapier fills in the name and email from your ClassroomIO profile, and creates the account only after you accept. If your profile name is a single word, **ClassroomIO** is sent as your last name, because Zapier needs both. You can change it later in your [Zapier profile](https://zapier.com/app/settings/profile).
+:::
 
-| Permission area           | Access         | What it allows                                                                               |
-| ------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| **Audience**              | Read and write | View learners in your organization, invite new students, and update student names or emails. |
-| **Courses**               | Read and write | Read course titles, sections and lessons for dropdowns, and add lessons with their content.  |
-| **Course members**        | Read and write | Enroll students, send or revoke course invites, reset progress, and mark lessons complete.   |
-| **Certificates**          | Read only      | Read issued certificate details, including certificate numbers and download links.           |
-| **Cohorts**               | Read and write | List cohorts, add students to cohorts, and post announcements to cohort discussion feeds.    |
-| **Media**                 | Write          | Upload videos to your media library, on their own or with a new lesson.                      |
-| **Webhook subscriptions** | Read and write | Register and manage instant trigger subscriptions so your Zaps run in real time.             |
+## Change between full and read-only access
 
-Zapier is never granted administrative permissions: it cannot delete courses, view billing information, modify organization settings, or manage your team administrators. ClassroomIO also refuses any request from a Zapier connection that the ClassroomIO Zapier app doesn't make, so the write access to courses can add lessons and append blocks to existing lessons, but can't update, publish or delete your content.
+Reconnect ClassroomIO in Zapier and set **Allow Zapier to make changes** again. The permissions screen appears every time you connect or reconnect, and the access you approve replaces the access Zapier had before.
 
-## Next steps
+:::warning[Two Zapier accounts can share one approval]
+This applies when you connected two Zapier accounts to the same organization with the same ClassroomIO login. Making one read-only stops the other if it allowed changes, until you reconnect it with changes allowed.
+:::
 
-- [Manage Zapier connections](/integrations-and-automation/manage-zapier-connections) — See your connection, disconnect it, resend events that did not reach Zapier, and understand plan downgrades.
-- [Zapier triggers and actions](/integrations-and-automation/zapier-triggers-and-actions) — Browse every available instant trigger and action supported in ClassroomIO.
+## What Zapier can access
+
+Zapier asks for the same set of permissions every time, and only the ones its triggers and actions use:
+
+| Area                      | Access         | What it allows                                                                           |
+| ------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| **Audience**              | Read and write | View students in your organization, invite new ones, and update names or emails          |
+| **Courses**               | Read and write | Read course titles, sections and lessons for dropdowns, and add lessons with content     |
+| **Course members**        | Read and write | Enroll students, send or revoke course invites, reset progress and mark lessons complete |
+| **Certificates**          | Read only      | Read certificate details, including certificate numbers and download links               |
+| **Cohorts**               | Read and write | List cohorts, add students to them and post announcements to cohort feeds                |
+| **Media**                 | Write          | Upload videos to your media library, on their own or with a new lesson                   |
+| **Webhook subscriptions** | Read and write | Subscribe Zaps to ClassroomIO events                                                     |
+
+With **Allow Zapier to make changes** turned off, Zapier gets only the read permissions and the permission to subscribe to events.
+
+Zapier can't:
+
+- Update, publish or delete your courses and lessons. It can only add lessons, or add content to existing ones.
+- View billing information, change organization settings or manage your team.
+- Make any request that the ClassroomIO Zapier app doesn't use. ClassroomIO refuses it.
+
+## Related guides
+
+- [Zapier triggers and actions](/integrations-and-automation/zapier-triggers-and-actions): every trigger and action, with its inputs and output fields
+- [Manage Zapier connections](/integrations-and-automation/manage-zapier-connections): disconnect Zapier, resend missed events and fix errors
+- [Create and manage webhooks](/integrations-and-automation/create-and-manage-webhooks): the option for self-hosted installations

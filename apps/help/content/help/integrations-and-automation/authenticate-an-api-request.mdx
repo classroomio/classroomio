@@ -1,22 +1,54 @@
 ---
 title: 'Authenticate an API request'
-description: 'Send a first authenticated request to the ClassroomIO public API.'
-last_reviewed: '2026-10-21'
+description: 'Send your API key as a Bearer token to call the ClassroomIO public API, and fix access errors.'
+last_reviewed: '2026-12-28'
 ---
 
-Create an organization key in **Automation → API** and store it as a server-side environment variable. Use the **API** tab's request examples or send a minimal course-list request:
+Send your API key in the `Authorization` header as `Bearer YOUR_API_KEY` on every request to `https://api.classroomio.com/public-api/v1`.
 
 ![API Quick start example with a Bearer token placeholder](./images/authenticate-an-api-request/overview.webp)
+
+## Send your first request
+
+1. [Create an API key](/integrations-and-automation/create-and-manage-api-keys) in **Automation → API**.
+2. Store the full key, including its `cio_api_` prefix, as `CLASSROOMIO_API_KEY` in your server's environment.
+3. Run this request to list your courses:
 
 ```bash
 printf 'Authorization: Bearer %s\n' "$CLASSROOMIO_API_KEY" |
   curl -H @- https://api.classroomio.com/public-api/v1/courses
 ```
 
-The header must contain the full key, including its `cio_api_` prefix. A successful response returns course data for the key's organization according to the endpoint's permissions. The [API reference](https://classroomio.com/docs/api) documents response shapes and other routes.
+A successful response returns course data from the organization the key belongs to. Once you have an active key, **Quick start** on the same tab shows examples in cURL, JavaScript, Python and Go.
 
-An OAuth access token authenticates the same requests when the integration connected through OAuth instead of a key: send it in the same `Authorization: Bearer` header, and it acts as the admin who authorized the connection with the scopes the grant carries. The ClassroomIO Zapier integration authenticates this way. `GET /public-api/v1/me` identifies the organization, connection, and granted scopes behind any credential.
+:::warning[Keep requests on your server]
+Don't put an API key in browser code or send it as a query parameter.
+:::
 
-For **401 Unauthorized**, check that the secret is complete, active, created by someone who is still an organization admin, and sent after `Bearer` — an OAuth token that has expired (they last 10 minutes) must be refreshed. For **403 Forbidden**, check the organization's plan still includes API access (`UPGRADE_REQUIRED`), the credential's scope, and whether the request is allowed in that organization. A revoked or rotated key must be replaced in the calling application's secret store.
+## Use an OAuth access token instead
 
-Keep requests on your server. Do not place an API key in a browser bundle or send it as a query parameter. [Manage API keys](/integrations-and-automation/create-and-manage-api-keys) explains rotation and revocation.
+If your integration connects through OAuth, send its access token in the same `Authorization: Bearer` header. The ClassroomIO Zapier integration works this way.
+
+The token acts as the admin who approved the connection and has only the scopes they approved. It lasts 10 minutes, so your integration has to refresh it.
+
+## Check what a credential can access
+
+Call `GET /public-api/v1/me` with an API key or access token. The response identifies the organization, the connection and the granted scopes.
+
+## Fix access errors
+
+| Error              | Cause                                                                                              | Fix                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `401 Unauthorized` | The key is incomplete or isn't sent after `Bearer`                                                 | Send `Authorization: Bearer` followed by the full key         |
+| `401 Unauthorized` | The key was revoked, or rotated and replaced by a new secret                                       | Update the key in your application's secret store             |
+| `401 Unauthorized` | The admin who created the key is no longer an admin                                                | Have a current admin create a new key                         |
+| `401 Unauthorized` | The OAuth access token expired                                                                     | Refresh the token                                             |
+| `403 Forbidden`    | The plan no longer includes API access (`UPGRADE_REQUIRED`)                                        | Upgrade your plan                                             |
+| `403 Forbidden`    | The credential doesn't have the scope for this request                                             | Compare the scopes from `/me` with the ones the request needs |
+| `403 Forbidden`    | This organization can't make the request, for example because its plan doesn't include the feature | Read the `error` and `code` fields in the response            |
+| `404 Not Found`    | The course belongs to another organization                                                         | Use a key or token for the organization that owns the course  |
+
+## Related guides
+
+- [Create and manage API keys](/integrations-and-automation/create-and-manage-api-keys): create, rotate and revoke keys
+- [API reference](https://classroomio.com/docs/api): every route, with its request and response fields

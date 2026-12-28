@@ -1,88 +1,82 @@
 ---
 title: Create a Course Landing Page
-description: Build and edit a course landing page, including pricing, hero buttons, preview, and publish settings.
+description: Edit the public page for one course, save it, and check what visitors can do on the live page.
+last_reviewed: '2026-12-28'
 ---
 
-A **course landing page** is the public page for one course. Prospects read the description, see pricing, and click **Enroll** if enrollment is open. This is separate from your [academy landing page](/publish-and-brand/org-landing-page), which is the academy homepage.
+Every course has a **course landing page**: a public page where visitors read about the course, see its price, and enroll. You edit it from the course itself, under **Landing Page**. Your academy's homepage is a separate page, covered in [Customize Your Academy Landing Page](/publish-and-brand/org-landing-page).
 
-## Open the editor
+## Edit the page
 
-### 1. Select a course
+### 1. Open the editor
 
-From the admin dashboard, open **Courses** and click the course you want.
+Open **Courses**, select the course, and select **Landing Page** in the course sidebar. The editor lists the page's sections under **Page Builder**, with a preview beside them.
 
-### 2. Open Landing page
+### 2. Edit each section
 
-In the course sidebar, click **Landing page** to open the editor.
+Select a section, make your changes, and use the back arrow to return to the list. The preview updates as you type.
 
-### 3. Edit sections
+| Section            | What you set                                                                            | When visitors see it                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Header**         | Title, description, cover image, and hero video                                         | Always                                                                                             |
+| **Requirement**    | What a student needs before starting                                                    | When it has text and **Display section** is on                                                     |
+| **Description**    | A longer overview of the course                                                         | When it has text and **Display section** is on                                                     |
+| **Goals**          | What students will achieve                                                              | When it has text and **Display section** is on                                                     |
+| **Skills & Tools** | Skills students gain and tools they learn. Press Enter to add each one.                 | When you have added at least one                                                                   |
+| **Certificate**    | The certificate image shown on the page                                                 | When it has an image and **Display section** is on                                                 |
+| **Reviews**        | Student reviews. Each needs a name, photo, rating, and a description of 10+ characters. | When at least one review is set to show                                                            |
+| **Instructor**     | The instructor card                                                                     | Always. Uses your organization's name and logo until you change it.                                |
+| **Pricing**        | Price, currency, payment link, and discount                                             | Always. See [Set course pricing and currency](/publish-and-brand/set-course-pricing-and-currency). |
 
-Update sections such as the header, description, requirements, pricing, and instructor. Click **Save** when finished.
+The course content list on the page comes from the course outline, so it has no section here. The page's colors and layout come from your academy landing page theme.
 
-### 4. Preview
+### 3. Save
 
-Use the preview control next to **Save** to see the page. Confirm behavior on the live academy for links and enroll buttons.
+Go back to the section list and select **Save**. The button does not appear while a section is open. If you leave with unsaved changes, ClassroomIO asks you to confirm.
 
-## Editor sections
+### 4. Check the live page
 
-| Section            | What you configure                          |
-| ------------------ | ------------------------------------------- |
-| **Header**         | Title, description, hero video, cover image |
-| **Requirement**    | Prerequisites or audience notes             |
-| **Description**    | Course overview for prospects               |
-| **Goals**          | What students will achieve                  |
-| **Skills & Tools** | Skills you'll gain and tools you'll learn   |
-| **Certificate**    | Certificate shown on the landing page       |
-| **Reviews**        | Student reviews                             |
-| **Instructor**     | Instructor card                             |
-| **Pricing**        | Price and currency                          |
+Select the eye icon beside **Save**. The course page opens on your academy's address in a new tab and shows your last saved version. If the course is unpublished or private, the tab shows a not-found page instead.
 
-To add a hero video, open **Header** and click **Add video** under **Hero video**. Upload a video (uploading needs a paid plan), pick one from your media library or Google Drive, or paste a YouTube, Vimeo or embed link, using the same picker as lesson videos. Every landing page theme shows it in the hero, and in most themes it takes the place of the cover image. Visitors see its thumbnail with a play button. The same field is on a learning path's landing page, where the video appears at the top of the enroll card.
+Test the enroll button on this page. In the editor's preview, the button is turned off.
 
-Hero and pricing interact with [course enrollment](/manage-students/course-enrollment): a free course with **Students can enroll themselves** on shows an open **Enroll** button; paid or closed courses route visitors through payment or invites. To hide the price on free courses, turn on **Hide the price on free courses** under **Pricing display** in **Settings** > **Customize LMS**, then select **Save changes**. The pricing box then shows only the enroll button for free courses, and paid courses still show their price.
+## Add a hero video
 
-## Pricing and currency
+1. Open **Header** and select **Add video** under **Hero video**.
+2. Upload a video, pick one from your media library or Google Drive, or paste a YouTube, Vimeo, or embed link.
+3. To change it later, select **Replace video** or **Remove**.
 
-Set the course price in the **Pricing** section. ClassroomIO supports these currencies today:
+Visitors see the video's thumbnail with a play button. Every theme shows the video in the hero, and most themes show it in place of the cover image. Uploading a video requires a paid plan.
 
-| Currency       | Code |
-| -------------- | ---- |
-| US Dollar      | USD  |
-| Nigerian Naira | NGN  |
+Learning path landing pages have the same field. There, the video appears at the top of the enroll card.
 
-:::info[Other currencies]
-If you need a currency outside USD and NGN, that requires product support today. Pick the closest supported currency or keep the course free and handle payment outside ClassroomIO.
-:::
+## Choose who can enroll
 
-## Publish and self-enrollment
+The course's **Settings** and its price decide whether the page is live and what its button does.
 
-Landing page content can be ready before you open enrollment:
+| Course setting                         | What happens on the page                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Course is unpublished                  | The page is not available.                                                                                                 |
+| **Private course** is on               | The page is not available, and the course is hidden from your landing page, **Explore**, and search.                       |
+| Published and free                     | Visitors see **Enroll Now** and can join on their own.                                                                     |
+| Published and paid                     | Visitors see **Buy Now**, which leads to your payment link. They join after you grant access or they accept an invitation. |
+| **Students can enroll themselves** off | Visitors can't enroll from the page. They need an invitation, or you add them.                                             |
 
-| Course **Settings**                | Effect on landing page                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------------------------- |
-| **Published**                      | Page is live on your academy, unless **Private course** is on                          |
-| **Private course**                 | Page is not served; the course is hidden from the landing page, **Explore** and search |
-| **Students can enroll themselves** | Public **Enroll** works (for free courses)                                             |
-| **Price > 0**                      | Enrollment requires payment or a valid invite                                          |
-
-See [Control Who Can Enroll](/manage-students/enrollment-access-control) for closed cohorts and invite-only access.
-
-## Preview vs live site
-
-The in-app preview shows layout and copy. Test **Enroll**, external links, and payment on your live academy URL (subdomain or [custom domain](/publish-and-brand/custom-domain)) before sharing publicly.
-
-:::warning[Org landing page preview]
-The org homepage preview in the organization customization area disables link clicks. Course landing previews should still be checked on the live site for enrollment flows.
-:::
+A course with the **Public** type works differently: once it is published and has content, its address opens the first lesson instead of a landing page.
 
 ## What students see after enrolling
 
-After a successful enroll, students with a verified email go straight into the course's next lesson; students who haven't verified stay on the page and are asked to verify their email first. The course may disappear from **Explore** once they are a member.
+- **Verified email:** The student goes straight to the course's next lesson.
+- **Unverified email:** The page shows "You're enrolled! Verify your email to access this course." The student must verify before the course opens.
+
+The course then disappears from that student's **Explore** page, which lists only courses they haven't joined.
 
 ## Related guides
 
-- [How Course Enrollment Works](/manage-students/course-enrollment) — who can join and how Explore relates to publish settings
-- [Invite Students](/manage-students/invite-students) — invite links when public enroll is off
-- [Course Types](/create-and-deliver/course-types) — how type affects public vs LMS access
-- [Set Up a Custom Domain](/publish-and-brand/custom-domain) — host for your landing page URL
-- [Create Your First Course](/get-started/create-first-course)
+- [Set course pricing and currency](/publish-and-brand/set-course-pricing-and-currency) — charge for a course or hide the free label
+- [Choose how students join a course](/manage-students/course-enrollment) — self-enrollment, invitations, and direct assignment
+- [Control enrollment access](/manage-students/enrollment-access-control) — invitation-only and internal courses
+- [Invite Students](/manage-students/invite-students) — add students when public enrollment is off
+- [Course Types](/create-and-deliver/course-types) — how the type changes who can open a course
+- [Set Up a Custom Domain](/publish-and-brand/custom-domain) — change the address of your landing pages
+- [Create Your First Course](/get-started/create-first-course) — build the course behind the page

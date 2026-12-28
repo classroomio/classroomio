@@ -1,33 +1,61 @@
 ---
 title: Troubleshoot course publishing and visibility
-description: Find why a course page or enrollment option is not visible to the intended audience.
-last_reviewed: '2026-12-11'
+description: Match what a visitor sees to its cause and fix when a course page is missing, hidden, or can't be joined.
+last_reviewed: '2026-12-28'
 ---
 
-A course can have a finished landing page but still be unpublished, unavailable for self-enrollment, or hidden from discovery. Check the live course settings and academy page before assuming the preview reflects what visitors see.
+When a course is missing or can't be joined, the cause is usually one setting in the course's **Settings → Access**. Find what visitors see in the tables below.
 
-![Course landing page editor with the live preview](../publish-and-brand/images/preview-and-publish-a-course-landing-page/overview.webp)
+![Course landing page editor with the list of sections and a preview](../publish-and-brand/images/preview-and-publish-a-course-landing-page/overview.webp)
 
-## Check the course state
+First, open the course's address in a private browser window while signed out. The editor's preview shows your content even when the public page is unavailable, so check the live page.
 
-Open **Courses**, choose the course, and review **Settings**. Confirm that it is published and that self-enrollment matches the way students should join. An unpublished course will not work as a public enrollment destination. A course that requires an invitation may be available to assigned students without showing an open enrollment button.
+## The course page is not found
 
-If students reach the course only through a learning path, check that the path is published too. A course a student holds only through unpublished learning paths stays hidden from them, and opening its link shows **Page not found**, until one of those paths is published, even when the course itself is published. See [Publish a learning path](/learning-paths/publish-a-learning-path).
+| Why                                                           | How to check                                          | What to do                                                                                                                                |
+| ------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The course is unpublished.                                    | **Publish Course** is off in **Settings → Access**.   | Turn on **Publish Course** and save.                                                                                                      |
+| The course is private.                                        | **Private course** is on in **Settings → Access**.    | Turn it off to make the page public. To keep it private, [enroll students yourself](/manage-learners/add-a-learner-directly-to-a-course). |
+| The student has it only through an unpublished learning path. | The student sees **Page not found** after signing in. | [Publish the learning path](/learning-paths/publish-a-learning-path). The course's own publish setting is not enough.                     |
 
-Open **Landing page** and check the saved content, then visit the live academy course URL while signed out. The editor preview checks layout; the live page tests the actual sign-in, payment, and enrollment path. See [Preview and publish a course landing page](/publish-and-brand/preview-and-publish-a-course-landing-page).
+## The page opens, but the course is missing from a list
 
-## Check discovery and access separately
+Different lists follow different rules, so a course can appear in one and not another.
 
-If the course opens from a direct link but is absent from **Explore** or the academy landing page, check whether **Private course** is on in **Settings → Access**. Private courses are published but hidden from the landing page, **Explore**, search, related courses and widgets, and from the course list, course count and preview of public learning path pages and listings. Their public landing page returns not found. Also review the academy's catalog section. A published course does not necessarily appear in every listing. A paid course may require completed checkout before the student can enter; an invitation-only course may require an accepted invitation.
+| Where it is missing                | Why                                                                      | What to do                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Your academy homepage              | The homepage shows only some courses, starting with the ones you select. | [Add it to the Courses section](/publish-and-brand/configure-the-course-catalog-section). |
+| **Explore**, for one student       | The student is already enrolled.                                         | Ask them to look in **My Learning**.                                                      |
+| **Explore**, for every student     | **Students can enroll themselves** is off.                               | Turn it on, or invite students instead.                                                   |
+| **Explore** and the public catalog | **Enroll only in Learning Path** is on.                                  | Turn it off, or send students to the learning path.                                       |
 
-If a student can open the course but not a lesson or exercise, check that item's availability and the course's progression rule. [Locked content](/learner-guides/understand-locked-content-and-progression) is a different issue from course publication.
+A private course is hidden from all of these. It is also hidden from search, related courses, widgets, and the course list, count, and preview on public learning path pages.
 
-## If the live page still differs
+## Visitors can't enroll
 
-Refresh it in a private browser window and confirm you are using the intended academy URL and account. Tell the course team the course name, URL, intended audience, approximate time, and what the live page shows. Include a screenshot with personal data hidden.
+| What they see                                          | Why                                        | What to do                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| "This course is currently not accepting new students." | **Students can enroll themselves** is off. | Turn it on, or [invite students](/manage-students/invite-students).                                                           |
+| **Buy Now** instead of **Enroll Now**                  | The course is paid.                        | Turn off **Enable Paid** to make it free, or [grant access after payment](/manage-learners/enroll-learners-in-a-paid-course). |
+
+For other messages, see [Troubleshoot course access and enrollment](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment).
+
+## The page shows old content
+
+1. Open **Landing Page** in the course and select **Save**. The live page shows only saved changes.
+2. Refresh the live page in a private browser window.
+3. Check that the address belongs to the right academy.
+
+## Students open the course but not a lesson
+
+The course is published correctly. The lesson is either not released yet or waiting for an earlier item. See [A lesson or exercise is locked](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment#a-lesson-or-exercise-is-locked).
+
+## If it still isn't fixed
+
+[Contact ClassroomIO support](/troubleshooting-and-reference/contact-classroomio-support) with the course's name and address, who should see it, and what the live page shows. Add a screenshot with personal details hidden.
 
 ## Related guides
 
-- [Troubleshoot course access and enrollment](/troubleshooting-and-reference/troubleshoot-course-access-and-enrollment) — check a specific student's access
-- [Configure the course catalog section](/publish-and-brand/configure-the-course-catalog-section) — choose courses shown on the academy landing page
-- [Let learners enroll themselves](/manage-learners/let-learners-enroll-themselves) — set up public enrollment
+- [Preview and publish a course landing page](/publish-and-brand/preview-and-publish-a-course-landing-page) — check a page before you share it
+- [Enrollment and visibility reference](/troubleshooting-and-reference/enrollment-and-visibility-reference) — see what each setting changes
+- [Let students enroll themselves](/manage-learners/let-learners-enroll-themselves) — open a course for enrollment

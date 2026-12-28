@@ -1,115 +1,133 @@
 ---
 title: 'Manage Zapier connections'
-description: 'See your Zapier connection, disconnect it, resend events that did not reach Zapier, identify triggers turned off after repeated failures, and troubleshoot integration issues.'
-last_reviewed: '2026-12-09'
+description: 'See who connected Zapier, disconnect it, resend events Zapier missed, turn triggers back on and fix common errors.'
+last_reviewed: '2026-12-28'
 ---
 
-Organization administrators can see the Zapier connection, disconnect it, resend events that did not reach Zapier, and identify triggers that repeated failures turned off, all from the ClassroomIO dashboard. Re-enabling a disabled trigger happens in Zapier (see below).
-
-:::info[Plan requirement]
-Connecting Zapier requires the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Administrators on other plans can still review and remove existing connections.
-:::
+Open **Automation → Zapier** to see your Zapier connection, disconnect it, or resend events that didn't reach Zapier. You need to be an organization admin.
 
 ![Zapier tab showing the Zapier connection with a Disconnect button, and the embedded Zapier section below it](./images/manage-zapier-connections/overview.webp)
 
-## Your Zapier connection
+:::info[Plan requirement]
+Connecting Zapier requires the Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Admins on other plans can still see and remove existing connections.
+:::
 
-Open **Automation** in the admin dashboard and select the **Zapier** tab. The **Connection** section lists each Zapier account an administrator connected to this organization:
+## Check your connection
 
-- **Access**: **Read and write**, or **Read only** when the administrator turned off **Allow Zapier to make changes** while connecting.
-- **Connected by**: the administrator who connected the account and the date, or **a former admin** when their ClassroomIO account no longer exists.
+The **Connection** section lists each Zapier connection an admin approved for this organization:
 
-Your Zaps, their steps and their run history live on Zapier. Select **My Zaps** to open them on Zapier, or sign in to Zapier in the Zapier section below the connection to see and edit your ClassroomIO Zaps without leaving ClassroomIO. The same section lists ClassroomIO's ready-made Zaps and lets you search for more apps to connect.
+- **Access**: **Read and write**, or **Read only** if the admin turned off **Allow Zapier to make changes** while connecting.
+- **Connected by**: the admin who connected it and the date. It says **a former admin** when their ClassroomIO account no longer exists.
 
-## Resend events that did not reach Zapier
+Your Zaps, their steps and their run history live on Zapier. Select **My Zaps** to open them there. You can also sign in to Zapier in the section below the connection to see and edit your ClassroomIO Zaps, use ready-made Zaps and search for more apps.
 
-ClassroomIO sends events to Zapier the moment they happen and retries failed deliveries for about 2.6 hours. When events from the last 24 hours still failed on a trigger that is still active, the Zapier tab shows **Some events didn't reach Zapier**. Select **Resend failed events** to send them again.
+## Fix events that didn't reach Zapier
 
-## Re-enable triggers that were turned off
+ClassroomIO sends each event to Zapier when it happens. If a delivery fails, ClassroomIO tries again 5 times over about 2.6 hours. The Zapier tab then shows a warning while failures from the last 24 hours are recorded. Both warnings can show at once. Resend the failed events first, then turn the disabled triggers back on.
 
-After repeated delivery failures ClassroomIO stops retrying and turns that trigger off. While its recent failures are still in the 24-hour window, the Zapier tab shows **Some triggers are disabled**, because the trigger is no longer subscribed and has no events to resend:
+### Resend failed events
 
-1. Fix the receiving end in Zapier: check that the Zap is not turned off or errored, and that its owner still has access to the ClassroomIO connection.
-2. Turn the Zap off and back on in Zapier. ClassroomIO resubscribes the trigger and starts delivering events again.
+**Some events didn't reach Zapier** means deliveries failed on a trigger that is still active. Select **Resend failed events** to send them again.
 
-Both warnings can show at the same time, when some triggers are still active and failing while others have been turned off. Resend the failed events for the active triggers, then re-enable the disabled ones.
+### Turn a disabled trigger back on
+
+**Some triggers are disabled** means ClassroomIO turned a trigger off after 100 failed delivery attempts in a row. There is nothing to resend, because the trigger is no longer subscribed.
+
+1. In Zapier, check that the Zap is on and has no errors.
+2. Check that the Zap's owner still has access to the ClassroomIO connection.
+3. Turn the Zap off and back on. ClassroomIO subscribes the trigger again and starts sending new events.
 
 ## Disconnect Zapier
 
-You can disconnect a Zapier account at any time if it is no longer needed, during employee offboarding, or as a security precaution:
-
 1. In the **Connection** section, select **Disconnect**.
-2. A confirmation dialog explains that Zaps using the connection stop and how many active triggers are removed.
-3. Select **Disconnect** to confirm.
+2. Check how many active triggers the dialog says it removes.
+3. Select **Open Zapier connections** in the dialog and delete the connection in Zapier too. ClassroomIO can't remove it there.
+4. Return to the dialog and select **Disconnect** to confirm.
 
-When you disconnect:
+ClassroomIO ends the connection's access immediately and removes its triggers. Zaps that use the connection stop receiving events, and their ClassroomIO actions fail with authorization errors.
 
-- The connection's OAuth tokens are invalidated immediately.
-- Its triggers stop receiving events and are removed.
-- Any active Zaps in Zapier using this connection stop receiving triggers and fail with authorization errors if they attempt to run actions.
-- The connection stays listed in your Zapier account. ClassroomIO can't remove it there, so select **Open Zapier connections** in the dialog and delete it in Zapier too.
+To reconnect, select **Create a Zap** on the Zapier tab, or reconnect ClassroomIO in Zapier.
 
-To reconnect, select **Create a Zap** on the Zapier tab or reconnect ClassroomIO inside Zapier.
-
-## What happens on a plan downgrade
+## What happens when your plan no longer includes Zapier
 
 {/* SIGN-OFF DECISION (D7): Plan downgrade pauses connections rather than revoking them immediately. Upgrading restores them without reconnecting. */}
-If your organization moves to a plan without Zapier (for example, the Free or Starter plan):
 
-- Connected Zapier accounts are **paused, not deleted**.
-- Requests made by Zapier actions fail with an `UPGRADE_REQUIRED` error.
-- Event triggers stop while the plan is ineligible. ClassroomIO does not record events that occur in that window, so they can't be resent later. After you upgrade, repeat or process the actions you still need in Zapier by hand.
+When your organization moves to a plan without Zapier, such as Free or Starter, your connections are paused, not deleted:
+
 - The Zapier tab shows **Zapier is paused**.
+- Actions fail with an `UPGRADE_REQUIRED` error.
+- Triggers stop. ClassroomIO doesn't record events that happen while Zapier is paused, so you can't resend them later.
 
-When you upgrade back to a plan that includes Zapier, your connections automatically unpause and resume delivering events without requiring you to reconnect accounts or re-configure field mappings in Zapier.
+When you upgrade to a plan with Zapier, your connections and Zaps work again without reconnecting or mapping fields again. Repeat by hand any work the Zaps missed while they were paused.
 
-## When an administrator leaves the organization
+## Before an admin leaves
 
-OAuth connections are bound to the administrator account that authorized them:
+A connection belongs to the admin who approved it. If that admin is removed from your organization or changed to a tutor or student, ClassroomIO deletes the connection immediately and its Zaps stop working.
 
-- If that administrator is demoted to a tutor or student role, or is removed from the organization, their OAuth connections and tokens are deleted immediately for security.
-- Any Zaps connected under that administrator will pause or fail until a current administrator re-authorizes the connection in Zapier.
-
-**Best practice:** When planning team changes, have another administrator re-authorize the connection in Zapier before removing the departing administrator.
+Before you change the admin's role, have another admin reconnect ClassroomIO in Zapier. If the admin has already left, a current admin has to do the same to restart the Zaps.
 
 ## Troubleshooting
 
-### Zapier prompts to reconnect
+### Error messages
 
-Refresh tokens expire after 90 days of inactivity. If your Zaps have not made requests or received events in 90 days, if the authorizing administrator is no longer an admin of the organization, or if you reconnected another Zapier account to the same organization as read-only, Zapier treats the connection as expired and prompts you to reconnect. Select **Reconnect** in Zapier, sign in, and approve access again on the consent screen.
+| What you see                                       | Cause                                                                                                  | What to do                                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| "Plan doesn't include Zapier" or `403 Forbidden`   | Your organization isn't on the Growth, Scale, Enterprise or Early Adopter plan                         | Check your plan in **Settings → Billing** and upgrade                                                                                 |
+| "No student seats left" or a student limit message | Adding a student, or renewing an invite that expired or was revoked, needs a free seat                 | Archive students, revoke pending invites or upgrade for more seats                                                                    |
+| "This ClassroomIO connection is read-only"         | **Allow Zapier to make changes** was off when the connection was made                                  | [Reconnect with changes allowed](/integrations-and-automation/connect-classroomio-to-zapier#change-between-full-and-read-only-access) |
+| `429 Too Many Requests`                            | Your Zaps sent more requests in a minute than your plan allows, or 5 linked videos are already waiting | See [Request limits](#request-limits)                                                                                                 |
 
-### 403 Forbidden or "Plan doesn't include Zapier"
+### Zapier asks you to reconnect
 
-Zapier requires an active Growth, Scale, Enterprise or Early Adopter plan on ClassroomIO cloud. Check your subscription under **Settings → Billing**. If the plan was recently downgraded, upgrade to restore integration access.
+Zapier treats a connection as expired in these cases:
 
-### "No student seats left" or a student limit message
+- The connection hasn't been used for 90 days.
+- The admin who approved it is no longer an admin of the organization.
+- Someone reconnected another Zapier account to the same organization, with the same ClassroomIO login, as read-only.
 
-Adding a new student, or renewing an invitation that expired or was revoked, needs a free student seat. Free seats by archiving students or revoking pending invitations, or upgrade for more seats. Checking the Zapier plan does not fix this error.
+Select **Reconnect** in Zapier, sign in and approve access again.
 
-### "This ClassroomIO connection is read-only"
+### A Zap didn't start
 
-The connection was made with **Allow Zapier to make changes** turned off, so it can run triggers but not actions. Reconnect ClassroomIO in Zapier and leave the switch on.
+1. Check **Automation → Zapier** for **Some triggers are disabled**. If it shows, [turn the trigger back on](#turn-a-disabled-trigger-back-on).
+2. Check for **Some events didn't reach Zapier**. If it shows, select **Resend failed events**.
+3. Check your Zap history in Zapier to see whether Zapier received the event or a step failed.
 
-### 429 Too Many Requests
+### A Zap keeps triggering another Zap
 
-Zapier requests use the same limit as other public API clients. `GET` and `HEAD` requests count as reads and every other request counts as a write. Each ClassroomIO connection can make 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 60 reads and 20 writes on Early Adopter. Zapier connections also share one organization budget with every other public API client in your organization, including API keys and other public API OAuth connections: 100 reads and 100 writes per minute on Growth, 1,000 of each on Scale and Enterprise, and 120 reads and 40 writes on Early Adopter. A connection can be throttled before it reaches its own limit when API keys or other connections have used the shared budget. Zapier retries a throttled step automatically. If a high-volume Zap keeps hitting the limit, add delay steps or process items in smaller batches.
+An action in one Zap can start another. For example, a Zap that enrolls a student also starts any Zap that uses the **New Course Enrollment** trigger.
 
-**Upload Video to Media Library** gets the same answer while 5 videos from links are already queued or downloading. Zapier tries the step again later, unless the step has several links and some were already added. Then it stops and names the link, so run it again with only the remaining links.
+To stop a loop, add a **Filter** step after the **New Course Enrollment** trigger. Continue only when `source.oauthClientId` doesn't match the value you see in an enrollment that Zapier made. `source.oauthClientId` is empty for enrollments made in ClassroomIO.
+
+## Request limits
+
+Reads and writes are counted separately for each minute. `GET` and `HEAD` requests are reads, and every other request is a write. Each connection has its own limit, and the whole organization shares a second one:
+
+| Plan                 | Each connection (reads / writes) | Whole organization (reads / writes) |
+| -------------------- | -------------------------------- | ----------------------------------- |
+| Early Adopter        | 60 / 20                          | 120 / 40                            |
+| Growth               | 100 / 100                        | 100 / 100                           |
+| Scale and Enterprise | 1,000 / 1,000                    | 1,000 / 1,000                       |
+
+The organization limit covers every public API client, including API keys and other connected apps. A Zap can be slowed down before it reaches its own limit when those clients have used the shared one.
+
+Zapier retries a slowed step automatically. If a busy Zap keeps reaching the limit, add delay steps or work through items in smaller batches.
+
+### Linked video limit
+
+**Upload Video to Media Library** also returns `429` while 5 videos from links are queued or downloading. Zapier tries the step again later. If the step has several links and some were already added, it stops and names the rest, so run it again with only those links.
 
 ### Course invite limits
 
-The admin who connected Zapier can create invites for one course 60 times per hour. **Send Course Invite**, **Enroll Student in Course** when it has to invite someone new, and that admin's invites from the dashboard all count toward it. Enrolling someone who is already enrolled or invited doesn't count.
+The admin who connected Zapier can create invites for one course 60 times an hour. These all count toward the limit:
 
-### Missing trigger events
+- **Send Course Invite** steps
+- **Enroll Student in Course** steps that invite someone new
+- Invites that admin creates in the dashboard
 
-ClassroomIO retries a failed webhook delivery 5 times over about 2.6 hours (6 attempts in total) before marking it failed. Repeated failures turn the trigger off. If an event did not trigger your Zap:
+Enrolling someone who is already enrolled or invited doesn't count.
 
-1. If the Zapier tab shows **Some triggers are disabled**, fix the receiving end in Zapier and turn the Zap off and back on. There is nothing to resend until the trigger is subscribed again.
-2. If the Zapier tab shows **Some events didn't reach Zapier**, select **Resend failed events**.
-3. Check your Zap history in Zapier to verify whether Zapier received the event or experienced an execution error.
+## Related guides
 
-### Avoiding infinite loops
-
-If a Zap performs an action in ClassroomIO that triggers another Zap (for example, Zap A enrolls a student, which fires the _New Course Enrollment_ trigger for Zap B), an event loop can occur.
-
-Every ClassroomIO enrollment event includes `source.oauthClientId` in its data payload. In Zapier, you can add a **Filter** step that ignores events where `source.oauthClientId` matches your Zapier integration to prevent accidental loops.
+- [Connect ClassroomIO to Zapier](/integrations-and-automation/connect-classroomio-to-zapier): sign in, choose an organization and approve permissions
+- [Zapier triggers and actions](/integrations-and-automation/zapier-triggers-and-actions): inputs, output fields and what happens when a step repeats

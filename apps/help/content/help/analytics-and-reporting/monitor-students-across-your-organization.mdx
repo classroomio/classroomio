@@ -1,145 +1,191 @@
 ---
 title: Monitor students across your organization
-description: See progress, scores, logins, and completions for every student in your organization, and compare your cohorts and courses side by side.
-last_reviewed: '2026-12-11'
+description: See progress, scores, logins, and completions for every student in your organization, and compare your courses, cohorts, and learning paths.
+last_reviewed: '2026-12-28'
 ---
 
-Open **Analytics → Academy** in your organization sidebar to see how students are doing across every course and cohort. The page shows organization-wide summary cards, a health check for each cohort, the reasons students need attention, login and growth trends, and your courses ranked by completion.
-
-The live indicator dot next to the page title shows when figures were last updated. If your plan has a student limit, seat usage appears alongside the student growth chart.
-
-Use the **Courses (N)**, **Cohorts (N)** and **Learning paths (N)** switch under the summary cards to switch between course, cohort and learning path figures. The page opens on **Courses**. **Cohorts** appears only when your organization has a cohort, and **Learning paths** only when it has a learning path; with neither, the switch is hidden and only the course figures appear. The summary cards, **Needs attention**, the growth and login charts, and **Courses by completion** stay in every view.
+Open **Analytics → Academy** in your organization sidebar. The page shows how your students are doing across every course, who needs attention, and how your courses, cohorts, and learning paths compare.
 
 ![Organization Academy page on Courses with summary cards and Courses at a glance](./images/monitor-students-across-your-organization/overview.webp)
 
+:::info[Looking for landing page traffic?]
+Visitor, enrollment, and funnel figures for your public landing page are on **Analytics → Marketing**. See [Read your marketing overview](/analytics-and-reporting/read-your-marketing-overview).
+:::
+
 ## Before you start
 
-Only organization administrators can open **Academy**. Tutors and students don't see the item, and opening its URL without access shows "You don't have access to these analytics".
+Only organization administrators can open **Academy**. Tutors and students don't see it in the sidebar.
 
-The page counts students enrolled in any of your organization's courses, including courses that aren't published yet. Deleted courses and course templates are not counted, and neither are students whose organization membership is archived.
-
-## When there's nothing to show yet
-
-If your organization has no students, a notice appears at the top asking you to add students to your organization, then enrol them in courses or cohorts. The notice offers an inline link to **Add students** to open your organization's audience page. The summary cards show zeros or dashes, and the cards below show their usual empty states. The range picker remains enabled.
-
-The page keeps checking in the background, so the notice disappears and cards fill in on their own when the first student joins. Reload the page if you need the change immediately.
-
-:::info[Looking for landing page traffic?]
-Visitor, enrollment, and funnel figures for your organization's public landing page are on **Analytics → Marketing**. See [Read your marketing overview](/analytics-and-reporting/read-your-marketing-overview).
-:::
+The page counts students who are enrolled in any of your courses, including courses you have not published yet. It leaves out course templates, deleted courses, and students whose organization membership is archived.
 
 ## Read the summary cards
 
-The five cards under the page header summarize students' work across all of your courses.
+| Card                       | What it shows                                                                                                                                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logged in, last 7 days** | Students who used your organization at least once in the past 7 days, and their share of enrolled students. Activity in another organization does not count.                                                            |
+| **Average progress**       | The average share of required lessons and exercises that students have completed, across all of their courses. Items with a **None** completion rule don't count. The line below shows the change over the last 7 days. |
+| **Completions**            | How many times a student has finished a course. A student who finished three courses counts three times. The line below shows the share of all course enrollments that were completed.                                  |
+| **Certificates issued**    | Course certificates that students have earned, and their share of completions                                                                                                                                           |
+| **Needs attention**        | Unfinished students who have not logged in for 2 or more days, never logged in, have an average score under 50%, or have overdue work. The card turns red when 5% or more of unfinished students need attention.        |
 
-| Card                       | What it shows                                                                                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Logged in, last 7 days** | Students who used your organization at least once in the past 7 days; activity in another organization does not count. The hint shows them as a share of enrolled students. Under a range, the title and count use the last N days. |
-| **Average progress**       | The mean share of required lessons and exercises each student has completed, across all of their courses. Items with a **None** completion rule are left out. The hint shows the change this week, or across the selected range.    |
-| **Completions**            | Course completions: each student who finished a course counts once for that course. Under **All time**, the hint shows the share of enrolled students. Under a range, it shows how many completions happened in that range.         |
-| **Certificates issued**    | Certificates students have earned. Under **All time**, the hint shows them as a share of completions. Under a range, it shows how many certificates were issued in that range.                                                      |
-| **Needs attention**        | Students who are not finished and are at risk: no login for 2 or more days or no login at all, an average score under 50%, or overdue work. The card turns red when at least 5% of students need attention.                         |
+Select **Needs attention** to list the students it counts.
+
+Progress on this page leaves out SCORM packages, so a student can show 100% with a package unfinished. To see who finished a package, open its [**Results** tab](/analytics-and-reporting/review-scorm-results).
 
 ## Choose a time range
 
-Use the range picker beside **Refresh** to choose **All time**, **Last 7 days**, **Last 30 days**, or **Last 90 days**. **All time** is the default. A range covers today and the days before it, by UTC day.
+The page opens on **All time**. To see recent activity, select **Last 7 days**, **Last 30 days**, or **Last 90 days** beside **Refresh**. A range includes today and uses days in Coordinated Universal Time (UTC).
 
-A range changes what students _did_ in that window. Where students _stand_ is always as of now.
+A range does not affect every card in the same way.
 
-- **Follow the range:** **Logged in** (the title becomes **Logged in, last N days**), **Average progress**, **Completions**, **Certificates issued**, **Enrolled students vs target**, and **Students logged in per day**.
-- **Stay current:** **Needs attention**, **Courses at a glance**, **Students by status**, **Average score, by course**, **Courses by completion**, **Cohorts at a glance**, **Students by cohort health**, **Average score, by cohort**, **Learning paths at a glance**, **Path students by status**, and **Completion rate by path**.
+| What the range changes         | Cards                                                                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The figures                    | **Logged in**, whose title becomes **Logged in, last N days**, **Enrolled students vs target**, and **Students logged in per day**                          |
+| Only the line below the number | **Average progress**, **Completions**, and **Certificates issued**. The number is still today's total. The line below shows what happened during the range. |
+| Nothing                        | Every other card. These show where students stand now and carry a **Now** tag while a range is selected.                                                    |
 
-Cards that stay current carry a **Now** tag. Its tooltip explains that the range does not change that card. Your range choice carries over when you move between analytics pages, and resets on a full reload.
+Your choice stays selected as you move between analytics pages, and resets when you reload the browser.
 
-On the Free and Starter plans, only **Last 7 days** is available and the page opens on it. The other ranges show a lock, and selecting one opens the upgrade dialog.
+:::note[Free and Starter plans]
+Only **Last 7 days** is available on these plans, and the page opens on it. Selecting a locked range opens the upgrade dialog.
+:::
+
+## Switch between courses, cohorts, and learning paths
+
+The switch under the summary cards chooses what the comparison cards show. The page opens on **Courses (N)**. **Cohorts (N)** appears once you have a cohort, and **Learning paths (N)** once you have a learning path. If you have neither, there is no switch.
+
+The summary cards, **Needs attention, by reason**, the growth and login charts, and **Courses by completion** stay the same in every view.
 
 ## Compare your courses
 
-**Courses at a glance** is the default table. It lists courses five per page in title order. Each row shows **Course**, **Created**, **Students**, **Avg progress**, **Avg score**, **Completed**, **Took a pass-mark exercise**, and **Pass rate**. Select a course's name to open its **Analytics** page. When there are more than five courses, the pager reads **Showing 1–5 of N courses in organization**.
-
-**Students by status** groups all students into **Completed**, **At risk**, **Lagging**, and **On track**. **Average score, by course** shows the courses on the current page in title order with each course's average score. **Courses by completion** ranks courses by the share of enrolled students who completed them, five per page. When there are more than five, the pager reads **Showing 1–5 of N courses in organization**.
+**Courses at a glance** lists the courses that have students, in title order, five at a time. The number in **Courses (N)** also counts courses without students. Select a course's name to open its **Analytics** page.
 
 ![Courses at a glance table outlined, with student counts, progress, scores, and completion](./images/monitor-students-across-your-organization/courses.webp)
 
+| Column                        | What it shows                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| **Created**                   | The day the course was created                                                                |
+| **Students**                  | Students enrolled in the course                                                               |
+| **Avg progress**              | Average share of required lessons and exercises completed                                     |
+| **Avg score**                 | Average score on the exercises students have taken, using each student's best graded attempts |
+| **Completed**                 | Students who finished the course                                                              |
+| **Took a pass-mark exercise** | Students with a graded first attempt on at least one exercise that has a pass mark            |
+| **Pass rate**                 | Of all graded first attempts on exercises with a pass mark, the share that reached the mark   |
+
+Three more cards describe your courses:
+
+- **Students by status** groups all students into **Completed**, **At risk**, **Lagging**, and **On track**. The rules are the same as on [cohort analytics](/analytics-and-reporting/track-a-cohort-with-analytics#understand-status-and-attention-reasons). Here, **Completed** means the student finished all of their courses.
+- **Average score, by course** charts the courses on the current page of the table.
+- **Courses by completion** ranks courses by the share of enrolled students who finished them, five at a time.
+
 ## Compare your cohorts
 
-Select **Cohorts (N)** under the summary cards to see these figures.
-
-**Cohorts at a glance** lists every cohort that isn't archived, including inactive ones, five per page, newest first. Each row shows the cohort's name, when it was **Created**, its **Students** (with invited students underneath when there are any), a progress bar, **Avg score**, **Overdue** students, and a **Health** pill. Empty cohorts are included, so a newly created cohort appears before anyone joins. A cohort with no students yet shows **No students yet** under **Avg progress**, **–** for **Overdue**, and a muted **No students** pill under **Health**; its **Students** count stays at 0, with any invitations underneath. Select a cohort's name to open that cohort's own **Analytics** page.
-
-When there are more than five cohorts, the pager under the table reads **Showing 1–5 of N cohorts in organization** and moves through the rest. Every cohort that isn't archived appears on some page. An archived cohort does not appear here; open it from **Cohorts** to see its own dashboard.
-
-The **Health** column rates each cohort from the same row, checking these rules in order:
-
-- **Completed:** at least 95% of its students completed every course.
-- **At risk:** at least 20% of its students are at risk.
-- **Lagging:** its average score is under 65%.
-- **On track:** every other cohort.
-
-**Students by cohort health** is its own card. It adds up the students in each health group from the cohorts on the current page (five by default) and shows the total in the centre. The note names those cohorts, for example "The 5 cohorts in the table above." Cohorts with no students add nothing to the donut; the note names them afterwards, for example "Not counted: Cohort 2 (no students yet)."
-
-**Average score, by cohort** shows the cohorts on the current page, newest first, with each cohort's average score. A student's score is the best graded attempt on each exercise they have taken. A cohort with no students shows **No students yet** instead of a bar; a cohort with students but no graded attempts shows **No graded attempts**.
+Select **Cohorts (N)** under the summary cards. **Cohorts at a glance** lists your cohorts, newest first, five at a time. Select a cohort's name to open its **Analytics** page.
 
 ![Cohorts at a glance table outlined, with health pills, and the students by cohort health card below](./images/monitor-students-across-your-organization/cohorts.webp)
 
+Each row shows when the cohort was created, its students and pending invitations, average progress, average score, overdue students, and health. Inactive and empty cohorts are listed too. Archived cohorts are not. To see an archived cohort's figures, open it from **Cohorts**.
+
+**Health** rates each cohort. ClassroomIO checks these rules from top to bottom and uses the first one that matches.
+
+| Health          | When a cohort gets it                               |
+| --------------- | --------------------------------------------------- |
+| **No students** | Nobody has joined the cohort                        |
+| **Completed**   | At least 95% of its students completed every course |
+| **At risk**     | At least 20% of its students are at risk            |
+| **Lagging**     | Its average score is under 65%                      |
+| **On track**    | None of the rules above match                       |
+
+Two more cards describe the cohorts on the current page of the table:
+
+- **Students by cohort health** adds up the students in the cohorts of each health. A slice counts everyone in at-risk cohorts, not only the students who are at risk themselves. A student in two cohorts counts twice.
+- **Average score, by cohort** charts each cohort's average score. It shows **No students yet** or **No graded attempts** when there is no score.
+
 ## Compare your learning paths
 
-Select **Learning paths (N)** under the summary cards to see these figures. They count the students of each learning path that hasn't been deleted, published or not, and leave out students whose organization membership is archived. Completion here is path completion: a student who finished a path stays counted, whatever changes later. The path's own **Analytics** page follows the same rules for completion and progress.
+Select **Learning paths (N)** under the summary cards. **Learning paths at a glance** lists your learning paths in name order, five at a time, published or not. Select a path's name to open its [Analytics page](/analytics-and-reporting/track-a-learning-path-with-analytics).
 
-**Learning paths at a glance** lists your learning paths, five per page, in name order. Each row shows the path's name, its **Courses** (published courses), its **Students**, a progress bar for **Avg progress**, the **Completion rate** (students who finished the path), **Active (14 days)** (students who completed a lesson, submitted an exercise or worked in a SCORM activity in one of its published courses in the last 14 days), and the valid path **Certificates** issued (revoked ones left out). A path with no students yet shows **No students yet** under **Avg progress** and **–** for the rates. Select a path's name to open that path's own **Analytics** page. When there are more than five paths, the pager reads **Showing 1–5 of N learning paths in organization**.
+| Column               | What it shows                                                                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Courses**          | Published courses in the path                                                                                                                   |
+| **Students**         | Students on the path. Students whose organization membership is archived are left out.                                                          |
+| **Avg progress**     | Average share of the path's courses that students have done                                                                                     |
+| **Completion rate**  | The share of students who finished the path. A student who finished stays counted if the path changes later.                                    |
+| **Active (14 days)** | Students who completed a lesson, submitted an exercise, or worked in a SCORM package in one of the path's published courses in the last 14 days |
+| **Certificates**     | Valid path certificates. Revoked certificates are left out.                                                                                     |
 
-**Path students by status** adds up the students of every learning path who have **Not started**, are **In progress**, or have **Completed** their path, and shows the total in the centre. A student on two paths counts once on each.
+A path without students shows **No students yet**, and – for its rates.
 
-**Completion rate by path** ranks up to five learning paths that have students by the share of their students who completed the path.
+Two more cards describe your learning paths:
+
+- **Path students by status** counts students who have **Not started**, are **In progress**, or have **Completed**, across every path. A student on two paths counts twice.
+- **Completion rate by path** ranks the five paths with the highest completion rate. Paths without students are left out.
 
 ## See why students need attention
 
-**Needs attention, by reason** counts the students who are not finished for each reason:
+**Needs attention, by reason** counts unfinished students under four reasons: **No login, 2+ days**, **Average score under 50%**, **Overdue**, and **Video attendance under 60%**.
 
-- **No login, 2+ days**
-- **Average score under 50%**
-- **Overdue**
-- **Video attendance under 60%**
-
-A student can meet more than one reason, so these counts can add up to more than the **Needs attention** card.
+The counts can add up to more than the **Needs attention** summary card. One student can appear under several reasons, and low video attendance does not count toward the summary card.
 
 ## See the students behind a number
 
-Select the **Needs attention** card, or a slice or bar that counts students, to open a side sheet listing exactly those students. You can do this on each slice of **Students by status** and **Students by cohort health**, and on each bar of **Needs attention, by reason**. The sheet title states the filter in words, for example **20 students · At risk**.
+Select a figure that counts students to list those students in a side sheet. This works on the **Needs attention** summary card, each bar of **Needs attention, by reason**, and each slice of **Students by status** and **Students by cohort health**.
 
-Each row shows progress, average score, last login, and status. Select a student's name to open their details sheet. **Export as CSV** downloads the same students, in the same columns as the student exports, and the menu beside it offers Excel, PDF, and HTML. Long lists are paged ten students at a time.
+The sheet shows each student's progress, average score, last login, and status, 10 students at a time. Its title says who is listed, for example **20 students · At risk**. From the sheet you can:
 
-Point at a widget, or move keyboard focus into it, to show its buttons at its top right. On a touch screen they are always visible.
+- Select a student's name to open their details.
+- Select **Export as CSV** to download the listed students. The menu beside it offers Excel, PDF, and HTML.
 
-- **Expand** opens the sheet. It appears on **Students by status**, **Students by cohort health**, and **Needs attention, by reason**. On **Students by status** and **Needs attention, by reason**, the sheet opens on the first group that has students and shows a switcher at the top, so you can move between statuses or reasons without closing it. On **Students by cohort health**, it lists the students in the cohorts shown.
-- **Download CSV** downloads the rows behind the widget as displayed, including only the page of a paged widget that you are looking at. Every widget has it. The summary cards at the top have no buttons; the **Needs attention** card opens the sheet when you select it.
+For **Students by cohort health**, the sheet lists a student once even if the chart counted them in several cohorts. A note in the sheet explains the difference.
 
-**Students by cohort health** counts the students who belong to cohorts with each health. A slice is therefore the students in at-risk cohorts, not the students who are at risk. The sheet says so. If a student belongs to more than one cohort, the chart counts them once per cohort while the list shows them once, and the sheet notes the difference.
+### Use a card's buttons
+
+Point at a card, or move keyboard focus into it, to show its buttons. On a touch screen they are always visible.
+
+- **Download CSV** downloads the figures behind the card as displayed. For a table with pages, that is the current page only.
+- **Expand** opens the side sheet. It appears on **Students by status**, **Students by cohort health**, and **Needs attention, by reason**. A switcher at the top of the sheet moves between statuses or reasons. On **Students by cohort health**, the sheet lists every student in the cohorts shown.
+
+The summary cards don't have these buttons.
 
 ## Follow growth and logins
 
-**Enrolled students vs target** shows the running total of students who have joined your organization. Under **All time**, it covers the last six weeks. A flat stretch means no students joined that week. Set a target with **Set target**, or change it with **Edit target**. The target appears as a dashed line, and the vertical axis extends to your plan's seat limit when one is set. When your plan has a student limit, the **Seats** figure above the chart shows the count that limit uses. When some of those seats belong to students who were added or invited but have not joined yet, it adds **N not joined yet**. Those students hold a seat unless their invitation was revoked or has expired, and they appear on the chart once they join.
+![Students by cohort health, enrolled students vs target, students logged in per day, and average score by cohort](./images/monitor-students-across-your-organization/trends.webp)
+
+**Enrolled students vs target** shows the running total of students who have joined your organization and are still active in it.
+
+| Range                             | Points on the chart        |
+| --------------------------------- | -------------------------- |
+| **All time**                      | One per week for six weeks |
+| **Last 7 days**, **Last 30 days** | One per day                |
+| **Last 90 days**                  | One per week               |
+
+To draw a dashed target line, select **Set target**, enter the number of students you are aiming for, and select **Save target**. Select **Edit target** to change it or **Remove target**.
+
+**Students logged in per day** counts the students who used your organization each day. Under **All time** it covers the last 7 days. Days use UTC. Activity in another ClassroomIO organization does not count.
+
+### Check your seats
+
+When your plan has a student limit, **Seats** above the growth chart shows how many seats are used.
 
 ![Enrolled students vs target card with an arrow at the Seats label showing 143 of 10,000](./images/monitor-students-across-your-organization/seats.webp)
 
-Under **Last 7 days** and **Last 30 days**, the chart shows one point per day. Under **Last 90 days**, it groups the points by week.
-
-**Students logged in per day** counts the students who signed in on each of the last 7 days. Under a range, it covers the last N days. Days run in Coordinated Universal Time (UTC), and only days the student used your organization count, not activity in another ClassroomIO organization they belong to. The chart draws as a line, and its date labels are thinned as the range widens so they stay readable.
-
-![Students by cohort health, enrolled students vs target, students logged in per day, and average score by cohort](./images/monitor-students-across-your-organization/trends.webp)
+**Seats** can be higher than the chart, because it includes students you added or invited who have not joined yet. They are shown as **N not joined yet**. An invited student stops using a seat when the invitation is revoked or expires.
 
 ## Keep figures current
 
-The live indicator dot shows when the figures were last updated. Select **Refresh** to request the latest data for every card and for the course and cohort lists. While the page stays open and visible, it also refreshes on its own about every minute.
+The page updates itself about every minute while it is open and visible. Point at the dot beside the page title to see when the figures last changed. Select **Refresh** to update them now.
 
 ## Troubleshoot missing figures
 
-- **Analytics couldn't load:** select **Try again**. If the page still fails, reload it.
-- **The page says there are no students yet:** add students to your audience and enrol them in courses or cohorts, then wait for the page to refresh or select **Refresh**.
-- **A chart says there is no data yet:** no student has matching activity yet, for example no graded attempts for **Average score, by cohort**.
-- **A cohort says No students yet:** the cohort has no active students. Invite students to the cohort, then wait for the page to refresh.
-- **A cohort is missing from Cohorts at a glance:** the table pages through cohorts that aren't archived five at a time. Use the pager to reach older cohorts. An archived cohort does not appear; open it from **Cohorts** to see its own dashboard.
-- **A student is missing from the counts:** confirm that the student is enrolled in at least one course and that their organization membership is active.
+| What you see                                     | Why                                                                             | What you can do                                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **You don't have access to these analytics**     | You are not an organization administrator                                       | Ask an administrator to change your role                                                                         |
+| **Analytics couldn't load**                      | The request failed                                                              | Select **Try again**. If it fails again, reload the page.                                                        |
+| **No students in your organization yet**         | Nobody has joined                                                               | Select **Add students**, then enroll them in courses or cohorts. The page fills in when the first student joins. |
+| **No activity in the last N days**               | Nothing happened during the selected range                                      | Select **Show all time**                                                                                         |
+| A cohort shows **No students yet**               | Nobody has joined the cohort                                                    | Invite students to the cohort                                                                                    |
+| A cohort is missing from **Cohorts at a glance** | It is on another page of the table, or it is archived                           | Use the pager under the table, or open the cohort from **Cohorts**                                               |
+| A student is missing from the counts             | They are not enrolled in a course, or their organization membership is archived | Check the student's courses and status in **Audience**                                                           |
 
 ## Related guides
 

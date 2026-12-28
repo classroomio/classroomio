@@ -1,118 +1,110 @@
 ---
 title: Set Up Enterprise SSO
-description: Connect Google Workspace, Okta, or Auth0 to ClassroomIO and configure OIDC-based Single Sign-On for your organization.
+description: Let people sign in to ClassroomIO with Google Workspace, Okta or Auth0 by connecting your identity provider over OIDC.
+last_reviewed: '2026-12-28'
 ---
 
-This guide walks through connecting an identity provider (IdP) to ClassroomIO over OIDC. Pick the section for your provider (Google Workspace, Okta, or Auth0) and follow its steps. The ClassroomIO side of the setup is the same across all three; only the IdP-side steps differ.
+To set up Single Sign-On (SSO), create an app in Google Workspace, Okta or Auth0, connect it in **Settings → Authentication → SSO**, then copy the callback URL back to your provider.
 
 :::info[Enterprise feature]
-SSO requires an **Enterprise** plan. See [Enterprise SSO](/reference/enterprise-sso) for what SSO does and how access policies work before you start.
+SSO requires an **Enterprise** plan, and you need to be an organization admin. A self-hosted installation needs an [Enterprise license key](https://classroomio.com/docs/self-hosted/enterprise), and the **SSO** tab stays hidden without one.
 :::
 
-## Google Workspace
+## Before you start
 
-### 1. Create an OAuth app in Google Cloud Console
+- You need admin access to your identity provider.
+- Your provider has to support OpenID Connect (OIDC). SAML isn't supported.
+- Each organization can have one SSO connection.
 
-Go to [Google Cloud Console](https://console.cloud.google.com/) and navigate to **APIs & Services** → **Credentials**. Click **Create Credentials** → **OAuth client ID**, then configure the OAuth consent screen (choose "External" for testing).
+See [Enterprise SSO](/reference/enterprise-sso) for how sign-in and access policies work.
 
-Create the OAuth client ID with:
+## Connect your provider
 
-- Application type: **Web application**
-- Name: `ClassroomIO SSO`
-- Authorized redirect URIs: leave empty for now. You'll add this after the next step
+### 1. Create an app at your provider
 
-### 2. Configure the connection in ClassroomIO
+Follow the section for your provider. Leave the redirect or callback URL empty for now, because ClassroomIO gives you that URL in step 3. When you finish, copy the app's **Client ID** and **Client Secret**.
 
-Go to **Settings** → **Authentication** → **SSO** and select **Google Workspace**. Fill in:
+#### Google Workspace
 
-- **Issuer URL**: `https://accounts.google.com`
-- **Email Domain**: your Google Workspace domain (e.g. `yourcompany.com`)
-- **Client ID**: from Google Cloud Console
-- **Client Secret**: from Google Cloud Console
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and go to **APIs & Services → Credentials**.
+2. Select **Create Credentials → OAuth client ID**.
+3. Configure the OAuth consent screen if Google asks for it. Choose **External** for testing.
+4. Set the application type to **Web application** and the name to `ClassroomIO SSO`, then create the client.
 
-Click **Create Connection**.
+#### Okta
 
-### 3. Complete the IdP configuration
+1. In the Okta Admin Dashboard, go to **Applications → Create App Integration**.
+2. Select **OIDC - OpenID Connect**, then **Web Application**.
+3. Set the grant type to **Authorization Code** and save the app.
 
-Copy the **Callback URL** shown in ClassroomIO. Back in Google Cloud Console, edit your OAuth client and add that Callback URL to **Authorized redirect URIs**, then save.
+#### Auth0
 
-### 4. Activate the connection
+1. In the Auth0 Dashboard, go to **Applications → Create Application**.
+2. Enter the name `ClassroomIO SSO` and choose **Regular Web Application**.
+3. Create the application.
 
-Return to **Settings** → **Authentication** → **SSO** in ClassroomIO and activate the connection.
+### 2. Create the connection in ClassroomIO
 
-## Okta
+Open **Settings → Authentication → SSO**, fill in every field and select **Create Connection**.
 
-### 1. Create an OIDC app in Okta Admin
+| Field             | What to enter                                                                  |
+| ----------------- | ------------------------------------------------------------------------------ |
+| **Provider**      | **Google Workspace**, **Okta** or **Auth0**                                    |
+| **Display Name**  | A name for this connection, such as `Acme Corp SSO`                            |
+| **Issuer URL**    | Your provider's issuer address from the next table, without a slash at the end |
+| **Email Domain**  | The domain in your team's email addresses, such as `yourcompany.com`           |
+| **Client ID**     | The client ID from your provider's app                                         |
+| **Client Secret** | The client secret from your provider's app                                     |
 
-In the Okta Admin Dashboard, go to **Applications** → **Create App Integration** and select **OIDC - OpenID Connect**. Choose **Web Application** as the type, leave sign-in redirect URIs empty for now, and set the grant type to **Authorization Code**.
+| Provider         | Issuer URL                                                 |
+| ---------------- | ---------------------------------------------------------- |
+| Google Workspace | `https://accounts.google.com`                              |
+| Okta             | Your Okta domain, such as `https://your-org.okta.com`      |
+| Auth0            | Your Auth0 domain, such as `https://your-tenant.auth0.com` |
 
-### 2. Configure the connection in ClassroomIO
+### 3. Activate the connection and copy the callback URL
 
-Go to **Settings** → **Authentication** → **SSO** and select **Okta**. Fill in:
+1. On the same page, select **Activate Connection**. The status changes from **Inactive** to **Active**.
+2. Copy the **Callback URL**, which appears only after you activate the connection.
 
-- **Issuer URL**: your Okta domain (e.g. `https://your-org.okta.com`)
-- **Email Domain**: your company domain
-- **Client ID**: from the Okta app
-- **Client Secret**: from the Okta app
+People with your email domain can choose SSO from this point, but it doesn't work until you finish the next step. Password sign-in still works, because **Force SSO** is off on a new connection.
 
-Click **Create Connection**.
+### 4. Add the callback URL to your provider
 
-### 3. Complete the IdP configuration
+| Provider         | Where to paste the callback URL                  | What else to check                                        |
+| ---------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| Google Workspace | **Authorized redirect URIs** on the OAuth client | None                                                      |
+| Okta             | **Sign-in redirect URIs** on the app             | The app allows the `openid`, `email` and `profile` scopes |
+| Auth0            | **Allowed Callback URLs** on the application     | **OIDC Conformant** is enabled                            |
 
-Copy the **Callback URL** from ClassroomIO. In Okta, edit your app and add that URL to **Sign-in redirect URIs**. Confirm the app allows the `openid`, `email`, and `profile` scopes.
+Save the change at your provider. ClassroomIO asks every provider for the `openid`, `email` and `profile` scopes, so the app has to allow all three.
 
-### 4. Activate the connection
+### 5. Test sign-in
 
-Return to **Settings** → **Authentication** → **SSO** in ClassroomIO and activate the connection.
+1. Open a private browser window and keep your admin session open in the first one.
+2. Sign in with an email address on your SSO domain. Use someone who already belongs to your organization or has never had a ClassroomIO account.
+3. Check that you reach your organization.
 
-## Auth0
+A person who has a ClassroomIO account but isn't a member of your organization isn't added when they sign in. [Invite them](/reference/enterprise-sso#how-new-people-are-added) instead.
 
-### 1. Create an application in Auth0
+When sign-in works, [set your access policies](/account-team-security/configure-sso-access-policies), such as whether people have to use SSO.
 
-In the Auth0 Dashboard, go to **Applications** → **Create Application**. Name it `ClassroomIO SSO`, choose **Regular Web Application** as the type, and leave allowed callback URLs empty for now.
+## Change or remove the connection
 
-### 2. Configure the connection in ClassroomIO
-
-Go to **Settings** → **Authentication** → **SSO** and select **Auth0**. Fill in:
-
-- **Issuer URL**: your Auth0 domain (e.g. `https://your-tenant.auth0.com`)
-- **Email Domain**: your company domain
-- **Client ID**: from the Auth0 app
-- **Client Secret**: from the Auth0 app
-
-Click **Create Connection**.
-
-### 3. Complete the IdP configuration
-
-Copy the **Callback URL** from ClassroomIO. In Auth0, add that URL to **Allowed Callback URLs** and confirm **OIDC Conformant** is enabled.
-
-### 4. Activate the connection
-
-Return to **Settings** → **Authentication** → **SSO** in ClassroomIO and activate the connection.
-
-## Configuration summary
-
-All three providers need the same scopes granted:
-
-- `openid`
-- `email`
-- `profile`
+You can't edit a connection's issuer, domain, client ID or secret on this page. To change one, select **Delete**, confirm, and create the connection again.
 
 ## Troubleshooting
 
-### "Failed to register SSO provider"
-
-- Verify your Issuer URL is correct and reachable.
-- Check that your IdP supports OIDC, not just SAML.
-- Confirm the discovery endpoint exists at `{issuer}/.well-known/openid-configuration`.
-
-### Callback URL mismatch
-
-- Copy the exact callback URL from the SSO settings page.
-- Make sure it matches exactly in your IdP configuration. A trailing slash or an http/https mismatch is enough to break it.
+| Problem                                               | Cause                                                                   | What to do                                                                                                                                                              |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Failed to register SSO provider"                     | ClassroomIO can't read your provider's OIDC settings                    | Check the **Issuer URL**. Open `{issuer}/.well-known/openid-configuration` in a browser to confirm it exists, and check that your provider supports OIDC, not only SAML |
+| Your provider reports a callback or redirect mismatch | The URL at your provider isn't identical to the one in ClassroomIO      | Copy the **Callback URL** again. A slash at the end, or `http` instead of `https`, is enough to break it                                                                |
+| The **Callback URL** doesn't show                     | The connection is **Inactive**                                          | Select **Activate Connection**                                                                                                                                          |
+| **Email Domain** is rejected                          | The field accepts only a name and one ending, such as `yourcompany.com` | Remove `@`, `https://` and any subdomain. Domains with two-part endings, such as `yourcompany.co.uk`, aren't accepted                                                   |
 
 ## Related guides
 
-- [Enterprise SSO](/reference/enterprise-sso) — what SSO does, access policies, and how JIT provisioning works
-- [Roles and Permissions](/organization-and-team/roles-and-permissions) — how role mapping fits into org access control
-- [Enterprise & licensing](https://classroomio.com/docs/self-hosted/enterprise) — setting `LICENSE_KEY` on self-hosted deployments
+- [Enterprise SSO](/reference/enterprise-sso): how sign-in, access policies and automatic account creation work
+- [Configure SSO access policies](/account-team-security/configure-sso-access-policies): require SSO and keep a recovery path
+- [Roles and Permissions](/organization-and-team/roles-and-permissions): what admins, tutors and students can do
+- [Enterprise and licensing](https://classroomio.com/docs/self-hosted/enterprise): set `LICENSE_KEY` on a self-hosted installation

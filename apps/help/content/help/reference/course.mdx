@@ -1,75 +1,77 @@
 ---
 title: Course
-description: Overview of courses in ClassroomIO — lifecycle, settings, admin areas, and links to detailed guides.
+description: Look up what each course state means, which settings control access, and what every page in the course sidebar is for.
+last_reviewed: '2026-12-28'
 ---
 
-A **course** in ClassroomIO is a container for lessons, exercises, SCORM activities, people, and settings. Students enroll into a course to access its content in the LMS. This page summarizes how courses work for admins. For step-by-step setup, start with [Create Your First Course](/get-started/create-first-course).
+A **course** holds lessons, exercises, and SCORM packages, along with its students and settings. To build one, follow [Create Your First Course](/get-started/create-first-course).
 
-## Course lifecycle
+## Course states
 
-| State                   | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Draft / unpublished** | Not visible in Explore or on the public landing page; open self-enrollment is blocked. Email invitations from **Invite Students** enroll students even before publication, and the reusable invite link can still be accepted, but students can't open the course until it is published. Enrolled students don't see it as its own course card on Home or My Learning (it is also hidden from their page of any learning path that includes it, and they can finish that path without it as long as the path has at least one published course) and can't see its Community questions |
-| **Published**           | Live on your academy; visible on the public landing page, and in Explore while self-enrollment is on                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Private**             | Published but hidden from your landing page, Explore, search and widgets; students join only when you enroll them                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Deleted**             | Soft-deleted; no longer appears anywhere in the app                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| State           | Who can find it                                                                                               | Who can open it                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Unpublished** | Only your team                                                                                                | Only your team                                              |
+| **Published**   | Anyone, on your academy's landing page. Students also see it in **Explore** while they can enroll themselves. | Enrolled students. A **Public** course needs no enrollment. |
+| **Private**     | Nobody. It is published but hidden from your landing page, **Explore**, search, and widgets.                  | Students you enroll or invite                               |
+| **Deleted**     | Nobody. It no longer appears in the app.                                                                      | Nobody                                                      |
 
-Publishing makes a course discoverable. Combine publish state with **Students can enroll themselves**, price, and invites to control who can actually join. See [How Course Enrollment Works](/manage-students/course-enrollment).
+### What happens while a course is unpublished
 
-A course can also be a **template**: a starting point that can't be published or have students, used to create new courses. See [Course templates](/reference/course-templates).
+- Students can't enroll themselves.
+- People can still accept an email invitation or join with an invite link. They are enrolled, but can't open the course until you publish it.
+- Enrolled students don't see the course on **Dashboard** or **My Learning**, and can't see its **Community** questions.
+- A learning path that includes the course hides it. Students can finish the path without it, as long as the path has at least one published course.
 
-## Key settings
+A course can also be a **template**, which you use to create other courses. A template can't be published or have students. See [Course templates](/reference/course-templates).
 
-| Setting                            | Where                   | Effect                                              |
-| ---------------------------------- | ----------------------- | --------------------------------------------------- |
-| **Published**                      | Course **Settings**     | Turns the course on for your academy                |
-| **Students can enroll themselves** | Course **Settings**     | Public **Enroll** on the landing page               |
-| **Price**                          | **Landing page** editor | Free vs paid enrollment                             |
-| **Course type**                    | Course **Settings**     | Changes nav, compliance, and public access behavior |
+## Settings that control access
 
-:::info[Course type changes more than a label]
-Self-paced, Live class, Compliance, and Public types change what admins and students see in the app. See [Course Types](/create-and-deliver/course-types) for when to use each.
-:::
+| Setting                            | Where                   | What it does                                                                                                       |
+| ---------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Publish Course**                 | **Settings**            | Makes the course visible to students                                                                               |
+| **Students can enroll themselves** | **Settings**            | Lets students join from the landing page and **Explore**                                                           |
+| **Private course**                 | **Settings**            | Hides the course, so students join only when you enroll or invite them                                             |
+| **Enroll only in Learning Path**   | **Settings**            | Hides the course from the landing page and **Explore**. New students join it only through a learning path.         |
+| **Course type**                    | **Settings**            | Changes the sidebar, compliance tracking, and public access. See [Course Types](/create-and-deliver/course-types). |
+| Price                              | **Landing Page** editor | Makes the course free or paid                                                                                      |
 
-## Admin areas inside a course
+## Pages in the course sidebar
 
-When you open a course from the **Courses** list, the sidebar gives you:
+| Page             | What it is for                                                                                       | When you see it                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **News Feed**    | Course updates and announcements                                                                     | Always. Students see it when **Newsfeed** is on in **Settings → Customize LMS**. |
+| **Content**      | Sections, lessons, exercises, and SCORM packages                                                     | Always, except in a SCORM course                                                 |
+| **Package**      | The package and its settings                                                                         | SCORM courses, in place of **Content**                                           |
+| **Certificates** | Certificate design and issued certificates. Students can request a certificate that isn't available. | Always                                                                           |
+| **Analytics**    | Progress, scores, and the student list                                                               | Every course except templates                                                    |
+| **Attendance**   | Attendance at each session                                                                           | **Live class** courses                                                           |
+| **Submissions**  | Exercise work to grade                                                                               | People who can grade. Not in templates or SCORM courses.                         |
+| **Marks**        | Each student's grades, with an export                                                                | Every course except templates and SCORM courses                                  |
+| **Compliance**   | Compliance records and bulk actions                                                                  | **Compliance** courses                                                           |
+| **Landing Page** | The public page people see before they enroll                                                        | Always                                                                           |
+| **People**       | Students, course team, and invitations                                                               | Every course except templates                                                    |
+| **AI Tutor**     | The course's AI tutor                                                                                | Always, unless a self-hosted installation turns AI off                           |
+| **Settings**     | Publishing, enrollment, course type, and content options                                             | Always                                                                           |
 
-| Area             | Purpose                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| **News Feed**    | Course news feed; students see it when your organization enables the course news feed |
-| **Content**      | Lessons, sections, exercises, SCORM activities, media                                 |
-| **Certificates** | Certificate design and issued certificates; students can request an unavailable one   |
-| **Analytics**    | Summary cards, score charts, Students table                                           |
-| **Attendance**   | Appears for **Live class** courses; session attendance                                |
-| **Submissions**  | Appears for people who can grade the course; exercise work awaiting or under grading  |
-| **Marks**        | Every course except templates; per-student grades and grade export                    |
-| **Compliance**   | Appears for **Compliance** courses; tracking and bulk actions                         |
-| **Landing page** | Public page prospects see before enrolling                                            |
-| **People**       | Members, invites, pending students                                                    |
-| **AI Tutor**     | Appears unless your deployment turns the AI assistant off; course-scoped tutor        |
-| **Settings**     | Publish, self-enrollment, course type, links                                          |
+## People in a course
 
-A **SCORM course** replaces **Content** with **Package**, where its single package and package settings live.
+**People** lists the students and team members in the course. People you invited by email appear after the joined members until they join or an admin activates them through the API. They are marked **Pending** or **Expired**. To see only them, select **Filter → Status → Invited**.
 
-## People and enrollment
+Open a row's menu to use **Resend invite**. A pending row also has **Revoke access to this course**.
 
-The **People** tab lists everyone in the course group. Members appear when they enroll or when you add them from **Add people**. People you invited by email who have not joined yet appear after the joined members (or alone under **Filter → Status → Invited**), marked **Pending** or **Expired**, until they join or an admin activates them through the API. The row menu offers **Resend invite**, and **Revoke access to this course** on pending rows.
-
-Enrollment paths (public, invite link, admin assignment, paid) are documented in [How Course Enrollment Works](/manage-students/course-enrollment). For sending invites, see [Invite Students](/manage-students/invite-students).
+To compare the ways students can join, see [How Course Enrollment Works](/manage-students/course-enrollment).
 
 ## What students see
 
-After enrolling, students open a published course from **Home** or **My Learning** in the [Student Dashboard](/reference/student-dashboard). Published courses they have not joined yet may appear in **Explore**.
+Students open a published course from **Dashboard** or **My Learning**. They find courses they haven't joined in **Explore**. See [Student Dashboard](/reference/student-dashboard).
 
 ## Related guides
 
-- [How the Admin Dashboard Works](/organization-and-team/admin-dashboard)
-- [Create Your First Course](/get-started/create-first-course)
-- [Course Types](/create-and-deliver/course-types)
-- [Create a SCORM course](/build-courses/create-a-scorm-course)
-- [Add a SCORM package to a course](/build-courses/add-a-scorm-package)
-- [How Course Enrollment Works](/manage-students/course-enrollment)
-- [Invite Students](/manage-students/invite-students)
-- [Create a Course Landing Page](/publish-and-brand/course-landingpage)
-- [Student Dashboard](/reference/student-dashboard)
+- [Create Your First Course](/get-started/create-first-course) — build and publish a course
+- [Course Types](/create-and-deliver/course-types) — choose between self paced, live class, compliance, and public
+- [Create a SCORM course](/build-courses/create-a-scorm-course) — make a course from one package
+- [Add a SCORM package to a course](/build-courses/add-a-scorm-package) — combine packages with lessons
+- [How Course Enrollment Works](/manage-students/course-enrollment) — compare the ways students join
+- [Invite Students](/manage-students/invite-students) — send enrollment links by email
+- [Create a Course Landing Page](/publish-and-brand/course-landingpage) — edit the public page and price
+- [How the Admin Dashboard Works](/organization-and-team/admin-dashboard) — see your whole organization

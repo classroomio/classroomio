@@ -1,50 +1,85 @@
 ---
 title: 'Add and remove people from a course'
-description: 'Manage a course roster without confusing course access with organization membership.'
-last_reviewed: '2026-10-21'
+description: 'Add students and tutors to a course, find people on its roster, and remove someone or revoke their invitation.'
+last_reviewed: '2026-12-28'
 ---
 
-Use a course’s **People** page to invite students or tutors, review the roster, and remove someone’s access to that course.
+Open a course’s **People** page to add students and tutors or remove their access to that course. Removing a student deletes their learning records in the course.
 
 ![Course People roster showing student progress and membership controls](./images/add-and-remove-people-from-a-course/overview.webp)
 
-## Open the roster
-
-Administrators and tutors with course access open the course and select **People**. Search by name or email and use the people views or **Filter** to narrow the roster.
-
-The list distinguishes students, tutors, and pending people. People who were invited by email but have not joined appear after the joined members, marked **Pending**, or **Expired** once the invitation has lapsed, the same as in **Audience**. Use **Filter → Status → Invited** to show only them, or **Joined** to hide them. Filters for progress, certificate, enrollment date, or last login show joined members only. Progress and learning stage apply to students; a dash on a tutor row does not mean zero student progress.
-
-![Course People filtered to invited people, with one Expired and two Pending invitation rows](./images/add-and-remove-people-from-a-course/invited-people.webp)
+Administrators and tutors with access to the course can open **People** and add or remove students. Only organization administrators can add tutors.
 
 ## Add a student
 
-Select **Add → Add Students**. Organization administrators can [grant access to existing organization students](/manage-learners/add-a-learner-directly-to-a-course). Administrators and course tutors can [invite new students by email](/manage-students/invite-students) or [share an invite link](/manage-learners/invite-learners-with-a-reusable-link).
+Select **Add → Add Students**, then choose how to add them:
 
-Verify payment before granting paid-course access, and publish the course before students need to study it.
+| Student                                   | What to use                                                                          | Who can do it                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| Already in your organization              | [**Add existing org students**](/manage-learners/add-a-learner-directly-to-a-course) | Organization administrators      |
+| New to your organization                  | [**Invite new students** by email](/manage-students/invite-students)                 | Administrators and course tutors |
+| A group you want to send a single link to | [The **Invite link** tab](/manage-learners/invite-learners-with-a-reusable-link)     | Administrators and course tutors |
+
+If the course is paid, verify payment first: adding a student does not collect it. Students can open the course only after you publish it.
+
+When **Enroll only in Learning Path** is on for the course, **Add Students** and **Invite link** are unavailable. [Add the student to the learning path](/learning-paths/invite-add-and-remove-learning-path-students) instead.
 
 ## Add a tutor
 
-Organization administrators select **Add → Invite Tutors**, choose tutors from the organization, and select **Finish**. If the intended tutor is not available, add them to the organization's team from **Settings → Teams** first.
+1. Select **Add → Invite Tutors**.
+2. Choose one or more people from your organization's team.
+3. Select **Finish**.
 
-Tutor access is teaching access. Do not use it as a substitute for enrolling a student.
+If a tutor is missing from the list, add them to your team in **Settings → Teams** first. They appear in the list after they accept the team invitation.
 
-## Remove someone from the course
+A tutor can teach the course but is not enrolled as a student. If someone needs to take the course, add them as a student.
 
-:::warning[Removal changes course access]
-Deleting a student from the roster permanently removes their course membership and course learning records, including lesson completion, submissions, video progress, attendance, comments, and completion records. It does not delete their global account or memberships in other courses. Export any records you need before continuing.
+## Find someone on the roster
+
+Search by name or email, or select **Filter** to narrow the list by role, status, progress, certificate, last login, or join date.
+
+Joined members are listed first. People you invited by email who have not joined yet come after them, marked **Pending**, or **Expired** once the invitation has lapsed. **Audience** shows the same statuses.
+
+- To show only invited people, choose **Status → Invited**. To hide them, choose **Joined**.
+- Filters for progress, certificate, last login, and join date show joined members only.
+- Progress and stage apply to students. A dash on a tutor's row does not mean zero progress.
+
+![Course People filtered to invited people, with one Expired and two Pending invitation rows](./images/add-and-remove-people-from-a-course/invited-people.webp)
+
+## Remove someone who has joined
+
+:::warning[Removing a student deletes their course records]
+This permanently deletes the student's membership and records in this course: lesson completion, submissions, video progress, activity attempts, attendance, comments, news feed posts, AI chats, completion records, and the course certificate. Export any records you need first. Their account and their other courses are not affected.
 :::
 
-Find the person, open the row's action menu, choose **Delete profile**, and check the email in the **Delete** confirmation before selecting **Yes**. You cannot remove yourself through your own row action.
+1. Find the person and open the menu at the end of their row.
+2. Select **Delete profile**.
+3. Check the email address in the **Delete** dialog, then select **Yes**.
 
-For an invited person, the row menu has **Resend invite** and **Revoke access to this course** instead. Revoking removes only this course from their academy invitation; the invitation stays valid for any other courses or cohorts on it. If this course is the only thing on the invitation, the invitation is revoked and the person's student seat is freed. An older course invitation shows **Revoke pending invite** in place of **Revoke access to this course**, and an older email-only row shows **Resend invite** and **Delete profile**. An **Expired** row offers only **Resend invite**, which sends a fresh invitation and needs a free student seat.
+The person disappears from the roster. Your own row has no menu, so you cannot remove yourself.
+
+If the student got this course through a cohort, check that cohort too. Assigning them to the cohort again can give the course back.
+
+To end someone's access to your whole organization or free their student seat, [archive them in Audience](/manage-students/find-and-remove-inactive-students).
+
+## Resend or revoke an invitation
+
+Open the menu on an invited person's row. The options depend on the invitation:
+
+| Row                                   | Options                                                |
+| ------------------------------------- | ------------------------------------------------------ |
+| **Pending**                           | **Resend invite** and **Revoke access to this course** |
+| **Pending**, invited through a cohort | **Resend invite**                                      |
+| **Pending**, older course invitation  | **Resend invite** and **Revoke pending invite**        |
+| Older row with an email address only  | **Resend invite** and **Delete profile**               |
+| **Expired**                           | **Resend invite**, which needs a free student seat     |
+
+**Revoke access to this course** removes only this course from the person's invitation. Any other courses and cohorts on it stay valid. If this course is the only thing on the invitation, the whole invitation is revoked and the student seat is freed.
 
 ![Row menu for a pending invitation with Resend invite and Revoke access to this course](./images/add-and-remove-people-from-a-course/invited-row-menu.webp)
 
-If the student belongs to a cohort that grants this course, review that cohort as well. Reassigning a cohort can grant its course access again.
-
-For organization-wide access changes or seat cleanup, use [archive in Audience](/manage-students/find-and-remove-inactive-students).
-
 ## Related guides
 
-- [Review a student's course progress](/manage-learners/review-a-learners-course-progress)
-- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort)
+- [Review a student's course progress](/manage-learners/review-a-learners-course-progress) — see what a student has completed
+- [Manage pending invitations](/manage-learners/manage-pending-invitations) — resend or revoke invitations for the whole organization
+- [Assign students to a cohort](/manage-learners/assign-learners-to-a-cohort) — give a group the same courses

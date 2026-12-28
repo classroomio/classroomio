@@ -1,37 +1,84 @@
 ---
 title: Troubleshoot course access and enrollment
-description: Find why a student cannot open, join, or continue through a course.
-last_reviewed: '2026-12-11'
+description: Match what a student sees to its cause and fix when they can't join, find, or open a course.
+last_reviewed: '2026-12-28'
 ---
 
-A student may be blocked because they are in the wrong account, the course is unavailable or not open for enrollment, an invitation or payment is incomplete, an item is not released yet or is locked by progression rules, or the course is part of a learning path that opens its courses in order. First identify whether the whole course or only one lesson or exercise is inaccessible.
+Find the message or problem the student describes in the tables below. Each row gives the cause and the fix. Most fixes need an organization admin or a tutor on the course.
 
-![Student course outline with locked items and progress](../learner-guides/images/understand-locked-content-and-progression/overview.webp)
+![Student course outline with lock icons beside lessons the student can't open](../learner-guides/images/understand-locked-content-and-progression/overview.webp)
 
-## If the course is missing or cannot be joined
+## Check the account first
 
-Ask the student to sign in with the email address and academy URL used for the invitation or purchase. Check whether the invitation is still pending and whether a paid enrollment completed. A student added to a cohort may need the course assignment to be in place before it appears.
+The most common cause is a second account. Ask the student which email address and academy address they are signed in with. Then search for that email on the course's **People** page.
 
-As an administrator or course tutor, confirm that the course is published and review its enrollment and visibility settings. Check whether self-enrollment is enabled or the course is **Private**, whether organization signup rules restrict new accounts, and whether the student is already on the course's **People** list. If the student reaches the course only through a learning path, confirm that the path is published too: while it is unpublished, its students can't open the courses they hold only through it, and the path leaves their **My Learning**. A landing-page preview does not prove that a signed-out visitor can enroll; test the live academy URL.
+- **Joined:** The student is enrolled. Go to [The student is enrolled but can't open the course](#the-student-is-enrolled-but-cant-open-the-course).
+- **Pending or Expired:** They never accepted the invitation. See [Manage pending invitations](/manage-learners/manage-pending-invitations).
+- **Not listed:** They are not enrolled. Go to [The student can't join the course](#the-student-cant-join-the-course).
 
-For the full set of controls, see [Course enrollment access](/manage-students/enrollment-access-control) and [Preview and publish a course landing page](/publish-and-brand/preview-and-publish-a-course-landing-page).
+## The student can't join the course
 
-## If the course page says Complete the previous course first
+| What the student sees                                  | Why                                                     | What to do                                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The course page is not found                           | The course is unpublished or private.                   | Publish it. If it must stay private, [add the student yourself](/manage-learners/add-a-learner-directly-to-a-course). |
+| "This course is currently not accepting new students." | **Students can enroll themselves** is off.              | Turn it on in the course's **Settings → Access**, or invite the student.                                              |
+| "You need to pay for this course or be invited…"       | The course is paid, and payment does not enroll anyone. | Confirm the payment, then [grant access](/manage-learners/enroll-learners-in-a-paid-course).                          |
+| "Only members of this organization can enroll."        | **Internal Enrollment Only** is on.                     | Invite the student, or [change the setting](/manage-students/enrollment-access-control).                              |
+| The organization "has reached its student capacity"    | Your plan's student limit is reached.                   | [Remove inactive students](/manage-students/find-and-remove-inactive-students) or upgrade.                            |
+| They can't create an account                           | Your signup settings block new accounts.                | Check **Settings → Authentication**. **Block all new signups** stops invited students too.                            |
 
-The course is in a learning path that unlocks its courses in order, and the student hasn't finished every course before it. Every item is locked, and the page names the first unfinished course and the path. Ask the student to finish the courses before this one, or give them their own access to this course with **Audience → Actions → Assign to Courses** (the course's **People** invite list doesn't offer students who are already on the course). The result counts them as already having access, but the course opens for them. A course with **Enroll only in Learning Path** turned on can't be assigned this way: it opens once the student finishes the earlier courses in the path, when you turn off **Unlock courses in order** on the path's **Courses** page (this lifts the order lock on every published course in the path for all of its students; unpublished courses stay hidden), or after you turn off **Enroll only in Learning Path** on the course and assign it.
+## The invitation doesn't work
 
-## If only an item is locked
+| What the student sees                                    | Why                                             | What to do                                                                                           |
+| -------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| "This invitation was sent to…" with another address      | They are signed in with a different email.      | They select **Sign out and switch account** and use the invited address.                             |
+| "This invitation was replaced. Check your latest email." | A newer invitation was sent.                    | They open the link in the most recent email.                                                         |
+| The link has expired or reached its usage limit          | The link passed its end date or number of uses. | Send a new invitation or [create a new link](/manage-learners/invite-learners-with-a-reusable-link). |
+| The link has been revoked                                | A team member canceled it.                      | Send a new invitation if the student should still join.                                              |
 
-Open the course outline and check the item immediately before the lock. **Sequential** progression can require earlier lessons or exercises to be complete. An exercise may need a passing grade, including manual grading, and an individual item may not be released yet (**Not released yet**). A course can be published while one item remains unreleased.
+## The student is enrolled but can't open the course
 
-Ask the student to finish the displayed requirement and refresh the course. If it remains locked, compare the item status with [locked content and progression](/learner-guides/understand-locked-content-and-progression).
+| What the student sees                                        | Why                                                                                     | What to do                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| "Verify your email to access this course."                   | Their email address is not verified.                                                    | They open the verification email, or request another one from the same page.                                    |
+| **Page not found**, and the course is not in **My Learning** | The course is unpublished.                                                              | Publish the course.                                                                                             |
+| The same, but the course is published                        | They have the course only through a learning path that is unpublished.                  | [Publish the learning path](/learning-paths/publish-a-learning-path). The path also returns to **My Learning**. |
+| A cohort member can't find the course                        | The course was not added to the cohort.                                                 | [Check the student's cohort](/manage-learners/assign-learners-to-a-cohort) and its courses.                     |
+| **Complete the previous course first**                       | A learning path opens its courses in order, and they haven't finished the earlier ones. | See [Open a course a learning path has locked](#open-a-course-a-learning-path-has-locked).                      |
 
-## If access still fails
+## A lesson or exercise is locked
 
-Record the academy URL, course and item names, account email, approximate time, and visible error message. Share these with the course team without sending a password or payment details.
+The student can point at the lock icon to read the reason.
+
+| What the student sees               | Why                                                                                               | What to do                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Not released yet**                | The course team has not released the item. A published course can still contain unreleased items. | [Release the item](/deliver-and-engage/understand-locked-course-content) when you want students to open it. Finishing other work does not open it. |
+| **Complete previous content first** | The course uses **Sequential** progression, and an earlier required item is unfinished.           | The student finishes the earlier item, then refreshes the page.                                                                                    |
+| The same, after finishing the item  | The earlier exercise needs a passing grade or is waiting for a tutor to grade it.                 | Grade the submission, or let the student try again.                                                                                                |
+
+For the student's view of these locks, see [Understand locked content and progression](/learner-guides/understand-locked-content-and-progression).
+
+## Open a course a learning path has locked
+
+The page names the first unfinished course and the learning path. The course opens when the student finishes every course before it. To open it sooner, use one of these options.
+
+- **Open it for one student:** On **Audience**, select the student, then choose **Actions → Assign to Courses**. The result says they already have access, but the course does open.
+- **Open it for every student in the path:** On the path's **Courses** page, turn off **Unlock courses in order**. Every published course in the path opens. Unpublished courses stay hidden.
+
+If **Enroll only in Learning Path** is on for the course, you can't assign it to one student. Turn that setting off in the course's **Settings → Access** first.
+
+The course's **People** page can't be used for this, because it doesn't offer students who are already on the course.
+
+## If the student still can't get in
+
+Collect the details below and send them to the course team or [ClassroomIO support](/troubleshooting-and-reference/contact-classroomio-support). Never include a password or payment details.
+
+- The academy address, course, and item
+- The student's account email
+- The exact message, and about when it appeared
 
 ## Related guides
 
-- [Manage pending invitations](/manage-learners/manage-pending-invitations) — check an invitation that was not accepted
-- [Add and remove people from a course](/manage-learners/add-and-remove-people-from-a-course) — verify the course roster
-- [Troubleshoot course publishing and visibility](/troubleshooting-and-reference/troubleshoot-course-publishing-and-visibility) — diagnose a live course page
+- [Control enrollment access](/manage-students/enrollment-access-control) — review every setting that limits who can join
+- [Add and remove people from a course](/manage-learners/add-and-remove-people-from-a-course) — check the course's people
+- [Troubleshoot course publishing and visibility](/troubleshooting-and-reference/troubleshoot-course-publishing-and-visibility) — fix a course that visitors can't find

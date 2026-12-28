@@ -1,19 +1,39 @@
 ---
 title: 'Configure SSO access policies'
 description: 'Set SSO enforcement, domain auto-join, and recovery access.'
-last_reviewed: '2026-10-21'
+last_reviewed: '2026-12-28'
 ---
 
 After [setting up enterprise SSO](/integrations/enterprise-sso-setup), open **Settings → Authentication → SSO** to review its access policies. Organization administrator access and an active SSO connection are required.
 
 ![SSO access policy settings for an organization](./images/configure-sso-access-policies/overview.webp)
 
-- **Force SSO** directs eligible users to the organization's identity provider for sign-in. Test provider login before enabling it.
-- **Auto-join SSO domains** lets eligible users from your configured domain join through SSO. Confirm the domain and the role they will receive.
-- **Break-glass access** provides a recovery path when enforced SSO is unavailable. Restrict and test that path before you need it.
+## What each policy does
 
-Change one policy at a time, save it, and test with a non-admin account in a separate browser session. Keep an administrator session open until you have verified the new sign-in path. If SSO login fails, check the provider configuration and domain in the same tab before tightening enforcement.
+| Policy                 | What it does                                                                                                                     | Before you turn it on                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Force SSO**          | Shows people on your SSO email domain only the SSO button on your academy's login and signup pages, and hides the password field | Test signing in through the provider                   |
+| **Auto-join**          | Is meant to let people on your email domain join without an invitation. See the note below                                       | Restrict who can use the app at your identity provider |
+| **Break-glass Access** | Is meant to let admins use a password in an emergency. See the warning below                                                     | Keep an administrator session open                     |
+
+:::note[New accounts join even when Auto-join is off]
+While your connection is active, a person who creates an account through SSO joins your organization whatever **Auto-join** is set to. They join as a **Student**, or with the role on their pending invitation.
+:::
+
+:::warning[Keep a way back in before you turn on Force SSO]
+While **Force SSO** is on, the login page hides the password field from admins too, even with **Break-glass Access** on. If your provider goes down, use an open administrator session to turn **Force SSO** off.
+:::
+
+## Change a policy safely
+
+Each switch saves as soon as you change it.
+
+1. Keep an administrator session open in one browser.
+2. Change one policy.
+3. In a separate browser, sign in with an account that isn't an admin.
+4. If sign-in fails, turn the policy off, then check the provider configuration and the domain on the same tab.
 
 ## Related guides
 
+- [Enterprise SSO](/reference/enterprise-sso) — see the default for each policy and how new people get a role
 - [Choose allowed sign-in methods](/account-team-security/choose-allowed-sign-in-methods)

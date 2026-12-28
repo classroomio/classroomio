@@ -1,52 +1,69 @@
 ---
 title: Grade an Exercise
-description: Review student submissions, move them through the grading workflow, score answers, and leave feedback.
+description: Find submissions that need a grade, score the answers, and send students their result and feedback.
+last_reviewed: '2026-12-28'
 ---
 
-When students submit exercises, their work appears on the **Submissions** page in the course sidebar. Exercises move through a three-stage workflow: **Submitted → In Progress → Graded**.
+Open **Submissions** in the course sidebar, select a card under **In Progress**, enter the scores, and select **Submit Grades**. ClassroomIO grades exercises with only automatic question types for you.
 
-## Grading workflow
+## Before you start
 
-| Stage           | Meaning                                      |
-| --------------- | -------------------------------------------- |
-| **Submitted**   | Student has submitted; not yet reviewed      |
-| **In Progress** | You have opened the submission for review    |
-| **Graded**      | Review is complete and the grade is recorded |
+You can grade a course's submissions if you are an administrator, a tutor of the course, or a mentor of a cohort that includes the course. If you see **You can't grade submissions for this course**, ask an administrator to add you.
 
-Submissions are displayed as cards on a board. Drag a card between columns or open it to change its status manually.
+## Find what needs a grade
 
-:::info[Auto-graded exercises]
-Exercises that use only objective question types (multiple choice, etc.) are auto-graded when submitted. They move directly to **Graded** without manual review. Exercises with open-ended or video questions require manual review and are flagged **Manual grading required**.
-:::
+Each submission is a card on a board with three columns:
+
+| Column          | What is in it                                                    | What to do                                               |
+| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| **Submitted**   | Submissions that automatic grading has not scored                | Drag the card to **In Progress**, then open and grade it |
+| **In Progress** | Submissions that need your grade, marked **Needs manual review** | Open and grade them                                      |
+| **Graded**      | Finished submissions                                             | Nothing. Cards cannot leave this column                  |
+
+A submission goes straight to the right column when a student submits:
+
+- **Every question is graded automatically:** the card goes to **Graded** with a score.
+- **At least one question needs a person:** the card goes to **In Progress**. The exercise shows a **Manual grading required** badge.
+
+To shorten the list, filter by **Students** or **Exercises**. Select **Reset** to clear the filters.
 
 ## Grade a submission
 
-### 1. Open the Submissions page
+### 1. Open the submission
 
-From the course, open **Submissions** in its sidebar.
+Select its card under **In Progress**. You see the student's answers, the time they submitted, and an **Early** or **Late** badge based on the exercise's due date. Opening a card does not change its column.
 
-### 2. Open a submission
+### 2. Score each answer
 
-Click any card in the **Submitted** column. The grading modal opens showing the student's answers, a score breakdown, and a comment field.
+Enter the points for each question that needs review. Automatic questions already have a score, which you can change. Check **Total grade** as you go.
 
-### 3. Review and score
+### 3. Leave a comment
 
-Each question shows the student's answer alongside the expected answer or rubric. Scores are calculated automatically where possible. Adjust individual question scores if needed.
+Type feedback for the student in **Add comment**. This is optional. The student sees it as **Instructor feedback** on the exercise.
 
-### 4. Leave a comment (optional)
+### 4. Submit the grade
 
-Type feedback in **Add comment**. The student can see this after grading is complete.
+Select **Submit Grades**. The card moves to **Graded**, and ClassroomIO emails the student their score. Students who have turned off this email do not get it.
 
-### 5. Submit the grade
+Changing **Status** in the dialog saves nothing by itself. **Submit Grades** always saves the submission as **Graded**.
 
-Click **Submit Grades**. The card moves to **Graded** and the student's score is recorded.
+## Move cards between columns
 
-## AI grading availability
+You can also change a submission's status by dragging its card. Each move emails the student the new status. Dragging a card to **Graded** finishes it with the scores it already has, so use **Submit Grades** when you still have points to enter.
 
-The current grading screen does not offer an active **Grade with AI** action. Review open-ended answers, enter scores and feedback manually, and select **Submit Grades**. See [Understand AI grading availability](/deliver-and-engage/grade-an-exercise-with-ai) for the current workflow.
+| What you try                                              | What happens                                                                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Move a card from **Submitted** to **Graded**              | Not allowed. Move it to **In Progress** first                                                                                                 |
+| Move a card out of **Graded**                             | Not allowed. To correct a score, open the card, change the points, and select **Submit Grades** again. The student does not get another email |
+| Move a **Needs manual review** card back to **Submitted** | Not allowed. Grade it instead                                                                                                                 |
+| Grade a card marked **Auto-grading failed**               | Not allowed yet. Drag it to **Submitted**, then back to **In Progress**, and grade it yourself                                                |
+
+## Grading with AI
+
+The grading screen has no **Grade with AI** button today, so score open-ended answers yourself. See [Understand AI grading availability](/deliver-and-engage/grade-an-exercise-with-ai).
 
 ## Related guides
 
-- [Create an Exercise](/create-and-deliver/create-exercise) — create and configure exercises
-- [Create Certificates](/create-and-deliver/certificates) — certificates that depend on exercise scores
-- [Course](/reference/course) — course overview including the Submissions page
+- [Create an exercise](/create-and-deliver/create-exercise) — set questions, points, and the due date
+- [Create certificates](/create-and-deliver/certificates) — see how passing an exercise affects certificates
+- [Course](/reference/course) — find the other pages of a course

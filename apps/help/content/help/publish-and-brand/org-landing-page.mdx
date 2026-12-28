@@ -1,76 +1,57 @@
 ---
 title: Customize Your Academy Landing Page
-description: Edit your academy landing page, including nav, hero buttons, footer, preview mode, and what the summary labels mean.
+description: Choose a theme, edit each section of your academy homepage, and check it on the live site.
+last_reviewed: '2026-12-28'
 ---
 
-Your **academy landing page** is the public homepage for your academy (for example `https://ciodevs.myclassroomio.com` or your custom domain). Students and prospects see it before they sign in. This guide covers the editor under **Distribute → Landing Page**.
+Your **academy landing page** is the public homepage visitors see before they sign in, for example `https://ciodevs.myclassroomio.com`. Organization admins edit it under **Distribute → Landing Page**.
 
-If your academy is a private portal, you can skip this page for signed-in students entirely — see [Send signed-in students straight to your learning portal](/publish-and-brand/student-home).
+If your academy is private, you can send signed-in students past this page. See [Send signed-in students straight to your learning portal](/publish-and-brand/student-home).
 
-For org profile and subdomain setup, see [Customize Your Organization](/organization-and-team/customize-organization) and [Set Up a Custom Domain](/publish-and-brand/custom-domain).
+## Choose a theme
+
+1. Go to **Distribute → Landing Page**. The **Current theme** card shows your theme, hero heading, and number of navigation links.
+2. Under **Popular themes**, open a theme's menu and select **Preview** to see it with sample content.
+3. Select **Apply Theme**. Visitors see the new theme at once, with your existing content.
 
 :::warning[Paid plan required]
-Some landing themes require a paid plan. If the customize option is locked, upgrade or pick a theme included in your plan.
+**Quartz** is included in every plan. The other themes require Starter or higher. If your organization moves to the Free plan while using a paid theme, **Customize landing page** opens an upgrade prompt. Apply **Quartz** to keep editing.
 :::
 
-## Open the landing page
+## Edit the content
 
-### 1. Go to Distribute → Landing Page
+Select **Customize landing page**, choose a section, make your changes, and select **Save**.
 
-From the admin dashboard, go to **Distribute → Landing Page**.
+| Section            | What you can change                                                       | Guide                                                                                           |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Navigation**     | The links in the top menu                                                 | [Edit navigation](/publish-and-brand/edit-navigation-and-hero-actions)                          |
+| **Hero**           | Heading, subheading, two buttons, up to four stats, and an image or video | [Edit hero actions](/publish-and-brand/edit-navigation-and-hero-actions)                        |
+| **Courses**        | The featured courses                                                      | [Configure the course catalog section](/publish-and-brand/configure-the-course-catalog-section) |
+| **Learning paths** | The featured learning paths                                               | [Choose featured learning paths](/publish-and-brand/configure-the-course-catalog-section)       |
+| **Links**          | A set of link cards                                                       | [Add links](/publish-and-brand/add-embeds-links-and-callouts)                                   |
+| **Embed**          | Content from another website                                              | [Add embeds](/publish-and-brand/add-embeds-links-and-callouts)                                  |
+| **Callout**        | A highlighted message with a button                                       | [Add callouts](/publish-and-brand/add-embeds-links-and-callouts)                                |
+| **Footer**         | Tagline, copyright, social links, link columns, and the bottom row        | [Edit the academy footer](/publish-and-brand/edit-the-academy-footer)                           |
 
-### 2. Review the summary card
+## Set the hero buttons
 
-The right-hand card shows your current theme, hero heading, and nav link count. Click **Customize** to open the full editor.
+| Button    | Default label      | Default link | Where it goes                                         |
+| --------- | ------------------ | ------------ | ----------------------------------------------------- |
+| Primary   | **Start Learning** | `/lms`       | The student learning area. Visitors sign in first.    |
+| Secondary | **Browse**         | `/courses`   | Your public course catalog. You can hide this button. |
 
-## What "2 links" next to Nav means
+Use a path such as `/courses` for pages on your own academy. Visitors then stay on your address, even after you connect a [custom domain](/publish-and-brand/custom-domain).
 
-On the summary card, **Nav** may show a label like **2 links**. That is a **count of navigation items** you configured in the landing page editor. It is not a separate setting named "2 links."
+## Check the live page
 
-| Label       | Meaning                         |
-| ----------- | ------------------------------- |
-| **1 link**  | One item in the top navigation  |
-| **2 links** | Two items in the top navigation |
-
-Edit the actual links in the customize flow (labels and URLs for each nav item).
-
-## Hero buttons
-
-The hero section supports a primary and optional secondary action.
-
-| Button                                         | Typical default          | What to configure         |
-| ---------------------------------------------- | ------------------------ | ------------------------- |
-| **Primary** (e.g. Get Started, Start Learning) | Often points to `/login` | Label and destination URL |
-| **Secondary** (e.g. View Cohorts)              | Optional second CTA      | Label and destination URL |
-
-Use your academy paths (for example `/login` or `/courses`) so visitors stay on your academy domain. After you verify a [custom domain](/publish-and-brand/custom-domain), test buttons on the live site, not only in preview.
-
-:::warning[Preview disables link clicks]
-The thumbnail preview on the landing page screen renders with links disabled. Use **Your Academy** or open your live academy URL to test buttons like **Get Started** and **View Cohorts**.
-:::
-
-## Footer
-
-The footer editor lets you set brand text, link columns, social links, and bottom bar copy. Save changes in the editor, then check the live site. If footer text looks wrong in preview, confirm on the published page.
-
-## Themes
-
-ClassroomIO ships multiple landing themes. Pick the one that fits your brand from the editor.
-
-## Preview vs live site
-
-| Mode                     | Behavior                                               |
-| ------------------------ | ------------------------------------------------------ |
-| **Landing page preview** | Scaled thumbnail; course and nav links do not navigate |
-| **Live academy**         | Full behavior; use this to validate CTAs and footer    |
-
-Always validate hero and footer links on the live site before sharing the URL externally.
+Links in the **Landing Page** screen's preview are turned off. After you save, select **Your Academy** at the top of the dashboard and test the menu, hero buttons, and footer links there.
 
 ## Related guides
 
-- [Organization](/reference/organization) — org-level settings, branding, domains, and roles
-- [Customize Your Organization](/organization-and-team/customize-organization) — org name, logo, brand color
-- [Set Up a Custom Domain](/publish-and-brand/custom-domain) — use your own domain on the landing page
-- [Share Your Academy (Open Graph & Favicon)](/publish-and-brand/academy-sharing-and-branding) — how shared links pick up title, description, and preview image
-- [Create a Course Landing Page](/publish-and-brand/course-landingpage) — per-course public pages (separate from the org homepage)
-- [Student Dashboard](/reference/student-dashboard) — where students go after signing in
+- [Choose an academy landing page theme](/publish-and-brand/choose-an-academy-landing-page-theme) — compare the themes
+- [Create a Course Landing Page](/publish-and-brand/course-landingpage) — edit the public page of one course
+- [Customize Your Organization](/organization-and-team/customize-organization) — change your name, logo, and brand color
+- [Set Up a Custom Domain](/publish-and-brand/custom-domain) — use your own address
+- [Share Your Academy](/publish-and-brand/academy-sharing-and-branding) — control how shared links look
+- [Student Dashboard](/reference/student-dashboard) — what students see after signing in
+- [Organization](/reference/organization) — organization settings and roles

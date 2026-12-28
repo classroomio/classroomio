@@ -1,132 +1,164 @@
 ---
 title: 'Manage your subscription and billing'
-description: 'Upgrade or downgrade your ClassroomIO plan, or open the billing portal to manage an existing subscription, invoices, and payment details.'
-last_reviewed: '2026-12-16'
+description: 'Upgrade, downgrade, or cancel your ClassroomIO plan, add storage, and find invoices and payment details in the billing portal.'
+last_reviewed: '2026-12-28'
 ---
 
-Only organization admins can start checkout or open billing. Open **Settings → Billing** from the admin dashboard to upgrade a Free organization or manage an active paid subscription. Billing belongs to the account's primary organization, so an additional organization directs you back to the primary one.
+Upgrade, switch, or downgrade your plan in **Settings → Billing**. Select **Open billing portal** there to cancel, update your payment method, or find invoices. Only organization admins can do this, and only from the account's primary organization.
 
 ![Billing details page on the Free plan with the plan banner, its usage meters, and the plan cards](./images/manage-your-subscription-and-billing/overview.webp)
 
 ## Before you start
 
-- Use an administrator account for the organization whose subscription you want to manage.
-- If the account has multiple organizations, switch to the primary organization first.
-- Allow pop-ups for the ClassroomIO admin app because the billing portal opens in a new tab.
+- Sign in as an organization admin.
+- If your account has more than one organization, switch to the primary one.
+- Allow pop-ups for the ClassroomIO admin app. The billing portal opens in a new tab.
 
 ## Open Billing
 
-### 1. Open Settings
+1. In the admin dashboard, open the account menu at the bottom of the sidebar and select **Settings**.
+2. Select **Billing**. The **Billing details** page opens.
 
-From the admin dashboard, open the account menu and select **Settings**.
+The banner at the top shows **Your plan**, its price, and usage meters for **Students**, **Team members**, **Organizations**, and **Storage**. A plan with no upload storage, such as Free, has no storage meter unless the account still holds files.
 
-### 2. Select Billing
+The banner's actions depend on your plan:
 
-In Settings, select **Billing**. The **Billing details** page opens with a plan banner, coloured by plan, that shows **Your plan** with the plan name and its price, such as **$158 per month, billed monthly** or **$948 per year, billed yearly**. For organization admins of a primary organization, the banner offers one of these actions:
+| Your plan                                                      | Actions in the banner                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| Free                                                           | **Upgrade plan**                                                |
+| Early Adopter                                                  | **Upgrade plan**, **Downgrade to Free**                         |
+| Starter, Growth, or Scale, paid through a billing provider     | **Change plan**, **Open billing portal**, **Downgrade to Free** |
+| Starter, Growth, or Scale, granted manually by ClassroomIO     | **Change plan**, **Downgrade to Free**                          |
+| Enterprise, paid through Polar, ClassroomIO's billing provider | **Open billing portal**, **Downgrade to Free**                  |
+| Enterprise, billed by contract                                 | **Contact us**, **Downgrade to Free**                           |
 
-- A Free or Early Adopter organization shows **Upgrade plan**, which scrolls to the **Plans** cards.
-- A paid organization shows **Change plan**, which scrolls to the **Plans** cards. When the plan is billed through ClassroomIO's billing provider, admins also get **Open billing portal**. Manually granted plans have no billing portal, so that button doesn't appear. Admins of any paid plan also see **Downgrade to Free**, and the cards for lower plans read **Switch to** followed by the plan name; see [Move to a lower plan or Free](#move-to-a-lower-plan-or-free).
-- An Enterprise organization shows **Open billing portal** when it pays through Polar, and **Contact us** otherwise.
+**Upgrade plan** and **Change plan** scroll to the **Plans** cards. Starter, Growth, and Scale also show **Add 1 TB storage — $50/month**.
 
-Non-admin members see the banner without actions and a note that only organization admins can manage billing. An additional organization shows the account's plan with a note that billing is managed by the primary organization.
+Other members see the banner without actions and the note "Only organization admins can manage billing." An additional organization shows the account's plan and the name of the primary organization that manages billing.
 
-The banner also shows usage meters for students, team members, organizations, and storage, each as used against the plan's limit, or **Unlimited**. A plan with no upload storage and nothing stored, such as Free, has no storage meter.
+## Upgrade your plan
+
+### 1. Compare the plans
+
+Read [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits), then go to the **Plans** cards on **Settings → Billing**. The upgrade card in the organization sidebar, such as **Upgrade to Starter** on Free, opens the same plan cards. Scale and Enterprise don't have the sidebar card.
+
+Enterprise isn't sold in the dashboard. Contact ClassroomIO from the [pricing page](https://classroomio.com/pricing) to arrange it.
+
+### 2. Choose monthly or yearly billing
+
+Select **Monthly** or **Annually** above the cards. **Annually** is selected first, unless your organization already pays through Polar.
+
+### 3. Select the plan
+
+The button on a higher plan depends on how you pay now:
+
+| Button                                                       | When you see it                                                                                    | What it does                                                                               |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Upgrade**                                                  | You have no Polar subscription, such as on Free, a manually granted plan, or a plan paid elsewhere | Opens checkout, where you review the price before you pay                                  |
+| **Switch to** and the plan name, such as **Switch to Scale** | You already pay through Polar                                                                      | Changes your subscription and charges you immediately. There is no checkout page to review |
+
+:::warning[Leaving Early Adopter is permanent]
+If you switch from Early Adopter to another plan, you can't switch back. Benefits that the new plan doesn't include stop when you switch. ClassroomIO asks you to confirm first. If you pay for Early Adopter outside Polar, cancel that subscription yourself after you subscribe, or you are billed twice.
+:::
+
+### 4. Finish checkout
+
+If checkout opened, complete the payment. ClassroomIO returns you to the page where you started and shows an **Upgrade complete** dialog once the subscription is active. Select **Start building** to go to the organization dashboard, or **See what's included** to return to the plan cards.
+
+Some paid features, such as a custom domain, need to be set up before students can use them.
 
 ## Add storage
 
-On Starter, Growth, and Scale, admins of the primary organization see **Add 1 TB storage — $50/month** in the plan banner. It opens checkout for the extra storage add-on, which adds 1 TB to the storage your organizations share. Each purchase is its own monthly subscription, so buy it again for each extra terabyte and cancel one from **Open billing portal** when you no longer need it. If your plan was granted manually, Billing has no **Open billing portal** button, so contact [ClassroomIO support](mailto:help@classroomio.com) to cancel an extra-storage subscription. The same action is on the **Media** page's storage meter and in the message shown when an upload doesn't fit. Free, Early Adopter, and Enterprise can't buy extra storage: upgrade, or contact ClassroomIO for Enterprise.
+Admins of a primary organization on Starter, Growth, or Scale can buy extra storage. Each purchase adds 1 TB to the storage that all your organizations share, for $50 a month.
 
-## Upgrade from Free
+1. In the plan banner, select **Add 1 TB storage — $50/month**. The same option is on the **Media** page's storage meter, and in the message you see when an upload doesn't fit.
+2. Complete checkout.
 
-### 1. Select Upgrade
+Each purchase is a separate monthly subscription. Buy it again for each extra terabyte.
 
-On **Settings → Billing**, select **Upgrade plan** in the plan banner or **Upgrade** on a plan card in the **Plans** section. You can also use the upgrade card in the organization sidebar, which reads **Upgrade to Starter** on the Free plan with the learner count beneath it. The sidebar card is not shown on Scale or Enterprise.
+To cancel one, select **Open billing portal**. If your plan was granted manually, the banner has no such button. Select **Downgrade to Free** instead, then **Open billing portal** in the confirmation. Opening the confirmation or the portal doesn't change your plan.
 
-### 2. Choose a plan and billing interval
+Free, Early Adopter, and Enterprise can't buy extra storage. Upgrade your plan, or contact ClassroomIO if you are on Enterprise.
 
-The **Plans** section compares the plans sold in the dashboard: Starter, Growth, and Scale, plus the current Free plan. Choose **Monthly** or **Annually** (**Annually** is selected first, unless the organization already pays through Polar), then select **Upgrade** on a plan to continue to checkout. When the organization already pays through Polar, admins see **Switch to** followed by the plan name instead, such as **Switch to Scale**, which changes the current subscription rather than starting a new checkout. A card for a plan below the current one also reads **Switch to** followed by the plan name, but it opens the downgrade confirmation instead; see [Move to a lower plan or Free](#move-to-a-lower-plan-or-free). Early Adopter organizations confirm first, because Early Adopter benefits that the new plan doesn't include end when they switch, and they can't switch back. Early Adopter customers who pay outside ClassroomIO's billing provider keep that subscription when they switch, so cancel it there as well to avoid being billed twice.
+## Use the billing portal
 
-Enterprise is not sold from the dashboard because its price and deployment terms are arranged with the organization. Use the classroomio.com pricing page to review its limits and contact ClassroomIO.
+Select **Open billing portal** in the plan banner. The billing provider's portal opens in a new tab. The options there depend on your subscription. Use it to:
 
-Review [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) before purchasing.
+- review your subscription and renewal date
+- update your payment details
+- find invoices and receipts
+- cancel your subscription
+- resume a canceled subscription before the cancellation takes effect, if the portal offers it
 
-### 3. Complete checkout
+Changes can take a short time to appear in the admin dashboard.
 
-Complete checkout with the billing provider. ClassroomIO returns you to the page where you started and, after the provider activates the subscription, shows an **Upgrade complete** dialog. Select **Start building** to go to the organization dashboard, or **See what's included** to open the plan cards on **Settings → Billing**.
-
-The upgraded plan name then appears with the organization in the admin dashboard. Newly included features may still need configuration before students can use them.
-
-## Manage an active subscription
-
-### 1. Select Open billing portal
-
-From **Settings → Billing**, select **Open billing portal** in the plan banner. Only organization admins see this button, and only when the plan is billed through a billing provider. ClassroomIO opens the billing provider's customer portal in a new tab.
-
-### 2. Use the available portal actions
-
-The portal is the authoritative place to review the subscription and the actions available for that billing account. Depending on its current state, use it to:
-
-- review the active subscription and renewal information;
-- update payment details;
-- find invoices or receipts;
-- cancel a renewal;
-- resume a cancellation before it takes effect, when the portal offers that option.
-
-Return to ClassroomIO after saving a change. Provider updates can take a short time to appear in the admin dashboard.
+On Early Adopter, the banner has no **Open billing portal** button. If you pay through Polar, select **Downgrade to Free**, then **Open billing portal** in the confirmation. If you pay elsewhere, contact [ClassroomIO support](mailto:help@classroomio.com).
 
 ## Move to a lower plan or Free
 
 ### 1. Choose the lower plan
 
-On **Settings → Billing**, select the button on a lower plan card, such as **Switch to Starter** on Growth, or select **Downgrade to Free** on the Free card or in the plan banner.
+On **Settings → Billing**, select **Switch to** on a lower plan's card, such as **Switch to Starter** on Growth. To move to Free, select **Downgrade to Free** in the banner or on the Free card.
 
-### 2. Review the confirmation
+### 2. Review what you lose
 
-Before anything changes, ClassroomIO shows what the lower plan takes away:
+A confirmation opens before anything changes. It lists:
 
-- each limit your current usage is above on the new plan (learners, team members, courses, course templates, organizations, and storage), with how many are in use and what the new plan allows;
-- the features the new plan doesn't include, such as a custom domain, removing ClassroomIO branding, certificate expiry dates, or SCORM packages;
-- what happens next: nothing is deleted, but adding learners, team members, courses, or files above the new limits is blocked until usage is back within them, and features the new plan doesn't include are locked.
+- each limit you are above on the new plan, with how much you use and how much the new plan allows
+- the features the new plan doesn't include, such as a custom domain or SCORM packages
+- what happens next
 
-The limits shown are what the new plan includes. Active add-ons and granted extras can add to them, but granted extras without an end date apply only on a paid plan. When the account has more organizations than the new plan includes, the confirmation also explains the 14-day organization lock described [below](#what-happens-after-cancellation-or-a-failed-renewal), which applies only if the account is still over its allowance once add-ons and granted extras are counted. Select **Keep** followed by your current plan name to close without changing anything.
+Nothing is deleted. You can't add students, team members, courses, or files above the new limits until your usage is back within them. Features the new plan doesn't include are locked.
 
-### 3. Confirm
+The confirmation shows the new plan's own limits. Active add-ons and extra allowances granted by ClassroomIO can raise them. A granted allowance with no end date applies only on a paid plan.
 
-ClassroomIO doesn't change the plan from the dashboard. The confirmation sends you to the billing portal or to ClassroomIO support.
+If the account has more organizations than the new plan allows, students can [lose access to the newest ones](#what-happens-after-cancellation-or-a-failed-renewal).
 
-- **When the organization has a billing account with Polar:** select **Open billing portal**. The portal opens in a new tab and manages the account's Polar subscriptions. For a plan billed through Polar, change the subscription to the lower plan there or cancel it to move to Free; the current plan stays active until the change or cancellation takes effect. Each add-on is a separate subscription, so cancel any add-on you no longer need in the portal too, or it keeps billing after the plan changes.
-- **When the plan was granted manually and the account has bought an add-on** such as extra storage or an extra organization: **Open billing portal** opens the portal for those add-on subscriptions, but the portal can't change the plan itself. ClassroomIO changes a manually granted plan, so the confirmation also links to [ClassroomIO support](mailto:help@classroomio.com): email support to move to the lower plan or to Free, and cancel any add-on you no longer need in the portal.
-- **When the organization has no billing account with Polar:** the plan is managed by ClassroomIO, so the confirmation asks you to contact [ClassroomIO support](mailto:help@classroomio.com). **Contact support** opens an email to support.
+To stop here, select **Keep** and your current plan's name.
+
+### 3. Make the change
+
+The dashboard never moves you to a lower plan by itself. The confirmation sends you to the place that can:
+
+| How you pay                                           | What to select                                                                                | What to do next                                                                                                             |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Your plan is billed through Polar                     | **Open billing portal**                                                                       | Change the subscription to the lower plan, or cancel it to move to Free. You keep your current plan until that takes effect |
+| Your plan was granted manually and you have an add-on | **Email ClassroomIO support to change the plan**. **Open billing portal** covers add-ons only | Ask support to change the plan. Cancel add-ons in the portal                                                                |
+| You have no Polar billing account                     | **Contact support**                                                                           | Email support to change the plan                                                                                            |
+
+:::warning[Add-ons keep billing]
+Extra storage and extra organizations are separate subscriptions. Changing or canceling your plan doesn't cancel them. Cancel each one you no longer need in the billing portal.
+:::
 
 ## What happens after cancellation or a failed renewal
 
-The billing portal shows the effective date for a cancellation. Scheduling a cancellation does not delete the organization, courses, people, or content.
+**After you cancel,** you keep the paid plan until the date shown in the billing portal. The account then moves to Free limits and features. Your organizations, courses, students, and files are not deleted.
 
-ClassroomIO keeps the paid plan active while the billing provider reports the subscription as active. If a payment fails and is not fixed within 2 days, ClassroomIO stops adding new students until the payment goes through. Update your payment details in the billing portal. When the subscription ends and the provider revokes it, the organization falls back to Free plan limits and feature access.
+**After a payment fails,** admins get an email and the dashboard shows a banner. If the payment isn't fixed within 2 days, ClassroomIO stops adding new students, even if you are below your limit. Select **Update payment method** in the banner to go to **Settings → Billing**, then update your payment details in the billing portal.
 
 :::warning[Review usage before a paid plan ends]
-If the account has more students or organizations than the Free allowance, the lower limits apply after the paid subscription ends. ClassroomIO does not delete students automatically, but it blocks new student additions above capacity. A daily check compares the account with its organization allowance. When the account has too many organizations, the newest extra organizations get a date 14 days out and the owner is emailed once, naming them; an organization that already has a date keeps it. On that date their learners lose access; admins and tutors keep access. Once the account is back within its allowance, the next daily check clears the dates, so upgrade or delete organizations at least a day before the date.
+If you have more than 20 students when the account moves to Free, they stay, but you can't add new ones. If you have more than one organization, students can lose access to the additional ones.
+
+ClassroomIO checks each account once a day. The newest organizations above your allowance get a date 14 days away, and the account owner gets one email naming them. An organization that already has a date keeps it. On that date students lose access, while admins and tutors keep it.
+
+The dates are cleared at the next daily check after you are back within your allowance. Upgrade, buy extra organizations, or delete organizations at least a day before the date.
 :::
 
-Purchased AI-credit balances remain separate from the monthly credits included with a plan. See [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) for reset and rollover behavior.
+AI credits you bought stay on the account. See [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits#how-ai-credits-work).
 
 ## Troubleshooting
 
-### Open billing portal is not available
+| Problem                                  | What to check                                                                                                                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open billing portal** doesn't appear   | Confirm that you are an organization admin and that you have switched to the primary organization. Free, Early Adopter, and manually granted plans don't have this button in the banner. |
+| The portal doesn't open                  | Allow pop-ups for the ClassroomIO admin app and try again.                                                                                                                               |
+| The old plan still appears after you pay | Reload the admin dashboard. If the billing provider has confirmed the payment and the plan is still wrong, contact support with your organization name and the receipt or order number.  |
 
-Confirm that you are in the primary organization, that its paid plan is active and billed through a billing provider, and that you are an organization admin. A manually granted plan has no billing portal, so it shows no button. A Free organization shows **Upgrade plan** instead, an additional organization cannot manage the shared subscription, and a non-admin member sees a note that only organization admins can manage billing instead of the **Open billing portal** button.
-
-### The portal does not open
-
-Allow pop-ups for the ClassroomIO admin app, then select **Open billing portal** again. If it still fails, include the organization name, academy URL, approximate time, and visible error text when contacting support. Do not send card details, passwords, or authentication codes.
-
-### The plan has not updated after checkout
-
-Reload the admin dashboard after checkout finishes. If the old plan still appears after the provider has confirmed payment, contact support with the organization name and the non-sensitive receipt or order reference.
+If the portal still doesn't open, contact [ClassroomIO support](mailto:help@classroomio.com) with your organization name, academy address, the time you tried, and the error text. Never send card details, passwords, or sign-in codes.
 
 ## Related guides
 
 - [Compare plans and feature limits](/get-started/compare-plans-and-feature-limits) — choose the right plan before checkout
 - [Understand usage and plan limits](/get-started/understand-usage-and-plan-limits) — prepare for an upgrade, downgrade, or cancellation
-- [Create and manage organizations](/get-started/create-and-manage-organizations) — understand why billing is managed from the primary organization
-- [What is ClassroomIO?](/get-started/what-is-classroomio) — understand how organizations, academies, courses, and the LMS relate
+- [Create and manage organizations](/get-started/create-and-manage-organizations) — see why billing belongs to the primary organization
+- [What is ClassroomIO?](/get-started/what-is-classroomio) — see how organizations, academies, courses, and the LMS relate

@@ -1,16 +1,46 @@
 ---
 title: 'Invite a team member by email'
-description: 'Email an invitation to an administrator or tutor and check its status.'
-last_reviewed: '2026-10-21'
+description: 'Email an admin or tutor invitation, check whether it was accepted, and send it again if it expires.'
+last_reviewed: '2026-12-28'
 ---
 
-Use **Settings → Teams** to invite colleagues who will manage your academy. Organization administrator access is required, and on ClassroomIO Cloud so is a paid plan. Each plan includes a number of team members, counting admins and tutors together, including you and pending invitations: Starter 2, Growth 5, Scale 15, and Early Adopter and Enterprise unlimited. Seats are shared across the primary organization and its additional organizations. On plans with a seat limit, **Settings → Teams** shows how many seats are left, and invitations stop when none are.
+Invite admins and tutors from **Settings → Teams**. You must be an organization admin, and ClassroomIO Cloud requires a paid plan.
 
 ![Team invitation form with the role menu open](./images/invite-a-team-member-by-email/overview.webp)
 
-1. Enter one or more addresses in the invite field, separated by commas.
-2. Select **Admin** or **Tutor**. Review [roles and permissions](/organization-and-team/roles-and-permissions) before granting administrator access.
-3. Select **Send invite**. If an address belongs to a student, review the confirmation about changing that person's role.
-4. Check the **Pending** tab of the team list. The invitation shows a **Pending** badge beside the email, and **Last activity** reads something like **Sent 2 minutes ago**, until the recipient follows the email link and signs in or creates an account. Pending invitations expire 7 days after they are sent.
+## Check your seats
 
-If the form reports an existing member or invalid address, review that person before retrying. Team invitations do not enroll people in courses. Use [student invitations](/manage-students/invite-students) for course access.
+Admins, tutors, and pending invitations each take a team seat, and so do you. Your organizations share the same seats, and a person in two of them takes one.
+
+| Plan                         | Team seats |
+| ---------------------------- | ---------: |
+| Free                         |          1 |
+| Starter                      |          2 |
+| Growth                       |          5 |
+| Scale                        |         15 |
+| Early Adopter and Enterprise |  Unlimited |
+
+On plans with a limit, the **Teams** page shows how many seats are left. When none are left, the invitation form is disabled.
+
+## Send the invitation
+
+1. Open **Settings → Teams**.
+2. Enter one or more email addresses, separated by commas.
+3. Select **Tutor** or **Admin**. Admins can manage billing, settings, and every course, so check [roles and permissions](/organization-and-team/roles-and-permissions) first.
+4. Select **Send Invite**.
+5. If **Invite Students to the team?** appears, an address belongs to one of your students. Select **Send Invite** to continue. The student's role changes only after they accept.
+
+If the form says someone is already on the team, change their role in the members list instead.
+
+Team invitations don't enroll anyone in a course. To give someone student access, [invite them as a student](/manage-students/invite-students).
+
+## Check whether it was accepted
+
+Open the **Pending** tab in the members list. An invitation keeps its **Pending** badge until the person follows the email link and signs in or creates an account. **Last activity** shows when you sent it, such as **Sent 2 minutes ago**.
+
+Pending invitations expire 7 days after they are sent. To send a new one, open the **⋮** menu on the row, select **Revoke invite**, then invite the person again.
+
+## Related guides
+
+- [Invite a team member with a link](/account-team-security/invite-a-team-member-with-a-link) — share a link instead of sending email
+- [Remove a team member](/account-team-security/remove-a-team-member) — end someone's access

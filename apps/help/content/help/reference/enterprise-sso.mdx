@@ -1,88 +1,71 @@
 ---
 title: Enterprise SSO
-description: Configure Single Sign-On (SSO) with OIDC for your organization.
+description: See how Single Sign-On works in ClassroomIO, what each access policy does, and how new people get an account and a role.
+last_reviewed: '2026-12-28'
 ---
 
-ClassroomIO supports Single Sign-On (SSO) via OpenID Connect (OIDC), allowing your organization members to sign in using your existing identity provider (IdP). For step-by-step setup, start with [Set Up Enterprise SSO](/integrations/enterprise-sso-setup).
+Single Sign-On (SSO) lets people sign in to your academy with the account they already have at your identity provider. To connect a provider, follow [Set Up Enterprise SSO](/integrations/enterprise-sso-setup).
 
-:::info[Enterprise Feature]
+:::info[Enterprise feature]
 SSO requires an **Enterprise** plan.
 
-**Cloud:** [Contact us](mailto:support@classroomio.com) to upgrade.
+- **Cloud:** [contact us](mailto:support@classroomio.com) to upgrade.
+- **Self-hosted:** you need an Enterprise license key. [Book a call](http://cal.com/classroomio/enterprise) to get one, then see [Enterprise and licensing](https://classroomio.com/docs/self-hosted/enterprise) to set it up.
+  :::
 
-**Self-hosted:** requires an Enterprise license key. See [Self-Hosting → Enterprise & licensing](https://classroomio.com/docs/self-hosted/enterprise) for how to set it up.
-[Book a call](http://cal.com/classroomio/enterprise) to get your license.
+## Supported providers
+
+You can connect **Okta**, **Google Workspace**, or **Auth0** over OpenID Connect (OIDC). SAML isn't supported. Each organization can have one connection, for one email domain.
+
+## How people sign in
+
+People sign in with SSO on your academy's own address, such as `yourorg.myclassroomio.com` or your verified custom domain. The login and signup pages there show an SSO button once your connection is active.
+
+The login page checks the email address a person types. If its domain is different from your SSO domain, the page offers the other sign-in methods your academy allows instead.
+
+## Access policies
+
+Set these in **Settings → Authentication → SSO**. They are locked until the connection is active.
+
+| Policy                 | Default | What it does                                                                                                      |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Force SSO**          | Off     | The login and signup pages show only the SSO button to people on your email domain. The password field is hidden. |
+| **Auto-join**          | Off     | Meant to let people on your email domain join without an invitation. See the note below.                          |
+| **Break-glass Access** | On      | Meant to let admins use a password in an emergency. See the warning below.                                        |
+
+:::warning[Keep a way back in before you turn on Force SSO]
+While **Force SSO** is on, the login page hides the password field from admins too, even with **Break-glass Access** on. Stay signed in as an admin in one browser while you test SSO in another. If your provider goes down, use that session to turn **Force SSO** off.
 :::
 
-## Supported Providers
-
-We support OIDC-based SSO with the following identity providers:
-
-- **Okta**
-- **Google Workspace**
-- **Auth0**
-
-## How It Works
-
-### Academy Login
-
-When users visit your academy domain (for example, `yourorg.myclassroomio.com` or a verified custom domain), SSO is automatically detected and they can sign in directly with your IdP.
-
-### Shared App Login
-
-On the main ClassroomIO app (`app.classroomio.com`), users enter their email address first. If their email domain matches your configured SSO domain, they'll be prompted to sign in via SSO.
-
-## Access Policies
-
-### Force SSO
-
-When enabled, all users must sign in via SSO. Email/password login is disabled for your organization. This is recommended for security compliance.
-
-### Auto-Join
-
-When enabled, users who sign in via SSO with a matching email domain are automatically added to your organization. Otherwise, they must be invited first.
-
-:::note[Users can't auto-join]
-If a user isn't joining automatically, check that the email domain matches exactly (`company.com`, not `@company.com`), that Auto-Join is enabled in your SSO policy, and that the user has a verified email from your domain.
+:::note[New accounts join even when Auto-join is off]
+While your connection is active, a person who creates an account through SSO joins your organization whatever **Auto-join** is set to. To limit who can join, restrict who can use the app at your identity provider.
 :::
 
-### Break-Glass Access
+## How new people are added
 
-Allows organization admins to bypass SSO with email/password in case of emergency (e.g., IdP outage). Keep this enabled for safety.
+When someone signs in through SSO for the first time, ClassroomIO creates their account and adds them to your organization.
 
-## User Provisioning
+| The person                                               | What happens                                                                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Has a pending invitation                                 | They join with the invited role                                                                                                                        |
+| Has no invitation                                        | They join as a **Student**                                                                                                                             |
+| Is already a member                                      | They keep their current role, until they accept an invitation that gives them another one                                                              |
+| Already has a ClassroomIO account but isn't a member     | They aren't added automatically. Invite them.                                                                                                          |
+| Signs up with a password and hasn't verified their email | They aren't added automatically. They can open the link in their invitation, or verify their email and accept from the **You've been invited** dialog. |
 
-### JIT (Just-In-Time) Provisioning
+ClassroomIO doesn't assign roles from your provider's groups. To make someone a tutor or admin, invite them with that role or change their role after they join.
 
-Users are automatically provisioned when they first sign in via SSO:
+## Troubleshooting
 
-1. If the user has a pending invitation and signs in through your SSO provider (or has a verified email), they join with the invited role. Someone who is already a member keeps their current role until they accept the invitation. A password sign-up with an unverified email on your domain is not added automatically; they can accept by opening the emailed invitation link, or verify their email and accept from the **You've been invited** dialog.
-2. If auto-join is enabled, they join with the default role (typically Student)
-3. If neither, they can join later via invitation
-
-### Role Mapping
-
-Map IdP groups to ClassroomIO roles:
-
-- Admins → `ROLE.ADMIN` (1)
-- Tutors → `ROLE.TUTOR` (2)
-- Students → `ROLE.STUDENT` (3)
-
-Configure this in your SSO policy settings.
-
-## Security Notes
-
-- SSO secrets (client credentials) are encrypted at rest
-- All SSO login attempts are logged for audit purposes
-- Force SSO is enforced server-side, not just UI-level
-- Session management follows your IdP's policies
-
-## SAML Support
-
-SAML 2.0 support is planned for a future release. Currently, only OIDC is supported.
+| Problem                                  | What to check                                                                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone isn't added to your organization | **Email Domain** matches the part of their address after `@`, such as `company.com`. The connection is **Active**. They didn't have a ClassroomIO account before. |
+| The SSO button doesn't show              | The person is on your academy's address, not `app.classroomio.com`, and the connection is **Active**.                                                             |
+| Sign-in fails at the provider            | See the troubleshooting table in [Set Up Enterprise SSO](/integrations/enterprise-sso-setup#troubleshooting).                                                     |
 
 ## Related guides
 
 - [Set Up Enterprise SSO](/integrations/enterprise-sso-setup) — connect Google Workspace, Okta, or Auth0
-- [Roles and Permissions](/organization-and-team/roles-and-permissions) — how ClassroomIO roles map to SSO role mapping
-- [Enterprise & licensing](https://classroomio.com/docs/self-hosted/enterprise) — setting `LICENSE_KEY` on self-hosted deployments
+- [Configure SSO access policies](/account-team-security/configure-sso-access-policies) — change the policies above
+- [Roles and Permissions](/organization-and-team/roles-and-permissions) — what admins, tutors, and students can do
+- [Enterprise and licensing](https://classroomio.com/docs/self-hosted/enterprise) — set `LICENSE_KEY` on a self-hosted installation

@@ -1,30 +1,61 @@
 ---
 title: Certificate and compliance cycle
-description: Understand when a student earns a certificate and how recurring compliance training is tracked.
-last_reviewed: '2026-10-23'
+description: How a course certificate differs from a compliance status, and what each compliance status and date means.
+last_reviewed: '2026-12-28'
 ---
 
-A certificate records that a student met a course's completion rules. A compliance cycle tracks one assigned period of required training, including its due date, status, and validity after completion. A student can earn a certificate during a compliance cycle, but the two records answer different questions.
+A certificate shows that a student completed a course. A compliance status shows whether their required training is up to date today. To report on compliance, use the status and dates, because a student can hold a certificate and still be due to repeat the training.
 
-![Compliance course overview showing student statuses for the current training cycle](../deliver-and-engage/images/understand-compliance-courses/overview.webp)
+![Compliance course overview showing the number of students in each status](../deliver-and-engage/images/understand-compliance-courses/overview.webp)
 
-## Certificate eligibility and download
+## Compare the two records
 
-A student qualifies for a course certificate after completing every required lesson and exercise, meeting any exercise passing rule, and finishing by the course completion deadline if one is set. Items with a **None** completion rule are optional. A course with only optional items has no required content, so no certificate can be earned until required work is added. Certificate features require a paid plan. The course's **Certificates → Settings** controls whether an eligible student can download the document; turning download off does not erase the earned certificate record.
+|                       | Certificate                                                                                                               | Compliance cycle                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| What it answers       | Did the student complete this course?                                                                                     | Is the student's required training up to date?                             |
+| Which courses have it | Any course, on a paid plan                                                                                                | Only courses of the **Compliance** type                                    |
+| Does it repeat?       | Only in a compliance course, where each completed cycle earns a new certificate. Any certificate can have an expiry date. | Yes. A new cycle starts when the last one expires.                         |
+| Where admins see it   | The course's **Certificates** page                                                                                        | The course's **Compliance → Students** page, or **Analytics → Compliance** |
+| Where students see it | The course's **Certificates** page                                                                                        | **Current cycle** and **Past cycles** on the course's **Compliance** page  |
 
-Certificates recognize a completed course. See [Set certificate eligibility rules](/deliver-and-engage/set-certificate-eligibility-rules) for the controls that affect issuance, and [View and download your certificates](/learner-guides/view-and-download-your-certificates) for the student view.
+## How a student earns a certificate
 
-## Compliance status and renewal
+A student earns the certificate when all of these are true:
 
-An assigned student has a current cycle in a compliance course. The cycle can be **Not started**, **In progress**, **Compliant**, or another status that signals an approaching expiry, a grace period, a waiver, or non-compliance. Its due date answers when the work is required; its **Valid until** date answers how long completed training remains current.
+- They completed every required lesson and exercise.
+- They passed each exercise that requires a passing grade.
+- They finished by the course completion deadline, if you set one.
 
-When a completed cycle's validity ends, ClassroomIO starts another cycle for the student. The earlier cycle remains in the student's compliance history. Administrators review current obligations under **Compliance → Students** in the course or in the organization compliance report; students see **Current cycle** and **Past cycles** in their course.
+Items with a **None** completion rule are optional and don't count. If every item in a course is optional, no one can earn its certificate until you add a required item.
 
-A certificate does not, by itself, prove that a student's recurring obligation is current. Check the active cycle's status and dates when reporting compliance.
+Turning off downloads in **Certificates → Settings** hides the file from students. It does not remove certificates they already earned. In a compliance course, a student who completes a cycle while downloads are off gets no certificate for that cycle.
+
+## How a compliance cycle works
+
+1. A student is assigned to the course and gets a cycle with a **Due date**.
+2. They complete the required content. Their status becomes **Compliant**, and the cycle gets a **Valid until** date.
+3. After that date, the cycle expires and a new one starts. Its due date is the old **Valid until** date, so the student needs to complete the course again right away.
+
+The finished cycle stays in the student's **Past cycles**.
+
+## Compliance statuses
+
+| Status              | What it means                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **No record**       | The student has no compliance cycle for this course.                                                             |
+| **Not started**     | The cycle is open and the student has not begun.                                                                 |
+| **In progress**     | The student has begun but not finished.                                                                          |
+| **Expiring soon**   | The due date is near and the student has not finished. By default, it first appears 30 days before the due date. |
+| **In grace period** | The due date has passed, but the course allows extra days. Courses have no grace period by default.              |
+| **Non-compliant**   | The due date, and any grace period, has passed without completion.                                               |
+| **Compliant**       | The student finished, and the training is still valid.                                                           |
+| **Waived**          | A team member excused the student from this cycle.                                                               |
 
 ## Related guides
 
-- [Understand compliance courses](/deliver-and-engage/understand-compliance-courses) — review status meanings and assignments
-- [Understand compliance renewals](/deliver-and-engage/configure-recurring-compliance-training) — see when a new cycle starts
-- [Manage active compliance cycles](/deliver-and-engage/manage-active-compliance-cycles) — reset, extend, or waive a student's current cycle
-- [Report on compliance status](/analytics-and-reporting/report-on-compliance-status) — review obligations across courses
+- [Set certificate eligibility rules](/deliver-and-engage/set-certificate-eligibility-rules) — choose what students must complete
+- [View and download your certificates](/learner-guides/view-and-download-your-certificates) — the student's view
+- [Understand compliance courses](/deliver-and-engage/understand-compliance-courses) — set up and assign required training
+- [Understand compliance renewals](/deliver-and-engage/configure-recurring-compliance-training) — how long training stays valid
+- [Manage active compliance cycles](/deliver-and-engage/manage-active-compliance-cycles) — reset, extend, or waive a cycle
+- [Report on compliance status](/analytics-and-reporting/report-on-compliance-status) — review every compliance course

@@ -1,57 +1,84 @@
 ---
 title: Set up a learning path landing page and pricing
 description: Write the public page visitors see before joining a learning path, preview it, and choose whether the path is free or shows a price.
-last_reviewed: '2026-12-11'
+last_reviewed: '2026-12-28'
 ---
 
-Open the learning path and select **Landing Page** to edit the public page for the path. The page shows the path's title, description, hero video, courses, outcomes, skills, instructors, reviews, FAQs and price, and its button lets visitors join a free path.
+Open the learning path and select **Landing Page** to edit its public page and set its price. Visitors can join a free path from this page. For a paid path, you collect the payment yourself and then enroll the student.
 
 ![Learning path Page Builder with the editing sections on the left and a live preview of the public page](./images/set-up-a-learning-path-landing-page-and-pricing/overview.webp)
 
-The public page lives at `https://<your academy domain>/learning-paths/<path link>` and appears once the path is [published](/learning-paths/publish-a-learning-path) and not private. Your academy also lists published, non-private paths at `/learning-paths`.
+The page's address is `https://<your academy domain>/learning-paths/<path link>`. It goes live when the path is [published](/learning-paths/publish-a-learning-path) and not private. Your academy also lists every published, non-private path at `/learning-paths`.
 
 ## Edit the landing page
 
 ### 1. Open the Page Builder
 
-Open the learning path and select **Landing Page** in its sidebar. The editor opens full screen, with **Page Builder** sections on the left and a preview on the right that updates as you type.
+Open the learning path and select **Landing Page** in its sidebar. The sections are on the left, and the preview on the right updates as you type.
 
 ### 2. Fill in the sections
 
-Open each section you need:
+| Section                | What to enter                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Header**             | A **Title**, a **Description** and a **Hero video**. An empty title shows the path's name                                                                    |
+| **Goals**              | What students will be able to do after the path                                                                                                              |
+| **Skills you'll gain** | Type a skill and press Enter. You can add up to 30                                                                                                           |
+| **Certificate**        | Turn its display on or off. Visitors see it only while [path certificate downloads](/learning-paths/set-up-a-learning-path-certificate) are also on          |
+| **Reviews**            | A **Full Name** and **Description** for each review, plus an optional avatar image URL and a **Rating** from 1 to 5. A review without a rating shows 5 stars |
+| **Instructors**        | Filled in from the teams of the path's courses. Edit the names, roles and descriptions, or select **Add instructor**. Keep at least one                      |
+| **Pricing**            | See [Set the price](#set-the-price)                                                                                                                          |
+| **FAQs**               | A **Question** and an **Answer** for each entry. Turn the section's display on or off                                                                        |
 
-- **Header:** the **Title**, **Description** and **Hero video** at the top of the page. Leave the title empty to use the path's name. To add a video, click **Add video** under **Hero video**, then upload one (uploading needs a paid plan), pick one from your media library or Google Drive, or paste a YouTube, Vimeo or embed link. It plays at the top of the enroll card, where visitors see its thumbnail with a play button. Select **Replace video** or **Remove** to change it.
-- **Goals:** what students will be able to do after the path.
-- **Skills you'll gain:** type each skill and press Enter. Up to 30 skills.
-- **Reviews:** each review has a **Full Name**, an optional avatar image URL, an optional **Rating** from 1 to 5, and a **Description**. Select **Add Reviews** for more.
-- **Instructors:** filled in from the teams of the path's courses. Edit the names, roles and descriptions, or select **Add instructor**. The section needs at least one instructor.
-- **FAQs:** add a **Question** and an **Answer** for each entry, and turn the section's display on or off.
-- **Certificate:** the certificate section appears on the public page only when [path certificate downloads](/learning-paths/set-up-a-learning-path-certificate) are on and the section is set to display.
+The Page Builder's **Description** section edits the same text as the **Description** in **Header**, with formatting. What you enter in **Requirement** and **Visitor access** doesn't appear on a learning path's public page.
 
-The course list on the public page comes from the path's published courses that are not private, in path order, so you don't enter it here. An unpublished course appears there, and in the preview, once you publish it. A private course never appears on the public page or in the preview, though the path's members still take it.
+### 3. Add a hero video
 
-### 3. Save your changes
+In **Header**, select **Add video** under **Hero video**. You can upload a video, choose one from your media library or Google Drive, or paste a YouTube, Vimeo or embed link. Uploading needs a paid plan.
 
-Select **Save**. It is available once you have changed something. ClassroomIO shows "Landing page updated".
+The video plays at the top of the enroll card. Select **Replace video** or **Remove** to change it.
+
+### 4. Check the course list
+
+You don't enter the courses here. The public page lists the path's published courses that aren't private, in path order.
+
+- An unpublished course appears on the page and in the preview once you publish it.
+- A private course never appears on either, but students in the path still take it.
+
+### 5. Save your changes
+
+Select the back arrow to return to the list of sections, then select **Save**. ClassroomIO shows "Landing page updated".
 
 ## Set the price
 
-Open the **Pricing** section in the Page Builder.
+The price covers the path as a whole. Each course keeps its own price for students who buy it separately.
 
-- For a free path, set **Enable Paid** to **No** and save. The public page's button reads **Enroll free**. To hide the price on free paths and free courses across your academy, turn on **Hide the price on free courses** under **Pricing display** in **Settings** > **Customize LMS**, then select **Save changes**; the enroll button stays.
-- For a paid path, set **Enable Paid** to **Yes**, choose a **Currency** (USD or NGN), enter a whole-number **Price**, and enter a **Payment Link** such as a Stripe or Lemon Squeezy link. The payment link is required before you can save. Turn on **Discount** and enter a **Discount percentage** to show the price before the discount next to the current price.
+### Make the path free
+
+1. Open the **Pricing** section and set **Enable Paid** to **No**.
+2. Return to the list of sections and select **Save**.
+
+The button on the public page reads **Enroll free**. To hide the price on free paths and courses across your academy, open **Settings → Customize LMS**, turn on **Hide the price on free courses** under **Pricing display**, and select **Save changes**. The enroll button stays.
+
+### Show a price
+
+1. Open the **Pricing** section and set **Enable Paid** to **Yes**.
+2. Choose a **Currency**, USD or NGN.
+3. Enter a **Price** above 0, as a whole number.
+4. Enter a **Payment Link**, such as a Stripe or Lemon Squeezy link. You can't save without it.
+5. To show a discount, turn on **Discount** and enter a **Discount percentage**. The **Price** you entered is the price after the discount. ClassroomIO works out the higher original price and shows it too.
+6. Return to the list of sections and select **Save**.
 
 :::warning[Students can't pay for a path inside ClassroomIO]
-A paid path shows its price on the public page's **Enroll for …** button, but students can't enroll themselves in it: they see "You need to pay for this course or be invited to get access." Collect payment outside ClassroomIO, then [enroll each paying student](/learning-paths/invite-add-and-remove-learning-path-students) from **People**, by email, or with the path's invite link.
+Students who try to join a paid path see "You need to pay for this course or be invited to get access." Collect the payment outside ClassroomIO. Then [enroll the student](/learning-paths/invite-add-and-remove-learning-path-students) from **People**, by email or with the path's invite link.
 :::
-
-The price applies to the path as a whole. Each course keeps its own price for students who buy it separately.
 
 ## Preview the public page
 
-Select the **Preview** icon next to **Save** at the top of the Page Builder to open the live public page. The path needs a link first. If it has none, ClassroomIO shows "Generate and save a path slug before previewing." and opens **Settings**, where you can generate one under **Path Link**.
+Use the preview inside the Page Builder to check unsaved changes, or a path that isn't published yet.
 
-The live page shows saved changes only, and only for a published, non-private path. Use the preview pane inside the editor to check unsaved changes, or a path that isn't published yet; like the live page, it lists only published courses.
+To open the live page, select the **Preview** icon at the top of the Page Builder. The live page shows only saved changes, and only for a published path that isn't private.
+
+If ClassroomIO shows "Generate and save a path slug before previewing.", the path has no link. **Settings** opens so you can generate one under **Path Link** and save it.
 
 ## Related guides
 

@@ -1,50 +1,67 @@
 ---
 title: Choose an exercise question type
-description: Choose supported question formats and understand which need instructor grading or a paid plan.
-last_reviewed: '2026-10-21'
+description: Compare every question type, see which ones ClassroomIO grades for you, and check which need a paid plan.
+last_reviewed: '2026-12-28'
 ---
 
-Open an exercise’s **Questions** tab and use the question type picker to choose how students respond. The picker groups types under **Auto** and **Manual** so you can see which support automatic scoring.
+Choose a type under **Auto** when ClassroomIO can check the answer for you. Choose a type under **Manual** when a person needs to read, watch, or judge the response.
 
 ![Exercise question type picker showing automatically graded formats](./images/choose-an-exercise-question-type/overview.webp)
 
-## Change a question type
+## Compare the question types
 
-Open the course's **Content**, choose the exercise, and open **Questions**. Select **Add question** if you need a new question, then open its type picker. Administrators and tutors with course access can edit questions.
+### Auto: graded by ClassroomIO
 
-:::warning[Check the answer after changing a type]
-A different response format can require different options, answer keys, and scoring settings. Review the whole question and preview it before saving changes to an assessment students already use.
+| Type                  | What the student does                | Plan      |
+| --------------------- | ------------------------------------ | --------- |
+| **Single answer**     | Chooses one option                   | All plans |
+| **Multiple answers**  | Chooses more than one option         | All plans |
+| **True/False**        | Chooses between two statements       | All plans |
+| **Numeric answer**    | Enters a number                      | All plans |
+| **Fill in the blank** | Types the missing text               | All plans |
+| **Word bank**         | Chooses words to complete a response | All plans |
+| **Ordering**          | Puts items in the right order        | Paid      |
+| **Star rating**       | Chooses a star rating on your scale  | Paid      |
+
+A new question has no correct answer until you set one. See [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading).
+
+### Manual: graded by you
+
+| Type                | What the student does                                                 | Plan      |
+| ------------------- | --------------------------------------------------------------------- | --------- |
+| **Short answer**    | Writes a brief response                                               | All plans |
+| **Paragraph**       | Writes a longer response                                              | All plans |
+| **Thumbs up/down**  | Gives a thumbs up or down. Use it for feedback, not to test knowledge | All plans |
+| **File upload**     | Uploads a file                                                        | Paid      |
+| **Links**           | Submits one or more links                                             | Paid      |
+| **Video recording** | Records a video                                                       | Paid      |
+
+One manual question makes the whole exercise wait for you. The exercise shows a **Manual grading required** badge, and you score it in [Submissions](/create-and-deliver/grade-exercise).
+
+On the Free plan, choosing a paid type opens an upgrade prompt.
+
+## Set or change a question's type
+
+You need administrator or tutor access to the course.
+
+1. Open the course's **Content** and choose the exercise.
+2. On the **Questions** tab, select **Add question**, or find the question you want to change.
+3. Open the type menu beside the question and choose a type.
+4. Check the options, correct answer, and points.
+5. Select **Save**.
+
+:::warning[Check the whole question after you change its type]
+The new type can need different options, answers, and points. Preview the exercise before you save if students already use it.
 :::
 
-## Automatically graded types
+## Question types in a public course
 
-Choose a type under **Auto** when the correct response can be defined in advance:
+A public course offers only the **Auto** types, because exercises are scored in the visitor's browser. See [Create a public course](/build-courses/create-a-public-course).
 
-- **Single answer**: choose one option.
-- **Multiple answers**: select more than one option.
-- **True/False**: choose between two statements.
-- **Numeric answer**: respond with a number.
-- **Fill in the blank**: supply missing text.
-- **Ordering**: arrange items in the required order.
-- **Word bank**: choose words to complete a response.
-- **Star rating**: respond on the configured rating scale.
-
-Configure the answer and scoring fields appropriate to the selected type. A format being in **Auto** does not mean a new question already has a correct answer.
-
-## Other response types
-
-The other group includes **Paragraph**, **Short answer**, **File upload**, **Links**, **Video recording**, and **Thumbs up/down**. Use open responses for work that needs judgment; thumbs responses are useful for feedback rather than a knowledge-check answer key.
-
-Exercises containing questions that require instructor review need grading after submission. Check the exercise's grading badge and [configure its points and answers](/build-courses/set-answers-points-and-automatic-grading).
-
-## Plan and public-course limits
-
-**File upload**, **Ordering**, **Links**, **Star rating**, and **Video recording** require a paid plan. A premium choice opens the upgrade flow on the Free plan.
-
-Public courses only offer automatically graded question types. **Matching** and **Hotspot** are not currently offered in the picker.
+**Matching** and **Hotspot** are not available in any course.
 
 ## Related guides
 
 - [Create an exercise](/create-and-deliver/create-exercise) — add questions and an assessment
-- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — configure scoring before students submit
-- [Create a public course](/build-courses/create-a-public-course) — understand anonymous exercise limits
+- [Set answers, points, and automatic grading](/build-courses/set-answers-points-and-automatic-grading) — set up scoring before students submit
+- [Grade an exercise](/create-and-deliver/grade-exercise) — score the manual questions
