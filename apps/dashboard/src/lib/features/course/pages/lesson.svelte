@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
+  import { goto, replaceState } from '$app/navigation';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import { untrack } from 'svelte';
@@ -263,11 +263,7 @@
       params.delete(LESSON_NOTE_QUERY_PARAM);
 
       const query = params.toString();
-      void goto(resolve(query ? `${$page.url.pathname}?${query}` : $page.url.pathname, {}), {
-        replaceState: true,
-        noScroll: true,
-        keepFocus: true
-      });
+      replaceState(resolve(query ? `${$page.url.pathname}?${query}` : $page.url.pathname, {}), $page.state);
     });
   });
 
