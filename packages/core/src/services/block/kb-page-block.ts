@@ -7,7 +7,8 @@ import {
   type TBlockDuplicate,
   type TBlockMediaKind,
   type TBlockType,
-  type TPlacementMove
+  type TPlacementMove,
+  ZAccordionBlockData
 } from '@cio/utils/validation/block';
 import type { TLocale } from '@cio/db/types';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
@@ -110,6 +111,14 @@ function htmlToPlainText(html: string): string {
     .trim();
 }
 
+/** An accordion's item titles and text, so search and Ask find answers inside closed items. */
+function accordionPlainText(data: unknown): string[] {
+  const parsed = ZAccordionBlockData.safeParse(data);
+  if (!parsed.success) return [];
+
+  return parsed.data.items.flatMap((item) => [item.title, item.body]);
+}
+
 /**
  * Rewrites what follows from a kb page's blocks: its media usage rows, so the media library keeps
  * the videos and documents the page plays, and its search text, joined from the blocks' written content.
@@ -160,9 +169,14 @@ async function syncKbPageFromBlocks(
     .filter((html): html is string => typeof html === 'string' && html.length > 0)
     .join('\n');
 
+  const accordionText = rows
+    .filter((row) => row.block.type === 'accordion')
+    .flatMap((row) => accordionPlainText(row.block.data));
+  const plainText = htmlToPlainText([content, ...accordionText].join(' '));
+
   const { previousContent } = await updateKbPageBlockText(
     kbPageId,
-    { content, plainText: htmlToPlainText(content), updatedBy: actorProfileId },
+    { content, plainText, updatedBy: actorProfileId },
     dbClient
   );
 
