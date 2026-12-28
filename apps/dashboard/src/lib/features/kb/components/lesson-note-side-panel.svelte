@@ -31,7 +31,9 @@
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   const noteExtensions = [
-    VideoTimestampMark.configure({ onSeek: ({ startSeconds }) => lessonVideoBus.seek(startSeconds) })
+    VideoTimestampMark.configure({
+      onSeek: ({ assetId, startSeconds }) => lessonVideoBus.seekAsset(assetId, startSeconds)
+    })
   ];
 
   const currentLesson = $derived(
