@@ -18,6 +18,12 @@ describe('kb page link sanitizing', () => {
     expect(sanitized).toBe('<h2 id="install" data-toc-id="install">Install</h2>');
   });
 
+  it('keeps the heading id of a link to a section', () => {
+    const html = '<a data-kb-page-link="p1" data-kb-heading="h1" href="/org/acme/kb/p1#install">Install</a>';
+
+    expect(sanitizeHtml(html)).toContain('data-kb-heading="h1"');
+  });
+
   it('still drops other data attributes', () => {
     expect(sanitizeHtml('<a data-evil="1" href="/x">x</a>')).not.toContain('data-evil');
   });

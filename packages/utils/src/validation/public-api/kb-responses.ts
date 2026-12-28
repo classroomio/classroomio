@@ -62,6 +62,21 @@ export const ZPublicApiKbBlockResponse = z.object({
 export const ZPublicApiKbPageDetailResponse = ZPublicApiKbPageResponse.extend({
   plainText: z.string().describe('The page text without markup, as search indexes it'),
   blocks: z.array(ZPublicApiKbBlockResponse).describe('The page content in reading order'),
+  headings: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .nullable()
+          .describe("Stable id kept in the heading's data-toc-id; it does not change when the heading is renamed"),
+        anchor: z
+          .string()
+          .describe('Readable URL fragment, such as install-the-cli. Link to a section with <page URL>#<anchor>'),
+        title: z.string(),
+        level: z.number().int().min(1).max(6)
+      })
+    )
+    .describe('Headings of the page in reading order, for linking to a section'),
   children: z
     .array(z.object({ id: z.uuid(), title: z.string(), icon: z.string().nullable(), status: z.enum(KB_PAGE_STATUSES) }))
     .describe('Subpages the key creator may read'),
@@ -219,6 +234,7 @@ export const ZPublicApiLessonKbCitationsResponse = z.object({
       id: z.uuid(),
       kbPageId: z.uuid(),
       kbPageTitle: z.string(),
+      kbPageSlug: z.string().nullable().describe('Help center address of the page once it is published'),
       kbPageIcon: z.string().nullable(),
       kbPageCoverImageUrl: z.string().nullable(),
       kbPageSpaceName: z.string().nullable(),

@@ -10278,7 +10278,8 @@
       "ask_error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt."
     },
     "slash": {
-      "link_to_page": "Link til side"
+      "link_to_page": "Link til side",
+      "link_to_section": "Link til afsnit"
     },
     "site": {
       "help_center": "Hjælpecenter",
@@ -10688,6 +10689,16 @@
       "gate_many": "{count, plural, one {Læs # påkrævet side for at gennemføre lektionen} other {Læs # påkrævede sider for at gennemføre lektionen}}",
       "load_error": "Siden kunne ikke indlæses.",
       "retry": "Prøv igen"
+    },
+    "heading_link": {
+      "copy": "Kopiér link til afsnit",
+      "copied": "Link kopieret"
+    },
+    "section_picker": {
+      "placeholder": "Søg i afsnit…",
+      "empty": "Ingen matchende afsnit",
+      "whole_page": "Hele siden: {title}",
+      "sections": "Afsnit"
     }
   }
 }

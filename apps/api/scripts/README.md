@@ -138,3 +138,14 @@ pnpm --filter @cio/api seed:kb-help-center
 It targets an organization with the same `KB_DEMO_ORG_ID`, `KB_DEMO_ORG_SITE` and `KB_DEMO_ADMIN_ID` variables as `seed:kb-demo`, and the local `udemy-test` organization when they are unset. It needs object storage (the `OBJECT_STORAGE_*` or `CLOUDFLARE_*` variables with a media public URL), because it uploads each screenshot to the media bucket under a content-addressed key and adds it to the media library.
 
 You can run it again at any time. Each topic and article adopts the existing page in its space with the same title, or with one of the older titles it lists, and replaces that page's blocks, cover, icon, owner, tags, verification and status, so page ids, links, reader feedback and analytics are kept. Reader feedback is topped up to the counts in the content, and the daily views for the seven days before today are set from each page's weekly number, replacing any views already recorded for those days. Afterwards, older copies of Help center articles in any of the three spaces go to the Trash, with their lesson citations moved to the page that replaces them, and any other top-level Help center page moves to the Team handbook. It creates any missing tags (in a Knowledge Base tag group) and adds the screenshots to the media library; apart from those, the lesson citations it moves and the spaces it may create, nothing outside the three demo spaces is changed. Page owners fall back to the admin when the named owner is not an admin or tutor of the organization.
+
+# Knowledge Base heading id backfill
+
+`backfill-kb-heading-ids.ts` gives every heading on Knowledge Base pages a stable `data-toc-id`, so a link to a section keeps working after the heading is renamed. Text saved through the editor, the API, imports and templates gets these ids when it is saved; the backfill covers text saved before that. Headings that already have an id keep it. Anchor ids are not part of citation fingerprints, so no cited page is marked as changed. The script loads `apps/api/.env`.
+
+```bash
+pnpm --filter @cio/api backfill:kb-heading-ids              # dry run: counts the blocks it would change
+pnpm --filter @cio/api backfill:kb-heading-ids -- --execute # apply
+```
+
+Re-running is safe and finds nothing to do.

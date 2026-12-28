@@ -32,6 +32,7 @@ import {
   type LessonBlockRow
 } from '@cio/db/queries/block';
 import { createAssetUsage, deleteAssetUsagesByTargetSlots } from '@cio/db/queries/assets';
+import { ensureKbHeadingIds } from '@cio/utils/functions/kb-heading-anchors';
 import { sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import {
   assertAssetsBelongToOrganization,
@@ -52,6 +53,11 @@ const KB_PAGE_MEDIA_SLOTS = {
 
 /** Kb pages are written in one locale; the page has no language switcher. */
 export const KB_PAGE_BLOCK_LOCALE: TLocale = DEFAULT_BLOCK_LOCALE;
+
+/** Sanitized page HTML whose headings all carry a stable id, so links to a section survive the heading's rename. */
+function toStoredKbPageHtml(html: string | null | undefined): string {
+  return ensureKbHeadingIds(sanitizeOptionalHtml(html) ?? '');
+}
 
 async function requireKbPageOrganization(kbPageId: string, dbClient: DbOrTxClient): Promise<string> {
   const scope = await getKbPageBlockScope(kbPageId, dbClient);
@@ -210,7 +216,7 @@ export async function createKbPageBlock(
     const block = await createBlock({ organizationId, type: input.type, data, createdBy: actorProfileId }, tx);
 
     if (BLOCK_DEFINITIONS[input.type].localizedContent) {
-      const content = sanitizeOptionalHtml(input.content) ?? '';
+      const content = toStoredKbPageHtml(input.content);
       await saveLocalizedContent(block.id, KB_PAGE_BLOCK_LOCALE, content, { authorId: actorProfileId }, tx);
     }
 
@@ -281,7 +287,7 @@ export async function updateKbPageBlockLocale(
     await saveLocalizedContent(
       blockId,
       locale,
-      sanitizeOptionalHtml(input.content) ?? '',
+      toStoredKbPageHtml(input.content),
       { authorId: options.actorProfileId ?? null, source: options.source },
       tx
     );
@@ -494,7 +500,7 @@ export async function replaceKbPageText(kbPageId: string, html: string, options:
       }
     }
 
-    const sanitized = sanitizeOptionalHtml(html) ?? '';
+    const sanitized = toStoredKbPageHtml(html);
     await saveLocalizedContent(first.block.id, KB_PAGE_BLOCK_LOCALE, sanitized, { authorId: actorProfileId }, tx);
 
     const removedPlacementIds = rest.map((row) => row.placement.id);

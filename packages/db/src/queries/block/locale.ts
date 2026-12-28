@@ -1,7 +1,7 @@
 import * as schema from '@db/schema';
 
 import type { TBlockLocale, TLocale } from '@db/types';
-import { and, db, eq, inArray, sql } from '@db/drizzle';
+import { and, asc, db, eq, gt, inArray, isNotNull, sql } from '@db/drizzle';
 import type { DbOrTxClient } from '@db/drizzle';
 
 export async function listBlockLocales(blockIds: string[], dbClient: DbOrTxClient = db): Promise<TBlockLocale[]> {
@@ -81,5 +81,46 @@ export async function copyBlockLocales(fromBlockId: string, toBlockId: string, d
   } catch (error) {
     console.error('copyBlockLocales error:', error);
     throw new Error(`Failed to copy block locales: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * A page of the text of blocks placed on kb pages that holds a heading, in id order after `afterId`. Used by the
+ * heading id backfill.
+ */
+export async function listKbPageBlockLocalesWithHeadings(
+  afterId: number,
+  limit: number,
+  dbClient: DbOrTxClient = db
+): Promise<Array<{ id: number; content: string }>> {
+  try {
+    const rows = await dbClient
+      .selectDistinct({ id: schema.blockLocale.id, content: schema.blockLocale.content })
+      .from(schema.blockLocale)
+      .innerJoin(schema.blockPlacement, eq(schema.blockPlacement.blockId, schema.blockLocale.blockId))
+      .where(
+        and(
+          gt(schema.blockLocale.id, afterId),
+          isNotNull(schema.blockPlacement.kbPageId),
+          sql`${schema.blockLocale.content} ~* '<h[1-6][\\s>]'`
+        )
+      )
+      .orderBy(asc(schema.blockLocale.id))
+      .limit(limit);
+
+    return rows.flatMap((row) => (row.content === null ? [] : [{ id: row.id, content: row.content }]));
+  } catch (error) {
+    console.error('listKbPageBlockLocalesWithHeadings error:', error);
+    throw new Error(`Failed to list kb page block text: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/** Replaces a block locale's text in place without a history entry, for changes that are not edits. */
+export async function replaceBlockLocaleContent(id: number, content: string, dbClient: DbOrTxClient = db) {
+  try {
+    await dbClient.update(schema.blockLocale).set({ content }).where(eq(schema.blockLocale.id, id));
+  } catch (error) {
+    console.error('replaceBlockLocaleContent error:', error);
+    throw new Error(`Failed to replace block text: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }

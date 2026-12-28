@@ -159,6 +159,31 @@ describe('prepareKbSiteArticle', () => {
     expect(blocks[0].content).toContain('id="setup"');
     expect(blocks[1].content).toBe('');
   });
+
+  it('uses readable anchors as ids and keeps the stable id of each heading', () => {
+    const { blocks, outline } = prepareKbSiteArticle([
+      {
+        id: 'a',
+        type: 'note',
+        data: {},
+        content: '<h2 id="0b1c" data-toc-id="0b1c">Install the CLI</h2><h4 data-toc-id="9f2e">Flags</h4>'
+      }
+    ]);
+
+    expect(blocks[0].content).toBe(
+      '<h2 id="install-the-cli" data-toc-id="0b1c">Install the CLI</h2><h4 id="flags" data-toc-id="9f2e">Flags</h4>'
+    );
+    expect(outline).toEqual([{ id: 'install-the-cli', title: 'Install the CLI', level: 2 }]);
+  });
+
+  it('points links to other help pages at the site address, keeping their section', () => {
+    const { blocks } = prepareKbSiteArticle(
+      [{ id: 'a', type: 'note', data: {}, content: '<a href="/kb/refunds#timing" class="kb-page-link">Timing</a>' }],
+      '/help'
+    );
+
+    expect(blocks[0].content).toBe('<a href="/help/refunds#timing" class="kb-page-link">Timing</a>');
+  });
 });
 
 describe('getKbSiteBasePath', () => {

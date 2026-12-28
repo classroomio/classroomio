@@ -38,6 +38,12 @@
     KB_PAGE_DOCK_BLOCK_TYPES
   } from '../utils/kb-page-block-owner';
   import { kbPageBlockApi } from '../api/kb-page-block.svelte';
+  import { readKbHeadingFragment } from '@cio/utils/functions/kb-heading-anchors';
+  import KbHeadingCopyLink from '../components/kb-heading-copy-link.svelte';
+  import KbPageSectionPicker from '../components/kb-page-section-picker.svelte';
+  import { revealLocationKbHeading } from '../utils/kb-heading-anchor-dom';
+  import { kbPageLinkOrigins } from '../utils/kb-page-public-url';
+  import { parseKbPageUrl, resolveKbSectionLink, type KbPageSectionPickRequest } from '../utils/kb-section-link-utils';
   import { sidePanel } from '$features/side-panel';
   import { tagApi } from '$features/tag/api';
   import { currentOrgPath, currentOrg, currentOrgId } from '$lib/utils/store/org';
@@ -230,16 +236,79 @@
   const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility !== 'private'));
   const commentsPanelOpen = $derived(sidePanel.activePanelId === KB_PAGE_COMMENTS_PANEL_ID);
   const commentExtensions = [KbPageCommentMark];
+  let sectionPickRequest = $state<KbPageSectionPickRequest | null>(null);
+
   const kbPageLinkExtension = KbPageLinkMark.configure({
     groupTitle: t.get('kb.slash.link_to_page'),
+    sectionGroupTitle: t.get('kb.slash.link_to_section'),
     searchPages: (query) =>
       searchKbPages(kbApi.sidebarKbPages, query, { excludeId: kbPageId, limit: 5 }).map((kbPage) => ({
         id: kbPage.id,
         title: displayKbPageTitle(kbPage.title),
         href: kbPageHref(kbPage.id)
       })),
-    onOpen: (target) => void goto(kbPageHref(target.id))
+    onOpen: openKbPageLink,
+    onPickSection: (editor, target) => {
+      sectionPickRequest = { editor, target, position: editor.state.selection.from };
+    },
+    resolvePastedUrl: resolvePastedKbPageUrl
   });
+
+  /** Opens a page link; a link to a section opens at the heading's stable id, which the page shows as its anchor. */
+  function openKbPageLink(target: { id: string; href: string; headingId: string | null }) {
+    const fragment = target.headingId ?? readKbHeadingFragment(target.href);
+    const pageHref = kbPageHref(target.id);
+
+    void goto(fragment ? `${pageHref}#${encodeURIComponent(fragment)}` : pageHref);
+  }
+
+  function resolvePastedKbPageUrl(url: string) {
+    const parsed = parseKbPageUrl(url, { origins: kbPageLinkOrigins($currentOrg), pages: kbApi.sidebarKbPages });
+    if (!parsed) return null;
+
+    const pageTarget = {
+      id: parsed.page.id,
+      title: displayKbPageTitle(parsed.page.title),
+      href: kbPageHref(parsed.page.id)
+    };
+    if (!parsed.fragment) return Promise.resolve(pageTarget);
+
+    return kbPageBlockApi
+      .listHeadings({ kbPageId: parsed.page.id })
+      .then((headings) => resolveKbSectionLink(pageTarget, headings, parsed.fragment));
+  }
+
+  function handleReaderLinkClick(event: MouseEvent) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const link =
+      event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-kb-page-link]') : null;
+    const linkedKbPageId = link?.getAttribute('data-kb-page-link');
+    if (!link || !linkedKbPageId) return;
+
+    event.preventDefault();
+    openKbPageLink({
+      id: linkedKbPageId,
+      href: link.getAttribute('href') ?? '',
+      headingId: link.getAttribute('data-kb-heading')
+    });
+  }
+
+  function kbSectionUrl(anchor: string) {
+    const url = new URL(kbPageHref(kbPageId), window.location.origin);
+    url.hash = anchor;
+
+    return url.href;
+  }
 
   const DETAILS_OPEN_STORAGE_KEY = 'kb-page-details-open';
 
@@ -1259,6 +1328,25 @@
     };
   }
 
+  $effect(() => {
+    const root = commentRoot;
+    const hash = $page.url.hash;
+    const isShowingRequestedPage = kbPageId === requestedKbPageId;
+    void blockEditorKey;
+    if (!root || !hash || isLoading || !isShowingRequestedPage) return;
+
+    return untrack(() => revealLocationKbHeading(root));
+  });
+
+  $effect(() => {
+    const root = blocksRoot;
+    if (!root || canEditContent) return;
+
+    root.addEventListener('click', handleReaderLinkClick);
+
+    return () => root.removeEventListener('click', handleReaderLinkClick);
+  });
+
   onMount(() => {
     detailsOpen = readDetailsOpenPreference();
     window.addEventListener('kb:toggle-details', toggleDetails);
@@ -1599,7 +1687,11 @@
 
               {#if !showEmptyPagePicker}
                 <KbPageCommentSelection root={commentRoot} enabled={canComment} onComment={handleStartComment} />
+                {#if isBlockPage}
+                  <KbHeadingCopyLink root={blocksRoot ?? null} buildUrl={kbSectionUrl} />
+                {/if}
               {/if}
+              <KbPageSectionPicker request={sectionPickRequest} onClose={() => (sectionPickRequest = null)} />
 
               {#if kbPageOrigin === 'organization' && !showEmptyPagePicker}
                 <KbPageSubpages

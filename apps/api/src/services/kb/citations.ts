@@ -393,6 +393,7 @@ async function buildLessonKbCitations(viewer: LessonCitationViewer, lessonId: st
         id: citation.id,
         kbPageId: citation.kbPageId,
         kbPageTitle: citation.kbPageTitle,
+        kbPageSlug: kbPage.slug,
         kbPageIcon: citation.kbPageIcon,
         kbPageCoverImageUrl: kbPage.coverImageUrl,
         kbPageSpaceName: kbPage.spaceName,

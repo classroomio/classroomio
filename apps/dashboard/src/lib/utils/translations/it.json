@@ -10166,7 +10166,8 @@
       "ask_error": "Impossibile ottenere una risposta ora. Riprova tra un momento."
     },
     "slash": {
-      "link_to_page": "Collega a pagina"
+      "link_to_page": "Collega a pagina",
+      "link_to_section": "Link a sezione"
     },
     "site": {
       "help_center": "Centro assistenza",
@@ -10576,6 +10577,16 @@
       "gate_many": "{count, plural, one {Leggi # pagina obbligatoria per completare questa lezione} other {Leggi # pagine obbligatorie per completare questa lezione}}",
       "load_error": "Impossibile caricare questa pagina.",
       "retry": "Riprova"
+    },
+    "heading_link": {
+      "copy": "Copia link alla sezione",
+      "copied": "Link copiato"
+    },
+    "section_picker": {
+      "placeholder": "Cerca sezioni…",
+      "empty": "Nessuna sezione corrispondente",
+      "whole_page": "Pagina intera: {title}",
+      "sections": "Sezioni"
     }
   }
 }

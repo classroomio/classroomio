@@ -279,6 +279,34 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(published.status).toBe('published');
     });
 
+    it('returns headings with stable ids that survive a rename', async () => {
+      const headingAuthor = await createProfile('heading-author');
+      await addMember(orgA, headingAuthor, ROLE.TUTOR);
+      const created = await createPublicApiKbPageService(orgA, headingAuthor, {
+        title: 'Setup guide',
+        content: '<h2>Install the CLI</h2><p>Run it.</p><h3>Sign in</h3>',
+        spaceId: ids.teamSpace
+      });
+
+      expect(created.headings.map(({ anchor, title, level }) => ({ anchor, title, level }))).toEqual([
+        { anchor: 'install-the-cli', title: 'Install the CLI', level: 2 },
+        { anchor: 'sign-in', title: 'Sign in', level: 3 }
+      ]);
+      const installId = created.headings[0].id;
+      expect(installId).toBeTruthy();
+      expect(created.blocks[0].content).toContain(`data-toc-id="${installId}"`);
+
+      const renamedContent = created.blocks[0].content!.replace('Install the CLI', 'Install the app');
+      const updated = await updatePublicApiKbPageService(
+        orgA,
+        headingAuthor,
+        { pageId: created.id },
+        { content: renamedContent }
+      );
+
+      expect(updated.headings[0]).toMatchObject({ id: installId, anchor: 'install-the-app' });
+    });
+
     it('refuses to replace the body of a page with non-text blocks', async () => {
       const created = await createPublicApiKbPageService(orgA, ids.writerA, { title: 'Rich', spaceId: ids.teamSpace });
       const [block] = await db

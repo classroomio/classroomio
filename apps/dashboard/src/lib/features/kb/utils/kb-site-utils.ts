@@ -1,8 +1,8 @@
 import type { OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page/types';
 import { themeStyle } from '@cio/ui/custom/org-landing-page/theme-style';
 import type { TKbSiteBreadcrumbStyle, TKbSiteSettings } from '@cio/utils/validation/kb';
-import { injectHeadingIds } from '@cio/ui/custom/page-outline/heading-utils';
-import type { PageOutlineItem } from '@cio/ui/custom/page-outline/types';
+import { applyKbHeadingAnchors } from '@cio/utils/functions/kb-heading-anchors';
+import type { PageOutlineItem, PageOutlineLevel } from '@cio/ui/custom/page-outline/types';
 
 export type KbSitePageItem = {
   id: string;
@@ -265,22 +265,27 @@ export function getKbSiteSectionTitle(index: KbSiteIndex, kbPageId: string): str
 
 type KbSiteArticleBlock = { id: string; type: string; data: unknown; content: string | null };
 
+const OUTLINE_MAX_LEVEL = 3;
+
+const PUBLIC_PAGE_LINK_PREFIX = 'href="/kb/';
+
 /**
- * Gives every h1–h3 in a page's note blocks a unique id and collects them in reading order, so the
- * article and its "On this page" column share the same anchors.
+ * Gives every heading in a page's note blocks its readable anchor as its id, keeping its stable id in
+ * `data-toc-id`, and lists the h1–h3 in reading order, so the article, its "On this page" column and links to a
+ * section share the same anchors. With `basePath`, links to other help pages point at the site's own address, so
+ * opening one keeps the section it links to instead of losing it in the `/kb` redirect.
  */
-export function prepareKbSiteArticle<Block extends KbSiteArticleBlock>(blocks: Block[]) {
-  const usedHeadingIds = new Set<string>();
-  const outline: PageOutlineItem[] = [];
+export function prepareKbSiteArticle<Block extends KbSiteArticleBlock>(blocks: Block[], basePath?: string) {
+  const contents = blocks.map((block) => {
+    const content = block.content ?? '';
 
-  const prepared = blocks.map((block) => {
-    if (!block.content) return { ...block, content: '' };
-
-    const injected = injectHeadingIds(block.content, usedHeadingIds);
-    outline.push(...injected.items);
-
-    return { ...block, content: injected.html };
+    return basePath ? content.replaceAll(PUBLIC_PAGE_LINK_PREFIX, `href="${basePath}/`) : content;
   });
+  const { htmlParts, headings } = applyKbHeadingAnchors(contents);
+  const prepared = blocks.map((block, index) => ({ ...block, content: htmlParts[index] }));
+  const outline: PageOutlineItem[] = headings
+    .filter((heading) => heading.level <= OUTLINE_MAX_LEVEL)
+    .map((heading) => ({ id: heading.anchor, title: heading.title, level: heading.level as PageOutlineLevel }));
 
   return { blocks: prepared, outline };
 }

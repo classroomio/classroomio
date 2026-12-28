@@ -82,8 +82,12 @@ const citationSelect = {
   citedAt: schema.kbPageCitation.citedAt
 };
 
-/** The editor gives headings a fresh anchor id each time it saves, so anchors are left out of the fingerprint. */
-const HEADING_ANCHOR_PATTERN = '(<h[1-6])\\s+id="[^"]*"';
+/**
+ * Heading anchor ids are not content: older editors minted a fresh one on each save, and headings saved without one
+ * get one later. Both `data-toc-id` and `id` are left out of the fingerprint.
+ */
+const HEADING_TOC_ID_PATTERN = '(<h[1-6][^>]*)\\s+data-toc-id="[^"]*"';
+const HEADING_ID_PATTERN = '(<h[1-6][^>]*)\\s+id="[^"]*"';
 
 function hashBlockList(blockHashes: string[]): string {
   return createHash('sha256').update(blockHashes.join(',')).digest('hex');
@@ -125,7 +129,7 @@ export async function getKbPageFingerprints(
       .select({
         kbPageId: schema.blockPlacement.kbPageId,
         blockId: schema.block.id,
-        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${HEADING_ANCHOR_PATTERN}, '\\1', 'g'))`
+        hash: sql<string>`md5(${schema.block.type} || ':' || ${schema.block.data}::text || ':' || regexp_replace(regexp_replace(coalesce(${schema.blockLocale.content}, ''), ${HEADING_TOC_ID_PATTERN}, '\\1', 'g'), ${HEADING_ID_PATTERN}, '\\1', 'g'))`
       })
       .from(schema.blockPlacement)
       .innerJoin(schema.block, eq(schema.blockPlacement.blockId, schema.block.id))
