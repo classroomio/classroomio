@@ -108,7 +108,7 @@ export const BLOCK_PREVIEW_SCENES: Record<string, () => BlockPreviewScene> = {
             .map((title, row) => {
               const y = headerTop(row, openRow);
               const divider = row > 0 ? `<line class="lt" x1="20" y1="${y}" x2="260" y2="${y}"/>` : '';
-              const label = `<text class="$ {row === openRow ? 'tk' : 'tx'}" x="34" y="${y + 16}">${title}</text>`;
+              const label = `<text ${classAttr(row === openRow ? 'tk' : 'tx')} x="34" y="${y + 16}">${title}</text>`;
               return divider + label + chevron(y, row === openRow);
             })
             .join('')}
