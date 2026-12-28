@@ -221,25 +221,28 @@
   }
 
   /* Tailwind v4's preflight dropped `cursor: pointer` on buttons. */
-  button,
-  [role='button'],
-  summary,
-  label[for],
-  select,
-  input:is(
-    [type='checkbox'],
-    [type='radio'],
-    [type='file'],
-    [type='color'],
-    [type='submit'],
-    [type='reset'],
-    [type='button']
+  :where(
+    button,
+    [role='button'],
+    summary,
+    label[for],
+    select,
+    input:is(
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='color'],
+      [type='submit'],
+      [type='reset'],
+      [type='button']
+    )
   ),
   ::file-selector-button {
     cursor: pointer;
   }
 
   :disabled,
+  :disabled::file-selector-button,
   [aria-disabled='true'] {
     cursor: not-allowed;
   }

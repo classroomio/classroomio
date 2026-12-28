@@ -171,7 +171,6 @@ input[type='checkbox'] {
   margin: 0;
   display: grid;
   place-content: center;
-  cursor: pointer;
   width: 1rem;
   height: 1rem;
   border-radius: 0.25rem;
