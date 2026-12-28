@@ -2,6 +2,7 @@ import { asc, and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import type { KbPageCommentAnchor } from '../../schema';
+import { ROLE } from '@cio/utils/constants';
 import type { TNewKbPageComment, TNewKbPageCommentThread, TKbPageComment, TKbPageCommentThread } from '../../types';
 
 export type KbPageCommentRow = TKbPageComment & {
@@ -263,6 +264,7 @@ export async function replaceCommentMentions(commentId: string, profileIds: stri
 }
 
 export type KbPageCommentEmailContext = {
+  organizationId: string;
   kbPageId: string;
   kbPageTitle: string;
   threadId: string;
@@ -279,6 +281,7 @@ export async function getKbPageCommentEmailContext(commentId: string): Promise<K
   try {
     const [row] = await db
       .select({
+        organizationId: schema.kbPage.organizationId,
         kbPageId: schema.kbPage.id,
         kbPageTitle: schema.kbPage.title,
         threadId: schema.kbPageCommentThread.id,
@@ -312,9 +315,54 @@ export async function getKbPageCommentEmailContext(commentId: string): Promise<K
   }
 }
 
-export async function getMentionedProfileEmails(
+export type KbTeamMentionMember = {
+  profileId: string;
+  name: string;
+  avatarUrl: string | null;
+};
+
+/**
+ * Admins and tutors of the organization who have a profile, with only the fields a mention picker shows.
+ */
+export async function listKbTeamMentionMembers(organizationId: string): Promise<KbTeamMentionMember[]> {
+  try {
+    const rows = await db
+      .select({
+        profileId: schema.profile.id,
+        fullname: schema.profile.fullname,
+        username: schema.profile.username,
+        avatarUrl: schema.profile.avatarUrl
+      })
+      .from(schema.organizationmember)
+      .innerJoin(schema.profile, eq(schema.organizationmember.profileId, schema.profile.id))
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, organizationId),
+          inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR])
+        )
+      )
+      .orderBy(asc(schema.profile.fullname));
+
+    return rows.map((row) => ({
+      profileId: row.profileId,
+      name: row.fullname || row.username || '',
+      avatarUrl: row.avatarUrl || null
+    }));
+  } catch (error) {
+    console.error('listKbTeamMentionMembers error:', error);
+    throw new Error('Failed to list organization team members');
+  }
+}
+
+export type KbCommentEmailRecipient = { profileId: string; email: string; roleId: number };
+
+/**
+ * Emails of the given profiles that are admins or tutors of the organization. Students and outsiders are dropped.
+ */
+export async function getKbTeamRecipientEmails(
+  organizationId: string,
   profileIds: string[]
-): Promise<Array<{ profileId: string; email: string }>> {
+): Promise<KbCommentEmailRecipient[]> {
   if (profileIds.length === 0) {
     return [];
   }
@@ -323,80 +371,76 @@ export async function getMentionedProfileEmails(
     const rows = await db
       .select({
         profileId: schema.profile.id,
-        email: schema.profile.email
+        email: schema.profile.email,
+        roleId: schema.organizationmember.roleId
       })
-      .from(schema.profile)
-      .where(inArray(schema.profile.id, profileIds));
+      .from(schema.organizationmember)
+      .innerJoin(schema.profile, eq(schema.organizationmember.profileId, schema.profile.id))
+      .where(
+        and(
+          eq(schema.organizationmember.organizationId, organizationId),
+          inArray(schema.organizationmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+          inArray(schema.profile.id, profileIds)
+        )
+      );
 
-    return rows.filter((row): row is { profileId: string; email: string } => Boolean(row.email));
+    return rows.filter((row): row is KbCommentEmailRecipient => Boolean(row.email));
   } catch (error) {
-    console.error('getMentionedProfileEmails error:', error);
-    throw new Error('Failed to get mentioned profile emails');
+    console.error('getKbTeamRecipientEmails error:', error);
+    throw new Error('Failed to get comment recipient emails');
   }
 }
 
-export async function getThreadParticipantEmails(params: {
-  threadId: string;
-  excludeProfileId: string;
-}): Promise<string[]> {
+/**
+ * Profile ids that follow comments on a page: its owner, thread creators and comment authors.
+ * With `threadId`, only that thread's creator and authors count, plus the page owner.
+ */
+export async function getKbPageCommentFollowerIds(params: { kbPageId: string; threadId?: string }): Promise<string[]> {
   try {
-    const [thread] = await db
-      .select({
-        createdBy: schema.kbPageCommentThread.createdBy,
-        kbPageOwnerId: schema.kbPage.ownerId
-      })
-      .from(schema.kbPageCommentThread)
-      .innerJoin(schema.kbPage, eq(schema.kbPageCommentThread.kbPageId, schema.kbPage.id))
-      .where(eq(schema.kbPageCommentThread.id, params.threadId))
+    const threadFilter = params.threadId
+      ? eq(schema.kbPageCommentThread.id, params.threadId)
+      : eq(schema.kbPageCommentThread.kbPageId, params.kbPageId);
+
+    const [kbPage] = await db
+      .select({ ownerId: schema.kbPage.ownerId })
+      .from(schema.kbPage)
+      .where(eq(schema.kbPage.id, params.kbPageId))
       .limit(1);
 
-    if (!thread) {
-      return [];
-    }
+    const threadCreators = await db
+      .select({ profileId: schema.kbPageCommentThread.createdBy })
+      .from(schema.kbPageCommentThread)
+      .where(and(threadFilter, eq(schema.kbPageCommentThread.kbPageId, params.kbPageId)));
 
     const commentAuthors = await db
-      .select({
-        email: schema.profile.email
-      })
+      .select({ profileId: schema.kbPageComment.authorId })
       .from(schema.kbPageComment)
-      .innerJoin(schema.profile, eq(schema.kbPageComment.authorId, schema.profile.id))
-      .where(and(eq(schema.kbPageComment.threadId, params.threadId), isNull(schema.kbPageComment.deletedAt)));
+      .innerJoin(schema.kbPageCommentThread, eq(schema.kbPageComment.threadId, schema.kbPageCommentThread.id))
+      .where(
+        and(
+          threadFilter,
+          eq(schema.kbPageCommentThread.kbPageId, params.kbPageId),
+          eq(schema.kbPageComment.authorType, 'user'),
+          isNull(schema.kbPageComment.deletedAt)
+        )
+      );
 
-    const ownerEmail = thread.kbPageOwnerId
-      ? await db
-          .select({ email: schema.profile.email })
-          .from(schema.profile)
-          .where(eq(schema.profile.id, thread.kbPageOwnerId))
-          .limit(1)
-      : [];
+    const followerIds = new Set<string>();
 
-    const creatorEmail = thread.createdBy
-      ? await db
-          .select({ email: schema.profile.email })
-          .from(schema.profile)
-          .where(eq(schema.profile.id, thread.createdBy))
-          .limit(1)
-      : [];
-
-    const excludeProfile = await db
-      .select({ email: schema.profile.email })
-      .from(schema.profile)
-      .where(eq(schema.profile.id, params.excludeProfileId))
-      .limit(1);
-
-    const excludedEmail = excludeProfile[0]?.email ?? null;
-    const emails = new Set<string>();
-
-    for (const row of [...commentAuthors, ...ownerEmail, ...creatorEmail]) {
-      if (row.email && row.email !== excludedEmail) {
-        emails.add(row.email);
+    for (const profileId of [
+      kbPage?.ownerId,
+      ...threadCreators.map((row) => row.profileId),
+      ...commentAuthors.map((row) => row.profileId)
+    ]) {
+      if (profileId) {
+        followerIds.add(profileId);
       }
     }
 
-    return [...emails];
+    return [...followerIds];
   } catch (error) {
-    console.error('getThreadParticipantEmails error:', error);
-    throw new Error('Failed to get thread participant emails');
+    console.error('getKbPageCommentFollowerIds error:', error);
+    throw new Error('Failed to get page comment followers');
   }
 }
 

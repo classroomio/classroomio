@@ -55,7 +55,6 @@
   import KbPageSyncedChip from '../components/sources/kb-page-synced-chip.svelte';
   import KbPageSyncedNotice from '../components/sources/kb-page-synced-notice.svelte';
   import { kbSourceProviderName } from '../utils/kb-source-utils';
-  import { orgApi } from '$features/org/api/org.svelte';
   import type { MentionItem } from '@cio/ui/custom/mention-popover';
   import KbPageShareDialog from '../components/kb-page-share-dialog.svelte';
   import KbPageTagPicker from '../components/kb-page-tag-picker.svelte';
@@ -244,13 +243,11 @@
   );
 
   const mentionItems = $derived.by((): MentionItem[] =>
-    orgApi.teamMembers
-      .filter((member) => member.profileId)
-      .map((member) => ({
-        id: member.profileId!,
-        label: member.fullname || member.email,
-        type: 'user'
-      }))
+    kbPageCommentsApi.mentionMembers.map((member) => ({
+      id: member.profileId,
+      label: member.name,
+      type: 'user'
+    }))
   );
 
   const canComment = $derived(!isLoading && !loadError && (canWrite || kbPageVisibility !== 'private'));
@@ -495,7 +492,7 @@
       void kbCitationsApi.loadPageLessons(targetKbPageId);
     }
     rememberRecentKbPage($currentOrg.id, targetKbPageId);
-    void orgApi.ensureOrgTeam();
+    if ($isOrgTeamMember) void kbPageCommentsApi.ensureMentionMembers();
     await kbPageCommentsApi.listThreads(kbPageId);
     focusThreadFromQuery();
   }

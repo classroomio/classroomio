@@ -48,6 +48,7 @@ import {
   createKbPageCommentThreadService,
   deleteKbPageCommentService,
   listKbPageCommentThreadsService,
+  listKbMentionMembersService,
   updateKbPageCommentService,
   updateKbPageCommentThreadService
 } from '@api/services/kb/comments';
@@ -95,6 +96,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
+import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { handleError } from '@api/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 import { streamSSE } from 'hono/streaming';
@@ -293,6 +295,16 @@ export const kbRouter = new Hono()
       }
     }
   )
+  .get('/mention-members', authMiddleware, orgTeamMemberMiddleware, async (c) => {
+    try {
+      const organizationId = c.req.header('cio-org-id')!;
+      const data = await listKbMentionMembersService(organizationId);
+
+      return c.json({ success: true as const, data }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to list team members');
+    }
+  })
   .get('/spaces', authMiddleware, orgMemberMiddleware, async (c) => {
     try {
       await ensureKbWelcomePage(c.get('orgId')!, c.get('userRole')!);

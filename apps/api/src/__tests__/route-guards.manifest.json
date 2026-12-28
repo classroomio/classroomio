@@ -393,6 +393,7 @@
   "kb/kb.ts GET /:kbPageId/shares": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts GET /:kbPageId/tags": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts GET /:kbPageId/versions": "authMiddleware,orgMemberMiddleware",
+  "kb/kb.ts GET /mention-members": "authMiddleware,orgTeamMemberMiddleware",
   "kb/kb.ts GET /review": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts GET /sidebar": "authMiddleware,orgMemberMiddleware",
   "kb/kb.ts GET /site-settings": "authMiddleware,orgMemberMiddleware",

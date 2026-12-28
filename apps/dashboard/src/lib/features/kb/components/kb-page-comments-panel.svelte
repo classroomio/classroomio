@@ -12,7 +12,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { cn } from '@cio/ui/tools';
   import { kbPageCommentsApi } from '../api';
-  import { renderKbPageCommentMentions } from '../utils/mention-utils';
+  import { isPickingKbCommentMention, renderKbPageCommentMentions } from '../utils/mention-utils';
   import type { KbPageComment, KbPageCommentThread } from '../utils/types';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
 
@@ -198,12 +198,18 @@
     return undefined;
   }
 
+  const mentionLabels = $derived(mentionItems.map((item) => item.label));
+
   function mentionTypeLabel(_item: MentionItem) {
     return t.get('kb.comments.mention_team_member');
   }
 
   async function submitPendingComment() {
     if (!pendingComposer || pendingSubmitting || !pendingComposer.draft.trim()) {
+      return;
+    }
+
+    if (isPickingKbCommentMention(pendingComposer.draft, mentionLabels)) {
       return;
     }
 
@@ -216,6 +222,10 @@
     const body = replyDrafts[threadId]?.trim();
 
     if (!body || replySubmitting[threadId]) {
+      return;
+    }
+
+    if (isPickingKbCommentMention(replyDrafts[threadId]!, mentionLabels)) {
       return;
     }
 
@@ -235,6 +245,10 @@
     const comment = findCommentById(commentId);
 
     if (!body || !comment || editSubmitting[commentId] || body === comment.body) {
+      return;
+    }
+
+    if (isPickingKbCommentMention(editDrafts[commentId]!, mentionLabels)) {
       return;
     }
 

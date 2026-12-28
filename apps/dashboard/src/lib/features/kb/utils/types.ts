@@ -101,6 +101,11 @@ export type KbPageVersionHistoryItem = Extract<
   { success: true }
 >['data'][number];
 
+export type ListKbMentionMembersRequest = (typeof classroomio.kb)['mention-members']['$get'];
+export type KbMentionMember = Extract<
+  InferResponseType<ListKbMentionMembersRequest>,
+  { success: true }
+>['data'][number];
 export type ListKbPageCommentThreadsRequest = (typeof classroomio.kb)[':kbPageId']['comment-threads']['$get'];
 export type CreateKbPageCommentThreadRequest = (typeof classroomio.kb)[':kbPageId']['comment-threads']['$post'];
 export type AiKbPageCommentReviewRequest =

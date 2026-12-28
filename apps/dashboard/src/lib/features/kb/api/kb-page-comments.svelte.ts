@@ -1,4 +1,8 @@
+import { get } from 'svelte/store';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
+import { currentOrg } from '$lib/utils/store/org';
+import { isListFor, type ListScope } from '$lib/utils/functions/list-scope';
+import { shareInFlight } from '$lib/utils/functions/share-in-flight';
 import type {
   TAiKbPageCommentReview,
   TCreateKbPageCommentThread,
@@ -10,6 +14,8 @@ import type {
   CreateKbPageCommentReplyRequest,
   CreateKbPageCommentThreadRequest,
   DeleteKbPageCommentRequest,
+  KbMentionMember,
+  ListKbMentionMembersRequest,
   ListKbPageCommentThreadsRequest,
   KbPageCommentThread,
   UpdateKbPageCommentRequest,
@@ -20,6 +26,25 @@ import type {
 class KbPageCommentsApi extends BaseApiWithErrors {
   threads = $state<KbPageCommentThread[]>([]);
   activeKbPageId = $state<string | null>(null);
+  mentionMembers = $state<KbMentionMember[]>([]);
+  private mentionMembersScope: ListScope | null = null;
+
+  /** Loads the admins and tutors a comment can mention, once per organization; concurrent callers share one request. */
+  async ensureMentionMembers() {
+    const orgId = get(currentOrg).id;
+    if (!orgId || isListFor(this.mentionMembersScope, { orgId, query: '' })) return;
+
+    await shareInFlight(`kb-mention-members:${orgId}`, () =>
+      this.execute<ListKbMentionMembersRequest>({
+        requestFn: () => classroomio.kb['mention-members'].$get(),
+        logContext: 'listKbMentionMembers',
+        onSuccess: (result) => {
+          this.mentionMembers = result.data;
+          this.mentionMembersScope = { orgId, query: '' };
+        }
+      })
+    );
+  }
 
   async listThreads(kbPageId: string) {
     this.activeKbPageId = kbPageId;
