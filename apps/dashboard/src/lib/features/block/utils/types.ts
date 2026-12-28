@@ -92,6 +92,7 @@ export interface BlockViewHost {
 export interface NoteEditorExtras {
   extensions: Extensions;
   bare?: boolean;
+  placeholderKey?: string;
   onReady: (blockId: string, editor: TiptapEditor) => void;
   onDestroy: (blockId: string) => void;
 }

@@ -10013,7 +10013,9 @@
         "open": "Versionsgeschichte",
         "preview": "Vorschau",
         "title": "Versionsgeschichte"
-      }
+      },
+      "note_placeholder": "Schreib etwas oder tippe / für Befehle",
+      "placeholder": "Schreib los…"
     },
     "empty_page": {
       "templates": "Vorlagen"

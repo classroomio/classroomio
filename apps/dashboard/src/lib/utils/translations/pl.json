@@ -10013,7 +10013,9 @@
         "open": "Historia wersji",
         "preview": "Podgląd",
         "title": "Historia wersji"
-      }
+      },
+      "note_placeholder": "Napisz coś lub wpisz /, aby zobaczyć polecenia",
+      "placeholder": "Zacznij pisać…"
     },
     "empty_page": {
       "templates": "Szablony"

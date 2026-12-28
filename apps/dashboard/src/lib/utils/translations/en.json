@@ -10006,7 +10006,8 @@
       "unpin": "Unpin page",
       "pin_success": "Page pinned",
       "unpin_success": "Page unpinned",
-      "pin_error": "Could not update pin"
+      "pin_error": "Could not update pin",
+      "note_placeholder": "Write something, or type / for commands"
     },
     "empty_page": {
       "hint": "Press Enter to continue with an empty page, or pick an option (↑↓ to select).",

@@ -1,4 +1,5 @@
 export * from './array';
+export * from './kb-page-comment-marks';
 export * from './certificate-id';
 export * from './membership';
 export * from './assert-never';

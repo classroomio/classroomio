@@ -9900,7 +9900,9 @@
         "open": "Cronologia delle versioni",
         "preview": "Anteprima",
         "title": "Cronologia delle versioni"
-      }
+      },
+      "note_placeholder": "Scrivi qualcosa o digita / per i comandi",
+      "placeholder": "Inizia a scrivere…"
     },
     "empty_page": {
       "templates": "Modelli"

@@ -39,7 +39,7 @@
       onChange={(nextContent: unknown) => onContentChange(`${nextContent}`)}
       onReady={handleReady}
       onEditorDestroy={() => extras?.onDestroy(block.id)}
-      placeholder={$t('course.navItem.lessons.materials.tabs.note.placeholder')}
+      placeholder={$t(extras?.placeholderKey ?? 'course.navItem.lessons.materials.tabs.note.placeholder')}
     />
   {/snippet}
 </Block.Note>

@@ -10013,7 +10013,9 @@
         "open": "Lịch sử phiên bản",
         "preview": "Xem trước",
         "title": "Lịch sử phiên bản"
-      }
+      },
+      "note_placeholder": "Viết gì đó, hoặc gõ / để xem lệnh",
+      "placeholder": "Bắt đầu viết…"
     },
     "empty_page": {
       "templates": "Mẫu"

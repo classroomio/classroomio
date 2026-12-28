@@ -10013,7 +10013,9 @@
         "open": "Historial de versiones",
         "preview": "Vista previa",
         "title": "Historial de versiones"
-      }
+      },
+      "note_placeholder": "Escribe algo o escribe / para ver comandos",
+      "placeholder": "Empieza a escribir…"
     },
     "empty_page": {
       "templates": "Plantillas"
