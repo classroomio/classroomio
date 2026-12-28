@@ -49,6 +49,7 @@ type PublicKbPageRow = {
   sortOrder: number;
   icon: string | null;
   excerpt: string;
+  updatedAt: string;
 };
 
 export type PublicKbSitePage = PublicKbPageRow;
@@ -91,7 +92,8 @@ export async function listPublicKbPageRowsForOrganization(
       slug: schema.kbPage.slug,
       sortOrder: schema.kbPage.sortOrder,
       icon: schema.kbPage.icon,
-      excerpt: sql<string>`left(${schema.kbPage.plainText}, ${PUBLIC_KB_PAGE_EXCERPT_LENGTH})`
+      excerpt: sql<string>`left(${schema.kbPage.plainText}, ${PUBLIC_KB_PAGE_EXCERPT_LENGTH})`,
+      updatedAt: schema.kbPage.updatedAt
     })
     .from(schema.kbPage)
     .where(
@@ -112,7 +114,8 @@ export async function listPublicKbPageRowsForOrganization(
       slug: row.slug!,
       sortOrder: row.sortOrder,
       icon: row.icon,
-      excerpt: row.excerpt ?? ''
+      excerpt: row.excerpt ?? '',
+      updatedAt: row.updatedAt
     }));
 }
 
@@ -319,7 +322,8 @@ export async function getPublicKbPagePageByOrgSiteAndSlug(
       slug: kbPage.slug,
       sortOrder: 0,
       icon: kbPage.icon,
-      excerpt: ''
+      excerpt: '',
+      updatedAt: kbPage.updatedAt
     });
   }
 

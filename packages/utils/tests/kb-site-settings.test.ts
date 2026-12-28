@@ -115,8 +115,14 @@ describe('normalizeKbSiteSettings', () => {
     expect(normalizeKbSiteSettings({ features: { askAi: true, showUpdated: 'yes' } }).features).toEqual({
       askAi: true,
       relatedCourses: true,
-      showUpdated: true
+      showUpdated: true,
+      searchIndexing: true
     });
+  });
+
+  it('keeps search indexing off once an academy turns it off', () => {
+    expect(normalizeKbSiteSettings({ features: { searchIndexing: false } }).features.searchIndexing).toBe(false);
+    expect(normalizeKbSiteSettings({}).features.searchIndexing).toBe(true);
   });
 });
 

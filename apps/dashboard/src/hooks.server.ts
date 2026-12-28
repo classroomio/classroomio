@@ -177,7 +177,10 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
   if (isPublicRoute(pathname) || isPublicRouteId(event.route.id)) {
     return resolve(
       event,
-      createHeadPreloadOptions(() => event.locals.orgTheme)
+      createHeadPreloadOptions(
+        () => event.locals.orgTheme,
+        () => event.locals.htmlLang
+      )
     );
   }
 
@@ -194,7 +197,10 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
 
   return resolve(
     event,
-    createHeadPreloadOptions(() => event.locals.orgTheme)
+    createHeadPreloadOptions(
+      () => event.locals.orgTheme,
+      () => event.locals.htmlLang
+    )
   );
 };
 

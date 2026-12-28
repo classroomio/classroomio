@@ -2,6 +2,7 @@
   import { OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
   import { appInitApi } from '$features/app/init.svelte';
   import KbSiteArticleBody from '$features/kb/components/site/kb-site-article-body.svelte';
+  import KbSiteStructuredData from '$features/kb/components/site/kb-site-structured-data.svelte';
   import KbSiteView from '$features/kb/components/site/kb-site-view.svelte';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '$features/kb/utils/kb-page-covers';
   import { getKbSiteMemberAccess, prepareKbSiteArticle } from '$features/kb/utils/kb-site-utils';
@@ -43,6 +44,8 @@
     {membersOnly}
   />
 {/snippet}
+
+<KbSiteStructuredData items={data.structuredData} />
 
 <KbSiteView
   class="min-h-screen"

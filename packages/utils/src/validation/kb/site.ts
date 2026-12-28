@@ -66,7 +66,9 @@ export const KB_SITE_RESERVED_PATHS = [
   'profile',
   'proxy',
   'reset',
+  'robots.txt',
   'signup',
+  'sitemap.xml',
   'student-home',
   't',
   'verify',
@@ -103,11 +105,15 @@ export const ZKbSiteAddress = z.object({
     .transform((name) => name || null)
 });
 
-/** What the public site shows besides the pages. Ask AI is stored now and read by the Ask AI feature. */
+/**
+ * What the public site shows besides the pages. Ask AI is stored now and read by the Ask AI feature.
+ * With search indexing off, every help page is noindex and left out of the sitemap.
+ */
 export const ZKbSiteFeatures = z.object({
   askAi: z.boolean(),
   relatedCourses: z.boolean(),
-  showUpdated: z.boolean()
+  showUpdated: z.boolean(),
+  searchIndexing: z.boolean()
 });
 
 export const ZKbSiteLayout = z.enum(KB_SITE_LAYOUTS);
@@ -184,7 +190,8 @@ export const DEFAULT_KB_SITE_ADDRESS: TKbSiteAddress = {
 export const DEFAULT_KB_SITE_FEATURES: TKbSiteFeatures = {
   askAi: false,
   relatedCourses: true,
-  showUpdated: true
+  showUpdated: true,
+  searchIndexing: true
 };
 
 export const DEFAULT_KB_SITE_SETTINGS: TKbSiteSettings = {
@@ -216,7 +223,8 @@ function normalizeKbSiteFeatures(value: unknown): TKbSiteFeatures {
   return {
     askAi: pick('askAi'),
     relatedCourses: pick('relatedCourses'),
-    showUpdated: pick('showUpdated')
+    showUpdated: pick('showUpdated'),
+    searchIndexing: pick('searchIndexing')
   };
 }
 

@@ -24,7 +24,17 @@ import { getOrganizationIdBySiteName, getPublicKbSiteByOrgSiteName } from '@cio/
 import { getPublicKbSiteService } from '@api/services/kb/site';
 
 function page(id: string) {
-  return { id, parentId: null, spaceId: 'space-1', title: id, slug: id, sortOrder: 0, icon: null, excerpt: '' };
+  return {
+    id,
+    parentId: null,
+    spaceId: 'space-1',
+    title: id,
+    slug: id,
+    sortOrder: 0,
+    icon: null,
+    excerpt: '',
+    updatedAt: '2026-12-01 00:00:00+00'
+  };
 }
 
 describe('getPublicKbSiteService popular pages', () => {

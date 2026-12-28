@@ -10607,7 +10607,9 @@
         "related_courses": "Related courses",
         "related_courses_description": "When a lesson cites a page, the page links to that course.",
         "show_updated": "Show when a page was last updated",
-        "show_updated_description": "Verified pages also show who verified them."
+        "show_updated_description": "Verified pages also show who verified them.",
+        "search_indexing": "Allow search engines to index this help site",
+        "search_indexing_description": "Lists public pages in the sitemap so Google and others can show them in search. Members-only pages are never indexed."
       },
       "appearance": {
         "heading": "Appearance",

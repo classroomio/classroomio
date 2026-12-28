@@ -10340,7 +10340,9 @@
         "related_courses": "İlgili kurslar",
         "related_courses_description": "Bir ders bir sayfaya atıf yaptığında, sayfa o kursa bağlantı verir.",
         "show_updated": "Sayfanın son güncellenme zamanını göster",
-        "show_updated_description": "Doğrulanmış sayfalar, onları kimin doğruladığını da gösterir."
+        "show_updated_description": "Doğrulanmış sayfalar, onları kimin doğruladığını da gösterir.",
+        "search_indexing": "Arama motorlarının bu yardım sitesini dizine eklemesine izin ver",
+        "search_indexing_description": "Herkese açık sayfalar site haritasına eklenir, böylece Google ve diğerleri bunları aramada gösterebilir. Yalnızca üyelere açık sayfalar asla dizine eklenmez."
       },
       "appearance": {
         "heading": "Görünüm",

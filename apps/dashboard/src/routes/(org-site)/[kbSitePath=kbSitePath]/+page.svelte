@@ -1,6 +1,7 @@
 <script lang="ts">
   import { OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
   import { appInitApi } from '$features/app/init.svelte';
+  import KbSiteStructuredData from '$features/kb/components/site/kb-site-structured-data.svelte';
   import KbSiteView from '$features/kb/components/site/kb-site-view.svelte';
   import { getKbSiteMemberAccess } from '$features/kb/utils/kb-site-utils';
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
@@ -27,6 +28,8 @@
     variant={data.theme}
   />
 {/snippet}
+
+<KbSiteStructuredData items={data.structuredData} />
 
 <KbSiteView
   class="min-h-screen"

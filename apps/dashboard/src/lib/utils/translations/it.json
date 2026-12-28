@@ -10355,7 +10355,9 @@
         "related_courses": "Corsi correlati",
         "related_courses_description": "Quando una lezione cita una pagina, la pagina rimanda a quel corso.",
         "show_updated": "Mostra quando una pagina è stata aggiornata l'ultima volta",
-        "show_updated_description": "Le pagine verificate mostrano anche chi le ha verificate."
+        "show_updated_description": "Le pagine verificate mostrano anche chi le ha verificate.",
+        "search_indexing": "Consenti ai motori di ricerca di indicizzare questo centro assistenza",
+        "search_indexing_description": "Le pagine pubbliche sono incluse nella sitemap, così Google e gli altri possono mostrarle nei risultati. Le pagine riservate ai membri non vengono mai indicizzate."
       },
       "appearance": {
         "heading": "Aspetto",

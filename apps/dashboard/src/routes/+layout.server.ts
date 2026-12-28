@@ -48,6 +48,9 @@ export const load = async ({ url, cookies, request, locals }): Promise<LoadOutpu
 
   locals.orgTheme = orgSiteInfo.org ? orgSiteInfo.org.theme || 'blue' : undefined;
 
+  const orgLanguage = orgSiteInfo.org?.settings?.language;
+  locals.htmlLang = orgLanguage?.enforced ? orgLanguage.locale : undefined;
+
   const response: LoadOutput = {
     orgSiteName: orgSiteInfo.orgSiteName,
     isOrgSite: orgSiteInfo.isOrgSite,

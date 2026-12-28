@@ -38,6 +38,11 @@
       key: 'showUpdated',
       title: 'kb.site_settings.features.show_updated',
       description: 'kb.site_settings.features.show_updated_description'
+    },
+    {
+      key: 'searchIndexing',
+      title: 'kb.site_settings.features.search_indexing',
+      description: 'kb.site_settings.features.search_indexing_description'
     }
   ];
 

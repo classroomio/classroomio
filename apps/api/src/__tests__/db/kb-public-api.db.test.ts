@@ -393,11 +393,20 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       });
 
       expect(updated.address).toEqual({ path: 'support', name: null });
-      expect(updated.features).toEqual({ askAi: true, relatedCourses: true, showUpdated: true });
+      expect(updated.features).toEqual({ askAi: true, relatedCourses: true, showUpdated: true, searchIndexing: true });
 
       const renamed = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, { address: { name: 'Help desk' } });
       expect(renamed.address).toEqual({ path: 'support', name: 'Help desk' });
       expect(renamed.features.askAi).toBe(true);
+    });
+
+    it('turns search engine indexing off and keeps the other toggles', async () => {
+      const updated = await updatePublicApiKbSiteSettingsService(orgA, ids.adminA, {
+        features: { searchIndexing: false }
+      });
+
+      expect(updated.features.searchIndexing).toBe(false);
+      expect(updated.features.askAi).toBe(true);
     });
 
     it('sets the hero style', async () => {

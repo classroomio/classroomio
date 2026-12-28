@@ -46,7 +46,9 @@ export const PUBLIC_ROUTES = [
   `^${ROUTE.VERIFY_CERTIFICATE}/?$`,
   `^${ROUTE.PUBLIC_KB_PAGE}(/[^/]+)?/?$`,
   ROUTE.AUTH_FAILED,
-  '^/csp-report$'
+  '^/csp-report$',
+  '^/robots\\.txt$',
+  '^/sitemap\\.xml$'
 ];
 
 export const PUBLIC_API_ROUTES = ['/api/polar/webhook', '/api/polar/lock-in', '/api/lmz', '/api/verify'];
