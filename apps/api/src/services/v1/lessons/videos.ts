@@ -1,3 +1,4 @@
+import { getBlockItemsKey, type TBlockType } from '@cio/utils/validation/block';
 import type { TPublicApiLessonVideo } from '@cio/utils/validation/public-api';
 
 import { completeVideoUpload } from '@cio/core/services/assets/video-upload';
@@ -37,4 +38,35 @@ export async function resolveLessonVideos(
   }
 
   return resolved;
+}
+
+type TItemWithVideoSource = Record<string, unknown> & { video?: TPublicApiLessonVideo | null };
+
+/**
+ * Replaces the public `video` source on each item of a block, such as a tab or an accordion item, with its stored
+ * shape. Input of a type without such items comes back as it is.
+ * @throws AppError as `resolveLessonVideos` does.
+ */
+export async function resolveItemVideos(
+  orgId: string,
+  actorId: string,
+  type: TBlockType,
+  input: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const itemsKey = getBlockItemsKey(type);
+  if (!itemsKey) return input;
+
+  const resolvedItems: Record<string, unknown>[] = [];
+
+  for (const item of input[itemsKey] as TItemWithVideoSource[]) {
+    if (!item.video) {
+      resolvedItems.push(item);
+      continue;
+    }
+
+    const [video] = await resolveLessonVideos(orgId, actorId, [item.video]);
+    resolvedItems.push({ ...item, video });
+  }
+
+  return { ...input, [itemsKey]: resolvedItems };
 }

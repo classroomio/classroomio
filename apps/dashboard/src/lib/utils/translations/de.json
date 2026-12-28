@@ -2011,6 +2011,7 @@
             "chart": "Diagramm",
             "flashcards": "Lernkarten",
             "tabs": "Tabs",
+            "accordion": "Akkordeon",
             "multiple_choice": "Multiple-Choice-Frage",
             "process": "Ablauf",
             "html": "HTML-Seite"
@@ -2681,8 +2682,8 @@
               "remove_video": "Video entfernen",
               "add_video": {
                 "title": "Fügen Sie ein Video hinzu",
-                "single_description": "Dieses Video füllt den Tab, den du bearbeitest. Füge ein Video hinzu.",
-                "single_link_only": "Füge einen Link ein. Ein Tab enthält nur ein Video.",
+                "single_description": "Dieses Video füllt das Element, das du bearbeitest. Füge ein Video hinzu.",
+                "single_link_only": "Füge einen Link ein. Ein Element enthält nur ein Video.",
                 "add_by": "Hinzufügen von",
                 "youtube_link": "Youtube-Link",
                 "videos_added": "Videos hinzugefügt",
@@ -3045,6 +3046,7 @@
               "chart": "Diagramm",
               "flashcards": "Lernkarten",
               "tabs": "Tabs",
+              "accordion": "Akkordeon",
               "multiple_choice": "Multiple Choice",
               "process": "Ablauf",
               "html": "HTML"
@@ -3127,10 +3129,6 @@
               "add_tab": "Tab hinzufügen",
               "remove_tab": "Tab entfernen",
               "new_tab": "Neuer Tab",
-              "add_image": "Bild hinzufügen",
-              "add_video": "Video hinzufügen",
-              "remove_image": "Bild entfernen",
-              "remove_video": "Video entfernen",
               "example": {
                 "name_1": "Überblick",
                 "note_1": "Ein kurzer Überblick über die Inhalte dieses Abschnitts.",
@@ -3138,6 +3136,28 @@
                 "note_2": "Was Lernende vor dem Start bereitstellen müssen.",
                 "name_3": "Fortgeschritten",
                 "note_3": "Tiefer einsteigen, sobald die Grundlagen sitzen."
+              }
+            },
+            "item_media": {
+              "add_image": "Bild hinzufügen",
+              "add_video": "Video hinzufügen",
+              "remove_image": "Bild entfernen",
+              "remove_video": "Video entfernen"
+            },
+            "accordion": {
+              "untitled_item": "Eintrag ohne Titel",
+              "title_placeholder": "Titel des Eintrags",
+              "body_placeholder": "Schreibe, was Lernende sehen, wenn sie diesen Eintrag öffnen…",
+              "add_item": "Eintrag hinzufügen",
+              "remove_item": "Eintrag entfernen",
+              "new_item": "Neuer Eintrag",
+              "example": {
+                "title_1": "Was werde ich lernen?",
+                "body_1": "Die wichtigsten Ideen dieser Lektion und wie man sie anwendet.",
+                "title_2": "Was brauche ich, bevor ich anfange?",
+                "body_2": "Liste alles auf, was Lernende lesen, installieren oder vorbereiten sollten.",
+                "title_3": "Wo bekomme ich Hilfe?",
+                "body_3": "Erkläre Lernenden, wie sie eine Frage stellen können, wenn sie nicht weiterkommen."
               }
             },
             "multiple_choice": {
@@ -3217,6 +3237,7 @@
               "chart": "Ein Diagramm aus deinen Daten",
               "flashcards": "Karteikarten zum Wiederholen",
               "tabs": "Inhalte in umschaltbare Tabs aufteilen",
+              "accordion": "Aufklappbare Einträge für FAQs und Details",
               "multiple_choice": "Eine kurze Wissensabfrage",
               "process": "Eine Schritt-für-Schritt-Anleitung",
               "html": "Deine eigene interaktive Webseite",
@@ -3229,6 +3250,7 @@
             "captions": {
               "note": "Lernende lesen formatierten Text, Überschriften und Listen im Lektionsverlauf.",
               "tabs": "Lernende wechseln zwischen Tabs, statt durch jeden Abschnitt zu scrollen.",
+              "accordion": "Lernende öffnen die Einträge, die sie lesen möchten, und schließen die übrigen.",
               "process": "Lernende gehen nummerierte Schritte nacheinander durch.",
               "video": "Lernende spielen das Video direkt in der Lektion ab.",
               "slides": "Lernende blättern durch die Präsentation, ohne die Lektion zu verlassen.",
@@ -6707,6 +6729,7 @@
         "write_lesson_chart_block": "Diagramm wird gespeichert",
         "write_lesson_flashcards_block": "Lernkarten werden gespeichert",
         "write_lesson_tabs_block": "Tabs werden gespeichert",
+        "write_lesson_accordion_block": "Akkordeon wird gespeichert",
         "write_lesson_multiple_choice_block": "Multiple-Choice-Frage wird gespeichert",
         "write_lesson_process_block": "Ablauf wird gespeichert",
         "update_lesson_block_settings": "Blockeinstellungen aktualisieren",
@@ -6766,6 +6789,7 @@
         "write_lesson_chart_block": "Diagramm in {title} gespeichert",
         "write_lesson_flashcards_block": "Lernkarten in {title} gespeichert",
         "write_lesson_tabs_block": "Tabs in {title} gespeichert",
+        "write_lesson_accordion_block": "Akkordeon in {title} gespeichert",
         "write_lesson_multiple_choice_block": "Multiple-Choice-Frage in {title} gespeichert",
         "write_lesson_process_block": "Ablauf in {title} gespeichert",
         "update_lesson_block_settings": "Einen Block in {title} aktualisiert",
