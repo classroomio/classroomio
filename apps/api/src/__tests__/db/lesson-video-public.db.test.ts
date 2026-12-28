@@ -187,8 +187,9 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     await saveStatusChanges();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
-    await db.delete(schema.lesson).where(eq(schema.lesson.courseId, courseId));
-    await db.delete(schema.course).where(eq(schema.course.id, courseId));
+    const courses = db.select({ id: schema.course.id }).from(schema.course).where(eq(schema.course.groupId, groupId));
+    await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courses));
+    await db.delete(schema.course).where(eq(schema.course.groupId, groupId));
     await db.delete(schema.group).where(eq(schema.group.id, groupId));
     await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
   });
