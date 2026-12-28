@@ -3,6 +3,8 @@ export { default as ImageUploadModal } from './ui/components/image-upload-modal.
 export { KbPageCommentMark } from './extensions/kb-page-comment';
 export { KbPageLinkMark } from './extensions/kb-page-link';
 export type { KbPageLinkTarget } from './extensions/kb-page-link';
+export { VideoTimestampMark } from './extensions/video-timestamp';
+export type { VideoTimestampTarget } from './extensions/video-timestamp';
 export { TABLE_OF_CONTENTS_INITIAL_CONTENT } from './extensions/table-of-contents';
 export type {
   HTMLContent,
