@@ -27,11 +27,11 @@
         data-testid="lesson-kb-margin-icon"
         aria-label={displayKbPageTitle(citation.kbPageTitle)}
         class={cn(
-          'ui:bg-background relative grid size-[30px] place-items-center rounded-lg border text-sm shadow-xs',
+          'ui:bg-background ui:focus-visible:ring-ring/50 relative grid size-[30px] place-items-center rounded-lg border text-sm shadow-xs outline-none focus-visible:ring-[3px]',
           citation.isRequired && !isRead
             ? 'border-red-400 ring-2 ring-red-50 dark:ring-red-500/10'
             : 'ui:border-border',
-          isActive && 'ui:border-primary ring-primary/15 ring-[3px]'
+          isActive && 'ui:border-primary/40 shadow-sm'
         )}
         onmouseenter={() => (kbLessonReading.activeCitationId = citation.id)}
         onmouseleave={() => (kbLessonReading.activeCitationId = null)}

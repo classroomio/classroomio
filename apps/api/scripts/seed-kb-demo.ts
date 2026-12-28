@@ -34,6 +34,8 @@ import { createKbPageCommentReplyService, createKbPageCommentThreadService } fro
 import { citeKbPageInLessonService, createLessonFromKbPageService } from '@api/services/kb/citations';
 import { createKbSpaceService } from '@api/services/kb/spaces';
 import { updateKbSiteSettingsService } from '@api/services/kb/site';
+import { addMembers } from '@api/services/course/people';
+import { ROLE } from '@cio/utils/constants';
 import {
   ADMIN_ID,
   ADMIN_ROLE,
@@ -596,6 +598,39 @@ async function ensureSupportAcademy() {
   await createSupportAcademy(kbPageIds);
 }
 
+const DEMO_STUDENT_ID = '9a000000-9000-4000-8000-000000000023';
+
+/**
+ * Enrolls the seeded student Amelia Thomas in the Customer Support Academy through the dashboard's add-people
+ * service, so she gets the course grant that My Learning lists. Rerunning repairs a membership without a grant.
+ * Skipped when she is not a member of the target organization.
+ */
+async function enrollDemoStudent() {
+  const refundLesson = await findRefundLesson();
+  if (!refundLesson?.courseId) return;
+
+  const [orgMember] = await db
+    .select({ id: schema.organizationmember.id })
+    .from(schema.organizationmember)
+    .where(
+      and(
+        eq(schema.organizationmember.organizationId, ORG_ID),
+        eq(schema.organizationmember.profileId, DEMO_STUDENT_ID)
+      )
+    )
+    .limit(1);
+  if (!orgMember) return;
+
+  await addMembers(
+    refundLesson.courseId,
+    [{ profileId: DEMO_STUDENT_ID, roleId: ROLE.STUDENT }],
+    'dashboard',
+    { actorProfileId: ADMIN_ID },
+    { sendEmail: false }
+  );
+  console.log('  demo student enrolled in', refundLesson.courseId);
+}
+
 const GO_DEEPER_READING = [
   {
     title: 'Refund policy',
@@ -669,6 +704,7 @@ async function main() {
     console.log('KB demo content already seeded');
     await ensureSupportAcademy();
     await seedGoDeeperReading();
+    await enrollDemoStudent();
     return;
   }
 
@@ -868,6 +904,7 @@ async function main() {
   }
 
   await seedGoDeeperReading();
+  await enrollDemoStudent();
 
   console.log('KB demo seeded:', ids.size, 'pages, source', source.id, 'course', course.id);
 }

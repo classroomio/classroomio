@@ -1556,7 +1556,7 @@
                   bind:ref={blocksRoot}
                   hidden={showEmptyPagePicker}
                   editing={canEditContent}
-                  changedBlockIds={hasOutdatedLessons ? (pageLessons?.changedBlockIds ?? []) : []}
+                  changedBlockIds={hasOutdatedLessons ? (pageLessons?.highlightBlockIds ?? []) : []}
                 >
                   {#key blockEditorKey}
                     {#if canEditContent}

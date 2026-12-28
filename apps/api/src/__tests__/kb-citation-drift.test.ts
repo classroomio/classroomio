@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeKbPageDrift, isKbPageCitationOutdated } from '@api/services/kb/citation-drift';
+import {
+  computeKbPageDrift,
+  isKbPageCitationOutdated,
+  kbPageDriftHighlightBlockIds
+} from '@api/services/kb/citation-drift';
 import { kbPageReviewReasons } from '@api/services/kb/verification';
 
 const fingerprint = {
@@ -79,6 +83,37 @@ describe('kb page citation drift', () => {
     expect(isKbPageCitationOutdated(citedBefore, { ...synced, source: { ...synced.source, flagLessons: false } })).toBe(
       false
     );
+  });
+
+  describe('highlighted blocks', () => {
+    const page = {
+      contentHash: 'now',
+      blockHashes: { a: '1', b: '2', c: '3-new', d: '4' },
+      blockOrder: ['a', 'b', 'c', 'd'],
+      source: null
+    };
+
+    function highlights(citedBlockHashes: Record<string, string>) {
+      const citation = { citedContentHash: 'before', citedBlockHashes, citedAt: '2026-12-01' };
+
+      return kbPageDriftHighlightBlockIds([citation], page, computeKbPageDrift([citation], page));
+    }
+
+    it('highlights the changed blocks of a partial edit', () => {
+      expect(highlights({ a: '1', b: '2', c: '3-old', d: '4' })).toEqual(['c']);
+    });
+
+    it('highlights nothing when most blocks changed', () => {
+      expect(highlights({ a: '1-old', b: '2-old', c: '3-old', d: '4' })).toEqual([]);
+    });
+
+    it('highlights nothing when most cited blocks are gone', () => {
+      expect(highlights({ a: '1', b: '2', c: '3-old', d: '4', v: '5', w: '6', x: '7', y: '8', z: '9' })).toEqual([]);
+    });
+
+    it('highlights nothing for an up-to-date citation', () => {
+      expect(highlights(page.blockHashes)).toEqual([]);
+    });
   });
 
   it('adds the outdated lessons reason before an expired verification', () => {

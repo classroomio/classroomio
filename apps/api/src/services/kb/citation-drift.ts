@@ -58,3 +58,30 @@ export function computeKbPageDrift(citations: CitationVersion[], fingerprint: Kb
 
   return { changedBlockIds, removedBlockCount, since };
 }
+
+/**
+ * The changed blocks worth highlighting for readers and editors. Empty when the page was largely rewritten: more
+ * than half of its blocks changed, or more than half of the blocks an outdated lesson cited are gone. Highlighting
+ * every block then reads as a broken style, so only the "updated" notice shows.
+ */
+export function kbPageDriftHighlightBlockIds(
+  citations: CitationVersion[],
+  fingerprint: KbPageFingerprint,
+  drift: KbPageDrift
+): string[] {
+  const isMostlyChanged = drift.changedBlockIds.length * 2 > fingerprint.blockOrder.length;
+  const hasReplacedBlocks = citations
+    .filter((citation) => isKbPageCitationOutdated(citation, fingerprint))
+    .some((citation) => {
+      const citedBlockIds = Object.keys(citation.citedBlockHashes ?? {});
+      const removedCount = citedBlockIds.filter((blockId) => !(blockId in fingerprint.blockHashes)).length;
+
+      return removedCount * 2 > citedBlockIds.length;
+    });
+
+  if (isMostlyChanged || hasReplacedBlocks) {
+    return [];
+  }
+
+  return drift.changedBlockIds;
+}
