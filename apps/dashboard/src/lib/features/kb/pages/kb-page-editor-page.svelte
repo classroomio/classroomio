@@ -249,6 +249,7 @@
   setNoteEditorExtras({
     extensions: [...commentExtensions, kbPageLinkExtension],
     bare: true,
+    placeholderKey: 'kb.editor.note_placeholder',
     onReady: (blockId, noteEditor) => {
       noteEditors.set(blockId, noteEditor);
       if (blockId !== focusNoteBlockId) return;

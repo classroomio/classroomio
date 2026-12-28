@@ -9892,7 +9892,9 @@
         "open": "Sürüm geçmişi",
         "preview": "Önizleme",
         "title": "Sürüm geçmişi"
-      }
+      },
+      "note_placeholder": "Bir şey yazın veya komutlar için / yazın",
+      "placeholder": "Yazmaya başlayın…"
     },
     "empty_page": {
       "templates": "Şablonlar"

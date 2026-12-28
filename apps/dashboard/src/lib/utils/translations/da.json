@@ -10012,7 +10012,9 @@
         "open": "Versionshistorik",
         "preview": "Forhåndsvisning",
         "title": "Versionshistorik"
-      }
+      },
+      "note_placeholder": "Skriv noget, eller skriv / for kommandoer",
+      "placeholder": "Begynd at skrive…"
     },
     "empty_page": {
       "templates": "Skabeloner"

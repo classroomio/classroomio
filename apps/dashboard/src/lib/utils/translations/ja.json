@@ -10509,6 +10509,10 @@
       "gate_many": "{count, plural, other {このレッスンを完了するには必読ページを#件読んでください}}",
       "load_error": "このページを読み込めませんでした。",
       "retry": "再試行"
+    },
+    "editor": {
+      "note_placeholder": "入力するか、/ でコマンドを表示",
+      "placeholder": "書き始める…"
     }
   }
 }

@@ -10013,7 +10013,9 @@
         "open": "Historique des versions",
         "preview": "Aperçu",
         "title": "Historique des versions"
-      }
+      },
+      "note_placeholder": "Écrivez quelque chose ou tapez / pour les commandes",
+      "placeholder": "Commencez à écrire…"
     },
     "empty_page": {
       "templates": "Modèles"
