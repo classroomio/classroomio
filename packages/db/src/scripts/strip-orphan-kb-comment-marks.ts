@@ -9,6 +9,8 @@ import { stripKbPageCommentMarks } from '@cio/utils/functions/kb-page-comment-ma
  * Knowledge Base page (`kb_page.content`) or one of its blocks (`block_locale.content`).
  * Marks pointing at a thread of the same page are kept, so the script is idempotent.
  * Blocks with no Knowledge Base placement (for example, copied into a lesson) keep no marks.
+ * Rows edited in the last `--min-age-minutes` (default 15) are skipped, because a comment
+ * being written saves its mark before its thread exists.
  *
  * Usage:
  *   pnpm --filter @cio/db db:strip-orphan-kb-comment-marks           # report only
@@ -16,6 +18,9 @@ import { stripKbPageCommentMarks } from '@cio/utils/functions/kb-page-comment-ma
  */
 
 const apply = process.argv.includes('--apply');
+const minAgeArg = process.argv.find((arg) => arg.startsWith('--min-age-minutes='));
+const minAgeMinutes = Number(minAgeArg?.split('=')[1] ?? 15);
+const cutoff = new Date(Date.now() - minAgeMinutes * 60_000).toISOString();
 const MARK_PATTERN = '%data-kb-page-comment=%';
 
 type MarkedRow = { id: string; content: string; pageIds: string[] | null };
@@ -39,7 +44,7 @@ async function loadMarkedPages(): Promise<MarkedRow[]> {
   return (await db.execute(sql`
     SELECT id::text AS id, content, ARRAY[id::text] AS "pageIds"
     FROM kb_page
-    WHERE content LIKE ${MARK_PATTERN}
+    WHERE content LIKE ${MARK_PATTERN} AND updated_at < ${cutoff}::timestamptz
   `)) as unknown as MarkedRow[];
 }
 
@@ -49,7 +54,7 @@ async function loadMarkedBlockLocales(): Promise<MarkedRow[]> {
       array_remove(array_agg(DISTINCT bp.kb_page_id::text), NULL) AS "pageIds"
     FROM block_locale bl
     LEFT JOIN block_placement bp ON bp.block_id = bl.block_id
-    WHERE bl.content LIKE ${MARK_PATTERN}
+    WHERE bl.content LIKE ${MARK_PATTERN} AND bl.updated_at < ${cutoff}::timestamptz
     GROUP BY bl.id, bl.content
   `)) as unknown as MarkedRow[];
 }
@@ -62,10 +67,14 @@ function stripRow(row: MarkedRow, threadIdsByPage: Map<string, Set<string>>): st
   );
 }
 
+function affectedRows(result: unknown): number {
+  return (result as { count?: number }).count ?? 0;
+}
+
 async function stripOrphanKbCommentMarks() {
-  const threadIdsByPage = await loadThreadIdsByPage();
   const pages = await loadMarkedPages();
   const blockLocales = await loadMarkedBlockLocales();
+  const threadIdsByPage = await loadThreadIdsByPage();
 
   const pageChanges = pages
     .map((row) => ({ row, next: stripRow(row, threadIdsByPage) }))
@@ -74,7 +83,7 @@ async function stripOrphanKbCommentMarks() {
     .map((row) => ({ row, next: stripRow(row, threadIdsByPage) }))
     .filter(({ row, next }) => next !== row.content);
 
-  console.log(`${apply ? 'APPLY' : 'DRY RUN'}: orphan comment marks`);
+  console.log(`${apply ? 'APPLY' : 'DRY RUN'}: orphan comment marks in rows unchanged for ${minAgeMinutes} minutes`);
   console.table({
     kb_page: { withMarks: pages.length, toClean: pageChanges.length },
     block_locale: { withMarks: blockLocales.length, toClean: blockChanges.length }
@@ -82,21 +91,31 @@ async function stripOrphanKbCommentMarks() {
 
   if (!apply) return;
 
-  await db.transaction(async (tx) => {
+  const updated = await db.transaction(async (tx) => {
+    let pageRows = 0;
+    let blockRows = 0;
+
     for (const { row, next } of pageChanges) {
-      await tx.execute(
+      const result = await tx.execute(
         sql`UPDATE kb_page SET content = ${next} WHERE id = ${row.id}::uuid AND content = ${row.content}`
       );
+      pageRows += affectedRows(result);
     }
 
     for (const { row, next } of blockChanges) {
-      await tx.execute(
+      const result = await tx.execute(
         sql`UPDATE block_locale SET content = ${next} WHERE id = ${row.id}::bigint AND content = ${row.content}`
       );
+      blockRows += affectedRows(result);
     }
+
+    return { pageRows, blockRows };
   });
 
-  console.log(`Cleaned ${pageChanges.length} kb_page and ${blockChanges.length} block_locale rows.`);
+  const skipped = pageChanges.length + blockChanges.length - updated.pageRows - updated.blockRows;
+  console.log(
+    `Cleaned ${updated.pageRows} kb_page and ${updated.blockRows} block_locale rows; ${skipped} changed during the run and were skipped.`
+  );
 }
 
 stripOrphanKbCommentMarks()
