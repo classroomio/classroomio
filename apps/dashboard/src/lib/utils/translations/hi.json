@@ -10403,8 +10403,7 @@
         "ask_title": "AI से पूछें",
         "ask_description": "हमारे लेखों से तुरंत जवाब",
         "support_description": "{name} टीम से बात करें"
-      },
-      "all_topics": "सभी विषय"
+      }
     },
     "appearance": {
       "page_title": "सहायता केंद्र का रूप - ClassroomIO",

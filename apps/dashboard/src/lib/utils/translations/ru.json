@@ -10403,8 +10403,7 @@
         "ask_title": "Спросить ИИ",
         "ask_description": "Мгновенные ответы из наших статей",
         "support_description": "Напишите команде {name}"
-      },
-      "all_topics": "Все темы"
+      }
     },
     "appearance": {
       "page_title": "Оформление центра помощи - ClassroomIO",

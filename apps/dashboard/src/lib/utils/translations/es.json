@@ -10403,8 +10403,7 @@
         "ask_title": "Preguntar a la IA",
         "ask_description": "Respuestas al instante a partir de nuestros artículos",
         "support_description": "Habla con el equipo de {name}"
-      },
-      "all_topics": "Todos los temas"
+      }
     },
     "appearance": {
       "page_title": "Apariencia del centro de ayuda - ClassroomIO",

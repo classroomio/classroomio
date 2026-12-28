@@ -10403,8 +10403,7 @@
         "ask_title": "Hỏi AI",
         "ask_description": "Câu trả lời tức thì từ các bài viết của chúng tôi",
         "support_description": "Trò chuyện với đội ngũ {name}"
-      },
-      "all_topics": "Tất cả chủ đề"
+      }
     },
     "appearance": {
       "page_title": "Giao diện trung tâm trợ giúp - ClassroomIO",

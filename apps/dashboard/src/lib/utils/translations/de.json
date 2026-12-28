@@ -10403,8 +10403,7 @@
         "ask_title": "KI fragen",
         "ask_description": "Sofortige Antworten aus unseren Artikeln",
         "support_description": "Sprich mit dem Team von {name}"
-      },
-      "all_topics": "Alle Themen"
+      }
     },
     "appearance": {
       "page_title": "Design des Hilfecenters - ClassroomIO",

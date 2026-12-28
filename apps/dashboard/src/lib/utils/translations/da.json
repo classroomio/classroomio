@@ -10402,8 +10402,7 @@
         "ask_title": "Spørg AI",
         "ask_description": "Øjeblikkelige svar fra vores artikler",
         "support_description": "Tal med {name}-teamet"
-      },
-      "all_topics": "Alle emner"
+      }
     },
     "appearance": {
       "page_title": "Hjælpecentrets udseende - ClassroomIO",

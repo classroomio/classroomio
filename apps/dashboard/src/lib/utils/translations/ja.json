@@ -10163,8 +10163,7 @@
         "ask_title": "AI に質問",
         "ask_description": "記事からすぐに回答します",
         "support_description": "{name} のチームに相談する"
-      },
-      "all_topics": "すべてのトピック"
+      }
     },
     "appearance": {
       "page_title": "ヘルプセンターのデザイン - ClassroomIO",

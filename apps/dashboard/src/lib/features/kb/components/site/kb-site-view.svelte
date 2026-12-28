@@ -47,7 +47,6 @@
     settings: TKbSiteSettings;
     landingTheme: string | null;
     pages: KbSitePageItem[];
-    spaceName?: string | null;
     basePath: string;
     popularPageIds?: string[];
     memberSpaceIds?: string[];
@@ -71,7 +70,6 @@
     settings,
     landingTheme,
     pages,
-    spaceName = null,
     basePath,
     popularPageIds = [],
     memberSpaceIds = [],
@@ -281,30 +279,14 @@
   </div>
 {/snippet}
 
-{#snippet allTopicsLink()}
-  <a href={basePath} class="font-medium text-[var(--landing-accent)] hover:underline">
-    {$t('kb.site.all_topics')}
-  </a>
-{/snippet}
-
-{#snippet spaceFilterNote(extraClass: string)}
-  <p class={cn('flex items-baseline gap-3 text-sm text-[var(--landing-fg-muted)]', extraClass)}>
-    <span class="font-medium text-[var(--landing-fg)]">{spaceName}</span>
-    {@render allTopicsLink()}
-  </p>
-{/snippet}
-
 {#snippet collectionCards()}
   <div class="mb-3.5 flex items-baseline justify-between gap-3">
     <h2 class="text-xs font-medium tracking-[0.06em] text-[var(--landing-fg-muted)] uppercase">
-      {spaceName ?? $t('kb.site.browse_by_topic')}
+      {$t('kb.site.browse_by_topic')}
     </h2>
-    <span class="flex items-baseline gap-3 text-[13px] text-[var(--landing-fg-faint)]">
-      {$t('kb.site.article_count', { count: pages.length })}
-      {#if spaceName}
-        {@render allTopicsLink()}
-      {/if}
-    </span>
+    <span class="text-[13px] text-[var(--landing-fg-faint)]"
+      >{$t('kb.site.article_count', { count: pages.length })}</span
+    >
   </div>
   <div class="grid gap-2.5 @2xl:grid-cols-2 @2xl:gap-3 @5xl:grid-cols-3">
     {#each index.roots as root (root.id)}
@@ -551,9 +533,6 @@
   {:else if layout === 'page'}
     <div class="mx-auto max-w-3xl px-6 py-14">
       <h1 class="text-3xl font-semibold tracking-tight">{siteLabel}</h1>
-      {#if spaceName}
-        {@render spaceFilterNote('mt-2')}
-      {/if}
       <div class="mt-6"><KbSiteSearch {siteName} {index} {basePath} pageCount={pages.length} {askAi} {orgName} /></div>
       <ul class="mt-10 flex flex-col gap-8">
         {#each index.roots as root (root.id)}

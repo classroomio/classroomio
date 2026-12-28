@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  filterKbSitePagesBySpace,
-  getKbSiteSpacePath,
-  resolveKbHelpSiteEntry,
-  type KbHelpSiteSource
-} from './kb-help-site-entry';
+import { resolveKbHelpSiteEntry, type KbHelpSiteSource } from './kb-help-site-entry';
 
 const toUrl = (pathname: string) => `https://udemy-test.example.com${pathname}`;
 
@@ -31,14 +26,14 @@ describe('resolveKbHelpSiteEntry', () => {
     expect(resolveKbHelpSiteEntry(site, 'Help center', toUrl)).toBeNull();
   });
 
-  it('names the entry after the only space with pages and links to its section', () => {
+  it('names the entry after the only space with pages', () => {
     const site = makeSite([empty, handbook], [{ spaceId: 'handbook' }, { spaceId: 'handbook' }], 'Academy Help');
 
     expect(resolveKbHelpSiteEntry(site, 'Help center', toUrl)).toEqual({
       kind: 'space',
       label: 'Student handbook',
       icon: '🎓',
-      href: 'https://udemy-test.example.com/help?space=handbook'
+      href: 'https://udemy-test.example.com/help'
     });
   });
 
@@ -59,14 +54,14 @@ describe('resolveKbHelpSiteEntry', () => {
           name: 'Help center',
           icon: '🌐',
           pageCount: 2,
-          href: 'https://udemy-test.example.com/help?space=help'
+          href: 'https://udemy-test.example.com/help'
         },
         {
           id: 'handbook',
           name: 'Student handbook',
           icon: '🎓',
           pageCount: 1,
-          href: 'https://udemy-test.example.com/help?space=handbook'
+          href: 'https://udemy-test.example.com/help'
         }
       ]
     });
@@ -76,27 +71,5 @@ describe('resolveKbHelpSiteEntry', () => {
     const site = makeSite([helpCenter, handbook], [{ spaceId: 'handbook' }, { spaceId: 'help' }]);
 
     expect(resolveKbHelpSiteEntry(site, 'Help center', toUrl)?.label).toBe('Help center');
-  });
-});
-
-describe('getKbSiteSpacePath', () => {
-  it('encodes the space id into the help site home', () => {
-    expect(getKbSiteSpacePath({ address: { path: 'docs', name: null } }, 'a b')).toBe('/docs?space=a%20b');
-  });
-});
-
-describe('filterKbSitePagesBySpace', () => {
-  const pages = [
-    { id: '1', spaceId: 'help' },
-    { id: '2', spaceId: 'handbook' },
-    { id: '3', spaceId: null }
-  ];
-
-  it('keeps every page without a space filter', () => {
-    expect(filterKbSitePagesBySpace(pages, null)).toEqual(pages);
-  });
-
-  it('keeps only the chosen space', () => {
-    expect(filterKbSitePagesBySpace(pages, 'handbook').map((page) => page.id)).toEqual(['2']);
   });
 });

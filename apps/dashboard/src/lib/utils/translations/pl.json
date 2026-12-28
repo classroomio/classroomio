@@ -10403,8 +10403,7 @@
         "ask_title": "Zapytaj AI",
         "ask_description": "Natychmiastowe odpowiedzi z naszych artykułów",
         "support_description": "Porozmawiaj z zespołem {name}"
-      },
-      "all_topics": "Wszystkie tematy"
+      }
     },
     "appearance": {
       "page_title": "Wygląd centrum pomocy - ClassroomIO",

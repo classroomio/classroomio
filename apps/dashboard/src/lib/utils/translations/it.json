@@ -10290,8 +10290,7 @@
         "ask_title": "Chiedi all'IA",
         "ask_description": "Risposte immediate dai nostri articoli",
         "support_description": "Parla con il team di {name}"
-      },
-      "all_topics": "Tutti gli argomenti"
+      }
     },
     "appearance": {
       "page_title": "Aspetto del centro assistenza - ClassroomIO",
