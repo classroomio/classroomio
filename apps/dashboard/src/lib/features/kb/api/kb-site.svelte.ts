@@ -70,6 +70,11 @@ class KbSiteApi extends BaseApiWithErrors {
         if (this.readerSiteOrgId !== orgId) return;
 
         this.readerSite = result.data;
+      },
+      onError: () => {
+        if (this.readerSiteOrgId !== orgId) return;
+
+        this.readerSiteOrgId = null;
       }
     });
   }

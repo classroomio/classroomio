@@ -8,7 +8,7 @@
   import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
   import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, getOrgPublicUrl } from '$lib/utils/store/org';
+  import { currentOrg, getOrgSessionUrl } from '$lib/utils/store/org';
   import { kbSiteApi } from '../api/kb-site.svelte';
   import { resolveKbHelpSiteEntry } from '../utils/kb-help-site-entry';
 
@@ -22,7 +22,7 @@
 
   const entry = $derived(
     resolveKbHelpSiteEntry(kbSiteApi.readerSite, $t('kb.site.help_center'), (pathname) =>
-      getOrgPublicUrl($currentOrg, pathname)
+      getOrgSessionUrl($currentOrg, pathname)
     )
   );
 

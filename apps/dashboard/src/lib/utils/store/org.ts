@@ -166,7 +166,22 @@ export function getOrgPublicUrl(org: OrgPublicOrigin, pathname = '/'): string {
     return pathname;
   }
 
-  const origin = getOrgPublicOrigin(org);
+  return buildOrgUrl(org, getOrgPublicOrigin(org), pathname);
+}
+
+/**
+ * Absolute URL on the host that carries a signed-in learner's session: the tenant host rather than a
+ * verified custom domain, whose host-only cookies the learner never received. Client-only.
+ */
+export function getOrgSessionUrl(org: OrgPublicOrigin, pathname = '/'): string {
+  if (!browser) {
+    return pathname;
+  }
+
+  return buildOrgUrl(org, getOrgHandoffOrigin(org) || window.location.origin, pathname);
+}
+
+function buildOrgUrl(org: OrgPublicOrigin, origin: string, pathname: string): string {
   if (!origin) {
     return pathname;
   }

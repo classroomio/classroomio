@@ -47,13 +47,12 @@ export function resolveKbHelpSiteEntry(
   const spaces = site.spaces
     .filter((space) => (pageCounts.get(space.id) ?? 0) > 0)
     .sort((left, right) => left.sortOrder - right.sortOrder)
-    .map((space) => ({
-      id: space.id,
-      name: space.name,
-      icon: space.icon,
-      pageCount: pageCounts.get(space.id) ?? 0,
-      href: toUrl(getKbSiteSpacePath(site.settings, space.id))
-    }));
+    .map((space) => {
+      const pageCount = pageCounts.get(space.id) ?? 0;
+      const href = toUrl(getKbSiteSpacePath(site.settings, space.id));
+
+      return { id: space.id, name: space.name, icon: space.icon, pageCount, href };
+    });
 
   if (spaces.length === 0) return null;
 
@@ -64,8 +63,9 @@ export function resolveKbHelpSiteEntry(
   }
 
   const label = site.settings.address.name ?? siteLabel;
+  const href = toUrl(getKbSiteBasePath(site.settings));
 
-  return { kind: 'site', label, href: toUrl(getKbSiteBasePath(site.settings)), spaces };
+  return { kind: 'site', label, href, spaces };
 }
 
 /** The pages of one space, or every page when no space is chosen or the space is not on the site. */
