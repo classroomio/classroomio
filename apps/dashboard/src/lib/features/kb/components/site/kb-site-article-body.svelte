@@ -124,58 +124,12 @@
 <KbSiteFeedback {siteName} kbPageId={kbPage.id} kbPageSlug={kbPage.slug} {preview} />
 
 <style>
-  .kb-site-article :global(.lesson-note.prose) {
-    font-size: 1rem;
-    line-height: 1.65;
+  .kb-site-article :global(.lesson-note.prose),
+  .kb-site-article :global(.lesson-note.prose :is(h1, h2, h3, h4)) {
     color: var(--landing-fg);
-  }
-
-  .kb-site-article :global(.lesson-note.prose :is(p, li, blockquote)) {
-    line-height: 1.65;
-  }
-
-  .kb-site-article :global(.lesson-note.prose p) {
-    margin-bottom: 0.75em;
   }
 
   .kb-site-article :global(.lesson-note.prose :is(h1, h2, h3, h4)) {
-    margin-top: 1.6em;
-    margin-bottom: 0.45em;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--landing-fg);
     scroll-margin-top: 5rem;
-  }
-
-  .kb-site-article :global(.lesson-note.prose h1) {
-    font-size: 1.5rem;
-  }
-
-  .kb-site-article :global(.lesson-note.prose h2) {
-    font-size: 1.375rem;
-  }
-
-  .kb-site-article :global(.lesson-note.prose h3) {
-    font-size: 1.125rem;
-  }
-
-  .kb-site-article :global(.lesson-note.prose h4) {
-    font-size: 1rem;
-  }
-
-  .kb-site-article :global(.lesson-note.prose :is(ul, ol)) {
-    margin-bottom: 0.75em;
-  }
-
-  .kb-site-article :global(.lesson-note.prose li) {
-    margin-bottom: 0.3em;
-  }
-
-  .kb-site-article :global(.lesson-note.prose li > p) {
-    margin-bottom: 0;
-  }
-
-  .kb-site-article :global(.lesson-note.prose > :first-child) {
-    margin-top: 0;
   }
 </style>

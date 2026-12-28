@@ -10122,7 +10122,9 @@
       "link_copy_error": "Bağlantı kopyalanamadı.",
       "details": "Ayrıntılar",
       "share": "Paylaş",
-      "comments": "Yorumlar"
+      "comments": "Yorumlar",
+      "edit": "Düzenle",
+      "done": "Bitti"
     },
     "details": {
       "heading": "Ayrıntılar",
@@ -10193,7 +10195,9 @@
       "draft": "Taslak",
       "no_answer": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. En yakın olanlar aşağıda. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
       "no_answer_empty": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
-      "ask_error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
+      "ask_error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin.",
+      "edit_page": "Sayfayı düzenle",
+      "done_editing": "Düzenlemeyi bitir"
     },
     "slash": {
       "link_to_page": "Sayfaya bağlantı ver",

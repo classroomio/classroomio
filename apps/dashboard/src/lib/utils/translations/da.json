@@ -10249,7 +10249,9 @@
       "link_copy_error": "Linket kunne ikke kopieres.",
       "details": "Detaljer",
       "share": "Del",
-      "comments": "Kommentarer"
+      "comments": "Kommentarer",
+      "edit": "Rediger",
+      "done": "Færdig"
     },
     "details": {
       "heading": "Detaljer",
@@ -10320,7 +10322,9 @@
       "draft": "Kladde",
       "no_answer": "Ingen af dine sider besvarer dette. De nærmeste står nedenfor. Hvis folk bliver ved med at spørge, kan det være en side værd.",
       "no_answer_empty": "Ingen af dine sider besvarer dette. Hvis folk bliver ved med at spørge, kan det være en side værd.",
-      "ask_error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt."
+      "ask_error": "Kunne ikke hente et svar lige nu. Prøv igen om lidt.",
+      "edit_page": "Rediger side",
+      "done_editing": "Færdig med at redigere"
     },
     "slash": {
       "link_to_page": "Link til side",

@@ -1,11 +1,16 @@
 <script lang="ts">
+  import CheckIcon from '@lucide/svelte/icons/check';
   import LinkIcon from '@lucide/svelte/icons/link';
+  import PencilIcon from '@lucide/svelte/icons/pencil';
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import MessageSquareIcon from '@lucide/svelte/icons/message-square';
   import PanelRightIcon from '@lucide/svelte/icons/panel-right';
   import ShareIcon from '@lucide/svelte/icons/share-2';
   import type { Snippet } from 'svelte';
   import { IconButton } from '@cio/ui/custom/icon-button';
+  import { Button } from '@cio/ui/base/button';
+  import * as Tooltip from '@cio/ui/base/tooltip';
+  import * as Kbd from '@cio/ui/base/kbd';
   import { calDateDiff } from '$lib/utils/functions/date';
   import { t } from '$lib/utils/functions/translations';
 
@@ -18,6 +23,9 @@
     commentsOpen?: boolean;
     detailsOpen?: boolean;
     shareOpen?: boolean;
+    canEdit?: boolean;
+    editing?: boolean;
+    onToggleEdit?: () => void;
     onShare?: () => void;
     onToggleComments?: () => void;
     onCopyLink: () => void;
@@ -35,6 +43,9 @@
     commentsOpen = false,
     detailsOpen = false,
     shareOpen = false,
+    canEdit = false,
+    editing = false,
+    onToggleEdit,
     onShare,
     onToggleComments,
     onCopyLink,
@@ -62,6 +73,43 @@
 
   {#if editedLabel}
     <span class="ui:text-muted-foreground mr-1.5 truncate text-[13px] whitespace-nowrap">{editedLabel}</span>
+  {/if}
+
+  {#if canEdit}
+    <Tooltip.Provider>
+      <Tooltip.Root>
+        <Tooltip.Trigger>
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              variant={editing ? 'secondary' : 'outline'}
+              size="sm"
+              class="h-7 px-2.5 text-[13px]"
+              aria-pressed={editing}
+              aria-keyshortcuts={editing ? 'Escape' : 'E'}
+              testId="kb-page-edit-toggle"
+              onclick={onToggleEdit}
+            >
+              {#if editing}
+                <CheckIcon size={14} />
+                {$t('kb.page_actions.done')}
+              {:else}
+                <PencilIcon size={14} />
+                {$t('kb.page_actions.edit')}
+              {/if}
+            </Button>
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Content side="bottom">
+          <span class="flex items-center gap-2">
+            {editing ? $t('kb.palette.done_editing') : $t('kb.palette.edit_page')}
+            <Kbd.Group>
+              <Kbd.Root>{editing ? 'Esc' : 'E'}</Kbd.Root>
+            </Kbd.Group>
+          </span>
+        </Tooltip.Content>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   {/if}
 
   {#if canShare}

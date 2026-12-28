@@ -183,3 +183,113 @@ export function reapplyCommentMarkInEditor(editor: Editor, threadId: string, anc
 
   return editor.chain().focus().setTextSelection({ from, to }).setKbPageComment({ threadId }).run();
 }
+
+interface CommentQuote {
+  quotedText: string;
+  prefix?: string;
+  suffix?: string;
+}
+
+const QUOTE_CONTEXT_LENGTH = 30;
+
+/**
+ * The text a range selects inside `container`, clipped to it, with the text on either side that tells a repeated
+ * quote apart.
+ */
+export function readCommentQuote(container: Node, range: Range): CommentQuote | null {
+  const selected = range.cloneRange();
+  if (!container.contains(selected.startContainer)) return null;
+  if (!container.contains(selected.endContainer)) selected.setEnd(container, container.childNodes.length);
+
+  const quotedText = selected.toString();
+  if (!quotedText.trim()) return null;
+
+  const before = document.createRange();
+  before.setStart(container, 0);
+  before.setEnd(selected.startContainer, selected.startOffset);
+  const after = document.createRange();
+  after.setStart(selected.endContainer, selected.endOffset);
+  after.setEnd(container, container.childNodes.length);
+
+  return {
+    quotedText,
+    prefix: before.toString().slice(-QUOTE_CONTEXT_LENGTH),
+    suffix: after.toString().slice(0, QUOTE_CONTEXT_LENGTH)
+  };
+}
+
+export function toCommentAnchor(threadId: string, quote: CommentQuote): TKbPageCommentAnchor {
+  const prefix = quote.prefix?.trim();
+  const suffix = quote.suffix?.trim();
+
+  return {
+    version: 1,
+    threadId,
+    quotedText: quote.quotedText.trim(),
+    prefix: prefix || undefined,
+    suffix: suffix || undefined
+  };
+}
+
+function locateCommentQuote(text: string, quote: CommentQuote): { start: number; end: number } | null {
+  const prefix = quote.prefix ?? '';
+  const suffix = quote.suffix ?? '';
+  const needles: Array<[string, number]> = [
+    [prefix + quote.quotedText + suffix, prefix.length],
+    [prefix + quote.quotedText, prefix.length],
+    [quote.quotedText + suffix, 0],
+    [quote.quotedText, 0]
+  ];
+
+  for (const [needle, quoteOffset] of needles) {
+    const index = text.indexOf(needle);
+    if (index < 0) continue;
+
+    const start = index + quoteOffset;
+
+    return { start, end: start + quote.quotedText.length };
+  }
+
+  return null;
+}
+
+/**
+ * Wraps the quoted text of a note's HTML in comment marks, the markup the editor's comment mark parses.
+ * @returns the marked HTML, or null when the quote is not in the note.
+ */
+export function applyCommentMarkToHtml(html: string, threadId: string, quote: CommentQuote): string | null {
+  if (html.includes(`data-kb-page-comment="${threadId}"`)) return null;
+
+  const template = document.createElement('template');
+  template.innerHTML = html;
+
+  const textNodes: Text[] = [];
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) textNodes.push(walker.currentNode as Text);
+
+  const located = locateCommentQuote(textNodes.map((node) => node.data).join(''), quote);
+  if (!located) return null;
+
+  let nodeStart = 0;
+  for (const node of textNodes) {
+    const nodeEnd = nodeStart + node.data.length;
+    const from = Math.max(located.start, nodeStart);
+    const to = Math.min(located.end, nodeEnd);
+    const segmentStart = nodeStart;
+    nodeStart = nodeEnd;
+    if (from >= to) continue;
+
+    let segment = node;
+    if (from > segmentStart) segment = segment.splitText(from - segmentStart);
+    if (to < nodeEnd) segment.splitText(to - from);
+    if (!segment.data.trim()) continue;
+
+    const mark = document.createElement('span');
+    mark.setAttribute('data-kb-page-comment', threadId);
+    mark.className = 'kb-page-comment-mark';
+    segment.replaceWith(mark);
+    mark.append(segment);
+  }
+
+  return template.innerHTML;
+}
