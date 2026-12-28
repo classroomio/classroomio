@@ -27,7 +27,10 @@ export function isKbPageCitationOutdated(citation: CitationVersion, fingerprint:
     return citation.citedSourceHash !== source.contentHash;
   }
 
-  return citation.citedContentHash !== fingerprint.contentHash;
+  return (
+    citation.citedContentHash !== fingerprint.contentHash &&
+    citation.citedContentHash !== fingerprint.legacy?.contentHash
+  );
 }
 
 /** What changed on the page since the outdated citations were made, block by block. */
@@ -41,7 +44,11 @@ export function computeKbPageDrift(citations: CitationVersion[], fingerprint: Kb
     const cited = citation.citedBlockHashes ?? {};
 
     for (const blockId of fingerprint.blockOrder) {
-      if (cited[blockId] !== fingerprint.blockHashes[blockId]) {
+      const citedHash = cited[blockId];
+      const isSame =
+        citedHash !== undefined &&
+        (citedHash === fingerprint.blockHashes[blockId] || citedHash === fingerprint.legacy?.blockHashes[blockId]);
+      if (!isSame) {
         changed.add(blockId);
       }
     }

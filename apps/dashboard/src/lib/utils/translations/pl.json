@@ -10285,7 +10285,8 @@
       "ask_error": "Nie udało się teraz uzyskać odpowiedzi. Spróbuj ponownie za chwilę."
     },
     "slash": {
-      "link_to_page": "Link do strony"
+      "link_to_page": "Link do strony",
+      "link_to_section": "Link do sekcji"
     },
     "site": {
       "help_center": "Centrum pomocy",
@@ -10695,6 +10696,17 @@
       "gate_many": "{count, plural, one {Przeczytaj # obowiązkową stronę, aby ukończyć tę lekcję} few {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję} many {Przeczytaj # obowiązkowych stron, aby ukończyć tę lekcję} other {Przeczytaj # obowiązkowe strony, aby ukończyć tę lekcję}}",
       "load_error": "Nie udało się wczytać tej strony.",
       "retry": "Spróbuj ponownie"
+    },
+    "heading_link": {
+      "copy": "Kopiuj link do sekcji",
+      "copied": "Skopiowano link",
+      "copy_failed": "Nie udało się skopiować linku"
+    },
+    "section_picker": {
+      "placeholder": "Szukaj sekcji…",
+      "empty": "Brak pasujących sekcji",
+      "whole_page": "Cała strona: {title}",
+      "sections": "Sekcje"
     }
   }
 }

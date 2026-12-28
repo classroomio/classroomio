@@ -16,6 +16,9 @@
   import { kbVerificationState } from '../../utils/kb-space-utils';
   import KbSiteFeedback from './kb-site-feedback.svelte';
   import KbSiteLearnCard from './kb-site-learn-card.svelte';
+  import { afterNavigate } from '$app/navigation';
+  import KbHeadingCopyLink from '../kb-heading-copy-link.svelte';
+  import { revealLocationKbHeading } from '../../utils/kb-heading-anchor-dom';
 
   type Props = {
     kbPage: PublicKbPage;
@@ -35,6 +38,32 @@
     kbVerificationState(kbPage.verifiedUntil).state === 'verified' ? kbPage.verifiedByFullname : null
   );
   const relatedCourse = $derived(features.relatedCourses ? (kbPage.relatedCourses[0] ?? null) : null);
+
+  let articleEl = $state<HTMLElement | null>(null);
+  let stopRevealing = () => {};
+
+  function revealSection() {
+    stopRevealing();
+    if (articleEl) stopRevealing = revealLocationKbHeading(articleEl);
+  }
+
+  afterNavigate(revealSection);
+
+  $effect(() => {
+    window.addEventListener('hashchange', revealSection);
+
+    return () => {
+      window.removeEventListener('hashchange', revealSection);
+      stopRevealing();
+    };
+  });
+
+  function sectionUrl(anchor: string) {
+    const url = new URL(window.location.href);
+    url.hash = anchor;
+
+    return url.href;
+  }
 </script>
 
 {#snippet publicVideoPlayer({ block }: BlockVideoPlayerProps)}
@@ -71,7 +100,7 @@
   </p>
 {/if}
 
-<div class="kb-site-article mt-5">
+<div class="kb-site-article mt-5" bind:this={articleEl}>
   <KbPageBlockSurface>
     <BlockReader
       blocks={viewBlocks}
@@ -83,6 +112,10 @@
     />
   </KbPageBlockSurface>
 </div>
+
+{#if !preview}
+  <KbHeadingCopyLink root={articleEl} buildUrl={sectionUrl} />
+{/if}
 
 {#if relatedCourse}
   <KbSiteLearnCard course={relatedCourse} />

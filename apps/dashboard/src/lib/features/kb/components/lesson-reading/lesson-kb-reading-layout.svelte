@@ -2,7 +2,13 @@
   import type { Snippet } from 'svelte';
   import { cn } from '@cio/ui/tools';
   import { kbCitationsApi, kbLessonReading } from '../../api';
-  import { getKbRequiredReading, kbReadingLayoutForWidth } from '../../utils/kb-lesson-reading-utils';
+  import { currentOrg } from '$lib/utils/store/org';
+  import {
+    findKbCitationLinkClick,
+    getKbRequiredReading,
+    kbReadingLayoutForWidth
+  } from '../../utils/kb-lesson-reading-utils';
+  import { kbPageLinkOrigins } from '../../utils/kb-page-public-url';
   import LessonKbGoDeeperBar from './lesson-kb-go-deeper-bar.svelte';
   import LessonKbPageCard from './lesson-kb-page-card.svelte';
   import LessonKbRail from './lesson-kb-rail.svelte';
@@ -46,6 +52,24 @@
     void lessonId;
 
     return () => kbLessonReading.close();
+  });
+
+  /** A lesson link to a page the lesson cites opens beside the lesson, at the section it points at. */
+  function handleLessonLinkClick(event: MouseEvent) {
+    const target = findKbCitationLinkClick(event, citations, kbPageLinkOrigins($currentOrg));
+    if (!target) return;
+
+    event.preventDefault();
+    kbLessonReading.open(target.citationId, target.section);
+  }
+
+  $effect(() => {
+    const root = contentEl;
+    if (!root || !isActive) return;
+
+    root.addEventListener('click', handleLessonLinkClick);
+
+    return () => root.removeEventListener('click', handleLessonLinkClick);
   });
 </script>
 

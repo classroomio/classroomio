@@ -10285,7 +10285,8 @@
       "ask_error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal."
     },
     "slash": {
-      "link_to_page": "Auf Seite verlinken"
+      "link_to_page": "Auf Seite verlinken",
+      "link_to_section": "Link zu Abschnitt"
     },
     "site": {
       "help_center": "Hilfecenter",
@@ -10695,6 +10696,17 @@
       "gate_many": "{count, plural, one {Lies # Pflichtseite, um diese Lektion abzuschließen} other {Lies # Pflichtseiten, um diese Lektion abzuschließen}}",
       "load_error": "Diese Seite konnte nicht geladen werden.",
       "retry": "Erneut versuchen"
+    },
+    "heading_link": {
+      "copy": "Link zum Abschnitt kopieren",
+      "copied": "Link kopiert",
+      "copy_failed": "Link konnte nicht kopiert werden"
+    },
+    "section_picker": {
+      "placeholder": "Abschnitte durchsuchen…",
+      "empty": "Keine passenden Abschnitte",
+      "whole_page": "Ganze Seite: {title}",
+      "sections": "Abschnitte"
     }
   }
 }

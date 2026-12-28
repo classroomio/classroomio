@@ -24,6 +24,7 @@ import {
   verifyKbPageService
 } from '@api/services/kb/kb';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { listKbHeadingAnchors } from '@cio/utils/functions/kb-heading-anchors';
 import { toPublicApiPagination } from '../shared';
 import { kbApiReaderScope, resolveKbApiActor, type KbApiActor } from './actor';
 import { toPublicKbBlock, toPublicKbPage } from './responses';
@@ -97,11 +98,14 @@ async function getPublicApiKbPageForActor(actor: KbApiActor, kbPageId: string) {
 
   const now = new Date();
   const publicPage = toPublicKbPage(kbPage, kbPage.canWrite, now);
+  const publicBlocks = blocks.map(toPublicKbBlock);
+  const headings = listKbHeadingAnchors(publicBlocks.flatMap((block) => block.content ?? []));
 
   return {
     ...publicPage,
     plainText: kbPage.plainText,
-    blocks: blocks.map(toPublicKbBlock),
+    blocks: publicBlocks,
+    headings,
     children,
     publicPageViews: kbPage.publicPageViews,
     readerFeedback: kbPage.readerFeedback,

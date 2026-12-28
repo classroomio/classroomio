@@ -10157,7 +10157,8 @@
       "ask_error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
     },
     "slash": {
-      "link_to_page": "Sayfaya bağlantı ver"
+      "link_to_page": "Sayfaya bağlantı ver",
+      "link_to_section": "Bölüme bağlantı"
     },
     "site": {
       "help_center": "Yardım merkezi",
@@ -10567,6 +10568,17 @@
       "gate_many": "{count, plural, one {Bu dersi tamamlamak için # zorunlu sayfayı okuyun} other {Bu dersi tamamlamak için # zorunlu sayfayı okuyun}}",
       "load_error": "Bu sayfa yüklenemedi.",
       "retry": "Tekrar dene"
+    },
+    "heading_link": {
+      "copy": "Bölüm bağlantısını kopyala",
+      "copied": "Bağlantı kopyalandı",
+      "copy_failed": "Bağlantı kopyalanamadı"
+    },
+    "section_picker": {
+      "placeholder": "Bölümlerde ara…",
+      "empty": "Eşleşen bölüm yok",
+      "whole_page": "Sayfanın tamamı: {title}",
+      "sections": "Bölümler"
     }
   }
 }

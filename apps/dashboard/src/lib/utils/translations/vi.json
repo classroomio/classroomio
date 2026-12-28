@@ -10285,7 +10285,8 @@
       "ask_error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
     },
     "slash": {
-      "link_to_page": "Liên kết tới trang"
+      "link_to_page": "Liên kết tới trang",
+      "link_to_section": "Liên kết đến mục"
     },
     "site": {
       "help_center": "Trung tâm trợ giúp",
@@ -10695,6 +10696,17 @@
       "gate_many": "{count, plural, other {Đọc # trang bắt buộc để hoàn thành bài học này}}",
       "load_error": "Không thể tải trang này.",
       "retry": "Thử lại"
+    },
+    "heading_link": {
+      "copy": "Sao chép liên kết đến mục",
+      "copied": "Đã sao chép liên kết",
+      "copy_failed": "Không thể sao chép liên kết"
+    },
+    "section_picker": {
+      "placeholder": "Tìm mục…",
+      "empty": "Không có mục phù hợp",
+      "whole_page": "Toàn bộ trang: {title}",
+      "sections": "Các mục"
     }
   }
 }

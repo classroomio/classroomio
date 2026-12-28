@@ -45,6 +45,10 @@
 </div>
 
 <style>
+  :global(.kb-pages-block-surface [data-block-id] :is(h1, h2, h3, h4, h5, h6)) {
+    scroll-margin-top: 1.5rem;
+  }
+
   :global(.kb-pages-block-surface [data-block-item][data-kb-changed]) {
     box-shadow: inset 2px 0 0 rgb(245 158 11 / 0.6);
   }

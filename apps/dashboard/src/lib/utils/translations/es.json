@@ -10285,7 +10285,8 @@
       "ask_error": "No se pudo obtener una respuesta ahora. Inténtalo de nuevo en un momento."
     },
     "slash": {
-      "link_to_page": "Enlazar a página"
+      "link_to_page": "Enlazar a página",
+      "link_to_section": "Enlace a sección"
     },
     "site": {
       "help_center": "Centro de ayuda",
@@ -10695,6 +10696,17 @@
       "gate_many": "{count, plural, one {Lee # página obligatoria para completar esta lección} other {Lee # páginas obligatorias para completar esta lección}}",
       "load_error": "No se pudo cargar esta página.",
       "retry": "Reintentar"
+    },
+    "heading_link": {
+      "copy": "Copiar enlace a la sección",
+      "copied": "Enlace copiado",
+      "copy_failed": "No se pudo copiar el enlace"
+    },
+    "section_picker": {
+      "placeholder": "Buscar secciones…",
+      "empty": "No hay secciones que coincidan",
+      "whole_page": "Página completa: {title}",
+      "sections": "Secciones"
     }
   }
 }
