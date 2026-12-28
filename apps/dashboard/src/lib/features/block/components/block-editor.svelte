@@ -15,6 +15,7 @@
   import type { BlockListApi } from '../api/block-list.svelte';
   import { setBlockEditHost } from '../utils/block-host';
   import { getCatalogBlockChoices, getDockBlockChoices } from '../utils/block-choices';
+  import { lockedBlockTypes, openUpgradeForLockedBlock } from '../utils/block-locks';
   import { blockTypeLabelKey } from '../utils/block-labels';
   import { getBlockContent, getBlockHeadline, toBlockViewModel } from '../utils/block-list-utils';
   import { getBlockEditor } from '../utils/block-edit-registry';
@@ -123,6 +124,7 @@
 
   function handleAdd(type: string, index: number) {
     if (!isBlockType(type)) return;
+    if (openUpgradeForLockedBlock(type, $lockedBlockTypes)) return;
 
     add(type, index);
   }
@@ -186,8 +188,8 @@
   items={api.blocks}
   editable
   {spacingClass}
-  addChoices={getDockBlockChoices(dockTypes)}
-  addMoreChoices={getCatalogBlockChoices()}
+  addChoices={getDockBlockChoices(dockTypes, $lockedBlockTypes)}
+  addMoreChoices={getCatalogBlockChoices($lockedBlockTypes)}
   addMoreLabel={t.get('course.navItem.lessons.materials.blocks.all_blocks')}
   addSearchLabel={t.get('course.navItem.lessons.materials.blocks.search_blocks')}
   addNoResultsLabel={t.get('course.navItem.lessons.materials.blocks.no_blocks_found')}

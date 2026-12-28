@@ -47,6 +47,14 @@ export function getPlanProductId(plan: UpgradePlanCard, interval: BillingInterva
 }
 
 /**
+ * The billing interval the plan cards open on. Orgs that already pay through Polar open on monthly, because switching
+ * plans there charges them at once, with no checkout to review the interval in.
+ */
+export function getDefaultBillingInterval(hasPolarSubscription: boolean): BillingInterval {
+  return hasPolarSubscription ? 'monthly' : 'yearly';
+}
+
+/**
  * What a plan card's button does for this org. Orgs that already pay through Polar change their subscription
  * instead of buying a second one; plans without a Polar product cannot be bought yet. A plan below the current one is
  * a downgrade, made in the billing portal or by support, never a checkout or an in-app plan change. Free has its own

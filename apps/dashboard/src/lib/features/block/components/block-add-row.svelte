@@ -6,6 +6,7 @@
   import { isBlockType, type TBlockType } from '@cio/utils/validation/block';
   import { aiPromptRequests, getAiShortcut } from '../utils/ai-prompt-request';
   import { getCatalogBlockChoices, getDockBlockChoices } from '../utils/block-choices';
+  import { lockedBlockTypes, openUpgradeForLockedBlock } from '../utils/block-locks';
   import BlockAiPrompt from './block-ai-prompt.svelte';
 
   interface Props {
@@ -21,8 +22,8 @@
 
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
-  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices(dockTypes));
-  const moreChoices = $derived<AddBlockChoice[]>(getCatalogBlockChoices());
+  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices(dockTypes, $lockedBlockTypes));
+  const moreChoices = $derived<AddBlockChoice[]>(getCatalogBlockChoices($lockedBlockTypes));
 
   let aiPanelOpen = $state(false);
 
@@ -41,6 +42,7 @@
 
   function handleSelect(type: string) {
     if (!isBlockType(type)) return;
+    if (openUpgradeForLockedBlock(type, $lockedBlockTypes)) return;
 
     onSelect(type);
   }
