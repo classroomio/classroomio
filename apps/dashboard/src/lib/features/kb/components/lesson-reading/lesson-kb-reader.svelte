@@ -252,7 +252,7 @@
           </p>
           {#if kbPage.note}
             <div
-              class="border-primary bg-primary/5 mb-2 rounded-r-lg border-l-[3px] px-2.5 py-1.5 text-[12.5px]"
+              class="ui:border-primary ui:bg-primary/5 mb-2 rounded-r-lg border-l-[3px] px-2.5 py-1.5 text-[12.5px]"
               data-testid="lesson-kb-reader-note"
             >
               <span class="font-semibold">{$t('kb.reading.why_read')}</span>
@@ -271,7 +271,7 @@
               </p>
             </div>
           {/if}
-          <KbPageBlockSurface changedBlockIds={kbPage.isOutdated ? kbPage.changedBlockIds : []}>
+          <KbPageBlockSurface changedBlockIds={kbPage.isOutdated ? kbPage.highlightBlockIds : []}>
             <BlockReader
               blocks={viewBlocks}
               host={blockHost}

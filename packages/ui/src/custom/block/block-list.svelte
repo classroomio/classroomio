@@ -110,7 +110,7 @@
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
-  const showRail = $derived(railEnabled && orderedItems.length > 0);
+  const showRail = $derived(railEnabled && orderedItems.length > 1);
   const hasTooltipTrigger = $derived(
     orderedItems.some((item) => item.id === hoveredItemId || item.id === focusedItemId)
   );

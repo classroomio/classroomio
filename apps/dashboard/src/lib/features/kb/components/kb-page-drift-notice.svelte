@@ -47,7 +47,7 @@
       {:else}
         {$t('kb.lessons.notice_lessons_other_courses', { count: lessons.outdatedLessonCount })}
       {/if}
-      {#if lessons.changedBlockIds.length > 0}
+      {#if lessons.highlightBlockIds.length > 0}
         {$t('kb.lessons.notice_highlighted')}
       {/if}
     </p>

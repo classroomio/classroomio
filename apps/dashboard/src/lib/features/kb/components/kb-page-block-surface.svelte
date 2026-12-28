@@ -46,9 +46,7 @@
 
 <style>
   :global(.kb-pages-block-surface [data-block-item][data-kb-changed]) {
-    background: rgb(254 243 199 / 0.55);
-    box-shadow: inset 3px 0 0 rgb(245 158 11);
-    border-radius: 6px;
+    box-shadow: inset 2px 0 0 rgb(245 158 11 / 0.6);
   }
 
   :global(.kb-pages-block-surface) {

@@ -36,7 +36,7 @@ import { buildEmailBranding, buildEmailFromName } from '@cio/email';
 import { ROLE } from '@cio/utils/constants/roles';
 import type { TCreateLessonFromKbPage, TKbPageCitationSettings, TKbPageReadProgress } from '@cio/utils/validation/kb';
 import { isOrgTeamRole, resolveKbPageAccess, resolveKbSiteReaderScope } from './access';
-import { computeKbPageDrift, isKbPageCitationOutdated } from './citation-drift';
+import { computeKbPageDrift, isKbPageCitationOutdated, kbPageDriftHighlightBlockIds } from './citation-drift';
 import type { KbPageOutdatedLessons } from './verification';
 import { copyKbPageBlocksToLesson } from './convert-course';
 import { loadReaderKbBlocks } from './public-kb-page';
@@ -106,6 +106,7 @@ async function buildKbPageLessons(kbPage: KbPageListRow, organizationId: string,
   const fingerprint = await fingerprintKbPage(kbPage.id);
   const visibleLessons = await filterLessonsByCourseAccess(citingLessons, userId, roleId);
   const drift = computeKbPageDrift(citingLessons, fingerprint);
+  const highlightBlockIds = kbPageDriftHighlightBlockIds(citingLessons, fingerprint, drift);
   const outdatedLessonCount = citingLessons.filter((lesson) => isKbPageCitationOutdated(lesson, fingerprint)).length;
 
   const lessons = visibleLessons.map((lesson) => ({
@@ -124,6 +125,7 @@ async function buildKbPageLessons(kbPage: KbPageListRow, organizationId: string,
     hiddenLessonCount: citingLessons.length - visibleLessons.length,
     outdatedLessonCount,
     changedBlockIds: drift.changedBlockIds,
+    highlightBlockIds,
     removedBlockCount: drift.removedBlockCount,
     changedSince: drift.since,
     changedInSource: fingerprint.source?.provider ?? null
@@ -494,6 +496,7 @@ export async function getLessonKbCitationPageService(
   const { citation, kbPage } = await getReadableLessonCitation(viewer, lessonId, citationId);
   const fingerprint = await fingerprintKbPage(kbPage.id);
   const drift = computeKbPageDrift([citation], fingerprint);
+  const highlightBlockIds = kbPageDriftHighlightBlockIds([citation], fingerprint, drift);
   const readerScope = viewer.isTeam ? 'team' : resolveKbSiteReaderScope(viewer.roleId);
   const blocks = await loadReaderKbBlocks(viewer.organizationId, readerScope, kbPage.id);
 
@@ -512,6 +515,7 @@ export async function getLessonKbCitationPageService(
     note: citation.note,
     isOutdated: isKbPageCitationOutdated(citation, fingerprint),
     changedBlockIds: drift.changedBlockIds,
+    highlightBlockIds,
     blocks
   };
 }

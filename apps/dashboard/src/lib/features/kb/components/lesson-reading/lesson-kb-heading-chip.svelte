@@ -21,9 +21,9 @@
     contenteditable="false"
     data-testid="lesson-kb-heading-chip"
     class={cn(
-      'ui:bg-muted ui:text-muted-foreground ml-1.5 inline-flex h-[19px] max-w-[11rem] items-center gap-1 rounded-full border px-1.5 align-[3px] text-[11px] leading-none font-medium tracking-normal',
+      'ui:bg-muted ui:text-muted-foreground ui:focus-visible:ring-ring/50 ml-1.5 inline-flex h-[19px] max-w-[11rem] items-center gap-1 rounded-full border px-1.5 align-[3px] text-[11px] leading-none font-medium tracking-normal outline-none focus-visible:ring-[3px]',
       isRequiredUnread ? 'border-red-200 dark:border-red-500/40' : 'ui:border-border',
-      isActive && 'ui:bg-primary/10 ui:text-primary border-primary/30'
+      isActive && 'ui:bg-primary/10 ui:text-primary ui:border-primary/30'
     )}
     onmouseenter={() => (kbLessonReading.activeCitationId = citationId)}
     onmouseleave={() => (kbLessonReading.activeCitationId = null)}
