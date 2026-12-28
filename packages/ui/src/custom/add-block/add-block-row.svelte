@@ -180,7 +180,7 @@
 <div bind:this={wrapperElement} class="ui:flex ui:w-full ui:min-w-0 ui:justify-center">
   <div
     bind:this={rowElement}
-    class="ui:bg-background ui:border-border ui:relative ui:inline-flex ui:shrink-0 ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1 ui:shadow-md"
+    class="ui:bg-background ui:border-border ui:pointer-events-auto ui:relative ui:inline-flex ui:shrink-0 ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1 ui:shadow-md"
     data-testid={rowTestId}
   >
     {#if showAi}
