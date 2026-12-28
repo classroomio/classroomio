@@ -7443,7 +7443,8 @@
     "titles": {
       "ai_assistant": "AI Assistant",
       "transcript": "Transkript",
-      "page_comments": "Yorumlar"
+      "page_comments": "Yorumlar",
+      "lesson_note": "Ders notu"
     },
     "floating": {
       "resize_aria": "Asistan penceresini yeniden boyutlandır",
@@ -10581,6 +10582,18 @@
       "empty": "Eşleşen bölüm yok",
       "whole_page": "Sayfanın tamamı: {title}",
       "sections": "Bölümler"
+    },
+    "take_note": {
+      "open": "Not al",
+      "close": "Notu kapat"
+    },
+    "lesson_panel": {
+      "loading": "Not yükleniyor…",
+      "load_error": "Bu not yüklenemedi.",
+      "view_lesson": "Dersi görüntüle",
+      "insert_timestamp": "Zaman damgası ekle",
+      "timestamp_hint": "Zaman damgası eklemek için ders videosunu oynatın.",
+      "placeholder": "Bu ders hakkında not yazın…"
     }
   }
 }

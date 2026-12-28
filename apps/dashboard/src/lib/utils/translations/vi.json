@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "Trợ lý AI",
       "transcript": "Bản ghi",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Ghi chú bài học"
     },
     "floating": {
       "resize_aria": "Thay đổi kích thước cửa sổ trợ lý",
@@ -10709,6 +10710,18 @@
       "empty": "Không có mục phù hợp",
       "whole_page": "Toàn bộ trang: {title}",
       "sections": "Các mục"
+    },
+    "take_note": {
+      "open": "Ghi chú",
+      "close": "Đóng ghi chú"
+    },
+    "lesson_panel": {
+      "loading": "Đang tải ghi chú…",
+      "load_error": "Không thể tải ghi chú này.",
+      "view_lesson": "Xem bài học",
+      "insert_timestamp": "Chèn mốc thời gian",
+      "timestamp_hint": "Phát video bài học để thêm mốc thời gian.",
+      "placeholder": "Viết ghi chú về bài học này…"
     }
   }
 }

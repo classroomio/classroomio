@@ -92,6 +92,7 @@
     }
 
     saveTimer = setTimeout(() => {
+      saveTimer = null;
       void persistKbPage(html);
     }, 800);
   }
@@ -145,9 +146,11 @@
 
   $effect(() => {
     return () => {
-      if (saveTimer) {
-        clearTimeout(saveTimer);
-      }
+      if (!saveTimer) return;
+
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      void persistKbPage(content);
     };
   });
 </script>

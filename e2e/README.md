@@ -47,6 +47,9 @@ Naming: kebab-case, feature-scoped — `{area}-{element}` or `{area}-{element}-{
 | `course-settings-people-link` | Self-enrollment description link to the course People page |
 | `customize-lms-student-home` | Customize LMS student-home combobox trigger |
 | `lesson-settings-open` | Lesson page header button that opens **Lesson settings** |
+| `lesson-note-toggle` | Student lesson header button that opens or closes **Take Note** |
+| `lesson-note-toggle-mobile` | Student mobile bottom-nav button that opens or closes **Take Note** |
+| `kb-note-card-link` | A card on **My Notes**; a lesson note opens its lesson with **Take Note** open |
 | `lesson-completion-manual` | **Manual** option of a lesson's **Completion rule** |
 | `lesson-completion-none` | **None** option of a lesson's **Completion rule** |
 | `lms-dashboard-hero-action` | Student dashboard hero button (**Continue Learning**, **My Certificate** or **View courses**) |

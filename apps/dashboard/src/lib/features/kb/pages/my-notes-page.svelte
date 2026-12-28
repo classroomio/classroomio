@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
   import * as Card from '@cio/ui/base/card';
   import { Badge } from '@cio/ui/base/badge';
@@ -11,6 +12,7 @@
   import { kbApi } from '../api';
   import KbPageTemplatesRow from '../components/kb-page-templates-row.svelte';
   import type { KbPageListItem } from '../utils/types';
+  import { lessonNoteHref } from '../utils/open-lesson-note';
 
   interface Props {
     showWorkspaceUsage?: boolean;
@@ -65,6 +67,15 @@
   });
 
   const showTemplatesSection = $derived(showTeamTab || showWorkspaceUsage);
+
+  /** Lesson notes open beside their lesson when no page editor is linked. */
+  function cardHref(kbPage: KbPageListItem): string | null {
+    if (kbPageHref) return kbPageHref(kbPage.id);
+
+    if (kbPage.origin !== 'lesson_capture' || !kbPage.courseId || !kbPage.lessonId) return null;
+
+    return resolve(lessonNoteHref(kbPage.courseId, kbPage.lessonId), {});
+  }
 
   function formatUpdatedAt(value: string) {
     const date = new Date(value);
@@ -180,9 +191,10 @@
   {:else}
     <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {#each filteredKbPages as kbPage (kbPage.id)}
+        {@const href = cardHref(kbPage)}
         <li class="min-h-[180px]">
-          {#if kbPageHref}
-            <a href={kbPageHref(kbPage.id)} class="block h-full">
+          {#if href}
+            <a {href} class="block h-full" data-testid="kb-note-card-link">
               {@render kbPageCard(kbPage)}
             </a>
           {:else}

@@ -7447,7 +7447,8 @@
     "titles": {
       "ai_assistant": "Assistente AI",
       "transcript": "Trascrizione",
-      "page_comments": "Commenti"
+      "page_comments": "Commenti",
+      "lesson_note": "Nota della lezione"
     },
     "floating": {
       "resize_aria": "Ridimensiona la finestra dell'assistente",
@@ -10596,6 +10597,18 @@
       "empty": "Nessuna sezione corrispondente",
       "whole_page": "Pagina intera: {title}",
       "sections": "Sezioni"
+    },
+    "take_note": {
+      "open": "Prendi appunti",
+      "close": "Chiudi nota"
+    },
+    "lesson_panel": {
+      "loading": "Caricamento della nota…",
+      "load_error": "Impossibile caricare questa nota.",
+      "view_lesson": "Vedi lezione",
+      "insert_timestamp": "Inserisci timestamp",
+      "timestamp_hint": "Riproduci il video della lezione per aggiungere timestamp.",
+      "placeholder": "Scrivi appunti su questa lezione…"
     }
   }
 }

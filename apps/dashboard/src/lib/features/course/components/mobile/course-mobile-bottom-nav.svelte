@@ -30,6 +30,7 @@
   import LockIcon from '@lucide/svelte/icons/lock';
   import { kbCitationsApi, kbLessonReading } from '$features/kb/api';
   import { getKbRequiredReading } from '$features/kb/utils/kb-lesson-reading-utils';
+  import LessonNoteToggle from '$features/kb/components/lesson-note-toggle.svelte';
 
   interface Props {
     courseId: string;
@@ -67,6 +68,9 @@
     })
   );
   const showCompleteToggle = $derived(completionState.canToggleCompletion);
+  const noteLessonId = $derived(
+    $isCourseLearnerView && activeItem?.type === ContentType.Lesson && !contentLockReason ? activeItem.id : null
+  );
   const isLessonComplete = $derived(completionState.isLessonComplete);
   const completeToggleLabel = $derived(getLessonCompletionToggleLabel(isLessonComplete));
   const kbUnreadRequired = $derived(
@@ -144,6 +148,9 @@
   progressPercent={courseProgress.percent}
 >
   {#snippet completeToggle()}
+    {#if noteLessonId}
+      <LessonNoteToggle {courseId} lessonId={noteLessonId} variant="icon" />
+    {/if}
     {#if isKbReadingBlocking}
       <Button
         type="button"

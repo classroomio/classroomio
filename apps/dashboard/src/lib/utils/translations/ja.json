@@ -7655,7 +7655,8 @@
     "resize_panel_aria_label": "サイズ変更パネル",
     "titles": {
       "ai_assistant": "AIアシスタント",
-      "transcript": "文字起こし"
+      "transcript": "文字起こし",
+      "lesson_note": "レッスンノート"
     },
     "floating": {
       "resize_aria": "アシスタントウィンドウのサイズ変更",
@@ -10525,6 +10526,18 @@
       "empty": "一致するセクションはありません",
       "whole_page": "ページ全体: {title}",
       "sections": "セクション"
+    },
+    "take_note": {
+      "open": "ノートを取る",
+      "close": "ノートを閉じる"
+    },
+    "lesson_panel": {
+      "loading": "ノートを読み込み中…",
+      "load_error": "このノートを読み込めませんでした。",
+      "view_lesson": "レッスンを見る",
+      "insert_timestamp": "タイムスタンプを挿入",
+      "timestamp_hint": "レッスン動画を再生するとタイムスタンプを追加できます。",
+      "placeholder": "このレッスンについてのノートを書く…"
     }
   }
 }

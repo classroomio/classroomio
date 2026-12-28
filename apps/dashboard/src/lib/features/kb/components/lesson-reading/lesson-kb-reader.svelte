@@ -40,6 +40,8 @@
   import type { LessonKbCitation, LessonKbCitationPage } from '../../utils/types';
   import KbPageBlockSurface from '../kb-page-block-surface.svelte';
   import LessonKbPageIcon from './lesson-kb-page-icon.svelte';
+  import { closeLessonNotePanel } from '../../utils/open-lesson-note';
+  import { untrack } from 'svelte';
 
   interface Props {
     courseId: string;
@@ -144,6 +146,7 @@
     clearEndTimer();
     if (!citationId) return;
 
+    untrack(closeLessonNotePanel);
     void loadPage(citationId);
   });
 

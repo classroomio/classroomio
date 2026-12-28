@@ -7150,7 +7150,8 @@
     "titles": {
       "ai_assistant": "KI-Assistent",
       "transcript": "Transkript",
-      "page_comments": "Comments"
+      "page_comments": "Comments",
+      "lesson_note": "Lektionsnotiz"
     },
     "floating": {
       "resize_aria": "Assistentenfenster in der Größe ändern",
@@ -10709,6 +10710,18 @@
       "empty": "Keine passenden Abschnitte",
       "whole_page": "Ganze Seite: {title}",
       "sections": "Abschnitte"
+    },
+    "take_note": {
+      "open": "Notiz machen",
+      "close": "Notiz schließen"
+    },
+    "lesson_panel": {
+      "loading": "Notiz wird geladen…",
+      "load_error": "Diese Notiz konnte nicht geladen werden.",
+      "view_lesson": "Lektion ansehen",
+      "insert_timestamp": "Zeitstempel einfügen",
+      "timestamp_hint": "Spiele das Lektionsvideo ab, um Zeitstempel hinzuzufügen.",
+      "placeholder": "Schreibe Notizen zu dieser Lektion…"
     }
   }
 }
