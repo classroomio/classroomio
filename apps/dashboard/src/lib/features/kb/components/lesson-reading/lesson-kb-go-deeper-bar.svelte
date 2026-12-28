@@ -29,7 +29,7 @@
 
   function segmentClass(citation: LessonKbCitation) {
     if (isKbCitationRead(citation)) return 'bg-green-600';
-    if (citation.isRequired) return 'ui:bg-background shadow-[inset_0_0_0_1.5px] shadow-red-400';
+    if (citation.isRequired) return 'ui:bg-background border-[1.5px] border-red-400';
 
     return 'ui:bg-muted-foreground/20';
   }
@@ -80,7 +80,7 @@
       {#each citations.slice(0, MAX_STACKED_ICONS) as citation, index (citation.id)}
         <span
           class={cn(
-            'ui:bg-background grid size-[22px] place-items-center rounded-md text-xs shadow-[0_0_0_1.5px_var(--muted),0_0_0_2.5px_var(--border)]',
+            'ui:bg-background ui:border-border grid size-[22px] place-items-center rounded-md border text-xs',
             index > 0 && '-ml-1'
           )}
         >

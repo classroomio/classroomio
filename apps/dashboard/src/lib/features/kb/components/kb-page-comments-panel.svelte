@@ -310,8 +310,8 @@
       <article
         id={`comment-thread-${thread.id}`}
         class={cn(
-          'ui:bg-card ui:border-border rounded-lg border p-3 shadow-sm transition-shadow',
-          activeThreadId === thread.id && 'ring-primary shadow-md ring-2',
+          'ui:bg-card ui:border-border rounded-lg border p-3',
+          activeThreadId === thread.id && 'ring-primary ring-2',
           thread.status === 'resolved' && 'ui:bg-muted/20 opacity-80'
         )}
       >

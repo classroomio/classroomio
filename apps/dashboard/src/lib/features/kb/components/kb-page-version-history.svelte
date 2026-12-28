@@ -117,9 +117,7 @@
       onclick={() => onClose?.()}
     ></button>
 
-    <aside
-      class="ui:bg-background ui:border-border absolute inset-y-0 right-0 flex w-full max-w-5xl border-l shadow-xl"
-    >
+    <aside class="ui:bg-background ui:border-border absolute inset-y-0 right-0 flex w-full max-w-5xl border-l">
       <div class="ui:bg-background flex min-w-0 flex-1 flex-col overflow-hidden">
         <header class="ui:border-border flex h-16 shrink-0 items-center gap-3 border-b px-5">
           <IconButton onclick={() => onClose?.()} aria-label={$t('common.back')} tooltip={$t('common.back')}>
