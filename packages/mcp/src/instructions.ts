@@ -12,7 +12,7 @@ To make students finish something first ("pass the quiz before the next lesson",
 A required item is one whose rule is not none. In a sequential course an incomplete required item keeps everything after it closed.
 Lessons, set with update_lesson (completionPolicy):
 - manual (default): the student marks the lesson complete.
-- video_watch: the lesson completes on its own once the student has watched videoWatchThreshold percent (95 when unset) of its uploaded videos. A video block can set its own watch threshold: for each video the highest threshold among its blocks counts, blocks without one use videoWatchThreshold, and only required blocks count when any block for that video is required. YouTube and other links, and videos inside a tab or accordion item, are not tracked, so a lesson with no uploaded video in a video block can never be completed this way.
+- video_watch: the lesson completes on its own once the student has watched videoWatchThreshold percent (95 when unset) of its uploaded videos. A video block can set its own watch threshold: for each video the highest threshold among its blocks counts, blocks without one use videoWatchThreshold, and only required blocks count when any block for that video is required. YouTube and other links, and videos that are only inside a tab or accordion item, are not tracked, so a lesson with no uploaded video in a video block can never be completed this way.
 - none: never required. It never holds students back and does not count toward course completion or certificates.
 Exercises, set with update_course_exercise (completionPolicy, passThreshold):
 - submitted (default): any submission completes it.

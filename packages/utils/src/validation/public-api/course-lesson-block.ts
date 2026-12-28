@@ -66,7 +66,9 @@ const placementSettings = {
   required: z
     .boolean()
     .optional()
-    .describe('For a video block: learners must watch it to complete the lesson. Applies to this lesson only.'),
+    .describe(
+      'For an uploaded video block: learners must watch it to complete a video_watch lesson. Applies to this lesson only.'
+    ),
   watchThreshold: z
     .number()
     .int()

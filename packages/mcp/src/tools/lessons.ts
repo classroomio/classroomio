@@ -69,7 +69,7 @@ export const ZUpdateLessonToolInput = z.object({
     .enum(LESSON_COMPLETION_POLICIES)
     .optional()
     .describe(
-      'What completes the lesson. manual (default): the student marks it complete. video_watch: completes on its own once the student has watched videoWatchThreshold percent of its uploaded videos; YouTube and other links, and videos inside a tab or accordion item, are not tracked, so only use it on a lesson with an uploaded video in a video block. none: never required, never blocks a sequential course, and does not count toward completion or certificates.'
+      'What completes the lesson. manual (default): the student marks it complete. video_watch: completes on its own once the student has watched videoWatchThreshold percent of its uploaded videos; YouTube and other links, and videos that are only inside a tab or accordion item, are not tracked, so only use it on a lesson with an uploaded video in a video block. none: never required, never blocks a sequential course, and does not count toward completion or certificates.'
     ),
   videoWatchThreshold: z
     .number()

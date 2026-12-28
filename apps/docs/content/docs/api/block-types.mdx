@@ -282,7 +282,7 @@ Every block in a lesson also carries these fields, whichever its type:
 
 `id` is the block itself and `placementId` is this lesson's use of it. `usageCount` is how many lessons use the block, and `schemaVersion` tracks changes to the type's stored data over time.
 
-`required` and `watchThreshold` apply to this lesson only. On a video block, `required` means learners must watch it to complete the lesson, and `watchThreshold` is the percent of the video that counts as watched; `null` uses the lesson default. Both are ignored on other block types, and a video inside a tab or accordion item never counts toward video-watch completion.
+`required` and `watchThreshold` apply to this lesson only. On a video block with an uploaded video, `required` means learners must watch it to complete a lesson whose `completionPolicy` is `video_watch` (when no uploaded video block is required, they must watch them all), and `watchThreshold` is the percent of the video that counts as watched; `null` uses the lesson default. Both are ignored on other block types, and a video inside a tab or accordion item counts toward video-watch completion only when a video block in the same lesson uses the same upload.
 
 `contents` is deprecated: a note's HTML is in `data.contents` and the two are the same map, kept on the block for older readers.
 
