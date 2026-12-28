@@ -189,7 +189,7 @@
       aria-label={$t('kb.site.search_placeholder')}
       tabindex="-1"
       onkeydown={handleDialogKeydown}
-      class="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--landing-border)] bg-[var(--landing-card)] text-[var(--landing-fg)] shadow-2xl"
+      class="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--landing-border)] bg-[var(--landing-card)] text-[var(--landing-fg)]"
     >
       <div class="flex items-center gap-2.5 border-b border-[var(--landing-border)] px-4">
         <SearchIcon class="custom size-4 shrink-0 text-[var(--landing-fg-muted)]" />

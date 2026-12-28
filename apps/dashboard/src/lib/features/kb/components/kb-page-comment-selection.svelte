@@ -123,7 +123,7 @@
 
 {#if visible}
   <div class="pointer-events-none fixed z-[90]" style={`top:${top}px;left:${left}px;`}>
-    <Button size="sm" class="pointer-events-auto shadow-md" testId="kb-comment-selection-add" onclick={handleClick}>
+    <Button size="sm" class="pointer-events-auto" testId="kb-comment-selection-add" onclick={handleClick}>
       <MessageSquarePlusIcon size={14} />
       {$t('kb.comments.add_inline')}
     </Button>

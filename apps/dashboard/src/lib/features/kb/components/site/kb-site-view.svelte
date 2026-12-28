@@ -292,7 +292,7 @@
     {#each index.roots as root (root.id)}
       {@const articleCount = countKbSiteDescendants(root)}
       <div
-        class="flex flex-col overflow-hidden rounded-2xl bg-[var(--landing-card)] shadow-[0_0_0_1px_var(--landing-border)] transition-shadow hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--kb-topic)_40%,var(--landing-border)),0_10px_28px_-16px_color-mix(in_oklab,var(--kb-topic)_50%,rgba(0,0,0,.25))]"
+        class="flex flex-col overflow-hidden rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-card)] transition-colors hover:border-[color-mix(in_oklab,var(--kb-topic)_40%,var(--landing-border))]"
         style:--kb-topic={topicColor(root)}
       >
         <a
@@ -321,7 +321,7 @@
             var(--landing-card)))"
           >
             <div
-              class="overflow-hidden rounded-t-[10px] bg-[var(--landing-card)] shadow-[0_0_0_1px_var(--landing-border),0_1px_3px_rgba(0,0,0,.06)]"
+              class="overflow-hidden rounded-t-[10px] border border-b-0 border-[var(--landing-border)] bg-[var(--landing-card)]"
             >
               <div
                 class="flex items-center justify-between border-b border-[var(--landing-border-soft)] bg-[color-mix(in_oklab,var(--landing-fg)_2%,var(--landing-card))] px-2.5 py-1.5 text-[11.5px] text-[var(--landing-fg-muted)]"
