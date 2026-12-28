@@ -154,7 +154,9 @@ export const ZPublicApiUpdateKbSiteSettings = ZKbSiteSettings.partial()
       .describe('Help site path on the academy domain (e.g. help) and the name shown in its header'),
     features: ZKbSiteFeatures.partial()
       .optional()
-      .describe('Toggles for Ask AI, related courses and the last-updated date on pages')
+      .describe(
+        'Toggles for Ask AI, related courses, the last-updated date on pages and whether search engines may index the help site'
+      )
   })
   .refine(atLeastOneField, { message: 'At least one field is required' })
   .describe('Only the fields you send change; null theme follows the landing page theme');

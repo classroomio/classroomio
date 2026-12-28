@@ -10468,7 +10468,9 @@
         "related_courses": "Verwandte Kurse",
         "related_courses_description": "Wenn eine Lektion eine Seite zitiert, verlinkt die Seite auf diesen Kurs.",
         "show_updated": "Anzeigen, wann eine Seite zuletzt aktualisiert wurde",
-        "show_updated_description": "Geprüfte Seiten zeigen auch, wer sie geprüft hat."
+        "show_updated_description": "Geprüfte Seiten zeigen auch, wer sie geprüft hat.",
+        "search_indexing": "Suchmaschinen erlauben, dieses Hilfecenter zu indexieren",
+        "search_indexing_description": "Öffentliche Seiten stehen in der Sitemap, damit Google und andere sie in der Suche zeigen können. Seiten nur für Mitglieder werden nie indexiert."
       },
       "appearance": {
         "heading": "Design",

@@ -241,7 +241,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'update_kb_site_settings',
-    'Change help center settings, including its address path and name and the Ask AI, related courses and last-updated toggles; fields you leave out keep their value. Set who reads each space with update_kb_space. The API key creator must be an org admin, and paid themes need a paid plan.',
+    'Change help center settings, including its address path and name and the Ask AI, related courses, last-updated and search engine indexing toggles; fields you leave out keep their value. Set who reads each space with update_kb_space. The API key creator must be an org admin, and paid themes need a paid plan.',
     shape(ZUpdateKbSiteSettingsToolInput),
     WRITE_IDEMPOTENT,
     async (args) => jsonContent(await apiClient.updateKbSiteSettings(ZUpdateKbSiteSettingsToolInput.parse(args)))

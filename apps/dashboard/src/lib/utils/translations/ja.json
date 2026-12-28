@@ -10228,7 +10228,9 @@
         "related_courses": "関連コース",
         "related_courses_description": "レッスンがページを引用すると、そのページからコースにリンクします。",
         "show_updated": "ページの最終更新日時を表示",
-        "show_updated_description": "確認済みのページには確認者も表示されます。"
+        "show_updated_description": "確認済みのページには確認者も表示されます。",
+        "search_indexing": "検索エンジンにこのヘルプサイトのインデックス登録を許可する",
+        "search_indexing_description": "公開ページをサイトマップに載せ、Google などの検索結果に表示できるようにします。メンバー限定ページはインデックス登録されません。"
       },
       "appearance": {
         "heading": "デザイン",

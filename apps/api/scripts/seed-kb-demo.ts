@@ -847,7 +847,7 @@ async function main() {
       supportUrl: 'mailto:support@udemytest.dev'
     },
     address: { path: HELP_SITE_PATH, name: HELP_SITE_NAME },
-    features: { askAi: true, relatedCourses: true, showUpdated: true }
+    features: { askAi: true, relatedCourses: true, showUpdated: true, searchIndexing: true }
   });
 
   const feedbackRows = [

@@ -10467,7 +10467,9 @@
         "related_courses": "Relaterede kurser",
         "related_courses_description": "Når en lektion henviser til en side, linker siden til det kursus.",
         "show_updated": "Vis, hvornår en side sidst blev opdateret",
-        "show_updated_description": "Bekræftede sider viser også, hvem der bekræftede dem."
+        "show_updated_description": "Bekræftede sider viser også, hvem der bekræftede dem.",
+        "search_indexing": "Tillad søgemaskiner at indeksere dette hjælpecenter",
+        "search_indexing_description": "Offentlige sider kommer med i sitemap, så Google og andre kan vise dem i søgeresultater. Sider kun for medlemmer indekseres aldrig."
       },
       "appearance": {
         "heading": "Udseende",

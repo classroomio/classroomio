@@ -10468,7 +10468,9 @@
         "related_courses": "Khóa học liên quan",
         "related_courses_description": "Khi một bài học trích dẫn một trang, trang đó liên kết đến khóa học ấy.",
         "show_updated": "Hiển thị thời điểm trang được cập nhật lần cuối",
-        "show_updated_description": "Các trang đã xác minh cũng hiển thị người xác minh."
+        "show_updated_description": "Các trang đã xác minh cũng hiển thị người xác minh.",
+        "search_indexing": "Cho phép công cụ tìm kiếm lập chỉ mục trang trợ giúp này",
+        "search_indexing_description": "Đưa các trang công khai vào sitemap để Google và các công cụ khác hiển thị chúng trong kết quả tìm kiếm. Trang chỉ dành cho thành viên không bao giờ được lập chỉ mục."
       },
       "appearance": {
         "heading": "Giao diện",

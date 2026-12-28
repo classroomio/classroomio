@@ -12,6 +12,7 @@ declare global {
       orgRoles: Record<string, number>;
       fromSessions?: boolean;
       orgTheme?: string;
+      htmlLang?: string;
       // getAccount: () =>
     }
     // interface PageData {}

@@ -10468,7 +10468,9 @@
         "related_courses": "Cours associés",
         "related_courses_description": "Quand une leçon cite une page, la page renvoie vers ce cours.",
         "show_updated": "Afficher la date de dernière mise à jour d'une page",
-        "show_updated_description": "Les pages vérifiées indiquent aussi qui les a vérifiées."
+        "show_updated_description": "Les pages vérifiées indiquent aussi qui les a vérifiées.",
+        "search_indexing": "Autoriser les moteurs de recherche à indexer ce centre d'aide",
+        "search_indexing_description": "Les pages publiques figurent dans le sitemap pour que Google et les autres puissent les afficher dans leurs résultats. Les pages réservées aux membres ne sont jamais indexées."
       },
       "appearance": {
         "heading": "Apparence",

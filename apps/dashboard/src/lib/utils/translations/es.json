@@ -10468,7 +10468,9 @@
         "related_courses": "Cursos relacionados",
         "related_courses_description": "Cuando una lección cita una página, la página enlaza a ese curso.",
         "show_updated": "Mostrar cuándo se actualizó una página por última vez",
-        "show_updated_description": "Las páginas verificadas también muestran quién las verificó."
+        "show_updated_description": "Las páginas verificadas también muestran quién las verificó.",
+        "search_indexing": "Permitir que los buscadores indexen este centro de ayuda",
+        "search_indexing_description": "Incluye las páginas públicas en el sitemap para que Google y otros las muestren en sus resultados. Las páginas solo para miembros nunca se indexan."
       },
       "appearance": {
         "heading": "Apariencia",
