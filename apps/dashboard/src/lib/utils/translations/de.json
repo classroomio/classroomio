@@ -10102,7 +10102,13 @@
       "no_match": "Keine Vorlage passt zu „{query}“",
       "create_success": "Seite aus Vorlage erstellt",
       "create_error": "Seite konnte nicht aus der Vorlage erstellt werden.",
-      "your_templates_empty": "Speichere eine Seite als Vorlage, um sie hier wiederzuverwenden."
+      "your_templates_empty": "Speichere eine Seite als Vorlage, um sie hier wiederzuverwenden.",
+      "destination": {
+        "label": "Erstellen in",
+        "private": "Privat",
+        "private_hint": "Nur du",
+        "public_draft_note": "Wird als Entwurf erstellt. Sie erscheint erst auf deiner Hilfeseite, wenn du sie veröffentlichst."
+      }
     },
     "trash": {
       "restore": "Wiederherstellen"

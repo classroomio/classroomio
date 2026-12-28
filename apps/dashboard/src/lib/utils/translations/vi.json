@@ -10102,7 +10102,13 @@
       "no_match": "Không có mẫu nào khớp với “{query}”",
       "create_success": "Đã tạo trang từ mẫu",
       "create_error": "Không thể tạo trang từ mẫu.",
-      "your_templates_empty": "Lưu một trang làm mẫu để dùng lại tại đây."
+      "your_templates_empty": "Lưu một trang làm mẫu để dùng lại tại đây.",
+      "destination": {
+        "label": "Tạo trong",
+        "private": "Riêng tư",
+        "private_hint": "Chỉ bạn",
+        "public_draft_note": "Được tạo dưới dạng bản nháp. Trang sẽ không xuất hiện trên trang trợ giúp cho đến khi bạn xuất bản."
+      }
     },
     "trash": {
       "restore": "Khôi phục"

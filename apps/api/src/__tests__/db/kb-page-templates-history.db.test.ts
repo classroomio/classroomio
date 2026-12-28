@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '@cio/db/drizzle';
@@ -251,6 +251,53 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
     });
 
     expect(result.rootKbPage).toMatchObject({ spaceId: ids.handbook, visibility: 'team', parentId: null });
+  });
+
+  it('creates a private page when the destination is Private, even when new pages default to a space', async () => {
+    await db
+      .update(schema.organization)
+      .set({ settings: { kb: { defaultVisibility: 'team' } } })
+      .where(eq(schema.organization.id, orgA));
+
+    const builtIn = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateId: 'single_workshop',
+      spaceId: null
+    });
+    const saved = await createKbPageFromTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateKbPageId: ids.template,
+      spaceId: null
+    });
+
+    expect(builtIn.rootKbPage).toMatchObject({ spaceId: null, visibility: 'private' });
+    expect(builtIn.children.every((child) => child.spaceId === null && child.visibility === 'private')).toBe(true);
+    expect(saved).toMatchObject({ spaceId: null, visibility: 'private' });
+  });
+
+  it('creates a page in a public help-center space as an unpublished draft', async () => {
+    const [helpCenter] = await db
+      .insert(schema.kbSpace)
+      .values({ organizationId: orgA, name: 'Help center', visibility: 'anyone' })
+      .returning();
+
+    const builtIn = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateId: 'single_workshop',
+      spaceId: helpCenter.id
+    });
+    const saved = await createKbPageFromTemplateService(ids.admin, orgA, ROLE.ADMIN, {
+      organizationId: orgA,
+      templateKbPageId: ids.template,
+      spaceId: helpCenter.id
+    });
+    const savedChildren = await listKbPageChildren(saved.id);
+
+    expect(builtIn.rootKbPage).toMatchObject({ spaceId: helpCenter.id, status: 'draft' });
+    expect(builtIn.children.length).toBeGreaterThan(0);
+    expect(builtIn.children.every((child) => child.status === 'draft')).toBe(true);
+    expect(saved).toMatchObject({ spaceId: helpCenter.id, status: 'draft' });
+    expect(savedChildren.every((child) => child.status === 'draft')).toBe(true);
   });
 
   it('records block edits as page versions, merging quick edits by the same person', async () => {

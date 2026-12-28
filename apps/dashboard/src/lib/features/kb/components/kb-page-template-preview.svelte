@@ -1,5 +1,6 @@
 <script lang="ts">
   import FileTextIcon from '@lucide/svelte/icons/file-text';
+  import type { Snippet } from 'svelte';
   import { Button } from '@cio/ui/base/button';
   import { SafeHtmlContent } from '@cio/ui/custom/safe-html-content';
   import { t } from '$lib/utils/functions/translations';
@@ -10,9 +11,13 @@
     loading: boolean;
     disabled: boolean;
     onUse: () => void;
+    /** Shown above the Use template button, such as a destination picker. */
+    options?: Snippet;
+    /** One line above the Use template button. */
+    note?: string;
   }
 
-  let { item, loading, disabled, onUse }: Props = $props();
+  let { item, loading, disabled, onUse, options, note }: Props = $props();
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col">
@@ -63,8 +68,14 @@
     </div>
   </div>
 
-  <div class="flex shrink-0 justify-end border-t px-4 py-2.5">
-    <Button size="sm" {loading} {disabled} onclick={onUse}>{$t('kb.templates.use_template')}</Button>
+  <div class="flex shrink-0 flex-col gap-2 border-t px-4 py-2.5">
+    {@render options?.()}
+    {#if note}
+      <p class="ui:text-muted-foreground text-xs">{note}</p>
+    {/if}
+    <div class="flex justify-end">
+      <Button size="sm" {loading} {disabled} onclick={onUse}>{$t('kb.templates.use_template')}</Button>
+    </div>
   </div>
 </div>
 

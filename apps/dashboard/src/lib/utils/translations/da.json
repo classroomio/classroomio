@@ -10101,7 +10101,13 @@
       "no_match": "Ingen skabeloner matcher “{query}”",
       "create_success": "Side oprettet fra skabelon",
       "create_error": "Kunne ikke oprette side fra skabelon.",
-      "your_templates_empty": "Gem en side som skabelon for at genbruge den her."
+      "your_templates_empty": "Gem en side som skabelon for at genbruge den her.",
+      "destination": {
+        "label": "Opret i",
+        "private": "Privat",
+        "private_hint": "Kun dig",
+        "public_draft_note": "Oprettes som kladde. Den vises ikke på dit hjælpecenter, før du udgiver den."
+      }
     },
     "trash": {
       "restore": "Gendan"

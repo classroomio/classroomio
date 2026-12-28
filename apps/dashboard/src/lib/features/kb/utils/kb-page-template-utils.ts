@@ -77,3 +77,28 @@ export function countKbTemplatePickerItems(
 ) {
   return filterKbTemplatePickerItems(items, category, query).length;
 }
+
+function templateDestinationStorageKey(orgId: string) {
+  return `kb-template-destination:${orgId}`;
+}
+
+/** The destination last picked in the template picker: `private` or a space id. */
+export function readKbTemplateDestination(orgId: string): string | null {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    return window.localStorage.getItem(templateDestinationStorageKey(orgId));
+  } catch {
+    return null;
+  }
+}
+
+export function saveKbTemplateDestination(orgId: string, destination: string) {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage.setItem(templateDestinationStorageKey(orgId), destination);
+  } catch {
+    return;
+  }
+}

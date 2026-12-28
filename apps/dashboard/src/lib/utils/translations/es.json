@@ -10102,7 +10102,13 @@
       "no_match": "Ninguna plantilla coincide con «{query}»",
       "create_success": "Página creada a partir de la plantilla",
       "create_error": "No se pudo crear la página a partir de la plantilla.",
-      "your_templates_empty": "Guarda una página como plantilla para reutilizarla aquí."
+      "your_templates_empty": "Guarda una página como plantilla para reutilizarla aquí.",
+      "destination": {
+        "label": "Crear en",
+        "private": "Privado",
+        "private_hint": "Solo tú",
+        "public_draft_note": "Se crea como borrador. No aparecerá en tu centro de ayuda hasta que la publiques."
+      }
     },
     "trash": {
       "restore": "Restaurar"

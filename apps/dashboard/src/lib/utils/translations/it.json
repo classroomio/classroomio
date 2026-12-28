@@ -9989,7 +9989,13 @@
       "no_match": "Nessun modello corrisponde a “{query}”",
       "create_success": "Pagina creata dal modello",
       "create_error": "Impossibile creare la pagina dal modello.",
-      "your_templates_empty": "Salva una pagina come modello per riutilizzarla qui."
+      "your_templates_empty": "Salva una pagina come modello per riutilizzarla qui.",
+      "destination": {
+        "label": "Crea in",
+        "private": "Privato",
+        "private_hint": "Solo tu",
+        "public_draft_note": "Creata come bozza. Non apparirà nel tuo centro assistenza finché non la pubblichi."
+      }
     },
     "trash": {
       "restore": "Ripristinare"

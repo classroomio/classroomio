@@ -9,6 +9,7 @@ import {
   kbShortAge,
   kbVerificationState,
   parseKbPagesTab,
+  resolveKbTemplateDestination,
   resolveNewKbPageSpaceId,
   toKbDate
 } from './kb-space-utils';
@@ -128,5 +129,47 @@ describe('resolveNewKbPageSpaceId', () => {
   it('falls back to the first space, then to none', () => {
     expect(resolveNewKbPageSpaceId(kbPages, spaceIds, ['private-page'])).toBe('guides');
     expect(resolveNewKbPageSpaceId(kbPages, [], ['handbook-page'])).toBeNull();
+  });
+});
+
+describe('resolveKbTemplateDestination', () => {
+  const team = { id: 'team-space', visibility: 'team' as const };
+  const members = { id: 'members-space', visibility: 'members' as const };
+  const helpCenter = { id: 'help-center', visibility: 'anyone' as const };
+  const spaces = [helpCenter, members, team];
+
+  it('keeps the destination the user last picked', () => {
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: 'members-space', recentSpaceId: 'team-space' })).toBe(
+      'members-space'
+    );
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: 'private', recentSpaceId: 'team-space' })).toBe(
+      'private'
+    );
+  });
+
+  it('falls back to the current or last opened space when nothing was picked', () => {
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: null, recentSpaceId: 'members-space' })).toBe(
+      'members-space'
+    );
+  });
+
+  it('ignores a picked space that no longer exists', () => {
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: 'deleted-space', recentSpaceId: 'team-space' })).toBe(
+      'team-space'
+    );
+  });
+
+  it('never defaults to a public help-center space', () => {
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: 'help-center', recentSpaceId: 'help-center' })).toBe(
+      'team-space'
+    );
+  });
+
+  it('uses the first team-only space, else Private', () => {
+    expect(resolveKbTemplateDestination({ spaces, lastPicked: null, recentSpaceId: null })).toBe('team-space');
+    expect(resolveKbTemplateDestination({ spaces: [helpCenter], lastPicked: null, recentSpaceId: null })).toBe(
+      'private'
+    );
+    expect(resolveKbTemplateDestination({ spaces: [], lastPicked: null, recentSpaceId: null })).toBe('private');
   });
 });

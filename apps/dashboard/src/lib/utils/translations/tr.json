@@ -9980,7 +9980,13 @@
       "no_match": "“{query}” ile eşleşen şablon yok",
       "create_success": "Şablondan sayfa oluşturuldu",
       "create_error": "Şablondan sayfa oluşturulamadı.",
-      "your_templates_empty": "Burada yeniden kullanmak için bir sayfayı şablon olarak kaydedin."
+      "your_templates_empty": "Burada yeniden kullanmak için bir sayfayı şablon olarak kaydedin.",
+      "destination": {
+        "label": "Oluşturulacak yer",
+        "private": "Özel",
+        "private_hint": "Yalnızca siz",
+        "public_draft_note": "Taslak olarak oluşturulur. Yayınlayana kadar yardım sitenizde görünmez."
+      }
     },
     "trash": {
       "restore": "Geri Yükle"

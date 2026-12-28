@@ -10458,7 +10458,13 @@
       "create_success": "テンプレートからページを作成しました",
       "create_error": "テンプレートからページを作成できませんでした。",
       "your_templates_empty": "ページをテンプレートとして保存すると、ここで再利用できます。",
-      "use_template": "テンプレートを使用"
+      "use_template": "テンプレートを使用",
+      "destination": {
+        "label": "作成先",
+        "private": "非公開",
+        "private_hint": "自分のみ",
+        "public_draft_note": "下書きとして作成されます。公開するまでヘルプサイトには表示されません。"
+      }
     },
     "convert_course": {
       "overview_lesson": "概要",
