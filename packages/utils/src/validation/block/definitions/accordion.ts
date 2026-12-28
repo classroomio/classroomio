@@ -65,6 +65,7 @@ export const accordionBlock = defineBlock({
   localizedContent: false,
   media: null,
   embeddedMedia: {
+    itemsKey: 'items',
     read: (data) => readItemVideos(data.items),
     write: (data, items) => ({ ...data, items: writeItemVideos(data.items, items) })
   },
@@ -75,13 +76,14 @@ export const accordionBlock = defineBlock({
       'A stack of titled items students expand and collapse, each with text and optionally one image, for FAQs, definitions or optional detail. An item with hasVideo keeps its video; you cannot add or change videos.',
     inputSchema: ZAccordionAgentInput,
     toInput: (data) => ({ items: data.items.map(toAgentItem) }),
-    fromInput: (input, previous) => ({
-      items: input.items.map((item) =>
-        fromAgentItem(
-          item,
-          previous?.items.find((candidate) => candidate.id === item.id)
-        )
-      )
-    })
+    fromInput: (input, previous) => {
+      const items = input.items.map((item) => {
+        const previousItem = previous?.items.find((candidate) => candidate.id === item.id);
+
+        return fromAgentItem(item, previousItem);
+      });
+
+      return { items };
+    }
   }
 });

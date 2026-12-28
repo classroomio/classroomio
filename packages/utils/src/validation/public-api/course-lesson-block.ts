@@ -1,12 +1,16 @@
 import * as z from 'zod';
 
 import {
+  ACCORDION_MAX_ITEMS,
+  ACCORDION_MIN_ITEMS,
   BLOCK_TYPES,
   HTML_BLOCK_MAX_HEIGHT,
   HTML_BLOCK_MAX_WIDTH,
   HTML_BLOCK_MIN_HEIGHT,
   HTML_BLOCK_MIN_WIDTH,
   HTML_BLOCK_NAME_MAX_LENGTH,
+  TABS_MAX_TABS,
+  TABS_MIN_TABS,
   ZAccordionAgentInput,
   ZAccordionBlockData,
   ZAccordionItem,
@@ -128,11 +132,43 @@ const ZPublicApiHtmlPage = z
   });
 export type TPublicApiHtmlPage = z.infer<typeof ZPublicApiHtmlPage>;
 
+const itemVideoField = {
+  video: ZPublicApiLessonVideo.nullable()
+    .optional()
+    .describe(
+      "Not allowed with image or keepImage. Omit it to keep this item's video, unless you send an image; null removes it."
+    )
+};
+
+function hasOneMediaSource(item: { image?: unknown; keepImage?: boolean; video?: unknown }): boolean {
+  return !item.video || (!item.image && !item.keepImage);
+}
+
+const oneMediaSourceIssue = { message: 'Send an image or a video for an item, not both', path: ['video'] };
+
+const ZPublicApiTab = ZTabsAgentInput.shape.tabs.element
+  .extend(itemVideoField)
+  .refine(hasOneMediaSource, oneMediaSourceIssue);
+
+const ZPublicApiTabsInput = ZTabsAgentInput.safeExtend({
+  tabs: z.array(ZPublicApiTab).min(TABS_MIN_TABS).max(TABS_MAX_TABS)
+});
+
+const ZPublicApiAccordionItem = ZAccordionAgentInput.shape.items.element
+  .extend(itemVideoField)
+  .refine(hasOneMediaSource, oneMediaSourceIssue);
+
+const ZPublicApiAccordionInput = ZAccordionAgentInput.safeExtend({
+  items: z.array(ZPublicApiAccordionItem).min(ACCORDION_MIN_ITEMS).max(ACCORDION_MAX_ITEMS)
+});
+
 const authoredBlockSource = {
   chart: ZChartBlockData.describe('The chart title, chart type and data points.'),
   flashcards: ZFlashcardsBlockData.describe('The cards.'),
-  tabs: ZTabsAgentInput.describe('How the tab row is aligned, and the tabs with their names, notes and images.'),
-  accordion: ZAccordionAgentInput.describe('The items with their titles, text and images, in order.'),
+  tabs: ZPublicApiTabsInput.describe(
+    'How the tab row is aligned, and the tabs with their names, notes, and images or videos.'
+  ),
+  accordion: ZPublicApiAccordionInput.describe('The items with their titles, text, and images or videos, in order.'),
   multiple_choice: ZMultipleChoiceAgentInput.describe('The question, its options and the id of the correct one.'),
   process: ZProcessAgentInput.describe('The ordered steps of the process.')
 };

@@ -38,6 +38,9 @@ export const agentItemImageFields = {
 const ZAgentItemImage = z.object(agentItemImageFields);
 type TAgentItemImage = z.infer<typeof ZAgentItemImage>;
 
+/** What a caller sends for an item's media. Only the public API sends `video`, already resolved to stored data. */
+type TItemMediaInput = TAgentItemImage & { video?: TVideoBlockData | null };
+
 /**
  * The assistant's view of an item's media: an https image as it is, any other image as `keepImage`, and a
  * video as `hasVideo`.
@@ -57,12 +60,12 @@ export function toAgentItemMedia(media: TBlockItemMedia | undefined) {
 }
 
 /**
- * Builds an item's media from the assistant's input. An image it sends replaces what the item showed;
- * `keepImage` keeps the item's image, and a video the item already had stays, because the assistant cannot
- * pick videos.
+ * Builds an item's media from the caller's input. An image or video it sends replaces what the item showed.
+ * `keepImage` keeps the item's image. A video the item already had stays unless `video` is null, because the
+ * assistant cannot pick videos.
  */
 export function fromAgentItemMedia(
-  input: TAgentItemImage,
+  input: TItemMediaInput,
   previousMedia: TBlockItemMedia | undefined
 ): { media?: TBlockItemMedia } {
   if (input.image) {
@@ -77,9 +80,12 @@ export function fromAgentItemMedia(
     return { media: { kind: 'image', data } };
   }
 
-  const keepsMedia = previousMedia?.kind === 'video' || (input.keepImage && previousMedia?.kind === 'image');
+  if (input.video) return { media: { kind: 'video', data: input.video } };
 
-  return keepsMedia ? { media: previousMedia } : {};
+  const keepsVideo = previousMedia?.kind === 'video' && input.video !== null;
+  const keepsImage = previousMedia?.kind === 'image' && input.keepImage;
+
+  return keepsVideo || keepsImage ? { media: previousMedia } : {};
 }
 
 function hasVideo<TItem extends ItemWithMedia>(item: TItem): item is ItemWithVideo<TItem> {

@@ -99,6 +99,13 @@ export function listBlockMedia(type: string, data: Record<string, unknown>): TBl
   }
 }
 
+/** The data field that lists a block's items with their own image or video, or null for a type without them. */
+export function getBlockItemsKey(type: TBlockType): string | null {
+  const definition = BLOCK_DEFINITIONS[type] as { embeddedMedia?: { itemsKey: string } };
+
+  return definition.embeddedMedia?.itemsKey ?? null;
+}
+
 /**
  * Puts media items back into a block's data, in the order {@link listBlockMedia} listed them, e.g. after
  * signing their URLs.

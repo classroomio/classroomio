@@ -78,6 +78,7 @@ export const tabsBlock = defineBlock({
   localizedContent: false,
   media: null,
   embeddedMedia: {
+    itemsKey: 'tabs',
     read: (data) => readItemVideos(data.tabs),
     write: (data, items) => ({ ...data, tabs: writeItemVideos(data.tabs, items) })
   },

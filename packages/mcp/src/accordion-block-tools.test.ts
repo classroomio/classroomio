@@ -8,7 +8,12 @@ const BLOCK_ID = '5f0d8a3e-6f43-4f5b-9a2a-0d7a0c3b1e13';
 const ACCORDION = {
   items: [
     { id: 'a', title: 'What is it?', body: 'A short answer.', image: { url: 'https://example.com/a.png' } },
-    { id: 'b', title: 'How does it work?', body: '' }
+    {
+      id: 'b',
+      title: 'How does it work?',
+      body: '',
+      video: { type: 'youtube', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+    }
   ]
 };
 
