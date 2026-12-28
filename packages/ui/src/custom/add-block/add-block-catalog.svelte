@@ -1,5 +1,6 @@
 <script lang="ts">
   import SearchIcon from '@lucide/svelte/icons/search';
+  import ZapIcon from '@lucide/svelte/icons/zap';
   import { Input } from '../../base/input';
   import { cn } from '../../tools';
   import type { AddBlockChoice } from './types';
@@ -131,6 +132,10 @@
                 class="ui:bg-primary/10 ui:text-primary ui:shrink-0 ui:rounded-full ui:px-1.5 ui:text-[10px] ui:leading-4 ui:font-semibold"
                 >{newLabel}</span
               >
+            {/if}
+            {#if choice.upgradeLabel}
+              <ZapIcon size={14} class="custom ui:text-primary ui:ml-auto ui:shrink-0" />
+              <span class="ui:sr-only">{choice.upgradeLabel}</span>
             {/if}
           </span>
           {#if choice.description}
