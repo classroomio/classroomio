@@ -220,6 +220,30 @@
     @apply ui:font-cio;
   }
 
+  /* Tailwind v4's preflight dropped `cursor: pointer` on buttons. */
+  button,
+  [role='button'],
+  summary,
+  label[for],
+  select,
+  input:is(
+    [type='checkbox'],
+    [type='radio'],
+    [type='file'],
+    [type='color'],
+    [type='submit'],
+    [type='reset'],
+    [type='button']
+  ),
+  ::file-selector-button {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   .toaster {
     --normal-bg: var(--color-popover);
     --normal-text: var(--color-popover-foreground);
