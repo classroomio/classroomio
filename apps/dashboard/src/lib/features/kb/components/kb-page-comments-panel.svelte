@@ -108,7 +108,7 @@
 
     if (thread?.status === 'resolved') {
       activeTab = 'resolved';
-    } else if (thread?.status === 'open') {
+    } else if (thread?.status === 'open' || pendingComposer?.threadId === activeThreadId) {
       activeTab = 'open';
     }
 
@@ -263,6 +263,7 @@
       <Button
         size="sm"
         variant={activeTab === 'resolved' ? 'default' : 'secondary'}
+        testId="kb-comments-tab-resolved"
         onclick={() => (activeTab = 'resolved')}
       >
         {$t('kb.comments.resolved_heading')} ({resolvedThreads.length})
@@ -272,7 +273,10 @@
 
   <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
     {#if pendingComposer && activeTab === 'open'}
-      <article class="ui:bg-card ui:border-border rounded-lg border p-3 ring-2 ring-amber-400">
+      <article
+        class="ui:bg-card ui:border-border rounded-lg border p-3 ring-2 ring-amber-400"
+        data-testid="kb-comment-pending"
+      >
         <p class="ui:text-muted-foreground mb-2 line-clamp-2 text-xs italic">
           "{pendingComposer.anchor.quotedText}"
         </p>

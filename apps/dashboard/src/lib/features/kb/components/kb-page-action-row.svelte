@@ -83,6 +83,7 @@
       size="icon-sm"
       aria-label={$t('kb.page_actions.comments')}
       aria-pressed={commentsOpen}
+      testId="kb-page-comments-toggle"
       tooltip={$t('kb.page_actions.comments')}
       tooltipSide="bottom"
       onclick={onToggleComments}

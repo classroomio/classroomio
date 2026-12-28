@@ -13,7 +13,13 @@
 <header class="border-border flex items-center gap-2 border-b px-4 py-3">
   <MessageSquareIcon size={16} class="ui:text-muted-foreground shrink-0" />
   <p class="min-w-0 flex-1 truncate text-sm font-semibold">{$t('kb.comments.heading')}</p>
-  <IconButton variant="secondary" size="icon" onclick={() => sidePanel.close()}>
+  <IconButton
+    variant="secondary"
+    size="icon"
+    aria-label={$t('side_panel.close_aria')}
+    testId="kb-comments-panel-close"
+    onclick={() => sidePanel.close()}
+  >
     <XIcon size={16} />
   </IconButton>
 </header>
