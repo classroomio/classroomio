@@ -10102,7 +10102,13 @@
       "no_match": "Aucun modèle ne correspond à « {query} »",
       "create_success": "Page créée à partir du modèle",
       "create_error": "Impossible de créer la page à partir du modèle.",
-      "your_templates_empty": "Enregistrez une page comme modèle pour la réutiliser ici."
+      "your_templates_empty": "Enregistrez une page comme modèle pour la réutiliser ici.",
+      "destination": {
+        "label": "Créer dans",
+        "private": "Privé",
+        "private_hint": "Vous seul",
+        "public_draft_note": "Créée en brouillon. Elle n'apparaîtra pas sur votre centre d'aide tant que vous ne l'aurez pas publiée."
+      }
     },
     "trash": {
       "restore": "Restaurer"

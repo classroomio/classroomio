@@ -10102,7 +10102,13 @@
       "no_match": "Żaden szablon nie pasuje do „{query}”",
       "create_success": "Utworzono stronę z szablonu",
       "create_error": "Nie udało się utworzyć strony z szablonu.",
-      "your_templates_empty": "Zapisz stronę jako szablon, aby użyć jej tutaj ponownie."
+      "your_templates_empty": "Zapisz stronę jako szablon, aby użyć jej tutaj ponownie.",
+      "destination": {
+        "label": "Utwórz w",
+        "private": "Prywatne",
+        "private_hint": "Tylko ty",
+        "public_draft_note": "Zostanie utworzona jako szkic. Nie pojawi się w centrum pomocy, dopóki jej nie opublikujesz."
+      }
     },
     "trash": {
       "restore": "Przywróć"

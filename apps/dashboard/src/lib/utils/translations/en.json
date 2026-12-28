@@ -10091,7 +10091,13 @@
       "saved_label": "Saved template",
       "includes": "Includes",
       "preview": "Preview",
-      "no_match": "No templates match “{query}”"
+      "no_match": "No templates match “{query}”",
+      "destination": {
+        "label": "Create in",
+        "private": "Private",
+        "private_hint": "Only you",
+        "public_draft_note": "Created as a draft. It won't appear on your help site until you publish it."
+      }
     },
     "workspace": {
       "empty_title": "No page selected",

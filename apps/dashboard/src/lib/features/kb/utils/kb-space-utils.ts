@@ -163,11 +163,8 @@ export function countKbSpacePages(kbPages: Pick<SidebarKbPageItem, 'spaceId'>[])
   return counts;
 }
 
-/**
- * The space a new page goes into: the space of the first listed page that sits in a known space (the open page,
- * then recently opened ones), else the first space, else none.
- */
-export function resolveNewKbPageSpaceId(
+/** The space of the first listed page that sits in a known space (the open page, then recently opened ones). */
+export function findRecentKbPageSpaceId(
   kbPages: Pick<SidebarKbPageItem, 'id' | 'spaceId'>[],
   spaceIds: string[],
   preferredKbPageIds: (string | null | undefined)[]
@@ -183,5 +180,43 @@ export function resolveNewKbPageSpaceId(
     }
   }
 
-  return spaceIds[0] ?? null;
+  return null;
+}
+
+/**
+ * The space a new page goes into: the space of the first listed page that sits in a known space (the open page,
+ * then recently opened ones), else the first space, else none.
+ */
+export function resolveNewKbPageSpaceId(
+  kbPages: Pick<SidebarKbPageItem, 'id' | 'spaceId'>[],
+  spaceIds: string[],
+  preferredKbPageIds: (string | null | undefined)[]
+): string | null {
+  return findRecentKbPageSpaceId(kbPages, spaceIds, preferredKbPageIds) ?? spaceIds[0] ?? null;
+}
+
+export const KB_PRIVATE_DESTINATION = 'private';
+
+/**
+ * Where "Use template" creates a page by default: the destination last picked, else the current or last opened
+ * page's space, else the first team-only space, else Private. A public help-center space is never the default.
+ */
+export function resolveKbTemplateDestination(params: {
+  spaces: Pick<KbSpace, 'id' | 'visibility'>[];
+  lastPicked: string | null;
+  recentSpaceId: string | null;
+}): string {
+  const defaultableSpaceIds = new Set(
+    params.spaces.filter((space) => space.visibility !== 'anyone').map((space) => space.id)
+  );
+  const candidates = [params.lastPicked, params.recentSpaceId];
+
+  for (const candidate of candidates) {
+    if (candidate === KB_PRIVATE_DESTINATION) return candidate;
+    if (candidate && defaultableSpaceIds.has(candidate)) return candidate;
+  }
+
+  const firstTeamSpace = params.spaces.find((space) => space.visibility === 'team');
+
+  return firstTeamSpace?.id ?? KB_PRIVATE_DESTINATION;
 }

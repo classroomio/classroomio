@@ -10102,7 +10102,13 @@
       "no_match": "Nenhum modelo corresponde a “{query}”",
       "create_success": "Página criada a partir do modelo",
       "create_error": "Não foi possível criar a página a partir do modelo.",
-      "your_templates_empty": "Salve uma página como modelo para reutilizá-la aqui."
+      "your_templates_empty": "Salve uma página como modelo para reutilizá-la aqui.",
+      "destination": {
+        "label": "Criar em",
+        "private": "Privado",
+        "private_hint": "Só você",
+        "public_draft_note": "Criada como rascunho. Não aparecerá no seu centro de ajuda até você publicá-la."
+      }
     },
     "trash": {
       "restore": "Restaurar"

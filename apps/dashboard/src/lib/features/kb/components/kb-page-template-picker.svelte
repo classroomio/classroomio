@@ -17,18 +17,31 @@
     countKbTemplatePickerItems,
     filterKbTemplatePickerItems
   } from '../utils/kb-page-template-utils';
-  import type { KbTemplatePickerCategory, KbTemplatePickerItem } from '../utils/types';
+  import type { KbSpace, KbTemplatePickerCategory, KbTemplatePickerItem } from '../utils/types';
   import KbPageTemplateCard from './kb-page-template-card.svelte';
+  import KbPageTemplateDestinationSelect from './kb-page-template-destination-select.svelte';
   import KbPageTemplatePreview from './kb-page-template-preview.svelte';
 
   interface Props {
     /** Key of the template being applied, while a request runs. */
     applyingKey: string | null;
     onUse: (item: KbTemplatePickerItem) => void;
+    /** Where a new page is created: `private` or a space id. Leave unset when the template fills an existing page. */
+    destination?: string;
+    /** Spaces offered as destinations. */
+    destinationSpaces?: KbSpace[];
+    onDestinationChange?: (destination: string) => void;
     class?: string;
   }
 
-  let { applyingKey, onUse, class: className = '' }: Props = $props();
+  let {
+    applyingKey,
+    onUse,
+    destination,
+    destinationSpaces = [],
+    onDestinationChange,
+    class: className = ''
+  }: Props = $props();
 
   const categories: { id: KbTemplatePickerCategory; icon: Component }[] = [
     { id: 'all', icon: LayoutGridIcon },
@@ -47,6 +60,9 @@
   const items = $derived(buildKbTemplatePickerItems(kbApi.templates, $t('kb.org.new_page_title')));
   const visibleItems = $derived(filterKbTemplatePickerItems(items, category, query));
   const selectedItem = $derived(visibleItems.find((item) => item.key === selectedKey) ?? visibleItems[0] ?? null);
+  const destinationIsPublic = $derived(
+    destinationSpaces.some((space) => space.id === destination && space.visibility === 'anyone')
+  );
   const isLoadingSaved = $derived(category === 'saved' && kbApi.isLoading && kbApi.templates.length === 0);
 
   function selectCategory(nextCategory: KbTemplatePickerCategory) {
@@ -128,7 +144,19 @@
           loading={applyingKey === previewItem.key}
           disabled={Boolean(applyingKey) && applyingKey !== previewItem.key}
           onUse={() => use(previewItem)}
-        />
+          note={destinationIsPublic ? $t('kb.templates.destination.public_draft_note') : undefined}
+        >
+          {#snippet options()}
+            {#if destination !== undefined}
+              <KbPageTemplateDestinationSelect
+                value={destination}
+                spaces={destinationSpaces}
+                disabled={Boolean(applyingKey)}
+                onValueChange={(value) => onDestinationChange?.(value)}
+              />
+            {/if}
+          {/snippet}
+        </KbPageTemplatePreview>
       </aside>
     {/if}
   </div>

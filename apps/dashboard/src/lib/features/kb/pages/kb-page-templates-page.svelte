@@ -3,16 +3,41 @@
   import { resolve } from '$app/paths';
   import * as Page from '@cio/ui/base/page';
   import type { TCreateKbPageFromBuiltInTemplate } from '@cio/utils/validation/kb';
-  import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
+  import { currentOrg, currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { snackbar } from '$features/ui/snackbar/store';
   import { kbApi } from '../api';
   import KbPageTemplatePicker from '../components/kb-page-template-picker.svelte';
+  import { readKbTemplateDestination, saveKbTemplateDestination } from '../utils/kb-page-template-utils';
+  import { KB_PRIVATE_DESTINATION, resolveKbTemplateDestination } from '../utils/kb-space-utils';
   import type { KbTemplatePickerItem } from '../utils/types';
 
   let applyingKey = $state<string | null>(null);
+  let pickedDestination = $state<string | null>(null);
 
-  async function createFromItem(item: KbTemplatePickerItem, spaceId: string | undefined) {
+  const writableSpaces = $derived($isOrgTeamMember ? kbApi.spaces : []);
+  const destination = $derived.by(() => {
+    if (pickedDestination && isOfferedDestination(pickedDestination)) return pickedDestination;
+
+    const lastPicked = $currentOrg.id ? readKbTemplateDestination($currentOrg.id) : null;
+    const recentSpaceId = kbApi.recentKbPageSpaceId();
+
+    return resolveKbTemplateDestination({ spaces: writableSpaces, lastPicked, recentSpaceId });
+  });
+
+  function isOfferedDestination(value: string) {
+    return value === KB_PRIVATE_DESTINATION || writableSpaces.some((space) => space.id === value);
+  }
+
+  function pickDestination(value: string) {
+    pickedDestination = value;
+
+    if ($currentOrg.id) {
+      saveKbTemplateDestination($currentOrg.id, value);
+    }
+  }
+
+  async function createFromItem(item: KbTemplatePickerItem, spaceId: string | null) {
     if (item.source === 'saved') {
       return kbApi.createKbPageFromTemplate(item.id, { spaceId });
     }
@@ -27,7 +52,7 @@
     if (!$currentOrg.id) return;
 
     applyingKey = item.key;
-    const spaceId = kbApi.newKbPageSpaceId() ?? undefined;
+    const spaceId = destination === KB_PRIVATE_DESTINATION ? null : destination;
     const created = await createFromItem(item, spaceId);
     applyingKey = null;
 
@@ -55,5 +80,12 @@
       <Page.Subtitle>{$t('kb.templates.page_subtitle')}</Page.Subtitle>
     </Page.HeaderContent>
   </Page.Header>
-  <KbPageTemplatePicker class="min-h-0 flex-1" {applyingKey} onUse={handleUse} />
+  <KbPageTemplatePicker
+    class="min-h-0 flex-1"
+    {applyingKey}
+    onUse={handleUse}
+    {destination}
+    destinationSpaces={writableSpaces}
+    onDestinationChange={pickDestination}
+  />
 </Page.Root>

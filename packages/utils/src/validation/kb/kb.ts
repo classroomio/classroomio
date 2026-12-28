@@ -76,16 +76,16 @@ export const ZListKbPagesQuery = z.object({
 
 /**
  * Where a template lands: `targetKbPageId` fills that empty page in place, otherwise a new page is created in
- * `spaceId` (or the default placement when it is omitted).
+ * `spaceId`, as a private page when `spaceId` is null, or in the default placement when it is omitted.
  */
 const ZKbTemplateDestination = z.object({
   targetKbPageId: z.uuid().optional(),
-  spaceId: z.uuid().optional(),
+  spaceId: z.uuid().nullable().optional(),
   keepTitle: z.boolean().optional()
 });
 
 function hasOneDestination(value: z.infer<typeof ZKbTemplateDestination>) {
-  return !(value.targetKbPageId && value.spaceId);
+  return !(value.targetKbPageId && value.spaceId !== undefined);
 }
 
 const TEMPLATE_DESTINATION_MESSAGE = 'Pass either targetKbPageId or spaceId, not both';

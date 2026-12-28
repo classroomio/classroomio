@@ -8,7 +8,7 @@ import {
 import type { TConvertKbPageToCourse, TCreateKbPageFromBuiltInTemplate } from '@cio/utils/validation/kb';
 import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
 import { readRecentKbPageIds } from '../utils/kb-page-navigation-utils';
-import { resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
+import { findRecentKbPageSpaceId, resolveNewKbPageSpaceId } from '../utils/kb-space-utils';
 import { applyKbPageMove, type KbPageMove } from '../utils/kb-sidebar-dnd-utils';
 import { isListFor, type ListScope } from '$lib/utils/functions/list-scope';
 import { shareInFlight } from '$lib/utils/functions/share-in-flight';
@@ -143,6 +143,17 @@ class KbApi extends BaseApiWithErrors {
     const recentKbPageIds = readRecentKbPageIds(org.id);
 
     return resolveNewKbPageSpaceId(this.sidebarKbPages, spaceIds, [currentKbPageId, ...recentKbPageIds]);
+  }
+
+  /** The space of the open page, else of the last opened page in a space, with no fallback. */
+  recentKbPageSpaceId(currentKbPageId: string | null = null) {
+    const org = get(currentOrg);
+    if (!org.id) return null;
+
+    const spaceIds = this.spaces.map((space) => space.id);
+    const recentKbPageIds = readRecentKbPageIds(org.id);
+
+    return findRecentKbPageSpaceId(this.sidebarKbPages, spaceIds, [currentKbPageId, ...recentKbPageIds]);
   }
 
   /** Shows a title in every sidebar section and page list as soon as it is typed, before the save lands. */

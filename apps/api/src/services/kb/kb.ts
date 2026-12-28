@@ -103,15 +103,19 @@ async function getOrganizationPlanName(orgId: string): Promise<TPlan> {
 }
 
 /**
- * Where a new organization page goes when the caller names no space: a picked space, else the org default. A team
+ * Where a new organization page goes: a picked space, private when `spaceId` is null, else the org default. A team
  * default puts the page in the first space; students always get a private page.
  */
 async function resolveNewKbPagePlacement(params: {
   organizationId: string;
   userId: string;
   roleId: number;
-  spaceId?: string;
+  spaceId?: string | null;
 }): Promise<KbPagePlacement> {
+  if (params.spaceId === null) {
+    return PRIVATE_PLACEMENT;
+  }
+
   if (params.spaceId) {
     if (!isOrgTeamRole(params.roleId)) {
       throw new AppError('Only admins and tutors can add pages to a space', ErrorCodes.FORBIDDEN, 403);
