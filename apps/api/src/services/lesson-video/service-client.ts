@@ -324,17 +324,20 @@ export async function createEditToken(
   return readJson<ServiceEditToken>(response, 'The lesson video service could not issue an edit token');
 }
 
+/** Lets the service ignore a change that arrives after a newer one. An older service does not read it. */
+function changeHeaders(change: number): Record<string, string> {
+  return { 'X-Change-Number': String(change) };
+}
+
 export async function publishVideo(
   config: LessonVideoServiceConfig,
   videoId: string,
-  signal?: AbortSignal
+  change: number
 ): Promise<{ videoId: string; status: string }> {
-  const response = await serviceRequest(
-    config,
-    `/v1/videos/${encodeURIComponent(videoId)}/publish`,
-    { method: 'POST' },
-    signal
-  );
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}/publish`, {
+    method: 'POST',
+    headers: changeHeaders(change)
+  });
 
   return readJson<{ videoId: string; status: string }>(
     response,
@@ -345,14 +348,12 @@ export async function publishVideo(
 export async function unpublishVideo(
   config: LessonVideoServiceConfig,
   videoId: string,
-  signal?: AbortSignal
+  change: number
 ): Promise<{ videoId: string; status: string }> {
-  const response = await serviceRequest(
-    config,
-    `/v1/videos/${encodeURIComponent(videoId)}/unpublish`,
-    { method: 'POST' },
-    signal
-  );
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}/unpublish`, {
+    method: 'POST',
+    headers: changeHeaders(change)
+  });
 
   return readJson<{ videoId: string; status: string }>(
     response,
@@ -360,20 +361,28 @@ export async function unpublishVideo(
   );
 }
 
-export async function deleteVideo(
-  config: LessonVideoServiceConfig,
-  videoId: string,
-  signal?: AbortSignal
-): Promise<void> {
-  const response = await serviceRequest(
-    config,
-    `/v1/videos/${encodeURIComponent(videoId)}`,
-    { method: 'DELETE' },
-    signal
-  );
+export async function deleteVideo(config: LessonVideoServiceConfig, videoId: string, change: number): Promise<void> {
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}`, {
+    method: 'DELETE',
+    headers: changeHeaders(change)
+  });
 
   if (!response.ok && response.status !== 404) {
     const errorBody = (await response.json().catch(() => null)) as ServiceErrorBody | null;
     throw serviceError(errorBody, 'The lesson video service could not delete the video');
   }
+}
+
+/** Removes every video of a lesson, follow-ups included, and ends the addresses students were given for them. */
+export async function deleteLessonVideos(
+  config: LessonVideoServiceConfig,
+  lesson: { organizationId: string; lessonId: string }
+): Promise<void> {
+  const response = await serviceRequest(config, '/v1/references', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(lesson)
+  });
+
+  await readJson(response, "The lesson video service could not delete the lesson's videos");
 }

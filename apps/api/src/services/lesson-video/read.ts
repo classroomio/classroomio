@@ -223,15 +223,15 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
 
   const updated = await changeLessonVideoInTurn(named, async (claimed) => {
     const ref = await requireRef({ ...input, videoId: named.serviceVideoId });
-    await requireTurn(claimed);
+    const change = await requireTurn(claimed);
 
     try {
-      if (status === 'published') await publishVideo(config, ref.serviceVideoId);
-      else await unpublishVideo(config, ref.serviceVideoId);
+      if (status === 'published') await publishVideo(config, ref.serviceVideoId, change);
+      else await unpublishVideo(config, ref.serviceVideoId, change);
 
       return await savePublicState(ref, status, claimed);
     } catch (error) {
-      await restoreInTurn(claimed, () => restorePublicVideo(config, ref));
+      await restoreInTurn(claimed, (restoring) => restorePublicVideo(config, ref, restoring));
 
       throw error;
     }
@@ -249,21 +249,25 @@ function listPublicRefs(
   return listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' }, dbClient);
 }
 
-async function requireTurn(claimed: LessonVideoChange, dbClient?: DbOrTxClient): Promise<void> {
-  const isInTurn = await renewLessonVideoChange(claimed, dbClient);
-  if (isInTurn) return;
+/** Returns the number of the change made next in this turn. */
+async function requireTurn(claimed: LessonVideoChange, dbClient?: DbOrTxClient): Promise<number> {
+  const change = await renewLessonVideoChange(claimed, dbClient);
+  if (change !== null) return change;
 
   throw new AppError('Another change to this video came first. Try again.', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 503);
 }
 
 /** Runs `restore` in the turn of `claimed`, or in a new one unless that turn is known to be still its own. */
-async function restoreInTurn(claimed: LessonVideoChange, restore: () => Promise<void>): Promise<void> {
-  const isInTurn = await renewLessonVideoChange(claimed).catch(() => false);
-  if (isInTurn) return restore();
+async function restoreInTurn(claimed: LessonVideoChange, restore: (change: number) => Promise<void>): Promise<void> {
+  const change = await renewLessonVideoChange(claimed).catch(() => null);
+  if (change !== null) return restore(change);
 
   try {
     await releaseLessonVideoChange(claimed);
-    await changeLessonVideoInTurn(claimed, restore);
+    await changeLessonVideoInTurn(claimed, async (turn) => {
+      const nextChange = await requireTurn(turn);
+      await restore(nextChange);
+    });
   } catch (error) {
     console.error('lesson-video: no turn came to restore the public video', error);
   }
@@ -294,12 +298,16 @@ async function savePublicState(
   });
 }
 
-async function restorePublicVideo(config: LessonVideoServiceConfig, changed: TLessonVideoRef): Promise<void> {
+async function restorePublicVideo(
+  config: LessonVideoServiceConfig,
+  changed: TLessonVideoRef,
+  change: number
+): Promise<void> {
   try {
     const [shown] = await listPublicRefs(changed);
 
-    if (shown) await publishVideo(config, shown.serviceVideoId);
-    else await unpublishVideo(config, changed.serviceVideoId);
+    if (shown) await publishVideo(config, shown.serviceVideoId, change);
+    else await unpublishVideo(config, changed.serviceVideoId, change);
   } catch (error) {
     console.error('lesson-video: the public video could not be restored', error);
   }
@@ -319,14 +327,19 @@ export async function deleteLessonVideo(input: {
   const ref = await requireRef(input);
 
   await chargeOwedLessonVideos(input.organizationId);
-  await changeLessonVideoInTurn(ref, () => deleteInTurn(config, ref));
+  await changeLessonVideoInTurn(ref, (claimed) => deleteInTurn(config, ref, claimed));
 
   return { videoId: ref.serviceVideoId, deleted: true };
 }
 
-async function deleteInTurn(config: LessonVideoServiceConfig, ref: TLessonVideoRef): Promise<void> {
+async function deleteInTurn(
+  config: LessonVideoServiceConfig,
+  ref: TLessonVideoRef,
+  claimed: LessonVideoChange
+): Promise<void> {
   const video = { organizationId: ref.organizationId, serviceVideoId: ref.serviceVideoId };
   const claimStaleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS).toISOString();
+  const change = await requireTurn(claimed);
   const deletion = await startLessonVideoDeletion(ref.id, claimStaleBefore);
 
   if (deletion === 'missing') {
@@ -342,7 +355,7 @@ async function deleteInTurn(config: LessonVideoServiceConfig, ref: TLessonVideoR
   }
 
   try {
-    await deleteVideo(config, ref.serviceVideoId);
+    await deleteVideo(config, ref.serviceVideoId, change);
   } catch (error) {
     if (!isServiceOutcomeUnknown(error)) {
       await cancelLessonVideoDeletion(ref.id).catch((cancelError) =>

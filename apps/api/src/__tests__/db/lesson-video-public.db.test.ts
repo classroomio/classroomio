@@ -10,18 +10,35 @@ const service = vi.hoisted(() => ({
   lessons: new Map<string, string>(),
   delayMs: 0,
   failing: new Set<string>(),
-  unreachable: new Set<string>()
+  unreachable: new Set<string>(),
+  late: new Set<string>(),
+  lastChange: new Map<string, number>(),
+  playbackDelayMs: 0,
+  removedLessons: [] as string[]
 }));
 
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
   const { AppError } = await import('@cio/utils/errors');
-  const answer = async (action: ServiceAction, videoId: string, change: (lessonId: string) => void) => {
+  const answer = async (action: ServiceAction, videoId: string, number: number, change: (lessonId: string) => void) => {
+    const lessonId = service.lessons.get(videoId)!;
+    const apply = () => {
+      if (number < (service.lastChange.get(lessonId) ?? 0)) throw new AppError('outdated', 'CHANGE_OUTDATED', 502);
+      service.lastChange.set(lessonId, number);
+      change(lessonId);
+    };
+    const isLate = service.late.delete(action);
+    if (isLate) {
+      void setTimeout(LATE_BY_MS)
+        .then(apply)
+        .catch(() => {});
+      throw new AppError('unreachable', 'LESSON_VIDEO_SERVICE_ERROR', 503);
+    }
     await setTimeout(service.delayMs);
     const isFailing = service.failing.delete(action);
     if (isFailing) throw new AppError('refused', 'INTERNAL', 502);
     const isUnreachable = service.unreachable.delete(action);
     if (isUnreachable) throw new AppError('unreachable', 'LESSON_VIDEO_SERVICE_ERROR', 503);
-    change(service.lessons.get(videoId)!);
+    apply();
   };
   const hide = (lessonId: string, videoId: string) => {
     if (service.publicVideos.get(lessonId) === videoId) service.publicVideos.delete(lessonId);
@@ -30,29 +47,40 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@api/services/lesson-video/service-client')>()),
     createPlayback: async (_config: unknown, input: { videoId: string; lessonId: string; viewer: string }) => {
+      await setTimeout(service.playbackDelayMs);
       const isPublic = service.publicVideos.get(input.lessonId) === input.videoId;
       if (input.viewer === 'student' && !isPublic) throw new AppError('not public', 'NOTHING_PUBLISHED', 502);
 
       return { token: input.videoId, playerUrl: 'p', expiresAt: 'later' };
     },
-    publishVideo: (_config: unknown, videoId: string) =>
-      answer('publish', videoId, (lessonId) => service.publicVideos.set(lessonId, videoId)),
-    unpublishVideo: (_config: unknown, videoId: string) =>
-      answer('unpublish', videoId, (lessonId) => hide(lessonId, videoId)),
-    deleteVideo: (_config: unknown, videoId: string) => answer('delete', videoId, (lessonId) => hide(lessonId, videoId))
+    publishVideo: (_config: unknown, videoId: string, change: number) =>
+      answer('publish', videoId, change, (lessonId) => service.publicVideos.set(lessonId, videoId)),
+    unpublishVideo: (_config: unknown, videoId: string, change: number) =>
+      answer('unpublish', videoId, change, (lessonId) => hide(lessonId, videoId)),
+    deleteVideo: (_config: unknown, videoId: string, change: number) =>
+      answer('delete', videoId, change, (lessonId) => hide(lessonId, videoId)),
+    deleteLessonVideos: async (_config: unknown, lesson: { lessonId: string }) => {
+      const isUnreachable = service.unreachable.delete('lesson');
+      if (isUnreachable) throw new AppError('unreachable', 'LESSON_VIDEO_SERVICE_ERROR', 503);
+      service.removedLessons.push(lesson.lessonId);
+    }
   };
 });
 
 import { attachLessonVideoBlock, enrichLessonVideoBlocks } from '@api/services/lesson-video/blocks';
+import { removeVideosOfDeletedLessons } from '@api/services/lesson-video/change';
 import { approveLessonVideo, deleteLessonVideo, unapproveLessonVideo } from '@api/services/lesson-video/read';
 import { getLessonBlocks } from '@cio/core/services/block/block';
 import { db } from '@cio/db/drizzle';
-import { claimLessonVideoVoice } from '@cio/db/queries/lesson-video-ref';
+import { deleteCourse } from '@cio/db/queries/course';
+import { claimLessonVideoVoice, refreshLessonVideoVoice, saveLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
+import { deleteLesson } from '@cio/db/queries/lesson';
 import * as schema from '@cio/db/schema';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 const MORE_THAN_THE_POOL = 12;
 const SLOW_SERVICE_MS = 1_500;
+const LATE_BY_MS = 250;
 
 describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
   const organizationId = randomUUID();
@@ -145,6 +173,8 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     await saveStatusChanges();
     service.delayMs = 0;
     service.failing.clear();
+    service.playbackDelayMs = 0;
+    service.removedLessons = [];
     lessonId = await addLesson();
   });
 
@@ -329,13 +359,15 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
     const failed = approveLessonVideo(named(newer)).catch((error) => error);
     await setTimeout(150);
     service.publicVideos.set(lessonId, newer.videoId);
+    const claims = schema.lessonVideoChangeClaim;
+    const [ownTurn] = await db.select().from(claims).where(eq(claims.lessonId, lessonId));
     await db.execute(
       sql.raw(`CREATE OR REPLACE FUNCTION lesson_video_renew_fail() RETURNS trigger AS $$
         BEGIN RAISE EXCEPTION 'claim not renewed'; END $$ LANGUAGE plpgsql`)
     );
     await db.execute(
       sql.raw(`CREATE OR REPLACE TRIGGER lesson_video_renew_fail BEFORE UPDATE ON lesson_video_change_claim
-        FOR EACH ROW WHEN (OLD.lesson_id = '${lessonId}') EXECUTE FUNCTION lesson_video_renew_fail()`)
+        FOR EACH ROW WHEN (OLD.claim_id = '${ownTurn.claimId}') EXECUTE FUNCTION lesson_video_renew_fail()`)
     );
 
     try {
@@ -367,6 +399,137 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
 
     await deleteLessonVideo(named(video));
     expect((await storedVideos()).size).toBe(0);
+  });
+
+  describe('when a change lands in the service after we gave up on it', () => {
+    it('does not bring back a video that was unpublished since', async () => {
+      const video = await addVideo();
+      service.late.add('publish');
+      await expect(approveLessonVideo(named(video))).rejects.toMatchObject({ statusCode: 503 });
+      await approveLessonVideo(named(video));
+      await unapproveLessonVideo(named(video));
+      await setTimeout(2 * LATE_BY_MS);
+
+      expect(service.publicVideos.has(lessonId)).toBe(false);
+    });
+
+    it('leaves the video published since', async () => {
+      const old = await addVideo();
+      const late = await addVideo();
+      await approveLessonVideo(named(old));
+      service.late.add('publish');
+      await expect(approveLessonVideo(named(late))).rejects.toMatchObject({ statusCode: 503 });
+      await setTimeout(2 * LATE_BY_MS);
+
+      expect(service.publicVideos.get(lessonId)).toBe(old.videoId);
+      expect((await storedVideos()).get(old.videoId)).toBe('published');
+    });
+
+    it('does not delete a video published since', async () => {
+      const video = await addVideo();
+      service.late.add('delete');
+      await expect(deleteLessonVideo(named(video))).rejects.toMatchObject({ statusCode: 503 });
+      await approveLessonVideo(named(video));
+      await setTimeout(2 * LATE_BY_MS);
+
+      expect(service.publicVideos.get(lessonId)).toBe(video.videoId);
+    });
+  });
+
+  it('shows a lesson without its video when the service takes too long', async () => {
+    const video = await addVideo();
+    await attachLessonVideoBlock({ courseId, lessonId, language: 'en', actorProfileId: null });
+    await approveLessonVideo(named(video));
+    service.playbackDelayMs = 9_000;
+    const blocks = await getLessonBlocks(lessonId);
+    const askedAt = Date.now();
+    const [block] = await enrichLessonVideoBlocks(blocks, { courseId, viewer: 'student' });
+
+    expect(Date.now() - askedAt).toBeLessThan(7_000);
+    expect(block.data).toMatchObject({ language: 'en', videoId: video.videoId, status: 'published' });
+    expect(block.data).not.toHaveProperty('playback');
+  }, 15_000);
+
+  describe('when a lesson is deleted', () => {
+    async function lessonWithStoredVideo(ofCourse = courseId) {
+      const slug = randomUUID();
+      const [lesson] = await db
+        .insert(schema.lesson)
+        .values({ courseId: ofCourse, title: slug, slug, order: 1 })
+        .returning();
+      await saveLessonVideoRef({
+        organizationId,
+        courseId: ofCourse,
+        lessonId: lesson.id,
+        serviceVideoId: `video-${slug}`,
+        contentHash: 'b'.repeat(64),
+        language: 'en'
+      });
+
+      return lesson.id;
+    }
+
+    it('has the service delete its videos once, and leaves the other lessons', async () => {
+      const gone = await lessonWithStoredVideo();
+      const kept = await lessonWithStoredVideo();
+      await deleteLesson(gone);
+      await removeVideosOfDeletedLessons();
+      await removeVideosOfDeletedLessons(0);
+
+      expect(service.removedLessons.filter((id) => id === gone)).toHaveLength(1);
+      expect(service.removedLessons).not.toContain(kept);
+    });
+
+    it('does the same for every lesson of a deleted course', async () => {
+      const slug = randomUUID();
+      const [course] = await db
+        .insert(schema.course)
+        .values({ title: slug, description: '', groupId, slug, status: 'ACTIVE' })
+        .returning();
+      const lessons = [await lessonWithStoredVideo(course.id), await lessonWithStoredVideo(course.id)];
+      await deleteCourse(course.id);
+      await removeVideosOfDeletedLessons();
+
+      expect(service.removedLessons).toEqual(expect.arrayContaining(lessons));
+      await db.delete(schema.lesson).where(eq(schema.lesson.courseId, course.id));
+      await db.delete(schema.course).where(eq(schema.course.id, course.id));
+    });
+
+    it('deletes the lesson while the service is down, and tries again later', async () => {
+      const gone = await lessonWithStoredVideo();
+      await deleteLesson(gone);
+      service.unreachable.add('lesson');
+      await removeVideosOfDeletedLessons();
+      await removeVideosOfDeletedLessons();
+      expect(service.removedLessons).not.toContain(gone);
+
+      await removeVideosOfDeletedLessons(0);
+      expect(service.removedLessons).toContain(gone);
+    });
+
+    it('waits for a voice that is being made, so it is still charged', async () => {
+      const gone = await lessonWithStoredVideo();
+      const [ref] = await db.select().from(schema.lessonVideoRef).where(eq(schema.lessonVideoRef.lessonId, gone));
+      const claimId = await claimLessonVideoVoice(ref.id, new Date().toISOString());
+      await deleteLesson(gone);
+      await refreshLessonVideoVoice(claimId!, ref);
+      await removeVideosOfDeletedLessons(0);
+      expect(service.removedLessons).not.toContain(gone);
+
+      const stored = schema.lessonVideoStoredLesson;
+      const longAgo = new Date(Date.now() - 20 * 60_000).toISOString();
+      await db.update(stored).set({ voicedAt: longAgo }).where(eq(stored.lessonId, gone));
+      await removeVideosOfDeletedLessons(0);
+      expect(service.removedLessons).toContain(gone);
+    });
+
+    it('asks once when several servers look at the same time', async () => {
+      const gone = await lessonWithStoredVideo();
+      await deleteLesson(gone);
+      await Promise.all(Array.from({ length: 4 }, () => removeVideosOfDeletedLessons()));
+
+      expect(service.removedLessons.filter((id) => id === gone)).toHaveLength(1);
+    });
   });
 
   it('takes over from a request that died in the middle of a change', async () => {

@@ -2090,6 +2090,21 @@ export const lessonVideoChangeClaim = pgTable(
   ]
 );
 
+/**
+ * Lessons whose videos the lesson video service stores. The ids have no foreign key on purpose: a row outlives its
+ * lesson until the service has removed the videos.
+ */
+export const lessonVideoStoredLesson = pgTable(
+  'lesson_video_stored_lesson',
+  {
+    organizationId: uuid('organization_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    triedAt: timestamp('tried_at', { withTimezone: true, mode: 'string' }),
+    voicedAt: timestamp('voiced_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.lessonId], name: 'lesson_video_stored_lesson_pkey' })]
+);
+
 export const lessonVideoQuestionSetting = pgTable(
   'lesson_video_question_setting',
   {

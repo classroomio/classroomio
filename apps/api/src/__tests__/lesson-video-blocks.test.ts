@@ -13,7 +13,10 @@ vi.mock('@cio/db/queries/course', () => ({ getOrgIdByCourseId: mocks.getOrgIdByC
 vi.mock('@cio/core/services/block/block', () => ({
   createLessonBlockOnce: mocks.createLessonBlockOnce
 }));
-vi.mock('@api/services/lesson-video/config', () => ({ getLessonVideoServiceConfig: mocks.getConfig }));
+vi.mock('@api/services/lesson-video/config', () => ({
+  getLessonVideoServiceConfig: mocks.getConfig,
+  LESSON_VIDEO_LESSON_WAIT_MS: 50
+}));
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
   const original = await importOriginal<typeof import('@api/services/lesson-video/service-client')>();
 
@@ -276,6 +279,6 @@ describe('lesson video block', () => {
       viewer: 'student'
     });
 
-    expect(enriched.data).toEqual({ language: 'en' });
+    expect(enriched.data).toEqual({ language: 'en', videoId: ref().serviceVideoId, status: 'published' });
   });
 });

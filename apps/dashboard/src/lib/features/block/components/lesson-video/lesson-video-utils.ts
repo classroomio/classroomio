@@ -21,10 +21,13 @@ export interface LessonVideoBlockMedia {
 
 /**
  * Moves every block that shows this video to its new state, so none jumps to a newer draft. Returns false
- * when no block shows it.
+ * when the blocks have to be loaded again: none shows it, or one has nothing to play it with yet.
  */
 export function applyShownVideo(blocks: { data: object }[], shown: LessonVideoShown): boolean {
   const showing = blocks.filter(({ data }) => (data as LessonVideoBlockMedia).videoId === shown.videoId);
+
+  const isPlayable = showing.every(({ data }) => (data as LessonVideoBlockMedia).playback);
+  if (!isPlayable) return false;
 
   for (const block of showing) {
     const { playback } = block.data as LessonVideoBlockMedia;

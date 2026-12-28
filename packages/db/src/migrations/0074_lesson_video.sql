@@ -200,4 +200,14 @@ CREATE TABLE IF NOT EXISTS "lesson_video_change_claim" (
   CONSTRAINT "lesson_video_change_claim_pkey" PRIMARY KEY ("lesson_id", "language")
 );--> statement-breakpoint
 ALTER TABLE "lesson_video_change_claim" DROP CONSTRAINT IF EXISTS "lesson_video_change_claim_lesson_id_fkey";--> statement-breakpoint
-ALTER TABLE "lesson_video_change_claim" ADD CONSTRAINT "lesson_video_change_claim_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lesson"("id") ON DELETE CASCADE;
+ALTER TABLE "lesson_video_change_claim" ADD CONSTRAINT "lesson_video_change_claim_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lesson"("id") ON DELETE CASCADE;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "lesson_video_stored_lesson" (
+  "organization_id" uuid NOT NULL,
+  "lesson_id" uuid NOT NULL,
+  "tried_at" timestamp with time zone,
+  "voiced_at" timestamp with time zone,
+  CONSTRAINT "lesson_video_stored_lesson_pkey" PRIMARY KEY ("organization_id", "lesson_id")
+);--> statement-breakpoint
+ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "voiced_at" timestamp with time zone;--> statement-breakpoint
+INSERT INTO "lesson_video_stored_lesson" ("organization_id", "lesson_id")
+SELECT DISTINCT "organization_id", "lesson_id" FROM "lesson_video_ref" ON CONFLICT DO NOTHING;

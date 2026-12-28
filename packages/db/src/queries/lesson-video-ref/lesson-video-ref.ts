@@ -1,5 +1,5 @@
 import * as schema from '@db/schema';
-import { and, db, desc, eq, type DbOrTxClient } from '@db/drizzle';
+import { and, db, desc, eq, sql, type DbOrTxClient } from '@db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@db/types';
 
 export type LessonVideoRefKey = {
@@ -106,6 +106,11 @@ export async function saveLessonVideoRef(
   };
 
   return dbClient.transaction(async (tx) => {
+    await tx
+      .insert(schema.lessonVideoStoredLesson)
+      .values({ organizationId: input.organizationId, lessonId: input.lessonId })
+      .onConflictDoNothing();
+
     const [inserted] = await tx
       .insert(schema.lessonVideoRef)
       .values({
@@ -250,4 +255,45 @@ export async function deleteLessonVideoRef(
     .returning({ id: schema.lessonVideoRef.id });
 
   return rows.length > 0;
+}
+
+export type StoredLessonVideos = { organizationId: string; lessonId: string };
+
+/**
+ * Takes lessons that are deleted, or whose course is, while the service still has their videos. A lesson that was
+ * taken comes back after `retryAfterMs`, unless it was forgotten by then. One whose video was getting a voice within
+ * `voiceTimeoutMs` is left for later, so a voice that was paid for is still charged.
+ */
+export async function takeDeletedLessonsWithVideos(
+  input: { retryAfterMs: number; voiceTimeoutMs: number; limit: number },
+  dbClient: DbOrTxClient = db
+): Promise<StoredLessonVideos[]> {
+  const rows = await dbClient.execute<{ organization_id: string; lesson_id: string }>(sql`
+    UPDATE lesson_video_stored_lesson AS taken SET tried_at = now()
+    FROM (
+      SELECT stored.organization_id, stored.lesson_id
+      FROM lesson_video_stored_lesson AS stored
+      LEFT JOIN lesson ON lesson.id = stored.lesson_id
+      LEFT JOIN course ON course.id = lesson.course_id
+      WHERE (lesson.id IS NULL OR course.status = 'DELETED')
+        AND (stored.tried_at IS NULL OR stored.tried_at < now() - ${input.retryAfterMs} * interval '1 millisecond')
+        AND (stored.voiced_at IS NULL OR stored.voiced_at < now() - ${input.voiceTimeoutMs} * interval '1 millisecond')
+      ORDER BY stored.tried_at NULLS FIRST
+      LIMIT ${input.limit}
+      FOR UPDATE OF stored SKIP LOCKED
+    ) AS due
+    WHERE taken.organization_id = due.organization_id AND taken.lesson_id = due.lesson_id
+    RETURNING taken.organization_id, taken.lesson_id
+  `);
+
+  return rows.map((row) => ({ organizationId: row.organization_id, lessonId: row.lesson_id }));
+}
+
+/** Notes that the service has no videos of this lesson any more. */
+export async function forgetStoredLessonVideos(
+  { organizationId, lessonId }: StoredLessonVideos,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  const stored = schema.lessonVideoStoredLesson;
+  await dbClient.delete(stored).where(and(eq(stored.organizationId, organizationId), eq(stored.lessonId, lessonId)));
 }

@@ -1,8 +1,19 @@
 import * as schema from '@db/schema';
 import { and, db, eq, gt, isNull, lt, or, sql, type DbOrTxClient, type TxClient } from '@db/drizzle';
 
+type VoicedLesson = { organizationId: string; lessonId: string };
+
 const claim = schema.lessonVideoVoiceClaim;
 const ref = schema.lessonVideoRef;
+
+/** Notes that the service is at work on a voice for this lesson. The note outlives the lesson, unlike the claim. */
+async function noteVoicedLesson({ organizationId, lessonId }: VoicedLesson, dbClient: DbOrTxClient): Promise<void> {
+  const stored = schema.lessonVideoStoredLesson;
+  await dbClient
+    .insert(stored)
+    .values({ organizationId, lessonId, voicedAt: sql`now()` })
+    .onConflictDoUpdate({ target: [stored.organizationId, stored.lessonId], set: { voicedAt: sql`now()` } });
+}
 
 /**
  * Marks a video as getting its studio voice, so it is not deleted meanwhile. Returns null when the video is gone,
@@ -16,12 +27,13 @@ export async function claimLessonVideoVoice(
   return dbClient.transaction(async (tx) => {
     const isKept = or(isNull(ref.deletingAt), lt(ref.deletingAt, deletionStaleBefore));
     const [video] = await tx
-      .select({ id: ref.id })
+      .select({ organizationId: ref.organizationId, lessonId: ref.lessonId })
       .from(ref)
       .where(and(eq(ref.id, lessonVideoRefId), isKept))
       .for('key share');
     if (!video) return null;
 
+    await noteVoicedLesson(video, tx);
     const [claimed] = await tx.insert(claim).values({ lessonVideoRefId }).returning({ id: claim.id });
 
     return claimed?.id ?? null;
@@ -29,7 +41,12 @@ export async function claimLessonVideoVoice(
 }
 
 /** Shows that the request behind a claim is still at work. */
-export async function refreshLessonVideoVoice(claimId: string, dbClient: DbOrTxClient = db): Promise<void> {
+export async function refreshLessonVideoVoice(
+  claimId: string,
+  lesson: VoicedLesson,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  await noteVoicedLesson(lesson, dbClient);
   await dbClient
     .update(claim)
     .set({ startedAt: sql`now()` })

@@ -99,6 +99,6 @@
   {/if}
 {:else}
   <div class="ui:border-border ui:bg-muted/40 ui:text-muted-foreground rounded-xl border border-dashed p-6 text-sm">
-    {$t('lesson_video.block.unpublished')}
+    {$t(media.status === 'published' ? 'lesson_video.state.player_failed' : 'lesson_video.block.unpublished')}
   </div>
 {/if}

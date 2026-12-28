@@ -15,7 +15,7 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) =>
 
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   claimLessonVideoChange: async () => 'claim-1',
-  renewLessonVideoChange: async () => true,
+  renewLessonVideoChange: async () => 7,
   releaseLessonVideoChange: async () => {},
   getLatestLessonVideoRef: mocks.getLatestRef,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
@@ -92,7 +92,7 @@ describe('lesson video publishing', () => {
       viewer: 'team'
     });
 
-    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new', 7);
     expect(mocks.setStatus).toHaveBeenCalledWith(
       {
         organizationId: ORGANIZATION_ID,
@@ -117,7 +117,7 @@ describe('lesson video publishing', () => {
     });
 
     expect(mocks.publishVideo).toHaveBeenCalledTimes(1);
-    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-seen');
+    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-seen', 7);
   });
 
   it('retires the video it replaced, so one lesson keeps one public video', async () => {
@@ -131,7 +131,7 @@ describe('lesson video publishing', () => {
       viewer: 'team'
     });
 
-    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.publishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new', 7);
     expect(mocks.unpublishVideo).not.toHaveBeenCalled();
     expect(mocks.setStatus).toHaveBeenCalledWith(
       {
@@ -153,7 +153,7 @@ describe('lesson video publishing', () => {
       viewer: 'team'
     });
 
-    expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new');
+    expect(mocks.unpublishVideo).toHaveBeenCalledWith(expect.anything(), 'video-new', 7);
     expect(mocks.setStatus).toHaveBeenCalledWith(
       {
         organizationId: ORGANIZATION_ID,

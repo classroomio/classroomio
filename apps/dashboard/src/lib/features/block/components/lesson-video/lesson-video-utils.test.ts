@@ -36,4 +36,11 @@ describe('applyShownVideo', () => {
     expect(applyShownVideo(list, { videoId: 'video-2', status: 'draft', token: 'new' })).toBe(false);
     expect(list).toEqual(blocks());
   });
+
+  it('asks for the blocks again when the one that shows the video has nothing to play', () => {
+    const list = [{ data: { language: 'en', videoId: 'video-1', status: 'draft' } }];
+
+    expect(applyShownVideo(list, { videoId: 'video-1', status: 'published', token: 'new' })).toBe(false);
+    expect(list[0].data).not.toHaveProperty('playback');
+  });
 });

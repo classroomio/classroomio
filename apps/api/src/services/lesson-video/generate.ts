@@ -243,7 +243,7 @@ async function voiceClaimedVideo(
   if (!claimId) throw new Error('the video was deleted');
 
   const refreshing = setInterval(() => {
-    refreshLessonVideoVoice(claimId).catch((error) =>
+    refreshLessonVideoVoice(claimId, request.ref).catch((error) =>
       console.error('lesson-video: refreshing a voice claim failed', error)
     );
   }, LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS);

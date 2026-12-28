@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import { createLessonBlockOnce } from '@cio/core/services/block/block';
 import type { LessonBlock } from '@cio/core/services/block/block-view';
 import { getLatestLessonVideoRef, listLessonVideoRefs } from '@cio/db/queries/lesson-video-ref';
@@ -11,7 +13,7 @@ import {
 } from '@cio/utils/validation/lesson-video';
 
 import { repairPublicVideo } from './change';
-import { getLessonVideoServiceConfig, type LessonVideoServiceConfig } from './config';
+import { getLessonVideoServiceConfig, LESSON_VIDEO_LESSON_WAIT_MS, type LessonVideoServiceConfig } from './config';
 import {
   createPlayback,
   isServiceVideoMissing,
@@ -76,7 +78,7 @@ function playRef(config: LessonVideoServiceConfig, ref: TLessonVideoRef, video: 
 /**
  * Plays the video a pointer names. A publish that broke off can leave the service on another of the lesson's
  * videos than our pointer. The service is then put right first; if that fails, or a change is running, the student
- * gets the video the service has public.
+ * gets the video the service has public. The videos are tried twice, for one published while the others were tried.
  */
 async function playPointer(
   config: LessonVideoServiceConfig,
@@ -103,7 +105,7 @@ async function playPointer(
     const others = await listLessonVideoRefs({ organizationId, lessonId, language });
     const candidates = pointer ? [pointer, ...others] : others;
 
-    for (const candidate of candidates) {
+    for (const candidate of [...candidates, ...candidates]) {
       const playback = await playRef(config, candidate, video).catch((playbackError) => {
         const isNotPublic = isServiceVideoUnpublished(playbackError) || isServiceVideoMissing(playbackError);
         if (!isNotPublic) throw playbackError;
@@ -122,8 +124,8 @@ async function playPointer(
  * signed media URLs. The course team also gets draft videos, marked with their status so the block
  * says it is not published yet; for a student a draft block disappears from the lesson entirely,
  * which matters because that response carries the token. A pointer whose video the service no
- * longer has is treated the same way for a student, and an unreachable service leaves the block
- * as it was.
+ * longer has is treated the same way for a student. An unreachable service leaves the block without
+ * a token, and a slow one too: the lesson waits for its videos only a few seconds.
  */
 export async function enrichLessonVideoBlocks(
   blocks: LessonBlock[],
@@ -143,6 +145,10 @@ export async function enrichLessonVideoBlocks(
 
   const enriched = new Map<string, Record<string, unknown>>();
   const hidden = new Set<string>();
+  const waiting = new AbortController();
+  const waitIsOver = setTimeout(LESSON_VIDEO_LESSON_WAIT_MS, null, { signal: waiting.signal, ref: false }).catch(
+    () => null
+  );
 
   for (const block of videoBlocks) {
     const language = blockLanguage(block.data);
@@ -161,11 +167,15 @@ export async function enrichLessonVideoBlocks(
     }
 
     try {
-      const { ref, playback } = await playPointer(config, pointer, {
-        organizationId,
-        lessonId: block.lessonId,
-        viewer: input.viewer
-      });
+      const playing = playPointer(config, pointer, { organizationId, lessonId: block.lessonId, viewer: input.viewer });
+      const played = await Promise.race([playing, waitIsOver]);
+      if (!played) {
+        void playing.catch(() => null);
+
+        throw new AppError('The lesson video service is slow', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 503);
+      }
+
+      const { ref, playback } = played;
 
       enriched.set(block.id, {
         ...block.data,
@@ -184,9 +194,13 @@ export async function enrichLessonVideoBlocks(
         continue;
       }
 
+      if (!isServiceVideoMissing(error))
+        enriched.set(block.id, { ...block.data, videoId: pointer.serviceVideoId, status: pointer.status });
       console.error('lesson-video: could not attach a playback token to a lesson video block', error);
     }
   }
+
+  waiting.abort();
 
   return blocks
     .filter((block) => !hidden.has(block.id))

@@ -77,6 +77,16 @@ describe('lesson video block view', () => {
     expect(view.container.querySelector('cio-lesson-video')).toBe(mounted);
   });
 
+  it('says that a published video could not load, and not that it is unpublished', () => {
+    const shown = block();
+    const view = render(LessonVideoView, {
+      props: { block: { ...shown, data: { language: 'en', status: 'published' } } as never }
+    });
+
+    expect(view.container.textContent).toContain('lesson_video.state.player_failed');
+    expect(view.container.textContent).not.toContain('lesson_video.block.unpublished');
+  });
+
   it('drops its error once a later try loads the player', async () => {
     vi.mocked(loadLessonVideoPlayer).mockRejectedValueOnce(new Error('offline'));
     const view = render(LessonVideoView, { props: { block: block() as never } });

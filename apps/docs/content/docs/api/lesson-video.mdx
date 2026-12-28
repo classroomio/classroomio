@@ -18,6 +18,8 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 **Drafts and publishing.** A new video is a draft: only the course team can play it. **Publish** shows it to students; **Unpublish** returns it to a draft without deleting it. **Regenerate video** makes a new video as a draft and leaves the published one playing for students until the new one is published, so nobody watches a video disappear.
 
+**Deleting a lesson or a course.** Its videos and follow-ups stop playing and are deleted from the video service, usually within a few minutes. If the service cannot be reached, this is tried again until it works.
+
 **Add to lesson.** This places the video in the lesson as a block, draft or published, so it sits where the teacher wants it in the content instead of hovering over the whole lesson. A draft added this way shows the course team a **Draft: publish to show students** note; students do not see the block until it is published, and publishing reveals that same block without saving it again.
 
 **Editing from the block.** In the lesson's edit mode the block is a card, like an uploaded video's, with a **Video Maker** badge beside the title. **Edit video** on the card opens the studio on that block's video, and the card's own menu has **Edit video**, **Regenerate video**, and **Publish** or **Unpublish**. **Regenerate video** asks first, then makes the new draft in the studio.
@@ -26,7 +28,7 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 **Pictures.** A picture uploaded to an image block or a note, such as a screenshot between two steps, is shown in the video beside the part it belongs to. A part with more than one shows its first. Pictures linked from another website, Unsplash photos included, and very small or very narrow ones are not shown. A lesson on a school subject can also get free pictures, with their credit on the board. In the studio, each picture or drawn icon of a scene can be replaced or removed, and a picture's description can be edited. A replacement can come from an upload, the media library, Unsplash or the studio's own search for free pictures. A link to a picture on another website cannot be used.
 
-A lesson holds one video block per language. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it.
+A lesson holds one video block per language. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it. If the video service does not answer within a few seconds, the lesson opens without the video; loading the page again tries once more.
 
 **Dig deeper.** A student who stops a lesson video can ask about it and read a short answer from the lesson. When the lesson has more to tell than the answer does, the student can turn it into a short follow-up video. The lesson video itself never changes. It is off until the course team switches it on in the course's AI Tutor settings. Switching it off again hides a student's questions and closes their follow-ups without deleting them, and switching it on brings them back. Unpublishing the lesson video closes all of it for students, added follow-ups included, until a video is published again.
 

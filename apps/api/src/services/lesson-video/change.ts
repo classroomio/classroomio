@@ -2,9 +2,11 @@ import { setTimeout } from 'node:timers/promises';
 
 import {
   claimLessonVideoChange,
+  forgetStoredLessonVideos,
   listLessonVideoRefs,
   releaseLessonVideoChange,
   renewLessonVideoChange,
+  takeDeletedLessonsWithVideos,
   type LessonVideoChange
 } from '@cio/db/queries/lesson-video-ref';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
@@ -12,11 +14,16 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS,
   LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS,
+  LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
+  getLessonVideoServiceConfig,
   type LessonVideoServiceConfig
 } from './config';
-import { publishVideo } from './service-client';
+import { deleteLessonVideos, publishVideo } from './service-client';
 
 const CLAIM_CHECK_INTERVAL_MS = 100;
+const SWEEP_INTERVAL_MS = 60_000;
+const SWEEP_RETRY_AFTER_MS = 5 * 60_000;
+const SWEEP_BATCH_SIZE = 20;
 
 type LessonVideoSlot = { lessonId: string; language: string };
 
@@ -80,11 +87,60 @@ export async function repairPublicVideo(
     const [shown] = await listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' });
     if (!shown) return false;
 
-    const isInTurn = await renewLessonVideoChange(claimed);
-    if (!isInTurn) return false;
+    const change = await renewLessonVideoChange(claimed);
+    if (change === null) return false;
 
-    await publishVideo(config, shown.serviceVideoId);
+    await publishVideo(config, shown.serviceVideoId, change);
 
     return true;
   });
+}
+
+/**
+ * Has the service delete the videos of lessons that are gone, or whose course is, however they were deleted. A lesson
+ * the service could not handle is tried again later. Returns how many lessons were handled.
+ */
+export async function removeVideosOfDeletedLessons(retryAfterMs = SWEEP_RETRY_AFTER_MS): Promise<number> {
+  const config = getLessonVideoServiceConfig();
+  if (!config) return 0;
+
+  const lessons = await takeDeletedLessonsWithVideos({
+    retryAfterMs,
+    voiceTimeoutMs: LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
+    limit: SWEEP_BATCH_SIZE
+  });
+  let removed = 0;
+
+  for (const lesson of lessons) {
+    try {
+      await deleteLessonVideos(config, lesson);
+      await forgetStoredLessonVideos(lesson);
+      removed += 1;
+    } catch (error) {
+      console.error('lesson-video: the videos of a deleted lesson could not be removed yet', error);
+    }
+  }
+
+  return removed;
+}
+
+/** Starts removing the videos of deleted lessons, now and then every minute. */
+export function startDeletedLessonVideoSweeper(): void {
+  let isRunning = false;
+
+  const sweep = async () => {
+    if (isRunning) return;
+
+    isRunning = true;
+    try {
+      await removeVideosOfDeletedLessons();
+    } catch (error) {
+      console.error('lesson-video: looking for the videos of deleted lessons failed', error);
+    } finally {
+      isRunning = false;
+    }
+  };
+
+  void sweep();
+  setInterval(() => void sweep(), SWEEP_INTERVAL_MS).unref();
 }

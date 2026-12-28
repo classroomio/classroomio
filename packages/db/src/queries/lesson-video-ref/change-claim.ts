@@ -32,17 +32,21 @@ export async function claimLessonVideoChange(
 }
 
 /**
- * Starts a claim's time again. Returns false when it was taken over already. In a transaction it also keeps the
- * claim from being taken over until the transaction ends.
+ * Starts a claim's time again. Returns null when it was taken over already, and otherwise the number of the change
+ * the caller makes next: the database's clock in microseconds, so it rises from one change to the next. In a
+ * transaction it also keeps the claim from being taken over until the transaction ends.
  */
-export async function renewLessonVideoChange(change: LessonVideoChange, dbClient: DbOrTxClient = db): Promise<boolean> {
-  const rows = await dbClient
+export async function renewLessonVideoChange(
+  change: LessonVideoChange,
+  dbClient: DbOrTxClient = db
+): Promise<number | null> {
+  const [renewed] = await dbClient
     .update(claim)
     .set({ startedAt: sql`now()` })
     .where(claimRow(change))
-    .returning({ claimId: claim.claimId });
+    .returning({ number: sql<string>`(extract(epoch from clock_timestamp()) * 1000000)::bigint` });
 
-  return rows.length > 0;
+  return renewed ? Number(renewed.number) : null;
 }
 
 /** Ends a claim, and leaves a later one alone. */
