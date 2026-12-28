@@ -620,12 +620,16 @@ export async function getAssetOrganizationIdsByStorageKeys(
 export type AssetHlsStatus = 'none' | 'pending' | 'converting' | 'ready' | 'failed' | 'skipped';
 
 /**
- * The asset status once its encode will produce nothing: an uploaded video still `processing` becomes
- * `active`, because its original file plays. Without this it could not be archived and would be missing
- * from the active media list.
+ * The asset status once its encode will produce nothing. A genuine `failed` encode makes an uploaded
+ * video still `processing` become `failed`, so the failure is visible instead of reading as in-progress
+ * forever; a deliberate `skipped` encode makes it `active` instead, since nothing was wrong and its
+ * original file plays. Either way this is what lets it be archived and show up in the media list instead
+ * of looking stuck.
  */
-function statusAfterUnfinishedEncode() {
-  return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then 'active' else ${schema.asset.status} end`;
+function statusAfterUnfinishedEncode(hlsStatus: 'failed' | 'skipped') {
+  const terminalStatus = hlsStatus === 'failed' ? 'failed' : 'active';
+
+  return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then ${terminalStatus} else ${schema.asset.status} end`;
 }
 
 /**
@@ -646,7 +650,7 @@ export async function setAssetHlsStatus(
       .set({
         hlsStatus,
         updatedAt: new Date().toISOString(),
-        ...(isUnfinished ? { status: statusAfterUnfinishedEncode() } : {})
+        ...(isUnfinished ? { status: statusAfterUnfinishedEncode(hlsStatus as 'failed' | 'skipped') } : {})
       })
       .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)));
   } catch (error) {
@@ -814,7 +818,7 @@ export async function failConvertingAsset(
   try {
     const [failed] = await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode('failed'), updatedAt: new Date().toISOString() })
       .where(
         and(
           eq(schema.asset.id, assetId),
@@ -849,7 +853,7 @@ export async function failHlsEncodeUnlessReady(
   try {
     const [failed] = await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'failed', updatedAt: new Date().toISOString() })
+      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode('failed'), updatedAt: new Date().toISOString() })
       .where(
         and(
           eq(schema.asset.id, assetId),
@@ -882,7 +886,7 @@ export async function reapStuckHlsEncodes(
   try {
     return await dbClient
       .update(schema.asset)
-      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode(), updatedAt: new Date().toISOString() })
+      .set({ hlsStatus: 'failed', status: statusAfterUnfinishedEncode('failed'), updatedAt: new Date().toISOString() })
       .where(
         and(
           eq(schema.asset.hlsStatus, 'converting'),

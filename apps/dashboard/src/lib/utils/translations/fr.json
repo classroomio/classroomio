@@ -4795,6 +4795,7 @@
       "active": "Actif",
       "archived": "Archivé",
       "processing": "Traitement en cours",
+      "failed": "Échoué",
       "upload_not_finished": "Téléversement inachevé"
     },
     "provider": {
@@ -4819,7 +4820,8 @@
       "status_options": {
         "all": "Tous les statuts",
         "active": "Actif",
-        "archived": "Archivé"
+        "archived": "Archivé",
+        "failed": "Échoué"
       },
       "kind_options": {
         "all": "Tous types",
