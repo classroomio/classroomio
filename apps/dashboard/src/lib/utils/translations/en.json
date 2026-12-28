@@ -10582,7 +10582,8 @@
       "ask_error": "Couldn't get an answer right now. Try again in a moment."
     },
     "slash": {
-      "link_to_page": "Link to page"
+      "link_to_page": "Link to page",
+      "link_to_section": "Link to section"
     },
     "site_settings": {
       "page_title": "Help site",
@@ -10807,6 +10808,17 @@
       "gate_many": "{count, plural, one {Read # required page to complete this lesson} other {Read # required pages to complete this lesson}}",
       "load_error": "Couldn't load this page.",
       "retry": "Try again"
+    },
+    "heading_link": {
+      "copy": "Copy link to section",
+      "copied": "Link copied",
+      "copy_failed": "Couldn't copy the link"
+    },
+    "section_picker": {
+      "placeholder": "Search sections…",
+      "empty": "No matching sections",
+      "whole_page": "Whole page: {title}",
+      "sections": "Sections"
     }
   }
 }

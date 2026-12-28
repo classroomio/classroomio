@@ -10,8 +10,9 @@ import {
   listPublicKbPageRowsForOrganization
 } from '@cio/db/queries/kb/public-kb-page';
 import { toPublicBlockData } from '@cio/utils/validation/block';
+import { listKbHeadingAnchors, type TKbHeadingAnchor } from '@cio/utils/functions/kb-heading-anchors';
 import { getKbSiteSettingsService, resolveKbSiteReader, type KbReaderOrgRoles } from './site';
-import { resolvePublicKbPageLinks } from './public-kb-page-links';
+import { listKbSectionLinkTargets, resolvePublicKbPageLinks } from './public-kb-page-links';
 
 async function loadReadableSlugsById(organizationId: string, scope: KbReaderScope): Promise<Map<string, string>> {
   const rows = await listPublicKbPageRowsForOrganization(organizationId, scope);
@@ -37,13 +38,41 @@ function toPublicKbBlockData(type: string, data: Record<string, unknown>) {
   return { type: data.type, name: data.name, size: data.size, link: data.link };
 }
 
-function toPublicKbBlocks(blocks: LessonBlock[], publicSlugsById: Map<string, string>) {
+function kbBlockContents(blocks: LessonBlock[]): string[] {
+  return blocks.flatMap((block) => block.contents[KB_PAGE_BLOCK_LOCALE] ?? []);
+}
+
+/** The headings of the readable pages that section links on this page point to, keyed by page id. */
+async function loadLinkedKbPageHeadings(
+  kbPageId: string,
+  blocks: LessonBlock[],
+  publicSlugsById: Map<string, string>
+): Promise<Map<string, TKbHeadingAnchor[]>> {
+  const targetIds = listKbSectionLinkTargets(kbBlockContents(blocks)).filter((targetId) =>
+    publicSlugsById.has(targetId)
+  );
+  const entries = await Promise.all(
+    targetIds.map(async (targetId) => {
+      const targetBlocks = targetId === kbPageId ? blocks : await getKbPageBlocks(targetId);
+
+      return [targetId, listKbHeadingAnchors(kbBlockContents(targetBlocks))] as const;
+    })
+  );
+
+  return new Map(entries);
+}
+
+function toPublicKbBlocks(
+  blocks: LessonBlock[],
+  publicSlugsById: Map<string, string>,
+  headingsByPageId: Map<string, TKbHeadingAnchor[]>
+) {
   return blocks.flatMap((block) => {
     const data = toPublicKbBlockData(block.type, block.data);
     if (!data) return [];
 
     const storedContent = block.contents[KB_PAGE_BLOCK_LOCALE] ?? null;
-    const content = storedContent ? resolvePublicKbPageLinks(storedContent, publicSlugsById) : null;
+    const content = storedContent ? resolvePublicKbPageLinks(storedContent, publicSlugsById, headingsByPageId) : null;
 
     return [{ id: block.id, type: block.type, data, content }];
   });
@@ -57,8 +86,11 @@ export async function loadReaderKbBlocks(organizationId: string, scope: KbReader
   const blocks = await getKbPageBlocks(kbPageId);
   const hasPageLinks = blocks.some((block) => block.contents[KB_PAGE_BLOCK_LOCALE]?.includes('data-kb-page-link'));
   const publicSlugsById = hasPageLinks ? await loadReadableSlugsById(organizationId, scope) : new Map<string, string>();
+  const headingsByPageId = hasPageLinks
+    ? await loadLinkedKbPageHeadings(kbPageId, blocks, publicSlugsById)
+    : new Map<string, TKbHeadingAnchor[]>();
 
-  return toPublicKbBlocks(blocks, publicSlugsById);
+  return toPublicKbBlocks(blocks, publicSlugsById, headingsByPageId);
 }
 
 /**

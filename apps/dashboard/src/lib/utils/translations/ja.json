@@ -10047,7 +10047,8 @@
       "ask_error": "今は回答を取得できませんでした。少ししてからもう一度お試しください。"
     },
     "slash": {
-      "link_to_page": "ページにリンク"
+      "link_to_page": "ページにリンク",
+      "link_to_section": "セクションにリンク"
     },
     "site": {
       "help_center": "ヘルプセンター",
@@ -10513,6 +10514,17 @@
     "editor": {
       "note_placeholder": "入力するか、/ でコマンドを表示",
       "placeholder": "書き始める…"
+    },
+    "heading_link": {
+      "copy": "セクションへのリンクをコピー",
+      "copied": "リンクをコピーしました",
+      "copy_failed": "リンクをコピーできませんでした"
+    },
+    "section_picker": {
+      "placeholder": "セクションを検索…",
+      "empty": "一致するセクションはありません",
+      "whole_page": "ページ全体: {title}",
+      "sections": "セクション"
     }
   }
 }

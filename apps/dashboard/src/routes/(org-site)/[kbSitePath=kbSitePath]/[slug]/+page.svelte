@@ -12,7 +12,7 @@
   let { data } = $props();
 
   const kbPage = $derived(data.kbPage);
-  const article = $derived(prepareKbSiteArticle(kbPage.blocks));
+  const article = $derived(prepareKbSiteArticle(kbPage.blocks, data.basePath));
   const memberAccess = $derived(getKbSiteMemberAccess(data.site));
   const membersOnly = $derived(Boolean(kbPage.spaceId) && memberAccess.memberSpaceIds.includes(kbPage.spaceId!));
   const coverUrl = $derived(kbPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(kbPage.id).id));

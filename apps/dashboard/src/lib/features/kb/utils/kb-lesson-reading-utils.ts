@@ -1,4 +1,5 @@
 import type { LessonKbCitation } from './types';
+import { parseKbPageUrl } from './kb-section-link-utils';
 
 export type KbReadingLayout = 'wide' | 'margin' | 'inline';
 
@@ -111,12 +112,59 @@ export function orderKbCitationsByHeadings(citations: LessonKbCitation[], headin
     .map(({ citation }) => citation);
 }
 
-const PUBLIC_KB_PAGE_LINK_PATTERN = /<a href="\/kb\/([^"]+)"/g;
+const PUBLIC_KB_PAGE_LINK_PATTERN = /<a href="\/kb\/([^"#]+)(#[^"]*)?"/g;
 
-/** Points the help-center page links of a page shown in the lesson at the organization's public site, in a new tab. */
+/**
+ * Points the help-center page links of a page shown in the lesson at the organization's public site, in a new tab,
+ * keeping the section a link points at.
+ */
 export function toAbsoluteKbPageLinks(html: string, toPublicUrl: (slug: string) => string) {
   return html.replace(
     PUBLIC_KB_PAGE_LINK_PATTERN,
-    (_match, slug: string) => `<a target="_blank" rel="noopener" href="${toPublicUrl(decodeURIComponent(slug))}"`
+    (_match, slug: string, fragment: string | undefined) =>
+      `<a target="_blank" rel="noopener" href="${toPublicUrl(decodeURIComponent(slug))}${fragment ?? ''}"`
   );
+}
+
+/**
+ * The cited page and section a link in a lesson or in the reader points at, when it links to a page the lesson cites
+ * (by its dashboard or help center URL on one of `origins`); null for any other link.
+ */
+export function findKbCitationLink(
+  href: string,
+  citations: Pick<LessonKbCitation, 'id' | 'kbPageId' | 'kbPageSlug' | 'kbPageTitle'>[],
+  origins: string[]
+): { citationId: string; kbPageId: string; section: string | null } | null {
+  const pages = citations.map((citation) => ({
+    id: citation.kbPageId,
+    slug: citation.kbPageSlug,
+    title: citation.kbPageTitle
+  }));
+  const parsed = parseKbPageUrl(href, { origins, pages });
+  const citation = parsed ? citations.find((item) => item.kbPageId === parsed.page.id) : undefined;
+  if (!parsed || !citation) return null;
+
+  return { citationId: citation.id, kbPageId: citation.kbPageId, section: parsed.fragment };
+}
+
+/** The cited page a plain left click on a link points at, or null for modified clicks and other links. */
+export function findKbCitationLinkClick(
+  event: MouseEvent,
+  citations: Pick<LessonKbCitation, 'id' | 'kbPageId' | 'kbPageSlug' | 'kbPageTitle'>[],
+  origins: string[]
+) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return null;
+  }
+
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+
+  return link ? findKbCitationLink(link.href, citations, origins) : null;
 }

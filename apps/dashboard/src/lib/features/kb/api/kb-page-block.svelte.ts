@@ -3,6 +3,8 @@ import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/service
 import { t } from '$lib/utils/functions/translations';
 import { snackbar } from '$features/ui/snackbar/store';
 import type { TBlockLocaleCode } from '@cio/utils/validation/block';
+import { listKbHeadingAnchors, type TKbHeadingAnchor } from '@cio/utils/functions/kb-heading-anchors';
+import { KB_PAGE_BLOCK_LOCALE } from '../utils/kb-page-block-owner';
 import type {
   CreateKbPageBlockRequest,
   ListKbPageBlocksRequest,
@@ -20,6 +22,14 @@ class KbPageBlockApi extends BaseApiWithErrors {
       requestFn: () => classroomio.kb[':kbPageId'].blocks.$get({ param: params }),
       logContext: 'loading kb page blocks'
     });
+  }
+
+  /** The headings of a page, for linking to one of its sections; empty when the page cannot be read. */
+  async listHeadings(params: KbPageParams): Promise<TKbHeadingAnchor[]> {
+    const result = await this.list(params);
+    const contents = (result?.data ?? []).flatMap((block) => block.contents[KB_PAGE_BLOCK_LOCALE] ?? []);
+
+    return listKbHeadingAnchors(contents);
   }
 
   async create(params: KbPageParams, json: Parameters<CreateKbPageBlockRequest>[0]['json']) {

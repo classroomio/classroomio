@@ -144,7 +144,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'get_kb_page',
-    `Get a Knowledge Base page with its blocks in reading order, its subpages, help center views and reader feedback counts. ${MEMBER_RULE}`,
+    `Get a Knowledge Base page with its blocks in reading order, its headings (link to a section with the page's help center URL and #<anchor>), its subpages, help center views and reader feedback counts. ${MEMBER_RULE}`,
     shape(ZKbPageToolInput),
     READ_ONLY,
     async (args) => jsonContent(await apiClient.getKbPage(ZKbPageToolInput.parse(args).pageId))

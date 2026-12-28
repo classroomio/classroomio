@@ -29,3 +29,4 @@ export * from './video-thumbnail';
 export * from './google-drive-link';
 export * from './video-file-type';
 export * from './kb-page-comment-mentions';
+export * from './kb-heading-anchors';

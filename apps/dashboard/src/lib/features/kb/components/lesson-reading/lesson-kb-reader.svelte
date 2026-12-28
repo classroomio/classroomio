@@ -27,10 +27,16 @@
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { kbCitationsApi, kbLessonReading } from '../../api';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../../utils/kb-page-covers';
-  import { buildPublicKbPageUrl } from '../../utils/kb-page-public-url';
+  import { buildPublicKbPageUrl, kbPageLinkOrigins } from '../../utils/kb-page-public-url';
   import { displayKbPageTitle } from '../../utils/kb-page-list-utils';
   import { kbVerificationState } from '../../utils/kb-space-utils';
-  import { isKbCitationRead, nextUnreadKbCitation, toAbsoluteKbPageLinks } from '../../utils/kb-lesson-reading-utils';
+  import {
+    findKbCitationLinkClick,
+    isKbCitationRead,
+    nextUnreadKbCitation,
+    toAbsoluteKbPageLinks
+  } from '../../utils/kb-lesson-reading-utils';
+  import { findKbHeadingTarget, revealKbHeading, waitForKbHeadingTarget } from '../../utils/kb-heading-anchor-dom';
   import type { LessonKbCitation, LessonKbCitationPage } from '../../utils/types';
   import KbPageBlockSurface from '../kb-page-block-surface.svelte';
   import LessonKbPageIcon from './lesson-kb-page-icon.svelte';
@@ -139,6 +145,44 @@
     if (!citationId) return;
 
     void loadPage(citationId);
+  });
+
+  $effect(() => {
+    const section = kbLessonReading.openSection;
+    const root = scrollEl;
+    if (!section || !root || !kbPage) return;
+
+    const waiting = waitForKbHeadingTarget(root, section);
+    void waiting.promise.then((target) => {
+      if (target) revealKbHeading(target.element);
+      else root.scrollTo({ top: 0 });
+    });
+
+    return () => waiting.cancel();
+  });
+
+  /** Opens a link to a page the lesson cites in this reader, at the section it points at, instead of a new tab. */
+  function handleContentClick(event: MouseEvent) {
+    const target = findKbCitationLinkClick(event, citations, kbPageLinkOrigins($currentOrg));
+    if (!target) return;
+
+    event.preventDefault();
+    if (target.citationId === openId && scrollEl) {
+      const heading = findKbHeadingTarget(scrollEl, target.section);
+      if (heading) revealKbHeading(heading.element);
+      else scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    kbLessonReading.open(target.citationId, target.section);
+  }
+
+  $effect(() => {
+    const root = scrollEl;
+    if (!root) return;
+
+    root.addEventListener('click', handleContentClick);
+
+    return () => root.removeEventListener('click', handleContentClick);
   });
 
   $effect(() => {
