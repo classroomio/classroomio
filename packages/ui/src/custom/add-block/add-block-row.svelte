@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import type { Snippet } from 'svelte';
@@ -62,7 +62,10 @@
   const CLOSE_EASING = 'cubic-bezier(0.4, 0, 1, 1)';
   const CLIP_OPEN = 'inset(0px 0px 0px 0px round 12px)';
 
+  let wrapperElement = $state<HTMLDivElement | null>(null);
   let rowElement = $state<HTMLDivElement | null>(null);
+  let labelsVisible = $state(true);
+  let fullWidth = 0;
   let triggerElement = $state<HTMLButtonElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
   let closing = $state(false);
@@ -70,6 +73,20 @@
   let panelAnimation: Animation | undefined;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let previousOpen = false;
+
+  function fitLabels() {
+    if (!wrapperElement || !rowElement) return;
+
+    if (labelsVisible) fullWidth = rowElement.offsetWidth;
+
+    labelsVisible = fullWidth <= wrapperElement.clientWidth;
+  }
+
+  async function remeasureLabels() {
+    labelsVisible = true;
+    await tick();
+    fitLabels();
+  }
 
   const active = $derived(aiOpen || closing);
   const panelClip = $derived(aiOpen ? CLIP_OPEN : clipFrom);
@@ -128,6 +145,21 @@
     );
   }
 
+  onMount(() => {
+    if (!wrapperElement || !rowElement) return;
+
+    const observer = new ResizeObserver(fitLabels);
+    observer.observe(wrapperElement);
+    observer.observe(rowElement);
+
+    return () => observer.disconnect();
+  });
+
+  $effect(() => {
+    void [choices, moreChoices, aiLabel, moreLabel, showAi, aiShortcut];
+    void remeasureLabels();
+  });
+
   $effect(() => {
     if (aiOpen === previousOpen) return;
 
@@ -145,108 +177,112 @@
   });
 </script>
 
-<div
-  bind:this={rowElement}
-  class="ui:bg-background ui:border-border ui:relative ui:inline-flex ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1 ui:shadow-md"
-  data-testid={rowTestId}
->
-  {#if showAi}
-    <button
-      bind:this={triggerElement}
-      type="button"
-      class="ui:text-muted-foreground ui:hover:bg-muted ui:hover:text-primary ui:flex ui:items-center ui:gap-1.5 ui:rounded-sm ui:px-2.5 ui:py-2 ui:text-[13px] ui:font-medium ui:transition ui:active:scale-95"
-      onclick={onAiTrigger}
-      title={aiLabel}
-      aria-label={aiLabel}
-      aria-expanded={aiOpen}
-      data-testid={aiTriggerTestId}
-    >
-      <SparklesIcon size={14} class="custom ui:hover:text-primary" />
-      <span class="ui:hidden ui:text-nowrap ui:sm:inline">{aiLabel}</span>
-      {#if aiShortcut}
-        <div
-          class="ui:bg-muted-foreground ui:bg-border ui:my-[2px] ui:hidden ui:w-[1.5px] ui:self-stretch ui:md:inline-block"
-          role="separator"
-          aria-orientation="vertical"
-        ></div>
-        <span class="ui:text-muted-foreground ui:hidden ui:items-center ui:gap-0.5 ui:text-[10px] ui:sm:flex">
-          <kbd
-            class="ui:bg-muted ui:hover:text-primary ui:rounded ui:px-1 ui:py-0.5 ui:font-mono ui:text-[9px] ui:shadow-xs"
-            >{aiShortcut.modifier}</kbd
-          >
-          <kbd class="ui:rounded ui:px-1 ui:py-0.5 ui:font-mono ui:text-[9px] ui:shadow-xs">{aiShortcut.key}</kbd>
-        </span>
-      {/if}
-    </button>
-
-    <div
-      class="ui:bg-border ui:mx-1 ui:my-[2px] ui:w-px ui:self-stretch"
-      role="separator"
-      aria-orientation="vertical"
-    ></div>
-  {/if}
-
+<div bind:this={wrapperElement} class="ui:flex ui:w-full ui:min-w-0 ui:justify-center">
   <div
-    class="ui:flex ui:items-center ui:gap-0"
-    role="toolbar"
-    tabindex="-1"
-    aria-label={addLabel}
-    inert={aiOpen}
-    data-testid={toolbarTestId}
+    bind:this={rowElement}
+    class="ui:bg-background ui:border-border ui:relative ui:inline-flex ui:shrink-0 ui:items-center ui:gap-0 ui:rounded-lg ui:border ui:px-2 ui:py-1 ui:shadow-md"
+    data-testid={rowTestId}
   >
-    {#each choices as choice (choice.type)}
-      <Item {choice} hideLabelOnMobile {newLabel} {onSelect} />
-    {/each}
+    {#if showAi}
+      <button
+        bind:this={triggerElement}
+        type="button"
+        class="ui:text-muted-foreground ui:hover:bg-muted ui:hover:text-primary ui:flex ui:items-center ui:gap-1.5 ui:rounded-sm ui:px-2.5 ui:py-2 ui:text-[13px] ui:font-medium ui:transition ui:active:scale-95"
+        onclick={onAiTrigger}
+        title={aiLabel}
+        aria-label={aiLabel}
+        aria-expanded={aiOpen}
+        data-testid={aiTriggerTestId}
+      >
+        <SparklesIcon size={14} class="custom ui:hover:text-primary" />
+        <span class={['ui:text-nowrap', labelsVisible ? 'ui:hidden ui:sm:inline' : 'ui:hidden']}>{aiLabel}</span>
+        {#if aiShortcut && labelsVisible}
+          <div
+            class="ui:bg-muted-foreground ui:bg-border ui:my-[2px] ui:hidden ui:w-[1.5px] ui:self-stretch ui:md:inline-block"
+            role="separator"
+            aria-orientation="vertical"
+          ></div>
+          <span class="ui:text-muted-foreground ui:hidden ui:items-center ui:gap-0.5 ui:text-[10px] ui:sm:flex">
+            <kbd
+              class="ui:bg-muted ui:hover:text-primary ui:rounded ui:px-1 ui:py-0.5 ui:font-mono ui:text-[9px] ui:shadow-xs"
+              >{aiShortcut.modifier}</kbd
+            >
+            <kbd class="ui:rounded ui:px-1 ui:py-0.5 ui:font-mono ui:text-[9px] ui:shadow-xs">{aiShortcut.key}</kbd>
+          </span>
+        {/if}
+      </button>
 
-    {#if moreChoices.length > 0}
       <div
         class="ui:bg-border ui:mx-1 ui:my-[2px] ui:w-px ui:self-stretch"
         role="separator"
         aria-orientation="vertical"
       ></div>
-      <CatalogSheet
-        choices={moreChoices}
-        label={moreLabel}
-        {searchLabel}
-        {noResultsLabel}
-        {newLabel}
-        {comingSoonLabel}
-        testId={moreTestId}
-        {onSelect}
+    {/if}
+
+    <div
+      class="ui:flex ui:items-center ui:gap-0"
+      role="toolbar"
+      tabindex="-1"
+      aria-label={addLabel}
+      inert={aiOpen}
+      data-testid={toolbarTestId}
+    >
+      {#each choices as choice (choice.type)}
+        <Item {choice} hideLabelOnMobile hideLabel={!labelsVisible} {newLabel} {onSelect} />
+      {/each}
+
+      {#if moreChoices.length > 0}
+        <div
+          class="ui:bg-border ui:mx-1 ui:my-[2px] ui:w-px ui:self-stretch"
+          role="separator"
+          aria-orientation="vertical"
+        ></div>
+        <CatalogSheet
+          choices={moreChoices}
+          label={moreLabel}
+          {searchLabel}
+          {noResultsLabel}
+          {newLabel}
+          {comingSoonLabel}
+          testId={moreTestId}
+          {onSelect}
+        >
+          {#snippet trigger({ open, toggle })}
+            <button
+              type="button"
+              class="ui:text-muted-foreground ui:hover:bg-muted ui:hover:text-primary ui:mx-1 ui:flex ui:cursor-pointer ui:flex-col ui:items-center ui:gap-0.5 ui:rounded-md ui:px-2.5 ui:py-1.5 ui:text-[12px] ui:font-medium ui:transition ui:active:scale-95 {open
+                ? 'ui:bg-muted ui:text-primary'
+                : ''}"
+              onclick={toggle}
+              title={moreLabel}
+              aria-label={moreLabel}
+              aria-expanded={open}
+              data-testid={moreTestId}
+            >
+              <LayoutGridIcon size={14} class="custom" />
+              <span class={['ui:whitespace-nowrap', labelsVisible ? 'ui:hidden ui:sm:inline' : 'ui:hidden']}
+                >{moreLabel}</span
+              >
+            </button>
+          {/snippet}
+        </CatalogSheet>
+      {/if}
+    </div>
+
+    {#if aiPanel}
+      <div
+        bind:this={panelElement}
+        class="ui:bg-background ui:absolute ui:inset-0 ui:flex ui:items-center ui:px-2.5 {active
+          ? 'ui:opacity-100'
+          : 'ui:pointer-events-none ui:opacity-0'}"
+        style:clip-path={panelClip}
+        inert={!aiOpen}
+        role="group"
+        aria-label={aiPanelLabel}
+        data-testid={aiPanelTestId}
       >
-        {#snippet trigger({ open, toggle })}
-          <button
-            type="button"
-            class="ui:text-muted-foreground ui:hover:bg-muted ui:hover:text-primary ui:mx-1 ui:flex ui:cursor-pointer ui:flex-col ui:items-center ui:gap-0.5 ui:rounded-md ui:px-2.5 ui:py-1.5 ui:text-[12px] ui:font-medium ui:transition ui:active:scale-95 {open
-              ? 'ui:bg-muted ui:text-primary'
-              : ''}"
-            onclick={toggle}
-            title={moreLabel}
-            aria-label={moreLabel}
-            aria-expanded={open}
-            data-testid={moreTestId}
-          >
-            <LayoutGridIcon size={14} class="custom" />
-            <span class="ui:hidden ui:whitespace-nowrap ui:sm:inline">{moreLabel}</span>
-          </button>
-        {/snippet}
-      </CatalogSheet>
+        {@render aiPanel()}
+      </div>
     {/if}
   </div>
-
-  {#if aiPanel}
-    <div
-      bind:this={panelElement}
-      class="ui:bg-background ui:absolute ui:inset-0 ui:flex ui:items-center ui:px-2.5 {active
-        ? 'ui:opacity-100'
-        : 'ui:pointer-events-none ui:opacity-0'}"
-      style:clip-path={panelClip}
-      inert={!aiOpen}
-      role="group"
-      aria-label={aiPanelLabel}
-      data-testid={aiPanelTestId}
-    >
-      {@render aiPanel()}
-    </div>
-  {/if}
 </div>
