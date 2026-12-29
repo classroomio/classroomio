@@ -10544,7 +10544,9 @@
       "link_copy_error": "Could not copy the link.",
       "details": "Details",
       "share": "Share",
-      "comments": "Comments"
+      "comments": "Comments",
+      "edit": "Edit",
+      "done": "Done"
     },
     "details": {
       "heading": "Details",
@@ -10615,7 +10617,9 @@
       "draft": "Draft",
       "no_answer": "None of your pages answer this. The closest are below. If people keep asking, it might be worth a page.",
       "no_answer_empty": "None of your pages answer this. If people keep asking, it might be worth a page.",
-      "ask_error": "Couldn't get an answer right now. Try again in a moment."
+      "ask_error": "Couldn't get an answer right now. Try again in a moment.",
+      "edit_page": "Edit page",
+      "done_editing": "Done editing"
     },
     "slash": {
       "link_to_page": "Link to page",

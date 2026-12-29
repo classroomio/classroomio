@@ -20,6 +20,8 @@
     ownerName?: string | null;
     coverImageUrl?: string | null;
     canWrite?: boolean;
+    /** Whether the page is in Edit mode; title, icon and cover are read-only while reading. */
+    editing?: boolean;
     isSavingCover?: boolean;
     meta?: Snippet;
     properties?: Snippet;
@@ -40,6 +42,7 @@
     ownerName = null,
     coverImageUrl = null,
     canWrite = false,
+    editing = true,
     isSavingCover = false,
     meta,
     properties,
@@ -63,6 +66,7 @@
         : t.get('kb.page.visibility_shared_with_you')
   );
 
+  const canEdit = $derived(canWrite && editing);
   const defaultCover = $derived(pickDefaultKbPageCover(kbPageId));
   const displayIcon = $derived(icon ?? pickDefaultKbPageEmoji(kbPageId));
 
@@ -90,7 +94,7 @@
   let focusedKbPageId = '';
 
   $effect(() => {
-    if (!titleRef || !canWrite || title || kbPageId === focusedKbPageId) return;
+    if (!titleRef || !canEdit || title || kbPageId === focusedKbPageId) return;
 
     focusedKbPageId = kbPageId;
     titleRef.focus();
@@ -110,7 +114,7 @@
       {/key}
     </div>
 
-    {#if canWrite}
+    {#if canEdit}
       <div
         class="absolute right-4 bottom-2.5 flex items-center gap-1.5 opacity-0 transition-opacity group-hover/cover:opacity-100 focus-within:opacity-100"
       >
@@ -144,7 +148,7 @@
 
   <div class="mx-auto flex w-full max-w-[760px] flex-1 flex-col px-6 pb-40 md:px-[72px]">
     <div class="relative z-10 -mt-8 mb-2 w-fit">
-      {#if canWrite}
+      {#if canEdit}
         <KbPageEmojiPicker selected={icon} onSelect={(next) => onIconChange?.(next)}>
           <span
             class="ui:hover:bg-muted -ml-1 flex size-14 items-center justify-center rounded-lg text-[44px] leading-none transition-colors"
@@ -161,7 +165,7 @@
       bind:this={titleRef}
       use:resizeTitle
       value={title}
-      readonly={!canWrite}
+      readonly={!canEdit}
       rows={1}
       data-testid="kb-page-title"
       class="ui:placeholder:text-muted-foreground/45 mb-2.5 w-full resize-none border-0 bg-transparent p-0 text-[32px] leading-[1.2] font-bold tracking-tight shadow-none outline-none focus:ring-0"
@@ -191,7 +195,7 @@
   </div>
 </article>
 
-{#if canWrite}
+{#if canEdit}
   <KbPageCoverPicker
     bind:open={showCoverPicker}
     currentUrl={coverImageUrl}

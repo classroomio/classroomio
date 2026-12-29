@@ -10250,7 +10250,9 @@
       "link_copy_error": "Não foi possível copiar o link.",
       "details": "Detalhes",
       "share": "Compartilhar",
-      "comments": "Comentários"
+      "comments": "Comentários",
+      "edit": "Editar",
+      "done": "Concluir"
     },
     "details": {
       "heading": "Detalhes",
@@ -10321,7 +10323,9 @@
       "draft": "Rascunho",
       "no_answer": "Nenhuma das suas páginas responde a isto. As mais próximas estão abaixo. Se as pessoas continuarem perguntando, talvez valha uma página.",
       "no_answer_empty": "Nenhuma das suas páginas responde a isto. Se as pessoas continuarem perguntando, talvez valha uma página.",
-      "ask_error": "Não foi possível obter uma resposta agora. Tente novamente em instantes."
+      "ask_error": "Não foi possível obter uma resposta agora. Tente novamente em instantes.",
+      "edit_page": "Editar página",
+      "done_editing": "Concluir edição"
     },
     "slash": {
       "link_to_page": "Vincular a página",

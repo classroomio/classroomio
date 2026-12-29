@@ -10137,7 +10137,9 @@
       "link_copy_error": "Impossibile copiare il link.",
       "details": "Dettagli",
       "share": "Condividi",
-      "comments": "Commenti"
+      "comments": "Commenti",
+      "edit": "Modifica",
+      "done": "Fatto"
     },
     "details": {
       "heading": "Dettagli",
@@ -10208,7 +10210,9 @@
       "draft": "Bozza",
       "no_answer": "Nessuna delle tue pagine risponde a questo. Le più vicine sono qui sotto. Se le persone continuano a chiederlo, potrebbe valere una pagina.",
       "no_answer_empty": "Nessuna delle tue pagine risponde a questo. Se le persone continuano a chiederlo, potrebbe valere una pagina.",
-      "ask_error": "Impossibile ottenere una risposta ora. Riprova tra un momento."
+      "ask_error": "Impossibile ottenere una risposta ora. Riprova tra un momento.",
+      "edit_page": "Modifica pagina",
+      "done_editing": "Termina modifica"
     },
     "slash": {
       "link_to_page": "Collega a pagina",

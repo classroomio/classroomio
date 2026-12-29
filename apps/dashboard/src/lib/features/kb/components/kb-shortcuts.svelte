@@ -9,11 +9,19 @@
   import { kbApi } from '../api';
   import type { KbPaletteAction } from '../utils/types';
   import KbPageSearchModal from './kb-page-search-modal.svelte';
+  import { kbPageModeBridge } from '../utils/kb-page-mode.svelte';
 
   let paletteOpen = $state(false);
   let isCreating = false;
 
+  const editAction = $derived<KbPaletteAction>(
+    kbPageModeBridge.mode === 'edit'
+      ? { id: 'toggle-edit', label: $t('kb.palette.done_editing'), hint: 'Esc', run: toggleEdit }
+      : { id: 'toggle-edit', label: $t('kb.palette.edit_page'), hint: 'E', run: toggleEdit }
+  );
+
   const actions = $derived<KbPaletteAction[]>([
+    ...(kbPageModeBridge.canEdit ? [editAction] : []),
     { id: 'new-page', label: $t('kb.palette.new_page'), hint: 'C', run: () => void createPage() },
     {
       id: 'needs-review',
@@ -42,6 +50,10 @@
     if (created) await goto(kbPageHref(created.id));
   }
 
+  function toggleEdit() {
+    window.dispatchEvent(new Event('kb:toggle-edit'));
+  }
+
   function isTypingTarget(target: EventTarget | null) {
     return target instanceof Element && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
   }
@@ -67,6 +79,18 @@
     if (event.key === 'c' || event.key === 'C') {
       event.preventDefault();
       void createPage();
+      return;
+    }
+
+    if ((event.key === 'e' || event.key === 'E') && kbPageModeBridge.canEdit && kbPageModeBridge.mode === 'view') {
+      event.preventDefault();
+      toggleEdit();
+      return;
+    }
+
+    if (event.key === 'Escape' && kbPageModeBridge.canEdit && kbPageModeBridge.mode === 'edit') {
+      event.preventDefault();
+      toggleEdit();
       return;
     }
 

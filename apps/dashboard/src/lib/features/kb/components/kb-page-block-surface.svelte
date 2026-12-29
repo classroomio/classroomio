@@ -6,12 +6,21 @@
     ref?: HTMLElement;
     hidden?: boolean;
     editing?: boolean;
+    /** Highlights open comment threads while a teammate reads the page. Readers outside the team never see them. */
+    showComments?: boolean;
     /** Blocks to highlight because they changed since lessons cited the page. */
     changedBlockIds?: string[];
     children: Snippet;
   }
 
-  let { ref = $bindable(), hidden = false, editing = false, changedBlockIds = [], children }: Props = $props();
+  let {
+    ref = $bindable(),
+    hidden = false,
+    editing = false,
+    showComments = false,
+    changedBlockIds = [],
+    children
+  }: Props = $props();
 
   function markChangedBlocks(root: HTMLElement, blockIds: Set<string>) {
     for (const element of root.querySelectorAll<HTMLElement>('[data-block-item]')) {
@@ -39,7 +48,13 @@
 
 <div
   bind:this={ref}
-  class={hidden ? 'sr-only' : cn('kb-pages-block-surface', editing && 'kb-pages-block-surface-editing')}
+  class={hidden
+    ? 'sr-only'
+    : cn(
+        'kb-pages-block-surface',
+        editing && 'kb-pages-block-surface-editing',
+        showComments && 'kb-pages-block-surface-comments'
+      )}
 >
   {@render children()}
 </div>
@@ -86,6 +101,71 @@
 
   :global(.kb-pages-block-surface [data-block-item] [class*='min-h-[250px]']) {
     min-height: 0;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose) {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose :is(p, li, blockquote)) {
+    line-height: 1.65;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose p) {
+    margin-bottom: 0.75em;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose :is(h1, h2, h3, h4)) {
+    margin-top: 1.6em;
+    margin-bottom: 0.45em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose h1) {
+    font-size: 1.5rem;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose h2) {
+    font-size: 1.375rem;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose h3) {
+    font-size: 1.125rem;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose h4) {
+    font-size: 1rem;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose :is(ul, ol)) {
+    margin-bottom: 0.75em;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose li) {
+    margin-bottom: 0.3em;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose li > p) {
+    margin-bottom: 0;
+  }
+
+  :global(.kb-pages-block-surface .lesson-note.prose > :first-child) {
+    margin-top: 0;
+  }
+
+  :global(.kb-pages-block-surface-comments .lesson-note .kb-page-comment-mark) {
+    background-color: #fef9c3;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    cursor: pointer;
+  }
+
+  :global(.kb-pages-block-surface-comments .lesson-note .kb-page-comment-mark.kb-page-comment-mark-active) {
+    background-color: #fde68a;
+    outline: 2px solid #facc15;
+    outline-offset: 1px;
   }
 
   :global(.kb-pages-block-surface .tiptap) {

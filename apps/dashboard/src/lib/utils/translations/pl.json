@@ -10250,7 +10250,9 @@
       "link_copy_error": "Nie udało się skopiować linku.",
       "details": "Szczegóły",
       "share": "Udostępnij",
-      "comments": "Komentarze"
+      "comments": "Komentarze",
+      "edit": "Edytuj",
+      "done": "Gotowe"
     },
     "details": {
       "heading": "Szczegóły",
@@ -10321,7 +10323,9 @@
       "draft": "Szkic",
       "no_answer": "Żadna z Twoich stron na to nie odpowiada. Najbliższe są poniżej. Jeśli ludzie wciąż o to pytają, warto napisać stronę.",
       "no_answer_empty": "Żadna z Twoich stron na to nie odpowiada. Jeśli ludzie wciąż o to pytają, warto napisać stronę.",
-      "ask_error": "Nie udało się teraz uzyskać odpowiedzi. Spróbuj ponownie za chwilę."
+      "ask_error": "Nie udało się teraz uzyskać odpowiedzi. Spróbuj ponownie za chwilę.",
+      "edit_page": "Edytuj stronę",
+      "done_editing": "Zakończ edycję"
     },
     "slash": {
       "link_to_page": "Link do strony",

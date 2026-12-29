@@ -10250,7 +10250,9 @@
       "link_copy_error": "Impossible de copier le lien.",
       "details": "Détails",
       "share": "Partager",
-      "comments": "Commentaires"
+      "comments": "Commentaires",
+      "edit": "Modifier",
+      "done": "Terminé"
     },
     "details": {
       "heading": "Détails",
@@ -10321,7 +10323,9 @@
       "draft": "Brouillon",
       "no_answer": "Aucune de vos pages ne répond à cela. Les plus proches sont ci-dessous. Si la question revient souvent, une page serait peut-être utile.",
       "no_answer_empty": "Aucune de vos pages ne répond à cela. Si la question revient souvent, une page serait peut-être utile.",
-      "ask_error": "Impossible d’obtenir une réponse pour le moment. Réessayez dans un instant."
+      "ask_error": "Impossible d’obtenir une réponse pour le moment. Réessayez dans un instant.",
+      "edit_page": "Modifier la page",
+      "done_editing": "Terminer la modification"
     },
     "slash": {
       "link_to_page": "Lier à une page",

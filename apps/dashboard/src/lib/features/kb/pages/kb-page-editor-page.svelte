@@ -10,8 +10,8 @@
   import StarIcon from '@lucide/svelte/icons/star';
   import LoaderIcon from '@lucide/svelte/icons/loader';
   import XIcon from '@lucide/svelte/icons/x';
-  import { onDestroy, onMount, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
   import { resolve } from '$app/paths';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
@@ -90,13 +90,24 @@
   import { KB_PAGE_COMMENTS_PANEL_ID, openKbPageCommentsPanel, toggleKbPageCommentsPanel } from '../panel';
   import { kbPageCommentsBridge } from '../utils/kb-page-comments-bridge.svelte';
   import {
+    applyCommentMarkToHtml,
     buildCommentAnchor,
     createThreadId,
+    readCommentQuote,
     reapplyCommentMarkInEditor,
     scrollToCommentAnchor,
     stripCommentMarkFromHtml,
-    syncActiveCommentMark
+    syncActiveCommentMark,
+    toCommentAnchor
   } from '../utils/comment-utils';
+  import {
+    isKbPageBlocksEmpty,
+    holdKbPageScrollAnchor,
+    readKbPageScrollAnchor,
+    resolveKbPageOpeningMode,
+    toKbPageReadingBlocks
+  } from '../utils/kb-page-mode-utils';
+  import { kbPageModeBridge } from '../utils/kb-page-mode.svelte';
   import { connectKbPageCommentStream } from '../utils/comment-stream';
   import { isKbPageContentEmpty } from '../utils/kb-page-content-utils';
   import { kbPageCoverUrl, pickDefaultKbPageCover } from '../utils/kb-page-covers';
@@ -106,6 +117,7 @@
     KbPageCitingLesson,
     KbPageCommentThread,
     KbPageDetail,
+    KbPageMode,
     KbPageShareVisibility,
     KbPageSyncedFrom,
     SidebarKbPageItem
@@ -150,6 +162,10 @@
   let showSyncedNudge = $state(false);
   let isDetaching = $state(false);
   const canEditContent = $derived(canWrite && !syncedFrom);
+  let mode = $state<KbPageMode>('view');
+  let modeKbPageId = '';
+  let pageScroller = $state<HTMLElement | undefined>();
+  const isEditing = $derived(canEditContent && mode === 'edit');
 
   const SYNCED_EDIT_KEYS = new Set(['Backspace', 'Delete', 'Enter']);
 
@@ -212,7 +228,9 @@
   const pageIsEmpty = $derived(isBlockPage ? kbPageBlockList.blocks.length === 0 : isKbPageContentEmpty(content));
   const blockEditHost = $derived<BlockEditHost>({ kbPageId });
   const blockViewHost: BlockViewHost = { videoPlayer: kbPageVideoPlayer };
-  const viewBlocks = $derived(kbPageBlockList.blocks.map((block) => toBlockViewModel(block, KB_PAGE_BLOCK_LOCALE)));
+  const viewBlocks = $derived(
+    toKbPageReadingBlocks(kbPageBlockList.blocks.map((block) => toBlockViewModel(block, KB_PAGE_BLOCK_LOCALE)))
+  );
   const convertBlocks = $derived(
     kbPageBlockList.blocks.map((block) => ({
       id: block.id,
@@ -222,7 +240,7 @@
   );
 
   const showEmptyPagePicker = $derived(
-    canEditContent && isBlockPage && !isLoading && !loadError && pageIsEmpty && !emptyPagePickerDismissed
+    isEditing && isBlockPage && !isLoading && !loadError && pageIsEmpty && !emptyPagePickerDismissed
   );
 
   const mentionItems = $derived.by((): MentionItem[] =>
@@ -451,6 +469,23 @@
       blockEditorKey += 1;
     }
 
+    if (modeKbPageId !== targetKbPageId) {
+      modeKbPageId = targetKbPageId;
+      const isEmpty = nextBlockList
+        ? isKbPageBlocksEmpty(readBlockContents(nextBlockList))
+        : isKbPageContentEmpty(kbPage.content);
+      const isPersonal = isPersonalNote(kbPage, nextCanWrite);
+      const requestedMode = $page.url.searchParams.get('mode');
+      mode = resolveKbPageOpeningMode({
+        canEditContent: nextCanWrite && !kbPage.syncedFrom,
+        requestedMode,
+        isTemplate: kbPage.isTemplate ?? false,
+        isPersonalNote: isPersonal,
+        isEmpty
+      });
+      syncModeParam();
+    }
+
     if (nextTagIds) {
       selectedTagIds = nextTagIds;
     }
@@ -463,6 +498,53 @@
     void orgApi.ensureOrgTeam();
     await kbPageCommentsApi.listThreads(kbPageId);
     focusThreadFromQuery();
+  }
+
+  /** A page only its owner reads: a lesson note or a private page outside every space. */
+  function isPersonalNote(kbPage: KbPageDetail, viewerCanWrite: boolean) {
+    if (kbPage.origin === 'lesson_capture') return viewerCanWrite;
+
+    return kbPage.visibility === 'private' && !kbPage.spaceId && kbPage.ownerId === $profile.id;
+  }
+
+  function readBlockContents(blockList: BlockListApi) {
+    return blockList.blocks.map((block) => ({ type: block.type, content: block.contents[KB_PAGE_BLOCK_LOCALE] ?? '' }));
+  }
+
+  /** Keeps `?mode=edit` in the address while editing, so a reload reopens the editor and reading drops it. */
+  function syncModeParam() {
+    const url = new URL(window.location.href);
+    if (isEditing) {
+      url.searchParams.set('mode', 'edit');
+    } else {
+      url.searchParams.delete('mode');
+    }
+    if (url.href === window.location.href) return;
+
+    replaceState(url, $page.state);
+  }
+
+  /** Switches between reading and editing in place, keeping the block at the top of the viewport where it was. */
+  async function setMode(nextMode: KbPageMode) {
+    if (nextMode === mode || (nextMode === 'edit' && !canEditContent)) return;
+
+    const scroller = pageScroller;
+    const scrollAnchor = scroller ? readKbPageScrollAnchor(scroller) : null;
+
+    if (nextMode === 'view') {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      window.getSelection()?.removeAllRanges();
+      void savePendingEdits();
+    }
+
+    mode = nextMode;
+    syncModeParam();
+    await tick();
+    if (scroller) holdKbPageScrollAnchor(scroller, scrollAnchor);
+  }
+
+  function toggleMode() {
+    void setMode(mode === 'edit' ? 'view' : 'edit');
   }
 
   const kbPageSpace = $derived(kbPageDetail ? readKbPageSpace(kbPageDetail) : null);
@@ -816,6 +898,7 @@
 
   async function handleTemplateApplied() {
     await Promise.all([loadKbPage(kbPageId), kbApi.listSidebar()]);
+    await setMode('edit');
   }
 
   async function handleImportFile(file: File) {
@@ -834,7 +917,7 @@
 
     snackbar.success('kb.org.import_success');
     emptyPagePickerDismissed = true;
-    await goto(resolve(`${$currentOrgPath}/kb/${importedKbPage.id}`, {}));
+    await goto(resolve(`${$currentOrgPath}/kb/${importedKbPage.id}?mode=edit`, {}));
   }
 
   function handleImportInputChange(event: Event) {
@@ -1008,7 +1091,7 @@
     }
 
     snackbar.success('kb.page_menu.duplicate_success');
-    await goto(kbPageHref(duplicated.id));
+    await goto(`${kbPageHref(duplicated.id)}?mode=edit`);
   }
 
   async function handleCopyMarkdown() {
@@ -1117,10 +1200,69 @@
     }
 
     event.preventDefault();
-    if (canEditContent) void focusKbPageBody();
+    if (isEditing) void focusKbPageBody();
+  }
+
+  /** Starts a comment on text selected while reading: marks the quote in its Note block and opens the composer. */
+  function startReadingComment() {
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const startNode = range?.startContainer;
+    const startElement = startNode instanceof Element ? startNode : startNode?.parentElement;
+    const blockElement = startElement?.closest<HTMLElement>('[data-block-id]');
+    if (!range || !blockElement || !blocksRoot?.contains(blockElement)) return;
+
+    const quoteRoot = blockElement.querySelector('.lesson-note') ?? blockElement;
+    const quote = readCommentQuote(quoteRoot, range);
+    if (!quote) return;
+
+    if (pendingComposer && pendingComposer.threadId !== submittingThreadId) handleCancelPendingComment();
+
+    const threadId = createThreadId();
+    const block = kbPageBlockList.blocks.find((candidate) => candidate.id === blockElement.dataset.blockId);
+    const html = block?.type === 'note' ? (block.contents[KB_PAGE_BLOCK_LOCALE] ?? '') : null;
+    const markedHtml = canEditContent && html !== null ? applyCommentMarkToHtml(html, threadId, quote) : null;
+    if (block && markedHtml) kbPageBlockList.setContent(block.id, KB_PAGE_BLOCK_LOCALE, markedHtml);
+
+    selection?.removeAllRanges();
+    pendingComposer = { threadId, anchor: toCommentAnchor(threadId, quote), draft: '' };
+    activeThreadId = threadId;
+    openKbPageCommentsPanel();
+  }
+
+  function readingNoteBlocks() {
+    return kbPageBlockList.blocks.filter((block) => block.type === 'note');
+  }
+
+  function unmarkThreadInReadingBlocks(threadId: string) {
+    if (!canEditContent) return;
+
+    for (const block of readingNoteBlocks()) {
+      const html = block.contents[KB_PAGE_BLOCK_LOCALE] ?? '';
+      if (!html.includes(`data-kb-page-comment="${threadId}"`)) continue;
+
+      kbPageBlockList.setContent(block.id, KB_PAGE_BLOCK_LOCALE, stripCommentMarkFromHtml(html, threadId));
+    }
+  }
+
+  function markThreadInReadingBlocks(thread: KbPageCommentThread) {
+    if (!canEditContent) return;
+
+    for (const block of readingNoteBlocks()) {
+      const markedHtml = applyCommentMarkToHtml(block.contents[KB_PAGE_BLOCK_LOCALE] ?? '', thread.id, thread.anchor);
+      if (!markedHtml) continue;
+
+      kbPageBlockList.setContent(block.id, KB_PAGE_BLOCK_LOCALE, markedHtml);
+      return;
+    }
   }
 
   function handleStartComment() {
+    if (isBlockPage && !isEditing) {
+      if (canComment) startReadingComment();
+      return;
+    }
+
     const target = selectionEditor();
     if (!target || !canComment) {
       return;
@@ -1175,6 +1317,15 @@
   function handleCancelPendingComment() {
     const payload = kbPageCommentsBridge.pendingComposer ?? pendingComposer;
 
+    if (isBlockPage && !isEditing) {
+      if (payload) unmarkThreadInReadingBlocks(payload.threadId);
+      pendingComposer = null;
+      kbPageCommentsBridge.pendingComposer = null;
+      activeThreadId = null;
+
+      return;
+    }
+
     const editors = isBlockPage ? [...noteEditors.values()] : editor ? [editor] : [];
 
     if (editors.length === 0 || !payload) {
@@ -1196,8 +1347,12 @@
 
   async function handleResolveThread(thread: KbPageCommentThread) {
     if (isBlockPage) {
-      for (const noteEditor of noteEditors.values()) {
-        noteEditor.commands.unsetKbPageComment({ threadId: thread.id });
+      if (isEditing) {
+        for (const noteEditor of noteEditors.values()) {
+          noteEditor.commands.unsetKbPageComment({ threadId: thread.id });
+        }
+      } else {
+        unmarkThreadInReadingBlocks(thread.id);
       }
 
       await kbPageBlockList.flush();
@@ -1219,7 +1374,13 @@
     let reappliedContent: string | undefined;
 
     if (isBlockPage) {
-      [...noteEditors.values()].some((noteEditor) => reapplyCommentMarkInEditor(noteEditor, thread.id, thread.anchor));
+      if (isEditing) {
+        [...noteEditors.values()].some((noteEditor) =>
+          reapplyCommentMarkInEditor(noteEditor, thread.id, thread.anchor)
+        );
+      } else {
+        markThreadInReadingBlocks(thread);
+      }
       await kbPageBlockList.flush();
       await kbPageCommentsApi.updateThreadStatus(kbPageId, thread.id, { status: 'open' });
       return;
@@ -1347,9 +1508,11 @@
     };
   }
 
+  const locationHash = $derived($page.url.hash);
+
   $effect(() => {
     const root = commentRoot;
-    const hash = $page.url.hash;
+    const hash = locationHash;
     const isShowingRequestedPage = kbPageId === requestedKbPageId;
     void blockEditorKey;
     if (!root || !hash || isLoading || !isShowingRequestedPage) return;
@@ -1359,7 +1522,7 @@
 
   $effect(() => {
     const root = blocksRoot;
-    if (!root || canEditContent) return;
+    if (!root || isEditing) return;
 
     root.addEventListener('click', handleReaderLinkClick);
 
@@ -1372,12 +1535,20 @@
     void untrack(() => kbSiteApi.loadSettings());
   });
 
+  $effect(() => {
+    kbPageModeBridge.canEdit = !isLoading && !loadError && canEditContent;
+    kbPageModeBridge.mode = isEditing ? 'edit' : 'view';
+  });
+
   onMount(() => {
     detailsOpen = readDetailsOpenPreference();
     window.addEventListener('kb:toggle-details', toggleDetails);
+    window.addEventListener('kb:toggle-edit', toggleMode);
 
     return () => {
       window.removeEventListener('kb:toggle-details', toggleDetails);
+      window.removeEventListener('kb:toggle-edit', toggleMode);
+      kbPageModeBridge.reset();
       pageBreadcrumbs.clear();
     };
   });
@@ -1448,6 +1619,9 @@
       commentsOpen={commentsPanelOpen}
       {detailsOpen}
       shareOpen={showShareDialog}
+      canEdit={canEditContent}
+      editing={isEditing}
+      onToggleEdit={toggleMode}
       onShare={() => (showShareDialog = true)}
       onToggleComments={toggleCommentsPanel}
       onCopyLink={handleCopyLink}
@@ -1551,7 +1725,7 @@
   {/if}
 
   <div class="relative flex min-h-0 w-full flex-1 overflow-hidden">
-    <div class="min-h-0 min-w-0 flex-1 overflow-y-auto" {@attach pinBlockDockToColumn}>
+    <div bind:this={pageScroller} class="min-h-0 min-w-0 flex-1 overflow-y-auto" {@attach pinBlockDockToColumn}>
       {#if isLoading}
         <div class="ui:text-muted-foreground flex h-40 items-center justify-center text-sm">
           <LoaderIcon size={18} class="mr-2 animate-spin" />
@@ -1568,6 +1742,7 @@
           {coverImageUrl}
           icon={pageIcon}
           canWrite={canEditContent}
+          editing={isEditing}
           {isSavingCover}
           onTitleInput={scheduleTitleSave}
           onTitleKeydown={handleTitleKeydown}
@@ -1601,24 +1776,28 @@
                       aria-hidden="true"
                     ></span>
                     <span>{tag.name}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      class="h-4 w-4"
-                      onclick={() => removeSelectedTag(tag.id)}
-                    >
-                      <XIcon />
-                    </Button>
+                    {#if isEditing}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        class="h-4 w-4"
+                        onclick={() => removeSelectedTag(tag.id)}
+                      >
+                        <XIcon />
+                      </Button>
+                    {/if}
                   </Badge>
                 {/each}
 
-                <KbPageTagPicker
-                  tagGroups={tagApi.tagGroups}
-                  {selectedTagIds}
-                  bind:open={isTagPopoverOpen}
-                  onTagToggle={toggleTagSelection}
-                />
+                {#if isEditing}
+                  <KbPageTagPicker
+                    tagGroups={tagApi.tagGroups}
+                    {selectedTagIds}
+                    bind:open={isTagPopoverOpen}
+                    onTagToggle={toggleTagSelection}
+                  />
+                {/if}
 
                 {#if isSavingTags}
                   <LoaderIcon size={14} class="ui:text-muted-foreground animate-spin" />
@@ -1668,11 +1847,12 @@
                 <KbPageBlockSurface
                   bind:ref={blocksRoot}
                   hidden={showEmptyPagePicker}
-                  editing={canEditContent}
+                  editing={isEditing}
+                  showComments={canComment}
                   changedBlockIds={hasOutdatedLessons ? (pageLessons?.highlightBlockIds ?? []) : []}
                 >
                   {#key blockEditorKey}
-                    {#if canEditContent}
+                    {#if isEditing}
                       <BlockEditor
                         api={kbPageBlockList}
                         locale={KB_PAGE_BLOCK_LOCALE}
@@ -1699,7 +1879,7 @@
                   <TextEditor
                     {content}
                     showToolBar={false}
-                    editable={canEditContent}
+                    editable={isEditing}
                     frameless
                     extraExtensions={commentExtensions}
                     editorClass="min-h-[50vh] px-0 py-0"
@@ -1722,7 +1902,7 @@
                 <KbPageSubpages
                   {kbPageId}
                   children={childKbPages}
-                  canWrite={canEditContent}
+                  canWrite={isEditing}
                   {kbPageHref}
                   onCreateChild={handleCreateSubpage}
                 />

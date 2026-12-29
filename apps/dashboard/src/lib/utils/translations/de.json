@@ -10250,7 +10250,9 @@
       "link_copy_error": "Der Link konnte nicht kopiert werden.",
       "details": "Details",
       "share": "Teilen",
-      "comments": "Kommentare"
+      "comments": "Kommentare",
+      "edit": "Bearbeiten",
+      "done": "Fertig"
     },
     "details": {
       "heading": "Details",
@@ -10321,7 +10323,9 @@
       "draft": "Entwurf",
       "no_answer": "Keine deiner Seiten beantwortet das. Die ähnlichsten stehen unten. Wenn öfter danach gefragt wird, lohnt sich vielleicht eine Seite.",
       "no_answer_empty": "Keine deiner Seiten beantwortet das. Wenn öfter danach gefragt wird, lohnt sich vielleicht eine Seite.",
-      "ask_error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal."
+      "ask_error": "Gerade konnte keine Antwort geladen werden. Versuch es gleich noch einmal.",
+      "edit_page": "Seite bearbeiten",
+      "done_editing": "Bearbeitung beenden"
     },
     "slash": {
       "link_to_page": "Auf Seite verlinken",

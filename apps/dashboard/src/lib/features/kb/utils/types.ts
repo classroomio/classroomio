@@ -145,6 +145,8 @@ export interface KbPageSpaceRef {
   icon?: string | null;
 }
 
+export type KbPageMode = 'view' | 'edit';
+
 export interface KbPaletteAction {
   id: string;
   label: string;

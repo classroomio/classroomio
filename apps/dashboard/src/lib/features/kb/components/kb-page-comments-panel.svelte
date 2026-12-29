@@ -77,6 +77,8 @@
   let editingCommentId = $state<string | null>(null);
   let activeTab = $state<'open' | 'resolved'>('open');
   let pendingSubmitting = $state(false);
+  let pendingTextarea = $state<HTMLTextAreaElement | null>(null);
+  let focusedPendingThreadId: string | null = null;
   let replySubmitting = $state<Record<string, boolean>>({});
   let editSubmitting = $state<Record<string, boolean>>({});
 
@@ -94,6 +96,14 @@
 
     return debouncer;
   }
+
+  $effect(() => {
+    const threadId = pendingComposer?.threadId ?? null;
+    if (!pendingTextarea || !threadId || threadId === focusedPendingThreadId) return;
+
+    focusedPendingThreadId = threadId;
+    pendingTextarea.focus();
+  });
 
   const openThreads = $derived(kbPageCommentsApi.threads.filter((thread) => thread.status === 'open'));
   const resolvedThreads = $derived(kbPageCommentsApi.threads.filter((thread) => thread.status === 'resolved'));
@@ -283,6 +293,7 @@
         <label class="mb-1 block text-xs font-medium" for="pending-comment">{$t('kb.comments.new_thread_label')}</label>
         <ChatTextarea
           bind:value={pendingComposer.draft}
+          bind:ref={pendingTextarea}
           {mentionItems}
           typeLabel={mentionTypeLabel}
           placeholder={$t('kb.comments.reply_placeholder')}

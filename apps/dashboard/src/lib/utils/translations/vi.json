@@ -10250,7 +10250,9 @@
       "link_copy_error": "Không thể sao chép liên kết.",
       "details": "Chi tiết",
       "share": "Chia sẻ",
-      "comments": "Bình luận"
+      "comments": "Bình luận",
+      "edit": "Chỉnh sửa",
+      "done": "Xong"
     },
     "details": {
       "heading": "Chi tiết",
@@ -10321,7 +10323,9 @@
       "draft": "Bản nháp",
       "no_answer": "Không trang nào của bạn trả lời được câu này. Các trang gần nhất ở bên dưới. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
       "no_answer_empty": "Không trang nào của bạn trả lời được câu này. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
-      "ask_error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
+      "ask_error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát.",
+      "edit_page": "Chỉnh sửa trang",
+      "done_editing": "Hoàn tất chỉnh sửa"
     },
     "slash": {
       "link_to_page": "Liên kết tới trang",
