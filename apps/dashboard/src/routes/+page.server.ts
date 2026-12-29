@@ -64,7 +64,7 @@ export const load = async ({ parent, cookies }) => {
         query: { siteName }
       })
     ),
-    loadKbSiteLandingLink(siteName)
+    loadKbSiteLandingLink(siteName, org.landingpage)
   ]);
 
   const courseData = coursesResult.ok ? coursesResult.body.data : { courses: [], hasMoreCourses: false };

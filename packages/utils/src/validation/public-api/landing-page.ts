@@ -38,7 +38,9 @@ export const LANDING_HELP_SITE_LINK_LABEL_MAX_LENGTH = 60;
 export const ZPublicApiSetLandingHelpSiteLink = z.object({
   enabled: z
     .boolean()
-    .describe('Show the link in the landing page header and footer. Defaults to true for every academy'),
+    .describe(
+      'Show the link in the header and footer. It appears only while the help site has a published page anyone can read'
+    ),
   label: z
     .string()
     .trim()

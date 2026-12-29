@@ -56,7 +56,7 @@ export const load = async ({ parent, url }) => {
         }
       })
     ),
-    loadKbSiteLandingLink(siteName)
+    loadKbSiteLandingLink(siteName, org.landingpage)
   ]);
   const pathData = pathsResult.ok
     ? pathsResult.body.data

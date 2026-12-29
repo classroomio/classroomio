@@ -236,7 +236,7 @@ export const load = async ({ params, parent, url }) => {
         query: { organizationId }
       })
     ),
-    siteName ? loadKbSiteLandingLink(siteName) : null
+    siteName ? loadKbSiteLandingLink(siteName, org.landingpage) : null
   ]);
 
   if (!pathResult.ok || !pathResult.body.data) {

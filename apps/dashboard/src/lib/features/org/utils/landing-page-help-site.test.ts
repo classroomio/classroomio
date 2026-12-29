@@ -89,6 +89,20 @@ describe('resolveLandingChrome', () => {
     expect(chrome.navItems.filter((navItem) => navItem.href === '/support')).toHaveLength(1);
     expect(chrome.footer).toBe(footer);
   });
+
+  it('treats a full URL or a footer button to the help site as an existing link', () => {
+    const footer = createDefaultFooterConfig();
+    footer.columns = [
+      { id: 'col', heading: '', links: [], cta: { label: 'Get help', href: 'https://academy.test/support?ref=1' } }
+    ];
+    const chrome = resolveLandingChrome(
+      { navItems: [{ label: 'Help', href: 'https://academy.test/support' }], footer },
+      helpSite
+    );
+
+    expect(chrome.navItems).toHaveLength(2);
+    expect(chrome.footer).toBe(footer);
+  });
 });
 
 describe('help site link settings', () => {

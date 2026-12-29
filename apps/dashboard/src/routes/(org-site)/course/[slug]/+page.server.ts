@@ -69,7 +69,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
     }
   }
 
-  const helpSite = org?.siteName ? await loadKbSiteLandingLink(org.siteName) : null;
+  const helpSite = org?.siteName ? await loadKbSiteLandingLink(org.siteName, org.landingpage) : null;
   const canonicalUrl = new URL(url.pathname, url.origin).href;
   const ogImage = course.bannerImage || undefined;
 

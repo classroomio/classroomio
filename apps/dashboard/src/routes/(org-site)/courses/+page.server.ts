@@ -65,7 +65,7 @@ export const load = async ({ parent, url }) => {
         }
       })
     ),
-    loadKbSiteLandingLink(siteName)
+    loadKbSiteLandingLink(siteName, org.landingpage)
   ]);
   const courseData = coursesResult.ok
     ? coursesResult.body.data

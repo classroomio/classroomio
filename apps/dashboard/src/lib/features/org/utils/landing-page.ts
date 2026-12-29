@@ -137,7 +137,9 @@ export function resolveHelpSiteNavItem(
 }
 
 function linksToHelpSite(href: string, helpSiteItem: OrgLandingPageNavItem): boolean {
-  return href === helpSiteItem.href || href.startsWith(`${helpSiteItem.href}/`);
+  const path = URL.canParse(href) ? new URL(href).pathname : href.split(/[?#]/)[0];
+
+  return path === helpSiteItem.href || path.startsWith(`${helpSiteItem.href}/`);
 }
 
 /** Adds the help site link after the nav items unless one of them already points there. */
@@ -157,8 +159,12 @@ export function withHelpSiteFooterLink(
 ): OrgLandingPageFooterConfig {
   if (!helpSiteItem) return footer;
 
-  const footerLinks = [...footer.columns.flatMap((column) => column.links), ...(footer.bottom?.links ?? [])];
-  if (footerLinks.some((link) => linksToHelpSite(link.href, helpSiteItem))) return footer;
+  const columnHrefs = footer.columns.flatMap((column) => [
+    ...column.links.map((link) => link.href),
+    ...(column.cta ? [column.cta.href] : [])
+  ]);
+  const bottomHrefs = (footer.bottom?.links ?? []).map((link) => link.href);
+  if ([...columnHrefs, ...bottomHrefs].some((href) => linksToHelpSite(href, helpSiteItem))) return footer;
 
   const helpSiteLink: FooterColumnLink = { id: 'help-site', ...helpSiteItem };
   const bottomLinks = [helpSiteLink, ...(footer.bottom?.links ?? [])];

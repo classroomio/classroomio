@@ -2066,12 +2066,12 @@ export async function setOrganizationLandingHelpSiteLink(
 ) {
   try {
     const landingpage = sql`coalesce(${schema.organization.landingpage}, '{}'::jsonb)`;
+    const helpSiteLinkJson = JSON.stringify(helpSiteLink);
+    const nextLandingpage = sql`jsonb_set(${landingpage}, '{helpSiteLink}', ${helpSiteLinkJson}::jsonb)`;
 
     const [updated] = await dbClient
       .update(schema.organization)
-      .set({
-        landingpage: sql`jsonb_set(${landingpage}, '{helpSiteLink}', ${JSON.stringify(helpSiteLink)}::jsonb)`
-      })
+      .set({ landingpage: nextLandingpage })
       .where(eq(schema.organization.id, orgId))
       .returning({ landingpage: schema.organization.landingpage });
 

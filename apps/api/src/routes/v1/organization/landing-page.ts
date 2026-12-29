@@ -109,7 +109,7 @@ export const v1LandingPageRouter = new Hono()
   .put(
     '/help-site-link',
     describeRoute({
-      description: `Show, hide or rename the help site link in the organization landing page header and footer; ${ORG_ADMIN_RULE}. The link appears only while the help site has a published page in a space anyone can read.`,
+      description: `Show, hide or rename the help site link in the organization landing page header and footer; ${ORG_ADMIN_RULE}.`,
       tags: [LANDING_PAGE_TAG],
       responses: {
         200: jsonResponse('Help site link set successfully', itemResponse(ZPublicApiLandingHelpSiteLinkResponse)),
