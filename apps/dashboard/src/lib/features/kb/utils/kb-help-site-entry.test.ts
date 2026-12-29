@@ -3,9 +3,9 @@ import { resolveKbHelpSiteEntry, type KbHelpSiteSource } from './kb-help-site-en
 
 const toUrl = (pathname: string) => `https://udemy-test.example.com${pathname}`;
 
-const helpCenter = { id: 'help', name: 'Help center', icon: '🌐', sortOrder: 1 };
-const handbook = { id: 'handbook', name: 'Student handbook', icon: '🎓', sortOrder: 2 };
-const empty = { id: 'empty', name: 'Empty', icon: null, sortOrder: 0 };
+const helpCenter = { id: 'help', name: 'Help center', slug: 'help-center', icon: '🌐', sortOrder: 1 };
+const handbook = { id: 'handbook', name: 'Student handbook', slug: 'student-handbook', icon: '🎓', sortOrder: 2 };
+const empty = { id: 'empty', name: 'Empty', slug: 'empty', icon: null, sortOrder: 0 };
 
 function makeSite(
   spaces: KbHelpSiteSource['spaces'],
@@ -33,7 +33,7 @@ describe('resolveKbHelpSiteEntry', () => {
       kind: 'space',
       label: 'Student handbook',
       icon: '🎓',
-      href: 'https://udemy-test.example.com/help'
+      href: 'https://udemy-test.example.com/help/s/student-handbook'
     });
   });
 
@@ -54,14 +54,14 @@ describe('resolveKbHelpSiteEntry', () => {
           name: 'Help center',
           icon: '🌐',
           pageCount: 2,
-          href: 'https://udemy-test.example.com/help'
+          href: 'https://udemy-test.example.com/help/s/help-center'
         },
         {
           id: 'handbook',
           name: 'Student handbook',
           icon: '🎓',
           pageCount: 1,
-          href: 'https://udemy-test.example.com/help'
+          href: 'https://udemy-test.example.com/help/s/student-handbook'
         }
       ]
     });
