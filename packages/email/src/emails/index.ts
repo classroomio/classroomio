@@ -45,7 +45,7 @@ export * from './webhook-failing';
 export * from './webhook-disabled';
 export * from './academy-student-lock';
 
-import type { kbPageCommentMentionEmail, kbPageCommentReplyEmail } from './kb-page-comments';
+import type { kbPageCommentMentionEmail, kbPageCommentNewEmail, kbPageCommentReplyEmail } from './kb-page-comments';
 import type { kbPageLessonsConfirmedEmail } from './kb-page-citations';
 import type { newsfeedCommentEmail, newsfeedPostEmail } from './newsfeed';
 
@@ -104,6 +104,7 @@ export type EmailSchemas = {
   newsfeedComment: typeof newsfeedCommentEmail.template.schema;
   kbPageCommentMention: typeof kbPageCommentMentionEmail.template.schema;
   kbPageCommentReply: typeof kbPageCommentReplyEmail.template.schema;
+  kbPageCommentNew: typeof kbPageCommentNewEmail.template.schema;
   kbPageLessonsConfirmed: typeof kbPageLessonsConfirmedEmail.template.schema;
   studentCourseWelcome: typeof studentCourseWelcomeEmail.template.schema;
   studentCourseCompletion: typeof studentCourseCompletionEmail.template.schema;

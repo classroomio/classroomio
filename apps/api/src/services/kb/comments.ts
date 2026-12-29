@@ -3,15 +3,17 @@ import {
   createCommentThread,
   getCommentById,
   getCommentThreadById,
-  getMentionedProfileEmails,
   getKbPageCommentEmailContext,
-  getThreadParticipantEmails,
+  getKbPageCommentFollowerIds,
+  getKbTeamRecipientEmails,
   listCommentThreadsByKbPageId,
+  listKbTeamMentionMembers,
   replaceCommentMentions,
   softDeleteComment,
   touchCommentThread,
   updateCommentBody,
   updateCommentThreadStatus,
+  type KbCommentEmailRecipient,
   type KbPageCommentThreadRow
 } from '@cio/db/queries/kb';
 import { getKbPageById, insertKbPageVersion, updateKbPage } from '@cio/db/queries/kb';
@@ -27,7 +29,7 @@ import type {
   TUpdateKbPageCommentThread
 } from '@cio/utils/validation/kb';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
-import { enqueueTransactionalEmail } from '@api/services/jobs/email-jobs';
+import { enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs/email-jobs';
 import {
   assertKbPageCommentAccess,
   assertKbPageCommentAuthorAccess,
@@ -99,69 +101,107 @@ async function persistKbPageContent(params: {
   return updated;
 }
 
-async function persistCommentMentions(commentId: string, body: string) {
-  const mentions = parseUserMentions(body);
+async function persistCommentMentions(organizationId: string, commentId: string, body: string) {
+  const mentionProfileIds = parseUserMentions(body).map((mention) => mention.profileId);
+  const teamMentions = await getKbTeamRecipientEmails(organizationId, mentionProfileIds);
+  const teamProfileIds = new Set(teamMentions.map((recipient) => recipient.profileId));
+
   await replaceCommentMentions(
     commentId,
-    mentions.map((mention) => mention.profileId)
+    mentionProfileIds.filter((profileId) => teamProfileIds.has(profileId))
   );
-
-  return mentions;
 }
 
-async function sendKbPageCommentMentionEmails(params: { commentId: string; authorProfileId: string }) {
-  try {
-    const context = await getKbPageCommentEmailContext(params.commentId);
+type KbPageCommentNotificationKind = 'thread' | 'reply' | 'edit';
 
-    if (!context?.orgSiteName) {
-      return;
-    }
+const FOLLOWER_EMAIL_BY_KIND = {
+  thread: 'kbPageCommentNew',
+  reply: 'kbPageCommentReply'
+} as const;
 
-    const mentions = parseUserMentions(context.commentBody);
-    const mentionProfileIds = mentions
-      .map((mention) => mention.profileId)
-      .filter((profileId) => profileId !== params.authorProfileId);
-
-    if (mentionProfileIds.length === 0) {
-      return;
-    }
-
-    const recipients = await getMentionedProfileEmails(mentionProfileIds);
-    const kbPageLink = buildKbPageCommentLink(context.orgSiteName, context.kbPageId, context.threadId);
-    const branding = buildEmailBranding({
-      name: context.orgName,
-      avatarUrl: context.orgAvatarUrl,
-      theme: context.orgTheme
-    });
-    const authorName = context.authorFullname || 'A teammate';
-    const comment = formatMentionsForEmail(context.commentBody);
-
-    for (const recipient of recipients) {
-      if (recipient.profileId === params.authorProfileId) {
-        continue;
+/**
+ * Splits one comment's recipients so each person gets at most one email: mentioned teammates get the
+ * mention email, other followers get the new comment or reply email, and the author gets nothing.
+ */
+export function planKbPageCommentEmails(params: {
+  authorProfileId: string;
+  mentioned: KbCommentEmailRecipient[];
+  followers: KbCommentEmailRecipient[];
+}): { mentioned: KbCommentEmailRecipient[]; followers: KbCommentEmailRecipient[] } {
+  const notified = new Set<string>([params.authorProfileId]);
+  const pick = (recipients: KbCommentEmailRecipient[]) =>
+    recipients.filter((recipient) => {
+      if (notified.has(recipient.profileId)) {
+        return false;
       }
 
-      await enqueueTransactionalEmail('kbPageCommentMention', {
-        to: recipient.email,
-        fields: {
-          kbPageTitle: context.kbPageTitle,
-          authorName,
-          comment,
-          kbPageLink,
-          orgName: context.orgName,
-          branding
-        },
-        from: buildEmailFromName(`${context.orgName} - ClassroomIO`),
-        replyTo: 'noreply@classroomio.com',
-        idempotencyKey: `kb-page-comment-mention:${params.commentId}:${recipient.profileId}`
-      });
-    }
-  } catch (error) {
-    console.error('sendKbPageCommentMentionEmails error:', error);
-  }
+      notified.add(recipient.profileId);
+      return true;
+    });
+
+  const mentioned = pick(params.mentioned);
+  const followers = pick(params.followers);
+
+  return { mentioned, followers };
 }
 
-async function sendKbPageCommentReplyEmails(params: { commentId: string; threadId: string; authorProfileId: string }) {
+async function filterKbPageReaders(
+  organizationId: string,
+  kbPageId: string,
+  recipients: KbCommentEmailRecipient[]
+): Promise<Set<string>> {
+  const kbPage = await getKbPageById(kbPageId);
+  const readers = new Set<string>();
+
+  if (!kbPage) {
+    return readers;
+  }
+
+  for (const recipient of recipients) {
+    if (readers.has(recipient.profileId)) {
+      continue;
+    }
+
+    const sharePermission = await getKbPageSharePermission(kbPageId, recipient.profileId);
+    const access = resolveKbPageAccess({
+      kbPage,
+      organizationId,
+      userId: recipient.profileId,
+      roleId: recipient.roleId,
+      sharePermission
+    });
+
+    if (access.canRead) {
+      readers.add(recipient.profileId);
+    }
+  }
+
+  return readers;
+}
+
+function logFailedKbPageCommentEmails(
+  commentId: string,
+  recipients: KbCommentEmailRecipient[],
+  outcomes: EnqueueOutcome[]
+) {
+  outcomes.forEach((outcome, index) => {
+    if (outcome.ok) {
+      return;
+    }
+
+    console.error('sendKbPageCommentEmails enqueue failed:', {
+      commentId,
+      recipientProfileId: recipients[index]?.profileId,
+      error: outcome.error
+    });
+  });
+}
+
+async function sendKbPageCommentEmails(params: {
+  commentId: string;
+  authorProfileId: string;
+  kind: KbPageCommentNotificationKind;
+}) {
   try {
     const context = await getKbPageCommentEmailContext(params.commentId);
 
@@ -169,10 +209,24 @@ async function sendKbPageCommentReplyEmails(params: { commentId: string; threadI
       return;
     }
 
-    const mentionedProfileIds = new Set(parseUserMentions(context.commentBody).map((mention) => mention.profileId));
-    const participantEmails = await getThreadParticipantEmails({
-      threadId: params.threadId,
-      excludeProfileId: params.authorProfileId
+    const mentionProfileIds = parseUserMentions(context.commentBody).map((mention) => mention.profileId);
+    const mentionRecipients = await getKbTeamRecipientEmails(context.organizationId, mentionProfileIds);
+    const followerIds =
+      params.kind === 'edit'
+        ? []
+        : await getKbPageCommentFollowerIds({
+            kbPageId: context.kbPageId,
+            threadId: params.kind === 'reply' ? context.threadId : undefined
+          });
+    const followerRecipients = await getKbTeamRecipientEmails(context.organizationId, followerIds);
+    const readers = await filterKbPageReaders(context.organizationId, context.kbPageId, [
+      ...mentionRecipients,
+      ...followerRecipients
+    ]);
+    const plan = planKbPageCommentEmails({
+      authorProfileId: params.authorProfileId,
+      mentioned: mentionRecipients.filter((recipient) => readers.has(recipient.profileId)),
+      followers: followerRecipients.filter((recipient) => readers.has(recipient.profileId))
     });
 
     const kbPageLink = buildKbPageCommentLink(context.orgSiteName, context.kbPageId, context.threadId);
@@ -181,30 +235,54 @@ async function sendKbPageCommentReplyEmails(params: { commentId: string; threadI
       avatarUrl: context.orgAvatarUrl,
       theme: context.orgTheme
     });
-    const authorName = context.authorFullname || 'A teammate';
-    const comment = formatMentionsForEmail(context.commentBody);
+    const fields = {
+      kbPageTitle: context.kbPageTitle || 'Untitled',
+      authorName: context.authorFullname || 'A teammate',
+      comment: formatMentionsForEmail(context.commentBody),
+      kbPageLink,
+      orgName: context.orgName,
+      branding
+    };
+    const from = buildEmailFromName(`${context.orgName} - ClassroomIO`);
 
-    for (const email of participantEmails) {
-      await enqueueTransactionalEmail('kbPageCommentReply', {
-        to: email,
-        fields: {
-          kbPageTitle: context.kbPageTitle,
-          authorName,
-          comment,
-          kbPageLink,
-          orgName: context.orgName,
-          branding
-        },
-        from: buildEmailFromName(`${context.orgName} - ClassroomIO`),
+    const mentionOutcomes = await enqueueTransactionalEmails(
+      'kbPageCommentMention',
+      plan.mentioned.map((recipient) => ({
+        to: recipient.email,
+        fields,
+        from,
         replyTo: 'noreply@classroomio.com',
-        idempotencyKey: `kb-page-comment-reply:${params.commentId}:${email}`
-      });
+        preference: { organizationId: context.organizationId, recipientProfileId: recipient.profileId },
+        idempotencyKey: `kb-page-comment-mention:${params.commentId}:${recipient.profileId}`
+      }))
+    );
+
+    logFailedKbPageCommentEmails(params.commentId, plan.mentioned, mentionOutcomes);
+
+    if (params.kind === 'edit') {
+      return;
     }
 
-    void mentionedProfileIds;
+    const followerOutcomes = await enqueueTransactionalEmails(
+      FOLLOWER_EMAIL_BY_KIND[params.kind],
+      plan.followers.map((recipient) => ({
+        to: recipient.email,
+        fields,
+        from,
+        replyTo: 'noreply@classroomio.com',
+        preference: { organizationId: context.organizationId, recipientProfileId: recipient.profileId },
+        idempotencyKey: `kb-page-comment-${params.kind}:${params.commentId}:${recipient.profileId}`
+      }))
+    );
+
+    logFailedKbPageCommentEmails(params.commentId, plan.followers, followerOutcomes);
   } catch (error) {
-    console.error('sendKbPageCommentReplyEmails error:', error);
+    console.error('sendKbPageCommentEmails error:', error);
   }
+}
+
+export async function listKbMentionMembersService(organizationId: string) {
+  return listKbTeamMentionMembers(organizationId);
 }
 
 export async function listKbPageCommentThreadsService(
@@ -264,8 +342,8 @@ export async function createKbPageCommentThreadService(
   const firstComment = thread.comments[0];
 
   if (firstComment) {
-    await persistCommentMentions(firstComment.id, firstComment.body);
-    void sendKbPageCommentMentionEmails({ commentId: firstComment.id, authorProfileId: userId });
+    await persistCommentMentions(organizationId, firstComment.id, firstComment.body);
+    void sendKbPageCommentEmails({ commentId: firstComment.id, authorProfileId: userId, kind: 'thread' });
   }
 
   await publishKbPageCommentEvent(kbPageId, {
@@ -305,9 +383,8 @@ export async function createKbPageCommentReplyService(
   });
 
   await touchCommentThread(threadId);
-  await persistCommentMentions(comment.id, comment.body);
-  void sendKbPageCommentMentionEmails({ commentId: comment.id, authorProfileId: userId });
-  void sendKbPageCommentReplyEmails({ commentId: comment.id, threadId, authorProfileId: userId });
+  await persistCommentMentions(organizationId, comment.id, comment.body);
+  void sendKbPageCommentEmails({ commentId: comment.id, authorProfileId: userId, kind: 'reply' });
 
   await publishKbPageCommentEvent(kbPageId, {
     type: 'reply',
@@ -402,8 +479,8 @@ export async function updateKbPageCommentService(
     throw new AppError('Comment not found', ErrorCodes.COMMENT_NOT_FOUND, 404);
   }
 
-  await persistCommentMentions(commentId, updated.body);
-  void sendKbPageCommentMentionEmails({ commentId, authorProfileId: userId });
+  await persistCommentMentions(organizationId, commentId, updated.body);
+  void sendKbPageCommentEmails({ commentId, authorProfileId: userId, kind: 'edit' });
 
   await publishKbPageCommentEvent(kbPageId, {
     type: 'comment_updated',
