@@ -3,7 +3,7 @@
   import { Textarea } from '../../base/textarea';
   import { MentionPopover } from '../mention-popover';
   import type { MentionItem } from '../mention-popover/types';
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
 
   interface Props {
     /** Two-way bound text value (includes raw mention syntax like `@[Title](type:id)`). */
@@ -94,7 +94,7 @@
     value = before + mention + afterCursor;
     showPopover = false;
 
-    requestAnimationFrame(() => {
+    void tick().then(() => {
       if (ref) {
         ref.focus();
         const newPos = before.length + mention.length;
