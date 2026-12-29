@@ -270,6 +270,12 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
       expect(first.slug).toBe('product-guides');
       expect(second.slug).toBe('product-guides-2');
       expect(renamed).toMatchObject({ name: 'Manuals', slug: 'product-guides' });
+
+      const concurrent = await Promise.all([
+        createPublicApiKbSpaceService(orgA, ids.adminA, { name: 'Onboarding', visibility: 'team' }),
+        createPublicApiKbSpaceService(orgA, ids.adminA, { name: 'Onboarding', visibility: 'team' })
+      ]);
+      expect(concurrent.map((space) => space.slug).sort()).toEqual(['onboarding', 'onboarding-2']);
     });
 
     it('creates a page with an HTML body as one text block, then replaces the body', async () => {

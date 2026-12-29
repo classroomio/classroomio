@@ -110,7 +110,9 @@
     groupsBySpace && current ? (spaces.find((space) => space.id === current.spaceId) ?? null) : null
   );
   const articleSpaceCrumb = $derived(
-    articleSpace ? { title: articleSpace.name, href: getKbSiteSpacePath(basePath, articleSpace.slug) } : null
+    articleSpace
+      ? { title: articleSpace.name, href: getKbSiteSpacePath(basePath, articleSpace.slug), slug: articleSpace.slug }
+      : null
   );
   const themeStyle = $derived(buildKbSiteThemeStyle(settings, landingTheme));
   const siteTheme = $derived(resolveKbSiteTheme(settings, landingTheme));
@@ -311,11 +313,14 @@
   <div class="mb-3 flex items-center justify-between gap-3">
     <h2 class="flex min-w-0 items-center gap-2 text-base font-semibold tracking-[-0.01em]">
       <span class="text-lg leading-none" aria-hidden="true">{spaceIcon(space)}</span>
-      <a href={spacePath} class="truncate hover:text-[var(--landing-accent)]">{space.name}</a>
+      <a href={spacePath} data-kb-space-link={space.slug} class="truncate hover:text-[var(--landing-accent)]"
+        >{space.name}</a
+      >
       {@render spaceMembersTag(space)}
     </h2>
     <a
       href={spacePath}
+      data-kb-space-link={space.slug}
       class="inline-flex shrink-0 items-center gap-1 text-[13px] text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
     >
       {$t('kb.site.article_count', { count: countSpacePages(space) })}

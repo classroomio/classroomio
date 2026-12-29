@@ -64,6 +64,7 @@
   let sidebarOpen = $state(true);
   let device = $state<PreviewDevice>('desktop');
   let previewSlug = $state<string | null>(null);
+  let previewSpaceSlug = $state<string | null>(null);
   let hasUnsavedChanges = $state(false);
 
   const landingTheme = $derived(normalizeLandingPageSettings($currentOrg.landingpage).theme);
@@ -180,6 +181,7 @@
 
   function openPreviewPage(slug: string | null) {
     previewSlug = slug;
+    previewSpaceSlug = null;
     if (slug && siteName) {
       void kbSiteApi.loadPreviewPage(siteName, slug);
     }
@@ -192,6 +194,13 @@
     if (!anchor) return;
 
     event.preventDefault();
+    const spaceSlug = anchor.getAttribute('data-kb-space-link');
+    if (spaceSlug) {
+      previewSlug = null;
+      previewSpaceSlug = spaceSlug;
+      return;
+    }
+
     const slug = anchor.getAttribute('data-kb-link');
     if (slug === null) return;
 
@@ -514,6 +523,7 @@
             outline={previewArticle?.outline ?? []}
             shortcuts={false}
             currentSlug={previewSlug}
+            currentSpaceSlug={previewSpaceSlug}
             coverUrl={previewCoverUrl}
             articleHasContent={(previewPage?.blocks.length ?? 0) > 0}
             {article}

@@ -139,9 +139,9 @@ export async function loadKbSiteArticle(params: {
     twitter: { cardType: 'summary_large_image' as const, title: kbPage.title, description, ...twitterImage }
   }) satisfies MetaTagsProps;
   const space = kbSiteGroupedSpace(site, kbPage.spaceId);
-  const spaceCrumbs = space
-    ? [{ title: space.name, url: new URL(getKbSiteSpacePath(basePath, space.slug), params.url.origin).href }]
-    : [];
+  const spacePath = space ? getKbSiteSpacePath(basePath, space.slug) : null;
+  const spaceUrl = spacePath ? new URL(spacePath, params.url.origin).href : null;
+  const spaceCrumbs = space && spaceUrl ? [{ title: space.name, url: spaceUrl }] : [];
   const breadcrumbs = [
     { title: siteTitle, url: homeUrl },
     ...spaceCrumbs,

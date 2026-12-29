@@ -78,14 +78,22 @@ async function pickKbSpaceSlug(organizationId: string, name: string, dbClient: D
   return resolveSlugCollision(slugifyTitle(name), takenSlugs);
 }
 
-/** Creates a space with a slug picked from its name. The slug never changes afterwards, so renaming keeps its URL. */
+/**
+ * Creates a space with a slug picked from its name. The slug never changes afterwards, so renaming keeps its URL.
+ * A per-organization lock makes two spaces created at once pick different slugs.
+ */
 export async function createKbSpace(values: Omit<TNewKbSpace, 'slug'>, dbClient: DbOrTxClient = db): Promise<TKbSpace> {
   try {
-    const slug = await pickKbSpaceSlug(values.organizationId, values.name, dbClient);
-    const [row] = await dbClient
-      .insert(schema.kbSpace)
-      .values({ ...values, slug })
-      .returning();
+    const row = await dbClient.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`kb_space_slug:${values.organizationId}`}))`);
+      const slug = await pickKbSpaceSlug(values.organizationId, values.name, tx);
+      const [inserted] = await tx
+        .insert(schema.kbSpace)
+        .values({ ...values, slug })
+        .returning();
+
+      return inserted;
+    });
 
     if (!row) {
       throw new Error('Insert returned no row');

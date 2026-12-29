@@ -5,7 +5,7 @@
   import { resolveKbSiteBreadcrumbLayout, type KbSiteBreadcrumbLayout } from '../../utils/kb-site-utils';
 
   type Ancestor = { title: string; slug: string };
-  type Crumb = { title: string; href: string; slug: string | null };
+  type Crumb = { title: string; href: string; slug: string | null; spaceSlug?: string };
 
   type Props = {
     ancestors: Ancestor[];
@@ -13,7 +13,7 @@
     style: TKbSiteBreadcrumbStyle;
     basePath: string;
     rootLabel: string;
-    space?: { title: string; href: string } | null;
+    space?: { title: string; href: string; slug: string } | null;
   };
 
   let { ancestors, currentTitle, style, basePath, rootLabel, space = null }: Props = $props();
@@ -22,7 +22,7 @@
 
   const trail = $derived<Crumb[]>([
     { title: rootLabel, href: basePath, slug: '' },
-    ...(space ? [{ title: space.title, href: space.href, slug: null }] : []),
+    ...(space ? [{ title: space.title, href: space.href, slug: null, spaceSlug: space.slug }] : []),
     ...ancestors.map((ancestor) => ({ ...ancestor, href: `${basePath}/${ancestor.slug}` }))
   ]);
   const layouts = $derived(resolveKbSiteBreadcrumbLayout(style, trail.length));
@@ -30,7 +30,12 @@
 </script>
 
 {#snippet crumbLink(crumb: Crumb)}
-  <a href={crumb.href} data-kb-link={crumb.slug} class="truncate hover:text-[var(--landing-fg)] hover:underline">
+  <a
+    href={crumb.href}
+    data-kb-link={crumb.slug}
+    data-kb-space-link={crumb.spaceSlug}
+    class="truncate hover:text-[var(--landing-fg)] hover:underline"
+  >
     {crumb.title}
   </a>
 {/snippet}
@@ -40,6 +45,7 @@
     <a
       href={parent.href}
       data-kb-link={parent.slug}
+      data-kb-space-link={parent.spaceSlug}
       class="inline-flex items-center gap-1.5 hover:text-[var(--landing-fg)]"
     >
       <ArrowLeftIcon class="custom size-3.5" />
