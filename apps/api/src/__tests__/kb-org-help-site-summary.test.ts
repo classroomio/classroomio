@@ -17,10 +17,11 @@ vi.mock('@cio/db/queries/kb/kb-page-search', () => ({ searchPublicKbPages: vi.fn
 vi.mock('@cio/db/queries/kb/kb-page-feedback', () => ({ listMostViewedKbPageIds: vi.fn() }));
 
 vi.mock('@api/utils/redis/cached-read', () => ({
-  cachedRead: vi.fn(async (_key: string, _ttl: number, compute: () => Promise<unknown>) => ({
-    data: await compute(),
-    generatedAt: '2026-12-29T00:00:00.000Z'
-  }))
+  cachedRead: vi.fn(async (_key: string, _ttl: number, compute: () => Promise<unknown>) => {
+    const data = await compute();
+
+    return { data, generatedAt: '2026-12-29T00:00:00.000Z' };
+  })
 }));
 
 import { organizationHasPublicKbPage } from '@cio/db/queries/kb/public-kb-page';

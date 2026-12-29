@@ -24,6 +24,7 @@ class KbSiteApi extends BaseApiWithErrors {
   readerSite = $state<PublicKbSite | null>(null);
   readerSiteOrgId = $state<string | null>(null);
   landingLink = $state<KbSiteLandingLink | null>(null);
+  landingLinkSiteName = $state<string | null>(null);
 
   async loadSettings() {
     const result = await this.execute<GetKbSiteSettingsRequest>({
@@ -84,13 +85,22 @@ class KbSiteApi extends BaseApiWithErrors {
 
   /** Loads the help site link the landing page previews show, judged by the same rule as the live site. */
   async loadLandingLink(siteName: string) {
+    if (this.landingLinkSiteName !== siteName) {
+      this.landingLinkSiteName = siteName;
+      this.landingLink = null;
+    }
+
     await this.execute<GetPublicKbSiteRequest>({
       requestFn: () => classroomio['org-site'].kb.$get({ query: { siteName } }),
       logContext: 'loading help center link',
       onSuccess: (result) => {
+        if (this.landingLinkSiteName !== siteName) return;
+
         this.landingLink = resolveKbSiteLandingLink(result.data);
       },
       onError: () => {
+        if (this.landingLinkSiteName !== siteName) return;
+
         this.landingLink = null;
       }
     });
