@@ -458,4 +458,5 @@ CREATE TABLE IF NOT EXISTS "kb_page_read" (
 	CONSTRAINT "kb_page_read_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "public"."lesson"("id") ON DELETE set null ON UPDATE no action
 );
 --> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "idx_kb_page_read_profile" ON "kb_page_read" USING btree ("profile_id");
+CREATE INDEX IF NOT EXISTS "idx_kb_page_read_profile" ON "kb_page_read" USING btree ("profile_id");--> statement-breakpoint
+ALTER TABLE "organizationmember_email_notifications" ADD COLUMN IF NOT EXISTS "kb_comments" boolean DEFAULT true NOT NULL;

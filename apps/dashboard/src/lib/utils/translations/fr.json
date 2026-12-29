@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Modèles partagés",
           "description": "Prévenir les administrateurs lorsqu’une organisation de votre compte partage, retire ou met à jour un modèle."
+        },
+        "kbComments": {
+          "label": "Commentaires de la base de connaissances",
+          "description": "Prévenir par e-mail les membres de l’équipe des nouveaux commentaires, réponses et @mentions sur les pages de la base de connaissances qu’ils possèdent ou ont commentées."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Cohorte",
           "description": "Rappels concernant les objectifs d'apprentissage et les échéances de la cohorte."
+        },
+        "knowledgeBase": {
+          "heading": "Base de connaissances",
+          "description": "Commentaires et @mentions sur les pages de la base de connaissances."
         },
         "course": {
           "heading": "Cours",

@@ -236,6 +236,8 @@ export const MCP_TOOL_CREDIT_COST = {
   remove_custom_domain: 1,
   get_organization_customization: 0,
   update_organization_customization: 1,
+  get_email_notifications: 0,
+  update_email_notifications: 1,
   get_course_activity: 0,
   list_course_activity_results: 0,
   export_course_activity_results: 0,
@@ -391,6 +393,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_academies' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'get_email_notifications' ||
     toolName === 'get_transcription_settings' ||
     toolName === 'get_transcription_history' ||
     toolName === 'list_org_learning_paths' ||

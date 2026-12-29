@@ -2,6 +2,7 @@ import {
   PUBLIC_API_ORGANIZATION_OVERVIEW_SECTION_NOTES,
   ZPublicApiOrganizationOverviewQuery,
   ZPublicApiTranscriptionHistoryQuery,
+  ZPublicApiUpdateEmailNotifications,
   ZPublicApiUpdateOrganization,
   ZPublicApiUpdateOrganizationCustomization,
   ZPublicApiUpdateTranscription
@@ -29,6 +30,7 @@ const updateOrganizationShape = ZPublicApiUpdateOrganization.shape as unknown as
 const updateCustomizationShape = ZPublicApiUpdateOrganizationCustomization.shape as unknown as ZodRawShapeCompat;
 const transcriptionHistoryShape = ZPublicApiTranscriptionHistoryQuery.shape as unknown as ZodRawShapeCompat;
 const updateTranscriptionShape = ZPublicApiUpdateTranscription.shape as unknown as ZodRawShapeCompat;
+const updateEmailNotificationsShape = ZPublicApiUpdateEmailNotifications.shape as unknown as ZodRawShapeCompat;
 
 export function registerOrganizationTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
@@ -77,6 +79,25 @@ export function registerOrganizationTools(server: McpServer, apiClient: Classroo
     async (args) => {
       const payload = ZPublicApiUpdateOrganizationCustomization.parse(args);
       return jsonContent(await apiClient.updateOrganizationCustomization(payload));
+    }
+  );
+
+  server.tool(
+    'get_email_notifications',
+    `Get which notification emails are on: personal is the API key creator's own preferences in this organization, organization is the defaults for everyone (null unless the key creator is an org admin). true means the email is sent; the key creator must be a member of the organization.`,
+    {},
+    READ_ONLY,
+    async () => jsonContent(await apiClient.getEmailNotifications())
+  );
+
+  server.tool(
+    'update_email_notifications',
+    `Turn notification emails on or off; omitted keys keep their values. personal changes only the API key creator's own emails. organization changes the defaults for everyone and needs an org admin: false there stops that email for the whole organization. kbComments covers new comment, reply and @mention emails on Knowledge Base pages.`,
+    updateEmailNotificationsShape,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiUpdateEmailNotifications.parse(args);
+      return jsonContent(await apiClient.updateEmailNotifications(payload));
     }
   );
 

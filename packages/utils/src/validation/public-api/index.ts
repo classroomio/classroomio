@@ -45,6 +45,7 @@ export * from './landing-page';
 export * from './landing-page-responses';
 export * from './organization';
 export * from './organization-customization';
+export * from './organization-email-notifications';
 export * from './organization-responses';
 export * from './organization-domain';
 export * from './organization-domain-responses';

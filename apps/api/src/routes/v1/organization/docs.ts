@@ -9,6 +9,7 @@ export const ACADEMIES_TAG = 'Organization Academies';
 export const DOMAIN_TAG = 'Organization Domain';
 export const CUSTOMIZATION_TAG = 'Organization Customization';
 export const TRANSCRIPTION_TAG = 'Organization Transcription';
+export const EMAIL_NOTIFICATIONS_TAG = 'Organization Email Notifications';
 
 /** Templates change whenever an admin edits them, so no cache (private ones included) may store them. */
 export const EMAIL_TEMPLATES_CACHE_CONTROL = 'private, no-store';

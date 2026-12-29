@@ -144,6 +144,7 @@ import type {
   TPublicApiUpdateLesson,
   TPublicApiUpdateOrganization,
   TPublicApiUpdateOrganizationCustomization,
+  TPublicApiUpdateEmailNotifications,
   TPublicApiUpdateTeamMember,
   TPublicApiAddLearningPathCourses,
   TPublicApiAddLearningPathMembers,
@@ -1104,6 +1105,14 @@ export class ClassroomIoApiClient {
 
   async updateOrganizationCustomization(payload: TPublicApiUpdateOrganizationCustomization) {
     return this.request('/public-api/v1/organization/customization', { method: 'PATCH', body: payload });
+  }
+
+  async getEmailNotifications() {
+    return this.request('/public-api/v1/organization/email-notifications', { method: 'GET' });
+  }
+
+  async updateEmailNotifications(payload: TPublicApiUpdateEmailNotifications) {
+    return this.request('/public-api/v1/organization/email-notifications', { method: 'PATCH', body: payload });
   }
 
   // ─── Organization email templates (public API) ──────────────────────────

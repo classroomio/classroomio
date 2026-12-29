@@ -853,6 +853,10 @@
           "heading": "Coorte",
           "description": "Promemoria sugli obiettivi e sulle scadenze di apprendimento del gruppo."
         },
+        "knowledgeBase": {
+          "heading": "Knowledge base",
+          "description": "Commenti e @menzioni nelle pagine della knowledge base."
+        },
         "enrollment": {
           "heading": "Iscrizione",
           "description": "E-mail di benvenuto inviate quando il personale aggiunge membri a corsi o gruppi."
@@ -898,6 +902,10 @@
         "templateShared": {
           "label": "Modelli condivisi",
           "description": "Avvisa gli amministratori quando un’organizzazione del tuo account condivide, ritira o aggiorna un modello."
+        },
+        "kbComments": {
+          "label": "Commenti della knowledge base",
+          "description": "Avvisa via email i membri del team di nuovi commenti, risposte e @menzioni nelle pagine della knowledge base di cui sono proprietari o che hanno commentato."
         }
       }
     },
