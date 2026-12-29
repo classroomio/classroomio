@@ -26,6 +26,9 @@
   }
 
   type AssetStatusValue = 'active' | 'archived';
+  /** The Select's own bound value. `''` means "untouched failed asset" — distinct from both real
+   * options, so that clicking either one (Active included) always counts as a genuine change. */
+  type AssetStatusSelectValue = AssetStatusValue | '';
 
   const uploadLimits = getResolvedUploadLimits();
   const thumbnailMaxSize = uploadLimits.thumbnailBytes;
@@ -43,7 +46,7 @@
   let title = $state('');
   let description = $state('');
   let thumbnailUrl = $state('');
-  let status = $state<AssetStatusValue>('active');
+  let status = $state<AssetStatusSelectValue>('');
   let statusTouched = $state(false);
 
   const canSubmit = $derived(Boolean(asset) && !isSaving && !isThumbnailUploading);
@@ -55,7 +58,7 @@
     title = nextAsset?.title ?? '';
     description = nextAsset?.description ?? '';
     thumbnailUrl = nextAsset?.thumbnailUrl ?? '';
-    status = nextAsset?.status === 'archived' ? 'archived' : 'active';
+    status = nextAsset?.status === 'archived' ? 'archived' : nextAsset?.status === 'active' ? 'active' : '';
     statusTouched = false;
   }
 
@@ -82,13 +85,15 @@
       return;
     }
 
+    // True only when `status` is guaranteed a real value: either the asset opened as active/archived
+    // (never the '' sentinel), or the teacher actually picked one via handleStatusChange.
     const sendStatus = canChangeStatus && (asset.status !== 'failed' || statusTouched);
 
     await onSave({
       title: title.trim() || undefined,
       description: description.trim() || undefined,
       thumbnailUrl: thumbnailUrl.trim() || undefined,
-      status: sendStatus ? status : undefined
+      status: sendStatus ? (status as AssetStatusValue) : undefined
     });
   }
 

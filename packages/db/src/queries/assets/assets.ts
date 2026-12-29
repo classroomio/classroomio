@@ -622,14 +622,17 @@ export type AssetHlsStatus = 'none' | 'pending' | 'converting' | 'ready' | 'fail
 /**
  * The asset status once its encode will produce nothing. A genuine `failed` encode makes an uploaded
  * video still `processing` become `failed`, so the failure is visible instead of reading as in-progress
- * forever; a deliberate `skipped` encode makes it `active` instead, since nothing was wrong and its
- * original file plays. Either way this is what lets it be archived and show up in the media list instead
- * of looking stuck.
+ * forever. A deliberate `skipped` encode makes it `active` instead, since nothing was wrong and its
+ * original file plays — including clearing a stale `failed` left by an earlier attempt, so a replayed
+ * skip doesn't leave an obsolete Failed badge. Either way this is what lets it be archived and show up
+ * in the media list instead of looking stuck; `archived` itself is never touched.
  */
 function statusAfterUnfinishedEncode(hlsStatus: 'failed' | 'skipped') {
-  const terminalStatus = hlsStatus === 'failed' ? 'failed' : 'active';
+  if (hlsStatus === 'failed') {
+    return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then 'failed' else ${schema.asset.status} end`;
+  }
 
-  return sql`case when ${schema.asset.status} = 'processing' and ${schema.asset.storageKey} is not null then ${terminalStatus} else ${schema.asset.status} end`;
+  return sql`case when (${schema.asset.status} = 'processing' or ${schema.asset.status} = 'failed') and ${schema.asset.storageKey} is not null then 'active' else ${schema.asset.status} end`;
 }
 
 /**
