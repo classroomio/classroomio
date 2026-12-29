@@ -44,15 +44,24 @@
   let description = $state('');
   let thumbnailUrl = $state('');
   let status = $state<AssetStatusValue>('active');
+  let statusTouched = $state(false);
 
   const canSubmit = $derived(Boolean(asset) && !isSaving && !isThumbnailUploading);
-  const canChangeStatus = $derived(asset?.status === 'active' || asset?.status === 'archived');
+  const canChangeStatus = $derived(
+    asset?.status === 'active' || asset?.status === 'archived' || asset?.status === 'failed'
+  );
 
   function setFormValues(nextAsset: OrganizationAsset | null) {
     title = nextAsset?.title ?? '';
     description = nextAsset?.description ?? '';
     thumbnailUrl = nextAsset?.thumbnailUrl ?? '';
     status = nextAsset?.status === 'archived' ? 'archived' : 'active';
+    statusTouched = false;
+  }
+
+  function handleStatusChange(value: string) {
+    status = value as AssetStatusValue;
+    statusTouched = true;
   }
 
   function resetForm() {
@@ -73,11 +82,13 @@
       return;
     }
 
+    const sendStatus = canChangeStatus && (asset.status !== 'failed' || statusTouched);
+
     await onSave({
       title: title.trim() || undefined,
       description: description.trim() || undefined,
       thumbnailUrl: thumbnailUrl.trim() || undefined,
-      status: canChangeStatus ? status : undefined
+      status: sendStatus ? status : undefined
     });
   }
 
@@ -231,9 +242,13 @@
         {#if showStatus && canChangeStatus}
           <div class="space-y-2">
             <p class="text-sm font-medium">{$t('media_manager.form.status')}</p>
-            <Select.Root type="single" bind:value={status}>
+            <Select.Root type="single" bind:value={status} onValueChange={handleStatusChange}>
               <Select.Trigger class="w-full">
-                <p>{$t(`media_manager.status.${status}`)}</p>
+                <p>
+                  {asset?.status === 'failed' && !statusTouched
+                    ? $t('media_manager.status.failed')
+                    : $t(`media_manager.status.${status}`)}
+                </p>
               </Select.Trigger>
               <Select.Content>
                 <Select.Item value="active">{$t('media_manager.status.active')}</Select.Item>

@@ -633,6 +633,15 @@ function statusAfterUnfinishedEncode(hlsStatus: 'failed' | 'skipped') {
 }
 
 /**
+ * The asset status once a retry actually starts converting it again: a previous `failed` becomes
+ * `processing`, since work has resumed and the Failed badge would otherwise persist throughout the
+ * retry; `archived` is left alone, since a user's own archive decision outlives an automatic retry.
+ */
+function statusAfterClaimedForEncode() {
+  return sql`case when ${schema.asset.status} = 'failed' then 'processing' else ${schema.asset.status} end`;
+}
+
+/**
  * Records where an asset's HLS encode got to. A `failed` or `skipped` encode also makes the uploaded
  * video active, since nothing else will.
  */
@@ -721,6 +730,7 @@ export async function claimAssetForHlsEncode(
       .update(schema.asset)
       .set({
         hlsStatus: 'converting',
+        status: statusAfterClaimedForEncode(),
         hlsAttempt: sql`${schema.asset.hlsAttempt} + 1`,
         updatedAt: new Date().toISOString()
       })
@@ -978,14 +988,15 @@ export async function markAssetUploadComplete(
 
 /**
  * Video imports from a link whose processing has not been accepted yet, keyed on `metadata.import`. Their download may
- * already be recorded, and such a video can be `active` when its encode ended before its other processing was queued.
+ * already be recorded, and such a video can be `active` when its encode ended before its other processing was queued,
+ * or `failed` when its separately queued HLS encode gave up — either way the import itself still needs resuming.
  */
 function unfinishedVideoImportCondition() {
   return and(
     eq(schema.asset.kind, 'video'),
     or(
       eq(schema.asset.status, 'processing'),
-      and(eq(schema.asset.status, 'active'), isNotNull(schema.asset.storageKey))
+      and(inArray(schema.asset.status, ['active', 'failed']), isNotNull(schema.asset.storageKey))
     ),
     sql`${schema.asset.metadata} ? 'import'`
   );
