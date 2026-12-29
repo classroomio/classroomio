@@ -21,9 +21,9 @@
     buildKbSiteThemeStyle,
     countKbSiteDescendants,
     flattenKbSiteDescendants,
-    flattenKbSiteIndex,
+    flattenKbSiteRoots,
     getKbSitePath,
-    getKbSiteSiblings,
+    getKbSiteNavigationRoots,
     getKbSiteTopicColor,
     getKbSiteSpacePath,
     getKbSiteSummary,
@@ -97,9 +97,10 @@
   const current = $derived(currentSlug ? (index.bySlug.get(currentSlug) ?? null) : null);
   const path = $derived(current ? getKbSitePath(index, current.id) : []);
   const ancestors = $derived(path.slice(0, -1).map((node) => ({ title: node.title, slug: node.slug })));
-  const readingOrder = $derived(flattenKbSiteIndex(index));
   const spaceSections = $derived(listKbSiteSpaceSections(index, spaces));
   const groupsBySpace = $derived(spaceSections.length > 1);
+  const navigationRoots = $derived(current ? getKbSiteNavigationRoots(index, spaceSections, current.id) : index.roots);
+  const readingOrder = $derived(flattenKbSiteRoots(navigationRoots));
   const currentSpace = $derived(
     !current && currentSpaceSlug ? (spaces.find((space) => space.slug === currentSpaceSlug) ?? null) : null
   );
@@ -203,6 +204,12 @@
     if (!homeSettings.colorfulTopics) return 'var(--landing-card-soft)';
 
     return `color-mix(in oklab, ${topicColor(node)} ${strength}%, transparent)`;
+  }
+
+  function siblingsOf(node: KbSiteNode) {
+    const parent = index.parentOf.get(node.id);
+
+    return parent ? parent.children : navigationRoots;
   }
 
   function hrefFor(node: KbSiteNode) {
@@ -753,7 +760,7 @@
 
 {#snippet sectionSheet(node: KbSiteNode)}
   {@const parent = index.parentOf.get(node.id) ?? null}
-  {@const siblings = getKbSiteSiblings(index, node.id)}
+  {@const siblings = siblingsOf(node)}
   {#if siblings.length > 1}
     <details class="group mt-5 rounded-lg border border-[var(--landing-border)] bg-[var(--landing-card)]">
       <summary class="flex list-none items-center gap-2 px-4 py-2.5 text-sm">
@@ -909,7 +916,7 @@
   {#if layout === 'docs'}
     <div class="mx-auto flex max-w-7xl gap-10 px-6 py-6 @3xl:px-8">
       <aside class="sticky top-20 hidden h-fit max-h-[calc(100vh-6rem)] w-56 shrink-0 overflow-y-auto @4xl:block">
-        <KbSiteTree roots={index.roots} activePath={path} {basePath} />
+        <KbSiteTree roots={navigationRoots} activePath={path} {basePath} />
         {@render memberNote('mt-4')}
       </aside>
       <article class="min-w-0 flex-1">
@@ -919,7 +926,7 @@
             {$t('kb.site.browse')}
           </summary>
           <div class="border-t border-[var(--landing-border)] p-3">
-            <KbSiteTree roots={index.roots} activePath={path} {basePath} />
+            <KbSiteTree roots={navigationRoots} activePath={path} {basePath} />
           </div>
         </details>
         <div class="max-w-3xl">
@@ -934,7 +941,7 @@
     </div>
   {:else if layout === 'section'}
     {@const parent = index.parentOf.get(node.id) ?? null}
-    {@const siblings = getKbSiteSiblings(index, node.id)}
+    {@const siblings = siblingsOf(node)}
     <div class="mx-auto flex max-w-6xl gap-12 px-6 py-6 @3xl:px-8">
       <article class="min-w-0 flex-1">
         {@render crumbs(node)}

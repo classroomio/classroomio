@@ -102,7 +102,7 @@ export function flattenKbSiteDescendants(node: KbSiteNode): KbSiteNode[] {
 
 /** Lists pages in reading order, so previous and next follow the tree depth-first. */
 export function flattenKbSiteIndex(index: KbSiteIndex): KbSiteNode[] {
-  return index.roots.flatMap((root) => [root, ...flattenKbSiteDescendants(root)]);
+  return flattenKbSiteRoots(index.roots);
 }
 
 /**
@@ -310,6 +310,30 @@ export function listKbSiteSpaceSections(index: KbSiteIndex, spaces: KbSiteSpace[
   return spaces
     .map((space) => ({ space, roots: index.roots.filter((root) => root.spaceId === space.id) }))
     .filter((section) => section.roots.length > 0);
+}
+
+/**
+ * The top-level pages an article navigates among: its own space's when the site groups pages by space, so the
+ * sidebar tree and previous/next stay inside the space, otherwise every top-level page.
+ */
+export function getKbSiteNavigationRoots(
+  index: KbSiteIndex,
+  spaceSections: KbSiteSpaceSection[],
+  kbPageId: string
+): KbSiteNode[] {
+  if (spaceSections.length < 2) {
+    return index.roots;
+  }
+
+  const spaceId = index.byId.get(kbPageId)?.spaceId;
+  const section = spaceSections.find((candidate) => candidate.space.id === spaceId);
+
+  return section?.roots ?? index.roots;
+}
+
+/** Pages under the given top-level pages in reading order, depth-first. */
+export function flattenKbSiteRoots(roots: KbSiteNode[]): KbSiteNode[] {
+  return roots.flatMap((root) => [root, ...flattenKbSiteDescendants(root)]);
 }
 
 /** A space's page on the help site, such as `/help/s/student-handbook`. */

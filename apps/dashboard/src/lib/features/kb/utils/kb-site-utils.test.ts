@@ -16,6 +16,8 @@ import {
   getKbSiteMemberAccess,
   getKbSiteStarterPages,
   prepareKbSiteArticle,
+  flattenKbSiteRoots,
+  getKbSiteNavigationRoots,
   getKbSiteResultContext,
   getKbSiteSpacePath,
   listKbSiteSpaceSections,
@@ -249,6 +251,17 @@ describe('help site spaces', () => {
     expect(getKbSiteResultContext(spaceIndex, grouped, 'rules')).toBe('Student handbook');
     expect(getKbSiteResultContext(spaceIndex, single, 'refunds')).toBe('billing');
     expect(getKbSiteResultContext(spaceIndex, single, 'start')).toBeNull();
+  });
+
+  it('keeps the sidebar tree and previous/next inside the article space when the site has several spaces', () => {
+    const grouped = listKbSiteSpaceSections(spaceIndex, [helpCenter, handbook]);
+    const single = listKbSiteSpaceSections(spaceIndex, [helpCenter]);
+    const handbookRoots = getKbSiteNavigationRoots(spaceIndex, grouped, 'rules');
+    const helpRoots = getKbSiteNavigationRoots(spaceIndex, grouped, 'refunds');
+
+    expect(handbookRoots.map((root) => root.id)).toEqual(['rules']);
+    expect(flattenKbSiteRoots(helpRoots).map((node) => node.id)).toEqual(['start', 'billing', 'refunds']);
+    expect(getKbSiteNavigationRoots(spaceIndex, single, 'refunds')).toBe(spaceIndex.roots);
   });
 
   it('builds the space address under the site path', () => {
