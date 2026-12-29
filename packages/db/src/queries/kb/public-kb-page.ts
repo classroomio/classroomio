@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { db } from '../../drizzle';
 import * as schema from '../../schema';
 import { resolveSlugCollision, slugifyTitle } from '@cio/utils/validation/shared';
@@ -503,4 +503,21 @@ export async function ensureKbSpaceSlugs(organizationId: string, spaceId: string
   for (const row of rows) {
     await ensureKbPageSlug(organizationId, row.id);
   }
+}
+
+/** Whether an anonymous visitor can read at least one published help page of the organization. */
+export async function organizationHasPublicKbPage(organizationId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.kbPage.id })
+    .from(schema.kbPage)
+    .where(
+      and(
+        eq(schema.kbPage.organizationId, organizationId),
+        kbPageReadableByReaderCondition('anonymous'),
+        isNotNull(schema.kbPage.slug)
+      )
+    )
+    .limit(1);
+
+  return Boolean(row);
 }

@@ -11,6 +11,7 @@
   import { importCourseLandingPageTheme, normalizeLandingPageSettings } from '$features/org/utils/landing-page';
   import type { Course } from '$features/course/utils/types';
   import type { AccountOrg, PublicOrg } from '$features/app/types';
+  import type { KbSiteLandingLink } from '$features/kb/utils/types';
   import UploadWidget from '$features/ui/upload-widget/upload-widget.svelte';
   import PaymentModal from './components/payment-modal.svelte';
   import { buildCourseLandingPageProps } from './utils';
@@ -38,6 +39,8 @@
     themeComponent?: Component | null;
     /** The hero video the API signed for visitors. Edit mode previews the stored video instead. */
     heroVideo?: LandingHeroVideo;
+    /** The public help site the header and footer link to. */
+    helpSite?: KbSiteLandingLink | null;
   }
 
   let {
@@ -45,7 +48,8 @@
     courseData = $bindable(),
     org = null,
     themeComponent = null,
-    heroVideo = undefined
+    heroVideo = undefined,
+    helpSite = null
   }: Props = $props();
 
   const landingHeroVideo = $derived(
@@ -119,7 +123,8 @@
       authAction,
       learnerAccount,
       onPaidEnrollClick: handlePaidEnrollClick,
-      heroVideo: landingHeroVideo
+      heroVideo: landingHeroVideo,
+      helpSite
     })
   );
 

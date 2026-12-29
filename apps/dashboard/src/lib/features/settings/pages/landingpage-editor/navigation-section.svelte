@@ -4,6 +4,9 @@
   import { t } from '$lib/utils/functions/translations';
   import { Button } from '@cio/ui/base/button';
   import * as Field from '@cio/ui/base/field';
+  import { Input } from '@cio/ui/base/input';
+  import { Switch } from '@cio/ui/base/switch';
+  import { kbSiteApi } from '$features/kb/api/kb-site.svelte';
   import type { OrgLandingPageJson } from '$lib/utils/types/org';
   import ButtonLinkFields from './button-link-fields.svelte';
 
@@ -39,6 +42,14 @@
     markDirty();
   }
 
+  const helpSiteLink = $derived(settings.helpSiteLink ?? { enabled: true, label: '' });
+  const helpSiteLinkPlaceholder = $derived(kbSiteApi.landingLink?.name || $t('kb.site.help_center'));
+
+  function updateHelpSiteLink(changes: Partial<NonNullable<OrgLandingPageJson['helpSiteLink']>>) {
+    settings = { ...settings, helpSiteLink: { ...helpSiteLink, ...changes } };
+    markDirty();
+  }
+
   function removeNavigationItem(index: number) {
     settings = {
       ...settings,
@@ -67,4 +78,32 @@
   <Button type="button" variant="outline" onclick={addNavigationItem}>
     {$t('settings.landing_page.editor.navigation.add')}
   </Button>
+
+  <div class="ui:border-border space-y-3 border-t pt-5">
+    <Field.Field orientation="horizontal">
+      <Switch
+        id="landing-help-site-link-toggle"
+        checked={helpSiteLink.enabled}
+        onCheckedChange={(checked) => updateHelpSiteLink({ enabled: checked === true })}
+      />
+      <Field.Label for="landing-help-site-link-toggle">
+        {$t('settings.landing_page.editor.navigation.help_site.toggle')}
+      </Field.Label>
+    </Field.Field>
+    <Field.Description>{$t('settings.landing_page.editor.navigation.help_site.description')}</Field.Description>
+
+    {#if helpSiteLink.enabled}
+      <Field.Field>
+        <Field.Label for="landing-help-site-link-label">
+          {$t('settings.landing_page.editor.navigation.link_label')}
+        </Field.Label>
+        <Input
+          id="landing-help-site-link-label"
+          value={helpSiteLink.label}
+          placeholder={helpSiteLinkPlaceholder}
+          oninput={(event) => updateHelpSiteLink({ label: event.currentTarget.value })}
+        />
+      </Field.Field>
+    {/if}
+  </div>
 </div>

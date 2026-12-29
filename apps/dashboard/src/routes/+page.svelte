@@ -53,7 +53,8 @@
       hasMoreLearningPaths: data.hasMoreLearningPaths,
       authAction,
       learnerAccount,
-      heroVideo: toLandingHeroVideo(data.heroVideo)
+      heroVideo: toLandingHeroVideo(data.heroVideo),
+      helpSite: data.org.helpSite
     });
   });
 

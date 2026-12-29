@@ -5202,7 +5202,11 @@
           "default_label": "Novo link",
           "link_label": "Rótulo do link",
           "link_href": "URL do link",
-          "remove": "Remover link de navegação"
+          "remove": "Remover link de navegação",
+          "help_site": {
+            "toggle": "Link para a central de ajuda",
+            "description": "Mostra um link para sua central de ajuda no cabeçalho e no rodapé assim que ela tiver uma página publicada em um espaço que qualquer pessoa pode ler. Deixe o rótulo vazio para usar o nome da central de ajuda."
+          }
         },
         "hero": {
           "eyebrow": "Antetítulo",

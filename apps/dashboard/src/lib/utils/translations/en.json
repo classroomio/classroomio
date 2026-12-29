@@ -1342,7 +1342,11 @@
           "default_label": "New link",
           "link_label": "Link label",
           "link_href": "Link URL",
-          "remove": "Remove navigation link"
+          "remove": "Remove navigation link",
+          "help_site": {
+            "toggle": "Link to help center",
+            "description": "Shows a link to your help center in the header and footer once it has a published page in a space anyone can read. Leave the label empty to use the help center's name."
+          }
         },
         "callout": {
           "toggle": "Show callout section",

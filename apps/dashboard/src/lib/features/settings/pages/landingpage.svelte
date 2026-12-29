@@ -17,6 +17,7 @@
   import { user, profile } from '$lib/utils/store/user';
   import type { AccountOrg } from '$features/app/types';
   import { orgApi } from '$features/org/api/org.svelte';
+  import { kbSiteApi } from '$features/kb/api/kb-site.svelte';
   import { getPreviewOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { getPreviewOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import { snackbar } from '$features/ui/snackbar/store';
@@ -153,7 +154,8 @@
       coursesLoaded,
       authAction,
       learnerAccount,
-      heroVideo: previewLandingHeroVideo(normalized.hero.video)
+      heroVideo: previewLandingHeroVideo(normalized.hero.video),
+      helpSite: kbSiteApi.landingLink
     })
   );
 
@@ -162,6 +164,7 @@
 
     void orgApi.refreshPublicCourses(previewSiteName);
     void orgApi.refreshPublicLearningPaths(previewSiteName);
+    void kbSiteApi.loadLandingLink(previewSiteName);
   });
 
   const ThemeComponent = $derived(landingPageThemeComponents[currentTheme] ?? landingPageThemeComponents.minimal);

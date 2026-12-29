@@ -5202,7 +5202,11 @@
           "default_label": "Nouveau lien",
           "link_label": "Libellé du lien",
           "link_href": "URL du lien",
-          "remove": "Supprimer le lien de navigation"
+          "remove": "Supprimer le lien de navigation",
+          "help_site": {
+            "toggle": "Lien vers le centre d'aide",
+            "description": "Affiche un lien vers votre centre d'aide dans l'en-tête et le pied de page dès qu'il contient une page publiée dans un espace accessible à tous. Laissez le libellé vide pour utiliser le nom du centre d'aide."
+          }
         },
         "hero": {
           "eyebrow": "Surtitre",

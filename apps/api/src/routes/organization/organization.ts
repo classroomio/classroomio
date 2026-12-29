@@ -134,6 +134,8 @@ export const organizationRouter = new Hono()
    * Gets organizations with optional filters
    * Query params: siteName (string, optional), customDomain (string, optional), isCustomDomainVerified (boolean, optional)
    * Server key only: the result spans tenants and carries billing identifiers.
+   * Each organization carries `helpSite: { path, name, hasPublicPages }`, which the academy site's header and footer
+   * link reads; `hasPublicPages` is cached for 5 minutes.
    */
   .get('/', apiKeyMiddleware, zValidator('query', ZGetOrganizations), async (c) => {
     try {
@@ -154,7 +156,7 @@ export const organizationRouter = new Hono()
   })
   /**
    * GET /organization/first
-   * Gets the first organization (for self-hosted single-org mode). Server key only.
+   * Gets the first organization (for self-hosted single-org mode), with the same `helpSite` summary. Server key only.
    */
   .get('/first', apiKeyMiddleware, async (c) => {
     try {

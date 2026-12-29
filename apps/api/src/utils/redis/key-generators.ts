@@ -176,6 +176,14 @@ export function marketingKey(route: string, orgId: string, days: number, extra?:
 /** TTL for marketing caches (10 min). */
 export const MARKETING_TTL_SECONDS = 600;
 
+/** Redis key for whether an organization's help site has a page anyone can read. Value: `{ data, generatedAt }`. */
+export function orgHelpSitePublicKey(orgId: string): string {
+  return `org-site:help-site:public:${orgId}`;
+}
+
+/** TTL for the help site public-page flag (5 min): a newly published or unpublished page shows within that. */
+export const ORG_HELP_SITE_PUBLIC_TTL_SECONDS = 300;
+
 /**
  * Redis key for one public API analytics section, e.g. `public-api:analytics:traffic:{orgId}:30`.
  * Value: `{ data, generatedAt }`. TTL: `PUBLIC_API_ANALYTICS_TTL_SECONDS`, or 24h for login activity.

@@ -3,6 +3,7 @@ import { themeStyle } from '@cio/ui/custom/org-landing-page/theme-style';
 import type { TKbSiteBreadcrumbStyle, TKbSiteSettings } from '@cio/utils/validation/kb';
 import { applyKbHeadingAnchors } from '@cio/utils/functions/kb-heading-anchors';
 import type { PageOutlineItem, PageOutlineLevel } from '@cio/ui/custom/page-outline/types';
+import type { KbSiteLandingLink } from './types';
 
 export type KbSitePageItem = {
   id: string;
@@ -230,6 +231,22 @@ export function getKbSiteSummary(excerpt: string): string {
 /** The help site's root path on the academy domain, such as `/help`. */
 export function getKbSiteBasePath(settings: Pick<TKbSiteSettings, 'address'>): string {
   return `/${settings.address.path}`;
+}
+
+/**
+ * The help site link the landing page shows, or null until an anonymous visitor can read at least one
+ * published page in an "Anyone" space, so the academy never links to an empty or members-only site.
+ */
+export function resolveKbSiteLandingLink(site: {
+  settings: Pick<TKbSiteSettings, 'address'>;
+  pages: Array<{ spaceId: string | null }>;
+  spaces: Array<{ id: string; visibility: string }>;
+}): KbSiteLandingLink | null {
+  const publicSpaceIds = new Set(site.spaces.filter((space) => space.visibility === 'anyone').map((space) => space.id));
+  const hasPublicPage = site.pages.some((kbPage) => kbPage.spaceId !== null && publicSpaceIds.has(kbPage.spaceId));
+  if (!hasPublicPage) return null;
+
+  return { name: site.settings.address.name, href: getKbSiteBasePath(site.settings) };
 }
 
 const KB_SITE_PALETTE_LIMIT = 6;

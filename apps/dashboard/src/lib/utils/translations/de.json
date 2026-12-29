@@ -5202,7 +5202,11 @@
           "default_label": "Neuer Link",
           "link_label": "Link-Bezeichnung",
           "link_href": "Link-URL",
-          "remove": "Navigationslink entfernen"
+          "remove": "Navigationslink entfernen",
+          "help_site": {
+            "toggle": "Link zum Hilfecenter",
+            "description": "Zeigt im Header und Footer einen Link zu Ihrem Hilfecenter, sobald es eine veröffentlichte Seite in einem für alle lesbaren Bereich enthält. Lassen Sie die Bezeichnung leer, um den Namen des Hilfecenters zu verwenden."
+          }
         },
         "hero": {
           "eyebrow": "Dachzeile",

@@ -75,6 +75,7 @@ Current tools:
 - `set_featured_courses`
 - `set_featured_learning_paths`
 - `set_landing_page_hero_video`
+- `set_landing_page_help_site_link`
 - `list_tags`
 - `create_tag`
 - `update_tag`
@@ -289,6 +290,7 @@ Course copy, related courses and landing page tools:
 - `set_featured_courses` calls `PUT /public-api/v1/organization/landing-page/featured-courses` with the `organization:write` scope. The key creator must be an org admin. It sets the published courses (at most 4) shown first, in the order given, on the landing page and public course list. Other published courses still show after them, newest first. It replaces the current list; an empty list clears it.
 - `set_featured_learning_paths` calls `PUT /public-api/v1/organization/landing-page/featured-learning-paths` with the `organization:write` scope. The key creator must be an org admin. It sets the published, non-private learning paths (at most 4) shown first, in the order given, on the landing page and public learning path list. Other published paths still show after them, newest first. It replaces the current list; an empty list clears it.
 - `set_landing_page_hero_video` calls `PUT /public-api/v1/organization/landing-page/hero-video` with the `organization:write` scope. The key creator must be an org admin. It sets the video in the landing page hero from `{ "url": "..." }` (a YouTube, Vimeo or other video link) or `{ "assetId": "..." }` (a video already in the organization's media library), and `null` removes it. A library video from another organization is refused. Every landing page theme shows it.
+- `set_landing_page_help_site_link` calls `PUT /public-api/v1/organization/landing-page/help-site-link` with the `organization:write` scope. The key creator must be an org admin. It shows or hides the help site link in the landing page header and footer (`enabled`) and sets its text (`label`; an empty label uses the help site's own name). The link appears only while the help site has a published page in a space anyone can read.
 
 MCP keys have both scopes by default.
 

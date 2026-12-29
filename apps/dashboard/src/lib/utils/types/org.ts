@@ -129,6 +129,12 @@ export interface OrgLandingPageFeaturedCourse {
   enabled?: boolean;
 }
 
+/** The link to the help site in the landing header and footer. An empty label shows the help site's own name. */
+export interface OrgLandingPageHelpSiteLink {
+  enabled: boolean;
+  label: string;
+}
+
 export interface OrgLandingPageJson {
   theme: OrgLandingPageTheme;
   hero: OrgLandingPageHero;
@@ -138,6 +144,7 @@ export interface OrgLandingPageJson {
   callout?: OrgLandingPageCallout;
   links?: OrgLandingPageLinks;
   featuredCourse?: OrgLandingPageFeaturedCourse;
+  helpSiteLink?: OrgLandingPageHelpSiteLink;
 }
 
 export interface OrgTeamMember {

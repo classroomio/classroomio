@@ -6,7 +6,8 @@ import { getCourseOutline } from '@cio/utils/functions/course-content';
 import type { Review } from '$features/course/utils/types';
 import get from 'lodash/get';
 import type { AccountOrg, PublicOrg } from '$features/app/types';
-import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
+import { normalizeLandingPageSettings, resolveLandingChrome } from '$features/org/utils/landing-page';
+import type { KbSiteLandingLink } from '$features/kb/utils/types';
 import type { CourseLandingPageProps, LandingHeroVideo, OrgLandingPageTheme } from '@cio/ui/custom/org-landing-page';
 import { calcCourseCost, isCourseFree } from '$lib/utils/functions/course';
 import { isFreePriceHidden, resolveFreeLabel } from '$features/org/utils/free-price';
@@ -342,9 +343,11 @@ export function buildCourseLandingPageProps(
     learnerAccount?: CourseLandingPageProps['learnerAccount'];
     onPaidEnrollClick?: (event: MouseEvent) => void;
     heroVideo?: LandingHeroVideo;
+    helpSite?: KbSiteLandingLink | null;
   }
 ): CourseLandingPageProps {
   const landing = normalizeLandingPageSettings(org.landingpage);
+  const landingChrome = resolveLandingChrome(landing, options.helpSite);
   const metadata = course.metadata ?? null;
   const reviewsRaw = (metadata?.reviews ?? []) as NonNullable<NonNullable<Course['metadata']>['reviews']>;
   const reviewsVisible = reviewsRaw.filter((r) => !r?.hide);
@@ -414,7 +417,7 @@ export function buildCourseLandingPageProps(
     theme: landing.theme as OrgLandingPageTheme,
     orgName: org.name ?? '',
     logoUrl: org.avatarUrl ?? undefined,
-    navItems: withLearningPathsNavItem(landing.navItems).map((item) => ({
+    navItems: landingChrome.navItems.map((item) => ({
       ...item,
       href: resolveCourseNavHref(item.href)
     })),
@@ -479,7 +482,7 @@ export function buildCourseLandingPageProps(
       ctaDisabled: options.enrollDisabled,
       reward: metadata?.reward?.show ? { show: true, description: metadata.reward.description ?? '' } : undefined
     },
-    footer: landing.footer,
+    footer: landingChrome.footer,
     labels: {
       socialProofRatingLabel: t.get('course.navItem.landing_page.editor.reviews_form.rating'),
       socialProofLessonsLabel: t.get('course.navItem.landing_page.lessons'),

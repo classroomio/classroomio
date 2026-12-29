@@ -39,5 +39,11 @@
 
 {#if data.course}
   <PoweredBy />
-  <CourseLandingPage courseData={data.course} org={data.org} themeComponent={data.themeComponent} {heroVideo} />
+  <CourseLandingPage
+    courseData={data.course}
+    org={data.org}
+    themeComponent={data.themeComponent}
+    {heroVideo}
+    helpSite={data.org?.helpSite}
+  />
 {/if}

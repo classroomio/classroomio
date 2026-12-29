@@ -5202,7 +5202,11 @@
           "default_label": "Nyt link",
           "link_label": "Linketiket",
           "link_href": "Link-URL",
-          "remove": "Fjern navigationslink"
+          "remove": "Fjern navigationslink",
+          "help_site": {
+            "toggle": "Link til hjælpecenter",
+            "description": "Viser et link til dit hjælpecenter i sidehoved og sidefod, så snart det har en udgivet side i et område, alle kan læse. Lad etiketten være tom for at bruge hjælpecentrets navn."
+          }
         },
         "hero": {
           "eyebrow": "Overlinje",
