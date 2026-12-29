@@ -17,9 +17,11 @@ vi.mock('@cio/jobs', () => ({
   enqueueEmailSends: mocks.enqueueEmailSends,
   isRedisConfigured: () => true
 }));
-vi.mock('@cio/core/services/email/localization', () => ({
-  getStudentEmailDeliveryLocale: vi.fn().mockResolvedValue('en')
-}));
+vi.mock('@cio/core/services/email/localization', () => {
+  const getStudentEmailDeliveryLocale = vi.fn().mockResolvedValue('en');
+
+  return { getStudentEmailDeliveryLocale };
+});
 vi.mock('@cio/core/utils/redis/kb-page-comments-pubsub', () => ({ publishKbPageCommentEvent: vi.fn() }));
 vi.mock('@api/services/jobs/email-jobs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@api/services/jobs/email-jobs')>();
