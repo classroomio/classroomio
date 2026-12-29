@@ -3,7 +3,6 @@ import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
 import { redirect } from '@sveltejs/kit';
 import { mapPublicCoursesToLandingPageCourses } from '$features/org/utils/landing-page';
-import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 
 type GetPublicCoursesRequest = typeof classroomio.organization.courses.public.$get;
 type GetPublicCoursesSuccess = Extract<InferResponseType<GetPublicCoursesRequest>, { success: true }>;
@@ -45,7 +44,7 @@ export const load = async ({ parent, url }) => {
   const requestedPage = Number(url.searchParams.get('page'));
   const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const [coursesResult, tagsResult, helpSite] = await Promise.all([
+  const [coursesResult, tagsResult] = await Promise.all([
     safeServerApi<GetPublicCoursesSuccess>(() =>
       classroomio.organization.courses.public.$get({
         query: {
@@ -64,8 +63,7 @@ export const load = async ({ parent, url }) => {
           siteName
         }
       })
-    ),
-    loadKbSiteLandingLink(siteName, org.landingpage)
+    )
   ]);
   const courseData = coursesResult.ok
     ? coursesResult.body.data
@@ -100,7 +98,6 @@ export const load = async ({ parent, url }) => {
       total: courseData.total,
       totalPages: courseData.totalPages
     },
-    pageMetaTags,
-    helpSite
+    pageMetaTags
   };
 };

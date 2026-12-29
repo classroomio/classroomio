@@ -38,7 +38,7 @@
   });
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
-  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.helpSite));
+  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.org.helpSite));
   const navItems = $derived(landingChrome.navItems);
   const pathGridClass = $derived(data.theme.coursesGridClass);
 

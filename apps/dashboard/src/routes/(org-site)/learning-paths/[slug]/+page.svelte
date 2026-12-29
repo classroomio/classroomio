@@ -54,6 +54,6 @@
     detail={data.detail}
     org={data.org}
     themeComponent={data.themeComponent}
-    helpSite={data.helpSite}
+    helpSite={data.org?.helpSite}
   />
 {/if}

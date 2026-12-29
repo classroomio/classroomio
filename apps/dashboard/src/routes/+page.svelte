@@ -54,7 +54,7 @@
       authAction,
       learnerAccount,
       heroVideo: toLandingHeroVideo(data.heroVideo),
-      helpSite: data.helpSite
+      helpSite: data.org.helpSite
     });
   });
 

@@ -44,6 +44,6 @@
     org={data.org}
     themeComponent={data.themeComponent}
     {heroVideo}
-    helpSite={data.helpSite}
+    helpSite={data.org?.helpSite}
   />
 {/if}

@@ -2,7 +2,6 @@ import type { MetaTagsProps } from 'svelte-meta-tags';
 import { error } from '@sveltejs/kit';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
-import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 import type {
   LearningPathDetail,
   LearningPathFaqItem,
@@ -217,7 +216,7 @@ function toLearningPathDetail(
 }
 
 export const load = async ({ params, parent, url }) => {
-  const { isOrgSite, orgSiteName, org } = await parent();
+  const { isOrgSite, org } = await parent();
 
   if (!isOrgSite || !org) {
     throw error(404, 'Not found');
@@ -228,16 +227,12 @@ export const load = async ({ params, parent, url }) => {
     throw error(404, 'Not found');
   }
 
-  const siteName = orgSiteName || org.siteName;
-  const [pathResult, helpSite] = await Promise.all([
-    safeServerApi<GetPublicLearningPathSuccess>(() =>
-      classroomio['learning-path'].public[':slug'].$get({
-        param: { slug: params.slug },
-        query: { organizationId }
-      })
-    ),
-    siteName ? loadKbSiteLandingLink(siteName, org.landingpage) : null
-  ]);
+  const pathResult = await safeServerApi<GetPublicLearningPathSuccess>(() =>
+    classroomio['learning-path'].public[':slug'].$get({
+      param: { slug: params.slug },
+      query: { organizationId }
+    })
+  );
 
   if (!pathResult.ok || !pathResult.body.data) {
     throw error(404, 'Not found');
@@ -266,7 +261,6 @@ export const load = async ({ params, parent, url }) => {
   return {
     org,
     detail,
-    pageMetaTags,
-    helpSite
+    pageMetaTags
   };
 };

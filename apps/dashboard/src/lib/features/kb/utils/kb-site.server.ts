@@ -3,10 +3,9 @@ import type { MetaTagsProps } from 'svelte-meta-tags';
 import { classroomio, getApiHeaders } from '$lib/utils/services/api';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
 import type { PublicOrg } from '$features/app/types';
-import { normalizeLandingPageSettings } from '$features/org/utils/landing-page';
 import { resolveKbSiteChrome } from './kb-site-chrome';
 import { kbPageCoverUrl, pickDefaultKbPageCover } from './kb-page-covers';
-import { getKbSiteBasePath, resolveKbSiteLandingLink } from './kb-site-utils';
+import { getKbSiteBasePath } from './kb-site-utils';
 import {
   buildKbArticleJsonLd,
   buildKbHomeJsonLd,
@@ -44,18 +43,6 @@ export async function loadCrawlerKbSite(siteName: string) {
   );
 
   return result.ok ? result.body.data : null;
-}
-
-/**
- * The landing page's link to the help site, judged as an anonymous visitor sees the site.
- * Skips the request when the academy hid the link.
- */
-export async function loadKbSiteLandingLink(siteName: string, landingpage: unknown) {
-  if (normalizeLandingPageSettings(landingpage).helpSiteLink?.enabled === false) return null;
-
-  const site = await loadCrawlerKbSite(siteName);
-
-  return site ? resolveKbSiteLandingLink(site) : null;
 }
 
 export async function loadPublicKbPage(siteName: string, kbPageSlug: string, cookies: Cookies) {

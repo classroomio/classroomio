@@ -68,8 +68,20 @@ describe('toPublicOrg', () => {
       },
       customization: { auth: { backgroundImage: 'https://example.com/auth.png' } },
       plans: [{ planName: 'ENTERPRISE', isActive: true }],
-      hasStudentHome: false
+      hasStudentHome: false,
+      helpSite: null
     });
+  });
+
+  it('links to the help site only when anyone can read a page on it', () => {
+    const base = { id: 'org-1', settings: {}, customization: {}, plans: [] } as unknown as AccountOrg;
+
+    const shown = toPublicOrg({ ...base, helpSite: { path: 'support', name: 'Support Hub', hasPublicPages: true } });
+    const empty = toPublicOrg({ ...base, helpSite: { path: 'help', name: null, hasPublicPages: false } });
+
+    expect(shown.helpSite).toEqual({ name: 'Support Hub', href: '/support' });
+    expect(empty.helpSite).toBeNull();
+    expect(toPublicOrg(base).helpSite).toBeNull();
   });
 
   it('passes the free price setting only when it is on', () => {

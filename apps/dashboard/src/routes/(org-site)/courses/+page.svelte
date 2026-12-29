@@ -89,7 +89,7 @@
   ] as const;
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
-  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.helpSite));
+  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.org.helpSite));
   const navItems = $derived(landingChrome.navItems);
 
   const authAction = $derived(

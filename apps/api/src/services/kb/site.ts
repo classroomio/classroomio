@@ -6,7 +6,13 @@ import {
   getOrganizationByIdForUpdate,
   updateOrganization
 } from '@cio/db/queries/organization';
-import { getOrganizationIdBySiteName, getPublicKbSiteByOrgSiteName } from '@cio/db/queries/kb/public-kb-page';
+import {
+  getOrganizationIdBySiteName,
+  getPublicKbSiteByOrgSiteName,
+  organizationHasPublicKbPage
+} from '@cio/db/queries/kb/public-kb-page';
+import { cachedRead } from '@api/utils/redis/cached-read';
+import { ORG_HELP_SITE_PUBLIC_TTL_SECONDS, orgHelpSitePublicKey } from '@api/utils/redis/key-generators';
 import { searchPublicKbPages } from '@cio/db/queries/kb/kb-page-search';
 import { listMostViewedKbPageIds } from '@cio/db/queries/kb/kb-page-feedback';
 import { isFreeLandingPageTheme } from '@cio/utils/constants';
@@ -148,4 +154,23 @@ export async function searchPublicKbSiteService(siteName: string, query: string,
   }
 
   return searchPublicKbPages(reader.organizationId, query, reader.scope);
+}
+
+export type OrgHelpSiteSummary = { path: string; name: string | null; hasPublicPages: boolean };
+
+/**
+ * Where an organization's help site lives and whether anyone can read a page on it, for the academy site's
+ * header and footer link. The public-page flag is cached for a few minutes, since every academy page asks.
+ */
+export async function getOrgHelpSiteSummary(organization: {
+  id: string;
+  settings?: { kb?: { site?: unknown } } | null;
+}): Promise<OrgHelpSiteSummary> {
+  const { address } = normalizeKbSiteSettings(organization.settings?.kb?.site);
+  const key = orgHelpSitePublicKey(organization.id);
+  const { data: hasPublicPages } = await cachedRead(key, ORG_HELP_SITE_PUBLIC_TTL_SECONDS, () =>
+    organizationHasPublicKbPage(organization.id)
+  );
+
+  return { path: address.path, name: address.name, hasPublicPages };
 }

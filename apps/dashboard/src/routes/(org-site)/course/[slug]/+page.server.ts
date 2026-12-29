@@ -1,13 +1,11 @@
 import type { MetaTagsProps } from 'svelte-meta-tags';
 import type { CourseBySlugWithOrg, GetCourseBySlugRequest } from '$features/course/utils/types';
 import type { GetOrganizationRequest } from '$features/org/utils/types';
-import type { AccountOrg } from '$features/app/types';
-import { toPublicOrg } from '$features/app/public-org';
+import { toPublicOrg, type PublicOrgSource } from '$features/app/public-org';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { buildCoverOpenGraphImages } from '$lib/utils/functions/og-image';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
 import { error, redirect } from '@sveltejs/kit';
-import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 
 type GetCourseBySlugSuccess = Extract<InferResponseType<GetCourseBySlugRequest>, { success: true }>;
 type GetOrganizationSuccess = Extract<InferResponseType<GetOrganizationRequest>, { success: true }>;
@@ -63,13 +61,12 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
 
     if (organizationResult.ok) {
       const organization = organizationResult.body.data[0];
-      org = organization ? toPublicOrg(organization as AccountOrg) : null;
+      org = organization ? toPublicOrg(organization as PublicOrgSource) : null;
     } else {
       console.error('Failed to fetch course organization:', organizationResult);
     }
   }
 
-  const helpSite = org?.siteName ? await loadKbSiteLandingLink(org.siteName, org.landingpage) : null;
   const canonicalUrl = new URL(url.pathname, url.origin).href;
   const ogImage = course.bannerImage || undefined;
 
@@ -99,7 +96,6 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
     slug: params.slug,
     course,
     org,
-    pageMetaTags,
-    helpSite
+    pageMetaTags
   };
 };

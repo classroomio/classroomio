@@ -4,7 +4,6 @@ import { safeServerApi } from '$lib/utils/services/api/server';
 import { isPathPaid } from '@cio/utils/validation/learning-path';
 import { redirect } from '@sveltejs/kit';
 import type { LearningPathItem } from '@cio/ui/custom/org-landing-page';
-import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 
 const PATHS_PER_PAGE = 9;
 
@@ -45,19 +44,16 @@ export const load = async ({ parent, url }) => {
   const requestedPage = Number(url.searchParams.get('page'));
   const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const [pathsResult, helpSite] = await Promise.all([
-    safeServerApi<ListPublicLearningPathsSuccess>(() =>
-      classroomio.organization['learning-paths'].public.$get({
-        query: {
-          siteName,
-          page: String(currentPage),
-          limit: String(PATHS_PER_PAGE),
-          ...(activeSearch ? { search: activeSearch } : {})
-        }
-      })
-    ),
-    loadKbSiteLandingLink(siteName, org.landingpage)
-  ]);
+  const pathsResult = await safeServerApi<ListPublicLearningPathsSuccess>(() =>
+    classroomio.organization['learning-paths'].public.$get({
+      query: {
+        siteName,
+        page: String(currentPage),
+        limit: String(PATHS_PER_PAGE),
+        ...(activeSearch ? { search: activeSearch } : {})
+      }
+    })
+  );
   const pathData = pathsResult.ok
     ? pathsResult.body.data
     : { learningPaths: [], hasMoreLearningPaths: false, total: 0, page: currentPage, limit: 0, totalPages: 0 };
@@ -90,7 +86,6 @@ export const load = async ({ parent, url }) => {
       total: pathData.total,
       totalPages: pathData.totalPages
     },
-    pageMetaTags,
-    helpSite
+    pageMetaTags
   };
 };
