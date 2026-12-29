@@ -50,5 +50,10 @@
 
 {#if data.detail}
   <PoweredBy />
-  <LearningPathDetail detail={data.detail} org={data.org} themeComponent={data.themeComponent} />
+  <LearningPathDetail
+    detail={data.detail}
+    org={data.org}
+    themeComponent={data.themeComponent}
+    helpSite={data.helpSite}
+  />
 {/if}

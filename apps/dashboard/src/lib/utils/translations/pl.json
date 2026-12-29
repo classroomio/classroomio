@@ -5202,7 +5202,11 @@
           "default_label": "Nowe łącze",
           "link_label": "Etykieta linku",
           "link_href": "URL linku",
-          "remove": "Usuń link nawigacyjny"
+          "remove": "Usuń link nawigacyjny",
+          "help_site": {
+            "toggle": "Link do centrum pomocy",
+            "description": "Pokazuje link do centrum pomocy w nagłówku i stopce, gdy zawiera ono opublikowaną stronę w przestrzeni, którą każdy może czytać. Pozostaw etykietę pustą, aby użyć nazwy centrum pomocy."
+          }
         },
         "hero": {
           "eyebrow": "Nadtytuł",

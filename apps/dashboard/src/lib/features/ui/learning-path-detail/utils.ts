@@ -1,5 +1,6 @@
 import type { AccountOrg, PublicOrg } from '$features/app/types';
-import { normalizeLandingPageSettings, withLearningPathsNavItem } from '$features/org/utils/landing-page';
+import { normalizeLandingPageSettings, resolveLandingChrome } from '$features/org/utils/landing-page';
+import type { KbSiteLandingLink } from '$features/kb/utils/types';
 import { t } from '$lib/utils/functions/translations';
 import { resolveFreeLabel, type FreePriceOrg } from '$features/org/utils/free-price';
 import { resolveCourseNavHref } from '../course-landing-page/utils';
@@ -100,9 +101,11 @@ export function buildLearningPathLandingPageProps(
     enrollHref: string;
     authAction?: { label: string; href: string };
     learnerAccount?: LearningPathLandingPageProps['learnerAccount'];
+    helpSite?: KbSiteLandingLink | null;
   }
 ): LearningPathLandingPageProps {
   const landing = normalizeLandingPageSettings(org.landingpage);
+  const landingChrome = resolveLandingChrome(landing, options.helpSite);
   // Display cost honors the explicit payment switch: a path with payment
   // disabled reads as free even when a stale amount is still stored.
   const displayCost = isPathPaid(detail.cost, { paymentEnabled: detail.paymentEnabled }) ? detail.cost : 0;
@@ -133,7 +136,7 @@ export function buildLearningPathLandingPageProps(
     theme: landing.theme,
     orgName: org.name ?? '',
     logoUrl: org.avatarUrl ?? undefined,
-    navItems: withLearningPathsNavItem(landing.navItems).map((item) => ({
+    navItems: landingChrome.navItems.map((item) => ({
       ...item,
       href: resolveCourseNavHref(item.href)
     })),
@@ -181,7 +184,7 @@ export function buildLearningPathLandingPageProps(
           ctaHref: options.enrollHref
         }
       : undefined,
-    footer: landing.footer,
+    footer: landingChrome.footer,
     labels: buildLabels(org)
   };
 }

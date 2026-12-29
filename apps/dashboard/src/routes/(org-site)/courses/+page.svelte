@@ -19,7 +19,7 @@
   import {
     normalizeLandingPageSettings,
     themeRendersNavInsideHero,
-    withLearningPathsNavItem
+    resolveLandingChrome
   } from '$features/org/utils/landing-page';
 
   import { LandingButton, LandingThemeScope, OrgLandingPageFooter } from '@cio/ui/custom/org-landing-page';
@@ -89,7 +89,8 @@
   ] as const;
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
-  const navItems = $derived(withLearningPathsNavItem(landingSettings.navItems));
+  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.helpSite));
+  const navItems = $derived(landingChrome.navItems);
 
   const authAction = $derived(
     resolveOrgLandingAuthAction({
@@ -582,7 +583,7 @@
     <OrgLandingPageFooter
       orgName={data.org.name}
       logoUrl={data.org.avatarUrl ?? undefined}
-      footer={landingSettings.footer}
+      footer={landingChrome.footer}
       variant={landingSettings.theme}
     />
   </main>

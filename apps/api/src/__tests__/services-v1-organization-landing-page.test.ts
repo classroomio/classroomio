@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@cio/db/queries/tag', () => ({ getCourseOrganizationId: vi.fn() }));
 vi.mock('@cio/db/queries/organization', () => ({
   getOrganizationMemberRoleId: vi.fn(),
+  setOrganizationLandingHelpSiteLink: vi.fn(),
   setOrganizationLandingHeroVideo: vi.fn()
 }));
 vi.mock('@api/services/assets/hero-video', () => ({ buildHeroVideoFromInput: vi.fn() }));
@@ -12,12 +13,17 @@ vi.mock('@api/services/organization', () => ({ reorderOrgCourses: vi.fn() }));
 
 import { ROLE } from '@cio/utils/constants';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { getOrganizationMemberRoleId, setOrganizationLandingHeroVideo } from '@cio/db/queries/organization';
+import {
+  getOrganizationMemberRoleId,
+  setOrganizationLandingHelpSiteLink,
+  setOrganizationLandingHeroVideo
+} from '@cio/db/queries/organization';
 import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import { getCourseById } from '@cio/db/queries/course';
 import { reorderOrgCourses } from '@api/services/organization';
 import {
   setPublicApiFeaturedCoursesService,
+  setPublicApiLandingHelpSiteLinkService,
   setPublicApiLandingHeroVideoService
 } from '@api/services/v1/organization/landing-page';
 
@@ -153,6 +159,49 @@ describe('setPublicApiLandingHeroVideoService', () => {
     vi.mocked(setOrganizationLandingHeroVideo).mockResolvedValue(undefined as never);
 
     await expect(setPublicApiLandingHeroVideoService(ORG_ID, ACTOR_ID, { video: null })).rejects.toMatchObject({
+      statusCode: 404
+    });
+  });
+});
+
+describe('setPublicApiLandingHelpSiteLinkService', () => {
+  const helpSiteLink = { enabled: false, label: 'Support' };
+
+  beforeEach(() => {
+    vi.mocked(setOrganizationLandingHelpSiteLink).mockResolvedValue({ landingpage: { helpSiteLink } });
+  });
+
+  it('stores the link setting and reports it', async () => {
+    await expect(setPublicApiLandingHelpSiteLinkService(ORG_ID, ACTOR_ID, helpSiteLink)).resolves.toEqual({
+      helpSiteLink
+    });
+    expect(setOrganizationLandingHelpSiteLink).toHaveBeenCalledWith(ORG_ID, helpSiteLink);
+  });
+
+  it.each([
+    ['a tutor', ROLE.TUTOR],
+    ['a student', ROLE.STUDENT],
+    ['a user of another org', null]
+  ])('returns 403 for %s', async (_label, role) => {
+    vi.mocked(getOrganizationMemberRoleId).mockResolvedValue(role as never);
+
+    await expect(setPublicApiLandingHelpSiteLinkService(ORG_ID, ACTOR_ID, helpSiteLink)).rejects.toMatchObject({
+      statusCode: 403
+    });
+    expect(setOrganizationLandingHelpSiteLink).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 without an actor', async () => {
+    await expect(setPublicApiLandingHelpSiteLinkService(ORG_ID, null, helpSiteLink)).rejects.toMatchObject({
+      statusCode: 401
+    });
+    expect(setOrganizationLandingHelpSiteLink).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when the organization is gone', async () => {
+    vi.mocked(setOrganizationLandingHelpSiteLink).mockResolvedValue(undefined as never);
+
+    await expect(setPublicApiLandingHelpSiteLinkService(ORG_ID, ACTOR_ID, helpSiteLink)).rejects.toMatchObject({
       statusCode: 404
     });
   });

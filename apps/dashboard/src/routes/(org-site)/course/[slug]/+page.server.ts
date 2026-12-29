@@ -7,6 +7,7 @@ import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { buildCoverOpenGraphImages } from '$lib/utils/functions/og-image';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
 import { error, redirect } from '@sveltejs/kit';
+import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 
 type GetCourseBySlugSuccess = Extract<InferResponseType<GetCourseBySlugRequest>, { success: true }>;
 type GetOrganizationSuccess = Extract<InferResponseType<GetOrganizationRequest>, { success: true }>;
@@ -68,6 +69,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
     }
   }
 
+  const helpSite = org?.siteName ? await loadKbSiteLandingLink(org.siteName) : null;
   const canonicalUrl = new URL(url.pathname, url.origin).href;
   const ogImage = course.bannerImage || undefined;
 
@@ -97,6 +99,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
     slug: params.slug,
     course,
     org,
-    pageMetaTags
+    pageMetaTags,
+    helpSite
   };
 };

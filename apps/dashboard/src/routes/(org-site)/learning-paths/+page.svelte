@@ -16,7 +16,7 @@
   import {
     normalizeLandingPageSettings,
     themeRendersNavInsideHero,
-    withLearningPathsNavItem
+    resolveLandingChrome
   } from '$features/org/utils/landing-page';
   import LayersIcon from '@lucide/svelte/icons/layers';
   import XIcon from '@lucide/svelte/icons/x';
@@ -38,7 +38,8 @@
   });
 
   const landingSettings = $derived(normalizeLandingPageSettings(data.org.landingpage));
-  const navItems = $derived(withLearningPathsNavItem(landingSettings.navItems));
+  const landingChrome = $derived(resolveLandingChrome(landingSettings, data.helpSite));
+  const navItems = $derived(landingChrome.navItems);
   const pathGridClass = $derived(data.theme.coursesGridClass);
 
   const authAction = $derived(
@@ -266,7 +267,7 @@
     <OrgLandingPageFooter
       orgName={data.org.name}
       logoUrl={data.org.avatarUrl ?? undefined}
-      footer={landingSettings.footer}
+      footer={landingChrome.footer}
       variant={landingSettings.theme}
     />
   </main>

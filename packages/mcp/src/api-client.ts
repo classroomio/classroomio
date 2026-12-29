@@ -78,6 +78,7 @@ import type {
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
   TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHelpSiteLink,
   TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
   TPublicApiCreateAcademy,
@@ -947,6 +948,10 @@ export class ClassroomIoApiClient {
 
   async setLandingHeroVideo(payload: TPublicApiSetLandingHeroVideo) {
     return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
+  }
+
+  async setLandingHelpSiteLink(payload: TPublicApiSetLandingHelpSiteLink) {
+    return this.request('/public-api/v1/organization/landing-page/help-site-link', { method: 'PUT', body: payload });
   }
 
   async listAcademies() {

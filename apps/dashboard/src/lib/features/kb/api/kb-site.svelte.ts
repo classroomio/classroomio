@@ -2,8 +2,10 @@ import { SvelteMap } from 'svelte/reactivity';
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import { snackbar } from '$features/ui/snackbar/store';
 import { DEFAULT_KB_SITE_SETTINGS, ZKbSiteSettings, type TKbSiteSettings } from '@cio/utils/validation/kb';
+import { resolveKbSiteLandingLink } from '../utils/kb-site-utils';
 import type {
   GetKbSiteSettingsRequest,
+  KbSiteLandingLink,
   GetPublicKbPageRequest,
   GetPublicKbSiteRequest,
   PublicKbPage,
@@ -21,6 +23,7 @@ class KbSiteApi extends BaseApiWithErrors {
   isSaving = $state(false);
   readerSite = $state<PublicKbSite | null>(null);
   readerSiteOrgId = $state<string | null>(null);
+  landingLink = $state<KbSiteLandingLink | null>(null);
 
   async loadSettings() {
     const result = await this.execute<GetKbSiteSettingsRequest>({
@@ -75,6 +78,20 @@ class KbSiteApi extends BaseApiWithErrors {
         if (this.readerSiteOrgId !== orgId) return;
 
         this.readerSiteOrgId = null;
+      }
+    });
+  }
+
+  /** Loads the help site link the landing page previews show, judged by the same rule as the live site. */
+  async loadLandingLink(siteName: string) {
+    await this.execute<GetPublicKbSiteRequest>({
+      requestFn: () => classroomio['org-site'].kb.$get({ query: { siteName } }),
+      logContext: 'loading help center link',
+      onSuccess: (result) => {
+        this.landingLink = resolveKbSiteLandingLink(result.data);
+      },
+      onError: () => {
+        this.landingLink = null;
       }
     });
   }

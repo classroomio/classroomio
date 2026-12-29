@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { safeServerApi } from '$lib/utils/services/api/server';
 import { resolveStudentHomeRedirect } from '$features/org/api/student-home.server';
+import { loadKbSiteLandingLink } from '$features/kb/utils/kb-site.server';
 
 type GetPublicCoursesRequest = typeof classroomio.organization.courses.public.$get;
 type GetPublicCoursesSuccess = Extract<InferResponseType<GetPublicCoursesRequest>, { success: true }>;
@@ -27,7 +28,8 @@ export const load = async ({ parent, cookies }) => {
       hasMoreCourses: false,
       learningPaths: [],
       hasMoreLearningPaths: false,
-      heroVideo: null
+      heroVideo: null,
+      helpSite: null
     };
   }
 
@@ -41,11 +43,12 @@ export const load = async ({ parent, cookies }) => {
       hasMoreCourses: false,
       learningPaths: [],
       hasMoreLearningPaths: false,
-      heroVideo: null
+      heroVideo: null,
+      helpSite: null
     };
   }
 
-  const [coursesResult, learningPathsResult, heroVideoResult] = await Promise.all([
+  const [coursesResult, learningPathsResult, heroVideoResult, helpSite] = await Promise.all([
     safeServerApi<GetPublicCoursesSuccess>(() =>
       classroomio.organization.courses.public.$get({
         query: { siteName }
@@ -60,7 +63,8 @@ export const load = async ({ parent, cookies }) => {
       classroomio.organization['landing-page']['hero-video'].public.$get({
         query: { siteName }
       })
-    )
+    ),
+    loadKbSiteLandingLink(siteName)
   ]);
 
   const courseData = coursesResult.ok ? coursesResult.body.data : { courses: [], hasMoreCourses: false };
@@ -78,6 +82,7 @@ export const load = async ({ parent, cookies }) => {
     hasMoreCourses: courseData.hasMoreCourses,
     learningPaths: learningPathData.learningPaths,
     hasMoreLearningPaths: learningPathData.hasMoreLearningPaths,
-    heroVideo
+    heroVideo,
+    helpSite
   };
 };

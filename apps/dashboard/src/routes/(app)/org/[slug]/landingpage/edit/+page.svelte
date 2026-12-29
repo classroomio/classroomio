@@ -9,6 +9,7 @@
   import type { AccountOrg } from '$features/app/types';
   import { currentOrg, currentOrgPath } from '$lib/utils/store/org';
   import { orgApi } from '$features/org/api/org.svelte';
+  import { kbSiteApi } from '$features/kb/api/kb-site.svelte';
   import { landingPageSettings, landingPageEditorSelection } from '$features/settings/utils/store';
   import {
     buildOrgLandingPageProps,
@@ -98,7 +99,8 @@
       coursesLoaded,
       authAction,
       learnerAccount,
-      heroVideo: previewLandingHeroVideo(previewLandingPageSettings.hero.video)
+      heroVideo: previewLandingHeroVideo(previewLandingPageSettings.hero.video),
+      helpSite: kbSiteApi.landingLink
     })
   );
 
@@ -110,6 +112,7 @@
     untrack(() => {
       void orgApi.loadPublicCoursesIfNeeded(previewSiteName);
       void orgApi.loadPublicLearningPathsIfNeeded(previewSiteName);
+      void kbSiteApi.loadLandingLink(previewSiteName);
     });
   });
 

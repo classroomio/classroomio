@@ -1255,7 +1255,11 @@
           "default_label": "Nuovo collegamento",
           "link_label": "Etichetta di collegamento",
           "link_href": "URL di collegamento",
-          "remove": "Rimuovi il collegamento di navigazione"
+          "remove": "Rimuovi il collegamento di navigazione",
+          "help_site": {
+            "toggle": "Link al centro assistenza",
+            "description": "Mostra un link al tuo centro assistenza nell'intestazione e nel piè di pagina non appena contiene una pagina pubblicata in uno spazio leggibile da chiunque. Lascia vuota l'etichetta per usare il nome del centro assistenza."
+          }
         },
         "callout": {
           "toggle": "Mostra la sezione callout",

@@ -71,6 +71,9 @@ export type GetPublicKbSiteSuccess = Extract<InferResponseType<GetPublicKbSiteRe
 export type PublicKbSite = GetPublicKbSiteSuccess['data'];
 export type PublicKbSitePage = PublicKbSite['pages'][number];
 
+/** Where the landing page links to the help site, and the name the help site gives itself. */
+export type KbSiteLandingLink = { name: string | null; href: string };
+
 export type SearchPublicKbRequest = (typeof classroomio)['org-site']['kb']['search']['pages']['$get'];
 export type SearchPublicKbSuccess = Extract<InferResponseType<SearchPublicKbRequest>, { success: true }>;
 export type PublicKbSearchHit = SearchPublicKbSuccess['data'][number];

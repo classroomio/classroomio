@@ -5,6 +5,7 @@ import type {
   FooterSocial,
   OrgLandingPageCallout,
   OrgLandingPageFooterConfig,
+  OrgLandingPageHelpSiteLink,
   OrgLandingPageHero,
   OrgLandingPageJson,
   OrgLandingPageLinks,
@@ -12,6 +13,7 @@ import type {
   OrgLandingPageTheme
 } from '$lib/utils/types/org';
 import type { OrgPublicCourses, OrgPublicLearningPaths } from './types';
+import type { KbSiteLandingLink } from '$features/kb/utils/types';
 import type {
   LandingHeroVideo,
   OrgLandingPageProps,
@@ -117,6 +119,63 @@ export function withLearningPathsNavItem(navItems: OrgLandingPageNavItem[]): Org
   if (hasLearningPathsItem) return navItems;
 
   return [...navItems, { label: t.get('public_learning_paths.heading'), href: '/learning-paths' }];
+}
+
+/**
+ * The header and footer link to the help site: shown unless the academy hid it, labelled with the
+ * academy's own label, else the help site's name. Null when there is no public help site to link to.
+ */
+export function resolveHelpSiteNavItem(
+  setting: OrgLandingPageHelpSiteLink | undefined,
+  helpSite: KbSiteLandingLink | null | undefined
+): OrgLandingPageNavItem | null {
+  if (!helpSite || setting?.enabled === false) return null;
+
+  const label = setting?.label.trim() || helpSite.name || t.get('kb.site.help_center');
+
+  return { label, href: helpSite.href };
+}
+
+function linksToHelpSite(href: string, helpSiteItem: OrgLandingPageNavItem): boolean {
+  return href === helpSiteItem.href || href.startsWith(`${helpSiteItem.href}/`);
+}
+
+/** Adds the help site link after the nav items unless one of them already points there. */
+export function withHelpSiteNavItem(
+  navItems: OrgLandingPageNavItem[],
+  helpSiteItem: OrgLandingPageNavItem | null
+): OrgLandingPageNavItem[] {
+  if (!helpSiteItem || navItems.some((navItem) => linksToHelpSite(navItem.href, helpSiteItem))) return navItems;
+
+  return [...navItems, helpSiteItem];
+}
+
+/** Puts the help site link first in the footer's bottom links unless the footer already links there. */
+export function withHelpSiteFooterLink(
+  footer: OrgLandingPageFooterConfig,
+  helpSiteItem: OrgLandingPageNavItem | null
+): OrgLandingPageFooterConfig {
+  if (!helpSiteItem) return footer;
+
+  const footerLinks = [...footer.columns.flatMap((column) => column.links), ...(footer.bottom?.links ?? [])];
+  if (footerLinks.some((link) => linksToHelpSite(link.href, helpSiteItem))) return footer;
+
+  const helpSiteLink: FooterColumnLink = { id: 'help-site', ...helpSiteItem };
+  const bottomLinks = [helpSiteLink, ...(footer.bottom?.links ?? [])];
+
+  return { ...footer, bottom: { ...footer.bottom, links: bottomLinks } };
+}
+
+/** The nav items and footer every academy page shares: the saved ones plus the learning paths and help site links. */
+export function resolveLandingChrome(
+  landing: Pick<OrgLandingPageJson, 'navItems' | 'footer' | 'helpSiteLink'>,
+  helpSite: KbSiteLandingLink | null | undefined
+) {
+  const helpSiteItem = resolveHelpSiteNavItem(landing.helpSiteLink, helpSite);
+  const navItems = withHelpSiteNavItem(withLearningPathsNavItem(landing.navItems), helpSiteItem);
+  const footer = withHelpSiteFooterLink(landing.footer, helpSiteItem);
+
+  return { navItems, footer };
 }
 
 export function createDefaultLandingPageSettings(): OrgLandingPageJson {
@@ -595,13 +654,24 @@ function normalizeFeaturedCourse(value: unknown): OrgLandingPageJson['featuredCo
   return { enabled: value.enabled !== false };
 }
 
+function normalizeHelpSiteLink(value: unknown): OrgLandingPageHelpSiteLink | undefined {
+  if (!isRecord(value)) return undefined;
+
+  return { enabled: value.enabled !== false, label: normalizeText(value.label, '') };
+}
+
 export function normalizeLandingPageSettings(value: unknown): OrgLandingPageJson {
   const settings = normalizeLandingPageSections(value);
   if (!isRecord(value)) return settings;
 
   const featuredCourse = normalizeFeaturedCourse(value.featuredCourse);
+  const helpSiteLink = normalizeHelpSiteLink(value.helpSiteLink);
 
-  return featuredCourse ? { ...settings, featuredCourse } : settings;
+  return {
+    ...settings,
+    ...(featuredCourse ? { featuredCourse } : {}),
+    ...(helpSiteLink ? { helpSiteLink } : {})
+  };
 }
 
 function normalizeLandingPageSections(value: unknown): OrgLandingPageJson {
@@ -932,6 +1002,8 @@ export interface BuildOrgLandingPagePropsInput {
   learnerAccount?: OrgLandingPageProps['learnerAccount'];
   /** The hero video ready to play: signed by the API for visitors, or a preview for the editor. */
   heroVideo?: LandingHeroVideo;
+  /** The public help site, when it has pages anyone can read. */
+  helpSite?: KbSiteLandingLink | null;
 }
 
 export function buildOrgLandingPageProps(
@@ -947,9 +1019,11 @@ export function buildOrgLandingPageProps(
     coursesLoaded = true,
     authAction,
     learnerAccount,
-    heroVideo
+    heroVideo,
+    helpSite
   } = input;
   const normalizedLandingPage = normalizeLandingPageSettings(landingpage);
+  const { navItems, footer } = resolveLandingChrome(normalizedLandingPage, helpSite);
   const configuredPrimaryAction = normalizedLandingPage.hero.primaryAction;
   const primaryAction =
     configuredPrimaryAction.href === '/login' && authAction && !authAction.loading
@@ -962,7 +1036,8 @@ export function buildOrgLandingPageProps(
     authAction,
     learnerAccount,
     ...normalizedLandingPage,
-    navItems: withLearningPathsNavItem(normalizedLandingPage.navItems),
+    navItems,
+    footer,
     hero: {
       ...normalizedLandingPage.hero,
       video: heroVideo,

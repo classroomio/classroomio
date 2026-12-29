@@ -1157,7 +1157,11 @@
           "default_label": "Yeni bağlantı",
           "link_label": "Bağlantı etiketi",
           "link_href": "Bağlantı URL",
-          "remove": "Gezinme bağlantısını kaldır"
+          "remove": "Gezinme bağlantısını kaldır",
+          "help_site": {
+            "toggle": "Yardım merkezi bağlantısı",
+            "description": "Herkesin okuyabildiği bir alanda yayımlanmış bir sayfası olduğunda, üst bilgi ve alt bilgide yardım merkezinize bir bağlantı gösterir. Yardım merkezinin adını kullanmak için etiketi boş bırakın."
+          }
         },
         "callout": {
           "toggle": "Açıklama bölümünü göster",

@@ -11,6 +11,7 @@
   import { resolveOrgLandingAuthAction } from '$features/org/utils/org-landing-auth-action';
   import { resolveOrgLandingLearnerAccount } from '$features/org/utils/org-landing-learner-account';
   import type { AccountOrg, PublicOrg } from '$features/app/types';
+  import type { KbSiteLandingLink } from '$features/kb/utils/types';
   import type { LearningPathDetail as LearningPathDetailData } from '@cio/ui/custom/org-landing-page';
   import { buildLearningPathLandingPageProps } from './utils';
 
@@ -19,9 +20,11 @@
     org?: AccountOrg | PublicOrg | null;
     /** Pre-resolved theme component from the route's load function (eliminates the flash on SSR pages). */
     themeComponent?: Component | null;
+    /** The public help site the header and footer link to. */
+    helpSite?: KbSiteLandingLink | null;
   }
 
-  let { detail, org = null, themeComponent = null }: Props = $props();
+  let { detail, org = null, themeComponent = null, helpSite = null }: Props = $props();
 
   const activeOrg = $derived(org ?? $currentOrg);
   const landingSettings = $derived(normalizeLandingPageSettings(activeOrg.landingpage));
@@ -48,7 +51,7 @@
   const enrollHref = $derived(detail.slug ? resolve(`/learning-paths/${detail.slug}/enroll`, {}) : '#');
 
   const landingProps = $derived(
-    buildLearningPathLandingPageProps(detail, activeOrg, { enrollHref, authAction, learnerAccount })
+    buildLearningPathLandingPageProps(detail, activeOrg, { enrollHref, authAction, learnerAccount, helpSite })
   );
 
   let importedThemeComponent = $state<Component | null>(null);

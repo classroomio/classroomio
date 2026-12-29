@@ -259,6 +259,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/organization/landing-page/featured-courses': 'Set featured courses',
   'PUT /public-api/v1/organization/landing-page/featured-learning-paths': 'Set featured learning paths',
   'PUT /public-api/v1/organization/landing-page/hero-video': 'Set landing page hero video',
+  'PUT /public-api/v1/organization/landing-page/help-site-link': 'Set landing page help site link',
   'GET /public-api/v1/organization/domain': 'Get domain settings',
   'PATCH /public-api/v1/organization/domain': 'Update subdomain or favicon',
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',

@@ -2058,6 +2058,30 @@ export async function getOrganizationMembersByProfileIds(
  * Sets `landingpage.hero.video` in one statement, keeping every other landing page field. `null` removes it.
  * @returns the stored video, or undefined when the organization does not exist.
  */
+/** Sets the landing page's help site link in one statement, leaving the rest of the landing page untouched. */
+export async function setOrganizationLandingHelpSiteLink(
+  orgId: string,
+  helpSiteLink: { enabled: boolean; label: string },
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const landingpage = sql`coalesce(${schema.organization.landingpage}, '{}'::jsonb)`;
+
+    const [updated] = await dbClient
+      .update(schema.organization)
+      .set({
+        landingpage: sql`jsonb_set(${landingpage}, '{helpSiteLink}', ${JSON.stringify(helpSiteLink)}::jsonb)`
+      })
+      .where(eq(schema.organization.id, orgId))
+      .returning({ landingpage: schema.organization.landingpage });
+
+    return updated;
+  } catch (error) {
+    console.error('setOrganizationLandingHelpSiteLink error:', error);
+    throw new Error('Failed to set the landing page help site link');
+  }
+}
+
 export async function setOrganizationLandingHeroVideo(
   orgId: string,
   video: Record<string, unknown> | null,

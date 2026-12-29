@@ -5202,7 +5202,11 @@
           "default_label": "Nuevo enlace",
           "link_label": "Etiqueta del enlace",
           "link_href": "URL del enlace",
-          "remove": "Eliminar enlace de navegación"
+          "remove": "Eliminar enlace de navegación",
+          "help_site": {
+            "toggle": "Enlace al centro de ayuda",
+            "description": "Muestra un enlace a tu centro de ayuda en el encabezado y el pie de página cuando tenga una página publicada en un espacio que cualquiera pueda leer. Deja la etiqueta vacía para usar el nombre del centro de ayuda."
+          }
         },
         "hero": {
           "eyebrow": "Antetítulo",

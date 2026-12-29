@@ -5,7 +5,7 @@ import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server'
 import type { PublicOrg } from '$features/app/types';
 import { resolveKbSiteChrome } from './kb-site-chrome';
 import { kbPageCoverUrl, pickDefaultKbPageCover } from './kb-page-covers';
-import { getKbSiteBasePath } from './kb-site-utils';
+import { getKbSiteBasePath, resolveKbSiteLandingLink } from './kb-site-utils';
 import {
   buildKbArticleJsonLd,
   buildKbHomeJsonLd,
@@ -43,6 +43,13 @@ export async function loadCrawlerKbSite(siteName: string) {
   );
 
   return result.ok ? result.body.data : null;
+}
+
+/** The landing page's link to the help site, judged as an anonymous visitor sees the site. */
+export async function loadKbSiteLandingLink(siteName: string) {
+  const site = await loadCrawlerKbSite(siteName);
+
+  return site ? resolveKbSiteLandingLink(site) : null;
 }
 
 export async function loadPublicKbPage(siteName: string, kbPageSlug: string, cookies: Cookies) {

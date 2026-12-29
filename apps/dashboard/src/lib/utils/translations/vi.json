@@ -5202,7 +5202,11 @@
           "default_label": "Liên kết mới",
           "link_label": "Nhãn liên kết",
           "link_href": "URL liên kết",
-          "remove": "Xóa liên kết điều hướng"
+          "remove": "Xóa liên kết điều hướng",
+          "help_site": {
+            "toggle": "Liên kết đến trung tâm trợ giúp",
+            "description": "Hiển thị liên kết đến trung tâm trợ giúp ở đầu trang và chân trang khi trung tâm có một trang đã xuất bản trong không gian mà ai cũng đọc được. Để trống nhãn để dùng tên của trung tâm trợ giúp."
+          }
         },
         "hero": {
           "eyebrow": "Nhãn phụ",
