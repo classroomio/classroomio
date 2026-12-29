@@ -34,11 +34,18 @@ class KbPageCommentsApi extends BaseApiWithErrors {
     const orgId = get(currentOrg).id;
     if (!orgId || isListFor(this.mentionMembersScope, { orgId, query: '' })) return;
 
+    if (this.mentionMembersScope?.orgId !== orgId) {
+      this.mentionMembers = [];
+      this.mentionMembersScope = null;
+    }
+
     await shareInFlight(`kb-mention-members:${orgId}`, () =>
       this.execute<ListKbMentionMembersRequest>({
         requestFn: () => classroomio.kb['mention-members'].$get(),
         logContext: 'listKbMentionMembers',
         onSuccess: (result) => {
+          if (get(currentOrg).id !== orgId) return;
+
           this.mentionMembers = result.data;
           this.mentionMembersScope = { orgId, query: '' };
         }

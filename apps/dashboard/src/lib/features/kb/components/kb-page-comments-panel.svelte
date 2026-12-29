@@ -12,7 +12,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { cn } from '@cio/ui/tools';
   import { kbPageCommentsApi } from '../api';
-  import { isPickingKbCommentMention, renderKbPageCommentMentions } from '../utils/mention-utils';
+  import { renderKbPageCommentMentions } from '../utils/mention-utils';
   import type { KbPageComment, KbPageCommentThread } from '../utils/types';
   import type { TKbPageCommentAnchor } from '@cio/utils/validation/kb';
 
@@ -81,6 +81,9 @@
   let focusedPendingThreadId: string | null = null;
   let replySubmitting = $state<Record<string, boolean>>({});
   let editSubmitting = $state<Record<string, boolean>>({});
+  let pendingMentionOpen = $state(false);
+  let replyMentionOpen = $state<Record<string, boolean>>({});
+  let editMentionOpen = $state<Record<string, boolean>>({});
 
   const debouncedPendingSubmit = createDebouncedCallback(COMMENT_AUTOSAVE_MS);
   const replyDebouncers = new Map<string, ReturnType<typeof createDebouncedCallback>>();
@@ -142,7 +145,7 @@
 
     const draft = pendingComposer.draft.trim();
 
-    if (!draft) {
+    if (!draft || pendingMentionOpen) {
       return;
     }
 
@@ -155,7 +158,7 @@
     for (const thread of openThreads) {
       const draft = replyDrafts[thread.id]?.trim();
 
-      if (!draft || replySubmitting[thread.id]) {
+      if (!draft || replySubmitting[thread.id] || replyMentionOpen[thread.id]) {
         continue;
       }
 
@@ -175,7 +178,13 @@
     const draft = editDrafts[editingCommentId]?.trim();
     const comment = findCommentById(editingCommentId);
 
-    if (!draft || !comment || editSubmitting[editingCommentId] || draft === comment.body) {
+    if (
+      !draft ||
+      !comment ||
+      editSubmitting[editingCommentId] ||
+      editMentionOpen[editingCommentId] ||
+      draft === comment.body
+    ) {
       return;
     }
 
@@ -198,8 +207,6 @@
     return undefined;
   }
 
-  const mentionLabels = $derived(mentionItems.map((item) => item.label));
-
   function mentionTypeLabel(_item: MentionItem) {
     return t.get('kb.comments.mention_team_member');
   }
@@ -209,7 +216,7 @@
       return;
     }
 
-    if (isPickingKbCommentMention(pendingComposer.draft, mentionLabels)) {
+    if (pendingMentionOpen) {
       return;
     }
 
@@ -225,7 +232,7 @@
       return;
     }
 
-    if (isPickingKbCommentMention(replyDrafts[threadId]!, mentionLabels)) {
+    if (replyMentionOpen[threadId]) {
       return;
     }
 
@@ -248,7 +255,7 @@
       return;
     }
 
-    if (isPickingKbCommentMention(editDrafts[commentId]!, mentionLabels)) {
+    if (editMentionOpen[commentId]) {
       return;
     }
 
@@ -308,6 +315,7 @@
         <ChatTextarea
           bind:value={pendingComposer.draft}
           bind:ref={pendingTextarea}
+          bind:mentionOpen={pendingMentionOpen}
           {mentionItems}
           typeLabel={mentionTypeLabel}
           placeholder={$t('kb.comments.reply_placeholder')}
@@ -390,6 +398,7 @@
                   <div class="mt-2 space-y-2">
                     <ChatTextarea
                       bind:value={editDrafts[comment.id]}
+                      bind:mentionOpen={editMentionOpen[comment.id]}
                       {mentionItems}
                       typeLabel={mentionTypeLabel}
                       emptyMessage={$t('kb.comments.mention_no_results')}
@@ -413,6 +422,7 @@
             <label class="block text-xs font-medium" for={`reply-${thread.id}`}>{$t('kb.comments.reply_label')}</label>
             <ChatTextarea
               bind:value={replyDrafts[thread.id]}
+              bind:mentionOpen={replyMentionOpen[thread.id]}
               {mentionItems}
               typeLabel={mentionTypeLabel}
               placeholder={$t('kb.comments.reply_placeholder')}

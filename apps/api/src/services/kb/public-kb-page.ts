@@ -11,6 +11,7 @@ import {
 } from '@cio/db/queries/kb/public-kb-page';
 import { toPublicBlockData } from '@cio/utils/validation/block';
 import { listKbHeadingAnchors, type TKbHeadingAnchor } from '@cio/utils/functions/kb-heading-anchors';
+import { stripKbPageCommentMarks } from '@cio/utils/functions/kb-page-comment-marks';
 import { getKbSiteSettingsService, resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 import { listKbSectionLinkTargets, resolvePublicKbPageLinks } from './public-kb-page-links';
 
@@ -72,15 +73,16 @@ function toPublicKbBlocks(
     if (!data) return [];
 
     const storedContent = block.contents[KB_PAGE_BLOCK_LOCALE] ?? null;
-    const content = storedContent ? resolvePublicKbPageLinks(storedContent, publicSlugsById, headingsByPageId) : null;
+    const readerContent = storedContent ? stripKbPageCommentMarks(storedContent, () => false) : null;
+    const content = readerContent ? resolvePublicKbPageLinks(readerContent, publicSlugsById, headingsByPageId) : null;
 
     return [{ id: block.id, type: block.type, data, content }];
   });
 }
 
 /**
- * A page's blocks as readers outside the team see them: public data only, and links to pages the reader's scope
- * cannot open reduced to their label. Types without a public projection are left out.
+ * A page's blocks as readers outside the team see them: public data only, no inline comment marks, and links to
+ * pages the reader's scope cannot open reduced to their label. Types without a public projection are left out.
  */
 export async function loadReaderKbBlocks(organizationId: string, scope: KbReaderScope, kbPageId: string) {
   const blocks = await getKbPageBlocks(kbPageId);

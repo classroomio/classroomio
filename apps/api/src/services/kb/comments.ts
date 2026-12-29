@@ -29,7 +29,7 @@ import type {
   TUpdateKbPageCommentThread
 } from '@cio/utils/validation/kb';
 import { buildEmailBranding, buildEmailFromName } from '@cio/email';
-import { enqueueTransactionalEmails } from '@api/services/jobs/email-jobs';
+import { enqueueTransactionalEmails, type EnqueueOutcome } from '@api/services/jobs/email-jobs';
 import {
   assertKbPageCommentAccess,
   assertKbPageCommentAuthorAccess,
@@ -179,6 +179,24 @@ async function filterKbPageReaders(
   return readers;
 }
 
+function logFailedKbPageCommentEmails(
+  commentId: string,
+  recipients: KbCommentEmailRecipient[],
+  outcomes: EnqueueOutcome[]
+) {
+  outcomes.forEach((outcome, index) => {
+    if (outcome.ok) {
+      return;
+    }
+
+    console.error('sendKbPageCommentEmails enqueue failed:', {
+      commentId,
+      recipientProfileId: recipients[index]?.profileId,
+      error: outcome.error
+    });
+  });
+}
+
 async function sendKbPageCommentEmails(params: {
   commentId: string;
   authorProfileId: string;
@@ -227,7 +245,7 @@ async function sendKbPageCommentEmails(params: {
     };
     const from = buildEmailFromName(`${context.orgName} - ClassroomIO`);
 
-    await enqueueTransactionalEmails(
+    const mentionOutcomes = await enqueueTransactionalEmails(
       'kbPageCommentMention',
       plan.mentioned.map((recipient) => ({
         to: recipient.email,
@@ -239,11 +257,13 @@ async function sendKbPageCommentEmails(params: {
       }))
     );
 
+    logFailedKbPageCommentEmails(params.commentId, plan.mentioned, mentionOutcomes);
+
     if (params.kind === 'edit') {
       return;
     }
 
-    await enqueueTransactionalEmails(
+    const followerOutcomes = await enqueueTransactionalEmails(
       FOLLOWER_EMAIL_BY_KIND[params.kind],
       plan.followers.map((recipient) => ({
         to: recipient.email,
@@ -254,6 +274,8 @@ async function sendKbPageCommentEmails(params: {
         idempotencyKey: `kb-page-comment-${params.kind}:${params.commentId}:${recipient.profileId}`
       }))
     );
+
+    logFailedKbPageCommentEmails(params.commentId, plan.followers, followerOutcomes);
   } catch (error) {
     console.error('sendKbPageCommentEmails error:', error);
   }
