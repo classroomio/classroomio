@@ -57,6 +57,7 @@ export type PublicKbSitePage = PublicKbPageRow;
 export type PublicKbSiteSpace = {
   id: string;
   name: string;
+  slug: string;
   icon: string | null;
   visibility: 'team' | 'members' | 'anyone';
   sortOrder: number;
@@ -415,6 +416,7 @@ export async function getPublicKbSiteByOrgSiteName(
     .select({
       id: schema.kbSpace.id,
       name: schema.kbSpace.name,
+      slug: schema.kbSpace.slug,
       icon: schema.kbSpace.icon,
       visibility: schema.kbSpace.visibility,
       sortOrder: schema.kbSpace.sortOrder

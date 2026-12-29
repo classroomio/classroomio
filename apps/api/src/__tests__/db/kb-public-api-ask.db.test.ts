@@ -66,15 +66,15 @@ describe.skipIf(!shouldRun)('Knowledge Base Ask public API (database)', () => {
 
     const [teamSpace] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgA, name: 'Team', visibility: 'team' })
+      .values({ organizationId: orgA, name: 'Team', slug: 'team', visibility: 'team' })
       .returning();
     const [memberSpace] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgA, name: 'Members', visibility: 'members' })
+      .values({ organizationId: orgA, name: 'Members', slug: 'members', visibility: 'members' })
       .returning();
     const [otherSpace] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgB, name: 'Other', visibility: 'anyone' })
+      .values({ organizationId: orgB, name: 'Other', slug: 'other', visibility: 'anyone' })
       .returning();
     const page = (organizationId: string, ownerId: string, title: string, values: object) => ({
       organizationId,

@@ -70,6 +70,7 @@ export type GetPublicKbSiteRequest = (typeof classroomio)['org-site']['kb']['$ge
 export type GetPublicKbSiteSuccess = Extract<InferResponseType<GetPublicKbSiteRequest>, { success: true }>;
 export type PublicKbSite = GetPublicKbSiteSuccess['data'];
 export type PublicKbSitePage = PublicKbSite['pages'][number];
+export type PublicKbSiteSpace = PublicKbSite['spaces'][number];
 
 /** Where the landing page links to the help site, and the name the help site gives itself. */
 export type KbSiteLandingLink = { name: string | null; href: string };

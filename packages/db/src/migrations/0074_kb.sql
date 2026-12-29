@@ -460,3 +460,35 @@ CREATE TABLE IF NOT EXISTS "kb_page_read" (
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_kb_page_read_profile" ON "kb_page_read" USING btree ("profile_id");--> statement-breakpoint
 ALTER TABLE "organizationmember_email_notifications" ADD COLUMN IF NOT EXISTS "kb_comments" boolean DEFAULT true NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "kb_space" ADD COLUMN IF NOT EXISTS "slug" varchar;--> statement-breakpoint
+DO $$
+DECLARE
+	space_row record;
+	base_slug varchar;
+	candidate varchar;
+	suffix varchar;
+	counter integer;
+BEGIN
+	FOR space_row IN
+		SELECT "id", "organization_id", "name" FROM "kb_space" WHERE "slug" IS NULL
+		ORDER BY "organization_id", "sort_order", "created_at", "id"
+	LOOP
+		base_slug := rtrim(left(trim(both '-' from regexp_replace(lower(space_row."name"), '[^a-z0-9]+', '-', 'g')), 80), '-');
+		IF base_slug = '' THEN
+			base_slug := 'untitled';
+		END IF;
+		candidate := base_slug;
+		counter := 2;
+		WHILE EXISTS (
+			SELECT 1 FROM "kb_space" WHERE "organization_id" = space_row."organization_id" AND "slug" = candidate
+		) LOOP
+			suffix := '-' || counter;
+			candidate := rtrim(left(base_slug, 80 - length(suffix)), '-') || suffix;
+			counter := counter + 1;
+		END LOOP;
+		UPDATE "kb_space" SET "slug" = candidate WHERE "id" = space_row."id";
+	END LOOP;
+END $$;--> statement-breakpoint
+ALTER TABLE "kb_space" ALTER COLUMN "slug" SET NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "kb_space_org_slug_key" ON "kb_space" USING btree ("organization_id","slug");

@@ -508,6 +508,7 @@
             settings={draft}
             {landingTheme}
             pages={kbSiteApi.pages}
+            spaces={kbSiteApi.spaces}
             basePath={previewBasePath}
             popularPageIds={kbSiteApi.popularPageIds}
             outline={previewArticle?.outline ?? []}

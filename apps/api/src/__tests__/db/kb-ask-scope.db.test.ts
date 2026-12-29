@@ -29,7 +29,7 @@ describe.skipIf(!shouldRun)('Ask AI only retrieves pages the reader may read (da
   const createSpace = async (orgId: string, visibility: 'team' | 'members' | 'anyone') => {
     const [space] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgId, name: `${visibility} space`, visibility })
+      .values({ organizationId: orgId, name: `${visibility} space`, slug: `${visibility}-space`, visibility })
       .returning();
 
     return space.id;

@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '@cio/db/drizzle';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants/roles';
+import { slugifyTitle } from '@cio/utils/validation/shared';
 import {
   createPublicApiKbPageService,
+  createPublicApiKbSpaceService,
   deletePublicApiKbPageService,
   getPublicApiKbPageService,
   getPublicApiKbSpaceService,
@@ -54,7 +56,10 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
     db.insert(schema.organizationmember).values({ organizationId, profileId, roleId, status: 'ACTIVE' });
 
   const createSpace = async (organizationId: string, name: string, visibility: 'team' | 'members' | 'anyone') => {
-    const [row] = await db.insert(schema.kbSpace).values({ organizationId, name, visibility }).returning();
+    const [row] = await db
+      .insert(schema.kbSpace)
+      .values({ organizationId, name, slug: slugifyTitle(name), visibility })
+      .returning();
 
     return row.id;
   };
@@ -249,6 +254,22 @@ describe.skipIf(!shouldRun)('Knowledge Base public API (database)', () => {
         403
       );
       await expectStatus(updatePublicApiKbSpaceService(orgA, ids.adminA, { spaceId: ids.bSpace }, { name: 'X' }), 404);
+    });
+
+    it('gives a new space a slug unique in its organization that survives a rename', async () => {
+      const first = await createPublicApiKbSpaceService(orgA, ids.adminA, {
+        name: 'Product Guides',
+        visibility: 'anyone'
+      });
+      const second = await createPublicApiKbSpaceService(orgA, ids.adminA, {
+        name: 'Product guides',
+        visibility: 'anyone'
+      });
+      const renamed = await updatePublicApiKbSpaceService(orgA, ids.adminA, { spaceId: first.id }, { name: 'Manuals' });
+
+      expect(first.slug).toBe('product-guides');
+      expect(second.slug).toBe('product-guides-2');
+      expect(renamed).toMatchObject({ name: 'Manuals', slug: 'product-guides' });
     });
 
     it('creates a page with an HTML body as one text block, then replaces the body', async () => {

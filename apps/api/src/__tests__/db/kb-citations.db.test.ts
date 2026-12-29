@@ -173,7 +173,7 @@ describe.skipIf(!shouldRun)('kb page citations (database)', () => {
 
     const [space] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId, name: 'Help center', visibility: 'anyone' })
+      .values({ organizationId, name: 'Help center', slug: 'help-center', visibility: 'anyone' })
       .returning();
     spaceId = space.id;
     const [kbPage] = await db

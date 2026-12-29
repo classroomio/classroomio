@@ -18,6 +18,16 @@ export type KbSitePageItem = {
 
 export type KbSiteNode = KbSitePageItem & { children: KbSiteNode[] };
 
+export type KbSiteSpace = {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  visibility: string;
+};
+
+export type KbSiteSpaceSection = { space: KbSiteSpace; roots: KbSiteNode[] };
+
 export type KbSiteIndex = {
   roots: KbSiteNode[];
   byId: Map<string, KbSiteNode>;
@@ -273,11 +283,38 @@ export function getKbSiteStarterPages(
   return { kind: 'pages', pages };
 }
 
-/** The top-level section a page sits in, shown beside palette results; null for a top-level page. */
-export function getKbSiteSectionTitle(index: KbSiteIndex, kbPageId: string): string | null {
+/**
+ * Where a search result sits, shown beside it: its space when the site has more than one, then its top-level
+ * section. Null for a top-level page on a single-space site.
+ */
+export function getKbSiteResultContext(
+  index: KbSiteIndex,
+  spaceSections: KbSiteSpaceSection[],
+  kbPageId: string
+): string | null {
   const path = getKbSitePath(index, kbPageId);
+  const sectionTitle = path.length > 1 ? path[0].title : null;
+  const spaceId = index.byId.get(kbPageId)?.spaceId;
+  const spaceName =
+    spaceSections.length > 1 ? spaceSections.find((section) => section.space.id === spaceId)?.space.name : null;
+  const parts = [spaceName, sectionTitle].filter((part): part is string => Boolean(part));
 
-  return path.length > 1 ? path[0].title : null;
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/**
+ * The spaces the reader can open that have pages, in space order, each with its top-level pages. The help site
+ * groups the home by space only when there is more than one.
+ */
+export function listKbSiteSpaceSections(index: KbSiteIndex, spaces: KbSiteSpace[]): KbSiteSpaceSection[] {
+  return spaces
+    .map((space) => ({ space, roots: index.roots.filter((root) => root.spaceId === space.id) }))
+    .filter((section) => section.roots.length > 0);
+}
+
+/** A space's page on the help site, such as `/help/s/student-handbook`. */
+export function getKbSiteSpacePath(basePath: string, spaceSlug: string): string {
+  return `${basePath}/s/${encodeURIComponent(spaceSlug)}`;
 }
 
 type KbSiteArticleBlock = { id: string; type: string; data: unknown; content: string | null };

@@ -5588,6 +5588,7 @@ export const kbSpace = pgTable(
       .notNull(),
     organizationId: uuid('organization_id').notNull(),
     name: varchar().notNull(),
+    slug: varchar().notNull(),
     icon: varchar(),
     visibility: kbSpaceVisibility().notNull().default('team'),
     sortOrder: integer('sort_order').notNull().default(0),
@@ -5610,7 +5611,8 @@ export const kbSpace = pgTable(
       foreignColumns: [profile.id],
       name: 'kb_space_created_by_fkey'
     }).onDelete('set null'),
-    index('idx_kb_space_org_sort').on(table.organizationId, table.sortOrder)
+    index('idx_kb_space_org_sort').on(table.organizationId, table.sortOrder),
+    uniqueIndex('kb_space_org_slug_key').on(table.organizationId, table.slug)
   ]
 );
 

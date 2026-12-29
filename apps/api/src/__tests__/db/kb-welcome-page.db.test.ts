@@ -182,8 +182,8 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
     const [publicSpace, teamSpace] = await db
       .insert(schema.kbSpace)
       .values([
-        { organizationId: orgId, name: 'Help center', visibility: 'anyone', sortOrder: 0 },
-        { organizationId: orgId, name: 'Handbook', visibility: 'team', sortOrder: 1 }
+        { organizationId: orgId, name: 'Help center', slug: 'help-center', visibility: 'anyone', sortOrder: 0 },
+        { organizationId: orgId, name: 'Handbook', slug: 'handbook', visibility: 'team', sortOrder: 1 }
       ])
       .returning();
 

@@ -25,10 +25,13 @@
     getKbSitePath,
     getKbSiteSiblings,
     getKbSiteTopicColor,
+    getKbSiteSpacePath,
     getKbSiteSummary,
+    listKbSiteSpaceSections,
     resolveKbSiteTheme,
     type KbSiteNode,
-    type KbSitePageItem
+    type KbSitePageItem,
+    type KbSiteSpace
   } from '../../utils/kb-site-utils';
   import KbSiteBreadcrumbs from './kb-site-breadcrumbs.svelte';
   import KbSiteSearch from './kb-site-search.svelte';
@@ -47,6 +50,7 @@
     settings: TKbSiteSettings;
     landingTheme: string | null;
     pages: KbSitePageItem[];
+    spaces?: KbSiteSpace[];
     basePath: string;
     popularPageIds?: string[];
     memberSpaceIds?: string[];
@@ -54,6 +58,7 @@
     outline?: PageOutlineItem[];
     shortcuts?: boolean;
     currentSlug?: string | null;
+    currentSpaceSlug?: string | null;
     coverUrl?: string | null;
     articleHasContent?: boolean;
     authAction?: LandingNavAuthAction;
@@ -70,6 +75,7 @@
     settings,
     landingTheme,
     pages,
+    spaces = [],
     basePath,
     popularPageIds = [],
     memberSpaceIds = [],
@@ -77,6 +83,7 @@
     outline = [],
     shortcuts = true,
     currentSlug = null,
+    currentSpaceSlug = null,
     coverUrl = null,
     articleHasContent = true,
     authAction,
@@ -91,6 +98,20 @@
   const path = $derived(current ? getKbSitePath(index, current.id) : []);
   const ancestors = $derived(path.slice(0, -1).map((node) => ({ title: node.title, slug: node.slug })));
   const readingOrder = $derived(flattenKbSiteIndex(index));
+  const spaceSections = $derived(listKbSiteSpaceSections(index, spaces));
+  const groupsBySpace = $derived(spaceSections.length > 1);
+  const currentSpace = $derived(
+    !current && currentSpaceSlug ? (spaces.find((space) => space.slug === currentSpaceSlug) ?? null) : null
+  );
+  const currentSpaceRoots = $derived(
+    currentSpace ? index.roots.filter((root) => root.spaceId === currentSpace.id) : []
+  );
+  const articleSpace = $derived(
+    groupsBySpace && current ? (spaces.find((space) => space.id === current.spaceId) ?? null) : null
+  );
+  const articleSpaceCrumb = $derived(
+    articleSpace ? { title: articleSpace.name, href: getKbSiteSpacePath(basePath, articleSpace.slug) } : null
+  );
   const themeStyle = $derived(buildKbSiteThemeStyle(settings, landingTheme));
   const siteTheme = $derived(resolveKbSiteTheme(settings, landingTheme));
   const homeSettings = $derived(settings.home);
@@ -134,7 +155,7 @@
     paletteOpen = !paletteOpen;
   }
   const layout = $derived(settings.layout);
-  const showsHelpPaths = $derived(!current && index.roots.length > 0 && layout !== 'page');
+  const showsHelpPaths = $derived(!current && !currentSpace && index.roots.length > 0 && layout !== 'page');
   const askAi = $derived(settings.features.askAi);
   const isCollection = $derived(
     !!current && path.length === 1 && current.children.length > 0 && (layout === 'hub' || layout === 'section')
@@ -151,7 +172,17 @@
   );
 
   function isMembersOnly(node: KbSiteNode) {
+    if (groupsBySpace || currentSpace) return false;
+
     return Boolean(node.spaceId) && memberSpaceIds.includes(node.spaceId!);
+  }
+
+  function spaceIcon(space: KbSiteSpace) {
+    return space.icon ?? '📁';
+  }
+
+  function countSpacePages(space: KbSiteSpace) {
+    return pages.filter((page) => page.spaceId === space.id).length;
   }
 
   function iconFor(node: KbSiteNode) {
@@ -198,7 +229,7 @@
       </a>
 
       <div class="hidden flex-1 justify-center @3xl:flex">
-        {#if current}
+        {#if current || currentSpace}
           {@render searchTrigger()}
         {/if}
       </div>
@@ -228,7 +259,7 @@
         {/if}
       </div>
     </div>
-    {#if current}
+    {#if current || currentSpace}
       <div class="border-t border-[var(--landing-border)] px-5 py-2 @3xl:hidden">{@render searchTrigger()}</div>
     {/if}
   </header>
@@ -264,6 +295,50 @@
   {/if}
 {/snippet}
 
+{#snippet spaceMembersTag(space: KbSiteSpace)}
+  {#if space.visibility === 'members'}
+    <span
+      class="inline-flex items-center gap-1 rounded-full border border-[var(--landing-border)] px-1.5 py-px text-[11px] font-normal tracking-normal text-[var(--landing-fg-muted)]"
+    >
+      <LockIcon class="custom size-3" />
+      {$t('kb.site.members.badge')}
+    </span>
+  {/if}
+{/snippet}
+
+{#snippet spaceHeading(space: KbSiteSpace)}
+  {@const spacePath = getKbSiteSpacePath(basePath, space.slug)}
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <h2 class="flex min-w-0 items-center gap-2 text-base font-semibold tracking-[-0.01em]">
+      <span class="text-lg leading-none" aria-hidden="true">{spaceIcon(space)}</span>
+      <a href={spacePath} class="truncate hover:text-[var(--landing-accent)]">{space.name}</a>
+      {@render spaceMembersTag(space)}
+    </h2>
+    <a
+      href={spacePath}
+      class="inline-flex shrink-0 items-center gap-1 text-[13px] text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
+    >
+      {$t('kb.site.article_count', { count: countSpacePages(space) })}
+      <ArrowRightIcon class="custom size-3.5" />
+    </a>
+  </div>
+{/snippet}
+
+{#snippet topicSections()}
+  {#if groupsBySpace}
+    <div class="flex flex-col gap-10">
+      {#each spaceSections as section (section.space.id)}
+        <section data-kb-space={section.space.slug}>
+          {@render spaceHeading(section.space)}
+          {@render topicCards(section.roots)}
+        </section>
+      {/each}
+    </div>
+  {:else}
+    {@render collectionCards()}
+  {/if}
+{/snippet}
+
 {#snippet memberNote(extraClass: string)}
   {#if lockedPageCount > 0}
     <div class={extraClass}>
@@ -288,8 +363,12 @@
       >{$t('kb.site.article_count', { count: pages.length })}</span
     >
   </div>
+  {@render topicCards(index.roots)}
+{/snippet}
+
+{#snippet topicCards(roots: KbSiteNode[])}
   <div class="grid gap-2.5 @2xl:grid-cols-2 @2xl:gap-3 @5xl:grid-cols-3">
-    {#each index.roots as root (root.id)}
+    {#each roots as root (root.id)}
       {@const articleCount = countKbSiteDescendants(root)}
       <div
         class="flex flex-col overflow-hidden rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-card)] transition-colors hover:border-[color-mix(in_oklab,var(--kb-topic)_40%,var(--landing-border))]"
@@ -416,6 +495,7 @@
         {siteName}
         {index}
         {basePath}
+        {spaceSections}
         pageCount={pages.length}
         {askAi}
         {orgName}
@@ -527,43 +607,58 @@
   {/if}
 {/snippet}
 
+{#snippet pageList(roots: KbSiteNode[])}
+  <ul class="flex flex-col gap-8">
+    {#each roots as root (root.id)}
+      <li>
+        <a href={hrefFor(root)} data-kb-link={root.slug} class="flex items-center gap-2 font-semibold hover:underline">
+          {@render pageIcon(root, 'text-xl')}
+          {root.title}
+          {@render membersBadge(root)}
+        </a>
+        {#if root.children.length > 0}
+          <ul class="mt-2 flex flex-col gap-1 border-l border-[var(--landing-border)] pl-4">
+            {#each root.children as child (child.id)}
+              <li>
+                <a
+                  href={hrefFor(child)}
+                  data-kb-link={child.slug}
+                  class="text-sm text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
+                >
+                  {child.title}
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
 {#snippet home()}
   {#if index.roots.length === 0}
     {@render emptyState()}
   {:else if layout === 'page'}
     <div class="mx-auto max-w-3xl px-6 py-14">
       <h1 class="text-3xl font-semibold tracking-tight">{siteLabel}</h1>
-      <div class="mt-6"><KbSiteSearch {siteName} {index} {basePath} pageCount={pages.length} {askAi} {orgName} /></div>
-      <ul class="mt-10 flex flex-col gap-8">
-        {#each index.roots as root (root.id)}
-          <li>
-            <a
-              href={hrefFor(root)}
-              data-kb-link={root.slug}
-              class="flex items-center gap-2 font-semibold hover:underline"
-            >
-              {@render pageIcon(root, 'text-xl')}
-              {root.title}
-              {@render membersBadge(root)}
-            </a>
-            {#if root.children.length > 0}
-              <ul class="mt-2 flex flex-col gap-1 border-l border-[var(--landing-border)] pl-4">
-                {#each root.children as child (child.id)}
-                  <li>
-                    <a
-                      href={hrefFor(child)}
-                      data-kb-link={child.slug}
-                      class="text-sm text-[var(--landing-fg-muted)] hover:text-[var(--landing-fg)]"
-                    >
-                      {child.title}
-                    </a>
-                  </li>
-                {/each}
-              </ul>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+      <div class="mt-6">
+        <KbSiteSearch {siteName} {index} {basePath} {spaceSections} pageCount={pages.length} {askAi} {orgName} />
+      </div>
+      <div class="mt-10">
+        {#if groupsBySpace}
+          <div class="flex flex-col gap-12">
+            {#each spaceSections as section (section.space.id)}
+              <section data-kb-space={section.space.slug}>
+                {@render spaceHeading(section.space)}
+                {@render pageList(section.roots)}
+              </section>
+            {/each}
+          </div>
+        {:else}
+          {@render pageList(index.roots)}
+        {/if}
+      </div>
       {@render memberNote('mt-10')}
     </div>
   {:else}
@@ -575,13 +670,13 @@
           {@render memberNote('mt-4')}
         </aside>
         <div class="min-w-0 flex-1">
-          {@render collectionCards()}
+          {@render topicSections()}
           {@render memberNote('mt-6 @4xl:hidden')}
         </div>
       </div>
     {:else}
       <div class="mx-auto max-w-6xl px-6 py-10 @3xl:px-8">
-        {@render collectionCards()}
+        {@render topicSections()}
         {@render memberNote('mt-6')}
       </div>
     {/if}
@@ -689,7 +784,44 @@
     style={settings.breadcrumbs}
     {basePath}
     rootLabel={siteLabel}
+    space={articleSpaceCrumb}
   />
+{/snippet}
+
+{#snippet spacePage(space: KbSiteSpace)}
+  <div class="mx-auto max-w-6xl px-6 py-8 @3xl:px-8" data-kb-space={space.slug}>
+    <KbSiteBreadcrumbs
+      ancestors={[]}
+      currentTitle={space.name}
+      style={settings.breadcrumbs}
+      {basePath}
+      rootLabel={siteLabel}
+    />
+    <div class="mt-5 mb-7 flex items-center gap-3.5">
+      <span
+        class="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[var(--landing-border)] bg-[var(--landing-card-soft)] text-2xl leading-none"
+        aria-hidden="true">{spaceIcon(space)}</span
+      >
+      <div class="min-w-0">
+        <h1 class="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+          {space.name}
+          {@render spaceMembersTag(space)}
+        </h1>
+        <p class="mt-0.5 text-[13px] text-[var(--landing-fg-muted)]">
+          {$t('kb.site.article_count', { count: countSpacePages(space) })}
+        </p>
+      </div>
+    </div>
+    {#if currentSpaceRoots.length > 0}
+      {@render topicCards(currentSpaceRoots)}
+    {:else}
+      <p
+        class="rounded-lg border border-dashed border-[var(--landing-border)] px-4 py-8 text-center text-sm text-[var(--landing-fg-muted)]"
+      >
+        {$t('kb.site.space_empty')}
+      </p>
+    {/if}
+  </div>
 {/snippet}
 
 {#snippet body()}
@@ -880,14 +1012,16 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <div
-  class={cn('@container min-h-full bg-[var(--landing-card)] text-[var(--landing-fg)]', className)}
+  class={cn('@container flex min-h-full flex-col bg-[var(--landing-card)] text-[var(--landing-fg)]', className)}
   style={themeStyle}
   data-kb-site-layout={layout}
 >
   {@render header()}
 
-  <main class="pb-16">
-    {#if !current}
+  <main class="flex-1 pb-16">
+    {#if currentSpace}
+      {@render spacePage(currentSpace)}
+    {:else if !current}
       {@render home()}
     {:else if isCollection}
       {@render collection(current)}
@@ -901,5 +1035,14 @@
     {@render footer()}
   {/if}
 
-  <KbSiteSearchPalette bind:open={paletteOpen} {siteName} {index} {basePath} {popularPageIds} {askAi} {orgName} />
+  <KbSiteSearchPalette
+    bind:open={paletteOpen}
+    {siteName}
+    {index}
+    {basePath}
+    {popularPageIds}
+    {spaceSections}
+    {askAi}
+    {orgName}
+  />
 </div>

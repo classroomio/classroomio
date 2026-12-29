@@ -13,6 +13,7 @@ export function toPublicKbSpace(space: TKbSpace) {
   return {
     id: space.id,
     name: space.name,
+    slug: space.slug,
     icon: space.icon,
     visibility: space.visibility,
     sortOrder: space.sortOrder,

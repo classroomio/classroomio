@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildOrgSiteRobotsTxt, buildSitemapXml, listKbSitemapEntries } from './org-site-seo';
 
 const spaces = [
-  { id: 'space-public', visibility: 'anyone' },
-  { id: 'space-members', visibility: 'members' },
-  { id: 'space-team', visibility: 'team' }
+  { id: 'space-public', slug: 'help-center', visibility: 'anyone' },
+  { id: 'space-members', slug: 'student-handbook', visibility: 'members' },
+  { id: 'space-team', slug: 'team', visibility: 'team' },
+  { id: 'space-empty', slug: 'empty', visibility: 'anyone' }
 ];
 
 const pages = [
@@ -18,7 +19,7 @@ const pages = [
 const origin = 'https://halden.classroomio.com';
 
 describe('listKbSitemapEntries', () => {
-  it('lists the help home and every page in a public space, with lastmod from the last edit', () => {
+  it('lists the help home, each public space with pages and every page in a public space, with lastmod from the last edit', () => {
     const entries = listKbSitemapEntries({
       origin,
       basePath: '/help',
@@ -30,12 +31,13 @@ describe('listKbSitemapEntries', () => {
 
     expect(entries).toEqual([
       { loc: 'https://halden.classroomio.com/help', lastmod: '2026-12-20T10:00:00.000Z' },
+      { loc: 'https://halden.classroomio.com/help/s/help-center', lastmod: '2026-12-20T10:00:00.000Z' },
       { loc: 'https://halden.classroomio.com/help/getting-started', lastmod: '2026-12-01T09:00:00.000Z' },
       { loc: 'https://halden.classroomio.com/help/billing', lastmod: '2026-12-20T10:00:00.000Z' }
     ]);
   });
 
-  it('never lists members-only, team or spaceless pages', () => {
+  it('never lists members-only, team or spaceless pages, or members-only and team spaces', () => {
     const locs = listKbSitemapEntries({
       origin,
       basePath: '/help',
@@ -46,6 +48,7 @@ describe('listKbSitemapEntries', () => {
     }).map((entry) => entry.loc);
 
     expect(locs.some((loc) => /member-handbook|team-runbook|orphan/.test(loc))).toBe(false);
+    expect(locs.some((loc) => /\/s\/(student-handbook|team|empty)$/.test(loc))).toBe(false);
   });
 
   it('lists nothing when indexing is off or the site was loaded for a signed-in reader', () => {

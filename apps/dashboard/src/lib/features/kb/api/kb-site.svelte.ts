@@ -11,6 +11,7 @@ import type {
   PublicKbPage,
   PublicKbSite,
   PublicKbSitePage,
+  PublicKbSiteSpace,
   UpdateKbSiteSettingsRequest
 } from '../utils/types';
 
@@ -18,6 +19,7 @@ class KbSiteApi extends BaseApiWithErrors {
   settings = $state<TKbSiteSettings>({ ...DEFAULT_KB_SITE_SETTINGS });
   settingsLoaded = $state(false);
   pages = $state<PublicKbSitePage[]>([]);
+  spaces = $state<PublicKbSiteSpace[]>([]);
   popularPageIds = $state<string[]>([]);
   previewPages = new SvelteMap<string, PublicKbPage | null>();
   isSaving = $state(false);
@@ -48,10 +50,12 @@ class KbSiteApi extends BaseApiWithErrors {
       logContext: 'loading help center pages',
       onSuccess: (result) => {
         this.pages = result.data.pages;
+        this.spaces = result.data.spaces;
         this.popularPageIds = result.data.popularPageIds;
       },
       onError: () => {
         this.pages = [];
+        this.spaces = [];
         this.popularPageIds = [];
       }
     });

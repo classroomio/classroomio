@@ -13,6 +13,11 @@ import {
 export const ZPublicApiKbSpaceResponse = z.object({
   id: z.uuid(),
   name: z.string(),
+  slug: z
+    .string()
+    .describe(
+      'The space address on the help site, /<site path>/s/<slug>. Unique in the organization and kept when the space is renamed'
+    ),
   icon: z.string().nullable(),
   visibility: z.enum(KB_SPACE_VISIBILITIES),
   sortOrder: z.number().describe('Position in the sidebar, lowest first'),
