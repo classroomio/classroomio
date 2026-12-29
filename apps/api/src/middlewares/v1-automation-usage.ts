@@ -62,6 +62,10 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PATCH: 'update_transcription_settings'
   },
   '/public-api/v1/organization/transcription/history': { GET: 'get_transcription_history' },
+  '/public-api/v1/organization/email-notifications': {
+    GET: 'get_email_notifications',
+    PATCH: 'update_email_notifications'
+  },
   '/public-api/v1/organization/customization': {
     GET: 'get_organization_customization',
     PATCH: 'update_organization_customization'

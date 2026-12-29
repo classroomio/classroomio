@@ -934,6 +934,10 @@
           "heading": "Cohort",
           "description": "Reminders about cohort learning goals and deadlines."
         },
+        "knowledgeBase": {
+          "heading": "Knowledge Base",
+          "description": "Comments and @mentions on Knowledge Base pages."
+        },
         "enrollment": {
           "heading": "Enrollment",
           "description": "Welcome emails sent when staff add members to courses or cohorts."
@@ -979,6 +983,10 @@
         "templateShared": {
           "label": "Shared templates",
           "description": "Email admins when an organization in your account shares, withdraws or updates a template."
+        },
+        "kbComments": {
+          "label": "Knowledge Base comments",
+          "description": "Email team members about new comments, replies and @mentions on Knowledge Base pages they own or have commented on."
         }
       }
     },

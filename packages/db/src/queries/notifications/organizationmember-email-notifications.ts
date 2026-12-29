@@ -33,7 +33,8 @@ function rowFromRecord(
     cohortReminder: record.cohortReminder,
     session: record.session,
     courseCompletion: record.courseCompletion,
-    templateShared: record.templateShared
+    templateShared: record.templateShared,
+    kbComments: record.kbComments
   };
 }
 

@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Mẫu được chia sẻ",
           "description": "Gửi email cho quản trị viên khi một tổ chức trong tài khoản của bạn chia sẻ, thu hồi hoặc cập nhật mẫu."
+        },
+        "kbComments": {
+          "label": "Bình luận trong cơ sở kiến thức",
+          "description": "Gửi email cho thành viên nhóm về bình luận mới, phản hồi và @nhắc đến trên các trang cơ sở kiến thức họ sở hữu hoặc đã bình luận."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Nhóm học",
           "description": "Nhắc nhở về mục tiêu học tập và hạn chót của nhóm học."
+        },
+        "knowledgeBase": {
+          "heading": "Cơ sở kiến thức",
+          "description": "Bình luận và @nhắc đến trên các trang cơ sở kiến thức."
         },
         "course": {
           "heading": "Khóa học",

@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Plantillas compartidas",
           "description": "Avisar a los administradores cuando una organización de tu cuenta comparte, retira o actualiza una plantilla."
+        },
+        "kbComments": {
+          "label": "Comentarios de la base de conocimiento",
+          "description": "Avisar por correo a los miembros del equipo sobre nuevos comentarios, respuestas y @menciones en páginas de la base de conocimiento que crearon o comentaron."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Cohorte",
           "description": "Recordatorios sobre objetivos de aprendizaje y plazos de la cohorte."
+        },
+        "knowledgeBase": {
+          "heading": "Base de conocimiento",
+          "description": "Comentarios y @menciones en páginas de la base de conocimiento."
         },
         "course": {
           "heading": "Curso",

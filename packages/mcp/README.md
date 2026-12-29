@@ -171,6 +171,8 @@ Current tools:
 - `update_organization`
 - `get_organization_customization`
 - `update_organization_customization`
+- `get_email_notifications`
+- `update_email_notifications`
 - `get_transcription_settings`
 - `get_transcription_history`
 - `update_transcription_settings`
@@ -585,6 +587,11 @@ LMS customization tools call `GET` and `PATCH /public-api/v1/organization/custom
 
 - `get_organization_customization` returns `dashboard` (`community`, `exercise`, `bannerImage`, `bannerText`), `course` (`newsfeed`, `grading`), `apps` (`comments`), `auth` (`backgroundImage`) and `catalog` (`hideFreePrice`), with defaults filled in. Unset images are `null`.
 - `update_organization_customization` takes any of those fields. Omitted fields keep their values. `catalog.hideFreePrice` hides the price of free courses and learning paths on the academy site. Images must be http(s) URLs, and `null` removes one. Setting `auth.backgroundImage` needs the Starter plan or higher, or a self-hosted install (403 `UPGRADE_REQUIRED`, field `customBranding`, otherwise); removing it doesn't. The language settings on that page aren't included.
+
+Email notification tools call `GET` and `PATCH /public-api/v1/organization/email-notifications` with the `organization:read` and `organization:write` scopes, matching the dashboard's Settings → Notifications page. The key creator must be a member of the organization:
+
+- `get_email_notifications` returns `personal`, the key creator's own switches in this organization, and `organization`, the defaults for everyone, which is `null` unless the key creator is an org admin. `true` means the email is sent. It costs no credits.
+- `update_email_notifications` takes any keys of `personal` and, for an org admin, `organization`. Omitted keys keep their values. `false` in `organization` stops that email for the whole organization. `kbComments` covers the new comment, reply and @mention emails on Knowledge Base pages, and `enrollmentWelcome` exists only in `organization`. A key creator who isn't an org admin and sends `organization` gets 403 and nothing is saved.
 
 Transcription tools call `GET` and `PATCH /public-api/v1/organization/transcription`, matching the dashboard's Settings → Video page:
 

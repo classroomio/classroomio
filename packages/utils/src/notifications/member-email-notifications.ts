@@ -11,6 +11,7 @@ export type MemberEmailNotificationRow = {
   session: boolean;
   courseCompletion: boolean;
   templateShared: boolean;
+  kbComments: boolean;
 };
 
 export const DEFAULT_MEMBER_EMAIL_NOTIFICATION_ROW: MemberEmailNotificationRow = {
@@ -22,7 +23,8 @@ export const DEFAULT_MEMBER_EMAIL_NOTIFICATION_ROW: MemberEmailNotificationRow =
   cohortReminder: true,
   session: true,
   courseCompletion: true,
-  templateShared: true
+  templateShared: true,
+  kbComments: true
 };
 
 export function memberEmailNotificationRowToPersonalSettings(
@@ -55,7 +57,8 @@ export function personalSettingsToMemberEmailNotificationRow(
     cohortReminder: preferences.cohortReminder ?? true,
     session: preferences.session ?? true,
     courseCompletion: preferences.courseCompletion ?? true,
-    templateShared: preferences.templateShared ?? true
+    templateShared: preferences.templateShared ?? true,
+    kbComments: preferences.kbComments ?? true
   };
 }
 

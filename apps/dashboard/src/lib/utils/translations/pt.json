@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Modelos partilhados",
           "description": "Avisar os administradores quando uma organização da sua conta partilha, retira ou atualiza um modelo."
+        },
+        "kbComments": {
+          "label": "Comentários da base de conhecimento",
+          "description": "Avisar por email os membros da equipa sobre novos comentários, respostas e @menções em páginas da base de conhecimento que criaram ou comentaram."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Coorte",
           "description": "Lembretes sobre metas de aprendizagem e prazos da coorte."
+        },
+        "knowledgeBase": {
+          "heading": "Base de conhecimento",
+          "description": "Comentários e @menções em páginas da base de conhecimento."
         },
         "course": {
           "heading": "Curso",

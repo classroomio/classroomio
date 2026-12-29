@@ -2964,6 +2964,7 @@ export const organizationmemberEmailNotifications = pgTable(
     session: boolean('session').default(true).notNull(),
     courseCompletion: boolean('course_completion').default(true).notNull(),
     templateShared: boolean('template_shared').default(true).notNull(),
+    kbComments: boolean('kb_comments').default(true).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
@@ -3157,6 +3158,8 @@ export const organization = pgTable(
         session?: boolean;
         enrollmentWelcome?: boolean;
         courseCompletion?: boolean;
+        templateShared?: boolean;
+        kbComments?: boolean;
       };
       kb?: {
         defaultVisibility?: 'private' | 'team';

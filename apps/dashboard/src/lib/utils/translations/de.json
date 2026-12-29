@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Geteilte Vorlagen",
           "description": "Admins benachrichtigen, wenn eine Organisation in deinem Konto eine Vorlage teilt, zurückzieht oder aktualisiert."
+        },
+        "kbComments": {
+          "label": "Kommentare in der Wissensdatenbank",
+          "description": "Teammitglieder per E-Mail über neue Kommentare, Antworten und @Erwähnungen auf Wissensdatenbank-Seiten informieren, die ihnen gehören oder die sie kommentiert haben."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Kohorte",
           "description": "Erinnerungen an Lernziele und Fristen der Kohorte."
+        },
+        "knowledgeBase": {
+          "heading": "Wissensdatenbank",
+          "description": "Kommentare und @Erwähnungen auf Seiten der Wissensdatenbank."
         },
         "course": {
           "heading": "Kurs",

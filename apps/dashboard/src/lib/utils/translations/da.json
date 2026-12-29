@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Delte skabeloner",
           "description": "Giv administratorer besked, når en organisation i din konto deler, trækker tilbage eller opdaterer en skabelon."
+        },
+        "kbComments": {
+          "label": "Kommentarer i vidensbasen",
+          "description": "Send e-mail til teammedlemmer om nye kommentarer, svar og @omtaler på vidensbasesider, de ejer eller har kommenteret."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Kohorte",
           "description": "Påmindelser om kohortens læringsmål og deadlines."
+        },
+        "knowledgeBase": {
+          "heading": "Vidensbase",
+          "description": "Kommentarer og @omtaler på vidensbasesider."
         },
         "course": {
           "heading": "Kursus",

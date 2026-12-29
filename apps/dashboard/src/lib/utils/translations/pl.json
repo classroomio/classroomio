@@ -5746,6 +5746,10 @@
         "templateShared": {
           "label": "Udostępnione szablony",
           "description": "Powiadamiaj administratorów, gdy organizacja na Twoim koncie udostępnia, wycofuje lub aktualizuje szablon."
+        },
+        "kbComments": {
+          "label": "Komentarze w bazie wiedzy",
+          "description": "Powiadamiaj e-mailem członków zespołu o nowych komentarzach, odpowiedziach i @wzmiankach na stronach bazy wiedzy, które są ich własnością lub które komentowali."
         }
       },
       "org": {
@@ -5769,6 +5773,10 @@
         "cohort": {
           "heading": "Kohorta",
           "description": "Przypomnienia o celach nauki kohorty i terminach."
+        },
+        "knowledgeBase": {
+          "heading": "Baza wiedzy",
+          "description": "Komentarze i @wzmianki na stronach bazy wiedzy."
         },
         "course": {
           "heading": "Kurs",

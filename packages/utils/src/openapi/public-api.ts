@@ -249,6 +249,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PATCH /public-api/v1/organization': 'Update the organization',
   'GET /public-api/v1/organization/customization': 'Get the LMS customization',
   'PATCH /public-api/v1/organization/customization': 'Update the LMS customization',
+  'GET /public-api/v1/organization/email-notifications': 'Get email notification preferences',
+  'PATCH /public-api/v1/organization/email-notifications': 'Update email notification preferences',
   'GET /public-api/v1/organization/transcription': 'Get transcription settings and minutes',
   'PATCH /public-api/v1/organization/transcription': 'Turn transcription on or off',
   'GET /public-api/v1/organization/email-templates': 'List student email templates',
@@ -534,6 +536,11 @@ const OPERATION_TAGS = [
   {
     name: 'Organization Customization',
     description: 'Turn LMS features on or off for students, and set the dashboard banner and login background.'
+  },
+  {
+    name: 'Organization Email Notifications',
+    description:
+      'Turn notification emails on or off for the API key creator, and the organization defaults that apply to everyone.'
   },
   {
     name: 'Organization Transcription',

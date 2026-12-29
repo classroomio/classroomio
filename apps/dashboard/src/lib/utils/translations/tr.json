@@ -758,6 +758,10 @@
           "heading": "Cohort",
           "description": "Grup öğrenme hedefleri ve son tarihleri hakkında hatırlatmalar."
         },
+        "knowledgeBase": {
+          "heading": "Bilgi Bankası",
+          "description": "Bilgi Bankası sayfalarındaki yorumlar ve @bahsetmeler."
+        },
         "enrollment": {
           "heading": "Kayıt",
           "description": "Personel kurslara veya gruplara üye eklediğinde gönderilen hoş geldiniz e-postaları."
@@ -803,6 +807,10 @@
         "templateShared": {
           "label": "Paylaşılan şablonlar",
           "description": "Hesabınızdaki bir organizasyon şablon paylaştığında, geri çektiğinde veya güncellediğinde yöneticilere e-posta gönder."
+        },
+        "kbComments": {
+          "label": "Bilgi Bankası yorumları",
+          "description": "Ekip üyelerine sahip oldukları veya yorum yaptıkları Bilgi Bankası sayfalarındaki yeni yorumlar, yanıtlar ve @bahsetmeler için e-posta gönder."
         }
       }
     },
