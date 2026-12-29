@@ -7745,7 +7745,12 @@
     "learning_path_description": "Qualquer pessoa com este link pode entrar nesta trilha de aprendizagem e em todos os cursos dela. Compartilhe-o em vez de inserir e-mails um por um."
   },
   "lms": {
-    "view_landing_page": "Início"
+    "view_landing_page": "Início",
+    "help_site": {
+      "spaces_label": "Seções",
+      "page_count": "{count, plural, one {# página} other {# páginas}}",
+      "open_site": "Abrir central de ajuda"
+    }
   },
   "notifications": {
     "title": "Notificações",

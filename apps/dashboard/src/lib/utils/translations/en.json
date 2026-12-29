@@ -6742,7 +6742,12 @@
     "my_notes": "My Notes"
   },
   "lms": {
-    "view_landing_page": "Home"
+    "view_landing_page": "Home",
+    "help_site": {
+      "spaces_label": "Sections",
+      "page_count": "{count, plural, one {# page} other {# pages}}",
+      "open_site": "Open help center"
+    }
   },
   "my_learning": {
     "heading": "My Learning",

@@ -7745,7 +7745,12 @@
     "learning_path_description": "Alle med dette link kan deltage i dette læringsforløb og alle kurser i det. Del det i stedet for at indtaste e-mails én ad gangen."
   },
   "lms": {
-    "view_landing_page": "Hjem"
+    "view_landing_page": "Hjem",
+    "help_site": {
+      "spaces_label": "Sektioner",
+      "page_count": "{count, plural, one {# side} other {# sider}}",
+      "open_site": "Åbn hjælpecenter"
+    }
   },
   "notifications": {
     "title": "Notifikationer",

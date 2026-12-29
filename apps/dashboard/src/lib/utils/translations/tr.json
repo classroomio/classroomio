@@ -6515,7 +6515,12 @@
     "my_courses": "Kurslarım"
   },
   "lms": {
-    "view_landing_page": "Ana Sayfa"
+    "view_landing_page": "Ana Sayfa",
+    "help_site": {
+      "spaces_label": "Bölümler",
+      "page_count": "{count, plural, one {# sayfa} other {# sayfa}}",
+      "open_site": "Yardım merkezini aç"
+    }
   },
   "my_learning": {
     "heading": "Öğrenimlerim",

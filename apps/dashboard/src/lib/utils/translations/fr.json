@@ -7745,7 +7745,12 @@
     "learning_path_description": "Toute personne disposant de ce lien peut rejoindre ce parcours d'apprentissage et tous ses cours. Partagez-le au lieu de saisir les e-mails un par un."
   },
   "lms": {
-    "view_landing_page": "Accueil"
+    "view_landing_page": "Accueil",
+    "help_site": {
+      "spaces_label": "Sections",
+      "page_count": "{count, plural, one {# page} other {# pages}}",
+      "open_site": "Ouvrir le centre d'aide"
+    }
   },
   "notifications": {
     "title": "Notifications",
