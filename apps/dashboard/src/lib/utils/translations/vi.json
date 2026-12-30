@@ -480,7 +480,8 @@
       "transcript_unavailable": "Không có bản ghi",
       "transcription_disabled": "Phiên âm đang tắt cho tổ chức này",
       "transcription_minutes_exhausted": "Không còn đủ phút phiên âm cho video này",
-      "transcription_failed": "Phiên âm không thành công"
+      "transcription_failed": "Phiên âm không thành công",
+      "video_from_text_failed": "Không thể thêm video. Hãy thử lại."
     },
     "tags": {
       "group_created": "Đã tạo nhóm thẻ",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Thêm ngày đến hạn, gia hạn và nhắc nhở"
     },
     "video_maker": {
-      "own_block_only": "Bạn chỉ có thể thêm video này vào bài học dưới dạng một khối riêng."
+      "own_block_only": "Bạn chỉ có thể thêm video này vào bài học dưới dạng một khối riêng.",
+      "title": "Tạo video từ văn bản của bạn",
+      "description": "Đặt tiêu đề và dán văn bản của bạn. Ở bước tiếp theo, bạn chọn giao diện và tạo video.",
+      "title_label": "Tiêu đề",
+      "title_placeholder": "Video nói về điều gì?",
+      "text_label": "Văn bản",
+      "text_placeholder": "Dán văn bản mà video cần giải thích",
+      "text_count": "{count} trên {max} ký tự",
+      "continue": "Tiếp tục",
+      "not_made": "Chưa được tạo"
     }
   },
   "settings": {
@@ -9993,7 +10003,8 @@
     "regenerate": {
       "title": "Tạo video mới?",
       "body": "Thao tác này tạo video mới từ nội dung hiện tại của bài học. Video bắt đầu ở dạng bản nháp và bỏ các chỉnh sửa trên video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và việc này dùng tín dụng AI.",
-      "confirm": "Tạo lại video"
+      "confirm": "Tạo lại video",
+      "body_own_text": "Thao tác này tạo một video mới từ văn bản bạn đã cung cấp. Video bắt đầu dưới dạng bản nháp và bỏ các chỉnh sửa của video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và thao tác này dùng tín dụng AI."
     },
     "dig_deeper": {
       "title": "Tìm hiểu sâu hơn",

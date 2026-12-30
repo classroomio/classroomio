@@ -4,7 +4,8 @@ export type GetLessonVideoRequest =
   (typeof classroomio.course)[':courseId']['lesson'][':lessonId']['explain-video']['$get'];
 
 export type LessonVideoSuccess = Extract<InferResponseType<GetLessonVideoRequest>, { success: true }>;
-export type LessonVideo = LessonVideoSuccess['data'];
+/** `hasOwnText` comes with a media library video: whether it was made from text of its own, and so can be made again. */
+export type LessonVideo = LessonVideoSuccess['data'] & { hasOwnText?: boolean };
 
 export type LessonVideoStatus = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
 

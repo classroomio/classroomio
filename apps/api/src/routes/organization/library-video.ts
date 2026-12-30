@@ -1,17 +1,20 @@
 import {
+  ZLessonVideoExplainBody,
   ZLessonVideoOfLessonQuery,
   ZLessonVideoSettingsBody,
+  ZLibraryVideoCreateBody,
   ZLibraryVideoParam
 } from '@cio/utils/validation/lesson-video';
-import { AppError, ErrorCodes } from '@cio/utils/errors';
+import { ErrorCodes } from '@cio/utils/errors';
 import { zValidator } from '@hono/zod-validator';
 
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { requireLessonVideoService } from '@api/services/lesson-video/config';
-import { prepareStudioVoice } from '@api/services/lesson-video/generate';
+import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
-import { requireLibraryVideo } from '@api/services/lesson-video/library';
+import { createLibraryVideo, requireLibraryVideo, requireLibraryVideoText } from '@api/services/lesson-video/library';
+import { getLibraryVideoText } from '@cio/db/queries/lesson-video-ref';
 import {
   approveLessonVideo,
   getLessonVideoForLesson,
@@ -19,8 +22,8 @@ import {
   requireRef,
   unapproveLessonVideo
 } from '@api/services/lesson-video/read';
-import { saveLessonVideoSettings } from '@api/services/lesson-video/settings';
-import { sseResponse } from '@api/services/lesson-video/stream';
+import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
+import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { Hono } from '@api/utils/hono';
 
 /** The library entry, in the place the lesson has for a lesson's own video. */
@@ -33,6 +36,66 @@ async function resolveLibraryVideo(organizationId: string, assetId: string) {
 
 /** The studio of a Video Maker video in the media library, for admins and tutors. Mounted at /organization/library-video. */
 export const libraryVideoRouter = new Hono()
+  .post('/', authMiddleware, orgTeamMemberMiddleware, zValidator('json', ZLibraryVideoCreateBody), async (c) => {
+    try {
+      const { title, text } = c.req.valid('json');
+      const organizationId = c.req.header('cio-org-id')!;
+      const profileId = c.get('user')!.id;
+      const asset = await createLibraryVideo({ organizationId, profileId, title, text });
+
+      return c.json({ success: true as const, data: asset }, 201);
+    } catch (error) {
+      return handleLessonVideoError(c, error, 'Failed to create the video');
+    }
+  })
+  .post(
+    '/:assetId',
+    authMiddleware,
+    orgTeamMemberMiddleware,
+    zValidator('param', ZLibraryVideoParam),
+    zValidator('json', ZLessonVideoExplainBody),
+    async (c) => {
+      try {
+        requireLessonVideoService();
+
+        const organizationId = c.req.header('cio-org-id')!;
+        const { assetId } = c.req.valid('param');
+        const { language, theme, voice, force, regenerationKey } = c.req.valid('json');
+        const asset = await requireLibraryVideo(organizationId, assetId);
+        const ownText = await requireLibraryVideoText(assetId);
+        const settings = await resolveLessonVideoSettings({
+          organizationId,
+          lessonId: assetId,
+          language,
+          requested: { theme, voice }
+        });
+        const abort = new AbortController();
+
+        const run = await prepareLessonVideo({
+          organizationId,
+          userId: c.get('user')!.id,
+          courseId: null,
+          lessonId: assetId,
+          lessonTitle: asset.title ?? '',
+          courseTitle: '',
+          ownText,
+          language,
+          theme: settings.theme,
+          voice: settings.voice ? 'cloud' : 'browser',
+          force: force ?? false,
+          regenerationKey: force ? (regenerationKey ?? crypto.randomUUID()) : undefined,
+          viewer: 'team',
+          signal: AbortSignal.any([c.req.raw.signal, abort.signal])
+        });
+
+        if (run.cached) return sseResponse(singleEvent(run.event), () => {});
+
+        return sseResponse(run.events, () => abort.abort());
+      } catch (error) {
+        return handleLessonVideoError(c, error, 'Failed to generate the video');
+      }
+    }
+  )
   .get(
     '/:assetId',
     authMiddleware,
@@ -44,9 +107,16 @@ export const libraryVideoRouter = new Hono()
         const video = await resolveLibraryVideo(c.req.header('cio-org-id')!, c.req.valid('param').assetId);
         const { language, videoId } = c.req.valid('query');
         const found = await getLessonVideoForLesson({ ...video, language, videoId });
-        if (!found) throw new AppError('Video not found', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+        if (!found) {
+          const { playerOrigin } = requireLessonVideoService();
+          const code = ErrorCodes.LESSON_VIDEO_NOT_FOUND;
 
-        return c.json({ success: true as const, data: found }, 200);
+          return c.json({ success: false as const, error: 'This video is not made yet', code, playerOrigin }, 404);
+        }
+
+        const ownText = await getLibraryVideoText(video.lessonId);
+
+        return c.json({ success: true as const, data: { ...found, hasOwnText: ownText !== null } }, 200);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the video');
       }

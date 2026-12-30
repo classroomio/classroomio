@@ -1917,7 +1917,16 @@
       "track_compliance_hint": "Aggiungi date di scadenza, rinnovi e promemoria"
     },
     "video_maker": {
-      "own_block_only": "Puoi aggiungere questo video a una lezione solo come blocco a sé."
+      "own_block_only": "Puoi aggiungere questo video a una lezione solo come blocco a sé.",
+      "title": "Crea un video dal tuo testo",
+      "description": "Dagli un titolo e incolla il tuo testo. Nel passaggio successivo scegli lo stile e generi il video.",
+      "title_label": "Titolo",
+      "title_placeholder": "Di cosa parla il video?",
+      "text_label": "Testo",
+      "text_placeholder": "Incolla il testo che il video deve spiegare",
+      "text_count": "{count} di {max} caratteri",
+      "continue": "Continua",
+      "not_made": "Non ancora creato"
     }
   },
   "tags_admin": {
@@ -6728,7 +6737,8 @@
       "transcript_unavailable": "Trascrizione non disponibile",
       "transcription_disabled": "La trascrizione è disattivata per questa organizzazione",
       "transcription_minutes_exhausted": "Minuti di trascrizione insufficienti per questo video",
-      "transcription_failed": "Trascrizione non riuscita"
+      "transcription_failed": "Trascrizione non riuscita",
+      "video_from_text_failed": "Impossibile aggiungere il video. Riprova."
     },
     "lesson_video": {
       "generate_1080_completed": "Aggiunta la resa 1080p",
@@ -9993,7 +10003,8 @@
     "regenerate": {
       "title": "Creare un nuovo video?",
       "body": "Questo crea un nuovo video dal testo attuale della lezione. Parte come bozza e scarta le modifiche a quello attuale. Gli studenti continuano a vedere il video attuale finché non pubblichi quello nuovo, e consuma crediti AI.",
-      "confirm": "Rigenera video"
+      "confirm": "Rigenera video",
+      "body_own_text": "Crea un nuovo video dal testo che hai fornito. Parte come bozza ed elimina le modifiche a quello attuale. Gli studenti continuano a vedere il video attuale finché non pubblichi quello nuovo, e consuma crediti IA."
     },
     "dig_deeper": {
       "title": "Approfondisci",

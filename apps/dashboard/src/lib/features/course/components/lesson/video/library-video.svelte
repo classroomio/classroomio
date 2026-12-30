@@ -154,7 +154,8 @@
       {#each visibleAssets as asset (asset.id)}
         {@const isUnfinished = isUnfinishedVideoUpload(asset)}
         {@const isVideoMaker = isVideoMakerAsset(asset)}
-        {@const isBlocked = isVideoMaker && !(asset.videoMaker && canPickVideoMakerVideos())}
+        {@const isBlocked = isVideoMaker && !canPickVideoMakerVideos()}
+        {@const isNotMade = asset.videoMaker?.status === 'not_made'}
         <div
           class="flex items-center justify-between gap-3 rounded-md border p-3"
           animate:flip={{ duration: 250 }}
@@ -176,6 +177,8 @@
                 <p class="ui:text-destructive text-xs">
                   {$t('course.navItem.lessons.materials.tabs.video.add_video.upload_not_finished')}
                 </p>
+              {:else if isNotMade}
+                <p class="ui:text-muted-foreground text-xs">{$t('media_manager.video_maker.not_made')}</p>
               {:else if isBlocked}
                 <p class="ui:text-muted-foreground text-xs">{$t('media_manager.video_maker.own_block_only')}</p>
               {:else if isVideoMaker}
@@ -198,7 +201,7 @@
             class="shrink-0"
             onclick={() => addFromLibrary(asset)}
             loading={addingAssetId === asset.id}
-            disabled={addingAssetId !== null || isUnfinished || isBlocked}
+            disabled={addingAssetId !== null || isUnfinished || isNotMade || isBlocked}
           >
             {$t('course.navItem.lessons.materials.tabs.video.add_video.add_from_library')}
           </Button>

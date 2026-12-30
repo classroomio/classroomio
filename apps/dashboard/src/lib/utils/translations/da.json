@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transskription utilgængelig",
       "transcription_disabled": "Transskription er slået fra for denne organisation",
       "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video",
-      "transcription_failed": "Transskription mislykkedes"
+      "transcription_failed": "Transskription mislykkedes",
+      "video_from_text_failed": "Videoen kunne ikke tilføjes. Prøv igen."
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser"
     },
     "video_maker": {
-      "own_block_only": "Du kan kun føje denne til en lektion som sin egen blok."
+      "own_block_only": "Du kan kun føje denne til en lektion som sin egen blok.",
+      "title": "Lav en video ud fra din tekst",
+      "description": "Giv den en titel, og indsæt din tekst. I næste trin vælger du udseendet og genererer videoen.",
+      "title_label": "Titel",
+      "title_placeholder": "Hvad handler videoen om?",
+      "text_label": "Tekst",
+      "text_placeholder": "Indsæt den tekst, videoen skal forklare",
+      "text_count": "{count} af {max} tegn",
+      "continue": "Fortsæt",
+      "not_made": "Ikke lavet endnu"
     }
   },
   "settings": {
@@ -9993,7 +10003,8 @@
     "regenerate": {
       "title": "Lav en ny video?",
       "body": "Dette laver en ny video ud fra lektionens nuværende tekst. Den starter som kladde og erstatter redigeringerne på den nuværende. Eleverne ser den nuværende video, indtil du udgiver den nye, og det bruger AI-kreditter.",
-      "confirm": "Generér video igen"
+      "confirm": "Generér video igen",
+      "body_own_text": "Dette laver en ny video ud fra den tekst, du gav. Den starter som en kladde og fjerner redigeringerne i den nuværende. Kursisterne ser fortsat den nuværende video, indtil du udgiver den nye, og den bruger AI-kreditter."
     },
     "dig_deeper": {
       "title": "Gå dybere",

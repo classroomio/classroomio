@@ -4,13 +4,16 @@ import { db } from '@cio/db/drizzle';
 import { createAsset, getAssetById } from '@cio/db/queries/assets';
 import {
   getLessonVideoCopy,
+  getLibraryVideoText,
   listLibraryVideoRefs,
   noteStoredLessonVideos,
+  saveLibraryVideoText,
   saveLessonVideoRef
 } from '@cio/db/queries/lesson-video-ref';
 import type { TAsset, TLessonVideoRef, TLessonVideoRefStatus } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
+import { LESSON_VIDEO_DEFAULT_LANGUAGE } from '@cio/utils/validation/lesson-video';
 
 import { getLessonVideoServiceConfig, LESSON_VIDEO_LESSON_WAIT_MS, requireLessonVideoService } from './config';
 import { approveLessonVideo, requireRef } from './read';
@@ -75,6 +78,45 @@ export async function addLessonVideoToLibrary(input: {
   return { assetId, created: true };
 }
 
+/** Adds an entry whose video is still to be made from the teacher's own text, so a failed generation keeps the text. */
+export async function createLibraryVideo(input: {
+  organizationId: string;
+  profileId: string;
+  title: string;
+  text: string;
+}): Promise<LibraryAsset> {
+  requireLessonVideoService();
+
+  const asset = await db.transaction(async (tx) => {
+    const created = await createAsset({ ...toLibraryEntry(input), id: randomUUID() }, tx);
+    await saveLibraryVideoText({ assetId: created.id, text: input.text }, tx);
+
+    return created;
+  });
+
+  return { ...asset, videoMaker: NOT_MADE };
+}
+
+/** @throws AppError 400 for a video that was copied from a lesson, which has no text here to make another one from. */
+export async function requireLibraryVideoText(assetId: string): Promise<string> {
+  const text = await getLibraryVideoText(assetId);
+  if (text) return text;
+
+  throw new AppError('This video was made from a lesson. Make a new one there.', ErrorCodes.VALIDATION_ERROR, 400);
+}
+
+function toLibraryEntry(input: { organizationId: string; profileId: string; title: string }) {
+  return {
+    organizationId: input.organizationId,
+    kind: 'video',
+    provider: VIDEO_MAKER_ASSET_PROVIDER,
+    storageProvider: VIDEO_MAKER_ASSET_PROVIDER,
+    isExternal: true,
+    title: input.title,
+    createdByProfileId: input.profileId
+  };
+}
+
 async function saveLibraryCopy(input: {
   ref: TLessonVideoRef;
   copy: { videoId: string; version: string };
@@ -87,14 +129,8 @@ async function saveLibraryCopy(input: {
   await db.transaction(async (tx) => {
     await createAsset(
       {
-        id: assetId,
-        organizationId: ref.organizationId,
-        kind: 'video',
-        provider: VIDEO_MAKER_ASSET_PROVIDER,
-        storageProvider: VIDEO_MAKER_ASSET_PROVIDER,
-        isExternal: true,
-        title: input.title,
-        createdByProfileId: input.profileId
+        ...toLibraryEntry({ organizationId: ref.organizationId, profileId: input.profileId, title: input.title }),
+        id: assetId
       },
       tx
     );
@@ -117,9 +153,11 @@ async function saveLibraryCopy(input: {
 }
 
 export type LibraryAsset = TAsset & {
-  /** Set for a Video Maker video: whether students can watch it, and its language. Null for any other media. */
-  videoMaker?: { status: TLessonVideoRefStatus; language: string } | null;
+  /** Set for a Video Maker entry: whether its video is made and students can watch it, and its language. */
+  videoMaker?: { status: TLessonVideoRefStatus | 'not_made'; language: string } | null;
 };
+
+const NOT_MADE = { status: 'not_made', language: LESSON_VIDEO_DEFAULT_LANGUAGE } as const;
 
 /**
  * Gives Video Maker entries their status, picture and length. The service signs picture addresses for a short time,
@@ -139,7 +177,7 @@ export async function withVideoMakerDetails(
 
   const readDetails = async (asset: TAsset): Promise<LibraryAsset> => {
     const ref = refByAsset.get(asset.id);
-    if (!ref) return { ...asset, videoMaker: null };
+    if (!ref) return { ...asset, videoMaker: asset.provider === VIDEO_MAKER_ASSET_PROVIDER ? NOT_MADE : null };
 
     const videoMaker = { status: ref.status as TLessonVideoRefStatus, language: ref.language };
     const isHidden = viewer === 'student' && ref.status !== 'published';

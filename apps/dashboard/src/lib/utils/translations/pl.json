@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transkrypcja niedostępna",
       "transcription_disabled": "Transkrypcja jest wyłączona dla tej organizacji",
       "transcription_minutes_exhausted": "Za mało minut transkrypcji dla tego filmu",
-      "transcription_failed": "Transkrypcja nie powiodła się"
+      "transcription_failed": "Transkrypcja nie powiodła się",
+      "video_from_text_failed": "Nie udało się dodać filmu. Spróbuj ponownie."
     },
     "tags": {
       "group_created": "Utworzono grupę tagów",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia"
     },
     "video_maker": {
-      "own_block_only": "Możesz dodać ten film do lekcji tylko jako osobny blok."
+      "own_block_only": "Możesz dodać ten film do lekcji tylko jako osobny blok.",
+      "title": "Utwórz film ze swojego tekstu",
+      "description": "Nadaj mu tytuł i wklej swój tekst. W następnym kroku wybierzesz wygląd i wygenerujesz film.",
+      "title_label": "Tytuł",
+      "title_placeholder": "O czym jest film?",
+      "text_label": "Tekst",
+      "text_placeholder": "Wklej tekst, który film ma wyjaśnić",
+      "text_count": "{count} z {max} znaków",
+      "continue": "Dalej",
+      "not_made": "Jeszcze nieutworzony"
     }
   },
   "settings": {
@@ -9993,7 +10003,8 @@
     "regenerate": {
       "title": "Utworzyć nowy film?",
       "body": "To utworzy nowy film z aktualnego tekstu lekcji. Zacznie się jako wersja robocza i odrzuci zmiany w obecnym filmie. Uczniowie widzą obecny film, dopóki nie opublikujesz nowego, a operacja zużywa kredyty AI.",
-      "confirm": "Wygeneruj film ponownie"
+      "confirm": "Wygeneruj film ponownie",
+      "body_own_text": "To tworzy nowy film z podanego przez Ciebie tekstu. Zaczyna jako wersja robocza i porzuca zmiany w obecnym. Uczniowie nadal oglądają obecny film, dopóki nie opublikujesz nowego, a operacja zużywa kredyty AI."
     },
     "dig_deeper": {
       "title": "Dowiedz się więcej",

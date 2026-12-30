@@ -242,7 +242,7 @@
     editOpen = true;
   }
 
-  function openVideoStudio(asset: OrganizationAsset) {
+  export function openVideoStudio(asset: OrganizationAsset) {
     if (!asset.videoMaker) return;
 
     void libraryVideoStudio?.openVideo(asset.id, getAssetDisplayName(asset), asset.videoMaker.language);

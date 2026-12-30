@@ -475,6 +475,8 @@
   "organization/email-templates.ts PUT /:emailId/:locale": "authMiddleware,orgAdminMiddleware",
   "organization/library-video.ts GET /:assetId": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts PATCH /:assetId/settings": "authMiddleware,orgTeamMemberMiddleware",
+  "organization/library-video.ts POST /": "authMiddleware,orgTeamMemberMiddleware",
+  "organization/library-video.ts POST /:assetId": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts POST /:assetId/approve": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts POST /:assetId/edit-token": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts POST /:assetId/unpublish": "authMiddleware,orgTeamMemberMiddleware",

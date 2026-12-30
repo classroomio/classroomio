@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transcripción no disponible",
       "transcription_disabled": "La transcripción está desactivada para esta organización",
       "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video",
-      "transcription_failed": "La transcripción falló"
+      "transcription_failed": "La transcripción falló",
+      "video_from_text_failed": "No se pudo añadir el video. Inténtalo de nuevo."
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios"
     },
     "video_maker": {
-      "own_block_only": "Solo puedes añadir este video a una lección como un bloque propio."
+      "own_block_only": "Solo puedes añadir este video a una lección como un bloque propio.",
+      "title": "Crear un video a partir de tu texto",
+      "description": "Ponle un título y pega tu texto. En el siguiente paso eliges el aspecto y generas el video.",
+      "title_label": "Título",
+      "title_placeholder": "¿De qué trata el video?",
+      "text_label": "Texto",
+      "text_placeholder": "Pega el texto que debe explicar el video",
+      "text_count": "{count} de {max} caracteres",
+      "continue": "Continuar",
+      "not_made": "Aún no creado"
     }
   },
   "settings": {
@@ -9993,7 +10003,8 @@
     "regenerate": {
       "title": "¿Crear un vídeo nuevo?",
       "body": "Esto crea un vídeo nuevo a partir del texto actual de la lección. Empieza como borrador y descarta los cambios del actual. Los estudiantes siguen viendo el vídeo actual hasta que publiques el nuevo, y consume créditos de IA.",
-      "confirm": "Regenerar vídeo"
+      "confirm": "Regenerar vídeo",
+      "body_own_text": "Esto crea un nuevo video a partir del texto que diste. Empieza como borrador y descarta las ediciones del actual. Los estudiantes siguen viendo el video actual hasta que publiques el nuevo, y consume créditos de IA."
     },
     "dig_deeper": {
       "title": "Profundizar",
