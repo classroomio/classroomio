@@ -528,7 +528,7 @@ export const assetsRouter = new Hono()
         const { assetId } = c.req.valid('param');
         const data = c.req.valid('json');
         const saved = await updateAssetService(orgId, assetId, data);
-        const [updated] = await withVideoMakerDetails(orgId, [saved], viewerOf(c.get('userRole')));
+        const [updated] = await withVideoMakerDetails(orgId, [saved], 'team');
 
         return c.json(
           {
