@@ -7,12 +7,21 @@
     choice: AddBlockChoice;
     compact?: boolean;
     hideLabelOnMobile?: boolean;
+    hideLabel?: boolean;
     newLabel?: string;
     testId?: string;
     onSelect: (type: string) => void;
   }
 
-  let { choice, compact = false, hideLabelOnMobile = false, newLabel, testId, onSelect }: Props = $props();
+  let {
+    choice,
+    compact = false,
+    hideLabelOnMobile = false,
+    hideLabel = false,
+    newLabel,
+    testId,
+    onSelect
+  }: Props = $props();
 
   const ChoiceIcon = $derived(choice.icon);
   const accessibleLabel = $derived(choice.upgradeLabel ? `${choice.label}, ${choice.upgradeLabel}` : choice.label);
@@ -35,7 +44,7 @@
   {#if choice.upgradeLabel}
     <ZapIcon size={12} class="custom ui:text-primary ui:absolute ui:top-1.5 ui:right-1" />
   {/if}
-  <span class={cn(hideLabelOnMobile && 'ui:hidden ui:sm:inline')}>{choice.label}</span>
+  <span class={cn(hideLabel ? 'ui:hidden' : hideLabelOnMobile && 'ui:hidden ui:sm:inline')}>{choice.label}</span>
   {#if choice.isNew && newLabel}
     <span
       class="ui:bg-primary ui:text-primary-foreground ui:absolute ui:-top-1.5 ui:left-1/2 ui:-translate-x-1/2 ui:rounded-full ui:px-1 ui:text-[8px] ui:leading-[12px] ui:font-semibold"
