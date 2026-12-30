@@ -227,7 +227,7 @@ async function requireTrialRoom(
   const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now, tx);
   if (!hasTriesLeft) {
     throw new AppError(
-      'Free videos could not be made too many times. Upgrade your plan to make videos.',
+      'Free videos failed too many times. Upgrade your plan to make videos.',
       ErrorCodes.UPGRADE_REQUIRED,
       403,
       'lessonVideos'

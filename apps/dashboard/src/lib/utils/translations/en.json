@@ -10108,7 +10108,7 @@
       "verify_email": "Verify your email address first. Then you can make your free videos.",
       "too_long": "This text has {count} characters. A free video is made from at most {limit}.",
       "unavailable": "Free videos cannot be made right now. Try again later.",
-      "tries_used_up_body": "Making a free video did not work too many times. Video Maker comes with {plan} and higher plans."
+      "tries_used_up_body": "Your free videos failed too many times, so you can't start another one. Video Maker comes with {plan} and higher plans."
     }
   }
 }

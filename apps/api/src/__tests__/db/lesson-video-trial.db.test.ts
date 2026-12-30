@@ -273,7 +273,10 @@ describe.skipIf(!shouldRun)('the free videos of a plan without Video Maker (data
       await failTimes(1);
 
       expect(await month()).toMatchObject({ used: 1, trial: { hasTriesLeft: false } });
-      await expect(make()).rejects.toMatchObject({ ...USED_UP, message: expect.stringContaining('too many times') });
+      await expect(make()).rejects.toMatchObject({
+        ...USED_UP,
+        message: expect.stringContaining('failed too many times')
+      });
       expect(service.startGeneration).toHaveBeenCalledTimes(6);
 
       await setPlan('GROWTH');

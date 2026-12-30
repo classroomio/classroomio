@@ -128,7 +128,7 @@
       {#if canBuyCredits}
         <Button
           size="sm"
-          href={`${resolve(`${$currentOrgPath}/settings/ai-credits`)}#buy-tokens`}
+          href={`${resolve(`${$currentOrgPath}/settings/ai-credits`, {})}#buy-tokens`}
           testId="limit-reached-buy-credits"
           onclick={handleBuyCredits}
         >
