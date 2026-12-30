@@ -199,8 +199,8 @@
     <div class="mt-3 flex flex-wrap gap-2">
       <Badge variant="outline">{$t(`media_manager.kind.${asset.kind}`)}</Badge>
       {#if isVideoMaker}
-        <Badge variant="outline" class="ui:border-primary ui:text-primary">
-          <SquarePlayIcon />
+        <Badge variant="outline">
+          <SquarePlayIcon class="custom ui:text-primary" />
           {$t('media_manager.provider.video_maker')}
         </Badge>
       {:else}

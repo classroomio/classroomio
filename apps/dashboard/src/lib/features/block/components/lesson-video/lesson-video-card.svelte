@@ -54,8 +54,8 @@
   onChange={openStudio}
 >
   {#snippet titleBadge()}
-    <Badge variant="outline" class="ui:border-primary ui:text-primary">
-      <SquarePlayIcon />
+    <Badge variant="outline">
+      <SquarePlayIcon class="custom ui:text-primary" />
       {$t('lesson_video.button.label')}
     </Badge>
   {/snippet}
