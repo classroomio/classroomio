@@ -1593,7 +1593,7 @@ export async function assetUsageExistsForTarget(
   }
 }
 
-/** The course of the lesson, activity, exercise or question an asset is used in, or null when it has none in the organization. */
+/** The course of a lesson, activity, exercise or question, or null when the organization has no such course that is not deleted. */
 export async function getCourseIdOfAssetTarget(
   orgId: string,
   target: { targetType: string; targetId: string },
@@ -1607,7 +1607,7 @@ export async function getCourseIdOfAssetTarget(
       .select({ courseId: schema.course.id })
       .from(schema.course)
       .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
-      .where(and(eq(schema.group.organizationId, orgId), isCourseOfTarget))
+      .where(and(eq(schema.group.organizationId, orgId), ne(schema.course.status, 'DELETED'), isCourseOfTarget))
       .limit(1);
 
     return found?.courseId ?? null;

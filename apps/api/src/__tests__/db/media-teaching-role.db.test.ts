@@ -175,6 +175,15 @@ describe.skipIf(!shouldRun)('who teaches in an organization (database)', () => {
     }
   });
 
+  it('finds no course for a lesson of a deleted course', async () => {
+    const [lesson] = await db
+      .insert(schema.lesson)
+      .values({ title: 'Lesson', slug: 'lesson', order: 1, courseId: deletedCourse.id })
+      .returning();
+
+    expect(await getCourseIdOfAssetTarget(orgId, { targetType: 'lesson', targetId: lesson.id })).toBeNull();
+  });
+
   it.each([
     { targetType: 'lesson', targetId: 'not-an-id' },
     { targetType: 'lesson', targetId: '11111111-1111-4111-8111-111111111111' },
