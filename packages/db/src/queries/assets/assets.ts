@@ -20,6 +20,7 @@ import {
 } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TAsset, TAssetUsage, TNewAsset, TNewAssetUsage } from '@db/types';
+import { isValidUuid } from '@cio/utils/validation';
 
 export interface ListAssetsOptions {
   page?: number;
@@ -1631,6 +1632,54 @@ export async function assetUsageExistsForTarget(
       `Failed to check asset usage for target: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
+}
+
+/** The course of the lesson, activity, exercise or question an asset is used in, or null when it has none in the organization. */
+export async function getCourseIdOfAssetTarget(
+  orgId: string,
+  target: { targetType: string; targetId: string },
+  dbClient: DbOrTxClient = db
+): Promise<string | null> {
+  const isCourseOfTarget = courseOfAssetTargetCondition(target);
+  if (!isCourseOfTarget) return null;
+
+  try {
+    const [found] = await dbClient
+      .select({ courseId: schema.course.id })
+      .from(schema.course)
+      .innerJoin(schema.group, eq(schema.group.id, schema.course.groupId))
+      .where(and(eq(schema.group.organizationId, orgId), isCourseOfTarget))
+      .limit(1);
+
+    return found?.courseId ?? null;
+  } catch (error) {
+    console.error('getCourseIdOfAssetTarget error:', error);
+    throw new Error(
+      `Failed to get the course of an asset target: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
+}
+
+function courseOfAssetTargetCondition({ targetType, targetId }: { targetType: string; targetId: string }): SQL | null {
+  if (targetType === 'question') {
+    const questionId = Number(targetId);
+    if (!Number.isSafeInteger(questionId)) return null;
+
+    return inArray(
+      schema.course.id,
+      db
+        .select({ courseId: schema.exercise.courseId })
+        .from(schema.question)
+        .innerJoin(schema.exercise, eq(schema.exercise.id, schema.question.exerciseId))
+        .where(eq(schema.question.id, questionId))
+    );
+  }
+
+  const targetTables = { lesson: schema.lesson, exercise: schema.exercise, activity: schema.courseActivity };
+  const table = targetTables[targetType as keyof typeof targetTables];
+  if (!table || !isValidUuid(targetId)) return null;
+
+  return inArray(schema.course.id, db.select({ courseId: table.courseId }).from(table).where(eq(table.id, targetId)));
 }
 
 export async function countAssetUsagesByAsset(assetId: string, orgId: string): Promise<number> {
