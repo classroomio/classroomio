@@ -11,6 +11,7 @@
   import { currentOrg, mergeAccountOrgFromServer } from '$lib/utils/store/org';
   import { get } from 'svelte/store';
   import { user } from '$lib/utils/store/user';
+  import { rememberRequestedFeature } from '$features/lesson-video/utils/requested-feature';
   import { setTheme } from '$lib/utils/functions/theme';
   import { activateLocale, ensureTranslations } from '$lib/utils/functions/translations';
   import { authClient } from '$lib/utils/services/auth/client';
@@ -42,6 +43,8 @@
   );
 
   onMount(() => {
+    if (!data.isOrgSite) rememberRequestedFeature(page.url.searchParams);
+
     const sessionUser = data?.locals?.user;
     setupCloudAnalytics(
       sessionUser ? { id: sessionUser.id, email: sessionUser.email, name: sessionUser.name } : undefined,

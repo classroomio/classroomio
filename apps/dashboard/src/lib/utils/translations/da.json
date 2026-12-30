@@ -7883,12 +7883,6 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
-      "hide_coach": {
-        "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
-        "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
-        "close": "Luk",
-        "hide": "Skjul"
-      },
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Introduktion til lektionsblokke",
-      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter.",
-      "coach_description": "Byg hver lektion af blokke som noter, videoer, diagrammer, flashcards og multiple choice-spørgsmål i vilkårlig rækkefølge. Vælg Rediger for at prøve det.",
-      "coach_title": "🎉 Nyt! Lektionerne er nu fleksible."
+      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter."
     },
     "close": "Luk",
     "dismiss": "Forstået"
@@ -9963,6 +9955,11 @@
     "button": {
       "label": "Videoskaber",
       "being_made": "Laver video…"
+    },
+    "coach": {
+      "title": "🎉 Nyt! Lav videoer med Videoskaber.",
+      "description": "Gør en lektion eller din egen tekst til en video med fortællerstemme.",
+      "action": "Lav en video"
     },
     "action": {
       "edit": "Rediger video",

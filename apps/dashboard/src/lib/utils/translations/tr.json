@@ -7883,12 +7883,6 @@
       "gallery_options": "Şablon galerisi seçenekleri",
       "hide_gallery": "Galeriyi gizle",
       "show_gallery": "Galeriyi göster",
-      "hide_coach": {
-        "title": "🎉 Yeni! Artık şablon galerisini gizleyebilirsiniz.",
-        "description": "Şu anda şablonlara ihtiyacınız yok mu? Aşağıdaki galeri listesini bu menüden gizleyin. İstediğiniz zaman yeniden gösterebilirsiniz.",
-        "close": "Kapat",
-        "hide": "Gizle"
-      },
       "yours": "Kurslarınız",
       "blank": "Boş kurs",
       "blank_subtitle": "Sıfırdan başla"
@@ -8216,9 +8210,7 @@
     },
     "lesson_blocks": {
       "title": "Ders bloklarıyla tanışın",
-      "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün.",
-      "coach_description": "Her dersi not, video, grafik, bilgi kartı ve çoktan seçmeli soru gibi bloklardan istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
-      "coach_title": "🎉 Yeni! Dersler artık esnek."
+      "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün."
     },
     "close": "Kapat",
     "dismiss": "Anladım"
@@ -9963,6 +9955,11 @@
     "button": {
       "label": "Video Oluşturucu",
       "being_made": "Video hazırlanıyor…"
+    },
+    "coach": {
+      "title": "🎉 Yeni! Video Oluşturucu ile video hazırlayın.",
+      "description": "Bir dersi veya kendi metninizi seslendirmeli bir videoya dönüştürün.",
+      "action": "Video oluştur"
     },
     "action": {
       "edit": "Videoyu düzenle",

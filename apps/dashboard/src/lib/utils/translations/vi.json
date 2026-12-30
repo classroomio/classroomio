@@ -7883,12 +7883,6 @@
       "gallery_options": "Tùy chọn thư viện mẫu",
       "hide_gallery": "Ẩn thư viện",
       "show_gallery": "Hiện thư viện",
-      "hide_coach": {
-        "title": "🎉 Mới! Giờ bạn có thể ẩn thư viện mẫu.",
-        "description": "Chưa cần mẫu lúc này? Ẩn danh sách thư viện bên dưới từ menu này. Bạn có thể hiện lại bất cứ lúc nào.",
-        "close": "Đóng",
-        "hide": "Ẩn"
-      },
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Giới thiệu khối bài học",
-      "description": "Bài học bây giờ được xây dựng từ các khối. Xem cách nó hoạt động trong 5 phút.",
-      "coach_description": "Xây dựng từng bài học từ các khối như ghi chú, video, biểu đồ, thẻ ghi nhớ và câu hỏi trắc nghiệm, theo bất kỳ thứ tự nào. Chọn Chỉnh sửa để thử.",
-      "coach_title": "🎉 Mới! Các bài học bây giờ rất linh hoạt."
+      "description": "Bài học bây giờ được xây dựng từ các khối. Xem cách nó hoạt động trong 5 phút."
     },
     "close": "Đóng",
     "dismiss": "Hiểu rồi"
@@ -9963,6 +9955,11 @@
     "button": {
       "label": "Trình tạo video",
       "being_made": "Đang tạo video…"
+    },
+    "coach": {
+      "title": "🎉 Mới! Tạo video bằng Trình tạo video.",
+      "description": "Biến một bài học hoặc văn bản của bạn thành video có lời thuyết minh.",
+      "action": "Tạo video"
     },
     "action": {
       "edit": "Chỉnh sửa video",

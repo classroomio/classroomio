@@ -1,19 +1,17 @@
 <script lang="ts">
   import * as Page from '@cio/ui/base/page';
-  import { env } from '$env/dynamic/public';
-  import { Button } from '@cio/ui/base/button';
-  import SquarePlayIcon from '@lucide/svelte/icons/square-play';
+  import { untrack } from 'svelte';
+  import { page } from '$app/state';
+  import { VideoMakerButton } from '$features/lesson-video';
   import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
   import { showLessonVideoLimit, whyNoNewVideo } from '$features/lesson-video/utils/monthly-limit';
+  import { clearVideoFormRequest, hasVideoMaker, isVideoFormRequested } from '$features/lesson-video/utils/video-maker';
   import { MediaPage, UploadMediaActions, VideoMakerDialog } from '$features/media';
   import { mediaApi } from '$features/media/api';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
 
   let { data } = $props();
-
-  /** The page's CSP lets the player load only when its origin is set, so without one there is no Video Maker. */
-  const hasVideoMaker = Boolean(env.PUBLIC_LESSON_VIDEO_PLAYER_ORIGIN);
 
   let videoMakerOpen = $state(false);
   let isOpeningVideoMaker = $state(false);
@@ -34,6 +32,15 @@
   }
 
   $effect(() => {
+    if (!isVideoFormRequested(page.url)) return;
+
+    untrack(() => {
+      void openVideoMaker();
+      void clearVideoFormRequest(page.url);
+    });
+  });
+
+  $effect(() => {
     mediaApi.assets = data.assets ?? [];
     mediaApi.storageSummary = data.storageSummary ?? null;
     mediaApi.pagination = data.pagination ?? null;
@@ -51,11 +58,8 @@
       <Page.Subtitle>{$t('media_manager.page_subtitle')}</Page.Subtitle>
     </Page.HeaderContent>
     <Page.Action>
-      {#if hasVideoMaker}
-        <Button variant="outline" loading={isOpeningVideoMaker} onclick={openVideoMaker} testId="media-video-maker">
-          <SquarePlayIcon />
-          {$t('lesson_video.button.label')}
-        </Button>
+      {#if hasVideoMaker()}
+        <VideoMakerButton isLoading={isOpeningVideoMaker} onclick={openVideoMaker} testId="media-video-maker" />
       {/if}
       <UploadMediaActions onUploaded={() => mediaPage?.refreshMediaData()} />
     </Page.Action>

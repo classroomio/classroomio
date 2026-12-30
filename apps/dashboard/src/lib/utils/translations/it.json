@@ -7883,12 +7883,6 @@
       "gallery_options": "Opzioni della galleria dei modelli",
       "hide_gallery": "Nascondi galleria",
       "show_gallery": "Mostra galleria",
-      "hide_coach": {
-        "title": "🎉 Novità! Ora puoi nascondere la galleria dei modelli.",
-        "description": "Non ti servono modelli adesso? Nascondi l'elenco della galleria qui sotto da questo menu. Puoi mostrarlo di nuovo in qualsiasi momento.",
-        "close": "Chiudi",
-        "hide": "Nascondi"
-      },
       "yours": "I tuoi corsi",
       "blank": "Corso vuoto",
       "blank_subtitle": "Inizia da zero"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Presentazione dei blocchi di lezioni",
-      "description": "Le lezioni ora sono costruite da blocchi. Scopri come funziona in 5 minuti.",
-      "coach_description": "Costruisci ogni lezione con blocchi come note, video, grafici, flashcard e domande a scelta multipla, in qualsiasi ordine. Seleziona Modifica per provarlo.",
-      "coach_title": "🎉 Novità! Le lezioni ora sono flessibili."
+      "description": "Le lezioni ora sono costruite da blocchi. Scopri come funziona in 5 minuti."
     },
     "close": "Chiudi",
     "dismiss": "Capito"
@@ -9963,6 +9955,11 @@
     "button": {
       "label": "Creatore di video",
       "being_made": "Creazione del video…"
+    },
+    "coach": {
+      "title": "🎉 Novità! Crea video con il Creatore di video.",
+      "description": "Trasforma una lezione o il tuo testo in un video narrato.",
+      "action": "Crea un video"
     },
     "action": {
       "edit": "Modifica video",

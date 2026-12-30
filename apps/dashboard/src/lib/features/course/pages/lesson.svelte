@@ -9,7 +9,6 @@
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
   import SettingsIcon from '@lucide/svelte/icons/settings';
-  import SquarePlayIcon from '@lucide/svelte/icons/square-play';
 
   import MODES from '$lib/utils/constants/mode';
   import { profile } from '$lib/utils/store/user';
@@ -29,7 +28,7 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
-  import { LessonVideoStudio, LibraryVideoStudio } from '$features/lesson-video';
+  import { LessonVideoStudio, LibraryVideoStudio, VideoMakerButton } from '$features/lesson-video';
   import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
   import {
@@ -40,10 +39,6 @@
   import { readLessonVideo } from '$features/lesson-video/utils/client';
   import type { LessonVideoShown, LessonVideoStudioControls } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
-  import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
-  import { CoachMark } from '@cio/ui/custom/coach-mark';
-  import { VideoGuideDialog } from '@cio/ui/custom/video-guide';
-  import { LESSON_BLOCKS_COACH_MARK_KEY, VIDEO_GUIDES } from '$features/video-guide/utils/video-guide-utils';
   import { isHtmlValueEmpty } from '$lib/utils/functions/toHtml';
   import { lessonVideoBus } from '$features/course/components/lesson/video/lesson-video-bus.svelte';
   import { TRANSCRIPT_PANEL_ID } from '$features/course/components/lesson/video/transcript-panel-definition';
@@ -53,7 +48,6 @@
   import { ContentType } from '@cio/utils/constants/content';
   import { resolveLessonSlides } from '@cio/utils/functions';
 
-  import { Button } from '@cio/ui/base/button';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import * as Page from '@cio/ui/base/page';
   import { Spinner } from '@cio/ui/base/spinner';
@@ -186,7 +180,6 @@
 
   onDestroy(() => (latestLessonVideoCheck += 1));
 
-  let lessonBlocksVideoOpen = $state(false);
   let blockListLessonId = '';
   // Derived from the URL so a reload reopens the drawer. The URL is the single source of
   // truth; nothing sets this directly.
@@ -516,18 +509,11 @@
           {/if}
 
           {#if lessonVideoAvailable}
-            <Button
+            <VideoMakerButton
               variant="secondary"
               onclick={() => lessonVideoStudio?.openVideo(lessonVideoToOpen(lessonVideoBlockLanguages))}
-            >
-              {#if lessonVideoBeingMade}
-                <Spinner />
-                {$t('lesson_video.button.being_made')}
-              {:else}
-                <SquarePlayIcon size={20} />
-                {$t('lesson_video.button.label')}
-              {/if}
-            </Button>
+              isMaking={lessonVideoBeingMade}
+            />
           {/if}
 
           <IconButton
@@ -560,30 +546,6 @@
         <RoleBasedSecurity allowedRoles={[1, 2]}>
           <div class="relative order-first md:order-none">
             <LessonModeToggle {mode} disabled={lessonApi.isSaving} onToggle={toggleMode} />
-            {#if mode === MODES.view}
-              <CoachMark
-                title={$t('video_guide.lesson_blocks.coach_title')}
-                description={$t('video_guide.lesson_blocks.coach_description')}
-                dismissLabel={$t('video_guide.dismiss')}
-                actionLabel={$t('video_guide.watch_video')}
-                storageKey={LESSON_BLOCKS_COACH_MARK_KEY}
-                class="max-md:right-auto max-md:left-0"
-                arrowClass="max-md:right-auto max-md:left-28"
-                testId="lesson-blocks-coach-mark"
-                onAction={() => (lessonBlocksVideoOpen = true)}
-              >
-                {#snippet actionIcon()}
-                  <CirclePlayIcon class="size-4" />
-                {/snippet}
-              </CoachMark>
-            {/if}
-            <VideoGuideDialog
-              bind:open={lessonBlocksVideoOpen}
-              videoId={VIDEO_GUIDES.lessonBlocks.videoId}
-              title={$t(VIDEO_GUIDES.lessonBlocks.titleKey)}
-              closeLabel={$t('video_guide.close')}
-              testId="lesson-blocks-video-dialog"
-            />
           </div>
         </RoleBasedSecurity>
       </div>
