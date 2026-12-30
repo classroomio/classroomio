@@ -64,6 +64,21 @@ describe('free pictures', () => {
     expect(await screen.findByTitle('Cloud')).toBeTruthy();
   });
 
+  it('ends the wait when the search or the replacement breaks off', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const search = vi.fn();
+    search.mockRejectedValueOnce(new Error('gone'));
+    search.mockResolvedValueOnce({ pictures: [cloud], failure: '' });
+    const { onDone } = show(search, vi.fn().mockRejectedValue(new Error('gone')));
+    await screen.findByText('lesson_video.free_pictures.failure.offline');
+    await fireEvent.click(screen.getByText('lesson_video.action.retry'));
+    await fireEvent.click(await screen.findByTitle('Cloud'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('lesson_video.state.unavailable');
+    expect((screen.getByTitle('Cloud') as HTMLButtonElement).disabled).toBe(false);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it('says so when nothing was found', async () => {
     show(vi.fn(async () => ({ pictures: [], failure: '' as const })));
 

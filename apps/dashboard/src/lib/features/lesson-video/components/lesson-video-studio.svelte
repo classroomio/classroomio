@@ -271,9 +271,18 @@
     onImagePicked = null;
     if (!image) return;
 
-    const refusal = await usePicture?.(toLessonVideoImage(image.url, photo));
-    if (refusal) snackbar.error(refusal);
+    try {
+      const refusal = await usePicture?.(toLessonVideoImage(image.url, photo));
+      if (refusal) snackbar.error(refusal);
+    } catch (error) {
+      console.error('lesson-video: the picture could not be replaced', error);
+      snackbar.error('lesson_video.state.unavailable');
+    }
   };
+
+  function closePickerOf(request: LessonVideoPictureRequest) {
+    if (request === pictureRequest) onImagePicked = null;
+  }
 
   async function load() {
     const shouldRegenerate = regenerateOnLoad;
@@ -766,7 +775,7 @@
 
 {#snippet freePictures()}
   {#if pictureRequest}
-    <FreePictures request={pictureRequest} onDone={() => (onImagePicked = null)} />
+    <FreePictures request={pictureRequest} onDone={closePickerOf} />
   {/if}
 {/snippet}
 

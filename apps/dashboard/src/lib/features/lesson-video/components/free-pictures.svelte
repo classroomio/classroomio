@@ -13,8 +13,8 @@
 
   interface Props {
     request: LessonVideoPictureRequest;
-    /** Called once the video shows the chosen picture. */
-    onDone: () => void;
+    /** Called with the request once the video shows the chosen picture. */
+    onDone: (request: LessonVideoPictureRequest) => void;
   }
 
   let { request, onDone }: Props = $props();
@@ -43,23 +43,36 @@
     isSearching = true;
     refusal = '';
 
-    const found = await request.searchPictures(searchedWords);
-    if (searchNumber !== latestSearch) return;
+    try {
+      const found = await request.searchPictures(searchedWords);
+      if (searchNumber !== latestSearch) return;
 
-    pictures = found.pictures;
-    failure = found.failure;
-    isSearching = false;
+      pictures = found.pictures;
+      failure = found.failure;
+    } catch (error) {
+      console.error('lesson-video: the picture search failed', error);
+      if (searchNumber === latestSearch) failure = 'offline';
+    } finally {
+      if (searchNumber === latestSearch) isSearching = false;
+    }
   }
 
   async function choose(picture: LessonVideoFoundPicture) {
     if (savingId) return;
 
+    const askedBy = request;
     savingId = picture.id;
     refusal = '';
-    refusal = await request.onPickFound(picture.id);
-    savingId = '';
 
-    if (!refusal) onDone();
+    try {
+      refusal = await askedBy.onPickFound(picture.id);
+      if (!refusal) onDone(askedBy);
+    } catch (error) {
+      console.error('lesson-video: the picture could not be replaced', error);
+      refusal = $t('lesson_video.state.unavailable');
+    } finally {
+      savingId = '';
+    }
   }
 
   void search();
