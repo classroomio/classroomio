@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import * as Dialog from '@cio/ui/base/dialog';
   import { Button } from '@cio/ui/base/button';
   import {
@@ -9,7 +10,13 @@
   } from '@cio/utils/plans';
 
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPlan, isOrgAdmin, isSecondaryOrganization } from '$lib/utils/store/org';
+  import {
+    currentOrg,
+    currentOrgPath,
+    currentOrgPlan,
+    isOrgAdmin,
+    isSecondaryOrganization
+  } from '$lib/utils/store/org';
   import { closeLimitReachedPrompt, limitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { capturePosthogEvent } from '$lib/utils/services/posthog';
@@ -40,12 +47,18 @@
         planName: $currentOrgPlan?.planName
       })
   );
+  const canBuyCredits = $derived(resource === 'aiTokens' && $isOrgAdmin === true && $currentOrgPath !== '#');
   const extraStorageAmount = formatStorageBytes(EXTRA_STORAGE_ADDON.AMOUNT);
 
   function handleExtraStorage() {
     capturePosthogEvent('limit_reached_prompt_action', { resource: resourceKey, action: 'buy_extra_storage' });
     closeLimitReachedPrompt();
     startAddonCheckout('extra-storage', $currentOrg.id);
+  }
+
+  function handleBuyCredits() {
+    capturePosthogEvent('limit_reached_prompt_action', { resource: resourceKey, action: 'buy_ai_credits' });
+    closeLimitReachedPrompt();
   }
 
   function handleAction() {
@@ -108,7 +121,19 @@
       {/if}
       <Button size="sm" variant="outline" onclick={closeLimitReachedPrompt}>{$t('limit_reached.dismiss')}</Button>
       {#if canAct}
-        <Button size="sm" onclick={handleAction}>{$t(`limit_reached.cta.${action}`)}</Button>
+        <Button size="sm" variant={canBuyCredits ? 'secondary' : 'default'} onclick={handleAction}>
+          {$t(`limit_reached.cta.${action}`)}
+        </Button>
+      {/if}
+      {#if canBuyCredits}
+        <Button
+          size="sm"
+          href={`${resolve(`${$currentOrgPath}/settings/ai-credits`)}#buy-tokens`}
+          testId="limit-reached-buy-credits"
+          onclick={handleBuyCredits}
+        >
+          {$t('ai_assistant.tokens_exhausted_buy_more')}
+        </Button>
       {/if}
     </Dialog.Footer>
   </Dialog.Content>

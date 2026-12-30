@@ -313,10 +313,10 @@ describe('new Video Maker videos a month', () => {
     [PLAN.BASIC, 0],
     [PLAN.EARLY_ADOPTER, 0],
     [PLAN.STARTER, 0],
-    [PLAN.GROWTH, 25],
-    [PLAN.SCALE, 100],
-    [PLAN.ENTERPRISE, 100]
-  ])('%s includes %i', (planName, videos) => {
+    [PLAN.GROWTH, Infinity],
+    [PLAN.SCALE, Infinity],
+    [PLAN.ENTERPRISE, Infinity]
+  ])('%s includes %d', (planName, videos) => {
     expect(getPlanLimit('lessonVideos', planName)).toBe(videos);
   });
 

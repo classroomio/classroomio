@@ -39,9 +39,9 @@ import { Hono } from '@api/utils/hono';
 import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
 import { deleteLesson } from '@cio/db/queries/lesson';
+import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
-import { getPlanLimit } from '@cio/utils/plans';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -718,7 +718,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
   });
 
   describe('and the monthly limit', () => {
-    const LIMIT = getPlanLimit('lessonVideos', 'GROWTH');
+    const LIMIT = 25;
     const IN_PROGRESS = 'LESSON_VIDEO_IN_PROGRESS';
     const month = async (as: Member = admin) =>
       (await send(as, 'GET', '/organization/library-video')).body.data.monthlyVideos;
@@ -726,10 +726,24 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     const entryOf = async (assetId: string) =>
       (await send(admin, 'GET', `/organization/assets/${assetId}`)).body.data.videoMaker;
 
+    /** Puts the account on a plan, with nothing but what the plan itself includes. */
     async function setPlan(planName: 'BASIC' | 'GROWTH') {
       env.PUBLIC_IS_SELFHOSTED = 'false';
+      await db.delete(schema.orgEntitlementOverride).where(eq(schema.orgEntitlementOverride.orgId, organizationId));
       await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, organizationId));
       await db.insert(schema.organizationPlan).values({ orgId: organizationId, planName, isActive: true });
+    }
+
+    /** Gives the account a number of videos a month, on a plan that has none of its own. */
+    async function giveVideos() {
+      await setPlan('STARTER');
+      await insertOrgEntitlementOverride({
+        orgId: organizationId,
+        limitKey: 'lessonVideos',
+        amount: LIMIT,
+        expiresAt: null,
+        note: 'library-video'
+      });
     }
 
     async function addMade(howMany: number) {
@@ -759,7 +773,17 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       };
     }
 
-    beforeEach(() => setPlan('GROWTH'));
+    beforeEach(() => giveVideos());
+
+    it('has no number on a plan that includes Video Maker', async () => {
+      await setPlan('GROWTH');
+      await addMade(1_000);
+      const assetId = await videoFromText();
+
+      expect((await make(admin, assetId)).body).toContain('event: done');
+      expect(await month()).toMatchObject({ used: 1_001, limit: null });
+      expect((await read(assetId)).body.data.monthlyVideos).toMatchObject({ limit: null });
+    });
 
     it('counts a video from own text and one made again, and neither a replay, a copy nor placing it', async () => {
       const assetId = await videoFromText();

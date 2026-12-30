@@ -8,7 +8,8 @@ const service = vi.hoisted(() => ({ startGeneration: vi.fn(), startStudioVoice: 
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@api/services/lesson-video/service-client')>()),
   ...service,
-  publishVideo: async () => undefined
+  publishVideo: async () => undefined,
+  unpublishVideo: async () => undefined
 }));
 
 import { failSavingVideosOf } from './lesson-video-save-failure';
@@ -24,7 +25,8 @@ import {
 import {
   approveLessonVideo,
   getLessonVideoForLesson,
-  getLessonVideoWithProgress
+  getLessonVideoWithProgress,
+  unapproveLessonVideo
 } from '@api/services/lesson-video/read';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { Hono } from '@api/utils/hono';
@@ -41,7 +43,7 @@ import { getPlanLimit } from '@cio/utils/plans';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 const SERVICE_KEY = 'service-key';
-const GROWTH_LIMIT = getPlanLimit('lessonVideos', 'GROWTH');
+const VIDEO_LIMIT = 25;
 const LIMIT_REACHED = { statusCode: 403, code: ErrorCodes.LESSON_VIDEO_MONTHLY_LIMIT, field: 'lessonVideos' };
 const NOT_INCLUDED = { statusCode: 403, code: ErrorCodes.UPGRADE_REQUIRED, field: 'lessonVideos' };
 
@@ -136,9 +138,23 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await db.delete(schema.user).where(eq(schema.user.id, userId));
   });
 
-  async function setPlan(planName: 'BASIC' | 'STARTER' | 'GROWTH' | 'SCALE') {
+  /** Puts the account on a plan, with nothing but what the plan itself includes. */
+  async function setPlan(planName: 'BASIC' | 'STARTER' | 'EARLY_ADOPTER' | 'GROWTH' | 'SCALE' | 'ENTERPRISE') {
+    await db.delete(schema.orgEntitlementOverride).where(eq(schema.orgEntitlementOverride.orgId, accountId));
     await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, accountId));
     await db.insert(schema.organizationPlan).values({ orgId: accountId, planName, isActive: true });
+  }
+
+  /** Gives the account a number of videos a month, on a plan that has none of its own. */
+  async function giveVideos() {
+    await setPlan('STARTER');
+    await insertOrgEntitlementOverride({
+      orgId: accountId,
+      limitKey: 'lessonVideos',
+      amount: VIDEO_LIMIT,
+      expiresAt: null,
+      note: label
+    });
   }
 
   /** Videos the account has already made, `startedAt` being now unless another moment is given. */
@@ -208,7 +224,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     (await db.select().from(schema.lessonVideoUse).where(eq(schema.lessonVideoUse.accountOrgId, accountId))).length;
 
   it('counts a new video and a regenerated one, and not a stored one played again', async () => {
-    await setPlan('GROWTH');
+    await giveVideos();
 
     await generate();
     expect(await used()).toBe(1);
@@ -222,8 +238,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('answers a repeat of one regeneration with its video at the limit, without counting it again', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT - 1);
     const attempt = {
       ...lessons[accountId],
       organizationId: accountId,
@@ -242,11 +258,11 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
     expect(await prepareLessonVideo(attempt)).toMatchObject({ cached: true });
     expect(service.startGeneration).toHaveBeenCalledTimes(1);
-    expect(await used()).toBe(GROWTH_LIMIT);
+    expect(await used()).toBe(VIDEO_LIMIT);
   });
 
   it('does not count a generation that fails before or after it starts', async () => {
-    await setPlan('GROWTH');
+    await giveVideos();
 
     service.startGeneration.mockRejectedValueOnce(new Error('service down'));
     await expect(generate()).rejects.toThrow();
@@ -263,7 +279,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('charges nothing for a video that could not be saved, and once for the next one', async () => {
-    await setPlan('GROWTH');
+    await giveVideos();
     const charges = () =>
       db.select().from(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.organizationId, accountId));
     const repair = await failSavingVideosOf(accountId);
@@ -283,8 +299,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('does not count the studio voice added to a video later, also at the limit', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT - 1);
     const { videoId } = await generate();
     const ref = await getLessonVideoRefByServiceVideoId({
       organizationId: accountId,
@@ -298,12 +314,12 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
     expect(service.startStudioVoice).toHaveBeenCalledTimes(1);
 
-    expect(await used()).toBe(GROWTH_LIMIT);
+    expect(await used()).toBe(VIDEO_LIMIT);
   });
 
   it('refuses at the limit before the service is called, and says when there are more', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT);
     const { resetsAt } = await getLessonVideoMonth(accountId);
     const now = new Date();
 
@@ -315,18 +331,42 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     expect(service.startGeneration).not.toHaveBeenCalled();
   });
 
-  it.each(['BASIC', 'STARTER'] as const)('refuses on %s, which has no Video Maker', async (planName) => {
+  it.each(['GROWTH', 'SCALE', 'ENTERPRISE'] as const)('has no monthly number on %s', async (planName) => {
     await setPlan(planName);
+    await addMade(1_000);
 
-    await expect(generate()).rejects.toMatchObject(NOT_INCLUDED);
-    expect(service.startGeneration).not.toHaveBeenCalled();
-    expect(await getLessonVideoMonth(accountId)).toMatchObject({ used: 0, limit: 0 });
+    await generate();
+    await generate({ force: true });
+
+    expect(await getLessonVideoMonth(accountId)).toMatchObject({ used: 1_002, limit: null });
   });
 
-  it('starts again at the first of the month, in UTC', async () => {
+  it('is limited by AI credits alone on a plan without a number', async () => {
     await setPlan('GROWTH');
+    const spent = { orgId: accountId, userId, courseId: lessons[accountId].courseId, model: 'spent' };
+    const costUnits = getPlanLimit('aiTokens', 'GROWTH');
+    await db.insert(schema.aiTokenUsage).values({ ...spent, promptTokens: 0, completionTokens: 0, costUnits });
+
+    await expect(generate()).rejects.toMatchObject({ statusCode: 402, code: 'TOKEN_LIMIT_REACHED' });
+    expect(service.startGeneration).not.toHaveBeenCalled();
+    expect(await heldPlaces()).toBe(0);
+  });
+
+  it.each(['BASIC', 'STARTER', 'EARLY_ADOPTER'] as const)(
+    'refuses on %s, which has no Video Maker',
+    async (planName) => {
+      await setPlan(planName);
+
+      await expect(generate()).rejects.toMatchObject(NOT_INCLUDED);
+      expect(service.startGeneration).not.toHaveBeenCalled();
+      expect(await getLessonVideoMonth(accountId)).toMatchObject({ used: 0, limit: 0 });
+    }
+  );
+
+  it('starts again at the first of the month, in UTC', async () => {
+    await giveVideos();
     const monthStart = startOfCurrentMonthUtc();
-    await addMade(GROWTH_LIMIT, new Date(monthStart.getTime() - 1).toISOString());
+    await addMade(VIDEO_LIMIT, new Date(monthStart.getTime() - 1).toISOString());
     expect(await used()).toBe(0);
 
     await addMade(1, monthStart.toISOString());
@@ -334,20 +374,20 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('shares one count between an organization and its child organizations', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT - 1);
 
     await generate({ organizationId: childId });
 
-    expect(await used(accountId)).toBe(GROWTH_LIMIT);
-    expect(await used(childId)).toBe(GROWTH_LIMIT);
+    expect(await used(accountId)).toBe(VIDEO_LIMIT);
+    expect(await used(childId)).toBe(VIDEO_LIMIT);
     await expect(generate()).rejects.toMatchObject(LIMIT_REACHED);
     await expect(generate({ organizationId: childId, force: true })).rejects.toMatchObject(LIMIT_REACHED);
   });
 
   it('adds active add-ons and overrides to the limit', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT);
     await db.insert(schema.organizationAddon).values({
       orgId: accountId,
       subscriptionId: label,
@@ -366,14 +406,14 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       note: label
     });
 
-    expect(await getLessonVideoMonth(accountId)).toMatchObject({ limit: GROWTH_LIMIT + 13 });
+    expect(await getLessonVideoMonth(accountId)).toMatchObject({ limit: VIDEO_LIMIT + 13 });
     await generate();
-    expect(await used()).toBe(GROWTH_LIMIT + 1);
+    expect(await used()).toBe(VIDEO_LIMIT + 1);
   });
 
   it('gives the last place to one of several teachers who ask at the same moment', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT - 1);
     service.startGeneration.mockImplementation(async (_config, input) => {
       await setTimeout(50);
 
@@ -393,19 +433,19 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     expect(refused).toHaveLength(3);
     for (const { reason } of refused) expect(reason).toMatchObject(LIMIT_REACHED);
     expect(service.startGeneration).toHaveBeenCalledTimes(1);
-    expect(await used()).toBe(GROWTH_LIMIT);
+    expect(await used()).toBe(VIDEO_LIMIT);
   });
 
   it('never holds more places than are left, however many ask at once', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
+    await giveVideos();
+    await addMade(VIDEO_LIMIT - 1);
 
     const answers = await Promise.allSettled(
       Array.from({ length: 12 }, (_, index) => hold(index % 2 ? childId : accountId))
     );
 
     expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
-    expect(await heldPlaces()).toBe(GROWTH_LIMIT);
+    expect(await heldPlaces()).toBe(VIDEO_LIMIT);
   });
 
   describe('while the video of a lesson is being made', () => {
@@ -432,28 +472,28 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     }
 
     it('refuses every other generation of it, before a place, a charge or a call to the service', async () => {
-      await setPlan('GROWTH');
-      await addMade(GROWTH_LIMIT - 1);
+      await giveVideos();
+      await addMade(VIDEO_LIMIT - 1);
       const end = await startMaking();
 
       for (const options of [{}, { theme: 'paper' }, { force: true }, { force: true, theme: 'paper' }]) {
         await expect(generate(options)).rejects.toMatchObject(IN_PROGRESS);
       }
       expect(service.startGeneration).toHaveBeenCalledTimes(1);
-      expect(await used()).toBe(GROWTH_LIMIT);
+      expect(await used()).toBe(VIDEO_LIMIT);
       expect(await making()).toEqual(['en']);
 
       await end('made');
 
       expect(await making()).toEqual([]);
-      expect(await used()).toBe(GROWTH_LIMIT);
+      expect(await used()).toBe(VIDEO_LIMIT);
       expect(await db.select().from(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, accountId))).toHaveLength(
         1
       );
     });
 
     it('starts one of several requests that arrive at the same moment', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       service.startGeneration.mockImplementation(async (_config, input) => {
         await setTimeout(100);
 
@@ -469,7 +509,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('plays the video that was finished just before the request took its place', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const end = await startMaking();
       let release = () => {};
       let isWaiting = false;
@@ -494,7 +534,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('does not hold up another lesson or another language', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const end = await startMaking();
 
       await generate({ language: 'da' });
@@ -506,7 +546,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('allows another try as soon as it failed', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const end = await startMaking();
       await end('failed');
 
@@ -516,7 +556,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('gives up on one that takes too long, however busy its stream is, and frees the lesson at once', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const timers = vi.spyOn(globalThis, 'setTimeout');
       let sending: ReturnType<typeof setInterval> | undefined;
       service.startGeneration.mockImplementationOnce(async (_config, _input, signal: AbortSignal) => {
@@ -558,7 +598,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('never shows the new video as one that is still being made', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const { videoId: oldId } = await generate();
       const lesson = { organizationId: accountId, lessonId: lessons[accountId].lessonId };
       const read = () => getLessonVideoWithProgress({ ...lesson, language: 'en', viewer: 'team' });
@@ -588,7 +628,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('keeps a long run its place, and frees the lesson minutes after a crash', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const { lessonId } = lessons[accountId];
       const place = { organizationId: accountId, lessonId, language: 'en' };
       const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -612,7 +652,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
 
       try {
-        await setPlan('GROWTH');
+        await giveVideos();
         const { lessonId } = lessons[accountId];
         const place = await holdLessonVideoUse({ organizationId: accountId, lessonId, language: 'en' });
         const seenAt = async () => {
@@ -637,7 +677,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('still counts the videos of a child organization that was deleted', async () => {
-    await setPlan('GROWTH');
+    await giveVideos();
     await generate({ organizationId: childId });
     await db.delete(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.organizationId, childId));
     await db.delete(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, childId));
@@ -650,15 +690,15 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   it('counts a place in the month whose limit it was checked against, whatever the database clock says', async () => {
-    await setPlan('GROWTH');
+    await giveVideos();
     const { resetsAt } = await getLessonVideoMonth(accountId);
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(resetsAt) + 50 });
 
     try {
-      await addMade(GROWTH_LIMIT - 1);
+      await addMade(VIDEO_LIMIT - 1);
       await hold();
 
-      expect(await used()).toBe(GROWTH_LIMIT);
+      expect(await used()).toBe(VIDEO_LIMIT);
       await expect(hold()).rejects.toMatchObject(LIMIT_REACHED);
     } finally {
       vi.useRealTimers();
@@ -731,7 +771,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     const charges = () => db.select().from(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, accountId));
 
     it('saves, counts and charges the video once, and shows it when the teacher comes back', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       const { lessonId } = lessons[accountId];
       const videoId = await leaveBefore((id) => finishedStream(accountId, lessonId, id).text());
 
@@ -748,7 +788,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
 
     it('costs neither a place nor credits when the video fails', async () => {
-      await setPlan('GROWTH');
+      await giveVideos();
       await leaveBefore(async () => 'event: error\ndata: {"code":"GENERATION_FAILED","message":"Failed"}\n\n');
 
       await vi.waitFor(async () => expect(await heldPlaces()).toBe(0));
@@ -756,7 +796,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     });
   });
 
-  it('still plays and publishes a stored video after a downgrade', async () => {
+  it('still plays, publishes and unpublishes a stored video after a downgrade', async () => {
     await setPlan('GROWTH');
     const { videoId } = await generate();
     await setPlan('BASIC');
@@ -770,6 +810,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
     expect(await approveLessonVideo(video)).toMatchObject({ videoId, status: 'published' });
     expect(await getLessonVideoForLesson({ ...video, viewer: 'student' })).toMatchObject({ videoId });
+    expect(await unapproveLessonVideo(video)).toMatchObject({ videoId, status: 'draft' });
     expect(await generate()).toMatchObject({ videoId, cached: true });
     await expect(generate({ force: true })).rejects.toMatchObject(NOT_INCLUDED);
   });

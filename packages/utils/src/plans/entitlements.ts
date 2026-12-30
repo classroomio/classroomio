@@ -60,7 +60,10 @@ export type PlanEntitlements = {
   storageBytes: number;
   /** Transcription minutes included each month, shared by the account. Bought minutes come on top. */
   transcriptionMinutes: number;
-  /** New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves Video Maker out of the plan. */
+  /**
+   * New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves Video Maker out of the plan, and
+   * Infinity leaves AI credits as the only limit.
+   */
   lessonVideos: number;
   /**
    * Dig deeper answers in a calendar month (UTC), shared by the account's students. Questions a lesson does not
@@ -239,7 +242,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 5_000_000,
     storageBytes: 500 * GIGABYTE,
     transcriptionMinutes: 300,
-    lessonVideos: 25,
+    lessonVideos: Infinity,
     lessonVideoAnswers: 1_000,
     lessonVideoFollowUps: 100,
     api: {
@@ -258,7 +261,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 10_000_000,
     storageBytes: 2048 * GIGABYTE,
     transcriptionMinutes: 1_200,
-    lessonVideos: 100,
+    lessonVideos: Infinity,
     lessonVideoAnswers: 4_000,
     lessonVideoFollowUps: 500,
     api: {
@@ -277,7 +280,7 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 15_000_000,
     storageBytes: Infinity,
     transcriptionMinutes: Infinity,
-    lessonVideos: 100,
+    lessonVideos: Infinity,
     lessonVideoAnswers: 4_000,
     lessonVideoFollowUps: 500,
     api: {

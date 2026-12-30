@@ -14,6 +14,7 @@ export default defineConfig({
       { find: '$features', replacement: path.resolve(currentDir, 'src/lib/features') },
       { find: '$mail', replacement: path.resolve(currentDir, 'src/mail') },
       { find: '$app/state', replacement: path.resolve(currentDir, 'src/test/app-state.ts') },
+      { find: '$app/paths', replacement: path.resolve(currentDir, 'src/test/app-paths.ts') },
       { find: /^@cio\/ui$/, replacement: path.resolve(currentDir, '../../packages/ui/src') },
       {
         find: /^@cio\/ui\/(.*)$/,
