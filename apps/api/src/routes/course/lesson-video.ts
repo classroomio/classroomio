@@ -23,14 +23,16 @@ import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-vid
 import {
   approveLessonVideo,
   deleteLessonVideo,
-  getLessonVideoForLesson,
+  getLessonVideoWithProgress,
   issueLessonVideoEditToken,
   requireRef,
   unapproveLessonVideo
 } from '@api/services/lesson-video/read';
 import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
-import { handleLessonVideoError } from '@api/services/lesson-video/http';
+import { handleLessonVideoError, handleUnreadableLessonVideo } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
+import { getLessonTextLength } from '@api/services/lesson-video/source';
 import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { addLessonVideoToLibrary } from '@api/services/lesson-video/library';
 
@@ -79,9 +81,6 @@ export const lessonVideoRouter = new Hono()
           requested: { theme: body.theme, voice: body.voice }
         });
 
-        const abort = new AbortController();
-        const signal = AbortSignal.any([c.req.raw.signal, abort.signal]);
-
         const run = await prepareLessonVideo({
           organizationId: orgId,
           userId: user.id,
@@ -95,14 +94,14 @@ export const lessonVideoRouter = new Hono()
           force: body.force ?? false,
           regenerationKey: body.force ? (body.regenerationKey ?? crypto.randomUUID()) : undefined,
           viewer: 'team',
-          signal
+          signal: c.req.raw.signal
         });
 
         if (run.cached) {
-          return sseResponse(singleEvent(run.event), () => {});
+          return sseResponse(singleEvent(run.event));
         }
 
-        return sseResponse(run.events, () => abort.abort());
+        return sseResponse(run.events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to generate the lesson video');
       }
@@ -123,14 +122,18 @@ export const lessonVideoRouter = new Hono()
         const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
-
-        const video = await getLessonVideoForLesson({
+        const found = await getLessonVideoWithProgress({
           organizationId: orgId,
           lessonId,
           language,
           videoId,
           viewer: 'team'
         });
+        if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the lesson video');
+
+        const { video, languagesBeingMade } = found;
+        const monthlyVideos = await getLessonVideoMonth(orgId, c.get('user')!.id);
+        const textLength = await getLessonTextLength(lessonId, language);
 
         if (!video) {
           const { playerOrigin } = requireLessonVideoService();
@@ -140,13 +143,19 @@ export const lessonVideoRouter = new Hono()
               success: false as const,
               error: 'No video for this lesson yet',
               code: ErrorCodes.LESSON_VIDEO_NOT_FOUND,
-              playerOrigin
+              playerOrigin,
+              monthlyVideos,
+              textLength,
+              languagesBeingMade
             },
             404
           );
         }
 
-        return c.json({ success: true as const, data: video }, 200);
+        return c.json(
+          { success: true as const, data: { ...video, monthlyVideos, textLength, languagesBeingMade } },
+          200
+        );
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the lesson video');
       }
@@ -248,7 +257,7 @@ export const lessonVideoRouter = new Hono()
         const ref = await requireRef({ organizationId: orgId, lessonId, language, videoId });
         const events = await prepareStudioVoice({ ref, userId: user.id });
 
-        return sseResponse(events, () => {});
+        return sseResponse(events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to add the studio voice to the lesson video');
       }

@@ -2008,6 +2008,7 @@
       "text_count": "{count} of {max} characters",
       "continue": "Continue",
       "not_made": "Not made yet",
+      "ready": "Your video is ready. Open it to watch and publish it.",
       "text_needs_words": "Add some words. A video cannot be made from pictures alone."
     }
   },
@@ -9931,7 +9932,8 @@
       "courses": "Course limit reached",
       "aiTokens": "AI credits used up",
       "storageBytes": "You've reached your video limit",
-      "feature": "Upgrade required"
+      "feature": "Upgrade required",
+      "lessonVideos": "Video limit reached"
     },
     "body": {
       "students": "Your plan has no room for more learners. Remove or archive a learner to free a seat, or move to a plan with more learners.",
@@ -9941,14 +9943,16 @@
       "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
       "aiTokens": "This month's AI credits are used up on your plan.",
       "storageBytes": "There's no room left in your plan's video storage for this upload. Delete media to free up space, or add more storage.",
-      "feature": "This is not included in your current plan."
+      "feature": "This is not included in your current plan.",
+      "lessonVideos": "This month's Video Maker videos are used up on your plan."
     },
     "extra_storage_cta": "Add {amount} storage",
     "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
   },
   "lesson_video": {
     "button": {
-      "label": "Video Maker"
+      "label": "Video Maker",
+      "being_made": "Making video…"
     },
     "coach": {
       "title": "🎉 New! Make videos with Video Maker.",
@@ -9975,7 +9979,9 @@
       "player_failed": "The video player could not load.",
       "adding_voice": "Adding the studio voice…",
       "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment.",
-      "unfinished": "This video is still getting its pictures. Try again in a moment."
+      "being_made": "This video is being made. It opens here when it is ready. You can close the studio and come back later.",
+      "unfinished": "This video is still getting its pictures. Try again in a moment.",
+      "no_text": "There is no text to make a video from yet."
     },
     "badge": {
       "draft": "Draft"
@@ -9989,6 +9995,7 @@
       "unpublished": "Unpublished. Only your course team can watch it.",
       "saved_to_lesson": "Added the video to this lesson.",
       "already_in_lesson": "This video is already in the lesson.",
+      "ready": "The lesson's video is ready. Open it with Video Maker.",
       "added_to_library": "Added to the media library.",
       "already_in_library": "This video is already in the media library.",
       "added_to_library_draft": "Added to the media library as a draft. Publish it there to show it to students."
@@ -10043,8 +10050,9 @@
         "video": "We could not open this follow-up. Try again in a moment.",
         "limit": "You have used all your questions for this month. You get more on {date}. You can still open the answers you have.",
         "unanswered_limit": "You have asked too many questions this month that your lesson does not answer. You can ask again on {date}. You can still open the answers you have.",
-        "organization_limit": "Your school has reached its Dig deeper limit for this month.",
-        "off": "Your teacher has switched Dig deeper off."
+        "organization_limit": "That's all the Dig deeper questions for this month. You can ask again on {date}. You can still open the answers you have.",
+        "off": "Dig deeper is not available right now. You can still watch your lesson video.",
+        "organization_video_limit": "No more follow-up videos can be made this month. You can still ask and read answers. New ones start on {date}."
       },
       "follow_up": "Follow-up",
       "checked": "Checked by your teacher",
@@ -10074,8 +10082,30 @@
         "title_hint": "A student wrote this question. Reword it if it says something about them.",
         "add": "Add to lesson",
         "added_snackbar": "Added. Every student sees it under the lesson video.",
-        "save_failed": "That was not saved. Try again."
+        "save_failed": "That was not saved. Try again.",
+        "month": {
+          "count": "Used this month across your account: {answers} of {answerLimit} answers and {videos} of {videoLimit} follow-up videos.",
+          "answers_used_up": "This month's Dig deeper questions are used up for your account. Students can ask again on {date}, and can still open the answers they have.",
+          "videos_used_up": "This month's follow-up videos are used up for your account. Students can still ask questions. New videos can be made from {date}.",
+          "not_included_title": "Upgrade to use Dig deeper",
+          "not_included": "Your plan does not include Dig deeper, so students cannot ask new questions. It comes with {plan} and higher plans. Lesson videos keep playing.",
+          "count_unanswered": "Questions the lesson does not answer: {unanswered} of {limit}."
+        }
       }
+    },
+    "limit": {
+      "count": "{used} of {limit} videos this month",
+      "used_up_body": "You have made all {limit} Video Maker videos of this month. You can make more from {date}. Videos you already have keep playing."
+    },
+    "trial": {
+      "all_left": "{count} free videos",
+      "one_left": "1 free video left",
+      "used_up_title": "Upgrade to make more videos",
+      "used_up_body": "Your {count} free videos are used up. Video Maker comes with {plan} and higher plans. Videos you already have keep playing.",
+      "verify_email": "Verify your email address first. Then you can make your free videos.",
+      "too_long": "This text has {count} characters. A free video is made from at most {limit}.",
+      "unavailable": "Free videos cannot be made right now. Try again later.",
+      "tries_used_up_body": "Your free videos failed too many times, so you can't start another one. Video Maker comes with {plan} and higher plans."
     },
     "free_pictures": {
       "title": "Replace picture",

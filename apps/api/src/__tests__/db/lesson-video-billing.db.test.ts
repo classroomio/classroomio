@@ -219,6 +219,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     userId = user.id;
     await db.insert(schema.profile).values({ id: userId, fullname: label, username: label, email });
     await db.insert(schema.organization).values({ id: organizationId, name: label, siteName: label });
+    await db.insert(schema.organizationPlan).values({ orgId: organizationId, planName: 'SCALE', isActive: true });
     const [group] = await db.insert(schema.group).values({ name: label, organizationId }).returning();
     groupId = group.id;
   });
@@ -269,6 +270,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     server.close();
     delete process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS;
     await db.delete(schema.group).where(eq(schema.group.id, groupId));
+    await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, organizationId));
     await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
     await db.delete(schema.profile).where(eq(schema.profile.id, userId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));
@@ -331,7 +333,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     expect(await charged()).toEqual(once);
   });
 
-  it('charges once when two requests for one video finish at the same time', async () => {
+  it('charges once when a request that lost its place and the next one finish at the same time', async () => {
     let bothAsked = () => {};
     const asked = new Promise<void>((resolve) => (bothAsked = resolve));
     reply = async (response, id) => {
@@ -341,7 +343,14 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
       await finish(answer)(response, id);
     };
 
-    await Promise.all([generate(), generate()]);
+    const first = generate();
+    await vi.waitFor(() => expect(generations).toBe(1));
+    const longAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    await db
+      .update(schema.lessonVideoUse)
+      .set({ seenAt: longAgo })
+      .where(eq(schema.lessonVideoUse.organizationId, organizationId));
+    await Promise.all([first, generate()]);
     await open();
 
     expect(generations).toBe(2);
@@ -513,21 +522,19 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     expect(await charged()).toEqual(nothing);
   });
 
-  it('charges nothing for a generation that is cancelled, and stops it at the service', async () => {
+  it('saves and charges a generation that is cancelled after the service began', async () => {
     const cancel = new AbortController();
-    let stopped = () => {};
-    const serviceStopped = new Promise<void>((resolve) => (stopped = resolve));
-    reply = (response) => {
-      response.on('close', stopped);
+    reply = async (response, id) => {
       writeEvent(response, 'op', { seq: 1 });
-      setTimeout(() => cancel.abort(), 50);
+      cancel.abort();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await finish(() => receipt())(response, id);
     };
 
-    await expect(generate({ signal: cancel.signal })).rejects.toThrow();
-    await serviceStopped;
+    await generate({ signal: cancel.signal });
 
-    expect(await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId })).toBeNull();
-    expect(await charged()).toEqual(nothing);
+    expect(await readRef()).toMatchObject({ status: 'draft' });
+    expect(await charged()).toEqual(once);
   });
 
   it('never starts a generation for a request that was cancelled before it', async () => {

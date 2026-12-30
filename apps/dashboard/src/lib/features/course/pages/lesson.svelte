@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
@@ -31,6 +31,11 @@
   import { LessonVideoStudio, LibraryVideoStudio, VideoMakerButton } from '$features/lesson-video';
   import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
+  import {
+    checkAgainForGeneration,
+    languagesBeingMade,
+    waitForLessonVideo
+  } from '$features/lesson-video/utils/being-made';
   import { readLessonVideo } from '$features/lesson-video/utils/client';
   import type { LessonVideoShown, LessonVideoStudioControls } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
@@ -86,9 +91,12 @@
   let settingsOpen = $state(false);
   let lessonVideoOpen = $state(false);
   let lessonVideoAvailable = $state(false);
+  let lessonVideoBeingMade = $state(false);
   let lessonVideoStudio = $state<LessonVideoStudio>();
   let libraryVideoStudio = $state<LibraryVideoStudio>();
   let lessonVideoCheckedForLessonId = '';
+  /** Counts checks, so one for a lesson the teacher left, or from before the studio opened, ends. */
+  let latestLessonVideoCheck = 0;
 
   const lessonVideoControls: LessonVideoStudioControls = {
     openVideo: (language, videoId) => lessonVideoStudio?.openVideo(language, videoId),
@@ -124,10 +132,53 @@
     if (!courseId || !lessonId || $isCourseLearnerView || lessonVideoCheckedForLessonId === lessonId) return;
 
     lessonVideoCheckedForLessonId = lessonId;
-    void readLessonVideo(courseId, lessonId).then((result) => {
-      lessonVideoAvailable = result.state !== 'unconfigured';
-    });
+    void checkLessonVideo();
   });
+
+  /** Finds out whether the lesson can have a video, and follows one that is being made until it is there. */
+  async function checkLessonVideo() {
+    latestLessonVideoCheck += 1;
+    const thisCheck = latestLessonVideoCheck;
+    const isStopped = () => thisCheck !== latestLessonVideoCheck;
+    lessonVideoBeingMade = false;
+
+    const checked = { courseId, lessonId };
+    const firstRead = await readLessonVideo(checked.courseId, checked.lessonId);
+    if (isStopped()) return;
+
+    lessonVideoAvailable = firstRead.state !== 'unconfigured';
+    const read = await checkAgainForGeneration({ ...checked, firstRead, isStopped });
+    if (!read) return;
+
+    const [language] = languagesBeingMade(read);
+    if (!language) return;
+
+    lessonVideoBeingMade = true;
+    const ended = await waitForLessonVideo({ ...checked, language, firstRead: read, isStopped });
+    if (!ended) return;
+
+    lessonVideoBeingMade = false;
+    if (!ended.isMade) {
+      snackbar.error('lesson_video.state.error');
+      return;
+    }
+
+    snackbar.success('lesson_video.snackbar.ready');
+    showVideoChange();
+  }
+
+  function handleLessonVideoOpenChange(isOpen: boolean) {
+    lessonVideoOpen = isOpen;
+    if (!isOpen) {
+      void checkLessonVideo();
+      return;
+    }
+
+    latestLessonVideoCheck += 1;
+    lessonVideoBeingMade = false;
+  }
+
+  onDestroy(() => (latestLessonVideoCheck += 1));
 
   let blockListLessonId = '';
   // Derived from the URL so a reload reopens the drawer. The URL is the single source of
@@ -461,6 +512,7 @@
             <VideoMakerButton
               variant="secondary"
               onclick={() => lessonVideoStudio?.openVideo(lessonVideoToOpen(lessonVideoBlockLanguages))}
+              isMaking={lessonVideoBeingMade}
             />
           {/if}
 
@@ -588,7 +640,7 @@
   {lessonId}
   {lessonTitle}
   bind:open={lessonVideoOpen}
-  onOpenChange={(isOpen) => (lessonVideoOpen = isOpen)}
+  onOpenChange={handleLessonVideoOpenChange}
   onVideoChange={showVideoChange}
   videoBlockLanguages={lessonVideoBlockLanguages}
 />

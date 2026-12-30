@@ -118,7 +118,8 @@ describe('lesson video charging', () => {
     );
 
     expect(mocks.note).toHaveBeenCalledWith(
-      expect.objectContaining({ promptTokens: 200_000, completionTokens: 0, voiceCharacters: 24_000 })
+      expect.objectContaining({ promptTokens: 200_000, completionTokens: 0, voiceCharacters: 24_000 }),
+      expect.anything()
     );
   });
 

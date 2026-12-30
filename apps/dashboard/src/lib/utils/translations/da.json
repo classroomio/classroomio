@@ -4976,6 +4976,7 @@
       "text_count": "{count} af {max} tegn",
       "continue": "Fortsæt",
       "not_made": "Ikke lavet endnu",
+      "ready": "Din video er klar. Åbn den for at se og udgive den.",
       "text_needs_words": "Tilføj noget tekst. En video kan ikke laves ud fra billeder alene."
     }
   },
@@ -9933,7 +9934,8 @@
       "courses": "Grænsen for kurser er nået",
       "aiTokens": "AI-kreditter opbrugt",
       "storageBytes": "Du har nået din videogrænse",
-      "feature": "Opgradering påkrævet"
+      "feature": "Opgradering påkrævet",
+      "lessonVideos": "Videogrænsen er nået"
     },
     "body": {
       "students": "Dit abonnement har ikke plads til flere kursister. Fjern eller arkivér en kursist for at frigøre en plads, eller skift til et abonnement med flere kursister.",
@@ -9943,14 +9945,16 @@
       "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
       "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
       "storageBytes": "Der er ikke mere plads i din plans videolager til denne upload. Slet medier for at frigøre plads, eller tilføj mere lager.",
-      "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
+      "feature": "Dette er ikke inkluderet i dit nuværende abonnement.",
+      "lessonVideos": "Månedens Video Maker-videoer er brugt op på dit abonnement."
     },
     "extra_storage_cta": "Tilføj {amount} lagerplads",
     "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
   },
   "lesson_video": {
     "button": {
-      "label": "Videoskaber"
+      "label": "Videoskaber",
+      "being_made": "Laver video…"
     },
     "coach": {
       "title": "🎉 Nyt! Lav videoer med Videoskaber.",
@@ -9977,7 +9981,9 @@
       "player_failed": "Afspilleren kunne ikke indlæses.",
       "adding_voice": "Tilføjer studiestemmen…",
       "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt.",
-      "unfinished": "Denne video mangler stadig sine billeder. Prøv igen om lidt."
+      "being_made": "Videoen er ved at blive lavet. Den åbner her, når den er klar. Du kan lukke studiet og komme tilbage senere.",
+      "unfinished": "Denne video mangler stadig sine billeder. Prøv igen om lidt.",
+      "no_text": "Der er endnu ingen tekst at lave en video af."
     },
     "badge": {
       "draft": "Kladde"
@@ -9991,6 +9997,7 @@
       "unpublished": "Ikke udgivet. Kun dit kursusteam kan se den.",
       "saved_to_lesson": "Videoen blev føjet til denne lektion.",
       "already_in_lesson": "Videoen er allerede i lektionen.",
+      "ready": "Lektionens video er klar. Åbn den med Video Maker.",
       "added_to_library": "Føjet til mediebiblioteket.",
       "already_in_library": "Denne video er allerede i mediebiblioteket.",
       "added_to_library_draft": "Føjet til mediebiblioteket som kladde. Udgiv den der for at vise den til kursisterne."
@@ -10045,8 +10052,9 @@
         "video": "Vi kunne ikke åbne denne uddybning. Prøv igen om lidt.",
         "limit": "Du har brugt alle dine spørgsmål for denne måned. Du får flere den {date}. Du kan stadig åbne de svar, du har.",
         "unanswered_limit": "Du har stillet for mange spørgsmål i denne måned, som din lektion ikke svarer på. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",
-        "organization_limit": "Din skole har nået sin grænse for uddybninger og svar i denne måned.",
-        "off": "Din lærer har slået Gå dybere fra."
+        "organization_limit": "Det var alle spørgsmål til Gå dybere for denne måned. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",
+        "off": "Gå dybere er ikke tilgængelig lige nu. Du kan stadig se din lektionsvideo.",
+        "organization_video_limit": "Der kan ikke laves flere uddybende videoer denne måned. Du kan stadig stille spørgsmål og læse svar. Der kommer nye den {date}."
       },
       "follow_up": "Uddybning",
       "checked": "Tjekket af din lærer",
@@ -10076,8 +10084,30 @@
         "title_hint": "En elev har skrevet dette spørgsmål. Omformulér det, hvis det siger noget om eleven.",
         "add": "Tilføj til lektionen",
         "added_snackbar": "Tilføjet. Alle elever ser den under lektionsvideoen.",
-        "save_failed": "Det blev ikke gemt. Prøv igen."
+        "save_failed": "Det blev ikke gemt. Prøv igen.",
+        "month": {
+          "count": "Brugt denne måned på hele kontoen: {answers} af {answerLimit} svar og {videos} af {videoLimit} uddybende videoer.",
+          "answers_used_up": "Månedens spørgsmål til Gå dybere er brugt op på din konto. Elever kan spørge igen den {date} og kan stadig åbne de svar, de har.",
+          "videos_used_up": "Månedens uddybende videoer er brugt op på din konto. Elever kan stadig stille spørgsmål. Nye videoer kan laves fra den {date}.",
+          "not_included_title": "Opgrader for at bruge Gå dybere",
+          "not_included": "Dit abonnement omfatter ikke Gå dybere, så elever kan ikke stille nye spørgsmål. Det følger med {plan} og højere abonnementer. Lektionsvideoer kan stadig afspilles.",
+          "count_unanswered": "Spørgsmål, som lektionen ikke besvarer: {unanswered} af {limit}."
+        }
       }
+    },
+    "limit": {
+      "count": "{used} af {limit} videoer denne måned",
+      "used_up_body": "Du har lavet alle {limit} Video Maker-videoer for denne måned. Du kan lave flere fra den {date}. Videoer, du allerede har, kan stadig afspilles."
+    },
+    "trial": {
+      "all_left": "{count} gratis videoer",
+      "one_left": "1 gratis video tilbage",
+      "used_up_title": "Opgrader for at lave flere videoer",
+      "used_up_body": "Dine {count} gratis videoer er brugt. Video Maker følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
+      "verify_email": "Bekræft først din e-mailadresse. Derefter kan du lave dine gratis videoer.",
+      "too_long": "Denne tekst har {count} tegn. En gratis video laves af højst {limit}.",
+      "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere.",
+      "tries_used_up_body": "Det er mislykkedes for mange gange at lave en gratis video. Video Maker følger med {plan} og højere abonnementer."
     },
     "free_pictures": {
       "title": "Erstat billede",

@@ -473,6 +473,7 @@
   "organization/email-templates.ts GET /": "authMiddleware,orgAdminMiddleware",
   "organization/email-templates.ts POST /:emailId/:locale/test": "authMiddleware,orgAdminMiddleware,studentEmailTestRateLimit",
   "organization/email-templates.ts PUT /:emailId/:locale": "authMiddleware,orgAdminMiddleware",
+  "organization/library-video.ts GET /": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts GET /:assetId": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts PATCH /:assetId/settings": "authMiddleware,orgTeamMemberMiddleware",
   "organization/library-video.ts POST /": "authMiddleware,orgTeamMemberMiddleware",

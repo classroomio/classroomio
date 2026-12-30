@@ -39,6 +39,12 @@ export type ServicePlayback = {
   voice?: 'cloud' | 'browser';
 };
 
+/** Limits the service keeps with a video for good. A video without them has none. */
+export interface ServiceVideoLimits {
+  maxNarrationCharacters: number;
+  maxEditCharacters: number;
+}
+
 export type ServiceEditToken = {
   token: string;
   expiresAt?: string;
@@ -160,6 +166,16 @@ async function openStream(
   }
 }
 
+const VIDEO_LIMITS_CAPABILITY = 'video-limits';
+
+/** Whether the service keeps to the limits of a video. An older one ignores them and says nothing about it. */
+export async function supportsVideoLimits(config: LessonVideoServiceConfig): Promise<boolean> {
+  const response = await serviceRequest(config, '/healthz', { method: 'GET' });
+  const health = (await response.json().catch(() => null)) as { capabilities?: unknown } | null;
+
+  return Array.isArray(health?.capabilities) && health.capabilities.includes(VIDEO_LIMITS_CAPABILITY);
+}
+
 /**
  * Opens the generation stream. Each closed SSE frame is relayed to the browser as it
  * arrives, so the board can start drawing before the rest of the video exists.
@@ -180,13 +196,16 @@ export async function startGeneration(
     voice: 'cloud' | 'browser';
     contentHash: string;
     force: boolean;
+    limits?: ServiceVideoLimits;
   },
   signal: AbortSignal,
   /** Names a regeneration attempt, so the service starts a new one instead of replaying this text's video. */
   idempotencyKey?: string
 ): Promise<Response> {
+  const { limits, ...video } = body;
+
   return openStream(config, '/v1/generations', {
-    body,
+    body: { ...video, ...limits },
     headers: { 'Idempotency-Key': idempotencyKey ?? body.contentHash },
     signal,
     fallback: 'The lesson video service could not start a generation'

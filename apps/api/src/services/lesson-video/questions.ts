@@ -27,6 +27,7 @@ import {
   type LessonVideoQuestionUse,
   type OwnLessonVideoQuestion
 } from '@cio/db/queries/lesson-video-question';
+import { getOrgIdByCourseId } from '@cio/db/queries/course';
 import { listLessonBlockRows } from '@cio/db/queries/block/placement';
 import { getLatestLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
 import type { TLessonVideoFollowUp, TLessonVideoQuestion, TLessonVideoRef } from '@cio/db/types';
@@ -35,11 +36,13 @@ import type { TLessonVideoQuestionBody } from '@cio/utils/validation/lesson-vide
 
 import { blockAssetId, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
 import {
-  getLessonVideoQuestionLimits,
+  getLessonVideoStudentLimits,
   LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS,
   LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS,
-  requireLessonVideoService
+  requireLessonVideoService,
+  type LessonVideoQuestionLimits
 } from './config';
+import { getAccountQuestionLimits } from './question-limits';
 import {
   answerQuestion,
   createFollowUp,
@@ -84,11 +87,13 @@ export interface LessonVideoQuestionsLeft {
   answers: number;
   videos: number;
   videoLimit: number;
+  /** False when the account's follow-up videos are used up, whatever the student has left. */
+  hasAccountVideos: boolean;
   resetsAt: string;
 }
 
 export interface LessonVideoQuestionState {
-  /** True for a student of a course that has questions switched on, in a lesson with a published video. */
+  /** True for a student of a course that has questions switched on and in its plan, in a lesson with a published video. */
   canAsk: boolean;
   left: LessonVideoQuestionsLeft;
   questions: LessonVideoQuestionView[];
@@ -132,15 +137,28 @@ function toQuestionView({ question, followUp }: OwnLessonVideoQuestion): LessonV
   };
 }
 
-async function questionsLeft(organizationId: string, profileId: string): Promise<LessonVideoQuestionsLeft> {
+async function questionsLeft({
+  organizationId,
+  profileId
+}: {
+  organizationId: string;
+  profileId: string;
+}): Promise<LessonVideoQuestionsLeft> {
   const { periodStart, resetsAt } = currentPeriod();
-  const limits = getLessonVideoQuestionLimits();
-  const used = await getLessonVideoQuestionUsage({ organizationId, profileId, periodStart });
+  const month = await getQuestionMonth(organizationId);
+  const limits = getLessonVideoStudentLimits();
+  const used = await getLessonVideoQuestionUsage({
+    organizationId,
+    accountRootId: organizationId,
+    profileId,
+    periodStart
+  });
 
   return {
-    answers: Math.max(0, limits.answers.student - used.answers),
-    videos: Math.max(0, limits.videos.student - used.videos),
-    videoLimit: limits.videos.student,
+    answers: Math.max(0, limits.answers - used.answers),
+    videos: Math.max(0, limits.videos - used.videos),
+    videoLimit: limits.videos,
+    hasAccountVideos: month.used.videos < month.limits.videos,
     resetsAt
   };
 }
@@ -153,9 +171,14 @@ function toLimitError({ scope, use }: LessonVideoQuestionLimitReached): AppError
   return new AppError('The monthly limit is used up', code, 429);
 }
 
+function notIncludedError(): AppError {
+  return new AppError('Dig deeper is not available right now', ErrorCodes.LESSON_VIDEO_QUESTIONS_OFF, 403);
+}
+
 /**
- * Runs a paid call after counting every use it may have against the monthly limits. Throws 429 when one is
- * used up, and gives all of them back when the call fails. The call itself gives back the ones it did not spend.
+ * Runs a paid call after counting every use it may have against the monthly limits. Throws 403 when the plan has no
+ * Dig deeper and 429 when a limit is used up, and gives all of them back when the call fails. The call itself gives
+ * back the ones it did not spend.
  */
 async function withinLimit<T>(
   who: { organizationId: string; profileId: string | null },
@@ -163,8 +186,22 @@ async function withinLimit<T>(
   call: (key: LessonVideoQuestionUsageKey) => Promise<T>
 ): Promise<T> {
   const { periodStart } = currentPeriod();
-  const key: LessonVideoQuestionUsageKey = { ...who, periodStart };
-  const reached = await takeLessonVideoQuestionUses(key, uses, getLessonVideoQuestionLimits());
+  const account = await getAccountQuestionLimits(who.organizationId);
+  if (!account.isIncluded) throw notIncludedError();
+
+  const student = getLessonVideoStudentLimits();
+  const { organizationId, profileId } = who;
+  const key: LessonVideoQuestionUsageKey = {
+    organizationId,
+    accountRootId: account.accountRootId,
+    profileId,
+    periodStart
+  };
+  const reached = await takeLessonVideoQuestionUses(key, uses, {
+    answers: { student: student.answers, organization: account.limits.answers },
+    unanswered: { student: student.unanswered, organization: account.limits.unanswered },
+    videos: { student: student.videos, organization: account.limits.videos }
+  });
   if (reached) throw toLimitError(reached);
 
   try {
@@ -233,12 +270,14 @@ export async function getLessonVideoQuestionState(
   const isEnabled = await areLessonVideoQuestionsEnabled(scope.courseId);
   const video = await getPublishedVideo(scope);
   const isOpen = video !== null || !scope.isStudent;
-  const left = await questionsLeft(scope.organizationId, scope.profileId);
+  const isAskable = scope.isStudent && isEnabled && video !== null;
+  const canAsk = isAskable && (await getAccountQuestionLimits(scope.organizationId)).isIncluded;
+  const left = await questionsLeft(scope);
   const questions = isEnabled && isOpen ? await listOwnLessonVideoQuestions(scope) : [];
   const added = isOpen ? await listAddedLessonVideoFollowUps(scope) : [];
 
   return {
-    canAsk: scope.isStudent && isEnabled && video !== null,
+    canAsk,
     left,
     questions: questions.map(toQuestionView),
     added: added.map(({ id, title, durationMs }) => ({ id, title: title ?? '', durationMs }))
@@ -248,6 +287,10 @@ export async function getLessonVideoQuestionState(
 export async function getLessonVideoSuggestions(scope: StudentScope): Promise<ServiceSceneQuestions[]> {
   const config = requireLessonVideoService();
   const video = await requireAskableVideo(scope);
+  const { isIncluded, used, limits } = await getQuestionMonth(scope.organizationId);
+  if (!isIncluded) throw notIncludedError();
+  if (used.answers >= limits.answers || used.unanswered >= limits.unanswered) return [];
+
   const { scenes } = await suggestQuestions(config, {
     videoId: video.serviceVideoId,
     organizationId: scope.organizationId,
@@ -344,7 +387,7 @@ export async function askLessonVideoQuestion(
   const existing = await findOwnLessonVideoQuestion(key);
   const saved = existing ?? (await answerOnce(key, answerWithinLimit));
   const own = await getLessonVideoQuestion({ questionId: saved.id, courseId: scope.courseId, owner: scope });
-  const left = await questionsLeft(scope.organizationId, scope.profileId);
+  const left = await questionsLeft(scope);
   const view = toQuestionView(own ?? { question: saved, followUp: null });
 
   return { question: { ...view, sceneIndex: body.sceneIndex, positionMs: body.positionMs }, left };
@@ -362,7 +405,7 @@ async function playFollowUp(followUp: TLessonVideoFollowUp): Promise<LessonVideo
   return { playerOrigin: config.playerOrigin, playback };
 }
 
-/** Makes the follow-up video of an answered question and counts it for `profileId`, or the organization alone. */
+/** Makes the follow-up video of an answered question and counts it for `profileId`, or the account alone. */
 async function makeFollowUp(
   question: TLessonVideoQuestion,
   profileId: string | null
@@ -429,7 +472,7 @@ export async function openOwnLessonVideoFollowUp(
   const played = own.followUp
     ? await playFollowUp(own.followUp)
     : (await makeFollowUp(own.question, scope.profileId)).played;
-  const left = await questionsLeft(scope.organizationId, scope.profileId);
+  const left = await questionsLeft(scope);
 
   return { ...played, left };
 }
@@ -450,13 +493,33 @@ export async function openAddedLessonVideoFollowUp(
   return playFollowUp(followUp);
 }
 
+/** What the account has used of Dig deeper this month, for the course team. */
+export interface LessonVideoQuestionMonth {
+  isIncluded: boolean;
+  used: LessonVideoQuestionLimits;
+  limits: LessonVideoQuestionLimits;
+  resetsAt: string;
+}
+
+async function getQuestionMonth(organizationId: string): Promise<LessonVideoQuestionMonth> {
+  const { accountRootId, isIncluded, limits } = await getAccountQuestionLimits(organizationId);
+  const { periodStart, resetsAt } = currentPeriod();
+  const used = await getLessonVideoQuestionUsage({ organizationId, accountRootId, profileId: null, periodStart });
+
+  return { isIncluded, used, limits, resetsAt };
+}
+
 export async function getCourseLessonVideoQuestions(courseId: string) {
   requireLessonVideoService();
 
+  const organizationId = await getOrgIdByCourseId(courseId);
+  if (!organizationId) throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+
   const enabled = await areLessonVideoQuestionsEnabled(courseId);
   const questions = await listCourseLessonVideoQuestions(courseId);
+  const month = await getQuestionMonth(organizationId);
 
-  return { enabled, questions };
+  return { enabled, questions, month };
 }
 
 export async function switchLessonVideoQuestions(courseId: string, enabled: boolean): Promise<{ enabled: boolean }> {
@@ -473,7 +536,7 @@ export interface LessonVideoFollowUpReview extends LessonVideoFollowUpPlayback {
   quote: string | null;
 }
 
-/** Opens a question's follow-up for the course team, on the organization's limit when it has to be made first. */
+/** Opens a question's follow-up for the course team, on the account's limit when it has to be made first. */
 export async function reviewLessonVideoFollowUp(input: {
   courseId: string;
   questionId: string;

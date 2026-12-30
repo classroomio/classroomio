@@ -4,6 +4,7 @@
   import { Checkbox } from '@cio/ui/base/checkbox';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import * as Item from '@cio/ui/base/item';
+  import { Spinner } from '@cio/ui/base/spinner';
 
   import BookPlusIcon from '@lucide/svelte/icons/book-plus';
   import DownloadIcon from '@lucide/svelte/icons/download';
@@ -207,6 +208,11 @@
       {/if}
       {#if isUnfinishedVideoUpload(asset)}
         <Badge variant="warning">{$t('media_manager.status.upload_not_finished')}</Badge>
+      {:else if asset.videoMaker?.isBeingMade}
+        <Badge variant="secondary">
+          <Spinner />
+          {$t('lesson_video.button.being_made')}
+        </Badge>
       {:else if asset.videoMaker?.status === 'draft'}
         <Badge variant="secondary">{$t('lesson_video.badge.draft')}</Badge>
       {:else if asset.videoMaker?.status === 'not_made'}

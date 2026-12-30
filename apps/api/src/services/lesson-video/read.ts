@@ -21,6 +21,7 @@ import { getLessonBlocks } from '@cio/core/services/block/block';
 import { chargeOwedLessonVideos } from './billing';
 import { blockAssetId, blockLanguage, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
 import { changeLessonVideoInTurn, type LessonVideoSlot } from './change';
+import { getLanguagesBeingMade } from './monthly-limit';
 import {
   LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
   requireLessonVideoService,
@@ -104,6 +105,42 @@ export async function getLessonVideoForLesson(input: {
     if (isServiceVideoMissing(error)) return null;
 
     throw error;
+  }
+}
+
+type LessonVideoLookup = Parameters<typeof getLessonVideoForLesson>[0];
+
+/** A video that could not be read comes as an `error`, with the id it has. */
+type LessonVideoFound = { video: LessonVideoView | null } | { error: unknown; videoId: string | null };
+
+async function findVideo(input: LessonVideoLookup): Promise<LessonVideoFound> {
+  try {
+    const video = await getLessonVideoForLesson(input);
+
+    return { video };
+  } catch (error) {
+    const ref = await findRef(input);
+
+    return { error, videoId: ref?.serviceVideoId ?? null };
+  }
+}
+
+/**
+ * Reads a lesson's video with the languages in which a new one is being made. The two belong together: as long as a
+ * language is named, the video is the one from before, so whoever waits can tell afterwards whether a new one came.
+ */
+export async function getLessonVideoWithProgress(
+  input: LessonVideoLookup
+): Promise<LessonVideoFound & { languagesBeingMade: string[] }> {
+  let languagesBeingMade = await getLanguagesBeingMade(input);
+
+  while (true) {
+    const found = await findVideo(input);
+    const stillBeingMade = await getLanguagesBeingMade(input);
+    const hasOneEnded = languagesBeingMade.some((language) => !stillBeingMade.includes(language));
+    if (!hasOneEnded) return { ...found, languagesBeingMade: stillBeingMade };
+
+    languagesBeingMade = stillBeingMade;
   }
 }
 
@@ -373,7 +410,7 @@ async function deleteInTurn(
   }
 
   await db.transaction(async (tx) => {
-    await deleteLessonVideoRef(video, tx);
     await forgetSettledLessonVideoCharges(video, tx);
+    await deleteLessonVideoRef(video, tx);
   });
 }

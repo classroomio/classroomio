@@ -40,11 +40,20 @@ export function loadLessonVideoPlayer(playerOrigin: string): Promise<void> {
   return pending;
 }
 
-/** Whether the loaded studio shows Studio voice and Regenerate itself. One from an older service leaves them to its host. */
-export function studioShowsHostSettings(): boolean {
+function studioTakes(attribute: string): boolean {
   const studio = window.customElements.get(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as
     | { observedAttributes?: string[] }
     | undefined;
 
-  return studio?.observedAttributes?.includes('host-settings') ?? false;
+  return studio?.observedAttributes?.includes(attribute) ?? false;
+}
+
+/** Whether the loaded studio shows Studio voice and Regenerate itself. One from an older service leaves them to its host. */
+export function studioShowsHostSettings(): boolean {
+  return studioTakes('host-settings');
+}
+
+/** Whether the loaded studio shows by itself that a first video is being made, or why it cannot be. */
+export function studioShowsMaking(): boolean {
+  return studioTakes('making');
 }

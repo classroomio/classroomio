@@ -1929,6 +1929,7 @@
       "text_count": "{count} / {max} karakter",
       "continue": "Devam et",
       "not_made": "Henüz oluşturulmadı",
+      "ready": "Videon hazır. İzlemek ve yayınlamak için aç.",
       "text_needs_words": "Biraz metin ekleyin. Yalnızca görsellerden video oluşturulamaz."
     }
   },
@@ -9933,7 +9934,8 @@
       "courses": "Kurs sınırına ulaşıldı",
       "aiTokens": "Yapay zeka kredileri tükendi",
       "storageBytes": "Video limitinize ulaştınız",
-      "feature": "Yükseltme gerekli"
+      "feature": "Yükseltme gerekli",
+      "lessonVideos": "Video sınırına ulaşıldı"
     },
     "body": {
       "students": "Planınızda daha fazla öğrenen için yer yok. Bir yer açmak için bir öğrenen kaldırın veya arşivleyin ya da daha fazla öğrenen içeren bir plana geçin.",
@@ -9943,14 +9945,16 @@
       "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
       "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
       "storageBytes": "Planınızın video depolama alanında bu yükleme için yer kalmadı. Yer açmak için medya silin veya daha fazla depolama ekleyin.",
-      "feature": "Bu, mevcut planınıza dahil değildir."
+      "feature": "Bu, mevcut planınıza dahil değildir.",
+      "lessonVideos": "Planındaki bu ayki Video Maker videoları tükendi."
     },
     "extra_storage_cta": "{amount} depolama ekle",
     "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
   },
   "lesson_video": {
     "button": {
-      "label": "Video Oluşturucu"
+      "label": "Video Oluşturucu",
+      "being_made": "Video hazırlanıyor…"
     },
     "coach": {
       "title": "🎉 Yeni! Video Oluşturucu ile video hazırlayın.",
@@ -9977,7 +9981,9 @@
       "player_failed": "Oynatıcı yüklenemedi.",
       "adding_voice": "Stüdyo sesi ekleniyor…",
       "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin.",
-      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin."
+      "being_made": "Video hazırlanıyor. Hazır olduğunda burada açılır. Stüdyoyu kapatıp daha sonra dönebilirsin.",
+      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin.",
+      "no_text": "Henüz video oluşturulacak bir metin yok."
     },
     "badge": {
       "draft": "Taslak"
@@ -9991,6 +9997,7 @@
       "unpublished": "Yayında değil. Yalnızca kurs ekibiniz izleyebilir.",
       "saved_to_lesson": "Video bu derse eklendi.",
       "already_in_lesson": "Bu video zaten derste.",
+      "ready": "Dersin videosu hazır. Video Maker ile aç.",
       "added_to_library": "Medya kitaplığına eklendi.",
       "already_in_library": "Bu video zaten medya kitaplığında.",
       "added_to_library_draft": "Medya kitaplığına taslak olarak eklendi. Öğrencilere göstermek için orada yayınlayın."
@@ -10045,8 +10052,9 @@
         "video": "Bu açıklamayı açamadık. Birazdan tekrar dene.",
         "limit": "Bu ayki sorularının hepsini kullandın. Yenileri {date} tarihinde gelecek. Mevcut yanıtlarını yine de açabilirsin.",
         "unanswered_limit": "Bu ay dersinin yanıtlamadığı çok fazla soru sordun. {date} tarihinde yeniden sorabilirsin. Mevcut yanıtlarını yine de açabilirsin.",
-        "organization_limit": "Okulun bu ayki soru ve açıklama sınırına ulaştı.",
-        "off": "Öğretmenin Daha derine in özelliğini kapattı."
+        "organization_limit": "Bu ayki Daha derine in sorularının hepsi kullanıldı. {date} tarihinde yeniden sorabilirsin. Mevcut yanıtlarını yine de açabilirsin.",
+        "off": "Daha derine in şu anda kullanılamıyor. Ders videonu izlemeye devam edebilirsin.",
+        "organization_video_limit": "Bu ay başka açıklama videosu oluşturulamıyor. Soru sormaya ve yanıtları okumaya devam edebilirsin. Yenileri {date} tarihinde başlar."
       },
       "follow_up": "Ek açıklama",
       "checked": "Öğretmenin kontrol etti",
@@ -10076,8 +10084,30 @@
         "title_hint": "Bu soruyu bir öğrenci yazdı. Onun hakkında bir şey söylüyorsa değiştir.",
         "add": "Derse ekle",
         "added_snackbar": "Eklendi. Bütün öğrenciler onu ders videosunun altında görür.",
-        "save_failed": "Kaydedilmedi. Tekrar dene."
+        "save_failed": "Kaydedilmedi. Tekrar dene.",
+        "month": {
+          "count": "Bu ay tüm hesapta kullanılan: yanıtlar {answers} / {answerLimit}, açıklama videoları {videos} / {videoLimit}.",
+          "answers_used_up": "Hesabındaki bu ayki Daha derine in soruları tükendi. Öğrenciler {date} tarihinde yeniden sorabilir ve mevcut yanıtlarını açmaya devam edebilir.",
+          "videos_used_up": "Hesabındaki bu ayki açıklama videoları tükendi. Öğrenciler soru sormaya devam edebilir. {date} tarihinden itibaren yeni videolar oluşturulabilir.",
+          "not_included_title": "Daha derine in için planını yükselt",
+          "not_included": "Planın Daha derine in özelliğini içermiyor, bu yüzden öğrenciler yeni soru soramaz. {plan} ve üstü planlarda bulunur. Ders videoları oynatılmaya devam eder.",
+          "count_unanswered": "Dersin yanıtlamadığı sorular: {unanswered} / {limit}."
+        }
       }
+    },
+    "limit": {
+      "count": "Bu ayki videolar: {used} / {limit}",
+      "used_up_body": "Bu ayki {limit} Video Maker videosunun hepsini oluşturdun. {date} tarihinden itibaren yenilerini oluşturabilirsin. Mevcut videoların oynatılmaya devam eder."
+    },
+    "trial": {
+      "all_left": "{count} ücretsiz video",
+      "one_left": "1 ücretsiz video kaldı",
+      "used_up_title": "Daha fazla video için planınızı yükseltin",
+      "used_up_body": "{count} ücretsiz videonuzu kullandınız. Video Maker, {plan} ve üzeri planlarda bulunur. Mevcut videolarınız oynatılmaya devam eder.",
+      "verify_email": "Önce e-posta adresinizi doğrulayın. Ardından ücretsiz videolarınızı oluşturabilirsiniz.",
+      "too_long": "Bu metinde {count} karakter var. Ücretsiz bir video en fazla {limit} karakterden oluşturulur.",
+      "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin.",
+      "tries_used_up_body": "Ücretsiz video oluşturma çok fazla kez başarısız oldu. Video Maker, {plan} ve üzeri planlarda bulunur."
     },
     "free_pictures": {
       "title": "Görseli değiştir",

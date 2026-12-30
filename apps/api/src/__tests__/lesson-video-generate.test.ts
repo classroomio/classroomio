@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getRefByHash: vi.fn(),
   getRefByVideoId: vi.fn(),
+  getRefByRegenerationKey: vi.fn(),
+  holdUse: vi.fn(),
+  settleUse: vi.fn(),
   saveRef: vi.fn(),
   note: vi.fn(),
   enforceTokenBalance: vi.fn(),
@@ -18,12 +21,17 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) =>
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   getLessonVideoRefByHash: mocks.getRefByHash,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
+  getLessonVideoRefByRegenerationKey: mocks.getRefByRegenerationKey,
   saveLessonVideoRef: mocks.saveRef,
   noteLessonVideoGeneration: mocks.note,
   noteStoredLessonVideos: async () => {},
   listOwedLessonVideoCharges: async () => [],
   lockLessonVideoCharge: async () => mocks.note.mock.results.at(-1)?.value,
   markLessonVideoCharged: async () => {}
+}));
+
+vi.mock('@api/services/lesson-video/monthly-limit', () => ({
+  holdLessonVideoUse: mocks.holdUse
 }));
 
 vi.mock('@cio/core/services/agent/usage', () => ({
@@ -117,6 +125,9 @@ describe('prepareLessonVideo', () => {
     mocks.enforceTokenBalance.mockResolvedValue({ remaining: 100_000 });
     mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'draft' });
     mocks.getRefByVideoId.mockResolvedValue(null);
+    mocks.getRefByRegenerationKey.mockResolvedValue(null);
+    mocks.holdUse.mockResolvedValue({ useId: 'use-1', settle: mocks.settleUse });
+    mocks.settleUse.mockResolvedValue(undefined);
     mocks.note.mockImplementation(async (usage: Record<string, unknown>) => ({
       id: 'charge-1',
       chargedAt: null,
@@ -187,7 +198,8 @@ describe('prepareLessonVideo', () => {
         theme: 'chalkboard',
         voiceEnabled: true,
         generatedAt: '2026-12-19T09:00:00.000Z'
-      })
+      }),
+      expect.anything()
     );
     expect(mocks.recordFlat).toHaveBeenCalledWith(ORGANIZATION_ID, 'user-1', COURSE_ID, 1500, 'Video Maker', {});
     expect(events[1].data).toMatchObject({ videoId: VIDEO_ID, status: 'draft', cached: false, metered: true });
@@ -279,7 +291,7 @@ describe('prepareLessonVideo', () => {
     await collect(await prepare({ theme: undefined }));
 
     expect(mocks.startGeneration.mock.calls[0][1].theme).toBeUndefined();
-    expect(mocks.saveRef).toHaveBeenCalledWith(expect.objectContaining({ theme: 'paper' }));
+    expect(mocks.saveRef).toHaveBeenCalledWith(expect.objectContaining({ theme: 'paper' }), expect.anything());
   });
 
   it('refuses a regeneration that answers with the video we already hold, instead of replacing it', async () => {

@@ -12,17 +12,19 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { requireLessonVideoService } from '@api/services/lesson-video/config';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
-import { handleLessonVideoError } from '@api/services/lesson-video/http';
+import { handleLessonVideoError, handleUnreadableLessonVideo } from '@api/services/lesson-video/http';
 import { createLibraryVideo, requireLibraryVideo, requireLibraryVideoText } from '@api/services/lesson-video/library';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { getLibraryVideoText } from '@cio/db/queries/lesson-video-ref';
 import {
   approveLessonVideo,
-  getLessonVideoForLesson,
+  getLessonVideoWithProgress,
   issueLessonVideoEditToken,
   requireRef,
   unapproveLessonVideo
 } from '@api/services/lesson-video/read';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
+import { textLengthOf } from '@api/services/lesson-video/source';
 import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { Hono } from '@api/utils/hono';
 
@@ -36,6 +38,16 @@ async function resolveLibraryVideo(organizationId: string, assetId: string) {
 
 /** The studio of a Video Maker video in the media library, for admins and tutors. Mounted at /organization/library-video. */
 export const libraryVideoRouter = new Hono()
+  .get('/', authMiddleware, orgTeamMemberMiddleware, async (c) => {
+    try {
+      requireLessonVideoService();
+      const monthlyVideos = await getLessonVideoMonth(c.req.header('cio-org-id')!, c.get('user')!.id);
+
+      return c.json({ success: true as const, data: { monthlyVideos } }, 200);
+    } catch (error) {
+      return handleLessonVideoError(c, error, 'Failed to read how many videos the account can make');
+    }
+  })
   .post('/', authMiddleware, orgTeamMemberMiddleware, zValidator('json', ZLibraryVideoCreateBody), async (c) => {
     try {
       const { title, text } = c.req.valid('json');
@@ -69,7 +81,6 @@ export const libraryVideoRouter = new Hono()
           language,
           requested: { theme, voice }
         });
-        const abort = new AbortController();
 
         const run = await prepareLessonVideo({
           organizationId,
@@ -85,12 +96,12 @@ export const libraryVideoRouter = new Hono()
           force: force ?? false,
           regenerationKey: force ? (regenerationKey ?? crypto.randomUUID()) : undefined,
           viewer: 'team',
-          signal: AbortSignal.any([c.req.raw.signal, abort.signal])
+          signal: c.req.raw.signal
         });
 
-        if (run.cached) return sseResponse(singleEvent(run.event), () => {});
+        if (run.cached) return sseResponse(singleEvent(run.event));
 
-        return sseResponse(run.events, () => abort.abort());
+        return sseResponse(run.events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to generate the video');
       }
@@ -106,17 +117,42 @@ export const libraryVideoRouter = new Hono()
       try {
         const video = await resolveLibraryVideo(c.req.header('cio-org-id')!, c.req.valid('param').assetId);
         const { language, videoId } = c.req.valid('query');
-        const found = await getLessonVideoForLesson({ ...video, language, videoId });
-        if (!found) {
+        const found = await getLessonVideoWithProgress({ ...video, language, videoId });
+        if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the video');
+
+        const { languagesBeingMade } = found;
+        const monthlyVideos = await getLessonVideoMonth(video.organizationId, c.get('user')!.id);
+
+        const ownText = await getLibraryVideoText(video.lessonId);
+        const textLength = textLengthOf(ownText ?? '');
+
+        if (!found.video) {
           const { playerOrigin } = requireLessonVideoService();
           const code = ErrorCodes.LESSON_VIDEO_NOT_FOUND;
 
-          return c.json({ success: false as const, error: 'This video is not made yet', code, playerOrigin }, 404);
+          return c.json(
+            {
+              success: false as const,
+              error: 'This video is not made yet',
+              code,
+              playerOrigin,
+              monthlyVideos,
+              textLength,
+              languagesBeingMade
+            },
+            404
+          );
         }
 
-        const ownText = await getLibraryVideoText(video.lessonId);
+        const hasOwnText = ownText !== null;
 
-        return c.json({ success: true as const, data: { ...found, hasOwnText: ownText !== null } }, 200);
+        return c.json(
+          {
+            success: true as const,
+            data: { ...found.video, hasOwnText, monthlyVideos, textLength, languagesBeingMade }
+          },
+          200
+        );
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the video');
       }
@@ -189,7 +225,7 @@ export const libraryVideoRouter = new Hono()
         const ref = await requireRef({ ...video, language, videoId });
         const events = await prepareStudioVoice({ ref, userId: c.get('user')!.id });
 
-        return sseResponse(events, () => {});
+        return sseResponse(events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to add the studio voice to the video');
       }

@@ -7,6 +7,9 @@ export type LessonVideoSuccess = Extract<InferResponseType<GetLessonVideoRequest
 /** `hasOwnText` comes with a media library video: whether it was made from text of its own, and so can be made again. */
 export type LessonVideo = LessonVideoSuccess['data'] & { hasOwnText?: boolean };
 
+/** The account's new videos this month, or with a `trial` its free videos in total. A `limit` of null is no limit. */
+export type LessonVideoMonth = LessonVideo['monthlyVideos'];
+
 export type LessonVideoStatus = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
 
 export type LessonVideoEventName = 'op' | 'clip' | 'done' | 'error';

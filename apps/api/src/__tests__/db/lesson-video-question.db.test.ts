@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const session = vi.hoisted(() => ({ userId: '' }));
@@ -19,9 +19,12 @@ vi.mock('@api/middlewares/auth', () => ({
 import { Hono } from '@api/utils/hono';
 import { courseDigDeeperRouter } from '@api/routes/course/dig-deeper';
 import { lessonDigDeeperRouter } from '@api/routes/course/lesson-dig-deeper';
+import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
+import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
+import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -61,10 +64,26 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
     return user.id;
   }
 
-  async function addSchool(): Promise<School> {
+  async function setPlan(orgId: string, planName: 'STARTER' | 'GROWTH' | 'SCALE') {
+    await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, orgId));
+    await db.insert(schema.organizationPlan).values({ orgId, planName, isActive: true });
+  }
+
+  /** What the account of a school has already used this month. */
+  async function setUsed(school: School, used: { answers?: number; unanswered?: number; videos?: number }) {
+    const periodStart = startOfCurrentMonthUtc().toISOString().slice(0, 10);
+    await db
+      .insert(schema.lessonVideoQuestionUsage)
+      .values({ organizationId: school.organizationId, profileId: null, periodStart, ...used });
+  }
+
+  async function addSchool(parentOrganizationId?: string): Promise<School> {
     const organizationId = randomUUID();
     const label = `dig-deeper-${organizationId.slice(0, 8)}`;
-    await db.insert(schema.organization).values({ id: organizationId, name: label, siteName: label });
+    await db
+      .insert(schema.organization)
+      .values({ id: organizationId, name: label, siteName: label, parentOrganizationId });
+    if (!parentOrganizationId) await setPlan(organizationId, 'SCALE');
     const [group] = await db.insert(schema.group).values({ name: label, organizationId }).returning();
     const [course] = await db
       .insert(schema.course)
@@ -176,6 +195,7 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
     service.delayMs = 0;
     vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
     vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', 'service-key');
+    env.PUBLIC_IS_SELFHOSTED = 'false';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -210,6 +230,12 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
     await db
       .delete(schema.organizationmember)
       .where(inArray(schema.organizationmember.organizationId, organizationIds));
+    await db.delete(schema.organizationPlan).where(inArray(schema.organizationPlan.orgId, organizationIds));
+    await db
+      .delete(schema.organization)
+      .where(
+        and(inArray(schema.organization.id, organizationIds), isNotNull(schema.organization.parentOrganizationId))
+      );
     await db.delete(schema.organization).where(inArray(schema.organization.id, organizationIds));
     await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
     await db.delete(schema.user).where(inArray(schema.user.id, profileIds));
@@ -726,5 +752,143 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
     ];
 
     expect(answers.map(({ status }) => status)).toEqual([501, 501, 501, 501]);
+  });
+
+  describe('the monthly limits of the plan', () => {
+    const ORGANIZATION_LIMIT = { status: 429, body: { code: 'LESSON_VIDEO_QUESTION_ORGANIZATION_LIMIT' } };
+    const NOT_AVAILABLE = { status: 403, body: { code: 'LESSON_VIDEO_QUESTIONS_OFF' } };
+    let school: School;
+
+    const monthOf = async (of: School) => (await send(of.tutor, 'GET', coursePath(of))).body.data.month;
+
+    beforeEach(async () => {
+      school = await addSchool();
+      await setPlan(school.organizationId, 'GROWTH');
+      await switchOn(school);
+    });
+
+    it('lets one of many simultaneous questions have the last answer', async () => {
+      await setUsed(school, { answers: 999 });
+      service.delayMs = 50;
+      const [student, classmate] = school.students;
+      const answers = await Promise.all(
+        ['One?', 'Two?', 'Three?', 'Four?'].map((question, index) =>
+          ask(school, index % 2 ? student : classmate, `Why ${question}`)
+        )
+      );
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([200, 429, 429, 429]);
+      expect(answers.find(({ status }) => status === 429)).toMatchObject(ORGANIZATION_LIMIT);
+      expect(callsTo('/questions')).toHaveLength(1);
+      expect((await monthOf(school)).used.answers).toBe(1_000);
+
+      const suggestions = await send(student, 'GET', `${lessonPath(school)}/suggestions?language=en`);
+      expect(suggestions.body.data).toEqual([]);
+      expect(callsTo('/suggestions')).toHaveLength(0);
+    });
+
+    it('limits questions the lesson does not answer to the number of answers', async () => {
+      await setUsed(school, { unanswered: 999 });
+      const [student] = school.students;
+
+      expect((await ask(school, student, 'How far is the moon?')).status).toBe(200);
+      expect(await ask(school, student, 'How big is the moon?')).toMatchObject(ORGANIZATION_LIMIT);
+      expect(callsTo('/questions')).toHaveLength(1);
+      expect((await monthOf(school)).limits).toEqual({ answers: 1_000, unanswered: 1_000, videos: 100 });
+    });
+
+    it('stops follow-ups at their own number, for a student and for a review', async () => {
+      await setUsed(school, { videos: 99 });
+      const [student] = school.students;
+      const first = (await ask(school, student, 'Why green?')).body.data.question.id;
+      const second = (await ask(school, student, 'Why flat?')).body.data.question.id;
+
+      expect((await makeVideo(school, student, first)).status).toBe(200);
+      expect(await makeVideo(school, student, second)).toMatchObject(ORGANIZATION_LIMIT);
+      expect(await send(school.tutor, 'POST', `${coursePath(school)}/questions/${second}/review`)).toMatchObject(
+        ORGANIZATION_LIMIT
+      );
+      expect((await makeVideo(school, student, first)).status).toBe(200);
+      expect(callsTo('/follow-ups')).toHaveLength(1);
+      expect((await send(student, 'GET', lessonPath(school))).body.data.left).toMatchObject({
+        videos: 4,
+        hasAccountVideos: false
+      });
+    });
+
+    it('shares one count between an organization and its child organizations', async () => {
+      const child = await addSchool(school.organizationId);
+      await switchOn(child);
+      await setUsed(school, { answers: 998 });
+
+      expect((await ask(child, child.students[0])).status).toBe(200);
+      expect((await ask(school, school.students[0])).status).toBe(200);
+      expect(await ask(child, child.students[1])).toMatchObject(ORGANIZATION_LIMIT);
+      expect(await ask(school, school.students[1])).toMatchObject(ORGANIZATION_LIMIT);
+      expect(await monthOf(child)).toEqual(await monthOf(school));
+      expect((await send(child.students[0], 'GET', lessonPath(child))).body.data.left.answers).toBe(39);
+    });
+
+    it('gives a use back to the account when the service fails for a child organization', async () => {
+      const child = await addSchool(school.organizationId);
+      await switchOn(child);
+      service.fails = true;
+      await ask(child, child.students[0]);
+
+      expect((await monthOf(school)).used).toEqual({ answers: 0, unanswered: 0, videos: 0 });
+    });
+
+    it('takes the lower of the plan and the environment', async () => {
+      vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_ANSWERS', '9000');
+      vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_UNANSWERED', '7');
+      vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', '3');
+
+      expect((await monthOf(school)).limits).toEqual({ answers: 1_000, unanswered: 7, videos: 3 });
+    });
+
+    it('adds an override to the plan', async () => {
+      await insertOrgEntitlementOverride({
+        orgId: school.organizationId,
+        limitKey: 'lessonVideoAnswers',
+        amount: 5_000,
+        expiresAt: null,
+        note: 'dig deeper test'
+      });
+
+      expect((await monthOf(school)).limits).toEqual({ answers: 6_000, unanswered: 6_000, videos: 100 });
+    });
+
+    it('takes no new question after a downgrade, and keeps what students have', async () => {
+      const [student, classmate] = school.students;
+      const withVideo = (await ask(school, student, 'Why green?')).body.data.question.id;
+      const withoutVideo = (await ask(school, student, 'Why flat?')).body.data.question.id;
+      await makeVideo(school, student, withVideo);
+      await setPlan(school.organizationId, 'STARTER');
+      service.calls = [];
+
+      expect(await ask(school, classmate)).toMatchObject(NOT_AVAILABLE);
+      expect(await makeVideo(school, student, withoutVideo)).toMatchObject(NOT_AVAILABLE);
+      expect(await send(student, 'GET', `${lessonPath(school)}/suggestions?language=en`)).toMatchObject(NOT_AVAILABLE);
+      expect(service.calls).toHaveLength(0);
+
+      const state = (await send(student, 'GET', lessonPath(school))).body.data;
+      expect(state.canAsk).toBe(false);
+      expect(state.questions).toHaveLength(2);
+      expect((await makeVideo(school, student, withVideo)).status).toBe(200);
+      expect(callsTo('/follow-ups')).toHaveLength(0);
+      expect(await monthOf(school)).toMatchObject({ isIncluded: false, limits: { answers: 0, videos: 0 } });
+    });
+
+    it('has no plans on a self-hosted instance, only the environment', async () => {
+      await setPlan(school.organizationId, 'STARTER');
+      env.PUBLIC_IS_SELFHOSTED = 'true';
+      vi.stubEnv('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', '3');
+
+      expect((await ask(school, school.students[0])).status).toBe(200);
+      expect(await monthOf(school)).toMatchObject({
+        isIncluded: true,
+        limits: { answers: 4_000, unanswered: 4_000, videos: 3 }
+      });
+    });
   });
 });

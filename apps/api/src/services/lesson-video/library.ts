@@ -22,6 +22,7 @@ import {
   requireLessonVideoService,
   type LessonVideoServiceConfig
 } from './config';
+import { getVideosBeingMade } from './monthly-limit';
 import { approveLessonVideo, requireRef } from './read';
 import { copyVideo, createPlayback, deleteLessonVideos, getVideoVersion } from './service-client';
 import { hasWords } from './source';
@@ -201,11 +202,11 @@ async function saveLibraryCopy(input: {
 }
 
 export type LibraryAsset = TAsset & {
-  /** Set for a Video Maker entry: whether its video is made and students can watch it, and its language. */
-  videoMaker?: { status: TLessonVideoRefStatus | 'not_made'; language: string } | null;
+  /** Set for a Video Maker entry: whether its video is made and students can watch it, its language, and whether one is being made. */
+  videoMaker?: { status: TLessonVideoRefStatus | 'not_made'; language: string; isBeingMade: boolean } | null;
 };
 
-const NOT_MADE = { status: 'not_made', language: LESSON_VIDEO_DEFAULT_LANGUAGE } as const;
+const NOT_MADE = { status: 'not_made', language: LESSON_VIDEO_DEFAULT_LANGUAGE, isBeingMade: false } as const;
 
 /**
  * Gives Video Maker entries their status, picture and length. The service signs picture addresses for a short time,
@@ -220,14 +221,20 @@ export async function withVideoMakerDetails(
   const assetIds = assets.filter(({ provider }) => provider === VIDEO_MAKER_ASSET_PROVIDER).map(({ id }) => id);
   const refs = await listLibraryVideoRefs({ organizationId, assetIds });
   const refByAsset = new Map(refs.map((ref) => [ref.ownerId, ref]));
+  const videosBeingMade = await getVideosBeingMade(organizationId, assetIds);
+  const languageBeingMade = new Map(videosBeingMade.map(({ lessonId, language }) => [lessonId, language]));
   const config = getLessonVideoServiceConfig();
   const signal = AbortSignal.timeout(LESSON_VIDEO_LESSON_WAIT_MS);
 
   const readDetails = async (asset: TAsset): Promise<LibraryAsset> => {
-    const ref = refByAsset.get(asset.id);
-    if (!ref) return { ...asset, videoMaker: asset.provider === VIDEO_MAKER_ASSET_PROVIDER ? NOT_MADE : null };
+    if (asset.provider !== VIDEO_MAKER_ASSET_PROVIDER) return { ...asset, videoMaker: null };
 
-    const videoMaker = { status: ref.status as TLessonVideoRefStatus, language: ref.language };
+    const ref = refByAsset.get(asset.id);
+    const status = ref ? (ref.status as TLessonVideoRefStatus) : NOT_MADE.status;
+    const language = languageBeingMade.get(asset.id) ?? ref?.language ?? NOT_MADE.language;
+    const videoMaker = { status, language, isBeingMade: languageBeingMade.has(asset.id) };
+    if (!ref) return { ...asset, videoMaker };
+
     const isHidden = viewer === 'student' && ref.status !== 'published';
     if (!config || isHidden) return { ...asset, videoMaker };
 

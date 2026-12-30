@@ -2,6 +2,8 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 
 export const LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS = 30_000;
 export const LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS = 90_000;
+/** How long one generation may take in all, however busy its stream is. */
+export const LESSON_VIDEO_GENERATION_TIMEOUT_MS = 5 * 60_000;
 /** A request that adds a voice refreshes its claim, so only one that died leaves a claim older than the timeout. */
 export const LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS = 60_000;
 export const LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS = 5 * LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS;
@@ -89,26 +91,26 @@ function readLimit(name: string, fallback: number): number {
 }
 
 export interface LessonVideoQuestionLimits {
-  answers: { student: number; organization: number };
+  answers: number;
   /** Questions the lesson does not answer. They use none of the answers. */
-  unanswered: { student: number; organization: number };
-  videos: { student: number; organization: number };
+  unanswered: number;
+  videos: number;
 }
 
-/** What a student and an organization can use in a calendar month (UTC). */
-export function getLessonVideoQuestionLimits(): LessonVideoQuestionLimits {
+/** What a student can use in a calendar month (UTC). */
+export function getLessonVideoStudentLimits(): LessonVideoQuestionLimits {
   return {
-    answers: {
-      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_ANSWERS', 40),
-      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_ANSWERS', 4_000)
-    },
-    unanswered: {
-      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_UNANSWERED', 40),
-      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_UNANSWERED', 4_000)
-    },
-    videos: {
-      student: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_FOLLOW_UPS', 5),
-      organization: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', 500)
-    }
+    answers: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_ANSWERS', 40),
+    unanswered: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_UNANSWERED', 40),
+    videos: readLimit('LESSON_VIDEO_STUDENT_MONTHLY_FOLLOW_UPS', 5)
+  };
+}
+
+/** What the environment allows an account in a calendar month (UTC), or `fallback` where it says nothing. */
+export function getLessonVideoAccountLimits(fallback: LessonVideoQuestionLimits): LessonVideoQuestionLimits {
+  return {
+    answers: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_ANSWERS', fallback.answers),
+    unanswered: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_UNANSWERED', fallback.unanswered),
+    videos: readLimit('LESSON_VIDEO_ORGANIZATION_MONTHLY_FOLLOW_UPS', fallback.videos)
   };
 }

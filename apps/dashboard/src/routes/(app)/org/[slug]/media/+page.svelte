@@ -1,26 +1,43 @@
 <script lang="ts">
   import * as Page from '@cio/ui/base/page';
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { VideoMakerButton } from '$features/lesson-video';
+  import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
+  import { showLessonVideoLimit, whyNoNewVideo } from '$features/lesson-video/utils/monthly-limit';
   import { clearVideoFormRequest, hasVideoMaker, isVideoFormRequested } from '$features/lesson-video/utils/video-maker';
   import { MediaPage, UploadMediaActions, VideoMakerDialog } from '$features/media';
   import { mediaApi } from '$features/media/api';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
 
   let { data } = $props();
 
   let videoMakerOpen = $state(false);
+  let isOpeningVideoMaker = $state(false);
+  let monthlyVideos = $state<LessonVideoMonth>();
   let mediaPage = $state<ReturnType<typeof MediaPage>>();
 
-  function openVideoMaker() {
-    videoMakerOpen = true;
+  /** Says at once when no video can be made, before the teacher writes a text for it. */
+  async function openVideoMaker() {
+    isOpeningVideoMaker = true;
+    monthlyVideos = await mediaApi.getVideosOfMonth();
+    isOpeningVideoMaker = false;
+
+    if (showLessonVideoLimit(monthlyVideos)) return;
+
+    const reason = whyNoNewVideo(monthlyVideos);
+    if (reason) snackbar.error(reason);
+    else videoMakerOpen = true;
   }
 
   $effect(() => {
     if (!isVideoFormRequested(page.url)) return;
 
-    openVideoMaker();
-    void clearVideoFormRequest(page.url);
+    untrack(() => {
+      void openVideoMaker();
+      void clearVideoFormRequest(page.url);
+    });
   });
 
   $effect(() => {
@@ -42,7 +59,7 @@
     </Page.HeaderContent>
     <Page.Action>
       {#if hasVideoMaker()}
-        <VideoMakerButton onclick={openVideoMaker} testId="media-video-maker" />
+        <VideoMakerButton isLoading={isOpeningVideoMaker} onclick={openVideoMaker} testId="media-video-maker" />
       {/if}
       <UploadMediaActions onUploaded={() => mediaPage?.refreshMediaData()} />
     </Page.Action>
@@ -55,4 +72,4 @@
   </Page.Body>
 </Page.Root>
 
-<VideoMakerDialog bind:open={videoMakerOpen} onCreated={(asset) => mediaPage?.openVideoStudio(asset)} />
+<VideoMakerDialog bind:open={videoMakerOpen} {monthlyVideos} onCreated={(asset) => mediaPage?.openVideoStudio(asset)} />

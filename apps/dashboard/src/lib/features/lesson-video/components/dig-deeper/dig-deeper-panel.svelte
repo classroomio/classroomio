@@ -46,9 +46,15 @@
   );
   const question = $derived(api.current?.question ?? api.pending);
   const videoOffer = $derived(
-    api.current ? getVideoOffer(api.current, { canAsk, videosLeft: left?.videos ?? 0 }) : 'none'
+    api.current
+      ? getVideoOffer(api.current, {
+          canAsk,
+          videosLeft: left?.videos ?? 0,
+          hasAccountVideos: left?.hasAccountVideos ?? true
+        })
+      : 'none'
   );
-  const isLimitReached = $derived(api.failure === 'limit' || api.failure === 'unanswered_limit');
+  const isLimitReached = $derived(api.failure !== null && api.failure !== 'answer' && api.failure !== 'video');
   const showsForm = $derived(
     canAsk && !isLimitReached && (api.step === 'ask' || (api.step === 'answer' && api.current?.outcome !== 'answered'))
   );
@@ -149,7 +155,11 @@
             </Button>
           {/if}
         </div>
-        {#if videoOffer === 'used_up' && left}
+        {#if videoOffer === 'account_used_up' && !api.failure}
+          <p class="ui:text-muted-foreground text-sm">
+            {$t('lesson_video.dig_deeper.failure.organization_video_limit', { date: resetDate })}
+          </p>
+        {:else if videoOffer === 'used_up' && left}
           <p class="ui:text-muted-foreground text-sm">
             {$t('lesson_video.dig_deeper.no_videos_left', { limit: left.videoLimit, date: resetDate })}
           </p>
@@ -213,7 +223,7 @@
           ? $t('lesson_video.dig_deeper.back')
           : $t('lesson_video.dig_deeper.back_at', { time: formatVideoTime(moment.timeMs) })}
       </Button>
-      {#if canAsk && left}
+      {#if canAsk && left?.hasAccountVideos}
         <p class="ui:text-muted-foreground text-center text-sm">
           {$t('lesson_video.dig_deeper.left', { left: left.videos, limit: left.videoLimit })}
         </p>

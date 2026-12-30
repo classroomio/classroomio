@@ -99,3 +99,35 @@ describe('DigDeeperApi.ask', () => {
     expect(digDeeper.state?.questions.map(({ id }) => id)).toEqual(['question-2', 'question-1']);
   });
 });
+
+describe('DigDeeperApi after a refusal', () => {
+  const refusedWith = (code: string, status: number) =>
+    new Response(JSON.stringify({ success: false, error: 'refused', code }), { status });
+
+  it('offers no more videos once the account has used them up', async () => {
+    openVideo.mockResolvedValue(refusedWith('LESSON_VIDEO_QUESTION_ORGANIZATION_LIMIT', 429));
+    const digDeeper = digDeeperWithQuestion();
+    await digDeeper.openFollowUp(question);
+
+    expect(digDeeper.failure).toBe('organization_video_limit');
+    digDeeper.startOver();
+    expect(digDeeper.state?.left.hasAccountVideos).toBe(false);
+  });
+
+  it('takes no more questions once they are not available', async () => {
+    askQuestion.mockResolvedValue(refusedWith('LESSON_VIDEO_QUESTIONS_OFF', 403));
+    const digDeeper = digDeeperWithQuestion();
+    await digDeeper.ask('Why?', {
+      timeMs: 0,
+      sceneIndex: 0,
+      sceneTitle: '',
+      segmentIndex: 0,
+      sentence: '',
+      ended: false
+    });
+
+    expect(digDeeper.failure).toBe('off');
+    digDeeper.startOver();
+    expect(digDeeper.state?.canAsk).toBe(false);
+  });
+});

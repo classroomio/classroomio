@@ -1,4 +1,4 @@
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   listOwedLessonVideoCharges,
   lockLessonVideoCharge,
@@ -28,15 +28,18 @@ function clampCount(value: number, max: number): number {
  * for a receipt that does not verify or names another organization, lesson or video. A receipt without a
  * voice provider owes no voice.
  */
-export async function noteLessonVideoReceipt(input: {
-  organizationId: string;
-  userId: string;
-  courseId: string | null;
-  lessonId: string;
-  serviceVideoId: string;
-  serviceKey: string;
-  receipt: unknown;
-}): Promise<TLessonVideoCharge | null> {
+export async function noteLessonVideoReceipt(
+  input: {
+    organizationId: string;
+    userId: string;
+    courseId: string | null;
+    lessonId: string;
+    serviceVideoId: string;
+    serviceKey: string;
+    receipt: unknown;
+  },
+  dbClient: DbOrTxClient = db
+): Promise<TLessonVideoCharge | null> {
   const { organizationId, userId, courseId, lessonId, serviceVideoId } = input;
   const verified = verifyServiceReceipt(input.receipt, input.serviceKey);
 
@@ -65,17 +68,20 @@ export async function noteLessonVideoReceipt(input: {
     ? clampCount(payload.tts.characters, LESSON_VIDEO_MAX_METERED_TTS_CHARACTERS)
     : 0;
 
-  return noteLessonVideoGeneration({
-    organizationId,
-    userId,
-    courseId,
-    lessonId,
-    serviceVideoId,
-    generatedAt: payload.generatedAt,
-    promptTokens,
-    completionTokens,
-    voiceCharacters
-  });
+  return noteLessonVideoGeneration(
+    {
+      organizationId,
+      userId,
+      courseId,
+      lessonId,
+      serviceVideoId,
+      generatedAt: payload.generatedAt,
+      promptTokens,
+      completionTokens,
+      voiceCharacters
+    },
+    dbClient
+  );
 }
 
 /**

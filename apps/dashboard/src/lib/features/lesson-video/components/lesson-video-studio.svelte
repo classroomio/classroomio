@@ -22,16 +22,20 @@
     readLessonVideo,
     saveLessonVideoSettings,
     setLessonVideoPublished,
+    type LessonVideoRead,
     type LessonVideoStatus
   } from '../utils/client';
+  import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
+  import { showLessonVideoLimit, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
   import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
-  import { loadLessonVideoPlayer, studioShowsHostSettings } from '../utils/player-loader';
+  import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
   import {
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
+    type LessonVideoMonth,
     type LessonVideoPictureRequest,
     type LessonVideoShown,
     type LessonVideoStudioActionDetail
@@ -62,7 +66,10 @@
     videoBlockLanguages
   }: Props = $props();
 
-  type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
+  type State = 'loading' | 'missing' | 'ready' | 'being-made' | 'unconfigured' | 'unavailable';
+  /** The server's reasons that a teacher can only clear outside the studio. */
+  const REFUSALS_OF_REQUEST = ['VALIDATION_ERROR', 'LESSON_VIDEO_TEXT_TOO_LONG', 'EMAIL_NOT_VERIFIED'];
+
   type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus; theme?: string };
 
   let loadState = $state<State>('loading');
@@ -71,6 +78,8 @@
   let generating = $state(false);
   let playerFailed = $state(false);
   let studioHasSettings = $state(false);
+  /** The studio itself says that a first video is being made, or why it cannot be, so nothing covers it. */
+  let studioTellsMaking = $state(false);
   /** True once the element has an event to draw, so the cover lifts as it starts rather than at `done`. */
   let stageStarted = $state(false);
   let status = $state<LessonVideoStatus | null>(null);
@@ -87,6 +96,12 @@
   let hasOwnText = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
+  /** The account's videos of this month. Undefined until the first read, and from an API that has no limit yet. */
+  let monthlyVideos = $state<LessonVideoMonth>();
+  /** Characters of the text a video is made from. Undefined until the first read, and from an API that does not say. */
+  let textLength = $state<number>();
+  /** Why the server refused the last request for a first video. */
+  let refusal = $state<string>();
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
   let pictureRequest = $state.raw<LessonVideoPictureRequest | null>(null);
 
@@ -102,12 +117,20 @@
   let stopWatchingRequests: (() => void) | null = null;
 
   const addingVoice = $derived(voicingVideoId !== undefined && voicingVideoId === videoId);
-  const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
+  const videosLeft = $derived(videosLeftText(monthlyVideos));
+  const tellsMaking = $derived(Boolean(studio) && studioTellsMaking);
+  const makingFirst = $derived(generating && !videoExists && !stageStarted);
+  const showStudio = $derived(
+    loadState === 'ready' || loadState === 'missing' || generating || (loadState === 'being-made' && tellsMaking)
+  );
+  const cannotMake = $derived(refusal ?? whyNoNewVideo(monthlyVideos, textLength));
 
   /** A library video that was copied from a lesson can only be made again there. */
   const canRegenerate = $derived(courseId !== null || hasOwnText);
 
-  const stageCovered = $derived(loadState === 'loading' || (generating && !videoExists && !stageStarted));
+  const stageCovered = $derived(
+    loadState === 'loading' || ((loadState === 'being-made' || makingFirst) && !tellsMaking)
+  );
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
 
@@ -131,7 +154,38 @@
   export function askToRegenerate(videoLanguage: string, shownVideoId?: string) {
     language = videoLanguage;
     requestedVideoId = shownVideoId;
+    void openRegenerate();
+  }
+
+  /** Reads again before it refuses, because a place may have come free or the text changed since the studio read it. */
+  async function isRefused(): Promise<boolean> {
+    if (!whyNoNewVideo(monthlyVideos, textLength)) return false;
+
+    await refreshMonthlyVideos();
+    if (showLessonVideoLimit(monthlyVideos)) return true;
+
+    const reason = whyNoNewVideo(monthlyVideos, textLength);
+    if (reason) snackbar.error(reason);
+
+    return reason !== undefined;
+  }
+
+  async function openRegenerate() {
+    if (await isRefused()) return;
+
     regenerateOpen = true;
+  }
+
+  function keepMonthlyVideos(result: LessonVideoRead) {
+    if (result.state !== 'missing' && result.state !== 'ready') return;
+
+    const read = result.state === 'ready' ? result.video : result;
+    monthlyVideos = read.monthlyVideos;
+    textLength = read.textLength;
+  }
+
+  async function refreshMonthlyVideos() {
+    keepMonthlyVideos(await readLessonVideo(courseId, lessonId, language));
   }
 
   /** Shows the lesson's video in one language to students, or hides it from them again. */
@@ -174,6 +228,7 @@
     try {
       await loadLessonVideoPlayer(playerOrigin);
       studioHasSettings = studioShowsHostSettings();
+      studioTellsMaking = studioShowsMaking();
 
       const element = document.createElement(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as LessonVideoElement;
       element.className = 'block h-full w-full';
@@ -238,6 +293,13 @@
     setAttributeValue(element, 'can-add-to-library', courseId ? '' : null);
     setAttributeValue(element, 'no-regenerate', canRegenerate ? null : '');
     setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
+
+    if (!studioTellsMaking) return;
+
+    const isBeingMade = loadState === 'being-made';
+    setAttributeValue(element, 'making', makingFirst || isBeingMade ? '' : null);
+    setAttributeValue(element, 'cannot-make', isBeingMade ? null : (cannotMake ?? null));
+    setAttributeValue(element, 'usage-note', isBeingMade ? $t('lesson_video.state.being_made') : (videosLeft ?? null));
   }
 
   function handleStudioAction(event: Event) {
@@ -251,14 +313,14 @@
       onPickFound
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
-    if (action === 'generate') void generate();
+    if (action === 'generate') void generateFirst();
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
     if (action === 'add-to-library') void addToLibrary();
     if (action === 'look' && look) void changeTheme(look);
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
-    if (action === 'regenerate') regenerateOpen = true;
+    if (action === 'regenerate') void openRegenerate();
     if (action === 'close') handleOpenChange(false);
     if (action === 'pick-image') {
       onImagePicked = onPick ?? null;
@@ -272,8 +334,8 @@
     if (!image) return;
 
     try {
-      const refusal = await usePicture?.(toLessonVideoImage(image.url, photo));
-      if (refusal) snackbar.error(refusal);
+      const pictureRefusal = await usePicture?.(toLessonVideoImage(image.url, photo));
+      if (pictureRefusal) snackbar.error(pictureRefusal);
     } catch (error) {
       console.error('lesson-video: the picture could not be replaced', error);
       snackbar.error('lesson_video.state.unavailable');
@@ -289,6 +351,7 @@
     regenerateOnLoad = false;
     loadState = 'loading';
     error = '';
+    refusal = undefined;
 
     const readingLanguage = language;
     latestLoad += 1;
@@ -296,17 +359,35 @@
     const result = await readLessonVideo(courseId, lessonId, readingLanguage, requestedVideoId);
     if (thisLoad !== latestLoad) return;
 
+    keepMonthlyVideos(result);
+
     if (result.state === 'unconfigured') {
       loadState = 'unconfigured';
       return;
     }
 
+    const shownLanguage = result.state === 'ready' ? result.video.language : readingLanguage;
+    const languageBeingMade = languagesBeingMade(result).find(
+      (making) => making === readingLanguage || making === shownLanguage
+    );
+
+    if (languageBeingMade) {
+      void waitUntilMade(languageBeingMade, thisLoad, requestedVideoId ? undefined : result);
+      return;
+    }
+
     if (result.state === 'missing') {
+      if (monthlyVideos?.trial && showLessonVideoLimit(monthlyVideos)) {
+        handleOpenChange(false);
+        return;
+      }
+
       playerOrigin = result.playerOrigin;
       theme = undefined;
       clearVideo();
       hasOwnText = true;
       loadState = 'missing';
+      void followLateGeneration(result, thisLoad);
 
       await tick();
       if (!studio) await mountStudio();
@@ -325,7 +406,7 @@
     theme = result.video.theme;
     voice = result.video.voice ?? true;
 
-    if (shouldRegenerate) {
+    if (shouldRegenerate && !showLessonVideoLimit(monthlyVideos)) {
       clearVideo();
       await generate(true);
       return;
@@ -342,6 +423,57 @@
 
     if (!studio) await mountStudio(result.video.playback.token);
     else setAttributeValue(studio, 'token', result.video.playback.token);
+  }
+
+  /** Asks once more whether a first video is being made, for a studio that was opened just before that was registered. */
+  async function followLateGeneration(firstRead: LessonVideoRead, thisLoad: number) {
+    const readingLanguage = language;
+    const isStopped = () => thisLoad !== latestLoad || generating || loadState !== 'missing';
+    const read = await checkAgainForGeneration({
+      courseId,
+      lessonId,
+      language: readingLanguage,
+      firstRead,
+      isStopped
+    });
+
+    if (read && languagesBeingMade(read).includes(readingLanguage)) {
+      await waitUntilMade(readingLanguage, thisLoad, read);
+    }
+  }
+
+  /** Covers the stage while this teacher's earlier request or a colleague's makes the video, then opens what came of it. */
+  async function waitUntilMade(languageBeingMade: string, thisLoad: number, firstRead?: LessonVideoRead) {
+    language = languageBeingMade;
+    regenerationKey = null;
+    clearVideo();
+    loadState = 'being-made';
+    if (firstRead) void showBeingMade(firstRead);
+
+    const isStopped = () => thisLoad !== latestLoad;
+    const ended = await waitForLessonVideo({
+      courseId,
+      lessonId,
+      language: languageBeingMade,
+      firstRead,
+      isStopped
+    });
+    if (!ended) return;
+
+    if (ended.isMade) requestedVideoId = undefined;
+    await load();
+
+    if (ended.isMade) onVideoChange?.();
+    else snackbar.error(t.get('lesson_video.state.error'));
+  }
+
+  /** Puts the studio itself on screen for the wait, when it can say that the video is being made. */
+  async function showBeingMade(read: LessonVideoRead) {
+    if (read.state === 'missing') playerOrigin = read.playerOrigin;
+    if (read.state === 'ready') playerOrigin = read.video.playerOrigin;
+
+    await tick();
+    if (loadState === 'being-made' && !studio) await mountStudio();
   }
 
   /** The token and status a finished generation leaves behind, or null when the frame is unusable. */
@@ -378,12 +510,19 @@
     void refreshEditToken();
   }
 
+  async function generateFirst() {
+    refusal = undefined;
+    if (await isRefused()) return;
+    if (open) await generate();
+  }
+
   async function generate(force = false) {
     if (force && !regenerationKey) regenerationKey = crypto.randomUUID();
 
     generation?.abort();
     const thisGeneration = new AbortController();
     generation = thisGeneration;
+    const videoBefore = videoId ?? requestedVideoId;
     requestedVideoId = undefined;
     generating = true;
     stageStarted = false;
@@ -419,16 +558,28 @@
     generating = false;
 
     if (!result.ok) {
+      const canTellRefusal = loadState === 'missing' && !force && !stageStarted && tellsMaking;
+
       if (result.code === 'TOKEN_LIMIT_REACHED') {
-        snackbar.error(t.get('lesson_video.state.out_of_credits'));
         openLimitReachedPrompt('aiTokens');
-        handleOpenChange(false);
+        refuse(result.error, canTellRefusal);
         return;
       }
 
-      if (result.code === 'VALIDATION_ERROR') {
-        snackbar.error(result.error);
-        handleOpenChange(false);
+      if (result.code === 'LESSON_VIDEO_MONTHLY_LIMIT' || result.code === 'UPGRADE_REQUIRED') {
+        await showRefusedByLimit(videoBefore, result.error);
+        return;
+      }
+
+      if (REFUSALS_OF_REQUEST.includes(result.code ?? '')) {
+        refuse(result.error, canTellRefusal);
+        return;
+      }
+
+      if (result.code === 'LESSON_VIDEO_IN_PROGRESS') {
+        requestedVideoId = videoBefore;
+        resetStudio();
+        await load();
         return;
       }
 
@@ -442,7 +593,12 @@
       if (result.code === LESSON_VIDEO_STREAM_ENDED) {
         resetStudio();
         await load();
-        showGeneratedOrFailure(newestBefore, result.error);
+        if (loadState !== 'being-made') showGeneratedOrFailure(newestBefore, result.error);
+        return;
+      }
+
+      if (canTellRefusal) {
+        studio?.ingest?.({ event: 'error', data: { message: result.error || t.get('lesson_video.state.error') } });
         return;
       }
 
@@ -454,6 +610,7 @@
 
     regenerationKey = null;
     onVideoChange?.();
+    void refreshMonthlyVideos();
 
     if (adopted && studio?.ingest) {
       adoptGeneratedVideo(adopted);
@@ -462,6 +619,38 @@
 
     resetStudio();
     await load();
+  }
+
+  /** Gives the reason where the teacher asked, in a studio that has a place for it, and closes any other. */
+  function refuse(reason: string, canTell: boolean) {
+    if (canTell) {
+      refusal = reason;
+      return;
+    }
+
+    snackbar.error(reason);
+    handleOpenChange(false);
+  }
+
+  /** Nothing was made, so what the teacher had on screen stays or comes back, with the reason on top. */
+  async function showRefusedByLimit(videoBefore: string | undefined, message: string) {
+    regenerationKey = null;
+
+    if (videoExists) {
+      await refreshMonthlyVideos();
+    } else {
+      const chosenTheme = theme;
+      requestedVideoId = videoBefore;
+      resetStudio();
+      await load();
+
+      if (!videoExists) {
+        theme = chosenTheme;
+        if (studio) setAttributeValue(studio, 'theme', theme ?? null);
+      }
+    }
+
+    if (!showLessonVideoLimit(monthlyVideos)) snackbar.error(message);
   }
 
   async function readNewestVideoId(): Promise<string | undefined> {
@@ -495,11 +684,15 @@
 
   /** Re-reads the video without touching the stage, so an attach or a block removal shows up. */
   async function syncWithLesson() {
-    if (!open || generating) return;
+    if (!open || generating || loadState === 'being-made') return;
 
     const loadAtStart = latestLoad;
     const result = await readLessonVideo(courseId, lessonId, language, videoId);
-    if (loadAtStart !== latestLoad || generating || result.state !== 'ready') return;
+    if (loadAtStart !== latestLoad || generating) return;
+
+    keepMonthlyVideos(result);
+    refusal = undefined;
+    if (result.state !== 'ready') return;
 
     readInLesson = result.video.inLesson;
     if (result.video.videoId !== videoId) return;
@@ -689,6 +882,9 @@
         >{$t(courseId ? 'lesson_video.regenerate.body' : 'lesson_video.regenerate.body_own_text')}</Dialog.Description
       >
     </Dialog.Header>
+    {#if videosLeft}
+      <p class="ui:text-muted-foreground text-sm">{videosLeft}</p>
+    {/if}
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (regenerateOpen = false)}>{$t('lesson_video.action.cancel')}</Button>
       <Button onclick={confirmRegenerate}>{$t('lesson_video.regenerate.confirm')}</Button>
@@ -725,12 +921,7 @@
           </span>
         </label>
         {#if videoExists && canRegenerate}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={generating || addingVoice}
-            onclick={() => (regenerateOpen = true)}
-          >
+          <Button variant="outline" size="sm" disabled={generating || addingVoice} onclick={openRegenerate}>
             <RefreshCwIcon class="ui:size-4" />
             {$t('lesson_video.action.regenerate')}
           </Button>
@@ -758,6 +949,10 @@
             <Spinner />
             {#if generating}
               <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.generating')}</p>
+            {:else if loadState === 'being-made'}
+              <p class="ui:text-muted-foreground max-w-md px-6 text-center text-sm" role="status">
+                {$t('lesson_video.state.being_made')}
+              </p>
             {/if}
           </div>
         {/if}

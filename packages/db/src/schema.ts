@@ -2140,6 +2140,44 @@ export const lessonVideoStoredLesson = pgTable(
   (table) => [primaryKey({ columns: [table.organizationId, table.lessonId], name: 'lesson_video_stored_lesson_pkey' })]
 );
 
+/**
+ * The new videos of an account, counted against its monthly limit. A row is held while its video is being made, which
+ * also keeps the lesson or media library entry in `lesson_id` from getting a second one in that language meanwhile. The
+ * request that makes the video renews
+ * `seen_at`, so a row that is no longer renewed belongs to a request that died. `made_at` is set once the video is
+ * saved. `organization_id` has no foreign key, so the videos of a deleted child organization still count.
+ */
+export const lessonVideoUse = pgTable(
+  'lesson_video_use',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    accountOrgId: uuid('account_org_id'),
+    organizationId: uuid('organization_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    isTrial: boolean('is_trial').default(false).notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true, mode: 'string' }),
+    failedAt: timestamp('failed_at', { withTimezone: true, mode: 'string' }),
+    lessonId: uuid('lesson_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountOrgId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_use_account_org_id_fkey'
+    }).onDelete('set null'),
+    index('idx_lesson_video_use_account').on(table.accountOrgId, table.startedAt),
+    index('idx_lesson_video_use_organization').on(table.organizationId, table.startedAt),
+    index('idx_lesson_video_use_user').on(table.userId)
+  ]
+);
+
 export const lessonVideoQuestionSetting = pgTable(
   'lesson_video_question_setting',
   {

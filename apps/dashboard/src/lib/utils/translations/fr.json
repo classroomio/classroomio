@@ -4976,6 +4976,7 @@
       "text_count": "{count} caractères sur {max}",
       "continue": "Continuer",
       "not_made": "Pas encore créée",
+      "ready": "Votre vidéo est prête. Ouvrez-la pour la regarder et la publier.",
       "text_needs_words": "Ajoutez du texte. Une vidéo ne peut pas être créée uniquement à partir d’images."
     }
   },
@@ -9933,7 +9934,8 @@
       "courses": "Limite de cours atteinte",
       "aiTokens": "Crédits IA épuisés",
       "storageBytes": "Vous avez atteint votre limite vidéo",
-      "feature": "Mise à niveau requise"
+      "feature": "Mise à niveau requise",
+      "lessonVideos": "Limite de vidéos atteinte"
     },
     "body": {
       "students": "Votre forfait n'a plus de place pour d'autres apprenants. Supprimez ou archivez un apprenant pour libérer une place, ou passez à un forfait avec plus d'apprenants.",
@@ -9943,14 +9945,16 @@
       "courses": "Votre forfait inclut un nombre limité de cours et vous l'avez atteint. Passez à un forfait payant pour des cours illimités.",
       "aiTokens": "Les crédits IA de ce mois sont épuisés sur votre forfait.",
       "storageBytes": "Il n'y a plus de place dans le stockage vidéo de votre forfait pour ce téléversement. Supprimez des fichiers pour libérer de l'espace ou ajoutez du stockage.",
-      "feature": "Ceci n'est pas inclus dans votre forfait actuel."
+      "feature": "Ceci n'est pas inclus dans votre forfait actuel.",
+      "lessonVideos": "Les vidéos Video Maker de ce mois sont épuisées pour votre forfait."
     },
     "extra_storage_cta": "Ajouter {amount} de stockage",
     "extra_storage_price": "Vous pouvez aussi ajouter du stockage : chaque {amount} supplémentaire coûte ${price} par mois, facturé mensuellement."
   },
   "lesson_video": {
     "button": {
-      "label": "Créateur de vidéos"
+      "label": "Créateur de vidéos",
+      "being_made": "Création de la vidéo…"
     },
     "coach": {
       "title": "🎉 Nouveau ! Créez des vidéos avec le Créateur de vidéos.",
@@ -9977,7 +9981,9 @@
       "player_failed": "Le lecteur n’a pas pu être chargé.",
       "adding_voice": "Ajout de la voix du studio…",
       "voice_failed": "La voix du studio n’a pas pu être ajoutée. La vidéo garde la voix du navigateur. Réessayez dans un instant.",
-      "unfinished": "Les images de cette vidéo ne sont pas encore prêtes. Réessayez dans un instant."
+      "being_made": "La vidéo est en cours de création. Elle s’ouvrira ici dès qu’elle sera prête. Vous pouvez fermer le studio et revenir plus tard.",
+      "unfinished": "Les images de cette vidéo ne sont pas encore prêtes. Réessayez dans un instant.",
+      "no_text": "Il n'y a pas encore de texte pour créer une vidéo."
     },
     "badge": {
       "draft": "Brouillon"
@@ -9991,6 +9997,7 @@
       "unpublished": "Non publié. Seule votre équipe de cours peut la regarder.",
       "saved_to_lesson": "La vidéo a été ajoutée à cette leçon.",
       "already_in_lesson": "Cette vidéo est déjà dans la leçon.",
+      "ready": "La vidéo de la leçon est prête. Ouvrez-la avec Video Maker.",
       "added_to_library": "Ajoutée à la médiathèque.",
       "already_in_library": "Cette vidéo est déjà dans la médiathèque.",
       "added_to_library_draft": "Ajoutée à la médiathèque comme brouillon. Publiez-la là-bas pour la montrer aux étudiants."
@@ -10045,8 +10052,9 @@
         "video": "Nous n’avons pas pu ouvrir cette explication. Réessayez dans un instant.",
         "limit": "Vous avez utilisé toutes vos questions de ce mois. Vous en aurez d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
         "unanswered_limit": "Vous avez posé ce mois-ci trop de questions auxquelles votre leçon ne répond pas. Vous pourrez en reposer le {date}. Vous pouvez toujours ouvrir vos réponses.",
-        "organization_limit": "Votre école a atteint sa limite de questions et d’explications pour ce mois.",
-        "off": "Votre enseignant a désactivé Approfondir."
+        "organization_limit": "Toutes les questions Approfondir de ce mois ont été utilisées. Vous pourrez en poser d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
+        "off": "Approfondir n’est pas disponible pour le moment. Vous pouvez toujours regarder la vidéo de la leçon.",
+        "organization_video_limit": "Aucune autre vidéo d’explication ne peut être créée ce mois-ci. Vous pouvez toujours poser des questions et lire les réponses. Il y en aura d’autres à partir du {date}."
       },
       "follow_up": "Explication complémentaire",
       "checked": "Vérifié par votre enseignant",
@@ -10076,8 +10084,30 @@
         "title_hint": "Un étudiant a écrit cette question. Reformulez-la si elle révèle quelque chose sur lui.",
         "add": "Ajouter à la leçon",
         "added_snackbar": "Ajoutée. Tous les étudiants la voient sous la vidéo de la leçon.",
-        "save_failed": "Cela n’a pas été enregistré. Réessayez."
+        "save_failed": "Cela n’a pas été enregistré. Réessayez.",
+        "month": {
+          "count": "Utilisé ce mois-ci sur l’ensemble du compte : {answers} réponses sur {answerLimit} et {videos} vidéos d’explication sur {videoLimit}.",
+          "answers_used_up": "Les questions Approfondir de ce mois sont épuisées pour votre compte. Les étudiants pourront en poser d’autres le {date} et peuvent toujours ouvrir leurs réponses.",
+          "videos_used_up": "Les vidéos d’explication de ce mois sont épuisées pour votre compte. Les étudiants peuvent toujours poser des questions. De nouvelles vidéos seront possibles à partir du {date}.",
+          "not_included_title": "Changez de forfait pour utiliser Approfondir",
+          "not_included": "Votre forfait ne comprend pas Approfondir : les étudiants ne peuvent pas poser de nouvelles questions. Cette option est incluse à partir du forfait {plan}. Les vidéos des leçons restent lisibles.",
+          "count_unanswered": "Questions auxquelles la leçon ne répond pas : {unanswered} sur {limit}."
+        }
       }
+    },
+    "limit": {
+      "count": "Vidéos ce mois-ci : {used} sur {limit}",
+      "used_up_body": "Vous avez créé les {limit} vidéos Video Maker de ce mois. Vous pourrez en créer d’autres à partir du {date}. Vos vidéos existantes restent lisibles."
+    },
+    "trial": {
+      "all_left": "{count} vidéos gratuites",
+      "one_left": "Il reste 1 vidéo gratuite",
+      "used_up_title": "Passez à un forfait supérieur pour créer plus de vidéos",
+      "used_up_body": "Vos {count} vidéos gratuites sont utilisées. Video Maker est inclus dans {plan} et les forfaits supérieurs. Les vidéos que vous avez déjà restent lisibles.",
+      "verify_email": "Vérifiez d'abord votre adresse e-mail. Vous pourrez ensuite créer vos vidéos gratuites.",
+      "too_long": "Ce texte compte {count} caractères. Une vidéo gratuite est créée à partir de {limit} au maximum.",
+      "unavailable": "Impossible de créer des vidéos gratuites pour le moment. Réessayez plus tard.",
+      "tries_used_up_body": "La création d'une vidéo gratuite a échoué trop de fois. Video Maker est inclus dans {plan} et les forfaits supérieurs."
     },
     "free_pictures": {
       "title": "Remplacer l’image",

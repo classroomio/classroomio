@@ -1,3 +1,4 @@
+import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
 import { ZLibraryVideoCreateBody, type TLibraryVideoCreateBody } from '@cio/utils/validation/lesson-video';
 import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
@@ -13,6 +14,7 @@ import type {
   CreateAndAttachAssetRequest,
   CreateAssetRequest,
   CreateLibraryVideoRequest,
+  GetVideosOfMonthRequest,
   DeleteAssetRequest,
   GetAssetTranscriptRequest,
   GetAssetUsageRequest,
@@ -138,6 +140,19 @@ export class MediaApi extends BaseApiWithErrors {
     });
 
     return succeeded;
+  }
+
+  /** Reads again which Video Maker entries of a page are being made, and leaves everything else in the list as it is. */
+  async refreshVideoMakerStates(query: Partial<TAssetListQuery>) {
+    const latest = new MediaApi();
+    const isRead = await latest.listAssets(query);
+    if (!isRead) return;
+
+    const videoMakerById = new Map(latest.assets.map(({ id, videoMaker }) => [id, videoMaker]));
+    this.assets = this.assets.map((asset) => ({
+      ...asset,
+      videoMaker: videoMakerById.get(asset.id) ?? asset.videoMaker
+    }));
   }
 
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
@@ -315,6 +330,20 @@ export class MediaApi extends BaseApiWithErrors {
   }
 
   /** Adds a library entry for a video made from the teacher's own text. The video itself is made in the studio. */
+  /** The account's Video Maker videos of this month, or undefined when they could not be read. */
+  async getVideosOfMonth(): Promise<LessonVideoMonth | undefined> {
+    let monthlyVideos: LessonVideoMonth | undefined;
+    await this.execute<GetVideosOfMonthRequest>({
+      requestFn: () => classroomio.organization['library-video'].$get(),
+      logContext: 'reading how many videos the account can make',
+      onSuccess: (response) => {
+        monthlyVideos = response.data.monthlyVideos;
+      }
+    });
+
+    return monthlyVideos;
+  }
+
   async createVideoFromText(fields: TLibraryVideoCreateBody): Promise<OrganizationAsset | null> {
     this.errors = {};
     const result = ZLibraryVideoCreateBody.safeParse(fields);

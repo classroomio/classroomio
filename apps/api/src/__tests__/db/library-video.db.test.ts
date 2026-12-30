@@ -27,6 +27,7 @@ vi.mock('@api/middlewares/auth', () => ({
 }));
 
 import { lessonBlockRouter } from '@api/routes/course/lesson-block';
+import { failSavingVideosOf } from './lesson-video-save-failure';
 import { lessonDigDeeperRouter } from '@api/routes/course/lesson-dig-deeper';
 import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { assetsRouter } from '@api/routes/organization/assets';
@@ -35,8 +36,10 @@ import { cloneCourse } from '@api/services/course/clone';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { removeVideosOfDeletedLessons } from '@api/services/lesson-video/change';
 import { Hono } from '@api/utils/hono';
+import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
 import { deleteLesson } from '@cio/db/queries/lesson';
+import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
 import { ROLE } from '@cio/utils/constants';
 
@@ -318,6 +321,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
   });
 
   beforeEach(async () => {
+    env.PUBLIC_IS_SELFHOSTED = 'true';
     organizationId = await addOrganization();
     admin = await addMember(organizationId, null, ROLE.ADMIN);
     biology = await addCourse(organizationId);
@@ -351,6 +355,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       .delete(schema.organizationmember)
       .where(inArray(schema.organizationmember.organizationId, organizationIds));
     await db.delete(schema.aiTokenUsage).where(inArray(schema.aiTokenUsage.orgId, organizationIds));
+    await db.delete(schema.organizationPlan).where(inArray(schema.organizationPlan.orgId, organizationIds));
     await db.delete(schema.organization).where(inArray(schema.organization.id, organizationIds));
     await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
     await db.delete(schema.user).where(inArray(schema.user.id, profileIds));
@@ -710,5 +715,237 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     const added = await send(stranger.tutor, 'POST', `${lessonPath(stranger)}/block`, { type: 'note', data: {} });
     expect(added.status).toBe(201);
+  });
+
+  describe('and the monthly limit', () => {
+    const LIMIT = 25;
+    const IN_PROGRESS = 'LESSON_VIDEO_IN_PROGRESS';
+    const month = async (as: Member = admin) =>
+      (await send(as, 'GET', '/organization/library-video')).body.data.monthlyVideos;
+    const read = (assetId: string) => send(admin, 'GET', `/organization/library-video/${assetId}`);
+    const entryOf = async (assetId: string) =>
+      (await send(admin, 'GET', `/organization/assets/${assetId}`)).body.data.videoMaker;
+
+    /** Puts the account on a plan, with nothing but what the plan itself includes. */
+    async function setPlan(planName: 'BASIC' | 'STARTER' | 'GROWTH') {
+      env.PUBLIC_IS_SELFHOSTED = 'false';
+      await db.delete(schema.orgEntitlementOverride).where(eq(schema.orgEntitlementOverride.orgId, organizationId));
+      await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, organizationId));
+      await db.insert(schema.organizationPlan).values({ orgId: organizationId, planName, isActive: true });
+    }
+
+    /** Gives the account a number of videos a month, on a plan that has none of its own. */
+    async function giveVideos() {
+      await setPlan('STARTER');
+      await insertOrgEntitlementOverride({
+        orgId: organizationId,
+        limitKey: 'lessonVideos',
+        amount: LIMIT,
+        expiresAt: null,
+        note: 'library-video'
+      });
+    }
+
+    async function addMade(howMany: number) {
+      const now = new Date().toISOString();
+      const place = {
+        accountOrgId: organizationId,
+        organizationId,
+        userId: admin.id,
+        lessonId: biology.lessonId,
+        language: 'en'
+      };
+      const made = { ...place, startedAt: now, madeAt: now };
+      await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
+    }
+
+    /** Has the service wait with its answer until the returned function is called. */
+    async function startMaking(assetId: string, body: object = {}) {
+      let finish = () => {};
+      let isAsked = false;
+      const finished = new Promise<void>((resolve) => (finish = resolve));
+      service.whileMaking = async () => {
+        isAsked = true;
+        await finished;
+      };
+      const making = make(admin, assetId, body);
+      await vi.waitFor(() => expect(isAsked).toBe(true));
+      service.whileMaking = null;
+
+      return async () => {
+        finish();
+
+        return making;
+      };
+    }
+
+    beforeEach(() => giveVideos());
+
+    it('has no number on a plan that includes Video Maker', async () => {
+      await setPlan('GROWTH');
+      await addMade(1_000);
+      const assetId = await videoFromText();
+
+      expect((await make(admin, assetId)).body).toContain('event: done');
+      expect(await month()).toMatchObject({ used: 1_001, limit: null });
+      expect((await read(assetId)).body.data.monthlyVideos).toMatchObject({ limit: null });
+    });
+
+    it('counts a video from own text and one made again, and neither a replay, a copy nor placing it', async () => {
+      const assetId = await videoFromText();
+      expect((await month()).used).toBe(0);
+
+      await make(admin, assetId);
+      expect(await month()).toMatchObject({ used: 1, limit: LIMIT });
+      await make(admin, assetId);
+      await place(biology, assetId);
+      await place(history, await libraryVideo());
+      expect((await month()).used).toBe(1);
+
+      await make(admin, assetId, { force: true });
+      expect((await month()).used).toBe(2);
+      expect((await read(assetId)).body.data.monthlyVideos).toMatchObject({ used: 2, limit: LIMIT });
+    });
+
+    it('refuses at the limit and on a plan without Video Maker, before the service is asked', async () => {
+      await addMade(LIMIT);
+      const assetId = await videoFromText();
+      expect(await make(admin, assetId)).toMatchObject({ status: 403, body: { code: 'LESSON_VIDEO_MONTHLY_LIMIT' } });
+
+      await setPlan('BASIC');
+      expect(await make(admin, assetId)).toMatchObject({ status: 403, body: { code: 'UPGRADE_REQUIRED' } });
+      expect((await read(assetId)).body.monthlyVideos).toMatchObject({ used: 2, limit: 2, trial: {} });
+      expect(service.texts).toEqual([]);
+    });
+
+    it('answers a repeat of one regeneration with its video', async () => {
+      const assetId = await videoFromText();
+      const again = { force: true, regenerationKey: randomUUID() };
+      await make(admin, assetId, again);
+
+      expect((await make(admin, assetId, again)).body).toContain('"cached":true');
+      expect((await month()).used).toBe(1);
+    });
+
+    it('is made once at a time, and says so while it is made', async () => {
+      const assetId = await videoFromText();
+      const other = await videoFromText();
+      const finish = await startMaking(assetId);
+
+      for (const body of [{}, { theme: 'chalkboard' }, { force: true }]) {
+        expect(await make(biology.tutor, assetId, body)).toMatchObject({ status: 409, body: { code: IN_PROGRESS } });
+      }
+      expect((await read(assetId)).body.languagesBeingMade).toEqual(['en']);
+      expect(await entryOf(assetId)).toEqual({ status: 'not_made', language: 'en', isBeingMade: true });
+      expect(await entryOf(other)).toMatchObject({ isBeingMade: false });
+      expect((await make(admin, other)).body).toContain('event: done');
+
+      await finish();
+      expect((await read(assetId)).body.data.languagesBeingMade).toEqual([]);
+      expect(await entryOf(assetId)).toEqual({ status: 'draft', language: 'en', isBeingMade: false });
+      expect((await month()).used).toBe(2);
+    });
+
+    it('is named as being made also when the service cannot return the old video', async () => {
+      const assetId = await videoFromText();
+      await make(admin, assetId);
+      const old = (await read(assetId)).body.data.videoId;
+      const finish = await startMaking(assetId, { force: true });
+      vi.mocked(fetch).mockImplementationOnce(async () => refuse(500, 'INTERNAL'));
+
+      expect(await read(assetId)).toMatchObject({
+        status: 502,
+        body: { success: false, videoId: old, languagesBeingMade: ['en'] }
+      });
+
+      await finish();
+      expect((await read(assetId)).body.data).toMatchObject({ languagesBeingMade: [] });
+      expect((await read(assetId)).body.data.videoId).not.toBe(old);
+    });
+
+    it('charges nothing for a video that could not be saved, and once for the next one', async () => {
+      const assetId = await videoFromText();
+      const charges = () =>
+        db.select().from(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.lessonId, assetId));
+      const repair = await failSavingVideosOf(organizationId);
+
+      try {
+        expect((await make(admin, assetId, { force: true })).body).toContain('event: error');
+        expect(await charges()).toEqual([]);
+      } finally {
+        await repair();
+      }
+
+      expect((await make(admin, assetId, { force: true })).body).toContain('event: done');
+      expect(await charges()).toHaveLength(1);
+      expect((await month()).used).toBe(1);
+    });
+
+    it('is finished, counted and charged once when the teacher leaves', async () => {
+      const assetId = await videoFromText();
+      let finish = () => {};
+      const finished = new Promise<void>((resolve) => (finish = resolve));
+      let isAsked = false;
+      vi.mocked(fetch).mockImplementationOnce(async (url, init) => {
+        const answer = await serve(String(url), init!);
+        const done = await answer.text();
+
+        return new Response(
+          new ReadableStream({
+            async start(controller) {
+              controller.enqueue(new TextEncoder().encode('event: op\ndata: {}\n\n'));
+              isAsked = true;
+              await finished;
+              controller.enqueue(new TextEncoder().encode(done));
+              controller.close();
+            }
+          })
+        );
+      });
+      session.userId = admin.id;
+      session.orgRoles = { [organizationId]: ROLE.ADMIN };
+      const response = await app.request(`/organization/library-video/${assetId}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cio-org-id': organizationId },
+        body: '{}'
+      });
+      const reader = response.body!.getReader();
+      await reader.read();
+      expect(isAsked).toBe(true);
+      await reader.cancel();
+      expect(await make(admin, assetId, { force: true })).toMatchObject({ status: 409, body: { code: IN_PROGRESS } });
+
+      finish();
+      await vi.waitFor(async () => expect((await entryOf(assetId)).status).toBe('draft'));
+      await vi.waitFor(async () => {
+        const charges = schema.lessonVideoCharge;
+        const charged = await db.select().from(charges).where(eq(charges.organizationId, organizationId));
+        expect(charged).toMatchObject([{ lessonId: assetId, chargedVoiceCharacters: 2000 }]);
+      });
+      expect((await month()).used).toBe(1);
+      expect(service.texts).toHaveLength(1);
+    });
+
+    it('counts a video whose entry was deleted while it was made, and still cleans up its files', async () => {
+      const assetId = await videoFromText();
+      const finish = await startMaking(assetId);
+      await db.delete(schema.asset).where(eq(schema.asset.id, assetId));
+      expect((await finish()).body).not.toContain('event: done');
+
+      expect((await month()).used).toBe(1);
+      const charge = schema.lessonVideoCharge;
+      expect(await db.select().from(charge).where(eq(charge.lessonId, assetId))).toHaveLength(1);
+      await weekPasses();
+      expect(service.removed).toContain(assetId);
+    });
+
+    it('is shown to admins and tutors of the organization only', async () => {
+      const path = '/organization/library-video';
+      expect((await send(biology.tutor, 'GET', path)).status).toBe(200);
+      expect((await send(history.student, 'GET', path)).status).toBe(403);
+      session.userId = stranger.tutor.id;
+      session.orgRoles = { [stranger.tutor.organizationId]: ROLE.TUTOR };
+      expect((await app.request(path, { headers: { 'cio-org-id': organizationId } })).status).toBe(403);
+    });
   });
 });
