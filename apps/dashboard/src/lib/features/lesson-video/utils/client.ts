@@ -184,7 +184,9 @@ export async function attachLessonVideoToLesson(
       return { ok: false, error: payload?.error ?? t.get('lesson_video.state.error') };
     }
 
-    const payload = (await response.json().catch(() => null)) as { data?: { created?: boolean } } | null;
+    const payload = (await response.json().catch(() => null)) as {
+      data?: { created?: boolean; isPublished?: boolean };
+    } | null;
 
     const { created = true, isPublished = false } = payload?.data ?? {};
 
