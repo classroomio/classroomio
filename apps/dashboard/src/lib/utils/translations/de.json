@@ -10080,6 +10080,7 @@
       }
     },
     "free_pictures": {
+      "title": "Bild ersetzen",
       "tab": "Freie Bilder",
       "replaces": "Ersetzt „{name}“ in Szene {scene}",
       "placeholder": "Freie Bilder suchen",

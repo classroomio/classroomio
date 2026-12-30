@@ -10078,6 +10078,7 @@
       }
     },
     "free_pictures": {
+      "title": "Replace picture",
       "tab": "Free pictures",
       "replaces": "Replaces “{name}” in scene {scene}",
       "placeholder": "Search free pictures",

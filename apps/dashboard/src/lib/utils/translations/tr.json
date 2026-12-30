@@ -10080,6 +10080,7 @@
       }
     },
     "free_pictures": {
+      "title": "Görseli değiştir",
       "tab": "Ücretsiz görseller",
       "replaces": "{scene}. sahnedeki “{name}” görselinin yerini alır",
       "placeholder": "Ücretsiz görsel ara",

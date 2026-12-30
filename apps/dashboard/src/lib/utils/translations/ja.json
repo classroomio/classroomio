@@ -10096,6 +10096,7 @@
       }
     },
     "free_pictures": {
+      "title": "画像を置き換える",
       "tab": "無料の画像",
       "replaces": "シーン{scene}の「{name}」を置き換えます",
       "placeholder": "無料の画像を検索",
