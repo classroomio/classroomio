@@ -49,21 +49,6 @@
   text-wrap: balance;
 }
 
-.vm-soon {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 99px;
-  background: var(--sand);
-  color: #6b4e12;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
 /* ---------- board ---------- */
 .vm-board {
   overflow: hidden;
