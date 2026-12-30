@@ -53,6 +53,7 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { handleError } from '@api/utils/errors';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
+import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 import { setCookie } from 'hono/cookie';
@@ -94,7 +95,7 @@ export const assetsRouter = new Hono()
    * POST /organization/assets
    * Create or reuse an organization asset
    */
-  .post('/', authMiddleware, orgMemberMiddleware, zValidator('json', ZAssetCreateUpload), async (c) => {
+  .post('/', authMiddleware, orgTeamMemberMiddleware, zValidator('json', ZAssetCreateUpload), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const user = c.get('user')!;
@@ -120,7 +121,7 @@ export const assetsRouter = new Hono()
   .post(
     '/create-and-attach',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('json', ZAssetCreateAndAttach),
     async (c) => {
       try {
@@ -146,7 +147,7 @@ export const assetsRouter = new Hono()
    * Reserve an assetId for an HLS upload. Returns the asset id and the
    * key prefix the browser encoder should write segments under.
    */
-  .post('/hls/init', authMiddleware, orgMemberMiddleware, zValidator('json', ZInitHlsAsset), async (c) => {
+  .post('/hls/init', authMiddleware, orgTeamMemberMiddleware, zValidator('json', ZInitHlsAsset), async (c) => {
     try {
       const orgId = c.req.header('cio-org-id')!;
       const user = c.get('user')!;
@@ -165,7 +166,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/presign',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZBatchPresignHls),
     async (c) => {
@@ -189,7 +190,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/finalize',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZFinalizeHlsAsset),
     async (c) => {
@@ -213,7 +214,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/1080/presign',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZBatchPresignHls1080),
     async (c) => {
@@ -236,7 +237,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/hls/1080/finalize',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZFinalizeHls1080),
     async (c) => {
@@ -262,7 +263,7 @@ export const assetsRouter = new Hono()
   .delete(
     '/:assetId/hls',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     async (c) => {
       try {
@@ -284,7 +285,7 @@ export const assetsRouter = new Hono()
   .delete(
     '/:assetId/hls/1080',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     async (c) => {
       try {
@@ -516,7 +517,7 @@ export const assetsRouter = new Hono()
   .put(
     '/:assetId',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZAssetUpdate),
     async (c) => {
@@ -546,7 +547,7 @@ export const assetsRouter = new Hono()
   .put(
     '/:assetId/thumbnail',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetGetParam, invalidIdParamHook),
     zValidator('json', ZAssetThumbnailSelect),
     async (c) => {
@@ -629,7 +630,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/attach',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetUsageParams, invalidIdParamHook),
     zValidator('json', ZAssetAttach),
     async (c) => {
@@ -659,7 +660,7 @@ export const assetsRouter = new Hono()
   .post(
     '/:assetId/detach',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetUsageParams, invalidIdParamHook),
     zValidator('json', ZAssetDetach),
     async (c) => {
