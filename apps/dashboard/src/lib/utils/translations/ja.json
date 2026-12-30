@@ -2005,7 +2005,8 @@
       "text_placeholder": "動画で説明するテキストを貼り付けてください",
       "text_count": "{max}文字中{count}文字",
       "continue": "続ける",
-      "not_made": "まだ作成されていません"
+      "not_made": "まだ作成されていません",
+      "text_needs_words": "文章を追加してください。画像だけでは動画を作成できません。"
     }
   },
   "tags_admin": {

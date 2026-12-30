@@ -68,10 +68,13 @@ export const ZLessonVideoInLessonQuery = ZLessonVideoQuery.extend({ assetId: z.u
 export const LESSON_VIDEO_MAX_TEXT_LENGTH = 12_000;
 export const LIBRARY_VIDEO_TITLE_MAX_LENGTH = 200;
 
+/** Pasted text without the zero bytes some documents carry, which the database refuses. */
+const ZPastedText = z.string().transform((value) => value.replace(/\0/g, ''));
+
 /** A media library video made from a teacher's own text. */
 export const ZLibraryVideoCreateBody = z.object({
-  title: z.string().trim().min(1).max(LIBRARY_VIDEO_TITLE_MAX_LENGTH),
-  text: z.string().trim().min(1).max(LESSON_VIDEO_MAX_TEXT_LENGTH)
+  title: ZPastedText.pipe(z.string().trim().min(1).max(LIBRARY_VIDEO_TITLE_MAX_LENGTH)),
+  text: ZPastedText.pipe(z.string().trim().min(1).max(LESSON_VIDEO_MAX_TEXT_LENGTH))
 });
 
 export const ZLibraryVideoParam = z.object({ assetId: z.uuid() });

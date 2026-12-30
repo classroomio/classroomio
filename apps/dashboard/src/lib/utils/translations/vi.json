@@ -4973,7 +4973,8 @@
       "text_placeholder": "Dán văn bản mà video cần giải thích",
       "text_count": "{count} trên {max} ký tự",
       "continue": "Tiếp tục",
-      "not_made": "Chưa được tạo"
+      "not_made": "Chưa được tạo",
+      "text_needs_words": "Hãy thêm nội dung chữ. Không thể tạo video chỉ từ hình ảnh."
     }
   },
   "settings": {

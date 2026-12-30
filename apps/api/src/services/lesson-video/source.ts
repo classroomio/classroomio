@@ -35,6 +35,11 @@ function trimToLimit(text: string): string {
   return isCutOff ? kept.slice(0, lastImageAt) : kept;
 }
 
+/** Whether the text says anything besides showing pictures. */
+export function hasWords(text: string): boolean {
+  return text.replace(MARKDOWN_IMAGE, '').trim() !== '';
+}
+
 function toMarkdownImage(url: string, label = ''): string {
   const alt = label
     .replace(/<[^>]*>/g, '')
@@ -125,8 +130,7 @@ export async function buildLessonVideoSource(input: {
 }): Promise<LessonVideoSource> {
   const written = input.ownText ?? (await readLessonText(input.lessonId, input.language));
   const body = trimToLimit(collapse(written));
-  const hasText = body.replace(MARKDOWN_IMAGE, '').trim() !== '';
-  const text = hasText ? `${input.lessonTitle}\n\n${body}` : '';
+  const text = hasWords(body) ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')
     .update(
       [input.organizationId, input.lessonId, input.language, input.courseTitle, input.lessonTitle, body].join(

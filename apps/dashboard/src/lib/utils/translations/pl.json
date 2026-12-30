@@ -4973,7 +4973,8 @@
       "text_placeholder": "Wklej tekst, który film ma wyjaśnić",
       "text_count": "{count} z {max} znaków",
       "continue": "Dalej",
-      "not_made": "Jeszcze nieutworzony"
+      "not_made": "Jeszcze nieutworzony",
+      "text_needs_words": "Dodaj trochę tekstu. Nie można utworzyć filmu z samych obrazów."
     }
   },
   "settings": {

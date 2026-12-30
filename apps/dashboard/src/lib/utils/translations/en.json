@@ -2005,7 +2005,8 @@
       "text_placeholder": "Paste the text the video should explain",
       "text_count": "{count} of {max} characters",
       "continue": "Continue",
-      "not_made": "Not made yet"
+      "not_made": "Not made yet",
+      "text_needs_words": "Add some words. A video cannot be made from pictures alone."
     }
   },
   "tags_admin": {

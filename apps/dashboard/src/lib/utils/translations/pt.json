@@ -4973,7 +4973,8 @@
       "text_placeholder": "Cole o texto que o vídeo deve explicar",
       "text_count": "{count} de {max} caracteres",
       "continue": "Continuar",
-      "not_made": "Ainda não criado"
+      "not_made": "Ainda não criado",
+      "text_needs_words": "Adicione algum texto. Não é possível criar um vídeo apenas com imagens."
     }
   },
   "settings": {

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -120,6 +122,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     if (pathname === '/v1/references') {
       service.removed.push(body.lessonId);
+      for (const [id, { ownerId }] of service.videos) if (ownerId === body.lessonId) service.videos.delete(id);
 
       return Response.json({ deleted: true });
     }
@@ -379,6 +382,31 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     expect(edited.body.data.assetId).not.toBe(ids[0]);
   });
 
+  it('leaves no unused copy when many add the same version at once', async () => {
+    const added = await Promise.all(Array.from({ length: 12 }, () => addToLibrary(biology, videoId)));
+    const [assetId, ...others] = new Set(added.map(({ body }) => body.data.assetId));
+    expect(others).toEqual([]);
+
+    const copies = [...service.videos.values()].filter((video) => video.organizationId === organizationId);
+    expect(copies.map(({ ownerId }) => ownerId).sort()).toEqual([assetId, biology.lessonId].sort());
+    const stored = schema.lessonVideoStoredLesson;
+    const noted = await db.select().from(stored).where(eq(stored.organizationId, organizationId));
+    expect(noted.map(({ lessonId }) => lessonId)).toEqual([assetId]);
+  });
+
+  it('is never deleted from under a lesson that places it at the same moment', async () => {
+    for (let round = 0; round < 25; round += 1) {
+      service.videos.get(videoId)!.version = `v${round + 2}`;
+      const assetId = await libraryVideo();
+      const [placed, deleted] = await Promise.all([
+        place(history, assetId),
+        sleep(round % 5).then(() => send(admin, 'DELETE', `/organization/assets/${assetId}`))
+      ]);
+
+      expect([placed.status, deleted.status]).toEqual(placed.status === 201 ? [201, 409] : [400, 200]);
+    }
+  });
+
   it('is listed with its picture, length and status, and a student gets no picture of a draft', async () => {
     const assetId = await libraryVideo();
     const read = async (as: Member) => (await send(as, 'GET', `/organization/assets/${assetId}`)).body.data;
@@ -593,8 +621,22 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     await make(admin, assetId, { force: true });
     expect(await tokenSeenBy(history.student, history)).toBe(before);
+    const entry = await send(admin, 'GET', `/organization/assets/${assetId}`);
+    expect(entry.body.data.videoMaker.status).toBe('published');
     await change(admin, assetId, 'approve');
     expect(await tokenSeenBy(history.student, history)).not.toBe(before);
+  });
+
+  it('takes text with zero bytes, and refuses pictures alone with a reason that fits', async () => {
+    const path = '/organization/library-video';
+    const pasted = await send(admin, 'POST', path, { title: 'Ti\0des', text: `${TEXT}\0` });
+    expect(pasted).toMatchObject({ status: 201, body: { data: { title: 'Tides' } } });
+    expect((await send(admin, 'POST', path, { title: 'Tides', text: '\0' })).status).toBe(400);
+
+    const pictures = { title: 'Tides', text: '![](https://a.test/1.png)\n\n![Sea](https://a.test/2.png)' };
+    const refused = await send(admin, 'POST', path, pictures);
+    expect(refused).toMatchObject({ status: 400, body: { field: 'text' } });
+    expect(refused.body.error).not.toContain('lesson');
   });
 
   it('is made by admins and tutors of its organization only, and never from a copied video without text', async () => {
