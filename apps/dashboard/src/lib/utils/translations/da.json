@@ -10080,6 +10080,7 @@
       }
     },
     "free_pictures": {
+      "title": "Erstat billede",
       "tab": "Gratis billeder",
       "replaces": "Erstatter “{name}” i scene {scene}",
       "placeholder": "Søg efter gratis billeder",

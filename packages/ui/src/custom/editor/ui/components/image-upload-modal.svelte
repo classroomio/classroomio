@@ -9,6 +9,7 @@
   import UploadCloudIcon from '@lucide/svelte/icons/upload-cloud';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import { cn } from '$src/tools';
   import type { UnsplashPhoto } from '../../types';
 
   interface Props {
@@ -26,6 +27,11 @@
     libraryLabel?: string;
     /** One more tab with content of the host, which the dialog opens on. */
     extraTab?: { label: string; content: Snippet };
+    title?: string;
+    /** Offers a tab for the address of an image on another website. */
+    hasLink?: boolean;
+    /** Keeps one height for every tab; a longer tab scrolls. */
+    hasSteadyHeight?: boolean;
   }
 
   let {
@@ -38,7 +44,10 @@
     enableCrop = !!cropAspect,
     library,
     libraryLabel = 'Library',
-    extraTab
+    extraTab,
+    title = 'Insert image',
+    hasLink = true,
+    hasSteadyHeight = false
   }: Props = $props();
 
   const tabs = $derived([
@@ -46,7 +55,7 @@
     ...(library ? [{ label: libraryLabel, value: 'library' }] : []),
     ...(extraTab ? [{ label: extraTab.label, value: 'extra' }] : []),
     ...(onSearchUnsplash ? [{ label: 'Unsplash', value: 'unsplash' }] : []),
-    { label: 'Link', value: 'link' }
+    ...(hasLink ? [{ label: 'Link', value: 'link' }] : [])
   ]);
 
   let currentTab = $state(extraTab ? 'extra' : tabs[0].value);
@@ -114,11 +123,16 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="ui:z-[300]! ui:w-[95%] ui:max-w-2xl!">
+  <Dialog.Content
+    class={cn(
+      'ui:z-[300]! ui:w-[95%] ui:max-w-2xl!',
+      hasSteadyHeight && 'ui:h-[clamp(22.75rem,calc(100dvh-2.25rem),40.25rem)] ui:grid-rows-[auto_minmax(0,1fr)]'
+    )}
+  >
     <Dialog.Header>
-      <Dialog.Title>Insert image</Dialog.Title>
+      <Dialog.Title>{title}</Dialog.Title>
     </Dialog.Header>
-    <div class="ui:w-full ui:min-w-0 ui:p-2">
+    <div class={cn('ui:w-full ui:min-w-0 ui:p-2', hasSteadyHeight && 'ui:min-h-0 ui:overflow-y-auto')}>
       <UnderlineTabs.Root bind:value={currentTab}>
         <UnderlineTabs.List>
           {#each tabs as tab}
@@ -238,12 +252,14 @@
           </UnderlineTabs.Content>
         {/if}
 
-        <UnderlineTabs.Content value="link">
-          <div class="ui:flex ui:flex-col ui:gap-3 ui:p-1">
-            <InputField bind:value={imageUrl} placeholder="https://example.com/image.png" />
-            <Button type="button" onclick={handleUrlInsert} class="ui:self-start">Insert</Button>
-          </div>
-        </UnderlineTabs.Content>
+        {#if hasLink}
+          <UnderlineTabs.Content value="link">
+            <div class="ui:flex ui:flex-col ui:gap-3 ui:p-1">
+              <InputField bind:value={imageUrl} placeholder="https://example.com/image.png" />
+              <Button type="button" onclick={handleUrlInsert} class="ui:self-start">Insert</Button>
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
       </UnderlineTabs.Root>
     </div>
   </Dialog.Content>

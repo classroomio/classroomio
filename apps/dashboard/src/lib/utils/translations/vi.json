@@ -10080,6 +10080,7 @@
       }
     },
     "free_pictures": {
+      "title": "Thay thế ảnh",
       "tab": "Ảnh miễn phí",
       "replaces": "Thay thế “{name}” trong cảnh {scene}",
       "placeholder": "Tìm ảnh miễn phí",
