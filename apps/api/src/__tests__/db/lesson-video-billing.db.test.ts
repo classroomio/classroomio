@@ -4,6 +4,21 @@ import type { AddressInfo } from 'node:net';
 import { and, eq, ne } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const charging = vi.hoisted(() => ({ isBroken: false }));
+
+vi.mock('@cio/core/services/agent/usage', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cio/core/services/agent/usage')>();
+
+  return {
+    ...original,
+    recordFlatCostUnits: async (...charge: Parameters<typeof original.recordFlatCostUnits>) => {
+      if (charging.isBroken) throw new Error('The voice cannot be charged');
+
+      return original.recordFlatCostUnits(...charge);
+    }
+  };
+});
+
 import { chargeLessonVideo, noteLessonVideoReceipt } from '@api/services/lesson-video/billing';
 import { attachLessonVideoBlock, enrichLessonVideoBlocks } from '@api/services/lesson-video/blocks';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
@@ -24,7 +39,6 @@ const CHARACTERS = 1000;
 const VOICE_UNITS = 1500;
 const START_BALANCE = 1_000_000;
 const ALLOWANCE_IS_SPENT = 'allowance-is-spent';
-const MORE_THAN_AN_INTEGER_COLUMN_HOLDS = '99999999999';
 const OTHER_TOKENS = 3000;
 
 type Reply = (response: ServerResponse, videoId: string) => Promise<void> | void;
@@ -102,8 +116,9 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     return charge ? chargeLessonVideo(charge.id) : false;
   }
 
-  const failCharging = () => (process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS = MORE_THAN_AN_INTEGER_COLUMN_HOLDS);
-  const repairCharging = () => (process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS = String(VOICE_UNITS));
+  const setVoiceUnits = () => (process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS = String(VOICE_UNITS));
+  const failCharging = () => (charging.isBroken = true);
+  const repairCharging = () => (charging.isBroken = false);
   const readRef = () => getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId });
   const publish = () =>
     db
@@ -226,6 +241,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
 
   beforeEach(async () => {
     repairCharging();
+    setVoiceUnits();
     generations = 0;
     voiceCalls = 0;
     beforeDelete = async () => {};
@@ -487,7 +503,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     expect(await chargeLessonVideo(charge!.id)).toBe(false);
     expect(await charged()).toEqual(nothing);
 
-    repairCharging();
+    setVoiceUnits();
     await open();
 
     expect(await charged()).toEqual(once);

@@ -126,7 +126,13 @@ describe('prepareLessonVideo', () => {
     mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'draft' });
     mocks.getRefByVideoId.mockResolvedValue(null);
     mocks.getRefByRegenerationKey.mockResolvedValue(null);
-    mocks.holdUse.mockResolvedValue({ useId: 'use-1', settle: mocks.settleUse });
+    mocks.holdUse.mockResolvedValue({
+      useId: 'use-1',
+      trial: null,
+      requireHeld: async () => undefined,
+      requireRoomToFinish: async () => undefined,
+      settle: mocks.settleUse
+    });
     mocks.settleUse.mockResolvedValue(undefined);
     mocks.note.mockImplementation(async (usage: Record<string, unknown>) => ({
       id: 'charge-1',

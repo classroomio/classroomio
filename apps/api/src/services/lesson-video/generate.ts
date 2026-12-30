@@ -157,6 +157,7 @@ async function saveFinishedVideo(
 
   try {
     return await db.transaction(async (tx) => {
+      await place.requireRoomToFinish(tx);
       const charge = await note(tx);
       const saved = await saveLessonVideoRef(
         {
@@ -417,7 +418,7 @@ function findStoredVideo(request: LessonVideoRequest, contentHash: string): Prom
   if (!force) return getLessonVideoRefByHash({ organizationId, lessonId, contentHash, language });
   if (!regenerationKey) return Promise.resolve(null);
 
-  return getLessonVideoRefByRegenerationKey({ organizationId, lessonId, regenerationKey });
+  return getLessonVideoRefByRegenerationKey({ organizationId, lessonId, language, regenerationKey });
 }
 
 /**
@@ -468,8 +469,16 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
 
   requireVoiceUnitsPerThousandCharacters();
 
-  const { organizationId, userId, lessonId, language } = request;
-  const place = await holdLessonVideoUse({ organizationId, userId, lessonId, language });
+  const { organizationId, userId, lessonId, language, voice } = request;
+  await chargeOwedLessonVideos(organizationId);
+  const place = await holdLessonVideoUse({
+    organizationId,
+    userId,
+    lessonId,
+    language,
+    voice,
+    textLength: source.length
+  });
 
   try {
     const newest = await findStoredVideo(request, source.hash);
@@ -490,14 +499,16 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
 }
 
 function generationKey(
-  { force, regenerationKey, theme, voice }: LessonVideoRequest,
+  { force, regenerationKey, language, theme, voice }: LessonVideoRequest,
   { hash: contentHash }: LessonVideoSource,
   limits: ServiceVideoLimits | undefined
 ): string | undefined {
   if (!force) return lessonVideoGenerationKey({ contentHash, theme, voice, limits });
-  if (!regenerationKey || !limits) return regenerationKey;
+  if (!regenerationKey) return undefined;
 
-  return `${regenerationKey}-${limits.maxNarrationCharacters}-${limits.maxEditCharacters}`;
+  const limitParts = limits ? [limits.maxNarrationCharacters, limits.maxEditCharacters] : [];
+
+  return [regenerationKey, language, ...limitParts].join('-');
 }
 
 function requireTrialLength({ length }: LessonVideoSource, { maxTextLength }: LessonVideoTrial): void {
@@ -528,8 +539,8 @@ async function requireVideoLimits(
 }
 
 /**
- * Has the service make a new video, once the organization has credits for it. From then on it is paid for, so only a
- * service that is silent or takes too long ends it early, not a teacher who leaves.
+ * Has the service make a new video. From then on it is paid for, so only a service that is silent or takes too long ends
+ * it early, not a teacher who leaves.
  */
 async function startNewVideo(
   config: LessonVideoServiceConfig,
@@ -540,14 +551,12 @@ async function startNewVideo(
   const { trial } = place;
   if (trial) requireTrialLength(source, trial);
 
-  await chargeOwedLessonVideos(request.organizationId);
-  await enforceTokenBalance(request.organizationId);
-
   request.signal?.throwIfAborted();
 
   await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
 
   const limits = trial ? await requireVideoLimits(config, trial) : undefined;
+  await place.requireHeld();
   if (trial) await place.noteTry(true);
 
   const idempotencyKey = generationKey(request, source, limits);

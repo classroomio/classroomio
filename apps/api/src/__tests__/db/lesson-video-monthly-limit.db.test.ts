@@ -214,7 +214,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   /** Holds a place for a video of a lesson nobody else asks for. */
   async function hold(organizationId = accountId) {
-    const place = await holdLessonVideoUse({ organizationId, userId, lessonId: randomUUID(), language: 'en' });
+    const video = { lessonId: randomUUID(), language: 'en', textLength: 300, voice: 'browser' as const };
+    const place = await holdLessonVideoUse({ organizationId, userId, ...video });
     places.push(place);
 
     return place;
@@ -644,7 +645,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       try {
         await giveVideos();
         const { lessonId } = lessons[accountId];
-        const place = await holdLessonVideoUse({ organizationId: accountId, userId, lessonId, language: 'en' });
+        const video = { lessonId, language: 'en', textLength: 300, voice: 'browser' as const };
+        const place = await holdLessonVideoUse({ organizationId: accountId, userId, ...video });
         const seenAt = async () => {
           const [row] = await db
             .select({ seenAt: schema.lessonVideoUse.seenAt })
