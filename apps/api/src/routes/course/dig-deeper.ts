@@ -8,6 +8,7 @@ import { zValidator } from '@hono/zod-validator';
 
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseTeamMemberMiddleware } from '@api/middlewares/course-team-member';
+import { digDeeperMiddleware } from '@api/middlewares/dig-deeper';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
 import {
   getCourseLessonVideoQuestions,
@@ -22,6 +23,7 @@ import { Hono } from '@api/utils/hono';
  * who asked it, and the follow-ups shown to everyone. Mounted at /course/:courseId/dig-deeper.
  */
 export const courseDigDeeperRouter = new Hono()
+  .use('*', digDeeperMiddleware)
   .get('/', authMiddleware, courseTeamMemberMiddleware, async (c) => {
     try {
       const data = await getCourseLessonVideoQuestions(c.req.param('courseId')!);

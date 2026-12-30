@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { IS_DIG_DEEPER_ENABLED } from '@cio/utils/constants/lesson-video';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { t } from '$lib/utils/functions/translations';
   import { keepClearOfAskAi } from '$features/ai-assistant/utils/ask-ai-clearance';
@@ -80,7 +81,7 @@
   <div class="ui:border-border ui:bg-card overflow-hidden rounded-xl border" class:hidden={isFollowUpOpen}>
     <div bind:this={container} {@attach keepClearOfAskAi} class="w-full"></div>
   </div>
-  {#if IS_AI_ENABLED && lesson && mounted}
+  {#if IS_DIG_DEEPER_ENABLED && IS_AI_ENABLED && lesson && mounted}
     <DigDeeper
       courseId={lesson.courseId}
       lessonId={lesson.lessonId}
