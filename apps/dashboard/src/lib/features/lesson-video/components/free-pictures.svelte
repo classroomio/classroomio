@@ -80,7 +80,7 @@
 
 <div class="min-w-0 space-y-3 pt-1">
   {#if refusal}
-    <p class="ui:text-destructive truncate text-sm" title={refusal} role="alert">{refusal}</p>
+    <p class="ui:text-destructive text-sm break-words" role="alert">{refusal}</p>
   {:else}
     <p class="ui:text-muted-foreground truncate text-sm">
       {$t(`${KEY}.replaces`, { name: request.picture.name, scene: request.picture.scene })}
