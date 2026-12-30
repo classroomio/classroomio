@@ -103,7 +103,7 @@
     if (board.video === shownClip) return;
 
     if (shownClip) keepFrame();
-    resumeAt = video?.currentTime ?? 0;
+    if (video?.readyState) resumeAt = video.currentTime;
     shownClip = board.video;
   });
 

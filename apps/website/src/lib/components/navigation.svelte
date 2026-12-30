@@ -467,6 +467,7 @@
         {#if openDropdown === 'product'}
           <div
             id="product-menu"
+            data-lenis-prevent
             class="absolute top-[calc(100%+10px)] -left-3 z-[60] max-h-[calc(100dvh-5rem)] w-[340px] overflow-y-auto rounded-[10px] border border-[var(--line)] bg-white p-2 text-left shadow-lg"
           >
             {#each productItems as item (item.key)}
