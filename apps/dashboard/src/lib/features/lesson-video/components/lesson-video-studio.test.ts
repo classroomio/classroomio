@@ -557,7 +557,7 @@ describe('the monthly limit on new videos', () => {
   });
   const freeVideos = (used: number) => ({
     ...month(used, 2),
-    trial: { maxTextLength: 3_000, isEmailVerified: true }
+    trial: { maxTextLength: 3_000, isEmailVerified: true, hasTriesLeft: true }
   });
   const act = (action: string) =>
     studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action } }));
@@ -630,6 +630,20 @@ describe('the monthly limit on new videos', () => {
       })
     );
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'lesson_video.studio.title' })).toBeNull());
+  });
+
+  it('offers the upgrade when a free video failed too often, with free videos left', async () => {
+    const tried = freeVideos(1);
+    client.readLessonVideo.mockResolvedValue(missing({ ...tried, trial: { ...tried.trial, hasTriesLeft: false } }));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+
+    await waitFor(() =>
+      expect(openLimitReachedPrompt).toHaveBeenCalledWith('lessonVideos', {
+        title: 'lesson_video.trial.used_up_title',
+        body: 'lesson_video.trial.tries_used_up_body'
+      })
+    );
   });
 
   it('opens and publishes a stored video when the free videos are used up, and refuses a new one', async () => {
@@ -883,7 +897,7 @@ describe('a studio that tells by itself how a first video is coming along', () =
     used,
     limit: 2,
     resetsAt,
-    trial: { maxTextLength: 3_000, isEmailVerified }
+    trial: { maxTextLength: 3_000, isEmailVerified, hasTriesLeft: true }
   });
   const missing = (rest: object = {}) => ({
     state: 'missing',

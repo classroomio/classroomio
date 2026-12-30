@@ -10109,7 +10109,8 @@
       "used_up_body": "{count} ücretsiz videonuzu kullandınız. Video Maker, {plan} ve üzeri planlarda bulunur. Mevcut videolarınız oynatılmaya devam eder.",
       "verify_email": "Önce e-posta adresinizi doğrulayın. Ardından ücretsiz videolarınızı oluşturabilirsiniz.",
       "too_long": "Bu metinde {count} karakter var. Ücretsiz bir video en fazla {limit} karakterden oluşturulur.",
-      "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin."
+      "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin.",
+      "tries_used_up_body": "Ücretsiz video oluşturma çok fazla kez başarısız oldu. Video Maker, {plan} ve üzeri planlarda bulunur."
     }
   }
 }

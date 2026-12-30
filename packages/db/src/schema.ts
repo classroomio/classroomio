@@ -2158,6 +2158,8 @@ export const lessonVideoUse = pgTable(
     organizationId: uuid('organization_id').notNull(),
     userId: uuid('user_id').notNull(),
     isTrial: boolean('is_trial').default(false).notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true, mode: 'string' }),
+    failedAt: timestamp('failed_at', { withTimezone: true, mode: 'string' }),
     lessonId: uuid('lesson_id').notNull(),
     language: varchar('language', { length: 16 }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

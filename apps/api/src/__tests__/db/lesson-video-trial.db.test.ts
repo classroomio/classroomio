@@ -23,7 +23,7 @@ import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
-import { ErrorCodes } from '@cio/utils/errors';
+import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { getPlanLimit, LESSON_VIDEO_TRIAL } from '@cio/utils/plans';
 
@@ -166,7 +166,7 @@ describe.skipIf(!shouldRun)('the free videos of a plan without Video Maker (data
 
   it.each(['BASIC', 'STARTER', 'EARLY_ADOPTER'] as const)('gives %s two videos in total', async (planName) => {
     await setPlan(planName);
-    const trial = { maxTextLength: LESSON_VIDEO_TRIAL.maxTextLength, isEmailVerified: true };
+    const trial = { maxTextLength: LESSON_VIDEO_TRIAL.maxTextLength, isEmailVerified: true, hasTriesLeft: true };
     expect(await month()).toMatchObject({ used: 0, limit: 2, trial });
 
     await make();
@@ -254,6 +254,80 @@ describe.skipIf(!shouldRun)('the free videos of a plan without Video Maker (data
     await expect(make()).rejects.toThrow();
 
     expect(await month()).toMatchObject({ used: 0 });
+  });
+
+  describe('when free videos fail', () => {
+    const fail = () => service.startGeneration.mockResolvedValueOnce(new Response('event: op\ndata: {"seq":1}\n\n'));
+
+    async function failTimes(howMany: number, wanted: Wanted = {}) {
+      for (let tries = 0; tries < howMany; tries += 1) {
+        fail();
+        await expect(make(wanted)).rejects.toMatchObject({ code: ErrorCodes.LESSON_VIDEO_GENERATION_FAILED });
+      }
+    }
+
+    it('stops after six tries, a made video included, with a free video left', async () => {
+      await make();
+      await failTimes(4);
+      expect(await month()).toMatchObject({ used: 1, trial: { hasTriesLeft: true } });
+      await failTimes(1);
+
+      expect(await month()).toMatchObject({ used: 1, trial: { hasTriesLeft: false } });
+      await expect(make()).rejects.toMatchObject({ ...USED_UP, message: expect.stringContaining('too many times') });
+      expect(service.startGeneration).toHaveBeenCalledTimes(6);
+
+      await setPlan('GROWTH');
+      await make();
+    });
+
+    it('counts the tries of an account and of a person in every account', async () => {
+      await failTimes(3, { organizationId: childId });
+      await failTimes(3);
+
+      await expect(make({ userId: colleague })).rejects.toMatchObject(USED_UP);
+      await expect(make({ organizationId: otherId })).rejects.toMatchObject(USED_UP);
+      await make({ organizationId: otherId, userId: colleague });
+    });
+
+    it('lets a failed video be made again at once, and keeps its try', async () => {
+      const assetId = await addEntry(accountId);
+      await failTimes(5, { assetId });
+      await make({ assetId });
+
+      expect(await month()).toMatchObject({ used: 1, trial: { hasTriesLeft: false } });
+    });
+
+    it('gives the last try once to requests at the same moment', async () => {
+      await failTimes(5);
+      service.startGeneration.mockImplementation(async () => new Response('event: op\ndata: {"seq":1}\n\n'));
+      await Promise.allSettled([make(), make({ organizationId: otherId }), make({ organizationId: childId })]);
+
+      expect(service.startGeneration).toHaveBeenCalledTimes(6);
+    });
+
+    it('counts no try when the service was not asked or refused before it began', async () => {
+      service.supportsVideoLimits.mockResolvedValue(false);
+      for (let tries = 0; tries < 7; tries += 1) await expect(make()).rejects.toThrow();
+      service.supportsVideoLimits.mockResolvedValue(true);
+      service.startGeneration.mockRejectedValue(new AppError('Not now', 'RATE_LIMITED', 502));
+      for (let tries = 0; tries < 7; tries += 1) await expect(make()).rejects.toThrow('Not now');
+      expect(await month()).toMatchObject({ trial: { hasTriesLeft: true } });
+
+      service.startGeneration.mockRejectedValue(
+        new AppError('unreachable', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 503)
+      );
+      for (let tries = 0; tries < 6; tries += 1) await expect(make()).rejects.toThrow('unreachable');
+      expect(await month()).toMatchObject({ used: 0, trial: { hasTriesLeft: false } });
+    });
+
+    it('counts the try of a request that died', async () => {
+      const asked = new Date(Date.now() - 10 * 60_000).toISOString();
+      const died = { accountOrgId: accountId, organizationId: accountId, userId: teacher, isTrial: true };
+      const place = { ...died, lessonId: randomUUID(), language: 'en', startedAt: asked, seenAt: asked };
+      await db.insert(schema.lessonVideoUse).values(Array.from({ length: 6 }, () => ({ ...place, askedAt: asked })));
+
+      await expect(make()).rejects.toMatchObject(USED_UP);
+    });
   });
 
   it.each([

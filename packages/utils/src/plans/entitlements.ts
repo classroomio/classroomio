@@ -179,6 +179,8 @@ const GIGABYTE = 1024 ** 3;
 export const LESSON_VIDEO_TRIAL = {
   /** Videos in total, not per month, for one account and for one person. */
   videos: 2,
+  /** How often the video service may be asked for one, failures included, for one account and for one person. */
+  tries: 6,
   /** The longest text a trial video is made from. A longer one is refused, not trimmed. */
   maxTextLength: 3_000,
   /** What the narration of one video may have. */

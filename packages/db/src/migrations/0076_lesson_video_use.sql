@@ -4,6 +4,8 @@ CREATE TABLE "lesson_video_use" (
 	"organization_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
 	"is_trial" boolean DEFAULT false NOT NULL,
+	"asked_at" timestamp with time zone,
+	"failed_at" timestamp with time zone,
 	"lesson_id" uuid NOT NULL,
 	"language" varchar(16) NOT NULL,
 	"started_at" timestamp with time zone DEFAULT now() NOT NULL,

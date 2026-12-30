@@ -4,6 +4,7 @@ import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   countLessonVideoUses,
+  countTrialTries,
   countTrialVideosOfUser,
   hasVerifiedEmail,
   insertLessonVideoUse,
@@ -11,6 +12,7 @@ import {
   lockTrialUser,
   releaseLessonVideoUse,
   renewLessonVideoUse,
+  setTrialTry,
   type LessonVideoUsePeriod
 } from '@cio/db/queries/lesson-video-ref';
 import { lockAccountRoot } from '@cio/db/queries/limits';
@@ -32,7 +34,7 @@ function staleBeforeAt(now: Date): Date {
  */
 export type LessonVideoMonth = ResourceUsage & {
   resetsAt: string;
-  trial: { maxTextLength: number; isEmailVerified: boolean } | null;
+  trial: { maxTextLength: number; isEmailVerified: boolean; hasTriesLeft: boolean } | null;
 };
 
 const isSelfHosted = () => env.PUBLIC_IS_SELFHOSTED === 'true';
@@ -68,6 +70,20 @@ function nextMonthStart(now: Date): string {
   return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)).toISOString();
 }
 
+/** Whether the service may be asked for another free video. Failed ones use none of the free videos, so they have a limit of their own. */
+async function hasTrialTriesLeft(
+  { accountRootId, accountOrgIds }: EffectiveOrgLimits,
+  userId: string,
+  now: Date,
+  dbClient?: DbOrTxClient
+): Promise<boolean> {
+  const staleBefore = staleBeforeAt(now);
+  const ofAccount = await countTrialTries({ accountRootId, accountOrgIds }, staleBefore, dbClient);
+  const ofPerson = await countTrialTries({ userId }, staleBefore, dbClient);
+
+  return Math.max(ofAccount, ofPerson) < LESSON_VIDEO_TRIAL.tries;
+}
+
 export async function getLessonVideoMonth(organizationId: string, userId: string): Promise<LessonVideoMonth> {
   const effective = await getEffectiveOrgLimits(organizationId);
   const now = new Date();
@@ -77,8 +93,10 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
     const { videos: limit, maxTextLength } = LESSON_VIDEO_TRIAL;
     const trialUses = await countTrialUses(effective, userId, now);
     const isEmailVerified = await hasVerifiedEmail(userId);
+    const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now);
+    const trial = { maxTextLength, isEmailVerified, hasTriesLeft };
 
-    return { used: Math.min(trialUses, limit), limit, resetsAt, trial: { maxTextLength, isEmailVerified } };
+    return { used: Math.min(trialUses, limit), limit, resetsAt, trial };
   }
 
   const used = await countLessonVideoUses(periodAt(now, effective));
@@ -117,6 +135,8 @@ export interface HeldLessonVideoUse {
   useId: string;
   /** The limits of a free video, on a plan without Video Maker. */
   trial: LessonVideoTrial | null;
+  /** Notes that the service is asked for the video, or with false that it refused before it began. */
+  noteTry: (isAsked: boolean) => Promise<void>;
   /** Ends the hold, and gives the place back when no new video came of it. */
   settle: () => Promise<void>;
 }
@@ -127,7 +147,7 @@ export interface HeldLessonVideoUse {
  * place's own. The place is renewed until it is settled. A self-hosted instance has no monthly limit, and a plan without
  * Video Maker has the free videos of the trial.
  * @throws AppError 409 LESSON_VIDEO_IN_PROGRESS while another request makes the lesson's video in this language,
- * 403 UPGRADE_REQUIRED when the free videos are used up, 403 EMAIL_NOT_VERIFIED when a free video is asked for from an
+ * 403 UPGRADE_REQUIRED when the free videos or the tries for them are used up, 403 EMAIL_NOT_VERIFIED when a free video is asked for from an
  * address that is not verified, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
  */
 export async function holdLessonVideoUse(video: {
@@ -172,6 +192,7 @@ export async function holdLessonVideoUse(video: {
   return {
     useId,
     trial,
+    noteTry: (isAsked) => setTrialTry(useId, isAsked ? new Date() : null),
     settle: async () => {
       clearInterval(renewing);
       await releaseLessonVideoUse(useId).catch((error) =>
@@ -197,6 +218,16 @@ async function requireTrialRoom(
 
     throw new AppError(
       `The ${limit} free videos are used up. Upgrade your plan to make more.`,
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      'lessonVideos'
+    );
+  }
+
+  const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now, tx);
+  if (!hasTriesLeft) {
+    throw new AppError(
+      'Free videos could not be made too many times. Upgrade your plan to make videos.',
       ErrorCodes.UPGRADE_REQUIRED,
       403,
       'lessonVideos'

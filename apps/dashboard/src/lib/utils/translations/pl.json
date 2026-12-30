@@ -10109,7 +10109,8 @@
       "used_up_body": "Wykorzystano darmowe filmy ({count}). Video Maker jest dostępny w planie {plan} i wyższych. Filmy, które już masz, nadal można odtwarzać.",
       "verify_email": "Najpierw potwierdź swój adres e-mail. Potem możesz tworzyć darmowe filmy.",
       "too_long": "Liczba znaków w tym tekście: {count}. Darmowy film może powstać z najwyżej {limit}.",
-      "unavailable": "Teraz nie można tworzyć darmowych filmów. Spróbuj ponownie później."
+      "unavailable": "Teraz nie można tworzyć darmowych filmów. Spróbuj ponownie później.",
+      "tries_used_up_body": "Zbyt wiele razy nie udało się utworzyć darmowego filmu. Video Maker jest dostępny w planie {plan} i wyższych."
     }
   }
 }

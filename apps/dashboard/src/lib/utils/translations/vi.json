@@ -10109,7 +10109,8 @@
       "used_up_body": "Bạn đã dùng hết {count} video miễn phí. Video Maker có trong gói {plan} và các gói cao hơn. Các video bạn đã có vẫn phát được.",
       "verify_email": "Hãy xác minh địa chỉ email trước. Sau đó bạn có thể tạo các video miễn phí.",
       "too_long": "Văn bản này có {count} ký tự. Video miễn phí được tạo từ tối đa {limit} ký tự.",
-      "unavailable": "Hiện không thể tạo video miễn phí. Hãy thử lại sau."
+      "unavailable": "Hiện không thể tạo video miễn phí. Hãy thử lại sau.",
+      "tries_used_up_body": "Việc tạo video miễn phí đã thất bại quá nhiều lần. Video Maker có trong gói {plan} và các gói cao hơn."
     }
   }
 }

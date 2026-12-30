@@ -10109,7 +10109,8 @@
       "used_up_body": "Dine {count} gratis videoer er brugt. Video Maker følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
       "verify_email": "Bekræft først din e-mailadresse. Derefter kan du lave dine gratis videoer.",
       "too_long": "Denne tekst har {count} tegn. En gratis video laves af højst {limit}.",
-      "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere."
+      "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere.",
+      "tries_used_up_body": "Det er mislykkedes for mange gange at lave en gratis video. Video Maker følger med {plan} og højere abonnementer."
     }
   }
 }

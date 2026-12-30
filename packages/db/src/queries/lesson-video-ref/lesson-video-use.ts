@@ -13,7 +13,7 @@ export interface LessonVideoUsePeriod {
 }
 
 function isHeld(staleBefore: Date) {
-  return and(isNull(use.madeAt), gt(use.seenAt, staleBefore.toISOString()));
+  return and(isNull(use.madeAt), isNull(use.failedAt), gt(use.seenAt, staleBefore.toISOString()));
 }
 
 /** An account's new videos of a month, or of all time, with the ones that are being made. */
@@ -46,6 +46,35 @@ export async function countTrialVideosOfUser(
     .where(and(eq(use.userId, userId), eq(use.isTrial, true), or(isNotNull(use.madeAt), isHeld(staleBefore))));
 
   return row?.total ?? 0;
+}
+
+/**
+ * The trial videos the service was asked for, or is about to be, whatever came of them. Of an account, or of one person
+ * in any account.
+ */
+export async function countTrialTries(
+  scope: { accountRootId: string; accountOrgIds: string[] } | { userId: string },
+  staleBefore: Date,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const isInScope =
+    'userId' in scope
+      ? eq(use.userId, scope.userId)
+      : or(eq(use.accountOrgId, scope.accountRootId), inArray(use.organizationId, scope.accountOrgIds));
+  const [row] = await dbClient
+    .select({ total: count() })
+    .from(use)
+    .where(and(isInScope, eq(use.isTrial, true), or(isNotNull(use.askedAt), isHeld(staleBefore))));
+
+  return row?.total ?? 0;
+}
+
+/** Notes that the service is asked for a trial video, or with null that it was not after all. */
+export async function setTrialTry(useId: string, askedAt: Date | null, dbClient: DbOrTxClient = db): Promise<void> {
+  await dbClient
+    .update(use)
+    .set({ askedAt: askedAt?.toISOString() ?? null })
+    .where(eq(use.id, useId));
 }
 
 /** Whether a person's email address is verified. */
@@ -133,12 +162,17 @@ export async function finishLessonVideoUse(useId: string, madeAt: string, dbClie
         eq(use.lessonId, made.lessonId),
         eq(use.language, made.language),
         lt(use.startedAt, made.startedAt),
-        isNull(use.madeAt)
+        isNull(use.madeAt),
+        isNull(use.askedAt)
       )
     );
 }
 
-/** Gives a place back, unless a video was made with it. */
+/** Gives a place back, unless a video was made with it. A trial video the service was asked for stays as a try. */
 export async function releaseLessonVideoUse(useId: string, dbClient: DbOrTxClient = db): Promise<void> {
-  await dbClient.delete(use).where(and(eq(use.id, useId), isNull(use.madeAt)));
+  await dbClient.delete(use).where(and(eq(use.id, useId), isNull(use.madeAt), isNull(use.askedAt)));
+  await dbClient
+    .update(use)
+    .set({ failedAt: new Date().toISOString() })
+    .where(and(eq(use.id, useId), isNull(use.madeAt)));
 }

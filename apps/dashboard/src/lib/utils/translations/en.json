@@ -10107,7 +10107,8 @@
       "used_up_body": "Your {count} free videos are used up. Video Maker comes with {plan} and higher plans. Videos you already have keep playing.",
       "verify_email": "Verify your email address first. Then you can make your free videos.",
       "too_long": "This text has {count} characters. A free video is made from at most {limit}.",
-      "unavailable": "Free videos cannot be made right now. Try again later."
+      "unavailable": "Free videos cannot be made right now. Try again later.",
+      "tries_used_up_body": "Making a free video did not work too many times. Video Maker comes with {plan} and higher plans."
     }
   }
 }

@@ -37,6 +37,7 @@ import { holdLessonVideoUse, type HeldLessonVideoUse } from './monthly-limit';
 import { parseSseFrame, splitSseFrames } from './sse';
 import {
   createPlayback,
+  isServiceOutcomeUnknown,
   isServiceVideoMissing,
   startGeneration,
   startStudioVoice,
@@ -547,6 +548,8 @@ async function startNewVideo(
   await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
 
   const limits = trial ? await requireVideoLimits(config, trial) : undefined;
+  if (trial) await place.noteTry(true);
+
   const idempotencyKey = generationKey(request, source, limits);
   const serviceAbort = new AbortController();
   const deadline = setTimeout(() => serviceAbort.abort(), LESSON_VIDEO_GENERATION_TIMEOUT_MS);
@@ -581,6 +584,8 @@ async function startNewVideo(
     };
   } catch (error) {
     stopDeadline();
+    const isRefusedByService = error instanceof AppError && !isServiceOutcomeUnknown(error);
+    if (trial && isRefusedByService) await place.noteTry(false);
 
     throw error;
   }

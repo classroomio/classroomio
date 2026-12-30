@@ -10109,7 +10109,8 @@
       "used_up_body": "Ya has usado tus {count} vídeos gratis. Video Maker está incluido en {plan} y en los planes superiores. Los vídeos que ya tienes se siguen reproduciendo.",
       "verify_email": "Verifica primero tu correo electrónico. Después podrás crear tus vídeos gratis.",
       "too_long": "Este texto tiene {count} caracteres. Un vídeo gratis se crea con un máximo de {limit}.",
-      "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde."
+      "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde.",
+      "tries_used_up_body": "Ha fallado demasiadas veces la creación de un vídeo gratis. Video Maker está incluido en {plan} y en los planes superiores."
     }
   }
 }
