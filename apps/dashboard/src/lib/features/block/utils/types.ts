@@ -70,6 +70,8 @@ export interface BlockPickerProps<K extends TBlockType> {
 /** `photo` is there for a photo from Unsplash, whose photographer has to be credited. */
 export interface ImagePickerProps extends Omit<BlockPickerProps<'image'>, 'onPick'> {
   onPick: (items: TBlockDataByType['image'][], photo?: UnsplashPhoto) => void;
+  /** One more tab, which the picker opens on. */
+  extraTab?: { label: string; content: Snippet };
 }
 
 export interface BlockInitialContent<K extends TBlockType> {

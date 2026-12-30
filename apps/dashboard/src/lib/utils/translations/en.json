@@ -10077,6 +10077,19 @@
         "added_snackbar": "Added. Every student sees it under the lesson video.",
         "save_failed": "That was not saved. Try again."
       }
+    },
+    "free_pictures": {
+      "tab": "Free pictures",
+      "replaces": "Replaces “{name}” in scene {scene}",
+      "placeholder": "Search free pictures",
+      "search": "Search",
+      "none": "No free picture found for “{words}”",
+      "none_tip": "Try fewer words, or the name of the person, place or thing.",
+      "failure": {
+        "busy": "The picture search is busy right now.",
+        "limit": "Too many searches at once. Wait a moment.",
+        "offline": "The search could not be reached. Check your connection."
+      }
     }
   }
 }

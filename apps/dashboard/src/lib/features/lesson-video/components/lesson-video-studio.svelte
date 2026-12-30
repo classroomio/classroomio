@@ -26,11 +26,13 @@
   } from '../utils/client';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
+  import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings } from '../utils/player-loader';
   import {
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
+    type LessonVideoPictureRequest,
     type LessonVideoShown,
     type LessonVideoStudioActionDetail
   } from '../utils/types';
@@ -86,6 +88,7 @@
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
+  let pictureRequest = $state.raw<LessonVideoPictureRequest | null>(null);
 
   let container = $state<HTMLDivElement | null>(null);
   let studio = $state<LessonVideoElement | null>(null);
@@ -179,6 +182,7 @@
       setAttributeValue(element, 'voice', voice ? 'cloud' : 'browser');
       setAttributeValue(element, 'language', language);
       setAttributeValue(element, 'image-picker', '');
+      setAttributeValue(element, 'image-picker-search', '');
       setAttributeValue(element, 'host-settings', '');
       applyLesson(element);
       setAttributeValue(element, 'status', status);
@@ -241,7 +245,10 @@
       action,
       theme: look,
       voice: chosenVoice,
-      onPick
+      onPick,
+      picture,
+      searchPictures,
+      onPickFound
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
     if (action === 'generate') void generate();
@@ -253,12 +260,19 @@
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
     if (action === 'regenerate') regenerateOpen = true;
     if (action === 'close') handleOpenChange(false);
-    if (action === 'pick-image') onImagePicked = onPick ?? null;
+    if (action === 'pick-image') {
+      onImagePicked = onPick ?? null;
+      pictureRequest = picture && searchPictures && onPickFound ? { picture, searchPictures, onPickFound } : null;
+    }
   }
 
-  const handleImagePicked: ImagePickerProps['onPick'] = ([image], photo) => {
-    if (image) onImagePicked?.(toLessonVideoImage(image.url, photo));
+  const handleImagePicked: ImagePickerProps['onPick'] = async ([image], photo) => {
+    const usePicture = onImagePicked;
     onImagePicked = null;
+    if (!image) return;
+
+    const refusal = await usePicture?.(toLessonVideoImage(image.url, photo));
+    if (refusal) snackbar.error(refusal);
   };
 
   async function load() {
@@ -750,6 +764,17 @@
   </div>
 {/if}
 
+{#snippet freePictures()}
+  {#if pictureRequest}
+    <FreePictures request={pictureRequest} onDone={() => (onImagePicked = null)} />
+  {/if}
+{/snippet}
+
 {#if onImagePicked}
-  <ImagePicker open onPick={handleImagePicked} onClose={() => (onImagePicked = null)} />
+  <ImagePicker
+    open
+    onPick={handleImagePicked}
+    onClose={() => (onImagePicked = null)}
+    extraTab={pictureRequest ? { label: $t('lesson_video.free_pictures.tab'), content: freePictures } : undefined}
+  />
 {/if}

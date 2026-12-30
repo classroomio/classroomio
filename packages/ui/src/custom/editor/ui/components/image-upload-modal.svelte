@@ -24,6 +24,8 @@
     /** Content of an extra tab for picking an image the host already stores, such as a media library. */
     library?: Snippet<[{ select: (url: string) => void }]>;
     libraryLabel?: string;
+    /** One more tab with content of the host, which the dialog opens on. */
+    extraTab?: { label: string; content: Snippet };
   }
 
   let {
@@ -35,17 +37,19 @@
     cropAspect,
     enableCrop = !!cropAspect,
     library,
-    libraryLabel = 'Library'
+    libraryLabel = 'Library',
+    extraTab
   }: Props = $props();
 
   const tabs = $derived([
     ...(onImageUpload ? [{ label: 'Upload', value: 'upload' }] : []),
     ...(library ? [{ label: libraryLabel, value: 'library' }] : []),
+    ...(extraTab ? [{ label: extraTab.label, value: 'extra' }] : []),
     ...(onSearchUnsplash ? [{ label: 'Unsplash', value: 'unsplash' }] : []),
     { label: 'Link', value: 'link' }
   ]);
 
-  let currentTab = $state(tabs[0].value);
+  let currentTab = $state(extraTab ? 'extra' : tabs[0].value);
   let cropperSrc = $state('');
   let isUploading = $state(false);
 
@@ -114,7 +118,7 @@
     <Dialog.Header>
       <Dialog.Title>Insert image</Dialog.Title>
     </Dialog.Header>
-    <div class="ui:w-full ui:p-2">
+    <div class="ui:w-full ui:min-w-0 ui:p-2">
       <UnderlineTabs.Root bind:value={currentTab}>
         <UnderlineTabs.List>
           {#each tabs as tab}
@@ -167,6 +171,14 @@
           <UnderlineTabs.Content value="library">
             <div class="ui:p-1">
               {@render library({ select: handleImageSelect })}
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
+
+        {#if extraTab}
+          <UnderlineTabs.Content value="extra">
+            <div class="ui:p-1">
+              {@render extraTab.content()}
             </div>
           </UnderlineTabs.Content>
         {/if}

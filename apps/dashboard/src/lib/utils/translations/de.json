@@ -10079,6 +10079,19 @@
         "added_snackbar": "Hinzugefügt. Alle Lernenden sehen sie unter dem Lektionsvideo.",
         "save_failed": "Das wurde nicht gespeichert. Versuche es noch einmal."
       }
+    },
+    "free_pictures": {
+      "tab": "Freie Bilder",
+      "replaces": "Ersetzt „{name}“ in Szene {scene}",
+      "placeholder": "Freie Bilder suchen",
+      "search": "Suchen",
+      "none": "Kein freies Bild für „{words}“ gefunden",
+      "none_tip": "Versuche es mit weniger Wörtern oder dem Namen der Person, des Ortes oder der Sache.",
+      "failure": {
+        "busy": "Die Bildersuche ist gerade ausgelastet.",
+        "limit": "Zu viele Suchen auf einmal. Warte einen Moment.",
+        "offline": "Die Suche ist nicht erreichbar. Prüfe deine Verbindung."
+      }
     }
   }
 }

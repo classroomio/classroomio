@@ -10079,6 +10079,19 @@
         "added_snackbar": "Aggiunto. Tutti gli studenti lo vedono sotto il video della lezione.",
         "save_failed": "Non è stato salvato. Riprova."
       }
+    },
+    "free_pictures": {
+      "tab": "Immagini gratuite",
+      "replaces": "Sostituisce “{name}” nella scena {scene}",
+      "placeholder": "Cerca immagini gratuite",
+      "search": "Cerca",
+      "none": "Nessuna immagine gratuita trovata per “{words}”",
+      "none_tip": "Prova con meno parole o con il nome della persona, del luogo o dell’oggetto.",
+      "failure": {
+        "busy": "La ricerca di immagini è occupata in questo momento.",
+        "limit": "Troppe ricerche insieme. Attendi un momento.",
+        "offline": "Impossibile raggiungere la ricerca. Controlla la connessione."
+      }
     }
   }
 }
