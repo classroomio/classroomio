@@ -30,7 +30,7 @@
   <WorkflowSection />
   <PlacesSection />
   <FaqSection items={VIDEO_FAQ} lead="What people ask before they make their first video." />
-  <CtaSection sub="Open a lesson, press Video Maker, then Generate, and watch it draw." signup={TRY_IT_OUT}>
+  <CtaSection sub="Open a lesson, press Video Maker, then Make video, and watch it draw." signup={TRY_IT_OUT}>
     {#snippet title()}Your next lesson video <span class="tone">is already written.</span>{/snippet}
   </CtaSection>
   <p class="vm-credit vm-marks">
