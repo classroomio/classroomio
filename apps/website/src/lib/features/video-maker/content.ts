@@ -29,14 +29,14 @@ export const LESSON_SAMPLES = [
     key: 'security',
     name: 'Security training',
     title: 'Spot a phishing email',
-    text: 'A phishing email tries to make you act before you think. Look for four signs: it wants you to hurry, it asks for personal or financial details, it hides where a link goes, and the address is slightly wrong. Do not click and do not reply. Report the email, then delete it.',
+    text: 'Four signs of a phishing email\n• It wants you to hurry.\n• It asks for personal or financial details.\n• It hides where a link goes.\n• The address is slightly wrong.\n\nWhat to do with a phishing email\n• Do not click a link, and do not reply.\n• Report the email.\n• Delete it.',
     board: SAMPLE_BOARDS.security
   },
   {
     key: 'science',
     name: 'A science lesson',
     title: 'Blood vessels',
-    text: 'Arteries carry blood away from the heart. The pressure there is high, so their walls are thick and elastic. They have no valves. Veins bring the blood back. The pressure is low, their walls are thinner, and valves keep the blood from flowing backwards. Capillaries join arteries and veins. Their walls are only one cell thick, the pressure is low, and they have no valves.',
+    text: 'Blood travels around the body in three kinds of vessel.\n• Arteries carry blood away from the heart. The pressure is high, the walls are thick and elastic, and there are no valves.\n• Veins bring the blood back to the heart. The pressure is low, the walls are thinner, and valves keep the blood from flowing backwards.\n• Capillaries join arteries and veins. The pressure is low, the walls are only one cell thick, and there are no valves.',
     board: SAMPLE_BOARDS.science
   }
 ];
