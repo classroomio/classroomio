@@ -352,11 +352,13 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       return finishedStream(input.organizationId, input.lessonId, `video-${randomUUID()}`);
     });
 
+    const otherLessonId = await addLesson(accountId);
+    const otherChildLessonId = await addLesson(childId);
     const answers = await Promise.allSettled([
       generate({ force: true }),
       generate({ organizationId: childId, force: true }),
-      generate({ lessonId: await addLesson(accountId), force: true }),
-      generate({ organizationId: childId, lessonId: await addLesson(childId), force: true })
+      generate({ lessonId: otherLessonId, force: true }),
+      generate({ organizationId: childId, lessonId: otherChildLessonId, force: true })
     ]);
     const refused = answers.filter((answer) => answer.status === 'rejected');
 
