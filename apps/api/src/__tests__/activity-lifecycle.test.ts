@@ -125,7 +125,13 @@ describe('activity asset usage', () => {
       usage({ id: 'usage-2', targetId: 'activity-gone' })
     ] as never);
     vi.mocked(getActivityNavInfoByIds).mockResolvedValue([
-      { id: 'activity-1', courseId: 'course-1', activityTitle: 'Package item', courseTitle: 'Course' }
+      {
+        id: 'activity-1',
+        courseId: 'course-1',
+        activityTitle: 'Package item',
+        courseTitle: 'Course',
+        organizationId: 'org-1'
+      }
     ]);
 
     const graph = await getAssetUsageGraphService('org-1', 'asset-1');
@@ -143,10 +149,20 @@ describe('activity asset usage', () => {
   it('refuses to delete an asset attached to a live activity', async () => {
     vi.mocked(listAssetUsagesByAsset).mockResolvedValue([usage()] as never);
     vi.mocked(getActivityNavInfoByIds).mockResolvedValue([
-      { id: 'activity-1', courseId: 'course-1', activityTitle: 'Package item', courseTitle: 'Course' }
+      {
+        id: 'activity-1',
+        courseId: 'course-1',
+        activityTitle: 'Package item',
+        courseTitle: 'Course',
+        organizationId: 'org-1'
+      }
     ]);
 
-    await expect(deleteAssetService('org-1', 'asset-1')).rejects.toMatchObject({ statusCode: 409 });
+    await expect(deleteAssetService('org-1', 'asset-1')).rejects.toMatchObject({
+      statusCode: 409,
+      message:
+        'This file is still used in the package “Package item” of the course “Course”. Remove it there first, then delete it.'
+    });
     expect(deleteAsset).not.toHaveBeenCalled();
   });
 
