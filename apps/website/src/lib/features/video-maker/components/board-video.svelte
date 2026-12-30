@@ -32,6 +32,7 @@
   let time = $state(0);
   let userPaused = false;
   let canAutoplay = false;
+  let visible = false;
   let shownClip = '';
   let resumeAt = 0;
 
@@ -112,7 +113,7 @@
     if (resumeAt > 0 && resumeAt < video.duration) video.currentTime = resumeAt;
     else if (!board.still && !canAutoplay && !started) video.currentTime = video.duration - LAST_FRAME;
     resumeAt = 0;
-    if (frozen && !userPaused && (canAutoplay || started)) start();
+    if (visible && !userPaused && (canAutoplay || started)) start();
   }
 
   onMount(() => {
@@ -122,7 +123,8 @@
     const loader = new IntersectionObserver(([entry]) => (near ||= entry.isIntersecting), { rootMargin: '300px' });
     const player = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) video?.pause();
+        visible = entry.isIntersecting;
+        if (!visible) video?.pause();
         else if (!userPaused && (canAutoplay || started)) start();
       },
       { threshold: 0.35 }
