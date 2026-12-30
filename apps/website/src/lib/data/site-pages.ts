@@ -103,6 +103,12 @@ export const STATIC_SITE_PAGES: SitePage[] = [
       'Sync customer training to your CRM with webhooks and Zapier, connect AI tools over MCP and add single sign-on on Enterprise.'
   },
   {
+    path: '/video',
+    title: 'Video Maker: turn lessons into explainer videos',
+    description:
+      'Turn a lesson into a video that draws and speaks, then add it to your course. No camera, no microphone. To change it, just ask.'
+  },
+  {
     path: '/plugins',
     title: 'Plugins and add-ons to extend your customer academy',
     description:
