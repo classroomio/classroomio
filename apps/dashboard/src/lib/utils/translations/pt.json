@@ -7883,12 +7883,6 @@
       "gallery_options": "Opções da galeria de modelos",
       "hide_gallery": "Ocultar galeria",
       "show_gallery": "Mostrar galeria",
-      "hide_coach": {
-        "title": "🎉 Novidade! Agora você pode ocultar a galeria de modelos.",
-        "description": "Não precisa de modelos agora? Oculte a lista da galeria abaixo por este menu. Você pode mostrá-la novamente a qualquer momento.",
-        "close": "Fechar",
-        "hide": "Ocultar"
-      },
       "yours": "Seus cursos",
       "blank": "Curso em branco",
       "blank_subtitle": "Comece do zero"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Apresentando blocos de aula",
-      "description": "As aulas agora são construídas a partir de blocos. Veja como funciona em 5 minutos.",
-      "coach_description": "Crie cada lição com blocos como notas, vídeos, gráficos, flashcards e perguntas de múltipla escolha, em qualquer ordem. Selecione Editar para experimentar.",
-      "coach_title": "🎉 Novidade! As aulas agora são flexíveis."
+      "description": "As aulas agora são construídas a partir de blocos. Veja como funciona em 5 minutos."
     },
     "close": "Fechar",
     "dismiss": "Entendi"
@@ -9964,6 +9956,11 @@
       "label": "Criador de vídeos",
       "being_made": "Criando vídeo…"
     },
+    "coach": {
+      "title": "🎉 Novidade! Crie vídeos com o Criador de vídeos.",
+      "description": "Transforme uma aula ou seu próprio texto em um vídeo narrado.",
+      "action": "Criar um vídeo"
+    },
     "action": {
       "edit": "Editar vídeo",
       "publish": "Publicar",
@@ -10111,6 +10108,19 @@
       "too_long": "Este texto tem {count} caracteres. Um vídeo grátis é criado com no máximo {limit}.",
       "unavailable": "Não é possível criar vídeos grátis agora. Tente novamente mais tarde.",
       "tries_used_up_body": "A criação de um vídeo grátis falhou vezes demais. O Video Maker está incluído no {plan} e nos planos superiores."
+    },
+    "free_pictures": {
+      "tab": "Imagens gratuitas",
+      "replaces": "Substitui “{name}” na cena {scene}",
+      "placeholder": "Pesquisar imagens gratuitas",
+      "search": "Pesquisar",
+      "none": "Nenhuma imagem gratuita encontrada para “{words}”",
+      "none_tip": "Tente menos palavras ou o nome da pessoa, do lugar ou da coisa.",
+      "failure": {
+        "busy": "A pesquisa de imagens está ocupada no momento.",
+        "limit": "Pesquisas demais ao mesmo tempo. Aguarde um momento.",
+        "offline": "Não foi possível acessar a pesquisa. Verifique sua conexão."
+      }
     }
   }
 }

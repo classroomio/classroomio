@@ -8839,12 +8839,6 @@
       "gallery_options": "Template gallery options",
       "hide_gallery": "Hide gallery",
       "show_gallery": "Show gallery",
-      "hide_coach": {
-        "title": "🎉 New! You can now hide the template gallery.",
-        "description": "Don't need templates right now? Hide the gallery list below from this menu. You can show it again anytime.",
-        "close": "Close",
-        "hide": "Hide"
-      },
       "yours": "Your courses",
       "blank": "Blank course",
       "blank_subtitle": "Start from scratch"
@@ -9059,8 +9053,6 @@
     "close": "Close",
     "dismiss": "Got it",
     "lesson_blocks": {
-      "coach_title": "🎉 New! Lessons are now flexible.",
-      "coach_description": "Build each lesson from blocks such as notes, videos, charts, flashcards and multiple-choice questions, in any order. Select Edit to try it.",
       "title": "Introducing lesson blocks",
       "description": "Lessons are now built from blocks. See how it works in 5 minutes."
     },
@@ -9962,6 +9954,11 @@
       "label": "Video Maker",
       "being_made": "Making video…"
     },
+    "coach": {
+      "title": "🎉 New! Make videos with Video Maker.",
+      "description": "Turn a lesson or your own text into a narrated video.",
+      "action": "Make a video"
+    },
     "action": {
       "edit": "Edit video",
       "publish": "Publish",
@@ -10109,6 +10106,19 @@
       "too_long": "This text has {count} characters. A free video is made from at most {limit}.",
       "unavailable": "Free videos cannot be made right now. Try again later.",
       "tries_used_up_body": "Your free videos failed too many times, so you can't start another one. Video Maker comes with {plan} and higher plans."
+    },
+    "free_pictures": {
+      "tab": "Free pictures",
+      "replaces": "Replaces “{name}” in scene {scene}",
+      "placeholder": "Search free pictures",
+      "search": "Search",
+      "none": "No free picture found for “{words}”",
+      "none_tip": "Try fewer words, or the name of the person, place or thing.",
+      "failure": {
+        "busy": "The picture search is busy right now.",
+        "limit": "Too many searches at once. Wait a moment.",
+        "offline": "The search could not be reached. Check your connection."
+      }
     }
   }
 }

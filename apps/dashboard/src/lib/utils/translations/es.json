@@ -7883,12 +7883,6 @@
       "gallery_options": "Opciones de la galería de plantillas",
       "hide_gallery": "Ocultar galería",
       "show_gallery": "Mostrar galería",
-      "hide_coach": {
-        "title": "🎉 ¡Novedad! Ahora puedes ocultar la galería de plantillas.",
-        "description": "¿No necesitas plantillas ahora mismo? Oculta la lista de la galería desde este menú. Puedes volver a mostrarla cuando quieras.",
-        "close": "Cerrar",
-        "hide": "Ocultar"
-      },
       "yours": "Tus cursos",
       "blank": "curso en blanco",
       "blank_subtitle": "Empezar desde cero"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Introducción de bloques de lecciones",
-      "description": "Las lecciones ahora se construyen a partir de bloques. Mira cómo funciona en 5 minutos.",
-      "coach_description": "Cree cada lección con bloques como notas, videos, gráficos, tarjetas y preguntas de opción múltiple, en cualquier orden. Seleccione Editar para probarlo.",
-      "coach_title": "🎉 ¡Nuevo! Las lecciones ahora son flexibles."
+      "description": "Las lecciones ahora se construyen a partir de bloques. Mira cómo funciona en 5 minutos."
     },
     "close": "Cerrar",
     "dismiss": "Entendido"
@@ -9964,6 +9956,11 @@
       "label": "Creador de vídeos",
       "being_made": "Creando video…"
     },
+    "coach": {
+      "title": "🎉 ¡Nuevo! Crea vídeos con el Creador de vídeos.",
+      "description": "Convierte una lección o tu propio texto en un vídeo narrado.",
+      "action": "Crear un vídeo"
+    },
     "action": {
       "edit": "Editar vídeo",
       "publish": "Publicar",
@@ -10111,6 +10108,19 @@
       "too_long": "Este texto tiene {count} caracteres. Un vídeo gratis se crea con un máximo de {limit}.",
       "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde.",
       "tries_used_up_body": "Ha fallado demasiadas veces la creación de un vídeo gratis. Video Maker está incluido en {plan} y en los planes superiores."
+    },
+    "free_pictures": {
+      "tab": "Imágenes gratuitas",
+      "replaces": "Reemplaza «{name}» en la escena {scene}",
+      "placeholder": "Buscar imágenes gratuitas",
+      "search": "Buscar",
+      "none": "No se encontró ninguna imagen gratuita para «{words}»",
+      "none_tip": "Prueba con menos palabras o con el nombre de la persona, el lugar o el objeto.",
+      "failure": {
+        "busy": "La búsqueda de imágenes está ocupada en este momento.",
+        "limit": "Demasiadas búsquedas a la vez. Espera un momento.",
+        "offline": "No se pudo conectar con la búsqueda. Comprueba tu conexión."
+      }
     }
   }
 }

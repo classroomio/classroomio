@@ -7883,12 +7883,6 @@
       "gallery_options": "Options de la galerie de modèles",
       "hide_gallery": "Masquer la galerie",
       "show_gallery": "Afficher la galerie",
-      "hide_coach": {
-        "title": "🎉 Nouveau ! Vous pouvez maintenant masquer la galerie de modèles.",
-        "description": "Pas besoin de modèles pour l'instant ? Masquez la liste de la galerie ci-dessous depuis ce menu. Vous pouvez la réafficher à tout moment.",
-        "close": "Fermer",
-        "hide": "Masquer"
-      },
       "yours": "Vos cours",
       "blank": "Cours vierge",
       "blank_subtitle": "Repartir de zéro"
@@ -8966,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Présentation des blocs de cours",
-      "description": "Les leçons sont désormais construites à partir de blocs. Voyez comment cela fonctionne en 5 minutes.",
-      "coach_description": "Construisez chaque leçon à partir de blocs comme des notes, des vidéos, des graphiques, des cartes mémoire et des questions à choix multiple, dans n’importe quel ordre. Sélectionnez Modifier pour l’essayer.",
-      "coach_title": "🎉 Nouveau ! Les cours sont désormais flexibles."
+      "description": "Les leçons sont désormais construites à partir de blocs. Voyez comment cela fonctionne en 5 minutes."
     },
     "close": "Fermer",
     "dismiss": "Compris"
@@ -9964,6 +9956,11 @@
       "label": "Créateur de vidéos",
       "being_made": "Création de la vidéo…"
     },
+    "coach": {
+      "title": "🎉 Nouveau ! Créez des vidéos avec le Créateur de vidéos.",
+      "description": "Transformez une leçon ou votre propre texte en vidéo avec narration.",
+      "action": "Créer une vidéo"
+    },
     "action": {
       "edit": "Modifier la vidéo",
       "publish": "Publier",
@@ -10111,6 +10108,19 @@
       "too_long": "Ce texte compte {count} caractères. Une vidéo gratuite est créée à partir de {limit} au maximum.",
       "unavailable": "Impossible de créer des vidéos gratuites pour le moment. Réessayez plus tard.",
       "tries_used_up_body": "La création d'une vidéo gratuite a échoué trop de fois. Video Maker est inclus dans {plan} et les forfaits supérieurs."
+    },
+    "free_pictures": {
+      "tab": "Images gratuites",
+      "replaces": "Remplace « {name} » dans la scène {scene}",
+      "placeholder": "Rechercher des images gratuites",
+      "search": "Rechercher",
+      "none": "Aucune image gratuite trouvée pour « {words} »",
+      "none_tip": "Essayez avec moins de mots, ou le nom de la personne, du lieu ou de l’objet.",
+      "failure": {
+        "busy": "La recherche d’images est occupée pour le moment.",
+        "limit": "Trop de recherches à la fois. Patientez un instant.",
+        "offline": "La recherche est injoignable. Vérifiez votre connexion."
+      }
     }
   }
 }

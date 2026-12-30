@@ -29,12 +29,14 @@
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
   import { showLessonVideoLimit, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
+  import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
   import {
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
     type LessonVideoMonth,
+    type LessonVideoPictureRequest,
     type LessonVideoShown,
     type LessonVideoStudioActionDetail
   } from '../utils/types';
@@ -101,6 +103,7 @@
   /** Why the server refused the last request for a first video. */
   let refusal = $state<string>();
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
+  let pictureRequest = $state.raw<LessonVideoPictureRequest | null>(null);
 
   let container = $state<HTMLDivElement | null>(null);
   let studio = $state<LessonVideoElement | null>(null);
@@ -234,6 +237,7 @@
       setAttributeValue(element, 'voice', voice ? 'cloud' : 'browser');
       setAttributeValue(element, 'language', language);
       setAttributeValue(element, 'image-picker', '');
+      setAttributeValue(element, 'image-picker-search', '');
       setAttributeValue(element, 'host-settings', '');
       applyLesson(element);
       setAttributeValue(element, 'status', status);
@@ -303,7 +307,10 @@
       action,
       theme: look,
       voice: chosenVoice,
-      onPick
+      onPick,
+      picture,
+      searchPictures,
+      onPickFound
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
     if (action === 'generate') void generateFirst();
@@ -315,13 +322,29 @@
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
     if (action === 'regenerate') void openRegenerate();
     if (action === 'close') handleOpenChange(false);
-    if (action === 'pick-image') onImagePicked = onPick ?? null;
+    if (action === 'pick-image') {
+      onImagePicked = onPick ?? null;
+      pictureRequest = picture && searchPictures && onPickFound ? { picture, searchPictures, onPickFound } : null;
+    }
   }
 
-  const handleImagePicked: ImagePickerProps['onPick'] = ([image], photo) => {
-    if (image) onImagePicked?.(toLessonVideoImage(image.url, photo));
+  const handleImagePicked: ImagePickerProps['onPick'] = async ([image], photo) => {
+    const usePicture = onImagePicked;
     onImagePicked = null;
+    if (!image) return;
+
+    try {
+      const pictureRefusal = await usePicture?.(toLessonVideoImage(image.url, photo));
+      if (pictureRefusal) snackbar.error(pictureRefusal);
+    } catch (error) {
+      console.error('lesson-video: the picture could not be replaced', error);
+      snackbar.error('lesson_video.state.unavailable');
+    }
   };
+
+  function closePickerOf(request: LessonVideoPictureRequest) {
+    if (request === pictureRequest) onImagePicked = null;
+  }
 
   async function load() {
     const shouldRegenerate = regenerateOnLoad;
@@ -945,6 +968,17 @@
   </div>
 {/if}
 
+{#snippet freePictures()}
+  {#if pictureRequest}
+    <FreePictures request={pictureRequest} onDone={closePickerOf} />
+  {/if}
+{/snippet}
+
 {#if onImagePicked}
-  <ImagePicker open onPick={handleImagePicked} onClose={() => (onImagePicked = null)} />
+  <ImagePicker
+    open
+    onPick={handleImagePicked}
+    onClose={() => (onImagePicked = null)}
+    extraTab={pictureRequest ? { label: $t('lesson_video.free_pictures.tab'), content: freePictures } : undefined}
+  />
 {/if}

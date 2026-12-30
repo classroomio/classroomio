@@ -93,7 +93,7 @@ export const WITH_VIDEO_MAKER = [
   { title: 'Open your lesson', detail: 'Video Maker writes the script from your text.' },
   {
     title: 'Press Video Maker',
-    detail: 'Then press Generate. The first scene starts drawing and speaking in seconds.'
+    detail: 'Then press Make video. The first scene starts drawing and speaking in seconds.'
   },
   { title: 'A button moves', detail: 'Ask the assistant. Only the lines that changed are spoken again.' }
 ];
@@ -102,7 +102,7 @@ export const WORKFLOW = [
   {
     title: 'Press Video Maker',
     detail:
-      'The button sits at the top of your lesson. Then press Generate. There is nothing to upload and no script to write.',
+      'The button sits at the top of your lesson. Then press Make video. There is nothing to upload and no script to write.',
     image: 'screen-lesson',
     alt: 'A lesson called Reply in a thread in Slack in ClassroomIO, with the Video Maker button at the top'
   },

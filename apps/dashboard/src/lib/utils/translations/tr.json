@@ -7883,12 +7883,6 @@
       "gallery_options": "Şablon galerisi seçenekleri",
       "hide_gallery": "Galeriyi gizle",
       "show_gallery": "Galeriyi göster",
-      "hide_coach": {
-        "title": "🎉 Yeni! Artık şablon galerisini gizleyebilirsiniz.",
-        "description": "Şu anda şablonlara ihtiyacınız yok mu? Aşağıdaki galeri listesini bu menüden gizleyin. İstediğiniz zaman yeniden gösterebilirsiniz.",
-        "close": "Kapat",
-        "hide": "Gizle"
-      },
       "yours": "Kurslarınız",
       "blank": "Boş kurs",
       "blank_subtitle": "Sıfırdan başla"
@@ -8216,9 +8210,7 @@
     },
     "lesson_blocks": {
       "title": "Ders bloklarıyla tanışın",
-      "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün.",
-      "coach_description": "Her dersi not, video, grafik, bilgi kartı ve çoktan seçmeli soru gibi bloklardan istediğiniz sırayla oluşturun. Denemek için Düzenle'yi seçin.",
-      "coach_title": "🎉 Yeni! Dersler artık esnek."
+      "description": "Dersler artık bloklardan oluşturuluyor. 5 dakikada nasıl çalıştığını görün."
     },
     "close": "Kapat",
     "dismiss": "Anladım"
@@ -9964,6 +9956,11 @@
       "label": "Video Oluşturucu",
       "being_made": "Video hazırlanıyor…"
     },
+    "coach": {
+      "title": "🎉 Yeni! Video Oluşturucu ile video hazırlayın.",
+      "description": "Bir dersi veya kendi metninizi seslendirmeli bir videoya dönüştürün.",
+      "action": "Video oluştur"
+    },
     "action": {
       "edit": "Videoyu düzenle",
       "publish": "Yayınla",
@@ -10111,6 +10108,19 @@
       "too_long": "Bu metinde {count} karakter var. Ücretsiz bir video en fazla {limit} karakterden oluşturulur.",
       "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin.",
       "tries_used_up_body": "Ücretsiz video oluşturma çok fazla kez başarısız oldu. Video Maker, {plan} ve üzeri planlarda bulunur."
+    },
+    "free_pictures": {
+      "tab": "Ücretsiz görseller",
+      "replaces": "{scene}. sahnedeki “{name}” görselinin yerini alır",
+      "placeholder": "Ücretsiz görsel ara",
+      "search": "Ara",
+      "none": "“{words}” için ücretsiz görsel bulunamadı",
+      "none_tip": "Daha az kelime ya da kişinin, yerin veya nesnenin adını deneyin.",
+      "failure": {
+        "busy": "Görsel araması şu anda meşgul.",
+        "limit": "Aynı anda çok fazla arama. Biraz bekleyin.",
+        "offline": "Aramaya ulaşılamadı. Bağlantınızı kontrol edin."
+      }
     }
   }
 }
