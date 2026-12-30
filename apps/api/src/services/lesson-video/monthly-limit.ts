@@ -5,6 +5,7 @@ import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { waitForEarlierCharges } from '@cio/db/queries/agent';
 import {
+  claimLessonVideoVoice,
   countLessonVideoUses,
   countTrialTries,
   countTrialVideosOfUser,
@@ -23,8 +24,12 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { LESSON_VIDEO_TRIAL, toResourceUsage, type LessonVideoTrial, type ResourceUsage } from '@cio/utils/plans';
 
-import { estimateLessonVideoUnits } from './billing';
-import { requireVoiceUnitsPerThousandCharacters } from './config';
+import { estimateLessonVideoUnits, estimateStudioVoiceUnits } from './billing';
+import {
+  LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS,
+  LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
+  requireVoiceUnitsPerThousandCharacters
+} from './config';
 
 /** A running request renews its place, so only one that died leaves a place unrenewed for longer than the timeout. */
 const PLACE_RENEWAL_MS = 30_000;
@@ -248,6 +253,32 @@ export async function holdLessonVideoUse(video: {
   };
 }
 
+/**
+ * Claims a stored video for its studio voice, once the account's credits cover that voice and every video it is having
+ * made or voiced.
+ * @returns null when the video was deleted
+ * @throws AppError 402 TOKEN_LIMIT_REACHED
+ */
+export async function holdStudioVoice(video: {
+  organizationId: string;
+  lessonVideoRefId: string;
+  narrationLength: number | null;
+}): Promise<string | null> {
+  const { organizationId, lessonVideoRefId, narrationLength } = video;
+
+  return db.transaction(async (tx) => {
+    await lockAccountRoot(organizationId, tx);
+    const now = new Date();
+    const effective = await getEffectiveOrgLimits(organizationId, tx);
+    const expectedUnits = estimateStudioVoiceUnits(narrationLength);
+    await requireCredits(organizationId, effective, { expectedUnits, staleBefore: staleBeforeAt(now) }, tx);
+
+    const deletionStaleBefore = new Date(now.getTime() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
+
+    return claimLessonVideoVoice(lessonVideoRefId, deletionStaleBefore, expectedUnits, tx);
+  });
+}
+
 function toTrialUsedUpError(): AppError {
   return new AppError(
     `The ${LESSON_VIDEO_TRIAL.videos} free videos are used up. Upgrade your plan to make more.`,
@@ -258,8 +289,8 @@ function toTrialUsedUpError(): AppError {
 }
 
 /**
- * Requires credits for one more video on top of the videos being made and the finished ones that are not charged yet. No
- * charge of the account commits while the amounts are read, so none is missed or counted twice.
+ * Requires credits for one more video or voice, on top of the ones being made and the finished ones that are not charged
+ * yet. No charge of the account commits while the amounts are read, so none is missed or counted twice.
  */
 async function requireCredits(
   organizationId: string,
@@ -269,7 +300,9 @@ async function requireCredits(
 ): Promise<void> {
   await waitForEarlierCharges(tx, accountRootId);
   const voiceUnits = requireVoiceUnitsPerThousandCharacters();
-  const reserved = await sumReservedUnits({ accountRootId, accountOrgIds, staleBefore }, voiceUnits, tx);
+  const voiceStaleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS);
+  const period = { accountRootId, accountOrgIds, staleBefore, voiceStaleBefore };
+  const reserved = await sumReservedUnits(period, voiceUnits, tx);
 
   await enforceTokenBalance(organizationId, { needed: expectedUnits + reserved, dbClient: tx });
 }

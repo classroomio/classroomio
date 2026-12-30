@@ -40,6 +40,14 @@ export function estimateLessonVideoUnits(video: {
   return LESSON_VIDEO_EXPECTED_TOKENS + toVoiceUnits(narration, requireVoiceUnitsPerThousandCharacters());
 }
 
+/** What the studio voice of a stored video is expected to cost. Without the length of its narration, the most a video is expected to say. */
+export function estimateStudioVoiceUnits(narrationLength: number | null): number {
+  return toVoiceUnits(
+    narrationLength ?? LESSON_VIDEO_EXPECTED_NARRATION.most,
+    requireVoiceUnitsPerThousandCharacters()
+  );
+}
+
 function clampCount(value: number, max: number): number {
   return Math.min(Math.floor(value), max);
 }

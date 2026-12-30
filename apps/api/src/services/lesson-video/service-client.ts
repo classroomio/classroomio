@@ -249,6 +249,18 @@ export async function createPlayback(
   return readJson<ServicePlayback>(response, 'The lesson video service could not issue a playback token');
 }
 
+/** How many characters the voice of a stored video speaks, or null when an older service does not tell the script. */
+export async function getNarrationLength(config: LessonVideoServiceConfig, videoId: string): Promise<number | null> {
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}`, { method: 'GET' });
+  const { script } = await readJson<{ script?: { t: string; text?: string }[] }>(
+    response,
+    'The lesson video service could not read the video'
+  );
+  if (!Array.isArray(script)) return null;
+
+  return script.reduce((total, line) => total + (line.t === 'say' ? (line.text?.length ?? 0) : 0), 0);
+}
+
 /** The version of a stored video. It changes with every edit. */
 export async function getVideoVersion(config: LessonVideoServiceConfig, videoId: string): Promise<string> {
   const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}`, { method: 'GET' });

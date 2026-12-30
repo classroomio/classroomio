@@ -1,7 +1,7 @@
-import { enforceTokenBalance } from '@cio/core/services/agent/usage';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   claimLessonVideoVoice,
+  forgetExpectedVoiceUnits,
   finishLessonVideoUse,
   getLessonVideoRefByHash,
   getLessonVideoRefByRegenerationKey,
@@ -33,10 +33,11 @@ import {
   requireVoiceUnitsPerThousandCharacters,
   type LessonVideoServiceConfig
 } from './config';
-import { holdLessonVideoUse, type HeldLessonVideoUse } from './monthly-limit';
+import { holdLessonVideoUse, holdStudioVoice, type HeldLessonVideoUse } from './monthly-limit';
 import { parseSseFrame, splitSseFrames } from './sse';
 import {
   createPlayback,
+  getNarrationLength,
   isServiceOutcomeUnknown,
   isServiceVideoMissing,
   startGeneration,
@@ -251,13 +252,15 @@ async function* finishGeneration(
   }
 }
 
+type ClaimedVoice = { ref: TLessonVideoRef; userId: string; claimId: string };
+
 /**
  * Has the service voice a stored video, and charges the voice from the receipt. Reads to the end even when the
  * teacher has left, because the service bills the voice once it is made.
  */
 async function voiceStoredVideo(
   config: LessonVideoServiceConfig,
-  request: { ref: TLessonVideoRef; userId: string }
+  request: ClaimedVoice
 ): Promise<{ playback: ServicePlayback; metered: boolean }> {
   const { organizationId, courseId, ownerId: lessonId, language, serviceVideoId } = request.ref;
   const video = { videoId: serviceVideoId, organizationId, lessonId };
@@ -279,14 +282,15 @@ async function voiceStoredVideo(
 
     sawDone = true;
 
-    const charge = await noteLessonVideoReceipt({
-      organizationId,
-      userId: request.userId,
-      courseId,
-      lessonId,
-      serviceVideoId,
-      serviceKey: config.serviceKey,
-      receipt: event.data.usageReceipt
+    const { usageReceipt: receipt } = event.data;
+    const { serviceKey } = config;
+    const charge = await db.transaction(async (tx) => {
+      await forgetExpectedVoiceUnits(request.claimId, tx);
+
+      return noteLessonVideoReceipt(
+        { organizationId, userId: request.userId, courseId, lessonId, serviceVideoId, serviceKey, receipt },
+        tx
+      );
     });
     metered = charge ? await chargeLessonVideo(charge.id) : false;
   }
@@ -304,12 +308,10 @@ async function voiceStoredVideo(
 /** Voices a stored video that cannot be deleted meanwhile, so what the voice cost is always charged to its video. */
 async function voiceClaimedVideo(
   config: LessonVideoServiceConfig,
-  request: { ref: TLessonVideoRef; userId: string }
+  request: ClaimedVoice
 ): Promise<{ playback: ServicePlayback; metered: boolean }> {
   const { organizationId, ownerId: lessonId } = request.ref;
-  const deletionStaleBefore = new Date(Date.now() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
-  const claimId = await claimLessonVideoVoice(request.ref.id, deletionStaleBefore);
-  if (!claimId) throw new Error('the video was deleted');
+  const { claimId } = request;
 
   const refreshing = setInterval(() => {
     refreshLessonVideoVoice(claimId, { organizationId, lessonId }).catch((error) =>
@@ -325,9 +327,17 @@ async function voiceClaimedVideo(
   }
 }
 
+function toVoiceFailedError(): AppError {
+  return new AppError(
+    "The studio voice could not be added. The video keeps the browser's voice.",
+    ErrorCodes.LESSON_VIDEO_VOICE_FAILED,
+    502
+  );
+}
+
 async function* studioVoiceEvents(
   config: LessonVideoServiceConfig,
-  request: { ref: TLessonVideoRef; userId: string }
+  request: ClaimedVoice
 ): AsyncGenerator<LessonVideoStreamEvent> {
   const { serviceVideoId, status } = request.ref;
   const voiced = await voiceClaimedVideo(config, request).catch((error) => {
@@ -335,11 +345,7 @@ async function* studioVoiceEvents(
 
     console.error('lesson-video: adding the studio voice failed', { serviceVideoId }, error);
 
-    throw new AppError(
-      "The studio voice could not be added. The video keeps the browser's voice.",
-      ErrorCodes.LESSON_VIDEO_VOICE_FAILED,
-      502
-    );
+    throw toVoiceFailedError();
   });
 
   yield { event: 'done', data: { videoId: serviceVideoId, status, cached: true, ...voiced } };
@@ -366,13 +372,21 @@ export async function prepareStudioVoice(request: {
   if (playback.voice === 'browser') {
     requireVoiceUnitsPerThousandCharacters();
     await chargeOwedLessonVideos(organizationId);
-    await enforceTokenBalance(organizationId);
+    const narrationLength = await getNarrationLength(config, serviceVideoId);
+    const claimId = await holdStudioVoice({ organizationId, lessonVideoRefId: request.ref.id, narrationLength });
+    if (!claimId) throw toVoiceFailedError();
 
-    return studioVoiceEvents(config, request);
+    return studioVoiceEvents(config, { ...request, claimId });
   }
 
   const isNoted = playback.voice !== 'cloud' || (await hasLessonVideoVoiceCharge({ organizationId, serviceVideoId }));
-  if (!isNoted) return studioVoiceEvents(config, request);
+  if (!isNoted) {
+    const deletionStaleBefore = new Date(Date.now() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
+    const claimId = await claimLessonVideoVoice(request.ref.id, deletionStaleBefore);
+    if (!claimId) throw toVoiceFailedError();
+
+    return studioVoiceEvents(config, { ...request, claimId });
+  }
 
   await updateLessonVideoRefSettings({ organizationId, lessonId, language, serviceVideoId, voiceEnabled: true });
 

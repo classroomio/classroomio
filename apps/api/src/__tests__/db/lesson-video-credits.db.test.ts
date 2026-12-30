@@ -4,6 +4,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const service = vi.hoisted(() => ({
   startGeneration: vi.fn(),
+  startStudioVoice: vi.fn(),
+  getNarrationLength: vi.fn(),
   createPlayback: vi.fn(),
   supportsVideoLimits: vi.fn()
 }));
@@ -14,11 +16,12 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
   return { ...original, ...service };
 });
 
-import { prepareLessonVideo, type LessonVideoRun } from '@api/services/lesson-video/generate';
+import { prepareLessonVideo, prepareStudioVoice, type LessonVideoRun } from '@api/services/lesson-video/generate';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
 import { waitForEarlierCharges } from '@cio/db/queries/agent';
+import { saveLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
 import * as schema from '@cio/db/schema';
 import { ErrorCodes } from '@cio/utils/errors';
 import { getPlanLimit } from '@cio/utils/plans';
@@ -279,6 +282,149 @@ describe.skipIf(!shouldRun)('starting videos (database)', () => {
 
       await finish(await starting!);
       expect(service.startGeneration).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('starts a video while a charge of the same account is still being written', async () => {
+    await leaveCredits(5 * ONE_VIDEO);
+    let starting: Promise<LessonVideoRun> | undefined;
+
+    await db.transaction(async (tx) => {
+      await waitForEarlierCharges(tx, accountId);
+      starting = start({ organizationId: childId });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      await tx.insert(schema.aiTokenUsage).values({
+        orgId: accountId,
+        userId: teacher,
+        courseId: randomUUID(),
+        promptTokens: 0,
+        completionTokens: 0,
+        costUnits: ONE_VIDEO,
+        model: 'being-charged'
+      });
+    });
+
+    await finish(await starting!);
+    expect(service.startGeneration).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the studio voice is added later', () => {
+    const NARRATION = 2_000;
+    /** What the voice of such a narration costs. */
+    const ONE_VOICE = 20_000;
+    const voiced = new Set<string>();
+
+    beforeEach(() => {
+      voiced.clear();
+      service.getNarrationLength.mockResolvedValue(NARRATION);
+      service.createPlayback.mockImplementation(async (_config, { videoId }) => {
+        const voice = voiced.has(videoId) ? 'cloud' : 'browser';
+
+        return { token: 'token', playerUrl: 'p', expiresAt: 'later', voice };
+      });
+      service.startStudioVoice.mockImplementation(async (_config, { videoId, organizationId, lessonId }) => {
+        voiced.add(videoId);
+        const receipt = {
+          v: 1,
+          videoId,
+          organizationId,
+          lessonId,
+          generatedAt: '2026-12-30T10:00:00.000Z',
+          llm: { provider: 'example', model: 'example', promptTokens: 0, completionTokens: 0 },
+          tts: { provider: 'example', model: 'example', characters: NARRATION }
+        };
+        const usageReceipt = { receipt, signature: signReceiptPayload(receipt, SERVICE_KEY) };
+
+        return new Response(`event: done\ndata: ${JSON.stringify({ videoId, usageReceipt })}\n\n`);
+      });
+    });
+
+    async function addSilentVideo(organizationId = accountId as string) {
+      const lessonId = await addEntry(organizationId);
+
+      return saveLessonVideoRef({
+        organizationId,
+        courseId: null,
+        lessonId,
+        serviceVideoId: `video-${randomUUID()}`,
+        contentHash: 'a'.repeat(64),
+        language: 'en',
+        voiceEnabled: false
+      });
+    }
+
+    type SilentVideo = Awaited<ReturnType<typeof addSilentVideo>>;
+
+    async function addVoicesAtOnce(videos: SilentVideo[]) {
+      const adding = videos.map((ref) => prepareStudioVoice({ ref, userId: teacher }));
+      const results = await Promise.allSettled(adding);
+      const voices = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+      const refusals = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []));
+
+      return { voices, refusals };
+    }
+
+    async function readToEnd(voice: Awaited<ReturnType<typeof prepareStudioVoice>>) {
+      for await (const event of voice) expect(event.event).toBe('done');
+    }
+
+    it('adds no voice when many are asked for with credits for less than one', async () => {
+      await leaveCredits(ONE_VOICE - 1);
+      const videos = await Promise.all(Array.from({ length: 40 }, () => addSilentVideo()));
+      const { voices, refusals } = await addVoicesAtOnce(videos);
+
+      expect(voices).toHaveLength(0);
+      for (const refusal of refusals) expect(refusal).toMatchObject(NO_CREDITS);
+      expect(service.startStudioVoice).not.toHaveBeenCalled();
+    });
+
+    it('adds as many at once as the credits cover, in the account and its child organizations together', async () => {
+      await leaveCredits(3 * ONE_VOICE);
+      const ofAccount = await Promise.all(Array.from({ length: 5 }, () => addSilentVideo()));
+      const ofChild = await Promise.all(Array.from({ length: 5 }, () => addSilentVideo(childId)));
+      const { voices, refusals } = await addVoicesAtOnce([...ofAccount, ...ofChild]);
+
+      expect(voices).toHaveLength(3);
+      for (const refusal of refusals) expect(refusal).toMatchObject(NO_CREDITS);
+
+      for (const voice of voices) await readToEnd(voice);
+      await expect(start()).rejects.toMatchObject(NO_CREDITS);
+    });
+
+    it('shares the credits with a video that is being made', async () => {
+      await leaveCredits(ONE_VIDEO + ONE_VOICE - 1);
+      const [first, second] = [await addSilentVideo(), await addSilentVideo()];
+      const making = await start();
+      expect((await addVoicesAtOnce([first])).refusals).toMatchObject([NO_CREDITS]);
+
+      service.startGeneration.mockClear();
+      await finish(making);
+      const { voices } = await addVoicesAtOnce([second]);
+      expect(voices).toHaveLength(1);
+      await expect(start()).rejects.toMatchObject(NO_CREDITS);
+      await readToEnd(voices[0]);
+    });
+
+    it('holds nothing for a voice that failed', async () => {
+      await leaveCredits(ONE_VOICE);
+      const video = await addSilentVideo();
+      service.startStudioVoice.mockResolvedValueOnce(new Response('event: op\ndata: {"seq":1}\n\n'));
+      const { voices } = await addVoicesAtOnce([video]);
+      await expect(readToEnd(voices[0])).rejects.toMatchObject({ code: ErrorCodes.LESSON_VIDEO_VOICE_FAILED });
+
+      const again = await addVoicesAtOnce([video]);
+      await readToEnd(again.voices[0]);
+      expect(
+        await db.select().from(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.costUnits, ONE_VOICE))
+      ).toHaveLength(1);
+    });
+
+    it('holds the most a video is expected to say when the service does not tell the script', async () => {
+      service.getNarrationLength.mockResolvedValue(null);
+      await leaveCredits(ONE_VOICE - 1);
+
+      expect((await addVoicesAtOnce([await addSilentVideo()])).refusals).toMatchObject([NO_CREDITS]);
     });
   });
 

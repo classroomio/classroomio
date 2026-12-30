@@ -3,6 +3,7 @@ import { and, count, db, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql, t
 
 const use = schema.lessonVideoUse;
 const charge = schema.lessonVideoCharge;
+const voiceClaim = schema.lessonVideoVoiceClaim;
 
 export interface LessonVideoUsePeriod {
   accountRootId: string;
@@ -37,12 +38,17 @@ export async function countLessonVideoUses(
 }
 
 /**
- * What an account's videos will still take from its credits: the ones it is having made right now, as expected, and the
- * finished ones that are not charged yet, with the voice at `voiceUnits` for 1,000 characters. One statement reads both,
- * so a video that finishes meanwhile is counted once.
+ * What an account's videos will still take from its credits: the ones it is having made or voiced right now, as expected,
+ * and the finished ones that are not charged yet, with the voice at `voiceUnits` for 1,000 characters. One statement
+ * reads them all, so a video that finishes meanwhile is counted once.
  */
 export async function sumReservedUnits(
-  { accountRootId, accountOrgIds, staleBefore }: Omit<LessonVideoUsePeriod, 'since'>,
+  {
+    accountRootId,
+    accountOrgIds,
+    staleBefore,
+    voiceStaleBefore
+  }: Omit<LessonVideoUsePeriod, 'since'> & { voiceStaleBefore: Date },
   voiceUnits: number,
   dbClient: DbOrTxClient = db
 ): Promise<number> {
@@ -57,8 +63,18 @@ export async function sumReservedUnits(
         or(isNull(charge.chargedAt), gt(charge.voiceCharacters, charge.chargedVoiceCharacters))
       )
     );
+  const beingVoiced = dbClient
+    .select({ total: sql`COALESCE(SUM(${voiceClaim.expectedUnits}), 0)` })
+    .from(voiceClaim)
+    .innerJoin(schema.lessonVideoRef, eq(schema.lessonVideoRef.id, voiceClaim.lessonVideoRefId))
+    .where(
+      and(
+        inArray(schema.lessonVideoRef.organizationId, accountOrgIds),
+        gt(voiceClaim.startedAt, voiceStaleBefore.toISOString())
+      )
+    );
   const [row] = await dbClient
-    .select({ total: sql<number>`COALESCE(SUM(${use.expectedUnits}), 0) + (${owed})` })
+    .select({ total: sql<number>`COALESCE(SUM(${use.expectedUnits}), 0) + (${beingVoiced}) + (${owed})` })
     .from(use)
     .where(
       and(or(eq(use.accountOrgId, accountRootId), inArray(use.organizationId, accountOrgIds)), isHeld(staleBefore))

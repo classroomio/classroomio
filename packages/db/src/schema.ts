@@ -2080,6 +2080,7 @@ export const lessonVideoVoiceClaim = pgTable(
       .primaryKey()
       .notNull(),
     lessonVideoRefId: uuid('lesson_video_ref_id').notNull(),
+    expectedUnits: integer('expected_units').default(0).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [
