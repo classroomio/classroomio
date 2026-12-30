@@ -10108,6 +10108,19 @@
       "too_long": "Bu metinde {count} karakter var. Ücretsiz bir video en fazla {limit} karakterden oluşturulur.",
       "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin.",
       "tries_used_up_body": "Ücretsiz video oluşturma çok fazla kez başarısız oldu. Video Maker, {plan} ve üzeri planlarda bulunur."
+    },
+    "free_pictures": {
+      "tab": "Ücretsiz görseller",
+      "replaces": "{scene}. sahnedeki “{name}” görselinin yerini alır",
+      "placeholder": "Ücretsiz görsel ara",
+      "search": "Ara",
+      "none": "“{words}” için ücretsiz görsel bulunamadı",
+      "none_tip": "Daha az kelime ya da kişinin, yerin veya nesnenin adını deneyin.",
+      "failure": {
+        "busy": "Görsel araması şu anda meşgul.",
+        "limit": "Aynı anda çok fazla arama. Biraz bekleyin.",
+        "offline": "Aramaya ulaşılamadı. Bağlantınızı kontrol edin."
+      }
     }
   }
 }

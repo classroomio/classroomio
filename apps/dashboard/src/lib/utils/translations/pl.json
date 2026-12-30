@@ -10108,6 +10108,19 @@
       "too_long": "Liczba znaków w tym tekście: {count}. Darmowy film może powstać z najwyżej {limit}.",
       "unavailable": "Teraz nie można tworzyć darmowych filmów. Spróbuj ponownie później.",
       "tries_used_up_body": "Zbyt wiele razy nie udało się utworzyć darmowego filmu. Video Maker jest dostępny w planie {plan} i wyższych."
+    },
+    "free_pictures": {
+      "tab": "Darmowe obrazy",
+      "replaces": "Zastępuje „{name}” w scenie {scene}",
+      "placeholder": "Szukaj darmowych obrazów",
+      "search": "Szukaj",
+      "none": "Nie znaleziono darmowego obrazu dla „{words}”",
+      "none_tip": "Spróbuj użyć mniej słów albo nazwy osoby, miejsca lub rzeczy.",
+      "failure": {
+        "busy": "Wyszukiwarka obrazów jest teraz zajęta.",
+        "limit": "Zbyt wiele wyszukiwań naraz. Poczekaj chwilę.",
+        "offline": "Nie udało się połączyć z wyszukiwarką. Sprawdź połączenie."
+      }
     }
   }
 }

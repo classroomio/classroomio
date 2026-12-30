@@ -10108,6 +10108,19 @@
       "too_long": "Dieser Text hat {count} Zeichen. Ein kostenloses Video wird aus höchstens {limit} erstellt.",
       "unavailable": "Kostenlose Videos können gerade nicht erstellt werden. Versuche es später noch einmal.",
       "tries_used_up_body": "Ein kostenloses Video konnte zu oft nicht erstellt werden. Video Maker gibt es ab dem Tarif {plan}."
+    },
+    "free_pictures": {
+      "tab": "Freie Bilder",
+      "replaces": "Ersetzt „{name}“ in Szene {scene}",
+      "placeholder": "Freie Bilder suchen",
+      "search": "Suchen",
+      "none": "Kein freies Bild für „{words}“ gefunden",
+      "none_tip": "Versuche es mit weniger Wörtern oder dem Namen der Person, des Ortes oder der Sache.",
+      "failure": {
+        "busy": "Die Bildersuche ist gerade ausgelastet.",
+        "limit": "Zu viele Suchen auf einmal. Warte einen Moment.",
+        "offline": "Die Suche ist nicht erreichbar. Prüfe deine Verbindung."
+      }
     }
   }
 }

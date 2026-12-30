@@ -10108,6 +10108,19 @@
       "too_long": "Este texto tiene {count} caracteres. Un vídeo gratis se crea con un máximo de {limit}.",
       "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde.",
       "tries_used_up_body": "Ha fallado demasiadas veces la creación de un vídeo gratis. Video Maker está incluido en {plan} y en los planes superiores."
+    },
+    "free_pictures": {
+      "tab": "Imágenes gratuitas",
+      "replaces": "Reemplaza «{name}» en la escena {scene}",
+      "placeholder": "Buscar imágenes gratuitas",
+      "search": "Buscar",
+      "none": "No se encontró ninguna imagen gratuita para «{words}»",
+      "none_tip": "Prueba con menos palabras o con el nombre de la persona, el lugar o el objeto.",
+      "failure": {
+        "busy": "La búsqueda de imágenes está ocupada en este momento.",
+        "limit": "Demasiadas búsquedas a la vez. Espera un momento.",
+        "offline": "No se pudo conectar con la búsqueda. Comprueba tu conexión."
+      }
     }
   }
 }

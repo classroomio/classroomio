@@ -10108,6 +10108,19 @@
       "too_long": "Denne tekst har {count} tegn. En gratis video laves af højst {limit}.",
       "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere.",
       "tries_used_up_body": "Det er mislykkedes for mange gange at lave en gratis video. Video Maker følger med {plan} og højere abonnementer."
+    },
+    "free_pictures": {
+      "tab": "Gratis billeder",
+      "replaces": "Erstatter “{name}” i scene {scene}",
+      "placeholder": "Søg efter gratis billeder",
+      "search": "Søg",
+      "none": "Intet gratis billede fundet for “{words}”",
+      "none_tip": "Prøv færre ord eller navnet på personen, stedet eller tingen.",
+      "failure": {
+        "busy": "Billedsøgningen er optaget lige nu.",
+        "limit": "For mange søgninger på én gang. Vent et øjeblik.",
+        "offline": "Søgningen kunne ikke nås. Tjek din forbindelse."
+      }
     }
   }
 }

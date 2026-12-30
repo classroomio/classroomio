@@ -430,6 +430,29 @@ describe('lesson video studio opened from a block', () => {
     picker.mock.calls[0][1].onPick([{ url: 'https://media.example.com/a.jpg' }]);
 
     expect(onPick).toHaveBeenCalledWith({ url: 'https://media.example.com/a.jpg' });
+    expect(picker.mock.calls[0][1].extraTab).toBeUndefined();
+  });
+
+  it('adds the free picture search to the picker for a studio that hands it over, and shows a refusal', async () => {
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(document.querySelector('cio-lesson-video-studio')).not.toBeNull());
+    const element = document.querySelector('cio-lesson-video-studio')!;
+    expect(element.hasAttribute('image-picker-search')).toBe(true);
+
+    const detail = {
+      action: 'pick-image',
+      picture: { name: 'Rain cloud', words: 'rain cloud', scene: 2 },
+      searchPictures: vi.fn(),
+      onPickFound: vi.fn(),
+      onPick: vi.fn(async () => 'This picture is too small')
+    };
+    element.dispatchEvent(new CustomEvent('cio-studio-action', { detail }));
+    await waitFor(() => expect(picker).toHaveBeenCalledTimes(1));
+    expect(picker.mock.calls[0][1].extraTab.label).toBe('lesson_video.free_pictures.tab');
+    picker.mock.calls[0][1].onPick([{ url: 'https://media.example.com/a.jpg' }]);
+
+    await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('This picture is too small'));
   });
 
   const studioElement = () => document.querySelector('cio-lesson-video-studio');

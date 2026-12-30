@@ -10108,6 +10108,19 @@
       "too_long": "Văn bản này có {count} ký tự. Video miễn phí được tạo từ tối đa {limit} ký tự.",
       "unavailable": "Hiện không thể tạo video miễn phí. Hãy thử lại sau.",
       "tries_used_up_body": "Việc tạo video miễn phí đã thất bại quá nhiều lần. Video Maker có trong gói {plan} và các gói cao hơn."
+    },
+    "free_pictures": {
+      "tab": "Ảnh miễn phí",
+      "replaces": "Thay thế “{name}” trong cảnh {scene}",
+      "placeholder": "Tìm ảnh miễn phí",
+      "search": "Tìm",
+      "none": "Không tìm thấy ảnh miễn phí nào cho “{words}”",
+      "none_tip": "Hãy thử ít từ hơn, hoặc tên của người, địa điểm hay đồ vật.",
+      "failure": {
+        "busy": "Tính năng tìm ảnh hiện đang bận.",
+        "limit": "Quá nhiều lượt tìm cùng lúc. Vui lòng đợi một chút.",
+        "offline": "Không thể kết nối tới tính năng tìm ảnh. Hãy kiểm tra kết nối của bạn."
+      }
     }
   }
 }
