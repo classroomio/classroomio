@@ -2,6 +2,7 @@ import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { handleError } from '@api/utils/errors';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
+import { orgTeacherMiddleware } from '@api/middlewares/org-teacher';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { zValidator } from '@hono/zod-validator';
 import { ZAssetJobsParam, ZJobBatchQuery, ZJobIdParam } from '@cio/utils/validation/jobs';
@@ -113,7 +114,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/asset/:assetId/regenerate-thumbnail',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgTeacherMiddleware,
     zValidator('param', ZAssetJobsParam),
     async (c) => {
       try {
@@ -134,7 +135,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/:jobId/cancel',
     authMiddleware,
-    orgTeamMemberMiddleware,
+    orgTeacherMiddleware,
     zValidator('param', ZJobIdParam.pick({ jobId: true })),
     async (c) => {
       try {

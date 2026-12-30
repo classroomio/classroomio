@@ -700,6 +700,38 @@ export const isCourseTeamMemberOrOrgAdmin = async (
   return isTeamMemberOrAdmin;
 };
 
+/** Whether an active member of the organization is an ADMIN or TUTOR of at least one of its courses. */
+export const isCourseTeacherInOrg = async (
+  orgId: string,
+  profileId: string,
+  dbClient: DbOrTxClient = db
+): Promise<boolean> => {
+  const result = await dbClient
+    .select({ courseId: schema.course.id })
+    .from(schema.groupmember)
+    .innerJoin(schema.group, eq(schema.group.id, schema.groupmember.groupId))
+    .innerJoin(schema.course, eq(schema.course.groupId, schema.group.id))
+    .innerJoin(
+      schema.organizationmember,
+      and(
+        eq(schema.organizationmember.organizationId, schema.group.organizationId),
+        eq(schema.organizationmember.profileId, schema.groupmember.profileId),
+        eq(schema.organizationmember.status, 'ACTIVE')
+      )
+    )
+    .where(
+      and(
+        eq(schema.group.organizationId, orgId),
+        eq(schema.groupmember.profileId, profileId),
+        inArray(schema.groupmember.roleId, [ROLE.ADMIN, ROLE.TUTOR]),
+        ne(schema.course.status, 'DELETED')
+      )
+    )
+    .limit(1);
+
+  return result.length > 0;
+};
+
 /**
  * Active org tutor who mentors a cohort that includes this course.
  * Cohort role must be ADMIN or TUTOR. Org-only tutors are not included.
