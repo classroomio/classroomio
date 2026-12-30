@@ -108,6 +108,8 @@
   let container = $state<HTMLDivElement | null>(null);
   let studio = $state<LessonVideoElement | null>(null);
   let generation: AbortController | null = null;
+  /** Set when the last video stopped after its first scenes: whether it was a regeneration, so trying again repeats that. */
+  let brokenOff: { force: boolean } | null = null;
   let editTokenTimer: ReturnType<typeof setTimeout> | null = null;
   /** The video a block asked for. Without one the lesson's newest is shown. */
   let requestedVideoId: string | undefined;
@@ -313,7 +315,7 @@
       onPickFound
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
-    if (action === 'generate') void generateFirst();
+    if (action === 'generate') void (brokenOff ? makeAgain(brokenOff.force) : generateFirst());
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
@@ -516,8 +518,18 @@
     if (open) await generate();
   }
 
+  /** Starts over after a video that stopped halfway, with nothing of it left on screen. */
+  async function makeAgain(force: boolean) {
+    if (await isRefused()) return;
+    if (!open) return;
+
+    clearVideo();
+    await generate(force);
+  }
+
   async function generate(force = false) {
     if (force && !regenerationKey) regenerationKey = crypto.randomUUID();
+    brokenOff = null;
 
     generation?.abort();
     const thisGeneration = new AbortController();
@@ -594,6 +606,12 @@
         resetStudio();
         await load();
         if (loadState !== 'being-made') showGeneratedOrFailure(newestBefore, result.error);
+        return;
+      }
+
+      if (stageStarted && tellsMaking) {
+        brokenOff = { force };
+        studio?.ingest?.({ event: 'error', data: { message: t.get('lesson_video.state.error') } });
         return;
       }
 
@@ -826,6 +844,7 @@
   }
 
   function resetStudio() {
+    brokenOff = null;
     clearEditToken();
     onImagePicked = null;
     container?.replaceChildren();

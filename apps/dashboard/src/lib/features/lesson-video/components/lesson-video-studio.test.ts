@@ -1029,6 +1029,56 @@ describe('a studio that tells by itself how a first video is coming along', () =
     await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
   });
 
+  describe('after a video that stopped halfway', () => {
+    const failed = { ok: false, error: 'service down', code: 'LESSON_VIDEO_GENERATION_FAILED' };
+    const told = { event: 'error', data: { message: 'lesson_video.state.error' } };
+
+    async function breakOff() {
+      client.generateLessonVideo.mockImplementationOnce(async (_courseId, _lessonId, { onEvent }) => {
+        (studioElement() as unknown as { ingest: typeof ingest }).ingest = ingest;
+        onEvent({ event: 'op', data: { seq: 1 } });
+
+        return failed;
+      });
+    }
+
+    it('keeps the first scenes on screen, says so in plain words and makes the video again', async () => {
+      await breakOff();
+      client.generateLessonVideo.mockResolvedValue({ ok: true });
+      await openStudio(missing());
+      const shown = studioElement();
+      act('generate');
+
+      await waitFor(() => expect(ingest).toHaveBeenLastCalledWith(told));
+      expect(studioElement()).toBe(shown);
+      expect(screen.queryByText('lesson_video.action.retry')).toBeNull();
+
+      act('generate');
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+      expect(studioElement()).not.toBe(shown);
+      expect(client.generateLessonVideo.mock.calls[1][2].force).toBe(false);
+    });
+
+    it('repeats a regeneration under the same key', async () => {
+      const ready = { ...publishedVideo, video: { ...publishedVideo.video, monthlyVideos: month(300, null) } };
+      const studio = await openStudio(ready);
+      act('close');
+      await waitFor(() => expect(studioElement()).toBeNull());
+      await breakOff();
+      client.generateLessonVideo.mockResolvedValue({ ok: true });
+      studio.askToRegenerate('en');
+      await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(ingest).toHaveBeenLastCalledWith(told));
+
+      act('generate');
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+      const [first, second] = client.generateLessonVideo.mock.calls.map(([, , options]) => options);
+      expect(second.force).toBe(true);
+      expect(second.regenerationKey).toBe(first.regenerationKey);
+    });
+  });
+
   it('stays open without credits, with the way to more', async () => {
     client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'no credits', code: 'TOKEN_LIMIT_REACHED' });
     const studio = await openStudio(missing());
