@@ -193,3 +193,18 @@ describe('BlockListApi data saves', () => {
     expect(lessonB.server.get('b')?.data).toEqual({ url: 'https://b.test/2.png' });
   });
 });
+
+describe('BlockListApi remove', () => {
+  it('reports a removal the server refused and keeps the block', async () => {
+    const { owner } = createVersionedOwner([createRecord('a', {}), createRecord('b', {})]);
+    const api = new BlockListApi();
+    await api.load(owner);
+    vi.mocked(owner.remove).mockResolvedValueOnce(false);
+
+    expect(await api.remove('a')).toBe(false);
+    expect(api.blocks.map((block) => block.id)).toEqual(['a', 'b']);
+
+    expect(await api.remove('a')).toBe(true);
+    expect(api.blocks.map((block) => block.id)).toEqual(['b']);
+  });
+});
