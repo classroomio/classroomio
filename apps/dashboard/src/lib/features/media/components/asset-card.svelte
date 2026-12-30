@@ -40,6 +40,7 @@
     onUsage?: (asset: OrganizationAsset) => void;
     onDownload?: (asset: OrganizationAsset) => void;
     onManageThumbnails?: (asset: OrganizationAsset) => void;
+    /** Left out for someone who may not delete media, which hides the action. */
     onDelete?: (asset: OrganizationAsset) => void;
     onToggleSelect?: (asset: OrganizationAsset) => void;
     onCreateCourse?: (asset: OrganizationAsset) => void;
@@ -58,7 +59,7 @@
     onUsage = () => {},
     onDownload = () => {},
     onManageThumbnails = () => {},
-    onDelete = () => {},
+    onDelete,
     onToggleSelect = () => {},
     onCreateCourse = () => {}
   }: Props = $props();
@@ -149,13 +150,15 @@
             </span>
           </DropdownMenu.Item>
         {/if}
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item variant="destructive" onclick={() => onDelete(asset)}>
-          <span class="flex items-center gap-2">
-            <Trash2Icon size={14} />
-            {$t('media_manager.actions.delete')}
-          </span>
-        </DropdownMenu.Item>
+        {#if onDelete}
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item variant="destructive" onclick={() => onDelete(asset)}>
+            <span class="flex items-center gap-2">
+              <Trash2Icon size={14} />
+              {$t('media_manager.actions.delete')}
+            </span>
+          </DropdownMenu.Item>
+        {/if}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
 
