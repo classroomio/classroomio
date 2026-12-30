@@ -523,7 +523,10 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
             sending = setInterval(() => controller.enqueue(new TextEncoder().encode('event: op\ndata: {}\n\n')), 5);
-            signal.addEventListener('abort', () => controller.error(signal.reason));
+            signal.addEventListener('abort', () => {
+              clearInterval(sending);
+              controller.error(signal.reason);
+            });
           }
         });
 
