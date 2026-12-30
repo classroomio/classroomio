@@ -113,7 +113,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/asset/:assetId/regenerate-thumbnail',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetJobsParam),
     async (c) => {
       try {
@@ -134,7 +134,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/:jobId/cancel',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZJobIdParam.pick({ jobId: true })),
     async (c) => {
       try {
