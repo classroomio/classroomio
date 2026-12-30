@@ -1,8 +1,6 @@
 import { EDIT_BOARDS, SAMPLE_BOARDS } from './boards';
 import type { EditRequest, SceneType } from './types';
 
-export const TRY_IT_OUT = { label: 'Try it out', href: '/signup?feature=video-maker' };
-
 export const SCENES: { key: SceneType; name: string; use: string }[] = [
   { key: 'screen', name: 'Walk-through', use: 'Show where to click' },
   { key: 'steps', name: 'Steps', use: 'One thing leads to the next' },

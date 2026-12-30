@@ -10,7 +10,8 @@
   import LessonSection from '$lib/features/video-maker/components/lesson-section.svelte';
   import PlacesSection from '$lib/features/video-maker/components/places-section.svelte';
   import WorkflowSection from '$lib/features/video-maker/components/workflow-section.svelte';
-  import { TRY_IT_OUT, VIDEO_FAQ } from '$lib/features/video-maker/content';
+  import { VIDEO_FAQ } from '$lib/features/video-maker/content';
+  import { TRY_IT_OUT } from '$lib/features/video-maker/links';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
   import { onMount } from 'svelte';
 

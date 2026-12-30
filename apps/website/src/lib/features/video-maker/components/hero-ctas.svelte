@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TRY_IT_OUT } from '../content';
+  import { TRY_IT_OUT } from '../links';
 
   let { speaking, onsound }: { speaking: boolean; onsound: () => void } = $props();
 </script>
