@@ -9,7 +9,7 @@
  *   pnpm db:grant-entitlement -- --org <orgId|siteName> --limit students --amount 500 --expires 2027-06-30 --note "Pilot with Acme" --execute
  *
  * Limit keys: students, teamMembers, academies, templates, courses, aiTokens, storageBytes,
- * transcriptionMinutes, lessonVideos.
+ * transcriptionMinutes, lessonVideos, lessonVideoAnswers, lessonVideoFollowUps.
  * Grant to the parent organization of an account: children read their parent's grants.
  */
 import 'dotenv/config';

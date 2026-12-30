@@ -10022,8 +10022,9 @@
         "video": "Nie udało się otworzyć wyjaśnienia. Spróbuj ponownie za chwilę.",
         "limit": "Wykorzystano wszystkie pytania w tym miesiącu. Nowe będą dostępne {date}. Nadal możesz otwierać swoje odpowiedzi.",
         "unanswered_limit": "W tym miesiącu zadano zbyt wiele pytań, na które Twoja lekcja nie odpowiada. Znowu możesz pytać {date}. Nadal możesz otwierać swoje odpowiedzi.",
-        "organization_limit": "Twoja szkoła osiągnęła limit pytań i wyjaśnień w tym miesiącu.",
-        "off": "Nauczyciel wyłączył opcję Dowiedz się więcej."
+        "organization_limit": "To już wszystkie pytania w opcji Dowiedz się więcej w tym miesiącu. Kolejne możesz zadać od {date}. Nadal możesz otwierać swoje odpowiedzi.",
+        "off": "Opcja Dowiedz się więcej jest teraz niedostępna. Nadal możesz oglądać film z lekcji.",
+        "organization_video_limit": "W tym miesiącu nie można już tworzyć filmów z wyjaśnieniami. Nadal możesz zadawać pytania i czytać odpowiedzi. Nowe filmy będą możliwe od {date}."
       },
       "follow_up": "Wyjaśnienie",
       "checked": "Sprawdzone przez nauczyciela",
@@ -10053,7 +10054,15 @@
         "title_hint": "To pytanie napisał uczeń. Zmień je, jeśli zdradza coś o tej osobie.",
         "add": "Dodaj do lekcji",
         "added_snackbar": "Dodano. Wszyscy uczniowie widzą je pod filmem z lekcji.",
-        "save_failed": "Nie zapisano. Spróbuj ponownie."
+        "save_failed": "Nie zapisano. Spróbuj ponownie.",
+        "month": {
+          "count": "Wykorzystano w tym miesiącu na całym koncie: odpowiedzi {answers} z {answerLimit}, filmy z wyjaśnieniami {videos} z {videoLimit}.",
+          "answers_used_up": "Pytania w opcji Dowiedz się więcej na ten miesiąc zostały wykorzystane na Twoim koncie. Uczniowie mogą pytać ponownie od {date} i nadal mogą otwierać swoje odpowiedzi.",
+          "videos_used_up": "Filmy z wyjaśnieniami na ten miesiąc zostały wykorzystane na Twoim koncie. Uczniowie nadal mogą zadawać pytania. Nowe filmy można tworzyć od {date}.",
+          "not_included_title": "Ulepsz plan, aby korzystać z opcji Dowiedz się więcej",
+          "not_included": "Twój plan nie obejmuje opcji Dowiedz się więcej, więc uczniowie nie mogą zadawać nowych pytań. Jest dostępna w planie {plan} i wyższych. Filmy z lekcji nadal będą działać.",
+          "count_unanswered": "Pytania, na które lekcja nie odpowiada: {unanswered} z {limit}."
+        }
       }
     },
     "limit": {

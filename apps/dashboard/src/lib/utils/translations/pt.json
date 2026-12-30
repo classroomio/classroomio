@@ -10022,8 +10022,9 @@
         "video": "Não conseguimos abrir esta explicação. Tente de novo daqui a pouco.",
         "limit": "Você usou todas as perguntas deste mês. Você terá mais em {date}. Ainda pode abrir as respostas que tem.",
         "unanswered_limit": "Neste mês você fez perguntas demais que a sua aula não responde. Você poderá perguntar de novo em {date}. Ainda pode abrir as respostas que tem.",
-        "organization_limit": "Sua escola atingiu o limite de perguntas e explicações deste mês.",
-        "off": "Seu professor desativou Aprofundar."
+        "organization_limit": "Essas foram todas as perguntas do Aprofundar deste mês. Você poderá perguntar de novo em {date}. Ainda pode abrir as respostas que tem.",
+        "off": "Aprofundar não está disponível no momento. Você ainda pode assistir ao vídeo da lição.",
+        "organization_video_limit": "Não é possível criar mais vídeos de explicação neste mês. Você ainda pode perguntar e ler respostas. Haverá novos a partir de {date}."
       },
       "follow_up": "Explicação extra",
       "checked": "Verificado pelo seu professor",
@@ -10053,7 +10054,15 @@
         "title_hint": "Um aluno escreveu esta pergunta. Reescreva se ela disser algo sobre ele.",
         "add": "Adicionar à aula",
         "added_snackbar": "Adicionada. Todos os alunos a veem abaixo do vídeo da aula.",
-        "save_failed": "Não foi salvo. Tente de novo."
+        "save_failed": "Não foi salvo. Tente de novo.",
+        "month": {
+          "count": "Usado neste mês em toda a conta: {answers} de {answerLimit} respostas e {videos} de {videoLimit} vídeos de explicação.",
+          "answers_used_up": "As perguntas do Aprofundar deste mês acabaram na sua conta. Os alunos poderão perguntar de novo em {date} e ainda podem abrir as respostas que têm.",
+          "videos_used_up": "Os vídeos de explicação deste mês acabaram na sua conta. Os alunos ainda podem fazer perguntas. Novos vídeos poderão ser criados a partir de {date}.",
+          "not_included_title": "Faça upgrade para usar o Aprofundar",
+          "not_included": "Seu plano não inclui o Aprofundar, então os alunos não podem fazer novas perguntas. Ele está disponível no {plan} e em planos superiores. Os vídeos das lições continuam funcionando.",
+          "count_unanswered": "Perguntas que a lição não responde: {unanswered} de {limit}."
+        }
       }
     },
     "limit": {

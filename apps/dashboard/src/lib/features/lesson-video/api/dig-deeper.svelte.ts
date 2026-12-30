@@ -119,6 +119,7 @@ export class DigDeeperApi extends BaseApi {
 
         this.failure = toFailure(error, 'answer');
         this.step = 'ask';
+        this.closeWhatFailed();
       }
     });
 
@@ -159,6 +160,7 @@ export class DigDeeperApi extends BaseApi {
         if (thisOpening !== this.openCount) return;
 
         this.failure = toFailure(error, 'video');
+        this.closeWhatFailed();
         if (this.failure !== 'limit' || !this.state) return;
 
         this.failure = null;
@@ -172,6 +174,15 @@ export class DigDeeperApi extends BaseApi {
     this.step = 'answer';
 
     return true;
+  }
+
+  /** Takes back what the account no longer offers, so it is not offered again after the message is gone. */
+  private closeWhatFailed() {
+    if (!this.state) return;
+
+    if (this.failure === 'off') this.state = { ...this.state, canAsk: false };
+    if (this.failure === 'organization_video_limit')
+      this.state = { ...this.state, left: { ...this.state.left, hasAccountVideos: false } };
   }
 
   async openAdded(followUp: AddedFollowUp) {

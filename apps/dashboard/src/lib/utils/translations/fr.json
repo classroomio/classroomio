@@ -10022,8 +10022,9 @@
         "video": "Nous n’avons pas pu ouvrir cette explication. Réessayez dans un instant.",
         "limit": "Vous avez utilisé toutes vos questions de ce mois. Vous en aurez d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
         "unanswered_limit": "Vous avez posé ce mois-ci trop de questions auxquelles votre leçon ne répond pas. Vous pourrez en reposer le {date}. Vous pouvez toujours ouvrir vos réponses.",
-        "organization_limit": "Votre école a atteint sa limite de questions et d’explications pour ce mois.",
-        "off": "Votre enseignant a désactivé Approfondir."
+        "organization_limit": "Toutes les questions Approfondir de ce mois ont été utilisées. Vous pourrez en poser d’autres le {date}. Vous pouvez toujours ouvrir vos réponses.",
+        "off": "Approfondir n’est pas disponible pour le moment. Vous pouvez toujours regarder la vidéo de la leçon.",
+        "organization_video_limit": "Aucune autre vidéo d’explication ne peut être créée ce mois-ci. Vous pouvez toujours poser des questions et lire les réponses. Il y en aura d’autres à partir du {date}."
       },
       "follow_up": "Explication complémentaire",
       "checked": "Vérifié par votre enseignant",
@@ -10053,7 +10054,15 @@
         "title_hint": "Un étudiant a écrit cette question. Reformulez-la si elle révèle quelque chose sur lui.",
         "add": "Ajouter à la leçon",
         "added_snackbar": "Ajoutée. Tous les étudiants la voient sous la vidéo de la leçon.",
-        "save_failed": "Cela n’a pas été enregistré. Réessayez."
+        "save_failed": "Cela n’a pas été enregistré. Réessayez.",
+        "month": {
+          "count": "Utilisé ce mois-ci sur l’ensemble du compte : {answers} réponses sur {answerLimit} et {videos} vidéos d’explication sur {videoLimit}.",
+          "answers_used_up": "Les questions Approfondir de ce mois sont épuisées pour votre compte. Les étudiants pourront en poser d’autres le {date} et peuvent toujours ouvrir leurs réponses.",
+          "videos_used_up": "Les vidéos d’explication de ce mois sont épuisées pour votre compte. Les étudiants peuvent toujours poser des questions. De nouvelles vidéos seront possibles à partir du {date}.",
+          "not_included_title": "Changez de forfait pour utiliser Approfondir",
+          "not_included": "Votre forfait ne comprend pas Approfondir : les étudiants ne peuvent pas poser de nouvelles questions. Cette option est incluse à partir du forfait {plan}. Les vidéos des leçons restent lisibles.",
+          "count_unanswered": "Questions auxquelles la leçon ne répond pas : {unanswered} sur {limit}."
+        }
       }
     },
     "limit": {

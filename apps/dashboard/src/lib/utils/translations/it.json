@@ -10022,8 +10022,9 @@
         "video": "Non siamo riusciti ad aprire questo approfondimento. Riprova tra un momento.",
         "limit": "Hai usato tutte le domande di questo mese. Ne avrai altre il {date}. Puoi ancora aprire le risposte che hai.",
         "unanswered_limit": "Questo mese hai fatto troppe domande a cui la tua lezione non risponde. Potrai chiedere di nuovo il {date}. Puoi ancora aprire le risposte che hai.",
-        "organization_limit": "La tua scuola ha raggiunto il limite di domande e approfondimenti di questo mese.",
-        "off": "Il tuo insegnante ha disattivato Approfondisci."
+        "organization_limit": "Le domande di Approfondisci per questo mese sono finite. Potrai farne altre dal {date}. Puoi ancora aprire le risposte che hai.",
+        "off": "Approfondisci non è disponibile al momento. Puoi ancora guardare il video della lezione.",
+        "organization_video_limit": "Questo mese non si possono creare altri video di approfondimento. Puoi ancora fare domande e leggere le risposte. Ce ne saranno altri dal {date}."
       },
       "follow_up": "Approfondimento",
       "checked": "Controllato dal tuo insegnante",
@@ -10053,7 +10054,15 @@
         "title_hint": "Questa domanda l'ha scritta uno studente. Riformulala se dice qualcosa su di lui.",
         "add": "Aggiungi alla lezione",
         "added_snackbar": "Aggiunto. Tutti gli studenti lo vedono sotto il video della lezione.",
-        "save_failed": "Non è stato salvato. Riprova."
+        "save_failed": "Non è stato salvato. Riprova.",
+        "month": {
+          "count": "Usati questo mese in tutto l'account: {answers} risposte su {answerLimit} e {videos} video di approfondimento su {videoLimit}.",
+          "answers_used_up": "Le domande di Approfondisci di questo mese sono esaurite per il tuo account. Gli studenti potranno farne altre dal {date} e possono ancora aprire le risposte che hanno.",
+          "videos_used_up": "I video di approfondimento di questo mese sono esauriti per il tuo account. Gli studenti possono ancora fare domande. Si potranno creare nuovi video dal {date}.",
+          "not_included_title": "Passa a un piano superiore per usare Approfondisci",
+          "not_included": "Il tuo piano non include Approfondisci, quindi gli studenti non possono fare nuove domande. È disponibile con {plan} e i piani superiori. I video delle lezioni restano riproducibili.",
+          "count_unanswered": "Domande a cui la lezione non risponde: {unanswered} su {limit}."
+        }
       }
     },
     "limit": {

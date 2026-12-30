@@ -63,4 +63,11 @@ export type DigDeeperProps = DigDeeperLesson & {
 };
 
 export type DigDeeperStep = 'ask' | 'looking' | 'answer' | 'drawing';
-export type DigDeeperFailure = 'answer' | 'video' | 'limit' | 'unanswered_limit' | 'organization_limit' | 'off';
+export type DigDeeperFailure =
+  | 'answer'
+  | 'video'
+  | 'limit'
+  | 'unanswered_limit'
+  | 'organization_limit'
+  | 'organization_video_limit'
+  | 'off';

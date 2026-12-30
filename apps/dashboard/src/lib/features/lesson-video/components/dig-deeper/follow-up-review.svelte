@@ -10,6 +10,7 @@
   import { t } from '$lib/utils/functions/translations';
   import type { CourseDigDeeperApi } from '../../api/course-dig-deeper.svelte';
   import type { CourseQuestion } from '../../utils/dig-deeper-types';
+  import { formatResetDate, lowestPlanNameWith } from '../../utils/monthly-limit';
   import FollowUpPlayer from './follow-up-player.svelte';
   import LessonQuote from './lesson-quote.svelte';
 
@@ -17,7 +18,20 @@
 
   let title = $state(untrack(() => question.question));
 
-  const failureKey = $derived(api.failure === 'organization_limit' ? 'organization_limit' : 'video');
+  const failureText = $derived.by(() => {
+    const date = formatResetDate(api.data?.month.resetsAt ?? new Date().toISOString());
+
+    if (api.failure === 'organization_video_limit') {
+      return $t('lesson_video.dig_deeper.teacher.month.videos_used_up', { date });
+    }
+    if (api.failure === 'off') {
+      return $t('lesson_video.dig_deeper.teacher.month.not_included', {
+        plan: lowestPlanNameWith('lessonVideoAnswers')
+      });
+    }
+
+    return $t('lesson_video.dig_deeper.failure.video');
+  });
 </script>
 
 <Dialog.Root open onOpenChange={(isOpen) => !isOpen && api.closeReview()}>
@@ -29,7 +43,7 @@
 
     {#if api.failure}
       <Alert.Root variant="destructive">
-        <Alert.Description>{$t(`lesson_video.dig_deeper.failure.${failureKey}`)}</Alert.Description>
+        <Alert.Description>{failureText}</Alert.Description>
       </Alert.Root>
     {:else if api.review}
       <div class="ui:border-border overflow-hidden rounded-xl border">

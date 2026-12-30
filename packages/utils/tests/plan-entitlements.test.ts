@@ -324,3 +324,17 @@ describe('new Video Maker videos a month', () => {
     expect(getLowestPlanWithLimit('lessonVideos')).toBe(PLAN.GROWTH);
   });
 });
+
+describe('Dig deeper answers and follow-up videos a month', () => {
+  it.each([
+    [PLAN.BASIC, 0, 0],
+    [PLAN.EARLY_ADOPTER, 0, 0],
+    [PLAN.STARTER, 0, 0],
+    [PLAN.GROWTH, 1_000, 100],
+    [PLAN.SCALE, 4_000, 500],
+    [PLAN.ENTERPRISE, 4_000, 500]
+  ])('%s includes %i answers and %i follow-up videos', (planName, answers, followUps) => {
+    expect(getPlanLimit('lessonVideoAnswers', planName)).toBe(answers);
+    expect(getPlanLimit('lessonVideoFollowUps', planName)).toBe(followUps);
+  });
+});

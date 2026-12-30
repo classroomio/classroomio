@@ -62,6 +62,13 @@ export type PlanEntitlements = {
   transcriptionMinutes: number;
   /** New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves Video Maker out of the plan. */
   lessonVideos: number;
+  /**
+   * Dig deeper answers in a calendar month (UTC), shared by the account's students. Questions a lesson does not
+   * answer have their own limit of the same size. 0 leaves Dig deeper out of the plan.
+   */
+  lessonVideoAnswers: number;
+  /** Dig deeper follow-up videos in a calendar month (UTC), shared by the account. */
+  lessonVideoFollowUps: number;
   api: PlanApiEntitlements;
   features: Record<PlanFeature, boolean>;
 };
@@ -176,6 +183,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: 0,
     transcriptionMinutes: 0,
     lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: false,
       maxActiveKeys: 1,
@@ -193,6 +202,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: 50 * GIGABYTE,
     transcriptionMinutes: 0,
     lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -210,6 +221,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: 100 * GIGABYTE,
     transcriptionMinutes: 60,
     lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: false,
       maxActiveKeys: 0,
@@ -227,6 +240,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: 500 * GIGABYTE,
     transcriptionMinutes: 300,
     lessonVideos: 25,
+    lessonVideoAnswers: 1_000,
+    lessonVideoFollowUps: 100,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -244,6 +259,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: 2048 * GIGABYTE,
     transcriptionMinutes: 1_200,
     lessonVideos: 100,
+    lessonVideoAnswers: 4_000,
+    lessonVideoFollowUps: 500,
     api: {
       enabled: true,
       maxActiveKeys: 25,
@@ -261,6 +278,8 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     storageBytes: Infinity,
     transcriptionMinutes: Infinity,
     lessonVideos: 100,
+    lessonVideoAnswers: 4_000,
+    lessonVideoFollowUps: 500,
     api: {
       enabled: true,
       maxActiveKeys: 25,

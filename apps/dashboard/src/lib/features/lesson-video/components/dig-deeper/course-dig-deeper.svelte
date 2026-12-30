@@ -1,5 +1,7 @@
 <script lang="ts">
   import PlayIcon from '@lucide/svelte/icons/play';
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import * as Alert from '@cio/ui/base/alert';
   import { Badge } from '@cio/ui/base/badge';
   import { Button } from '@cio/ui/base/button';
   import * as Empty from '@cio/ui/base/empty';
@@ -8,8 +10,11 @@
   import { Label } from '@cio/ui/base/label';
   import { Switch } from '@cio/ui/base/switch';
   import * as Tabs from '@cio/ui/base/tabs';
-  import { t } from '$lib/utils/functions/translations';
+  import { locale, t } from '$lib/utils/functions/translations';
+  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { CourseDigDeeperApi } from '../../api/course-dig-deeper.svelte';
+  import { getMonthNotice } from '../../utils/dig-deeper-utils';
+  import { formatResetDate, lowestPlanNameWith } from '../../utils/monthly-limit';
   import FollowUpReview from './follow-up-review.svelte';
 
   let { courseId }: { courseId: string } = $props();
@@ -18,6 +23,18 @@
   const questions = $derived(api.data?.questions ?? []);
   const unanswered = $derived(questions.filter(({ outcome }) => outcome === 'not_in_lesson'));
 
+  const month = $derived(api.data?.month);
+  const notice = $derived(api.data ? getMonthNotice(api.data) : null);
+  const noticeText = $derived(
+    month && notice
+      ? $t(`lesson_video.dig_deeper.teacher.month.${notice}`, {
+          date: formatResetDate(month.resetsAt),
+          plan: lowestPlanNameWith('lessonVideoAnswers')
+        })
+      : ''
+  );
+  const formatCount = $derived((count: number) => new Intl.NumberFormat($locale).format(count));
+
   let filter = $state('all');
 
   const shown = $derived(filter === 'all' ? questions : unanswered);
@@ -25,6 +42,13 @@
   $effect(() => {
     void api.load();
   });
+
+  function offerUpgrade() {
+    openLimitReachedPrompt('lessonVideoAnswers', {
+      title: $t('lesson_video.dig_deeper.teacher.month.not_included_title'),
+      body: noticeText
+    });
+  }
 </script>
 
 {#if api.data}
@@ -44,6 +68,33 @@
     </Field.Field>
     {#if !api.data.enabled && questions.length > 0}
       <Field.Description>{$t('lesson_video.dig_deeper.teacher.off_note')}</Field.Description>
+    {/if}
+    {#if notice}
+      <Alert.Root>
+        <InfoIcon />
+        <Alert.Description>
+          <p>{noticeText}</p>
+          {#if notice === 'not_included'}
+            <Button variant="outline" size="sm" onclick={offerUpgrade}>{$t('limit_reached.cta.upgrade')}</Button>
+          {/if}
+        </Alert.Description>
+      </Alert.Root>
+    {/if}
+    {#if month?.isIncluded && api.data.enabled}
+      <Field.Description>
+        {$t('lesson_video.dig_deeper.teacher.month.count', {
+          answers: formatCount(month.used.answers),
+          answerLimit: formatCount(month.limits.answers),
+          videos: formatCount(month.used.videos),
+          videoLimit: formatCount(month.limits.videos)
+        })}
+        {#if month.used.unanswered >= month.limits.unanswered}
+          {$t('lesson_video.dig_deeper.teacher.month.count_unanswered', {
+            unanswered: formatCount(month.used.unanswered),
+            limit: formatCount(month.limits.unanswered)
+          })}
+        {/if}
+      </Field.Description>
     {/if}
   </Field.Set>
 

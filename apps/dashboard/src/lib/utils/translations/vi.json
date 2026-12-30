@@ -10022,8 +10022,9 @@
         "video": "Chúng tôi không mở được phần giải thích này. Hãy thử lại sau giây lát.",
         "limit": "Bạn đã dùng hết câu hỏi của tháng này. Bạn sẽ có thêm vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
         "unanswered_limit": "Tháng này bạn đã hỏi quá nhiều câu mà bài học không trả lời. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
-        "organization_limit": "Trường của bạn đã đạt giới hạn câu hỏi và giải thích của tháng này.",
-        "off": "Giáo viên của bạn đã tắt Tìm hiểu sâu hơn."
+        "organization_limit": "Đã hết câu hỏi Tìm hiểu sâu hơn của tháng này. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "off": "Tìm hiểu sâu hơn hiện không khả dụng. Bạn vẫn có thể xem video bài học.",
+        "organization_video_limit": "Tháng này không thể tạo thêm video giải thích. Bạn vẫn có thể đặt câu hỏi và đọc câu trả lời. Sẽ có thêm từ {date}."
       },
       "follow_up": "Phần giải thích thêm",
       "checked": "Giáo viên của bạn đã kiểm tra",
@@ -10053,7 +10054,15 @@
         "title_hint": "Một học viên đã viết câu hỏi này. Hãy viết lại nếu nó tiết lộ điều gì về họ.",
         "add": "Thêm vào bài học",
         "added_snackbar": "Đã thêm. Mọi học viên thấy nó dưới video bài học.",
-        "save_failed": "Chưa lưu được. Hãy thử lại."
+        "save_failed": "Chưa lưu được. Hãy thử lại.",
+        "month": {
+          "count": "Đã dùng trong tháng này trên toàn tài khoản: {answers} trên {answerLimit} câu trả lời và {videos} trên {videoLimit} video giải thích.",
+          "answers_used_up": "Tài khoản của bạn đã dùng hết câu hỏi Tìm hiểu sâu hơn của tháng này. Học viên có thể hỏi lại vào {date} và vẫn có thể mở các câu trả lời đã có.",
+          "videos_used_up": "Tài khoản của bạn đã dùng hết video giải thích của tháng này. Học viên vẫn có thể đặt câu hỏi. Có thể tạo video mới từ {date}.",
+          "not_included_title": "Nâng cấp để dùng Tìm hiểu sâu hơn",
+          "not_included": "Gói của bạn không có Tìm hiểu sâu hơn nên học viên không thể đặt câu hỏi mới. Tính năng này có trong gói {plan} trở lên. Video bài học vẫn phát được.",
+          "count_unanswered": "Câu hỏi mà bài học không trả lời: {unanswered} trên {limit}."
+        }
       }
     },
     "limit": {

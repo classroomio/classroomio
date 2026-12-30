@@ -80,6 +80,7 @@ export class CourseDigDeeperApi extends BaseApiWithErrors {
         if (thisReview === this.reviewCount) this.failure = toFailure(error, 'video');
       }
     });
+    await this.load();
   }
 
   closeReview() {

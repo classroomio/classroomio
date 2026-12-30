@@ -10020,8 +10020,9 @@
         "video": "We could not open this follow-up. Try again in a moment.",
         "limit": "You have used all your questions for this month. You get more on {date}. You can still open the answers you have.",
         "unanswered_limit": "You have asked too many questions this month that your lesson does not answer. You can ask again on {date}. You can still open the answers you have.",
-        "organization_limit": "Your school has reached its Dig deeper limit for this month.",
-        "off": "Your teacher has switched Dig deeper off."
+        "organization_limit": "That's all the Dig deeper questions for this month. You can ask again on {date}. You can still open the answers you have.",
+        "off": "Dig deeper is not available right now. You can still watch your lesson video.",
+        "organization_video_limit": "No more follow-up videos can be made this month. You can still ask and read answers. New ones start on {date}."
       },
       "follow_up": "Follow-up",
       "checked": "Checked by your teacher",
@@ -10051,7 +10052,15 @@
         "title_hint": "A student wrote this question. Reword it if it says something about them.",
         "add": "Add to lesson",
         "added_snackbar": "Added. Every student sees it under the lesson video.",
-        "save_failed": "That was not saved. Try again."
+        "save_failed": "That was not saved. Try again.",
+        "month": {
+          "count": "Used this month across your account: {answers} of {answerLimit} answers and {videos} of {videoLimit} follow-up videos.",
+          "answers_used_up": "This month's Dig deeper questions are used up for your account. Students can ask again on {date}, and can still open the answers they have.",
+          "videos_used_up": "This month's follow-up videos are used up for your account. Students can still ask questions. New videos can be made from {date}.",
+          "not_included_title": "Upgrade to use Dig deeper",
+          "not_included": "Your plan does not include Dig deeper, so students cannot ask new questions. It comes with {plan} and higher plans. Lesson videos keep playing.",
+          "count_unanswered": "Questions the lesson does not answer: {unanswered} of {limit}."
+        }
       }
     },
     "limit": {

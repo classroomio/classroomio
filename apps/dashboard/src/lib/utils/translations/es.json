@@ -10022,8 +10022,9 @@
         "video": "No pudimos abrir esta explicación. Inténtalo de nuevo en un momento.",
         "limit": "Has usado todas tus preguntas de este mes. Tendrás más el {date}. Aún puedes abrir las respuestas que tienes.",
         "unanswered_limit": "Este mes has hecho demasiadas preguntas que tu lección no responde. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",
-        "organization_limit": "Tu escuela ha alcanzado su límite de preguntas y explicaciones de este mes.",
-        "off": "Tu profesor ha desactivado Profundizar."
+        "organization_limit": "Esas fueron todas las preguntas de Profundizar de este mes. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",
+        "off": "Profundizar no está disponible en este momento. Aún puedes ver el video de la lección.",
+        "organization_video_limit": "Este mes no se pueden crear más videos de explicación. Aún puedes preguntar y leer respuestas. Habrá más a partir del {date}."
       },
       "follow_up": "Explicación adicional",
       "checked": "Revisado por tu profesor",
@@ -10053,7 +10054,15 @@
         "title_hint": "Esta pregunta la escribió un estudiante. Cámbiala si dice algo sobre esa persona.",
         "add": "Añadir a la lección",
         "added_snackbar": "Añadida. Todos los estudiantes la ven debajo del video de la lección.",
-        "save_failed": "No se guardó. Inténtalo de nuevo."
+        "save_failed": "No se guardó. Inténtalo de nuevo.",
+        "month": {
+          "count": "Usado este mes en toda la cuenta: {answers} de {answerLimit} respuestas y {videos} de {videoLimit} videos de explicación.",
+          "answers_used_up": "Las preguntas de Profundizar de este mes se han agotado en tu cuenta. Los estudiantes podrán volver a preguntar el {date} y aún pueden abrir las respuestas que tienen.",
+          "videos_used_up": "Los videos de explicación de este mes se han agotado en tu cuenta. Los estudiantes aún pueden hacer preguntas. Se podrán crear más a partir del {date}.",
+          "not_included_title": "Mejora tu plan para usar Profundizar",
+          "not_included": "Tu plan no incluye Profundizar, así que los estudiantes no pueden hacer preguntas nuevas. Está disponible en {plan} y planes superiores. Los videos de las lecciones se siguen reproduciendo.",
+          "count_unanswered": "Preguntas que la lección no responde: {unanswered} de {limit}."
+        }
       }
     },
     "limit": {

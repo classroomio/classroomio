@@ -10022,8 +10022,9 @@
         "video": "Wir konnten diese Vertiefung nicht öffnen. Versuche es gleich noch einmal.",
         "limit": "Du hast alle Fragen für diesen Monat verbraucht. Neue gibt es am {date}. Deine bisherigen Antworten kannst du weiterhin öffnen.",
         "unanswered_limit": "Du hast diesen Monat zu viele Fragen gestellt, die deine Lektion nicht beantwortet. Ab dem {date} kannst du wieder fragen. Deine bisherigen Antworten kannst du weiterhin öffnen.",
-        "organization_limit": "Deine Schule hat ihr Limit für Fragen und Vertiefungen in diesem Monat erreicht.",
-        "off": "Deine Lehrkraft hat „Mehr dazu“ ausgeschaltet."
+        "organization_limit": "Das waren alle Fragen bei „Mehr dazu“ für diesen Monat. Ab dem {date} kannst du wieder fragen. Deine bisherigen Antworten kannst du weiterhin öffnen.",
+        "off": "„Mehr dazu“ ist gerade nicht verfügbar. Dein Lektionsvideo kannst du weiterhin ansehen.",
+        "organization_video_limit": "In diesem Monat können keine weiteren Vertiefungsvideos erstellt werden. Du kannst weiterhin fragen und Antworten lesen. Neue gibt es ab dem {date}."
       },
       "follow_up": "Vertiefung",
       "checked": "Von deiner Lehrkraft geprüft",
@@ -10053,7 +10054,15 @@
         "title_hint": "Diese Frage hat eine lernende Person geschrieben. Formuliere sie um, wenn sie etwas über die Person verrät.",
         "add": "Zur Lektion hinzufügen",
         "added_snackbar": "Hinzugefügt. Alle Lernenden sehen sie unter dem Lektionsvideo.",
-        "save_failed": "Das wurde nicht gespeichert. Versuche es noch einmal."
+        "save_failed": "Das wurde nicht gespeichert. Versuche es noch einmal.",
+        "month": {
+          "count": "In diesem Monat im gesamten Konto genutzt: {answers} von {answerLimit} Antworten und {videos} von {videoLimit} Vertiefungsvideos.",
+          "answers_used_up": "Die Fragen bei „Mehr dazu“ sind für diesen Monat in deinem Konto aufgebraucht. Lernende können ab dem {date} wieder fragen und ihre bisherigen Antworten weiterhin öffnen.",
+          "videos_used_up": "Die Vertiefungsvideos dieses Monats sind in deinem Konto aufgebraucht. Lernende können weiterhin Fragen stellen. Neue Videos sind ab dem {date} möglich.",
+          "not_included_title": "Upgrade für „Mehr dazu“",
+          "not_included": "Dein Plan enthält „Mehr dazu“ nicht, daher können Lernende keine neuen Fragen stellen. Es ist ab dem Plan {plan} enthalten. Lektionsvideos laufen weiter.",
+          "count_unanswered": "Fragen, die die Lektion nicht beantwortet: {unanswered} von {limit}."
+        }
       }
     },
     "limit": {
