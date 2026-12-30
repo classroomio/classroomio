@@ -68,6 +68,15 @@ describe.skipIf(!shouldRun)('who teaches in an organization (database)', () => {
   afterAll(async () => {
     if (groupIds.length > 0) {
       await db.delete(schema.groupmember).where(inArray(schema.groupmember.groupId, groupIds));
+      const courseIds = [course.id, deletedCourse.id, otherOrgCourse.id].filter(Boolean);
+      const exercises = db
+        .select({ id: schema.exercise.id })
+        .from(schema.exercise)
+        .where(inArray(schema.exercise.courseId, courseIds));
+      await db.delete(schema.question).where(inArray(schema.question.exerciseId, exercises));
+      await db.delete(schema.exercise).where(inArray(schema.exercise.courseId, courseIds));
+      await db.delete(schema.courseActivity).where(inArray(schema.courseActivity.courseId, courseIds));
+      await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
       await db.delete(schema.course).where(inArray(schema.course.groupId, groupIds));
       await db.delete(schema.group).where(inArray(schema.group.id, groupIds));
     }
@@ -145,6 +154,10 @@ describe.skipIf(!shouldRun)('who teaches in an organization (database)', () => {
       .insert(schema.exercise)
       .values({ title: 'Exercise', slug: 'exercise', order: 1, courseId: course.id })
       .returning();
+    await db
+      .insert(schema.questionType)
+      .values({ id: 1, label: 'Single answer', typename: 'RADIO' })
+      .onConflictDoNothing();
     const [question] = await db
       .insert(schema.question)
       .values({ title: 'Question', exerciseId: exercise.id, questionTypeId: 1 })
@@ -160,11 +173,6 @@ describe.skipIf(!shouldRun)('who teaches in an organization (database)', () => {
       expect(await getCourseIdOfAssetTarget(orgId, target)).toBe(course.id);
       expect(await getCourseIdOfAssetTarget(otherOrgId, target)).toBeNull();
     }
-
-    await db.delete(schema.question).where(eq(schema.question.id, question.id));
-    await db.delete(schema.exercise).where(eq(schema.exercise.id, exercise.id));
-    await db.delete(schema.courseActivity).where(eq(schema.courseActivity.id, activity.id));
-    await db.delete(schema.lesson).where(eq(schema.lesson.id, lesson.id));
   });
 
   it.each([
