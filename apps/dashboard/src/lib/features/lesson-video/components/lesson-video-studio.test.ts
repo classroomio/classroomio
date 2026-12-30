@@ -927,6 +927,7 @@ describe('a studio that tells by itself how a first video is coming along', () =
     resetsAt,
     trial: { maxTextLength: 3_000, isEmailVerified, hasTriesLeft: true }
   });
+  const withoutCredits = { ...freeVideos(0), hasCredits: false };
   const missing = (rest: object = {}) => ({
     state: 'missing',
     playerOrigin: 'http://127.0.0.1:4100',
@@ -970,6 +971,7 @@ describe('a studio that tells by itself how a first video is coming along', () =
 
   it.each([
     ['used-up videos', { monthlyVideos: month(25, 25) }, 'lesson_video.limit.used_up_body'],
+    ['free videos without credits', { monthlyVideos: withoutCredits }, 'lesson_video.credits.used_up'],
     ['an address that is not verified', { monthlyVideos: freeVideos(0, false) }, 'lesson_video.trial.verify_email'],
     ['a lesson without text', { textLength: 0 }, 'lesson_video.state.no_text'],
     [
@@ -984,6 +986,14 @@ describe('a studio that tells by itself how a first video is coming along', () =
     act('generate');
     await waitFor(() => expect(client.readLessonVideo).toHaveBeenCalledTimes(2));
     expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('shows no count of free videos without credits, and the way to more when asked for one', async () => {
+    await openStudio(missing({ monthlyVideos: withoutCredits }));
+    expect(studioElement()!.hasAttribute('usage-note')).toBe(false);
+
+    act('generate');
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledWith('aiTokens'));
   });
 
   it('makes a video from a text of any length on a plan with Video Maker', async () => {

@@ -28,7 +28,7 @@
   import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
-  import { showLessonVideoLimit, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
+  import { showLessonVideoLimit, showOutOfCredits, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
   import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
@@ -164,7 +164,7 @@
     if (!whyNoNewVideo(monthlyVideos, textLength)) return false;
 
     await refreshMonthlyVideos();
-    if (showLessonVideoLimit(monthlyVideos)) return true;
+    if (showLessonVideoLimit(monthlyVideos) || showOutOfCredits(monthlyVideos)) return true;
 
     const reason = whyNoNewVideo(monthlyVideos, textLength);
     if (reason) snackbar.error(reason);

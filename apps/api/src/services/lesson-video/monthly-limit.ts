@@ -1,5 +1,5 @@
 import { env } from '@cio/core/config/env';
-import { enforceTokenBalance } from '@cio/core/services/agent/usage';
+import { enforceTokenBalance, getTokenBalance } from '@cio/core/services/agent/usage';
 import { getEffectiveOrgLimits, type EffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
@@ -44,7 +44,9 @@ function staleBeforeAt(now: Date): Date {
  * numbers are the free videos in total, for the account or for the person who asks, whichever has used more.
  */
 export type LessonVideoMonth = ResourceUsage & {
+  /** When the month's videos and AI credits start again. */
   resetsAt: string;
+  hasCredits: boolean;
   trial: { maxTextLength: number; isEmailVerified: boolean; hasTriesLeft: boolean } | null;
 };
 
@@ -99,6 +101,8 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
   const effective = await getEffectiveOrgLimits(organizationId);
   const now = new Date();
   const resetsAt = nextMonthStart(now);
+  const { remaining } = await getTokenBalance(organizationId);
+  const hasCredits = remaining > 0;
 
   if (isOnTrial(effective)) {
     const { videos: limit, maxTextLength } = LESSON_VIDEO_TRIAL;
@@ -107,7 +111,7 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
     const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now);
     const trial = { maxTextLength, isEmailVerified, hasTriesLeft };
 
-    return { used: Math.min(trialUses, limit), limit, resetsAt, trial };
+    return { used: Math.min(trialUses, limit), limit, resetsAt, hasCredits, trial };
   }
 
   const used = await countLessonVideoUses(periodAt(now, effective));
@@ -115,7 +119,7 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
 
   const usage = toResourceUsage(used, limit);
 
-  return { ...usage, resetsAt, trial: null };
+  return { ...usage, resetsAt, hasCredits, trial: null };
 }
 
 function toLimitError(limit: number, now: Date): AppError {

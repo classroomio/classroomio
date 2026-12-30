@@ -10122,6 +10122,9 @@
         "limit": "For mange søgninger på én gang. Vent et øjeblik.",
         "offline": "Søgningen kunne ikke nås. Tjek din forbindelse."
       }
+    },
+    "credits": {
+      "used_up": "Denne måneds AI-kreditter er opbrugt. De fornyes den {date}, og en administrator i organisationen kan købe flere under Indstillinger → AI-credits."
     }
   }
 }

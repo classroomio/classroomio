@@ -17,6 +17,7 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
 });
 
 import { prepareLessonVideo, prepareStudioVoice, type LessonVideoRun } from '@api/services/lesson-video/generate';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
@@ -307,6 +308,13 @@ describe.skipIf(!shouldRun)('starting videos (database)', () => {
 
     await finish(await starting!);
     expect(service.startGeneration).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells before a video is asked for whether the account has credits', async () => {
+    expect(await getLessonVideoMonth(accountId, teacher)).toMatchObject({ hasCredits: true });
+
+    await leaveCredits(0);
+    expect(await getLessonVideoMonth(childId, colleague)).toMatchObject({ hasCredits: false });
   });
 
   describe('when the studio voice is added later', () => {

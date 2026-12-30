@@ -10122,6 +10122,9 @@
         "limit": "Pesquisas demais ao mesmo tempo. Aguarde um momento.",
         "offline": "Não foi possível acessar a pesquisa. Verifique sua conexão."
       }
+    },
+    "credits": {
+      "used_up": "Os créditos de IA deste mês acabaram. Eles são renovados em {date}, e um administrador da organização pode comprar mais em Configurações → Créditos de IA."
     }
   }
 }

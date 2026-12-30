@@ -10122,6 +10122,9 @@
         "limit": "Zu viele Suchen auf einmal. Warte einen Moment.",
         "offline": "Die Suche ist nicht erreichbar. Prüfe deine Verbindung."
       }
+    },
+    "credits": {
+      "used_up": "Die KI-Credits dieses Monats sind aufgebraucht. Sie werden am {date} erneuert, und ein Administrator der Organisation kann unter Einstellungen → KI-Credits weitere kaufen."
     }
   }
 }

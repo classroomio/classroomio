@@ -10122,6 +10122,9 @@
         "limit": "Troppe ricerche insieme. Attendi un momento.",
         "offline": "Impossibile raggiungere la ricerca. Controlla la connessione."
       }
+    },
+    "credits": {
+      "used_up": "I crediti AI di questo mese sono esauriti. Si rinnovano il {date} e un amministratore dell'organizzazione può acquistarne altri in Impostazioni → Crediti AI."
     }
   }
 }
