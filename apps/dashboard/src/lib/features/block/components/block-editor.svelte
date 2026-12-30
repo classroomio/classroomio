@@ -261,7 +261,7 @@
     in:fade={{ duration: 150 }}
     out:fade={{ duration: 100 }}
   >
-    <div class="pointer-events-auto rounded-xl">
+    <div class="w-full min-w-0">
       <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} />
     </div>
   </div>

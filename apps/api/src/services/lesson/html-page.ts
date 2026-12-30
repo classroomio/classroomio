@@ -1,6 +1,7 @@
 import { getLessonBlockScope } from '@cio/db/queries/block';
 import { pickAnyConfiguredProvider } from '@cio/ai-assistant/providers';
 import { enforceTokenBalance, recordTokenUsage } from '@cio/core/services/agent/usage';
+import { assertStorageCapacityOrThrow } from '@cio/core/services/assets/storage-limit';
 import {
   createHtmlPage,
   deriveHtmlPageName,
@@ -10,7 +11,13 @@ import {
   renameHtmlPage
 } from '@cio/core/services/block/html-page';
 import { signHtmlContentUrl } from '@cio/core/utils/html-content';
-import type { THtmlPage, THtmlPageCreate, THtmlPageGenerate, THtmlPageRename } from '@cio/utils/validation/block';
+import {
+  HTML_PAGE_MAX_BYTES,
+  type THtmlPage,
+  type THtmlPageCreate,
+  type THtmlPageGenerate,
+  type THtmlPageRename
+} from '@cio/utils/validation/block';
 
 type SignedHtmlPage = THtmlPage & { url: string | null };
 
@@ -67,6 +74,8 @@ export async function createLessonHtmlPage(
  * Generates an HTML page with AI, or rewrites the page `input.assetId` points at, and stores the result as a
  * new page. Charges the lesson's organization for the tokens used.
  * @returns the new page reference with a signed URL to show it.
+ * @throws AppError STORAGE_LIMIT_REACHED, before any tokens are used, when the account has no room for a page of the
+ * largest allowed size.
  */
 export async function generateLessonHtmlPage(
   courseId: string,
@@ -87,6 +96,7 @@ export async function generateLessonHtmlPage(
     throw new AppError('HTML page not found', ErrorCodes.HTML_PAGE_NOT_FOUND, 404);
   }
 
+  await assertStorageCapacityOrThrow(organizationId, HTML_PAGE_MAX_BYTES);
   await enforceTokenBalance(organizationId);
 
   const result = await generateHtmlDocument(lessonId, input.prompt, currentHtml, providerConfig);
