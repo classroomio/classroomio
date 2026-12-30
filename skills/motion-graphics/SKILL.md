@@ -27,6 +27,12 @@ These come straight from the person this skill was built with. Treat them as the
   - motion blur;
   - light, particles and sound design.
   Brand colour is an accent, not the whole palette.
+- **Never use a plain background.** Every graphic sits on material, never on a flat fill. A solid colour (plain paper, plain navy, a flat brand blue), or a flat colour with only a dot grid or hairline grid on it, counts as plain: a launch-video pass built that way was called "so lame". Use one of these instead:
+  - the speaker's own footage, blurred, dimmed or framed inside the graphic;
+  - a real photo or environment (a desk, an office, a classroom, a city);
+  - a real material texture with natural light falloff (paper, fabric, wood, frosted glass), not a CSS gradient;
+  - a 3D space with depth, perspective and a camera move.
+  This applies to the light editorial look too: the warm-white paper needs real texture and light, not a flat `#F7F7F7`.
 - **Explore widely, then propose.** For every moment, sketch several graphic ideas yourself before showing anything. Discard the weak ones and show the user only the strongest two or three per cue, each with what happens on screen. Ask which ones they want, and wait for a go-ahead before rendering. Taste calls belong to the user.
 - **Keep every version.** Never overwrite earlier renders.
   - Deliverables go in the project folder: `Original.MOV`, `<Video name> - 1080p.mp4`, `<Video name> - 1080p (no sound effects).mp4`, and `<Video name> - 4K.mov` only when the user asks for 4K. `<Video name>` is the source file's name without its extension, and the project folder carries the same name.
