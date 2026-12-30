@@ -31,6 +31,10 @@ export default defineConfig({
       { find: /^@cio\/utils$/, replacement: path.resolve(currentDir, '../../packages/utils/src/index.ts') },
       { find: /^@cio\/utils\/(.*)$/, replacement: `${path.resolve(currentDir, '../../packages/utils/src')}/$1` },
       {
+        find: /^@cio\/ai-assistant\/(.*)$/,
+        replacement: `${path.resolve(currentDir, '../../packages/ai-assistant/src')}/$1`
+      },
+      {
         find: /^@cio\/certificates$/,
         replacement: path.resolve(currentDir, '../../packages/certificates/src/index.ts')
       },
