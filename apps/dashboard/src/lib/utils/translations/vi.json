@@ -4974,7 +4974,8 @@
       "text_count": "{count} trên {max} ký tự",
       "continue": "Tiếp tục",
       "not_made": "Chưa được tạo",
-      "ready": "Video của bạn đã sẵn sàng. Hãy mở để xem và xuất bản."
+      "ready": "Video của bạn đã sẵn sàng. Hãy mở để xem và xuất bản.",
+      "text_needs_words": "Hãy thêm nội dung chữ. Không thể tạo video chỉ từ hình ảnh."
     }
   },
   "settings": {

@@ -42,6 +42,7 @@
   } from '$features/course/components/activity/courses-from-packages-dialog.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { isOrgAdmin } from '$lib/utils/store/org';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -474,7 +475,7 @@
         onUsage={openUsage}
         onDownload={downloadAsset}
         onManageThumbnails={openManageThumbnails}
-        onDelete={openDelete}
+        onDelete={$isOrgAdmin ? openDelete : undefined}
         selectable={selecting}
         selected={selectedIds.has(asset.id)}
         selectDisabled={selecting && !isPackageSelectable(asset)}

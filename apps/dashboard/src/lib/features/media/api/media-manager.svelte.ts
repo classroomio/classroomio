@@ -3,7 +3,7 @@ import { ZLibraryVideoCreateBody, type TLibraryVideoCreateBody } from '@cio/util
 import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
-import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
+import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib/utils/services/api';
 import { ErrorCodes } from '@cio/utils/constants';
 import type {
   AssetStorageSummary,
@@ -61,6 +61,7 @@ import {
 
 import type { AttachAssetRequest, RegenerateThumbnailsResult } from '../utils/types';
 import type { DetachAssetRequest } from '../utils/types';
+import { t } from '$lib/utils/functions/translations';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { snackbar } from '$features/ui/snackbar/store';
@@ -331,6 +332,7 @@ export class MediaApi extends BaseApiWithErrors {
   }
 
   async createVideoFromText(fields: TLibraryVideoCreateBody): Promise<OrganizationAsset | null> {
+    this.errors = {};
     const result = ZLibraryVideoCreateBody.safeParse(fields);
     if (!result.success) {
       this.errors = mapZodErrorsToTranslations(result.error);
@@ -344,7 +346,12 @@ export class MediaApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         created = response.data;
       },
-      onError: () => {
+      onError: (error) => {
+        if (matchesError(error, { code: ErrorCodes.VALIDATION_ERROR, field: 'text' })) {
+          this.errors.text = t.get('media_manager.video_maker.text_needs_words');
+          return;
+        }
+
         snackbar.error('snackbar.media_manager.video_from_text_failed');
       }
     });

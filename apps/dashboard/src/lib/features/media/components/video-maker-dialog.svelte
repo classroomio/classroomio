@@ -67,6 +67,7 @@
         maxlength={LESSON_VIDEO_MAX_TEXT_LENGTH}
         rows={12}
         className="[&_textarea]:max-h-[45vh]"
+        errorMessage={mediaApi.errors.text}
         isRequired
         bind:value={text}
       />

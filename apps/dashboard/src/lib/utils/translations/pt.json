@@ -4974,7 +4974,8 @@
       "text_count": "{count} de {max} caracteres",
       "continue": "Continuar",
       "not_made": "Ainda não criado",
-      "ready": "Seu vídeo está pronto. Abra-o para assistir e publicar."
+      "ready": "Seu vídeo está pronto. Abra-o para assistir e publicar.",
+      "text_needs_words": "Adicione algum texto. Não é possível criar um vídeo apenas com imagens."
     }
   },
   "settings": {

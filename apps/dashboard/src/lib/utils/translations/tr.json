@@ -1927,7 +1927,8 @@
       "text_count": "{count} / {max} karakter",
       "continue": "Devam et",
       "not_made": "Henüz oluşturulmadı",
-      "ready": "Videon hazır. İzlemek ve yayınlamak için aç."
+      "ready": "Videon hazır. İzlemek ve yayınlamak için aç.",
+      "text_needs_words": "Biraz metin ekleyin. Yalnızca görsellerden video oluşturulamaz."
     }
   },
   "tags_admin": {

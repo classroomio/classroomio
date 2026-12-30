@@ -4974,7 +4974,8 @@
       "text_count": "{count} af {max} tegn",
       "continue": "Fortsæt",
       "not_made": "Ikke lavet endnu",
-      "ready": "Din video er klar. Åbn den for at se og udgive den."
+      "ready": "Din video er klar. Åbn den for at se og udgive den.",
+      "text_needs_words": "Tilføj noget tekst. En video kan ikke laves ud fra billeder alene."
     }
   },
   "settings": {

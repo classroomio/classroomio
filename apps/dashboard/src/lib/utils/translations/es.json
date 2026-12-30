@@ -4974,7 +4974,8 @@
       "text_count": "{count} de {max} caracteres",
       "continue": "Continuar",
       "not_made": "Aún no creado",
-      "ready": "Tu video está listo. Ábrelo para verlo y publicarlo."
+      "ready": "Tu video está listo. Ábrelo para verlo y publicarlo.",
+      "text_needs_words": "Añade algo de texto. No se puede crear un video solo con imágenes."
     }
   },
   "settings": {

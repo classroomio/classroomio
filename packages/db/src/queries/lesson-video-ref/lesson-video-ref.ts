@@ -120,7 +120,7 @@ export async function getLessonVideoCopy(
   return row ?? null;
 }
 
-/** The newest video of each media library entry. */
+/** The video of each media library entry that students see, or its newest when none is public. */
 export async function listLibraryVideoRefs(
   input: { organizationId: string; assetIds: string[] },
   dbClient: DbOrTxClient = db
@@ -136,7 +136,11 @@ export async function listLibraryVideoRefs(
         inArray(schema.lessonVideoRef.assetId, input.assetIds)
       )
     )
-    .orderBy(schema.lessonVideoRef.ownerId, desc(schema.lessonVideoRef.createdAt));
+    .orderBy(
+      schema.lessonVideoRef.ownerId,
+      desc(eq(schema.lessonVideoRef.status, 'published')),
+      desc(schema.lessonVideoRef.createdAt)
+    );
 }
 
 export async function getLessonVideoRefByServiceVideoId(

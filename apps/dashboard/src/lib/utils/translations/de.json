@@ -4974,7 +4974,8 @@
       "text_count": "{count} von {max} Zeichen",
       "continue": "Weiter",
       "not_made": "Noch nicht erstellt",
-      "ready": "Dein Video ist fertig. Öffne es, um es anzusehen und zu veröffentlichen."
+      "ready": "Dein Video ist fertig. Öffne es, um es anzusehen und zu veröffentlichen.",
+      "text_needs_words": "Füge etwas Text hinzu. Ein Video kann nicht nur aus Bildern erstellt werden."
     }
   },
   "settings": {

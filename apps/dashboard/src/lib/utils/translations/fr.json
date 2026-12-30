@@ -4974,7 +4974,8 @@
       "text_count": "{count} caractères sur {max}",
       "continue": "Continuer",
       "not_made": "Pas encore créée",
-      "ready": "Votre vidéo est prête. Ouvrez-la pour la regarder et la publier."
+      "ready": "Votre vidéo est prête. Ouvrez-la pour la regarder et la publier.",
+      "text_needs_words": "Ajoutez du texte. Une vidéo ne peut pas être créée uniquement à partir d’images."
     }
   },
   "settings": {

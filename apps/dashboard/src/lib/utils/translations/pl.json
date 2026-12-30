@@ -4974,7 +4974,8 @@
       "text_count": "{count} z {max} znaków",
       "continue": "Dalej",
       "not_made": "Jeszcze nieutworzony",
-      "ready": "Twój film jest gotowy. Otwórz go, aby go obejrzeć i opublikować."
+      "ready": "Twój film jest gotowy. Otwórz go, aby go obejrzeć i opublikować.",
+      "text_needs_words": "Dodaj trochę tekstu. Nie można utworzyć filmu z samych obrazów."
     }
   },
   "settings": {

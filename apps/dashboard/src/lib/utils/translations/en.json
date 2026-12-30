@@ -2006,7 +2006,8 @@
       "text_count": "{count} of {max} characters",
       "continue": "Continue",
       "not_made": "Not made yet",
-      "ready": "Your video is ready. Open it to watch and publish it."
+      "ready": "Your video is ready. Open it to watch and publish it.",
+      "text_needs_words": "Add some words. A video cannot be made from pictures alone."
     }
   },
   "tags_admin": {

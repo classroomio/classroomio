@@ -1927,7 +1927,8 @@
       "text_count": "{count} di {max} caratteri",
       "continue": "Continua",
       "not_made": "Non ancora creato",
-      "ready": "Il tuo video è pronto. Aprilo per guardarlo e pubblicarlo."
+      "ready": "Il tuo video è pronto. Aprilo per guardarlo e pubblicarlo.",
+      "text_needs_words": "Aggiungi del testo. Non è possibile creare un video solo da immagini."
     }
   },
   "tags_admin": {
