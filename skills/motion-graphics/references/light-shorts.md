@@ -13,8 +13,8 @@ Rules from the two ClassroomIO customer shorts (1080×1920, 30–40 s each). The
 
 ## 1. The look
 
-- **Paper, not panels.** Warm-white background (`#F7F7F7`, the engine's `.wipe.paper`), ink type `#17140F`, soft ink `#6B6152`, solid brand blue `#0233BD` (`#2F5BE0` for hover and selected states), success green `#12A150`.
-- **No glow, vignette, grain or gradients.** Depth comes from white cards with a 1 px hairline (`#E4DFD3`) and a layered soft shadow (`0 1px 2px rgba(23,20,15,.06), 0 28px 56px -16px rgba(23,20,15,.22)`).
+- **Paper, not panels, and never plain paper.** Warm-white background (`#F7F7F7`, the engine's `.wipe.paper`) as the base tone only. It must carry real material: a scanned paper texture with soft daylight falloff, a real desk or room photo knocked back behind the cards, or the speaker's own footage blurred underneath. A flat `#F7F7F7` fill, with or without a dot grid, is a plain background and is not allowed. Ink type `#17140F`, soft ink `#6B6152`, solid brand blue `#0233BD` (`#2F5BE0` for hover and selected states), success green `#12A150`.
+- **No glow, vignette or CSS gradients.** Texture comes from real material (paper grain, photos, footage), not from synthetic noise or gradient washes. Depth comes from white cards with a 1 px hairline (`#E4DFD3`) and a layered soft shadow (`0 1px 2px rgba(23,20,15,.06), 0 28px 56px -16px rgba(23,20,15,.22)`).
 - **Type.** Geist 800, tracking −0.05em, 100–150 px for statements. One Instrument Serif italic accent word per headline in brand blue (*prove*, *platform.*, *link.*, *free.*). Geist Mono kickers at 22–26 px, 0.3em tracking, soft ink.
 - **Motion.** Springs for arrivals, `lettersIn` with `blur: 8` (the cinematic 18–30 is too heavy on paper), blue wipe in and out. A counter, a typed URL or a crumbling card carries each beat.
 - **Layout.** Keep content inside 90 px side margins and between roughly y = 150 and y = 1700. The speaker's captions are covered during full-frame cues, so the graphic must carry the line.
