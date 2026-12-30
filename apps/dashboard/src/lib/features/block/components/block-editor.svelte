@@ -152,8 +152,9 @@
     const record = await api.insert('lesson_video', request.index, { data }, locale);
     if (!record) return;
 
-    if (request.replaceBlockId) await api.remove(request.replaceBlockId);
-    if (picker === request) picker = null;
+    const isReplaced = !request.replaceBlockId || (await api.remove(request.replaceBlockId));
+    if (!isReplaced) await api.remove(record.id);
+    if (isReplaced && picker === request) picker = null;
     await api.refresh();
   }
 
