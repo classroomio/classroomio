@@ -77,8 +77,8 @@
 <Dialog.Root open={prompt !== null} onOpenChange={handleOpenChange}>
   <Dialog.Content class="max-w-md">
     <Dialog.Header>
-      <Dialog.Title>{$t(`limit_reached.title.${resourceKey}`)}</Dialog.Title>
-      <Dialog.Description>{$t(`limit_reached.body.${resourceKey}`)}</Dialog.Description>
+      <Dialog.Title>{prompt?.message?.title ?? $t(`limit_reached.title.${resourceKey}`)}</Dialog.Title>
+      <Dialog.Description>{prompt?.message?.body ?? $t(`limit_reached.body.${resourceKey}`)}</Dialog.Description>
     </Dialog.Header>
 
     {#if action === 'buy_extra_organization'}

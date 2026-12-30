@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getRefByHash: vi.fn(),
   getRefByVideoId: vi.fn(),
+  getRefByRegenerationKey: vi.fn(),
+  holdUse: vi.fn(),
+  settleUse: vi.fn(),
   saveRef: vi.fn(),
   note: vi.fn(),
   enforceTokenBalance: vi.fn(),
@@ -18,11 +21,17 @@ vi.mock('@cio/db/drizzle', () => ({ db: { transaction: (run: (client: object) =>
 vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   getLessonVideoRefByHash: mocks.getRefByHash,
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
+  getLessonVideoRefByRegenerationKey: mocks.getRefByRegenerationKey,
   saveLessonVideoRef: mocks.saveRef,
   noteLessonVideoGeneration: mocks.note,
   listOwedLessonVideoCharges: async () => [],
   lockLessonVideoCharge: async () => mocks.note.mock.results.at(-1)?.value,
   markLessonVideoCharged: async () => {}
+}));
+
+vi.mock('@api/services/lesson-video/monthly-limit', () => ({
+  holdLessonVideoUse: mocks.holdUse,
+  settleLessonVideoUse: mocks.settleUse
 }));
 
 vi.mock('@cio/core/services/agent/usage', () => ({
@@ -116,6 +125,9 @@ describe('prepareLessonVideo', () => {
     mocks.enforceTokenBalance.mockResolvedValue({ remaining: 100_000 });
     mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'draft' });
     mocks.getRefByVideoId.mockResolvedValue(null);
+    mocks.getRefByRegenerationKey.mockResolvedValue(null);
+    mocks.holdUse.mockResolvedValue('use-1');
+    mocks.settleUse.mockResolvedValue(undefined);
     mocks.note.mockImplementation(async (usage: Record<string, unknown>) => ({
       id: 'charge-1',
       chargedAt: null,

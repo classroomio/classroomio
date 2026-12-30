@@ -9920,7 +9920,8 @@
       "courses": "Límite de cursos alcanzado",
       "aiTokens": "Créditos de IA agotados",
       "storageBytes": "Has alcanzado tu límite de video",
-      "feature": "Se requiere una mejora de plan"
+      "feature": "Se requiere una mejora de plan",
+      "lessonVideos": "Límite de videos alcanzado"
     },
     "body": {
       "students": "Tu plan no tiene espacio para más estudiantes. Elimina o archiva a un estudiante para liberar un puesto, o cambia a un plan con más estudiantes.",
@@ -9930,7 +9931,8 @@
       "courses": "Tu plan incluye un número limitado de cursos y lo has alcanzado. Cambia a un plan de pago para tener cursos ilimitados.",
       "aiTokens": "Los créditos de IA de este mes se han agotado en tu plan.",
       "storageBytes": "Ya no queda espacio en el almacenamiento de video de tu plan para esta subida. Elimina archivos para liberar espacio o añade más almacenamiento.",
-      "feature": "Esto no está incluido en tu plan actual."
+      "feature": "Esto no está incluido en tu plan actual.",
+      "lessonVideos": "Ya se usaron los videos de Video Maker de este mes en tu plan."
     },
     "extra_storage_cta": "Añadir {amount} de almacenamiento",
     "extra_storage_price": "También puedes añadir almacenamiento: cada {amount} extra cuesta ${price} al mes, con facturación mensual."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Añadida. Todos los estudiantes la ven debajo del video de la lección.",
         "save_failed": "No se guardó. Inténtalo de nuevo."
       }
+    },
+    "limit": {
+      "count": "{used} de {limit} videos este mes",
+      "not_included_title": "Mejora tu plan para usar Video Maker",
+      "not_included_body": "Tu plan no incluye Video Maker. Está disponible en {plan} y planes superiores. Los videos que ya tienes se siguen reproduciendo.",
+      "used_up_body": "Has creado los {limit} videos de Video Maker de este mes. Podrás crear más a partir del {date}. Los videos que ya tienes se siguen reproduciendo."
     }
   }
 }

@@ -9920,7 +9920,8 @@
       "courses": "Osiągnięto limit kursów",
       "aiTokens": "Kredyty AI wykorzystane",
       "storageBytes": "Osiągnięto limit wideo",
-      "feature": "Wymagane ulepszenie planu"
+      "feature": "Wymagane ulepszenie planu",
+      "lessonVideos": "Osiągnięto limit filmów"
     },
     "body": {
       "students": "Twój plan nie ma miejsca na kolejnych uczących się. Usuń lub zarchiwizuj uczącego się, aby zwolnić miejsce, albo przejdź na plan z większą liczbą uczących się.",
@@ -9930,7 +9931,8 @@
       "courses": "Twój plan obejmuje ograniczoną liczbę kursów i została ona osiągnięta. Przejdź na plan płatny, aby mieć nieograniczoną liczbę kursów.",
       "aiTokens": "Kredyty AI na ten miesiąc zostały wykorzystane w Twoim planie.",
       "storageBytes": "W pamięci wideo Twojego planu nie ma już miejsca na to przesłanie. Usuń pliki, aby zwolnić miejsce, lub dodaj więcej pamięci.",
-      "feature": "To nie jest uwzględnione w Twoim obecnym planie."
+      "feature": "To nie jest uwzględnione w Twoim obecnym planie.",
+      "lessonVideos": "Filmy Video Maker na ten miesiąc w Twoim planie zostały wykorzystane."
     },
     "extra_storage_cta": "Dodaj {amount} miejsca",
     "extra_storage_price": "Możesz też dodać miejsce: każdy dodatkowy {amount} kosztuje ${price} miesięcznie, z rozliczeniem miesięcznym."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Dodano. Wszyscy uczniowie widzą je pod filmem z lekcji.",
         "save_failed": "Nie zapisano. Spróbuj ponownie."
       }
+    },
+    "limit": {
+      "count": "Filmy w tym miesiącu: {used} z {limit}",
+      "not_included_title": "Ulepsz plan, aby korzystać z Video Maker",
+      "not_included_body": "Twój plan nie obejmuje Video Maker. Jest dostępny w planie {plan} i wyższych. Filmy, które już masz, nadal będą działać.",
+      "used_up_body": "Wykorzystano limit filmów Video Maker w tym miesiącu ({limit}). Kolejne można tworzyć od {date}. Filmy, które już masz, nadal będą działać."
     }
   }
 }

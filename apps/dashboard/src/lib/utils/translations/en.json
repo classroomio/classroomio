@@ -9918,7 +9918,8 @@
       "courses": "Course limit reached",
       "aiTokens": "AI credits used up",
       "storageBytes": "You've reached your video limit",
-      "feature": "Upgrade required"
+      "feature": "Upgrade required",
+      "lessonVideos": "Video limit reached"
     },
     "body": {
       "students": "Your plan has no room for more learners. Remove or archive a learner to free a seat, or move to a plan with more learners.",
@@ -9928,7 +9929,8 @@
       "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
       "aiTokens": "This month's AI credits are used up on your plan.",
       "storageBytes": "There's no room left in your plan's video storage for this upload. Delete media to free up space, or add more storage.",
-      "feature": "This is not included in your current plan."
+      "feature": "This is not included in your current plan.",
+      "lessonVideos": "This month's Video Maker videos are used up on your plan."
     },
     "extra_storage_cta": "Add {amount} storage",
     "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
@@ -10051,6 +10053,12 @@
         "added_snackbar": "Added. Every student sees it under the lesson video.",
         "save_failed": "That was not saved. Try again."
       }
+    },
+    "limit": {
+      "count": "{used} of {limit} videos this month",
+      "not_included_title": "Upgrade to use Video Maker",
+      "not_included_body": "Your plan does not include Video Maker. It comes with {plan} and higher plans. Videos you already have keep playing.",
+      "used_up_body": "You have made all {limit} Video Maker videos of this month. You can make more from {date}. Videos you already have keep playing."
     }
   }
 }

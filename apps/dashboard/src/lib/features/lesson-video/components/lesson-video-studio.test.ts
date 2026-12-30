@@ -47,6 +47,13 @@ vi.mock('$lib/utils/functions/translations', () => {
   const translate = (key: string) => key;
 
   return {
+    locale: {
+      subscribe: (run: (value: string) => void) => {
+        run('en');
+
+        return () => {};
+      }
+    },
     t: Object.assign(translate, {
       get: translate,
       subscribe: (run: (value: typeof translate) => void) => {
@@ -532,5 +539,169 @@ describe('lesson video studio opened from a block', () => {
     const [first, second] = client.generateLessonVideo.mock.calls.map(([, , options]) => options.regenerationKey);
 
     expect(second).toBe(first);
+  });
+});
+
+describe('the monthly limit on new videos', () => {
+  const studioElement = () => document.querySelector('cio-lesson-video-studio');
+  const month = (used: number, limit: number | null) => ({ used, limit, resetsAt: '2027-01-01T00:00:00.000Z' });
+  const act = (action: string) =>
+    studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action } }));
+  const missing = (monthlyVideos?: object) => ({
+    state: 'missing',
+    playerOrigin: 'http://127.0.0.1:4100',
+    monthlyVideos
+  });
+  const ready = (monthlyVideos?: object) => ({
+    ...publishedVideo,
+    video: { ...publishedVideo.video, monthlyVideos }
+  });
+
+  async function openStudio(read: object) {
+    client.readLessonVideo.mockResolvedValue(read);
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    return studio;
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.clearAllMocks();
+    client.generateLessonVideo.mockResolvedValue({ ok: true });
+  });
+
+  it('shows the count under the Generate card', async () => {
+    await openStudio(missing(month(12, 25)));
+
+    expect(await screen.findByText('lesson_video.limit.count')).toBeTruthy();
+  });
+
+  it.each([
+    ['an API without the limit', undefined],
+    ['an unlimited account', month(3, null)]
+  ])('shows no count for %s, and generates', async (_case, monthlyVideos) => {
+    await openStudio(missing(monthlyVideos));
+    act('generate');
+
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('lesson_video.limit.count')).toBeNull();
+    expect(openLimitReachedPrompt).not.toHaveBeenCalled();
+  });
+
+  it('says the videos are used up instead of generating', async () => {
+    await openStudio(missing(month(25, 25)));
+    act('generate');
+
+    await waitFor(() =>
+      expect(openLimitReachedPrompt).toHaveBeenCalledWith('lessonVideos', {
+        title: 'limit_reached.title.lessonVideos',
+        body: 'lesson_video.limit.used_up_body'
+      })
+    );
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('offers the upgrade instead of an empty studio on a plan without Video Maker', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(month(0, 0)));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+
+    await waitFor(() =>
+      expect(openLimitReachedPrompt).toHaveBeenCalledWith('lessonVideos', {
+        title: 'lesson_video.limit.not_included_title',
+        body: 'lesson_video.limit.not_included_body'
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'lesson_video.studio.title' })).toBeNull());
+  });
+
+  it('opens and publishes a stored video on a plan without Video Maker, and refuses a new one', async () => {
+    client.setLessonVideoPublished.mockResolvedValue({ ok: true, status: 'published', token: 'token-2' });
+    await openStudio(ready(month(0, 0)));
+    expect(openLimitReachedPrompt).not.toHaveBeenCalled();
+
+    act('publish');
+    await waitFor(() => expect(client.setLessonVideoPublished).toHaveBeenCalled());
+
+    act('regenerate');
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('lesson_video.regenerate.confirm')).toBeNull();
+  });
+
+  it('shows the stored video and the reason when a block asks for a new one at the limit', async () => {
+    client.readLessonVideo.mockResolvedValue(ready(month(25, 25)));
+    const { studio } = renderStudio();
+    studio.askToRegenerate('en');
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('token-1'));
+    expect(openLimitReachedPrompt).toHaveBeenCalledTimes(1);
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the video on screen when another teacher took the last one meanwhile', async () => {
+    await openStudio(ready(month(24, 25)));
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'used', code: 'LESSON_VIDEO_MONTHLY_LIMIT' });
+    client.readLessonVideo.mockResolvedValue(ready(month(25, 25)));
+    act('regenerate');
+    expect(await screen.findByText('lesson_video.limit.count')).toBeTruthy();
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('token-1'));
+    expect(screen.queryByText('lesson_video.state.error')).toBeNull();
+  });
+
+  it('makes the video when a place came free since the studio read the count', async () => {
+    await openStudio(missing(month(25, 25)));
+    client.readLessonVideo.mockResolvedValue(missing(month(24, 25)));
+    act('generate');
+
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+    expect(openLimitReachedPrompt).not.toHaveBeenCalled();
+  });
+
+  it('keeps an older video on screen when a new one is refused, without loading another', async () => {
+    client.readLessonVideo.mockResolvedValue(ready(month(24, 25)));
+    const { studio } = renderStudio();
+    studio.openVideo('en', 'video-1');
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('token-1'));
+    const shownElement = studioElement();
+    const newest = ready(month(25, 25));
+    client.readLessonVideo.mockResolvedValue({
+      ...newest,
+      video: { ...newest.video, videoId: 'video-2', playback: { token: 'token-2' } }
+    });
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'used', code: 'LESSON_VIDEO_MONTHLY_LIMIT' });
+    act('regenerate');
+    await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledTimes(1));
+    expect(studioElement()).toBe(shownElement);
+    expect(studioElement()?.getAttribute('token')).toBe('token-1');
+  });
+
+  it('keeps the chosen look when a first video is refused', async () => {
+    await openStudio(missing(month(24, 25)));
+    studioElement()!.dispatchEvent(
+      new CustomEvent('cio-studio-action', { detail: { action: 'look', theme: 'paper.garden' } })
+    );
+    client.readLessonVideo.mockResolvedValue(missing(month(25, 25)));
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'used', code: 'LESSON_VIDEO_MONTHLY_LIMIT' });
+    act('generate');
+
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledTimes(1));
+    expect(studioElement()?.getAttribute('theme')).toBe('paper.garden');
+  });
+
+  it('says why nothing was made when the place came free right after the refusal', async () => {
+    await openStudio(missing(month(24, 25)));
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'used', code: 'LESSON_VIDEO_MONTHLY_LIMIT' });
+    act('generate');
+
+    await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('used'));
+    expect(openLimitReachedPrompt).not.toHaveBeenCalled();
   });
 });

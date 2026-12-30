@@ -35,6 +35,7 @@ import {
 import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { toSseFrame } from '@api/services/lesson-video/sse';
 
 async function* singleEvent(event: LessonVideoStreamEvent) {
@@ -178,6 +179,7 @@ export const lessonVideoRouter = new Hono()
           videoId,
           viewer: 'team'
         });
+        const monthlyVideos = await getLessonVideoMonth(orgId);
 
         if (!video) {
           const { playerOrigin } = requireLessonVideoService();
@@ -187,13 +189,14 @@ export const lessonVideoRouter = new Hono()
               success: false as const,
               error: 'No video for this lesson yet',
               code: ErrorCodes.LESSON_VIDEO_NOT_FOUND,
-              playerOrigin
+              playerOrigin,
+              monthlyVideos
             },
             404
           );
         }
 
-        return c.json({ success: true as const, data: video }, 200);
+        return c.json({ success: true as const, data: { ...video, monthlyVideos } }, 200);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the lesson video');
       }

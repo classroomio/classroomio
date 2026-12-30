@@ -6,6 +6,9 @@ export type GetLessonVideoRequest =
 export type LessonVideoSuccess = Extract<InferResponseType<GetLessonVideoRequest>, { success: true }>;
 export type LessonVideo = LessonVideoSuccess['data'];
 
+/** The account's new videos this month. A `limit` of 0 means the plan has no Video Maker, and null no limit. */
+export type LessonVideoMonth = LessonVideo['monthlyVideos'];
+
 export type LessonVideoStatus = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
 
 export type LessonVideoEventName = 'op' | 'clip' | 'done' | 'error';

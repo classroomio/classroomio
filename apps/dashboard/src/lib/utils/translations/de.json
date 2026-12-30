@@ -9920,7 +9920,8 @@
       "courses": "Kurslimit erreicht",
       "aiTokens": "KI-Credits aufgebraucht",
       "storageBytes": "Du hast dein Videolimit erreicht",
-      "feature": "Upgrade erforderlich"
+      "feature": "Upgrade erforderlich",
+      "lessonVideos": "Videolimit erreicht"
     },
     "body": {
       "students": "Ihr Plan hat keinen Platz mehr für weitere Lernende. Entfernen oder archivieren Sie einen Lernenden, um einen Platz freizugeben, oder wechseln Sie zu einem Plan mit mehr Lernenden.",
@@ -9930,7 +9931,8 @@
       "courses": "Ihr Plan enthält eine begrenzte Anzahl von Kursen, und Sie haben sie erreicht. Wechseln Sie zu einem kostenpflichtigen Plan für unbegrenzte Kurse.",
       "aiTokens": "Die KI-Credits dieses Monats sind in Ihrem Plan aufgebraucht.",
       "storageBytes": "Im Videospeicher deines Tarifs ist kein Platz mehr für diesen Upload. Lösche Medien, um Platz zu schaffen, oder füge mehr Speicher hinzu.",
-      "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten."
+      "feature": "Dies ist in Ihrem aktuellen Plan nicht enthalten.",
+      "lessonVideos": "Die Video-Maker-Videos dieses Monats sind in deinem Plan aufgebraucht."
     },
     "extra_storage_cta": "{amount} Speicher hinzufügen",
     "extra_storage_price": "Du kannst auch Speicher hinzufügen: Jedes zusätzliche {amount} kostet ${price} pro Monat, monatlich abgerechnet."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Hinzugefügt. Alle Lernenden sehen sie unter dem Lektionsvideo.",
         "save_failed": "Das wurde nicht gespeichert. Versuche es noch einmal."
       }
+    },
+    "limit": {
+      "count": "{used} von {limit} Videos in diesem Monat",
+      "not_included_title": "Upgrade für Video Maker",
+      "not_included_body": "Dein Plan enthält Video Maker nicht. Es ist ab dem Plan {plan} enthalten. Vorhandene Videos laufen weiter.",
+      "used_up_body": "Du hast alle {limit} Video-Maker-Videos dieses Monats erstellt. Ab dem {date} kannst du weitere erstellen. Vorhandene Videos laufen weiter."
     }
   }
 }

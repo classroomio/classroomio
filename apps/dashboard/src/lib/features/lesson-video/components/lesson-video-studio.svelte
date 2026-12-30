@@ -21,15 +21,18 @@
     readLessonVideo,
     saveLessonVideoSettings,
     setLessonVideoPublished,
+    type LessonVideoRead,
     type LessonVideoStatus
   } from '../utils/client';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
+  import { isLessonVideoLimitReached, showLessonVideoLimit } from '../utils/monthly-limit';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings } from '../utils/player-loader';
   import {
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
+    type LessonVideoMonth,
     type LessonVideoShown,
     type LessonVideoStudioActionDetail
   } from '../utils/types';
@@ -82,6 +85,8 @@
   let readInLesson = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
+  /** The account's videos of this month. Undefined until the first read, and from an API that has no limit yet. */
+  let monthlyVideos = $state<LessonVideoMonth>();
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
 
   let container = $state<HTMLDivElement | null>(null);
@@ -96,11 +101,18 @@
   let stopWatchingRequests: (() => void) | null = null;
 
   const addingVoice = $derived(voicingVideoId !== undefined && voicingVideoId === videoId);
+  const monthlyCount = $derived(
+    monthlyVideos?.limit
+      ? $t('lesson_video.limit.count', { used: monthlyVideos.used, limit: monthlyVideos.limit })
+      : undefined
+  );
   const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
 
   const stageCovered = $derived(loadState === 'loading' || (generating && !videoExists && !stageStarted));
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
+  /** Before a first video the studio is only a card, and the count sits right under its Generate button. */
+  const countUnderCard = $derived(studioRowVisible && loadState === 'missing' && !generating && Boolean(monthlyCount));
 
   /**
    * What the lesson holds right now. The page passes its block list, unsaved edits included, so a
@@ -122,7 +134,31 @@
   export function askToRegenerate(videoLanguage: string, shownVideoId?: string) {
     language = videoLanguage;
     requestedVideoId = shownVideoId;
+    void openRegenerate();
+  }
+
+  /** Reads the count again before it refuses, because a place may have come free since the studio read it. */
+  async function isRefusedByLimit(): Promise<boolean> {
+    if (!isLessonVideoLimitReached(monthlyVideos)) return false;
+
+    await refreshMonthlyVideos();
+
+    return showLessonVideoLimit(monthlyVideos);
+  }
+
+  async function openRegenerate() {
+    if (await isRefusedByLimit()) return;
+
     regenerateOpen = true;
+  }
+
+  function keepMonthlyVideos(result: LessonVideoRead) {
+    if (result.state === 'missing') monthlyVideos = result.monthlyVideos;
+    if (result.state === 'ready') monthlyVideos = result.video.monthlyVideos;
+  }
+
+  async function refreshMonthlyVideos() {
+    keepMonthlyVideos(await readLessonVideo(courseId, lessonId, language));
   }
 
   /** Shows the lesson's video in one language to students, or hides it from them again. */
@@ -235,13 +271,13 @@
       onPick
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
-    if (action === 'generate') void generate();
+    if (action === 'generate') void generateFirst();
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
     if (action === 'look' && look) void changeTheme(look);
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
-    if (action === 'regenerate') regenerateOpen = true;
+    if (action === 'regenerate') void openRegenerate();
     if (action === 'close') handleOpenChange(false);
     if (action === 'pick-image') onImagePicked = onPick ?? null;
   }
@@ -263,12 +299,19 @@
     const result = await readLessonVideo(courseId, lessonId, readingLanguage, requestedVideoId);
     if (thisLoad !== latestLoad) return;
 
+    keepMonthlyVideos(result);
+
     if (result.state === 'unconfigured') {
       loadState = 'unconfigured';
       return;
     }
 
     if (result.state === 'missing') {
+      if (monthlyVideos?.limit === 0 && showLessonVideoLimit(monthlyVideos)) {
+        handleOpenChange(false);
+        return;
+      }
+
       playerOrigin = result.playerOrigin;
       theme = undefined;
       clearVideo();
@@ -291,7 +334,7 @@
     theme = result.video.theme;
     voice = result.video.voice ?? true;
 
-    if (shouldRegenerate) {
+    if (shouldRegenerate && !showLessonVideoLimit(monthlyVideos)) {
       clearVideo();
       await generate(true);
       return;
@@ -343,12 +386,18 @@
     void refreshEditToken();
   }
 
+  async function generateFirst() {
+    if (await isRefusedByLimit()) return;
+    if (open) await generate();
+  }
+
   async function generate(force = false) {
     if (force && !regenerationKey) regenerationKey = crypto.randomUUID();
 
     generation?.abort();
     const thisGeneration = new AbortController();
     generation = thisGeneration;
+    const videoBefore = videoId ?? requestedVideoId;
     requestedVideoId = undefined;
     generating = true;
     stageStarted = false;
@@ -391,6 +440,11 @@
         return;
       }
 
+      if (result.code === 'LESSON_VIDEO_MONTHLY_LIMIT' || result.code === 'UPGRADE_REQUIRED') {
+        await showRefusedByLimit(videoBefore, result.error);
+        return;
+      }
+
       if (result.code === 'VALIDATION_ERROR') {
         snackbar.error(result.error);
         handleOpenChange(false);
@@ -419,6 +473,7 @@
 
     regenerationKey = null;
     onVideoChange?.();
+    void refreshMonthlyVideos();
 
     if (adopted && studio?.ingest) {
       adoptGeneratedVideo(adopted);
@@ -427,6 +482,27 @@
 
     resetStudio();
     await load();
+  }
+
+  /** Nothing was made, so what the teacher had on screen stays or comes back, with the reason on top. */
+  async function showRefusedByLimit(videoBefore: string | undefined, message: string) {
+    regenerationKey = null;
+
+    if (videoExists) {
+      await refreshMonthlyVideos();
+    } else {
+      const chosenTheme = theme;
+      requestedVideoId = videoBefore;
+      resetStudio();
+      await load();
+
+      if (!videoExists) {
+        theme = chosenTheme;
+        if (studio) setAttributeValue(studio, 'theme', theme ?? null);
+      }
+    }
+
+    if (!showLessonVideoLimit(monthlyVideos)) snackbar.error(message);
   }
 
   async function readNewestVideoId(): Promise<string | undefined> {
@@ -575,6 +651,10 @@
     }
   });
 
+  $effect(() => {
+    studio?.classList.toggle('min-h-0', countUnderCard);
+  });
+
   /** Tells the lesson now, and again when a save that was still on its way at closing lands. */
   function reportVideoChange() {
     onVideoChange?.();
@@ -637,6 +717,9 @@
       <Dialog.Title>{$t('lesson_video.regenerate.title')}</Dialog.Title>
       <Dialog.Description>{$t('lesson_video.regenerate.body')}</Dialog.Description>
     </Dialog.Header>
+    {#if monthlyCount}
+      <p class="ui:text-muted-foreground text-sm">{monthlyCount}</p>
+    {/if}
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (regenerateOpen = false)}>{$t('lesson_video.action.cancel')}</Button>
       <Button onclick={confirmRegenerate}>{$t('lesson_video.regenerate.confirm')}</Button>
@@ -673,12 +756,7 @@
           </span>
         </label>
         {#if videoExists}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={generating || addingVoice}
-            onclick={() => (regenerateOpen = true)}
-          >
+          <Button variant="outline" size="sm" disabled={generating || addingVoice} onclick={openRegenerate}>
             <RefreshCwIcon class="ui:size-4" />
             {$t('lesson_video.action.regenerate')}
           </Button>
@@ -686,7 +764,7 @@
       </div>
     {/if}
 
-    <div class="relative min-h-0 flex-1">
+    <div class="relative min-h-0 flex-1 {countUnderCard ? 'ui:bg-muted ui:dark:bg-background overflow-y-auto' : ''}">
       {#if loadState === 'unconfigured'}
         <div class="flex h-full items-center justify-center px-6">
           <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.unconfigured')}</p>
@@ -699,7 +777,12 @@
           <Button variant="outline" onclick={() => void load()}>{$t('lesson_video.action.retry')}</Button>
         </div>
       {:else}
-        <div bind:this={container} class="h-full w-full" class:hidden={!showStudio}></div>
+        <div bind:this={container} class="w-full" class:h-full={!countUnderCard} class:hidden={!showStudio}></div>
+        {#if countUnderCard}
+          <div class="flex justify-center px-4 pb-4">
+            <p class="ui:text-muted-foreground w-full max-w-xl px-6 text-sm">{monthlyCount}</p>
+          </div>
+        {/if}
 
         {#if stageCovered}
           <div class="ui:bg-background absolute inset-0 flex flex-col items-center justify-center gap-3">

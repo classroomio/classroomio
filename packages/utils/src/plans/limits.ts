@@ -1,5 +1,5 @@
 import { PLAN } from './constants';
-import { getPlanEntitlements } from './entitlements';
+import { getPlanEntitlements, OFFERED_PLAN_ORDER } from './entitlements';
 
 /**
  * Org-scoped resources that carry a per-plan limit and are surfaced to the
@@ -13,12 +13,18 @@ export const PLAN_LIMIT_RESOURCES = [
   'courses',
   'aiTokens',
   'storageBytes',
-  'transcriptionMinutes'
+  'transcriptionMinutes',
+  'lessonVideos'
 ] as const;
 export type PlanLimitResource = (typeof PLAN_LIMIT_RESOURCES)[number];
 
 export function getPlanLimit(resource: PlanLimitResource, planName: string | null | undefined): number {
   return getPlanEntitlements(planName)[resource];
+}
+
+/** The cheapest plan on offer that includes any of `resource`, or null when no offered plan does. */
+export function getLowestPlanWithLimit(resource: PlanLimitResource): string | null {
+  return OFFERED_PLAN_ORDER.find((planName) => getPlanLimit(resource, planName) > 0) ?? null;
 }
 
 /** JSON-safe usage record carried in the account payload. `limit: null` = unlimited. */

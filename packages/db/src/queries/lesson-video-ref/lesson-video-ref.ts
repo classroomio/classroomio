@@ -18,6 +18,8 @@ export type SaveLessonVideoRefInput = LessonVideoRefKey & {
   voiceEnabled?: boolean;
   /** The regeneration attempt that made this video. */
   regenerationKey?: string;
+  /** The place held in the monthly limit. It is used up when this saves a new video, and left alone otherwise. */
+  useId?: string;
 };
 
 function refKeyCondition(input: LessonVideoRefKey) {
@@ -42,6 +44,26 @@ export async function getLessonVideoRefByHash(
     .from(schema.lessonVideoRef)
     .where(refKeyCondition(input))
     .orderBy(desc(schema.lessonVideoRef.createdAt))
+    .limit(1);
+
+  return row ?? null;
+}
+
+/** The video one regeneration attempt made, so a repeat of the attempt is answered with it. */
+export async function getLessonVideoRefByRegenerationKey(
+  input: { organizationId: string; lessonId: string; regenerationKey: string },
+  dbClient: DbOrTxClient = db
+): Promise<TLessonVideoRef | null> {
+  const [row] = await dbClient
+    .select()
+    .from(schema.lessonVideoRef)
+    .where(
+      and(
+        eq(schema.lessonVideoRef.organizationId, input.organizationId),
+        eq(schema.lessonVideoRef.lessonId, input.lessonId),
+        eq(schema.lessonVideoRef.regenerationKey, input.regenerationKey)
+      )
+    )
     .limit(1);
 
   return row ?? null;
@@ -106,6 +128,12 @@ export async function saveLessonVideoRef(
   };
 
   return dbClient.transaction(async (tx) => {
+    const countNewVideo = async () => {
+      if (!input.useId) return;
+
+      await tx.update(schema.lessonVideoUse).set({ madeAt: now }).where(eq(schema.lessonVideoUse.id, input.useId));
+    };
+
     await tx
       .insert(schema.lessonVideoStoredLesson)
       .values({ organizationId: input.organizationId, lessonId: input.lessonId })
@@ -131,7 +159,11 @@ export async function saveLessonVideoRef(
         target: [schema.lessonVideoRef.organizationId, schema.lessonVideoRef.serviceVideoId]
       })
       .returning();
-    if (inserted) return inserted;
+    if (inserted) {
+      await countNewVideo();
+
+      return inserted;
+    }
 
     const [stored] = await tx
       .select()
@@ -149,6 +181,8 @@ export async function saveLessonVideoRef(
     const incomingTime = input.generatedAt ? Date.parse(input.generatedAt) : null;
     const isLater = incomingTime !== null && (storedTime === null || incomingTime > storedTime);
     const isNewGeneration = isLater && storedTime !== null;
+    if (isNewGeneration) await countNewVideo();
+
     const [updated] = await tx
       .update(schema.lessonVideoRef)
       .set({

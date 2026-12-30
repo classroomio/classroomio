@@ -9920,7 +9920,8 @@
       "courses": "Limite de cours atteinte",
       "aiTokens": "Crédits IA épuisés",
       "storageBytes": "Vous avez atteint votre limite vidéo",
-      "feature": "Mise à niveau requise"
+      "feature": "Mise à niveau requise",
+      "lessonVideos": "Limite de vidéos atteinte"
     },
     "body": {
       "students": "Votre forfait n'a plus de place pour d'autres apprenants. Supprimez ou archivez un apprenant pour libérer une place, ou passez à un forfait avec plus d'apprenants.",
@@ -9930,7 +9931,8 @@
       "courses": "Votre forfait inclut un nombre limité de cours et vous l'avez atteint. Passez à un forfait payant pour des cours illimités.",
       "aiTokens": "Les crédits IA de ce mois sont épuisés sur votre forfait.",
       "storageBytes": "Il n'y a plus de place dans le stockage vidéo de votre forfait pour ce téléversement. Supprimez des fichiers pour libérer de l'espace ou ajoutez du stockage.",
-      "feature": "Ceci n'est pas inclus dans votre forfait actuel."
+      "feature": "Ceci n'est pas inclus dans votre forfait actuel.",
+      "lessonVideos": "Les vidéos Video Maker de ce mois sont épuisées pour votre forfait."
     },
     "extra_storage_cta": "Ajouter {amount} de stockage",
     "extra_storage_price": "Vous pouvez aussi ajouter du stockage : chaque {amount} supplémentaire coûte ${price} par mois, facturé mensuellement."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Ajoutée. Tous les étudiants la voient sous la vidéo de la leçon.",
         "save_failed": "Cela n’a pas été enregistré. Réessayez."
       }
+    },
+    "limit": {
+      "count": "Vidéos ce mois-ci : {used} sur {limit}",
+      "not_included_title": "Changez de forfait pour utiliser Video Maker",
+      "not_included_body": "Votre forfait ne comprend pas Video Maker. Il est inclus à partir du forfait {plan}. Vos vidéos existantes restent lisibles.",
+      "used_up_body": "Vous avez créé les {limit} vidéos Video Maker de ce mois. Vous pourrez en créer d’autres à partir du {date}. Vos vidéos existantes restent lisibles."
     }
   }
 }

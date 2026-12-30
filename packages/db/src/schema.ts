@@ -2107,6 +2107,33 @@ export const lessonVideoStoredLesson = pgTable(
   (table) => [primaryKey({ columns: [table.organizationId, table.lessonId], name: 'lesson_video_stored_lesson_pkey' })]
 );
 
+/**
+ * New lesson videos, counted against the account's monthly limit. A row without `made_at` holds a place for a video that
+ * is being made. The organization has no foreign key, so its videos still count after it is deleted from the account.
+ */
+export const lessonVideoUse = pgTable(
+  'lesson_video_use',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    accountOrgId: uuid('account_org_id').notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountOrgId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_use_account_org_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_lesson_video_use_account').on(table.accountOrgId, table.startedAt),
+    index('idx_lesson_video_use_organization').on(table.organizationId, table.startedAt)
+  ]
+);
+
 export const lessonVideoQuestionSetting = pgTable(
   'lesson_video_question_setting',
   {

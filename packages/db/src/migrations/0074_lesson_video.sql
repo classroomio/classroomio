@@ -214,4 +214,15 @@ ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "voiced_at" ti
 ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "missing_since" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "lesson_video_stored_lesson" ADD COLUMN IF NOT EXISTS "last_change" bigint;--> statement-breakpoint
 INSERT INTO "lesson_video_stored_lesson" ("organization_id", "lesson_id")
-SELECT DISTINCT "organization_id", "lesson_id" FROM "lesson_video_ref" ON CONFLICT DO NOTHING;
+SELECT DISTINCT "organization_id", "lesson_id" FROM "lesson_video_ref" ON CONFLICT DO NOTHING;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "lesson_video_use" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "account_org_id" uuid NOT NULL,
+  "organization_id" uuid NOT NULL,
+  "started_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "made_at" timestamp with time zone
+);--> statement-breakpoint
+ALTER TABLE "lesson_video_use" DROP CONSTRAINT IF EXISTS "lesson_video_use_account_org_id_fkey";--> statement-breakpoint
+ALTER TABLE "lesson_video_use" ADD CONSTRAINT "lesson_video_use_account_org_id_fkey" FOREIGN KEY ("account_org_id") REFERENCES "organization"("id") ON DELETE CASCADE;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "idx_lesson_video_use_account" ON "lesson_video_use" ("account_org_id", "started_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "idx_lesson_video_use_organization" ON "lesson_video_use" ("organization_id", "started_at");

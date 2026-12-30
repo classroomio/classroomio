@@ -9920,7 +9920,8 @@
       "courses": "Grænsen for kurser er nået",
       "aiTokens": "AI-kreditter opbrugt",
       "storageBytes": "Du har nået din videogrænse",
-      "feature": "Opgradering påkrævet"
+      "feature": "Opgradering påkrævet",
+      "lessonVideos": "Videogrænsen er nået"
     },
     "body": {
       "students": "Dit abonnement har ikke plads til flere kursister. Fjern eller arkivér en kursist for at frigøre en plads, eller skift til et abonnement med flere kursister.",
@@ -9930,7 +9931,8 @@
       "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
       "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
       "storageBytes": "Der er ikke mere plads i din plans videolager til denne upload. Slet medier for at frigøre plads, eller tilføj mere lager.",
-      "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
+      "feature": "Dette er ikke inkluderet i dit nuværende abonnement.",
+      "lessonVideos": "Månedens Video Maker-videoer er brugt op på dit abonnement."
     },
     "extra_storage_cta": "Tilføj {amount} lagerplads",
     "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Tilføjet. Alle elever ser den under lektionsvideoen.",
         "save_failed": "Det blev ikke gemt. Prøv igen."
       }
+    },
+    "limit": {
+      "count": "{used} af {limit} videoer denne måned",
+      "not_included_title": "Opgrader for at bruge Video Maker",
+      "not_included_body": "Dit abonnement omfatter ikke Video Maker. Det følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
+      "used_up_body": "Du har lavet alle {limit} Video Maker-videoer for denne måned. Du kan lave flere fra den {date}. Videoer, du allerede har, kan stadig afspilles."
     }
   }
 }

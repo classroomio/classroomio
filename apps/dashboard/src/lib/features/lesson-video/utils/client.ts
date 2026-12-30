@@ -2,11 +2,11 @@ import { getRequestBaseUrl } from '$lib/utils/services/api';
 import { t } from '$lib/utils/functions/translations';
 
 import { createLessonVideoSseParser } from './sse';
-import type { LessonVideo, LessonVideoEvent } from './types';
+import type { LessonVideo, LessonVideoEvent, LessonVideoMonth } from './types';
 
 export type LessonVideoRead =
   | { state: 'unconfigured' }
-  | { state: 'missing'; playerOrigin: string }
+  | { state: 'missing'; playerOrigin: string; monthlyVideos?: LessonVideoMonth }
   | { state: 'ready'; video: LessonVideo }
   | { state: 'unavailable'; error: string };
 
@@ -97,9 +97,16 @@ export async function readLessonVideo(
     if (response.status === 501) return { state: 'unconfigured' };
 
     if (response.status === 404) {
-      const payload = (await response.json().catch(() => null)) as { playerOrigin?: string } | null;
+      const payload = (await response.json().catch(() => null)) as {
+        playerOrigin?: string;
+        monthlyVideos?: LessonVideoMonth;
+      } | null;
 
-      return { state: 'missing', playerOrigin: payload?.playerOrigin ?? '' };
+      return {
+        state: 'missing',
+        playerOrigin: payload?.playerOrigin ?? '',
+        monthlyVideos: payload?.monthlyVideos
+      };
     }
 
     if (!response.ok) return { state: 'unavailable', error: t.get('lesson_video.state.unavailable') };

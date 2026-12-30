@@ -219,6 +219,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     userId = user.id;
     await db.insert(schema.profile).values({ id: userId, fullname: label, username: label, email });
     await db.insert(schema.organization).values({ id: organizationId, name: label, siteName: label });
+    await db.insert(schema.organizationPlan).values({ orgId: organizationId, planName: 'SCALE', isActive: true });
     const [group] = await db.insert(schema.group).values({ name: label, organizationId }).returning();
     groupId = group.id;
   });
@@ -269,6 +270,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     server.close();
     delete process.env.LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS;
     await db.delete(schema.group).where(eq(schema.group.id, groupId));
+    await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, organizationId));
     await db.delete(schema.organization).where(eq(schema.organization.id, organizationId));
     await db.delete(schema.profile).where(eq(schema.profile.id, userId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));

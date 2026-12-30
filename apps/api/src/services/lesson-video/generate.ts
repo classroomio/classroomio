@@ -3,6 +3,7 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   claimLessonVideoVoice,
   getLessonVideoRefByHash,
+  getLessonVideoRefByRegenerationKey,
   getLessonVideoRefByServiceVideoId,
   hasLessonVideoVoiceCharge,
   refreshLessonVideoVoice,
@@ -26,6 +27,7 @@ import {
   requireVoiceUnitsPerThousandCharacters,
   type LessonVideoServiceConfig
 } from './config';
+import { holdLessonVideoUse, settleLessonVideoUse } from './monthly-limit';
 import { parseSseFrame, splitSseFrames } from './sse';
 import {
   createPlayback,
@@ -35,7 +37,7 @@ import {
   type LessonVideoEventName,
   type ServicePlayback
 } from './service-client';
-import { buildLessonVideoSource, lessonVideoGenerationKey } from './source';
+import { buildLessonVideoSource, lessonVideoGenerationKey, type LessonVideoSource } from './source';
 
 export type LessonVideoStreamEvent = { event: LessonVideoEventName; data: Record<string, unknown> };
 
@@ -119,6 +121,7 @@ async function* finishGeneration(input: {
   request: LessonVideoRequest;
   contentHash: string;
   config: LessonVideoServiceConfig;
+  useId: string | null;
   events: AsyncGenerator<LessonVideoStreamEvent>;
 }): AsyncGenerator<LessonVideoStreamEvent> {
   let sawDone = false;
@@ -158,7 +161,8 @@ async function* finishGeneration(input: {
           theme: shownTheme.data ?? input.request.theme,
           voiceEnabled: input.request.voice === 'cloud',
           regenerationKey,
-          generatedAt: charge?.generatedAt
+          generatedAt: charge?.generatedAt,
+          useId: input.useId ?? undefined
         });
 
         const metered = charge ? await chargeLessonVideo(charge.id) : false;
@@ -179,6 +183,8 @@ async function* finishGeneration(input: {
     }
 
     throw error;
+  } finally {
+    await settleLessonVideoUse(input.useId);
   }
 
   if (!sawDone) {
@@ -340,11 +346,21 @@ async function playbackForStored(
   }
 }
 
+/** The video a request is answered with again: the one its regeneration attempt made, or the one of the same text. */
+function findStoredVideo(request: LessonVideoRequest, contentHash: string): Promise<TLessonVideoRef | null> {
+  const { organizationId, lessonId, language, force, regenerationKey } = request;
+
+  if (!force) return getLessonVideoRefByHash({ organizationId, lessonId, contentHash, language });
+  if (!regenerationKey) return Promise.resolve(null);
+
+  return getLessonVideoRefByRegenerationKey({ organizationId, lessonId, regenerationKey });
+}
+
 /**
  * Resolves one explain-as-video request: a stored video for the lesson's current text is
- * replayed with a fresh playback token and charges nothing; otherwise the balance is checked
- * before the service is called, so an out-of-credits organization gets a 402 rather than an
- * error inside a stream.
+ * replayed with a fresh playback token and charges nothing; otherwise the monthly limit and the
+ * balance are checked before the service is called, so an organization without room or credits
+ * gets a 403 or a 402 rather than an error inside a stream.
  */
 export async function prepareLessonVideo(request: LessonVideoRequest): Promise<LessonVideoRun> {
   const config = requireLessonVideoService();
@@ -360,39 +376,51 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
     throw new AppError('This lesson has no text to turn into a video yet', ErrorCodes.VALIDATION_ERROR, 400);
   }
 
-  if (!request.force) {
-    const stored = await getLessonVideoRefByHash({
-      organizationId: request.organizationId,
-      lessonId: request.lessonId,
-      contentHash: source.hash,
-      language: request.language
-    });
+  const stored = await findStoredVideo(request, source.hash);
 
-    if (stored) {
-      const replay = await playbackForStored(config, request, stored.serviceVideoId);
+  if (stored) {
+    const replay = await playbackForStored(config, request, stored.serviceVideoId);
 
-      const lacksVoice = replay?.voice === 'browser' || (replay?.voice === 'cloud' && !stored.voiceEnabled);
+    const lacksVoice = replay?.voice === 'browser' || (replay?.voice === 'cloud' && !stored.voiceEnabled);
 
-      if (lacksVoice && request.voice === 'cloud') {
-        const events = await prepareStudioVoice({ ref: stored, userId: request.userId });
+    if (lacksVoice && request.voice === 'cloud') {
+      const events = await prepareStudioVoice({ ref: stored, userId: request.userId });
 
-        return { cached: false, contentHash: source.hash, events };
-      }
+      return { cached: false, contentHash: source.hash, events };
+    }
 
-      if (replay) {
-        return {
-          cached: true,
-          contentHash: source.hash,
-          event: {
-            event: 'done',
-            data: { videoId: stored.serviceVideoId, status: stored.status, cached: true, playback: replay }
-          }
-        };
-      }
+    if (replay) {
+      return {
+        cached: true,
+        contentHash: source.hash,
+        event: {
+          event: 'done',
+          data: { videoId: stored.serviceVideoId, status: stored.status, cached: true, playback: replay }
+        }
+      };
     }
   }
 
   requireVoiceUnitsPerThousandCharacters();
+
+  const useId = await holdLessonVideoUse(request.organizationId);
+
+  try {
+    return await startNewVideo(config, request, source, useId);
+  } catch (error) {
+    await settleLessonVideoUse(useId);
+
+    throw error;
+  }
+}
+
+/** Has the service make a new video, once the organization has credits for it. */
+async function startNewVideo(
+  config: LessonVideoServiceConfig,
+  request: LessonVideoRequest,
+  source: LessonVideoSource,
+  useId: string | null
+): Promise<LessonVideoRun> {
   await chargeOwedLessonVideos(request.organizationId);
   await enforceTokenBalance(request.organizationId);
 
@@ -427,6 +455,6 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
   return {
     cached: false,
     contentHash: source.hash,
-    events: finishGeneration({ request, contentHash: source.hash, config, events })
+    events: finishGeneration({ request, contentHash: source.hash, config, useId, events })
   };
 }

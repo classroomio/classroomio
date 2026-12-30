@@ -9920,7 +9920,8 @@
       "courses": "Kurs sınırına ulaşıldı",
       "aiTokens": "Yapay zeka kredileri tükendi",
       "storageBytes": "Video limitinize ulaştınız",
-      "feature": "Yükseltme gerekli"
+      "feature": "Yükseltme gerekli",
+      "lessonVideos": "Video sınırına ulaşıldı"
     },
     "body": {
       "students": "Planınızda daha fazla öğrenen için yer yok. Bir yer açmak için bir öğrenen kaldırın veya arşivleyin ya da daha fazla öğrenen içeren bir plana geçin.",
@@ -9930,7 +9931,8 @@
       "courses": "Planınız sınırlı sayıda kurs içerir ve bu sayıya ulaştınız. Sınırsız kurs için ücretli bir plana geçin.",
       "aiTokens": "Planınızdaki bu ayın yapay zeka kredileri tükendi.",
       "storageBytes": "Planınızın video depolama alanında bu yükleme için yer kalmadı. Yer açmak için medya silin veya daha fazla depolama ekleyin.",
-      "feature": "Bu, mevcut planınıza dahil değildir."
+      "feature": "Bu, mevcut planınıza dahil değildir.",
+      "lessonVideos": "Planındaki bu ayki Video Maker videoları tükendi."
     },
     "extra_storage_cta": "{amount} depolama ekle",
     "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Eklendi. Bütün öğrenciler onu ders videosunun altında görür.",
         "save_failed": "Kaydedilmedi. Tekrar dene."
       }
+    },
+    "limit": {
+      "count": "Bu ayki videolar: {used} / {limit}",
+      "not_included_title": "Video Maker için planını yükselt",
+      "not_included_body": "Planın Video Maker içermiyor. {plan} ve üstü planlarda bulunur. Mevcut videoların oynatılmaya devam eder.",
+      "used_up_body": "Bu ayki {limit} Video Maker videosunun hepsini oluşturdun. {date} tarihinden itibaren yenilerini oluşturabilirsin. Mevcut videoların oynatılmaya devam eder."
     }
   }
 }

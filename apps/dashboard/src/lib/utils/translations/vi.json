@@ -9920,7 +9920,8 @@
       "courses": "Đã đạt giới hạn khóa học",
       "aiTokens": "Đã hết tín dụng AI",
       "storageBytes": "Bạn đã đạt giới hạn video",
-      "feature": "Cần nâng cấp"
+      "feature": "Cần nâng cấp",
+      "lessonVideos": "Đã đạt giới hạn video"
     },
     "body": {
       "students": "Gói của bạn không còn chỗ cho thêm học viên. Hãy xóa hoặc lưu trữ một học viên để giải phóng chỗ, hoặc chuyển sang gói có nhiều học viên hơn.",
@@ -9930,7 +9931,8 @@
       "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
       "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
       "storageBytes": "Dung lượng video của gói không còn chỗ cho lần tải lên này. Hãy xóa bớt tệp để giải phóng dung lượng hoặc thêm dung lượng.",
-      "feature": "Mục này không có trong gói hiện tại của bạn."
+      "feature": "Mục này không có trong gói hiện tại của bạn.",
+      "lessonVideos": "Các video Video Maker của tháng này trong gói của bạn đã dùng hết."
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",
     "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
@@ -10053,6 +10055,12 @@
         "added_snackbar": "Đã thêm. Mọi học viên thấy nó dưới video bài học.",
         "save_failed": "Chưa lưu được. Hãy thử lại."
       }
+    },
+    "limit": {
+      "count": "{used} trên {limit} video trong tháng này",
+      "not_included_title": "Nâng cấp để dùng Video Maker",
+      "not_included_body": "Gói của bạn không có Video Maker. Tính năng này có trong gói {plan} trở lên. Các video bạn đã có vẫn phát được.",
+      "used_up_body": "Bạn đã tạo hết {limit} video Video Maker của tháng này. Bạn có thể tạo thêm từ {date}. Các video bạn đã có vẫn phát được."
     }
   }
 }

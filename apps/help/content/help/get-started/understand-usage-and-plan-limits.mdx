@@ -1,10 +1,10 @@
 ---
 title: 'Understand usage and plan limits'
 description: 'See how ClassroomIO counts students, AI credits, and organizations and what happens when your account reaches a limit.'
-last_reviewed: '2026-11-09'
+last_reviewed: '2026-12-30'
 ---
 
-ClassroomIO limits learners, team members, organizations, courses, storage, included monthly AI credits, and included monthly transcription minutes. Allowances other than AI credits and transcription minutes do not reset; those two reset on the first day of each calendar month.
+ClassroomIO limits learners, team members, organizations, courses, storage, included monthly AI credits, included monthly transcription minutes, and new Video Maker videos each month. AI credits, transcription minutes, and Video Maker videos reset on the first day of each calendar month (UTC). The other allowances do not reset.
 
 ![AI credits settings with the included and purchased usage cards and the monthly usage panel](./images/understand-usage-and-plan-limits/ai-credits.webp)
 
@@ -21,6 +21,8 @@ ClassroomIO limits learners, team members, organizations, courses, storage, incl
 | Included video transcription each month                             |         None |       1 h |       5 h |       20 h |  Unlimited |
 
 Unused transcription minutes don't roll over. Minutes bought on **Settings → Video** come after the included ones and never expire, and the whole account shares one balance. See [Turn on video transcription and buy minutes](/build-courses/turn-on-video-transcription-and-buy-minutes).
+
+Where Video Maker is available, some plans include a number of new videos each month.
 
 Starter, Growth, and Scale can add storage with the **extra storage** add-on: each one adds 1 TB for $50 a month, billed monthly, to the storage the whole account shares. Early Adopter subscriptions keep their existing allowances, including 50 GB of storage. Billing shows a storage meter when the plan includes upload storage or the account still holds media; a Free account with no upload storage and nothing stored has none.
 
@@ -55,6 +57,16 @@ Administrators receive a one-time notification when an addition crosses half of 
 When the learner limit is reached, organization admins also see an orange banner at the top of the dashboard saying no new learners can join. Its **Fix learners** link opens the limit-reached prompt. Only one banner shows at a time: the learner banner comes first, and the video storage banner appears once the learner limit is cleared. A plan that has none of a resource never shows a banner for it.
 
 On the Free plan, the **Upgrade** control in the organization sidebar shows the current student count and the 20-student limit. The count can change after you add, archive, or unarchive a student, or when a pending invitation is revoked or expires.
+
+## How the Video Maker limit works
+
+Each new video made with Video Maker counts, and so does each one made with **Regenerate video**. The count covers the whole account, additional organizations included. The studio shows it under **Generate video**, for example "12 of 25 videos this month", and again when you regenerate a video.
+
+These do not count: opening or playing a video, a video that could not be made, and adding the studio voice to a video later.
+
+When the videos are used up, ClassroomIO says when you can make more: the first day of the next calendar month (UTC). Unused videos do not roll over. On a plan without Video Maker, the **Video Maker** button stays in the lesson and offers an upgrade. In both cases, the videos you already have keep playing and can still be published.
+
+Making a video also uses AI credits.
 
 ## How AI credits work
 

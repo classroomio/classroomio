@@ -1,7 +1,7 @@
 ---
 title: Lesson video (Cloud only)
 description: Video Maker is a ClassroomIO Cloud feature. Self-hosted installations do not have it, and it is not part of the public API or MCP.
-last_reviewed: '2026-12-27'
+last_reviewed: '2026-12-30'
 ---
 
 **Video Maker is a ClassroomIO Cloud feature.** Open a lesson that has text, click **Video Maker** in the lesson header to open the studio, and generate the video. The board draws while a voice reads the lesson, and the finished video belongs to that lesson.
@@ -12,7 +12,7 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 ## What a teacher gets
 
-**A full-screen studio.** The lesson stays behind it. One row holds its controls: the way back to the lesson, the lesson's title, whether the video is published, **Edit** and **Outputs**, the **Look** menu with a picture of each look and its variations, and the next step, which is **Add to lesson** and then **Publish**. The three dots hold **Undo**, **Preview**, **Download**, the **Studio voice** switch, **Regenerate video** and, once the video is published, **Unpublish**. A button in the row opens the Assistant while its panel is closed. On a phone, **Edit**, **Outputs** and the Assistant are in the three dots too. Before a lesson has a video, the studio shows a card with the look, the **Studio voice** switch and **Generate video** instead.
+**A full-screen studio.** The lesson stays behind it. One row holds its controls: the way back to the lesson, the lesson's title, whether the video is published, **Edit** and **Outputs**, the **Look** menu with a picture of each look and its variations, and the next step, which is **Add to lesson** and then **Publish**. The three dots hold **Undo**, **Preview**, **Download**, the **Studio voice** switch, **Regenerate video** and, once the video is published, **Unpublish**. A button in the row opens the Assistant while its panel is closed. On a phone, **Edit**, **Outputs** and the Assistant are in the three dots too. Before a lesson has a video, the studio shows a card with the look, the **Studio voice** switch and **Generate video** instead. On a plan without Video Maker, an upgrade message appears in its place.
 
 **Language.** A lesson's first video is made in English, also when the lesson's text is written only in another language. A video already in the lesson in another language keeps playing, can be edited from its block, and stays in that language when it is regenerated. If the lesson shows a video only in another language, **Video Maker** opens that one. If it shows none and has no English video, **Video Maker** opens its newest video in another language.
 
@@ -35,5 +35,7 @@ A lesson holds one video block per language. Each read of the lesson attaches a 
 The course team sees up to 300 questions and how many students asked each one, without names, and can add a checked follow-up under the lesson video for every student. An added follow-up stays there until the team removes it.
 
 Dig deeper does not use AI credits. Each student can get 40 answers and 5 follow-up videos in a calendar month (UTC), and the whole organization 4,000 answers and 500 follow-up videos. A question the lesson does not answer uses none of these, but is limited to the same 40 for a student and 4,000 for an organization. Asking the same question again about the same video and reopening a follow-up are free.
+
+**Monthly limit.** A plan includes a number of new videos in each calendar month (UTC), shared by the organization and its child organizations. Add-ons and overrides for `lessonVideos` raise it. Each new video counts, and so does each regenerated one. Playing a stored video, a generation that fails and adding the studio voice later do not. The studio shows the count under **Generate video**. A request over the limit is refused before the video service is called: `403 LESSON_VIDEO_MONTHLY_LIMIT` when the month's videos are used up, and `403 UPGRADE_REQUIRED` when the plan includes none. Stored videos still play and can still be published. The limit is separate from AI credits.
 
 **Credits.** Each generation spends AI credits, metered once from what the generation actually used. Adding the studio voice to an existing video later spends credits for the voice alone. A `done` event delivered twice, or a retry after a failed charge, bills exactly once. A charge that fails stays owed and is tried again later, even if the video or its lesson has been deleted. **Settings → AI Credits** lists this usage as **Video Maker**.

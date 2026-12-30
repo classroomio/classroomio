@@ -6,6 +6,7 @@ import {
   PLAN_FEATURE,
   POLAR_PRODUCT_IDS,
   getLowestPlanWithFeature,
+  getLowestPlanWithLimit,
   getNextUpgradePlan,
   getPlanEntitlements,
   formatStorageBytes,
@@ -304,5 +305,22 @@ describe('usage helpers', () => {
     expect(resourceLimitRemaining({ used: 3, limit: 5 })).toBe(2);
     expect(resourceLimitRemaining({ used: 7, limit: 5 })).toBe(0);
     expect(resourceLimitRemaining({ used: 7, limit: null })).toBeNull();
+  });
+});
+
+describe('new Video Maker videos a month', () => {
+  it.each([
+    [PLAN.BASIC, 0],
+    [PLAN.EARLY_ADOPTER, 0],
+    [PLAN.STARTER, 0],
+    [PLAN.GROWTH, 25],
+    [PLAN.SCALE, 100],
+    [PLAN.ENTERPRISE, 100]
+  ])('%s includes %i', (planName, videos) => {
+    expect(getPlanLimit('lessonVideos', planName)).toBe(videos);
+  });
+
+  it('starts at Growth, the plan an upgrade message names', () => {
+    expect(getLowestPlanWithLimit('lessonVideos')).toBe(PLAN.GROWTH);
   });
 });
