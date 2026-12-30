@@ -25,6 +25,8 @@ vi.mock('$features/ui', () => ({
   UnsavedChanges: () => ({})
 }));
 
+vi.mock('@cio/ui/base/switch', () => ({ Switch: () => ({}) }));
+
 vi.mock('../components/tutor-settings-form.svelte', () => ({ default: () => ({}) }));
 
 vi.mock('../api/ai-tutor.svelte', () => ({
