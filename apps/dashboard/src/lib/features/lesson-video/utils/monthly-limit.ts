@@ -81,6 +81,24 @@ export function showOutOfCredits(month: LessonVideoMonth | undefined): boolean {
 }
 
 /**
+ * Shows the way to more AI credits after the server refused for want of them.
+ * @returns the reason when some credits are left but too few, and nothing when they are used up
+ */
+export function showCreditsRefusal(month: LessonVideoMonth | undefined): string | undefined {
+  if (!month?.hasCredits) {
+    openLimitReachedPrompt('aiTokens');
+
+    return undefined;
+  }
+
+  const title = t.get('lesson_video.credits.too_few');
+  const body = t.get('lesson_video.credits.too_few_body', { date: formatResetDate(month.resetsAt) });
+  openLimitReachedPrompt('aiTokens', { title, body });
+
+  return title;
+}
+
+/**
  * Says that the videos are used up, with the way to more of them.
  * @returns true when there is no room and the prompt is showing
  */

@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Bu ayın AI kredileri tükendi. {date} tarihinde yenilenir ve bir kuruluş yöneticisi Ayarlar → AI Krediler bölümünden daha fazlasını satın alabilir."
+      "used_up": "Bu ayın AI kredileri tükendi. {date} tarihinde yenilenir ve bir kuruluş yöneticisi Ayarlar → AI Krediler bölümünden daha fazlasını satın alabilir.",
+      "too_few": "Bu video için yeterli AI kredisi kalmadı",
+      "too_few_body": "AI kredileri {date} tarihinde yenilenir. Bir kuruluş yöneticisi Ayarlar → AI Krediler bölümünden daha fazlasını satın alabilir."
     }
   }
 }

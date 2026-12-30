@@ -1103,6 +1103,18 @@ describe('a studio that tells by itself how a first video is coming along', () =
     await waitFor(() => expect(studioElement()?.hasAttribute('cannot-make')).toBe(false));
   });
 
+  it('says that the credits left are too few for this video, with the way to more', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'no credits', code: 'TOKEN_LIMIT_REACHED' });
+    await openStudio(missing({ monthlyVideos: { ...month(300, null), hasCredits: true } }));
+    act('generate');
+
+    await waitFor(() => expect(attribute('cannot-make')).toBe('lesson_video.credits.too_few'));
+    expect(openLimitReachedPrompt).toHaveBeenCalledWith('aiTokens', {
+      title: 'lesson_video.credits.too_few',
+      body: 'lesson_video.credits.too_few_body'
+    });
+  });
+
   it('shows a video that someone else has made, and plays it when it is ready', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
 

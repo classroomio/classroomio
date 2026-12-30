@@ -7,7 +7,6 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { Switch } from '@cio/ui/base/switch';
   import { snackbar, snackbarMovesToBottom } from '$features/ui/snackbar/store';
-  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { t } from '$lib/utils/functions/translations';
   import ImagePicker from '$features/block/components/image/image-picker.svelte';
   import type { ImagePickerProps } from '$features/block/utils/types';
@@ -28,7 +27,13 @@
   import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
-  import { showLessonVideoLimit, showOutOfCredits, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
+  import {
+    showCreditsRefusal,
+    showLessonVideoLimit,
+    showOutOfCredits,
+    videosLeftText,
+    whyNoNewVideo
+  } from '../utils/monthly-limit';
   import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
@@ -573,8 +578,11 @@
       const canTellRefusal = loadState === 'missing' && !force && !stageStarted && tellsMaking;
 
       if (result.code === 'TOKEN_LIMIT_REACHED') {
-        openLimitReachedPrompt('aiTokens');
-        refuse(result.error, canTellRefusal);
+        await refreshMonthlyVideos();
+        if (generation !== thisGeneration) return;
+
+        const tooFewCredits = showCreditsRefusal(monthlyVideos);
+        refuse(tooFewCredits ?? result.error, canTellRefusal);
         return;
       }
 
@@ -795,8 +803,10 @@
     if (voicingVideoId === shownVideoId) voicingVideoId = undefined;
 
     if (!result.ok) {
-      snackbar.error(result.error);
-      if (result.code === 'TOKEN_LIMIT_REACHED') openLimitReachedPrompt('aiTokens');
+      const isShortOfCredits = result.code === 'TOKEN_LIMIT_REACHED';
+      if (isShortOfCredits) await refreshMonthlyVideos();
+      const tooFewCredits = isShortOfCredits ? showCreditsRefusal(monthlyVideos) : undefined;
+      snackbar.error(tooFewCredits ?? result.error);
       return;
     }
 

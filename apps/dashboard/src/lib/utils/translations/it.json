@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "I crediti AI di questo mese sono esauriti. Si rinnovano il {date} e un amministratore dell'organizzazione può acquistarne altri in Impostazioni → Crediti AI."
+      "used_up": "I crediti AI di questo mese sono esauriti. Si rinnovano il {date} e un amministratore dell'organizzazione può acquistarne altri in Impostazioni → Crediti AI.",
+      "too_few": "Non restano abbastanza crediti AI per questo video",
+      "too_few_body": "I crediti AI si rinnovano il {date}. Un amministratore dell'organizzazione può acquistarne altri in Impostazioni → Crediti AI."
     }
   }
 }

@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Tín dụng AI của tháng này đã hết. Chúng được làm mới vào {date}, và quản trị viên của tổ chức có thể mua thêm trong Cài đặt → Tín dụng AI."
+      "used_up": "Tín dụng AI của tháng này đã hết. Chúng được làm mới vào {date}, và quản trị viên của tổ chức có thể mua thêm trong Cài đặt → Tín dụng AI.",
+      "too_few": "Không còn đủ tín dụng AI cho video này",
+      "too_few_body": "Tín dụng AI được làm mới vào {date}. Quản trị viên của tổ chức có thể mua thêm trong Cài đặt → Tín dụng AI."
     }
   }
 }

@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Os créditos de IA deste mês acabaram. Eles são renovados em {date}, e um administrador da organização pode comprar mais em Configurações → Créditos de IA."
+      "used_up": "Os créditos de IA deste mês acabaram. Eles são renovados em {date}, e um administrador da organização pode comprar mais em Configurações → Créditos de IA.",
+      "too_few": "Não há créditos de IA suficientes para este vídeo",
+      "too_few_body": "Os créditos de IA são renovados em {date}. Um administrador da organização pode comprar mais em Configurações → Créditos de IA."
     }
   }
 }

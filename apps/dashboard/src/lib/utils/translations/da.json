@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Denne måneds AI-kreditter er opbrugt. De fornyes den {date}, og en administrator i organisationen kan købe flere under Indstillinger → AI-credits."
+      "used_up": "Denne måneds AI-kreditter er opbrugt. De fornyes den {date}, og en administrator i organisationen kan købe flere under Indstillinger → AI-credits.",
+      "too_few": "Der er ikke nok AI-kreditter tilbage til denne video",
+      "too_few_body": "AI-kreditterne fornyes den {date}. En administrator i organisationen kan købe flere under Indstillinger → AI-credits."
     }
   }
 }

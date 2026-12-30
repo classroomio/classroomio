@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Die KI-Credits dieses Monats sind aufgebraucht. Sie werden am {date} erneuert, und ein Administrator der Organisation kann unter Einstellungen → KI-Credits weitere kaufen."
+      "used_up": "Die KI-Credits dieses Monats sind aufgebraucht. Sie werden am {date} erneuert, und ein Administrator der Organisation kann unter Einstellungen → KI-Credits weitere kaufen.",
+      "too_few": "Nicht genug KI-Credits für dieses Video übrig",
+      "too_few_body": "Die KI-Credits werden am {date} erneuert. Ein Administrator der Organisation kann unter Einstellungen → KI-Credits weitere kaufen."
     }
   }
 }

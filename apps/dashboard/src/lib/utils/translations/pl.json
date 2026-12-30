@@ -10124,7 +10124,9 @@
       }
     },
     "credits": {
-      "used_up": "Kredyty AI na ten miesiąc zostały wykorzystane. Odnowią się {date}, a administrator organizacji może dokupić więcej w Ustawienia → Kredyty AI."
+      "used_up": "Kredyty AI na ten miesiąc zostały wykorzystane. Odnowią się {date}, a administrator organizacji może dokupić więcej w Ustawienia → Kredyty AI.",
+      "too_few": "Za mało kredytów AI na ten film",
+      "too_few_body": "Kredyty AI odnowią się {date}. Administrator organizacji może dokupić więcej w Ustawienia → Kredyty AI."
     }
   }
 }
