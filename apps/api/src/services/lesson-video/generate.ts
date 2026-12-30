@@ -5,6 +5,7 @@ import {
   getLessonVideoRefByHash,
   getLessonVideoRefByServiceVideoId,
   hasLessonVideoVoiceCharge,
+  noteStoredLessonVideos,
   refreshLessonVideoVoice,
   releaseLessonVideoVoice,
   saveLessonVideoRef,
@@ -42,10 +43,13 @@ export type LessonVideoStreamEvent = { event: LessonVideoEventName; data: Record
 export interface LessonVideoRequest {
   organizationId: string;
   userId: string;
-  courseId: string;
+  /** Null for a media library video, whose entry `lessonId` then names. */
+  courseId: string | null;
   lessonId: string;
   lessonTitle: string;
   courseTitle: string;
+  /** The text a teacher gave for the video, in place of a lesson's. */
+  ownText?: string;
   language: TLessonVideoLanguage;
   theme?: TLessonVideoTheme;
   voice: 'cloud' | 'browser';
@@ -354,7 +358,8 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
     lessonId: request.lessonId,
     lessonTitle: request.lessonTitle,
     courseTitle: request.courseTitle,
-    language: request.language
+    language: request.language,
+    ownText: request.ownText
   });
 
   if (!source.text) {
@@ -404,11 +409,13 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
     ? request.regenerationKey
     : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
 
+  await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
+
   const response = await startGeneration(
     config,
     {
       organizationId: request.organizationId,
-      courseId: request.courseId,
+      courseId: request.courseId ?? request.lessonId,
       lessonId: request.lessonId,
       courseTitle: request.courseTitle,
       lessonTitle: request.lessonTitle,

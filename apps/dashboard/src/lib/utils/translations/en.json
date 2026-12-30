@@ -1996,7 +1996,16 @@
       "track_compliance_hint": "Add due dates, renewals and reminders"
     },
     "video_maker": {
-      "own_block_only": "You can only add this to a lesson as its own block."
+      "own_block_only": "You can only add this to a lesson as its own block.",
+      "title": "Make a video from your text",
+      "description": "Give it a title and paste your text. You choose the look and generate the video in the next step.",
+      "title_label": "Title",
+      "title_placeholder": "What is the video about?",
+      "text_label": "Text",
+      "text_placeholder": "Paste the text the video should explain",
+      "text_count": "{count} of {max} characters",
+      "continue": "Continue",
+      "not_made": "Not made yet"
     }
   },
   "tags_admin": {
@@ -6950,7 +6959,8 @@
       "transcript_unavailable": "Transcript unavailable",
       "transcription_disabled": "Transcription is turned off for this organization",
       "transcription_minutes_exhausted": "Not enough transcription minutes left for this video",
-      "transcription_failed": "Transcription failed"
+      "transcription_failed": "Transcription failed",
+      "video_from_text_failed": "The video could not be added. Try again."
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",
@@ -9992,7 +10002,8 @@
     "regenerate": {
       "title": "Make a new video?",
       "body": "This makes a new video from the lesson's current text. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits.",
-      "confirm": "Regenerate video"
+      "confirm": "Regenerate video",
+      "body_own_text": "This makes a new video from the text you gave. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits."
     },
     "dig_deeper": {
       "title": "Dig deeper",

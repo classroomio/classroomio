@@ -1917,7 +1917,16 @@
       "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
     },
     "video_maker": {
-      "own_block_only": "Bu videoyu bir derse yalnızca kendi bloğu olarak ekleyebilirsiniz."
+      "own_block_only": "Bu videoyu bir derse yalnızca kendi bloğu olarak ekleyebilirsiniz.",
+      "title": "Metninizden video oluşturun",
+      "description": "Bir başlık verin ve metninizi yapıştırın. Sonraki adımda görünümü seçip videoyu oluşturursunuz.",
+      "title_label": "Başlık",
+      "title_placeholder": "Video ne hakkında?",
+      "text_label": "Metin",
+      "text_placeholder": "Videonun açıklayacağı metni yapıştırın",
+      "text_count": "{count} / {max} karakter",
+      "continue": "Devam et",
+      "not_made": "Henüz oluşturulmadı"
     }
   },
   "tags_admin": {
@@ -6728,7 +6737,8 @@
       "transcript_unavailable": "Transkript kullanılamıyor",
       "transcription_disabled": "Bu organizasyon için transkripsiyon kapalı",
       "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı",
-      "transcription_failed": "Transkripsiyon başarısız oldu"
+      "transcription_failed": "Transkripsiyon başarısız oldu",
+      "video_from_text_failed": "Video eklenemedi. Tekrar deneyin."
     },
     "lesson_video": {
       "generate_1080_completed": "1080p yorumlama eklendi",
@@ -9994,7 +10004,8 @@
     "regenerate": {
       "title": "Yeni video oluşturulsun mu?",
       "body": "Bu, dersin güncel metninden yeni bir video oluşturur. Taslak olarak başlar ve mevcut videodaki düzenlemeleri siler. Yenisini yayımlayana kadar öğrenciler mevcut videoyu görür ve AI kredisi kullanılır.",
-      "confirm": "Videoyu yeniden oluştur"
+      "confirm": "Videoyu yeniden oluştur",
+      "body_own_text": "Bu işlem, verdiğiniz metinden yeni bir video oluşturur. Taslak olarak başlar ve mevcut videodaki düzenlemeleri bırakır. Siz yenisini yayınlayana kadar öğrenciler mevcut videoyu izlemeye devam eder ve yapay zeka kredisi kullanılır."
     },
     "dig_deeper": {
       "title": "Daha derine in",

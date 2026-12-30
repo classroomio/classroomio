@@ -3,9 +3,7 @@ import { createHash } from 'node:crypto';
 import { htmlToMarkdown } from '@api/utils/html-to-markdown';
 import { listWrittenLessonBlocks } from '@cio/core/services/agent/lesson-blocks';
 import type { TLocale } from '@cio/db/types';
-
-/** The cap the service is told about; a longer lesson is trimmed before it is sent. */
-export const LESSON_VIDEO_MAX_TEXT_CHARS = 12_000;
+import { LESSON_VIDEO_MAX_TEXT_LENGTH } from '@cio/utils/validation/lesson-video';
 
 export interface LessonVideoSource {
   text: string;
@@ -25,9 +23,9 @@ const WHOLE_IMAGE = /^!\[(?:\\.|[^\]\\])*\]\([^)]*\)/;
 
 /** Cuts a long lesson at the cap, leaving out an image whose address the cut would break. */
 function trimToLimit(text: string): string {
-  if (text.length <= LESSON_VIDEO_MAX_TEXT_CHARS) return text;
+  if (text.length <= LESSON_VIDEO_MAX_TEXT_LENGTH) return text;
 
-  const kept = text.slice(0, LESSON_VIDEO_MAX_TEXT_CHARS);
+  const kept = text.slice(0, LESSON_VIDEO_MAX_TEXT_LENGTH);
   const lastImageAt = kept.lastIndexOf('![');
   if (lastImageAt < 0) return kept;
 
@@ -88,14 +86,8 @@ function readableText(data: Record<string, unknown>): string {
   return [line, ...items].filter(Boolean).join('\n');
 }
 
-export async function buildLessonVideoSource(input: {
-  organizationId: string;
-  lessonId: string;
-  lessonTitle: string;
-  courseTitle: string;
-  language: string;
-}): Promise<LessonVideoSource> {
-  const blocks = await listWrittenLessonBlocks(input.lessonId, input.language as TLocale);
+async function readLessonText(lessonId: string, language: string): Promise<string> {
+  const blocks = await listWrittenLessonBlocks(lessonId, language as TLocale);
 
   const parts: string[] = [];
 
@@ -119,7 +111,20 @@ export async function buildLessonVideoSource(input: {
     }
   }
 
-  const body = trimToLimit(collapse(parts.join('\n\n')));
+  return parts.join('\n\n');
+}
+
+/** What a video is made from: the lesson's text, or `ownText` when a teacher wrote it for the video. */
+export async function buildLessonVideoSource(input: {
+  organizationId: string;
+  lessonId: string;
+  lessonTitle: string;
+  courseTitle: string;
+  language: string;
+  ownText?: string;
+}): Promise<LessonVideoSource> {
+  const written = input.ownText ?? (await readLessonText(input.lessonId, input.language));
+  const body = trimToLimit(collapse(written));
   const hasText = body.replace(MARKDOWN_IMAGE, '').trim() !== '';
   const text = hasText ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')

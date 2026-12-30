@@ -25,6 +25,8 @@ export type UpdateAssetResponse = InferResponseType<UpdateAssetRequest>;
 export type UpdateAssetSuccess = Extract<UpdateAssetResponse, { success: true }>;
 export type UpdateAssetData = UpdateAssetSuccess['data'];
 
+export type CreateLibraryVideoRequest = (typeof classroomio.organization)['library-video']['$post'];
+
 export type DeleteAssetRequest = (typeof classroomio.organization)['assets'][':assetId']['$delete'];
 export type DeleteAssetResponse = InferResponseType<DeleteAssetRequest>;
 export type DeleteAssetSuccess = Extract<DeleteAssetResponse, { success: true }>;

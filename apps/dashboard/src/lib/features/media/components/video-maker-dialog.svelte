@@ -1,0 +1,81 @@
+<script lang="ts">
+  import { Button } from '@cio/ui/base/button';
+  import * as Dialog from '@cio/ui/base/dialog';
+  import { InputField } from '@cio/ui/custom/input-field';
+  import { TextareaField } from '@cio/ui/custom/textarea-field';
+  import { LIBRARY_VIDEO_TITLE_MAX_LENGTH, LESSON_VIDEO_MAX_TEXT_LENGTH } from '@cio/utils/validation/lesson-video';
+
+  import { mediaApi } from '$features/media/api';
+  import type { OrganizationAsset } from '$features/media/utils';
+  import { t } from '$lib/utils/functions/translations';
+
+  interface Props {
+    open?: boolean;
+    /** Called with the new library entry, whose video is still to be made. */
+    onCreated: (asset: OrganizationAsset) => void;
+  }
+
+  let { open = $bindable(false), onCreated }: Props = $props();
+
+  let title = $state('');
+  let text = $state('');
+  let isCreating = $state(false);
+
+  const canCreate = $derived(title.trim() !== '' && text.trim() !== '' && !isCreating);
+
+  async function create(event: SubmitEvent) {
+    event.preventDefault();
+    if (!canCreate) return;
+
+    isCreating = true;
+    const asset = await mediaApi.createVideoFromText({ title, text });
+    isCreating = false;
+    if (!asset) return;
+
+    open = false;
+    title = '';
+    text = '';
+    onCreated(asset);
+  }
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content class="w-[95%] max-w-2xl">
+    <form class="space-y-4" onsubmit={create}>
+      <Dialog.Header>
+        <Dialog.Title>{$t('media_manager.video_maker.title')}</Dialog.Title>
+        <Dialog.Description>{$t('media_manager.video_maker.description')}</Dialog.Description>
+      </Dialog.Header>
+
+      <InputField
+        label={$t('media_manager.video_maker.title_label')}
+        placeholder={$t('media_manager.video_maker.title_placeholder')}
+        maxLength={LIBRARY_VIDEO_TITLE_MAX_LENGTH}
+        isRequired
+        bind:value={title}
+      />
+      <TextareaField
+        label={$t('media_manager.video_maker.text_label')}
+        placeholder={$t('media_manager.video_maker.text_placeholder')}
+        helperMessage={$t('media_manager.video_maker.text_count', {
+          count: text.length.toLocaleString(),
+          max: LESSON_VIDEO_MAX_TEXT_LENGTH.toLocaleString()
+        })}
+        maxlength={LESSON_VIDEO_MAX_TEXT_LENGTH}
+        rows={12}
+        className="[&_textarea]:max-h-[45vh]"
+        isRequired
+        bind:value={text}
+      />
+
+      <Dialog.Footer>
+        <Button variant="outline" type="button" onclick={() => (open = false)}>
+          {$t('media_manager.edit.cancel')}
+        </Button>
+        <Button type="submit" loading={isCreating} disabled={!canCreate}>
+          {$t('media_manager.video_maker.continue')}
+        </Button>
+      </Dialog.Footer>
+    </form>
+  </Dialog.Content>
+</Dialog.Root>

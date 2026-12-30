@@ -1996,7 +1996,16 @@
       "track_compliance_hint": "期限、更新、リマインダーを追加します"
     },
     "video_maker": {
-      "own_block_only": "この動画は、独立したブロックとしてのみレッスンに追加できます。"
+      "own_block_only": "この動画は、独立したブロックとしてのみレッスンに追加できます。",
+      "title": "テキストから動画を作成",
+      "description": "タイトルを付けてテキストを貼り付けてください。次のステップで見た目を選び、動画を生成します。",
+      "title_label": "タイトル",
+      "title_placeholder": "何についての動画ですか？",
+      "text_label": "テキスト",
+      "text_placeholder": "動画で説明するテキストを貼り付けてください",
+      "text_count": "{max}文字中{count}文字",
+      "continue": "続ける",
+      "not_made": "まだ作成されていません"
     }
   },
   "tags_admin": {
@@ -6956,7 +6965,8 @@
       "transcript_unavailable": "トランスクリプトは利用できません",
       "transcription_disabled": "この組織では文字起こしがオフになっています",
       "transcription_minutes_exhausted": "この動画に必要な文字起こしの分数が足りません",
-      "transcription_failed": "文字起こしに失敗しました"
+      "transcription_failed": "文字起こしに失敗しました",
+      "video_from_text_failed": "動画を追加できませんでした。もう一度お試しください。"
     },
     "lesson_video": {
       "generate_1080_completed": "1080p レンディションが追加されました",
@@ -10010,7 +10020,8 @@
     "regenerate": {
       "title": "新しい動画を作成しますか?",
       "body": "レッスンの現在のテキストから新しい動画を作成します。下書きとして始まり、現在の動画の編集内容は破棄されます。新しい動画を公開するまで、生徒には現在の動画が表示されます。AI クレジットを消費します。",
-      "confirm": "動画を再生成"
+      "confirm": "動画を再生成",
+      "body_own_text": "入力したテキストから新しい動画を作成します。下書きとして始まり、現在の動画への編集は引き継がれません。新しい動画を公開するまで、受講者には現在の動画が表示されます。AIクレジットを使用します。"
     },
     "dig_deeper": {
       "title": "もっと詳しく",

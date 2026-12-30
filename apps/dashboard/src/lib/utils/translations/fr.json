@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transcription indisponible",
       "transcription_disabled": "La transcription est désactivée pour cette organisation",
       "transcription_minutes_exhausted": "Pas assez de minutes de transcription pour cette vidéo",
-      "transcription_failed": "La transcription a échoué"
+      "transcription_failed": "La transcription a échoué",
+      "video_from_text_failed": "La vidéo n’a pas pu être ajoutée. Réessayez."
     },
     "tags": {
       "group_created": "Groupe de balises créé",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Ajouter des échéances, des renouvellements et des rappels"
     },
     "video_maker": {
-      "own_block_only": "Vous ne pouvez ajouter cette vidéo à une leçon que sous forme de bloc à part."
+      "own_block_only": "Vous ne pouvez ajouter cette vidéo à une leçon que sous forme de bloc à part.",
+      "title": "Créer une vidéo à partir de votre texte",
+      "description": "Donnez-lui un titre et collez votre texte. À l’étape suivante, vous choisissez le style et générez la vidéo.",
+      "title_label": "Titre",
+      "title_placeholder": "De quoi parle la vidéo ?",
+      "text_label": "Texte",
+      "text_placeholder": "Collez le texte que la vidéo doit expliquer",
+      "text_count": "{count} caractères sur {max}",
+      "continue": "Continuer",
+      "not_made": "Pas encore créée"
     }
   },
   "settings": {
@@ -9994,7 +10004,8 @@
     "regenerate": {
       "title": "Créer une nouvelle vidéo ?",
       "body": "Cela crée une nouvelle vidéo à partir du texte actuel de la leçon. Elle démarre en brouillon et abandonne les modifications de l'actuelle. Les élèves continuent de voir la vidéo actuelle jusqu'à la publication de la nouvelle, et cela consomme des crédits IA.",
-      "confirm": "Régénérer la vidéo"
+      "confirm": "Régénérer la vidéo",
+      "body_own_text": "Cela crée une nouvelle vidéo à partir du texte que vous avez fourni. Elle commence comme brouillon et abandonne les modifications de la vidéo actuelle. Les étudiants continuent de voir la vidéo actuelle jusqu’à la publication de la nouvelle, et cela utilise des crédits IA."
     },
     "dig_deeper": {
       "title": "Approfondir",

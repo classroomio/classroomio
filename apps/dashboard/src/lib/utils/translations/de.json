@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transkript nicht verfügbar",
       "transcription_disabled": "Die Transkription ist für diese Organisation deaktiviert",
       "transcription_minutes_exhausted": "Nicht genug Transkriptionsminuten für dieses Video übrig",
-      "transcription_failed": "Transkription fehlgeschlagen"
+      "transcription_failed": "Transkription fehlgeschlagen",
+      "video_from_text_failed": "Das Video konnte nicht hinzugefügt werden. Versuche es noch einmal."
     },
     "tags": {
       "group_created": "Tag-Gruppe erstellt",
@@ -4963,7 +4964,16 @@
       "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen"
     },
     "video_maker": {
-      "own_block_only": "Du kannst dieses Video nur als eigenen Block zu einer Lektion hinzufügen."
+      "own_block_only": "Du kannst dieses Video nur als eigenen Block zu einer Lektion hinzufügen.",
+      "title": "Video aus deinem Text erstellen",
+      "description": "Gib dem Video einen Titel und füge deinen Text ein. Im nächsten Schritt wählst du den Look und generierst das Video.",
+      "title_label": "Titel",
+      "title_placeholder": "Worum geht es im Video?",
+      "text_label": "Text",
+      "text_placeholder": "Füge den Text ein, den das Video erklären soll",
+      "text_count": "{count} von {max} Zeichen",
+      "continue": "Weiter",
+      "not_made": "Noch nicht erstellt"
     }
   },
   "settings": {
@@ -9994,7 +10004,8 @@
     "regenerate": {
       "title": "Neues Video erstellen?",
       "body": "Dies erstellt ein neues Video aus dem aktuellen Text der Lektion. Es startet als Entwurf und verwirft die Änderungen am aktuellen Video. Schüler sehen das aktuelle Video, bis du das neue veröffentlichst, und es verbraucht AI-Guthaben.",
-      "confirm": "Video neu erstellen"
+      "confirm": "Video neu erstellen",
+      "body_own_text": "Dies erstellt ein neues Video aus dem Text, den du angegeben hast. Es beginnt als Entwurf und verwirft die Änderungen am aktuellen. Die Lernenden sehen weiter das aktuelle Video, bis du das neue veröffentlichst, und es verbraucht KI-Credits."
     },
     "dig_deeper": {
       "title": "Mehr dazu",

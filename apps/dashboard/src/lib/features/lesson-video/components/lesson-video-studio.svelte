@@ -82,6 +82,7 @@
   /** The video that is getting its studio voice, which can be another one than the video on screen. */
   let voicingVideoId = $state<string>();
   let readInLesson = $state(false);
+  let hasOwnText = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
@@ -99,6 +100,9 @@
 
   const addingVoice = $derived(voicingVideoId !== undefined && voicingVideoId === videoId);
   const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
+
+  /** A library video that was copied from a lesson can only be made again there. */
+  const canRegenerate = $derived(courseId !== null || hasOwnText);
 
   const stageCovered = $derived(loadState === 'loading' || (generating && !videoExists && !stageStarted));
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
@@ -228,7 +232,7 @@
     setAttributeValue(element, 'in-lesson', inLesson ? '' : null);
     setAttributeValue(element, 'in-library', courseId ? null : '');
     setAttributeValue(element, 'can-add-to-library', courseId ? '' : null);
-    setAttributeValue(element, 'no-regenerate', courseId ? null : '');
+    setAttributeValue(element, 'no-regenerate', canRegenerate ? null : '');
     setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
   }
 
@@ -278,6 +282,7 @@
       playerOrigin = result.playerOrigin;
       theme = undefined;
       clearVideo();
+      hasOwnText = true;
       loadState = 'missing';
 
       await tick();
@@ -307,6 +312,7 @@
     videoExists = true;
     videoId = result.video.videoId;
     readInLesson = result.video.inLesson;
+    hasOwnText = result.video.hasOwnText ?? false;
     loadState = 'ready';
 
     await tick();
@@ -656,7 +662,9 @@
   <Dialog.Content class="ui:z-dialog-elevated">
     <Dialog.Header>
       <Dialog.Title>{$t('lesson_video.regenerate.title')}</Dialog.Title>
-      <Dialog.Description>{$t('lesson_video.regenerate.body')}</Dialog.Description>
+      <Dialog.Description
+        >{$t(courseId ? 'lesson_video.regenerate.body' : 'lesson_video.regenerate.body_own_text')}</Dialog.Description
+      >
     </Dialog.Header>
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (regenerateOpen = false)}>{$t('lesson_video.action.cancel')}</Button>
@@ -693,7 +701,7 @@
             {addingVoice ? $t('lesson_video.state.adding_voice') : $t('lesson_video.studio.voice')}
           </span>
         </label>
-        {#if videoExists && courseId}
+        {#if videoExists && canRegenerate}
           <Button
             variant="outline"
             size="sm"

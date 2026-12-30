@@ -30,6 +30,7 @@ import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { assetsRouter } from '@api/routes/organization/assets';
 import { libraryVideoRouter } from '@api/routes/organization/library-video';
 import { cloneCourse } from '@api/services/course/clone';
+import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { removeVideosOfDeletedLessons } from '@api/services/lesson-video/change';
 import { Hono } from '@api/utils/hono';
 import { db } from '@cio/db/drizzle';
@@ -67,7 +68,14 @@ interface Course {
 }
 
 describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)', () => {
-  const service = { videos: new Map<string, StoredVideo>(), calls: [] as string[], removed: [] as string[] };
+  const service = {
+    videos: new Map<string, StoredVideo>(),
+    calls: [] as string[],
+    removed: [] as string[],
+    texts: [] as string[],
+    isDown: false,
+    whileMaking: null as (() => Promise<void>) | null
+  };
   const organizationIds: string[] = [];
   const profileIds: string[] = [];
   let organizationId = '';
@@ -81,6 +89,30 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     return Response.json({ error: { code, message: code } }, { status });
   }
 
+  async function generate(body: { organizationId: string; lessonId: string; text: string }) {
+    if (service.isDown) return refuse(500, 'INTERNAL');
+    if (service.whileMaking) await service.whileMaking();
+
+    service.texts.push(body.text);
+    const id = `made-${randomUUID()}`;
+    const { organizationId: ofOrganization, lessonId: ownerId } = body;
+    service.videos.set(id, { organizationId: ofOrganization, ownerId, version: 'v1', isPublic: false });
+    const receipt = {
+      videoId: id,
+      organizationId: ofOrganization,
+      lessonId: ownerId,
+      generatedAt: new Date().toISOString(),
+      llm: { promptTokens: 1000, completionTokens: 500 },
+      tts: { provider: 'voice', characters: 2000 }
+    };
+    const usageReceipt = { receipt, signature: signReceiptPayload(receipt, 'service-key') };
+    const done = { videoId: id, playback: { token: `token-${id}`, theme: 'paper' }, usageReceipt };
+
+    return new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`, {
+      headers: { 'content-type': 'text/event-stream' }
+    });
+  }
+
   function serve(url: string, init: RequestInit) {
     const { pathname } = new URL(url);
     const body = init.body ? JSON.parse(String(init.body)) : {};
@@ -91,6 +123,8 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
       return Response.json({ deleted: true });
     }
+
+    if (pathname === '/v1/generations') return generate(body);
 
     const [, , , id, action] = pathname.split('/');
     const video = service.videos.get(id);
@@ -137,6 +171,17 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       quote: null,
       canExplain: true
     });
+  }
+
+  async function weekPasses() {
+    const stored = schema.lessonVideoStoredLesson;
+    await removeVideosOfDeletedLessons(0);
+    const missingSince = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+    await db
+      .update(stored)
+      .set({ missingSince })
+      .where(and(eq(stored.organizationId, organizationId), isNotNull(stored.missingSince)));
+    await removeVideosOfDeletedLessons(0);
   }
 
   async function addMember(ofOrganization: string, groupId: string | null, roleId: number): Promise<Member> {
@@ -210,8 +255,21 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       ...(body ? { body: JSON.stringify(body) } : {})
     });
 
-    return { status: response.status, body: await response.json() };
+    const isStream = response.headers.get('content-type')?.includes('event-stream');
+
+    return { status: response.status, body: isStream ? await response.text() : await response.json() };
   }
+
+  const TEXT = 'Tides rise and fall because the moon pulls the sea.';
+
+  async function videoFromText(as: Member = admin) {
+    const { body } = await send(as, 'POST', '/organization/library-video', { title: 'Tides', text: TEXT });
+
+    return body.data.id as string;
+  }
+
+  const make = (as: Member, assetId: string, body: object = {}) =>
+    send(as, 'POST', `/organization/library-video/${assetId}`, body);
 
   const lessonPath = (course: Course) => `/course/${course.courseId}/lesson/${course.lessonId}`;
   const addToLibrary = (course: Course, id: string) =>
@@ -265,6 +323,9 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     videoId = await addLessonVideo(biology);
     service.calls = [];
     service.removed = [];
+    service.texts = [];
+    service.isDown = false;
+    service.whileMaking = null;
   });
 
   afterAll(async () => {
@@ -286,6 +347,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     await db
       .delete(schema.organizationmember)
       .where(inArray(schema.organizationmember.organizationId, organizationIds));
+    await db.delete(schema.aiTokenUsage).where(inArray(schema.aiTokenUsage.orgId, organizationIds));
     await db.delete(schema.organization).where(inArray(schema.organization.id, organizationIds));
     await db.delete(schema.profile).where(inArray(schema.profile.id, profileIds));
     await db.delete(schema.user).where(inArray(schema.user.id, profileIds));
@@ -420,17 +482,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
   });
 
   it('outlives its first lesson, and its files go a week after the entry itself is deleted', async () => {
-    const stored = schema.lessonVideoStoredLesson;
-    const weekPasses = async () => {
-      await removeVideosOfDeletedLessons(0);
-      const missingSince = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
-      await db
-        .update(stored)
-        .set({ missingSince })
-        .where(and(eq(stored.organizationId, organizationId), isNotNull(stored.missingSince)));
-      await removeVideosOfDeletedLessons(0);
-    };
-    await db.insert(stored).values({ organizationId, lessonId: biology.lessonId });
+    await db.insert(schema.lessonVideoStoredLesson).values({ organizationId, lessonId: biology.lessonId });
     const assetId = await libraryVideo();
     await place(history, assetId);
     await deleteLesson(biology.lessonId);
@@ -482,6 +534,79 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     expect(await shownBy(organizationId)).toMatchObject([{ assetId, slotType: 'lesson_video_maker' }]);
     expect(await shownBy(stranger.tutor.organizationId)).toEqual([]);
+  });
+
+  it('is made from own text, charged once without a course, and shown in any lesson', async () => {
+    const assetId = await videoFromText(biology.tutor);
+    await make(biology.tutor, assetId);
+    const again = await make(admin, assetId);
+
+    expect(service.texts).toEqual([`Tides\n\n${TEXT}`]);
+    expect(again.body).toContain('"cached":true');
+    const charges = schema.lessonVideoCharge;
+    const charged = await db.select().from(charges).where(eq(charges.organizationId, organizationId));
+    expect(charged).toMatchObject([{ courseId: null, lessonId: assetId, chargedVoiceCharacters: 2000 }]);
+    const usage = schema.aiTokenUsage;
+    const used = await db.select().from(usage).where(eq(usage.orgId, organizationId));
+    expect(used).toHaveLength(2);
+
+    await place(biology, assetId);
+    await place(history, assetId);
+    expect(await tokenSeenBy(history.student, history)).toBeUndefined();
+    await change(admin, assetId, 'approve');
+    expect(await tokenSeenBy(history.student, history)).toMatch(/^token-made-/);
+    expect(await tokenSeenBy(biology.student, biology)).toMatch(/^token-made-/);
+  });
+
+  it('keeps the text when making the video fails, and charges nothing', async () => {
+    const assetId = await videoFromText();
+    service.isDown = true;
+    expect((await make(admin, assetId)).status).toBeGreaterThanOrEqual(500);
+
+    const entry = await send(admin, 'GET', `/organization/assets/${assetId}`);
+    expect(entry.body.data).toMatchObject({ title: 'Tides', videoMaker: { status: 'not_made' } });
+    const missing = await send(admin, 'GET', `/organization/library-video/${assetId}`);
+    expect(missing).toMatchObject({ status: 404, body: { playerOrigin: 'https://video.test' } });
+
+    service.isDown = false;
+    expect((await make(admin, assetId)).body).toContain('event: done');
+  });
+
+  it('cleans up the files when the entry is deleted while its video is being made', async () => {
+    const assetId = await videoFromText();
+    service.whileMaking = async () => {
+      await db.delete(schema.asset).where(eq(schema.asset.id, assetId));
+    };
+    expect((await make(admin, assetId)).body).not.toContain('event: done');
+    service.whileMaking = null;
+
+    await weekPasses();
+    expect(service.removed).toContain(assetId);
+  });
+
+  it('keeps the public video for students until one made again is published', async () => {
+    const assetId = await videoFromText();
+    await make(admin, assetId);
+    await change(admin, assetId, 'approve');
+    await place(history, assetId);
+    const before = await tokenSeenBy(history.student, history);
+
+    await make(admin, assetId, { force: true });
+    expect(await tokenSeenBy(history.student, history)).toBe(before);
+    await change(admin, assetId, 'approve');
+    expect(await tokenSeenBy(history.student, history)).not.toBe(before);
+  });
+
+  it('is made by admins and tutors of its organization only, and never from a copied video without text', async () => {
+    const own = { title: 'Tides', text: TEXT };
+    expect((await send(history.student, 'POST', '/organization/library-video', own)).status).toBe(403);
+    expect((await send(admin, 'POST', '/organization/library-video', { title: 'Tides', text: '  ' })).status).toBe(400);
+
+    const assetId = await videoFromText();
+    expect((await make(history.student, assetId)).status).toBe(403);
+    expect((await make(stranger.tutor, assetId)).status).toBe(404);
+    expect((await make(admin, await libraryVideo(), { force: true })).status).toBe(400);
+    expect(service.texts).toEqual([]);
   });
 
   it('leaves a lesson that shows media of another organization editable after that media is deleted', async () => {
