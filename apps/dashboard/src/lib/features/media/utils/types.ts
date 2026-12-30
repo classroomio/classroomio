@@ -86,7 +86,7 @@ export type RegenerateAssetThumbnailResponse = InferResponseType<RegenerateAsset
 export type RegenerateAssetThumbnailSuccess = Extract<RegenerateAssetThumbnailResponse, { success: true }>;
 
 export type AssetKindFilter = 'all' | 'video' | 'document' | 'html' | 'image' | 'audio' | 'scorm' | 'other';
-export type AssetStatusFilter = 'all' | 'active' | 'archived';
+export type AssetStatusFilter = 'all' | 'active' | 'archived' | 'failed';
 
 export type MediaUploadKind = 'video' | 'document';
 

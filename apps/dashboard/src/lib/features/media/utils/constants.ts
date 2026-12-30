@@ -20,7 +20,7 @@ export const ASSET_KIND_OPTIONS: AssetKindFilter[] = [
   'other'
 ];
 
-export const ASSET_STATUS_OPTIONS: AssetStatusFilter[] = ['all', 'active', 'archived'];
+export const ASSET_STATUS_OPTIONS: AssetStatusFilter[] = ['all', 'active', 'archived', 'failed'];
 
 export const KIND_ICON_MAP: Record<string, Component> = {
   video: FileVideoIcon,

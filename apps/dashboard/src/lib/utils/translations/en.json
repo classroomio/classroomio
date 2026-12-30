@@ -1839,7 +1839,8 @@
       "status_options": {
         "all": "All statuses",
         "active": "Active",
-        "archived": "Archived"
+        "archived": "Archived",
+        "failed": "Failed"
       }
     },
     "kind": {
@@ -1864,6 +1865,7 @@
       "active": "Active",
       "archived": "Archived",
       "processing": "Processing",
+      "failed": "Failed",
       "upload_not_finished": "Upload not finished"
     },
     "table": {

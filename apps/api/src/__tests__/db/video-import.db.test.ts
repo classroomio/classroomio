@@ -6,8 +6,11 @@ import { db } from '@cio/db/drizzle';
 import {
   countDownloadingVideoImports,
   countPendingVideoImports,
+  claimAssetForHlsEncode,
   createHlsAssetPlaceholder,
   deletePendingVideoImport,
+  failConvertingAsset,
+  failHlsEncodeUnlessReady,
   findPendingVideoImportBySource,
   getAssetById,
   listStaleVideoImports,
@@ -193,6 +196,21 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     expect(await deletePendingVideoImport(encoded.id, organizationId)).toBeNull();
   });
 
+  it('lists a downloaded import whose encode failed, so the import is still resumed', async () => {
+    const failed = await createImport();
+    const withoutFile = await createImport();
+    await markAssetUploadComplete(failed.id, organizationId, `${failed.id}/import-run-1.mp4`);
+    await db
+      .update(schema.asset)
+      .set({ status: 'failed', updatedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() })
+      .where(inArray(schema.asset.id, [failed.id, withoutFile.id]));
+
+    const listed = await listStaleVideoImports(new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), 1000);
+    const listedIds = listed.filter((row) => row.organizationId === organizationId).map((row) => row.id);
+
+    expect(listedIds).toEqual([failed.id]);
+  });
+
   it('merges a claim into the import marker and never brings a finished import back', async () => {
     const asset = await createImport();
 
@@ -228,9 +246,12 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     expect(updated?.metadata).toEqual({ keep: 'me' });
   });
 
-  it.each(['skipped', 'failed'] as const)(
-    'makes an uploaded video active when its encode is %s, so it can be managed',
-    async (hlsStatus) => {
+  it.each([
+    ['skipped', 'active'],
+    ['failed', 'failed']
+  ] as const)(
+    'makes an uploaded video %2$s when its encode is %1$s, so it can be managed',
+    async (hlsStatus, expectedStatus) => {
       const uploaded = await createVideo();
       await markAssetUploadComplete(uploaded.id, organizationId, `${uploaded.id}/source.mp4`);
       const withoutFile = await createVideo();
@@ -238,7 +259,7 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
       await setAssetHlsStatus(uploaded.id, organizationId, hlsStatus);
       await setAssetHlsStatus(withoutFile.id, organizationId, hlsStatus);
 
-      expect(await getAssetById(uploaded.id, organizationId)).toMatchObject({ status: 'active', hlsStatus });
+      expect(await getAssetById(uploaded.id, organizationId)).toMatchObject({ status: expectedStatus, hlsStatus });
       expect(await getAssetById(withoutFile.id, organizationId)).toMatchObject({ status: 'processing', hlsStatus });
     }
   );
@@ -251,7 +272,7 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
 
     await reapStuckHlsEncodes(new Date(Date.now() + 60_000).toISOString());
 
-    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'active', hlsStatus: 'failed' });
+    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'failed', hlsStatus: 'failed' });
   });
 
   it('keeps an archived video archived when its encode fails', async () => {
@@ -262,5 +283,59 @@ describe.skipIf(!shouldRun)('video imports from a link (database)', () => {
     await setAssetHlsStatus(asset.id, organizationId, 'failed');
 
     expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'archived' });
+  });
+
+  it('records a failed status when the encoder reports a failure mid-conversion', async () => {
+    const asset = await createVideo();
+    await markAssetUploadComplete(asset.id, organizationId, `${asset.id}/source.mp4`);
+    await db.update(schema.asset).set({ hlsStatus: 'converting', hlsAttempt: 1 }).where(eq(schema.asset.id, asset.id));
+
+    const failed = await failConvertingAsset(asset.id, organizationId, 1);
+
+    expect(failed).toBe(true);
+    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'failed', hlsStatus: 'failed' });
+  });
+
+  it('records a failed status when a dispatch exhausts its capacity-wait budget', async () => {
+    const asset = await createVideo();
+    await markAssetUploadComplete(asset.id, organizationId, `${asset.id}/source.mp4`);
+
+    const failed = await failHlsEncodeUnlessReady(asset.id, organizationId);
+
+    expect(failed).toBe(true);
+    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'failed', hlsStatus: 'failed' });
+  });
+
+  it('does not stomp a dispatch that already finished ready', async () => {
+    const asset = await createVideo();
+    await markAssetUploadComplete(asset.id, organizationId, `${asset.id}/source.mp4`);
+    await db.update(schema.asset).set({ hlsStatus: 'ready' }).where(eq(schema.asset.id, asset.id));
+
+    const failed = await failHlsEncodeUnlessReady(asset.id, organizationId);
+
+    expect(failed).toBe(false);
+    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'processing', hlsStatus: 'ready' });
+  });
+
+  it('clears a failed status when a retry actually starts converting again', async () => {
+    const asset = await createVideo();
+    await markAssetUploadComplete(asset.id, organizationId, `${asset.id}/source.mp4`);
+    await failHlsEncodeUnlessReady(asset.id, organizationId);
+    expect(await getAssetById(asset.id, organizationId)).toMatchObject({ status: 'failed', hlsStatus: 'failed' });
+
+    const claimed = await claimAssetForHlsEncode(asset.id, organizationId);
+
+    expect(claimed).toMatchObject({ status: 'processing', hlsStatus: 'converting' });
+  });
+
+  it('keeps an archived video archived when a retry claims it', async () => {
+    const asset = await createVideo();
+    await markAssetUploadComplete(asset.id, organizationId, `${asset.id}/source.mp4`);
+    await failHlsEncodeUnlessReady(asset.id, organizationId);
+    await db.update(schema.asset).set({ status: 'archived' }).where(eq(schema.asset.id, asset.id));
+
+    const claimed = await claimAssetForHlsEncode(asset.id, organizationId);
+
+    expect(claimed).toMatchObject({ status: 'archived', hlsStatus: 'converting' });
   });
 });

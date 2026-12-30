@@ -4811,6 +4811,7 @@
       "active": "Aktiv",
       "archived": "Arkiveret",
       "processing": "Behandler",
+      "failed": "Mislykket",
       "upload_not_finished": "Upload ikke fuldført"
     },
     "provider": {
@@ -4836,7 +4837,8 @@
       "status_options": {
         "all": "Alle statusser",
         "active": "Aktiv",
-        "archived": "Arkiveret"
+        "archived": "Arkiveret",
+        "failed": "Mislykket"
       },
       "kind_options": {
         "all": "Alle typer",
