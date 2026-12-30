@@ -259,7 +259,7 @@ A self-contained HTML page embedded in the lesson, such as an interactive quiz. 
 
 ## Lesson video
 
-The place in the lesson where its Video Maker video plays. A teacher adds it from the Video Maker studio in the dashboard. You can read this block, and move or remove it like any other, but the create and update requests have no field for it. `language` is the language of the video. The block has no link to the video, because lesson videos are not part of the public API. See [Lesson video](/api/lesson-video).
+The place in the lesson where a Video Maker video plays. A teacher adds it in the dashboard, from the Video Maker studio or from the media library. You can read this block, and move or remove it like any other, but the create and update requests have no field for it. `language` is the language of the video. A block that shows a media library video also has its `assetId`. The block has no link to the video, because lesson videos are not part of the public API. See [Lesson video](/api/lesson-video).
 
 ```json
 {
