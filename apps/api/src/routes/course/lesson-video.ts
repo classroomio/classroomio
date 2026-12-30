@@ -67,30 +67,39 @@ async function resolveLesson(courseId: string, lessonId: string, orgHeader: stri
   return { orgId, lesson, courseTitle: course?.title ?? '' };
 }
 
-function sseResponse(events: AsyncIterable<LessonVideoStreamEvent>, onCancel: () => void) {
+/**
+ * Sends events as they come. Reads them to the end also when the browser has gone, so a video or voice that was paid for
+ * is still saved and charged.
+ */
+function sseResponse(events: AsyncIterable<LessonVideoStreamEvent>) {
   const encoder = new TextEncoder();
+  let isOpen = true;
   let waiting: ReturnType<typeof setInterval> | undefined;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      waiting = setInterval(() => controller.enqueue(encoder.encode(': waiting\n\n')), QUIET_STREAM_MS);
+      const send = (frame: string) => {
+        if (isOpen) controller.enqueue(encoder.encode(frame));
+      };
+      waiting = setInterval(() => send(': waiting\n\n'), QUIET_STREAM_MS);
 
       try {
         for await (const event of events) {
-          controller.enqueue(encoder.encode(toSseFrame(event.event, event.data)));
+          send(toSseFrame(event.event, event.data));
         }
       } catch (error) {
         const message = error instanceof AppError ? error.message : 'Lesson video generation failed';
         const code = error instanceof AppError ? error.code : ErrorCodes.LESSON_VIDEO_GENERATION_FAILED;
-        controller.enqueue(encoder.encode(toSseFrame('error', { code, message })));
+        if (!isOpen) console.error('lesson-video: a request failed after the browser had left', error);
+        send(toSseFrame('error', { code, message }));
       } finally {
         clearInterval(waiting);
-        controller.close();
+        if (isOpen) controller.close();
       }
     },
     cancel() {
+      isOpen = false;
       clearInterval(waiting);
-      onCancel();
     }
   });
 
@@ -127,9 +136,6 @@ export const lessonVideoRouter = new Hono()
           requested: { theme: body.theme, voice: body.voice }
         });
 
-        const abort = new AbortController();
-        const signal = AbortSignal.any([c.req.raw.signal, abort.signal]);
-
         const run = await prepareLessonVideo({
           organizationId: orgId,
           userId: user.id,
@@ -143,14 +149,14 @@ export const lessonVideoRouter = new Hono()
           force: body.force ?? false,
           regenerationKey: body.force ? (body.regenerationKey ?? crypto.randomUUID()) : undefined,
           viewer: 'team',
-          signal
+          signal: c.req.raw.signal
         });
 
         if (run.cached) {
-          return sseResponse(singleEvent(run.event), () => {});
+          return sseResponse(singleEvent(run.event));
         }
 
-        return sseResponse(run.events, () => abort.abort());
+        return sseResponse(run.events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to generate the lesson video');
       }
@@ -298,7 +304,7 @@ export const lessonVideoRouter = new Hono()
         const ref = await requireRef({ organizationId: orgId, lessonId, language, videoId });
         const events = await prepareStudioVoice({ ref, userId: user.id });
 
-        return sseResponse(events, () => {});
+        return sseResponse(events);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to add the studio voice to the lesson video');
       }

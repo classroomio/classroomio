@@ -54,6 +54,7 @@ export interface LessonVideoRequest {
   force: boolean;
   regenerationKey?: string;
   viewer: 'team' | 'student';
+  /** Stops the request until the service is asked for a new video. */
   signal?: AbortSignal;
 }
 
@@ -418,7 +419,10 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
   }
 }
 
-/** Has the service make a new video, once the organization has credits for it. */
+/**
+ * Has the service make a new video, once the organization has credits for it. From then on it is paid for, so only a
+ * silent service ends it early, not a teacher who leaves.
+ */
 async function startNewVideo(
   config: LessonVideoServiceConfig,
   request: LessonVideoRequest,
@@ -429,9 +433,9 @@ async function startNewVideo(
   await chargeOwedLessonVideos(request.organizationId);
   await enforceTokenBalance(request.organizationId);
 
-  const serviceAbort = new AbortController();
-  const signal = request.signal ? AbortSignal.any([request.signal, serviceAbort.signal]) : serviceAbort.signal;
+  request.signal?.throwIfAborted();
 
+  const serviceAbort = new AbortController();
   const response = await startGeneration(
     config,
     {
@@ -447,7 +451,7 @@ async function startNewVideo(
       contentHash: source.hash,
       force: request.force
     },
-    signal,
+    serviceAbort.signal,
     idempotencyKey
   );
 

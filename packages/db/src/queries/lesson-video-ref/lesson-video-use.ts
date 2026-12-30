@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -57,15 +58,40 @@ export async function countLessonVideoUses(
 
 /** Holds a place for a video that is about to be made. */
 export async function insertLessonVideoUse(
-  input: { accountRootId: string; organizationId: string; requestKey: string },
+  input: { accountRootId: string; organizationId: string; requestKey: string; startedAt: Date },
   dbClient: DbOrTxClient = db
 ): Promise<string> {
   const [taken] = await dbClient
     .insert(use)
-    .values({ accountOrgId: input.accountRootId, organizationId: input.organizationId, requestKey: input.requestKey })
+    .values({
+      accountOrgId: input.accountRootId,
+      organizationId: input.organizationId,
+      requestKey: input.requestKey,
+      startedAt: input.startedAt.toISOString()
+    })
     .returning({ id: use.id });
 
   return taken.id;
+}
+
+/**
+ * Uses a place up for the video it was held for, and gives back older places of the same request, such as one from
+ * before a crash. A repeat that started later gives its own place back.
+ */
+export async function finishLessonVideoUse(useId: string, madeAt: string, dbClient: DbOrTxClient = db): Promise<void> {
+  const [made] = await dbClient.update(use).set({ madeAt }).where(eq(use.id, useId)).returning();
+  if (!made?.requestKey) return;
+
+  await dbClient
+    .delete(use)
+    .where(
+      and(
+        eq(use.accountOrgId, made.accountOrgId),
+        eq(use.requestKey, made.requestKey),
+        lt(use.startedAt, made.startedAt),
+        isNull(use.madeAt)
+      )
+    );
 }
 
 /** Gives a place back, unless a video was made with it. */

@@ -19,36 +19,37 @@ const HELD_PLACE_TIMEOUT_MS = 30 * 60_000;
 /** An account's new videos this month. A `limit` of null is unlimited, and 0 means the plan has no Video Maker. */
 export type LessonVideoMonth = ResourceUsage & { resetsAt: string };
 
-function currentPeriod({ accountRootId, accountOrgIds }: EffectiveOrgLimits): LessonVideoUsePeriod {
-  const since = startOfCurrentMonthUtc();
-  const staleBefore = new Date(Date.now() - HELD_PLACE_TIMEOUT_MS);
+function periodAt(now: Date, { accountRootId, accountOrgIds }: EffectiveOrgLimits): LessonVideoUsePeriod {
+  const since = startOfCurrentMonthUtc(now);
+  const staleBefore = new Date(now.getTime() - HELD_PLACE_TIMEOUT_MS);
 
   return { accountRootId, accountOrgIds, since, staleBefore };
 }
 
-function nextMonthStart(): string {
-  const start = startOfCurrentMonthUtc();
+function nextMonthStart(now: Date): string {
+  const start = startOfCurrentMonthUtc(now);
 
   return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)).toISOString();
 }
 
 export async function getLessonVideoMonth(organizationId: string): Promise<LessonVideoMonth> {
   const effective = await getEffectiveOrgLimits(organizationId);
-  const used = await countLessonVideoUses(currentPeriod(effective));
+  const now = new Date();
+  const used = await countLessonVideoUses(periodAt(now, effective));
   const limit = env.PUBLIC_IS_SELFHOSTED === 'true' ? Number.POSITIVE_INFINITY : effective.limits.lessonVideos.limit;
 
   const usage = toResourceUsage(used, limit);
-  const resetsAt = nextMonthStart();
+  const resetsAt = nextMonthStart(now);
 
   return { ...usage, resetsAt };
 }
 
-function toLimitError(limit: number): AppError {
+function toLimitError(limit: number, now: Date): AppError {
   if (limit <= 0) {
     return new AppError('Your plan does not include Video Maker.', ErrorCodes.UPGRADE_REQUIRED, 403, 'lessonVideos');
   }
 
-  const resetDate = nextMonthStart().slice(0, 10);
+  const resetDate = nextMonthStart(now).slice(0, 10);
 
   return new AppError(
     `All ${limit} videos of this month are used up. You can make more from ${resetDate}.`,
@@ -60,8 +61,9 @@ function toLimitError(limit: number): AppError {
 
 /**
  * Holds a place for one new video in the account's monthly limit, before anything is paid for. Requests of one account
- * take turns, so two cannot both get the last place. A repeat of a request that is still running gets the same video from
- * the service, so it shares that request's place. Returns null where nothing is limited.
+ * take turns, so two cannot both get the last place, and the time that picks the month is also the place's own. A repeat
+ * of a request that is still running gets the same video from the service, so it shares that request's place. Returns
+ * null where nothing is limited.
  * @throws AppError 403 UPGRADE_REQUIRED when the plan has no Video Maker, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
  */
 export async function holdLessonVideoUse(organizationId: string, requestKey: string): Promise<string | null> {
@@ -72,7 +74,8 @@ export async function holdLessonVideoUse(organizationId: string, requestKey: str
 
     const effective = await getEffectiveOrgLimits(organizationId, tx);
     const limit = effective.limits.lessonVideos.limit;
-    const used = await countLessonVideoUses(currentPeriod(effective), tx, requestKey);
+    const now = new Date();
+    const used = await countLessonVideoUses(periodAt(now, effective), tx, requestKey);
 
     if (used >= limit) {
       capturePlanLimitReached({
@@ -84,10 +87,12 @@ export async function holdLessonVideoUse(organizationId: string, requestKey: str
         blocked: true
       });
 
-      throw toLimitError(limit);
+      throw toLimitError(limit, now);
     }
 
-    return insertLessonVideoUse({ accountRootId: effective.accountRootId, organizationId, requestKey }, tx);
+    const { accountRootId } = effective;
+
+    return insertLessonVideoUse({ accountRootId, organizationId, requestKey, startedAt: now }, tx);
   });
 }
 

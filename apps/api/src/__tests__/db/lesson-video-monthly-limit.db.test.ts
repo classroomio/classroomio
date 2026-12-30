@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const service = vi.hoisted(() => ({ startGeneration: vi.fn(), startStudioVoice: vi.fn(), createPlayback: vi.fn() }));
@@ -11,15 +11,18 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => (
   publishVideo: async () => undefined
 }));
 
+import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
 import { getLessonVideoMonth, holdLessonVideoUse } from '@api/services/lesson-video/monthly-limit';
 import { approveLessonVideo, getLessonVideoForLesson } from '@api/services/lesson-video/read';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
+import { Hono } from '@api/utils/hono';
 import { createLessonBlock } from '@cio/core/services/block/block';
 import { db } from '@cio/db/drizzle';
 import { getLessonVideoRefByServiceVideoId } from '@cio/db/queries/lesson-video-ref';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
 import * as schema from '@cio/db/schema';
+import { ROLE } from '@cio/utils/constants';
 import { ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { getPlanLimit } from '@cio/utils/plans';
@@ -104,6 +107,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await db.delete(schema.lessonVideoCharge).where(inArray(schema.lessonVideoCharge.organizationId, organizationIds));
     await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
     await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
+    await db.delete(schema.groupmember).where(eq(schema.groupmember.profileId, userId));
+    await db.delete(schema.organizationmember).where(eq(schema.organizationmember.profileId, userId));
     await db.delete(schema.group).where(inArray(schema.group.organizationId, organizationIds));
     await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, accountId));
     await db.delete(schema.organization).where(eq(schema.organization.id, childId));
@@ -127,7 +132,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
   }
 
-  async function generate(options: { organizationId?: string; force?: boolean } = {}) {
+  async function generate(options: { organizationId?: string; force?: boolean; regenerationKey?: string } = {}) {
     const organizationId = options.organizationId ?? accountId;
     const run = await prepareLessonVideo({
       ...lessons[organizationId],
@@ -139,7 +144,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       theme: 'chalkboard',
       voice: 'browser',
       force: options.force ?? false,
-      regenerationKey: options.force ? randomUUID() : undefined,
+      regenerationKey: options.force ? (options.regenerationKey ?? randomUUID()) : undefined,
       viewer: 'team'
     });
     if (run.cached) return run.event.data;
@@ -374,6 +379,134 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await db.delete(schema.organization).where(eq(schema.organization.id, childId));
 
     expect(await used()).toBe(1);
+  });
+
+  it('gives back the place a crash left when the same request makes its video', async () => {
+    await setPlan('GROWTH');
+    await addMade(GROWTH_LIMIT - 2);
+    const regenerationKey = randomUUID();
+    const requestKey = `${lessons[accountId].lessonId}:en:${regenerationKey}`;
+    const place = { accountOrgId: accountId, organizationId: accountId };
+    await db.insert(schema.lessonVideoUse).values([
+      { ...place, requestKey },
+      { ...place, requestKey: 'another-request' }
+    ]);
+
+    await generate({ force: true, regenerationKey });
+
+    const held = await db
+      .select({ requestKey: schema.lessonVideoUse.requestKey })
+      .from(schema.lessonVideoUse)
+      .where(and(eq(schema.lessonVideoUse.accountOrgId, accountId), isNull(schema.lessonVideoUse.madeAt)));
+    expect(held).toEqual([{ requestKey: 'another-request' }]);
+    expect(await used()).toBe(GROWTH_LIMIT);
+  });
+
+  it('counts a place in the month whose limit it was checked against, whatever the database clock says', async () => {
+    await setPlan('GROWTH');
+    const { resetsAt } = await getLessonVideoMonth(accountId);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(resetsAt) + 50 });
+
+    try {
+      await addMade(GROWTH_LIMIT - 1);
+      await holdLessonVideoUse(accountId, 'first');
+
+      expect(await used()).toBe(GROWTH_LIMIT);
+      await expect(holdLessonVideoUse(accountId, 'second')).rejects.toMatchObject(LIMIT_REACHED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe('when the teacher leaves while the video is made', () => {
+    const app = new Hono()
+      .use('*', async (c, next) => {
+        const context = c as unknown as { set: (key: 'user' | 'session', value: unknown) => void };
+        context.set('user', { id: userId });
+        context.set('session', { id: 'session' });
+        await next();
+      })
+      .route('/course/:courseId/lesson', lessonVideoRouter);
+
+    /** Leaves after the first event, then lets the service end with `ending`. */
+    async function leaveBefore(ending: (videoId: string) => Promise<string>) {
+      const { courseId, lessonId } = lessons[accountId];
+      const [{ groupId }] = await db
+        .select({ groupId: schema.course.groupId })
+        .from(schema.course)
+        .where(eq(schema.course.id, courseId));
+      await db.insert(schema.role).values({ id: ROLE.TUTOR, type: 'TUTOR' }).onConflictDoNothing();
+      await db.insert(schema.organizationmember).values({
+        organizationId: accountId,
+        profileId: userId,
+        roleId: ROLE.TUTOR,
+        verified: true,
+        status: 'ACTIVE'
+      });
+      await db.insert(schema.groupmember).values({ groupId: groupId!, profileId: userId, roleId: ROLE.TUTOR });
+      const videoId = `video-${randomUUID()}`;
+      const encoder = new TextEncoder();
+      let end = async () => {};
+      service.startGeneration.mockImplementation(async (_config, _input, signal: AbortSignal) => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            signal.addEventListener('abort', () => controller.error(signal.reason));
+            controller.enqueue(encoder.encode('event: op\ndata: {"seq":1}\n\n'));
+            end = async () => {
+              controller.enqueue(encoder.encode('event: op\ndata: {"seq":2}\n\n'));
+              controller.enqueue(encoder.encode(await ending(videoId)));
+              controller.close();
+            };
+          }
+        });
+
+        return new Response(body);
+      });
+
+      const browser = new AbortController();
+      const response = await app.request(`/course/${courseId}/lesson/${lessonId}/explain-video`, {
+        method: 'POST',
+        body: JSON.stringify({ language: 'en', force: true }),
+        headers: { 'content-type': 'application/json' },
+        signal: browser.signal
+      });
+      expect(response.status).toBe(200);
+      const reader = response.body!.getReader();
+      await reader.read();
+      browser.abort();
+      await reader.cancel();
+      expect(await heldPlaces()).toBe(1);
+      await end();
+
+      return videoId;
+    }
+
+    const charges = () => db.select().from(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, accountId));
+
+    it('saves, counts and charges the video once, and shows it when the teacher comes back', async () => {
+      await setPlan('GROWTH');
+      const { lessonId } = lessons[accountId];
+      const videoId = await leaveBefore((id) => finishedStream(accountId, lessonId, id).text());
+
+      await vi.waitFor(async () => expect(await charges()).toHaveLength(1));
+      expect(await used()).toBe(1);
+      const shown = await getLessonVideoForLesson({
+        organizationId: accountId,
+        lessonId,
+        language: 'en',
+        viewer: 'team'
+      });
+      expect(shown).toMatchObject({ videoId, status: 'draft' });
+      expect(await charges()).toHaveLength(1);
+    });
+
+    it('costs neither a place nor credits when the video fails', async () => {
+      await setPlan('GROWTH');
+      await leaveBefore(async () => 'event: error\ndata: {"code":"GENERATION_FAILED","message":"Failed"}\n\n');
+
+      await vi.waitFor(async () => expect(await heldPlaces()).toBe(0));
+      expect(await charges()).toHaveLength(0);
+    });
   });
 
   it('frees a place whose request died, after a while', async () => {

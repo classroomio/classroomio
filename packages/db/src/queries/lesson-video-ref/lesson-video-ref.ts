@@ -2,6 +2,8 @@ import * as schema from '@db/schema';
 import { and, db, desc, eq, sql, type DbOrTxClient } from '@db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@db/types';
 
+import { finishLessonVideoUse } from './lesson-video-use';
+
 export type LessonVideoRefKey = {
   organizationId: string;
   lessonId: string;
@@ -129,9 +131,7 @@ export async function saveLessonVideoRef(
 
   return dbClient.transaction(async (tx) => {
     const countNewVideo = async () => {
-      if (!input.useId) return;
-
-      await tx.update(schema.lessonVideoUse).set({ madeAt: now }).where(eq(schema.lessonVideoUse.id, input.useId));
+      if (input.useId) await finishLessonVideoUse(input.useId, now, tx);
     };
 
     await tx

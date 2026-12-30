@@ -515,21 +515,19 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     expect(await charged()).toEqual(nothing);
   });
 
-  it('charges nothing for a generation that is cancelled, and stops it at the service', async () => {
+  it('saves and charges a generation that is cancelled after the service began', async () => {
     const cancel = new AbortController();
-    let stopped = () => {};
-    const serviceStopped = new Promise<void>((resolve) => (stopped = resolve));
-    reply = (response) => {
-      response.on('close', stopped);
+    reply = async (response, id) => {
       writeEvent(response, 'op', { seq: 1 });
-      setTimeout(() => cancel.abort(), 50);
+      cancel.abort();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await finish(() => receipt())(response, id);
     };
 
-    await expect(generate({ signal: cancel.signal })).rejects.toThrow();
-    await serviceStopped;
+    await generate({ signal: cancel.signal });
 
-    expect(await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId })).toBeNull();
-    expect(await charged()).toEqual(nothing);
+    expect(await readRef()).toMatchObject({ status: 'draft' });
+    expect(await charged()).toEqual(once);
   });
 
   it('never starts a generation for a request that was cancelled before it', async () => {
