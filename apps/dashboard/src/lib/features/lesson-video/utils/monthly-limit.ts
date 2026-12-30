@@ -20,10 +20,6 @@ export function lowestPlanNameWith(resource: PlanLimitResource): string {
   return PLAN_NAMES[planName] ?? planName;
 }
 
-export function isLessonVideoLimitReached(month: LessonVideoMonth | undefined): month is LessonVideoMonth {
-  return isResourceLimitReached(month);
-}
-
 /** How many videos there are, for an account that has a number: "1 free video left" or "3 of 25 videos this month". */
 export function videosLeftText(month: LessonVideoMonth | undefined): string | undefined {
   if (!month?.limit) return undefined;
@@ -55,7 +51,7 @@ export function textTooLongText(month: LessonVideoMonth | undefined, textLength:
 
 /** The plain reason why no new video can be made now, as far as the last read tells. */
 export function whyNoNewVideo(month: LessonVideoMonth | undefined, textLength?: number): string | undefined {
-  if (isLessonVideoLimitReached(month)) return usedUpText(month);
+  if (month && isResourceLimitReached(month)) return usedUpText(month);
   if (month?.trial && !month.trial.isEmailVerified) return t.get('lesson_video.trial.verify_email');
   if (textLength === 0) return t.get('lesson_video.state.no_text');
 
@@ -67,7 +63,7 @@ export function whyNoNewVideo(month: LessonVideoMonth | undefined, textLength?: 
  * @returns true when there is no room and the prompt is showing
  */
 export function showLessonVideoLimit(month: LessonVideoMonth | undefined): boolean {
-  if (!isLessonVideoLimitReached(month)) return false;
+  if (!month || !isResourceLimitReached(month)) return false;
 
   openLimitReachedPrompt('lessonVideos', {
     title: t.get(month.trial ? 'lesson_video.trial.used_up_title' : 'limit_reached.title.lessonVideos'),
