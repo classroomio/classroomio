@@ -4,7 +4,7 @@
   import { page } from '$app/state';
   import { VideoMakerButton } from '$features/lesson-video';
   import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
-  import { showLessonVideoLimit, whyNoNewVideo } from '$features/lesson-video/utils/monthly-limit';
+  import { showLessonVideoLimit, showOutOfCredits, whyNoNewVideo } from '$features/lesson-video/utils/monthly-limit';
   import { clearVideoFormRequest, hasVideoMaker, isVideoFormRequested } from '$features/lesson-video/utils/video-maker';
   import { MediaPage, UploadMediaActions, VideoMakerDialog } from '$features/media';
   import { mediaApi } from '$features/media/api';
@@ -24,7 +24,7 @@
     monthlyVideos = await mediaApi.getVideosOfMonth();
     isOpeningVideoMaker = false;
 
-    if (showLessonVideoLimit(monthlyVideos)) return;
+    if (showLessonVideoLimit(monthlyVideos) || showOutOfCredits(monthlyVideos)) return;
 
     const reason = whyNoNewVideo(monthlyVideos);
     if (reason) snackbar.error(reason);

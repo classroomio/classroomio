@@ -56,7 +56,7 @@ export async function getLessonVideoRefByHash(
 
 /** The video one regeneration attempt made, so a repeat of the attempt is answered with it. */
 export async function getLessonVideoRefByRegenerationKey(
-  input: { organizationId: string; lessonId: string; regenerationKey: string },
+  input: { organizationId: string; lessonId: string; language: string; regenerationKey: string },
   dbClient: DbOrTxClient = db
 ): Promise<TLessonVideoRef | null> {
   const [row] = await dbClient
@@ -66,6 +66,7 @@ export async function getLessonVideoRefByRegenerationKey(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
         eq(schema.lessonVideoRef.ownerId, input.lessonId),
+        eq(schema.lessonVideoRef.language, input.language),
         eq(schema.lessonVideoRef.regenerationKey, input.regenerationKey)
       )
     )

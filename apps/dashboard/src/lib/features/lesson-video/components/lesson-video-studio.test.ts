@@ -927,6 +927,7 @@ describe('a studio that tells by itself how a first video is coming along', () =
     resetsAt,
     trial: { maxTextLength: 3_000, isEmailVerified, hasTriesLeft: true }
   });
+  const withoutCredits = { ...freeVideos(0), hasCredits: false };
   const missing = (rest: object = {}) => ({
     state: 'missing',
     playerOrigin: 'http://127.0.0.1:4100',
@@ -970,6 +971,7 @@ describe('a studio that tells by itself how a first video is coming along', () =
 
   it.each([
     ['used-up videos', { monthlyVideos: month(25, 25) }, 'lesson_video.limit.used_up_body'],
+    ['free videos without credits', { monthlyVideos: withoutCredits }, 'lesson_video.credits.used_up'],
     ['an address that is not verified', { monthlyVideos: freeVideos(0, false) }, 'lesson_video.trial.verify_email'],
     ['a lesson without text', { textLength: 0 }, 'lesson_video.state.no_text'],
     [
@@ -984,6 +986,14 @@ describe('a studio that tells by itself how a first video is coming along', () =
     act('generate');
     await waitFor(() => expect(client.readLessonVideo).toHaveBeenCalledTimes(2));
     expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('shows no count of free videos without credits, and the way to more when asked for one', async () => {
+    await openStudio(missing({ monthlyVideos: withoutCredits }));
+    expect(studioElement()!.hasAttribute('usage-note')).toBe(false);
+
+    act('generate');
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledWith('aiTokens'));
   });
 
   it('makes a video from a text of any length on a plan with Video Maker', async () => {
@@ -1029,6 +1039,56 @@ describe('a studio that tells by itself how a first video is coming along', () =
     await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
   });
 
+  describe('after a video that stopped halfway', () => {
+    const failed = { ok: false, error: 'service down', code: 'LESSON_VIDEO_GENERATION_FAILED' };
+    const told = { event: 'error', data: { message: 'lesson_video.state.error' } };
+
+    async function breakOff() {
+      client.generateLessonVideo.mockImplementationOnce(async (_courseId, _lessonId, { onEvent }) => {
+        (studioElement() as unknown as { ingest: typeof ingest }).ingest = ingest;
+        onEvent({ event: 'op', data: { seq: 1 } });
+
+        return failed;
+      });
+    }
+
+    it('keeps the first scenes on screen, says so in plain words and makes the video again', async () => {
+      await breakOff();
+      client.generateLessonVideo.mockResolvedValue({ ok: true });
+      await openStudio(missing());
+      const shown = studioElement();
+      act('generate');
+
+      await waitFor(() => expect(ingest).toHaveBeenLastCalledWith(told));
+      expect(studioElement()).toBe(shown);
+      expect(screen.queryByText('lesson_video.action.retry')).toBeNull();
+
+      act('generate');
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+      expect(studioElement()).not.toBe(shown);
+      expect(client.generateLessonVideo.mock.calls[1][2].force).toBe(false);
+    });
+
+    it('repeats a regeneration under the same key', async () => {
+      const ready = { ...publishedVideo, video: { ...publishedVideo.video, monthlyVideos: month(300, null) } };
+      const studio = await openStudio(ready);
+      act('close');
+      await waitFor(() => expect(studioElement()).toBeNull());
+      await breakOff();
+      client.generateLessonVideo.mockResolvedValue({ ok: true });
+      studio.askToRegenerate('en');
+      await fireEvent.click(await screen.findByText('lesson_video.regenerate.confirm'));
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(ingest).toHaveBeenLastCalledWith(told));
+
+      act('generate');
+      await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+      const [first, second] = client.generateLessonVideo.mock.calls.map(([, , options]) => options);
+      expect(second.force).toBe(true);
+      expect(second.regenerationKey).toBe(first.regenerationKey);
+    });
+  });
+
   it('stays open without credits, with the way to more', async () => {
     client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'no credits', code: 'TOKEN_LIMIT_REACHED' });
     const studio = await openStudio(missing());
@@ -1041,6 +1101,18 @@ describe('a studio that tells by itself how a first video is coming along', () =
     await waitFor(() => expect(studioElement()).toBeNull());
     studio.openVideo('en');
     await waitFor(() => expect(studioElement()?.hasAttribute('cannot-make')).toBe(false));
+  });
+
+  it('says that the credits left are too few for this video, with the way to more', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'no credits', code: 'TOKEN_LIMIT_REACHED' });
+    await openStudio(missing({ monthlyVideos: { ...month(300, null), hasCredits: true } }));
+    act('generate');
+
+    await waitFor(() => expect(attribute('cannot-make')).toBe('lesson_video.credits.too_few'));
+    expect(openLimitReachedPrompt).toHaveBeenCalledWith('aiTokens', {
+      title: 'lesson_video.credits.too_few',
+      body: 'lesson_video.credits.too_few_body'
+    });
   });
 
   it('shows a video that someone else has made, and plays it when it is ready', async () => {

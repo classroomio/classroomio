@@ -19,6 +19,10 @@ const VOICE_UNITS_VARIABLE = 'LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS';
 export const LESSON_VIDEO_MAX_METERED_TOKENS = 200_000;
 export const LESSON_VIDEO_MAX_METERED_TTS_CHARACTERS = 24_000;
 
+/** What a new video is expected to use, rounded up from videos made so far. Its narration grows with the text, up to a limit. */
+export const LESSON_VIDEO_EXPECTED_TOKENS = 10_000;
+export const LESSON_VIDEO_EXPECTED_NARRATION = { least: 300, most: 2_000 };
+
 export interface LessonVideoServiceConfig {
   serviceUrl: string;
   serviceKey: string;

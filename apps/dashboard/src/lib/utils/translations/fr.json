@@ -10122,6 +10122,11 @@
         "limit": "Trop de recherches à la fois. Patientez un instant.",
         "offline": "La recherche est injoignable. Vérifiez votre connexion."
       }
+    },
+    "credits": {
+      "used_up": "Les crédits IA de ce mois sont épuisés. Ils sont renouvelés le {date}, et un administrateur de l'organisation peut en acheter d'autres dans Paramètres → Crédits IA.",
+      "too_few": "Il ne reste pas assez de crédits IA pour cette vidéo",
+      "too_few_body": "Les crédits IA sont renouvelés le {date}. Un administrateur de l'organisation peut en acheter d'autres dans Paramètres → Crédits IA."
     }
   }
 }

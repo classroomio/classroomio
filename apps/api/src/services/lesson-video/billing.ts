@@ -10,6 +10,8 @@ import { recordFlatCostUnits, recordTokenUsage } from '@cio/core/services/agent/
 import { LESSON_VIDEO_USAGE_NAME } from '@cio/utils/validation/lesson-video';
 
 import {
+  LESSON_VIDEO_EXPECTED_NARRATION,
+  LESSON_VIDEO_EXPECTED_TOKENS,
   LESSON_VIDEO_MAX_METERED_TOKENS,
   LESSON_VIDEO_MAX_METERED_TTS_CHARACTERS,
   requireVoiceUnitsPerThousandCharacters
@@ -18,6 +20,33 @@ import { verifyServiceReceipt } from './receipt';
 
 /** `ai_token_usage.course_id` is NOT NULL but carries no FK, so a video without a course uses the nil UUID. */
 const UNATTRIBUTED_COURSE_ID = '00000000-0000-0000-0000-000000000000';
+
+function toVoiceUnits(characters: number, unitsPerThousand: number): number {
+  return Math.ceil((characters * unitsPerThousand) / 1000);
+}
+
+/** What a new video is expected to cost, from the length of its text. A trial video says no more than its limit. */
+export function estimateLessonVideoUnits(video: {
+  textLength: number;
+  voice: 'cloud' | 'browser';
+  maxNarrationCharacters?: number;
+}): number {
+  if (video.voice === 'browser') return LESSON_VIDEO_EXPECTED_TOKENS;
+
+  const { least, most } = LESSON_VIDEO_EXPECTED_NARRATION;
+  const longest = Math.min(most, video.maxNarrationCharacters ?? most);
+  const narration = Math.min(Math.max(video.textLength, least), longest);
+
+  return LESSON_VIDEO_EXPECTED_TOKENS + toVoiceUnits(narration, requireVoiceUnitsPerThousandCharacters());
+}
+
+/** What the studio voice of a stored video is expected to cost. Without the length of its narration, the most a video is expected to say. */
+export function estimateStudioVoiceUnits(narrationLength: number | null): number {
+  return toVoiceUnits(
+    narrationLength ?? LESSON_VIDEO_EXPECTED_NARRATION.most,
+    requireVoiceUnitsPerThousandCharacters()
+  );
+}
 
 function clampCount(value: number, max: number): number {
   return Math.min(Math.floor(value), max);
@@ -110,7 +139,7 @@ export async function chargeLessonVideo(chargeId: string): Promise<boolean> {
       }
 
       if (owedCharacters > 0) {
-        const units = Math.ceil((owedCharacters * voiceUnits) / 1000);
+        const units = toVoiceUnits(owedCharacters, voiceUnits);
         await recordFlatCostUnits(organizationId, userId, courseId, units, LESSON_VIDEO_USAGE_NAME, tx);
       }
 

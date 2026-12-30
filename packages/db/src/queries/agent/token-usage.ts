@@ -8,16 +8,20 @@ function toOrgIdList(orgIds: string | string[]): string[] {
 }
 
 /** Waits until the account's other open charges have committed, and holds back later ones until this transaction ends. */
-async function waitForEarlierCharges(tx: Pick<typeof db, 'execute'>, accountRootId: string): Promise<void> {
+export async function waitForEarlierCharges(tx: Pick<DbOrTxClient, 'execute'>, accountRootId: string): Promise<void> {
   const lockKey = `ai_credit_charge:${accountRootId}`;
 
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
 }
 
 /** Cost units used since `since` by one organization, or by every organization in the list. */
-export async function getMonthlyTokenUsage(orgIds: string | string[], since: Date): Promise<number> {
+export async function getMonthlyTokenUsage(
+  orgIds: string | string[],
+  since: Date,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({
         total: sql<number>`COALESCE(SUM(COALESCE(${schema.aiTokenUsage.costUnits}, ${schema.aiTokenUsage.promptTokens} + ${schema.aiTokenUsage.completionTokens})), 0)`
       })
@@ -59,9 +63,9 @@ export async function getDailyTokenUsageHistory(
 }
 
 /** Purchased credits held by one organization, or by every organization in the list. */
-export async function getOrgCreditBalance(orgIds: string | string[]): Promise<number> {
+export async function getOrgCreditBalance(orgIds: string | string[], dbClient: DbOrTxClient = db): Promise<number> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({ balance: sql<number>`COALESCE(SUM(${schema.aiCreditBalance.balance}), 0)` })
       .from(schema.aiCreditBalance)
       .where(inArray(schema.aiCreditBalance.orgId, toOrgIdList(orgIds)));

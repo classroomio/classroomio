@@ -540,6 +540,13 @@
       "when": 1798617001649,
       "tag": "0076_lesson_video_use",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798660879216,
+      "tag": "0077_lesson_video_use_expected_units",
+      "breakpoints": true
     }
   ]
 }

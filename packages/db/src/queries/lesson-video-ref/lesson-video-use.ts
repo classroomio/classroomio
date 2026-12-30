@@ -1,7 +1,9 @@
 import * as schema from '@db/schema';
-import { and, count, db, eq, gt, gte, inArray, isNotNull, isNull, lt, or, type DbOrTxClient } from '@db/drizzle';
+import { and, count, db, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql, type DbOrTxClient } from '@db/drizzle';
 
 const use = schema.lessonVideoUse;
+const charge = schema.lessonVideoCharge;
+const voiceClaim = schema.lessonVideoVoiceClaim;
 
 export interface LessonVideoUsePeriod {
   accountRootId: string;
@@ -33,6 +35,52 @@ export async function countLessonVideoUses(
     );
 
   return row?.total ?? 0;
+}
+
+/**
+ * What an account's videos will still take from its credits: the ones it is having made or voiced right now, as expected,
+ * and the finished ones that are not charged yet, with the voice at `voiceUnits` for 1,000 characters. One statement
+ * reads them all, so a video that finishes meanwhile is counted once.
+ */
+export async function sumReservedUnits(
+  {
+    accountRootId,
+    accountOrgIds,
+    staleBefore,
+    voiceStaleBefore
+  }: Omit<LessonVideoUsePeriod, 'since'> & { voiceStaleBefore: Date },
+  voiceUnits: number,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const tokens = sql`CASE WHEN ${charge.chargedAt} IS NULL THEN ${charge.promptTokens} + ${charge.completionTokens} ELSE 0 END`;
+  const characters = sql`GREATEST(${charge.voiceCharacters} - ${charge.chargedVoiceCharacters}, 0)`;
+  const owed = dbClient
+    .select({ total: sql`COALESCE(SUM(${tokens} + CEIL(${characters} * ${voiceUnits}::numeric / 1000)), 0)` })
+    .from(charge)
+    .where(
+      and(
+        inArray(charge.organizationId, accountOrgIds),
+        or(isNull(charge.chargedAt), gt(charge.voiceCharacters, charge.chargedVoiceCharacters))
+      )
+    );
+  const beingVoiced = dbClient
+    .select({ total: sql`COALESCE(SUM(${voiceClaim.expectedUnits}), 0)` })
+    .from(voiceClaim)
+    .innerJoin(schema.lessonVideoRef, eq(schema.lessonVideoRef.id, voiceClaim.lessonVideoRefId))
+    .where(
+      and(
+        inArray(schema.lessonVideoRef.organizationId, accountOrgIds),
+        gt(voiceClaim.startedAt, voiceStaleBefore.toISOString())
+      )
+    );
+  const [row] = await dbClient
+    .select({ total: sql<number>`COALESCE(SUM(${use.expectedUnits}), 0) + (${beingVoiced}) + (${owed})` })
+    .from(use)
+    .where(
+      and(or(eq(use.accountOrgId, accountRootId), inArray(use.organizationId, accountOrgIds)), isHeld(staleBefore))
+    );
+
+  return Number(row?.total ?? 0);
 }
 
 /** The trial videos one person has made in any account, deleted ones included, with the ones that are being made. */
@@ -118,11 +166,12 @@ export async function insertLessonVideoUse(
     isTrial: boolean;
     lessonId: string;
     language: string;
+    expectedUnits: number;
     startedAt: Date;
   },
   dbClient: DbOrTxClient = db
 ): Promise<string> {
-  const { accountRootId, organizationId, userId, isTrial, lessonId, language } = input;
+  const { accountRootId, organizationId, userId, isTrial, lessonId, language, expectedUnits } = input;
   const startedAt = input.startedAt.toISOString();
   const [taken] = await dbClient
     .insert(use)
@@ -133,6 +182,7 @@ export async function insertLessonVideoUse(
       isTrial,
       lessonId,
       language,
+      expectedUnits,
       startedAt,
       seenAt: startedAt
     })
@@ -141,12 +191,22 @@ export async function insertLessonVideoUse(
   return taken.id;
 }
 
-/** Notes that the request which holds a place is still running. */
-export async function renewLessonVideoUse(useId: string, seenAt: Date, dbClient: DbOrTxClient = db): Promise<void> {
-  await dbClient
+/**
+ * Notes that the request which holds a place is still running.
+ * @returns false when the place was not renewed for too long. It may have gone to another request, so it stays lost.
+ */
+export async function renewLessonVideoUse(
+  useId: string,
+  { seenAt, staleBefore }: { seenAt: Date; staleBefore: Date },
+  dbClient: DbOrTxClient = db
+): Promise<boolean> {
+  const renewed = await dbClient
     .update(use)
     .set({ seenAt: seenAt.toISOString() })
-    .where(and(eq(use.id, useId), isNull(use.madeAt)));
+    .where(and(eq(use.id, useId), isHeld(staleBefore)))
+    .returning({ id: use.id });
+
+  return renewed.length > 0;
 }
 
 /** Uses a place up for the video it was held for, and gives back the ones requests that died left on that lesson. */

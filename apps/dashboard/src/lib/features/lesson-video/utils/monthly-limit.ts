@@ -22,7 +22,7 @@ export function lowestPlanNameWith(resource: PlanLimitResource): string {
 
 /** How many videos there are, for an account that has a number: "1 free video left" or "3 of 25 videos this month". */
 export function videosLeftText(month: LessonVideoMonth | undefined): string | undefined {
-  if (!month?.limit) return undefined;
+  if (!month?.limit || month.hasCredits === false) return undefined;
 
   const { used, limit, trial } = month;
   if (trial && !trial.hasTriesLeft) return undefined;
@@ -60,10 +60,42 @@ export function textTooLongText(month: LessonVideoMonth | undefined, textLength:
 /** The plain reason why no new video can be made now, as far as the last read tells. */
 export function whyNoNewVideo(month: LessonVideoMonth | undefined, textLength?: number): string | undefined {
   if (month && isUsedUp(month)) return usedUpText(month);
+  if (month?.hasCredits === false)
+    return t.get('lesson_video.credits.used_up', { date: formatResetDate(month.resetsAt) });
   if (month?.trial && !month.trial.isEmailVerified) return t.get('lesson_video.trial.verify_email');
   if (textLength === 0) return t.get('lesson_video.state.no_text');
 
   return textTooLongText(month, textLength);
+}
+
+/**
+ * Says that the account has no AI credits, with the way to more of them.
+ * @returns true when it has none and the prompt is showing
+ */
+export function showOutOfCredits(month: LessonVideoMonth | undefined): boolean {
+  if (month?.hasCredits !== false) return false;
+
+  openLimitReachedPrompt('aiTokens');
+
+  return true;
+}
+
+/**
+ * Shows the way to more AI credits after the server refused for want of them.
+ * @returns the reason when some credits are left but too few, and nothing when they are used up
+ */
+export function showCreditsRefusal(month: LessonVideoMonth | undefined): string | undefined {
+  if (!month?.hasCredits) {
+    openLimitReachedPrompt('aiTokens');
+
+    return undefined;
+  }
+
+  const title = t.get('lesson_video.credits.too_few');
+  const body = t.get('lesson_video.credits.too_few_body', { date: formatResetDate(month.resetsAt) });
+  openLimitReachedPrompt('aiTokens', { title, body });
+
+  return title;
 }
 
 /**

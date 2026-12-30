@@ -7,7 +7,6 @@
   import { Spinner } from '@cio/ui/base/spinner';
   import { Switch } from '@cio/ui/base/switch';
   import { snackbar, snackbarMovesToBottom } from '$features/ui/snackbar/store';
-  import { openLimitReachedPrompt } from '$lib/utils/store/limit-reached';
   import { t } from '$lib/utils/functions/translations';
   import ImagePicker from '$features/block/components/image/image-picker.svelte';
   import type { ImagePickerProps } from '$features/block/utils/types';
@@ -28,7 +27,13 @@
   import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
-  import { showLessonVideoLimit, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
+  import {
+    showCreditsRefusal,
+    showLessonVideoLimit,
+    showOutOfCredits,
+    videosLeftText,
+    whyNoNewVideo
+  } from '../utils/monthly-limit';
   import FreePictures from './free-pictures.svelte';
   import { toLessonVideoImage } from '../utils/picked-image';
   import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
@@ -108,6 +113,8 @@
   let container = $state<HTMLDivElement | null>(null);
   let studio = $state<LessonVideoElement | null>(null);
   let generation: AbortController | null = null;
+  /** Set when the last video stopped after its first scenes: whether it was a regeneration, so trying again repeats that. */
+  let brokenOff: { force: boolean } | null = null;
   let editTokenTimer: ReturnType<typeof setTimeout> | null = null;
   /** The video a block asked for. Without one the lesson's newest is shown. */
   let requestedVideoId: string | undefined;
@@ -162,7 +169,7 @@
     if (!whyNoNewVideo(monthlyVideos, textLength)) return false;
 
     await refreshMonthlyVideos();
-    if (showLessonVideoLimit(monthlyVideos)) return true;
+    if (showLessonVideoLimit(monthlyVideos) || showOutOfCredits(monthlyVideos)) return true;
 
     const reason = whyNoNewVideo(monthlyVideos, textLength);
     if (reason) snackbar.error(reason);
@@ -313,7 +320,7 @@
       onPickFound
     } = (event as CustomEvent<LessonVideoStudioActionDetail | null>).detail ?? {};
 
-    if (action === 'generate') void generateFirst();
+    if (action === 'generate') void (brokenOff ? makeAgain(brokenOff.force) : generateFirst());
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
@@ -516,8 +523,18 @@
     if (open) await generate();
   }
 
+  /** Starts over after a video that stopped halfway, with nothing of it left on screen. */
+  async function makeAgain(force: boolean) {
+    if (await isRefused()) return;
+    if (!open) return;
+
+    clearVideo();
+    await generate(force);
+  }
+
   async function generate(force = false) {
     if (force && !regenerationKey) regenerationKey = crypto.randomUUID();
+    brokenOff = null;
 
     generation?.abort();
     const thisGeneration = new AbortController();
@@ -561,8 +578,11 @@
       const canTellRefusal = loadState === 'missing' && !force && !stageStarted && tellsMaking;
 
       if (result.code === 'TOKEN_LIMIT_REACHED') {
-        openLimitReachedPrompt('aiTokens');
-        refuse(result.error, canTellRefusal);
+        await refreshMonthlyVideos();
+        if (generation !== thisGeneration) return;
+
+        const tooFewCredits = showCreditsRefusal(monthlyVideos);
+        refuse(tooFewCredits ?? result.error, canTellRefusal);
         return;
       }
 
@@ -594,6 +614,12 @@
         resetStudio();
         await load();
         if (loadState !== 'being-made') showGeneratedOrFailure(newestBefore, result.error);
+        return;
+      }
+
+      if (stageStarted && tellsMaking) {
+        brokenOff = { force };
+        studio?.ingest?.({ event: 'error', data: { message: t.get('lesson_video.state.error') } });
         return;
       }
 
@@ -777,8 +803,10 @@
     if (voicingVideoId === shownVideoId) voicingVideoId = undefined;
 
     if (!result.ok) {
-      snackbar.error(result.error);
-      if (result.code === 'TOKEN_LIMIT_REACHED') openLimitReachedPrompt('aiTokens');
+      const isShortOfCredits = result.code === 'TOKEN_LIMIT_REACHED';
+      if (isShortOfCredits) await refreshMonthlyVideos();
+      const tooFewCredits = isShortOfCredits ? showCreditsRefusal(monthlyVideos) : undefined;
+      snackbar.error(tooFewCredits ?? result.error);
       return;
     }
 
@@ -826,6 +854,7 @@
   }
 
   function resetStudio() {
+    brokenOff = null;
     clearEditToken();
     onImagePicked = null;
     container?.replaceChildren();

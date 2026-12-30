@@ -333,7 +333,10 @@ export async function countAccountCourses(orgIds: string[], dbClient: DbOrTxClie
   return Number(row?.count ?? 0);
 }
 
-/** Locks the account root row so concurrent additions across the account queue behind one another. */
+/**
+ * Locks the account root row so concurrent additions across the account queue behind one another. Rows that only refer to
+ * the organization, such as an AI charge, can still be written meanwhile, so a charge never waits for this lock.
+ */
 export async function lockAccountRoot(orgId: string, dbClient: DbOrTxClient = db): Promise<string> {
   const rootId = await getOrganizationFamilyRootId(orgId, dbClient);
 
@@ -341,7 +344,7 @@ export async function lockAccountRoot(orgId: string, dbClient: DbOrTxClient = db
     .select({ id: schema.organization.id })
     .from(schema.organization)
     .where(and(eq(schema.organization.id, rootId), isNull(schema.organization.parentOrganizationId)))
-    .for('update');
+    .for('no key update');
 
   return rootId;
 }

@@ -1,8 +1,11 @@
 import { env } from '@cio/core/config/env';
+import { enforceTokenBalance, getTokenBalance } from '@cio/core/services/agent/usage';
 import { getEffectiveOrgLimits, type EffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { waitForEarlierCharges } from '@cio/db/queries/agent';
 import {
+  claimLessonVideoVoice,
   countLessonVideoUses,
   countTrialTries,
   countTrialVideosOfUser,
@@ -13,12 +16,20 @@ import {
   releaseLessonVideoUse,
   renewLessonVideoUse,
   setTrialTry,
+  sumReservedUnits,
   type LessonVideoUsePeriod
 } from '@cio/db/queries/lesson-video-ref';
 import { lockAccountRoot } from '@cio/db/queries/limits';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { LESSON_VIDEO_TRIAL, toResourceUsage, type LessonVideoTrial, type ResourceUsage } from '@cio/utils/plans';
+
+import { estimateLessonVideoUnits, estimateStudioVoiceUnits } from './billing';
+import {
+  LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS,
+  LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
+  requireVoiceUnitsPerThousandCharacters
+} from './config';
 
 /** A running request renews its place, so only one that died leaves a place unrenewed for longer than the timeout. */
 const PLACE_RENEWAL_MS = 30_000;
@@ -33,7 +44,9 @@ function staleBeforeAt(now: Date): Date {
  * numbers are the free videos in total, for the account or for the person who asks, whichever has used more.
  */
 export type LessonVideoMonth = ResourceUsage & {
+  /** When the month's videos and AI credits start again. */
   resetsAt: string;
+  hasCredits: boolean;
   trial: { maxTextLength: number; isEmailVerified: boolean; hasTriesLeft: boolean } | null;
 };
 
@@ -88,6 +101,8 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
   const effective = await getEffectiveOrgLimits(organizationId);
   const now = new Date();
   const resetsAt = nextMonthStart(now);
+  const { remaining } = await getTokenBalance(organizationId);
+  const hasCredits = remaining > 0;
 
   if (isOnTrial(effective)) {
     const { videos: limit, maxTextLength } = LESSON_VIDEO_TRIAL;
@@ -96,7 +111,7 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
     const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now);
     const trial = { maxTextLength, isEmailVerified, hasTriesLeft };
 
-    return { used: Math.min(trialUses, limit), limit, resetsAt, trial };
+    return { used: Math.min(trialUses, limit), limit, resetsAt, hasCredits, trial };
   }
 
   const used = await countLessonVideoUses(periodAt(now, effective));
@@ -104,7 +119,7 @@ export async function getLessonVideoMonth(organizationId: string, userId: string
 
   const usage = toResourceUsage(used, limit);
 
-  return { ...usage, resetsAt, trial: null };
+  return { ...usage, resetsAt, hasCredits, trial: null };
 }
 
 function toLimitError(limit: number, now: Date): AppError {
@@ -135,6 +150,13 @@ export interface HeldLessonVideoUse {
   useId: string;
   /** The limits of a free video, on a plan without Video Maker. */
   trial: LessonVideoTrial | null;
+  /** Requires that the place is still held, right before the service is asked. @throws AppError 504 when it was lost */
+  requireHeld: () => Promise<void>;
+  /**
+   * Requires that the finished free video is still free to make: a place that was not renewed for too long may have
+   * gone to someone else. @throws AppError 403 UPGRADE_REQUIRED
+   */
+  requireRoomToFinish: (tx: DbOrTxClient) => Promise<void>;
   /** Notes that the service is asked for the video, or with false that it refused before it began. */
   noteTry: (isAsked: boolean) => Promise<void>;
   /** Ends the hold, and gives the place back when no new video came of it. */
@@ -143,20 +165,24 @@ export interface HeldLessonVideoUse {
 
 /**
  * Holds a place for one new video, before anything is paid for. Requests of one account take turns, so two cannot both
- * get the last place or make the same lesson's video in one language, and the time that picks the month is also the
- * place's own. The place is renewed until it is settled. A self-hosted instance has no monthly limit, and a plan without
- * Video Maker has the free videos of the trial.
+ * get the last place, spend the same credits or make the same lesson's video in one language, and the time that picks the
+ * month is also the place's own. The account's credits must cover this video and the ones it is having made. The place is
+ * renewed until it is settled. A self-hosted instance has no monthly limit, and a plan without Video Maker has the free
+ * videos of the trial.
  * @throws AppError 409 LESSON_VIDEO_IN_PROGRESS while another request makes the lesson's video in this language,
  * 403 UPGRADE_REQUIRED when the free videos or the tries for them are used up, 403 EMAIL_NOT_VERIFIED when a free video is asked for from an
- * address that is not verified, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
+ * address that is not verified, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up, 402 TOKEN_LIMIT_REACHED when the
+ * credits do not cover the video
  */
 export async function holdLessonVideoUse(video: {
   organizationId: string;
   userId: string;
   lessonId: string;
   language: string;
+  textLength: number;
+  voice: 'cloud' | 'browser';
 }): Promise<HeldLessonVideoUse> {
-  const { organizationId, userId, lessonId, language } = video;
+  const { organizationId, userId, lessonId, language, textLength, voice } = video;
   const { useId, trial } = await db.transaction(async (tx) => {
     await lockAccountRoot(organizationId, tx);
 
@@ -173,25 +199,54 @@ export async function holdLessonVideoUse(video: {
     if (isTrial) await requireTrialRoom({ organizationId, userId }, effective, now, tx);
     else if (!isSelfHosted()) await requireRoom(organizationId, effective, now, tx);
 
+    const maxNarrationCharacters = isTrial ? LESSON_VIDEO_TRIAL.maxNarrationCharacters : undefined;
+    const expectedUnits = estimateLessonVideoUnits({ textLength, voice, maxNarrationCharacters });
+    await requireCredits(organizationId, effective, { expectedUnits, staleBefore }, tx);
+
     const { accountRootId } = effective;
     const heldId = await insertLessonVideoUse(
-      { accountRootId, organizationId, userId, isTrial, lessonId, language, startedAt: now },
+      { accountRootId, organizationId, userId, isTrial, lessonId, language, expectedUnits, startedAt: now },
       tx
     );
 
     return { useId: heldId, trial: isTrial ? LESSON_VIDEO_TRIAL : null };
   });
 
+  const renew = (dbClient?: DbOrTxClient) => {
+    const seenAt = new Date();
+
+    return renewLessonVideoUse(useId, { seenAt, staleBefore: staleBeforeAt(seenAt) }, dbClient);
+  };
   const renewing = setInterval(() => {
-    renewLessonVideoUse(useId, new Date()).catch((error) =>
-      console.error('lesson-video: renewing a place in the monthly limit failed', error)
-    );
+    renew().catch((error) => console.error('lesson-video: renewing a place in the monthly limit failed', error));
   }, PLACE_RENEWAL_MS);
   renewing.unref();
 
   return {
     useId,
     trial,
+    requireHeld: async () => {
+      const isHeld = await renew();
+      if (isHeld) return;
+
+      throw new AppError(
+        'This video could not be started in time. Try again.',
+        ErrorCodes.LESSON_VIDEO_GENERATION_FAILED,
+        504
+      );
+    },
+    requireRoomToFinish: async (tx) => {
+      if (!trial) return;
+
+      await lockAccountRoot(organizationId, tx);
+      await lockTrialUser(userId, tx);
+      const isHeld = await renew(tx);
+      if (isHeld) return;
+
+      const effective = await getEffectiveOrgLimits(organizationId, tx);
+      const used = isOnTrial(effective) ? await countTrialUses(effective, userId, new Date(), tx) : 0;
+      if (used >= trial.videos) throw toTrialUsedUpError();
+    },
     noteTry: (isAsked) => setTrialTry(useId, isAsked ? new Date() : null),
     settle: async () => {
       clearInterval(renewing);
@@ -200,6 +255,60 @@ export async function holdLessonVideoUse(video: {
       );
     }
   };
+}
+
+/**
+ * Claims a stored video for its studio voice, once the account's credits cover that voice and every video it is having
+ * made or voiced.
+ * @returns null when the video was deleted
+ * @throws AppError 402 TOKEN_LIMIT_REACHED
+ */
+export async function holdStudioVoice(video: {
+  organizationId: string;
+  lessonVideoRefId: string;
+  narrationLength: number | null;
+}): Promise<string | null> {
+  const { organizationId, lessonVideoRefId, narrationLength } = video;
+
+  return db.transaction(async (tx) => {
+    await lockAccountRoot(organizationId, tx);
+    const now = new Date();
+    const effective = await getEffectiveOrgLimits(organizationId, tx);
+    const expectedUnits = estimateStudioVoiceUnits(narrationLength);
+    await requireCredits(organizationId, effective, { expectedUnits, staleBefore: staleBeforeAt(now) }, tx);
+
+    const deletionStaleBefore = new Date(now.getTime() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
+
+    return claimLessonVideoVoice(lessonVideoRefId, deletionStaleBefore, expectedUnits, tx);
+  });
+}
+
+function toTrialUsedUpError(): AppError {
+  return new AppError(
+    `The ${LESSON_VIDEO_TRIAL.videos} free videos are used up. Upgrade your plan to make more.`,
+    ErrorCodes.UPGRADE_REQUIRED,
+    403,
+    'lessonVideos'
+  );
+}
+
+/**
+ * Requires credits for one more video or voice, on top of the ones being made and the finished ones that are not charged
+ * yet. No charge of the account commits while the amounts are read, so none is missed or counted twice.
+ */
+async function requireCredits(
+  organizationId: string,
+  { accountRootId, accountOrgIds }: EffectiveOrgLimits,
+  { expectedUnits, staleBefore }: { expectedUnits: number; staleBefore: Date },
+  tx: DbOrTxClient
+): Promise<void> {
+  await waitForEarlierCharges(tx, accountRootId);
+  const voiceUnits = requireVoiceUnitsPerThousandCharacters();
+  const voiceStaleBefore = new Date(Date.now() - LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS);
+  const period = { accountRootId, accountOrgIds, staleBefore, voiceStaleBefore };
+  const reserved = await sumReservedUnits(period, voiceUnits, tx);
+
+  await enforceTokenBalance(organizationId, { needed: expectedUnits + reserved, dbClient: tx });
 }
 
 async function requireTrialRoom(
@@ -216,12 +325,7 @@ async function requireTrialRoom(
   if (used >= limit) {
     reportLimitReached(organizationId, effective, { limit, used });
 
-    throw new AppError(
-      `The ${limit} free videos are used up. Upgrade your plan to make more.`,
-      ErrorCodes.UPGRADE_REQUIRED,
-      403,
-      'lessonVideos'
-    );
+    throw toTrialUsedUpError();
   }
 
   const hasTriesLeft = await hasTrialTriesLeft(effective, userId, now, tx);

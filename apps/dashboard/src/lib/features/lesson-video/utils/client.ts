@@ -30,6 +30,8 @@ const ERROR_TEXT_KEYS: Record<string, string> = {
   EMAIL_NOT_VERIFIED: 'lesson_video.trial.verify_email',
   LESSON_VIDEO_TRIAL_UNAVAILABLE: 'lesson_video.trial.unavailable',
   IDEMPOTENCY_CONFLICT: 'lesson_video.state.conflict',
+  LESSON_VIDEO_GENERATION_FAILED: 'lesson_video.state.error',
+  LESSON_VIDEO_SERVICE_ERROR: 'lesson_video.state.error',
   LESSON_VIDEO_VOICE_FAILED: 'lesson_video.state.voice_failed',
   VIDEO_UNFINISHED: 'lesson_video.state.unfinished'
 };

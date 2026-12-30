@@ -3,7 +3,12 @@ import { setTimeout } from 'node:timers/promises';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const service = vi.hoisted(() => ({ startGeneration: vi.fn(), startStudioVoice: vi.fn(), createPlayback: vi.fn() }));
+const service = vi.hoisted(() => ({
+  startGeneration: vi.fn(),
+  startStudioVoice: vi.fn(),
+  getNarrationLength: vi.fn(),
+  createPlayback: vi.fn()
+}));
 
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@api/services/lesson-video/service-client')>()),
@@ -214,7 +219,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   /** Holds a place for a video of a lesson nobody else asks for. */
   async function hold(organizationId = accountId) {
-    const place = await holdLessonVideoUse({ organizationId, userId, lessonId: randomUUID(), language: 'en' });
+    const video = { lessonId: randomUUID(), language: 'en', textLength: 300, voice: 'browser' as const };
+    const place = await holdLessonVideoUse({ organizationId, userId, ...video });
     places.push(place);
 
     return place;
@@ -307,6 +313,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       organizationId: accountId,
       serviceVideoId: String(videoId)
     });
+    service.getNarrationLength.mockResolvedValue(300);
     service.startStudioVoice.mockResolvedValue(finishedStream(accountId, lessons[accountId].lessonId, String(videoId)));
 
     const events = await prepareStudioVoice({ ref: ref!, userId });
@@ -644,7 +651,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       try {
         await giveVideos();
         const { lessonId } = lessons[accountId];
-        const place = await holdLessonVideoUse({ organizationId: accountId, userId, lessonId, language: 'en' });
+        const video = { lessonId, language: 'en', textLength: 300, voice: 'browser' as const };
+        const place = await holdLessonVideoUse({ organizationId: accountId, userId, ...video });
         const seenAt = async () => {
           const [row] = await db
             .select({ seenAt: schema.lessonVideoUse.seenAt })

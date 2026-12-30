@@ -68,8 +68,11 @@ async function getAccountAiPool(orgId: string, dbClient?: DbOrTxClient): Promise
   };
 }
 
-async function getPlanAllowance(orgId: string): Promise<{ planName: string; allowance: number }> {
-  const { planName, allowance } = await getAccountAiPool(orgId);
+async function getPlanAllowance(
+  orgId: string,
+  dbClient?: DbOrTxClient
+): Promise<{ planName: string; allowance: number }> {
+  const { planName, allowance } = await getAccountAiPool(orgId, dbClient);
 
   return { planName, allowance };
 }
@@ -86,11 +89,11 @@ export async function getCreditBalance(orgId: string): Promise<number> {
   return getOrgCreditBalance(pool.accountOrgIds);
 }
 
-export async function getTokenBalance(orgId: string): Promise<TokenBalance> {
-  const pool = await getAccountAiPool(orgId);
+export async function getTokenBalance(orgId: string, dbClient?: DbOrTxClient): Promise<TokenBalance> {
+  const pool = await getAccountAiPool(orgId, dbClient);
   const [monthlyUsage, creditBalance] = await Promise.all([
-    getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth()),
-    getOrgCreditBalance(pool.accountOrgIds)
+    getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth(), dbClient),
+    getOrgCreditBalance(pool.accountOrgIds, dbClient)
   ]);
 
   const remainingAllowance = Math.max(0, pool.allowance - monthlyUsage);
@@ -104,11 +107,18 @@ export async function getTokenBalance(orgId: string): Promise<TokenBalance> {
   };
 }
 
-export async function enforceTokenBalance(orgId: string): Promise<TokenBalance> {
-  const balance = await getTokenBalance(orgId);
+/**
+ * Requires `needed` units of an account's AI budget, or any at all when it is left out.
+ * @throws AppError 402 TOKEN_LIMIT_REACHED
+ */
+export async function enforceTokenBalance(
+  orgId: string,
+  { needed = 1, dbClient }: { needed?: number; dbClient?: DbOrTxClient } = {}
+): Promise<TokenBalance> {
+  const balance = await getTokenBalance(orgId, dbClient);
 
-  if (balance.remaining <= 0) {
-    const { planName } = await getPlanAllowance(orgId);
+  if (balance.remaining < needed) {
+    const { planName } = await getPlanAllowance(orgId, dbClient);
 
     capturePlanLimitReached({
       orgId,

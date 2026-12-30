@@ -16,12 +16,13 @@ async function noteVoicedLesson({ organizationId, lessonId }: VoicedLesson, dbCl
 }
 
 /**
- * Marks a video as getting its studio voice, so it is not deleted meanwhile. Returns null when the video is gone,
- * or when its deletion started after `deletionStaleBefore`.
+ * Marks a video as getting its studio voice, so it is not deleted meanwhile, and notes what the voice is expected to
+ * cost. Returns null when the video is gone, or when its deletion started after `deletionStaleBefore`.
  */
 export async function claimLessonVideoVoice(
   lessonVideoRefId: string,
   deletionStaleBefore: string,
+  expectedUnits = 0,
   dbClient: DbOrTxClient = db
 ): Promise<string | null> {
   return dbClient.transaction(async (tx) => {
@@ -34,7 +35,7 @@ export async function claimLessonVideoVoice(
     if (!video) return null;
 
     await noteVoicedLesson(video, tx);
-    const [claimed] = await tx.insert(claim).values({ lessonVideoRefId }).returning({ id: claim.id });
+    const [claimed] = await tx.insert(claim).values({ lessonVideoRefId, expectedUnits }).returning({ id: claim.id });
 
     return claimed?.id ?? null;
   });
@@ -51,6 +52,11 @@ export async function refreshLessonVideoVoice(
     .update(claim)
     .set({ startedAt: sql`now()` })
     .where(eq(claim.id, claimId));
+}
+
+/** Notes that what the voice cost is known, so the claim keeps no credits back any more. */
+export async function forgetExpectedVoiceUnits(claimId: string, dbClient: DbOrTxClient = db): Promise<void> {
+  await dbClient.update(claim).set({ expectedUnits: 0 }).where(eq(claim.id, claimId));
 }
 
 export async function releaseLessonVideoVoice(claimId: string, dbClient: DbOrTxClient = db): Promise<void> {

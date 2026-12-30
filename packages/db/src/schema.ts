@@ -2080,6 +2080,7 @@ export const lessonVideoVoiceClaim = pgTable(
       .primaryKey()
       .notNull(),
     lessonVideoRefId: uuid('lesson_video_ref_id').notNull(),
+    expectedUnits: integer('expected_units').default(0).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
   (table) => [
@@ -2162,6 +2163,7 @@ export const lessonVideoUse = pgTable(
     failedAt: timestamp('failed_at', { withTimezone: true, mode: 'string' }),
     lessonId: uuid('lesson_id').notNull(),
     language: varchar('language', { length: 16 }).notNull(),
+    expectedUnits: integer('expected_units').default(0).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     seenAt: timestamp('seen_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })

@@ -10122,6 +10122,11 @@
         "limit": "Zbyt wiele wyszukiwań naraz. Poczekaj chwilę.",
         "offline": "Nie udało się połączyć z wyszukiwarką. Sprawdź połączenie."
       }
+    },
+    "credits": {
+      "used_up": "Kredyty AI na ten miesiąc zostały wykorzystane. Odnowią się {date}, a administrator organizacji może dokupić więcej w Ustawienia → Kredyty AI.",
+      "too_few": "Za mało kredytów AI na ten film",
+      "too_few_body": "Kredyty AI odnowią się {date}. Administrator organizacji może dokupić więcej w Ustawienia → Kredyty AI."
     }
   }
 }

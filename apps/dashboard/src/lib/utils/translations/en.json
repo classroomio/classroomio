@@ -10120,6 +10120,11 @@
         "limit": "Too many searches at once. Wait a moment.",
         "offline": "The search could not be reached. Check your connection."
       }
+    },
+    "credits": {
+      "used_up": "This month's AI credits are used up. They renew on {date}, and an organization admin can buy more under Settings → AI Credits.",
+      "too_few": "Not enough AI credits left for this video",
+      "too_few_body": "AI credits renew on {date}. An organization admin can buy more under Settings → AI Credits."
     }
   }
 }
