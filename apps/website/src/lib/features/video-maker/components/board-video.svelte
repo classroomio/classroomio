@@ -112,7 +112,7 @@
     if (resumeAt > 0 && resumeAt < video.duration) video.currentTime = resumeAt;
     else if (!board.still && !canAutoplay && !started) video.currentTime = video.duration - LAST_FRAME;
     resumeAt = 0;
-    if (frozen && !userPaused && (autoplay || started)) start();
+    if (frozen && !userPaused && (canAutoplay || started)) start();
   }
 
   onMount(() => {
