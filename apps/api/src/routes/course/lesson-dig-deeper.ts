@@ -12,6 +12,7 @@ import { zValidator } from '@hono/zod-validator';
 
 import { authMiddleware } from '@api/middlewares/auth';
 import { courseMemberMiddleware } from '@api/middlewares/course-member';
+import { digDeeperMiddleware } from '@api/middlewares/dig-deeper';
 import { lessonInCourseMiddleware } from '@api/middlewares/lesson-in-course';
 import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
@@ -47,6 +48,7 @@ async function resolveStudent(courseId: string, lessonId: string, profileId: str
 
 /** A student's own questions about a lesson video. Mounted at /course/:courseId/lesson/:lessonId/dig-deeper. */
 export const lessonDigDeeperRouter = new Hono()
+  .use('*', digDeeperMiddleware)
   .get(
     '/',
     authMiddleware,

@@ -3,6 +3,13 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const session = vi.hoisted(() => ({ userId: '' }));
+const digDeeper = vi.hoisted(() => ({ isEnabled: true }));
+
+vi.mock('@cio/utils/constants/lesson-video', () => ({
+  get IS_DIG_DEEPER_ENABLED() {
+    return digDeeper.isEnabled;
+  }
+}));
 
 vi.mock('@api/middlewares/auth', () => ({
   authMiddleware: async (
@@ -190,6 +197,7 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
   });
 
   beforeEach(() => {
+    digDeeper.isEnabled = true;
     service.calls = [];
     service.fails = false;
     service.delayMs = 0;
@@ -254,6 +262,35 @@ describe.skipIf(!shouldRun)('questions about a lesson video (database)', () => {
 
     expect((await send(student, 'GET', lessonPath(school))).body.data.canAsk).toBe(true);
     expect((await ask(school, student)).status).toBe(200);
+  });
+
+  it('is gone while the feature is switched off, and has everything back afterwards', async () => {
+    const [school] = schools;
+    const [student] = school.students;
+    await switchOn(school);
+    const { body: first } = await ask(school, student);
+    service.calls = [];
+
+    digDeeper.isEnabled = false;
+    const requests: [string, string, string, unknown?][] = [
+      [student, 'GET', lessonPath(school)],
+      [student, 'POST', `${lessonPath(school)}/questions`, asked('Why do leaves fall?')],
+      [student, 'POST', `${lessonPath(school)}/questions/${first.data.question.id}/video`],
+      [school.tutor, 'GET', coursePath(school)],
+      [school.tutor, 'PUT', coursePath(school), { enabled: false }]
+    ];
+    for (const [userId, method, path, body] of requests) {
+      session.userId = userId;
+      const headers = { 'content-type': 'application/json' };
+      const response = await app.request(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      expect(response.status, `${method} ${path}`).toBe(404);
+    }
+    expect(service.calls).toHaveLength(0);
+
+    digDeeper.isEnabled = true;
+    const { body: state } = await send(student, 'GET', lessonPath(school));
+    expect(state.data.canAsk).toBe(true);
+    expect(state.data.questions).toHaveLength(1);
   });
 
   it('sends the service the question and the position, and nothing about the student', async () => {

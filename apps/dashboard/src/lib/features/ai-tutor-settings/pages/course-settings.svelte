@@ -3,6 +3,7 @@
   import { writable, get } from 'svelte/store';
 
   import { defaultAiTutorSettings, type AiTutorSettings } from '@cio/ai-assistant/tutor-config';
+  import { IS_DIG_DEEPER_ENABLED } from '@cio/utils/constants/lesson-video';
 
   import * as Page from '@cio/ui/base/page';
   import * as Field from '@cio/ui/base/field';
@@ -114,7 +115,7 @@
             </AttentionHighlight>
           {/if}
 
-          {#if IS_AI_ENABLED}
+          {#if IS_DIG_DEEPER_ENABLED && IS_AI_ENABLED}
             <CourseDigDeeper {courseId} />
           {/if}
         </Field.Group>

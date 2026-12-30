@@ -13,6 +13,8 @@ const session = vi.hoisted(() => {
   return { userId: '', orgRoles: {} as Record<string, number> };
 });
 
+vi.mock('@cio/utils/constants/lesson-video', () => ({ IS_DIG_DEEPER_ENABLED: true }));
+
 vi.mock('@api/middlewares/auth', () => ({
   authMiddleware: async (
     c: { set: (key: string, value: unknown) => void; json: (body: unknown, status: 401) => Response },
