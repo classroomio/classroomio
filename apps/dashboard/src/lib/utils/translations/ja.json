@@ -10126,6 +10126,7 @@
       "tries_used_up_body": "無料動画の作成に何度も失敗したため、これ以上作成できません。Video Maker は {plan} 以上のプランで利用できます。"
     },
     "free_pictures": {
+      "title": "画像を置き換える",
       "tab": "無料の画像",
       "replaces": "シーン{scene}の「{name}」を置き換えます",
       "placeholder": "無料の画像を検索",

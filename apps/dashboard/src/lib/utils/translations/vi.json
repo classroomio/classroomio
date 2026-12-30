@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "Việc tạo video miễn phí đã thất bại quá nhiều lần. Video Maker có trong gói {plan} và các gói cao hơn."
     },
     "free_pictures": {
+      "title": "Thay thế ảnh",
       "tab": "Ảnh miễn phí",
       "replaces": "Thay thế “{name}” trong cảnh {scene}",
       "placeholder": "Tìm ảnh miễn phí",

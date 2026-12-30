@@ -7,7 +7,7 @@
   import type { ImagePickerProps } from '../../utils/types';
   import ImageLibraryList from './image-library-list.svelte';
 
-  let { open, onPick, onClose, extraTab }: ImagePickerProps = $props();
+  let { open, onPick, onClose, ...dialogProps }: ImagePickerProps = $props();
 
   /** Returns an empty URL on failure so the modal stays open without its own alert. */
   async function handleUpload(file: File): Promise<string> {
@@ -35,9 +35,9 @@
 <ImageUploadModal
   bind:open={() => open, handleOpenChange}
   {library}
-  {extraTab}
   libraryLabel={$t('course.navItem.lessons.materials.blocks.image.library_tab')}
   onImageUpload={handleUpload}
   onSearchUnsplash={queryUnsplash}
   onImageSelect={handleSelect}
+  {...dialogProps}
 />

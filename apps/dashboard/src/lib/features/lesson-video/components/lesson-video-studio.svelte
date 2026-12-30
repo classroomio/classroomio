@@ -977,6 +977,9 @@
 {#if onImagePicked}
   <ImagePicker
     open
+    title={$t('lesson_video.free_pictures.title')}
+    hasLink={false}
+    hasSteadyHeight
     onPick={handleImagePicked}
     onClose={() => (onImagePicked = null)}
     extraTab={pictureRequest ? { label: $t('lesson_video.free_pictures.tab'), content: freePictures } : undefined}

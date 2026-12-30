@@ -72,6 +72,9 @@ export interface ImagePickerProps extends Omit<BlockPickerProps<'image'>, 'onPic
   onPick: (items: TBlockDataByType['image'][], photo?: UnsplashPhoto) => void;
   /** One more tab, which the picker opens on. */
   extraTab?: { label: string; content: Snippet };
+  title?: string;
+  hasLink?: boolean;
+  hasSteadyHeight?: boolean;
 }
 
 export interface BlockInitialContent<K extends TBlockType> {

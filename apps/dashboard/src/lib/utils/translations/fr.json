@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "La création d'une vidéo gratuite a échoué trop de fois. Video Maker est inclus dans {plan} et les forfaits supérieurs."
     },
     "free_pictures": {
+      "title": "Remplacer l’image",
       "tab": "Images gratuites",
       "replaces": "Remplace « {name} » dans la scène {scene}",
       "placeholder": "Rechercher des images gratuites",

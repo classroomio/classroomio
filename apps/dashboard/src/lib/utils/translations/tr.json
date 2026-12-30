@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "Ücretsiz video oluşturma çok fazla kez başarısız oldu. Video Maker, {plan} ve üzeri planlarda bulunur."
     },
     "free_pictures": {
+      "title": "Görseli değiştir",
       "tab": "Ücretsiz görseller",
       "replaces": "{scene}. sahnedeki “{name}” görselinin yerini alır",
       "placeholder": "Ücretsiz görsel ara",

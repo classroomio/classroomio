@@ -79,9 +79,13 @@
 </script>
 
 <div class="min-w-0 space-y-3 pt-1">
-  <p class="ui:text-muted-foreground truncate text-sm">
-    {$t(`${KEY}.replaces`, { name: request.picture.name, scene: request.picture.scene })}
-  </p>
+  {#if refusal}
+    <p class="ui:text-destructive text-sm break-words" role="alert">{refusal}</p>
+  {:else}
+    <p class="ui:text-muted-foreground truncate text-sm">
+      {$t(`${KEY}.replaces`, { name: request.picture.name, scene: request.picture.scene })}
+    </p>
+  {/if}
 
   <form
     class="flex gap-2"
@@ -109,7 +113,7 @@
   </form>
 
   <div
-    class="h-[clamp(8rem,calc(100dvh-17rem),22.5rem)] overflow-x-hidden overflow-y-auto"
+    class="h-[clamp(8rem,calc(100dvh-17rem),25.5rem)] overflow-x-hidden overflow-y-auto"
     aria-busy={isSearching || !!savingId}
   >
     {#if isSearching}
@@ -165,8 +169,4 @@
       </div>
     {/if}
   </div>
-
-  {#if refusal}
-    <p class="ui:text-destructive text-sm" role="alert">{refusal}</p>
-  {/if}
 </div>

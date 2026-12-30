@@ -431,6 +431,11 @@ describe('lesson video studio opened from a block', () => {
 
     expect(onPick).toHaveBeenCalledWith({ url: 'https://media.example.com/a.jpg' });
     expect(picker.mock.calls[0][1].extraTab).toBeUndefined();
+    expect(picker.mock.calls[0][1]).toMatchObject({
+      title: 'lesson_video.free_pictures.title',
+      hasLink: false,
+      hasSteadyHeight: true
+    });
   });
 
   it('adds the free picture search to the picker for a studio that hands it over, and shows a refusal', async () => {

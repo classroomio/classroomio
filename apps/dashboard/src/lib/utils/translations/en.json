@@ -10108,6 +10108,7 @@
       "tries_used_up_body": "Your free videos failed too many times, so you can't start another one. Video Maker comes with {plan} and higher plans."
     },
     "free_pictures": {
+      "title": "Replace picture",
       "tab": "Free pictures",
       "replaces": "Replaces “{name}” in scene {scene}",
       "placeholder": "Search free pictures",

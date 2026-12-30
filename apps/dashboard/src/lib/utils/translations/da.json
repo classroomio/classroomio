@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "Det er mislykkedes for mange gange at lave en gratis video. Video Maker følger med {plan} og højere abonnementer."
     },
     "free_pictures": {
+      "title": "Erstat billede",
       "tab": "Gratis billeder",
       "replaces": "Erstatter “{name}” i scene {scene}",
       "placeholder": "Søg efter gratis billeder",

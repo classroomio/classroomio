@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "Ha fallado demasiadas veces la creación de un vídeo gratis. Video Maker está incluido en {plan} y en los planes superiores."
     },
     "free_pictures": {
+      "title": "Reemplazar imagen",
       "tab": "Imágenes gratuitas",
       "replaces": "Reemplaza «{name}» en la escena {scene}",
       "placeholder": "Buscar imágenes gratuitas",

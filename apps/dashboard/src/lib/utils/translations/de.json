@@ -10110,6 +10110,7 @@
       "tries_used_up_body": "Ein kostenloses Video konnte zu oft nicht erstellt werden. Video Maker gibt es ab dem Tarif {plan}."
     },
     "free_pictures": {
+      "title": "Bild ersetzen",
       "tab": "Freie Bilder",
       "replaces": "Ersetzt „{name}“ in Szene {scene}",
       "placeholder": "Freie Bilder suchen",
