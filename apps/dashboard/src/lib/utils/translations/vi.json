@@ -4756,7 +4756,8 @@
         "lesson_document": "Tài liệu bài học",
         "lesson_html": "Trang HTML của bài học",
         "unknown": "Tệp đính kèm",
-        "activity_package": "Gói SCORM"
+        "activity_package": "Gói SCORM",
+        "lesson_video_maker": "Trình tạo video"
       },
       "refresh": "Làm mới mức sử dụng",
       "go_to_package": "Đi đến gói"
@@ -4791,7 +4792,9 @@
       "download": "Tải xuống",
       "manage_thumbnails": "Quản lý hình thu nhỏ",
       "delete": "Xóa",
-      "create_course_from_package": "Tạo khóa học từ gói"
+      "create_course_from_package": "Tạo khóa học từ gói",
+      "open_studio": "Chỉnh sửa video",
+      "edit_details": "Chỉnh sửa chi tiết"
     },
     "table": {
       "title": "Tiêu đề",
@@ -4800,7 +4803,8 @@
       "status": "Trạng thái",
       "size": "Kích thước",
       "updated_at": "Đã cập nhật",
-      "actions": "Hành động"
+      "actions": "Hành động",
+      "length": "Thời lượng"
     },
     "status": {
       "active": "Đang hoạt động",
@@ -4814,7 +4818,8 @@
       "generic": "Chung",
       "external_url": "URL bên ngoài",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Trình tạo video"
     },
     "kind": {
       "video": "Video",
@@ -4956,6 +4961,9 @@
       "create_course_confirm_many": "Tạo {count, plural, one {# khóa học} other {# khóa học}}",
       "track_compliance_label": "Theo dõi như đào tạo tuân thủ",
       "track_compliance_hint": "Thêm ngày đến hạn, gia hạn và nhắc nhở"
+    },
+    "video_maker": {
+      "own_block_only": "Bạn chỉ có thể thêm video này vào bài học dưới dạng một khối riêng."
     }
   },
   "settings": {
@@ -9946,7 +9954,8 @@
       "generate": "Tạo video",
       "retry": "Thử lại",
       "cancel": "Hủy",
-      "regenerate": "Tạo lại video"
+      "regenerate": "Tạo lại video",
+      "back_to_media": "Quay lại phương tiện"
     },
     "state": {
       "generating": "Đang vẽ và thuyết minh…",
@@ -9957,7 +9966,8 @@
       "error": "Đã xảy ra lỗi khi tạo video.",
       "player_failed": "Không tải được trình phát.",
       "adding_voice": "Đang thêm giọng studio…",
-      "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát."
+      "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát.",
+      "unfinished": "Hình ảnh của video này chưa sẵn sàng. Hãy thử lại sau giây lát."
     },
     "badge": {
       "draft": "Bản nháp"
@@ -9970,12 +9980,16 @@
       "published": "Đã xuất bản. Học viên có thể xem video này.",
       "unpublished": "Chưa xuất bản. Chỉ nhóm khóa học của bạn xem được.",
       "saved_to_lesson": "Đã thêm video vào bài học này.",
-      "already_in_lesson": "Video này đã có trong bài học."
+      "already_in_lesson": "Video này đã có trong bài học.",
+      "added_to_library": "Đã thêm vào thư viện phương tiện.",
+      "already_in_library": "Video này đã có trong thư viện phương tiện.",
+      "added_to_library_draft": "Đã thêm vào thư viện phương tiện dưới dạng bản nháp. Hãy xuất bản ở đó để học viên xem được."
     },
     "block": {
       "made_from_lesson": "Tạo từ bài học này",
       "unpublished": "Video của bài học này chưa được xuất bản.",
-      "draft": "Bản nháp: xuất bản để học viên xem"
+      "draft": "Bản nháp: xuất bản để học viên xem",
+      "from_library": "Từ thư viện phương tiện"
     },
     "regenerate": {
       "title": "Tạo video mới?",

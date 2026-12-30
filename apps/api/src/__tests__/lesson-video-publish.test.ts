@@ -59,6 +59,7 @@ function ref(videoId: string, status: 'draft' | 'published') {
     organizationId: ORGANIZATION_ID,
     courseId: COURSE_ID,
     lessonId: LESSON_ID,
+    ownerId: LESSON_ID,
     serviceVideoId: videoId,
     contentHash: 'a'.repeat(64),
     language: 'en',

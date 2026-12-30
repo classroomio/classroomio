@@ -9,7 +9,7 @@ export type OrganizationAssets = ListAssetsSuccess['data'];
 export type CreateAssetRequest = (typeof classroomio.organization)['assets']['$post'];
 export type CreateAssetResponse = InferResponseType<CreateAssetRequest>;
 export type CreateAssetSuccess = Extract<CreateAssetResponse, { success: true }>;
-export type OrganizationAsset = CreateAssetSuccess['data'];
+export type OrganizationAsset = OrganizationAssets[number];
 
 export type CreateAndAttachAssetRequest = (typeof classroomio.organization)['assets']['create-and-attach']['$post'];
 export type CreateAndAttachAssetResponse = InferResponseType<CreateAndAttachAssetRequest>;

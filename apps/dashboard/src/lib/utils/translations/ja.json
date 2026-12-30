@@ -1857,7 +1857,8 @@
       "vimeo": "Vimeo",
       "generic": "ジェネリック",
       "external_url": "外部URL",
-      "google_drive": "Googleドライブ"
+      "google_drive": "Googleドライブ",
+      "video_maker": "動画メーカー"
     },
     "status": {
       "active": "アクティブ",
@@ -1872,7 +1873,8 @@
       "status": "ステータス",
       "size": "サイズ",
       "updated_at": "更新されました",
-      "actions": "アクション"
+      "actions": "アクション",
+      "length": "長さ"
     },
     "actions": {
       "edit": "編集",
@@ -1880,7 +1882,9 @@
       "download": "ダウンロード",
       "manage_thumbnails": "サムネイルの管理",
       "delete": "削除",
-      "create_course_from_package": "パッケージからコースを作成"
+      "create_course_from_package": "パッケージからコースを作成",
+      "open_studio": "動画を編集",
+      "edit_details": "詳細を編集"
     },
     "delete": {
       "title": "ビデオを削除する",
@@ -1960,7 +1964,8 @@
         "lesson_document": "レッスンドキュメント",
         "lesson_html": "レッスンHTMLページ",
         "unknown": "アタッチメント",
-        "activity_package": "SCORMパッケージ"
+        "activity_package": "SCORMパッケージ",
+        "lesson_video_maker": "動画メーカー"
       },
       "table": {
         "target_type": "ターゲットの種類",
@@ -1989,6 +1994,9 @@
       "create_course_confirm_many": "{count, plural, other {# 件のコース}}を作成",
       "track_compliance_label": "コンプライアンス研修として追跡",
       "track_compliance_hint": "期限、更新、リマインダーを追加します"
+    },
+    "video_maker": {
+      "own_block_only": "この動画は、独立したブロックとしてのみレッスンに追加できます。"
     }
   },
   "tags_admin": {
@@ -9962,7 +9970,8 @@
       "generate": "動画を生成",
       "retry": "再試行",
       "cancel": "キャンセル",
-      "regenerate": "動画を再生成"
+      "regenerate": "動画を再生成",
+      "back_to_media": "メディアに戻る"
     },
     "state": {
       "generating": "描画とナレーションの準備中…",
@@ -9973,7 +9982,8 @@
       "error": "動画の作成中に問題が発生しました。",
       "player_failed": "プレーヤーを読み込めませんでした。",
       "adding_voice": "スタジオの音声を追加しています…",
-      "voice_failed": "スタジオの音声を追加できませんでした。動画はブラウザの音声のままです。しばらくしてからもう一度お試しください。"
+      "voice_failed": "スタジオの音声を追加できませんでした。動画はブラウザの音声のままです。しばらくしてからもう一度お試しください。",
+      "unfinished": "この動画の画像はまだ準備中です。しばらくしてからもう一度お試しください。"
     },
     "badge": {
       "draft": "下書き"
@@ -9986,12 +9996,16 @@
       "published": "公開しました。受講者がこの動画を視聴できます。",
       "unpublished": "非公開にしました。コースチームのみ視聴できます。",
       "saved_to_lesson": "動画をこのレッスンに追加しました。",
-      "already_in_lesson": "この動画はすでにレッスンにあります。"
+      "already_in_lesson": "この動画はすでにレッスンにあります。",
+      "added_to_library": "メディアライブラリに追加しました。",
+      "already_in_library": "この動画はすでにメディアライブラリにあります。",
+      "added_to_library_draft": "下書きとしてメディアライブラリに追加しました。受講者に表示するには、そこで公開してください。"
     },
     "block": {
       "made_from_lesson": "このレッスンから作成",
       "unpublished": "このレッスンの動画はまだ公開されていません。",
-      "draft": "下書き: 公開すると生徒に表示されます"
+      "draft": "下書き: 公開すると生徒に表示されます",
+      "from_library": "メディアライブラリから"
     },
     "regenerate": {
       "title": "新しい動画を作成しますか?",

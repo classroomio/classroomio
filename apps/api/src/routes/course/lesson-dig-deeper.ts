@@ -4,7 +4,7 @@ import { ContentType } from '@cio/utils/constants';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import {
   ZLessonVideoFollowUpParam,
-  ZLessonVideoQuery,
+  ZLessonVideoInLessonQuery,
   ZLessonVideoQuestionBody,
   ZLessonVideoQuestionParam
 } from '@cio/utils/validation/lesson-video';
@@ -52,12 +52,12 @@ export const lessonDigDeeperRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoInLessonQuery),
     async (c) => {
       try {
-        const { language } = c.req.valid('query');
+        const { language, assetId = null } = c.req.valid('query');
         const member = await resolveMember(c.req.param('courseId')!, c.req.param('lessonId')!, c.get('user')!.id);
-        const state = await getLessonVideoQuestionState({ ...member, language });
+        const state = await getLessonVideoQuestionState({ ...member, assetId, language });
 
         return c.json({ success: true as const, data: state }, 200);
       } catch (error) {
@@ -70,12 +70,12 @@ export const lessonDigDeeperRouter = new Hono()
     authMiddleware,
     courseMemberMiddleware,
     lessonInCourseMiddleware,
-    zValidator('query', ZLessonVideoQuery),
+    zValidator('query', ZLessonVideoInLessonQuery),
     async (c) => {
       try {
-        const { language } = c.req.valid('query');
+        const { language, assetId = null } = c.req.valid('query');
         const student = await resolveStudent(c.req.param('courseId')!, c.req.param('lessonId')!, c.get('user')!.id);
-        const scenes = await getLessonVideoSuggestions({ ...student, language });
+        const scenes = await getLessonVideoSuggestions({ ...student, assetId, language });
 
         return c.json({ success: true as const, data: scenes }, 200);
       } catch (error) {
@@ -91,9 +91,9 @@ export const lessonDigDeeperRouter = new Hono()
     zValidator('json', ZLessonVideoQuestionBody),
     async (c) => {
       try {
-        const { language, ...body } = c.req.valid('json');
+        const { language, assetId = null, ...body } = c.req.valid('json');
         const student = await resolveStudent(c.req.param('courseId')!, c.req.param('lessonId')!, c.get('user')!.id);
-        const answered = await askLessonVideoQuestion({ ...student, language }, body);
+        const answered = await askLessonVideoQuestion({ ...student, assetId, language }, body);
 
         return c.json({ success: true as const, data: answered }, 200);
       } catch (error) {

@@ -164,20 +164,23 @@ export class BlockListApi {
     return this.saveQueue;
   }
 
-  async remove(blockId: string): Promise<void> {
+  /** Reports whether the server removed the block. A refused removal keeps it in the list. */
+  async remove(blockId: string): Promise<boolean> {
     const owner = this.owner;
     const block = this.find(blockId);
-    if (!owner || !block) return;
+    if (!owner || !block) return false;
 
     this.revision += 1;
     const removed = await owner.remove(block.placementId);
-    if (!removed) return;
+    if (!removed) return false;
 
     this.blocks = this.blocks.filter((candidate) => candidate.id !== blockId);
     this.unsavedContent.delete(blockId);
     this.unsavedData.delete(blockId);
     this.syncPendingEdits();
     if (this.lastInsertedId === blockId) this.lastInsertedId = '';
+
+    return true;
   }
 
   async move(blockId: string, direction: -1 | 1): Promise<void> {

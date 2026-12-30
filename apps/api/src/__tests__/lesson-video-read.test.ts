@@ -71,6 +71,7 @@ const ref = {
   organizationId: ORGANIZATION_ID,
   courseId: COURSE_ID,
   lessonId: LESSON_ID,
+  ownerId: LESSON_ID,
   serviceVideoId: VIDEO_ID,
   contentHash: 'a'.repeat(64),
   language: 'en',

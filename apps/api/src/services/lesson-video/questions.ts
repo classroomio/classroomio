@@ -27,11 +27,13 @@ import {
   type LessonVideoQuestionUse,
   type OwnLessonVideoQuestion
 } from '@cio/db/queries/lesson-video-question';
+import { listLessonBlockRows } from '@cio/db/queries/block/placement';
 import { getLatestLessonVideoRef } from '@cio/db/queries/lesson-video-ref';
 import type { TLessonVideoFollowUp, TLessonVideoQuestion, TLessonVideoRef } from '@cio/db/types';
 import { AppError, ErrorCodes } from '@cio/utils/errors';
 import type { TLessonVideoQuestionBody } from '@cio/utils/validation/lesson-video';
 
+import { blockAssetId, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
 import {
   getLessonVideoQuestionLimits,
   LESSON_VIDEO_FOLLOW_UP_TIMEOUT_MS,
@@ -53,6 +55,8 @@ interface LessonScope {
   organizationId: string;
   courseId: string;
   lessonId: string;
+  /** The media library video in the lesson, or null for the lesson's own video. */
+  assetId: string | null;
 }
 
 interface StudentScope extends LessonScope {
@@ -172,10 +176,15 @@ async function withinLimit<T>(
   }
 }
 
+/** The id the service files the video under. */
+function ownerOf({ lessonId, assetId }: Pick<LessonScope, 'lessonId' | 'assetId'>): string {
+  return assetId ?? lessonId;
+}
+
 function getPublishedVideo(scope: LessonScope & { language: string }): Promise<TLessonVideoRef | null> {
   return getLatestLessonVideoRef({
     organizationId: scope.organizationId,
-    lessonId: scope.lessonId,
+    lessonId: ownerOf(scope),
     language: scope.language,
     status: 'published'
   });
@@ -188,7 +197,19 @@ async function requireQuestionsEnabled(courseId: string): Promise<void> {
   }
 }
 
+async function requireVideoInLesson({ lessonId, assetId }: LessonScope): Promise<void> {
+  if (!assetId) return;
+
+  const rows = await listLessonBlockRows(lessonId);
+  const isShown = rows.some(
+    ({ block }) => block.type === LESSON_VIDEO_BLOCK_TYPE && blockAssetId(block.data) === assetId
+  );
+  if (!isShown) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
+}
+
 async function requirePublishedVideo(scope: LessonScope & { language: string }): Promise<TLessonVideoRef> {
+  await requireVideoInLesson(scope);
+
   const video = await getPublishedVideo(scope);
   if (!video) throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
 
@@ -206,6 +227,8 @@ export async function getLessonVideoQuestionState(
   scope: StudentScope & { isStudent: boolean }
 ): Promise<LessonVideoQuestionState> {
   requireLessonVideoService();
+
+  await requireVideoInLesson(scope);
 
   const isEnabled = await areLessonVideoQuestionsEnabled(scope.courseId);
   const video = await getPublishedVideo(scope);
@@ -228,7 +251,7 @@ export async function getLessonVideoSuggestions(scope: StudentScope): Promise<Se
   const { scenes } = await suggestQuestions(config, {
     videoId: video.serviceVideoId,
     organizationId: scope.organizationId,
-    lessonId: scope.lessonId
+    lessonId: ownerOf(scope)
   });
 
   return scenes;
@@ -270,7 +293,7 @@ async function answerOnce(
 /** Answers a student's question. Asking the same question again about the same video returns the saved answer, at the position it was asked from this time. */
 export async function askLessonVideoQuestion(
   scope: StudentScope,
-  body: Omit<TLessonVideoQuestionBody, 'language'>
+  body: Omit<TLessonVideoQuestionBody, 'language' | 'assetId'>
 ): Promise<{ question: LessonVideoQuestionView; left: LessonVideoQuestionsLeft }> {
   const config = requireLessonVideoService();
   const video = await requireAskableVideo(scope);
@@ -283,7 +306,7 @@ export async function askLessonVideoQuestion(
   const answerAndSave = async (usageKey: LessonVideoQuestionUsageKey) => {
     const answer = await answerQuestion(
       config,
-      { videoId: video.serviceVideoId, organizationId: scope.organizationId, lessonId: scope.lessonId },
+      { videoId: video.serviceVideoId, organizationId: scope.organizationId, lessonId: ownerOf(scope) },
       { question: body.question, sceneIndex: body.sceneIndex, segmentIndex: body.segmentIndex }
     );
 
@@ -296,6 +319,7 @@ export async function askLessonVideoQuestion(
           ...key,
           organizationId: scope.organizationId,
           courseId: scope.courseId,
+          assetId: scope.assetId,
           language: scope.language,
           question: body.question,
           outcome: answer.outcome,
@@ -331,7 +355,7 @@ async function playFollowUp(followUp: TLessonVideoFollowUp): Promise<LessonVideo
   const playback = await createPlayback(config, {
     videoId: followUp.serviceVideoId,
     organizationId: followUp.organizationId,
-    lessonId: followUp.lessonId,
+    lessonId: ownerOf(followUp),
     viewer: 'student'
   });
 
@@ -355,13 +379,13 @@ async function makeFollowUp(
     throw new AppError('This follow-up is already being made', ErrorCodes.LESSON_VIDEO_FOLLOW_UP_IN_PROGRESS, 409);
   }
 
-  const { organizationId, courseId, lessonId, language } = question;
+  const { organizationId, courseId, lessonId, assetId, language } = question;
 
   try {
     const make = async () => {
       const made = await createFollowUp(
         config,
-        { videoId: question.serviceVideoId, organizationId, lessonId },
+        { videoId: question.serviceVideoId, organizationId, lessonId: ownerOf(question) },
         question.answerId
       );
       const followUp = await saveLessonVideoFollowUp({
@@ -370,6 +394,7 @@ async function makeFollowUp(
           organizationId,
           courseId,
           lessonId,
+          assetId,
           language,
           serviceVideoId: made.videoId,
           durationMs: made.durationMs
@@ -389,7 +414,7 @@ async function makeFollowUp(
 
 /** Plays the follow-up of a student's own question and makes it first when there is none. Reopening one is free, and refused like asking while questions are switched off or the lesson video is unpublished. */
 export async function openOwnLessonVideoFollowUp(
-  scope: Omit<StudentScope, 'language'>,
+  scope: Omit<StudentScope, 'language' | 'assetId'>,
   questionId: string
 ): Promise<LessonVideoFollowUpPlayback & { left: LessonVideoQuestionsLeft }> {
   requireLessonVideoService();
@@ -399,7 +424,7 @@ export async function openOwnLessonVideoFollowUp(
   const own = await getLessonVideoQuestion({ questionId, courseId: scope.courseId, owner: scope });
   if (!own) throw new AppError('Question not found', ErrorCodes.LESSON_VIDEO_QUESTION_NOT_FOUND, 404);
 
-  await requirePublishedVideo({ ...scope, language: own.question.language });
+  await requirePublishedVideo({ ...scope, assetId: own.question.assetId, language: own.question.language });
 
   const played = own.followUp
     ? await playFollowUp(own.followUp)
@@ -411,7 +436,7 @@ export async function openOwnLessonVideoFollowUp(
 
 /** Plays a follow-up the teacher added. For a student it closes with the lesson video it belongs to. */
 export async function openAddedLessonVideoFollowUp(
-  scope: LessonScope & { isStudent: boolean },
+  scope: Omit<LessonScope, 'assetId'> & { isStudent: boolean },
   followUpId: string
 ): Promise<LessonVideoFollowUpPlayback> {
   requireLessonVideoService();
@@ -419,7 +444,8 @@ export async function openAddedLessonVideoFollowUp(
   const followUp = await getAddedLessonVideoFollowUp({ followUpId, lessonId: scope.lessonId });
   if (!followUp) throw new AppError('Follow-up not found', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
 
-  if (scope.isStudent) await requirePublishedVideo({ ...scope, language: followUp.language });
+  const { assetId, language } = followUp;
+  if (scope.isStudent) await requirePublishedVideo({ ...scope, assetId, language });
 
   return playFollowUp(followUp);
 }

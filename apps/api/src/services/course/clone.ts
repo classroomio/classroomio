@@ -34,6 +34,7 @@ import {
 
 import { ROLE } from '@cio/utils/constants';
 import { copyLessonBlocks } from '@cio/core/services/block/copy';
+import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
 import { listBlockMedia } from '@cio/utils/validation/block';
 import { listBlockRowsForLessons } from '@db/queries/block/placement';
 import type { TActivityKind } from '@cio/utils/constants/activity';
@@ -99,9 +100,10 @@ interface LessonAssetRefs {
   videos?: LessonAssetRef[] | null;
   documents?: LessonAssetRef[] | null;
   htmlPages?: LessonAssetRef[] | null;
+  videoMakerVideos?: LessonAssetRef[] | null;
 }
 
-const LESSON_MEDIA_SLOTS = ['lesson_video', 'lesson_document', 'lesson_html'];
+const LESSON_MEDIA_SLOTS = ['lesson_video', 'lesson_document', 'lesson_html', 'lesson_video_maker'];
 
 /**
  * Lists the videos, documents and HTML pages each lesson's blocks play, including media kept inside a
@@ -109,7 +111,10 @@ const LESSON_MEDIA_SLOTS = ['lesson_video', 'lesson_document', 'lesson_html'];
  */
 export async function listLessonAssetRefs(lessonIds: string[], dbClient: DbOrTxClient = db) {
   const refsByLesson = new Map<string, LessonAssetRefs>(
-    lessonIds.map((lessonId) => [lessonId, { id: lessonId, videos: [], documents: [], htmlPages: [] }])
+    lessonIds.map((lessonId) => [
+      lessonId,
+      { id: lessonId, videos: [], documents: [], htmlPages: [], videoMakerVideos: [] }
+    ])
   );
   const rows = await listBlockRowsForLessons(lessonIds, dbClient);
 
@@ -119,7 +124,12 @@ export async function listLessonAssetRefs(lessonIds: string[], dbClient: DbOrTxC
 
     for (const item of listBlockMedia(row.block.type, row.block.data)) {
       const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : null;
-      const lists = { video: refs.videos, document: refs.documents, html: refs.htmlPages };
+      const lists = {
+        video: refs.videos,
+        document: refs.documents,
+        html: refs.htmlPages,
+        video_maker: refs.videoMakerVideos
+      };
       lists[item.media]?.push({ assetId });
     }
   }
@@ -156,6 +166,12 @@ export async function syncLessonAssetUsages(
       lessonId: lesson.id,
       assetId: page.assetId,
       slotType: 'lesson_html',
+      position
+    })),
+    ...(lesson.videoMakerVideos ?? []).map((video, position) => ({
+      lessonId: lesson.id,
+      assetId: video.assetId,
+      slotType: 'lesson_video_maker',
       position
     }))
   ]);
@@ -206,7 +222,8 @@ async function copyAssetsIntoOrg(
 /**
  * Brings an asset into `organizationId` and returns the source → copy pairs to
  * rewrite in content. Uploaded files are transferred into storage the target org
- * owns; external links reuse the org's asset for the same URL when there is one.
+ * owns; external links reuse the org's asset for the same URL when there is one. A Video Maker video stays with
+ * the organization that made it.
  */
 async function copyAsset(
   asset: TAsset,
@@ -216,7 +233,7 @@ async function copyAsset(
 ): Promise<[string, string][]> {
   if (asset.organizationId === organizationId) return [];
 
-  if (asset.kind === 'scorm') return [];
+  if (asset.kind === 'scorm' || asset.provider === VIDEO_MAKER_ASSET_PROVIDER) return [];
 
   if (asset.provider === 'upload') {
     const transfer = await transferUploadedAsset(asset, organizationId, userId, dbClient);

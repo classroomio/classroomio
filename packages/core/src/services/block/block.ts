@@ -56,10 +56,12 @@ import {
   getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
   getAssetById,
+  getAssetsByIds,
   getAssetOrganizationIdsByAssetIds,
   getAssetOrganizationIdsByStorageKeys
 } from '@cio/db/queries/assets';
 import { touchCourseUpdatedAt } from '@cio/db/queries/course';
+import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
 import { sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
 import { recordBlockLocaleVersion } from './block-version';
@@ -71,7 +73,8 @@ import { positionForAnchor } from './positions';
 const LESSON_MEDIA_SLOTS = {
   video: 'lesson_video',
   document: 'lesson_document',
-  html: 'lesson_html'
+  html: 'lesson_html',
+  video_maker: 'lesson_video_maker'
 } as const satisfies Record<TBlockMediaKind, string>;
 const LESSON_IMAGE_SLOT = 'lesson_image';
 const DEFAULT_LOCALE: TLocale = 'en';
@@ -158,6 +161,11 @@ async function assertAssetsBelongToOrganization(
       if (!asset) {
         throw new AppError('Asset not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
       }
+
+      const isVideoMakerAsset = asset.provider === VIDEO_MAKER_ASSET_PROVIDER;
+      if (isVideoMakerAsset !== (item.media === 'video_maker')) {
+        throw new AppError('This block cannot show that asset', ErrorCodes.BLOCK_INVALID_DATA, 400);
+      }
     }
 
     const storageKey = typeof item.data.key === 'string' ? item.data.key : '';
@@ -170,6 +178,7 @@ async function assertAssetsBelongToOrganization(
 /**
  * Rewrites the lesson's media usage rows from the videos and documents its blocks play, including
  * videos kept inside a block such as a tab, so the media library reflects what each lesson plays.
+ * Media that is deleted or belongs to another organization is skipped.
  */
 export async function syncLessonAssetUsages(
   lessonId: string,
@@ -188,9 +197,14 @@ export async function syncLessonAssetUsages(
 
   const seen = new Set<string>();
   const mediaItems = rows.flatMap((row) => listBlockMedia(row.block.type, row.block.data));
+  const assetIds = mediaItems.flatMap(({ data }) =>
+    typeof data.assetId === 'string' && data.assetId ? data.assetId : []
+  );
+  const ownedAssets = await getAssetsByIds([...new Set(assetIds)], organizationId, dbClient);
+  const ownedIds = new Set(ownedAssets.map(({ id }) => id));
   for (const [position, item] of mediaItems.entries()) {
     const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
-    if (!assetId) continue;
+    if (!ownedIds.has(assetId)) continue;
 
     const slotType = LESSON_MEDIA_SLOTS[item.media];
 

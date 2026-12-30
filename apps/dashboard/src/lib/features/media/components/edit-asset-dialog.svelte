@@ -9,7 +9,7 @@
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
 
   import type { TAssetUpdate } from '@cio/utils/validation/assets';
-  import type { OrganizationAsset } from '$features/media/utils';
+  import { isVideoMakerAsset, type OrganizationAsset } from '$features/media/utils';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import { uploadImage } from '$lib/utils/services/upload';
@@ -45,6 +45,7 @@
   let thumbnailUrl = $state('');
   let status = $state<AssetStatusValue>('active');
 
+  const hasOwnThumbnail = $derived(asset !== null && !isVideoMakerAsset(asset));
   const canSubmit = $derived(Boolean(asset) && !isSaving && !isThumbnailUploading);
   const canChangeStatus = $derived(asset?.status === 'active' || asset?.status === 'archived');
 
@@ -76,7 +77,7 @@
     await onSave({
       title: title.trim() || undefined,
       description: description.trim() || undefined,
-      thumbnailUrl: thumbnailUrl.trim() || undefined,
+      thumbnailUrl: hasOwnThumbnail ? thumbnailUrl.trim() || undefined : undefined,
       status: canChangeStatus ? status : undefined
     });
   }
@@ -171,9 +172,9 @@
           placeholder={$t('media_manager.form.description_placeholder')}
         />
 
-        <div class="space-y-2">
-          <p class="text-sm font-medium">{$t('media_manager.form.thumbnail_upload')}</p>
-          {#if !thumbnailUrl}
+        {#if hasOwnThumbnail && !thumbnailUrl}
+          <div class="space-y-2">
+            <p class="text-sm font-medium">{$t('media_manager.form.thumbnail_upload')}</p>
             <div class={isThumbnailUploading ? 'pointer-events-none opacity-50' : ''}>
               <FileDropZone.Root
                 accept={FileDropZone.ACCEPT_IMAGE}
@@ -189,10 +190,11 @@
                 />
               </FileDropZone.Root>
             </div>
-          {/if}
-        </div>
+          </div>
+        {/if}
 
-        {#if thumbnailUrl}
+        {#if hasOwnThumbnail && thumbnailUrl}
+          <p class="text-sm font-medium">{$t('media_manager.form.thumbnail_upload')}</p>
           <div class="group relative w-fit rounded-md border p-3">
             <DropdownMenu.Root>
               <DropdownMenu.Trigger

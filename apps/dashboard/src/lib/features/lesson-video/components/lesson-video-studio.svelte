@@ -14,6 +14,7 @@
 
   import {
     addLessonVideoStudioVoice,
+    addLessonVideoToLibrary,
     attachLessonVideoToLesson,
     fetchLessonVideoEditToken,
     generateLessonVideo,
@@ -35,7 +36,8 @@
   } from '../utils/types';
 
   interface Props {
-    courseId: string;
+    /** Null for a media library video, whose entry `lessonId` then names. */
+    courseId: string | null;
     lessonId: string;
     lessonTitle?: string;
     language?: string;
@@ -224,6 +226,9 @@
   function applyLesson(element: LessonVideoElement) {
     setAttributeValue(element, 'lesson-title', lessonTitle || null);
     setAttributeValue(element, 'in-lesson', inLesson ? '' : null);
+    setAttributeValue(element, 'in-library', courseId ? null : '');
+    setAttributeValue(element, 'can-add-to-library', courseId ? '' : null);
+    setAttributeValue(element, 'no-regenerate', courseId ? null : '');
     setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
   }
 
@@ -239,6 +244,7 @@
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
+    if (action === 'add-to-library') void addToLibrary();
     if (action === 'look' && look) void changeTheme(look);
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
     if (action === 'regenerate') regenerateOpen = true;
@@ -496,7 +502,22 @@
     );
   }
 
+  async function addToLibrary() {
+    if (!courseId) return;
+
+    const result = await addLessonVideoToLibrary(courseId, lessonId, language, videoId);
+    if (!result.ok) {
+      snackbar.error(result.error);
+      return;
+    }
+
+    const addedMessage = result.isPublished ? 'added_to_library' : 'added_to_library_draft';
+    snackbar.success(`lesson_video.snackbar.${result.created ? addedMessage : 'already_in_library'}`);
+  }
+
   async function saveToLesson() {
+    if (!courseId) return;
+
     const savedLanguage = language;
     const result = await attachLessonVideoToLesson(courseId, lessonId, savedLanguage);
 
@@ -657,8 +678,8 @@
           variant="ghost"
           size="icon-sm"
           onclick={() => handleOpenChange(false)}
-          aria-label={$t('lesson_video.dig_deeper.back')}
-          title={$t('lesson_video.dig_deeper.back')}
+          aria-label={$t(courseId ? 'lesson_video.dig_deeper.back' : 'lesson_video.action.back_to_media')}
+          title={$t(courseId ? 'lesson_video.dig_deeper.back' : 'lesson_video.action.back_to_media')}
         >
           <ArrowLeftIcon class="ui:size-4" />
         </Button>
@@ -672,7 +693,7 @@
             {addingVoice ? $t('lesson_video.state.adding_voice') : $t('lesson_video.studio.voice')}
           </span>
         </label>
-        {#if videoExists}
+        {#if videoExists && courseId}
           <Button
             variant="outline"
             size="sm"

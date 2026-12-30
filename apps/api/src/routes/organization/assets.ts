@@ -18,6 +18,7 @@ import {
   ZYouTubeMetadataQuery,
   ZVimeoMetadataQuery
 } from '@cio/utils/validation/assets';
+import { ROLE } from '@cio/utils/constants';
 import { ZUpdateTranscript } from '@cio/utils/validation/media';
 import {
   abortHlsAssetService,
@@ -46,6 +47,7 @@ import {
   updateTranscriptForOrganizationAssetService
 } from '@api/services/assets';
 
+import { withVideoMakerDetails } from '@api/services/lesson-video/library';
 import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { handleError } from '@api/utils/errors';
@@ -54,6 +56,10 @@ import { orgMemberMiddleware } from '@api/middlewares/org-member';
 import { invalidIdParamHook } from '@api/utils/id-validation';
 import { zValidator } from '@hono/zod-validator';
 import { setCookie } from 'hono/cookie';
+
+function viewerOf(roleId: number | null): 'team' | 'student' {
+  return roleId === ROLE.ADMIN || roleId === ROLE.TUTOR ? 'team' : 'student';
+}
 
 export const assetsRouter = new Hono()
   /**
@@ -65,11 +71,12 @@ export const assetsRouter = new Hono()
       const orgId = c.req.header('cio-org-id')!;
       const query = c.req.valid('query');
       const result = await listOrganizationAssetsService(orgId, query);
+      const items = await withVideoMakerDetails(orgId, result.items, viewerOf(c.get('userRole')));
 
       return c.json(
         {
           success: true,
-          data: result.items,
+          data: items,
           pagination: {
             page: result.page,
             limit: result.limit,
@@ -487,7 +494,8 @@ export const assetsRouter = new Hono()
       try {
         const orgId = c.req.header('cio-org-id')!;
         const { assetId } = c.req.valid('param');
-        const asset = await getAssetService(orgId, assetId);
+        const found = await getAssetService(orgId, assetId);
+        const [asset] = await withVideoMakerDetails(orgId, [found], viewerOf(c.get('userRole')));
 
         return c.json(
           {
@@ -516,7 +524,8 @@ export const assetsRouter = new Hono()
         const orgId = c.req.header('cio-org-id')!;
         const { assetId } = c.req.valid('param');
         const data = c.req.valid('json');
-        const updated = await updateAssetService(orgId, assetId, data);
+        const saved = await updateAssetService(orgId, assetId, data);
+        const [updated] = await withVideoMakerDetails(orgId, [saved], viewerOf(c.get('userRole')));
 
         return c.json(
           {
