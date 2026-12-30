@@ -7880,12 +7880,6 @@
       "gallery_options": "Optionen der Vorlagengalerie",
       "hide_gallery": "Galerie ausblenden",
       "show_gallery": "Galerie anzeigen",
-      "hide_coach": {
-        "title": "🎉 Neu! Du kannst die Vorlagengalerie jetzt ausblenden.",
-        "description": "Brauchst du gerade keine Vorlagen? Blende die Galerieliste unten über dieses Menü aus. Du kannst sie jederzeit wieder einblenden.",
-        "close": "Schließen",
-        "hide": "Ausblenden"
-      },
       "yours": "Ihre Kurse",
       "blank": "Leerer Kurs",
       "blank_subtitle": "Fangen Sie bei Null an"
@@ -8963,9 +8957,7 @@
     },
     "lesson_blocks": {
       "title": "Einführung in Unterrichtsblöcke",
-      "description": "Der Unterricht wird jetzt aus Blöcken aufgebaut. Sehen Sie, wie es in 5 Minuten funktioniert.",
-      "coach_description": "Erstellen Sie jede Lektion aus Blöcken wie Notizen, Videos, Diagrammen, Lernkarten und Multiple-Choice-Fragen, in beliebiger Reihenfolge. Wählen Sie Bearbeiten, um es auszuprobieren.",
-      "coach_title": "🎉 Neu! Der Unterricht ist jetzt flexibel."
+      "description": "Der Unterricht wird jetzt aus Blöcken aufgebaut. Sehen Sie, wie es in 5 Minuten funktioniert."
     },
     "close": "Schließen",
     "dismiss": "Verstanden"
@@ -9957,6 +9949,11 @@
   "lesson_video": {
     "button": {
       "label": "Video-Maker"
+    },
+    "coach": {
+      "title": "🎉 Neu! Erstelle Videos mit dem Video-Maker.",
+      "description": "Mach aus einer Lektion oder deinem eigenen Text ein vertontes Video.",
+      "action": "Video erstellen"
     },
     "action": {
       "edit": "Video bearbeiten",

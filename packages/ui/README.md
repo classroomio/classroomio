@@ -233,14 +233,14 @@ Pass `storageKey` to show the tip once: it is stored in `localStorage` when the 
 
 ```svelte
 <div class="relative">
-  <LessonModeToggle {mode} onToggle={toggleMode} />
+  <VideoMakerButton onclick={openVideoMaker} />
   <CoachMark
-    title={$t('video_guide.lesson_blocks.coach_title')}
-    description={$t('video_guide.lesson_blocks.coach_description')}
+    title={$t('lesson_video.coach.title')}
+    description={$t('lesson_video.coach.description')}
     dismissLabel={$t('video_guide.dismiss')}
-    actionLabel={$t('video_guide.watch_video')}
-    storageKey="classroomio:lesson-blocks-coach-mark-seen"
-    onAction={() => (videoOpen = true)}
+    actionLabel={$t('lesson_video.coach.action')}
+    storageKey={`classroomio:video-maker-coach-mark-seen:${$profile.id}`}
+    onAction={openVideoMaker}
   />
 </div>
 ```

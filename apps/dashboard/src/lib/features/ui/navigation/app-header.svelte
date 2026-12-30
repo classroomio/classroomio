@@ -12,6 +12,7 @@
   import { notificationsApi } from '$features/notifications/api/notifications.svelte';
   import NotificationsPanel from '$features/notifications/components/notifications-panel.svelte';
   import AppSetup from './app-setup.svelte';
+  import VideoMakerNav from '$features/lesson-video/components/video-maker-nav.svelte';
   import VisitOrgSiteBtn from '$features/ui/visit-org-site-btn.svelte';
 
   const siteName = $derived($currentOrg.siteName);
@@ -43,6 +44,7 @@
     <span class="grow"></span>
 
     <AppSetup />
+    <VideoMakerNav />
     <VisitOrgSiteBtn variant="outline" labelKey="dashboard.open_academy" />
 
     <Search />

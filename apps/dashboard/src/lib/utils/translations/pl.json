@@ -7880,12 +7880,6 @@
       "gallery_options": "Opcje galerii szablonów",
       "hide_gallery": "Ukryj galerię",
       "show_gallery": "Pokaż galerię",
-      "hide_coach": {
-        "title": "🎉 Nowość! Możesz teraz ukryć galerię szablonów.",
-        "description": "Nie potrzebujesz teraz szablonów? Ukryj listę galerii poniżej za pomocą tego menu. Możesz ją ponownie wyświetlić w dowolnym momencie.",
-        "close": "Zamknij",
-        "hide": "Ukryj"
-      },
       "yours": "Twoje kursy",
       "blank": "Pusty kurs",
       "blank_subtitle": "Zacznij od zera"
@@ -8963,9 +8957,7 @@
     },
     "lesson_blocks": {
       "title": "Przedstawiamy bloki lekcyjne",
-      "description": "Lekcje są teraz budowane z bloków. Zobacz jak to działa w 5 minut.",
-      "coach_description": "Twórz każdą lekcję z bloków takich jak notatki, wideo, wykresy, fiszki i pytania wielokrotnego wyboru, w dowolnej kolejności. Wybierz opcję Edytuj, aby spróbować.",
-      "coach_title": "🎉 Nowość! Lekcje są teraz elastyczne."
+      "description": "Lekcje są teraz budowane z bloków. Zobacz jak to działa w 5 minut."
     },
     "close": "Zamknij",
     "dismiss": "Rozumiem"
@@ -9957,6 +9949,11 @@
   "lesson_video": {
     "button": {
       "label": "Kreator wideo"
+    },
+    "coach": {
+      "title": "🎉 Nowość! Twórz filmy w Kreatorze wideo.",
+      "description": "Zamień lekcję lub własny tekst w film z narracją.",
+      "action": "Utwórz film"
     },
     "action": {
       "edit": "Edytuj wideo",
