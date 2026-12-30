@@ -187,6 +187,7 @@ export interface LessonNavInfo {
   courseId: string;
   lessonTitle: string;
   courseTitle: string;
+  organizationId: string | null;
 }
 
 /**
@@ -204,10 +205,12 @@ export async function getLessonNavInfoByIds(lessonIds: string[]): Promise<Lesson
         id: schema.lesson.id,
         courseId: schema.lesson.courseId,
         lessonTitle: schema.lesson.title,
-        courseTitle: schema.course.title
+        courseTitle: schema.course.title,
+        organizationId: schema.group.organizationId
       })
       .from(schema.lesson)
       .innerJoin(schema.course, eq(schema.course.id, schema.lesson.courseId))
+      .leftJoin(schema.group, eq(schema.group.id, schema.course.groupId))
       .where(and(inArray(schema.lesson.id, lessonIds), ne(schema.course.status, 'DELETED')));
   } catch (error) {
     console.error('getLessonNavInfoByIds error:', error);

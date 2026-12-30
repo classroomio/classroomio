@@ -514,6 +514,49 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     expect((await send(admin, 'DELETE', `/organization/assets/${assetId}`)).status).toBe(200);
   });
 
+  it('says in plain words which lesson and course still show it', async () => {
+    const assetId = await libraryVideo();
+    await place(history, assetId);
+    const remove = () => send(admin, 'DELETE', `/organization/assets/${assetId}`);
+    const courseTitle = async ({ courseId }: Course) =>
+      (await db.select().from(schema.course).where(eq(schema.course.id, courseId)))[0].title;
+    const inHistory = `the lesson “Leaves” of the course “${await courseTitle(history)}”`;
+
+    expect(await remove()).toMatchObject({
+      status: 409,
+      body: {
+        code: 'ASSET_IN_USE',
+        error: `This video is still used in ${inHistory}. Remove it there first, then delete it.`
+      }
+    });
+
+    await db.insert(schema.assetUsage).values({
+      organizationId,
+      assetId,
+      targetType: 'lesson',
+      targetId: stranger.lessonId,
+      slotType: 'lesson_video'
+    });
+    const { error } = (await remove()).body;
+    expect(error).toContain(inHistory);
+    expect(error).toContain('another lesson');
+    expect(error).not.toContain(await courseTitle(stranger));
+
+    const usage = await send(admin, 'GET', `/organization/assets/${assetId}/usage`);
+    const elsewhere = usage.body.data.usages.find(
+      ({ targetId }: { targetId: string }) => targetId === stranger.lessonId
+    );
+    expect(elsewhere).toMatchObject({ courseId: null, targetTitle: null, courseTitle: null });
+  });
+
+  it('is deleted when only a deleted course still shows it', async () => {
+    const assetId = await libraryVideo();
+    await place(history, assetId);
+    await db.update(schema.course).set({ status: 'DELETED' }).where(eq(schema.course.id, history.courseId));
+
+    expect((await send(admin, 'DELETE', `/organization/assets/${assetId}`)).status).toBe(200);
+  });
+
   it('outlives its first lesson, and its files go a week after the entry itself is deleted', async () => {
     await db.insert(schema.lessonVideoStoredLesson).values({ organizationId, lessonId: biology.lessonId });
     const assetId = await libraryVideo();

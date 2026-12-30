@@ -358,7 +358,10 @@
     isDeleting = true;
     try {
       const deleted = await mediaApi.deleteAsset(selectedAsset.id);
-      if (!deleted) return;
+      if (!deleted) {
+        await refreshUsage();
+        return;
+      }
 
       deleteOpen = false;
       void appInitApi.refreshAccountDataInBackground();
