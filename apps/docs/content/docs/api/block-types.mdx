@@ -257,6 +257,19 @@ A self-contained HTML page embedded in the lesson, such as an interactive quiz. 
 }
 ```
 
+## Lesson video
+
+The place in the lesson where its Video Maker video plays. A teacher adds it from the Video Maker studio in the dashboard. You can read this block, and move or remove it like any other, but the create and update requests have no field for it. `language` is the language of the video. The block has no link to the video, because lesson videos are not part of the public API. See [Lesson video](/api/lesson-video).
+
+```json
+{
+  "type": "lesson_video",
+  "data": {
+    "language": "en"
+  }
+}
+```
+
 ## Reading a block
 
 Every block in a lesson also carries these fields, whichever its type:
@@ -290,6 +303,6 @@ A document, and an uploaded video that was not encoded to HLS, come back with a 
 
 ## Writing a block
 
-`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `accordion`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PATCH …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
+`POST /courses/{courseId}/lessons/{lessonId}/blocks` takes the content under a key named after the block type: `video`, `slides`, `image`, `document`, `html`, `chart`, `flashcards`, `tabs`, `accordion`, `multiple_choice` or `process`. A note sends `content` and an optional `locale` instead, and `PUT …/blocks/{blockId}/locale/{locale}` translates one language at a time; reads still return every locale in `data.contents`. `PATCH …/blocks/{blockId}` updates a block everywhere it is used.
 
 The write shape is not always the read shape. A `tabs` or `accordion` block is written with each item's `image` (`{ url, alt?, fit? }`; leaving `fit` out keeps the item image's current fit), `keepImage` or `video`, and read back with `media`. `video` takes the same source as a `video` block: `{ type: "upload", assetId }` or `{ type, link }` for `youtube`, `vimeo` and `generic`. An item shows an image or a video, so sending `video` with `image` or `keepImage: true` returns 400. An update replaces the whole list and matches items by `id`, so send every item with the id you read. Leaving `video` out keeps the item's video unless you send an `image`, which replaces it, and `video: null` removes it. An item's image is removed unless you send `image` again or `keepImage: true`. A `document` block is written with a reserved `assetId`, and read back with its name, size and a signed `link`. An `html` block is written with the page source and a `name`, or with the `assetId` of an HTML page already in the media library (add a `name` to rename that page everywhere it is used), and read back with the page's `assetId`, size and a signed `url`. The name comes from the library, so renaming a page there changes it in every block. A `video` block's poster comes from its asset, or from the YouTube link for YouTube videos. Writing `metadata.thumbnailUrl` on a video block is discarded, so change the poster through the asset's thumbnail endpoints instead. Read a block after writing it when you need the stored form.

@@ -522,7 +522,7 @@ const OPERATION_TAGS = [
   {
     name: 'Lesson Blocks',
     description:
-      "Read and edit a lesson's content blocks of every type: add, reorder, reuse, copy and remove them. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the `data` each type holds."
+      "Read, add, edit, reorder, reuse, copy and remove a lesson's content blocks. A lesson_video block can't be added or edited here. See [Lesson block types](https://classroomio.com/docs/api/block-types) for the `data` each type holds."
   },
   {
     name: 'Lesson Translations',

@@ -328,11 +328,26 @@ async function resolveUpdatedBlockData(
   params: TPublicApiLessonBlockParam,
   payload: TPublicApiUpdateLessonBlock
 ): Promise<unknown> {
-  if (payload.slides) return payload.slides;
-  if (payload.image) return payload.image;
-  if (payload.video) return (await resolveLessonVideos(orgId, actor, [payload.video]))[0];
-
   const target = await findLessonBlock(params.lessonId, params.blockId);
+
+  if (payload.slides) {
+    assertBlockType(target, 'slides');
+
+    return payload.slides;
+  }
+
+  if (payload.image) {
+    assertBlockType(target, 'image');
+
+    return payload.image;
+  }
+
+  if (payload.video) {
+    assertBlockType(target, 'video');
+    const [video] = await resolveLessonVideos(orgId, actor, [payload.video]);
+
+    return video;
+  }
 
   if (payload.document) {
     assertBlockType(target, 'document');

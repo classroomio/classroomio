@@ -100,7 +100,7 @@ export function heroBoard(look: Look, version = 0): Board {
 const SCENE_LABELS: Record<SceneType, string> = {
   screen: 'Setting an out of office in Google Calendar, step by step in an app window',
   steps: 'Publishing a course in three steps',
-  compare: 'Answering in the channel beside answering in a thread',
+  compare: 'What not to do beside what to do with a phishing email',
   timeline: 'A first month with a new customer on a timeline',
   list: 'Four signs of a phishing email',
   table: 'Four triage keys in Linear in a table'
