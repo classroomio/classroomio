@@ -2,6 +2,7 @@ import * as schema from '@db/schema';
 import { and, count, db, eq, gt, gte, inArray, isNotNull, isNull, lt, or, sql, type DbOrTxClient } from '@db/drizzle';
 
 const use = schema.lessonVideoUse;
+const charge = schema.lessonVideoCharge;
 
 export interface LessonVideoUsePeriod {
   accountRootId: string;
@@ -35,13 +36,29 @@ export async function countLessonVideoUses(
   return row?.total ?? 0;
 }
 
-/** What the videos an account is having made right now are expected to cost. */
-export async function sumUnitsBeingMade(
+/**
+ * What an account's videos will still take from its credits: the ones it is having made right now, as expected, and the
+ * finished ones that are not charged yet, with the voice at `voiceUnits` for 1,000 characters. One statement reads both,
+ * so a video that finishes meanwhile is counted once.
+ */
+export async function sumReservedUnits(
   { accountRootId, accountOrgIds, staleBefore }: Omit<LessonVideoUsePeriod, 'since'>,
+  voiceUnits: number,
   dbClient: DbOrTxClient = db
 ): Promise<number> {
+  const tokens = sql`CASE WHEN ${charge.chargedAt} IS NULL THEN ${charge.promptTokens} + ${charge.completionTokens} ELSE 0 END`;
+  const characters = sql`GREATEST(${charge.voiceCharacters} - ${charge.chargedVoiceCharacters}, 0)`;
+  const owed = dbClient
+    .select({ total: sql`COALESCE(SUM(${tokens} + CEIL(${characters} * ${voiceUnits}::numeric / 1000)), 0)` })
+    .from(charge)
+    .where(
+      and(
+        inArray(charge.organizationId, accountOrgIds),
+        or(isNull(charge.chargedAt), gt(charge.voiceCharacters, charge.chargedVoiceCharacters))
+      )
+    );
   const [row] = await dbClient
-    .select({ total: sql<number>`COALESCE(SUM(${use.expectedUnits}), 0)` })
+    .select({ total: sql<number>`COALESCE(SUM(${use.expectedUnits}), 0) + (${owed})` })
     .from(use)
     .where(
       and(or(eq(use.accountOrgId, accountRootId), inArray(use.organizationId, accountOrgIds)), isHeld(staleBefore))

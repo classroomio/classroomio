@@ -8,7 +8,7 @@ function toOrgIdList(orgIds: string | string[]): string[] {
 }
 
 /** Waits until the account's other open charges have committed, and holds back later ones until this transaction ends. */
-async function waitForEarlierCharges(tx: Pick<typeof db, 'execute'>, accountRootId: string): Promise<void> {
+export async function waitForEarlierCharges(tx: Pick<DbOrTxClient, 'execute'>, accountRootId: string): Promise<void> {
   const lockKey = `ai_credit_charge:${accountRootId}`;
 
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);

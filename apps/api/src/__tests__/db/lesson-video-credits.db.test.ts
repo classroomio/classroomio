@@ -8,15 +8,17 @@ const service = vi.hoisted(() => ({
   supportsVideoLimits: vi.fn()
 }));
 
-vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@api/services/lesson-video/service-client')>()),
-  ...service
-}));
+vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@api/services/lesson-video/service-client')>();
+
+  return { ...original, ...service };
+});
 
 import { prepareLessonVideo, type LessonVideoRun } from '@api/services/lesson-video/generate';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
+import { waitForEarlierCharges } from '@cio/db/queries/agent';
 import * as schema from '@cio/db/schema';
 import { ErrorCodes } from '@cio/utils/errors';
 import { getPlanLimit } from '@cio/utils/plans';
@@ -223,21 +225,60 @@ describe.skipIf(!shouldRun)('starting videos (database)', () => {
       await finish(await start({ voice: 'cloud', text: 'Leaves. '.repeat(300) }));
     });
 
+    async function oweVideoOfChild() {
+      const generatedAt = new Date().toISOString();
+      const used = { promptTokens: 1_000, completionTokens: 0, voiceCharacters: 900 };
+      const [owed] = await db
+        .insert(schema.lessonVideoCharge)
+        .values({
+          organizationId: childId,
+          lessonId: randomUUID(),
+          userId: teacher,
+          serviceVideoId: 'owed',
+          generatedAt,
+          ...used
+        })
+        .returning();
+
+      return owed.id;
+    }
+
     it('counts a finished video that is not charged yet, of any organization of the account', async () => {
       await leaveCredits(2 * ONE_VIDEO);
-      await db.insert(schema.lessonVideoCharge).values({
-        organizationId: childId,
-        lessonId: randomUUID(),
-        userId: teacher,
-        serviceVideoId: 'owed',
-        generatedAt: new Date().toISOString(),
-        promptTokens: 1_000,
-        completionTokens: 0,
-        voiceCharacters: 900
-      });
+      await oweVideoOfChild();
 
       const { runs } = await startAtOnce(2);
       expect(runs).toHaveLength(1);
+    });
+
+    it('waits for a charge that is being written, and counts it once', async () => {
+      await leaveCredits(2 * ONE_VIDEO);
+      const owedId = await oweVideoOfChild();
+      let starting: Promise<LessonVideoRun> | undefined;
+
+      await db.transaction(async (tx) => {
+        await waitForEarlierCharges(tx, accountId);
+        await tx
+          .update(schema.lessonVideoCharge)
+          .set({ chargedAt: new Date().toISOString(), chargedVoiceCharacters: 900 })
+          .where(eq(schema.lessonVideoCharge.id, owedId));
+        await tx.insert(schema.aiTokenUsage).values({
+          orgId: childId,
+          userId: teacher,
+          courseId: randomUUID(),
+          promptTokens: 0,
+          completionTokens: 0,
+          costUnits: ONE_VIDEO,
+          model: 'being-charged'
+        });
+
+        starting = start();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(service.startGeneration).not.toHaveBeenCalled();
+      });
+
+      await finish(await starting!);
+      expect(service.startGeneration).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -296,7 +337,8 @@ describe.skipIf(!shouldRun)('starting videos (database)', () => {
 
   it('makes a video of its own for each language of one regeneration key, and repeats each', async () => {
     await leaveCredits(10 * ONE_VIDEO);
-    const attempt = { assetId: await addEntry(), regenerationKey: randomUUID() };
+    const assetId = await addEntry();
+    const attempt = { assetId, regenerationKey: randomUUID() };
     const english = await finish(await start(attempt));
     const french = await finish(await start({ ...attempt, language: 'fr' }));
 

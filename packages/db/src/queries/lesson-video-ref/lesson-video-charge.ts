@@ -6,7 +6,6 @@ import {
   desc,
   eq,
   gt,
-  inArray,
   isNotNull,
   isNull,
   lte,
@@ -130,27 +129,6 @@ export async function forgetSettledLessonVideoCharges(
         lte(charge.voiceCharacters, charge.chargedVoiceCharacters)
       )
     );
-}
-
-/** The units an account's generations still owe, the voice at `voiceUnits` for 1,000 characters. */
-export async function sumOwedLessonVideoUnits(
-  organizationIds: string[],
-  voiceUnits: number,
-  dbClient: DbOrTxClient = db
-): Promise<number> {
-  const tokens = sql`CASE WHEN ${charge.chargedAt} IS NULL THEN ${charge.promptTokens} + ${charge.completionTokens} ELSE 0 END`;
-  const characters = sql`GREATEST(${charge.voiceCharacters} - ${charge.chargedVoiceCharacters}, 0)`;
-  const [row] = await dbClient
-    .select({ total: sql<number>`COALESCE(SUM(${tokens} + CEIL(${characters} * ${voiceUnits}::numeric / 1000)), 0)` })
-    .from(charge)
-    .where(
-      and(
-        inArray(charge.organizationId, organizationIds),
-        or(isNull(charge.chargedAt), gt(charge.voiceCharacters, charge.chargedVoiceCharacters))
-      )
-    );
-
-  return Number(row?.total ?? 0);
 }
 
 /** An organization's generations that are not fully charged, oldest first, whether or not the video still exists. */

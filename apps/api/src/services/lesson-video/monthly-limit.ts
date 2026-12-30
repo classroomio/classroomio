@@ -3,6 +3,7 @@ import { enforceTokenBalance } from '@cio/core/services/agent/usage';
 import { getEffectiveOrgLimits, type EffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { waitForEarlierCharges } from '@cio/db/queries/agent';
 import {
   countLessonVideoUses,
   countTrialTries,
@@ -14,7 +15,7 @@ import {
   releaseLessonVideoUse,
   renewLessonVideoUse,
   setTrialTry,
-  sumUnitsBeingMade,
+  sumReservedUnits,
   type LessonVideoUsePeriod
 } from '@cio/db/queries/lesson-video-ref';
 import { lockAccountRoot } from '@cio/db/queries/limits';
@@ -22,7 +23,8 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { LESSON_VIDEO_TRIAL, toResourceUsage, type LessonVideoTrial, type ResourceUsage } from '@cio/utils/plans';
 
-import { estimateLessonVideoUnits, getOwedLessonVideoUnits } from './billing';
+import { estimateLessonVideoUnits } from './billing';
+import { requireVoiceUnitsPerThousandCharacters } from './config';
 
 /** A running request renews its place, so only one that died leaves a place unrenewed for longer than the timeout. */
 const PLACE_RENEWAL_MS = 30_000;
@@ -255,17 +257,21 @@ function toTrialUsedUpError(): AppError {
   );
 }
 
-/** Requires credits for one more video on top of the videos being made and the finished ones that are not charged yet. */
+/**
+ * Requires credits for one more video on top of the videos being made and the finished ones that are not charged yet. No
+ * charge of the account commits while the amounts are read, so none is missed or counted twice.
+ */
 async function requireCredits(
   organizationId: string,
   { accountRootId, accountOrgIds }: EffectiveOrgLimits,
   { expectedUnits, staleBefore }: { expectedUnits: number; staleBefore: Date },
   tx: DbOrTxClient
 ): Promise<void> {
-  const beingMade = await sumUnitsBeingMade({ accountRootId, accountOrgIds, staleBefore }, tx);
-  const owed = await getOwedLessonVideoUnits(accountOrgIds, tx);
+  await waitForEarlierCharges(tx, accountRootId);
+  const voiceUnits = requireVoiceUnitsPerThousandCharacters();
+  const reserved = await sumReservedUnits({ accountRootId, accountOrgIds, staleBefore }, voiceUnits, tx);
 
-  await enforceTokenBalance(organizationId, { needed: expectedUnits + beingMade + owed, dbClient: tx });
+  await enforceTokenBalance(organizationId, { needed: expectedUnits + reserved, dbClient: tx });
 }
 
 async function requireTrialRoom(

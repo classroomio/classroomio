@@ -175,7 +175,7 @@ describe('prepareLessonVideo', () => {
 
   it('checks the balance before calling the service, so an out-of-credits org gets a 402', async () => {
     mocks.getRefByHash.mockResolvedValue(null);
-    mocks.enforceTokenBalance.mockRejectedValue(new AppError('Token limit reached', 'TOKEN_LIMIT_REACHED', 402));
+    mocks.holdUse.mockRejectedValue(new AppError('Token limit reached', 'TOKEN_LIMIT_REACHED', 402));
 
     await expect(prepare()).rejects.toMatchObject({ statusCode: 402 });
     expect(mocks.startGeneration).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ describe('prepareLessonVideo', () => {
 
     await collect(await prepare({ force: true, regenerationKey: 'regeneration-attempt-1' }));
 
-    expect(mocks.startGeneration.mock.calls[0][3]).toBe('regeneration-attempt-1');
+    expect(mocks.startGeneration.mock.calls[0][3]).toBe('regeneration-attempt-1-en');
   });
 
   it('names a first generation by its whole request, so an honest retry reaches the same video', async () => {

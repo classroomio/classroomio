@@ -1,7 +1,6 @@
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   listOwedLessonVideoCharges,
-  sumOwedLessonVideoUnits,
   lockLessonVideoCharge,
   markLessonVideoCharged,
   noteLessonVideoGeneration
@@ -39,11 +38,6 @@ export function estimateLessonVideoUnits(video: {
   const narration = Math.min(Math.max(video.textLength, least), longest);
 
   return LESSON_VIDEO_EXPECTED_TOKENS + toVoiceUnits(narration, requireVoiceUnitsPerThousandCharacters());
-}
-
-/** What an account's finished videos still owe, which its balance does not show yet. */
-export function getOwedLessonVideoUnits(accountOrgIds: string[], dbClient: DbOrTxClient): Promise<number> {
-  return sumOwedLessonVideoUnits(accountOrgIds, requireVoiceUnitsPerThousandCharacters(), dbClient);
 }
 
 function clampCount(value: number, max: number): number {
