@@ -21,6 +21,7 @@
   import Server from '@lucide/svelte/icons/server';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import SquarePlay from '@lucide/svelte/icons/square-play';
   import UsersRound from '@lucide/svelte/icons/users-round';
   import { onMount } from 'svelte';
   import type { Component } from 'svelte';
@@ -63,6 +64,7 @@
       title: 'Product',
       links: [
         { label: 'AI Agents', href: '/ai-agents', icon: Sparkles },
+        { label: 'Video Maker', href: '/video', icon: SquarePlay },
         { label: 'Branded Academies', href: '/branded-academies', icon: LayoutTemplate },
         { label: 'Analytics', href: '/analytics', icon: ChartNoAxesCombined },
         { label: 'Integrations', href: '/integrations', icon: PlugZap },

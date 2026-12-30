@@ -20,6 +20,7 @@
   import Quote from '@lucide/svelte/icons/quote';
   import Server from '@lucide/svelte/icons/server';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import SquarePlay from '@lucide/svelte/icons/square-play';
   import Store from '@lucide/svelte/icons/store';
   import UsersRound from '@lucide/svelte/icons/users-round';
   import { page } from '$app/state';
@@ -55,6 +56,13 @@
       icon: Sparkles,
       description: 'Connect Claude, Cursor or any MCP client',
       href: '/ai-agents'
+    },
+    {
+      key: 'video',
+      title: 'Video Maker',
+      icon: SquarePlay,
+      description: 'Turn a lesson into a video that draws and speaks',
+      href: '/video'
     },
     {
       key: 'academy',
@@ -459,7 +467,8 @@
         {#if openDropdown === 'product'}
           <div
             id="product-menu"
-            class="absolute top-[calc(100%+10px)] -left-3 z-[60] w-[340px] rounded-[10px] border border-[var(--line)] bg-white p-2 text-left shadow-lg"
+            data-lenis-prevent
+            class="absolute top-[calc(100%+10px)] -left-3 z-[60] max-h-[calc(100dvh-5rem)] w-[340px] overflow-y-auto rounded-[10px] border border-[var(--line)] bg-white p-2 text-left shadow-lg"
           >
             {#each productItems as item (item.key)}
               {@render desktopRowItem(item)}
