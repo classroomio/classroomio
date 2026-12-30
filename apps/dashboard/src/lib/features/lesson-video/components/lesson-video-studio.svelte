@@ -28,9 +28,9 @@
   import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
-  import { isLessonVideoLimitReached, showLessonVideoLimit } from '../utils/monthly-limit';
+  import { showLessonVideoLimit, videosLeftText, whyNoNewVideo } from '../utils/monthly-limit';
   import { toLessonVideoImage } from '../utils/picked-image';
-  import { loadLessonVideoPlayer, studioShowsHostSettings } from '../utils/player-loader';
+  import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from '../utils/player-loader';
   import {
     LESSON_VIDEO_STUDIO_ELEMENT_TAG,
     type LessonVideoElement,
@@ -65,6 +65,9 @@
   }: Props = $props();
 
   type State = 'loading' | 'missing' | 'ready' | 'being-made' | 'unconfigured' | 'unavailable';
+  /** The server's reasons that a teacher can only clear outside the studio. */
+  const REFUSALS_OF_REQUEST = ['VALIDATION_ERROR', 'LESSON_VIDEO_TEXT_TOO_LONG', 'EMAIL_NOT_VERIFIED'];
+
   type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus; theme?: string };
 
   let loadState = $state<State>('loading');
@@ -73,6 +76,8 @@
   let generating = $state(false);
   let playerFailed = $state(false);
   let studioHasSettings = $state(false);
+  /** The studio itself says that a first video is being made, or why it cannot be, so nothing covers it. */
+  let studioTellsMaking = $state(false);
   /** True once the element has an event to draw, so the cover lifts as it starts rather than at `done`. */
   let stageStarted = $state(false);
   let status = $state<LessonVideoStatus | null>(null);
@@ -91,6 +96,10 @@
   let regenerationKey = $state<string | null>(null);
   /** The account's videos of this month. Undefined until the first read, and from an API that has no limit yet. */
   let monthlyVideos = $state<LessonVideoMonth>();
+  /** Characters of the text a video is made from. Undefined until the first read, and from an API that does not say. */
+  let textLength = $state<number>();
+  /** Why the server refused the last request for a first video. */
+  let refusal = $state<string>();
   let onImagePicked = $state.raw<LessonVideoStudioActionDetail['onPick'] | null>(null);
 
   let container = $state<HTMLDivElement | null>(null);
@@ -105,23 +114,26 @@
   let stopWatchingRequests: (() => void) | null = null;
 
   const addingVoice = $derived(voicingVideoId !== undefined && voicingVideoId === videoId);
-  const monthlyCount = $derived(
-    monthlyVideos?.limit
-      ? $t('lesson_video.limit.count', { used: monthlyVideos.used, limit: monthlyVideos.limit })
-      : undefined
+  const videosLeft = $derived(videosLeftText(monthlyVideos));
+  const tellsMaking = $derived(Boolean(studio) && studioTellsMaking);
+  const makingFirst = $derived(generating && !videoExists && !stageStarted);
+  const showStudio = $derived(
+    loadState === 'ready' || loadState === 'missing' || generating || (loadState === 'being-made' && tellsMaking)
   );
-  const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
+  const cannotMake = $derived(
+    loadState === 'being-made'
+      ? $t('lesson_video.state.being_made')
+      : (refusal ?? whyNoNewVideo(monthlyVideos, textLength))
+  );
 
   /** A library video that was copied from a lesson can only be made again there. */
   const canRegenerate = $derived(courseId !== null || hasOwnText);
 
   const stageCovered = $derived(
-    loadState === 'loading' || loadState === 'being-made' || (generating && !videoExists && !stageStarted)
+    loadState === 'loading' || ((loadState === 'being-made' || makingFirst) && !tellsMaking)
   );
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
-  /** Before a first video the studio is only a card, and the count sits right under its Generate button. */
-  const countUnderCard = $derived(studioRowVisible && loadState === 'missing' && !generating && Boolean(monthlyCount));
 
   /**
    * What the lesson holds right now. The page passes its block list, unsaved edits included, so a
@@ -146,24 +158,31 @@
     void openRegenerate();
   }
 
-  /** Reads the count again before it refuses, because a place may have come free since the studio read it. */
-  async function isRefusedByLimit(): Promise<boolean> {
-    if (!isLessonVideoLimitReached(monthlyVideos)) return false;
+  /** Reads again before it refuses, because a place may have come free or the text changed since the studio read it. */
+  async function isRefused(): Promise<boolean> {
+    if (!whyNoNewVideo(monthlyVideos, textLength)) return false;
 
     await refreshMonthlyVideos();
+    if (showLessonVideoLimit(monthlyVideos)) return true;
 
-    return showLessonVideoLimit(monthlyVideos);
+    const reason = whyNoNewVideo(monthlyVideos, textLength);
+    if (reason) snackbar.error(reason);
+
+    return reason !== undefined;
   }
 
   async function openRegenerate() {
-    if (await isRefusedByLimit()) return;
+    if (await isRefused()) return;
 
     regenerateOpen = true;
   }
 
   function keepMonthlyVideos(result: LessonVideoRead) {
-    if (result.state === 'missing') monthlyVideos = result.monthlyVideos;
-    if (result.state === 'ready') monthlyVideos = result.video.monthlyVideos;
+    if (result.state !== 'missing' && result.state !== 'ready') return;
+
+    const read = result.state === 'ready' ? result.video : result;
+    monthlyVideos = read.monthlyVideos;
+    textLength = read.textLength;
   }
 
   async function refreshMonthlyVideos() {
@@ -210,6 +229,7 @@
     try {
       await loadLessonVideoPlayer(playerOrigin);
       studioHasSettings = studioShowsHostSettings();
+      studioTellsMaking = studioShowsMaking();
 
       const element = document.createElement(LESSON_VIDEO_STUDIO_ELEMENT_TAG) as LessonVideoElement;
       element.className = 'block h-full w-full';
@@ -273,6 +293,12 @@
     setAttributeValue(element, 'can-add-to-library', courseId ? '' : null);
     setAttributeValue(element, 'no-regenerate', canRegenerate ? null : '');
     setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
+
+    if (!studioTellsMaking) return;
+
+    setAttributeValue(element, 'making', makingFirst || loadState === 'being-made' ? '' : null);
+    setAttributeValue(element, 'cannot-make', cannotMake ?? null);
+    setAttributeValue(element, 'usage-note', videosLeft ?? null);
   }
 
   function handleStudioAction(event: Event) {
@@ -305,6 +331,7 @@
     regenerateOnLoad = false;
     loadState = 'loading';
     error = '';
+    refusal = undefined;
 
     const readingLanguage = language;
     latestLoad += 1;
@@ -330,7 +357,7 @@
     }
 
     if (result.state === 'missing') {
-      if (monthlyVideos?.limit === 0 && showLessonVideoLimit(monthlyVideos)) {
+      if (monthlyVideos?.trial && showLessonVideoLimit(monthlyVideos)) {
         handleOpenChange(false);
         return;
       }
@@ -401,6 +428,7 @@
     regenerationKey = null;
     clearVideo();
     loadState = 'being-made';
+    if (firstRead) void showBeingMade(firstRead);
 
     const isStopped = () => thisLoad !== latestLoad;
     const ended = await waitForLessonVideo({
@@ -417,6 +445,15 @@
 
     if (ended.isMade) onVideoChange?.();
     else snackbar.error(t.get('lesson_video.state.error'));
+  }
+
+  /** Puts the studio itself on screen for the wait, when it can say that the video is being made. */
+  async function showBeingMade(read: LessonVideoRead) {
+    if (read.state === 'missing') playerOrigin = read.playerOrigin;
+    if (read.state === 'ready') playerOrigin = read.video.playerOrigin;
+
+    await tick();
+    if (loadState === 'being-made' && !studio) await mountStudio();
   }
 
   /** The token and status a finished generation leaves behind, or null when the frame is unusable. */
@@ -454,7 +491,8 @@
   }
 
   async function generateFirst() {
-    if (await isRefusedByLimit()) return;
+    refusal = undefined;
+    if (await isRefused()) return;
     if (open) await generate();
   }
 
@@ -500,10 +538,11 @@
     generating = false;
 
     if (!result.ok) {
+      const canTellRefusal = loadState === 'missing' && !force && !stageStarted && tellsMaking;
+
       if (result.code === 'TOKEN_LIMIT_REACHED') {
-        snackbar.error(t.get('lesson_video.state.out_of_credits'));
         openLimitReachedPrompt('aiTokens');
-        handleOpenChange(false);
+        refuse(result.error, canTellRefusal);
         return;
       }
 
@@ -512,9 +551,8 @@
         return;
       }
 
-      if (result.code === 'VALIDATION_ERROR') {
-        snackbar.error(result.error);
-        handleOpenChange(false);
+      if (REFUSALS_OF_REQUEST.includes(result.code ?? '')) {
+        refuse(result.error, canTellRefusal);
         return;
       }
 
@@ -539,6 +577,11 @@
         return;
       }
 
+      if (canTellRefusal) {
+        studio?.ingest?.({ event: 'error', data: { message: result.error || t.get('lesson_video.state.error') } });
+        return;
+      }
+
       error = result.error || t.get('lesson_video.state.error');
       resetStudio();
       loadState = 'unavailable';
@@ -556,6 +599,17 @@
 
     resetStudio();
     await load();
+  }
+
+  /** Gives the reason where the teacher asked, in a studio that has a place for it, and closes any other. */
+  function refuse(reason: string, canTell: boolean) {
+    if (canTell) {
+      refusal = reason;
+      return;
+    }
+
+    snackbar.error(reason);
+    handleOpenChange(false);
   }
 
   /** Nothing was made, so what the teacher had on screen stays or comes back, with the reason on top. */
@@ -614,7 +668,11 @@
 
     const loadAtStart = latestLoad;
     const result = await readLessonVideo(courseId, lessonId, language, videoId);
-    if (loadAtStart !== latestLoad || generating || result.state !== 'ready') return;
+    if (loadAtStart !== latestLoad || generating) return;
+
+    keepMonthlyVideos(result);
+    refusal = undefined;
+    if (result.state !== 'ready') return;
 
     readInLesson = result.video.inLesson;
     if (result.video.videoId !== videoId) return;
@@ -740,10 +798,6 @@
     }
   });
 
-  $effect(() => {
-    studio?.classList.toggle('min-h-0', countUnderCard);
-  });
-
   /** Tells the lesson now, and again when a save that was still on its way at closing lands. */
   function reportVideoChange() {
     onVideoChange?.();
@@ -808,8 +862,8 @@
         >{$t(courseId ? 'lesson_video.regenerate.body' : 'lesson_video.regenerate.body_own_text')}</Dialog.Description
       >
     </Dialog.Header>
-    {#if monthlyCount}
-      <p class="ui:text-muted-foreground text-sm">{monthlyCount}</p>
+    {#if videosLeft}
+      <p class="ui:text-muted-foreground text-sm">{videosLeft}</p>
     {/if}
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (regenerateOpen = false)}>{$t('lesson_video.action.cancel')}</Button>
@@ -855,7 +909,7 @@
       </div>
     {/if}
 
-    <div class="relative min-h-0 flex-1 {countUnderCard ? 'ui:bg-muted ui:dark:bg-background overflow-y-auto' : ''}">
+    <div class="relative min-h-0 flex-1">
       {#if loadState === 'unconfigured'}
         <div class="flex h-full items-center justify-center px-6">
           <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.unconfigured')}</p>
@@ -868,12 +922,7 @@
           <Button variant="outline" onclick={() => void load()}>{$t('lesson_video.action.retry')}</Button>
         </div>
       {:else}
-        <div bind:this={container} class="w-full" class:h-full={!countUnderCard} class:hidden={!showStudio}></div>
-        {#if countUnderCard}
-          <div class="flex justify-center px-4 pb-4">
-            <p class="ui:text-muted-foreground w-full max-w-xl px-6 text-sm">{monthlyCount}</p>
-          </div>
-        {/if}
+        <div bind:this={container} class="h-full w-full" class:hidden={!showStudio}></div>
 
         {#if stageCovered}
           <div class="ui:bg-background absolute inset-0 flex flex-col items-center justify-center gap-3">

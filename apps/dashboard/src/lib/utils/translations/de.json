@@ -9983,7 +9983,8 @@
       "adding_voice": "Studio-Stimme wird hinzugefügt…",
       "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal.",
       "being_made": "Das Video wird gerade erstellt. Es öffnet sich hier, sobald es fertig ist. Du kannst das Studio schließen und später wiederkommen.",
-      "unfinished": "Die Bilder für dieses Video fehlen noch. Versuche es gleich noch einmal."
+      "unfinished": "Die Bilder für dieses Video fehlen noch. Versuche es gleich noch einmal.",
+      "no_text": "Es gibt noch keinen Text für ein Video."
     },
     "badge": {
       "draft": "Entwurf"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "{used} von {limit} Videos in diesem Monat",
-      "not_included_title": "Upgrade für Video Maker",
-      "not_included_body": "Dein Plan enthält Video Maker nicht. Es ist ab dem Plan {plan} enthalten. Vorhandene Videos laufen weiter.",
       "used_up_body": "Du hast alle {limit} Video-Maker-Videos dieses Monats erstellt. Ab dem {date} kannst du weitere erstellen. Vorhandene Videos laufen weiter."
+    },
+    "trial": {
+      "all_left": "{count} kostenlose Videos",
+      "one_left": "Noch 1 kostenloses Video",
+      "used_up_title": "Upgrade für weitere Videos",
+      "used_up_body": "Deine {count} kostenlosen Videos sind aufgebraucht. Video Maker gibt es ab dem Tarif {plan}. Vorhandene Videos kannst du weiter abspielen.",
+      "verify_email": "Bestätige zuerst deine E-Mail-Adresse. Danach kannst du deine kostenlosen Videos erstellen.",
+      "too_long": "Dieser Text hat {count} Zeichen. Ein kostenloses Video wird aus höchstens {limit} erstellt.",
+      "unavailable": "Kostenlose Videos können gerade nicht erstellt werden. Versuche es später noch einmal."
     }
   }
 }

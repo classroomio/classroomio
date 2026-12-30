@@ -9983,7 +9983,8 @@
       "adding_voice": "Stüdyo sesi ekleniyor…",
       "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin.",
       "being_made": "Video hazırlanıyor. Hazır olduğunda burada açılır. Stüdyoyu kapatıp daha sonra dönebilirsin.",
-      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin."
+      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin.",
+      "no_text": "Henüz video oluşturulacak bir metin yok."
     },
     "badge": {
       "draft": "Taslak"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "Bu ayki videolar: {used} / {limit}",
-      "not_included_title": "Video Maker için planını yükselt",
-      "not_included_body": "Planın Video Maker içermiyor. {plan} ve üstü planlarda bulunur. Mevcut videoların oynatılmaya devam eder.",
       "used_up_body": "Bu ayki {limit} Video Maker videosunun hepsini oluşturdun. {date} tarihinden itibaren yenilerini oluşturabilirsin. Mevcut videoların oynatılmaya devam eder."
+    },
+    "trial": {
+      "all_left": "{count} ücretsiz video",
+      "one_left": "1 ücretsiz video kaldı",
+      "used_up_title": "Daha fazla video için planınızı yükseltin",
+      "used_up_body": "{count} ücretsiz videonuzu kullandınız. Video Maker, {plan} ve üzeri planlarda bulunur. Mevcut videolarınız oynatılmaya devam eder.",
+      "verify_email": "Önce e-posta adresinizi doğrulayın. Ardından ücretsiz videolarınızı oluşturabilirsiniz.",
+      "too_long": "Bu metinde {count} karakter var. Ücretsiz bir video en fazla {limit} karakterden oluşturulur.",
+      "unavailable": "Şu anda ücretsiz video oluşturulamıyor. Daha sonra tekrar deneyin."
     }
   }
 }

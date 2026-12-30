@@ -34,7 +34,11 @@ const voiceSwitch = () => shown.voiceSwitch as VoiceSwitch;
 vi.mock('@cio/ui/base/switch', () => ({ Switch: (_anchor: unknown, props: unknown) => (shown.voiceSwitch = props) }));
 vi.mock('$features/block/components/image/image-picker.svelte', () => ({ default: picker }));
 vi.mock('../utils/client', () => client);
-const loader = vi.hoisted(() => ({ loadLessonVideoPlayer: vi.fn(), studioShowsHostSettings: vi.fn() }));
+const loader = vi.hoisted(() => ({
+  loadLessonVideoPlayer: vi.fn(),
+  studioShowsHostSettings: vi.fn(),
+  studioShowsMaking: vi.fn()
+}));
 vi.mock('../utils/player-loader', () => loader);
 vi.mock('../utils/in-flight', () => ({ watchRequestsInFlight: vi.fn(() => () => undefined) }));
 vi.mock('$lib/utils/services/api', () => ({ classroomio: {} }));
@@ -95,6 +99,7 @@ function renderStudio() {
 beforeEach(() => {
   loader.loadLessonVideoPlayer.mockResolvedValue(undefined);
   loader.studioShowsHostSettings.mockReturnValue(true);
+  loader.studioShowsMaking.mockReturnValue(false);
 });
 
 describe('beside a studio of an older service, the voice switch of a video the browser reads', () => {
@@ -544,7 +549,16 @@ describe('lesson video studio opened from a block', () => {
 
 describe('the monthly limit on new videos', () => {
   const studioElement = () => document.querySelector('cio-lesson-video-studio');
-  const month = (used: number, limit: number | null) => ({ used, limit, resetsAt: '2027-01-01T00:00:00.000Z' });
+  const month = (used: number, limit: number | null) => ({
+    used,
+    limit,
+    resetsAt: '2027-01-01T00:00:00.000Z',
+    trial: null
+  });
+  const freeVideos = (used: number) => ({
+    ...month(used, 2),
+    trial: { maxTextLength: 3_000, isEmailVerified: true }
+  });
   const act = (action: string) =>
     studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action } }));
   const missing = (monthlyVideos?: object) => ({
@@ -572,10 +586,11 @@ describe('the monthly limit on new videos', () => {
     client.generateLessonVideo.mockResolvedValue({ ok: true });
   });
 
-  it('shows the count under the Generate card', async () => {
+  it('puts nothing under a studio that has no place for the count', async () => {
     await openStudio(missing(month(12, 25)));
 
-    expect(await screen.findByText('lesson_video.limit.count')).toBeTruthy();
+    expect(screen.queryByText('lesson_video.limit.count')).toBeNull();
+    expect(studioElement()?.hasAttribute('usage-note')).toBe(false);
   });
 
   it.each([
@@ -603,23 +618,23 @@ describe('the monthly limit on new videos', () => {
     expect(client.generateLessonVideo).not.toHaveBeenCalled();
   });
 
-  it('offers the upgrade instead of an empty studio on a plan without Video Maker', async () => {
-    client.readLessonVideo.mockResolvedValue(missing(month(0, 0)));
+  it('offers the upgrade instead of an empty studio when the free videos are used up', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(freeVideos(2)));
     const { studio } = renderStudio();
     studio.openVideo('en');
 
     await waitFor(() =>
       expect(openLimitReachedPrompt).toHaveBeenCalledWith('lessonVideos', {
-        title: 'lesson_video.limit.not_included_title',
-        body: 'lesson_video.limit.not_included_body'
+        title: 'lesson_video.trial.used_up_title',
+        body: 'lesson_video.trial.used_up_body'
       })
     );
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'lesson_video.studio.title' })).toBeNull());
   });
 
-  it('opens and publishes a stored video on a plan without Video Maker, and refuses a new one', async () => {
+  it('opens and publishes a stored video when the free videos are used up, and refuses a new one', async () => {
     client.setLessonVideoPublished.mockResolvedValue({ ok: true, status: 'published', token: 'token-2' });
-    await openStudio(ready(month(0, 0)));
+    await openStudio(ready(freeVideos(2)));
     expect(openLimitReachedPrompt).not.toHaveBeenCalled();
 
     act('publish');
@@ -853,5 +868,154 @@ describe('a video that is already being made', () => {
 
     await waitFor(() => expect(studioElement()).not.toBeNull());
     expect(screen.queryByText(beingMade)).toBeNull();
+  });
+});
+
+describe('a studio that tells by itself how a first video is coming along', () => {
+  const studioElement = () => document.querySelector('cio-lesson-video-studio');
+  const attribute = (name: string) => studioElement()!.getAttribute(name);
+  const ingest = vi.fn();
+  const act = (action: string) =>
+    studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action } }));
+  const resetsAt = '2027-01-01T00:00:00.000Z';
+  const month = (used: number, limit: number | null) => ({ used, limit, resetsAt, trial: null });
+  const freeVideos = (used: number, isEmailVerified = true) => ({
+    used,
+    limit: 2,
+    resetsAt,
+    trial: { maxTextLength: 3_000, isEmailVerified }
+  });
+  const missing = (rest: object = {}) => ({
+    state: 'missing',
+    playerOrigin: 'http://127.0.0.1:4100',
+    monthlyVideos: month(300, null),
+    textLength: 500,
+    ...rest
+  });
+
+  async function openStudio(read: object) {
+    client.readLessonVideo.mockResolvedValue(read);
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+    (studioElement() as unknown as { ingest: typeof ingest }).ingest = ingest;
+
+    return studio;
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.clearAllMocks();
+    loader.studioShowsMaking.mockReturnValue(true);
+  });
+
+  it('is told nothing it has to say on an account without a number', async () => {
+    await openStudio(missing());
+
+    for (const name of ['making', 'cannot-make', 'usage-note']) expect(studioElement()!.hasAttribute(name)).toBe(false);
+  });
+
+  it.each([
+    ['the count of a month', month(3, 25), 'lesson_video.limit.count'],
+    ['all free videos', freeVideos(0), 'lesson_video.trial.all_left'],
+    ['the last free video', freeVideos(1), 'lesson_video.trial.one_left']
+  ])('shows %s', async (_case, monthlyVideos, note) => {
+    await openStudio(missing({ monthlyVideos }));
+
+    expect(attribute('usage-note')).toBe(note);
+    expect(studioElement()!.hasAttribute('cannot-make')).toBe(false);
+  });
+
+  it.each([
+    ['used-up videos', { monthlyVideos: month(25, 25) }, 'lesson_video.limit.used_up_body'],
+    ['an address that is not verified', { monthlyVideos: freeVideos(0, false) }, 'lesson_video.trial.verify_email'],
+    ['a lesson without text', { textLength: 0 }, 'lesson_video.state.no_text'],
+    [
+      'a text too long for a free video',
+      { monthlyVideos: freeVideos(0), textLength: 3_001 },
+      'lesson_video.trial.too_long'
+    ]
+  ])('says why there can be no video for %s, and asks for none', async (_case, read, reason) => {
+    await openStudio(missing(read));
+    expect(attribute('cannot-make')).toBe(reason);
+
+    act('generate');
+    await waitFor(() => expect(client.readLessonVideo).toHaveBeenCalledTimes(2));
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+  });
+
+  it('makes a video from a text of any length on a plan with Video Maker', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: true });
+    await openStudio(missing({ textLength: 9_000 }));
+    act('generate');
+
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalled());
+  });
+
+  it('stays in sight while the video is made, until its first line', async () => {
+    let finish = (_result: object) => {};
+    client.generateLessonVideo.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await openStudio(missing());
+    act('generate');
+
+    await waitFor(() => expect(attribute('making')).toBe(''));
+    expect(screen.queryByText('lesson_video.state.generating')).toBeNull();
+
+    const { onEvent } = client.generateLessonVideo.mock.calls[0][2];
+    onEvent({ event: 'op', data: { seq: 1 } });
+    await waitFor(() => expect(studioElement()!.hasAttribute('making')).toBe(false));
+    expect(ingest).toHaveBeenCalledWith({ event: 'op', data: { seq: 1 } });
+    finish({ ok: true });
+  });
+
+  it('gives the reason of a failure and can be asked again', async () => {
+    client.generateLessonVideo.mockResolvedValue({
+      ok: false,
+      error: 'service down',
+      code: 'LESSON_VIDEO_SERVICE_ERROR'
+    });
+    await openStudio(missing());
+    const shown = studioElement();
+    act('generate');
+
+    await waitFor(() => expect(ingest).toHaveBeenCalledWith({ event: 'error', data: { message: 'service down' } }));
+    await waitFor(() => expect(studioElement()!.hasAttribute('making')).toBe(false));
+    expect(studioElement()).toBe(shown);
+    expect(screen.queryByText('lesson_video.action.retry')).toBeNull();
+
+    act('generate');
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(2));
+  });
+
+  it('stays open without credits, with the way to more', async () => {
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'no credits', code: 'TOKEN_LIMIT_REACHED' });
+    const studio = await openStudio(missing());
+    act('generate');
+
+    await waitFor(() => expect(openLimitReachedPrompt).toHaveBeenCalledWith('aiTokens'));
+    await waitFor(() => expect(attribute('cannot-make')).toBe('no credits'));
+
+    act('close');
+    await waitFor(() => expect(studioElement()).toBeNull());
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()?.hasAttribute('cannot-make')).toBe(false));
+  });
+
+  it('shows a video that someone else has made, and plays it when it is ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    try {
+      await openStudio(missing({ languagesBeingMade: ['en'] }));
+      expect(attribute('making')).toBe('');
+      expect(attribute('cannot-make')).toBe('lesson_video.state.being_made');
+
+      client.readLessonVideo.mockResolvedValue(publishedVideo);
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      await waitFor(() => expect(attribute('token')).toBe('token-1'));
+      for (const name of ['making', 'cannot-make']) expect(studioElement()!.hasAttribute(name)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

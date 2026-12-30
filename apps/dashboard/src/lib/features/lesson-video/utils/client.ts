@@ -9,7 +9,13 @@ import type { LessonVideo, LessonVideoEvent, LessonVideoMonth } from './types';
 
 export type LessonVideoRead =
   | { state: 'unconfigured' }
-  | { state: 'missing'; playerOrigin: string; monthlyVideos?: LessonVideoMonth; languagesBeingMade?: string[] }
+  | {
+      state: 'missing';
+      playerOrigin: string;
+      monthlyVideos?: LessonVideoMonth;
+      textLength?: number;
+      languagesBeingMade?: string[];
+    }
   | { state: 'ready'; video: LessonVideo }
   | { state: 'unavailable'; error: string; videoId?: string | null; languagesBeingMade?: string[] };
 
@@ -21,10 +27,15 @@ export const LESSON_VIDEO_STREAM_ENDED = 'LESSON_VIDEO_STREAM_ENDED';
 /** The errors that have their own text here, instead of the one the API sends. */
 const ERROR_TEXT_KEYS: Record<string, string> = {
   TOKEN_LIMIT_REACHED: 'lesson_video.state.out_of_credits',
+  EMAIL_NOT_VERIFIED: 'lesson_video.trial.verify_email',
+  LESSON_VIDEO_TRIAL_UNAVAILABLE: 'lesson_video.trial.unavailable',
   IDEMPOTENCY_CONFLICT: 'lesson_video.state.conflict',
   LESSON_VIDEO_VOICE_FAILED: 'lesson_video.state.voice_failed',
   VIDEO_UNFINISHED: 'lesson_video.state.unfinished'
 };
+
+/** Why a studio voice is refused, which the teacher is told as it is. */
+const VOICE_REFUSALS = ['TOKEN_LIMIT_REACHED', 'VIDEO_LIMIT_REACHED'];
 
 function toFailure(payload: { error?: string; code?: string } | null): { ok: false; error: string; code?: string } {
   const textKey = ERROR_TEXT_KEYS[payload?.code ?? ''];
@@ -118,6 +129,7 @@ export async function readLessonVideo(
       const payload = (await response.json().catch(() => null)) as {
         playerOrigin?: string;
         monthlyVideos?: LessonVideoMonth;
+        textLength?: number;
         languagesBeingMade?: string[];
       } | null;
 
@@ -125,6 +137,7 @@ export async function readLessonVideo(
         state: 'missing',
         playerOrigin: payload?.playerOrigin ?? '',
         monthlyVideos: payload?.monthlyVideos,
+        textLength: payload?.textLength,
         languagesBeingMade: payload?.languagesBeingMade
       };
     }
@@ -314,7 +327,7 @@ export async function addLessonVideoStudioVoice(
       const playback = event.data.playback as { token?: string } | undefined;
       if (event.event === 'done') token = playback?.token ?? '';
     });
-    if (!result.ok && result.code === 'TOKEN_LIMIT_REACHED') return result;
+    if (!result.ok && VOICE_REFUSALS.includes(result.code ?? '')) return result;
   } catch (error) {
     console.error('lesson-video: adding the studio voice failed', error);
   }

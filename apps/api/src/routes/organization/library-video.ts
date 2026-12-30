@@ -24,6 +24,7 @@ import {
   unapproveLessonVideo
 } from '@api/services/lesson-video/read';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
+import { textLengthOf } from '@api/services/lesson-video/source';
 import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { Hono } from '@api/utils/hono';
 
@@ -40,7 +41,7 @@ export const libraryVideoRouter = new Hono()
   .get('/', authMiddleware, orgTeamMemberMiddleware, async (c) => {
     try {
       requireLessonVideoService();
-      const monthlyVideos = await getLessonVideoMonth(c.req.header('cio-org-id')!);
+      const monthlyVideos = await getLessonVideoMonth(c.req.header('cio-org-id')!, c.get('user')!.id);
 
       return c.json({ success: true as const, data: { monthlyVideos } }, 200);
     } catch (error) {
@@ -120,7 +121,10 @@ export const libraryVideoRouter = new Hono()
         if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the video');
 
         const { languagesBeingMade } = found;
-        const monthlyVideos = await getLessonVideoMonth(video.organizationId);
+        const monthlyVideos = await getLessonVideoMonth(video.organizationId, c.get('user')!.id);
+
+        const ownText = await getLibraryVideoText(video.lessonId);
+        const textLength = textLengthOf(ownText ?? '');
 
         if (!found.video) {
           const { playerOrigin } = requireLessonVideoService();
@@ -133,18 +137,20 @@ export const libraryVideoRouter = new Hono()
               code,
               playerOrigin,
               monthlyVideos,
+              textLength,
               languagesBeingMade
             },
             404
           );
         }
 
-        const ownText = await getLibraryVideoText(video.lessonId);
-
         const hasOwnText = ownText !== null;
 
         return c.json(
-          { success: true as const, data: { ...found.video, hasOwnText, monthlyVideos, languagesBeingMade } },
+          {
+            success: true as const,
+            data: { ...found.video, hasOwnText, monthlyVideos, textLength, languagesBeingMade }
+          },
           200
         );
       } catch (error) {

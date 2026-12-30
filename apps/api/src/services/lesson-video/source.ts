@@ -5,8 +5,12 @@ import { listWrittenLessonBlocks } from '@cio/core/services/agent/lesson-blocks'
 import type { TLocale } from '@cio/db/types';
 import { LESSON_VIDEO_MAX_TEXT_LENGTH } from '@cio/utils/validation/lesson-video';
 
+import type { ServiceVideoLimits } from './service-client';
+
 export interface LessonVideoSource {
   text: string;
+  /** Characters of the whole text, before a long one is trimmed. 0 when it has no words. */
+  length: number;
   hash: string;
 }
 
@@ -40,6 +44,13 @@ export function hasWords(text: string): boolean {
   return text.replace(MARKDOWN_IMAGE, '').trim() !== '';
 }
 
+/** The characters a video of this text would be made from, before a long text is trimmed. 0 when it has no words. */
+export function textLengthOf(written: string): number {
+  const whole = collapse(written);
+
+  return hasWords(whole) ? whole.length : 0;
+}
+
 function toMarkdownImage(url: string, label = ''): string {
   const alt = label
     .replace(/<[^>]*>/g, '')
@@ -60,7 +71,7 @@ function toMarkdownImage(url: string, label = ''): string {
  */
 /**
  * The key a first generation is deduplicated by. The service compares the text, the look, the
- * language and both titles, and refuses a key it already holds for a different request, so the key
+ * language, both titles and the limits, and refuses a key it already holds for a different request, so the key
  * has to cover the same fields: an honest retry of one request reaches the same key, while a new
  * look or a renamed lesson reaches a new one instead of a conflict it could never clear.
  */
@@ -68,9 +79,13 @@ export function lessonVideoGenerationKey(input: {
   contentHash: string;
   theme?: string;
   voice: 'cloud' | 'browser';
+  limits?: ServiceVideoLimits;
 }): string {
+  const { contentHash, theme, voice, limits } = input;
+  const limitParts = limits ? [limits.maxNarrationCharacters, limits.maxEditCharacters] : [];
+
   return createHash('sha256')
-    .update([input.contentHash, input.theme ?? '', input.voice].join('\n\u0000'))
+    .update([contentHash, theme ?? '', voice, ...limitParts].join('\n\u0000'))
     .digest('hex');
 }
 
@@ -119,6 +134,13 @@ async function readLessonText(lessonId: string, language: string): Promise<strin
   return parts.join('\n\n');
 }
 
+/** `textLengthOf` a lesson. */
+export async function getLessonTextLength(lessonId: string, language: string): Promise<number> {
+  const written = await readLessonText(lessonId, language);
+
+  return textLengthOf(written);
+}
+
 /** What a video is made from: the lesson's text, or `ownText` when a teacher wrote it for the video. */
 export async function buildLessonVideoSource(input: {
   organizationId: string;
@@ -129,6 +151,7 @@ export async function buildLessonVideoSource(input: {
   ownText?: string;
 }): Promise<LessonVideoSource> {
   const written = input.ownText ?? (await readLessonText(input.lessonId, input.language));
+  const length = textLengthOf(written);
   const body = trimToLimit(collapse(written));
   const text = hasWords(body) ? `${input.lessonTitle}\n\n${body}` : '';
   const hash = createHash('sha256')
@@ -139,5 +162,5 @@ export async function buildLessonVideoSource(input: {
     )
     .digest('hex');
 
-  return { text, hash };
+  return { text, length, hash };
 }

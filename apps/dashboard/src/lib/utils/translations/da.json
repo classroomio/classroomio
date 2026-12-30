@@ -9983,7 +9983,8 @@
       "adding_voice": "Tilføjer studiestemmen…",
       "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt.",
       "being_made": "Videoen er ved at blive lavet. Den åbner her, når den er klar. Du kan lukke studiet og komme tilbage senere.",
-      "unfinished": "Denne video mangler stadig sine billeder. Prøv igen om lidt."
+      "unfinished": "Denne video mangler stadig sine billeder. Prøv igen om lidt.",
+      "no_text": "Der er endnu ingen tekst at lave en video af."
     },
     "badge": {
       "draft": "Kladde"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "{used} af {limit} videoer denne måned",
-      "not_included_title": "Opgrader for at bruge Video Maker",
-      "not_included_body": "Dit abonnement omfatter ikke Video Maker. Det følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
       "used_up_body": "Du har lavet alle {limit} Video Maker-videoer for denne måned. Du kan lave flere fra den {date}. Videoer, du allerede har, kan stadig afspilles."
+    },
+    "trial": {
+      "all_left": "{count} gratis videoer",
+      "one_left": "1 gratis video tilbage",
+      "used_up_title": "Opgrader for at lave flere videoer",
+      "used_up_body": "Dine {count} gratis videoer er brugt. Video Maker følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
+      "verify_email": "Bekræft først din e-mailadresse. Derefter kan du lave dine gratis videoer.",
+      "too_long": "Denne tekst har {count} tegn. En gratis video laves af højst {limit}.",
+      "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere."
     }
   }
 }

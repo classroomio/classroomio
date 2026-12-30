@@ -6,8 +6,8 @@ const use = schema.lessonVideoUse;
 export interface LessonVideoUsePeriod {
   accountRootId: string;
   accountOrgIds: string[];
-  /** The start of the month. A video counts in the month it was started in. */
-  since: Date;
+  /** The start of the month. A video counts in the month it was started in. Left out, every video counts. */
+  since?: Date;
   /** A place last renewed before this without a finished video belongs to a request that died. */
   staleBefore: Date;
 }
@@ -16,7 +16,7 @@ function isHeld(staleBefore: Date) {
   return and(isNull(use.madeAt), gt(use.seenAt, staleBefore.toISOString()));
 }
 
-/** An account's new videos of a month, with the ones that are being made. */
+/** An account's new videos of a month, or of all time, with the ones that are being made. */
 export async function countLessonVideoUses(
   { accountRootId, accountOrgIds, since, staleBefore }: LessonVideoUsePeriod,
   dbClient: DbOrTxClient = db
@@ -27,12 +27,44 @@ export async function countLessonVideoUses(
     .where(
       and(
         or(eq(use.accountOrgId, accountRootId), inArray(use.organizationId, accountOrgIds)),
-        gte(use.startedAt, since.toISOString()),
+        since ? gte(use.startedAt, since.toISOString()) : undefined,
         or(isNotNull(use.madeAt), isHeld(staleBefore))
       )
     );
 
   return row?.total ?? 0;
+}
+
+/** The trial videos one person has made in any account, deleted ones included, with the ones that are being made. */
+export async function countTrialVideosOfUser(
+  { userId, staleBefore }: { userId: string; staleBefore: Date },
+  dbClient: DbOrTxClient = db
+): Promise<number> {
+  const [row] = await dbClient
+    .select({ total: count() })
+    .from(use)
+    .where(and(eq(use.userId, userId), eq(use.isTrial, true), or(isNotNull(use.madeAt), isHeld(staleBefore))));
+
+  return row?.total ?? 0;
+}
+
+/** Whether a person's email address is verified. */
+export async function hasVerifiedEmail(userId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
+  const [person] = await dbClient
+    .select({ emailVerified: schema.user.emailVerified })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+
+  return person?.emailVerified ?? false;
+}
+
+/** Makes requests of one person take turns, in whichever account they are. */
+export async function lockTrialUser(userId: string, dbClient: DbOrTxClient): Promise<void> {
+  await dbClient
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .for('no key update');
 }
 
 /** The videos that are being made at this moment for some lessons or media library entries. */
@@ -50,14 +82,31 @@ export async function listVideosBeingMade(
 
 /** Holds a place for a video that is about to be made. */
 export async function insertLessonVideoUse(
-  input: { accountRootId: string; organizationId: string; lessonId: string; language: string; startedAt: Date },
+  input: {
+    accountRootId: string;
+    organizationId: string;
+    userId: string;
+    isTrial: boolean;
+    lessonId: string;
+    language: string;
+    startedAt: Date;
+  },
   dbClient: DbOrTxClient = db
 ): Promise<string> {
-  const { accountRootId, organizationId, lessonId, language } = input;
+  const { accountRootId, organizationId, userId, isTrial, lessonId, language } = input;
   const startedAt = input.startedAt.toISOString();
   const [taken] = await dbClient
     .insert(use)
-    .values({ accountOrgId: accountRootId, organizationId, lessonId, language, startedAt, seenAt: startedAt })
+    .values({
+      accountOrgId: accountRootId,
+      organizationId,
+      userId,
+      isTrial,
+      lessonId,
+      language,
+      startedAt,
+      seenAt: startedAt
+    })
     .returning({ id: use.id });
 
   return taken.id;

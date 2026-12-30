@@ -2154,8 +2154,10 @@ export const lessonVideoUse = pgTable(
       .default(sql`gen_random_uuid()`)
       .primaryKey()
       .notNull(),
-    accountOrgId: uuid('account_org_id').notNull(),
+    accountOrgId: uuid('account_org_id'),
     organizationId: uuid('organization_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    isTrial: boolean('is_trial').default(false).notNull(),
     lessonId: uuid('lesson_id').notNull(),
     language: varchar('language', { length: 16 }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -2167,9 +2169,10 @@ export const lessonVideoUse = pgTable(
       columns: [table.accountOrgId],
       foreignColumns: [organization.id],
       name: 'lesson_video_use_account_org_id_fkey'
-    }).onDelete('cascade'),
+    }).onDelete('set null'),
     index('idx_lesson_video_use_account').on(table.accountOrgId, table.startedAt),
-    index('idx_lesson_video_use_organization').on(table.organizationId, table.startedAt)
+    index('idx_lesson_video_use_organization').on(table.organizationId, table.startedAt),
+    index('idx_lesson_video_use_user').on(table.userId)
   ]
 );
 

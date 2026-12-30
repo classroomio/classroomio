@@ -9983,7 +9983,8 @@
       "adding_voice": "Dodawanie głosu studia…",
       "voice_failed": "Nie udało się dodać głosu studia. Wideo zachowuje głos przeglądarki. Spróbuj ponownie za chwilę.",
       "being_made": "Film jest właśnie tworzony. Otworzy się tutaj, gdy będzie gotowy. Możesz zamknąć studio i wrócić później.",
-      "unfinished": "Obrazy do tego filmu nie są jeszcze gotowe. Spróbuj ponownie za chwilę."
+      "unfinished": "Obrazy do tego filmu nie są jeszcze gotowe. Spróbuj ponownie za chwilę.",
+      "no_text": "Nie ma jeszcze tekstu, z którego można zrobić film."
     },
     "badge": {
       "draft": "Wersja robocza"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "Filmy w tym miesiącu: {used} z {limit}",
-      "not_included_title": "Ulepsz plan, aby korzystać z Video Maker",
-      "not_included_body": "Twój plan nie obejmuje Video Maker. Jest dostępny w planie {plan} i wyższych. Filmy, które już masz, nadal będą działać.",
       "used_up_body": "Wykorzystano limit filmów Video Maker w tym miesiącu ({limit}). Kolejne można tworzyć od {date}. Filmy, które już masz, nadal będą działać."
+    },
+    "trial": {
+      "all_left": "Darmowe filmy: {count}",
+      "one_left": "Pozostał 1 darmowy film",
+      "used_up_title": "Zmień plan, aby tworzyć więcej filmów",
+      "used_up_body": "Wykorzystano darmowe filmy ({count}). Video Maker jest dostępny w planie {plan} i wyższych. Filmy, które już masz, nadal można odtwarzać.",
+      "verify_email": "Najpierw potwierdź swój adres e-mail. Potem możesz tworzyć darmowe filmy.",
+      "too_long": "Liczba znaków w tym tekście: {count}. Darmowy film może powstać z najwyżej {limit}.",
+      "unavailable": "Teraz nie można tworzyć darmowych filmów. Spróbuj ponownie później."
     }
   }
 }

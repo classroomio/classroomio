@@ -122,6 +122,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     const organizationIds = [accountId, childId];
     await db.delete(schema.aiTokenUsage).where(inArray(schema.aiTokenUsage.orgId, organizationIds));
     await db.delete(schema.lessonVideoCharge).where(inArray(schema.lessonVideoCharge.organizationId, organizationIds));
+    await db.delete(schema.lessonVideoUse).where(inArray(schema.lessonVideoUse.organizationId, organizationIds));
     await db.delete(schema.lesson).where(inArray(schema.lesson.courseId, courseIds));
     await db.delete(schema.course).where(inArray(schema.course.id, courseIds));
     await db.delete(schema.groupmember).where(eq(schema.groupmember.profileId, userId));
@@ -160,7 +161,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   /** Videos the account has already made, `startedAt` being now unless another moment is given. */
   async function addMade(howMany: number, startedAt = new Date().toISOString()) {
     const { lessonId } = lessons[accountId];
-    const owner = { accountOrgId: accountId, organizationId: accountId, lessonId, language: 'en' };
+    const owner = { accountOrgId: accountId, organizationId: accountId, userId, lessonId, language: 'en' };
     const made = { ...owner, startedAt, madeAt: startedAt };
     await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
   }
@@ -213,13 +214,13 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   /** Holds a place for a video of a lesson nobody else asks for. */
   async function hold(organizationId = accountId) {
-    const place = await holdLessonVideoUse({ organizationId, lessonId: randomUUID(), language: 'en' });
+    const place = await holdLessonVideoUse({ organizationId, userId, lessonId: randomUUID(), language: 'en' });
     places.push(place);
 
     return place;
   }
 
-  const used = async (organizationId = accountId) => (await getLessonVideoMonth(organizationId)).used;
+  const used = async (organizationId = accountId) => (await getLessonVideoMonth(organizationId, userId)).used;
   const heldPlaces = async () =>
     (await db.select().from(schema.lessonVideoUse).where(eq(schema.lessonVideoUse.accountOrgId, accountId))).length;
 
@@ -320,7 +321,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   it('refuses at the limit before the service is called, and says when there are more', async () => {
     await giveVideos();
     await addMade(VIDEO_LIMIT);
-    const { resetsAt } = await getLessonVideoMonth(accountId);
+    const { resetsAt } = await getLessonVideoMonth(accountId, userId);
     const now = new Date();
 
     expect(resetsAt).toBe(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString());
@@ -338,7 +339,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await generate();
     await generate({ force: true });
 
-    expect(await getLessonVideoMonth(accountId)).toMatchObject({ used: 1_002, limit: null });
+    expect(await getLessonVideoMonth(accountId, userId)).toMatchObject({ used: 1_002, limit: null });
   });
 
   it('is limited by AI credits alone on a plan without a number', async () => {
@@ -351,17 +352,6 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     expect(service.startGeneration).not.toHaveBeenCalled();
     expect(await heldPlaces()).toBe(0);
   });
-
-  it.each(['BASIC', 'STARTER', 'EARLY_ADOPTER'] as const)(
-    'refuses on %s, which has no Video Maker',
-    async (planName) => {
-      await setPlan(planName);
-
-      await expect(generate()).rejects.toMatchObject(NOT_INCLUDED);
-      expect(service.startGeneration).not.toHaveBeenCalled();
-      expect(await getLessonVideoMonth(accountId)).toMatchObject({ used: 0, limit: 0 });
-    }
-  );
 
   it('starts again at the first of the month, in UTC', async () => {
     await giveVideos();
@@ -406,7 +396,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       note: label
     });
 
-    expect(await getLessonVideoMonth(accountId)).toMatchObject({ limit: VIDEO_LIMIT + 13 });
+    expect(await getLessonVideoMonth(accountId, userId)).toMatchObject({ limit: VIDEO_LIMIT + 13 });
     await generate();
     expect(await used()).toBe(VIDEO_LIMIT + 1);
   });
@@ -630,7 +620,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     it('keeps a long run its place, and frees the lesson minutes after a crash', async () => {
       await giveVideos();
       const { lessonId } = lessons[accountId];
-      const place = { organizationId: accountId, lessonId, language: 'en' };
+      const place = { organizationId: accountId, userId, lessonId, language: 'en' };
       const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
       const startedAt = new Date(Math.max(Date.parse(ago(20)), startOfCurrentMonthUtc().getTime())).toISOString();
       await db.insert(schema.lessonVideoUse).values({ ...place, accountOrgId: accountId, startedAt, seenAt: ago(1) });
@@ -654,7 +644,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       try {
         await giveVideos();
         const { lessonId } = lessons[accountId];
-        const place = await holdLessonVideoUse({ organizationId: accountId, lessonId, language: 'en' });
+        const place = await holdLessonVideoUse({ organizationId: accountId, userId, lessonId, language: 'en' });
         const seenAt = async () => {
           const [row] = await db
             .select({ seenAt: schema.lessonVideoUse.seenAt })
@@ -691,7 +681,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   it('counts a place in the month whose limit it was checked against, whatever the database clock says', async () => {
     await giveVideos();
-    const { resetsAt } = await getLessonVideoMonth(accountId);
+    const { resetsAt } = await getLessonVideoMonth(accountId, userId);
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(resetsAt) + 50 });
 
     try {
@@ -798,7 +788,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   it('still plays, publishes and unpublishes a stored video after a downgrade', async () => {
     await setPlan('GROWTH');
-    const { videoId } = await generate();
+    await generate({ force: true });
+    const { videoId } = await generate({ force: true });
     await setPlan('BASIC');
     const video = {
       organizationId: accountId,

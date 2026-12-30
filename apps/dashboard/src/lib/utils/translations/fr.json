@@ -9983,7 +9983,8 @@
       "adding_voice": "Ajout de la voix du studio…",
       "voice_failed": "La voix du studio n’a pas pu être ajoutée. La vidéo garde la voix du navigateur. Réessayez dans un instant.",
       "being_made": "La vidéo est en cours de création. Elle s’ouvrira ici dès qu’elle sera prête. Vous pouvez fermer le studio et revenir plus tard.",
-      "unfinished": "Les images de cette vidéo ne sont pas encore prêtes. Réessayez dans un instant."
+      "unfinished": "Les images de cette vidéo ne sont pas encore prêtes. Réessayez dans un instant.",
+      "no_text": "Il n'y a pas encore de texte pour créer une vidéo."
     },
     "badge": {
       "draft": "Brouillon"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "Vidéos ce mois-ci : {used} sur {limit}",
-      "not_included_title": "Changez de forfait pour utiliser Video Maker",
-      "not_included_body": "Votre forfait ne comprend pas Video Maker. Il est inclus à partir du forfait {plan}. Vos vidéos existantes restent lisibles.",
       "used_up_body": "Vous avez créé les {limit} vidéos Video Maker de ce mois. Vous pourrez en créer d’autres à partir du {date}. Vos vidéos existantes restent lisibles."
+    },
+    "trial": {
+      "all_left": "{count} vidéos gratuites",
+      "one_left": "Il reste 1 vidéo gratuite",
+      "used_up_title": "Passez à un forfait supérieur pour créer plus de vidéos",
+      "used_up_body": "Vos {count} vidéos gratuites sont utilisées. Video Maker est inclus dans {plan} et les forfaits supérieurs. Les vidéos que vous avez déjà restent lisibles.",
+      "verify_email": "Vérifiez d'abord votre adresse e-mail. Vous pourrez ensuite créer vos vidéos gratuites.",
+      "too_long": "Ce texte compte {count} caractères. Une vidéo gratuite est créée à partir de {limit} au maximum.",
+      "unavailable": "Impossible de créer des vidéos gratuites pour le moment. Réessayez plus tard."
     }
   }
 }

@@ -727,7 +727,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       (await send(admin, 'GET', `/organization/assets/${assetId}`)).body.data.videoMaker;
 
     /** Puts the account on a plan, with nothing but what the plan itself includes. */
-    async function setPlan(planName: 'BASIC' | 'GROWTH') {
+    async function setPlan(planName: 'BASIC' | 'STARTER' | 'GROWTH') {
       env.PUBLIC_IS_SELFHOSTED = 'false';
       await db.delete(schema.orgEntitlementOverride).where(eq(schema.orgEntitlementOverride.orgId, organizationId));
       await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, organizationId));
@@ -748,7 +748,13 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     async function addMade(howMany: number) {
       const now = new Date().toISOString();
-      const place = { accountOrgId: organizationId, organizationId, lessonId: biology.lessonId, language: 'en' };
+      const place = {
+        accountOrgId: organizationId,
+        organizationId,
+        userId: admin.id,
+        lessonId: biology.lessonId,
+        language: 'en'
+      };
       const made = { ...place, startedAt: now, madeAt: now };
       await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
     }
@@ -808,7 +814,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
       await setPlan('BASIC');
       expect(await make(admin, assetId)).toMatchObject({ status: 403, body: { code: 'UPGRADE_REQUIRED' } });
-      expect((await read(assetId)).body.monthlyVideos).toMatchObject({ limit: 0 });
+      expect((await read(assetId)).body.monthlyVideos).toMatchObject({ used: 2, limit: 2, trial: {} });
       expect(service.texts).toEqual([]);
     });
 

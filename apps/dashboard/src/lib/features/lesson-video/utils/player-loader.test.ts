@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../utils/types', () => ({ LESSON_VIDEO_ELEMENT_TAG: 'cio-lesson-video' }));
+vi.mock('../utils/types', () => ({
+  LESSON_VIDEO_ELEMENT_TAG: 'cio-lesson-video',
+  LESSON_VIDEO_STUDIO_ELEMENT_TAG: 'cio-lesson-video-studio'
+}));
 
-import { loadLessonVideoPlayer } from './player-loader';
+import { loadLessonVideoPlayer, studioShowsHostSettings, studioShowsMaking } from './player-loader';
 
 type FakeScript = { type: string; src: string; async: boolean; onload?: () => void; onerror?: () => void };
 
@@ -77,5 +80,20 @@ describe('lesson video player loader', () => {
 
     await expect(loadLessonVideoPlayer('https://video.example.com')).resolves.toBeUndefined();
     expect(scripts).toHaveLength(0);
+  });
+});
+
+describe('what the loaded studio shows by itself', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['a new one', { observedAttributes: ['token', 'host-settings', 'making'] }, [true, true]],
+    ['one from before the empty studio', { observedAttributes: ['token', 'host-settings'] }, [true, false]],
+    ['an old one', { observedAttributes: ['token'] }, [false, false]],
+    ['none', undefined, [false, false]]
+  ])('is read from the attributes of %s', (_case, element, expected) => {
+    vi.stubGlobal('window', { customElements: { get: () => element } });
+
+    expect([studioShowsHostSettings(), studioShowsMaking()]).toEqual(expected);
   });
 });

@@ -32,6 +32,7 @@ import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
 import { handleLessonVideoError, handleUnreadableLessonVideo } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
 import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
+import { getLessonTextLength } from '@api/services/lesson-video/source';
 import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { addLessonVideoToLibrary } from '@api/services/lesson-video/library';
 
@@ -131,7 +132,8 @@ export const lessonVideoRouter = new Hono()
         if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the lesson video');
 
         const { video, languagesBeingMade } = found;
-        const monthlyVideos = await getLessonVideoMonth(orgId);
+        const monthlyVideos = await getLessonVideoMonth(orgId, c.get('user')!.id);
+        const textLength = await getLessonTextLength(lessonId, language);
 
         if (!video) {
           const { playerOrigin } = requireLessonVideoService();
@@ -143,13 +145,17 @@ export const lessonVideoRouter = new Hono()
               code: ErrorCodes.LESSON_VIDEO_NOT_FOUND,
               playerOrigin,
               monthlyVideos,
+              textLength,
               languagesBeingMade
             },
             404
           );
         }
 
-        return c.json({ success: true as const, data: { ...video, monthlyVideos, languagesBeingMade } }, 200);
+        return c.json(
+          { success: true as const, data: { ...video, monthlyVideos, textLength, languagesBeingMade } },
+          200
+        );
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the lesson video');
       }

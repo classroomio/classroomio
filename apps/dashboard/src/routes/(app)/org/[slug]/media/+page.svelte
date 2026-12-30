@@ -4,9 +4,10 @@
   import { Button } from '@cio/ui/base/button';
   import SquarePlayIcon from '@lucide/svelte/icons/square-play';
   import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
-  import { showLessonVideoLimit } from '$features/lesson-video/utils/monthly-limit';
+  import { showLessonVideoLimit, whyNoNewVideo } from '$features/lesson-video/utils/monthly-limit';
   import { MediaPage, UploadMediaActions, VideoMakerDialog } from '$features/media';
   import { mediaApi } from '$features/media/api';
+  import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
 
   let { data } = $props();
@@ -19,13 +20,17 @@
   let monthlyVideos = $state<LessonVideoMonth>();
   let mediaPage = $state<ReturnType<typeof MediaPage>>();
 
-  /** Says at once when the account has no room for a video, before the teacher writes a text for it. */
+  /** Says at once when no video can be made, before the teacher writes a text for it. */
   async function openVideoMaker() {
     isOpeningVideoMaker = true;
     monthlyVideos = await mediaApi.getVideosOfMonth();
     isOpeningVideoMaker = false;
 
-    if (!showLessonVideoLimit(monthlyVideos)) videoMakerOpen = true;
+    if (showLessonVideoLimit(monthlyVideos)) return;
+
+    const reason = whyNoNewVideo(monthlyVideos);
+    if (reason) snackbar.error(reason);
+    else videoMakerOpen = true;
   }
 
   $effect(() => {

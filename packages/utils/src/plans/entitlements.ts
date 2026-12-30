@@ -61,8 +61,8 @@ export type PlanEntitlements = {
   /** Transcription minutes included each month, shared by the account. Bought minutes come on top. */
   transcriptionMinutes: number;
   /**
-   * New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves Video Maker out of the plan, and
-   * Infinity leaves AI credits as the only limit.
+   * New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves only the free videos of
+   * `LESSON_VIDEO_TRIAL`, and Infinity leaves AI credits as the only limit.
    */
   lessonVideos: number;
   /**
@@ -174,6 +174,20 @@ const SCALE_FEATURES = features({
 });
 
 const GIGABYTE = 1024 ** 3;
+
+/** What an account can try of Video Maker on a plan without it. */
+export const LESSON_VIDEO_TRIAL = {
+  /** Videos in total, not per month, for one account and for one person. */
+  videos: 2,
+  /** The longest text a trial video is made from. A longer one is refused, not trimmed. */
+  maxTextLength: 3_000,
+  /** What the narration of one video may have. */
+  maxNarrationCharacters: 800,
+  /** What all later changes to one video may have voiced, together. */
+  maxEditCharacters: 800
+} as const;
+
+export type LessonVideoTrial = typeof LESSON_VIDEO_TRIAL;
 
 export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
   [PLAN.BASIC]: {

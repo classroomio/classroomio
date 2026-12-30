@@ -9983,7 +9983,8 @@
       "adding_voice": "Añadiendo la voz del estudio…",
       "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento.",
       "being_made": "El video se está creando. Se abrirá aquí cuando esté listo. Puedes cerrar el estudio y volver más tarde.",
-      "unfinished": "A este video todavía le faltan las imágenes. Inténtalo de nuevo en un momento."
+      "unfinished": "A este video todavía le faltan las imágenes. Inténtalo de nuevo en un momento.",
+      "no_text": "Todavía no hay texto para crear un vídeo."
     },
     "badge": {
       "draft": "Borrador"
@@ -10097,9 +10098,16 @@
     },
     "limit": {
       "count": "{used} de {limit} videos este mes",
-      "not_included_title": "Mejora tu plan para usar Video Maker",
-      "not_included_body": "Tu plan no incluye Video Maker. Está disponible en {plan} y planes superiores. Los videos que ya tienes se siguen reproduciendo.",
       "used_up_body": "Has creado los {limit} videos de Video Maker de este mes. Podrás crear más a partir del {date}. Los videos que ya tienes se siguen reproduciendo."
+    },
+    "trial": {
+      "all_left": "{count} vídeos gratis",
+      "one_left": "Queda 1 vídeo gratis",
+      "used_up_title": "Mejora tu plan para crear más vídeos",
+      "used_up_body": "Ya has usado tus {count} vídeos gratis. Video Maker está incluido en {plan} y en los planes superiores. Los vídeos que ya tienes se siguen reproduciendo.",
+      "verify_email": "Verifica primero tu correo electrónico. Después podrás crear tus vídeos gratis.",
+      "too_long": "Este texto tiene {count} caracteres. Un vídeo gratis se crea con un máximo de {limit}.",
+      "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde."
     }
   }
 }

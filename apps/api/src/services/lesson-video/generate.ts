@@ -16,6 +16,7 @@ import {
 } from '@cio/db/queries/lesson-video-ref';
 import { db, type TxClient } from '@cio/db/drizzle';
 import type { TLessonVideoCharge, TLessonVideoRef } from '@cio/db/types';
+import type { LessonVideoTrial } from '@cio/utils/plans';
 import {
   ZLessonVideoTheme,
   type TLessonVideoLanguage,
@@ -39,8 +40,10 @@ import {
   isServiceVideoMissing,
   startGeneration,
   startStudioVoice,
+  supportsVideoLimits,
   type LessonVideoEventName,
-  type ServicePlayback
+  type ServicePlayback,
+  type ServiceVideoLimits
 } from './service-client';
 import { buildLessonVideoSource, lessonVideoGenerationKey, type LessonVideoSource } from './source';
 
@@ -262,7 +265,14 @@ async function voiceStoredVideo(
   let metered = false;
 
   for await (const event of await readServiceEvents(response, serviceAbort)) {
-    if (event.event === 'error') throw new Error(`the service answered ${String(event.data.code)}`);
+    if (event.event === 'error') {
+      const { code, message } = event.data;
+      if (code === ErrorCodes.LESSON_VIDEO_LIMIT_REACHED && typeof message === 'string') {
+        throw new AppError(message, code, 409);
+      }
+
+      throw new Error(`the service answered ${String(code)}`);
+    }
     if (event.event !== 'done') continue;
 
     sawDone = true;
@@ -319,6 +329,8 @@ async function* studioVoiceEvents(
 ): AsyncGenerator<LessonVideoStreamEvent> {
   const { serviceVideoId, status } = request.ref;
   const voiced = await voiceClaimedVideo(config, request).catch((error) => {
+    if (error instanceof AppError && error.code === ErrorCodes.LESSON_VIDEO_LIMIT_REACHED) throw error;
+
     console.error('lesson-video: adding the studio voice failed', { serviceVideoId }, error);
 
     throw new AppError(
@@ -455,11 +467,8 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
 
   requireVoiceUnitsPerThousandCharacters();
 
-  const idempotencyKey = request.force
-    ? request.regenerationKey
-    : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
-  const { organizationId, lessonId, language } = request;
-  const place = await holdLessonVideoUse({ organizationId, lessonId, language });
+  const { organizationId, userId, lessonId, language } = request;
+  const place = await holdLessonVideoUse({ organizationId, userId, lessonId, language });
 
   try {
     const newest = await findStoredVideo(request, source.hash);
@@ -471,12 +480,50 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
       return await prepareLessonVideo(request);
     }
 
-    return await startNewVideo(config, request, source, place, idempotencyKey);
+    return await startNewVideo(config, request, source, place);
   } catch (error) {
     await place.settle();
 
     throw error;
   }
+}
+
+function generationKey(
+  { force, regenerationKey, theme, voice }: LessonVideoRequest,
+  { hash: contentHash }: LessonVideoSource,
+  limits: ServiceVideoLimits | undefined
+): string | undefined {
+  if (!force) return lessonVideoGenerationKey({ contentHash, theme, voice, limits });
+  if (!regenerationKey || !limits) return regenerationKey;
+
+  return `${regenerationKey}-${limits.maxNarrationCharacters}-${limits.maxEditCharacters}`;
+}
+
+function requireTrialLength({ length }: LessonVideoSource, { maxTextLength }: LessonVideoTrial): void {
+  if (length <= maxTextLength) return;
+
+  const counted = length.toLocaleString('en');
+  const allowed = maxTextLength.toLocaleString('en');
+
+  throw new AppError(
+    `This text has ${counted} characters. A free video is made from at most ${allowed}.`,
+    ErrorCodes.LESSON_VIDEO_TEXT_TOO_LONG,
+    400
+  );
+}
+
+/** A trial video must cost no more than its limits allow, so it is not made by a service that would ignore them. */
+async function requireVideoLimits(
+  config: LessonVideoServiceConfig,
+  { maxNarrationCharacters, maxEditCharacters }: LessonVideoTrial
+): Promise<ServiceVideoLimits> {
+  if (await supportsVideoLimits(config)) return { maxNarrationCharacters, maxEditCharacters };
+
+  throw new AppError(
+    'Free videos cannot be made right now. Try again later.',
+    ErrorCodes.LESSON_VIDEO_TRIAL_UNAVAILABLE,
+    503
+  );
 }
 
 /**
@@ -487,9 +534,11 @@ async function startNewVideo(
   config: LessonVideoServiceConfig,
   request: LessonVideoRequest,
   source: LessonVideoSource,
-  place: HeldLessonVideoUse,
-  idempotencyKey: string | undefined
+  place: HeldLessonVideoUse
 ): Promise<LessonVideoRun> {
+  const { trial } = place;
+  if (trial) requireTrialLength(source, trial);
+
   await chargeOwedLessonVideos(request.organizationId);
   await enforceTokenBalance(request.organizationId);
 
@@ -497,6 +546,8 @@ async function startNewVideo(
 
   await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
 
+  const limits = trial ? await requireVideoLimits(config, trial) : undefined;
+  const idempotencyKey = generationKey(request, source, limits);
   const serviceAbort = new AbortController();
   const deadline = setTimeout(() => serviceAbort.abort(), LESSON_VIDEO_GENERATION_TIMEOUT_MS);
   const stopDeadline = () => clearTimeout(deadline);
@@ -515,7 +566,8 @@ async function startNewVideo(
         theme: request.theme,
         voice: request.voice,
         contentHash: source.hash,
-        force: request.force
+        force: request.force,
+        limits
       },
       serviceAbort.signal,
       idempotencyKey
