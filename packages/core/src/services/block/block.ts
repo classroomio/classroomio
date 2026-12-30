@@ -56,6 +56,7 @@ import {
   getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
   getAssetById,
+  getAssetsByIds,
   getAssetOrganizationIdsByAssetIds,
   getAssetOrganizationIdsByStorageKeys
 } from '@cio/db/queries/assets';
@@ -177,6 +178,7 @@ async function assertAssetsBelongToOrganization(
 /**
  * Rewrites the lesson's media usage rows from the videos and documents its blocks play, including
  * videos kept inside a block such as a tab, so the media library reflects what each lesson plays.
+ * Media that is deleted or belongs to another organization is skipped.
  */
 export async function syncLessonAssetUsages(
   lessonId: string,
@@ -195,9 +197,14 @@ export async function syncLessonAssetUsages(
 
   const seen = new Set<string>();
   const mediaItems = rows.flatMap((row) => listBlockMedia(row.block.type, row.block.data));
+  const assetIds = mediaItems.flatMap(({ data }) =>
+    typeof data.assetId === 'string' && data.assetId ? data.assetId : []
+  );
+  const ownedAssets = await getAssetsByIds([...new Set(assetIds)], organizationId, dbClient);
+  const ownedIds = new Set(ownedAssets.map(({ id }) => id));
   for (const [position, item] of mediaItems.entries()) {
     const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
-    if (!assetId) continue;
+    if (!ownedIds.has(assetId)) continue;
 
     const slotType = LESSON_MEDIA_SLOTS[item.media];
 

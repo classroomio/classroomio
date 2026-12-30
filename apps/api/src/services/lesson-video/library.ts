@@ -42,14 +42,14 @@ export async function addLessonVideoToLibrary(input: {
   language: string;
   videoId?: string;
   profileId: string;
-}): Promise<{ assetId: string; created: boolean }> {
+}): Promise<{ assetId: string; created: boolean; isPublished: boolean }> {
   const config = requireLessonVideoService();
   const { organizationId, lessonId } = input;
   const ref = await requireRef(input);
   const version = await getVideoVersion(config, ref.serviceVideoId);
   const source = { organizationId, serviceVideoId: ref.serviceVideoId, version };
   const existing = await getLessonVideoCopy(source);
-  if (existing) return { assetId: existing.ownerId, created: false };
+  if (existing) return toExistingEntry(existing);
 
   const assetId = randomUUID();
   await noteStoredLessonVideos({ organizationId, lessonId: assetId });
@@ -64,18 +64,31 @@ export async function addLessonVideoToLibrary(input: {
     await saveLibraryCopy({ ref, copy, assetId, title: copy.title || input.lessonTitle, profileId: input.profileId });
   } catch (error) {
     const addedMeanwhile = await getLessonVideoCopy({ ...source, version: copy.version });
-    if (addedMeanwhile) return { assetId: addedMeanwhile.ownerId, created: false };
+    if (addedMeanwhile) return toExistingEntry(addedMeanwhile);
 
     throw error;
   }
 
-  if (ref.status === 'published') {
-    await approveLessonVideo({ organizationId, lessonId: assetId, language: ref.language, viewer: 'team' }).catch(
-      (error) => console.error('lesson-video: a video added to the library could not be published', error)
-    );
-  }
+  const isPublished = ref.status === 'published' && (await publishCopy(organizationId, assetId, ref.language));
 
-  return { assetId, created: true };
+  return { assetId, created: true, isPublished };
+}
+
+function toExistingEntry({ ownerId, status }: TLessonVideoRef) {
+  return { assetId: ownerId, created: false, isPublished: status === 'published' };
+}
+
+/** Whether it worked. A copy that could not be published stays in the library as a draft. */
+async function publishCopy(organizationId: string, assetId: string, language: string): Promise<boolean> {
+  try {
+    await approveLessonVideo({ organizationId, lessonId: assetId, language, viewer: 'team' });
+
+    return true;
+  } catch (error) {
+    console.error('lesson-video: a video added to the library could not be published', error);
+
+    return false;
+  }
 }
 
 /** Adds an entry whose video is still to be made from the teacher's own text, so a failed generation keeps the text. */

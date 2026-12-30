@@ -517,9 +517,8 @@
       return;
     }
 
-    snackbar.success(
-      result.created ? 'lesson_video.snackbar.added_to_library' : 'lesson_video.snackbar.already_in_library'
-    );
+    const addedMessage = result.isPublished ? 'added_to_library' : 'added_to_library_draft';
+    snackbar.success(`lesson_video.snackbar.${result.created ? addedMessage : 'already_in_library'}`);
   }
 
   async function saveToLesson() {

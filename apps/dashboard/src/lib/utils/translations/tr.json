@@ -9992,7 +9992,8 @@
       "saved_to_lesson": "Video bu derse eklendi.",
       "already_in_lesson": "Bu video zaten derste.",
       "added_to_library": "Medya kitaplığına eklendi.",
-      "already_in_library": "Bu video zaten medya kitaplığında."
+      "already_in_library": "Bu video zaten medya kitaplığında.",
+      "added_to_library_draft": "Medya kitaplığına taslak olarak eklendi. Öğrencilere göstermek için orada yayınlayın."
     },
     "block": {
       "made_from_lesson": "Bu dersten oluşturuldu",

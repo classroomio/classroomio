@@ -9992,7 +9992,8 @@
       "saved_to_lesson": "Wideo zostało dodane do tej lekcji.",
       "already_in_lesson": "Ten film jest już w lekcji.",
       "added_to_library": "Dodano do biblioteki multimediów.",
-      "already_in_library": "Ten film jest już w bibliotece multimediów."
+      "already_in_library": "Ten film jest już w bibliotece multimediów.",
+      "added_to_library_draft": "Dodano do biblioteki multimediów jako wersję roboczą. Opublikuj go tam, aby pokazać go uczniom."
     },
     "block": {
       "made_from_lesson": "Utworzono z tej lekcji",

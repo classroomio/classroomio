@@ -15,6 +15,13 @@ import {
 import { recordBlockLocaleVersion } from './block-version';
 import { isSameJson } from './json';
 
+/** A media library video made with Video Maker stays with its organization, so another one gets no block for it. */
+function canBeCopiedTo(organizationId: string, block: TBlock): boolean {
+  const isLibraryVideo = block.type === 'lesson_video' && Boolean((block.data as { assetId?: string }).assetId);
+
+  return !isLibraryVideo || block.organizationId === organizationId;
+}
+
 type Transform = <T>(value: T) => Promise<T> | T;
 
 interface CopyLessonBlocksInput {
@@ -41,7 +48,8 @@ export async function copyLessonBlocks({
   setSourceIds = false,
   dbClient
 }: CopyLessonBlocksInput): Promise<Map<string, string>> {
-  const rows = await listBlockRowsForLessons([...lessonIdMap.keys()], dbClient);
+  const allRows = await listBlockRowsForLessons([...lessonIdMap.keys()], dbClient);
+  const rows = allRows.filter(({ block }) => canBeCopiedTo(organizationId, block));
   const locales = await listBlockLocales([...new Set(rows.map((row) => row.block.id))], dbClient);
   const copiedBlockIds = new Map<string, string>();
 
@@ -113,7 +121,8 @@ export async function pullLessonBlocksFromSource({
   transform = (value) => value,
   dbClient
 }: PullLessonBlocksInput): Promise<void> {
-  const templateRows = await listBlockRowsForLessons([...lessonIdMap.keys()], dbClient);
+  const allTemplateRows = await listBlockRowsForLessons([...lessonIdMap.keys()], dbClient);
+  const templateRows = allTemplateRows.filter(({ block }) => canBeCopiedTo(organizationId, block));
   const courseRows = await listBlockRowsForLessons(courseLessonIds, dbClient);
 
   const courseBlockBySource = new Map<string, TBlock>();

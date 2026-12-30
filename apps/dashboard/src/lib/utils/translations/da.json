@@ -9992,7 +9992,8 @@
       "saved_to_lesson": "Videoen blev føjet til denne lektion.",
       "already_in_lesson": "Videoen er allerede i lektionen.",
       "added_to_library": "Føjet til mediebiblioteket.",
-      "already_in_library": "Denne video er allerede i mediebiblioteket."
+      "already_in_library": "Denne video er allerede i mediebiblioteket.",
+      "added_to_library_draft": "Føjet til mediebiblioteket som kladde. Udgiv den der for at vise den til kursisterne."
     },
     "block": {
       "made_from_lesson": "Lavet ud fra denne lektion",
