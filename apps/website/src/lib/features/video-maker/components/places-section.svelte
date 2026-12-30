@@ -12,7 +12,9 @@
       <span class="k-eyebrow">Where it goes</span>
       <h2 class="h2" id="places-title">Make it once. <span class="tone">Share it anywhere.</span></h2>
     </div>
-    <p>Keep it in your lesson, or download it and share it with your customers and your team.</p>
+    <p>
+      Keep it in your lesson, use it in other courses, or download it and share it with your customers and your team.
+    </p>
   </div>
 
   <div class="vm-places">
@@ -67,8 +69,11 @@
         </ul>
       </div>
       <div class="kg-txt">
-        <h3>Reuse it <span class="vm-soon">Coming soon</span></h3>
-        <p>One good explanation can serve every course that needs it.</p>
+        <h3>Reuse it in other courses</h3>
+        <p>
+          Add a copy to your media library, then place it in any lesson of any course in your organization. Edit that
+          copy, and it changes in every lesson that uses it.
+        </p>
       </div>
     </article>
   </div>
