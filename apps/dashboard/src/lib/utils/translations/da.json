@@ -7882,12 +7882,6 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
-      "hide_coach": {
-        "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
-        "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
-        "close": "Luk",
-        "hide": "Skjul"
-      },
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"
@@ -8965,9 +8959,7 @@
     },
     "lesson_blocks": {
       "title": "Introduktion til lektionsblokke",
-      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter.",
-      "coach_description": "Byg hver lektion af blokke som noter, videoer, diagrammer, flashcards og multiple choice-spørgsmål i vilkårlig rækkefølge. Vælg Rediger for at prøve det.",
-      "coach_title": "🎉 Nyt! Lektionerne er nu fleksible."
+      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter."
     },
     "close": "Luk",
     "dismiss": "Forstået"
@@ -9960,6 +9952,11 @@
     "button": {
       "label": "Videoskaber"
     },
+    "coach": {
+      "title": "🎉 Nyt! Lav videoer med Videoskaber.",
+      "description": "Gør en lektion eller din egen tekst til en video med fortællerstemme.",
+      "action": "Lav en video"
+    },
     "action": {
       "edit": "Rediger video",
       "publish": "Udgiv",
@@ -10080,6 +10077,19 @@
         "add": "Tilføj til lektionen",
         "added_snackbar": "Tilføjet. Alle elever ser den under lektionsvideoen.",
         "save_failed": "Det blev ikke gemt. Prøv igen."
+      }
+    },
+    "free_pictures": {
+      "tab": "Gratis billeder",
+      "replaces": "Erstatter “{name}” i scene {scene}",
+      "placeholder": "Søg efter gratis billeder",
+      "search": "Søg",
+      "none": "Intet gratis billede fundet for “{words}”",
+      "none_tip": "Prøv færre ord eller navnet på personen, stedet eller tingen.",
+      "failure": {
+        "busy": "Billedsøgningen er optaget lige nu.",
+        "limit": "For mange søgninger på én gang. Vent et øjeblik.",
+        "offline": "Søgningen kunne ikke nås. Tjek din forbindelse."
       }
     }
   }

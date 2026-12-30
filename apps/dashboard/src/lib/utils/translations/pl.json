@@ -7882,12 +7882,6 @@
       "gallery_options": "Opcje galerii szablonów",
       "hide_gallery": "Ukryj galerię",
       "show_gallery": "Pokaż galerię",
-      "hide_coach": {
-        "title": "🎉 Nowość! Możesz teraz ukryć galerię szablonów.",
-        "description": "Nie potrzebujesz teraz szablonów? Ukryj listę galerii poniżej za pomocą tego menu. Możesz ją ponownie wyświetlić w dowolnym momencie.",
-        "close": "Zamknij",
-        "hide": "Ukryj"
-      },
       "yours": "Twoje kursy",
       "blank": "Pusty kurs",
       "blank_subtitle": "Zacznij od zera"
@@ -8965,9 +8959,7 @@
     },
     "lesson_blocks": {
       "title": "Przedstawiamy bloki lekcyjne",
-      "description": "Lekcje są teraz budowane z bloków. Zobacz jak to działa w 5 minut.",
-      "coach_description": "Twórz każdą lekcję z bloków takich jak notatki, wideo, wykresy, fiszki i pytania wielokrotnego wyboru, w dowolnej kolejności. Wybierz opcję Edytuj, aby spróbować.",
-      "coach_title": "🎉 Nowość! Lekcje są teraz elastyczne."
+      "description": "Lekcje są teraz budowane z bloków. Zobacz jak to działa w 5 minut."
     },
     "close": "Zamknij",
     "dismiss": "Rozumiem"
@@ -9960,6 +9952,11 @@
     "button": {
       "label": "Kreator wideo"
     },
+    "coach": {
+      "title": "🎉 Nowość! Twórz filmy w Kreatorze wideo.",
+      "description": "Zamień lekcję lub własny tekst w film z narracją.",
+      "action": "Utwórz film"
+    },
     "action": {
       "edit": "Edytuj wideo",
       "publish": "Opublikuj",
@@ -10080,6 +10077,19 @@
         "add": "Dodaj do lekcji",
         "added_snackbar": "Dodano. Wszyscy uczniowie widzą je pod filmem z lekcji.",
         "save_failed": "Nie zapisano. Spróbuj ponownie."
+      }
+    },
+    "free_pictures": {
+      "tab": "Darmowe obrazy",
+      "replaces": "Zastępuje „{name}” w scenie {scene}",
+      "placeholder": "Szukaj darmowych obrazów",
+      "search": "Szukaj",
+      "none": "Nie znaleziono darmowego obrazu dla „{words}”",
+      "none_tip": "Spróbuj użyć mniej słów albo nazwy osoby, miejsca lub rzeczy.",
+      "failure": {
+        "busy": "Wyszukiwarka obrazów jest teraz zajęta.",
+        "limit": "Zbyt wiele wyszukiwań naraz. Poczekaj chwilę.",
+        "offline": "Nie udało się połączyć z wyszukiwarką. Sprawdź połączenie."
       }
     }
   }
