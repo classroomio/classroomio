@@ -122,7 +122,7 @@ export const SAMPLE_BOARDS = {
   product: voiced('linear', 'paper', 'How to triage issues in Linear, drawn and read aloud'),
   howTo: voiced('calendar', 'paper', 'How to show you are out of office in Google Calendar, drawn and read aloud'),
   security: voiced('phishing', 'paper', 'How to spot a phishing email, drawn and read aloud'),
-  science: board('blood-paper', 'Arteries, veins and capillaries in a table')
+  science: voiced('blood', 'paper', 'Arteries, veins and capillaries in a table, drawn and read aloud')
 };
 
 export const EDIT_BOARDS = {
