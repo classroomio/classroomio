@@ -9939,7 +9939,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Creador de vídeos"
+      "label": "Creador de vídeos",
+      "being_made": "Creando video…"
     },
     "action": {
       "edit": "Editar vídeo",
@@ -9959,7 +9960,8 @@
       "error": "Algo salió mal al crear el vídeo.",
       "player_failed": "No se pudo cargar el reproductor.",
       "adding_voice": "Añadiendo la voz del estudio…",
-      "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento."
+      "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento.",
+      "being_made": "El video de esta lección se está creando. Se abrirá aquí cuando esté listo. Puedes cerrar el estudio y volver más tarde."
     },
     "badge": {
       "draft": "Borrador"
@@ -9972,7 +9974,8 @@
       "published": "Publicado. Los estudiantes pueden ver este vídeo.",
       "unpublished": "Sin publicar. Solo tu equipo del curso puede verlo.",
       "saved_to_lesson": "El vídeo se añadió a esta lección.",
-      "already_in_lesson": "Este vídeo ya está en la lección."
+      "already_in_lesson": "Este vídeo ya está en la lección.",
+      "ready": "El video de la lección está listo. Ábrelo con Video Maker."
     },
     "block": {
       "made_from_lesson": "Creado a partir de esta lección",

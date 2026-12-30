@@ -30,8 +30,7 @@ vi.mock('@cio/db/queries/lesson-video-ref', () => ({
 }));
 
 vi.mock('@api/services/lesson-video/monthly-limit', () => ({
-  holdLessonVideoUse: mocks.holdUse,
-  settleLessonVideoUse: mocks.settleUse
+  holdLessonVideoUse: mocks.holdUse
 }));
 
 vi.mock('@cio/core/services/agent/usage', () => ({
@@ -126,7 +125,7 @@ describe('prepareLessonVideo', () => {
     mocks.saveRef.mockResolvedValue({ id: 'ref-1', status: 'draft' });
     mocks.getRefByVideoId.mockResolvedValue(null);
     mocks.getRefByRegenerationKey.mockResolvedValue(null);
-    mocks.holdUse.mockResolvedValue('use-1');
+    mocks.holdUse.mockResolvedValue({ useId: 'use-1', settle: mocks.settleUse });
     mocks.settleUse.mockResolvedValue(undefined);
     mocks.note.mockImplementation(async (usage: Record<string, unknown>) => ({
       id: 'charge-1',

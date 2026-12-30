@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte/svelte5';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const client = vi.hoisted(() => ({
   LESSON_VIDEO_STREAM_ENDED: 'LESSON_VIDEO_STREAM_ENDED',
@@ -703,5 +703,126 @@ describe('the monthly limit on new videos', () => {
 
     await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('used'));
     expect(openLimitReachedPrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('a video that is already being made', () => {
+  const studioElement = () => document.querySelector('cio-lesson-video-studio');
+  const act = (action: string) =>
+    studioElement()!.dispatchEvent(new CustomEvent('cio-studio-action', { detail: { action } }));
+  const beingMade = 'lesson_video.state.being_made';
+  const missing = (languagesBeingMade: string[] = []) => ({
+    state: 'missing',
+    playerOrigin: 'http://127.0.0.1:4100',
+    languagesBeingMade
+  });
+  const ready = (videoId: string, languagesBeingMade: string[] = []) => ({
+    ...publishedVideo,
+    video: { ...publishedVideo.video, videoId, playback: { token: `${videoId}-token` }, languagesBeingMade }
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.clearAllMocks();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('says so instead of offering to generate, and opens by itself when it is ready', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    const { studio, onVideoChange } = renderStudio();
+    studio.openVideo('en');
+
+    expect(await screen.findByText(beingMade)).toBeTruthy();
+    expect(studioElement()).toBeNull();
+
+    client.readLessonVideo.mockResolvedValue(ready('video-new'));
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('video-new-token'));
+    expect(screen.queryByText(beingMade)).toBeNull();
+    expect(onVideoChange).toHaveBeenCalled();
+    expect(client.generateLessonVideo).not.toHaveBeenCalled();
+    expect(snackbar.error).not.toHaveBeenCalled();
+  });
+
+  it('opens the new video, not the one its block named, after a regeneration', async () => {
+    client.readLessonVideo.mockImplementation(async (...[, , , videoId]) => ready(videoId ?? 'video-1', ['en']));
+    const { studio } = renderStudio();
+    studio.openVideo('en', 'video-1');
+    await screen.findByText(beingMade);
+
+    client.readLessonVideo.mockImplementation(async (...[, , , videoId]) => ready(videoId ?? 'video-2'));
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('video-2-token'));
+  });
+
+  it('says it failed, and lets the teacher try again at once', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await screen.findByText(beingMade);
+
+    client.readLessonVideo.mockResolvedValue(missing());
+    client.generateLessonVideo.mockResolvedValue({ ok: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    await waitFor(() => expect(snackbar.error).toHaveBeenCalledWith('lesson_video.state.error'));
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    act('generate');
+    await waitFor(() => expect(client.generateLessonVideo).toHaveBeenCalledTimes(1));
+  });
+
+  it('waits for the video when the server refuses a second one', async () => {
+    client.readLessonVideo.mockResolvedValue(missing());
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'busy', code: 'LESSON_VIDEO_IN_PROGRESS' });
+    act('generate');
+
+    expect(await screen.findByText(beingMade)).toBeTruthy();
+    expect(snackbar.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps waiting without an error when its own stream breaks off', async () => {
+    client.readLessonVideo.mockResolvedValue(missing());
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    client.generateLessonVideo.mockResolvedValue({ ok: false, error: 'lost', code: 'LESSON_VIDEO_STREAM_ENDED' });
+    act('generate');
+
+    expect(await screen.findByText(beingMade)).toBeTruthy();
+    expect(snackbar.error).not.toHaveBeenCalled();
+  });
+
+  it('stops asking once the studio is closed', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await screen.findByText(beingMade);
+    await fireEvent.keyDown(window, { key: 'Escape' });
+    const reads = client.readLessonVideo.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(client.readLessonVideo).toHaveBeenCalledTimes(reads);
+  });
+
+  it('holds up nothing in another language', async () => {
+    client.readLessonVideo.mockResolvedValue(missing(['da']));
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+    expect(screen.queryByText(beingMade)).toBeNull();
   });
 });

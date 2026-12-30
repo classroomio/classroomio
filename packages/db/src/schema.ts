@@ -2108,9 +2108,10 @@ export const lessonVideoStoredLesson = pgTable(
 );
 
 /**
- * New lesson videos, counted against the account's monthly limit. A row without `made_at` holds a place for a video that
- * is being made, and `request_key` names what was asked for, so a repeat of a running request shares its place. The
- * organization has no foreign key, so its videos still count after it is deleted from the account.
+ * The new videos of an account, counted against its monthly limit. A row is held while its video is being made, which
+ * also keeps the lesson from getting a second one in that language meanwhile. The request that makes the video renews
+ * `seen_at`, so a row that is no longer renewed belongs to a request that died. `made_at` is set once the video is
+ * saved. `organization_id` has no foreign key, so the videos of a deleted child organization still count.
  */
 export const lessonVideoUse = pgTable(
   'lesson_video_use',
@@ -2121,8 +2122,10 @@ export const lessonVideoUse = pgTable(
       .notNull(),
     accountOrgId: uuid('account_org_id').notNull(),
     organizationId: uuid('organization_id').notNull(),
-    requestKey: text('request_key'),
+    lessonId: uuid('lesson_id'),
+    language: varchar('language', { length: 16 }),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })
   },
   (table) => [

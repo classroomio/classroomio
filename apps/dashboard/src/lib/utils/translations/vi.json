@@ -9939,7 +9939,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Trình tạo video"
+      "label": "Trình tạo video",
+      "being_made": "Đang tạo video…"
     },
     "action": {
       "edit": "Chỉnh sửa video",
@@ -9959,7 +9960,8 @@
       "error": "Đã xảy ra lỗi khi tạo video.",
       "player_failed": "Không tải được trình phát.",
       "adding_voice": "Đang thêm giọng studio…",
-      "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát."
+      "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát.",
+      "being_made": "Video của bài học này đang được tạo. Video sẽ mở tại đây khi sẵn sàng. Bạn có thể đóng studio và quay lại sau."
     },
     "badge": {
       "draft": "Bản nháp"
@@ -9972,7 +9974,8 @@
       "published": "Đã xuất bản. Học viên có thể xem video này.",
       "unpublished": "Chưa xuất bản. Chỉ nhóm khóa học của bạn xem được.",
       "saved_to_lesson": "Đã thêm video vào bài học này.",
-      "already_in_lesson": "Video này đã có trong bài học."
+      "already_in_lesson": "Video này đã có trong bài học.",
+      "ready": "Video của bài học đã sẵn sàng. Mở bằng Video Maker."
     },
     "block": {
       "made_from_lesson": "Tạo từ bài học này",

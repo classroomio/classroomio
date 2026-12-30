@@ -9939,7 +9939,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Videoskaber"
+      "label": "Videoskaber",
+      "being_made": "Laver video…"
     },
     "action": {
       "edit": "Rediger video",
@@ -9959,7 +9960,8 @@
       "error": "Noget gik galt, da videoen skulle laves.",
       "player_failed": "Afspilleren kunne ikke indlæses.",
       "adding_voice": "Tilføjer studiestemmen…",
-      "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt."
+      "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt.",
+      "being_made": "Lektionens video er ved at blive lavet. Den åbner her, når den er klar. Du kan lukke studiet og komme tilbage senere."
     },
     "badge": {
       "draft": "Kladde"
@@ -9972,7 +9974,8 @@
       "published": "Udgivet. Eleverne kan se denne video.",
       "unpublished": "Ikke udgivet. Kun dit kursusteam kan se den.",
       "saved_to_lesson": "Videoen blev føjet til denne lektion.",
-      "already_in_lesson": "Videoen er allerede i lektionen."
+      "already_in_lesson": "Videoen er allerede i lektionen.",
+      "ready": "Lektionens video er klar. Åbn den med Video Maker."
     },
     "block": {
       "made_from_lesson": "Lavet ud fra denne lektion",

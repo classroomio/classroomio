@@ -9937,7 +9937,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Video Maker"
+      "label": "Video Maker",
+      "being_made": "Making video…"
     },
     "action": {
       "edit": "Edit video",
@@ -9957,7 +9958,8 @@
       "error": "Something went wrong while making the video.",
       "player_failed": "The video player could not load.",
       "adding_voice": "Adding the studio voice…",
-      "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment."
+      "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment.",
+      "being_made": "This lesson's video is being made. It opens here when it is ready. You can close the studio and come back later."
     },
     "badge": {
       "draft": "Draft"
@@ -9970,7 +9972,8 @@
       "published": "Published. Students can watch this video.",
       "unpublished": "Unpublished. Only your course team can watch it.",
       "saved_to_lesson": "Added the video to this lesson.",
-      "already_in_lesson": "This video is already in the lesson."
+      "already_in_lesson": "This video is already in the lesson.",
+      "ready": "The lesson's video is ready. Open it with Video Maker."
     },
     "block": {
       "made_from_lesson": "Made from this lesson",

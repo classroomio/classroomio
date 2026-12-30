@@ -9939,7 +9939,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Video Oluşturucu"
+      "label": "Video Oluşturucu",
+      "being_made": "Video hazırlanıyor…"
     },
     "action": {
       "edit": "Videoyu düzenle",
@@ -9959,7 +9960,8 @@
       "error": "Video oluşturulurken bir sorun oluştu.",
       "player_failed": "Oynatıcı yüklenemedi.",
       "adding_voice": "Stüdyo sesi ekleniyor…",
-      "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin."
+      "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin.",
+      "being_made": "Bu dersin videosu hazırlanıyor. Hazır olduğunda burada açılır. Stüdyoyu kapatıp daha sonra dönebilirsin."
     },
     "badge": {
       "draft": "Taslak"
@@ -9972,7 +9974,8 @@
       "published": "Yayınlandı. Öğrenciler bu videoyu izleyebilir.",
       "unpublished": "Yayında değil. Yalnızca kurs ekibiniz izleyebilir.",
       "saved_to_lesson": "Video bu derse eklendi.",
-      "already_in_lesson": "Bu video zaten derste."
+      "already_in_lesson": "Bu video zaten derste.",
+      "ready": "Dersin videosu hazır. Video Maker ile aç."
     },
     "block": {
       "made_from_lesson": "Bu dersten oluşturuldu",

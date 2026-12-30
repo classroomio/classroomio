@@ -1,11 +1,13 @@
 import { env } from '@cio/core/config/env';
 import { getEffectiveOrgLimits, type EffectiveOrgLimits } from '@cio/core/services/organization/effective-limits';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
-import { db } from '@cio/db/drizzle';
+import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   countLessonVideoUses,
   insertLessonVideoUse,
+  listLanguagesBeingMade,
   releaseLessonVideoUse,
+  renewLessonVideoUse,
   type LessonVideoUsePeriod
 } from '@cio/db/queries/lesson-video-ref';
 import { lockAccountRoot } from '@cio/db/queries/limits';
@@ -13,15 +15,20 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc } from '@cio/utils/functions';
 import { toResourceUsage, type ResourceUsage } from '@cio/utils/plans';
 
-/** Longer than any generation runs, so only a request that died leaves a place held for this long. */
-const HELD_PLACE_TIMEOUT_MS = 30 * 60_000;
+/** A running request renews its place, so only one that died leaves a place unrenewed for longer than the timeout. */
+const PLACE_RENEWAL_MS = 30_000;
+const HELD_PLACE_TIMEOUT_MS = 5 * PLACE_RENEWAL_MS;
+
+function staleBeforeAt(now: Date): Date {
+  return new Date(now.getTime() - HELD_PLACE_TIMEOUT_MS);
+}
 
 /** An account's new videos this month. A `limit` of null is unlimited, and 0 means the plan has no Video Maker. */
 export type LessonVideoMonth = ResourceUsage & { resetsAt: string };
 
 function periodAt(now: Date, { accountRootId, accountOrgIds }: EffectiveOrgLimits): LessonVideoUsePeriod {
   const since = startOfCurrentMonthUtc(now);
-  const staleBefore = new Date(now.getTime() - HELD_PLACE_TIMEOUT_MS);
+  const staleBefore = staleBeforeAt(now);
 
   return { accountRootId, accountOrgIds, since, staleBefore };
 }
@@ -59,48 +66,86 @@ function toLimitError(limit: number, now: Date): AppError {
   );
 }
 
-/**
- * Holds a place for one new video in the account's monthly limit, before anything is paid for. Requests of one account
- * take turns, so two cannot both get the last place, and the time that picks the month is also the place's own. A repeat
- * of a request that is still running gets the same video from the service, so it shares that request's place. Returns
- * null where nothing is limited.
- * @throws AppError 403 UPGRADE_REQUIRED when the plan has no Video Maker, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
- */
-export async function holdLessonVideoUse(organizationId: string, requestKey: string): Promise<string | null> {
-  if (env.PUBLIC_IS_SELFHOSTED === 'true') return null;
+/** The languages in which someone is having a video of this lesson made right now. */
+export function getLanguagesBeingMade(lesson: { organizationId: string; lessonId: string }): Promise<string[]> {
+  return listLanguagesBeingMade({ ...lesson, staleBefore: staleBeforeAt(new Date()) });
+}
 
-  return db.transaction(async (tx) => {
+/** A place in the account's monthly limit, held while a video is being made. */
+export interface HeldLessonVideoUse {
+  useId: string;
+  /** Ends the hold, and gives the place back when no new video came of it. */
+  settle: () => Promise<void>;
+}
+
+/**
+ * Holds a place for one new video, before anything is paid for. Requests of one account take turns, so two cannot both
+ * get the last place or make the same lesson's video in one language, and the time that picks the month is also the
+ * place's own. The place is renewed until it is settled. A self-hosted instance has no monthly limit.
+ * @throws AppError 409 LESSON_VIDEO_IN_PROGRESS while another request makes the lesson's video in this language,
+ * 403 UPGRADE_REQUIRED when the plan has no Video Maker, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
+ */
+export async function holdLessonVideoUse(video: {
+  organizationId: string;
+  lessonId: string;
+  language: string;
+}): Promise<HeldLessonVideoUse> {
+  const { organizationId, lessonId, language } = video;
+  const useId = await db.transaction(async (tx) => {
     await lockAccountRoot(organizationId, tx);
 
     const effective = await getEffectiveOrgLimits(organizationId, tx);
-    const limit = effective.limits.lessonVideos.limit;
     const now = new Date();
-    const used = await countLessonVideoUses(periodAt(now, effective), tx, requestKey);
+    const staleBefore = staleBeforeAt(now);
+    const beingMade = await listLanguagesBeingMade({ organizationId, lessonId, staleBefore }, tx);
 
-    if (used >= limit) {
-      capturePlanLimitReached({
-        orgId: organizationId,
-        limitType: 'lesson_videos',
-        plan: effective.planName,
-        limit,
-        current: used,
-        blocked: true
-      });
-
-      throw toLimitError(limit, now);
+    if (beingMade.includes(language)) {
+      throw new AppError('A video of this lesson is already being made.', ErrorCodes.LESSON_VIDEO_IN_PROGRESS, 409);
     }
+
+    if (env.PUBLIC_IS_SELFHOSTED !== 'true') await requireRoom(organizationId, effective, now, tx);
 
     const { accountRootId } = effective;
 
-    return insertLessonVideoUse({ accountRootId, organizationId, requestKey, startedAt: now }, tx);
+    return insertLessonVideoUse({ accountRootId, organizationId, lessonId, language, startedAt: now }, tx);
   });
+
+  const renewing = setInterval(() => {
+    renewLessonVideoUse(useId, new Date()).catch((error) =>
+      console.error('lesson-video: renewing a place in the monthly limit failed', error)
+    );
+  }, PLACE_RENEWAL_MS);
+  renewing.unref();
+
+  return {
+    useId,
+    settle: async () => {
+      clearInterval(renewing);
+      await releaseLessonVideoUse(useId).catch((error) =>
+        console.error('lesson-video: giving back a place in the monthly limit failed', error)
+      );
+    }
+  };
 }
 
-/** Gives the place back when no new video came of it. One that cannot be given back stops counting by itself. */
-export async function settleLessonVideoUse(useId: string | null): Promise<void> {
-  if (!useId) return;
+async function requireRoom(
+  organizationId: string,
+  effective: EffectiveOrgLimits,
+  now: Date,
+  dbClient: DbOrTxClient
+): Promise<void> {
+  const limit = effective.limits.lessonVideos.limit;
+  const used = await countLessonVideoUses(periodAt(now, effective), dbClient);
+  if (used < limit) return;
 
-  await releaseLessonVideoUse(useId).catch((error) =>
-    console.error('lesson-video: giving back a place in the monthly limit failed', error)
-  );
+  capturePlanLimitReached({
+    orgId: organizationId,
+    limitType: 'lesson_videos',
+    plan: effective.planName,
+    limit,
+    current: used,
+    blocked: true
+  });
+
+  throw toLimitError(limit, now);
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const service = vi.hoisted(() => ({ startGeneration: vi.fn(), startStudioVoice: vi.fn(), createPlayback: vi.fn() }));
@@ -13,11 +13,17 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => (
 
 import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
-import { getLessonVideoMonth, holdLessonVideoUse } from '@api/services/lesson-video/monthly-limit';
+import {
+  getLanguagesBeingMade,
+  getLessonVideoMonth,
+  holdLessonVideoUse,
+  type HeldLessonVideoUse
+} from '@api/services/lesson-video/monthly-limit';
 import { approveLessonVideo, getLessonVideoForLesson } from '@api/services/lesson-video/read';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { Hono } from '@api/utils/hono';
 import { createLessonBlock } from '@cio/core/services/block/block';
+import { env } from '@cio/core/config/env';
 import { db } from '@cio/db/drizzle';
 import { getLessonVideoRefByServiceVideoId } from '@cio/db/queries/lesson-video-ref';
 import { insertOrgEntitlementOverride } from '@cio/db/queries/limits';
@@ -38,6 +44,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   const childId = randomUUID();
   const label = `lesson-video-limit-${accountId.slice(0, 8)}`;
   let userId = '';
+  let places: HeldLessonVideoUse[] = [];
   let lessons: Record<string, { courseId: string; lessonId: string }> = {};
 
   function finishedStream(organizationId: string, lessonId: string, videoId: string) {
@@ -59,7 +66,6 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     vi.stubEnv('LESSON_VIDEO_SERVICE_URL', 'https://video.test');
     vi.stubEnv('LESSON_VIDEO_SERVICE_KEY', SERVICE_KEY);
     vi.stubEnv('LESSON_VIDEO_TTS_UNITS_PER_1K_CHARS', '1500');
-    vi.stubEnv('PUBLIC_IS_SELFHOSTED', 'false');
 
     const email = `${label}@limit.test`;
     const [user] = await db.insert(schema.user).values({ name: label, email, emailVerified: true }).returning();
@@ -69,6 +75,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    env.PUBLIC_IS_SELFHOSTED = 'false';
     service.createPlayback.mockResolvedValue({ token: 'token', playerUrl: 'p', expiresAt: 'later', voice: 'browser' });
     service.startGeneration.mockImplementation(async (_config, input) =>
       finishedStream(input.organizationId, input.lessonId, `video-${randomUUID()}`)
@@ -101,6 +108,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
   });
 
   afterEach(async () => {
+    for (const place of places) await place.settle();
+    places = [];
     const courseIds = Object.values(lessons).map(({ courseId }) => courseId);
     const organizationIds = [accountId, childId];
     await db.delete(schema.aiTokenUsage).where(inArray(schema.aiTokenUsage.orgId, organizationIds));
@@ -132,19 +141,42 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
   }
 
-  async function generate(options: { organizationId?: string; force?: boolean; regenerationKey?: string } = {}) {
+  /** Another lesson with text in the course of an organization. */
+  async function addLesson(organizationId: string) {
+    const { courseId } = lessons[organizationId];
+    const slug = randomUUID();
+    const [lesson] = await db.insert(schema.lesson).values({ courseId, title: 'Leaves', slug, order: 2 }).returning();
+    await createLessonBlock(
+      lesson.id,
+      { type: 'note', data: {}, content: '<p>Leaves are green.</p>', locale: 'en' },
+      { actorProfileId: userId }
+    );
+
+    return lesson.id;
+  }
+
+  async function generate(
+    options: {
+      organizationId?: string;
+      lessonId?: string;
+      language?: 'en' | 'da';
+      theme?: string;
+      force?: boolean;
+    } = {}
+  ) {
     const organizationId = options.organizationId ?? accountId;
     const run = await prepareLessonVideo({
       ...lessons[organizationId],
+      ...(options.lessonId ? { lessonId: options.lessonId } : {}),
       organizationId,
       userId,
       lessonTitle: 'Leaves',
       courseTitle: 'Biology',
-      language: 'en',
-      theme: 'chalkboard',
+      language: options.language ?? 'en',
+      theme: options.theme ?? 'chalkboard',
       voice: 'browser',
       force: options.force ?? false,
-      regenerationKey: options.force ? (options.regenerationKey ?? randomUUID()) : undefined,
+      regenerationKey: options.force ? randomUUID() : undefined,
       viewer: 'team'
     });
     if (run.cached) return run.event.data;
@@ -153,6 +185,14 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     for await (const event of run.events) last = event.data;
 
     return last;
+  }
+
+  /** Holds a place for a video of a lesson nobody else asks for. */
+  async function hold(organizationId = accountId) {
+    const place = await holdLessonVideoUse({ organizationId, lessonId: randomUUID(), language: 'en' });
+    places.push(place);
+
+    return place;
   }
 
   const used = async (organizationId = accountId) => (await getLessonVideoMonth(organizationId)).used;
@@ -315,8 +355,8 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     const answers = await Promise.allSettled([
       generate({ force: true }),
       generate({ organizationId: childId, force: true }),
-      generate({ force: true }),
-      generate({ organizationId: childId, force: true })
+      generate({ lessonId: await addLesson(accountId), force: true }),
+      generate({ organizationId: childId, lessonId: await addLesson(childId), force: true })
     ]);
     const refused = answers.filter((answer) => answer.status === 'rejected');
 
@@ -331,41 +371,177 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await addMade(GROWTH_LIMIT - 1);
 
     const answers = await Promise.allSettled(
-      Array.from({ length: 12 }, (_, index) => holdLessonVideoUse(index % 2 ? childId : accountId, `request-${index}`))
+      Array.from({ length: 12 }, (_, index) => hold(index % 2 ? childId : accountId))
     );
 
     expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
     expect(await heldPlaces()).toBe(GROWTH_LIMIT);
   });
 
-  it('lets a repeat of a running request share its place, and counts their one video once', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 1);
-    let finish = () => {};
-    const working = new Promise<void>((resolve) => (finish = resolve));
-    const { lessonId } = lessons[accountId];
-    const videoId = `video-${randomUUID()}`;
-    service.startGeneration.mockImplementation(async () => {
-      await working;
+  describe('while the video of a lesson is being made', () => {
+    const IN_PROGRESS = { statusCode: 409, code: ErrorCodes.LESSON_VIDEO_IN_PROGRESS };
+    const making = () => getLanguagesBeingMade({ organizationId: accountId, lessonId: lessons[accountId].lessonId });
 
-      return finishedStream(accountId, lessonId, videoId);
+    /** Starts a generation that ends when the returned function is called. */
+    async function startMaking(options: Parameters<typeof generate>[0] = {}) {
+      let end = (_outcome: 'made' | 'failed') => {};
+      const outcome = new Promise<'made' | 'failed'>((resolve) => (end = resolve));
+      service.startGeneration.mockImplementationOnce(async (_config, input) =>
+        (await outcome) === 'made'
+          ? finishedStream(input.organizationId, input.lessonId, `video-${randomUUID()}`)
+          : new Response('event: error\ndata: {"code":"GENERATION_FAILED","message":"Failed"}\n\n')
+      );
+      const calls = service.startGeneration.mock.calls.length;
+      const generation = generate(options);
+      await vi.waitFor(() => expect(service.startGeneration).toHaveBeenCalledTimes(calls + 1));
+
+      return async (how: 'made' | 'failed') => {
+        end(how);
+        await generation.catch(() => undefined);
+      };
+    }
+
+    it('refuses every other generation of it, before a place, a charge or a call to the service', async () => {
+      await setPlan('GROWTH');
+      await addMade(GROWTH_LIMIT - 1);
+      const end = await startMaking();
+
+      for (const options of [{}, { theme: 'paper' }, { force: true }, { force: true, theme: 'paper' }]) {
+        await expect(generate(options)).rejects.toMatchObject(IN_PROGRESS);
+      }
+      expect(service.startGeneration).toHaveBeenCalledTimes(1);
+      expect(await used()).toBe(GROWTH_LIMIT);
+      expect(await making()).toEqual(['en']);
+
+      await end('made');
+
+      expect(await making()).toEqual([]);
+      expect(await used()).toBe(GROWTH_LIMIT);
+      expect(await db.select().from(schema.aiTokenUsage).where(eq(schema.aiTokenUsage.orgId, accountId))).toHaveLength(
+        1
+      );
     });
 
-    const first = generate();
-    await vi.waitFor(() => expect(service.startGeneration).toHaveBeenCalledTimes(1));
-    const repeat = generate();
-    await vi.waitFor(() => expect(service.startGeneration).toHaveBeenCalledTimes(2));
+    it('starts one of several requests that arrive at the same moment', async () => {
+      await setPlan('GROWTH');
+      service.startGeneration.mockImplementation(async (_config, input) => {
+        await setTimeout(100);
 
-    expect(await used()).toBe(GROWTH_LIMIT);
-    await expect(generate({ force: true })).rejects.toMatchObject(LIMIT_REACHED);
+        return finishedStream(input.organizationId, input.lessonId, `video-${randomUUID()}`);
+      });
+      const answers = await Promise.allSettled(Array.from({ length: 8 }, () => generate({ force: true })));
+      const refused = answers.filter((answer) => answer.status === 'rejected');
 
-    finish();
-    expect(await Promise.all([first, repeat])).toEqual([
-      expect.objectContaining({ videoId }),
-      expect.objectContaining({ videoId })
-    ]);
-    expect(await used()).toBe(GROWTH_LIMIT);
-    expect(await heldPlaces()).toBe(GROWTH_LIMIT);
+      expect(refused).toHaveLength(7);
+      for (const { reason } of refused) expect(reason).toMatchObject(IN_PROGRESS);
+      expect(service.startGeneration).toHaveBeenCalledTimes(1);
+      expect(await used()).toBe(1);
+    });
+
+    it('plays the video that was finished just before the request took its place', async () => {
+      await setPlan('GROWTH');
+      const end = await startMaking();
+      let release = () => {};
+      let isWaiting = false;
+      const locked = new Promise<void>((resolve) => (release = resolve));
+      const lock = db.transaction(async (tx) => {
+        await tx.select().from(schema.organization).where(eq(schema.organization.id, accountId)).for('no key update');
+        isWaiting = true;
+        await locked;
+      });
+      await vi.waitFor(() => expect(isWaiting).toBe(true));
+
+      const late = generate();
+      await setTimeout(300);
+      await end('made');
+      release();
+      await lock;
+
+      expect(await late).toMatchObject({ cached: true });
+      expect(service.startGeneration).toHaveBeenCalledTimes(1);
+      expect(await used()).toBe(1);
+      expect(await heldPlaces()).toBe(1);
+    });
+
+    it('does not hold up another lesson or another language', async () => {
+      await setPlan('GROWTH');
+      const end = await startMaking();
+
+      await generate({ language: 'da' });
+      await generate({ lessonId: await addLesson(accountId) });
+      expect(await making()).toEqual(['en']);
+
+      await end('made');
+      expect(await used()).toBe(3);
+    });
+
+    it('allows another try as soon as it failed', async () => {
+      await setPlan('GROWTH');
+      const end = await startMaking();
+      await end('failed');
+
+      expect(await making()).toEqual([]);
+      await generate();
+      expect(await used()).toBe(1);
+    });
+
+    it('refuses a second one on a self-hosted instance too, which has no monthly limit', async () => {
+      env.PUBLIC_IS_SELFHOSTED = 'true';
+      const end = await startMaking();
+
+      await expect(generate({ force: true })).rejects.toMatchObject(IN_PROGRESS);
+      await end('made');
+      await generate({ force: true });
+      expect(service.startGeneration).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps a long run its place, and frees the lesson minutes after a crash', async () => {
+      await setPlan('GROWTH');
+      const { lessonId } = lessons[accountId];
+      const place = { organizationId: accountId, lessonId, language: 'en' };
+      const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+      const startedAt = new Date(Math.max(Date.parse(ago(20)), startOfCurrentMonthUtc().getTime())).toISOString();
+      await db.insert(schema.lessonVideoUse).values({ ...place, accountOrgId: accountId, startedAt, seenAt: ago(1) });
+      await expect(generate({ force: true })).rejects.toMatchObject(IN_PROGRESS);
+
+      await db
+        .update(schema.lessonVideoUse)
+        .set({ seenAt: ago(3) })
+        .where(eq(schema.lessonVideoUse.lessonId, lessonId));
+      expect(await making()).toEqual([]);
+      expect(await used()).toBe(0);
+
+      await generate({ force: true });
+      expect(await used()).toBe(1);
+      expect(await heldPlaces()).toBe(1);
+    });
+
+    it('renews the place of a request that is still running, and stops when it ends', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+
+      try {
+        await setPlan('GROWTH');
+        const { lessonId } = lessons[accountId];
+        const place = await holdLessonVideoUse({ organizationId: accountId, lessonId, language: 'en' });
+        const seenAt = async () => {
+          const [row] = await db
+            .select({ seenAt: schema.lessonVideoUse.seenAt })
+            .from(schema.lessonVideoUse)
+            .where(eq(schema.lessonVideoUse.id, place.useId));
+
+          return Date.parse(row.seenAt);
+        };
+        const first = await seenAt();
+        vi.advanceTimersByTime(60_000);
+        await vi.waitFor(async () => expect(await seenAt()).toBeGreaterThan(first));
+
+        await place.settle();
+        expect(vi.getTimerCount()).toBe(0);
+        expect(await heldPlaces()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('still counts the videos of a child organization that was deleted', async () => {
@@ -381,27 +557,6 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     expect(await used()).toBe(1);
   });
 
-  it('gives back the place a crash left when the same request makes its video', async () => {
-    await setPlan('GROWTH');
-    await addMade(GROWTH_LIMIT - 2);
-    const regenerationKey = randomUUID();
-    const requestKey = `${lessons[accountId].lessonId}:en:${regenerationKey}`;
-    const place = { accountOrgId: accountId, organizationId: accountId };
-    await db.insert(schema.lessonVideoUse).values([
-      { ...place, requestKey },
-      { ...place, requestKey: 'another-request' }
-    ]);
-
-    await generate({ force: true, regenerationKey });
-
-    const held = await db
-      .select({ requestKey: schema.lessonVideoUse.requestKey })
-      .from(schema.lessonVideoUse)
-      .where(and(eq(schema.lessonVideoUse.accountOrgId, accountId), isNull(schema.lessonVideoUse.madeAt)));
-    expect(held).toEqual([{ requestKey: 'another-request' }]);
-    expect(await used()).toBe(GROWTH_LIMIT);
-  });
-
   it('counts a place in the month whose limit it was checked against, whatever the database clock says', async () => {
     await setPlan('GROWTH');
     const { resetsAt } = await getLessonVideoMonth(accountId);
@@ -409,10 +564,10 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
     try {
       await addMade(GROWTH_LIMIT - 1);
-      await holdLessonVideoUse(accountId, 'first');
+      await hold();
 
       expect(await used()).toBe(GROWTH_LIMIT);
-      await expect(holdLessonVideoUse(accountId, 'second')).rejects.toMatchObject(LIMIT_REACHED);
+      await expect(hold()).rejects.toMatchObject(LIMIT_REACHED);
     } finally {
       vi.useRealTimers();
     }
@@ -507,19 +662,6 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       await vi.waitFor(async () => expect(await heldPlaces()).toBe(0));
       expect(await charges()).toHaveLength(0);
     });
-  });
-
-  it('frees a place whose request died, after a while', async () => {
-    await setPlan('GROWTH');
-    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-    const place = { accountOrgId: accountId, organizationId: accountId };
-    const monthStart = startOfCurrentMonthUtc().toISOString();
-    const recent = [minutesAgo(1), minutesAgo(31)].map((startedAt) =>
-      startedAt < monthStart ? monthStart : startedAt
-    );
-    await db.insert(schema.lessonVideoUse).values(recent.map((startedAt) => ({ ...place, startedAt })));
-
-    expect(await used()).toBe(recent.filter((startedAt) => startedAt > minutesAgo(30)).length);
   });
 
   it('still plays and publishes a stored video after a downgrade', async () => {

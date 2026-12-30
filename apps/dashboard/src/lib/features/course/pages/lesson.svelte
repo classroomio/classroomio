@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
@@ -32,6 +32,7 @@
   import { LessonVideoStudio } from '$features/lesson-video';
   import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
+  import { languagesBeingMade, waitForLessonVideo } from '$features/lesson-video/utils/being-made';
   import { readLessonVideo } from '$features/lesson-video/utils/client';
   import type { LessonVideoShown } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
@@ -92,8 +93,11 @@
   let settingsOpen = $state(false);
   let lessonVideoOpen = $state(false);
   let lessonVideoAvailable = $state(false);
+  let lessonVideoBeingMade = $state(false);
   let lessonVideoStudio = $state<LessonVideoStudio>();
   let lessonVideoCheckedForLessonId = '';
+  /** Counts checks, so one for a lesson the teacher left, or from before the studio opened, ends. */
+  let latestLessonVideoCheck = 0;
 
   /** The lesson's video blocks as the editor holds them, saved or not, so the studio's chip agrees with the page. */
   const lessonVideoBlockLanguages = $derived(
@@ -122,10 +126,50 @@
     if (!courseId || !lessonId || $isCourseLearnerView || lessonVideoCheckedForLessonId === lessonId) return;
 
     lessonVideoCheckedForLessonId = lessonId;
-    void readLessonVideo(courseId, lessonId).then((result) => {
-      lessonVideoAvailable = result.state !== 'unconfigured';
-    });
+    void checkLessonVideo();
   });
+
+  /** Finds out whether the lesson can have a video, and follows one that is being made until it is there. */
+  async function checkLessonVideo() {
+    latestLessonVideoCheck += 1;
+    const thisCheck = latestLessonVideoCheck;
+    const isStopped = () => thisCheck !== latestLessonVideoCheck;
+    lessonVideoBeingMade = false;
+
+    const checked = { courseId, lessonId };
+    const result = await readLessonVideo(checked.courseId, checked.lessonId);
+    if (isStopped()) return;
+
+    lessonVideoAvailable = result.state !== 'unconfigured';
+    const [language] = languagesBeingMade(result);
+    if (!language) return;
+
+    lessonVideoBeingMade = true;
+    const ended = await waitForLessonVideo({ ...checked, language, isStopped });
+    if (!ended) return;
+
+    lessonVideoBeingMade = false;
+    if (!ended.isMade) {
+      snackbar.error('lesson_video.state.error');
+      return;
+    }
+
+    snackbar.success('lesson_video.snackbar.ready');
+    showVideoChange();
+  }
+
+  function handleLessonVideoOpenChange(isOpen: boolean) {
+    lessonVideoOpen = isOpen;
+    if (!isOpen) {
+      void checkLessonVideo();
+      return;
+    }
+
+    latestLessonVideoCheck += 1;
+    lessonVideoBeingMade = false;
+  }
+
+  onDestroy(() => (latestLessonVideoCheck += 1));
 
   let lessonBlocksVideoOpen = $state(false);
   let blockListLessonId = '';
@@ -461,8 +505,13 @@
               variant="secondary"
               onclick={() => lessonVideoStudio?.openVideo(lessonVideoToOpen(lessonVideoBlockLanguages))}
             >
-              <SquarePlayIcon size={20} />
-              {$t('lesson_video.button.label')}
+              {#if lessonVideoBeingMade}
+                <Spinner />
+                {$t('lesson_video.button.being_made')}
+              {:else}
+                <SquarePlayIcon size={20} />
+                {$t('lesson_video.button.label')}
+              {/if}
             </Button>
           {/if}
 
@@ -614,7 +663,7 @@
   {lessonId}
   {lessonTitle}
   bind:open={lessonVideoOpen}
-  onOpenChange={(isOpen) => (lessonVideoOpen = isOpen)}
+  onOpenChange={handleLessonVideoOpenChange}
   onVideoChange={showVideoChange}
   videoBlockLanguages={lessonVideoBlockLanguages}
 />

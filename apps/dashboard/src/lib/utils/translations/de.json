@@ -9939,7 +9939,8 @@
   },
   "lesson_video": {
     "button": {
-      "label": "Video-Maker"
+      "label": "Video-Maker",
+      "being_made": "Video wird erstellt…"
     },
     "action": {
       "edit": "Video bearbeiten",
@@ -9959,7 +9960,8 @@
       "error": "Beim Erstellen des Videos ist etwas schiefgelaufen.",
       "player_failed": "Der Player konnte nicht geladen werden.",
       "adding_voice": "Studio-Stimme wird hinzugefügt…",
-      "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal."
+      "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal.",
+      "being_made": "Das Video dieser Lektion wird gerade erstellt. Es öffnet sich hier, sobald es fertig ist. Du kannst das Studio schließen und später wiederkommen."
     },
     "badge": {
       "draft": "Entwurf"
@@ -9972,7 +9974,8 @@
       "published": "Veröffentlicht. Teilnehmende können dieses Video ansehen.",
       "unpublished": "Nicht veröffentlicht. Nur dein Kursteam kann es ansehen.",
       "saved_to_lesson": "Das Video wurde dieser Lektion hinzugefügt.",
-      "already_in_lesson": "Dieses Video ist bereits in der Lektion."
+      "already_in_lesson": "Dieses Video ist bereits in der Lektion.",
+      "ready": "Das Video der Lektion ist fertig. Öffne es mit Video Maker."
     },
     "block": {
       "made_from_lesson": "Aus dieser Lektion erstellt",

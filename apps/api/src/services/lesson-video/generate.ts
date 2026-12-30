@@ -27,7 +27,7 @@ import {
   requireVoiceUnitsPerThousandCharacters,
   type LessonVideoServiceConfig
 } from './config';
-import { holdLessonVideoUse, settleLessonVideoUse } from './monthly-limit';
+import { holdLessonVideoUse, type HeldLessonVideoUse } from './monthly-limit';
 import { parseSseFrame, splitSseFrames } from './sse';
 import {
   createPlayback,
@@ -122,7 +122,7 @@ async function* finishGeneration(input: {
   request: LessonVideoRequest;
   contentHash: string;
   config: LessonVideoServiceConfig;
-  useId: string | null;
+  place: HeldLessonVideoUse;
   events: AsyncGenerator<LessonVideoStreamEvent>;
 }): AsyncGenerator<LessonVideoStreamEvent> {
   let sawDone = false;
@@ -163,7 +163,7 @@ async function* finishGeneration(input: {
           voiceEnabled: input.request.voice === 'cloud',
           regenerationKey,
           generatedAt: charge?.generatedAt,
-          useId: input.useId ?? undefined
+          useId: input.place.useId
         });
 
         const metered = charge ? await chargeLessonVideo(charge.id) : false;
@@ -185,7 +185,7 @@ async function* finishGeneration(input: {
 
     throw error;
   } finally {
-    await settleLessonVideoUse(input.useId);
+    await input.place.settle();
   }
 
   if (!sawDone) {
@@ -359,9 +359,9 @@ function findStoredVideo(request: LessonVideoRequest, contentHash: string): Prom
 
 /**
  * Resolves one explain-as-video request: a stored video for the lesson's current text is
- * replayed with a fresh playback token and charges nothing; otherwise the monthly limit and the
- * balance are checked before the service is called, so an organization without room or credits
- * gets a 403 or a 402 rather than an error inside a stream.
+ * replayed with a fresh playback token and charges nothing; otherwise a video that is already being
+ * made, the monthly limit and the balance are checked before the service is called, so the request
+ * gets a 409, a 403 or a 402 rather than an error inside a stream.
  */
 export async function prepareLessonVideo(request: LessonVideoRequest): Promise<LessonVideoRun> {
   const config = requireLessonVideoService();
@@ -407,13 +407,22 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
   const idempotencyKey = request.force
     ? request.regenerationKey
     : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
-  const requestKey = `${request.lessonId}:${request.language}:${idempotencyKey ?? crypto.randomUUID()}`;
-  const useId = await holdLessonVideoUse(request.organizationId, requestKey);
+  const { organizationId, lessonId, language } = request;
+  const place = await holdLessonVideoUse({ organizationId, lessonId, language });
 
   try {
-    return await startNewVideo(config, request, source, useId, idempotencyKey);
+    const newest = await findStoredVideo(request, source.hash);
+    const wasMadeMeanwhile = newest !== null && newest.id !== stored?.id;
+
+    if (wasMadeMeanwhile) {
+      await place.settle();
+
+      return await prepareLessonVideo(request);
+    }
+
+    return await startNewVideo(config, request, source, place, idempotencyKey);
   } catch (error) {
-    await settleLessonVideoUse(useId);
+    await place.settle();
 
     throw error;
   }
@@ -427,7 +436,7 @@ async function startNewVideo(
   config: LessonVideoServiceConfig,
   request: LessonVideoRequest,
   source: LessonVideoSource,
-  useId: string | null,
+  place: HeldLessonVideoUse,
   idempotencyKey: string | undefined
 ): Promise<LessonVideoRun> {
   await chargeOwedLessonVideos(request.organizationId);
@@ -460,6 +469,6 @@ async function startNewVideo(
   return {
     cached: false,
     contentHash: source.hash,
-    events: finishGeneration({ request, contentHash: source.hash, config, useId, events })
+    events: finishGeneration({ request, contentHash: source.hash, config, place, events })
   };
 }

@@ -24,6 +24,7 @@
     type LessonVideoRead,
     type LessonVideoStatus
   } from '../utils/client';
+  import { languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
   import { isLessonVideoLimitReached, showLessonVideoLimit } from '../utils/monthly-limit';
@@ -61,7 +62,7 @@
     videoBlockLanguages
   }: Props = $props();
 
-  type State = 'loading' | 'missing' | 'ready' | 'unconfigured' | 'unavailable';
+  type State = 'loading' | 'missing' | 'ready' | 'being-made' | 'unconfigured' | 'unavailable';
   type LessonVideoAdopted = { videoId: string; token: string; status: LessonVideoStatus; theme?: string };
 
   let loadState = $state<State>('loading');
@@ -108,7 +109,9 @@
   );
   const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
 
-  const stageCovered = $derived(loadState === 'loading' || (generating && !videoExists && !stageStarted));
+  const stageCovered = $derived(
+    loadState === 'loading' || loadState === 'being-made' || (generating && !videoExists && !stageStarted)
+  );
   /** The studio element brings the one row of controls; until it is on screen a plain row holds its place. */
   const studioRowVisible = $derived(Boolean(studio) && showStudio && !stageCovered && !playerFailed);
   /** Before a first video the studio is only a card, and the count sits right under its Generate button. */
@@ -306,6 +309,16 @@
       return;
     }
 
+    const shownLanguage = result.state === 'ready' ? result.video.language : readingLanguage;
+    const languageBeingMade = languagesBeingMade(result).find(
+      (making) => making === readingLanguage || making === shownLanguage
+    );
+
+    if (languageBeingMade) {
+      void waitUntilMade(languageBeingMade, thisLoad);
+      return;
+    }
+
     if (result.state === 'missing') {
       if (monthlyVideos?.limit === 0 && showLessonVideoLimit(monthlyVideos)) {
         handleOpenChange(false);
@@ -350,6 +363,24 @@
 
     if (!studio) await mountStudio(result.video.playback.token);
     else setAttributeValue(studio, 'token', result.video.playback.token);
+  }
+
+  /** Covers the stage while this teacher's earlier request or a colleague's makes the video, then opens what came of it. */
+  async function waitUntilMade(languageBeingMade: string, thisLoad: number) {
+    language = languageBeingMade;
+    regenerationKey = null;
+    clearVideo();
+    loadState = 'being-made';
+
+    const isStopped = () => thisLoad !== latestLoad;
+    const ended = await waitForLessonVideo({ courseId, lessonId, language: languageBeingMade, isStopped });
+    if (!ended) return;
+
+    if (ended.isMade) requestedVideoId = undefined;
+    await load();
+
+    if (ended.isMade) onVideoChange?.();
+    else snackbar.error(t.get('lesson_video.state.error'));
   }
 
   /** The token and status a finished generation leaves behind, or null when the frame is unusable. */
@@ -451,6 +482,13 @@
         return;
       }
 
+      if (result.code === 'LESSON_VIDEO_IN_PROGRESS') {
+        requestedVideoId = videoBefore;
+        resetStudio();
+        await load();
+        return;
+      }
+
       if (result.code === 'IDEMPOTENCY_CONFLICT' || result.code === 'LESSON_VIDEO_VOICE_FAILED') {
         snackbar.error(result.error);
         resetStudio();
@@ -461,7 +499,7 @@
       if (result.code === LESSON_VIDEO_STREAM_ENDED) {
         resetStudio();
         await load();
-        showGeneratedOrFailure(newestBefore, result.error);
+        if (loadState !== 'being-made') showGeneratedOrFailure(newestBefore, result.error);
         return;
       }
 
@@ -536,7 +574,7 @@
 
   /** Re-reads the video without touching the stage, so an attach or a block removal shows up. */
   async function syncWithLesson() {
-    if (!open || generating) return;
+    if (!open || generating || loadState === 'being-made') return;
 
     const loadAtStart = latestLoad;
     const result = await readLessonVideo(courseId, lessonId, language, videoId);
@@ -789,6 +827,10 @@
             <Spinner />
             {#if generating}
               <p class="ui:text-muted-foreground text-sm">{$t('lesson_video.state.generating')}</p>
+            {:else if loadState === 'being-made'}
+              <p class="ui:text-muted-foreground max-w-md px-6 text-center text-sm" role="status">
+                {$t('lesson_video.state.being_made')}
+              </p>
             {/if}
           </div>
         {/if}

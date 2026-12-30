@@ -35,7 +35,7 @@ import {
 import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
-import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
+import { getLanguagesBeingMade, getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { toSseFrame } from '@api/services/lesson-video/sse';
 
 async function* singleEvent(event: LessonVideoStreamEvent) {
@@ -177,6 +177,7 @@ export const lessonVideoRouter = new Hono()
         const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
+        const languagesBeingMade = await getLanguagesBeingMade({ organizationId: orgId, lessonId });
 
         const video = await getLessonVideoForLesson({
           organizationId: orgId,
@@ -196,13 +197,14 @@ export const lessonVideoRouter = new Hono()
               error: 'No video for this lesson yet',
               code: ErrorCodes.LESSON_VIDEO_NOT_FOUND,
               playerOrigin,
-              monthlyVideos
+              monthlyVideos,
+              languagesBeingMade
             },
             404
           );
         }
 
-        return c.json({ success: true as const, data: { ...video, monthlyVideos } }, 200);
+        return c.json({ success: true as const, data: { ...video, monthlyVideos, languagesBeingMade } }, 200);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to read the lesson video');
       }

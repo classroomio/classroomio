@@ -6,7 +6,7 @@ import type { LessonVideo, LessonVideoEvent, LessonVideoMonth } from './types';
 
 export type LessonVideoRead =
   | { state: 'unconfigured' }
-  | { state: 'missing'; playerOrigin: string; monthlyVideos?: LessonVideoMonth }
+  | { state: 'missing'; playerOrigin: string; monthlyVideos?: LessonVideoMonth; languagesBeingMade?: string[] }
   | { state: 'ready'; video: LessonVideo }
   | { state: 'unavailable'; error: string };
 
@@ -100,12 +100,14 @@ export async function readLessonVideo(
       const payload = (await response.json().catch(() => null)) as {
         playerOrigin?: string;
         monthlyVideos?: LessonVideoMonth;
+        languagesBeingMade?: string[];
       } | null;
 
       return {
         state: 'missing',
         playerOrigin: payload?.playerOrigin ?? '',
-        monthlyVideos: payload?.monthlyVideos
+        monthlyVideos: payload?.monthlyVideos,
+        languagesBeingMade: payload?.languagesBeingMade
       };
     }
 
