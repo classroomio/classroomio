@@ -29,12 +29,12 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
-  import { LessonVideoStudio } from '$features/lesson-video';
+  import { LessonVideoStudio, LibraryVideoStudio } from '$features/lesson-video';
   import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
   import { languagesBeingMade, waitForLessonVideo } from '$features/lesson-video/utils/being-made';
   import { readLessonVideo } from '$features/lesson-video/utils/client';
-  import type { LessonVideoShown } from '$features/lesson-video/utils/types';
+  import type { LessonVideoShown, LessonVideoStudioControls } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -95,14 +95,22 @@
   let lessonVideoAvailable = $state(false);
   let lessonVideoBeingMade = $state(false);
   let lessonVideoStudio = $state<LessonVideoStudio>();
+  let libraryVideoStudio = $state<LibraryVideoStudio>();
   let lessonVideoCheckedForLessonId = '';
   /** Counts checks, so one for a lesson the teacher left, or from before the studio opened, ends. */
   let latestLessonVideoCheck = 0;
 
+  const lessonVideoControls: LessonVideoStudioControls = {
+    openVideo: (language, videoId) => lessonVideoStudio?.openVideo(language, videoId),
+    askToRegenerate: (language, videoId) => lessonVideoStudio?.askToRegenerate(language, videoId),
+    changePublished: async (language, action, videoId) => lessonVideoStudio?.changePublished(language, action, videoId),
+    openLibraryVideo: (assetId, title, language) => void libraryVideoStudio?.openVideo(assetId, title, language)
+  };
+
   /** The lesson's video blocks as the editor holds them, saved or not, so the studio's chip agrees with the page. */
   const lessonVideoBlockLanguages = $derived(
     lessonBlockList.blocks
-      .filter((block) => block.type === 'lesson_video')
+      .filter((block) => block.type === 'lesson_video' && !(block.data as { assetId?: string }).assetId)
       .map((block) => String((block.data as { language?: string }).language ?? 'en'))
   );
 
@@ -609,7 +617,7 @@
             {courseId}
             {lessonId}
             learnerView={$isCourseLearnerView}
-            lessonVideoStudio={lessonVideoAvailable && isCourseTeamMember ? lessonVideoStudio : undefined}
+            lessonVideoStudio={lessonVideoAvailable && isCourseTeamMember ? lessonVideoControls : undefined}
             hasComments={showLessonComments}
             onEdit={toggleMode}
           />
@@ -667,6 +675,8 @@
   onVideoChange={showVideoChange}
   videoBlockLanguages={lessonVideoBlockLanguages}
 />
+
+<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={showVideoChange} />
 
 <LessonSettingsSheet
   bind:open={settingsOpen}

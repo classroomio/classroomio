@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$lib/utils/services/api', () => ({ getRequestBaseUrl: () => 'http://api.test' }));
+vi.mock('$lib/utils/store/org', async () => {
+  const { writable } = await import('svelte/store');
+
+  return { currentOrg: writable({ id: 'org-1' }) };
+});
 vi.mock('$lib/utils/functions/translations', () => ({ t: { get: (key: string) => key } }));
 
-import { addLessonVideoStudioVoice, generateLessonVideo } from './client';
+import { addLessonVideoStudioVoice, addLessonVideoToLibrary, generateLessonVideo, readLessonVideo } from './client';
 
 const answerWith = (response: Response) =>
   vi.stubGlobal(
@@ -14,6 +19,42 @@ const turnVoiceOn = () => addLessonVideoStudioVoice('course-1', 'lesson-1', 'es'
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('a media library video', () => {
+  it('is read from its library entry, in the organization on screen', async () => {
+    answerWith(Response.json({ success: true, data: {} }));
+
+    await readLessonVideo(null, 'asset-1', 'en');
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://api.test/organization/library-video/asset-1?language=en',
+      expect.objectContaining({ headers: expect.objectContaining({ 'cio-org-id': 'org-1' }) })
+    );
+  });
+
+  it('is made from the lesson video on screen, and says when the library already had it', async () => {
+    answerWith(Response.json({ success: true, data: { assetId: 'asset-1', created: false, isPublished: true } }));
+
+    expect(await addLessonVideoToLibrary('course-1', 'lesson-1', 'en', 'video-1')).toEqual({
+      ok: true,
+      created: false,
+      isPublished: true
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://api.test/course/course-1/lesson/lesson-1/explain-video/library?language=en&videoId=video-1',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
+  it('explains that a video still getting its pictures has to wait', async () => {
+    answerWith(Response.json({ code: 'VIDEO_UNFINISHED' }, { status: 409 }));
+
+    expect(await addLessonVideoToLibrary('course-1', 'lesson-1', 'en')).toMatchObject({
+      ok: false,
+      error: 'lesson_video.state.unfinished'
+    });
+  });
 });
 
 describe('addLessonVideoStudioVoice', () => {

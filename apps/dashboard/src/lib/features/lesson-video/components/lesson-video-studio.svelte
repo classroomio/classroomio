@@ -14,6 +14,7 @@
 
   import {
     addLessonVideoStudioVoice,
+    addLessonVideoToLibrary,
     attachLessonVideoToLesson,
     fetchLessonVideoEditToken,
     generateLessonVideo,
@@ -39,7 +40,8 @@
   } from '../utils/types';
 
   interface Props {
-    courseId: string;
+    /** Null for a media library video, whose entry `lessonId` then names. */
+    courseId: string | null;
     lessonId: string;
     lessonTitle?: string;
     language?: string;
@@ -84,6 +86,7 @@
   /** The video that is getting its studio voice, which can be another one than the video on screen. */
   let voicingVideoId = $state<string>();
   let readInLesson = $state(false);
+  let hasOwnText = $state(false);
   let regenerateOpen = $state(false);
   let regenerationKey = $state<string | null>(null);
   /** The account's videos of this month. Undefined until the first read, and from an API that has no limit yet. */
@@ -108,6 +111,9 @@
       : undefined
   );
   const showStudio = $derived(loadState === 'ready' || loadState === 'missing' || generating);
+
+  /** A library video that was copied from a lesson can only be made again there. */
+  const canRegenerate = $derived(courseId !== null || hasOwnText);
 
   const stageCovered = $derived(
     loadState === 'loading' || loadState === 'being-made' || (generating && !videoExists && !stageStarted)
@@ -263,6 +269,9 @@
   function applyLesson(element: LessonVideoElement) {
     setAttributeValue(element, 'lesson-title', lessonTitle || null);
     setAttributeValue(element, 'in-lesson', inLesson ? '' : null);
+    setAttributeValue(element, 'in-library', courseId ? null : '');
+    setAttributeValue(element, 'can-add-to-library', courseId ? '' : null);
+    setAttributeValue(element, 'no-regenerate', canRegenerate ? null : '');
     setAttributeValue(element, 'voice-pending', addingVoice ? '' : null);
   }
 
@@ -278,6 +287,7 @@
     if (action === 'publish') void setPublished('approve', videoId);
     if (action === 'unpublish') void setPublished('unpublish', videoId);
     if (action === 'save') void saveToLesson();
+    if (action === 'add-to-library') void addToLibrary();
     if (action === 'look' && look) void changeTheme(look);
     if (action === 'voice' && chosenVoice) void changeVoice(chosenVoice === 'cloud');
     if (action === 'regenerate') void openRegenerate();
@@ -328,6 +338,7 @@
       playerOrigin = result.playerOrigin;
       theme = undefined;
       clearVideo();
+      hasOwnText = true;
       loadState = 'missing';
 
       await tick();
@@ -357,6 +368,7 @@
     videoExists = true;
     videoId = result.video.videoId;
     readInLesson = result.video.inLesson;
+    hasOwnText = result.video.hasOwnText ?? false;
     loadState = 'ready';
 
     await tick();
@@ -610,7 +622,22 @@
     );
   }
 
+  async function addToLibrary() {
+    if (!courseId) return;
+
+    const result = await addLessonVideoToLibrary(courseId, lessonId, language, videoId);
+    if (!result.ok) {
+      snackbar.error(result.error);
+      return;
+    }
+
+    const addedMessage = result.isPublished ? 'added_to_library' : 'added_to_library_draft';
+    snackbar.success(`lesson_video.snackbar.${result.created ? addedMessage : 'already_in_library'}`);
+  }
+
   async function saveToLesson() {
+    if (!courseId) return;
+
     const savedLanguage = language;
     const result = await attachLessonVideoToLesson(courseId, lessonId, savedLanguage);
 
@@ -753,7 +780,9 @@
   <Dialog.Content class="ui:z-dialog-elevated">
     <Dialog.Header>
       <Dialog.Title>{$t('lesson_video.regenerate.title')}</Dialog.Title>
-      <Dialog.Description>{$t('lesson_video.regenerate.body')}</Dialog.Description>
+      <Dialog.Description
+        >{$t(courseId ? 'lesson_video.regenerate.body' : 'lesson_video.regenerate.body_own_text')}</Dialog.Description
+      >
     </Dialog.Header>
     {#if monthlyCount}
       <p class="ui:text-muted-foreground text-sm">{monthlyCount}</p>
@@ -778,8 +807,8 @@
           variant="ghost"
           size="icon-sm"
           onclick={() => handleOpenChange(false)}
-          aria-label={$t('lesson_video.dig_deeper.back')}
-          title={$t('lesson_video.dig_deeper.back')}
+          aria-label={$t(courseId ? 'lesson_video.dig_deeper.back' : 'lesson_video.action.back_to_media')}
+          title={$t(courseId ? 'lesson_video.dig_deeper.back' : 'lesson_video.action.back_to_media')}
         >
           <ArrowLeftIcon class="ui:size-4" />
         </Button>
@@ -793,7 +822,7 @@
             {addingVoice ? $t('lesson_video.state.adding_voice') : $t('lesson_video.studio.voice')}
           </span>
         </label>
-        {#if videoExists}
+        {#if videoExists && canRegenerate}
           <Button variant="outline" size="sm" disabled={generating || addingVoice} onclick={openRegenerate}>
             <RefreshCwIcon class="ui:size-4" />
             {$t('lesson_video.action.regenerate')}

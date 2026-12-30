@@ -137,7 +137,9 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
 
   /** Videos the account has already made, `startedAt` being now unless another moment is given. */
   async function addMade(howMany: number, startedAt = new Date().toISOString()) {
-    const made = { accountOrgId: accountId, organizationId: accountId, startedAt, madeAt: startedAt };
+    const { lessonId } = lessons[accountId];
+    const owner = { accountOrgId: accountId, organizationId: accountId, lessonId, language: 'en' };
+    const made = { ...owner, startedAt, madeAt: startedAt };
     await db.insert(schema.lessonVideoUse).values(Array.from({ length: howMany }, () => made));
   }
 

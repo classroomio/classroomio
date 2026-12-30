@@ -61,6 +61,21 @@ export const ZLessonVideoQuery = z.object({
   language: ZLessonVideoLanguage.default(LESSON_VIDEO_DEFAULT_LANGUAGE)
 });
 
+/** `assetId` names a media library video in the lesson. Without it the lesson's own video is meant. */
+export const ZLessonVideoInLessonQuery = ZLessonVideoQuery.extend({ assetId: z.uuid().optional() });
+
+/** The longest text a video is made from. A longer lesson is trimmed. */
+export const LESSON_VIDEO_MAX_TEXT_LENGTH = 12_000;
+export const LIBRARY_VIDEO_TITLE_MAX_LENGTH = 200;
+
+/** A media library video made from a teacher's own text. */
+export const ZLibraryVideoCreateBody = z.object({
+  title: z.string().trim().min(1).max(LIBRARY_VIDEO_TITLE_MAX_LENGTH),
+  text: z.string().trim().min(1).max(LESSON_VIDEO_MAX_TEXT_LENGTH)
+});
+
+export const ZLibraryVideoParam = z.object({ assetId: z.uuid() });
+
 /** `videoId` names the video on screen, so a newer one made meanwhile is not read or changed in its place. */
 export const ZLessonVideoOfLessonQuery = ZLessonVideoQuery.extend({
   videoId: z.string().trim().min(1).max(128).optional()
@@ -76,6 +91,7 @@ export const LESSON_VIDEO_FOLLOW_UP_TITLE_MAX_LENGTH = 200;
 
 /** A question and where in the lesson video the student stopped. */
 export const ZLessonVideoQuestionBody = z.object({
+  assetId: z.uuid().optional(),
   language: ZLessonVideoLanguage.default(LESSON_VIDEO_DEFAULT_LANGUAGE),
   question: z
     .string()
@@ -105,4 +121,5 @@ export type TLessonVideoStatus = (typeof LESSON_VIDEO_STATUSES)[number];
 export type TLessonVideoQuery = z.infer<typeof ZLessonVideoQuery>;
 export type TLessonVideoOfLessonQuery = z.infer<typeof ZLessonVideoOfLessonQuery>;
 export type TLessonVideoSettingsBody = z.infer<typeof ZLessonVideoSettingsBody>;
+export type TLibraryVideoCreateBody = z.infer<typeof ZLibraryVideoCreateBody>;
 export type TLessonVideoVoice = z.infer<typeof ZLessonVideoVoice>;

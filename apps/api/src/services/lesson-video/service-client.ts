@@ -68,14 +68,14 @@ export function isServiceOutcomeUnknown(error: unknown): boolean {
   return error instanceof AppError && error.code === ErrorCodes.LESSON_VIDEO_SERVICE_ERROR;
 }
 
-/** A refused key is the caller's conflict, not a bad gateway, so it keeps that status. */
-const SERVICE_CONFLICT = 'IDEMPOTENCY_CONFLICT';
+/** A refused key or an unfinished video is the caller's conflict, not a bad gateway, so it keeps that status. */
+const SERVICE_CONFLICTS = ['IDEMPOTENCY_CONFLICT', 'VIDEO_UNFINISHED'];
 
 function serviceError(body: ServiceErrorBody | null, fallback: string): AppError {
   const serviceCode = body?.error?.code;
   const message = body?.error?.message || fallback;
 
-  if (serviceCode === SERVICE_CONFLICT) return new AppError(message, serviceCode, 409);
+  if (serviceCode && SERVICE_CONFLICTS.includes(serviceCode)) return new AppError(message, serviceCode, 409);
   if (serviceCode) return new AppError(message, serviceCode, 502);
 
   return new AppError(message, ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
@@ -228,6 +228,38 @@ export async function createPlayback(
   );
 
   return readJson<ServicePlayback>(response, 'The lesson video service could not issue a playback token');
+}
+
+/** The version of a stored video. It changes with every edit. */
+export async function getVideoVersion(config: LessonVideoServiceConfig, videoId: string): Promise<string> {
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}`, { method: 'GET' });
+  const { version } = await readJson<{ version: string }>(
+    response,
+    'The lesson video service could not read the video'
+  );
+
+  return version;
+}
+
+export interface ServiceCopy {
+  videoId: string;
+  version: string;
+  title: string | null;
+}
+
+/** Gives `targetId` its own copy of a video. The service makes nothing for it, so there is no receipt. */
+export async function copyVideo(
+  config: LessonVideoServiceConfig,
+  input: { videoId: string; organizationId: string; lessonId: string; targetId: string }
+): Promise<ServiceCopy> {
+  const { videoId, ...body } = input;
+  const response = await serviceRequest(config, `/v1/videos/${encodeURIComponent(videoId)}/copies`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  return readJson<ServiceCopy>(response, 'The lesson video service could not copy the video');
 }
 
 interface QuestionScope {

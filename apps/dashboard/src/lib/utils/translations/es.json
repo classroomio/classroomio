@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transcripción no disponible",
       "transcription_disabled": "La transcripción está desactivada para esta organización",
       "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video",
-      "transcription_failed": "La transcripción falló"
+      "transcription_failed": "La transcripción falló",
+      "video_from_text_failed": "No se pudo añadir el video. Inténtalo de nuevo."
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -4756,7 +4757,8 @@
         "lesson_document": "documento de lección",
         "lesson_html": "Página HTML de la lección",
         "unknown": "Adjunto",
-        "activity_package": "Paquete SCORM"
+        "activity_package": "Paquete SCORM",
+        "lesson_video_maker": "Creador de vídeos"
       },
       "refresh": "Actualizar uso",
       "go_to_package": "Ir al paquete"
@@ -4791,7 +4793,9 @@
       "download": "Descargar",
       "manage_thumbnails": "Administrar miniaturas",
       "delete": "Eliminar",
-      "create_course_from_package": "Crear curso a partir del paquete"
+      "create_course_from_package": "Crear curso a partir del paquete",
+      "open_studio": "Editar vídeo",
+      "edit_details": "Editar detalles"
     },
     "table": {
       "title": "Título",
@@ -4800,7 +4804,8 @@
       "status": "Estado",
       "size": "Tamaño",
       "updated_at": "Actualizado",
-      "actions": "Acciones"
+      "actions": "Acciones",
+      "length": "Duración"
     },
     "status": {
       "active": "Activo",
@@ -4814,7 +4819,8 @@
       "generic": "genérico",
       "external_url": "URL externa",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Creador de vídeos"
     },
     "kind": {
       "video": "Video",
@@ -4956,6 +4962,19 @@
       "create_course_confirm_many": "Crear {count, plural, one {# curso} other {# cursos}}",
       "track_compliance_label": "Registrar como capacitación de cumplimiento",
       "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios"
+    },
+    "video_maker": {
+      "own_block_only": "Solo puedes añadir este video a una lección como un bloque propio.",
+      "title": "Crear un video a partir de tu texto",
+      "description": "Ponle un título y pega tu texto. En el siguiente paso eliges el aspecto y generas el video.",
+      "title_label": "Título",
+      "title_placeholder": "¿De qué trata el video?",
+      "text_label": "Texto",
+      "text_placeholder": "Pega el texto que debe explicar el video",
+      "text_count": "{count} de {max} caracteres",
+      "continue": "Continuar",
+      "not_made": "Aún no creado",
+      "ready": "Tu video está listo. Ábrelo para verlo y publicarlo."
     }
   },
   "settings": {
@@ -9949,7 +9968,8 @@
       "generate": "Generar vídeo",
       "retry": "Intentar de nuevo",
       "cancel": "Cancelar",
-      "regenerate": "Regenerar vídeo"
+      "regenerate": "Regenerar vídeo",
+      "back_to_media": "Volver a los medios"
     },
     "state": {
       "generating": "Dibujando y narrando…",
@@ -9961,7 +9981,8 @@
       "player_failed": "No se pudo cargar el reproductor.",
       "adding_voice": "Añadiendo la voz del estudio…",
       "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento.",
-      "being_made": "El video de esta lección se está creando. Se abrirá aquí cuando esté listo. Puedes cerrar el estudio y volver más tarde."
+      "being_made": "El video se está creando. Se abrirá aquí cuando esté listo. Puedes cerrar el estudio y volver más tarde.",
+      "unfinished": "A este video todavía le faltan las imágenes. Inténtalo de nuevo en un momento."
     },
     "badge": {
       "draft": "Borrador"
@@ -9975,17 +9996,22 @@
       "unpublished": "Sin publicar. Solo tu equipo del curso puede verlo.",
       "saved_to_lesson": "El vídeo se añadió a esta lección.",
       "already_in_lesson": "Este vídeo ya está en la lección.",
-      "ready": "El video de la lección está listo. Ábrelo con Video Maker."
+      "ready": "El video de la lección está listo. Ábrelo con Video Maker.",
+      "added_to_library": "Añadido a la biblioteca de medios.",
+      "already_in_library": "Este video ya está en la biblioteca de medios.",
+      "added_to_library_draft": "Añadido a la biblioteca de medios como borrador. Publícalo allí para mostrarlo a los estudiantes."
     },
     "block": {
       "made_from_lesson": "Creado a partir de esta lección",
       "unpublished": "Este vídeo de la lección aún no está publicado.",
-      "draft": "Borrador: publica para mostrarlo a los estudiantes"
+      "draft": "Borrador: publica para mostrarlo a los estudiantes",
+      "from_library": "De la biblioteca de medios"
     },
     "regenerate": {
       "title": "¿Crear un vídeo nuevo?",
       "body": "Esto crea un vídeo nuevo a partir del texto actual de la lección. Empieza como borrador y descarta los cambios del actual. Los estudiantes siguen viendo el vídeo actual hasta que publiques el nuevo, y consume créditos de IA.",
-      "confirm": "Regenerar vídeo"
+      "confirm": "Regenerar vídeo",
+      "body_own_text": "Esto crea un nuevo video a partir del texto que diste. Empieza como borrador y descarta las ediciones del actual. Los estudiantes siguen viendo el video actual hasta que publiques el nuevo, y consume créditos de IA."
     },
     "dig_deeper": {
       "title": "Profundizar",

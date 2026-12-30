@@ -1778,7 +1778,8 @@
       "vimeo": "Vimeo",
       "generic": "Generico",
       "external_url": "URL esterno",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Creatore di video"
     },
     "status": {
       "active": "Attivo",
@@ -1793,7 +1794,8 @@
       "status": "Stato",
       "size": "Misurare",
       "updated_at": "Aggiornato",
-      "actions": "Azioni"
+      "actions": "Azioni",
+      "length": "Durata"
     },
     "actions": {
       "edit": "Modificare",
@@ -1801,7 +1803,9 @@
       "download": "Scaricamento",
       "manage_thumbnails": "Gestisci le miniature",
       "delete": "Eliminare",
-      "create_course_from_package": "Crea corso dal pacchetto"
+      "create_course_from_package": "Crea corso dal pacchetto",
+      "open_studio": "Modifica video",
+      "edit_details": "Modifica dettagli"
     },
     "delete": {
       "title": "Elimina video",
@@ -1881,7 +1885,8 @@
         "lesson_document": "Documento della lezione",
         "lesson_html": "Pagina HTML della lezione",
         "unknown": "Allegato",
-        "activity_package": "Pacchetto SCORM"
+        "activity_package": "Pacchetto SCORM",
+        "lesson_video_maker": "Creatore di video"
       },
       "table": {
         "target_type": "Tipo di obiettivo",
@@ -1910,6 +1915,19 @@
       "create_course_confirm_many": "Crea {count, plural, one {# corso} other {# corsi}}",
       "track_compliance_label": "Traccia come formazione di conformità",
       "track_compliance_hint": "Aggiungi date di scadenza, rinnovi e promemoria"
+    },
+    "video_maker": {
+      "own_block_only": "Puoi aggiungere questo video a una lezione solo come blocco a sé.",
+      "title": "Crea un video dal tuo testo",
+      "description": "Dagli un titolo e incolla il tuo testo. Nel passaggio successivo scegli lo stile e generi il video.",
+      "title_label": "Titolo",
+      "title_placeholder": "Di cosa parla il video?",
+      "text_label": "Testo",
+      "text_placeholder": "Incolla il testo che il video deve spiegare",
+      "text_count": "{count} di {max} caratteri",
+      "continue": "Continua",
+      "not_made": "Non ancora creato",
+      "ready": "Il tuo video è pronto. Aprilo per guardarlo e pubblicarlo."
     }
   },
   "tags_admin": {
@@ -6720,7 +6738,8 @@
       "transcript_unavailable": "Trascrizione non disponibile",
       "transcription_disabled": "La trascrizione è disattivata per questa organizzazione",
       "transcription_minutes_exhausted": "Minuti di trascrizione insufficienti per questo video",
-      "transcription_failed": "Trascrizione non riuscita"
+      "transcription_failed": "Trascrizione non riuscita",
+      "video_from_text_failed": "Impossibile aggiungere il video. Riprova."
     },
     "lesson_video": {
       "generate_1080_completed": "Aggiunta la resa 1080p",
@@ -9949,7 +9968,8 @@
       "generate": "Genera video",
       "retry": "Riprova",
       "cancel": "Annulla",
-      "regenerate": "Rigenera video"
+      "regenerate": "Rigenera video",
+      "back_to_media": "Torna ai media"
     },
     "state": {
       "generating": "Disegna e racconta…",
@@ -9961,7 +9981,8 @@
       "player_failed": "Impossibile caricare il lettore.",
       "adding_voice": "Aggiunta della voce dello studio…",
       "voice_failed": "Non è stato possibile aggiungere la voce dello studio. Il video mantiene la voce del browser. Riprova tra poco.",
-      "being_made": "Il video di questa lezione è in fase di creazione. Si aprirà qui quando sarà pronto. Puoi chiudere lo studio e tornare più tardi."
+      "being_made": "Il video è in fase di creazione. Si aprirà qui quando sarà pronto. Puoi chiudere lo studio e tornare più tardi.",
+      "unfinished": "Le immagini di questo video non sono ancora pronte. Riprova tra poco."
     },
     "badge": {
       "draft": "Bozza"
@@ -9975,17 +9996,22 @@
       "unpublished": "Non pubblicato. Solo il tuo team del corso può guardarlo.",
       "saved_to_lesson": "Il video è stato aggiunto a questa lezione.",
       "already_in_lesson": "Questo video è già nella lezione.",
-      "ready": "Il video della lezione è pronto. Aprilo con Video Maker."
+      "ready": "Il video della lezione è pronto. Aprilo con Video Maker.",
+      "added_to_library": "Aggiunto alla libreria multimediale.",
+      "already_in_library": "Questo video è già nella libreria multimediale.",
+      "added_to_library_draft": "Aggiunto alla libreria multimediale come bozza. Pubblicalo lì per mostrarlo agli studenti."
     },
     "block": {
       "made_from_lesson": "Creato da questa lezione",
       "unpublished": "Questo video della lezione non è ancora pubblicato.",
-      "draft": "Bozza: pubblica per mostrarlo agli studenti"
+      "draft": "Bozza: pubblica per mostrarlo agli studenti",
+      "from_library": "Dalla libreria multimediale"
     },
     "regenerate": {
       "title": "Creare un nuovo video?",
       "body": "Questo crea un nuovo video dal testo attuale della lezione. Parte come bozza e scarta le modifiche a quello attuale. Gli studenti continuano a vedere il video attuale finché non pubblichi quello nuovo, e consuma crediti AI.",
-      "confirm": "Rigenera video"
+      "confirm": "Rigenera video",
+      "body_own_text": "Crea un nuovo video dal testo che hai fornito. Parte come bozza ed elimina le modifiche a quello attuale. Gli studenti continuano a vedere il video attuale finché non pubblichi quello nuovo, e consuma crediti IA."
     },
     "dig_deeper": {
       "title": "Approfondisci",

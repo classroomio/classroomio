@@ -40,14 +40,19 @@ export class DigDeeperApi extends BaseApi {
 
   constructor(
     private readonly lesson: DigDeeperLesson,
-    private readonly language: TLessonVideoLanguage
+    private readonly language: TLessonVideoLanguage,
+    private readonly assetId?: string
   ) {
     super();
   }
 
+  private get video() {
+    return { language: this.language, ...(this.assetId ? { assetId: this.assetId } : {}) };
+  }
+
   async load() {
     await this.execute<GetDigDeeperRequest>({
-      requestFn: () => this.routes.$get({ param: this.lesson, query: { language: this.language } }),
+      requestFn: () => this.routes.$get({ param: this.lesson, query: this.video }),
       logContext: 'reading questions about a lesson video',
       onSuccess: (response) => {
         this.state = response.data;
@@ -59,7 +64,7 @@ export class DigDeeperApi extends BaseApi {
     if (this.suggestions) return;
 
     await this.execute<GetSuggestionsRequest>({
-      requestFn: () => this.routes.suggestions.$get({ param: this.lesson, query: { language: this.language } }),
+      requestFn: () => this.routes.suggestions.$get({ param: this.lesson, query: this.video }),
       logContext: 'reading suggested questions',
       onSuccess: (response) => {
         this.suggestions = response.data;
@@ -99,7 +104,7 @@ export class DigDeeperApi extends BaseApi {
           param: this.lesson,
           json: {
             question,
-            language: this.language,
+            ...this.video,
             sceneIndex: moment.sceneIndex,
             segmentIndex: moment.segmentIndex,
             positionMs: Math.round(moment.timeMs)

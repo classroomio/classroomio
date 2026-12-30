@@ -523,8 +523,22 @@
     {
       "idx": 74,
       "version": "7",
-      "when": 1798613247057,
+      "when": 1798423889361,
       "tag": "0074_lesson_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798600840451,
+      "tag": "0075_library_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798617001649,
+      "tag": "0076_lesson_video_use",
       "breakpoints": true
     }
   ]

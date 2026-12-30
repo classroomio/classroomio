@@ -16,6 +16,9 @@ import {
 } from './config';
 import { verifyServiceReceipt } from './receipt';
 
+/** `ai_token_usage.course_id` is NOT NULL but carries no FK, so a video without a course uses the nil UUID. */
+const UNATTRIBUTED_COURSE_ID = '00000000-0000-0000-0000-000000000000';
+
 function clampCount(value: number, max: number): number {
   return Math.min(Math.floor(value), max);
 }
@@ -28,7 +31,7 @@ function clampCount(value: number, max: number): number {
 export async function noteLessonVideoReceipt(input: {
   organizationId: string;
   userId: string;
-  courseId: string;
+  courseId: string | null;
   lessonId: string;
   serviceVideoId: string;
   serviceKey: string;
@@ -87,11 +90,12 @@ export async function chargeLessonVideo(chargeId: string): Promise<boolean> {
       const charge = await lockLessonVideoCharge(chargeId, tx);
       if (!charge) return false;
 
-      const { organizationId, userId, courseId, promptTokens, completionTokens, voiceCharacters } = charge;
+      const { organizationId, userId, promptTokens, completionTokens, voiceCharacters } = charge;
       const totalTokens = charge.chargedAt ? 0 : promptTokens + completionTokens;
       const owedCharacters = voiceCharacters - charge.chargedVoiceCharacters;
       if (totalTokens === 0 && owedCharacters <= 0) return false;
 
+      const courseId = charge.courseId ?? UNATTRIBUTED_COURSE_ID;
       await markLessonVideoCharged({ id: charge.id, voiceCharacters }, tx);
 
       if (totalTokens > 0) {

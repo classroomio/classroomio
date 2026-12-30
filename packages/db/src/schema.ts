@@ -1962,7 +1962,8 @@ export const lessonVideoProgress = pgTable(
 /**
  * A pointer to a lesson explainer video held by the ClassroomIO lesson-video service.
  * The video itself belongs to the service; this row only records which service video
- * answers the lesson's current content and its status.
+ * answers the lesson's current content and its status. A video belongs to a lesson or to a media library entry,
+ * and `ownerId` is the id of whichever it is, under which the service files it.
  */
 export const lessonVideoRef = pgTable(
   'lesson_video_ref',
@@ -1972,8 +1973,14 @@ export const lessonVideoRef = pgTable(
       .primaryKey()
       .notNull(),
     organizationId: uuid('organization_id').notNull(),
-    courseId: uuid('course_id').notNull(),
-    lessonId: uuid('lesson_id').notNull(),
+    courseId: uuid('course_id'),
+    lessonId: uuid('lesson_id'),
+    assetId: uuid('asset_id'),
+    ownerId: uuid('owner_id')
+      .generatedAlwaysAs(sql`COALESCE(lesson_id, asset_id)`)
+      .notNull(),
+    copiedFromVideoId: text('copied_from_video_id'),
+    copiedFromVersion: text('copied_from_version'),
     serviceVideoId: text('service_video_id').notNull(),
     contentHash: varchar('content_hash', { length: 64 }).notNull(),
     language: varchar('language', { length: 16 }).notNull(),
@@ -2002,6 +2009,21 @@ export const lessonVideoRef = pgTable(
       foreignColumns: [lesson.id],
       name: 'lesson_video_ref_lesson_id_fkey'
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_ref_asset_id_fkey'
+    }).onDelete('cascade'),
+    check(
+      'lesson_video_ref_owner_check',
+      sql`(${table.assetId} IS NULL AND ${table.lessonId} IS NOT NULL AND ${table.courseId} IS NOT NULL) OR (${table.assetId} IS NOT NULL AND ${table.lessonId} IS NULL AND ${table.courseId} IS NULL)`
+    ),
+    uniqueIndex('lesson_video_ref_copy_unique').on(
+      table.organizationId,
+      table.copiedFromVideoId,
+      table.copiedFromVersion
+    ),
+    index('idx_lesson_video_ref_owner').on(table.ownerId, table.status),
     uniqueIndex('lesson_video_ref_organization_video_unique').on(table.organizationId, table.serviceVideoId),
     index('idx_lesson_video_ref_lesson').on(table.lessonId, table.status)
   ]
@@ -2019,7 +2041,7 @@ export const lessonVideoCharge = pgTable(
       .primaryKey()
       .notNull(),
     organizationId: uuid('organization_id').notNull(),
-    courseId: uuid('course_id').notNull(),
+    courseId: uuid('course_id'),
     lessonId: uuid('lesson_id').notNull(),
     userId: uuid('user_id').notNull(),
     serviceVideoId: text('service_video_id').notNull(),
@@ -2070,6 +2092,7 @@ export const lessonVideoVoiceClaim = pgTable(
   ]
 );
 
+/** A request that is changing which video of a lesson, or of a library entry, is public. `lessonId` is the id of either. */
 export const lessonVideoChangeClaim = pgTable(
   'lesson_video_change_claim',
   {
@@ -2080,19 +2103,29 @@ export const lessonVideoChangeClaim = pgTable(
       .notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
   },
+  (table) => [primaryKey({ columns: [table.lessonId, table.language], name: 'lesson_video_change_claim_pkey' })]
+);
+
+/** The text a teacher pasted for a media library video. The entry is there before its video, so a failed generation keeps it. */
+export const libraryVideoText = pgTable(
+  'library_video_text',
+  {
+    assetId: uuid('asset_id').primaryKey().notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
   (table) => [
-    primaryKey({ columns: [table.lessonId, table.language], name: 'lesson_video_change_claim_pkey' }),
     foreignKey({
-      columns: [table.lessonId],
-      foreignColumns: [lesson.id],
-      name: 'lesson_video_change_claim_lesson_id_fkey'
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'library_video_text_asset_id_fkey'
     }).onDelete('cascade')
   ]
 );
 
 /**
- * Lessons whose videos the lesson video service stores. The ids have no foreign key on purpose: a row outlives its
- * lesson until the service has removed the videos.
+ * Lessons and library entries whose videos the lesson video service stores. The ids have no foreign key on purpose: a
+ * row outlives its lesson until the service has removed the videos.
  */
 export const lessonVideoStoredLesson = pgTable(
   'lesson_video_stored_lesson',
@@ -2109,7 +2142,8 @@ export const lessonVideoStoredLesson = pgTable(
 
 /**
  * The new videos of an account, counted against its monthly limit. A row is held while its video is being made, which
- * also keeps the lesson from getting a second one in that language meanwhile. The request that makes the video renews
+ * also keeps the lesson or media library entry in `lesson_id` from getting a second one in that language meanwhile. The
+ * request that makes the video renews
  * `seen_at`, so a row that is no longer renewed belongs to a request that died. `made_at` is set once the video is
  * saved. `organization_id` has no foreign key, so the videos of a deleted child organization still count.
  */
@@ -2122,8 +2156,8 @@ export const lessonVideoUse = pgTable(
       .notNull(),
     accountOrgId: uuid('account_org_id').notNull(),
     organizationId: uuid('organization_id').notNull(),
-    lessonId: uuid('lesson_id'),
-    language: varchar('language', { length: 16 }),
+    lessonId: uuid('lesson_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     seenAt: timestamp('seen_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
     madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })
@@ -2155,6 +2189,7 @@ export const lessonVideoQuestionSetting = pgTable(
   ]
 );
 
+/** A short video that answers a student's question. `assetId` is set when it was asked about a media library video. */
 export const lessonVideoFollowUp = pgTable(
   'lesson_video_follow_up',
   {
@@ -2165,6 +2200,7 @@ export const lessonVideoFollowUp = pgTable(
     organizationId: uuid('organization_id').notNull(),
     courseId: uuid('course_id').notNull(),
     lessonId: uuid('lesson_id').notNull(),
+    assetId: uuid('asset_id'),
     serviceVideoId: text('service_video_id').notNull(),
     language: varchar('language', { length: 16 }).notNull(),
     durationMs: integer('duration_ms').notNull(),
@@ -2190,6 +2226,11 @@ export const lessonVideoFollowUp = pgTable(
       name: 'lesson_video_follow_up_lesson_id_fkey'
     }).onDelete('cascade'),
     foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_follow_up_asset_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
       columns: [table.addedByProfileId],
       foreignColumns: [profile.id],
       name: 'lesson_video_follow_up_added_by_profile_id_fkey'
@@ -2208,6 +2249,7 @@ export const lessonVideoQuestion = pgTable(
     organizationId: uuid('organization_id').notNull(),
     courseId: uuid('course_id').notNull(),
     lessonId: uuid('lesson_id').notNull(),
+    assetId: uuid('asset_id'),
     profileId: uuid('profile_id').notNull(),
     serviceVideoId: text('service_video_id').notNull(),
     language: varchar('language', { length: 16 }).notNull(),
@@ -2240,6 +2282,11 @@ export const lessonVideoQuestion = pgTable(
       columns: [table.lessonId],
       foreignColumns: [lesson.id],
       name: 'lesson_video_question_lesson_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_question_asset_id_fkey'
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.profileId],

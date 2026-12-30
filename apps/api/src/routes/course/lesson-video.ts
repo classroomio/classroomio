@@ -19,11 +19,7 @@ import {
 import { zValidator } from '@hono/zod-validator';
 
 import { requireLessonVideoService } from '@api/services/lesson-video/config';
-import {
-  prepareLessonVideo,
-  prepareStudioVoice,
-  type LessonVideoStreamEvent
-} from '@api/services/lesson-video/generate';
+import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
 import {
   approveLessonVideo,
   deleteLessonVideo,
@@ -36,21 +32,8 @@ import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
 import { handleLessonVideoError } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
 import { getLanguagesBeingMade, getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
-import { toSseFrame } from '@api/services/lesson-video/sse';
-
-async function* singleEvent(event: LessonVideoStreamEvent) {
-  yield event;
-}
-
-const STREAM_HEADERS = {
-  'Content-Type': 'text/event-stream; charset=utf-8',
-  'Cache-Control': 'no-cache, no-transform',
-  Connection: 'keep-alive',
-  'X-Accel-Buffering': 'no'
-};
-
-/** How often a stream with nothing to say sends a comment, so no proxy takes it for a dead one. */
-const QUIET_STREAM_MS = 15_000;
+import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
+import { addLessonVideoToLibrary } from '@api/services/lesson-video/library';
 
 async function resolveLesson(courseId: string, lessonId: string, orgHeader: string | undefined) {
   const orgId = await getOrgIdByCourseId(courseId);
@@ -65,45 +48,6 @@ async function resolveLesson(courseId: string, lessonId: string, orgHeader: stri
   const course = (await getCourseById(courseId))[0];
 
   return { orgId, lesson, courseTitle: course?.title ?? '' };
-}
-
-/**
- * Sends events as they come. Reads them to the end also when the browser has gone, so a video or voice that was paid for
- * is still saved and charged.
- */
-function sseResponse(events: AsyncIterable<LessonVideoStreamEvent>) {
-  const encoder = new TextEncoder();
-  let isOpen = true;
-  let waiting: ReturnType<typeof setInterval> | undefined;
-
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (frame: string) => {
-        if (isOpen) controller.enqueue(encoder.encode(frame));
-      };
-      waiting = setInterval(() => send(': waiting\n\n'), QUIET_STREAM_MS);
-
-      try {
-        for await (const event of events) {
-          send(toSseFrame(event.event, event.data));
-        }
-      } catch (error) {
-        const message = error instanceof AppError ? error.message : 'Lesson video generation failed';
-        const code = error instanceof AppError ? error.code : ErrorCodes.LESSON_VIDEO_GENERATION_FAILED;
-        if (!isOpen) console.error('lesson-video: a request failed after the browser had left', error);
-        send(toSseFrame('error', { code, message }));
-      } finally {
-        clearInterval(waiting);
-        if (isOpen) controller.close();
-      }
-    },
-    cancel() {
-      isOpen = false;
-      clearInterval(waiting);
-    }
-  });
-
-  return new Response(stream, { status: 200, headers: STREAM_HEADERS });
 }
 
 /**
@@ -370,6 +314,36 @@ export const lessonVideoRouter = new Hono()
         return c.json({ success: true as const, data: { blockId: block.id, created } }, created ? 201 : 200);
       } catch (error) {
         return handleLessonVideoError(c, error, 'Failed to add the lesson video to the lesson');
+      }
+    }
+  )
+  .post(
+    '/:lessonId/explain-video/library',
+    authMiddleware,
+    courseTeamMemberMiddleware,
+    lessonInCourseMiddleware,
+    zValidator('query', ZLessonVideoOfLessonQuery),
+    async (c) => {
+      try {
+        requireLessonVideoService();
+
+        const courseId = c.req.param('courseId')!;
+        const lessonId = c.req.param('lessonId')!;
+        const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
+
+        const { orgId, lesson } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
+        const added = await addLessonVideoToLibrary({
+          organizationId: orgId,
+          lessonId,
+          lessonTitle: lesson.title,
+          language,
+          videoId,
+          profileId: c.get('user')!.id
+        });
+
+        return c.json({ success: true as const, data: added }, added.created ? 201 : 200);
+      } catch (error) {
+        return handleLessonVideoError(c, error, 'Failed to add the lesson video to the media library');
       }
     }
   )

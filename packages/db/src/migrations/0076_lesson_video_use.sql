@@ -1,0 +1,14 @@
+CREATE TABLE "lesson_video_use" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"account_org_id" uuid NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"lesson_id" uuid NOT NULL,
+	"language" varchar(16) NOT NULL,
+	"started_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"made_at" timestamp with time zone
+);
+--> statement-breakpoint
+ALTER TABLE "lesson_video_use" ADD CONSTRAINT "lesson_video_use_account_org_id_fkey" FOREIGN KEY ("account_org_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_lesson_video_use_account" ON "lesson_video_use" USING btree ("account_org_id","started_at");--> statement-breakpoint
+CREATE INDEX "idx_lesson_video_use_organization" ON "lesson_video_use" USING btree ("organization_id","started_at");

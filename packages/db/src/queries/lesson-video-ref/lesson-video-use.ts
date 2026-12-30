@@ -35,17 +35,17 @@ export async function countLessonVideoUses(
   return row?.total ?? 0;
 }
 
-/** The languages a lesson's video is being made in at this moment. */
-export async function listLanguagesBeingMade(
-  { organizationId, lessonId, staleBefore }: { organizationId: string; lessonId: string; staleBefore: Date },
+/** The videos that are being made at this moment for some lessons or media library entries. */
+export async function listVideosBeingMade(
+  { organizationId, lessonIds, staleBefore }: { organizationId: string; lessonIds: string[]; staleBefore: Date },
   dbClient: DbOrTxClient = db
-): Promise<string[]> {
-  const rows = await dbClient
-    .selectDistinct({ language: use.language })
-    .from(use)
-    .where(and(eq(use.organizationId, organizationId), eq(use.lessonId, lessonId), isHeld(staleBefore)));
+): Promise<{ lessonId: string; language: string }[]> {
+  if (lessonIds.length === 0) return [];
 
-  return rows.flatMap(({ language }) => language ?? []);
+  return dbClient
+    .selectDistinct({ lessonId: use.lessonId, language: use.language })
+    .from(use)
+    .where(and(eq(use.organizationId, organizationId), inArray(use.lessonId, lessonIds), isHeld(staleBefore)));
 }
 
 /** Holds a place for a video that is about to be made. */
@@ -74,7 +74,7 @@ export async function renewLessonVideoUse(useId: string, seenAt: Date, dbClient:
 /** Uses a place up for the video it was held for, and gives back the ones requests that died left on that lesson. */
 export async function finishLessonVideoUse(useId: string, madeAt: string, dbClient: DbOrTxClient = db): Promise<void> {
   const [made] = await dbClient.update(use).set({ madeAt }).where(eq(use.id, useId)).returning();
-  if (!made?.lessonId || !made.language) return;
+  if (!made) return;
 
   await dbClient
     .delete(use)

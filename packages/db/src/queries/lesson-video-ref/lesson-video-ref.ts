@@ -1,19 +1,22 @@
 import * as schema from '@db/schema';
-import { and, db, desc, eq, sql, type DbOrTxClient } from '@db/drizzle';
+import { and, db, desc, eq, inArray, sql, type DbOrTxClient } from '@db/drizzle';
 import type { TLessonVideoRef, TLessonVideoRefStatus } from '@db/types';
 
 import { finishLessonVideoUse } from './lesson-video-use';
 
 export type LessonVideoRefKey = {
   organizationId: string;
+  /** The lesson the video belongs to, or the media library entry. */
   lessonId: string;
   contentHash: string;
   language: string;
 };
 
 export type SaveLessonVideoRefInput = LessonVideoRefKey & {
-  courseId: string;
+  /** Null for a video that belongs to a media library entry. */
+  courseId: string | null;
   serviceVideoId: string;
+  copiedFrom?: { serviceVideoId: string; version: string };
   /** When the service made this generation. Left out when its usage could not be verified. */
   generatedAt?: string;
   theme?: string;
@@ -27,7 +30,7 @@ export type SaveLessonVideoRefInput = LessonVideoRefKey & {
 function refKeyCondition(input: LessonVideoRefKey) {
   return and(
     eq(schema.lessonVideoRef.organizationId, input.organizationId),
-    eq(schema.lessonVideoRef.lessonId, input.lessonId),
+    eq(schema.lessonVideoRef.ownerId, input.lessonId),
     eq(schema.lessonVideoRef.contentHash, input.contentHash),
     eq(schema.lessonVideoRef.language, input.language)
   );
@@ -62,7 +65,7 @@ export async function getLessonVideoRefByRegenerationKey(
     .where(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
-        eq(schema.lessonVideoRef.lessonId, input.lessonId),
+        eq(schema.lessonVideoRef.ownerId, input.lessonId),
         eq(schema.lessonVideoRef.regenerationKey, input.regenerationKey)
       )
     )
@@ -86,7 +89,7 @@ export async function getLatestLessonVideoRef(
     .where(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
-        eq(schema.lessonVideoRef.lessonId, input.lessonId),
+        eq(schema.lessonVideoRef.ownerId, input.lessonId),
         input.language ? eq(schema.lessonVideoRef.language, input.language) : undefined,
         input.status ? eq(schema.lessonVideoRef.status, input.status) : undefined
       )
@@ -95,6 +98,45 @@ export async function getLatestLessonVideoRef(
     .limit(1);
 
   return row ?? null;
+}
+
+/** The library's copy of a video as it was at `version`. */
+export async function getLessonVideoCopy(
+  input: { organizationId: string; serviceVideoId: string; version: string },
+  dbClient: DbOrTxClient = db
+): Promise<TLessonVideoRef | null> {
+  const [row] = await dbClient
+    .select()
+    .from(schema.lessonVideoRef)
+    .where(
+      and(
+        eq(schema.lessonVideoRef.organizationId, input.organizationId),
+        eq(schema.lessonVideoRef.copiedFromVideoId, input.serviceVideoId),
+        eq(schema.lessonVideoRef.copiedFromVersion, input.version)
+      )
+    )
+    .limit(1);
+
+  return row ?? null;
+}
+
+/** The newest video of each media library entry. */
+export async function listLibraryVideoRefs(
+  input: { organizationId: string; assetIds: string[] },
+  dbClient: DbOrTxClient = db
+): Promise<TLessonVideoRef[]> {
+  if (input.assetIds.length === 0) return [];
+
+  return dbClient
+    .selectDistinctOn([schema.lessonVideoRef.ownerId])
+    .from(schema.lessonVideoRef)
+    .where(
+      and(
+        eq(schema.lessonVideoRef.organizationId, input.organizationId),
+        inArray(schema.lessonVideoRef.assetId, input.assetIds)
+      )
+    )
+    .orderBy(schema.lessonVideoRef.ownerId, desc(schema.lessonVideoRef.createdAt));
 }
 
 export async function getLessonVideoRefByServiceVideoId(
@@ -134,17 +176,17 @@ export async function saveLessonVideoRef(
       if (input.useId) await finishLessonVideoUse(input.useId, now, tx);
     };
 
-    await tx
-      .insert(schema.lessonVideoStoredLesson)
-      .values({ organizationId: input.organizationId, lessonId: input.lessonId })
-      .onConflictDoNothing();
+    await noteStoredLessonVideos(input, tx);
 
     const [inserted] = await tx
       .insert(schema.lessonVideoRef)
       .values({
         organizationId: input.organizationId,
         courseId: input.courseId,
-        lessonId: input.lessonId,
+        lessonId: input.courseId ? input.lessonId : null,
+        assetId: input.courseId ? null : input.lessonId,
+        copiedFromVideoId: input.copiedFrom?.serviceVideoId,
+        copiedFromVersion: input.copiedFrom?.version,
         serviceVideoId: input.serviceVideoId,
         contentHash: input.contentHash,
         language: input.language,
@@ -247,7 +289,7 @@ export async function listLessonVideoRefs(
     .where(
       and(
         eq(schema.lessonVideoRef.organizationId, input.organizationId),
-        eq(schema.lessonVideoRef.lessonId, input.lessonId),
+        eq(schema.lessonVideoRef.ownerId, input.lessonId),
         eq(schema.lessonVideoRef.language, input.language),
         input.status ? eq(schema.lessonVideoRef.status, input.status) : undefined
       )
@@ -294,12 +336,12 @@ export async function deleteLessonVideoRef(
 export type StoredLessonVideos = { organizationId: string; lessonId: string };
 
 function isDeleted() {
-  return sql`(lesson.id IS NULL OR course.status = 'DELETED') IS TRUE`;
+  return sql`((lesson.id IS NULL AND assets.id IS NULL) OR course.status = 'DELETED') IS TRUE`;
 }
 
 /**
- * Notes since when a lesson with videos in the service is deleted, or its course is, and takes the note back from one
- * that is there again.
+ * Notes since when a lesson with videos in the service is deleted, or its course is, or a library entry is, and takes
+ * the note back from one that is there again.
  */
 export async function noteDeletedLessonsWithVideos(dbClient: DbOrTxClient = db): Promise<void> {
   await dbClient.execute(sql`
@@ -310,6 +352,7 @@ export async function noteDeletedLessonsWithVideos(dbClient: DbOrTxClient = db):
       FROM lesson_video_stored_lesson AS stored
       LEFT JOIN lesson ON lesson.id = stored.lesson_id
       LEFT JOIN course ON course.id = lesson.course_id
+      LEFT JOIN assets ON assets.id = stored.lesson_id
       WHERE ${isDeleted()} = (stored.missing_since IS NULL)
       FOR UPDATE OF stored SKIP LOCKED
     ) AS found
@@ -345,16 +388,25 @@ export async function takeDeletedLessonsWithVideos(
   return rows.map((row) => ({ organizationId: row.organization_id, lessonId: row.lesson_id }));
 }
 
-/** Whether a lesson is deleted at this moment, or its course is. */
+/** Whether a lesson is deleted at this moment, or its course is, or a library entry is. */
 export async function isLessonDeleted(lessonId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
   const [found] = await dbClient.execute<{ is_deleted: boolean }>(sql`
     SELECT ${isDeleted()} AS is_deleted
     FROM (SELECT ${lessonId}::uuid AS lesson_id) AS stored
     LEFT JOIN lesson ON lesson.id = stored.lesson_id
     LEFT JOIN course ON course.id = lesson.course_id
+    LEFT JOIN assets ON assets.id = stored.lesson_id
   `);
 
   return found?.is_deleted === true;
+}
+
+/** Notes that the service has, or is about to have, videos of this lesson or library entry. */
+export async function noteStoredLessonVideos(
+  { organizationId, lessonId }: StoredLessonVideos,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
+  await dbClient.insert(schema.lessonVideoStoredLesson).values({ organizationId, lessonId }).onConflictDoNothing();
 }
 
 /** Notes that the service has no videos of this lesson any more. */

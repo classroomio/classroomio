@@ -95,6 +95,7 @@ describe('POST explain-video/edit-token', () => {
       serviceVideoId: 'video-1',
       organizationId: ORGANIZATION_ID,
       lessonId: LESSON_ID,
+      ownerId: LESSON_ID,
       language: 'en',
       status: 'published'
     });
@@ -115,7 +116,8 @@ describe('POST explain-video/edit-token', () => {
     mocks.getRefByVideoId.mockResolvedValue({
       serviceVideoId: 'video-seen',
       organizationId: ORGANIZATION_ID,
-      lessonId: LESSON_ID
+      lessonId: LESSON_ID,
+      ownerId: LESSON_ID
     });
 
     const response = await editTokenRequest({}, 'language=en&videoId=video-seen');
@@ -128,7 +130,8 @@ describe('POST explain-video/edit-token', () => {
     mocks.getRefByVideoId.mockResolvedValue({
       serviceVideoId: 'video-other',
       organizationId: ORGANIZATION_ID,
-      lessonId: 'another-lesson'
+      lessonId: 'another-lesson',
+      ownerId: 'another-lesson'
     });
 
     const response = await editTokenRequest({}, 'language=en&videoId=video-other');

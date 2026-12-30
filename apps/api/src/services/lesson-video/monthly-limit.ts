@@ -5,7 +5,7 @@ import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   countLessonVideoUses,
   insertLessonVideoUse,
-  listLanguagesBeingMade,
+  listVideosBeingMade,
   releaseLessonVideoUse,
   renewLessonVideoUse,
   type LessonVideoUsePeriod
@@ -66,9 +66,16 @@ function toLimitError(limit: number, now: Date): AppError {
   );
 }
 
-/** The languages in which someone is having a video of this lesson made right now. */
-export function getLanguagesBeingMade(lesson: { organizationId: string; lessonId: string }): Promise<string[]> {
-  return listLanguagesBeingMade({ ...lesson, staleBefore: staleBeforeAt(new Date()) });
+/** The videos someone is having made right now, of these lessons or media library entries. */
+export function getVideosBeingMade(organizationId: string, lessonIds: string[]) {
+  return listVideosBeingMade({ organizationId, lessonIds, staleBefore: staleBeforeAt(new Date()) });
+}
+
+/** The languages in which someone is having a video of this lesson or media library entry made right now. */
+export async function getLanguagesBeingMade(lesson: { organizationId: string; lessonId: string }): Promise<string[]> {
+  const videos = await getVideosBeingMade(lesson.organizationId, [lesson.lessonId]);
+
+  return videos.map(({ language }) => language);
 }
 
 /** A place in the account's monthly limit, held while a video is being made. */
@@ -97,10 +104,10 @@ export async function holdLessonVideoUse(video: {
     const effective = await getEffectiveOrgLimits(organizationId, tx);
     const now = new Date();
     const staleBefore = staleBeforeAt(now);
-    const beingMade = await listLanguagesBeingMade({ organizationId, lessonId, staleBefore }, tx);
+    const beingMade = await listVideosBeingMade({ organizationId, lessonIds: [lessonId], staleBefore }, tx);
 
-    if (beingMade.includes(language)) {
-      throw new AppError('A video of this lesson is already being made.', ErrorCodes.LESSON_VIDEO_IN_PROGRESS, 409);
+    if (beingMade.some((other) => other.language === language)) {
+      throw new AppError('This video is already being made.', ErrorCodes.LESSON_VIDEO_IN_PROGRESS, 409);
     }
 
     if (env.PUBLIC_IS_SELFHOSTED !== 'true') await requireRoom(organizationId, effective, now, tx);

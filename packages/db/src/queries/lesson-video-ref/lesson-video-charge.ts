@@ -22,7 +22,8 @@ const MAX_OWED_AT_ONCE = 20;
 
 export interface LessonVideoGenerationUsage {
   organizationId: string;
-  courseId: string;
+  /** Null for a video that belongs to a media library entry, which `lessonId` then names. */
+  courseId: string | null;
   lessonId: string;
   userId: string;
   serviceVideoId: string;

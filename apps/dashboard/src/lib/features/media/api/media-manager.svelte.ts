@@ -1,3 +1,5 @@
+import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
+import { ZLibraryVideoCreateBody, type TLibraryVideoCreateBody } from '@cio/utils/validation/lesson-video';
 import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
@@ -11,6 +13,8 @@ import type {
   CreateAndAttachAssetData,
   CreateAndAttachAssetRequest,
   CreateAssetRequest,
+  CreateLibraryVideoRequest,
+  GetVideosOfMonthRequest,
   DeleteAssetRequest,
   GetAssetTranscriptRequest,
   GetAssetUsageRequest,
@@ -309,6 +313,43 @@ export class MediaApi extends BaseApiWithErrors {
     });
 
     return updated;
+  }
+
+  /** Adds a library entry for a video made from the teacher's own text. The video itself is made in the studio. */
+  /** The account's Video Maker videos of this month, or undefined when they could not be read. */
+  async getVideosOfMonth(): Promise<LessonVideoMonth | undefined> {
+    let monthlyVideos: LessonVideoMonth | undefined;
+    await this.execute<GetVideosOfMonthRequest>({
+      requestFn: () => classroomio.organization['library-video'].$get(),
+      logContext: 'reading how many videos the account can make',
+      onSuccess: (response) => {
+        monthlyVideos = response.data.monthlyVideos;
+      }
+    });
+
+    return monthlyVideos;
+  }
+
+  async createVideoFromText(fields: TLibraryVideoCreateBody): Promise<OrganizationAsset | null> {
+    const result = ZLibraryVideoCreateBody.safeParse(fields);
+    if (!result.success) {
+      this.errors = mapZodErrorsToTranslations(result.error);
+      return null;
+    }
+
+    let created: OrganizationAsset | null = null;
+    await this.execute<CreateLibraryVideoRequest>({
+      requestFn: () => classroomio.organization['library-video'].$post({ json: result.data }),
+      logContext: 'creating a video from text',
+      onSuccess: (response) => {
+        created = response.data;
+      },
+      onError: () => {
+        snackbar.error('snackbar.media_manager.video_from_text_failed');
+      }
+    });
+
+    return created;
   }
 
   async getAssetUsage(assetId: string): Promise<AssetUsageGraph | null> {

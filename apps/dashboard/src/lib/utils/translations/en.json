@@ -1857,7 +1857,8 @@
       "vimeo": "Vimeo",
       "generic": "Generic",
       "external_url": "External URL",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Video Maker"
     },
     "status": {
       "active": "Active",
@@ -1872,7 +1873,8 @@
       "status": "Status",
       "size": "Size",
       "updated_at": "Updated",
-      "actions": "Actions"
+      "actions": "Actions",
+      "length": "Length"
     },
     "actions": {
       "edit": "Edit",
@@ -1880,7 +1882,9 @@
       "download": "Download",
       "manage_thumbnails": "Manage thumbnails",
       "delete": "Delete",
-      "create_course_from_package": "Create course from package"
+      "create_course_from_package": "Create course from package",
+      "open_studio": "Edit video",
+      "edit_details": "Edit details"
     },
     "delete": {
       "title": "Delete video",
@@ -1960,7 +1964,8 @@
         "lesson_document": "Lesson document",
         "lesson_html": "Lesson HTML page",
         "unknown": "Attachment",
-        "activity_package": "SCORM package"
+        "activity_package": "SCORM package",
+        "lesson_video_maker": "Video Maker"
       },
       "table": {
         "target_type": "Target Type",
@@ -1989,6 +1994,19 @@
       "create_course_confirm_many": "Create {count, plural, one {# course} other {# courses}}",
       "track_compliance_label": "Track as compliance training",
       "track_compliance_hint": "Add due dates, renewals and reminders"
+    },
+    "video_maker": {
+      "own_block_only": "You can only add this to a lesson as its own block.",
+      "title": "Make a video from your text",
+      "description": "Give it a title and paste your text. You choose the look and generate the video in the next step.",
+      "title_label": "Title",
+      "title_placeholder": "What is the video about?",
+      "text_label": "Text",
+      "text_placeholder": "Paste the text the video should explain",
+      "text_count": "{count} of {max} characters",
+      "continue": "Continue",
+      "not_made": "Not made yet",
+      "ready": "Your video is ready. Open it to watch and publish it."
     }
   },
   "tags_admin": {
@@ -6942,7 +6960,8 @@
       "transcript_unavailable": "Transcript unavailable",
       "transcription_disabled": "Transcription is turned off for this organization",
       "transcription_minutes_exhausted": "Not enough transcription minutes left for this video",
-      "transcription_failed": "Transcription failed"
+      "transcription_failed": "Transcription failed",
+      "video_from_text_failed": "The video could not be added. Try again."
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",
@@ -9947,7 +9966,8 @@
       "generate": "Generate video",
       "retry": "Try again",
       "cancel": "Cancel",
-      "regenerate": "Regenerate video"
+      "regenerate": "Regenerate video",
+      "back_to_media": "Back to media"
     },
     "state": {
       "generating": "Drawing and narrating…",
@@ -9959,7 +9979,8 @@
       "player_failed": "The video player could not load.",
       "adding_voice": "Adding the studio voice…",
       "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment.",
-      "being_made": "This lesson's video is being made. It opens here when it is ready. You can close the studio and come back later."
+      "being_made": "This video is being made. It opens here when it is ready. You can close the studio and come back later.",
+      "unfinished": "This video is still getting its pictures. Try again in a moment."
     },
     "badge": {
       "draft": "Draft"
@@ -9973,17 +9994,22 @@
       "unpublished": "Unpublished. Only your course team can watch it.",
       "saved_to_lesson": "Added the video to this lesson.",
       "already_in_lesson": "This video is already in the lesson.",
-      "ready": "The lesson's video is ready. Open it with Video Maker."
+      "ready": "The lesson's video is ready. Open it with Video Maker.",
+      "added_to_library": "Added to the media library.",
+      "already_in_library": "This video is already in the media library.",
+      "added_to_library_draft": "Added to the media library as a draft. Publish it there to show it to students."
     },
     "block": {
       "made_from_lesson": "Made from this lesson",
       "unpublished": "This lesson video is not published yet.",
-      "draft": "Draft: publish to show students"
+      "draft": "Draft: publish to show students",
+      "from_library": "From the media library"
     },
     "regenerate": {
       "title": "Make a new video?",
       "body": "This makes a new video from the lesson's current text. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits.",
-      "confirm": "Regenerate video"
+      "confirm": "Regenerate video",
+      "body_own_text": "This makes a new video from the text you gave. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits."
     },
     "dig_deeper": {
       "title": "Dig deeper",

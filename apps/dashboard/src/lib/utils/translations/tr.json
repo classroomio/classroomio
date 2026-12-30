@@ -1778,7 +1778,8 @@
       "vimeo": "Vimeo",
       "generic": "Generic",
       "external_url": "Harici URL",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Video Oluşturucu"
     },
     "status": {
       "active": "Active",
@@ -1793,7 +1794,8 @@
       "status": "Status",
       "size": "Size",
       "updated_at": "Güncellenmiş",
-      "actions": "Actions"
+      "actions": "Actions",
+      "length": "Süre"
     },
     "actions": {
       "edit": "Edit",
@@ -1801,7 +1803,9 @@
       "download": "İndir",
       "manage_thumbnails": "Küçük resimleri yönet",
       "delete": "Sil",
-      "create_course_from_package": "Paketten kurs oluştur"
+      "create_course_from_package": "Paketten kurs oluştur",
+      "open_studio": "Videoyu düzenle",
+      "edit_details": "Ayrıntıları düzenle"
     },
     "delete": {
       "title": "Videoyu sil",
@@ -1881,7 +1885,8 @@
         "lesson_document": "Lders belgesi",
         "lesson_html": "Ders HTML sayfası",
         "unknown": "Attachment",
-        "activity_package": "SCORM paketi"
+        "activity_package": "SCORM paketi",
+        "lesson_video_maker": "Video Oluşturucu"
       },
       "table": {
         "target_type": "Hedef Türü",
@@ -1910,6 +1915,19 @@
       "create_course_confirm_many": "{count, plural, one {# kurs} other {# kurs}} oluştur",
       "track_compliance_label": "Uyumluluk eğitimi olarak izle",
       "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
+    },
+    "video_maker": {
+      "own_block_only": "Bu videoyu bir derse yalnızca kendi bloğu olarak ekleyebilirsiniz.",
+      "title": "Metninizden video oluşturun",
+      "description": "Bir başlık verin ve metninizi yapıştırın. Sonraki adımda görünümü seçip videoyu oluşturursunuz.",
+      "title_label": "Başlık",
+      "title_placeholder": "Video ne hakkında?",
+      "text_label": "Metin",
+      "text_placeholder": "Videonun açıklayacağı metni yapıştırın",
+      "text_count": "{count} / {max} karakter",
+      "continue": "Devam et",
+      "not_made": "Henüz oluşturulmadı",
+      "ready": "Videon hazır. İzlemek ve yayınlamak için aç."
     }
   },
   "tags_admin": {
@@ -6720,7 +6738,8 @@
       "transcript_unavailable": "Transkript kullanılamıyor",
       "transcription_disabled": "Bu organizasyon için transkripsiyon kapalı",
       "transcription_minutes_exhausted": "Bu video için yeterli transkripsiyon dakikası kalmadı",
-      "transcription_failed": "Transkripsiyon başarısız oldu"
+      "transcription_failed": "Transkripsiyon başarısız oldu",
+      "video_from_text_failed": "Video eklenemedi. Tekrar deneyin."
     },
     "lesson_video": {
       "generate_1080_completed": "1080p yorumlama eklendi",
@@ -9949,7 +9968,8 @@
       "generate": "Video oluştur",
       "retry": "Tekrar dene",
       "cancel": "İptal",
-      "regenerate": "Videoyu yeniden oluştur"
+      "regenerate": "Videoyu yeniden oluştur",
+      "back_to_media": "Medyaya dön"
     },
     "state": {
       "generating": "Çiziyor ve anlatıyor…",
@@ -9961,7 +9981,8 @@
       "player_failed": "Oynatıcı yüklenemedi.",
       "adding_voice": "Stüdyo sesi ekleniyor…",
       "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin.",
-      "being_made": "Bu dersin videosu hazırlanıyor. Hazır olduğunda burada açılır. Stüdyoyu kapatıp daha sonra dönebilirsin."
+      "being_made": "Video hazırlanıyor. Hazır olduğunda burada açılır. Stüdyoyu kapatıp daha sonra dönebilirsin.",
+      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin."
     },
     "badge": {
       "draft": "Taslak"
@@ -9975,17 +9996,22 @@
       "unpublished": "Yayında değil. Yalnızca kurs ekibiniz izleyebilir.",
       "saved_to_lesson": "Video bu derse eklendi.",
       "already_in_lesson": "Bu video zaten derste.",
-      "ready": "Dersin videosu hazır. Video Maker ile aç."
+      "ready": "Dersin videosu hazır. Video Maker ile aç.",
+      "added_to_library": "Medya kitaplığına eklendi.",
+      "already_in_library": "Bu video zaten medya kitaplığında.",
+      "added_to_library_draft": "Medya kitaplığına taslak olarak eklendi. Öğrencilere göstermek için orada yayınlayın."
     },
     "block": {
       "made_from_lesson": "Bu dersten oluşturuldu",
       "unpublished": "Bu ders videosu henüz yayınlanmadı.",
-      "draft": "Taslak: öğrencilere göstermek için yayımlayın"
+      "draft": "Taslak: öğrencilere göstermek için yayımlayın",
+      "from_library": "Medya kitaplığından"
     },
     "regenerate": {
       "title": "Yeni video oluşturulsun mu?",
       "body": "Bu, dersin güncel metninden yeni bir video oluşturur. Taslak olarak başlar ve mevcut videodaki düzenlemeleri siler. Yenisini yayımlayana kadar öğrenciler mevcut videoyu görür ve AI kredisi kullanılır.",
-      "confirm": "Videoyu yeniden oluştur"
+      "confirm": "Videoyu yeniden oluştur",
+      "body_own_text": "Bu işlem, verdiğiniz metinden yeni bir video oluşturur. Taslak olarak başlar ve mevcut videodaki düzenlemeleri bırakır. Siz yenisini yayınlayana kadar öğrenciler mevcut videoyu izlemeye devam eder ve yapay zeka kredisi kullanılır."
     },
     "dig_deeper": {
       "title": "Daha derine in",

@@ -4,7 +4,8 @@ export type GetLessonVideoRequest =
   (typeof classroomio.course)[':courseId']['lesson'][':lessonId']['explain-video']['$get'];
 
 export type LessonVideoSuccess = Extract<InferResponseType<GetLessonVideoRequest>, { success: true }>;
-export type LessonVideo = LessonVideoSuccess['data'];
+/** `hasOwnText` comes with a media library video: whether it was made from text of its own, and so can be made again. */
+export type LessonVideo = LessonVideoSuccess['data'] & { hasOwnText?: boolean };
 
 /** The account's new videos this month. A `limit` of 0 means the plan has no Video Maker, and null no limit. */
 export type LessonVideoMonth = LessonVideo['monthlyVideos'];
@@ -39,6 +40,7 @@ export const LESSON_VIDEO_STUDIO_ACTIONS = [
   'publish',
   'unpublish',
   'save',
+  'add-to-library',
   'look',
   'close',
   'pick-image',
@@ -77,6 +79,8 @@ export interface LessonVideoStudioControls {
   openVideo: (language: string, videoId?: string) => void;
   askToRegenerate: (language: string, videoId?: string) => void;
   changePublished: (language: string, action: 'approve' | 'unpublish', videoId?: string) => Promise<void>;
+  /** Opens the studio of a media library video. */
+  openLibraryVideo: (assetId: string, title: string, language: string) => void;
 }
 
 export const LESSON_VIDEO_LANGUAGE_OPTIONS: { value: string; label: string }[] = [

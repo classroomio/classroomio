@@ -53,6 +53,8 @@ export type DigDeeperLesson = {
 };
 
 export type DigDeeperProps = DigDeeperLesson & {
+  /** The media library video the block shows. Absent for the lesson's own video. */
+  assetId?: string;
   language: string;
   theme: string;
   element: LessonVideoElement;

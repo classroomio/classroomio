@@ -2,11 +2,17 @@
   import { AddVideoModal } from '$features/course/components/lesson';
   import { captureLessonVideoPicks } from '$features/course/components/lesson/media-picks';
   import { lessonVideoUpload } from '$features/course/components/lesson/store';
-  import type { TVideoBlockData } from '@cio/utils/validation/block';
+  import type { TLessonVideoBlockData, TVideoBlockData } from '@cio/utils/validation/block';
   import { getBlockEditHost } from '../../utils/block-host';
   import type { BlockPickerProps } from '../../utils/types';
 
-  let { open, onPick, onClose, single = false }: BlockPickerProps<'video'> & { single?: boolean } = $props();
+  let {
+    open,
+    onPick,
+    onPickVideoMaker,
+    onClose,
+    single = false
+  }: BlockPickerProps<'video'> & { single?: boolean } = $props();
 
   const host = getBlockEditHost();
 
@@ -15,10 +21,16 @@
 
     lessonVideoUpload.update((state) => ({ ...state, isModalOpen: true }));
 
-    return captureLessonVideoPicks((videos) =>
-      onPick(videos.map(({ watchEnforced: _watchEnforced, ...video }) => video as TVideoBlockData))
+    return captureLessonVideoPicks(
+      (videos) => onPick(videos.map(({ watchEnforced: _watchEnforced, ...video }) => video as TVideoBlockData)),
+      onPickVideoMaker && pickVideoMaker
     );
   });
+
+  function pickVideoMaker(video: TLessonVideoBlockData) {
+    $lessonVideoUpload.isModalOpen = false;
+    onPickVideoMaker?.(video);
+  }
 
   function handleClose() {
     if ($lessonVideoUpload.isUploading) return;

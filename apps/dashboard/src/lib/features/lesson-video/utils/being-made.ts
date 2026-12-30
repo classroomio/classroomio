@@ -15,7 +15,8 @@ export function languagesBeingMade(read: LessonVideoRead): string[] {
  * Returns null when the caller stopped waiting.
  */
 export async function waitForLessonVideo(input: {
-  courseId: string;
+  /** Null for a media library video, whose entry `lessonId` then names. */
+  courseId: string | null;
   lessonId: string;
   language: string;
   isStopped: () => boolean;

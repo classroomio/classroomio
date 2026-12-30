@@ -9,7 +9,7 @@ export type OrganizationAssets = ListAssetsSuccess['data'];
 export type CreateAssetRequest = (typeof classroomio.organization)['assets']['$post'];
 export type CreateAssetResponse = InferResponseType<CreateAssetRequest>;
 export type CreateAssetSuccess = Extract<CreateAssetResponse, { success: true }>;
-export type OrganizationAsset = CreateAssetSuccess['data'];
+export type OrganizationAsset = OrganizationAssets[number];
 
 export type CreateAndAttachAssetRequest = (typeof classroomio.organization)['assets']['create-and-attach']['$post'];
 export type CreateAndAttachAssetResponse = InferResponseType<CreateAndAttachAssetRequest>;
@@ -24,6 +24,9 @@ export type UpdateAssetRequest = (typeof classroomio.organization)['assets'][':a
 export type UpdateAssetResponse = InferResponseType<UpdateAssetRequest>;
 export type UpdateAssetSuccess = Extract<UpdateAssetResponse, { success: true }>;
 export type UpdateAssetData = UpdateAssetSuccess['data'];
+
+export type GetVideosOfMonthRequest = (typeof classroomio.organization)['library-video']['$get'];
+export type CreateLibraryVideoRequest = (typeof classroomio.organization)['library-video']['$post'];
 
 export type DeleteAssetRequest = (typeof classroomio.organization)['assets'][':assetId']['$delete'];
 export type DeleteAssetResponse = InferResponseType<DeleteAssetRequest>;
