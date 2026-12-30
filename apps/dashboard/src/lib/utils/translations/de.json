@@ -4973,7 +4973,8 @@
       "text_placeholder": "Füge den Text ein, den das Video erklären soll",
       "text_count": "{count} von {max} Zeichen",
       "continue": "Weiter",
-      "not_made": "Noch nicht erstellt"
+      "not_made": "Noch nicht erstellt",
+      "text_needs_words": "Füge etwas Text hinzu. Ein Video kann nicht nur aus Bildern erstellt werden."
     }
   },
   "settings": {

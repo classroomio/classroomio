@@ -1926,7 +1926,8 @@
       "text_placeholder": "Videonun açıklayacağı metni yapıştırın",
       "text_count": "{count} / {max} karakter",
       "continue": "Devam et",
-      "not_made": "Henüz oluşturulmadı"
+      "not_made": "Henüz oluşturulmadı",
+      "text_needs_words": "Biraz metin ekleyin. Yalnızca görsellerden video oluşturulamaz."
     }
   },
   "tags_admin": {

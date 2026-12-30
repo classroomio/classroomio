@@ -4973,7 +4973,8 @@
       "text_placeholder": "Indsæt den tekst, videoen skal forklare",
       "text_count": "{count} af {max} tegn",
       "continue": "Fortsæt",
-      "not_made": "Ikke lavet endnu"
+      "not_made": "Ikke lavet endnu",
+      "text_needs_words": "Tilføj noget tekst. En video kan ikke laves ud fra billeder alene."
     }
   },
   "settings": {

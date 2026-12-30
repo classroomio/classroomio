@@ -55,10 +55,10 @@ import {
   createAssetUsage,
   getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
-  getAssetById,
   getAssetsByIds,
   getAssetOrganizationIdsByAssetIds,
-  getAssetOrganizationIdsByStorageKeys
+  getAssetOrganizationIdsByStorageKeys,
+  lockAssetForUsage
 } from '@cio/db/queries/assets';
 import { touchCourseUpdatedAt } from '@cio/db/queries/course';
 import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
@@ -157,7 +157,7 @@ async function assertAssetsBelongToOrganization(
   for (const item of listBlockMedia(type, data)) {
     const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
     if (assetId) {
-      const asset = await getAssetById(assetId, organizationId, dbClient);
+      const asset = await lockAssetForUsage(assetId, organizationId, dbClient);
       if (!asset) {
         throw new AppError('Asset not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
       }

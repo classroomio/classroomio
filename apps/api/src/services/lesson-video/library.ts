@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from '@cio/db/drizzle';
 import { createAsset, getAssetById } from '@cio/db/queries/assets';
 import {
+  forgetStoredLessonVideos,
   getLessonVideoCopy,
   getLibraryVideoText,
   listLibraryVideoRefs,
@@ -15,9 +16,15 @@ import { AppError, ErrorCodes } from '@cio/utils/errors';
 import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
 import { LESSON_VIDEO_DEFAULT_LANGUAGE } from '@cio/utils/validation/lesson-video';
 
-import { getLessonVideoServiceConfig, LESSON_VIDEO_LESSON_WAIT_MS, requireLessonVideoService } from './config';
+import {
+  getLessonVideoServiceConfig,
+  LESSON_VIDEO_LESSON_WAIT_MS,
+  requireLessonVideoService,
+  type LessonVideoServiceConfig
+} from './config';
 import { approveLessonVideo, requireRef } from './read';
-import { copyVideo, createPlayback, getVideoVersion } from './service-client';
+import { copyVideo, createPlayback, deleteLessonVideos, getVideoVersion } from './service-client';
+import { hasWords } from './source';
 
 function toSeconds(durationMs: number | null | undefined): number | null {
   return durationMs ? Math.round(durationMs / 1000) : null;
@@ -64,9 +71,10 @@ export async function addLessonVideoToLibrary(input: {
     await saveLibraryCopy({ ref, copy, assetId, title: copy.title || input.lessonTitle, profileId: input.profileId });
   } catch (error) {
     const addedMeanwhile = await getLessonVideoCopy({ ...source, version: copy.version });
-    if (addedMeanwhile) return toExistingEntry(addedMeanwhile);
+    if (!addedMeanwhile) throw error;
+    if (addedMeanwhile.ownerId !== assetId) await deleteUnusedCopy(config, { organizationId, lessonId: assetId });
 
-    throw error;
+    return toExistingEntry(addedMeanwhile);
   }
 
   const isPublished = ref.status === 'published' && (await publishCopy(organizationId, assetId, ref.language));
@@ -76,6 +84,19 @@ export async function addLessonVideoToLibrary(input: {
 
 function toExistingEntry({ ownerId, status }: TLessonVideoRef) {
   return { assetId: ownerId, created: false, isPublished: status === 'published' };
+}
+
+/** Deletes the copy of an add that lost to another. One that stays behind is removed a week later, with those of deleted entries. */
+async function deleteUnusedCopy(
+  config: LessonVideoServiceConfig,
+  copy: { organizationId: string; lessonId: string }
+): Promise<void> {
+  try {
+    await deleteLessonVideos(config, copy);
+    await forgetStoredLessonVideos(copy);
+  } catch (error) {
+    console.error('lesson-video: an unused copy could not be deleted', error);
+  }
 }
 
 /** Whether it worked. A copy that could not be published stays in the library as a draft. */
@@ -91,7 +112,10 @@ async function publishCopy(organizationId: string, assetId: string, language: st
   }
 }
 
-/** Adds an entry whose video is still to be made from the teacher's own text, so a failed generation keeps the text. */
+/**
+ * Adds an entry whose video is still to be made from the teacher's own text, so a failed generation keeps the text.
+ * @throws AppError 400 for a text of pictures alone.
+ */
 export async function createLibraryVideo(input: {
   organizationId: string;
   profileId: string;
@@ -99,6 +123,15 @@ export async function createLibraryVideo(input: {
   text: string;
 }): Promise<LibraryAsset> {
   requireLessonVideoService();
+
+  if (!hasWords(input.text)) {
+    throw new AppError(
+      'Add some words. A video cannot be made from pictures alone.',
+      ErrorCodes.VALIDATION_ERROR,
+      400,
+      'text'
+    );
+  }
 
   const entry = toLibraryEntry(input);
   const assetId = randomUUID();
