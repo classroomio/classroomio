@@ -594,7 +594,7 @@ describe.skipIf(!shouldRun)('the public video of a lesson (database)', () => {
       const [ref] = await db.select().from(schema.lessonVideoRef).where(eq(schema.lessonVideoRef.lessonId, gone));
       const claimId = await claimLessonVideoVoice(ref.id, new Date().toISOString());
       await deleteLesson(gone);
-      await refreshLessonVideoVoice(claimId!, ref);
+      await refreshLessonVideoVoice(claimId!, { organizationId: ref.organizationId, lessonId: ref.ownerId });
       await deletedDaysAgo(8, gone);
       await removeVideosOfDeletedLessons(0);
       expect(service.removedLessons).not.toContain(gone);

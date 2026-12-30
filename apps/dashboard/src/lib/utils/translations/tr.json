@@ -1778,7 +1778,8 @@
       "vimeo": "Vimeo",
       "generic": "Generic",
       "external_url": "Harici URL",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Video Oluşturucu"
     },
     "status": {
       "active": "Active",
@@ -1793,7 +1794,8 @@
       "status": "Status",
       "size": "Size",
       "updated_at": "Güncellenmiş",
-      "actions": "Actions"
+      "actions": "Actions",
+      "length": "Süre"
     },
     "actions": {
       "edit": "Edit",
@@ -1801,7 +1803,9 @@
       "download": "İndir",
       "manage_thumbnails": "Küçük resimleri yönet",
       "delete": "Sil",
-      "create_course_from_package": "Paketten kurs oluştur"
+      "create_course_from_package": "Paketten kurs oluştur",
+      "open_studio": "Videoyu düzenle",
+      "edit_details": "Ayrıntıları düzenle"
     },
     "delete": {
       "title": "Videoyu sil",
@@ -1881,7 +1885,8 @@
         "lesson_document": "Lders belgesi",
         "lesson_html": "Ders HTML sayfası",
         "unknown": "Attachment",
-        "activity_package": "SCORM paketi"
+        "activity_package": "SCORM paketi",
+        "lesson_video_maker": "Video Oluşturucu"
       },
       "table": {
         "target_type": "Hedef Türü",
@@ -1910,6 +1915,9 @@
       "create_course_confirm_many": "{count, plural, one {# kurs} other {# kurs}} oluştur",
       "track_compliance_label": "Uyumluluk eğitimi olarak izle",
       "track_compliance_hint": "Son tarihleri, yenilemeleri ve hatırlatıcıları ekle"
+    },
+    "video_maker": {
+      "own_block_only": "Bu videoyu bir derse yalnızca kendi bloğu olarak ekleyebilirsiniz."
     }
   },
   "tags_admin": {
@@ -9946,7 +9954,8 @@
       "generate": "Video oluştur",
       "retry": "Tekrar dene",
       "cancel": "İptal",
-      "regenerate": "Videoyu yeniden oluştur"
+      "regenerate": "Videoyu yeniden oluştur",
+      "back_to_media": "Medyaya dön"
     },
     "state": {
       "generating": "Çiziyor ve anlatıyor…",
@@ -9957,7 +9966,8 @@
       "error": "Video oluşturulurken bir sorun oluştu.",
       "player_failed": "Oynatıcı yüklenemedi.",
       "adding_voice": "Stüdyo sesi ekleniyor…",
-      "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin."
+      "voice_failed": "Stüdyo sesi eklenemedi. Video tarayıcının sesini kullanmaya devam ediyor. Biraz sonra tekrar deneyin.",
+      "unfinished": "Bu videonun görselleri henüz hazır değil. Birazdan tekrar deneyin."
     },
     "badge": {
       "draft": "Taslak"
@@ -9970,12 +9980,15 @@
       "published": "Yayınlandı. Öğrenciler bu videoyu izleyebilir.",
       "unpublished": "Yayında değil. Yalnızca kurs ekibiniz izleyebilir.",
       "saved_to_lesson": "Video bu derse eklendi.",
-      "already_in_lesson": "Bu video zaten derste."
+      "already_in_lesson": "Bu video zaten derste.",
+      "added_to_library": "Medya kitaplığına eklendi.",
+      "already_in_library": "Bu video zaten medya kitaplığında."
     },
     "block": {
       "made_from_lesson": "Bu dersten oluşturuldu",
       "unpublished": "Bu ders videosu henüz yayınlanmadı.",
-      "draft": "Taslak: öğrencilere göstermek için yayımlayın"
+      "draft": "Taslak: öğrencilere göstermek için yayımlayın",
+      "from_library": "Medya kitaplığından"
     },
     "regenerate": {
       "title": "Yeni video oluşturulsun mu?",

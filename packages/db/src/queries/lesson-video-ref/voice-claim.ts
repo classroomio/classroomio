@@ -27,7 +27,7 @@ export async function claimLessonVideoVoice(
   return dbClient.transaction(async (tx) => {
     const isKept = or(isNull(ref.deletingAt), lt(ref.deletingAt, deletionStaleBefore));
     const [video] = await tx
-      .select({ organizationId: ref.organizationId, lessonId: ref.lessonId })
+      .select({ organizationId: ref.organizationId, lessonId: ref.ownerId })
       .from(ref)
       .where(and(eq(ref.id, lessonVideoRefId), isKept))
       .for('key share');

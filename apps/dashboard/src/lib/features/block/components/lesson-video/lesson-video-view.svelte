@@ -85,6 +85,7 @@
       courseId={lesson.courseId}
       lessonId={lesson.lessonId}
       hasComments={lesson.hasComments}
+      assetId={block.data.assetId}
       language={block.data.language}
       theme={media.theme ?? 'chalkboard'}
       element={mounted}

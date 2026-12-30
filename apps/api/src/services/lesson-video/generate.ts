@@ -198,7 +198,7 @@ async function voiceStoredVideo(
   config: LessonVideoServiceConfig,
   request: { ref: TLessonVideoRef; userId: string }
 ): Promise<{ playback: ServicePlayback; metered: boolean }> {
-  const { organizationId, courseId, lessonId, language, serviceVideoId } = request.ref;
+  const { organizationId, courseId, ownerId: lessonId, language, serviceVideoId } = request.ref;
   const video = { videoId: serviceVideoId, organizationId, lessonId };
   const serviceAbort = new AbortController();
   const response = await startStudioVoice(config, video, serviceAbort.signal);
@@ -238,12 +238,13 @@ async function voiceClaimedVideo(
   config: LessonVideoServiceConfig,
   request: { ref: TLessonVideoRef; userId: string }
 ): Promise<{ playback: ServicePlayback; metered: boolean }> {
+  const { organizationId, ownerId: lessonId } = request.ref;
   const deletionStaleBefore = new Date(Date.now() - LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS).toISOString();
   const claimId = await claimLessonVideoVoice(request.ref.id, deletionStaleBefore);
   if (!claimId) throw new Error('the video was deleted');
 
   const refreshing = setInterval(() => {
-    refreshLessonVideoVoice(claimId, request.ref).catch((error) =>
+    refreshLessonVideoVoice(claimId, { organizationId, lessonId }).catch((error) =>
       console.error('lesson-video: refreshing a voice claim failed', error)
     );
   }, LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS);
@@ -284,7 +285,7 @@ export async function prepareStudioVoice(request: {
   userId: string;
 }): Promise<AsyncGenerator<LessonVideoStreamEvent>> {
   const config = requireLessonVideoService();
-  const { organizationId, lessonId, language, serviceVideoId, status } = request.ref;
+  const { organizationId, ownerId: lessonId, language, serviceVideoId, status } = request.ref;
   const playback = await createPlayback(config, {
     videoId: serviceVideoId,
     organizationId,

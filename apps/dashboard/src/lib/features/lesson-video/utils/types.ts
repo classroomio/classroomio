@@ -36,6 +36,7 @@ export const LESSON_VIDEO_STUDIO_ACTIONS = [
   'publish',
   'unpublish',
   'save',
+  'add-to-library',
   'look',
   'close',
   'pick-image',
@@ -74,6 +75,8 @@ export interface LessonVideoStudioControls {
   openVideo: (language: string, videoId?: string) => void;
   askToRegenerate: (language: string, videoId?: string) => void;
   changePublished: (language: string, action: 'approve' | 'unpublish', videoId?: string) => Promise<void>;
+  /** Opens the studio of a media library video. */
+  openLibraryVideo: (assetId: string, title: string, language: string) => void;
 }
 
 export const LESSON_VIDEO_LANGUAGE_OPTIONS: { value: string; label: string }[] = [

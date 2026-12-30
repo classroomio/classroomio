@@ -1857,7 +1857,8 @@
       "vimeo": "Vimeo",
       "generic": "Generic",
       "external_url": "External URL",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Video Maker"
     },
     "status": {
       "active": "Active",
@@ -1872,7 +1873,8 @@
       "status": "Status",
       "size": "Size",
       "updated_at": "Updated",
-      "actions": "Actions"
+      "actions": "Actions",
+      "length": "Length"
     },
     "actions": {
       "edit": "Edit",
@@ -1880,7 +1882,9 @@
       "download": "Download",
       "manage_thumbnails": "Manage thumbnails",
       "delete": "Delete",
-      "create_course_from_package": "Create course from package"
+      "create_course_from_package": "Create course from package",
+      "open_studio": "Edit video",
+      "edit_details": "Edit details"
     },
     "delete": {
       "title": "Delete video",
@@ -1960,7 +1964,8 @@
         "lesson_document": "Lesson document",
         "lesson_html": "Lesson HTML page",
         "unknown": "Attachment",
-        "activity_package": "SCORM package"
+        "activity_package": "SCORM package",
+        "lesson_video_maker": "Video Maker"
       },
       "table": {
         "target_type": "Target Type",
@@ -1989,6 +1994,9 @@
       "create_course_confirm_many": "Create {count, plural, one {# course} other {# courses}}",
       "track_compliance_label": "Track as compliance training",
       "track_compliance_hint": "Add due dates, renewals and reminders"
+    },
+    "video_maker": {
+      "own_block_only": "You can only add this to a lesson as its own block."
     }
   },
   "tags_admin": {
@@ -9944,7 +9952,8 @@
       "generate": "Generate video",
       "retry": "Try again",
       "cancel": "Cancel",
-      "regenerate": "Regenerate video"
+      "regenerate": "Regenerate video",
+      "back_to_media": "Back to media"
     },
     "state": {
       "generating": "Drawing and narrating…",
@@ -9955,7 +9964,8 @@
       "error": "Something went wrong while making the video.",
       "player_failed": "The video player could not load.",
       "adding_voice": "Adding the studio voice…",
-      "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment."
+      "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment.",
+      "unfinished": "This video is still getting its pictures. Try again in a moment."
     },
     "badge": {
       "draft": "Draft"
@@ -9968,12 +9978,15 @@
       "published": "Published. Students can watch this video.",
       "unpublished": "Unpublished. Only your course team can watch it.",
       "saved_to_lesson": "Added the video to this lesson.",
-      "already_in_lesson": "This video is already in the lesson."
+      "already_in_lesson": "This video is already in the lesson.",
+      "added_to_library": "Added to the media library.",
+      "already_in_library": "This video is already in the media library."
     },
     "block": {
       "made_from_lesson": "Made from this lesson",
       "unpublished": "This lesson video is not published yet.",
-      "draft": "Draft: publish to show students"
+      "draft": "Draft: publish to show students",
+      "from_library": "From the media library"
     },
     "regenerate": {
       "title": "Make a new video?",

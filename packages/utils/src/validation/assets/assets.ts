@@ -5,6 +5,9 @@ import { ZUuid } from '../shared/id';
 export const AssetKind = z.enum(['video', 'document', 'html', 'image', 'audio', 'other', 'scorm']);
 const AssetProvider = z.enum(['upload', 'youtube', 'vimeo', 'generic', 'external_url', 'google_drive']);
 export type TAssetProvider = z.infer<typeof AssetProvider>;
+
+/** The provider of a media library entry whose video was made with Video Maker. Only the server creates one. */
+export const VIDEO_MAKER_ASSET_PROVIDER = 'video_maker';
 export const AssetStatus = z.enum(['active', 'archived']);
 const AssetTargetType = z.enum(['lesson', 'exercise', 'question', 'activity']);
 

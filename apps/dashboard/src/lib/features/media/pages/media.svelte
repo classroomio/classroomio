@@ -21,7 +21,14 @@
   } from '$features/media/components';
   import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
-  import type { AssetKindFilter, AssetStatusFilter, AssetUsageGraph, OrganizationAsset } from '$features/media/utils';
+  import { LibraryVideoStudio } from '$features/lesson-video';
+  import {
+    getAssetDisplayName,
+    type AssetKindFilter,
+    type AssetStatusFilter,
+    type AssetUsageGraph,
+    type OrganizationAsset
+  } from '$features/media/utils';
   import {
     DEFAULT_MEDIA_LIST_NEXT,
     MEDIA_PAGE_SIZE,
@@ -42,6 +49,7 @@
 
   let isRefreshing = $state(false);
   let isLoadingMore = $state(false);
+  let libraryVideoStudio = $state<LibraryVideoStudio>();
   let editOpen = $state(false);
   let usageOpen = $state(false);
   let manageThumbsOpen = $state(false);
@@ -232,6 +240,12 @@
   function openEditAsset(asset: OrganizationAsset) {
     selectedAsset = asset;
     editOpen = true;
+  }
+
+  function openVideoStudio(asset: OrganizationAsset) {
+    if (!asset.videoMaker) return;
+
+    void libraryVideoStudio?.openVideo(asset.id, getAssetDisplayName(asset), asset.videoMaker.language);
   }
 
   function openManageThumbnails(asset: OrganizationAsset) {
@@ -428,6 +442,7 @@
         {asset}
         {downloadingAssetId}
         onEdit={openEditAsset}
+        onOpenStudio={openVideoStudio}
         onUsage={openUsage}
         onDownload={downloadAsset}
         onManageThumbnails={openManageThumbnails}
@@ -451,6 +466,8 @@
     </Button>
   </div>
 {/if}
+
+<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={() => void refreshMediaData()} />
 
 <EditAssetDialog bind:open={editOpen} asset={selectedAsset} isSaving={isSavingAsset} onSave={saveAsset} />
 

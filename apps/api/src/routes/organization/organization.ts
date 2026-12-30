@@ -84,6 +84,7 @@ import { Hono } from '@api/utils/hono';
 import { ROLE } from '@cio/utils/constants';
 import { TOrganization } from '@db/types';
 import { assetsRouter } from '@api/routes/organization/assets';
+import { libraryVideoRouter } from '@api/routes/organization/library-video';
 import { joinOrganization } from '@api/services/organization/join';
 import { markOrgPlanPastDue } from '@api/services/organization/payment-status';
 import { organizationAiTutorRouter } from '@api/routes/organization/ai-tutor';
@@ -1232,6 +1233,7 @@ export const organizationRouter = new Hono()
   .route('/tags', tagsRouter)
   .route('/widgets', widgetsRouter)
   .route('/assets', assetsRouter)
+  .route('/library-video', libraryVideoRouter)
   .route('/ai-tutor', organizationAiTutorRouter)
   .route('/transcription', organizationTranscriptionRouter)
   .route('/student-home', organizationStudentHomeRouter)

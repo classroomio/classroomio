@@ -18,6 +18,7 @@
   let { block, studio }: Props = $props();
 
   const language = $derived(block.data.language);
+  const assetId = $derived(block.data.assetId);
   const media = $derived(lessonVideoBlockMedia(block.data as unknown as Record<string, unknown>));
   const title = $derived(media.playback?.title || lessonApi.lesson?.title || $t('lesson_video.studio.title'));
   const durationMs = $derived(media.playback?.durationMs);
@@ -28,10 +29,18 @@
     courseApi.course?.title?.trim() || $t('course.navItem.lessons.materials.tabs.video.simple_card.course_fallback')
   );
   const metaLine = $derived(
-    [media.status && $t('lesson_video.block.made_from_lesson'), formatVideoCreatedAt(media.createdAt)]
+    [
+      media.status && $t(assetId ? 'lesson_video.block.from_library' : 'lesson_video.block.made_from_lesson'),
+      formatVideoCreatedAt(media.createdAt)
+    ]
       .filter(Boolean)
       .join(' · ')
   );
+
+  function openStudio() {
+    if (assetId) studio.openLibraryVideo(assetId, title, language);
+    else studio.openVideo(language, media.videoId);
+  }
 </script>
 
 <Block.Video
@@ -42,7 +51,7 @@
   {metaLine}
   editable
   changeLabel={$t('lesson_video.action.edit')}
-  onChange={() => studio.openVideo(language, media.videoId)}
+  onChange={openStudio}
 >
   {#snippet titleBadge()}
     <Badge variant="outline" class="ui:border-primary ui:text-primary">
@@ -52,7 +61,9 @@
   {/snippet}
 
   {#snippet actions()}
-    <LessonVideoDropdown {studio} {language} videoId={media.videoId} status={media.status} />
+    {#if !assetId}
+      <LessonVideoDropdown {studio} {language} videoId={media.videoId} status={media.status} />
+    {/if}
   {/snippet}
 
   {#snippet status()}

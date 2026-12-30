@@ -4756,7 +4756,8 @@
         "lesson_document": "Dokument lekcji",
         "lesson_html": "Strona HTML lekcji",
         "unknown": "Załącznik",
-        "activity_package": "Pakiet SCORM"
+        "activity_package": "Pakiet SCORM",
+        "lesson_video_maker": "Kreator wideo"
       },
       "refresh": "Odśwież użycie",
       "go_to_package": "Przejdź do pakietu"
@@ -4791,7 +4792,9 @@
       "download": "Pobierz",
       "manage_thumbnails": "Zarządzaj miniaturami",
       "delete": "Usuń",
-      "create_course_from_package": "Utwórz kurs z pakietu"
+      "create_course_from_package": "Utwórz kurs z pakietu",
+      "open_studio": "Edytuj wideo",
+      "edit_details": "Edytuj szczegóły"
     },
     "table": {
       "title": "Tytuł",
@@ -4800,7 +4803,8 @@
       "status": "Status",
       "size": "Rozmiar",
       "updated_at": "Zaktualizowano",
-      "actions": "Akcje"
+      "actions": "Akcje",
+      "length": "Długość"
     },
     "status": {
       "active": "Aktywny",
@@ -4814,7 +4818,8 @@
       "generic": "Ogólne",
       "external_url": "Zewnętrzny adres URL",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Kreator wideo"
     },
     "kind": {
       "video": "Wideo",
@@ -4956,6 +4961,9 @@
       "create_course_confirm_many": "Utwórz {count, plural, one {# kurs} few {# kursy} other {# kursów}}",
       "track_compliance_label": "Śledź jako szkolenie z zakresu zgodności",
       "track_compliance_hint": "Dodaj terminy, odnowienia i przypomnienia"
+    },
+    "video_maker": {
+      "own_block_only": "Możesz dodać ten film do lekcji tylko jako osobny blok."
     }
   },
   "settings": {
@@ -9946,7 +9954,8 @@
       "generate": "Wygeneruj wideo",
       "retry": "Spróbuj ponownie",
       "cancel": "Anuluj",
-      "regenerate": "Wygeneruj film ponownie"
+      "regenerate": "Wygeneruj film ponownie",
+      "back_to_media": "Wróć do multimediów"
     },
     "state": {
       "generating": "Rysowanie i narracja…",
@@ -9957,7 +9966,8 @@
       "error": "Coś poszło nie tak podczas tworzenia wideo.",
       "player_failed": "Nie udało się wczytać odtwarzacza.",
       "adding_voice": "Dodawanie głosu studia…",
-      "voice_failed": "Nie udało się dodać głosu studia. Wideo zachowuje głos przeglądarki. Spróbuj ponownie za chwilę."
+      "voice_failed": "Nie udało się dodać głosu studia. Wideo zachowuje głos przeglądarki. Spróbuj ponownie za chwilę.",
+      "unfinished": "Obrazy do tego filmu nie są jeszcze gotowe. Spróbuj ponownie za chwilę."
     },
     "badge": {
       "draft": "Wersja robocza"
@@ -9970,12 +9980,15 @@
       "published": "Opublikowano. Uczniowie mogą obejrzeć to wideo.",
       "unpublished": "Nieopublikowane. Widzi je tylko zespół kursu.",
       "saved_to_lesson": "Wideo zostało dodane do tej lekcji.",
-      "already_in_lesson": "Ten film jest już w lekcji."
+      "already_in_lesson": "Ten film jest już w lekcji.",
+      "added_to_library": "Dodano do biblioteki multimediów.",
+      "already_in_library": "Ten film jest już w bibliotece multimediów."
     },
     "block": {
       "made_from_lesson": "Utworzono z tej lekcji",
       "unpublished": "To wideo lekcji nie zostało jeszcze opublikowane.",
-      "draft": "Wersja robocza: opublikuj, aby pokazać uczniom"
+      "draft": "Wersja robocza: opublikuj, aby pokazać uczniom",
+      "from_library": "Z biblioteki multimediów"
     },
     "regenerate": {
       "title": "Utworzyć nowy film?",

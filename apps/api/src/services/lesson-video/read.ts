@@ -19,8 +19,8 @@ import { LESSON_VIDEO_DEFAULT_LANGUAGE } from '@cio/utils/validation/lesson-vide
 import { getLessonBlocks } from '@cio/core/services/block/block';
 
 import { chargeOwedLessonVideos } from './billing';
-import { blockLanguage, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
-import { changeLessonVideoInTurn } from './change';
+import { blockAssetId, blockLanguage, LESSON_VIDEO_BLOCK_TYPE } from './blocks';
+import { changeLessonVideoInTurn, type LessonVideoSlot } from './change';
 import {
   LESSON_VIDEO_VOICE_CLAIM_TIMEOUT_MS,
   requireLessonVideoService,
@@ -60,7 +60,7 @@ async function toView(input: {
   const playback = await createPlayback(config, {
     videoId: input.ref.serviceVideoId,
     organizationId: input.ref.organizationId,
-    lessonId: input.ref.lessonId,
+    lessonId: input.ref.ownerId,
     viewer: input.viewer
   });
 
@@ -118,7 +118,7 @@ async function findRef(input: {
   if (videoId) {
     const named = await getLessonVideoRefByServiceVideoId({ organizationId, serviceVideoId: videoId });
 
-    return named?.lessonId === lessonId ? named : null;
+    return named?.ownerId === lessonId ? named : null;
   }
 
   const newest = await getLatestLessonVideoRef({ organizationId, lessonId, language });
@@ -130,7 +130,9 @@ async function findRef(input: {
 async function lessonHasVideoBlock(lessonId: string, language: string): Promise<boolean> {
   const blocks = await getLessonBlocks(lessonId);
 
-  return blocks.some((block) => block.type === LESSON_VIDEO_BLOCK_TYPE && blockLanguage(block.data) === language);
+  return blocks.some(
+    ({ type, data }) => type === LESSON_VIDEO_BLOCK_TYPE && !blockAssetId(data) && blockLanguage(data) === language
+  );
 }
 
 export async function requireRef(input: {
@@ -150,7 +152,7 @@ export async function requireRef(input: {
         language: input.language
       });
 
-  const belongsToLesson = ref && ref.lessonId === input.lessonId && ref.organizationId === input.organizationId;
+  const belongsToLesson = ref && ref.ownerId === input.lessonId && ref.organizationId === input.organizationId;
 
   if (!ref || !belongsToLesson) {
     throw new AppError('No video for this lesson yet', ErrorCodes.LESSON_VIDEO_NOT_FOUND, 404);
@@ -221,7 +223,7 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
   const config = requireLessonVideoService();
   const named = await requireRef(input);
 
-  const updated = await changeLessonVideoInTurn(named, async (claimed) => {
+  const updated = await changeLessonVideoInTurn(slotOf(named), async (claimed) => {
     const ref = await requireRef({ ...input, videoId: named.serviceVideoId });
     const change = await requireTurn(claimed);
 
@@ -242,11 +244,15 @@ async function changePublicVideo(input: PublicVideoChange, status: TLessonVideoR
   return toView({ ref: updated, playerOrigin: config.playerOrigin, viewer: input.viewer, inLesson });
 }
 
+function slotOf({ organizationId, ownerId, language }: TLessonVideoRef): LessonVideoSlot {
+  return { organizationId, lessonId: ownerId, language };
+}
+
 function listPublicRefs(
-  { organizationId, lessonId, language }: TLessonVideoRef,
+  { organizationId, ownerId, language }: TLessonVideoRef,
   dbClient?: DbOrTxClient
 ): Promise<TLessonVideoRef[]> {
-  return listLessonVideoRefs({ organizationId, lessonId, language, status: 'published' }, dbClient);
+  return listLessonVideoRefs({ organizationId, lessonId: ownerId, language, status: 'published' }, dbClient);
 }
 
 /** Returns the number of the change made next in this turn. */
@@ -327,7 +333,7 @@ export async function deleteLessonVideo(input: {
   const ref = await requireRef(input);
 
   await chargeOwedLessonVideos(input.organizationId);
-  await changeLessonVideoInTurn(ref, (claimed) => deleteInTurn(config, ref, claimed));
+  await changeLessonVideoInTurn(slotOf(ref), (claimed) => deleteInTurn(config, ref, claimed));
 
   return { videoId: ref.serviceVideoId, deleted: true };
 }

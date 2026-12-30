@@ -62,6 +62,8 @@ export interface BlockEditProps<K extends TBlockType> {
 export interface BlockPickerProps<K extends TBlockType> {
   open: boolean;
   onPick: (items: TBlockDataByType[K][]) => void;
+  /** Takes a Video Maker video of the media library, which becomes a block of its own type. */
+  onPickVideoMaker?: (video: TBlockDataByType['lesson_video']) => void;
   onClose: () => void;
 }
 

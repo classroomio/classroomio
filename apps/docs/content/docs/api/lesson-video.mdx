@@ -1,7 +1,7 @@
 ---
 title: Lesson video (Cloud only)
 description: Video Maker is a ClassroomIO Cloud feature. Self-hosted installations do not have it, and it is not part of the public API or MCP.
-last_reviewed: '2026-12-27'
+last_reviewed: '2026-12-30'
 ---
 
 **Video Maker is a ClassroomIO Cloud feature.** Open a lesson that has text, click **Video Maker** in the lesson header to open the studio, and generate the video. The board draws while a voice reads the lesson, and the finished video belongs to that lesson.
@@ -12,7 +12,7 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 ## What a teacher gets
 
-**A full-screen studio.** The lesson stays behind it. One row holds its controls: the way back to the lesson, the lesson's title, whether the video is published, **Edit** and **Outputs**, the **Look** menu with a picture of each look and its variations, and the next step, which is **Add to lesson** and then **Publish**. The three dots hold **Undo**, **Preview**, **Download**, the **Studio voice** switch, **Regenerate video** and, once the video is published, **Unpublish**. A button in the row opens the Assistant while its panel is closed. On a phone, **Edit**, **Outputs** and the Assistant are in the three dots too. Before a lesson has a video, the studio shows a card with the look, the **Studio voice** switch and **Generate video** instead.
+**A full-screen studio.** The lesson stays behind it. One row holds its controls: the way back to the lesson, the lesson's title, whether the video is published, **Edit** and **Outputs**, the **Look** menu with a picture of each look and its variations, and the next step, which is **Add to lesson** and then **Publish**. The three dots hold **Undo**, **Preview**, **Download**, the **Studio voice** switch, **Regenerate video**, **Add to media library** and, once the video is published, **Unpublish**. A button in the row opens the Assistant while its panel is closed. On a phone, **Edit**, **Outputs** and the Assistant are in the three dots too. Before a lesson has a video, the studio shows a card with the look, the **Studio voice** switch and **Generate video** instead.
 
 **Language.** A lesson's first video is made in English, also when the lesson's text is written only in another language. A video already in the lesson in another language keeps playing, can be edited from its block, and stays in that language when it is regenerated. If the lesson shows a video only in another language, **Video Maker** opens that one. If it shows none and has no English video, **Video Maker** opens its newest video in another language.
 
@@ -28,7 +28,11 @@ It is also deliberately absent from `/public-api/v1` and from the MCP server, so
 
 **Pictures.** A picture uploaded to an image block or a note, such as a screenshot between two steps, is shown in the video beside the part it belongs to. A part with more than one shows its first. Pictures linked from another website, Unsplash photos included, and very small or very narrow ones are not shown. A lesson on a school subject can also get free pictures, with their credit on the board. In the studio, each picture or drawn icon of a scene can be replaced or removed, and a picture's description can be edited. A replacement can come from an upload, the media library, Unsplash or the studio's own search for free pictures. A link to a picture on another website cannot be used.
 
-A lesson holds one video block per language. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it. If the video service does not answer within a few seconds, the lesson opens without the video; loading the page again tries once more.
+**Media library.** **Add to media library** in the studio puts a copy of the lesson's video in the organization's media library, with a **Video Maker** badge, its picture and its length. It uses no AI credits. Adding the same video again changes nothing, and adding it after an edit makes a second entry. A video that is still getting its pictures cannot be added yet. An admin or tutor can place a library video in any lesson of any course of the organization: add a **Video** block, select **Change Video**, open **Library** and select **Add**. The lesson then shows it as a block of its own, so it cannot go inside a tab or an accordion.
+
+The library video and the lesson's own video are edited apart from each other. **Edit video** on the **Media** page, or on a block that shows the library video, opens the studio on the library video, and a change there shows in every lesson that uses it. **Unpublish** hides it from students in all of them. It stays when the first lesson is deleted. The library video cannot be deleted while a lesson shows it: the **Delete video** dialog lists those lessons. Once it is deleted, its files follow the rule above for deleted lessons. Students can play a library video only in a lesson they can open. **Dig deeper** on a library video answers from the video's own text, and each lesson keeps its own questions.
+
+A lesson holds one of its own videos per language as a block. Each read of the lesson attaches a short-lived playback token to the block, so the video plays for whoever may see it. If the video service does not answer within a few seconds, the lesson opens without the video; loading the page again tries once more.
 
 **Dig deeper.** A student who stops a lesson video can ask about it and read a short answer from the lesson. When the lesson has more to tell than the answer does, the student can turn it into a short follow-up video. The lesson video itself never changes. It is off until the course team switches it on in the course's AI Tutor settings. Switching it off again hides a student's questions and closes their follow-ups without deleting them, and switching it on brings them back. Unpublishing the lesson video closes all of it for students, added follow-ups included, until a video is published again.
 

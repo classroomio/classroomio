@@ -29,7 +29,8 @@ const SWEEP_RETRY_AFTER_MS = 5 * 60_000;
 const SWEEP_BATCH_SIZE = 20;
 const DELETED_LESSON_KEEP_MS = 7 * 24 * 60 * 60_000;
 
-type LessonVideoSlot = { organizationId: string; lessonId: string; language: string };
+/** `lessonId` is the lesson, or the media library entry, whose videos in one language take turns. */
+export type LessonVideoSlot = { organizationId: string; lessonId: string; language: string };
 
 async function waitForClaim(slot: LessonVideoSlot): Promise<string> {
   const deadline = Date.now() + LESSON_VIDEO_SERVICE_CALL_TIMEOUT_MS;

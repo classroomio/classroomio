@@ -31,6 +31,11 @@ export function blockLanguage(data: Record<string, unknown>): string {
   return typeof data.language === 'string' && data.language ? data.language : LESSON_VIDEO_DEFAULT_LANGUAGE;
 }
 
+/** The media library video a block shows, or null when it shows the lesson's own. */
+export function blockAssetId(data: Record<string, unknown>): string | null {
+  return typeof data.assetId === 'string' && data.assetId ? data.assetId : null;
+}
+
 /**
  * Places the lesson's video in the lesson as a block, so a teacher can put it where it belongs in
  * the content instead of only hovering over the whole lesson. A draft is allowed: the course team
@@ -64,11 +69,12 @@ export async function attachLessonVideoBlock(input: {
   return createLessonBlockOnce(
     input.lessonId,
     { type: LESSON_VIDEO_BLOCK_TYPE, data: { language } },
-    (data) => blockLanguage(data) === language,
+    (data) => !blockAssetId(data) && blockLanguage(data) === language,
     { actorProfileId: input.actorProfileId }
   );
 }
 
+/** `lessonId` is the lesson or the media library entry the video belongs to. */
 type BlockVideo = { organizationId: string; lessonId: string; viewer: 'team' | 'student' };
 
 function playRef(config: LessonVideoServiceConfig, ref: TLessonVideoRef, video: BlockVideo): Promise<ServicePlayback> {
@@ -153,9 +159,10 @@ export async function enrichLessonVideoBlocks(
   for (const block of videoBlocks) {
     const language = blockLanguage(block.data);
     const publishedOnly = input.viewer !== 'team';
+    const ownerId = blockAssetId(block.data) ?? block.lessonId;
     const pointer = await getLatestLessonVideoRef({
       organizationId,
-      lessonId: block.lessonId,
+      lessonId: ownerId,
       language,
       status: publishedOnly ? 'published' : undefined
     });
@@ -167,7 +174,7 @@ export async function enrichLessonVideoBlocks(
     }
 
     try {
-      const playing = playPointer(config, pointer, { organizationId, lessonId: block.lessonId, viewer: input.viewer });
+      const playing = playPointer(config, pointer, { organizationId, lessonId: ownerId, viewer: input.viewer });
       const played = await Promise.race([playing, waitIsOver]);
       if (!played) {
         void playing.catch(() => null);

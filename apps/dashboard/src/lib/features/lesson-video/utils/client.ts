@@ -1,4 +1,7 @@
+import { get } from 'svelte/store';
+
 import { getRequestBaseUrl } from '$lib/utils/services/api';
+import { currentOrg } from '$lib/utils/store/org';
 import { t } from '$lib/utils/functions/translations';
 
 import { createLessonVideoSseParser } from './sse';
@@ -19,7 +22,8 @@ export const LESSON_VIDEO_STREAM_ENDED = 'LESSON_VIDEO_STREAM_ENDED';
 const ERROR_TEXT_KEYS: Record<string, string> = {
   TOKEN_LIMIT_REACHED: 'lesson_video.state.out_of_credits',
   IDEMPOTENCY_CONFLICT: 'lesson_video.state.conflict',
-  LESSON_VIDEO_VOICE_FAILED: 'lesson_video.state.voice_failed'
+  LESSON_VIDEO_VOICE_FAILED: 'lesson_video.state.voice_failed',
+  VIDEO_UNFINISHED: 'lesson_video.state.unfinished'
 };
 
 function toFailure(payload: { error?: string; code?: string } | null): { ok: false; error: string; code?: string } {
@@ -70,11 +74,26 @@ async function readEventStream(
   return result;
 }
 
-function videoUrl(courseId: string, lessonId: string, language: string, videoId?: string): string {
-  const base = getRequestBaseUrl();
+/** The address of a video. `courseId` is null for a media library video, whose entry `lessonId` then names. */
+function videoUrl(
+  courseId: string | null,
+  lessonId: string,
+  language: string,
+  options: { videoId?: string; action?: string } = {}
+): string {
+  const { videoId, action } = options;
   const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
+  const owner = courseId
+    ? `course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video`
+    : `organization/library-video/${encodeURIComponent(lessonId)}`;
 
-  return `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video?${query}`;
+  return `${getRequestBaseUrl()}/${owner}${action ? `/${action}` : ''}?${query}`;
+}
+
+function requestHeaders(headers: Record<string, string>): Record<string, string> {
+  const organizationId = get(currentOrg).id;
+
+  return organizationId ? { ...headers, 'cio-org-id': organizationId } : headers;
 }
 
 /**
@@ -83,15 +102,15 @@ function videoUrl(courseId: string, lessonId: string, language: string, videoId?
  * same session API; the player, the script and the audio belong to the video service.
  */
 export async function readLessonVideo(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   language = 'en',
   videoId?: string
 ): Promise<LessonVideoRead> {
   try {
-    const response = await fetch(videoUrl(courseId, lessonId, language, videoId), {
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId }), {
       credentials: 'include',
-      headers: { accept: 'application/json' }
+      headers: requestHeaders({ accept: 'application/json' })
     });
 
     if (response.status === 501) return { state: 'unconfigured' };
@@ -116,25 +135,19 @@ export async function readLessonVideo(
 
 /** Saves the configuration ClassroomIO owns on one video of the lesson, or its newest when `videoId` is left out. */
 export async function saveLessonVideoSettings(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   settings: { theme?: string; voice?: boolean },
   language = 'en',
   videoId?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
-
   try {
-    const response = await fetch(
-      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/settings?${query}`,
-      {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify(settings)
-      }
-    );
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'settings' }), {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: requestHeaders({ 'content-type': 'application/json', accept: 'application/json' }),
+      body: JSON.stringify(settings)
+    });
 
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -155,18 +168,16 @@ export async function saveLessonVideoSettings(
  * block per video, so asking again reports the block it already has instead of stacking copies.
  */
 export async function attachLessonVideoToLesson(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   language = 'en'
 ): Promise<{ ok: true; created: boolean } | { ok: false; error: string }> {
-  const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language }).toString();
-
   try {
-    const response = await fetch(
-      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/attach?${query}`,
-      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
-    );
+    const response = await fetch(videoUrl(courseId, lessonId, language, { action: 'attach' }), {
+      method: 'POST',
+      credentials: 'include',
+      headers: requestHeaders({ accept: 'application/json' })
+    });
 
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -184,12 +195,40 @@ export async function attachLessonVideoToLesson(
   }
 }
 
+/** Adds one video of a lesson to the organization's media library. The same version is only added once. */
+export async function addLessonVideoToLibrary(
+  courseId: string,
+  lessonId: string,
+  language: string,
+  videoId?: string
+): Promise<{ ok: true; created: boolean } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'library' }), {
+      method: 'POST',
+      credentials: 'include',
+      headers: requestHeaders({ accept: 'application/json' })
+    });
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+      code?: string;
+      data?: { created: boolean };
+    } | null;
+    if (!response.ok) return toFailure(payload);
+
+    return { ok: true, created: payload?.data?.created ?? true };
+  } catch (error) {
+    console.error('lesson-video: adding the video to the media library failed', error);
+
+    return toFailure(null);
+  }
+}
+
 /**
  * Streams one generation, handing each `op`, `clip` and `done` event to the caller so the board
  * draws while the rest of the video is still being made.
  */
 export async function generateLessonVideo(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   options: {
     theme?: string;
@@ -206,7 +245,7 @@ export async function generateLessonVideo(
     const response = await fetch(videoUrl(courseId, lessonId, options.language ?? 'en'), {
       method: 'POST',
       credentials: 'include',
-      headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+      headers: requestHeaders({ 'content-type': 'application/json', accept: 'text/event-stream' }),
       body: JSON.stringify({
         language: options.language ?? 'en',
         theme: options.theme,
@@ -232,20 +271,19 @@ export async function generateLessonVideo(
  * the token that plays it. Without a voice the video keeps the browser's.
  */
 export async function addLessonVideoStudioVoice(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   language: string,
   videoId: string
 ): Promise<{ ok: true; token: string } | { ok: false; error: string; code?: string }> {
-  const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language, videoId }).toString();
   let token = '';
 
   try {
-    const response = await fetch(
-      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/voice?${query}`,
-      { method: 'POST', credentials: 'include', headers: { accept: 'text/event-stream' } }
-    );
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'voice' }), {
+      method: 'POST',
+      credentials: 'include',
+      headers: requestHeaders({ accept: 'text/event-stream' })
+    });
     const result = await readEventStream(response, (event) => {
       const playback = event.data.playback as { token?: string } | undefined;
       if (event.event === 'done') token = playback?.token ?? '';
@@ -267,19 +305,17 @@ export type LessonVideoEditToken = { token: string; expiresAt: string | null };
  * play a video, it just cannot save a narration edit or an assistant change.
  */
 export async function fetchLessonVideoEditToken(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   language = 'en',
   videoId?: string
 ): Promise<LessonVideoEditToken | null> {
-  const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
-
   try {
-    const response = await fetch(
-      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/edit-token?${query}`,
-      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
-    );
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'edit-token' }), {
+      method: 'POST',
+      credentials: 'include',
+      headers: requestHeaders({ accept: 'application/json' })
+    });
 
     if (!response.ok) return null;
 
@@ -295,20 +331,18 @@ export async function fetchLessonVideoEditToken(
 
 /** Publishes or hides one video of the lesson, or its newest when `videoId` is left out. */
 export async function setLessonVideoPublished(
-  courseId: string,
+  courseId: string | null,
   lessonId: string,
   action: 'approve' | 'unpublish',
   language = 'en',
   videoId?: string
 ): Promise<{ ok: true; status: LessonVideoStatus; token: string } | { ok: false; error: string }> {
-  const base = getRequestBaseUrl();
-  const query = new URLSearchParams({ language, ...(videoId ? { videoId } : {}) }).toString();
-
   try {
-    const response = await fetch(
-      `${base}/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}/explain-video/${action}?${query}`,
-      { method: 'POST', credentials: 'include', headers: { accept: 'application/json' } }
-    );
+    const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action }), {
+      method: 'POST',
+      credentials: 'include',
+      headers: requestHeaders({ accept: 'application/json' })
+    });
 
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;

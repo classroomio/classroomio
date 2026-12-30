@@ -4756,7 +4756,8 @@
         "lesson_document": "Unterrichtsdokument",
         "lesson_html": "HTML-Seite der Lektion",
         "unknown": "Anhang",
-        "activity_package": "SCORM-Paket"
+        "activity_package": "SCORM-Paket",
+        "lesson_video_maker": "Video-Maker"
       },
       "refresh": "Nutzung aktualisieren",
       "go_to_package": "Zum Paket gehen"
@@ -4791,7 +4792,9 @@
       "download": "Herunterladen",
       "manage_thumbnails": "Miniaturansichten verwalten",
       "delete": "Löschen",
-      "create_course_from_package": "Kurs aus Paket erstellen"
+      "create_course_from_package": "Kurs aus Paket erstellen",
+      "open_studio": "Video bearbeiten",
+      "edit_details": "Details bearbeiten"
     },
     "table": {
       "title": "Titel",
@@ -4800,7 +4803,8 @@
       "status": "Status",
       "size": "Größe",
       "updated_at": "Aktualisiert",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "length": "Länge"
     },
     "status": {
       "active": "Aktiv",
@@ -4814,7 +4818,8 @@
       "generic": "Generisch",
       "external_url": "Externe URL",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Video-Maker"
     },
     "kind": {
       "video": "Video",
@@ -4956,6 +4961,9 @@
       "create_course_confirm_many": "{count, plural, one {# Kurs} other {# Kurse}} erstellen",
       "track_compliance_label": "Als Compliance-Schulung erfassen",
       "track_compliance_hint": "Fälligkeitstermine, Verlängerungen und Erinnerungen hinzufügen"
+    },
+    "video_maker": {
+      "own_block_only": "Du kannst dieses Video nur als eigenen Block zu einer Lektion hinzufügen."
     }
   },
   "settings": {
@@ -9946,7 +9954,8 @@
       "generate": "Video erstellen",
       "retry": "Erneut versuchen",
       "cancel": "Abbrechen",
-      "regenerate": "Video neu erstellen"
+      "regenerate": "Video neu erstellen",
+      "back_to_media": "Zurück zu den Medien"
     },
     "state": {
       "generating": "Zeichnet und erzählt…",
@@ -9957,7 +9966,8 @@
       "error": "Beim Erstellen des Videos ist etwas schiefgelaufen.",
       "player_failed": "Der Player konnte nicht geladen werden.",
       "adding_voice": "Studio-Stimme wird hinzugefügt…",
-      "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal."
+      "voice_failed": "Die Studio-Stimme konnte nicht hinzugefügt werden. Das Video behält die Stimme des Browsers. Versuche es gleich noch einmal.",
+      "unfinished": "Die Bilder für dieses Video fehlen noch. Versuche es gleich noch einmal."
     },
     "badge": {
       "draft": "Entwurf"
@@ -9970,12 +9980,15 @@
       "published": "Veröffentlicht. Teilnehmende können dieses Video ansehen.",
       "unpublished": "Nicht veröffentlicht. Nur dein Kursteam kann es ansehen.",
       "saved_to_lesson": "Das Video wurde dieser Lektion hinzugefügt.",
-      "already_in_lesson": "Dieses Video ist bereits in der Lektion."
+      "already_in_lesson": "Dieses Video ist bereits in der Lektion.",
+      "added_to_library": "Zur Mediathek hinzugefügt.",
+      "already_in_library": "Dieses Video ist bereits in der Mediathek."
     },
     "block": {
       "made_from_lesson": "Aus dieser Lektion erstellt",
       "unpublished": "Dieses Lektionsvideo ist noch nicht veröffentlicht.",
-      "draft": "Entwurf: veröffentlichen, um Schülern zu zeigen"
+      "draft": "Entwurf: veröffentlichen, um Schülern zu zeigen",
+      "from_library": "Aus der Mediathek"
     },
     "regenerate": {
       "title": "Neues Video erstellen?",

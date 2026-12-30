@@ -14,6 +14,7 @@
   let {
     courseId,
     lessonId,
+    assetId,
     language,
     theme,
     element,
@@ -30,7 +31,7 @@
     ended: false
   };
 
-  const api = $derived(new DigDeeperApi({ courseId, lessonId }, language as TLessonVideoLanguage));
+  const api = $derived(new DigDeeperApi({ courseId, lessonId }, language as TLessonVideoLanguage, assetId));
   const canAsk = $derived(api.state?.canAsk ?? false);
 
   let isPanelOpen = $state(false);

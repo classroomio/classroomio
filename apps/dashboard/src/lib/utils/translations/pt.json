@@ -4756,7 +4756,8 @@
         "lesson_document": "Documento da lição",
         "lesson_html": "Página HTML da aula",
         "unknown": "Anexo",
-        "activity_package": "Pacote SCORM"
+        "activity_package": "Pacote SCORM",
+        "lesson_video_maker": "Criador de vídeos"
       },
       "refresh": "Atualizar uso",
       "go_to_package": "Ir para o pacote"
@@ -4791,7 +4792,9 @@
       "download": "Baixar",
       "manage_thumbnails": "Gerenciar miniaturas",
       "delete": "Excluir",
-      "create_course_from_package": "Criar curso a partir do pacote"
+      "create_course_from_package": "Criar curso a partir do pacote",
+      "open_studio": "Editar vídeo",
+      "edit_details": "Editar detalhes"
     },
     "table": {
       "title": "Título",
@@ -4800,7 +4803,8 @@
       "status": "Status",
       "size": "Tamanho",
       "updated_at": "Atualizado",
-      "actions": "Ações"
+      "actions": "Ações",
+      "length": "Duração"
     },
     "status": {
       "active": "Ativo",
@@ -4814,7 +4818,8 @@
       "generic": "Genérico",
       "external_url": "URL externo",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Criador de vídeos"
     },
     "kind": {
       "video": "Vídeo",
@@ -4956,6 +4961,9 @@
       "create_course_confirm_many": "Criar {count, plural, one {# curso} other {# cursos}}",
       "track_compliance_label": "Acompanhar como treinamento de conformidade",
       "track_compliance_hint": "Adicionar datas de vencimento, renovações e lembretes"
+    },
+    "video_maker": {
+      "own_block_only": "Você só pode adicionar este vídeo a uma aula como um bloco próprio."
     }
   },
   "settings": {
@@ -9946,7 +9954,8 @@
       "generate": "Gerar vídeo",
       "retry": "Tentar novamente",
       "cancel": "Cancelar",
-      "regenerate": "Regenerar vídeo"
+      "regenerate": "Regenerar vídeo",
+      "back_to_media": "Voltar para as mídias"
     },
     "state": {
       "generating": "Desenhando e narrando…",
@@ -9957,7 +9966,8 @@
       "error": "Algo deu errado ao criar o vídeo.",
       "player_failed": "Não foi possível carregar o reprodutor.",
       "adding_voice": "Adicionando a voz do estúdio…",
-      "voice_failed": "Não foi possível adicionar a voz do estúdio. O vídeo mantém a voz do navegador. Tente novamente em instantes."
+      "voice_failed": "Não foi possível adicionar a voz do estúdio. O vídeo mantém a voz do navegador. Tente novamente em instantes.",
+      "unfinished": "As imagens deste vídeo ainda não estão prontas. Tente novamente em instantes."
     },
     "badge": {
       "draft": "Rascunho"
@@ -9970,12 +9980,15 @@
       "published": "Publicado. Os alunos podem assistir a este vídeo.",
       "unpublished": "Não publicado. Apenas a equipa do curso pode assistir.",
       "saved_to_lesson": "O vídeo foi adicionado a esta lição.",
-      "already_in_lesson": "Este vídeo já está na lição."
+      "already_in_lesson": "Este vídeo já está na lição.",
+      "added_to_library": "Adicionado à biblioteca de mídia.",
+      "already_in_library": "Este vídeo já está na biblioteca de mídia."
     },
     "block": {
       "made_from_lesson": "Criado a partir desta lição",
       "unpublished": "Este vídeo da lição ainda não está publicado.",
-      "draft": "Rascunho: publique para mostrar aos alunos"
+      "draft": "Rascunho: publique para mostrar aos alunos",
+      "from_library": "Da biblioteca de mídia"
     },
     "regenerate": {
       "title": "Criar um novo vídeo?",

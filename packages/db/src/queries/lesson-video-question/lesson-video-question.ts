@@ -44,8 +44,13 @@ export interface OwnLessonVideoQuestion {
   followUp: TLessonVideoFollowUp | null;
 }
 
+/** Matches rows about one media library video, or about the lesson's own video when `assetId` is null. */
+function isAbout(column: typeof question.assetId | typeof followUp.assetId, assetId: string | null) {
+  return assetId ? eq(column, assetId) : isNull(column);
+}
+
 export async function listOwnLessonVideoQuestions(
-  input: { lessonId: string; profileId: string; language: string },
+  input: { lessonId: string; assetId: string | null; profileId: string; language: string },
   dbClient: DbOrTxClient = db
 ): Promise<OwnLessonVideoQuestion[]> {
   return dbClient
@@ -55,6 +60,7 @@ export async function listOwnLessonVideoQuestions(
     .where(
       and(
         eq(question.lessonId, input.lessonId),
+        isAbout(question.assetId, input.assetId),
         eq(question.profileId, input.profileId),
         eq(question.language, input.language)
       )
@@ -166,14 +172,19 @@ export async function saveLessonVideoFollowUp(
 }
 
 export async function listAddedLessonVideoFollowUps(
-  input: { lessonId: string; language: string },
+  input: { lessonId: string; assetId: string | null; language: string },
   dbClient: DbOrTxClient = db
 ): Promise<TLessonVideoFollowUp[]> {
   return dbClient
     .select()
     .from(followUp)
     .where(
-      and(eq(followUp.lessonId, input.lessonId), eq(followUp.language, input.language), isNotNull(followUp.addedAt))
+      and(
+        eq(followUp.lessonId, input.lessonId),
+        isAbout(followUp.assetId, input.assetId),
+        eq(followUp.language, input.language),
+        isNotNull(followUp.addedAt)
+      )
     )
     .orderBy(followUp.addedAt);
 }
@@ -247,7 +258,14 @@ export async function listCourseLessonVideoQuestions(
     .innerJoin(schema.lesson, eq(schema.lesson.id, question.lessonId))
     .leftJoin(followUp, eq(followUp.id, question.followUpId))
     .where(and(eq(question.courseId, courseId), ne(question.outcome, 'off_topic')))
-    .groupBy(question.lessonId, schema.lesson.title, question.language, question.questionKey, question.outcome)
+    .groupBy(
+      question.lessonId,
+      question.assetId,
+      schema.lesson.title,
+      question.language,
+      question.questionKey,
+      question.outcome
+    )
     .orderBy(desc(students), schema.lesson.title, question.questionKey)
     .limit(MAX_COURSE_QUESTIONS);
 }
