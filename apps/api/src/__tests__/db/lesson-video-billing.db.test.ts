@@ -333,7 +333,7 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
     expect(await charged()).toEqual(once);
   });
 
-  it('charges once when two requests for one video finish at the same time', async () => {
+  it('charges once when a request that lost its place and the next one finish at the same time', async () => {
     let bothAsked = () => {};
     const asked = new Promise<void>((resolve) => (bothAsked = resolve));
     reply = async (response, id) => {
@@ -343,7 +343,14 @@ describe.skipIf(!shouldRun)('charging a lesson video (database)', () => {
       await finish(answer)(response, id);
     };
 
-    await Promise.all([generate(), generate()]);
+    const first = generate();
+    await vi.waitFor(() => expect(generations).toBe(1));
+    const longAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    await db
+      .update(schema.lessonVideoUse)
+      .set({ seenAt: longAgo })
+      .where(eq(schema.lessonVideoUse.organizationId, organizationId));
+    await Promise.all([first, generate()]);
     await open();
 
     expect(generations).toBe(2);
