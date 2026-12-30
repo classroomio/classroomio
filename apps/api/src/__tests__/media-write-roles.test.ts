@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Context, Next } from 'hono';
 
@@ -27,13 +30,16 @@ vi.mock('@api/services/jobs', async (importOriginal) => {
 import { jobsRouter } from '@api/routes/jobs/jobs';
 import { assetsRouter } from '@api/routes/organization/assets';
 import { Hono } from '@api/utils/hono';
-import guards from './route-guards.manifest.json';
 
 const ASSET_ID = '11111111-1111-4111-8111-111111111111';
 const LESSON_ID = '22222222-2222-4222-8222-222222222222';
 const STUDENT_WRITES = ['POST /assets/:assetId/hls/cookie'];
 const ADMIN_WRITES = ['DELETE /assets/:assetId', 'PUT /assets/:assetId/transcript'];
 
+const guards = JSON.parse(readFileSync(join(__dirname, 'route-guards.manifest.json'), 'utf8')) as Record<
+  string,
+  string
+>;
 const app = new Hono().route('/assets', assetsRouter).route('/jobs', jobsRouter);
 
 const allRoutes = Object.keys(guards).flatMap((route) => {
