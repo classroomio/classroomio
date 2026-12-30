@@ -20,12 +20,10 @@ const HELD_PLACE_TIMEOUT_MS = 30 * 60_000;
 export type LessonVideoMonth = ResourceUsage & { resetsAt: string };
 
 function currentPeriod({ accountRootId, accountOrgIds }: EffectiveOrgLimits): LessonVideoUsePeriod {
-  return {
-    accountRootId,
-    accountOrgIds,
-    since: startOfCurrentMonthUtc(),
-    staleBefore: new Date(Date.now() - HELD_PLACE_TIMEOUT_MS)
-  };
+  const since = startOfCurrentMonthUtc();
+  const staleBefore = new Date(Date.now() - HELD_PLACE_TIMEOUT_MS);
+
+  return { accountRootId, accountOrgIds, since, staleBefore };
 }
 
 function nextMonthStart(): string {
@@ -39,7 +37,10 @@ export async function getLessonVideoMonth(organizationId: string): Promise<Lesso
   const used = await countLessonVideoUses(currentPeriod(effective));
   const limit = env.PUBLIC_IS_SELFHOSTED === 'true' ? Number.POSITIVE_INFINITY : effective.limits.lessonVideos.limit;
 
-  return { ...toResourceUsage(used, limit), resetsAt: nextMonthStart() };
+  const usage = toResourceUsage(used, limit);
+  const resetsAt = nextMonthStart();
+
+  return { ...usage, resetsAt };
 }
 
 function toLimitError(limit: number): AppError {
@@ -59,10 +60,11 @@ function toLimitError(limit: number): AppError {
 
 /**
  * Holds a place for one new video in the account's monthly limit, before anything is paid for. Requests of one account
- * take turns, so two cannot both get the last place. Returns null where nothing is limited.
+ * take turns, so two cannot both get the last place. A repeat of a request that is still running gets the same video from
+ * the service, so it shares that request's place. Returns null where nothing is limited.
  * @throws AppError 403 UPGRADE_REQUIRED when the plan has no Video Maker, 403 LESSON_VIDEO_MONTHLY_LIMIT when it is used up
  */
-export async function holdLessonVideoUse(organizationId: string): Promise<string | null> {
+export async function holdLessonVideoUse(organizationId: string, requestKey: string): Promise<string | null> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return null;
 
   return db.transaction(async (tx) => {
@@ -70,7 +72,7 @@ export async function holdLessonVideoUse(organizationId: string): Promise<string
 
     const effective = await getEffectiveOrgLimits(organizationId, tx);
     const limit = effective.limits.lessonVideos.limit;
-    const used = await countLessonVideoUses(currentPeriod(effective), tx);
+    const used = await countLessonVideoUses(currentPeriod(effective), tx, requestKey);
 
     if (used >= limit) {
       capturePlanLimitReached({
@@ -85,7 +87,7 @@ export async function holdLessonVideoUse(organizationId: string): Promise<string
       throw toLimitError(limit);
     }
 
-    return insertLessonVideoUse({ accountRootId: effective.accountRootId, organizationId }, tx);
+    return insertLessonVideoUse({ accountRootId: effective.accountRootId, organizationId, requestKey }, tx);
   });
 }
 

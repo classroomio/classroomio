@@ -403,10 +403,14 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
 
   requireVoiceUnitsPerThousandCharacters();
 
-  const useId = await holdLessonVideoUse(request.organizationId);
+  const idempotencyKey = request.force
+    ? request.regenerationKey
+    : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
+  const requestKey = `${request.lessonId}:${request.language}:${idempotencyKey ?? crypto.randomUUID()}`;
+  const useId = await holdLessonVideoUse(request.organizationId, requestKey);
 
   try {
-    return await startNewVideo(config, request, source, useId);
+    return await startNewVideo(config, request, source, useId, idempotencyKey);
   } catch (error) {
     await settleLessonVideoUse(useId);
 
@@ -419,17 +423,14 @@ async function startNewVideo(
   config: LessonVideoServiceConfig,
   request: LessonVideoRequest,
   source: LessonVideoSource,
-  useId: string | null
+  useId: string | null,
+  idempotencyKey: string | undefined
 ): Promise<LessonVideoRun> {
   await chargeOwedLessonVideos(request.organizationId);
   await enforceTokenBalance(request.organizationId);
 
   const serviceAbort = new AbortController();
   const signal = request.signal ? AbortSignal.any([request.signal, serviceAbort.signal]) : serviceAbort.signal;
-
-  const idempotencyKey = request.force
-    ? request.regenerationKey
-    : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
 
   const response = await startGeneration(
     config,

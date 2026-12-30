@@ -222,6 +222,7 @@ CREATE TABLE IF NOT EXISTS "lesson_video_use" (
   "started_at" timestamp with time zone DEFAULT now() NOT NULL,
   "made_at" timestamp with time zone
 );--> statement-breakpoint
+ALTER TABLE "lesson_video_use" ADD COLUMN IF NOT EXISTS "request_key" text;--> statement-breakpoint
 ALTER TABLE "lesson_video_use" DROP CONSTRAINT IF EXISTS "lesson_video_use_account_org_id_fkey";--> statement-breakpoint
 ALTER TABLE "lesson_video_use" ADD CONSTRAINT "lesson_video_use_account_org_id_fkey" FOREIGN KEY ("account_org_id") REFERENCES "organization"("id") ON DELETE CASCADE;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "idx_lesson_video_use_account" ON "lesson_video_use" ("account_org_id", "started_at");--> statement-breakpoint

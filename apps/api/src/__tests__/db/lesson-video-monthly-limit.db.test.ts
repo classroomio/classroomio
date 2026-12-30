@@ -326,10 +326,40 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     await addMade(GROWTH_LIMIT - 1);
 
     const answers = await Promise.allSettled(
-      Array.from({ length: 12 }, (_, index) => holdLessonVideoUse(index % 2 ? childId : accountId))
+      Array.from({ length: 12 }, (_, index) => holdLessonVideoUse(index % 2 ? childId : accountId, `request-${index}`))
     );
 
     expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(await heldPlaces()).toBe(GROWTH_LIMIT);
+  });
+
+  it('lets a repeat of a running request share its place, and counts their one video once', async () => {
+    await setPlan('GROWTH');
+    await addMade(GROWTH_LIMIT - 1);
+    let finish = () => {};
+    const working = new Promise<void>((resolve) => (finish = resolve));
+    const { lessonId } = lessons[accountId];
+    const videoId = `video-${randomUUID()}`;
+    service.startGeneration.mockImplementation(async () => {
+      await working;
+
+      return finishedStream(accountId, lessonId, videoId);
+    });
+
+    const first = generate();
+    await vi.waitFor(() => expect(service.startGeneration).toHaveBeenCalledTimes(1));
+    const repeat = generate();
+    await vi.waitFor(() => expect(service.startGeneration).toHaveBeenCalledTimes(2));
+
+    expect(await used()).toBe(GROWTH_LIMIT);
+    await expect(generate({ force: true })).rejects.toMatchObject(LIMIT_REACHED);
+
+    finish();
+    expect(await Promise.all([first, repeat])).toEqual([
+      expect.objectContaining({ videoId }),
+      expect.objectContaining({ videoId })
+    ]);
+    expect(await used()).toBe(GROWTH_LIMIT);
     expect(await heldPlaces()).toBe(GROWTH_LIMIT);
   });
 
