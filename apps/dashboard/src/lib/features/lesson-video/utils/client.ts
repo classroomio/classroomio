@@ -90,10 +90,9 @@ function videoUrl(
   return `${getRequestBaseUrl()}/${owner}${action ? `/${action}` : ''}?${query}`;
 }
 
-function requestHeaders(headers: Record<string, string>): Record<string, string> {
-  const organizationId = get(currentOrg).id;
-
-  return organizationId ? { ...headers, 'cio-org-id': organizationId } : headers;
+/** A media library video is read from the organization on screen. A lesson's organization comes from its course. */
+function requestHeaders(courseId: string | null, headers: Record<string, string>): Record<string, string> {
+  return courseId ? headers : { ...headers, 'cio-org-id': get(currentOrg).id };
 }
 
 /**
@@ -110,7 +109,7 @@ export async function readLessonVideo(
   try {
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId }), {
       credentials: 'include',
-      headers: requestHeaders({ accept: 'application/json' })
+      headers: requestHeaders(courseId, { accept: 'application/json' })
     });
 
     if (response.status === 501) return { state: 'unconfigured' };
@@ -145,7 +144,7 @@ export async function saveLessonVideoSettings(
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'settings' }), {
       method: 'PATCH',
       credentials: 'include',
-      headers: requestHeaders({ 'content-type': 'application/json', accept: 'application/json' }),
+      headers: requestHeaders(courseId, { 'content-type': 'application/json', accept: 'application/json' }),
       body: JSON.stringify(settings)
     });
 
@@ -171,12 +170,12 @@ export async function attachLessonVideoToLesson(
   courseId: string | null,
   lessonId: string,
   language = 'en'
-): Promise<{ ok: true; created: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; created: boolean; isPublished: boolean } | { ok: false; error: string }> {
   try {
     const response = await fetch(videoUrl(courseId, lessonId, language, { action: 'attach' }), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ accept: 'application/json' })
+      headers: requestHeaders(courseId, { accept: 'application/json' })
     });
 
     if (!response.ok) {
@@ -187,7 +186,9 @@ export async function attachLessonVideoToLesson(
 
     const payload = (await response.json().catch(() => null)) as { data?: { created?: boolean } } | null;
 
-    return { ok: true, created: payload?.data?.created ?? true };
+    const { created = true, isPublished = false } = payload?.data ?? {};
+
+    return { ok: true, created, isPublished };
   } catch (error) {
     console.error('lesson-video: attaching the video to the lesson failed', error);
 
@@ -201,21 +202,23 @@ export async function addLessonVideoToLibrary(
   lessonId: string,
   language: string,
   videoId?: string
-): Promise<{ ok: true; created: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; created: boolean; isPublished: boolean } | { ok: false; error: string }> {
   try {
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'library' }), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ accept: 'application/json' })
+      headers: requestHeaders(courseId, { accept: 'application/json' })
     });
     const payload = (await response.json().catch(() => null)) as {
       error?: string;
       code?: string;
-      data?: { created: boolean };
+      data?: { created: boolean; isPublished: boolean };
     } | null;
     if (!response.ok) return toFailure(payload);
 
-    return { ok: true, created: payload?.data?.created ?? true };
+    const { created = true, isPublished = false } = payload?.data ?? {};
+
+    return { ok: true, created, isPublished };
   } catch (error) {
     console.error('lesson-video: adding the video to the media library failed', error);
 
@@ -245,7 +248,7 @@ export async function generateLessonVideo(
     const response = await fetch(videoUrl(courseId, lessonId, options.language ?? 'en'), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ 'content-type': 'application/json', accept: 'text/event-stream' }),
+      headers: requestHeaders(courseId, { 'content-type': 'application/json', accept: 'text/event-stream' }),
       body: JSON.stringify({
         language: options.language ?? 'en',
         theme: options.theme,
@@ -282,7 +285,7 @@ export async function addLessonVideoStudioVoice(
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'voice' }), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ accept: 'text/event-stream' })
+      headers: requestHeaders(courseId, { accept: 'text/event-stream' })
     });
     const result = await readEventStream(response, (event) => {
       const playback = event.data.playback as { token?: string } | undefined;
@@ -314,7 +317,7 @@ export async function fetchLessonVideoEditToken(
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action: 'edit-token' }), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ accept: 'application/json' })
+      headers: requestHeaders(courseId, { accept: 'application/json' })
     });
 
     if (!response.ok) return null;
@@ -341,7 +344,7 @@ export async function setLessonVideoPublished(
     const response = await fetch(videoUrl(courseId, lessonId, language, { videoId, action }), {
       method: 'POST',
       credentials: 'include',
-      headers: requestHeaders({ accept: 'application/json' })
+      headers: requestHeaders(courseId, { accept: 'application/json' })
     });
 
     if (!response.ok) {

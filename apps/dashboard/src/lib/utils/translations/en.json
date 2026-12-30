@@ -9980,7 +9980,8 @@
       "saved_to_lesson": "Added the video to this lesson.",
       "already_in_lesson": "This video is already in the lesson.",
       "added_to_library": "Added to the media library.",
-      "already_in_library": "This video is already in the media library."
+      "already_in_library": "This video is already in the media library.",
+      "added_to_library_draft": "Added to the media library as a draft. Publish it there to show it to students."
     },
     "block": {
       "made_from_lesson": "Made from this lesson",

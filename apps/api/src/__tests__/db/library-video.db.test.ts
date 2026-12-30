@@ -483,4 +483,22 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     expect(await shownBy(organizationId)).toMatchObject([{ assetId, slotType: 'lesson_video_maker' }]);
     expect(await shownBy(stranger.tutor.organizationId)).toEqual([]);
   });
+
+  it('leaves a lesson that shows media of another organization editable after that media is deleted', async () => {
+    const assetId = await libraryVideo();
+    const { body } = await place(history, assetId);
+    const elsewhere = await place(stranger, assetId);
+    expect(elsewhere.status).toBe(400);
+
+    const own = await send(stranger.tutor, 'POST', `${lessonPath(stranger)}/block`, { type: 'note', data: {} });
+    await db
+      .update(schema.block)
+      .set({ type: 'lesson_video', data: { language: 'en', assetId } })
+      .where(eq(schema.block.id, own.body.data.id));
+    await send(history.tutor, 'DELETE', `${lessonPath(history)}/block/placements/${body.data.placementId}`);
+    expect((await send(admin, 'DELETE', `/organization/assets/${assetId}`)).status).toBe(200);
+
+    const added = await send(stranger.tutor, 'POST', `${lessonPath(stranger)}/block`, { type: 'note', data: {} });
+    expect(added.status).toBe(201);
+  });
 });

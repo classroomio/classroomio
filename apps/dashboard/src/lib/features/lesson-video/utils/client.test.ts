@@ -34,11 +34,12 @@ describe('a media library video', () => {
   });
 
   it('is made from the lesson video on screen, and says when the library already had it', async () => {
-    answerWith(Response.json({ success: true, data: { assetId: 'asset-1', created: false } }));
+    answerWith(Response.json({ success: true, data: { assetId: 'asset-1', created: false, isPublished: true } }));
 
     expect(await addLessonVideoToLibrary('course-1', 'lesson-1', 'en', 'video-1')).toEqual({
       ok: true,
-      created: false
+      created: false,
+      isPublished: true
     });
     expect(fetch).toHaveBeenCalledWith(
       'http://api.test/course/course-1/lesson/lesson-1/explain-video/library?language=en&videoId=video-1',

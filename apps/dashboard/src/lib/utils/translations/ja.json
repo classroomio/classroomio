@@ -9998,7 +9998,8 @@
       "saved_to_lesson": "動画をこのレッスンに追加しました。",
       "already_in_lesson": "この動画はすでにレッスンにあります。",
       "added_to_library": "メディアライブラリに追加しました。",
-      "already_in_library": "この動画はすでにメディアライブラリにあります。"
+      "already_in_library": "この動画はすでにメディアライブラリにあります。",
+      "added_to_library_draft": "下書きとしてメディアライブラリに追加しました。受講者に表示するには、そこで公開してください。"
     },
     "block": {
       "made_from_lesson": "このレッスンから作成",

@@ -9982,7 +9982,8 @@
       "saved_to_lesson": "Đã thêm video vào bài học này.",
       "already_in_lesson": "Video này đã có trong bài học.",
       "added_to_library": "Đã thêm vào thư viện phương tiện.",
-      "already_in_library": "Video này đã có trong thư viện phương tiện."
+      "already_in_library": "Video này đã có trong thư viện phương tiện.",
+      "added_to_library_draft": "Đã thêm vào thư viện phương tiện dưới dạng bản nháp. Hãy xuất bản ở đó để học viên xem được."
     },
     "block": {
       "made_from_lesson": "Tạo từ bài học này",
