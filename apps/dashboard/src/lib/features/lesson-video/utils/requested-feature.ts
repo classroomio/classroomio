@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'classroomio:requested-feature';
-const FEATURE_PARAM = 'feature';
+export const FEATURE_PARAM = 'feature';
 const REQUESTABLE_FEATURES = ['video-maker'] as const;
 
 export type RequestableFeature = (typeof REQUESTABLE_FEATURES)[number];

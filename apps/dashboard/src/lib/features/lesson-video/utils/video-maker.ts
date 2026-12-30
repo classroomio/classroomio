@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
+import { FEATURE_PARAM } from './requested-feature';
 
 const CREATE_PARAM = 'create';
 const CREATE_VIDEO = 'video';
@@ -19,10 +20,20 @@ export function isVideoFormRequested(url: URL): boolean {
   return hasVideoMaker() && url.searchParams.get(CREATE_PARAM) === CREATE_VIDEO;
 }
 
-/** Takes the request out of the address, so a reload does not open the form again. */
+/** Takes the request for the form out of the address, so a reload does not open the form again. */
 export function clearVideoFormRequest(currentUrl: URL) {
-  const url = new URL(currentUrl);
-  url.searchParams.delete(CREATE_PARAM);
+  return dropSearchParam(currentUrl, CREATE_PARAM);
+}
 
-  return goto(resolve(`${url.pathname}${url.search}`, {}), { replaceState: true, keepFocus: true, noScroll: true });
+/** Takes the feature the visitor came for out of the address, so a reload does not ask for it again. */
+export function clearFeatureRequest(currentUrl: URL) {
+  return dropSearchParam(currentUrl, FEATURE_PARAM);
+}
+
+async function dropSearchParam(currentUrl: URL, name: string) {
+  if (!currentUrl.searchParams.has(name)) return;
+
+  const url = new URL(currentUrl);
+  url.searchParams.delete(name);
+  await goto(resolve(`${url.pathname}${url.search}`, {}), { replaceState: true, keepFocus: true, noScroll: true });
 }

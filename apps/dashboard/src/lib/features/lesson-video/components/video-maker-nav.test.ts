@@ -6,13 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const app = vi.hoisted(() => ({
   page: { url: new URL('https://app.test/org/acme') },
   hasVideoMaker: vi.fn(() => true),
-  goToVideoForm: vi.fn()
+  goToVideoForm: vi.fn(),
+  clearFeatureRequest: vi.fn()
 }));
 
 /** Without this the coach mark gets Svelte's server build, where a component is never mounted. */
 vi.mock('svelte', () => vi.importActual('../../../../../node_modules/svelte/src/index-client.js'));
 vi.mock('$app/state', () => ({ page: app.page }));
-vi.mock('../utils/video-maker', () => ({ hasVideoMaker: app.hasVideoMaker, goToVideoForm: app.goToVideoForm }));
+vi.mock('../utils/video-maker', () => ({
+  hasVideoMaker: app.hasVideoMaker,
+  goToVideoForm: app.goToVideoForm,
+  clearFeatureRequest: app.clearFeatureRequest
+}));
 vi.mock('$lib/utils/store/org', async () => {
   const { writable } = await import('svelte/store');
 
@@ -66,6 +71,7 @@ describe('Video Maker in the top navigation', () => {
     cleanup();
     localStorage.clear();
     app.goToVideoForm.mockReset();
+    app.clearFeatureRequest.mockReset();
   });
 
   it.each([false, null])('is not there for someone who may not create (%s)', (isTeamMember) => {
@@ -117,10 +123,12 @@ describe('Video Maker in the top navigation', () => {
   it('shows it once more to a person who came for Video Maker', async () => {
     openDashboard();
     await dismiss();
+    expect(app.clearFeatureRequest).not.toHaveBeenCalled();
 
     rememberRequestedFeature(new URLSearchParams('?feature=video-maker'));
     openDashboard();
     expect(coachMark()).not.toBeNull();
+    expect(app.clearFeatureRequest).toHaveBeenCalledWith(app.page.url);
 
     await dismiss();
     openDashboard();

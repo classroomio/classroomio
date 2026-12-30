@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgPath, isOrgTeamMember } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import { takeRequestedFeature } from '../utils/requested-feature';
-  import { goToVideoForm, hasVideoMaker } from '../utils/video-maker';
+  import { clearFeatureRequest, goToVideoForm, hasVideoMaker } from '../utils/video-maker';
   import VideoMakerButton from './video-maker-button.svelte';
 
   let isCoachMarkOpen = $state(false);
@@ -20,7 +21,11 @@
   $effect(() => {
     if (!canShowCoachMark) return;
 
-    if (takeRequestedFeature('video-maker')) forgetCoachMarkSeen(coachMarkKey);
+    if (takeRequestedFeature('video-maker')) {
+      forgetCoachMarkSeen(coachMarkKey);
+      void clearFeatureRequest(untrack(() => page.url));
+    }
+
     isCoachMarkOpen = true;
   });
 
