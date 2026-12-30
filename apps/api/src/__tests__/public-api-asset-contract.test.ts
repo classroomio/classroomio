@@ -121,11 +121,27 @@ describe('library asset contract', () => {
     expect(ZPublicApiAssetsQuery.safeParse({ kind: 'spreadsheet' }).success).toBe(false);
   });
 
+  it('filters the list by every status the column can hold, including the pipeline-computed ones', () => {
+    for (const status of ['active', 'archived', 'processing', 'failed']) {
+      expect(ZPublicApiAssetsQuery.safeParse({ status }).success, status).toBe(true);
+    }
+  });
+
   it('needs at least one field to update an asset', () => {
     expect(ZPublicApiUpdateAsset.safeParse({}).success).toBe(false);
     expect(ZPublicApiUpdateAsset.safeParse({ title: '   ' }).success).toBe(false);
     expect(ZPublicApiUpdateAsset.safeParse({ title: 'Quiz page' }).success).toBe(true);
     expect(ZPublicApiUpdateAsset.safeParse({ status: 'archived' }).success).toBe(true);
+  });
+
+  it('never lets a caller set status to a pipeline-computed value', () => {
+    expect(ZPublicApiUpdateAsset.safeParse({ status: 'processing' }).success).toBe(false);
+    expect(ZPublicApiUpdateAsset.safeParse({ status: 'failed' }).success).toBe(false);
+  });
+
+  it('can respond with any status the column can hold', () => {
+    expect(ZPublicApiAsset.shape.status.safeParse('processing').success).toBe(true);
+    expect(ZPublicApiAsset.shape.status.safeParse('failed').success).toBe(true);
   });
 
   it('keeps the storage layout out of the public asset shape', () => {

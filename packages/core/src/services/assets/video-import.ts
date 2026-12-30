@@ -694,7 +694,9 @@ export async function discardFailedVideoImport(
 function isUnfinishedVideoImport(asset: Awaited<ReturnType<typeof getAssetById>>): boolean {
   if (!asset) return false;
 
-  const isUnsettled = asset.status === 'processing' || (asset.status === 'active' && asset.storageKey !== null);
+  const isUnsettled =
+    asset.status === 'processing' ||
+    ((asset.status === 'active' || asset.status === 'failed') && asset.storageKey !== null);
 
   return asset.kind === 'video' && isUnsettled && readImportMetadata(asset.metadata) !== null;
 }

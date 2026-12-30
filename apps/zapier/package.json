@@ -14,6 +14,7 @@
     "use:production": "node scripts/use-integration.mjs production",
     "zapier:build": "node scripts/build.mjs && node scripts/package-app.mjs build --skip-validation",
     "zapier:push": "node scripts/build.mjs && node scripts/package-app.mjs push",
+    "zapier:lock": "node scripts/package-app.mjs lock",
     "zapier:promote": "zapier-platform promote"
   },
   "dependencies": {

@@ -176,6 +176,8 @@
       <Badge variant="outline">{$t(`media_manager.provider.${asset.provider}`)}</Badge>
       {#if isUnfinishedVideoUpload(asset)}
         <Badge variant="warning">{$t('media_manager.status.upload_not_finished')}</Badge>
+      {:else if asset.status === 'failed'}
+        <Badge variant="destructive">{$t('media_manager.status.failed')}</Badge>
       {:else}
         <Badge variant="outline">{$t(`media_manager.status.${asset.status}`)}</Badge>
       {/if}

@@ -1730,7 +1730,8 @@
       "status_options": {
         "all": "Tüm durumlar",
         "active": "Active",
-        "archived": "Arşivlenmiş"
+        "archived": "Arşivlenmiş",
+        "failed": "Başarısız"
       }
     },
     "kind": {
@@ -1754,6 +1755,7 @@
       "active": "Active",
       "archived": "Archived",
       "processing": "İşleniyor",
+      "failed": "Başarısız",
       "upload_not_finished": "Yükleme tamamlanmadı"
     },
     "table": {

@@ -4795,6 +4795,7 @@
       "active": "Đang hoạt động",
       "archived": "Đã lưu trữ",
       "processing": "Đang xử lý",
+      "failed": "Thất bại",
       "upload_not_finished": "Tải lên chưa hoàn tất"
     },
     "provider": {
@@ -4819,7 +4820,8 @@
       "status_options": {
         "all": "Tất cả trạng thái",
         "active": "Đang hoạt động",
-        "archived": "Đã lưu trữ"
+        "archived": "Đã lưu trữ",
+        "failed": "Thất bại"
       },
       "kind_options": {
         "all": "Tất cả các loại",
