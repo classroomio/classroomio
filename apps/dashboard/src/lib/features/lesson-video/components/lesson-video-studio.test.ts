@@ -1007,13 +1007,14 @@ describe('a studio that tells by itself how a first video is coming along', () =
     try {
       await openStudio(missing({ languagesBeingMade: ['en'] }));
       expect(attribute('making')).toBe('');
-      expect(attribute('cannot-make')).toBe('lesson_video.state.being_made');
+      expect(attribute('usage-note')).toBe('lesson_video.state.being_made');
+      expect(studioElement()!.hasAttribute('cannot-make')).toBe(false);
 
       client.readLessonVideo.mockResolvedValue(publishedVideo);
       await vi.advanceTimersByTimeAsync(5_000);
 
       await waitFor(() => expect(attribute('token')).toBe('token-1'));
-      for (const name of ['making', 'cannot-make']) expect(studioElement()!.hasAttribute(name)).toBe(false);
+      for (const name of ['making', 'usage-note']) expect(studioElement()!.hasAttribute(name)).toBe(false);
     } finally {
       vi.useRealTimers();
     }

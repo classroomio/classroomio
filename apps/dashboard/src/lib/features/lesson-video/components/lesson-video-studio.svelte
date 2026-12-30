@@ -120,11 +120,7 @@
   const showStudio = $derived(
     loadState === 'ready' || loadState === 'missing' || generating || (loadState === 'being-made' && tellsMaking)
   );
-  const cannotMake = $derived(
-    loadState === 'being-made'
-      ? $t('lesson_video.state.being_made')
-      : (refusal ?? whyNoNewVideo(monthlyVideos, textLength))
-  );
+  const cannotMake = $derived(refusal ?? whyNoNewVideo(monthlyVideos, textLength));
 
   /** A library video that was copied from a lesson can only be made again there. */
   const canRegenerate = $derived(courseId !== null || hasOwnText);
@@ -296,9 +292,10 @@
 
     if (!studioTellsMaking) return;
 
-    setAttributeValue(element, 'making', makingFirst || loadState === 'being-made' ? '' : null);
-    setAttributeValue(element, 'cannot-make', cannotMake ?? null);
-    setAttributeValue(element, 'usage-note', videosLeft ?? null);
+    const isBeingMade = loadState === 'being-made';
+    setAttributeValue(element, 'making', makingFirst || isBeingMade ? '' : null);
+    setAttributeValue(element, 'cannot-make', isBeingMade ? null : (cannotMake ?? null));
+    setAttributeValue(element, 'usage-note', isBeingMade ? $t('lesson_video.state.being_made') : (videosLeft ?? null));
   }
 
   function handleStudioAction(event: Event) {
