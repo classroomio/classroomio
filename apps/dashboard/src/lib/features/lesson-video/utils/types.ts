@@ -61,14 +61,37 @@ export interface LessonVideoImage {
   credit?: { author: string; authorUrl: string; sourceUrl: string };
 }
 
-export interface LessonVideoStudioActionDetail {
+/** A free picture the studio found, with its credit in one line. */
+export interface LessonVideoFoundPicture {
+  id: string;
+  title: string;
+  credit: string;
+  thumbnailUrl: string;
+}
+
+export type LessonVideoPictureSearchFailure = '' | 'busy' | 'limit' | 'offline';
+
+/** Answers why the picture could not be used, or an empty text once the video shows it. */
+type LessonVideoPicked = Promise<string>;
+
+/** The picture of a video to replace, and the free picture search of the studio that asks. */
+export interface LessonVideoPictureRequest {
+  /** `words` is what to search for first. */
+  picture: { name: string; words: string; scene: number };
+  searchPictures: (
+    words: string
+  ) => Promise<{ pictures: LessonVideoFoundPicture[]; failure: LessonVideoPictureSearchFailure }>;
+  onPickFound: (id: string) => LessonVideoPicked;
+}
+
+export interface LessonVideoStudioActionDetail extends Partial<LessonVideoPictureRequest> {
   action?: LessonVideoStudioAction;
   /** Comes with `look`: the name of the look the teacher chose. */
   theme?: string;
   /** Comes with `voice`: the studio voice, or the browser's own. */
   voice?: 'cloud' | 'browser';
-  /** Comes with `pick-image`, and takes the picture the teacher chose. */
-  onPick?: (image: LessonVideoImage) => void;
+  /** Comes with `pick-image`, and takes the picture the teacher chose. An older studio answers nothing. */
+  onPick?: (image: LessonVideoImage) => LessonVideoPicked | void;
 }
 
 /** What a lesson-video block asks of the studio, which holds every action on a lesson's video. */

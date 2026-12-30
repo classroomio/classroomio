@@ -10078,6 +10078,19 @@
         "added_snackbar": "Đã thêm. Mọi học viên thấy nó dưới video bài học.",
         "save_failed": "Chưa lưu được. Hãy thử lại."
       }
+    },
+    "free_pictures": {
+      "tab": "Ảnh miễn phí",
+      "replaces": "Thay thế “{name}” trong cảnh {scene}",
+      "placeholder": "Tìm ảnh miễn phí",
+      "search": "Tìm",
+      "none": "Không tìm thấy ảnh miễn phí nào cho “{words}”",
+      "none_tip": "Hãy thử ít từ hơn, hoặc tên của người, địa điểm hay đồ vật.",
+      "failure": {
+        "busy": "Tính năng tìm ảnh hiện đang bận.",
+        "limit": "Quá nhiều lượt tìm cùng lúc. Vui lòng đợi một chút.",
+        "offline": "Không thể kết nối tới tính năng tìm ảnh. Hãy kiểm tra kết nối của bạn."
+      }
     }
   }
 }

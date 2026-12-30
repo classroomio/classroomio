@@ -10078,6 +10078,19 @@
         "added_snackbar": "Eklendi. Bütün öğrenciler onu ders videosunun altında görür.",
         "save_failed": "Kaydedilmedi. Tekrar dene."
       }
+    },
+    "free_pictures": {
+      "tab": "Ücretsiz görseller",
+      "replaces": "{scene}. sahnedeki “{name}” görselinin yerini alır",
+      "placeholder": "Ücretsiz görsel ara",
+      "search": "Ara",
+      "none": "“{words}” için ücretsiz görsel bulunamadı",
+      "none_tip": "Daha az kelime ya da kişinin, yerin veya nesnenin adını deneyin.",
+      "failure": {
+        "busy": "Görsel araması şu anda meşgul.",
+        "limit": "Aynı anda çok fazla arama. Biraz bekleyin.",
+        "offline": "Aramaya ulaşılamadı. Bağlantınızı kontrol edin."
+      }
     }
   }
 }
