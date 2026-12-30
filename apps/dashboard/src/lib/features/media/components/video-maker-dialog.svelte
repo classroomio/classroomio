@@ -50,7 +50,7 @@
       <InputField
         label={$t('media_manager.video_maker.title_label')}
         placeholder={$t('media_manager.video_maker.title_placeholder')}
-        maxlength={LIBRARY_VIDEO_TITLE_MAX_LENGTH}
+        maxLength={LIBRARY_VIDEO_TITLE_MAX_LENGTH}
         isRequired
         bind:value={title}
       />
@@ -63,7 +63,7 @@
         })}
         maxlength={LESSON_VIDEO_MAX_TEXT_LENGTH}
         rows={12}
-        class="max-h-[45vh]"
+        className="[&_textarea]:max-h-[45vh]"
         isRequired
         bind:value={text}
       />
