@@ -414,6 +414,20 @@ describe.skipIf(!shouldRun)('starting videos (database)', () => {
       await readToEnd(voices[0]);
     });
 
+    it('holds nothing any more once the voice is charged', async () => {
+      await leaveCredits(ONE_VIDEO + ONE_VOICE);
+      const { voices } = await addVoicesAtOnce([await addSilentVideo()]);
+      let making: LessonVideoRun | undefined;
+      service.createPlayback.mockImplementationOnce(async () => {
+        making = await start();
+
+        return { token: 'token', playerUrl: 'p', expiresAt: 'later', voice: 'cloud' };
+      });
+
+      await readToEnd(voices[0]);
+      await finish(making!);
+    });
+
     it('holds nothing for a voice that failed', async () => {
       await leaveCredits(ONE_VOICE);
       const video = await addSilentVideo();

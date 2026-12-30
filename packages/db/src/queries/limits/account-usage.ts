@@ -344,7 +344,7 @@ export async function lockAccountRoot(orgId: string, dbClient: DbOrTxClient = db
     .select({ id: schema.organization.id })
     .from(schema.organization)
     .where(and(eq(schema.organization.id, rootId), isNull(schema.organization.parentOrganizationId)))
-    .for('no key update');
+    .for('update');
 
   return rootId;
 }

@@ -3,7 +3,12 @@ import { setTimeout } from 'node:timers/promises';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const service = vi.hoisted(() => ({ startGeneration: vi.fn(), startStudioVoice: vi.fn(), createPlayback: vi.fn() }));
+const service = vi.hoisted(() => ({
+  startGeneration: vi.fn(),
+  startStudioVoice: vi.fn(),
+  getNarrationLength: vi.fn(),
+  createPlayback: vi.fn()
+}));
 
 vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@api/services/lesson-video/service-client')>()),
@@ -308,6 +313,7 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       organizationId: accountId,
       serviceVideoId: String(videoId)
     });
+    service.getNarrationLength.mockResolvedValue(300);
     service.startStudioVoice.mockResolvedValue(finishedStream(accountId, lessons[accountId].lessonId, String(videoId)));
 
     const events = await prepareStudioVoice({ ref: ref!, userId });
