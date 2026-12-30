@@ -108,8 +108,8 @@ describe('frame rate and keyframes', () => {
   });
 
   it('aligns the keyframe interval to the segment length', () => {
-    expect(gopSize(source({ fps: 30 }))).toBe(120);
-    expect(gopSize(source({ fps: 24 }))).toBe(96);
+    expect(gopSize(source({ fps: 30 }))).toBe(180);
+    expect(gopSize(source({ fps: 24 }))).toBe(144);
   });
 });
 

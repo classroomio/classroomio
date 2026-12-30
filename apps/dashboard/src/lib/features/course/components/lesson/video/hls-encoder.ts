@@ -122,7 +122,8 @@ export function selectRungsForSource(
 }
 
 const AUDIO_BITRATE = 128_000;
-const HLS_TARGET_SEGMENT_SECONDS = 4;
+/** Apple's HLS authoring spec, rule 7.5: "Target durations SHOULD be 6 seconds." Matches `apps/encoder`. */
+const HLS_TARGET_SEGMENT_SECONDS = 6;
 /** Server validation allows up to 2000 paths per presign request. */
 const PRESIGN_BATCH_SIZE = 1500;
 /** Must match `HLS_CONTENT_TYPES` in `@cio/core` presign signing. */

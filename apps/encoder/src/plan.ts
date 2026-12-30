@@ -1,4 +1,5 @@
-export const HLS_SEGMENT_SECONDS = 4;
+/** Apple's HLS authoring spec, rule 7.5: "Target durations SHOULD be 6 seconds." */
+export const HLS_SEGMENT_SECONDS = 6;
 /** Above 30fps the bitrate needed for the same perceived quality roughly doubles, and lecture content does not benefit. */
 export const MAX_OUTPUT_FPS = 30;
 
