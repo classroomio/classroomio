@@ -10,7 +10,7 @@
   import LessonSection from '$lib/features/video-maker/components/lesson-section.svelte';
   import PlacesSection from '$lib/features/video-maker/components/places-section.svelte';
   import WorkflowSection from '$lib/features/video-maker/components/workflow-section.svelte';
-  import { VIDEO_FAQ } from '$lib/features/video-maker/content';
+  import { TRY_IT_OUT, VIDEO_FAQ } from '$lib/features/video-maker/content';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
   import { onMount } from 'svelte';
 
@@ -29,7 +29,7 @@
   <WorkflowSection />
   <PlacesSection />
   <FaqSection items={VIDEO_FAQ} lead="What people ask before they make their first video." />
-  <CtaSection sub="Open a lesson, press Video Maker, then Generate, and watch it draw.">
+  <CtaSection sub="Open a lesson, press Video Maker, then Generate, and watch it draw." signup={TRY_IT_OUT}>
     {#snippet title()}Your next lesson video <span class="tone">is already written.</span>{/snippet}
   </CtaSection>
   <p class="vm-credit vm-marks">

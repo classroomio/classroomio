@@ -148,6 +148,10 @@ describe('PRICING_COMPARE_TABLE', () => {
     }
   });
 
+  it('includes Video Maker from Growth, with trial videos below it', () => {
+    expect(findCompareRow('Video Maker').values).toEqual(['2 trial videos', '2 trial videos', true, true, true]);
+  });
+
   it('lists video transcription and the student AI assistant as separate rows', () => {
     expect(findCompareRow('Video transcription a month').values).toEqual([
       'Not included',
