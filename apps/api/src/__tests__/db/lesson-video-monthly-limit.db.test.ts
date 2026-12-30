@@ -11,7 +11,9 @@ vi.mock('@api/services/lesson-video/service-client', async (importOriginal) => (
   publishVideo: async () => undefined
 }));
 
+import { failSavingVideosOf } from './lesson-video-save-failure';
 import { lessonVideoRouter } from '@api/routes/course/lesson-video';
+import { LESSON_VIDEO_GENERATION_TIMEOUT_MS } from '@api/services/lesson-video/config';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
 import {
   getLanguagesBeingMade,
@@ -19,7 +21,11 @@ import {
   holdLessonVideoUse,
   type HeldLessonVideoUse
 } from '@api/services/lesson-video/monthly-limit';
-import { approveLessonVideo, getLessonVideoForLesson } from '@api/services/lesson-video/read';
+import {
+  approveLessonVideo,
+  getLessonVideoForLesson,
+  getLessonVideoWithProgress
+} from '@api/services/lesson-video/read';
 import { signReceiptPayload } from '@api/services/lesson-video/receipt';
 import { Hono } from '@api/utils/hono';
 import { createLessonBlock } from '@cio/core/services/block/block';
@@ -256,6 +262,26 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
     expect(await heldPlaces()).toBe(0);
   });
 
+  it('charges nothing for a video that could not be saved, and once for the next one', async () => {
+    await setPlan('GROWTH');
+    const charges = () =>
+      db.select().from(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.organizationId, accountId));
+    const repair = await failSavingVideosOf(accountId);
+
+    try {
+      await expect(generate({ force: true })).rejects.toThrow();
+      expect(service.startGeneration).toHaveBeenCalledTimes(1);
+      expect(await charges()).toEqual([]);
+      expect(await heldPlaces()).toBe(0);
+    } finally {
+      await repair();
+    }
+
+    const { videoId } = await generate({ force: true });
+    expect(await charges()).toMatchObject([{ serviceVideoId: videoId, chargedAt: expect.any(String) }]);
+    expect(await used()).toBe(1);
+  });
+
   it('does not count the studio voice added to a video later, also at the limit', async () => {
     await setPlan('GROWTH');
     await addMade(GROWTH_LIMIT - 1);
@@ -487,6 +513,65 @@ describe.skipIf(!shouldRun)('the monthly limit on new lesson videos (database)',
       expect(await making()).toEqual([]);
       await generate();
       expect(await used()).toBe(1);
+    });
+
+    it('gives up on one that takes too long, however busy its stream is, and frees the lesson at once', async () => {
+      await setPlan('GROWTH');
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      let sending: ReturnType<typeof setInterval> | undefined;
+      service.startGeneration.mockImplementationOnce(async (_config, _input, signal: AbortSignal) => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            sending = setInterval(() => controller.enqueue(new TextEncoder().encode('event: op\ndata: {}\n\n')), 5);
+            signal.addEventListener('abort', () => controller.error(signal.reason));
+          }
+        });
+
+        return new Response(body);
+      });
+
+      try {
+        const failed = generate().catch((error) => error);
+        await vi.waitFor(() => expect(sending).toBeDefined());
+        await setTimeout(50);
+        expect(await making()).toEqual(['en']);
+
+        const deadline = timers.mock.calls.find(([, delay]) => delay === LESSON_VIDEO_GENERATION_TIMEOUT_MS);
+        deadline![0]();
+
+        expect(await failed).toMatchObject({ statusCode: 504, code: ErrorCodes.LESSON_VIDEO_GENERATION_FAILED });
+      } finally {
+        clearInterval(sending);
+        timers.mockRestore();
+      }
+
+      expect(await making()).toEqual([]);
+      expect(await used()).toBe(0);
+      expect(
+        await db.select().from(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.organizationId, accountId))
+      ).toEqual([]);
+      await generate();
+      expect(await used()).toBe(1);
+    });
+
+    it('never shows the new video as one that is still being made', async () => {
+      await setPlan('GROWTH');
+      const { videoId: oldId } = await generate();
+      const lesson = { organizationId: accountId, lessonId: lessons[accountId].lessonId };
+      const read = () => getLessonVideoWithProgress({ ...lesson, language: 'en', viewer: 'team' });
+      const end = await startMaking({ force: true });
+      expect(await read()).toMatchObject({ video: { videoId: oldId }, languagesBeingMade: ['en'] });
+
+      const playback = { token: 'token', playerUrl: 'p', expiresAt: 'later', voice: 'browser' };
+      service.createPlayback.mockImplementationOnce(async () => {
+        await end('made');
+
+        return playback;
+      });
+      const after = await read();
+
+      expect(after).toMatchObject({ video: { videoId: expect.any(String) }, languagesBeingMade: [] });
+      expect(after).not.toMatchObject({ video: { videoId: oldId } });
     });
 
     it('refuses a second one on a self-hosted instance too, which has no monthly limit', async () => {

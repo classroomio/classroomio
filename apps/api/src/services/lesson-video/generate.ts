@@ -14,7 +14,8 @@ import {
   saveLessonVideoRef,
   updateLessonVideoRefSettings
 } from '@cio/db/queries/lesson-video-ref';
-import type { TLessonVideoRef } from '@cio/db/types';
+import { db, type TxClient } from '@cio/db/drizzle';
+import type { TLessonVideoCharge, TLessonVideoRef } from '@cio/db/types';
 import {
   ZLessonVideoTheme,
   type TLessonVideoLanguage,
@@ -24,6 +25,7 @@ import {
 import { chargeLessonVideo, chargeOwedLessonVideos, noteLessonVideoReceipt } from './billing';
 import {
   LESSON_VIDEO_CHANGE_CLAIM_TIMEOUT_MS,
+  LESSON_VIDEO_GENERATION_TIMEOUT_MS,
   LESSON_VIDEO_STREAM_IDLE_TIMEOUT_MS,
   LESSON_VIDEO_VOICE_CLAIM_REFRESH_MS,
   requireLessonVideoService,
@@ -124,19 +126,77 @@ async function refuseReusedVideoId(organizationId: string, videoId: string, rege
   );
 }
 
-async function* finishGeneration(input: {
+type FinishedGeneration = {
   request: LessonVideoRequest;
   contentHash: string;
   config: LessonVideoServiceConfig;
   place: HeldLessonVideoUse;
-  events: AsyncGenerator<LessonVideoStreamEvent>;
-}): AsyncGenerator<LessonVideoStreamEvent> {
+};
+
+/**
+ * Saves a finished video together with what it owes and its place in the monthly limit, so none of them is ever there
+ * without the others. A video whose lesson or library entry was deleted meanwhile has nothing to be saved to: it was
+ * still made, so it is charged and counted, and the error is thrown.
+ */
+async function saveFinishedVideo(
+  { request, contentHash, config, place }: FinishedGeneration,
+  done: { videoId: string; theme?: TLessonVideoTheme; receipt: unknown }
+): Promise<{ saved: TLessonVideoRef; charge: TLessonVideoCharge | null }> {
+  const { organizationId, userId, courseId, lessonId, language, regenerationKey } = request;
+  const { videoId: serviceVideoId, theme, receipt } = done;
+  const { useId } = place;
+  const note = (tx: TxClient) =>
+    noteLessonVideoReceipt(
+      { organizationId, userId, courseId, lessonId, serviceVideoId, serviceKey: config.serviceKey, receipt },
+      tx
+    );
+
+  try {
+    return await db.transaction(async (tx) => {
+      const charge = await note(tx);
+      const saved = await saveLessonVideoRef(
+        {
+          organizationId,
+          courseId,
+          lessonId,
+          serviceVideoId,
+          contentHash,
+          language,
+          theme,
+          voiceEnabled: request.voice === 'cloud',
+          regenerationKey,
+          generatedAt: charge?.generatedAt,
+          useId
+        },
+        tx
+      );
+
+      return { saved, charge };
+    });
+  } catch (error) {
+    const isGone = await isLessonDeleted(lessonId);
+    if (isGone) {
+      await db.transaction(async (tx) => {
+        await note(tx);
+        await finishLessonVideoUse(useId, new Date().toISOString(), tx);
+      });
+    }
+
+    throw error;
+  }
+}
+
+async function* finishGeneration(
+  generation: FinishedGeneration & { events: AsyncGenerator<LessonVideoStreamEvent>; stopDeadline: () => void }
+): AsyncGenerator<LessonVideoStreamEvent> {
+  const { request, place, events, stopDeadline } = generation;
   let sawDone = false;
 
   try {
-    for await (const event of input.events) {
+    for await (const event of events) {
       if (event.event === 'done') {
         sawDone = true;
+        stopDeadline();
 
         const videoId = typeof event.data.videoId === 'string' ? event.data.videoId : '';
         const playback = event.data.playback ?? null;
@@ -145,38 +205,13 @@ async function* finishGeneration(input: {
         if (!videoId)
           throw new AppError('The service finished without a video id', ErrorCodes.LESSON_VIDEO_SERVICE_ERROR, 502);
 
-        const { organizationId, userId, courseId, lessonId, force, regenerationKey } = input.request;
-        if (force) await refuseReusedVideoId(organizationId, videoId, regenerationKey);
+        if (request.force) await refuseReusedVideoId(request.organizationId, videoId, request.regenerationKey);
 
-        const charge = await noteLessonVideoReceipt({
-          organizationId,
-          userId,
-          courseId,
-          lessonId,
-          serviceVideoId: videoId,
-          serviceKey: input.config.serviceKey,
+        const { saved, charge } = await saveFinishedVideo(generation, {
+          videoId,
+          theme: shownTheme.data ?? request.theme,
           receipt: event.data.usageReceipt
         });
-
-        const saved = await saveLessonVideoRef({
-          organizationId,
-          courseId,
-          lessonId,
-          serviceVideoId: videoId,
-          contentHash: input.contentHash,
-          language: input.request.language,
-          theme: shownTheme.data ?? input.request.theme,
-          voiceEnabled: input.request.voice === 'cloud',
-          regenerationKey,
-          generatedAt: charge?.generatedAt,
-          useId: input.place.useId
-        }).catch(async (error) => {
-          const isGone = await isLessonDeleted(lessonId);
-          if (isGone) await finishLessonVideoUse(input.place.useId, new Date().toISOString());
-
-          throw error;
-        });
-
         const metered = charge ? await chargeLessonVideo(charge.id) : false;
 
         yield {
@@ -191,12 +226,15 @@ async function* finishGeneration(input: {
     }
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
+      if (sawDone) return;
+
       throw new AppError('Lesson video generation timed out', ErrorCodes.LESSON_VIDEO_GENERATION_FAILED, 504);
     }
 
     throw error;
   } finally {
-    await input.place.settle();
+    stopDeadline();
+    await place.settle();
   }
 
   if (!sawDone) {
@@ -443,7 +481,7 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
 
 /**
  * Has the service make a new video, once the organization has credits for it. From then on it is paid for, so only a
- * silent service ends it early, not a teacher who leaves.
+ * service that is silent or takes too long ends it early, not a teacher who leaves.
  */
 async function startNewVideo(
   config: LessonVideoServiceConfig,
@@ -460,30 +498,38 @@ async function startNewVideo(
   await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
 
   const serviceAbort = new AbortController();
-  const response = await startGeneration(
-    config,
-    {
-      organizationId: request.organizationId,
-      courseId: request.courseId ?? request.lessonId,
-      lessonId: request.lessonId,
-      courseTitle: request.courseTitle,
-      lessonTitle: request.lessonTitle,
-      text: source.text,
-      language: request.language,
-      theme: request.theme,
-      voice: request.voice,
+  const deadline = setTimeout(() => serviceAbort.abort(), LESSON_VIDEO_GENERATION_TIMEOUT_MS);
+  const stopDeadline = () => clearTimeout(deadline);
+
+  try {
+    const response = await startGeneration(
+      config,
+      {
+        organizationId: request.organizationId,
+        courseId: request.courseId ?? request.lessonId,
+        lessonId: request.lessonId,
+        courseTitle: request.courseTitle,
+        lessonTitle: request.lessonTitle,
+        text: source.text,
+        language: request.language,
+        theme: request.theme,
+        voice: request.voice,
+        contentHash: source.hash,
+        force: request.force
+      },
+      serviceAbort.signal,
+      idempotencyKey
+    );
+    const events = await readServiceEvents(response, serviceAbort);
+
+    return {
+      cached: false,
       contentHash: source.hash,
-      force: request.force
-    },
-    serviceAbort.signal,
-    idempotencyKey
-  );
+      events: finishGeneration({ request, contentHash: source.hash, config, place, events, stopDeadline })
+    };
+  } catch (error) {
+    stopDeadline();
 
-  const events = await readServiceEvents(response, serviceAbort);
-
-  return {
-    cached: false,
-    contentHash: source.hash,
-    events: finishGeneration({ request, contentHash: source.hash, config, place, events })
-  };
+    throw error;
+  }
 }

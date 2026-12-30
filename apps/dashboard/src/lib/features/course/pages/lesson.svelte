@@ -32,7 +32,11 @@
   import { LessonVideoStudio, LibraryVideoStudio } from '$features/lesson-video';
   import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
   import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
-  import { languagesBeingMade, waitForLessonVideo } from '$features/lesson-video/utils/being-made';
+  import {
+    checkAgainForGeneration,
+    languagesBeingMade,
+    waitForLessonVideo
+  } from '$features/lesson-video/utils/being-made';
   import { readLessonVideo } from '$features/lesson-video/utils/client';
   import type { LessonVideoShown, LessonVideoStudioControls } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
@@ -145,15 +149,18 @@
     lessonVideoBeingMade = false;
 
     const checked = { courseId, lessonId };
-    const result = await readLessonVideo(checked.courseId, checked.lessonId);
+    const firstRead = await readLessonVideo(checked.courseId, checked.lessonId);
     if (isStopped()) return;
 
-    lessonVideoAvailable = result.state !== 'unconfigured';
-    const [language] = languagesBeingMade(result);
+    lessonVideoAvailable = firstRead.state !== 'unconfigured';
+    const read = await checkAgainForGeneration({ ...checked, firstRead, isStopped });
+    if (!read) return;
+
+    const [language] = languagesBeingMade(read);
     if (!language) return;
 
     lessonVideoBeingMade = true;
-    const ended = await waitForLessonVideo({ ...checked, language, isStopped });
+    const ended = await waitForLessonVideo({ ...checked, language, firstRead: read, isStopped });
     if (!ended) return;
 
     lessonVideoBeingMade = false;

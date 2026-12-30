@@ -22,7 +22,7 @@
   import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
   import { LibraryVideoStudio } from '$features/lesson-video';
-  import { waitForLessonVideo } from '$features/lesson-video/utils/being-made';
+  import { CHECK_AGAIN_MS, waitForLessonVideo } from '$features/lesson-video/utils/being-made';
   import {
     getAssetDisplayName,
     type AssetKindFilter,
@@ -137,6 +137,8 @@
     if (mediaApi.assets.length > 0) {
       void loadScormMeta(assetsRequestId, mediaApi.assets);
     }
+
+    checkAgainForGenerations();
   });
 
   /** The videos this page waits for. Emptied when the studio opens, which shows what comes of its own video. */
@@ -147,6 +149,21 @@
       if (videoMaker?.isBeingMade) void waitUntilMade(id, videoMaker.language);
     }
   });
+
+  let checkAgainTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Asks once more which videos are being made, because a request sent just before may not have been registered yet. */
+  function checkAgainForGenerations() {
+    clearTimeout(checkAgainTimer);
+    checkAgainTimer = setTimeout(() => {
+      if (assets.some(({ videoMaker }) => videoMaker)) void mediaApi.refreshVideoMakerStates(buildAssetsQuery(1));
+    }, CHECK_AGAIN_MS);
+  }
+
+  async function handleVideoChange() {
+    await refreshMediaData();
+    checkAgainForGenerations();
+  }
 
   async function waitUntilMade(assetId: string, language: string) {
     const awaited = videosAwaited;
@@ -165,6 +182,7 @@
 
   onDestroy(() => {
     videosAwaited = {};
+    clearTimeout(checkAgainTimer);
     searchBox.destroy();
   });
 
@@ -496,7 +514,7 @@
   </div>
 {/if}
 
-<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={() => void refreshMediaData()} />
+<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={() => void handleVideoChange()} />
 
 <EditAssetDialog bind:open={editOpen} asset={selectedAsset} isSaving={isSavingAsset} onSave={saveAsset} />
 

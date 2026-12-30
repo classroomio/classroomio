@@ -749,6 +749,35 @@ describe('a video that is already being made', () => {
     expect(snackbar.error).not.toHaveBeenCalled();
   });
 
+  it('notices one that was registered just after the studio opened', async () => {
+    client.readLessonVideo.mockResolvedValue(missing());
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+    await waitFor(() => expect(studioElement()).not.toBeNull());
+
+    client.readLessonVideo.mockResolvedValue(missing(['en']));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await screen.findByText(beingMade)).toBeTruthy();
+
+    client.readLessonVideo.mockResolvedValue(ready('video-new'));
+    await vi.advanceTimersByTimeAsync(5_000);
+    await waitFor(() => expect(studioElement()?.getAttribute('token')).toBe('video-new-token'));
+    expect(snackbar.error).not.toHaveBeenCalled();
+  });
+
+  it('waits also when the service cannot return the old video', async () => {
+    client.readLessonVideo.mockResolvedValue({
+      state: 'unavailable',
+      error: 'down',
+      videoId: 'video-1',
+      languagesBeingMade: ['en']
+    });
+    const { studio } = renderStudio();
+    studio.openVideo('en');
+
+    expect(await screen.findByText(beingMade)).toBeTruthy();
+  });
+
   it('opens the new video, not the one its block named, after a regeneration', async () => {
     client.readLessonVideo.mockImplementation(async (...[, , , videoId]) => ready(videoId ?? 'video-1', ['en']));
     const { studio } = renderStudio();

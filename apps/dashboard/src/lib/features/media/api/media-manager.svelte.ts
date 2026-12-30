@@ -142,6 +142,19 @@ export class MediaApi extends BaseApiWithErrors {
     return succeeded;
   }
 
+  /** Reads again which Video Maker entries of a page are being made, and leaves everything else in the list as it is. */
+  async refreshVideoMakerStates(query: Partial<TAssetListQuery>) {
+    const latest = new MediaApi();
+    const isRead = await latest.listAssets(query);
+    if (!isRead) return;
+
+    const videoMakerById = new Map(latest.assets.map(({ id, videoMaker }) => [id, videoMaker]));
+    this.assets = this.assets.map((asset) => ({
+      ...asset,
+      videoMaker: videoMakerById.get(asset.id) ?? asset.videoMaker
+    }));
+  }
+
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
     const parsed = ZAssetStorageQuery.partial().safeParse(query);
     if (!parsed.success) {

@@ -23,15 +23,15 @@ import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-vid
 import {
   approveLessonVideo,
   deleteLessonVideo,
-  getLessonVideoForLesson,
+  getLessonVideoWithProgress,
   issueLessonVideoEditToken,
   requireRef,
   unapproveLessonVideo
 } from '@api/services/lesson-video/read';
 import { attachLessonVideoBlock } from '@api/services/lesson-video/blocks';
-import { handleLessonVideoError } from '@api/services/lesson-video/http';
+import { handleLessonVideoError, handleUnreadableLessonVideo } from '@api/services/lesson-video/http';
 import { resolveLessonVideoSettings, saveLessonVideoSettings } from '@api/services/lesson-video/settings';
-import { getLanguagesBeingMade, getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { singleEvent, sseResponse } from '@api/services/lesson-video/stream';
 import { addLessonVideoToLibrary } from '@api/services/lesson-video/library';
 
@@ -121,15 +121,16 @@ export const lessonVideoRouter = new Hono()
         const { language, videoId } = c.req.valid('query') as TLessonVideoOfLessonQuery;
 
         const { orgId } = await resolveLesson(courseId, lessonId, c.req.header('cio-org-id'));
-        const languagesBeingMade = await getLanguagesBeingMade({ organizationId: orgId, lessonId });
-
-        const video = await getLessonVideoForLesson({
+        const found = await getLessonVideoWithProgress({
           organizationId: orgId,
           lessonId,
           language,
           videoId,
           viewer: 'team'
         });
+        if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the lesson video');
+
+        const { video, languagesBeingMade } = found;
         const monthlyVideos = await getLessonVideoMonth(orgId);
 
         if (!video) {

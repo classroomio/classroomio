@@ -27,6 +27,7 @@ vi.mock('@api/middlewares/auth', () => ({
 }));
 
 import { lessonBlockRouter } from '@api/routes/course/lesson-block';
+import { failSavingVideosOf } from './lesson-video-save-failure';
 import { lessonDigDeeperRouter } from '@api/routes/course/lesson-dig-deeper';
 import { lessonVideoRouter } from '@api/routes/course/lesson-video';
 import { assetsRouter } from '@api/routes/organization/assets';
@@ -696,7 +697,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     }
 
     /** Has the service wait with its answer until the returned function is called. */
-    async function startMaking(assetId: string) {
+    async function startMaking(assetId: string, body: object = {}) {
       let finish = () => {};
       let isAsked = false;
       const finished = new Promise<void>((resolve) => (finish = resolve));
@@ -704,7 +705,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
         isAsked = true;
         await finished;
       };
-      const making = make(admin, assetId);
+      const making = make(admin, assetId, body);
       await vi.waitFor(() => expect(isAsked).toBe(true));
       service.whileMaking = null;
 
@@ -772,6 +773,41 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       expect((await month()).used).toBe(2);
     });
 
+    it('is named as being made also when the service cannot return the old video', async () => {
+      const assetId = await videoFromText();
+      await make(admin, assetId);
+      const old = (await read(assetId)).body.data.videoId;
+      const finish = await startMaking(assetId, { force: true });
+      vi.mocked(fetch).mockImplementationOnce(async () => refuse(500, 'INTERNAL'));
+
+      expect(await read(assetId)).toMatchObject({
+        status: 502,
+        body: { success: false, videoId: old, languagesBeingMade: ['en'] }
+      });
+
+      await finish();
+      expect((await read(assetId)).body.data).toMatchObject({ languagesBeingMade: [] });
+      expect((await read(assetId)).body.data.videoId).not.toBe(old);
+    });
+
+    it('charges nothing for a video that could not be saved, and once for the next one', async () => {
+      const assetId = await videoFromText();
+      const charges = () =>
+        db.select().from(schema.lessonVideoCharge).where(eq(schema.lessonVideoCharge.lessonId, assetId));
+      const repair = await failSavingVideosOf(organizationId);
+
+      try {
+        expect((await make(admin, assetId, { force: true })).body).toContain('event: error');
+        expect(await charges()).toEqual([]);
+      } finally {
+        await repair();
+      }
+
+      expect((await make(admin, assetId, { force: true })).body).toContain('event: done');
+      expect(await charges()).toHaveLength(1);
+      expect((await month()).used).toBe(1);
+    });
+
     it('is finished, counted and charged once when the teacher leaves', async () => {
       const assetId = await videoFromText();
       let finish = () => {};
@@ -824,6 +860,8 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       expect((await finish()).body).not.toContain('event: done');
 
       expect((await month()).used).toBe(1);
+      const charge = schema.lessonVideoCharge;
+      expect(await db.select().from(charge).where(eq(charge.lessonId, assetId))).toHaveLength(1);
       await weekPasses();
       expect(service.removed).toContain(assetId);
     });

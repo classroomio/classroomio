@@ -57,6 +57,19 @@ describe('a media library video', () => {
   });
 });
 
+describe('a video that cannot be read', () => {
+  it('still says whether a new one is being made', async () => {
+    answerWith(Response.json({ success: false, videoId: 'video-1', languagesBeingMade: ['en'] }, { status: 502 }));
+
+    expect(await readLessonVideo('course-1', 'lesson-1')).toEqual({
+      state: 'unavailable',
+      error: 'lesson_video.state.unavailable',
+      videoId: 'video-1',
+      languagesBeingMade: ['en']
+    });
+  });
+});
+
 describe('addLessonVideoStudioVoice', () => {
   it('names the video and returns the token that plays its voice', async () => {
     answerWith(new Response(': waiting\n\nevent: done\ndata: {"playback":{"token":"token-2"}}\n\n'));

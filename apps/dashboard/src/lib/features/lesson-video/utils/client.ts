@@ -11,7 +11,7 @@ export type LessonVideoRead =
   | { state: 'unconfigured' }
   | { state: 'missing'; playerOrigin: string; monthlyVideos?: LessonVideoMonth; languagesBeingMade?: string[] }
   | { state: 'ready'; video: LessonVideo }
-  | { state: 'unavailable'; error: string };
+  | { state: 'unavailable'; error: string; videoId?: string | null; languagesBeingMade?: string[] };
 
 export type LessonVideoGenerate = { ok: true } | { ok: false; error: string; code?: string };
 
@@ -129,7 +129,19 @@ export async function readLessonVideo(
       };
     }
 
-    if (!response.ok) return { state: 'unavailable', error: t.get('lesson_video.state.unavailable') };
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        videoId?: string | null;
+        languagesBeingMade?: string[];
+      } | null;
+
+      return {
+        state: 'unavailable',
+        error: t.get('lesson_video.state.unavailable'),
+        videoId: payload?.videoId,
+        languagesBeingMade: payload?.languagesBeingMade
+      };
+    }
 
     const payload = (await response.json()) as { data: LessonVideo };
 

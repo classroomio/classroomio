@@ -12,13 +12,13 @@ import { authMiddleware } from '@api/middlewares/auth';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { requireLessonVideoService } from '@api/services/lesson-video/config';
 import { prepareLessonVideo, prepareStudioVoice } from '@api/services/lesson-video/generate';
-import { handleLessonVideoError } from '@api/services/lesson-video/http';
+import { handleLessonVideoError, handleUnreadableLessonVideo } from '@api/services/lesson-video/http';
 import { createLibraryVideo, requireLibraryVideo, requireLibraryVideoText } from '@api/services/lesson-video/library';
-import { getLanguagesBeingMade, getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
+import { getLessonVideoMonth } from '@api/services/lesson-video/monthly-limit';
 import { getLibraryVideoText } from '@cio/db/queries/lesson-video-ref';
 import {
   approveLessonVideo,
-  getLessonVideoForLesson,
+  getLessonVideoWithProgress,
   issueLessonVideoEditToken,
   requireRef,
   unapproveLessonVideo
@@ -116,11 +116,13 @@ export const libraryVideoRouter = new Hono()
       try {
         const video = await resolveLibraryVideo(c.req.header('cio-org-id')!, c.req.valid('param').assetId);
         const { language, videoId } = c.req.valid('query');
-        const languagesBeingMade = await getLanguagesBeingMade(video);
-        const found = await getLessonVideoForLesson({ ...video, language, videoId });
+        const found = await getLessonVideoWithProgress({ ...video, language, videoId });
+        if ('error' in found) return handleUnreadableLessonVideo(c, found, 'Failed to read the video');
+
+        const { languagesBeingMade } = found;
         const monthlyVideos = await getLessonVideoMonth(video.organizationId);
 
-        if (!found) {
+        if (!found.video) {
           const { playerOrigin } = requireLessonVideoService();
           const code = ErrorCodes.LESSON_VIDEO_NOT_FOUND;
 
@@ -142,7 +144,7 @@ export const libraryVideoRouter = new Hono()
         const hasOwnText = ownText !== null;
 
         return c.json(
-          { success: true as const, data: { ...found, hasOwnText, monthlyVideos, languagesBeingMade } },
+          { success: true as const, data: { ...found.video, hasOwnText, monthlyVideos, languagesBeingMade } },
           200
         );
       } catch (error) {

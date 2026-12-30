@@ -25,7 +25,7 @@
     type LessonVideoRead,
     type LessonVideoStatus
   } from '../utils/client';
-  import { languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
+  import { checkAgainForGeneration, languagesBeingMade, waitForLessonVideo } from '../utils/being-made';
   import { watchRequestsInFlight } from '../utils/in-flight';
   import { LESSON_VIDEO_DEFAULT_LANGUAGE, lessonVideoInLesson } from '../utils/in-lesson';
   import { isLessonVideoLimitReached, showLessonVideoLimit } from '../utils/monthly-limit';
@@ -325,7 +325,7 @@
     );
 
     if (languageBeingMade) {
-      void waitUntilMade(languageBeingMade, thisLoad);
+      void waitUntilMade(languageBeingMade, thisLoad, requestedVideoId ? undefined : result);
       return;
     }
 
@@ -340,6 +340,7 @@
       clearVideo();
       hasOwnText = true;
       loadState = 'missing';
+      void followLateGeneration(result, thisLoad);
 
       await tick();
       if (!studio) await mountStudio();
@@ -377,15 +378,38 @@
     else setAttributeValue(studio, 'token', result.video.playback.token);
   }
 
+  /** Asks once more whether a first video is being made, for a studio that was opened just before that was registered. */
+  async function followLateGeneration(firstRead: LessonVideoRead, thisLoad: number) {
+    const readingLanguage = language;
+    const isStopped = () => thisLoad !== latestLoad || generating || loadState !== 'missing';
+    const read = await checkAgainForGeneration({
+      courseId,
+      lessonId,
+      language: readingLanguage,
+      firstRead,
+      isStopped
+    });
+
+    if (read && languagesBeingMade(read).includes(readingLanguage)) {
+      await waitUntilMade(readingLanguage, thisLoad, read);
+    }
+  }
+
   /** Covers the stage while this teacher's earlier request or a colleague's makes the video, then opens what came of it. */
-  async function waitUntilMade(languageBeingMade: string, thisLoad: number) {
+  async function waitUntilMade(languageBeingMade: string, thisLoad: number, firstRead?: LessonVideoRead) {
     language = languageBeingMade;
     regenerationKey = null;
     clearVideo();
     loadState = 'being-made';
 
     const isStopped = () => thisLoad !== latestLoad;
-    const ended = await waitForLessonVideo({ courseId, lessonId, language: languageBeingMade, isStopped });
+    const ended = await waitForLessonVideo({
+      courseId,
+      lessonId,
+      language: languageBeingMade,
+      firstRead,
+      isStopped
+    });
     if (!ended) return;
 
     if (ended.isMade) requestedVideoId = undefined;
