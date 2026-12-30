@@ -1760,7 +1760,8 @@
       "status_options": {
         "all": "Tutti gli stati",
         "active": "Attivo",
-        "archived": "Archiviato"
+        "archived": "Archiviato",
+        "failed": "Non riuscito"
       }
     },
     "kind": {
@@ -1785,6 +1786,7 @@
       "active": "Attivo",
       "archived": "Archiviato",
       "processing": "In elaborazione",
+      "failed": "Non riuscito",
       "upload_not_finished": "Caricamento non completato"
     },
     "table": {

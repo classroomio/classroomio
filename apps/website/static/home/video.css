@@ -402,6 +402,11 @@
   font-size: clamp(30px, 8.6vw, 62px);
 }
 
+.vm-wall-card .vm-credit {
+  margin: 0;
+  text-wrap: balance;
+}
+
 .vm-wall-card .vm-board {
   width: 100%;
 }
@@ -1197,6 +1202,7 @@
   }
 
   .vm-wall-card {
+    grid-template-columns: minmax(0, 1fr);
     padding: 28px 18px 18px;
   }
 }

@@ -8,7 +8,10 @@ export type TAssetProvider = z.infer<typeof AssetProvider>;
 
 /** The provider of a media library entry whose video was made with Video Maker. Only the server creates one. */
 export const VIDEO_MAKER_ASSET_PROVIDER = 'video_maker';
-export const AssetStatus = z.enum(['active', 'archived']);
+/** Every value the column can hold, for reading or filtering by status. */
+export const AssetStatus = z.enum(['active', 'archived', 'processing', 'failed']);
+/** States a caller may set directly; `processing` and `failed` are pipeline-computed, never user-settable. */
+export const AssetArchiveStatus = z.enum(['active', 'archived']);
 const AssetTargetType = z.enum(['lesson', 'exercise', 'question', 'activity']);
 
 export const ACTIVITY_PACKAGE_SLOT = 'activity_package';
@@ -71,7 +74,7 @@ export const ZAssetUpdate = z.object({
   thumbnailUrl: z.string().url().optional(),
   durationSeconds: z.coerce.number().int().min(0).optional(),
   aspectRatio: z.string().optional(),
-  status: AssetStatus.optional(),
+  status: AssetArchiveStatus.optional(),
   metadata: z.record(z.string(), z.unknown()).optional()
 });
 export type TAssetUpdate = z.infer<typeof ZAssetUpdate>;

@@ -217,6 +217,8 @@
         <Badge variant="secondary">{$t('lesson_video.badge.draft')}</Badge>
       {:else if asset.videoMaker?.status === 'not_made'}
         <Badge variant="warning">{$t('media_manager.video_maker.not_made')}</Badge>
+      {:else if asset.status === 'failed'}
+        <Badge variant="destructive">{$t('media_manager.status.failed')}</Badge>
       {:else}
         <Badge variant="outline">{$t(`media_manager.status.${asset.status}`)}</Badge>
       {/if}
