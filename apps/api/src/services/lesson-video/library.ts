@@ -100,8 +100,10 @@ export async function createLibraryVideo(input: {
 }): Promise<LibraryAsset> {
   requireLessonVideoService();
 
+  const entry = toLibraryEntry(input);
+  const assetId = randomUUID();
   const asset = await db.transaction(async (tx) => {
-    const created = await createAsset({ ...toLibraryEntry(input), id: randomUUID() }, tx);
+    const created = await createAsset({ ...entry, id: assetId }, tx);
     await saveLibraryVideoText({ assetId: created.id, text: input.text }, tx);
 
     return created;

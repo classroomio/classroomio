@@ -73,7 +73,8 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     calls: [] as string[],
     removed: [] as string[],
     texts: [] as string[],
-    isDown: false
+    isDown: false,
+    whileMaking: null as (() => Promise<void>) | null
   };
   const organizationIds: string[] = [];
   const profileIds: string[] = [];
@@ -88,8 +89,9 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     return Response.json({ error: { code, message: code } }, { status });
   }
 
-  function generate(body: { organizationId: string; lessonId: string; text: string }) {
+  async function generate(body: { organizationId: string; lessonId: string; text: string }) {
     if (service.isDown) return refuse(500, 'INTERNAL');
+    if (service.whileMaking) await service.whileMaking();
 
     service.texts.push(body.text);
     const id = `made-${randomUUID()}`;
@@ -169,6 +171,17 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
       quote: null,
       canExplain: true
     });
+  }
+
+  async function weekPasses() {
+    const stored = schema.lessonVideoStoredLesson;
+    await removeVideosOfDeletedLessons(0);
+    const missingSince = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+    await db
+      .update(stored)
+      .set({ missingSince })
+      .where(and(eq(stored.organizationId, organizationId), isNotNull(stored.missingSince)));
+    await removeVideosOfDeletedLessons(0);
   }
 
   async function addMember(ofOrganization: string, groupId: string | null, roleId: number): Promise<Member> {
@@ -312,6 +325,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
     service.removed = [];
     service.texts = [];
     service.isDown = false;
+    service.whileMaking = null;
   });
 
   afterAll(async () => {
@@ -468,17 +482,7 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
   });
 
   it('outlives its first lesson, and its files go a week after the entry itself is deleted', async () => {
-    const stored = schema.lessonVideoStoredLesson;
-    const weekPasses = async () => {
-      await removeVideosOfDeletedLessons(0);
-      const missingSince = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
-      await db
-        .update(stored)
-        .set({ missingSince })
-        .where(and(eq(stored.organizationId, organizationId), isNotNull(stored.missingSince)));
-      await removeVideosOfDeletedLessons(0);
-    };
-    await db.insert(stored).values({ organizationId, lessonId: biology.lessonId });
+    await db.insert(schema.lessonVideoStoredLesson).values({ organizationId, lessonId: biology.lessonId });
     const assetId = await libraryVideo();
     await place(history, assetId);
     await deleteLesson(biology.lessonId);
@@ -566,6 +570,18 @@ describe.skipIf(!shouldRun)('Video Maker videos in the media library (database)'
 
     service.isDown = false;
     expect((await make(admin, assetId)).body).toContain('event: done');
+  });
+
+  it('cleans up the files when the entry is deleted while its video is being made', async () => {
+    const assetId = await videoFromText();
+    service.whileMaking = async () => {
+      await db.delete(schema.asset).where(eq(schema.asset.id, assetId));
+    };
+    expect((await make(admin, assetId)).body).not.toContain('event: done');
+    service.whileMaking = null;
+
+    await weekPasses();
+    expect(service.removed).toContain(assetId);
   });
 
   it('keeps the public video for students until one made again is published', async () => {

@@ -20,6 +20,7 @@ vi.mock('@cio/db/queries/lesson-video-ref', () => ({
   getLessonVideoRefByServiceVideoId: mocks.getRefByVideoId,
   saveLessonVideoRef: mocks.saveRef,
   noteLessonVideoGeneration: mocks.note,
+  noteStoredLessonVideos: async () => {},
   listOwedLessonVideoCharges: async () => [],
   lockLessonVideoCharge: async () => mocks.note.mock.results.at(-1)?.value,
   markLessonVideoCharged: async () => {}

@@ -5,6 +5,7 @@ import {
   getLessonVideoRefByHash,
   getLessonVideoRefByServiceVideoId,
   hasLessonVideoVoiceCharge,
+  noteStoredLessonVideos,
   refreshLessonVideoVoice,
   releaseLessonVideoVoice,
   saveLessonVideoRef,
@@ -407,6 +408,8 @@ export async function prepareLessonVideo(request: LessonVideoRequest): Promise<L
   const idempotencyKey = request.force
     ? request.regenerationKey
     : lessonVideoGenerationKey({ contentHash: source.hash, theme: request.theme, voice: request.voice });
+
+  await noteStoredLessonVideos({ organizationId: request.organizationId, lessonId: request.lessonId });
 
   const response = await startGeneration(
     config,
