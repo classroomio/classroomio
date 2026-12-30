@@ -34,6 +34,8 @@ import { Hono } from '@api/utils/hono';
 const ASSET_ID = '11111111-1111-4111-8111-111111111111';
 const LESSON_ID = '22222222-2222-4222-8222-222222222222';
 const STUDENT_WRITES = ['POST /assets/:assetId/hls/cookie'];
+/** Handled, or refused for its body, which the guard comes before. */
+const PAST_THE_GUARD = [200, 201, 202, 400];
 const ADMIN_WRITES = ['DELETE /assets/:assetId', 'PUT /assets/:assetId/transcript'];
 
 const guards = JSON.parse(readFileSync(join(__dirname, 'route-guards.manifest.json'), 'utf8')) as Record<
@@ -85,14 +87,14 @@ describe('who may change media', () => {
     expect((await send(route, null)).status).toBe(403);
     expect(service).not.toHaveBeenCalled();
 
-    expect((await send(route, ROLE.TUTOR)).status).not.toBe(403);
-    expect((await send(route, ROLE.ADMIN)).status).not.toBe(403);
+    expect(PAST_THE_GUARD).toContain((await send(route, ROLE.TUTOR)).status);
+    expect(PAST_THE_GUARD).toContain((await send(route, ROLE.ADMIN)).status);
   });
 
   it.each(ADMIN_WRITES)('%s stays for admins only', async (route) => {
     expect((await send(route, ROLE.STUDENT)).status).toBe(403);
     expect((await send(route, ROLE.TUTOR)).status).toBe(403);
-    expect((await send(route, ROLE.ADMIN)).status).not.toBe(403);
+    expect(PAST_THE_GUARD).toContain((await send(route, ROLE.ADMIN)).status);
   });
 
   it.each([ROLE.ADMIN, ROLE.TUTOR])('lets role %i edit, attach and detach', async (roleId) => {
