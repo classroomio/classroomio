@@ -41,6 +41,8 @@ Four steps: decide which crashes are fatal, connect to Redis, load the trusted c
 
 ## 1. Process error guards: the last line of defence
 
+<img src="/blog/how-the-api-server-works-three-error-layers.svg" alt="Errors fall onto three layers. A missing course is caught by try/catch and answered with a 404. An error no route caught reaches the global handler and is answered with a 500. A dropped Redis connection is survived by the process guard. An unknown error stops the server so it can restart cleanly." loading="lazy" style="display:block;width:100%;height:auto;margin:2.5rem 0" />
+
 `registerProcessErrorGuards()` runs before anything else. It's a process-level error handler: it catches errors that happen outside any request, where nothing else is watching.
 
 ClassroomIO has three layers that catch errors, and each one catches what the layer above it missed:
