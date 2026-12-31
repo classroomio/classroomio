@@ -382,7 +382,9 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
       maxScore: 10,
       passThreshold: 70,
       dueBy: '2026-10-15T23:59:00.000Z',
-      allowMultipleAttempts: true
+      allowMultipleAttempts: true,
+      randomizeQuestionOrder: true,
+      randomizeOptionOrder: true
     },
     student: {
       id: '000000b1-0000-4000-8000-0000000000b1',
@@ -397,6 +399,7 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
     submittedAt: '2026-10-13T11:58:02.000Z',
     gradedAt: null,
     isLate: false,
+    presentedOrder: { questions: [412, 410, 413, 411], options: { '410': [902, 900, 903, 901] } },
     links: {
       dashboard:
         'https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1',
@@ -434,7 +437,9 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
       maxScore: 10,
       passThreshold: 70,
       dueBy: '2026-10-15T23:59:00.000Z',
-      allowMultipleAttempts: true
+      allowMultipleAttempts: true,
+      randomizeQuestionOrder: true,
+      randomizeOptionOrder: true
     },
     student: {
       id: '000000b1-0000-4000-8000-0000000000b1',
@@ -449,6 +454,7 @@ export const WEBHOOK_EVENT_DATA_EXAMPLES: { [TEvent in TWebhookEventType]: TWebh
     submittedAt: '2026-10-13T11:58:02.000Z',
     gradedAt: '2026-10-13T12:10:44.000Z',
     isLate: false,
+    presentedOrder: { questions: [411, 413, 410, 412], options: { '410': [901, 903, 900, 902] } },
     links: {
       dashboard:
         'https://app.classroomio.com/courses/000000c1-0000-4000-8000-0000000000c1/submissions?id=000000f1-0000-4000-8000-0000000000f1',

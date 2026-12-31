@@ -110,7 +110,10 @@ describe('exercise page data', () => {
   it('resolves a refresh whose fetched exercise is reactive', async () => {
     hydrateExercisePageData(makeExercise(), EXERCISE_ID);
     vi.mocked(exerciseApi.get).mockImplementation(async () => {
-      exerciseApi.exercise = toReactiveLike(makeExercise({ title: 'Assistant title' }));
+      const fetchedExercise = toReactiveLike(makeExercise({ title: 'Assistant title' }));
+      exerciseApi.exercise = fetchedExercise;
+
+      return fetchedExercise;
     });
 
     await expect(refreshExercisePageData(COURSE_ID, EXERCISE_ID)).resolves.toMatchObject({ id: EXERCISE_ID });

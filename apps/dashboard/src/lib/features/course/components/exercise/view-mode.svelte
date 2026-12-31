@@ -28,9 +28,12 @@
   import { filterOutDeleted } from './functions';
   import { formatAnswers } from '$features/course/utils/functions';
   import {
+    applyExerciseAnswerKey,
+    applyPresentedOrder,
     getTextareaAnswerCharacterCount,
     toApiPayload,
     type AnswerData,
+    type ExerciseAnswerKey,
     type ExerciseQuestionVideoRecordingUploader,
     validateTextareaAnswer
   } from '@cio/question-types';
@@ -46,6 +49,13 @@
   import { getExerciseQuestionLabels } from './question-labels';
   import { getExerciseSectionDisplayTitle } from '$features/course/utils/exercise-section-utils';
   import { shouldCompleteExerciseFromSubmission } from '$features/course/utils/exercise-progression-utils';
+  import {
+    clearExerciseAutosave,
+    readExerciseAutosave,
+    writeExerciseAutosave
+  } from '$features/course/utils/exercise-autosave';
+  import { hydrateExercisePageData } from '$features/course/utils/exercise-page-utils';
+  import { getAttemptResultsOrder, mergeAnswerKeys } from '$features/course/utils/presented-order-utils';
   import axios from 'axios';
   import { IconButton } from '@cio/ui/custom/icon-button';
   import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
@@ -54,6 +64,7 @@
   import XIcon from '@lucide/svelte/icons/x';
   import type { Question } from '$features/course/types';
   import { getResolvedUploadLimits } from '$lib/utils/config/upload-limits-context';
+  import { profile } from '$lib/utils/store/user';
 
   interface Props {
     preview?: boolean;
@@ -61,14 +72,24 @@
     isFetchingExercise?: boolean;
     /** Current user's submissions (ordered by attempt) */
     mySubmissions?: SubmissionListItem[];
+    myAnswerKey?: ExerciseAnswerKey | null;
   }
 
-  let { preview = false, exerciseId = '', isFetchingExercise = false, mySubmissions = [] }: Props = $props();
+  let {
+    preview = false,
+    exerciseId = '',
+    isFetchingExercise = false,
+    mySubmissions = [],
+    myAnswerKey = null
+  }: Props = $props();
+
+  const autosaveProfileId = () => get(profile).id || undefined;
 
   const uploadLimits = getResolvedUploadLimits();
   const platformMaxFileSizeMb = uploadLimits.exerciseFileMb;
 
   let isSubmitting = $state(false);
+  let isLoadingNewAttempt = $state(false);
   /** When true, do not re-apply a past submission over a fresh take (Try again). */
   let skipHydrateFromSubmissions = $state(false);
   let isLoadingAutoSavedData = $state(false);
@@ -93,6 +114,8 @@
 
   /** Submissions created in this session — the `mySubmissions` prop only refreshes on page load. */
   let localSubmissions = $state<SubmissionListItem[]>([]);
+  let submittedAnswerKey = $state<ExerciseAnswerKey | null>(null);
+  const resultsAnswerKey = $derived(mergeAnswerKeys(submittedAnswerKey, myAnswerKey));
 
   const submissionList = $derived.by(() => {
     const loadedSubmissions = Array.isArray(mySubmissions) ? mySubmissions : [];
@@ -125,6 +148,8 @@
   }
 
   function handleStart() {
+    if (isLoadingNewAttempt) return;
+
     questionnaireMetaData.update((m) => ({
       ...m,
       currentQuestionIndex: 1,
@@ -155,7 +180,7 @@
     isSubmitting = true;
 
     const updated = get(questionnaireMetaData);
-    localStorage.removeItem(`autosave-exercise-${exerciseId}`);
+    clearExerciseAutosave(exerciseId, autosaveProfileId());
     const totalPossibleGrade = getTotalPossibleGrade($questionnaire.questions);
 
     const answersForApi = Object.entries(updated.answers)
@@ -174,10 +199,16 @@
       return;
     }
 
-    const submitResult = await exerciseApi.submit(courseApi.course.id, exerciseId, answersForApi);
+    const submitResult = await exerciseApi.submit(
+      courseApi.course.id,
+      exerciseId,
+      answersForApi,
+      updated.presentedOrder ?? undefined
+    );
 
     if (exerciseApi.success && submitResult?.data) {
       skipHydrateFromSubmissions = false;
+      submittedAnswerKey = mergeAnswerKeys(submitResult.data.answerKey, submittedAnswerKey);
       const sub = submitResult.data as unknown as SubmissionListItem & { gradingState?: string };
       localSubmissions = [...localSubmissions, sub];
       selectedTryIndex = submissionList.length - 1;
@@ -253,7 +284,7 @@
   }
 
   async function onSubmit(id, value) {
-    if (!courseApi.course?.id) return;
+    if (!courseApi.course?.id || isLoadingNewAttempt) return;
 
     const { answers } = $questionnaireMetaData;
     const questions = hasSectionedExercise ? currentSectionQuestions : $questionnaire.questions;
@@ -287,8 +318,7 @@
       // Advance to next question
       slideDirection = 'next';
       questionnaireMetaData.update((m) => ({ ...m, currentQuestionIndex: m.currentQuestionIndex + 1 }));
-      const updated = get(questionnaireMetaData);
-      localStorage.setItem(`autosave-exercise-${exerciseId}`, JSON.stringify(updated));
+      writeExerciseAutosave(exerciseId, get(questionnaireMetaData), autosaveProfileId());
     }
   }
 
@@ -334,14 +364,34 @@
   function getAutoSavedData() {
     isLoadingAutoSavedData = true;
 
-    const stringifiedQuestionnaireMetaData = localStorage.getItem(`autosave-exercise-${exerciseId}`);
+    const autoSavedData = readExerciseAutosave(exerciseId, autosaveProfileId());
+    if (autoSavedData) {
+      questionnaireMetaData.update((metaData) => {
+        const merged = {
+          ...metaData,
+          ...autoSavedData,
+          exerciseId: metaData.exerciseId,
+          presentedOrder: metaData.presentedOrder
+        };
+        const isLegacyDraft = !autoSavedData.presentedOrder && metaData.presentedOrder;
+        if (!isLegacyDraft) return merged;
 
-    if (stringifiedQuestionnaireMetaData) {
-      const autoSavedData = JSON.parse(stringifiedQuestionnaireMetaData);
-      if (autoSavedData) {
-        questionnaireMetaData.update((metaData) => ({ ...autoSavedData, exerciseId: metaData.exerciseId }));
-      }
+        const sectionId = activeSections[merged.currentSectionIndex]?.id;
+        const sectionQuestions = sectionId
+          ? getQuestionsForSection($questionnaire.questions, sectionId)
+          : $questionnaire.questions;
+        const firstUnansweredIndex = sectionQuestions.findIndex((question) => {
+          const questionKey = getExerciseQuestionContractKey(toExerciseQuestionModel(question));
+          return !hasAnswerValue(merged.answers[questionKey]);
+        });
+
+        return {
+          ...merged,
+          currentQuestionIndex: firstUnansweredIndex >= 0 ? firstUnansweredIndex + 1 : merged.currentQuestionIndex
+        };
+      });
     }
+
     isLoadingAutoSavedData = false;
     alreadyCheckedAutoSavedData = true;
   }
@@ -688,6 +738,16 @@
     })
   );
 
+  const viewedSubmission = $derived(submissionList[viewedAttemptIndex] ?? null);
+  const resultQuestions = $derived.by(() => {
+    const questionsInOrder = [...$questionnaire.questions].sort(
+      (leftQuestion, rightQuestion) => leftQuestion.order - rightQuestion.order
+    );
+    const questionsWithKey = applyExerciseAnswerKey(questionsInOrder, resultsAnswerKey);
+
+    return applyPresentedOrder(questionsWithKey, getAttemptResultsOrder(viewedSubmission, resultsAnswerKey));
+  });
+
   const flyX = $derived(slideDirection === 'next' ? 300 : -300);
   const flyOutX = $derived(-flyX);
 
@@ -734,12 +794,35 @@
     if (sub) applyMySubmission(sub);
   }
 
-  function tryAgain() {
-    if (!$questionnaire.allowMultipleAttempts) return;
-    localStorage.removeItem(`autosave-exercise-${exerciseId}`);
+  async function tryAgain() {
+    if (!$questionnaire.allowMultipleAttempts || isLoadingNewAttempt) return;
+
+    const requestedExerciseId = exerciseId;
+    const requestedCourseId = courseApi.course?.id;
+    if (!requestedCourseId) return;
+
+    isLoadingNewAttempt = true;
+    const freshExercise = await loadNewAttempt(requestedCourseId, requestedExerciseId);
+    isLoadingNewAttempt = false;
+
+    const stillActiveTake = exerciseId === requestedExerciseId && courseApi.course?.id === requestedCourseId;
+    if (!stillActiveTake) return;
+
+    const isUnshuffledExercise =
+      !$questionnaire.randomizeQuestionOrder &&
+      !$questionnaire.randomizeOptionOrder &&
+      !$questionnaireMetaData.presentedOrder;
+    if (!freshExercise && !isUnshuffledExercise) return;
+
+    clearExerciseAutosave(requestedExerciseId, autosaveProfileId());
     selectedTryIndex = -1;
     skipHydrateFromSubmissions = true;
     resetStudentExerciseTake();
+    if (freshExercise) hydrateExercisePageData(freshExercise, requestedExerciseId);
+  }
+
+  async function loadNewAttempt(courseId: string, requestedExerciseId: string) {
+    return exerciseApi.get(courseId, requestedExerciseId);
   }
 
   function applyMySubmission(submission: SubmissionListItem) {
@@ -781,6 +864,7 @@
       skipHydrateFromSubmissions = false;
       selectedTryIndex = -1;
       localSubmissions = [];
+      submittedAnswerKey = null;
       isInstructionsOpen = false;
     }
     prevExerciseId = exerciseId;
@@ -884,7 +968,7 @@
               $t('course.navItem.lessons.exercises.all_exercises.view_mode.no_description')}
           />
 
-          <Button onclick={handleStart} type="button" class="float-right my-5">
+          <Button onclick={handleStart} type="button" class="float-right my-5" disabled={isLoadingNewAttempt}>
             {$t('course.navItem.lessons.exercises.all_exercises.view_mode.start')}
           </Button>
         </div>
@@ -944,7 +1028,13 @@
                         </p>
                       </div>
                       {#if $questionnaire.allowMultipleAttempts && !didCurrentAttemptPass}
-                        <Button type="button" variant="outline" onclick={tryAgain} class="shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onclick={tryAgain}
+                          class="shrink-0"
+                          disabled={isLoadingNewAttempt}
+                        >
                           {$t('course.navItem.lessons.exercises.all_exercises.view_mode.try_again')}
                         </Button>
                       {/if}
@@ -1020,9 +1110,7 @@
         {/if}
 
         <Preview
-          questions={[...$questionnaire.questions].sort(
-            (leftQuestion, rightQuestion) => leftQuestion.order - rightQuestion.order
-          )}
+          questions={resultQuestions}
           sections={$questionnaire.sections}
           questionnaireMetaData={$questionnaireMetaData}
           grades={$questionnaireMetaData.grades}
@@ -1032,7 +1120,7 @@
         <RoleBasedSecurity allowedRoles={[3]}>
           {#if $questionnaire.allowMultipleAttempts && !shouldShowPassedCompletionResult}
             <div class="mt-4">
-              <Button type="button" variant="secondary" onclick={tryAgain}>
+              <Button type="button" variant="secondary" onclick={tryAgain} disabled={isLoadingNewAttempt}>
                 {$t('course.navItem.lessons.exercises.all_exercises.view_mode.try_again')}
               </Button>
             </div>

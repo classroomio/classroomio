@@ -18,10 +18,12 @@ import type { ExerciseSectionState } from '$features/course/components/exercise/
 import type { Question } from '$features/course/types';
 import { UNTITLED_EXERCISE_SECTION_TITLE } from './exercise-section-utils';
 import { exerciseApi } from '$features/course/api';
+import { profile } from '$lib/utils/store/user';
 import { normalizeQuestionOrder } from '$features/course/components/exercise/order-utils';
 import { get, writable } from 'svelte/store';
 import { snapshotState } from '$lib/utils/functions/snapshot.svelte';
 import { hasQuestionnaireChanges, mergeExerciseStates } from './exercise-state-merge';
+import { resumeSavedAttemptOrder } from './exercise-autosave';
 
 export interface ExerciseRemoteUpdateNotice {
   baseState: QuestionnaireState;
@@ -129,30 +131,34 @@ function toQuestionnaireState(fetchedExercise: Exercise): QuestionnaireState {
     sectionDisplayMode: exercise.sectionDisplayMode ?? 'one_question',
     totalSubmissions: 0,
     allowMultipleAttempts: !!exercise.allowMultipleAttempts,
+    randomizeQuestionOrder: !!exercise.randomizeQuestionOrder,
+    randomizeOptionOrder: !!exercise.randomizeOptionOrder,
     completionPolicy: (exercise.completionPolicy as ExerciseCompletionPolicy | undefined) ?? 'submitted',
     passThreshold: exercise.passThreshold ?? 100,
     slug: exercise.slug ?? ''
   };
 }
 
-export function hydrateExercisePageData(exercise: Exercise, exerciseId: string) {
-  const nextState = toQuestionnaireState(exercise);
+export function hydrateExercisePageData(exercise: Exercise, exerciseId: string, restoreSavedOrder = true) {
+  const currentProfileId = get(profile).id || undefined;
+  const attempt = resumeSavedAttemptOrder(exercise, exerciseId, { restoreSavedOrder, profileId: currentProfileId });
+  const nextState = toQuestionnaireState(attempt.exercise);
 
   clearQuestionnaireValidation();
   questionnaire.set(nextState);
   serverExerciseStates.set(exerciseId, snapshotState(nextState));
   exerciseRemoteUpdateNotice.set(null);
 
-  questionnaireMetaData.update((metadata) => ({ ...metadata, exerciseId }));
+  questionnaireMetaData.update((metadata) => ({ ...metadata, exerciseId, presentedOrder: attempt.presentedOrder }));
 }
 
-export function reconcileExercisePageData(exercise: Exercise, exerciseId: string) {
+export function reconcileExercisePageData(exercise: Exercise, exerciseId: string, restoreSavedOrder = true) {
   const remoteState = toQuestionnaireState(exercise);
   const baseState = serverExerciseStates.get(exerciseId);
   const localState = get(questionnaire);
 
   if (!baseState) {
-    hydrateExercisePageData(exercise, exerciseId);
+    hydrateExercisePageData(exercise, exerciseId, restoreSavedOrder);
     return;
   }
 
@@ -215,13 +221,13 @@ export function getExerciseServerState(exerciseId: string) {
   return state ? snapshotState(state) : null;
 }
 
-export async function refreshExercisePageData(courseId: string, exerciseId: string) {
-  await exerciseApi.get(courseId, exerciseId);
+export async function refreshExercisePageData(courseId: string, exerciseId: string, restoreSavedOrder = false) {
+  const freshExercise = await exerciseApi.get(courseId, exerciseId);
 
   const activeExerciseId = get(questionnaireMetaData).exerciseId;
-  if (activeExerciseId !== exerciseId || exerciseApi.exercise?.id !== exerciseId) return null;
+  if (!freshExercise || activeExerciseId !== exerciseId) return null;
 
-  reconcileExercisePageData(exerciseApi.exercise, exerciseId);
+  reconcileExercisePageData(freshExercise, exerciseId, restoreSavedOrder);
 
-  return exerciseApi.exercise;
+  return freshExercise;
 }

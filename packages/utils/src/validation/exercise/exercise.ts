@@ -241,6 +241,8 @@ export const ZExerciseUpdate = z.object({
   isUnlocked: z.boolean().optional(),
   dueBy: z.string().optional(), // Changed from iso.datetime() to string to match frontend format
   allowMultipleAttempts: z.boolean().optional(),
+  randomizeQuestionOrder: z.boolean().optional(),
+  randomizeOptionOrder: z.boolean().optional(),
   slug: ZSlug.optional(),
   questions: z.array(ZExerciseUpdateQuestion).optional(),
   sections: z.array(ZExerciseSection).optional(),
@@ -261,6 +263,13 @@ export const ZExerciseListQuery = z.object({
 });
 export type TExerciseListQuery = z.infer<typeof ZExerciseListQuery>;
 
+export const ZPresentedOrder = z.object({
+  questions: z.array(z.number().int()).min(1),
+  options: z.record(z.string(), z.array(z.number().int())).default({}),
+  sectionOffsets: z.record(z.string(), z.number().int().min(0)).optional()
+});
+export type TPresentedOrder = z.infer<typeof ZPresentedOrder>;
+
 // Exercise Submission Schemas
 export const ZExerciseSubmissionCreate = z.object({
   exerciseId: ZUuid,
@@ -272,7 +281,8 @@ export const ZExerciseSubmissionCreate = z.object({
         answer: z.string().optional()
       })
     )
-    .min(1)
+    .min(1),
+  presentedOrder: ZPresentedOrder.optional()
 });
 export type TExerciseSubmissionCreate = z.infer<typeof ZExerciseSubmissionCreate>;
 

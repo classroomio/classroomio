@@ -41,18 +41,22 @@ vi.mock('@cio/core/utils/s3', () => ({
   generateDocumentDownloadPresignedUrls: vi.fn(),
   generateVideoDownloadPresignedUrls: vi.fn()
 }));
+vi.mock('@api/services/course/access', () => ({ assertEnrolledStudentContentAccess: vi.fn() }));
 vi.mock('@api/services/course/compliance', () => ({ syncComplianceProgressFromSubmission: vi.fn() }));
 vi.mock('@api/services/course/completion', () => ({ evaluateCourseCertification: vi.fn() }));
 
 import {
   createSubmission,
+  getSubmissionsByCourseIdWithDetails,
   hasSubmission,
   insertQuestionAnswersBatch,
   lockSubmissionAttempt
 } from '@cio/db/queries/submission';
 import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getCourseById } from '@cio/db/queries/course';
-import { createSubmissionService } from '@api/services/submission/submission';
+import { canAccessCourseSubmissions, getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
+import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { createSubmissionService, listExerciseSubmissionsOverview } from '@api/services/submission/submission';
 
 const COURSE_ID = 'course-1';
 const EXERCISE_ID = 'exercise-1';
@@ -191,5 +195,116 @@ describe('createSubmissionService answer checks', () => {
       ])
     ).resolves.toMatchObject({ id: 'submission-1' });
     expect(insertQuestionAnswersBatch).toHaveBeenCalledWith(expect.arrayContaining([expect.anything()]), TX);
+  });
+});
+
+describe('createSubmissionService presented order', () => {
+  const mockShuffledExercise = (flags: { randomizeQuestionOrder: boolean; randomizeOptionOrder: boolean }) =>
+    vi.mocked(getExerciseWithRelationsOptimized).mockResolvedValue({
+      exercise: { allowMultipleAttempts: true, ...flags },
+      questions: [7, 8].map((id) => ({
+        id,
+        order: id,
+        questionTypeId: 1,
+        title: `Question ${id}`,
+        points: 1,
+        settings: {},
+        questionType: { typename: 'RADIO' },
+        options: [id * 10, id * 10 + 1].map((optionId) => ({
+          id: optionId,
+          label: String(optionId),
+          isCorrect: optionId % 10 === 0
+        }))
+      }))
+    } as never);
+
+  const storedSubmission = () => vi.mocked(createSubmission).mock.calls[0][0];
+
+  it('stores the checked order: unknown ids dropped, missing ones appended', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [8, 99], options: { '7': [71, 70, 555], '99': [1] } }
+    });
+
+    expect(storedSubmission().presentedOrder).toEqual({ questions: [8, 7], options: { '7': [71, 70] } });
+  });
+
+  it('keeps the attempt order when the switches were turned off after it started', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: false, randomizeOptionOrder: false });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [8, 7], options: {} }
+    });
+
+    expect(storedSubmission().presentedOrder).toEqual({ questions: [8, 7], options: {} });
+  });
+
+  it('stores no order for a record that matches none of the questions', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: false });
+
+    await submitAnswers([{ questionId: 7, optionId: 70 }], {
+      ...strict,
+      presentedOrder: { questions: [1], options: {} }
+    });
+
+    expect(storedSubmission().presentedOrder).toBeNull();
+  });
+
+  it('returns the answer key for the answered questions with the new submission', async () => {
+    mockShuffledExercise({ randomizeQuestionOrder: true, randomizeOptionOrder: true });
+
+    const submission = await submitAnswers([{ questionId: 7, optionId: 70 }]);
+
+    expect(submission.answerKey.questions).toEqual([
+      { questionId: 7, correctOptionIds: [70], optionOrder: [70, 71], settings: {} }
+    ]);
+  });
+});
+
+describe('listExerciseSubmissionsOverview answer key', () => {
+  const PROFILE_ID = 'profile-1';
+
+  const mockOwnSubmission = () => {
+    vi.mocked(getGroupMemberIdByCourseAndProfile).mockResolvedValue(MEMBER_ID as never);
+    vi.mocked(canAccessCourseSubmissions).mockResolvedValue(false as never);
+    vi.mocked(getSubmissionsByCourseIdWithDetails).mockResolvedValue([
+      {
+        id: 'submission-1',
+        createdAt: '2026-12-01T00:00:00Z',
+        answers: [
+          { questionId: 7, answerData: { type: 'RADIO', optionId: 70 } },
+          { questionId: 8, answerData: { type: 'RADIO', optionId: 80 } },
+          { questionId: 9, answerData: null }
+        ]
+      }
+    ] as never);
+    mockExercise(
+      true,
+      { id: 7, questionTypeId: 1, optionIds: [70, 71] },
+      { id: 8, questionTypeId: 1, optionIds: [80, 81] },
+      { id: 9, questionTypeId: 1, optionIds: [90, 91] }
+    );
+  };
+
+  it('releases only the attempted questions while the student can still read the exercise', async () => {
+    mockOwnSubmission();
+    vi.mocked(assertEnrolledStudentContentAccess).mockResolvedValue(undefined);
+
+    const overview = await listExerciseSubmissionsOverview(COURSE_ID, EXERCISE_ID, PROFILE_ID);
+
+    expect(overview.myAnswerKey?.questions.map((question) => question.questionId)).toEqual([7, 8]);
+  });
+
+  it('releases no answer key when the student can no longer read the exercise', async () => {
+    mockOwnSubmission();
+    vi.mocked(assertEnrolledStudentContentAccess).mockRejectedValue(new Error('Course not found'));
+
+    const overview = await listExerciseSubmissionsOverview(COURSE_ID, EXERCISE_ID, PROFILE_ID);
+
+    expect(overview.myAnswerKey).toBeNull();
+    expect(overview.mySubmission).toHaveLength(1);
   });
 });

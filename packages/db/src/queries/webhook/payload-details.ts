@@ -1,6 +1,7 @@
 import * as schema from '@db/schema';
 import { and, count, desc, eq, lte, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
+import type { PresentedOrder } from '@cio/question-types';
 
 export type TWebhookMemberDetails = {
   memberId: string;
@@ -32,6 +33,8 @@ export type TWebhookExerciseDetails = {
   passThreshold: number | null;
   dueBy: string | null;
   allowMultipleAttempts: boolean;
+  randomizeQuestionOrder: boolean;
+  randomizeOptionOrder: boolean;
   sectionId: string | null;
   sectionTitle: string | null;
 };
@@ -43,6 +46,7 @@ export type TWebhookSubmissionDetails = {
   submittedAt: string | null;
   updatedAt: string | null;
   attemptNumber: number;
+  presentedOrder: PresentedOrder | null;
 };
 
 export type TWebhookInviteDetails = {
@@ -187,6 +191,8 @@ export async function getWebhookExerciseDetails(
           passThreshold: schema.exercise.passThreshold,
           dueBy: schema.exercise.dueBy,
           allowMultipleAttempts: schema.exercise.allowMultipleAttempts,
+          randomizeQuestionOrder: schema.exercise.randomizeQuestionOrder,
+          randomizeOptionOrder: schema.exercise.randomizeOptionOrder,
           sectionId: schema.exercise.sectionId,
           sectionTitle: schema.courseSection.title
         })
@@ -246,6 +252,7 @@ export async function getWebhookSubmissionDetails(
         gradedBy: schema.submission.gradedBy,
         submittedAt: schema.submission.createdAt,
         updatedAt: schema.submission.updatedAt,
+        presentedOrder: schema.submission.presentedOrder,
         exerciseId: schema.submission.exerciseId,
         submittedBy: schema.submission.submittedBy
       })
@@ -272,7 +279,8 @@ export async function getWebhookSubmissionDetails(
       gradedBy: row.gradedBy,
       submittedAt: row.submittedAt,
       updatedAt: row.updatedAt,
-      attemptNumber: Math.max(1, attemptRow?.attempts ?? 1)
+      attemptNumber: Math.max(1, attemptRow?.attempts ?? 1),
+      presentedOrder: row.presentedOrder ?? null
     };
   } catch (error) {
     console.error('getWebhookSubmissionDetails error:', error);

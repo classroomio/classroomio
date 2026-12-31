@@ -12,6 +12,7 @@
   import type { ExerciseSubmissions } from './types';
   import type { SubmissionListItem } from '$features/course/utils/types';
   import { groupSubmissionsByStudentAndAttempt } from '$features/course/utils/exercise-progression-utils';
+  import { getSubmissionPresentedOrder } from '$features/course/utils/presented-order-utils';
 
   interface Props {
     exerciseId: string;
@@ -79,7 +80,8 @@
           point: answer.point ?? 0,
           submissionId: answer.submissionId ?? submission.id,
           groupMemberId: answer.groupMemberId ?? ''
-        }))
+        })),
+        presentedOrder: getSubmissionPresentedOrder(submission)
       })
     );
   }

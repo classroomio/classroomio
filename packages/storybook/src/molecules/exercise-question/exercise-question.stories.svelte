@@ -176,6 +176,83 @@
 </Story>
 
 <Story
+  name="Shuffled Submission - Seen As Badges"
+  parameters={{
+    docs: {
+      description: {
+        story:
+          'A submission from a shuffled exercise read in the written order: each question carries a "Seen as #n" badge with the position the student saw it in (`questionBadges` on QuestionList, `questionBadge` on QuestionRenderer).'
+      }
+    }
+  }}
+>
+  {#snippet template()}
+    <div class="max-w-4xl space-y-6">
+      <ExerciseQuestion.QuestionList
+        contract={{
+          mode: 'review',
+          questions: [RADIO_FIXTURE.question, TRUE_FALSE_FIXTURE.question, SHORT_ANSWER_FIXTURE.question],
+          answersByKey: {
+            'q-radio': RADIO_FIXTURE.answer,
+            'q-true-false': TRUE_FALSE_FIXTURE.answer,
+            'q-short-answer': SHORT_ANSWER_FIXTURE.answer
+          },
+          disabled: true
+        }}
+        questionBadges={{
+          [String(RADIO_FIXTURE.question.id)]: 'Seen as #3',
+          [String(TRUE_FALSE_FIXTURE.question.id)]: 'Seen as #1',
+          [String(SHORT_ANSWER_FIXTURE.question.id)]: 'Seen as #2'
+        }}
+        itemClass="mb-4"
+      />
+
+      <ExerciseQuestion.QuestionRenderer
+        contract={{
+          mode: 'review',
+          question: CHECKBOX_FIXTURE.question,
+          answer: CHECKBOX_FIXTURE.answer,
+          disabled: true
+        }}
+        questionNumber={4}
+        questionNumberActive={false}
+        questionBadge="Seen as #4"
+      />
+    </div>
+  {/snippet}
+</Story>
+
+<Story
+  name="WordBank - Student Copy"
+  parameters={{
+    docs: {
+      description: {
+        story:
+          'What a student receives when taking an exercise: no correct answers or distractors, only one `bank` list the server already shuffled. Chips keep that order.'
+      }
+    }
+  }}
+>
+  {#snippet template()}
+    <ExerciseQuestion.QuestionRenderer
+      contract={{
+        mode: 'take',
+        question: {
+          ...WORD_BANK_FIXTURE.question,
+          settings: {
+            template: WORD_BANK_FIXTURE.question.settings?.template,
+            bank: ['numeric variables', 'outliers', 'distribution', 'linear relationships', 'summary statistics']
+          }
+        },
+        answer: null,
+        disabled: false
+      }}
+      questionNumber={1}
+    />
+  {/snippet}
+</Story>
+
+<Story
   name="FileUpload"
   parameters={{
     docs: {

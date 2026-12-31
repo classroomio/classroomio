@@ -52,6 +52,8 @@ function toPublicExercise(exercise: TExercise) {
     isUnlocked: exercise.isUnlocked,
     dueBy: exercise.dueBy,
     allowMultipleAttempts: exercise.allowMultipleAttempts,
+    randomizeQuestionOrder: exercise.randomizeQuestionOrder,
+    randomizeOptionOrder: exercise.randomizeOptionOrder,
     sectionDisplayMode: exercise.sectionDisplayMode,
     completionPolicy: exercise.completionPolicy,
     passThreshold: exercise.passThreshold,

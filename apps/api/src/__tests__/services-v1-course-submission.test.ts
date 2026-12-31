@@ -159,6 +159,7 @@ describe('listCourseSubmissionsService', () => {
       overallStatus: 'manual_required',
       total: 3,
       isEarly: true,
+      presentedOrder: null,
       submittedAt: '2026-01-03'
     });
     expect(result.pagination).toEqual({ page: 2, limit: 20, total: 41, totalPages: 3 });
@@ -255,6 +256,22 @@ describe('listCourseSubmissionsService', () => {
 });
 
 describe('getCourseSubmissionService', () => {
+  it('returns the order the student saw, or null when none was recorded', async () => {
+    const presentedOrder = { questions: [8, 7], options: { '7': [71, 70] } };
+    vi.mocked(getSubmission).mockResolvedValueOnce({
+      ...(submissionRow() as object),
+      presentedOrder,
+      answers: []
+    } as never);
+    vi.mocked(getSubmission).mockResolvedValueOnce({ ...(submissionRow() as object), answers: [] } as never);
+
+    const shuffled = await getCourseSubmissionService(ORG_ID, ACTOR_ID, submissionParams);
+    const unshuffled = await getCourseSubmissionService(ORG_ID, ACTOR_ID, submissionParams);
+
+    expect(shuffled.presentedOrder).toEqual(presentedOrder);
+    expect(unshuffled.presentedOrder).toBeNull();
+  });
+
   it('returns the submission with its answers', async () => {
     vi.mocked(getSubmission).mockResolvedValue({
       ...(submissionRow() as object),

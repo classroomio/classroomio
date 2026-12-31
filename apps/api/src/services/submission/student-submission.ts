@@ -1,4 +1,5 @@
 import { getExercise } from '@cio/core/services/exercise/exercise';
+import { applyPresentedOrder, compareWrittenQuestionOrder, parsePresentedOrder } from '@cio/question-types';
 import { verifyExerciseBelongsToCourse } from '@cio/core/services/agent/chat-context';
 import { getGroupMemberIdByCourseAndProfile } from '@cio/db/queries/group';
 import { getSubmissionsByCourseIdWithDetails } from '@cio/db/queries/submission';
@@ -45,7 +46,8 @@ function formatStudentAnswer(answerData: unknown, options: StudentAnswerOption[]
 }
 
 /**
- * Returns a learner's own exercise result without answer keys or other learner data.
+ * Returns a learner's own exercise result without answer keys or other learner data, with the questions in the
+ * order the learner saw them.
  */
 export async function getStudentSubmissionReview({
   courseId,
@@ -82,9 +84,8 @@ export async function getStudentSubmissionReview({
 
   const isGraded = submission.gradingState === 'completed' || submission.statusId === 3;
   const answerByQuestionId = new Map((submission.answers ?? []).map((answer) => [answer.questionId, answer]));
-  const orderedQuestions = [...(exercise.questions ?? [])].sort(
-    (left, right) => Number(left.order ?? 0) - Number(right.order ?? 0)
-  );
+  const writtenQuestions = [...(exercise.questions ?? [])].sort(compareWrittenQuestionOrder);
+  const orderedQuestions = applyPresentedOrder(writtenQuestions, parsePresentedOrder(submission.presentedOrder));
   const questions = orderedQuestions.map((question) => {
     const answer = answerByQuestionId.get(Number(question.id));
     const maxPoints = Number(question.points ?? 0);

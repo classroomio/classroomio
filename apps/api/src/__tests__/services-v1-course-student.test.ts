@@ -196,9 +196,24 @@ describe('createStudentSubmissionService', () => {
     expect(createSubmissionService).toHaveBeenCalledWith(COURSE_ID, EXERCISE_ID, MEMBER_ID, answers, {
       strict: true,
       allowUploads: false,
-      source: 'public_api'
+      source: 'public_api',
+      presentedOrder: undefined
     });
     expect(result).toEqual({ id: 'submission-1', memberId: MEMBER_ID, gradingState: 'completed', total: 1 });
+  });
+
+  it('hands the order the student was shown to the dashboard service', async () => {
+    const presentedOrder = { questions: [2, 1], options: { '1': [12, 11] } };
+
+    await createStudentSubmissionService(ORG_ID, ACTOR_ID, exerciseParams, { answers, presentedOrder });
+
+    expect(createSubmissionService).toHaveBeenCalledWith(
+      COURSE_ID,
+      EXERCISE_ID,
+      MEMBER_ID,
+      answers,
+      expect.objectContaining({ presentedOrder })
+    );
   });
 
   it('returns 404 for an exercise from another course', async () => {

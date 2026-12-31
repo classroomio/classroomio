@@ -35,6 +35,7 @@ export function toPublicSubmission(submission: TSubmission) {
     overallStatus: submission.overallStatus ?? null,
     total: submission.total ?? null,
     feedback: submission.feedback,
+    presentedOrder: submission.presentedOrder ?? null,
     submittedAt: submission.createdAt,
     updatedAt: submission.updatedAt
   };
@@ -100,6 +101,7 @@ export async function listCourseSubmissionsService(
       total: submission.total ?? null,
       feedback: submission.feedback,
       isEarly: isSubmittedEarly(submission.createdAt, exerciseDueBy),
+      presentedOrder: submission.presentedOrder ?? null,
       submittedAt: submission.createdAt ?? null
     })),
     pagination: toPublicApiPagination(query.page, query.limit, total)

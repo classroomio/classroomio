@@ -1,3 +1,5 @@
+import { hashSeed, mulberry32, shuffled } from '@cio/question-types';
+
 /** Marker teachers use in the template for each blank (three underscores). */
 export const WORD_BANK_BLANK_MARKER = '___';
 
@@ -53,14 +55,16 @@ export function buildWordBankChips(correctAnswers: string[], distractors: string
   return chips;
 }
 
-/** Fisher–Yates shuffle (copy). */
-export function shuffleWordBankChips<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+/** Chips in the order a pre-shuffled bank lists them. */
+export function buildWordBankChipsFromBank(bank: string[]): WordBankChip[] {
+  return bank
+    .map((raw, index) => ({ id: `bank-${index}`, label: String(raw ?? '').trim() }))
+    .filter((chip) => chip.label.length > 0);
+}
+
+/** Shuffled copy whose order depends only on `seed`, so the bank does not reshuffle when the question re-renders. */
+export function shuffleWordBankChips<T>(items: T[], seed: string): T[] {
+  return shuffled(items, mulberry32(hashSeed(seed)));
 }
 
 /**

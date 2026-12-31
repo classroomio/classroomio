@@ -3,6 +3,7 @@
   import { ExerciseQuestion } from '@cio/ui';
   import { UserAvatar } from '@cio/ui/custom/user-avatar';
   import { Badge } from '@cio/ui/base/badge';
+  import OrderViewTabs from './order-view-tabs.svelte';
   import * as Select from '@cio/ui/base/select';
   import { Empty } from '@cio/ui/custom/empty';
   import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
@@ -22,6 +23,9 @@
     type ExerciseSubmissionStudentGroup
   } from '$features/course/utils/exercise-progression-utils';
   import type { SubmissionListItem } from '$features/course/utils/types';
+  import { applyPresentedOrder } from '@cio/question-types';
+  import { getSeenAsBadges, getSubmissionPresentedOrder } from '$features/course/utils/presented-order-utils';
+  import type { OrderView } from '$features/course/utils/types';
 
   interface Props {
     isLoading?: boolean;
@@ -34,6 +38,7 @@
   let studentSelected = $state(0);
   let selectedAttemptByStudentKey = $state<Record<string, number>>({});
   let hasNoSubmission = $state(false);
+  let orderView = $state<OrderView>('authored');
 
   function resolveStudentIndex(studentKeyParam: string | null): number | null {
     if (!studentKeyParam) return 0;
@@ -190,6 +195,18 @@
 
   function getTotalPossiblePoints() {
     return getSectionMaxPoints($questionnaire.questions.filter((question) => !question.deletedAt));
+  }
+
+  function getQuestionsInView(questions: Question[], submission: SubmissionListItem) {
+    if (orderView !== 'seen') return questions;
+
+    return applyPresentedOrder(questions, getSubmissionPresentedOrder(submission));
+  }
+
+  function getQuestionBadges(questions: Question[], submission: SubmissionListItem): Record<string, string> {
+    if (orderView !== 'authored') return {};
+
+    return getSeenAsBadges(questions, getSubmissionPresentedOrder(submission));
   }
 
   function formatSubmittedAt(submission: SubmissionListItem) {
@@ -369,12 +386,18 @@
         <Badge variant={didAttemptCompleteExercise(selectedSubmission) ? 'success' : 'warning'}>
           {getAttemptPassLabel(selectedSubmission)}
         </Badge>
+        {#if getSubmissionPresentedOrder(selectedSubmission)}
+          <div class="ml-auto">
+            <OrderViewTabs bind:value={orderView} />
+          </div>
+        {/if}
       </div>
 
       {#if hasSectionGroups}
         <div class="space-y-8">
           {#each activeSections as section, sectionIndex (section.id)}
             {@const sectionQuestions = getQuestionsForSection($questionnaire.questions, section.id)}
+            {@const seenAsBadges = getQuestionBadges(sectionQuestions, selectedSubmission)}
             <section class="space-y-4">
               <ExerciseQuestion.SectionHeader
                 title={getExerciseSectionDisplayTitle({
@@ -395,7 +418,7 @@
                 }}
               />
 
-              {#each sectionQuestions as q, i (`${q.id}-${i}`)}
+              {#each getQuestionsInView(sectionQuestions, selectedSubmission) as q, i (`${q.id}-${i}`)}
                 <div class="pb-4">
                   <ExerciseQuestion.QuestionRenderer
                     contract={{
@@ -407,6 +430,7 @@
                     }}
                     questionNumber={i + 1}
                     questionNumberActive={false}
+                    questionBadge={seenAsBadges[String(q.id)]}
                   />
                 </div>
               {/each}
@@ -419,7 +443,8 @@
           {/each}
         </div>
       {:else if $questionnaire.questions}
-        {#each $questionnaire.questions as q, i (`${q.id}-${i}`)}
+        {@const seenAsBadges = getQuestionBadges($questionnaire.questions, selectedSubmission)}
+        {#each getQuestionsInView($questionnaire.questions, selectedSubmission) as q, i (`${q.id}-${i}`)}
           <div class="pb-4">
             <ExerciseQuestion.QuestionRenderer
               contract={{
@@ -431,6 +456,7 @@
               }}
               questionNumber={i + 1}
               questionNumberActive={false}
+              questionBadge={seenAsBadges[String(q.id)]}
             />
           </div>
         {/each}

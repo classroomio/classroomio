@@ -103,7 +103,7 @@ export function registerCourseExerciseTools(server: McpServer, apiClient: Classr
 
   server.tool(
     'update_course_exercise',
-    `Partially update an exercise on a live course, or change many of its questions and sections at once; ${COURSE_TEAM_RULE}. Read ids with get_course_exercise first, and ask the user before setting force. ${PUBLIC_API_QUESTION_TYPES_NOTE} ${PUBLIC_API_QUESTION_AUTHORING_NOTE}`,
+    `Partially update an exercise on a live course, or change many of its questions and sections at once; ${COURSE_TEAM_RULE}. Read ids with get_course_exercise first, and ask the user before setting force. randomizeQuestionOrder and randomizeOptionOrder shuffle the questions, or the single and multiple choice options, for each student on every attempt; teachers keep the written order. ${PUBLIC_API_QUESTION_TYPES_NOTE} ${PUBLIC_API_QUESTION_AUTHORING_NOTE}`,
     shape(ZUpdateCourseExerciseToolInput),
     UPDATE,
     async (args) => {
