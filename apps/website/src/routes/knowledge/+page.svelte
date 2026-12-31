@@ -4,151 +4,99 @@
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import { loadPrototypeScripts } from '$lib/utils/load-prototype-scripts';
-  import { KB_DEMO_URL, KB_SIGNUP_URL, getDifferentiator } from '$lib/features/knowledge-base/content';
-  import KbDemo from '$lib/features/knowledge-base/components/kb-demo.svelte';
-  import KbAudienceMock from '$lib/features/knowledge-base/components/kb-audience-mock.svelte';
-  import KbHelpCenterMock from '$lib/features/knowledge-base/components/kb-help-center-mock.svelte';
-  import KbLearnCardMock from '$lib/features/knowledge-base/components/kb-learn-card-mock.svelte';
-  import KbTrustMock from '$lib/features/knowledge-base/components/kb-trust-mock.svelte';
-  import KbSourcesMock from '$lib/features/knowledge-base/components/kb-sources-mock.svelte';
-  import KbAgentMock from '$lib/features/knowledge-base/components/kb-agent-mock.svelte';
-  import KbDriftMock from '$lib/features/knowledge-base/components/kb-drift-mock.svelte';
-  import KbLessonMock from '$lib/features/knowledge-base/components/kb-lesson-mock.svelte';
-  import KbNotesMock from '$lib/features/knowledge-base/components/kb-notes-mock.svelte';
-  import KbComparisonTable from '$lib/features/knowledge-base/components/kb-comparison-table.svelte';
-  import KbUseCases from '$lib/features/knowledge-base/components/kb-use-cases.svelte';
+  import KbHero from '$lib/features/knowledge-base/components/kb-hero.svelte';
+  import KbMoment from '$lib/features/knowledge-base/components/kb-moment.svelte';
+  import KbConnectVisual from '$lib/features/knowledge-base/components/kb-connect-visual.svelte';
+  import KbSyncVisual from '$lib/features/knowledge-base/components/kb-sync-visual.svelte';
+  import KbReadingVisual from '$lib/features/knowledge-base/components/kb-reading-visual.svelte';
+  import KbDriftVisual from '$lib/features/knowledge-base/components/kb-drift-visual.svelte';
+  import KbHelpVisual from '$lib/features/knowledge-base/components/kb-help-visual.svelte';
+  import KbAgentsVisual from '$lib/features/knowledge-base/components/kb-agents-visual.svelte';
+  import KbUseWhen from '$lib/features/knowledge-base/components/kb-use-when.svelte';
   import KbFaq from '$lib/features/knowledge-base/components/kb-faq.svelte';
 
-  const gridCards = [
-    { item: getDifferentiator('audiences'), mock: KbAudienceMock },
-    { item: getDifferentiator('ask'), mock: KbHelpCenterMock },
-    { item: getDifferentiator('funnel'), mock: KbLearnCardMock },
-    { item: getDifferentiator('trust'), mock: KbTrustMock },
-    { item: getDifferentiator('sources'), mock: KbSourcesMock },
-    { item: getDifferentiator('agents'), mock: KbAgentMock }
-  ];
-
-  const featureRows = [
-    {
-      item: getDifferentiator('drift'),
-      pill: 'Drift alerts',
-      mock: KbDriftMock,
-      features: ['Changed blocks highlighted', 'Needs review queue', 'Works with synced pages']
-    },
-    {
-      item: getDifferentiator('convert'),
-      pill: 'Docs to training',
-      mock: KbLessonMock,
-      features: ['Create a lesson from a page', 'Lesson cites its page', 'Split a page into a course']
-    },
-    {
-      item: getDifferentiator('notes'),
-      pill: 'For learners',
-      mock: KbNotesMock,
-      features: ['Private "My notes"', 'Linked to the lesson', 'Rich text']
-    }
-  ];
-
-  onMount(() => loadPrototypeScripts(['/home/kit.js', '/home/flow.js']));
+  onMount(() => loadPrototypeScripts(['/home/flow.js']));
 </script>
 
 <PrototypeHead />
 
-<main id="top" class="kit kb">
-  <section class="kb-hero-a" aria-labelledby="kb-title">
-    <div class="kb-hero-a-copy">
-      <span class="k-pill kb-pill"><i>New</i>Knowledge Base</span>
-      <h1 class="kb-h1" id="kb-title">Your docs and your courses, <span class="tone">in one place.</span></h1>
-      <p class="kb-lead">
-        Not another help desk. Write your docs, run your help center and teach from the same pages, so what people read
-        and what they learn never drift apart.
-      </p>
-      <div class="kb-ctas">
-        <a class="btn btn-blue btn-lg" href={KB_SIGNUP_URL}>Start for free</a>
-        <a class="btn btn-line btn-lg" href={KB_DEMO_URL}>Book a demo</a>
-      </div>
-    </div>
-    <KbDemo />
-  </section>
+<main id="top" class="kb-page">
+  <KbHero />
 
   <CompaniesStrip />
 
-  <section class="kg-sec" id="features" aria-labelledby="kb-grid-title">
-    <div class="k-head" data-rv>
-      <div>
-        <span class="k-eyebrow">Not the typical knowledge base</span>
-        <h2 class="h2" id="kb-grid-title">Everything a help center does, connected to your academy.</h2>
-      </div>
-      <p>
-        Internal docs, learner handbooks and your public help center live in one tree, beside the courses they feed.
-      </p>
-    </div>
-    <div class="kg">
-      {#each gridCards as card, index}
-        {@const Mock = card.mock}
-        <article class="kg-card" data-rv style="--rv:{index % 3}">
-          <div class="kg-ill kb-ill"><Mock /></div>
-          <div class="kg-txt">
-            <h3>{card.item.title}</h3>
-            <p>{card.item.description}</p>
-          </div>
-        </article>
-      {/each}
-    </div>
-  </section>
+  <KbMoment
+    tag="Docs + academy"
+    sub="Your knowledge base and your courses live side by side. Lessons cite the pages they teach."
+    points={['Spaces for team, members and public', 'Same editor as lessons', 'Create a lesson from a page']}
+    photo="/home/images/hero-team-room.jpg"
+    photoPosition="50% 30%"
+  >
+    {#snippet title()}Write it once. <span class="tone">Teach it everywhere.</span>{/snippet}
+    {#snippet children(shown)}<KbConnectVisual {shown} />{/snippet}
+  </KbMoment>
 
-  <section class="fc-sec" id="connected" aria-label="Docs and courses, connected">
-    {#each featureRows as row, index}
-      {@const Mock = row.mock}
-      <article class="fc" class:fc-rev={index % 2 === 1} data-rv>
-        <div class="fc-media kb-media">
-          <div class="kb-media-in"><Mock /></div>
-        </div>
-        <div class="fc-body">
-          <span class="fc-pill" class:violet={index === 1} class:green={index === 2}>{row.pill}</span>
-          <h3 class="fc-h">{row.item.title}</h3>
-          <p class="fc-p">{row.item.description}</p>
-          <div class="fc-feat">
-            <span class="fc-feat-l">Features:</span>
-            <ul>
-              {#each row.features as feature}<li>{feature}</li>{/each}
-            </ul>
-          </div>
-        </div>
-      </article>
-    {/each}
-  </section>
+  <KbMoment
+    reverse
+    tag="Notion and Confluence"
+    sub="Keep writing where your team writes today. Edits flow both ways, so docs and courses never split."
+    points={['Two-way sync', 'Notion', 'Confluence']}
+    photo="/home/images/team-laptops.jpg"
+  >
+    {#snippet title()}Not another wiki. <span class="tone">It syncs both ways.</span>{/snippet}
+    {#snippet children(shown)}<KbSyncVisual {shown} />{/snippet}
+  </KbMoment>
 
-  <section class="kb-sec" id="compare" aria-labelledby="kb-compare-title">
-    <div class="k-head" data-rv>
-      <div>
-        <span class="k-eyebrow">Compared honestly</span>
-        <h2 class="h2" id="kb-compare-title">How it compares with a typical help-center tool.</h2>
-      </div>
-      <p>We do not run your support inbox. We connect your docs to the training built on them.</p>
-    </div>
-    <div data-rv><KbComparisonTable /></div>
-  </section>
+  <KbMoment
+    tag="Go deeper"
+    sub="Link a page to a lesson and learners read it right there. Make it required and they finish it before moving on."
+    points={['Read inside the lesson', 'Required reading', 'Read progress']}
+    photo="/home/images/team-focus-smile.jpg"
+  >
+    {#snippet title()}Reading that <span class="tone">counts.</span>{/snippet}
+    {#snippet children(shown)}<KbReadingVisual {shown} />{/snippet}
+  </KbMoment>
 
-  <section class="kb-sec" id="use-cases" aria-labelledby="kb-uses-title">
-    <div class="k-head" data-rv>
-      <div>
-        <span class="k-eyebrow">Who it is for</span>
-        <h2 class="h2" id="kb-uses-title">For teams that teach and document.</h2>
-      </div>
-      <p>
-        If you run customer, partner or employee education and also need a help center or handbook, this is for you.
-      </p>
-    </div>
-    <KbUseCases />
-  </section>
+  <KbMoment
+    reverse
+    tag="Drift alerts"
+    sub="When a cited page changes, every lesson built on it is flagged with the change highlighted."
+    points={['Changed blocks highlighted', 'Needs review queue', 'Works with synced pages']}
+    photo="/home/images/team-dev-meeting.jpg"
+  >
+    {#snippet title()}Docs change. <span class="tone">Courses keep up.</span>{/snippet}
+    {#snippet children(shown)}<KbDriftVisual {shown} />{/snippet}
+  </KbMoment>
 
-  <KbFaq lead="What teams ask before moving their docs next to their courses." />
+  <KbMoment
+    tag="Help center"
+    sub="Publish public pages as a help center on your academy, in your colours. Ask AI answers from your pages, with sources."
+    points={['Your brand and colours', 'Ask AI with sources', 'Learn this in a course']}
+    photo="/home/images/team-mission.jpg"
+  >
+    {#snippet title()}A help center <span class="tone">that looks like you.</span>{/snippet}
+    {#snippet children(shown)}<KbHelpVisual {shown} />{/snippet}
+  </KbMoment>
+
+  <KbMoment
+    reverse
+    tag="API and MCP"
+    sub="Agents can search and ask, write pages, cite them in lessons and turn docs into lessons."
+    points={['Public API', 'MCP server', 'Claude, Cursor and more']}
+    photo="/home/images/team-dev.jpg"
+  >
+    {#snippet title()}Built for <span class="tone">your agents too.</span>{/snippet}
+    {#snippet children(shown)}<KbAgentsVisual {shown} />{/snippet}
+  </KbMoment>
+
+  <KbUseWhen />
+
+  <KbFaq />
 
   <CtaSection
-    label="Put your docs and your courses in one place"
-    sub="Start free, or book a demo and we will walk through your docs and courses with you."
+    label="Bring your docs and your academy together"
+    sub="Start free, or book a demo and we will set up your knowledge base with you."
   >
-    {#snippet title()}Put your docs<br /> and your courses<br /> <span class="tone">in one place.</span>{/snippet}
+    {#snippet title()}Bring your docs<br /> and your academy<br /> <span class="tone">together.</span>{/snippet}
   </CtaSection>
 </main>

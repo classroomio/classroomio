@@ -52,7 +52,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/knowledge',
     title: 'Knowledge base software connected to your courses',
     description:
-      'A knowledge base and help center that live beside your courses. Lessons cite pages and are flagged when a page changes.'
+      'Docs and courses in one place: two-way Notion and Confluence sync, required reading in lessons, drift alerts and a branded help center.'
   },
   {
     path: '/docs-vs-company-academy',
@@ -178,4 +178,4 @@ export const STATIC_SITE_PAGES: SitePage[] = [
   }
 ];
 
-export const NON_INDEXED_ROUTES = ['/early-adopter/thanks', '/knowledge/b', '/knowledge/c'];
+export const NON_INDEXED_ROUTES = ['/early-adopter/thanks'];

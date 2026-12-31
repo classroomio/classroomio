@@ -9,7 +9,6 @@ const BRANDED_ACADEMIES = '/home/branded-academies.css';
 const CUSTOMERS = '/home/customers.css';
 const PRICING = '/home/pricing.css';
 const RESOURCES = '/home/resources.css';
-const KNOWLEDGE_BASE = '/home/knowledge-base.css';
 
 /** Every page stylesheet in cascade order: a page that uses two of them gets them in this order. */
 export const PAGE_STYLESHEETS = [
@@ -23,14 +22,12 @@ export const PAGE_STYLESHEETS = [
   BRANDED_ACADEMIES,
   CUSTOMERS,
   PRICING,
-  RESOURCES,
-  KNOWLEDGE_BASE
+  RESOURCES
 ];
 
 const KIT_PAGE = [STYLES, SECTIONS, KIT];
 const CUSTOMER_PAGE = [STYLES, CUSTOMERS];
 const RESOURCES_PAGE = [STYLES, SECTIONS, RESOURCES];
-const KNOWLEDGE_BASE_PAGE = [STYLES, SECTIONS, KIT, KNOWLEDGE_BASE];
 
 const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
   '/': [STYLES, CHRISTMAS],
@@ -48,9 +45,7 @@ const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
   '/customers/sensorhubb': CUSTOMER_PAGE,
   '/industries/[slug]': [STYLES, SECTIONS, INDUSTRY, KIT],
   '/integrations': KIT_PAGE,
-  '/knowledge': KNOWLEDGE_BASE_PAGE,
-  '/knowledge/b': KNOWLEDGE_BASE_PAGE,
-  '/knowledge/c': KNOWLEDGE_BASE_PAGE,
+  '/knowledge': [STYLES, SECTIONS],
   '/plugins': KIT_PAGE,
   '/pricing': [STYLES, SECTIONS, PRICING],
   '/(marketing)/alternatives/[slug]': KIT_PAGE,
