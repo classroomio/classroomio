@@ -1,0 +1,99 @@
+{
+  "source": "~/Downloads/IMG_9783.MOV",
+  "clips": [
+    {
+      "section": "Intro (final take, 4th attempt)",
+      "in": 49.7,
+      "out": 54.85,
+      "text": "Hi everybody, this is Rotimi here, founder of ClassroomIO, and today we're launching Knowledge Base."
+    },
+    {
+      "section": "Docs + academy in one place",
+      "in": 59.75,
+      "out": 67.55,
+      "text": "With Knowledge Base, you get to bring your docs, everything you know about your company, and your academy, your trainings, into one place."
+    },
+    {
+      "section": "Not replacing Notion / Confluence (moved up)",
+      "in": 168.35,
+      "out": 178.5333,
+      "text": "And we're not here to replace Notion or Confluence. Many of our customers already use Confluence, already use Notion, and our solution with the Knowledge Base is not to replace that."
+    },
+    {
+      "section": "Notion two-way sync (final take)",
+      "in": 200.9167,
+      "out": 215.8333,
+      "text": "You connect Notion directly to ClassroomIO, and any change that happens on Notion will reflect in ClassroomIO, and vice versa. What this means is that we get to then keep a direct connection between your docs and your courses, so they never go out of date."
+    },
+    {
+      "section": "So many things you can do together (moved down)",
+      "in": 67.75,
+      "out": 70.65,
+      "text": "Now, there are so many things you can do when the two of them are together."
+    },
+    {
+      "section": "Link an article to a lesson (2nd take)",
+      "in": 93.4167,
+      "out": 97.6,
+      "text": "One of the most interesting things you can do is connecting an article to a lesson."
+    },
+    {
+      "section": "Link an article to a lesson (2nd take)",
+      "in": 98.1167,
+      "out": 104.05,
+      "text": "Now, you can explain something in a video, but you want your students to dive deeper into understanding the topic."
+    },
+    {
+      "section": "Link an article to a lesson (2nd take)",
+      "in": 104.4833,
+      "out": 107.75,
+      "text": "You link that article, and then you make it required."
+    },
+    {
+      "section": "Link an article to a lesson (2nd take)",
+      "in": 107.9667,
+      "out": 117.7333,
+      "text": "Now, they don't leave that course, or they don't leave that lesson, in order for them to read that article. They read it directly in that lesson, and they have to complete reading it before moving to the next thing."
+    },
+    {
+      "section": "Course drift flags",
+      "in": 149.5333,
+      "out": 155.3,
+      "text": "And when an article is linked to a course, if that article changes or something in your Knowledge Base gets updated,"
+    },
+    {
+      "section": "Course drift flags",
+      "in": 155.4833,
+      "out": 157.7,
+      "text": "we would flag that change in your course."
+    },
+    {
+      "section": "Course drift flags, cont.",
+      "in": 159.3667,
+      "out": 164.65,
+      "text": "It means that if you update your help center, your courses and your training would never go out of date."
+    },
+    {
+      "section": "Pricing + call to action (final take)",
+      "in": 250.1833,
+      "out": 252.8833,
+      "text": "If you're paying for an academy and you're paying for your Knowledge Base,"
+    },
+    {
+      "section": "Pricing + call to action (final take)",
+      "in": 253.0667,
+      "out": 260.35,
+      "text": "I'm happy to announce that you can now do that in one subscription. Knowledge Base is going to be free for every paying customer in ClassroomIO from today."
+    },
+    {
+      "section": "Pricing + call to action (final take)",
+      "in": 261.65,
+      "out": 267.4167,
+      "text": "If you want to try it out, go to classroomio.com/knowledge to get started. Cheers."
+    }
+  ],
+  "background_blur": {
+    "sigma": 8,
+    "note": "Gaussian sigma at 1920x1080 working size; person (Apple Vision) and the near ground/table stay sharp"
+  }
+}
