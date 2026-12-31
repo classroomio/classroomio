@@ -107,7 +107,7 @@ export function registerImageUploadTools(server: McpServer, apiClient: Classroom
 
   server.tool(
     'complete_video_upload',
-    'Start processing a reserved video once its bytes are uploaded: thumbnails and adaptive-bitrate encoding. Uploads are not transcribed on their own; call transcribe_video for that. The video then appears in the media library whether or not a lesson uses it. upload_video already does this; call it again with the same assetId when a completion failed, including a 503 that says processing could not be queued. Safe to repeat, and never upload the file again after it is reserved.',
+    'Start processing a reserved video once its bytes are uploaded: thumbnails and adaptive-bitrate encoding. It is also transcribed when automatic transcription is on; call transcribe_video only for a video that was not. The video then appears in the media library whether or not a lesson uses it. upload_video already does this; call it again with the same assetId when a completion failed, including a 503 that says processing could not be queued. Safe to repeat, and never upload the file again after it is reserved.',
     ZCompleteVideoUploadToolInput.shape as unknown as ZodRawShapeCompat,
     CREATE,
     async (args) => {
