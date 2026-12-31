@@ -4,15 +4,10 @@
   let { shown }: { shown: boolean } = $props();
 
   const STEPS = [
-    { direction: 'right', notion: 'Contact: billing team', classroomio: 'Contact: support team', changed: 'notion' },
-    {
-      direction: 'right',
-      notion: 'Contact: billing team',
-      classroomio: 'Contact: billing team',
-      changed: 'classroomio'
-    },
-    { direction: 'left', notion: 'Contact: billing team', classroomio: 'Contact: help desk', changed: 'classroomio' },
-    { direction: 'left', notion: 'Contact: help desk', classroomio: 'Contact: help desk', changed: 'notion' }
+    { notion: 'Contact: billing team', classroomio: 'Contact: help desk', changed: 'notion' },
+    { notion: 'Contact: billing team', classroomio: 'Contact: billing team', changed: 'classroomio' },
+    { notion: 'Contact: help desk', classroomio: 'Contact: billing team', changed: 'notion' },
+    { notion: 'Contact: help desk', classroomio: 'Contact: help desk', changed: 'classroomio' }
   ] as const;
 
   let step = $state(0);
@@ -36,12 +31,12 @@
     <span class="kbs-bar"></span>
   </div>
 
-  <div class="kbs-wire" data-dir={current.direction} aria-hidden="true">
+  <div class="kbs-wire" aria-hidden="true">
     <svg viewBox="0 0 120 40" preserveAspectRatio="none">
       <path d="M2 30 C40 2 80 2 118 30" />
     </svg>
     <i class="kbs-pulse"></i>
-    <span class="kbs-both">Syncs both ways</span>
+    <span class="kbs-label">Syncs one way</span>
   </div>
 
   <div class="kbs-card" class:hot={current.changed === 'classroomio'}>
@@ -49,7 +44,7 @@
     <b>Refund policy</b>
     <span class="kbs-line">Refunds within 30 days</span>
     {#key current.classroomio}<span class="kbs-line kbs-edit">{current.classroomio}</span>{/key}
-    <span class="kbs-bar"></span>
+    <span class="kbs-readonly">Read-only<span class="kbs-open">Edit in Notion ↗</span></span>
   </div>
 
   <span class="kbs-chip"><img src="/home/images/tools/confluence.svg" alt="" />Confluence works the same way</span>
@@ -183,10 +178,6 @@
     animation: kbs-pulse 1.9s var(--ease) infinite;
   }
 
-  .kbs-wire[data-dir='left'] .kbs-pulse {
-    animation-direction: reverse;
-  }
-
   @keyframes kbs-pulse {
     from {
       offset-distance: 0%;
@@ -196,7 +187,25 @@
     }
   }
 
-  .kbs-both {
+  .kbs-readonly {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .kbs-open {
+    padding: 3px 8px;
+    border: 1px solid #e4e4e1;
+    border-radius: 6px;
+    color: #1d1e22;
+    font-weight: 500;
+  }
+
+  .kbs-label {
     position: absolute;
     left: 50%;
     bottom: -14px;
@@ -256,7 +265,7 @@
       border-left: 2px dashed rgba(255, 255, 255, 0.8);
     }
 
-    .kbs-both {
+    .kbs-label {
       top: 50%;
       bottom: auto;
       transform: translate(-50%, -50%);
