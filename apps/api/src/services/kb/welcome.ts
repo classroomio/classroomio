@@ -135,16 +135,22 @@ function comparableWelcomeHtml(html: string): string {
   );
 }
 
+/** A heading title without the "3. " number the template gave features after its first version. */
+function unnumberedHeadingTitle(title: string): string {
+  return title.replace(/^\d+\.\s+/, '');
+}
+
 /** The template HTML with the heading ids of `storedHtml` kept on headings of the same title, so section links keep working. */
 function withStoredHeadingIds(templateHtml: string, storedHtml: string): string {
-  const storedIds = new Map(listKbHeadingAnchors([storedHtml]).map((heading) => [heading.title, heading.id]));
+  const storedHeadings = listKbHeadingAnchors([storedHtml]);
+  const storedIds = new Map(storedHeadings.map((heading) => [unnumberedHeadingTitle(heading.title), heading.id]));
   const templateHeadings = listKbHeadingAnchors([templateHtml]);
   let index = 0;
 
   return templateHtml.replace(HEADING_OPEN_TAG, (tag, level: string, attrs: string | undefined) => {
     const heading = templateHeadings[index];
     index += 1;
-    const id = heading ? storedIds.get(heading.title) : null;
+    const id = heading ? storedIds.get(unnumberedHeadingTitle(heading.title)) : null;
     if (!id) return tag;
 
     return `<h${level}${attrs ?? ''} id="${id}" data-toc-id="${id}">`;

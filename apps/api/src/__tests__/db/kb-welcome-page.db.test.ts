@@ -282,6 +282,18 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
       expect(await readBody(kbPageId)).toBe(after);
     });
 
+    it('keeps heading ids from the first template, whose feature headings had no numbers', async () => {
+      const { kbPageId } = await createWelcomeWithBody('refresh-first', PREVIOUS_KB_WELCOME_HTML[0]);
+      const before = await readBody(kbPageId);
+      const featureId = /<h3 id="([^"]+)"[^>]*>Lessons cite Knowledge Base pages<\/h3>/.exec(before)?.[1];
+      expect(featureId).toBeTruthy();
+
+      expect(await refreshKbWelcomePage(kbPageId, true)).toBe('refreshed');
+      expect(await readBody(kbPageId)).toContain(
+        `id="${featureId}" data-toc-id="${featureId}">1. Lessons cite Knowledge Base pages</h3>`
+      );
+    });
+
     it('never overwrites a page someone edited', async () => {
       const { kbPageId } = await createWelcomeWithBody('refresh-edited', `${OLD_HTML}<p>Our own note</p>`);
       const before = await readBody(kbPageId);
