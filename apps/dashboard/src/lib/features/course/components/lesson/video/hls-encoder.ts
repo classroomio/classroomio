@@ -1023,7 +1023,25 @@ async function resolveExistingSegmentSeconds(
 
   const variantPlaylist = await fetchExistingHlsFile(assetId, variantPath, signal);
 
-  return targetDurationOf(variantPlaylist) ?? HLS_TARGET_SEGMENT_SECONDS;
+  return segmentSecondsOf(variantPlaylist) ?? targetDurationOf(variantPlaylist) ?? HLS_TARGET_SEGMENT_SECONDS;
+}
+
+/**
+ * The nominal segment length of a media playlist in whole seconds: the median `#EXTINF` duration, leaving out the
+ * shorter final segment. `#EXT-X-TARGETDURATION` cannot stand in for it, because muxers write the longest segment
+ * rounded up, so a 4.004-second ladder reports 5. Returns null when fewer than two full segments are listed.
+ */
+export function segmentSecondsOf(mediaPlaylist: string): number | null {
+  const durations = [...mediaPlaylist.matchAll(/^#EXTINF:([\d.]+)/gm)].map((match) => Number.parseFloat(match[1]!));
+  const fullSegments = durations.slice(0, -1).filter((duration) => duration > 0);
+  if (fullSegments.length < 2) return null;
+
+  const sorted = [...fullSegments].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 0 ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[middle]!;
+  const seconds = Math.round(median);
+
+  return seconds > 0 ? seconds : null;
 }
 
 /** The first variant playlist a master playlist lists, as a path relative to the master. */

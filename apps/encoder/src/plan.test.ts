@@ -111,6 +111,11 @@ describe('frame rate and keyframes', () => {
     expect(gopSize(source({ fps: 30 }))).toBe(180);
     expect(gopSize(source({ fps: 24 }))).toBe(144);
   });
+
+  it('never places keyframes closer together than the segment length', () => {
+    expect(gopSize(source({ fps: 29.9 }))).toBe(180);
+    expect(gopSize(source({ fps: 24.9 }))).toBe(150);
+  });
 });
 
 describe('buildFfmpegArgs', () => {

@@ -4,7 +4,13 @@ vi.mock('$lib/utils/services/api', () => ({
   classroomio: {}
 }));
 
-import { ALL_HLS_RUNGS, firstVariantPlaylistPath, selectRungsForSource, targetDurationOf } from './hls-encoder';
+import {
+  ALL_HLS_RUNGS,
+  firstVariantPlaylistPath,
+  segmentSecondsOf,
+  selectRungsForSource,
+  targetDurationOf
+} from './hls-encoder';
 
 function mockTrack(height: number) {
   return { displayHeight: height, displayWidth: Math.round(height * (16 / 9)) };
@@ -58,5 +64,28 @@ describe('targetDurationOf', () => {
 
   it('returns null when the playlist has no target duration', () => {
     expect(targetDurationOf('#EXTM3U\n#EXTINF:4.0,\nseg-00001.ts\n')).toBeNull();
+  });
+});
+
+function mediaPlaylist(targetDuration: number, segmentDuration: number, segmentCount: number, lastDuration: number) {
+  const segments = Array.from({ length: segmentCount }, (_, index) => {
+    const duration = index === segmentCount - 1 ? lastDuration : segmentDuration;
+    return `#EXTINF:${duration},\nseg-${String(index + 1).padStart(5, '0')}.ts`;
+  });
+
+  return ['#EXTM3U', `#EXT-X-TARGETDURATION:${targetDuration}`, ...segments, '#EXT-X-ENDLIST'].join('\n');
+}
+
+describe('segmentSecondsOf', () => {
+  it('reads a 29.97 fps four-second ladder as 4, not its rounded-up target duration', () => {
+    expect(segmentSecondsOf(mediaPlaylist(5, 4.004, 10, 1.2))).toBe(4);
+  });
+
+  it('reads a 29.97 fps six-second ladder as 6, not its rounded-up target duration', () => {
+    expect(segmentSecondsOf(mediaPlaylist(7, 6.006, 10, 2.5))).toBe(6);
+  });
+
+  it('returns null when there are too few full segments to judge', () => {
+    expect(segmentSecondsOf(mediaPlaylist(5, 4.004, 2, 1.2))).toBeNull();
   });
 });
