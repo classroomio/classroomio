@@ -544,6 +544,15 @@ jobs:
             done
           }
 
+          # Appends the hosts in $2 that are missing from the list in $1 (both comma-separated).
+          merge_hosts() {
+            local merged="$1" host
+            for host in ${2//,/ }; do
+              [[ ",$merged," == *",$host,"* ]] || merged="${merged:+$merged,}$host"
+            done
+            echo "$merged"
+          }
+
           if [ "$MODE" = "frontend_backend" ]; then
             API_REF="$BACKEND_SERVICE_NAME"
           else
@@ -558,7 +567,13 @@ jobs:
           set_var "PRIVATE_SERVER_URL=http://$(ref "${API_REF}.RAILWAY_PRIVATE_DOMAIN"):$(ref "${API_REF}.PORT")"
           set_var "PRIVATE_SERVER_KEY=$(ref "${API_REF}.PRIVATE_SERVER_KEY")"
           set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
-          set_var "CSP_FRAME_SRC_DOMAINS=${PREVIEW_FRAME_HOSTS}"
+          # A reused service may already allow other frame hosts; keep them.
+          if ! vars=$(railway variables --service "$SERVICE_NAME" --kv); then
+            echo "::error::Could not read $SERVICE_NAME variables to check CSP_FRAME_SRC_DOMAINS."
+            exit 1
+          fi
+          frames=$(echo "$vars" | grep '^CSP_FRAME_SRC_DOMAINS=' | cut -d= -f2- || true)
+          set_var "CSP_FRAME_SRC_DOMAINS=$(merge_hosts "$frames" "$PREVIEW_FRAME_HOSTS")"
           set_var "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
 
       - name: Pin the Dockerfile per service
@@ -580,23 +595,29 @@ jobs:
           D='$'
           ref() { printf '%s{{%s}}' "$D" "$1"; }
 
+          # Appends the hosts in $2 that are missing from the list in $1 (both comma-separated).
+          merge_hosts() {
+            local merged="$1" host
+            for host in ${2//,/ }; do
+              [[ ",$merged," == *",$host,"* ]] || merged="${merged:+$merged,}$host"
+            done
+            echo "$merged"
+          }
+
           allow_storage_in_csp() {
             local origin="https://$1"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_FRAME_SRC_DOMAINS=${PREVIEW_FRAME_HOSTS}"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
-            local vars allowed
+            local vars frames allowed
             if ! vars=$(railway variables --service cio-dashboard --kv); then
-              echo "::error::Could not read cio-dashboard variables to check ALLOWED_EXTERNAL_DOMAINS."
+              echo "::error::Could not read cio-dashboard variables to check the CSP lists."
               return 1
             fi
+            frames=$(echo "$vars" | grep '^CSP_FRAME_SRC_DOMAINS=' | cut -d= -f2- || true)
             allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_FRAME_SRC_DOMAINS=$(merge_hosts "$frames" "$PREVIEW_FRAME_HOSTS")"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
             if [ -n "$allowed" ]; then
-              local host merged="$allowed"
-              for host in "$origin" ${PREVIEW_MEDIA_HOSTS//,/ } ${PREVIEW_FRAME_HOSTS//,/ }; do
-                [[ ",$merged," == *",$host,"* ]] || merged="${merged},${host}"
-              done
-              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${merged}"
+              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=$(merge_hosts "$allowed" "$origin,$PREVIEW_MEDIA_HOSTS,$PREVIEW_FRAME_HOSTS")"
             fi
           }
 
