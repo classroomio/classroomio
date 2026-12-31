@@ -64,7 +64,7 @@ export async function ensureProxy(input, { cli = railwayCli, probe = canConnect,
 
   const created = !readProxy(readVariables(input, cli));
   if (created) {
-    cli([
+    const output = cli([
       'tcp-proxy',
       'create',
       '--port',
@@ -76,6 +76,9 @@ export async function ensureProxy(input, { cli = railwayCli, probe = canConnect,
       '--project',
       input.projectId
     ]);
+    if (/staged tcp proxy/i.test(output)) {
+      throw new Error(`"${input.envName}" has unapplied changes in Railway. Apply or discard them, then run this again.`);
+    }
   }
 
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {

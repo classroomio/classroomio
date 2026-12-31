@@ -7,7 +7,7 @@ const input = { projectId: 'project', baseEnv: 'staging', envName: 'pr-one' };
 const wait = async () => {};
 const probe = async () => true;
 
-function fakeRailway({ proxied = false, proxyWorks = true } = {}) {
+function fakeRailway({ proxied = false, proxyWorks = true, staged = false } = {}) {
   let hasProxy = proxied;
   const created = [];
 
@@ -16,8 +16,8 @@ function fakeRailway({ proxied = false, proxyWorks = true } = {}) {
 
     if (args[0] === 'tcp-proxy') {
       created.push(args);
-      hasProxy = proxyWorks;
-      return '';
+      hasProxy = proxyWorks && !staged;
+      return `${staged ? 'Staged' : 'Configured'} TCP proxy for service Postgres`;
     }
 
     const lines = [
@@ -67,4 +67,10 @@ test('refuses the base environment', async () => {
   await assert.rejects(ensureProxy(staging, { cli: railway.cli, probe, wait }), /Refusing/);
   assert.throws(() => publicDatabaseUrl(staging, railway.cli), /Refusing/);
   assert.equal(railway.created.length, 0);
+});
+
+test('names unapplied Railway changes as the cause instead of waiting', async () => {
+  const railway = fakeRailway({ staged: true });
+
+  await assert.rejects(ensureProxy(input, { cli: railway.cli, probe, wait }), /unapplied changes/);
 });

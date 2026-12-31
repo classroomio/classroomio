@@ -579,12 +579,18 @@ jobs:
           set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
           # A reused service may already allow other frame hosts; keep them.
           if ! vars=$(railway variables --service "$SERVICE_NAME" --kv); then
-            echo "::error::Could not read $SERVICE_NAME variables to check CSP_FRAME_SRC_DOMAINS."
+            echo "::error::Could not read $SERVICE_NAME variables to check the CSP lists."
             exit 1
           fi
           frames=$(echo "$vars" | grep '^CSP_FRAME_SRC_DOMAINS=' | cut -d= -f2- || true)
           set_var "CSP_FRAME_SRC_DOMAINS=$(merge_hosts "$frames" "$PREVIEW_FRAME_HOSTS")"
           set_var "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+          # When set, ALLOWED_EXTERNAL_DOMAINS replaces the CSP_* lists above.
+          allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
+          if [ -n "$allowed" ]; then
+            storage_host=$(railway variables --service cio-storage --kv | grep '^RAILWAY_PUBLIC_DOMAIN=' | cut -d= -f2-)
+            set_var "ALLOWED_EXTERNAL_DOMAINS=$(merge_hosts "$allowed" "https://$storage_host,$PREVIEW_MEDIA_HOSTS,$PREVIEW_FRAME_HOSTS")"
+          fi
 
       - name: Pin the Dockerfile per service
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
