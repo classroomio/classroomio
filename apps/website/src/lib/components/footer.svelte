@@ -65,7 +65,7 @@
       links: [
         { label: 'AI Agents', href: '/ai-agents', icon: Sparkles },
         { label: 'Branded Academies', href: '/branded-academies', icon: LayoutTemplate },
-        { label: 'Knowledge Base', href: '/knowledge-base', icon: LibraryBig },
+        { label: 'Knowledge Base', href: '/knowledge', icon: LibraryBig },
         { label: 'Analytics', href: '/analytics', icon: ChartNoAxesCombined },
         { label: 'Integrations', href: '/integrations', icon: PlugZap },
         { label: 'Plugins', href: '/plugins', icon: Puzzle },

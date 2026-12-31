@@ -148,6 +148,6 @@
     Compared against typical capabilities of Intercom Articles, Zendesk Guide, and Confluence at time of writing. Most
     teams who launch a <a class="text-blue-700 hover:underline" href="/customer-education">customer academy</a> keep
     their docs, either in their existing help center or in the
-    <a class="text-blue-700 hover:underline" href="/knowledge-base">ClassroomIO Knowledge Base</a> beside the academy.
+    <a class="text-blue-700 hover:underline" href="/knowledge">ClassroomIO Knowledge Base</a> beside the academy.
   </p>
 </Section>

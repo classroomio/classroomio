@@ -49,7 +49,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
       'Turn policies and SOPs into certified training with renewals, grace periods and audit evidence. See who is falling behind.'
   },
   {
-    path: '/knowledge-base',
+    path: '/knowledge',
     title: 'Knowledge base software connected to your courses',
     description:
       'A knowledge base and help center that live beside your courses. Lessons cite pages and are flagged when a page changes.'
@@ -178,4 +178,4 @@ export const STATIC_SITE_PAGES: SitePage[] = [
   }
 ];
 
-export const NON_INDEXED_ROUTES = ['/early-adopter/thanks', '/knowledge-base/b', '/knowledge-base/c'];
+export const NON_INDEXED_ROUTES = ['/early-adopter/thanks', '/knowledge/b', '/knowledge/c'];

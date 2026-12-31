@@ -69,7 +69,7 @@
       title: 'Knowledge Base',
       icon: LibraryBig,
       description: 'Docs and a help center that live beside your courses',
-      href: '/knowledge-base'
+      href: '/knowledge'
     },
     {
       key: 'analytics',
