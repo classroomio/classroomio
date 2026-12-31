@@ -12,11 +12,12 @@
   import { isKbAskQuestion } from '../../utils/kb-ask-utils';
   import KbSiteAskAnswer from './kb-site-ask-answer.svelte';
   import {
-    getKbSiteSectionTitle,
+    getKbSiteResultContext,
     getKbSiteStarterPages,
     splitKbSearchSnippet,
     suggestKbSitePages,
-    type KbSiteIndex
+    type KbSiteIndex,
+    type KbSiteSpaceSection
   } from '../../utils/kb-site-utils';
 
   type Props = {
@@ -25,11 +26,21 @@
     index: KbSiteIndex;
     basePath: string;
     popularPageIds: string[];
+    spaceSections?: KbSiteSpaceSection[];
     askAi?: boolean;
     orgName?: string;
   };
 
-  let { open = $bindable(), siteName, index, basePath, popularPageIds, askAi = false, orgName = '' }: Props = $props();
+  let {
+    open = $bindable(),
+    siteName,
+    index,
+    basePath,
+    popularPageIds,
+    spaceSections = [],
+    askAi = false,
+    orgName = ''
+  }: Props = $props();
 
   type PaletteRow = { id: string; slug: string; title: string; icon: string | null; snippet: string | null };
 
@@ -135,7 +146,7 @@
 </script>
 
 {#snippet row(item: PaletteRow, rowIndex: number)}
-  {@const section = getKbSiteSectionTitle(index, item.id)}
+  {@const section = getKbSiteResultContext(index, spaceSections, item.id)}
   <a
     href={`${basePath}/${item.slug}`}
     data-kb-link={item.slug}

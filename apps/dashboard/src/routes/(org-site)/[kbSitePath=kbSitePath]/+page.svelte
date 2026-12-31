@@ -39,6 +39,7 @@
   settings={data.site.settings}
   landingTheme={data.landingTheme}
   pages={data.site.pages}
+  spaces={data.site.spaces}
   basePath={data.basePath}
   popularPageIds={data.site.popularPageIds}
   memberSpaceIds={memberAccess.memberSpaceIds}

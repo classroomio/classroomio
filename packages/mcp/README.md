@@ -484,7 +484,7 @@ They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes nee
 | --- | --- | --- |
 | `search_knowledge` | read | full-text search over titles and page text, best match first, with a `<mark>`-highlighted `snippet`; `q`, optional `spaceId`, `limit` up to 50 |
 | `ask_knowledge` | read | `question` (2–300 characters) answered only from pages the key creator can read, as `answer` with `[n]` markers and the cited `sources`; when nothing answers it, `answered` is false and admins and tutors get `closestPages`. Each question costs 1 MCP credit like a write, uses the organization's AI credits (recorded as AI usage source `kb_ask_team`, attributed to the key creator), fails with 402 `TOKEN_LIMIT_REACHED` when they run out, and is limited to 20 a minute per key and 120 per organization. Unanswered questions are logged for the organization's content gaps |
-| `list_kb_spaces` | read | spaces in sidebar order with `visibility` (`team`, `members` or `anyone`) |
+| `list_kb_spaces` | read | spaces in sidebar order with `visibility` (`team`, `members` or `anyone`) and `slug`, the space's help center address `/<site path>/s/<slug>`, which stays the same when the space is renamed |
 | `get_kb_space` | read | one space; 404 for a space the key creator cannot see |
 | `create_kb_space` | write | `name`, `icon`, `visibility` (default `team`) |
 | `update_kb_space` | write, idempotent | name, icon or `visibility`; only the fields you send change |

@@ -16,6 +16,11 @@ import {
   getKbSiteMemberAccess,
   getKbSiteStarterPages,
   prepareKbSiteArticle,
+  flattenKbSiteRoots,
+  getKbSiteNavigationRoots,
+  getKbSiteResultContext,
+  getKbSiteSpacePath,
+  listKbSiteSpaceSections,
   type KbSitePageItem
 } from './kb-site-utils';
 
@@ -210,5 +215,56 @@ describe('getKbSiteMemberAccess', () => {
       memberSpaceIds: ['handbook'],
       lockedPageCount: 0
     });
+  });
+});
+
+describe('help site spaces', () => {
+  const helpCenter = { id: 'help', name: 'Help center', slug: 'help-center', icon: '🌐', visibility: 'anyone' };
+  const handbook = {
+    id: 'handbook',
+    name: 'Student handbook',
+    slug: 'student-handbook',
+    icon: '🎓',
+    visibility: 'members'
+  };
+  const empty = { id: 'empty', name: 'Empty', slug: 'empty', icon: null, visibility: 'anyone' };
+  const spacePages: KbSitePageItem[] = [
+    { ...makePage('billing', null, 1), spaceId: 'help' },
+    { ...makePage('refunds', 'billing'), spaceId: 'help' },
+    { ...makePage('start', null, 0), spaceId: 'help' },
+    { ...makePage('rules', null), spaceId: 'handbook' }
+  ];
+  const spaceIndex = buildKbSiteIndex(spacePages);
+
+  it('groups top-level pages by space in space order and skips spaces without pages', () => {
+    const sections = listKbSiteSpaceSections(spaceIndex, [handbook, empty, helpCenter]);
+
+    expect(sections.map((section) => section.space.slug)).toEqual(['student-handbook', 'help-center']);
+    expect(sections[1].roots.map((root) => root.id)).toEqual(['start', 'billing']);
+  });
+
+  it('names the space beside a result only when the site has more than one', () => {
+    const grouped = listKbSiteSpaceSections(spaceIndex, [helpCenter, handbook]);
+    const single = listKbSiteSpaceSections(spaceIndex, [helpCenter]);
+
+    expect(getKbSiteResultContext(spaceIndex, grouped, 'refunds')).toBe('Help center · billing');
+    expect(getKbSiteResultContext(spaceIndex, grouped, 'rules')).toBe('Student handbook');
+    expect(getKbSiteResultContext(spaceIndex, single, 'refunds')).toBe('billing');
+    expect(getKbSiteResultContext(spaceIndex, single, 'start')).toBeNull();
+  });
+
+  it('keeps the sidebar tree and previous/next inside the article space when the site has several spaces', () => {
+    const grouped = listKbSiteSpaceSections(spaceIndex, [helpCenter, handbook]);
+    const single = listKbSiteSpaceSections(spaceIndex, [helpCenter]);
+    const handbookRoots = getKbSiteNavigationRoots(spaceIndex, grouped, 'rules');
+    const helpRoots = getKbSiteNavigationRoots(spaceIndex, grouped, 'refunds');
+
+    expect(handbookRoots.map((root) => root.id)).toEqual(['rules']);
+    expect(flattenKbSiteRoots(helpRoots).map((node) => node.id)).toEqual(['start', 'billing', 'refunds']);
+    expect(getKbSiteNavigationRoots(spaceIndex, single, 'refunds')).toBe(spaceIndex.roots);
+  });
+
+  it('builds the space address under the site path', () => {
+    expect(getKbSiteSpacePath('/help', 'student-handbook')).toBe('/help/s/student-handbook');
   });
 });

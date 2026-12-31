@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { resolveSlugCollision, slugifyTitle } from '@cio/utils/validation/shared';
 import { db, type DbOrTxClient } from '../../drizzle';
 import * as schema from '../../schema';
 import type { TKbSpace, TKbSpaceVisibility, TNewKbSpace } from '../../types';
@@ -66,9 +67,33 @@ export async function getNextKbSpaceSortOrder(organizationId: string, dbClient: 
   }
 }
 
-export async function createKbSpace(values: TNewKbSpace, dbClient: DbOrTxClient = db): Promise<TKbSpace> {
+/** A help-site address for a new space from its name, unique in the organization. */
+async function pickKbSpaceSlug(organizationId: string, name: string, dbClient: DbOrTxClient): Promise<string> {
+  const rows = await dbClient
+    .select({ slug: schema.kbSpace.slug })
+    .from(schema.kbSpace)
+    .where(eq(schema.kbSpace.organizationId, organizationId));
+  const takenSlugs = rows.map((row) => row.slug);
+
+  return resolveSlugCollision(slugifyTitle(name), takenSlugs);
+}
+
+/**
+ * Creates a space with a slug picked from its name. The slug never changes afterwards, so renaming keeps its URL.
+ * A per-organization lock makes two spaces created at once pick different slugs.
+ */
+export async function createKbSpace(values: Omit<TNewKbSpace, 'slug'>, dbClient: DbOrTxClient = db): Promise<TKbSpace> {
   try {
-    const [row] = await dbClient.insert(schema.kbSpace).values(values).returning();
+    const row = await dbClient.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`kb_space_slug:${values.organizationId}`}))`);
+      const slug = await pickKbSpaceSlug(values.organizationId, values.name, tx);
+      const [inserted] = await tx
+        .insert(schema.kbSpace)
+        .values({ ...values, slug })
+        .returning();
+
+      return inserted;
+    });
 
     if (!row) {
       throw new Error('Insert returned no row');

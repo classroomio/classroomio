@@ -10,19 +10,35 @@
   import { KbAskApi } from '../../api/kb-ask.svelte';
   import { isKbAskQuestion } from '../../utils/kb-ask-utils';
   import KbSiteAskAnswer from './kb-site-ask-answer.svelte';
-  import { getKbSitePath, splitKbSearchSnippet, suggestKbSitePages, type KbSiteIndex } from '../../utils/kb-site-utils';
+  import {
+    getKbSiteResultContext,
+    splitKbSearchSnippet,
+    suggestKbSitePages,
+    type KbSiteIndex,
+    type KbSiteSpaceSection
+  } from '../../utils/kb-site-utils';
 
   type Props = {
     siteName: string;
     index: KbSiteIndex;
     pageCount: number;
     basePath: string;
+    spaceSections?: KbSiteSpaceSection[];
     variant?: 'hero' | 'compact';
     askAi?: boolean;
     orgName?: string;
   };
 
-  let { siteName, index, pageCount, basePath, variant = 'compact', askAi = false, orgName = '' }: Props = $props();
+  let {
+    siteName,
+    index,
+    pageCount,
+    basePath,
+    spaceSections = [],
+    variant = 'compact',
+    askAi = false,
+    orgName = ''
+  }: Props = $props();
 
   const searchApi = new KbSiteSearchApi();
   const askApi = new KbAskApi();
@@ -46,12 +62,6 @@
   const placeholder = $derived(
     variant === 'hero' ? $t('kb.site.search_count', { count: pageCount }) : $t('kb.site.search_placeholder')
   );
-
-  function collectionTitle(kbPageId: string) {
-    const path = getKbSitePath(index, kbPageId);
-
-    return path.length > 1 ? path[0].title : null;
-  }
 
   function ask() {
     void askApi.askSite(siteName, trimmedDraft);
@@ -179,7 +189,7 @@
           </button>
         {/if}
         {#each searchApi.results as result, resultIndex (result.id)}
-          {@const collection = collectionTitle(result.id)}
+          {@const collection = getKbSiteResultContext(index, spaceSections, result.id)}
           <a
             href={`${basePath}/${result.slug}`}
             data-kb-link={result.slug}

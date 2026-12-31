@@ -87,8 +87,8 @@ describe.skipIf(!shouldRun)('Knowledge Base page moves (database)', () => {
     const [spaceA, spaceB] = await db
       .insert(schema.kbSpace)
       .values([
-        { organizationId: orgId, name: 'A', visibility: 'team', sortOrder: 0 },
-        { organizationId: orgId, name: 'B', visibility: 'team', sortOrder: 1 }
+        { organizationId: orgId, name: 'A', slug: 'a', visibility: 'team', sortOrder: 0 },
+        { organizationId: orgId, name: 'B', slug: 'b', visibility: 'team', sortOrder: 1 }
       ])
       .returning();
     ids.spaceA = spaceA.id;
@@ -164,7 +164,7 @@ describe.skipIf(!shouldRun)('Knowledge Base page moves (database)', () => {
       .values({ id: otherOrg, name: `Other ${runId}`, siteName: `kb-move-o-${runId}` });
     const [foreign] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: otherOrg, name: 'Foreign', visibility: 'team' })
+      .values({ organizationId: otherOrg, name: 'Foreign', slug: 'foreign', visibility: 'team' })
       .returning();
 
     try {

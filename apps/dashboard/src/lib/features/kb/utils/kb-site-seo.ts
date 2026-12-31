@@ -202,6 +202,24 @@ export function buildKbHomeJsonLd(params: { url: string; name: string; org: KbSi
   ];
 }
 
+/** CollectionPage and BreadcrumbList structured data for a space's page on the help site. */
+export function buildKbSpaceJsonLd(params: {
+  url: string;
+  name: string;
+  org: KbSiteSeoOrg;
+  breadcrumbs: KbSiteSeoBreadcrumb[];
+}): KbJsonLd[] {
+  const collection: KbJsonLd = {
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'CollectionPage',
+    name: params.name,
+    url: params.url,
+    publisher: organizationJsonLd(params.org)
+  };
+
+  return [collection, breadcrumbListJsonLd(params.breadcrumbs)];
+}
+
 /** JSON for a `<script type="application/ld+json">` body, with markup characters escaped so content cannot close the tag. */
 export function serializeKbJsonLd(item: KbJsonLd): string {
   return JSON.stringify(item)

@@ -348,7 +348,7 @@ describe.skipIf(!shouldRun)('kb source sync (database)', () => {
     organizationIds.push(otherOrg!.id);
     const [foreignSpace] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: otherOrg!.id, name: 'Not yours' })
+      .values({ organizationId: otherOrg!.id, name: 'Not yours', slug: 'not-yours' })
       .returning();
 
     const foreignTarget = [{ externalId: 'space-1', isSynced: true, targetSpaceId: foreignSpace!.id }];

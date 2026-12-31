@@ -143,7 +143,7 @@ describe.skipIf(!shouldRun)('Knowledge Base citations public API (database)', ()
 
     const [space] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgId, name: 'Team', visibility: 'team' })
+      .values({ organizationId: orgId, name: 'Team', slug: 'team', visibility: 'team' })
       .returning();
     const [kbPage] = await db
       .insert(schema.kbPage)

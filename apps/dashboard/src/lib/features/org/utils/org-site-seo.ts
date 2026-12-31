@@ -1,9 +1,10 @@
 import { toIsoTimestamp } from '$features/kb/utils/kb-site-seo';
+import { getKbSiteSpacePath } from '$features/kb/utils/kb-site-utils';
 
 export type SitemapEntry = { loc: string; lastmod?: string | null };
 
 type KbSitemapPage = { slug: string; spaceId?: string | null; updatedAt?: string | null };
-type KbSitemapSpace = { id: string; visibility: string };
+type KbSitemapSpace = { id: string; slug: string; visibility: string };
 
 /** The robots.txt the app host served before academies got their own: every crawler may fetch everything. */
 export const APP_ROBOTS_TXT = `User-agent: Googlebot
@@ -73,9 +74,15 @@ export function buildOrgSiteRobotsTxt(origin: string) {
   return `${lines.join('\n')}\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
+function newestLastmod(entries: SitemapEntry[]): string | null {
+  const lastmods = entries.map((entry) => entry.lastmod).filter((lastmod): lastmod is string => Boolean(lastmod));
+
+  return lastmods.sort().at(-1) ?? null;
+}
+
 /**
- * Sitemap entries for an academy's help site: the home and every page in a public ("Anyone") space, newest edit
- * as the home's lastmod. Pass the site as an anonymous reader loads it; members-only, team, draft and template
+ * Sitemap entries for an academy's help site: the home, each public ("Anyone") space that has pages, and every page
+ * in a public space, with the newest edit as the lastmod of the home and of each space. Pass the site as an anonymous reader loads it; members-only, team, draft and template
  * pages are never listed, and nothing is listed when the academy turned indexing off.
  */
 export function listKbSitemapEntries(params: {
@@ -98,15 +105,20 @@ export function listKbSitemapEntries(params: {
 
     return { loc: pageUrl.href, lastmod };
   });
-  const newestEdit = pageEntries
-    .map((entry) => entry.lastmod)
-    .filter((lastmod): lastmod is string => Boolean(lastmod))
-    .sort()
-    .at(-1);
   const homeUrl = new URL(params.basePath, params.origin);
-  const homeEntry = { loc: homeUrl.href, lastmod: newestEdit ?? null };
+  const homeEntry = { loc: homeUrl.href, lastmod: newestLastmod(pageEntries) };
+  const spaceEntries = params.spaces
+    .filter((space) => publicSpaceIds.has(space.id))
+    .flatMap((space) => {
+      const spacePageEntries = pageEntries.filter((_, pageIndex) => publicPages[pageIndex].spaceId === space.id);
+      if (spacePageEntries.length === 0) return [];
 
-  return [homeEntry, ...pageEntries];
+      const spaceUrl = new URL(getKbSiteSpacePath(params.basePath, space.slug), params.origin);
+
+      return [{ loc: spaceUrl.href, lastmod: newestLastmod(spacePageEntries) }];
+    });
+
+  return [homeEntry, ...spaceEntries, ...pageEntries];
 }
 
 function escapeXml(value: string): string {

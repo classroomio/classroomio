@@ -73,7 +73,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
 
     const [handbook] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgA, name: 'Handbook', visibility: 'team' })
+      .values({ organizationId: orgA, name: 'Handbook', slug: 'handbook', visibility: 'team' })
       .returning();
     ids.handbook = handbook.id;
     ids.introduction = await createPage({ title: 'Introduction', visibility: 'team', spaceId: ids.handbook });
@@ -296,7 +296,7 @@ describe.skipIf(!shouldRun)('Knowledge Base templates and block page history (da
   it('creates a page in a public help-center space as an unpublished draft', async () => {
     const [helpCenter] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgA, name: 'Help center', visibility: 'anyone' })
+      .values({ organizationId: orgA, name: 'Help center', slug: 'help-center', visibility: 'anyone' })
       .returning();
 
     const builtIn = await createKbPageFromBuiltInTemplateService(ids.admin, orgA, ROLE.ADMIN, {

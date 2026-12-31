@@ -5,10 +5,11 @@ import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server'
 import type { PublicOrg } from '$features/app/types';
 import { resolveKbSiteChrome } from './kb-site-chrome';
 import { kbPageCoverUrl, pickDefaultKbPageCover } from './kb-page-covers';
-import { getKbSiteBasePath } from './kb-site-utils';
+import { buildKbSiteIndex, getKbSiteBasePath, getKbSiteSpacePath, listKbSiteSpaceSections } from './kb-site-utils';
 import {
   buildKbArticleJsonLd,
   buildKbHomeJsonLd,
+  buildKbSpaceJsonLd,
   describeKbPage,
   resolveKbSiteRobots,
   type KbSiteSeoOrg,
@@ -137,8 +138,13 @@ export async function loadKbSiteArticle(params: {
     openGraph: { type: 'article', url: pageUrl, title: kbPage.title, description, images: openGraphImages },
     twitter: { cardType: 'summary_large_image' as const, title: kbPage.title, description, ...twitterImage }
   }) satisfies MetaTagsProps;
+  const space = kbSiteGroupedSpace(site, kbPage.spaceId);
+  const spacePath = space ? getKbSiteSpacePath(basePath, space.slug) : null;
+  const spaceUrl = spacePath ? new URL(spacePath, params.url.origin).href : null;
+  const spaceCrumbs = space && spaceUrl ? [{ title: space.name, url: spaceUrl }] : [];
   const breadcrumbs = [
     { title: siteTitle, url: homeUrl },
+    ...spaceCrumbs,
     ...kbPage.breadcrumbs.map((crumb) => ({ title: crumb.title, url: `${homeUrl}/${crumb.slug}` }))
   ];
   const structuredData = buildKbArticleJsonLd({
@@ -161,6 +167,73 @@ export async function loadKbSiteArticle(params: {
     structuredData,
     ...resolveKbSiteChrome(org?.landingpage, site.settings)
   };
+}
+
+/**
+ * Loads a space's page on the help site. A space the reader cannot read is a 404, the same as a page in it, so
+ * anonymous visitors cannot tell a members-only space exists.
+ */
+export async function loadKbSiteSpace(params: {
+  parent: KbSiteParent;
+  url: URL;
+  cookies: Cookies;
+  sitePath: string;
+  spaceSlug: string;
+}) {
+  const { org, siteName } = await resolveSiteName(params.parent);
+  const site = await loadPublicKbSite(siteName, params.cookies);
+  const space = site?.spaces.find((candidate) => candidate.slug === params.spaceSlug);
+  if (!site || !space || site.settings.address.path !== params.sitePath) {
+    throw error(404, 'Page not found');
+  }
+
+  const basePath = getKbSiteBasePath(site.settings);
+  const homeUrl = new URL(basePath, params.url.origin).href;
+  const pageUrl = new URL(getKbSiteSpacePath(basePath, space.slug), params.url.origin).href;
+  const siteTitle = kbSiteTitle(site);
+  const title = `${space.name} | ${siteTitle}`;
+  const robots = resolveKbSiteRobots({
+    searchIndexing: site.settings.features.searchIndexing,
+    spaceVisibility: space.visibility,
+    searchParams: params.url.searchParams
+  });
+  const pageMetaTags = Object.freeze({
+    title,
+    canonical: pageUrl,
+    robots,
+    openGraph: { type: 'website', url: pageUrl, title },
+    twitter: { title }
+  }) satisfies MetaTagsProps;
+  const breadcrumbs = [
+    { title: siteTitle, url: homeUrl },
+    { title: space.name, url: pageUrl }
+  ];
+  const structuredData = buildKbSpaceJsonLd({
+    url: pageUrl,
+    name: space.name,
+    org: kbSiteSeoOrg(site, params.url),
+    breadcrumbs
+  });
+
+  return {
+    org,
+    site,
+    space,
+    basePath,
+    pageMetaTags,
+    structuredData,
+    ...resolveKbSiteChrome(org?.landingpage, site.settings)
+  };
+}
+
+/** The page's space when the help site groups pages by space, which it does once the reader can see more than one. */
+function kbSiteGroupedSpace(site: PublicKbSite, spaceId: string | null) {
+  const sections = listKbSiteSpaceSections(buildKbSiteIndex(site.pages), site.spaces);
+  if (sections.length < 2) {
+    return null;
+  }
+
+  return site.spaces.find((space) => space.id === spaceId) ?? null;
 }
 
 function kbSiteTitle(site: PublicKbSite) {

@@ -108,7 +108,7 @@ describe.skipIf(!shouldRun)('Knowledge Base comment notifications (database)', (
 
     const [space] = await db
       .insert(schema.kbSpace)
-      .values({ organizationId: orgId, name: 'Team', visibility: 'team', sortOrder: 0 })
+      .values({ organizationId: orgId, name: 'Team', slug: 'team', visibility: 'team', sortOrder: 0 })
       .returning();
 
     const [teamPage] = await db

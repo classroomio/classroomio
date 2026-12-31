@@ -62,11 +62,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function buildKbSpaces(testOrgId: string, adminUserId: string): TNewKbSpace[] {
   return [
-    { id: KB_SPACE_IDS.team, organizationId: testOrgId, name: 'Team', icon: '👥', visibility: 'team', sortOrder: 0 },
+    {
+      id: KB_SPACE_IDS.team,
+      organizationId: testOrgId,
+      name: 'Team',
+      slug: 'team',
+      icon: '👥',
+      visibility: 'team',
+      sortOrder: 0
+    },
     {
       id: KB_SPACE_IDS.help,
       organizationId: testOrgId,
       name: 'Help center',
+      slug: 'help-center',
       icon: '🌐',
       visibility: 'anyone',
       sortOrder: 1
@@ -75,6 +84,7 @@ function buildKbSpaces(testOrgId: string, adminUserId: string): TNewKbSpace[] {
       id: KB_SPACE_IDS.members,
       organizationId: testOrgId,
       name: 'Student handbook',
+      slug: 'student-handbook',
       icon: '🎓',
       visibility: 'members',
       sortOrder: 2
