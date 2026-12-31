@@ -61,7 +61,8 @@
     countActivePeopleFilters,
     getPeopleQueryFromSearchParams,
     getPeopleSearchParams,
-    matchPeopleView
+    matchPeopleView,
+    getPersonPath
   } from '$features/course/utils/people-query-utils';
   import PeopleFilterPopover from '$features/course/components/people/people-filter-popover.svelte';
   import PeopleViewSwitcher from '$features/course/components/people/people-view-switcher.svelte';
@@ -480,8 +481,8 @@
 
   function gotoPerson(person: CourseMember) {
     if (!person.profileId) return;
-
-    goto(`${page.url.href}/${person.profileId}`);
+    
+    goto(getPersonPath(page.url.pathname, person.profileId));
   }
 
   function shouldIgnoreRowNavigation(event: Event) {

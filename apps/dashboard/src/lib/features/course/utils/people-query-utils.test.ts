@@ -8,7 +8,8 @@ import {
   countActivePeopleFilters,
   getPeopleQueryFromSearchParams,
   getPeopleSearchParams,
-  matchPeopleView
+  matchPeopleView,
+  getPersonPath
 } from './people-query-utils';
 
 describe('getPeopleQueryFromSearchParams', () => {
@@ -178,5 +179,21 @@ describe('countActivePeopleFilters', () => {
     const query = { ...DEFAULT_PEOPLE_QUERY, page: 4, search: 'ada', sortBy: 'name' as const };
 
     expect(countActivePeopleFilters(query)).toBe(0);
+  });
+});
+
+
+describe('getPersonPath', () => {
+  it('builds the person path from the list pathname', () => {
+    expect(getPersonPath('/courses/course-1/people', 'person-1')).toBe('/courses/course-1/people/person-1');
+  });
+
+  it('never lets an active search swallow the profile id', () => {
+    const listUrl = new URL('https://example.com/courses/course-1/people?search=Maya+Chen');
+    expect(getPersonPath(listUrl.pathname, 'person-1')).toBe('/courses/course-1/people/person-1');
+  });
+
+  it('tolerates a trailing slash on the list pathname', () => {
+    expect(getPersonPath('/courses/course-1/people/', 'person-1')).toBe('/courses/course-1/people/person-1');
   });
 });
