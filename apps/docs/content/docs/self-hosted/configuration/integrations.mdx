@@ -20,7 +20,7 @@ Let users sign in with Google.
 Powers uploaded-video transcription. Set the key on both the **API** and **jobs** services; the API
 queues transcription and the jobs worker runs it. Redeploy both services after setting the key.
 Transcription is off until an admin turns it on for each organization in **Settings → Video**.
-Videos uploaded after that are transcribed automatically. For older videos, admins and tutors start
+While it is on, new uploads are transcribed automatically. For older videos, admins and tutors start
 it from the lesson's video menu.
 Self-hosted instances don't count transcription minutes.
 The jobs worker uploads the extracted audio to AssemblyAI, so your object storage does not need to

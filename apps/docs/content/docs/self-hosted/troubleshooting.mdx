@@ -107,7 +107,7 @@ healthy. Fix the cause and `./classroomio.sh start` again. Migrations are safe t
 ## Transcription never happens
 
 Transcription is off for every organization until an admin turns it on in **Settings → Video**.
-Only videos uploaded after that are transcribed automatically. For older videos, start it from the
+While it is on, new uploads are transcribed automatically. For older videos, start it from the
 video's **⋮** menu in the lesson.
 Uploaded-video transcription also requires `ASSEMBLYAI_API_KEY` on both the **API** and **jobs** services.
 When the API has no key, starting a transcription fails with `503`. If the API has a key and the jobs worker does not, the worker skips transcription
