@@ -1029,12 +1029,12 @@ async function resolveExistingSegmentSeconds(
 /**
  * The nominal segment length of a media playlist in whole seconds: the median `#EXTINF` duration, leaving out the
  * shorter final segment. `#EXT-X-TARGETDURATION` cannot stand in for it, because muxers write the longest segment
- * rounded up, so a 4.004-second ladder reports 5. Returns null when fewer than two full segments are listed.
+ * rounded up, so a 4.004-second ladder reports 5. Returns null when no full segment is listed.
  */
 export function segmentSecondsOf(mediaPlaylist: string): number | null {
   const durations = [...mediaPlaylist.matchAll(/^#EXTINF:([\d.]+)/gm)].map((match) => Number.parseFloat(match[1]!));
   const fullSegments = durations.slice(0, -1).filter((duration) => duration > 0);
-  if (fullSegments.length < 2) return null;
+  if (fullSegments.length === 0) return null;
 
   const sorted = [...fullSegments].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);

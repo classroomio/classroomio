@@ -85,7 +85,12 @@ describe('segmentSecondsOf', () => {
     expect(segmentSecondsOf(mediaPlaylist(7, 6.006, 10, 2.5))).toBe(6);
   });
 
-  it('returns null when there are too few full segments to judge', () => {
-    expect(segmentSecondsOf(mediaPlaylist(5, 4.004, 2, 1.2))).toBeNull();
+  it('reads a two-segment clip from its one full segment', () => {
+    expect(segmentSecondsOf(mediaPlaylist(5, 4.004, 2, 1.2))).toBe(4);
+    expect(segmentSecondsOf(mediaPlaylist(7, 6.006, 2, 2.5))).toBe(6);
+  });
+
+  it('returns null for a one-segment clip, which has no full segment', () => {
+    expect(segmentSecondsOf(mediaPlaylist(3, 2.4, 1, 2.4))).toBeNull();
   });
 });
