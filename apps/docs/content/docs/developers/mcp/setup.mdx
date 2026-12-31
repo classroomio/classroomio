@@ -278,6 +278,12 @@ muse mcp login classroomio
 
 Muse Code registers a client with the server automatically. The settings file must set `schema_version` to `1`.
 
+## Automatio
+
+1. In [Automatio](https://automatio.ai), open **Integrations > MCP** and click **Add by URL**.
+2. Enter `ClassroomIO` as the name and `https://mcp.classroomio.com` as the URL, then choose **Sign in with the provider (OAuth)**.
+3. Click **Save and continue**, then sign in with your ClassroomIO account and pick the organization to connect.
+
 ## Other MCP clients
 
 Any client that supports remote MCP servers over Streamable HTTP with OAuth can connect. Point it at `https://mcp.classroomio.com`. The server uses the OAuth 2.1 authorization code flow with PKCE (S256) and dynamic client registration, and it publishes protected resource metadata at `https://mcp.classroomio.com/.well-known/oauth-protected-resource` so clients find the sign-in server themselves. A client that can only run local stdio servers cannot connect to the hosted server.
