@@ -22,6 +22,7 @@ import { ROLE } from '@cio/utils/constants';
 import {
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata
 } from '@cio/utils/functions/invite-metadata';
 
@@ -352,6 +353,7 @@ async function fulfilSameOrgStudentInvites(
       email,
       roleId: ROLE.STUDENT,
       grantedByProfileId: invite.createdByProfileId ?? undefined,
+      migrationCourseIds: parseMigrationCourseIdsFromInviteMetadata(invite.metadata),
       identityProven: true
     });
 

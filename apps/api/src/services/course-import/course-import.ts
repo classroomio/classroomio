@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { updateCourse } from '@cio/core/services/course/course';
 import { resolveCourseUrl, resolveUnsplashBannerImage } from '@cio/core/services/course/landing-page';
@@ -45,7 +47,7 @@ import {
   ZCourseImportWarning
 } from '@cio/utils/validation/course-import';
 import { getCourseOrganizationId } from '@cio/db/queries/tag';
-import { assignCourseTagsByName } from '@api/services/tag';
+import { assignCourseTagsByName } from '@cio/core/services/tag/assign-by-name';
 import { generateSlug } from '@cio/utils/functions';
 import { ZodError } from 'zod';
 
@@ -669,11 +671,47 @@ async function buildCourseStructureSnapshot(orgId: string, courseId: string): Pr
   };
 }
 
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(',')}]`;
+  }
+
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value).filter(([, entry]) => entry !== undefined);
+
+    return `{${entries
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`)
+      .join(',')}}`;
+  }
+
+  return JSON.stringify(value) ?? 'null';
+}
+
+function hashDraftCreateRequest({ idempotencyKey: _key, ...request }: TCourseImportDraftCreate): string {
+  return createHash('sha256').update(stableStringify(request)).digest('hex');
+}
+
+/**
+ * Repeating a create with the same idempotency key returns the first draft; reusing the key for a different
+ * request is refused with 409. Drafts stored before request hashes were kept are returned as before.
+ */
 export async function createCourseImportDraftService(orgId: string, profileId: string, data: TCourseImportDraftCreate) {
   try {
+    const requestHash = data.idempotencyKey ? hashDraftCreateRequest(data) : null;
+
     if (data.idempotencyKey) {
       const existing = await getCourseImportDraftByIdempotencyKey(orgId, data.idempotencyKey);
       if (existing) {
+        if (existing.requestHash && existing.requestHash !== requestHash) {
+          throw new AppError(
+            'This idempotency key was already used with a different request',
+            ErrorCodes.IDEMPOTENCY_KEY_REUSED,
+            409,
+            'idempotencyKey'
+          );
+        }
+
         return existing;
       }
     }
@@ -686,6 +724,7 @@ export async function createCourseImportDraftService(orgId: string, profileId: s
       title: data.draft.course.title,
       locale: data.draft.course.locale,
       idempotencyKey: data.idempotencyKey,
+      requestHash,
       summary: {
         ...buildDraftSummary(data.draft),
         ...(data.summary ?? {})

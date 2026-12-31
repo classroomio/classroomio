@@ -25,6 +25,7 @@ import {
 } from '@cio/db/queries/activity';
 import { db } from '@cio/db/drizzle';
 import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
+import { afterCommit, joinClient, type TJoinTransaction } from '../../utils/join-transaction';
 import { claimSectionOrder } from './root-order';
 
 /**
@@ -32,17 +33,20 @@ import { claimSectionOrder } from './root-order';
  * @param courseId Course ID
  * @param data Section creation data
  * @param createdVia Channel the section was created through
+ * @param join A caller's transaction to write in; side effects are queued on it
  * @returns Created section
  */
 export async function createCourseSection(
   courseId: string,
   data: TCourseSectionCreate,
-  createdVia: TCreatedVia = 'dashboard'
+  createdVia: TCreatedVia = 'dashboard',
+  join?: TJoinTransaction
 ): Promise<TCourseSection> {
   try {
-    await assertCourseAcceptsContent(courseId, ContentType.Section);
+    const client = joinClient(join);
+    await assertCourseAcceptsContent(courseId, ContentType.Section, client);
 
-    const [section] = await db.transaction(async (tx) => {
+    const [section] = await client.transaction(async (tx) => {
       const order = await claimSectionOrder(courseId, data.order, null, tx);
       return createCourseSections([{ ...data, order, courseId, createdVia }], tx);
     });
@@ -50,7 +54,9 @@ export async function createCourseSection(
       throw new AppError('Failed to create course section', ErrorCodes.INTERNAL_ERROR, 500);
     }
 
-    void invalidateAnalyticsCourseStructure(courseId);
+    await afterCommit(join, () => {
+      void invalidateAnalyticsCourseStructure(courseId);
+    });
 
     return section;
   } catch (error) {
@@ -162,14 +168,17 @@ export async function getCourseSection(sectionId: string): Promise<TCourseSectio
  * Updates a course section
  * @param sectionId Section ID
  * @param data Partial section update data
+ * @param join A caller's transaction to write in; side effects are queued on it
  * @returns Updated section
  */
 export async function updateCourseSectionService(
   sectionId: string,
-  data: TCourseSectionUpdate
+  data: TCourseSectionUpdate,
+  join?: TJoinTransaction
 ): Promise<TCourseSection> {
   try {
-    const section = await getCourseSectionById(sectionId);
+    const client = joinClient(join);
+    const section = await getCourseSectionById(sectionId, client);
     if (!section) {
       throw new AppError('Course section not found', ErrorCodes.COURSE_SECTION_NOT_FOUND, 404);
     }
@@ -177,17 +186,19 @@ export async function updateCourseSectionService(
     const courseId = section.courseId;
     const updated =
       data.order !== undefined && courseId
-        ? await db.transaction(async (tx) => {
+        ? await client.transaction(async (tx) => {
             const order = await claimSectionOrder(courseId, data.order, sectionId, tx);
             return updateCourseSection(sectionId, { ...data, order }, tx);
           })
-        : await updateCourseSection(sectionId, data);
+        : await updateCourseSection(sectionId, data, client);
     if (!updated) {
       throw new AppError('Failed to update course section', ErrorCodes.INTERNAL_ERROR, 500);
     }
 
     if (courseId) {
-      void invalidateAnalyticsCourseStructure(courseId);
+      await afterCommit(join, () => {
+        void invalidateAnalyticsCourseStructure(courseId);
+      });
     }
 
     return updated;

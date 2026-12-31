@@ -1,10 +1,10 @@
 ---
 title: Duplicate or import a course
-description: Use Clone to copy an existing course, or rebuild content from another platform with supported lesson materials.
+description: Use Clone to copy an existing course, or import a Moodle backup or Common Cartridge export from another platform.
 last_reviewed: '2026-10-21'
 ---
 
-To duplicate a course in your organization, open its course actions and select **Clone**. To move material from another platform through the dashboard, create a course and add the source content as lessons, media, and exercises.
+To duplicate a course in your organization, open its course actions and select **Clone**. To move courses from another platform, use **Import courses** with a Moodle backup or Common Cartridge file, or create a course and add the content yourself.
 
 ![Clone course dialog with course name and description fields](./images/duplicate-or-import-a-course/overview.webp)
 
@@ -28,7 +28,20 @@ A clone is independent of its source. For a reusable starting point with optiona
 
 ## Bring material from another platform
 
-The dashboard's blank course creator does not offer a course-file importer. A ZIP, SCORM package, or export from another LMS is not a lesson document upload.
+### Import a Moodle backup or Common Cartridge file
+
+Organization administrators can import a Moodle backup (`.mbz`) or a Common Cartridge export (`.imscc`) of up to 500 MB. Your plan must include public API access.
+
+1. Open **Courses** and select **Import courses**.
+2. Choose the **Source format**, upload the file, and select **Analyze package**.
+3. Review the plan. You can also add students and their course enrollments from a CSV.
+4. Select **Start import**.
+
+Imported courses stay unpublished, and no student is enrolled, until you launch them.
+
+### Rebuild a course by hand
+
+For any other format, or on another plan, recreate the course yourself:
 
 1. [Create an empty course](/build-courses/create-a-course-from-scratch).
 2. Recreate the outline with sections and lessons.
@@ -36,7 +49,7 @@ The dashboard's blank course creator does not offer a course-file importer. A ZI
 4. Add supported videos, presentation embeds, and PDF or Word documents.
 5. Recreate exercises, answer keys, and points, then test the course with a demo student.
 
-Do not assume that the source platform's enrollments, grades, or completion records move with the content. Keep those records separately when planning a migration.
+Grades and completion records do not move with the content. Keep those records separately when planning a migration.
 
 ## Related guides
 

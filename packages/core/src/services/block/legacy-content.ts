@@ -95,9 +95,9 @@ export function blocksToLegacyContent(blocks: LessonBlock[], locale: TLocale = D
  */
 export async function attachBlocksToLesson<T extends { id: string }>(
   lesson: T,
-  options: { enrich?: boolean } = {}
+  options: { enrich?: boolean; dbClient?: DbOrTxClient } = {}
 ): Promise<T & LegacyLessonContent & { blocks: LessonBlock[] }> {
-  const loaded = await loadLessonBlocks(lesson.id);
+  const loaded = await loadLessonBlocks(lesson.id, options.dbClient);
   const blocks = options.enrich ? await enrichBlocksMedia(loaded) : loaded;
 
   return { ...lesson, ...blocksToLegacyContent(blocks), blocks };

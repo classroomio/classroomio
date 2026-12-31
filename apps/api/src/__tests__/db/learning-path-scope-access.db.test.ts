@@ -20,7 +20,10 @@ const RETIRED_SCOPES = [
   'course_import:draft:update',
   'course_import:draft:publish'
 ];
-const KEY_REQUIRED = DEFAULT_SCOPES.mcp.filter((scope: string) => !LEARNING_PATH_SCOPES.includes(scope));
+// Scopes added to the default after 0065 are left out, so the fixtures stay as they stood then.
+const SCOPES_ADDED_LATER = ['migration:read', 'migration:write'];
+const DEFAULT_AT_0065 = DEFAULT_SCOPES.mcp.filter((scope: string) => !SCOPES_ADDED_LATER.includes(scope));
+const KEY_REQUIRED = DEFAULT_AT_0065.filter((scope: string) => !LEARNING_PATH_SCOPES.includes(scope));
 const OAUTH_LAUNCH_API_SCOPES = [
   ...RETIRED_SCOPES,
   ...KEY_REQUIRED.filter((scope: string) => scope !== 'organization:domain:write')
@@ -241,7 +244,7 @@ describe.skipIf(!shouldRun)('0065 learning path scope access (database)', () => 
     });
 
     it('gives a key created after the course import scopes were retired the learning path scopes', async () => {
-      expect(new Set(await keyScopes('mcpAfterRetirement'))).toEqual(new Set(DEFAULT_SCOPES.mcp));
+      expect(new Set(await keyScopes('mcpAfterRetirement'))).toEqual(new Set(DEFAULT_AT_0065));
     });
 
     it('leaves a key with a narrow custom list alone', async () => {

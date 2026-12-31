@@ -19,24 +19,32 @@ vi.mock('@api/services/oauth/oauth', () => ({
 
 import { ClassroomIoApiClient, createMcpServer } from '@classroomio/mcp/server';
 import { OAUTH_API_SCOPES } from '@cio/db/auth';
-import { getReadOnlyOAuthScopes } from '@cio/utils/constants/oauth-scopes';
+import { getReadOnlyOAuthScopes, isOAuthHeldBackScope } from '@cio/utils/constants/oauth-scopes';
 import { Hono } from '@api/utils/hono';
 import { mcpRouter } from '@api/routes/mcp';
 import { DEFAULT_SCOPES } from '@api/services/organization/automation-key';
 import { isMcpToolAllowedForScopes, MCP_TOOL_SCOPES } from '@api/services/mcp/tool-scopes';
 
-function remoteToolNames(isToolAllowed?: (toolName: string) => boolean): string[] {
+function toolNames(includeLocalFileTools: boolean, isToolAllowed?: (toolName: string) => boolean): string[] {
   const apiClient = new ClassroomIoApiClient({
     CLASSROOMIO_API_URL: 'https://api.example.com',
     CLASSROOMIO_API_KEY: 'cio_mcp_test',
     CLASSROOMIO_USER_AGENT: 'test'
   });
-  const server = createMcpServer(apiClient, { includeLocalFileTools: false, isToolAllowed });
+  const server = createMcpServer(apiClient, { includeLocalFileTools, isToolAllowed });
 
   return Object.keys((server as unknown as { _registeredTools: Record<string, unknown> })._registeredTools).sort();
 }
 
+function remoteToolNames(isToolAllowed?: (toolName: string) => boolean): string[] {
+  return toolNames(false, isToolAllowed);
+}
+
 const allRemoteTools = remoteToolNames();
+const allTools = toolNames(true);
+const oauthRemoteTools = allRemoteTools.filter(
+  (name) => ![...(MCP_TOOL_SCOPES.get(name) ?? [])].some(isOAuthHeldBackScope)
+);
 const readOnlyScopes = getReadOnlyOAuthScopes([...OAUTH_API_SCOPES]);
 
 describe('MCP tool scopes', () => {
@@ -48,14 +56,27 @@ describe('MCP tool scopes', () => {
 
   it('only lists tools that are registered', () => {
     for (const name of MCP_TOOL_SCOPES.keys()) {
-      expect(allRemoteTools, `${name} has a scope but is not registered`).toContain(name);
+      expect(allTools, `${name} has a scope but is not registered`).toContain(name);
     }
   });
 
-  it('serves every tool to a key with public_api:*, a full OAuth grant and a default MCP key', () => {
-    for (const scopes of [['public_api:*'], [...OAUTH_API_SCOPES], DEFAULT_SCOPES.mcp]) {
+  it('serves every tool to a key with public_api:* and a default MCP key', () => {
+    for (const scopes of [['public_api:*'], DEFAULT_SCOPES.mcp]) {
       expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, scopes))).toEqual(allRemoteTools);
     }
+  });
+
+  it('serves a full OAuth grant every tool but the migration ones, whose scopes OAuth does not offer yet', () => {
+    const served = remoteToolNames((name) => isMcpToolAllowedForScopes(name, [...OAUTH_API_SCOPES]));
+
+    expect(served).toEqual(oauthRemoteTools);
+    expect(allRemoteTools.filter((name) => !served.includes(name))).toEqual([
+      'add_migration_students',
+      'get_course_migration',
+      'launch_course_migration',
+      'start_analyzed_migration',
+      'start_course_migration'
+    ]);
   });
 
   it('serves only read tools to a read-only grant', () => {
@@ -161,14 +182,14 @@ describe('POST /mcp tools/list', () => {
     expect(names).not.toContain('create_course');
   });
 
-  it('lists every tool for a full OAuth grant', async () => {
+  it('lists every tool OAuth offers for a full OAuth grant', async () => {
     mocks.authenticateOAuth.mockResolvedValue({
       key: { id: 'key-1', type: 'mcp', organizationId: 'org-1', scopes: [...OAUTH_API_SCOPES] },
       clientId: 'client-1',
       planName: null
     });
 
-    expect((await listedNames('Bearer eyJhbGciOi')).sort()).toEqual(allRemoteTools);
+    expect((await listedNames('Bearer eyJhbGciOi')).sort()).toEqual(oauthRemoteTools);
   });
 
   it('filters cio_ MCP keys by their own scopes', async () => {

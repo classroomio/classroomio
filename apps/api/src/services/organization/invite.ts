@@ -41,6 +41,7 @@ import {
   parseFullnameFromInviteMetadata,
   parsePathIdsFromInviteMetadata
 } from '@api/utils/org';
+import { parseMigrationCourseIdsFromInviteMetadata } from '@cio/utils/functions/invite-metadata';
 import {
   getProfileById,
   markUserAndProfileEmailVerified,
@@ -251,6 +252,7 @@ async function enrollOrganizationInviteUser(
     email: string;
     roleId: number;
     grantedByProfileId?: string;
+    migrationCourseIds: string[];
     identityProven: boolean;
   }
 ): Promise<TInviteEnrollmentResult> {
@@ -360,6 +362,7 @@ async function acceptOrganizationInviteWith(
           email: normalizedEmail,
           roleId: row.invite.roleId,
           grantedByProfileId: row.invite.createdByProfileId ?? undefined,
+          migrationCourseIds: parseMigrationCourseIdsFromInviteMetadata(row.invite.metadata),
           identityProven
         });
 

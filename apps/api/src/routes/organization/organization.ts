@@ -120,6 +120,7 @@ import { ZLearningPathReorder } from '@cio/utils/validation/learning-path';
 import { reorderOrgLearningPaths } from '@api/services/learning-path';
 import { ZGetRecommendedCourses } from '@cio/utils/validation/course';
 import { studentEmailTemplatesRouter } from '@api/routes/organization/email-templates';
+import { organizationMigrationsRouter } from '@api/routes/organization/migrations';
 
 const earlyAdopterClaimRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -1232,6 +1233,7 @@ export const organizationRouter = new Hono()
   .route('/tags', tagsRouter)
   .route('/widgets', widgetsRouter)
   .route('/assets', assetsRouter)
+  .route('/migrations', organizationMigrationsRouter)
   .route('/ai-tutor', organizationAiTutorRouter)
   .route('/transcription', organizationTranscriptionRouter)
   .route('/student-home', organizationStudentHomeRouter)

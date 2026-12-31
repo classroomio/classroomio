@@ -67,6 +67,7 @@ import { ensureLessonRevisionBaseline, recordLessonRevision } from './lesson-rev
 import { enrichBlocksMedia, loadLessonBlocks, toLessonBlock, type LessonBlock } from './block-view';
 import { canonicalImageUrl, registerImageAsset } from './image-assets';
 import { positionForAnchor } from './positions';
+import { afterCommit, joinClient, type TJoinTransaction } from '../../utils/join-transaction';
 
 const LESSON_MEDIA_SLOTS = {
   video: 'lesson_video',
@@ -85,6 +86,9 @@ export interface BlockActor {
   /** Ties every snapshot and revision of one write batch together, e.g. an assistant run. */
   changeSetId?: string | null;
 }
+
+/** `join` is a caller's transaction to write in; side effects are queued on it. */
+type JoinableBlockActor = BlockActor & { join?: TJoinTransaction };
 
 async function requireLessonScope(lessonId: string, dbClient: DbOrTxClient): Promise<LessonBlockScope> {
   const scope = await getLessonBlockScope(lessonId, dbClient);
@@ -266,14 +270,24 @@ async function syncUsagesForBlockLessons(
   }
 }
 
-async function hydrateSingleBlock(placement: TBlockPlacement, block: TBlock): Promise<LessonBlock> {
-  const [locales, counts] = await Promise.all([listBlockLocales([block.id]), getPlacementCountsByBlockIds([block.id])]);
+async function hydrateSingleBlock(
+  placement: TBlockPlacement,
+  block: TBlock,
+  dbClient?: DbOrTxClient
+): Promise<LessonBlock> {
+  const [locales, counts] = await Promise.all([
+    listBlockLocales([block.id], dbClient),
+    getPlacementCountsByBlockIds([block.id], dbClient)
+  ]);
   const contents: LessonBlock['contents'] = {};
   for (const locale of locales) {
     contents[locale.locale] = locale.content;
   }
 
-  const [enriched] = await enrichBlocksMedia([toLessonBlock(placement, block, contents, counts.get(block.id) ?? 1)]);
+  const [enriched] = await enrichBlocksMedia(
+    [toLessonBlock(placement, block, contents, counts.get(block.id) ?? 1)],
+    dbClient
+  );
 
   return enriched;
 }
@@ -335,12 +349,13 @@ export async function getLessonBlocks(lessonId: string): Promise<LessonBlock[]> 
 export async function createLessonBlock(
   lessonId: string,
   input: TBlockCreate,
-  options: BlockActor = {}
+  options: JoinableBlockActor = {}
 ): Promise<LessonBlock> {
   const actorProfileId = options.actorProfileId ?? null;
   const data = validatedBlockData(input.type, input.data);
+  const client = joinClient(options.join);
 
-  const created = await db.transaction(async (tx) => {
+  const created = await client.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     await ensureLessonRevisionBaseline(lessonId, tx);
     await assertAssetsBelongToOrganization(input.type, data, scope.organizationId, tx);
@@ -394,9 +409,9 @@ export async function createLessonBlock(
     return { placement, block, courseId: scope.courseId };
   });
 
-  await touchCourseUpdatedAt(created.courseId);
+  await afterCommit(options.join, () => touchCourseUpdatedAt(created.courseId));
 
-  return hydrateSingleBlock(created.placement, created.block);
+  return hydrateSingleBlock(created.placement, created.block, client);
 }
 
 /**
@@ -464,11 +479,12 @@ export async function updateLessonBlock(
   lessonId: string,
   blockId: string,
   input: { data: Record<string, unknown>; expectedVersion: number },
-  options: BlockActor = {}
+  options: JoinableBlockActor = {}
 ): Promise<LessonBlock> {
   const actorProfileId = options.actorProfileId ?? null;
+  const client = joinClient(options.join);
 
-  const updated = await db.transaction(async (tx) => {
+  const updated = await client.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     const row = await requireLessonBlockRow(lessonId, blockId, tx);
     const type = row.block.type as TBlockType;
@@ -502,9 +518,9 @@ export async function updateLessonBlock(
     return { placement: row.placement, block, courseId: scope.courseId };
   });
 
-  await touchCourseUpdatedAt(updated.courseId);
+  await afterCommit(options.join, () => touchCourseUpdatedAt(updated.courseId));
 
-  return hydrateSingleBlock(updated.placement, updated.block);
+  return hydrateSingleBlock(updated.placement, updated.block, client);
 }
 
 /**
@@ -521,9 +537,10 @@ export async function updateLessonBlockLocale(
     versionIntent?: TLessonVersionIntent;
     versionLabel?: string | null;
   },
-  options: BlockActor = {}
+  options: JoinableBlockActor = {}
 ): Promise<LessonBlock> {
-  const updated = await db.transaction(async (tx) => {
+  const client = joinClient(options.join);
+  const updated = await client.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     const row = await requireLessonBlockRow(lessonId, blockId, tx);
     if (!blockHasLocalizedContent(row.block.type)) {
@@ -554,9 +571,9 @@ export async function updateLessonBlockLocale(
     return { placement: row.placement, block, courseId: scope.courseId };
   });
 
-  await touchCourseUpdatedAt(updated.courseId);
+  await afterCommit(options.join, () => touchCourseUpdatedAt(updated.courseId));
 
-  return hydrateSingleBlock(updated.placement, updated.block);
+  return hydrateSingleBlock(updated.placement, updated.block, client);
 }
 
 /**

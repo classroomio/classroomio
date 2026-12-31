@@ -1,3 +1,4 @@
+import type { DbOrTxClient } from '@cio/db/drizzle';
 import type { TBlock, TBlockPlacement, TLocale } from '@cio/db/types';
 import { listBlockMedia, withBlockMedia, type TBlockType } from '@cio/utils/validation/block';
 import {
@@ -52,11 +53,11 @@ export function toLessonBlock(
   };
 }
 
-async function hydrateRows(rows: LessonBlockRow[]): Promise<LessonBlock[]> {
+async function hydrateRows(rows: LessonBlockRow[], dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
   const blockIds = [...new Set(rows.map((row) => row.block.id))];
   const [locales, usageCounts] = await Promise.all([
-    listBlockLocales(blockIds),
-    getPlacementCountsByBlockIds(blockIds)
+    listBlockLocales(blockIds, dbClient),
+    getPlacementCountsByBlockIds(blockIds, dbClient)
   ]);
 
   const contentsByBlock = new Map<string, LessonBlock['contents']>();
@@ -74,8 +75,8 @@ async function hydrateRows(rows: LessonBlockRow[]): Promise<LessonBlock[]> {
 /**
  * Loads a lesson's blocks in display order, without media enrichment.
  */
-export async function loadLessonBlocks(lessonId: string): Promise<LessonBlock[]> {
-  return hydrateRows(await listLessonBlockRows(lessonId));
+export async function loadLessonBlocks(lessonId: string, dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
+  return hydrateRows(await listLessonBlockRows(lessonId, dbClient), dbClient);
 }
 
 /**
@@ -107,7 +108,7 @@ export function withHtmlContentUrl(data: Record<string, unknown>, name?: string 
  * including videos kept inside a block such as a tab, and a signed URL to every HTML page.
  * @returns blocks in the same order; blocks without media pass through untouched.
  */
-export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBlock[]> {
+export async function enrichBlocksMedia(blocks: LessonBlock[], dbClient?: DbOrTxClient): Promise<LessonBlock[]> {
   const mediaByBlock = blocks.map((block) => listBlockMedia(block.type, block.data));
   const videos = mediaByBlock.flat().filter((item) => item.media === 'video');
   const documents = mediaByBlock.flat().filter((item) => item.media === 'document');
@@ -120,10 +121,13 @@ export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBl
 
   const htmlTitles = new Map((await getAssetsByIds(htmlAssetIds)).map((asset) => [asset.id, asset.title]));
 
-  const enriched = await enrichLessonMedia({
-    videos: videos.map((item) => item.data as LessonVideo),
-    documents: documents.map((item) => item.data as LessonDocument)
-  });
+  const enriched = await enrichLessonMedia(
+    {
+      videos: videos.map((item) => item.data as LessonVideo),
+      documents: documents.map((item) => item.data as LessonDocument)
+    },
+    dbClient
+  );
 
   let nextVideo = 0;
   let nextDocument = 0;

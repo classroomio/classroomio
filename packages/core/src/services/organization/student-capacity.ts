@@ -11,7 +11,7 @@ import { isPaymentBlocked } from '@cio/utils/plans';
 
 import { env } from '../../config/env';
 import { capturePlanLimitReached } from '../posthog';
-import { getEffectiveOrgLimits } from './effective-limits';
+import { getEffectiveOrgLimits, getStudentSeatState } from './effective-limits';
 
 export type { StudentSeatCandidate };
 
@@ -22,6 +22,23 @@ export class StudentCapacityError extends Error {
     super(message);
     this.name = 'StudentCapacityError';
   }
+}
+
+/**
+ * How many more students the org can take, or `Infinity` when unlimited. The counterpart to
+ * `checkStudentCapacity` for callers that must partially succeed: an import of 900 learners with 300 seats left
+ * should add 300 and report the rest, not reject the file.
+ */
+export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
+  if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
+
+  const { plan, limit, used } = await getStudentSeatState(orgId, dbClient);
+
+  if (isPaymentBlocked(plan)) return 0;
+
+  if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
+
+  return Math.max(0, limit - used);
 }
 
 export type StudentCapacityCheck = {
