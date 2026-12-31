@@ -138,9 +138,11 @@ export const CLASSROOMIO_TEMPLATES: KbBuiltInTemplateDefinition<ClassroomioTempl
         'Connect Notion or Confluence under Sources. Synced pages stay read-only here and keep updating, so writers stay in the tools they know while your academy and help center stay current.',
         'Your field team keeps writing SOPs in Confluence, and the course that teaches them stays in step.'
       ),
-      callout(
-        'info',
-        '<strong>Coming soon:</strong> learners will read cited pages right inside the lesson, and tutors will be able to make a page required reading before a lesson counts as complete.'
+      differentiator(
+        13,
+        'Go deeper and required reading',
+        'Learners see the pages a lesson cites beside it, under Go deeper, and read them without leaving the lesson. Mark a cited page as Required in the lesson settings, under Sources, and learners must read it to the end before they can complete the lesson. Lessons that complete when their videos are watched wait for it too.',
+        'Learners open your "Refund policy" page from the refund lesson and read it to the end before the lesson counts as complete.'
       ),
       heading(2, 'What we are not'),
       paragraph('We would rather you know up front. The ClassroomIO Knowledge Base does not include:'),

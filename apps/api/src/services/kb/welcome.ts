@@ -1,5 +1,11 @@
-import { createKbPageBlock } from '@cio/core/services/block/kb-page-block';
+import {
+  createKbPageBlock,
+  KB_PAGE_BLOCK_LOCALE,
+  updateKbPageBlockLocale
+} from '@cio/core/services/block/kb-page-block';
+import { sanitizeHtml } from '@cio/core/utils/sanitize-html';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
+import { getBlockLocale, listOwnerBlockRows } from '@cio/db/queries/block';
 import {
   claimKbWelcomePageState,
   createKbPage,
@@ -13,8 +19,11 @@ import {
   KB_WELCOME_TEMPLATE_ID,
   kbPageCoverUrl
 } from '@cio/utils/constants/kb-page-templates';
+import { listKbHeadingAnchors } from '@cio/utils/functions/kb-heading-anchors';
+import { AppError, ErrorCodes } from '@api/utils/errors';
 import { isOrgTeamRole } from './access';
 import { ensureTeamKbSpace } from './spaces';
+import { PREVIOUS_KB_WELCOME_HTML } from './welcome-previous-templates';
 
 const pendingWelcomePages = new Map<string, Promise<void>>();
 
@@ -110,4 +119,77 @@ export async function ensureKbWelcomePage(organizationId: string, roleId: number
   pendingWelcomePages.set(organizationId, attempt);
 
   return attempt;
+}
+
+/** Where a welcome page stands against the current template. */
+export type TKbWelcomePageRefresh = 'current' | 'edited' | 'outdated' | 'refreshed';
+
+const HEADING_OPEN_TAG = /<h([1-6])(\s[^>]*)?>/gi;
+const HEADING_ID_ATTRIBUTE = /\s+(?:id|data-toc-id)\s*=\s*(["']).*?\1/gi;
+
+/** Page HTML as the server stores it, without the heading ids that differ from page to page. */
+function comparableWelcomeHtml(html: string): string {
+  return sanitizeHtml(html).replace(
+    HEADING_OPEN_TAG,
+    (_tag, level: string, attrs: string | undefined) => `<h${level}${(attrs ?? '').replace(HEADING_ID_ATTRIBUTE, '')}>`
+  );
+}
+
+/** A heading title without the "3. " number the template gave features after its first version. */
+function unnumberedHeadingTitle(title: string): string {
+  return title.replace(/^\d+\.\s+/, '');
+}
+
+/** The template HTML with the heading ids of `storedHtml` kept on headings of the same title, so section links keep working. */
+function withStoredHeadingIds(templateHtml: string, storedHtml: string): string {
+  const storedHeadings = listKbHeadingAnchors([storedHtml]);
+  const storedIds = new Map(storedHeadings.map((heading) => [unnumberedHeadingTitle(heading.title), heading.id]));
+  const templateHeadings = listKbHeadingAnchors([templateHtml]);
+  let index = 0;
+
+  return templateHtml.replace(HEADING_OPEN_TAG, (tag, level: string, attrs: string | undefined) => {
+    const heading = templateHeadings[index];
+    index += 1;
+    const id = heading ? storedIds.get(unnumberedHeadingTitle(heading.title)) : null;
+    if (!id) return tag;
+
+    return `<h${level}${attrs ?? ''} id="${id}" data-toc-id="${id}">`;
+  });
+}
+
+/**
+ * Moves an organization's welcome page to the current template, only while its body is still exactly an earlier
+ * template, apart from heading ids. A page someone edited, extended or emptied is left alone, and so is one edited
+ * while this runs, because the save is checked against the block version that was read. Pass `apply: false` to only
+ * report what would change.
+ */
+export async function refreshKbWelcomePage(kbPageId: string, apply: boolean): Promise<TKbWelcomePageRefresh> {
+  const rows = await listOwnerBlockRows({ kbPageId });
+  const [row] = rows;
+  if (rows.length !== 1 || row.block.type !== 'note') return 'edited';
+
+  const stored = await getBlockLocale(row.block.id, KB_PAGE_BLOCK_LOCALE);
+  if (!stored?.content) return 'edited';
+
+  const template = getKbBuiltInTemplateById(KB_WELCOME_TEMPLATE_ID)!;
+  const storedHtml = comparableWelcomeHtml(stored.content);
+  if (storedHtml === comparableWelcomeHtml(template.html)) return 'current';
+
+  const isPreviousTemplate = PREVIOUS_KB_WELCOME_HTML.some((html) => comparableWelcomeHtml(html) === storedHtml);
+  if (!isPreviousTemplate) return 'edited';
+  if (!apply) return 'outdated';
+
+  const content = withStoredHeadingIds(template.html, stored.content);
+
+  try {
+    await updateKbPageBlockLocale(kbPageId, row.block.id, KB_PAGE_BLOCK_LOCALE, {
+      content,
+      expectedVersion: row.block.version
+    });
+  } catch (error) {
+    if (error instanceof AppError && error.code === ErrorCodes.BLOCK_VERSION_CONFLICT) return 'edited';
+    throw error;
+  }
+
+  return 'refreshed';
 }
