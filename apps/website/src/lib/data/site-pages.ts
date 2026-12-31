@@ -52,7 +52,7 @@ export const STATIC_SITE_PAGES: SitePage[] = [
     path: '/knowledge',
     title: 'Knowledge base software connected to your courses',
     description:
-      'Docs and courses in one place: two-way Notion and Confluence sync, required reading in lessons, drift alerts and a branded help center.'
+      'Docs and courses in one place: one-way Notion and Confluence sync, required reading in lessons, drift alerts and a branded help center.'
   },
   {
     path: '/docs-vs-company-academy',

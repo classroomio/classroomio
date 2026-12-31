@@ -39,11 +39,11 @@
   <KbMoment
     reverse
     tag="Notion and Confluence"
-    sub="Keep writing where your team writes today. Edits flow both ways, so docs and courses never split."
-    points={['Two-way sync', 'Notion', 'Confluence']}
+    sub="Keep writing where your team writes today. Pages sync into ClassroomIO read-only, and Edit in Notion opens the source."
+    points={['One-way sync', 'Read-only here', 'Edit at the source']}
     photo="/home/images/team-laptops.jpg"
   >
-    {#snippet title()}Not another wiki. <span class="tone">It syncs both ways.</span>{/snippet}
+    {#snippet title()}Not another wiki. <span class="tone">Your docs stay the source.</span>{/snippet}
     {#snippet children(shown)}<KbSyncVisual {shown} />{/snippet}
   </KbMoment>
 

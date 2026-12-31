@@ -26,7 +26,7 @@ export const KB_USE_WHEN: KbUseWhen[] = [
   },
   {
     title: 'Your writers already live in Notion or Confluence',
-    pitch: 'Connect the workspace and keep writing there. Changes flow both ways and your courses stay current.',
+    pitch: 'Connect the workspace and keep writing there. Pages sync into ClassroomIO and your courses stay current.',
     photo: '/home/images/team-focus.jpg',
     tags: ['Notion', 'Confluence']
   }
@@ -36,7 +36,7 @@ export const KB_FAQS: KbFaq[] = [
   {
     question: 'Do I have to move my docs out of Notion or Confluence?',
     answer:
-      'No. Connect your workspace and keep writing where you write today. Changes sync both ways, so your knowledge base, help center and courses stay current.'
+      'No. Connect your workspace and keep writing where you write today. Pages sync one way into ClassroomIO and stay read-only there. Edit in Notion or Confluence opens the source page.'
   },
   {
     question: 'What happens when a page a lesson uses changes?',
