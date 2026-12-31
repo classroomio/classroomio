@@ -8,13 +8,15 @@ import {
   claimKbWelcomePageState,
   countOrganizationKbPagesByOwner,
   getKbWelcomePageState,
+  listKbWelcomePages,
   softDeleteKbPage
 } from '@cio/db/queries/kb';
 import { updateOrganization } from '@cio/db/queries/organization';
-import { getKbPageBlocks } from '@cio/core/services/block/kb-page-block';
+import { getKbPageBlocks, KB_PAGE_BLOCK_LOCALE, updateKbPageBlockLocale } from '@cio/core/services/block/kb-page-block';
 import { ROLE } from '@cio/utils/constants/roles';
 import { KB_WELCOME_TEMPLATE_ID, getKbBuiltInTemplateById } from '@cio/utils/constants/kb-page-templates';
-import { createKbWelcomePage, ensureKbWelcomePage } from '@api/services/kb/welcome';
+import { createKbWelcomePage, ensureKbWelcomePage, refreshKbWelcomePage } from '@api/services/kb/welcome';
+import { PREVIOUS_KB_WELCOME_HTML } from '@api/services/kb/welcome-previous-templates';
 
 const shouldRun = Boolean(process.env.TEST_DATABASE_URL);
 const WELCOME_TITLE = getKbBuiltInTemplateById(KB_WELCOME_TEMPLATE_ID)!.title;
@@ -233,5 +235,69 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
 
     expect((await listOrgPages(orgId)).map((page) => page.title).sort()).toEqual(['Demo page', WELCOME_TITLE]);
     expect(await claimKbWelcomePageState(orgId, 'created', { overrideSkipped: true })).toBe(false);
+  });
+
+  describe('refreshing an unedited welcome page', () => {
+    const OLD_HTML = PREVIOUS_KB_WELCOME_HTML[PREVIOUS_KB_WELCOME_HTML.length - 1];
+
+    const createWelcomeWithBody = async (label: string, html: string) => {
+      const { orgId } = await createOrg(label);
+      await ensureKbWelcomePage(orgId, ROLE.ADMIN);
+      const [welcome] = await listOrgPages(orgId);
+      const [block] = await getKbPageBlocks(welcome.id);
+      await updateKbPageBlockLocale(welcome.id, block.id, KB_PAGE_BLOCK_LOCALE, {
+        content: html,
+        expectedVersion: block.version
+      });
+
+      return { orgId, kbPageId: welcome.id };
+    };
+
+    const readBody = async (kbPageId: string) => {
+      const [block] = await getKbPageBlocks(kbPageId);
+
+      return block.contents[KB_PAGE_BLOCK_LOCALE] ?? '';
+    };
+
+    it('moves a page that still holds an earlier template to the current one, keeping heading ids', async () => {
+      const { orgId, kbPageId } = await createWelcomeWithBody('refresh-old', OLD_HTML);
+      const before = await readBody(kbPageId);
+      const bestFitId = /<h2 id="([^"]+)"[^>]*>When it is the best fit<\/h2>/.exec(before)?.[1];
+      expect(before).toContain('Coming soon');
+      expect(bestFitId).toBeTruthy();
+
+      const found = await listKbWelcomePages(null, 10_000);
+      expect(found).toContainEqual({ organizationId: orgId, kbPageId });
+
+      expect(await refreshKbWelcomePage(kbPageId, false)).toBe('outdated');
+      expect(await readBody(kbPageId)).toBe(before);
+
+      expect(await refreshKbWelcomePage(kbPageId, true)).toBe('refreshed');
+      const after = await readBody(kbPageId);
+      expect(after).not.toContain('Coming soon');
+      expect(after).toContain('Go deeper and required reading');
+      expect(after).toContain(`id="${bestFitId}" data-toc-id="${bestFitId}">When it is the best fit</h2>`);
+
+      expect(await refreshKbWelcomePage(kbPageId, true)).toBe('current');
+      expect(await readBody(kbPageId)).toBe(after);
+    });
+
+    it('never overwrites a page someone edited', async () => {
+      const { kbPageId } = await createWelcomeWithBody('refresh-edited', `${OLD_HTML}<p>Our own note</p>`);
+      const before = await readBody(kbPageId);
+
+      expect(await refreshKbWelcomePage(kbPageId, true)).toBe('edited');
+      expect(await readBody(kbPageId)).toBe(before);
+    });
+
+    it('leaves a page made from the current template as it is', async () => {
+      const { orgId } = await createOrg('refresh-current');
+      await ensureKbWelcomePage(orgId, ROLE.ADMIN);
+      const [welcome] = await listOrgPages(orgId);
+      const before = await readBody(welcome.id);
+
+      expect(await refreshKbWelcomePage(welcome.id, true)).toBe('current');
+      expect(await readBody(welcome.id)).toBe(before);
+    });
   });
 });

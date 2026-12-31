@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ROLE } from '@cio/utils/constants';
 import { db, type DbOrTxClient } from '../../drizzle';
 import * as schema from '../../schema';
@@ -78,6 +78,33 @@ export async function setKbWelcomePageId(
   } catch (error) {
     console.error('setKbWelcomePageId error:', error);
     throw new Error('Failed to record the welcome page');
+  }
+}
+
+const welcomePageId = sql<string | null>`${schema.organization.settings} -> 'kb' ->> 'welcomePageId'`;
+
+/** A page of organizations whose welcome page is still in the Knowledge Base, ordered by organization id. */
+export async function listKbWelcomePages(
+  afterOrganizationId: string | null,
+  limit: number
+): Promise<Array<{ organizationId: string; kbPageId: string }>> {
+  try {
+    const conditions = [isNull(schema.kbPage.deletedAt)];
+    if (afterOrganizationId) conditions.push(gt(schema.organization.id, afterOrganizationId));
+
+    return await db
+      .select({ organizationId: schema.organization.id, kbPageId: schema.kbPage.id })
+      .from(schema.organization)
+      .innerJoin(
+        schema.kbPage,
+        and(eq(sql`${schema.kbPage.id}::text`, welcomePageId), eq(schema.kbPage.organizationId, schema.organization.id))
+      )
+      .where(and(...conditions))
+      .orderBy(asc(schema.organization.id))
+      .limit(limit);
+  } catch (error) {
+    console.error('listKbWelcomePages error:', error);
+    throw new Error('Failed to list welcome pages');
   }
 }
 

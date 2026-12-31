@@ -149,3 +149,14 @@ pnpm --filter @cio/api backfill:kb-heading-ids -- --execute # apply
 ```
 
 Re-running is safe and finds nothing to do.
+
+# Knowledge Base welcome page refresh
+
+`refresh-kb-welcome-page.ts` moves each organization's "Why use the ClassroomIO Knowledge Base" welcome page to the current template. It changes a page only while its body still equals an earlier version of the template, apart from heading ids. A page someone edited, extended or emptied is left alone, and so is a page edited while the script runs. The page keeps its title, icon, cover and heading ids, so links to its sections keep working. Deleted welcome pages are skipped. The script loads `apps/api/.env`.
+
+```bash
+pnpm --filter @cio/api refresh:kb-welcome-page              # dry run: counts the pages it would refresh
+pnpm --filter @cio/api refresh:kb-welcome-page -- --execute # apply
+```
+
+Re-running is safe and finds nothing to do. When the welcome template changes again, add the version it replaces to `apps/api/src/services/kb/welcome-previous-templates.ts`.
