@@ -82,6 +82,12 @@ exports[`public API course student contract > ZPublicApiCreateStudentSubmission 
             "minimum": -9007199254740991,
             "type": "integer",
           },
+          "timeSpentSeconds": {
+            "description": "Seconds spent on this question while on screen, summed across revisits. Above 3600 is stored as 3600; 0 means no time. Never affects grading.",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
         },
         "required": [
           "questionId",

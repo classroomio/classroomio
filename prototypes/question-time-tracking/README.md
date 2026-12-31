@@ -7,4 +7,3 @@ Clickable UX for [`prd/question-time-tracking`](../../prd/question-time-tracking
 | `exercise-individual.html` | Submissions → Individual | Muted time in each question card header |
 | `exercise-summary.html` | Submissions → Summary | Muted median in each chart card header |
 | `analytics-hardest.html` | Analytics → Hardest questions | `median time` added to the existing hint line |
-| `student-start.html` | Student exercise start | One muted line saying time is recorded |

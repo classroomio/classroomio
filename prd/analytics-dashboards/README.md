@@ -170,7 +170,7 @@ Each section below needs data the product does not collect today. A ticket track
 
 | Section | Blocked by | What is missing |
 | --- | --- | --- |
-| Cohort: learning time per day against 5–6 hours | #1299 | Active time in lessons and exercises. `time_spent_minutes` is always 0 and lesson pages send no events |
+| Cohort: learning time per day against 5–6 hours | #1299 | Active time in lessons (exercises record time per question since #1730). `time_spent_minutes` is always 0 and lesson pages send no events |
 | Organization: peak concurrent learners | #1299 | The same heartbeat, counted per time bucket |
 | Reminders that copy a supervisor | #1302 | A supervisor relationship for each learner |
 

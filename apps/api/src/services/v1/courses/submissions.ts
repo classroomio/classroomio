@@ -142,7 +142,8 @@ export async function getCourseSubmissionService(
     answers: (submission.answers ?? []).map((answer) => ({
       questionId: answer.questionId,
       points: answer.point ?? null,
-      answerData: answer.answerData ?? null
+      answerData: answer.answerData ?? null,
+      timeSpentSeconds: answer.timeSpentSeconds ?? null
     }))
   };
 }

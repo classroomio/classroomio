@@ -317,8 +317,7 @@ export function compileAnalyticsQuery(
   }
 
   const pushdown = collectPushdown(source, spec.filters);
-  const byCohort =
-    Boolean(source.requiresCohortBridge) || spec.dimensions.includes('cohort') || Boolean(pushdown.cohortIds);
+  const byCohort = Boolean(source.requiresCohortBridge) || spec.dimensions.includes('cohort');
   const rangeDays = ANALYTICS_RANGE_DAYS[spec.range];
   const context: AnalyticsCompileContext = {
     scope: input.scope,

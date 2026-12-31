@@ -29,6 +29,7 @@ import type { CertificateTemplateId } from '@cio/certificates';
 import type { THeroVideo } from '@cio/utils/validation/media';
 import { COURSE_FORMAT_VALUES } from '@cio/utils/constants/course-format';
 import { COURSE_TYPE_VALUES } from '@cio/utils/constants/course-type';
+import { QUESTION_TIME_MAX_SECONDS } from '@cio/utils/constants/question-time';
 import type { TAutomationChannel, TCreatedVia } from '@cio/utils/constants/created-via';
 import {
   ACTIVITY_KINDS,
@@ -2993,9 +2994,14 @@ export const questionAnswer = pgTable(
     groupMemberId: uuid('group_member_id'),
     submissionId: uuid('submission_id'),
     // You can use { mode: "bigint" } if numbers are exceeding js number limitations
-    point: bigint({ mode: 'number' }).default(sql`'0'`)
+    point: bigint({ mode: 'number' }).default(sql`'0'`),
+    timeSpentSeconds: integer('time_spent_seconds')
   },
   (table) => [
+    check(
+      'question_answer_time_spent_seconds_check',
+      sql`${table.timeSpentSeconds} IS NULL OR ${table.timeSpentSeconds} BETWEEN 1 AND ${sql.raw(String(QUESTION_TIME_MAX_SECONDS))}`
+    ),
     foreignKey({
       columns: [table.groupMemberId],
       foreignColumns: [groupmember.id],

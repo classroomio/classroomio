@@ -12,7 +12,8 @@
   import { currentOrg } from '$lib/utils/store/org';
   import { activityApi } from '$features/course/api/activity.svelte';
   import { ExportMenu, TablePagination } from '$features/ui';
-  import { formatDuration, formatScorePercent, unitPassMark } from '$features/course/utils/scorm-utils';
+  import { formatDuration } from '$features/course/utils/duration-utils';
+  import { formatScorePercent, unitPassMark } from '$features/course/utils/scorm-utils';
   import type { ActivityResultsLearner } from '$features/course/utils/types';
   import type { TScormResultsQuery } from '@cio/utils/validation/activity/report';
   import type { ExportDocument } from '@cio/utils/export';

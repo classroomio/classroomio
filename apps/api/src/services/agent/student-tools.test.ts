@@ -110,6 +110,7 @@ describe('read_my_submissions', () => {
             answerData: { type: 'RADIO', optionId: 101 },
             answers: null,
             openAnswer: null,
+            timeSpentSeconds: null,
             point: 2
           },
           {
@@ -120,6 +121,7 @@ describe('read_my_submissions', () => {
             answerData: { type: 'RADIO', optionId: 111 },
             answers: null,
             openAnswer: null,
+            timeSpentSeconds: null,
             point: 0
           }
         ]
@@ -211,6 +213,7 @@ describe('read_my_submissions', () => {
             answerData: { type: 'RADIO', optionId: 101 },
             answers: null,
             openAnswer: null,
+            timeSpentSeconds: null,
             point: 2
           },
           {
@@ -221,6 +224,7 @@ describe('read_my_submissions', () => {
             answerData: { type: 'RADIO', optionId: 111 },
             answers: null,
             openAnswer: null,
+            timeSpentSeconds: null,
             point: null
           }
         ]

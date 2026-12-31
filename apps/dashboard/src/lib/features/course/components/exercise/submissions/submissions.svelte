@@ -62,6 +62,8 @@
       (submission): ExerciseSubmissions => ({
         id: submission.id,
         statusId: submission.statusId ?? 1,
+        gradingState: submission.gradingState,
+        total: submission.total,
         createdAt: typeof submission.createdAt === 'string' ? submission.createdAt : null,
         groupmember: submission.groupmember?.profile
           ? {
@@ -78,7 +80,8 @@
           answerData: answer.answerData,
           point: answer.point ?? 0,
           submissionId: answer.submissionId ?? submission.id,
-          groupMemberId: answer.groupMemberId ?? ''
+          groupMemberId: answer.groupMemberId ?? '',
+          timeSpentSeconds: answer.timeSpentSeconds
         }))
       })
     );

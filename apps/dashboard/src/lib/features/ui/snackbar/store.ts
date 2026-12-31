@@ -38,8 +38,8 @@ export const snackbar = {
   success(message = 'snackbar.success', id?: string, action?: SnackbarAction) {
     show(message, SNACKBAR_SEVERITY.SUCCESS, id, undefined, action);
   },
-  error(message = 'snackbar.something', id?: string) {
-    show(message, SNACKBAR_SEVERITY.ERROR, id);
+  error(message = 'snackbar.something', id?: string, action?: SnackbarAction) {
+    show(message, SNACKBAR_SEVERITY.ERROR, id, undefined, action);
   },
   info(message = 'snackbar.updates', id?: string) {
     show(message, SNACKBAR_SEVERITY.INFO, id);

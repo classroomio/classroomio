@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { QUESTION_TIME_MAX_SECONDS } from '../../constants/question-time';
 import { ZPublicApiExerciseSectionAfterBehavior, ZPublicApiQuestionTypeId } from './course-exercise';
 import { ZPublicApiSubmissionGradingState } from './course-submission';
 
@@ -148,7 +149,14 @@ export const ZPublicApiCourseSubmissionDetailResponse = ZPublicApiCourseSubmissi
       answerData: z
         .record(z.string(), z.unknown())
         .nullable()
-        .describe('Typed answer. File and video answers include a short-lived fileUrl / playbackUrl')
+        .describe('Typed answer. File and video answers include a short-lived fileUrl / playbackUrl'),
+      timeSpentSeconds: z
+        .number()
+        .int()
+        .nullable()
+        .describe(
+          `Seconds spent on this question while on screen, 1 to ${QUESTION_TIME_MAX_SECONDS}, or null when no time was recorded. Analytics only: never affects grading.`
+        )
     })
   )
 });

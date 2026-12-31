@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ZQuestionTimeSpentSeconds } from '../submission/submission';
 import { ZPublicApiCourseMemberParam } from './course-member';
 
 export const ZPublicApiCourseStudentLessonParam = ZPublicApiCourseMemberParam.extend({
@@ -30,7 +31,8 @@ export const ZPublicApiCreateStudentSubmission = z.object({
         answer: z
           .string()
           .optional()
-          .describe('Any type except single choice; the Question types guide shows the format for each type.')
+          .describe('Any type except single choice; the Question types guide shows the format for each type.'),
+        timeSpentSeconds: ZQuestionTimeSpentSeconds.optional()
       })
     )
     .min(1)

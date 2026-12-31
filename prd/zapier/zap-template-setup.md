@@ -470,6 +470,8 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 - Team and Channel: leave empty.
 - Message: Student Name is now Status for Course Title (due Due Date). Open in ClassroomIO: Admin Course URL
+- Message Text Format: Plain Text, so names and titles show as written.
+- Importance: leave empty.
 
 **Note:** The Status filter needs Zapier app 1.1.0: build this template after 1.1.0 is public. Users can pick other statuses when they set up the Zap; with none picked it runs on every change, including each enrollment.
 
@@ -491,6 +493,8 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 - Team and Channel: leave empty.
 - Message: Lesson Title in Course Title runs from Starts At to Ends At. Join: Call URL
+- Message Text Format: Plain Text, so names and titles show as written.
+- Importance: leave empty.
 
 **Note:** Ends At needs Zapier app 1.1.0: build this template after 1.1.0 is public. A moved session, a new call link or a new length posts a fresh message with the new details. The filter stops a session whose time was removed from posting a message with no times.
 
@@ -545,31 +549,20 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 **Description:** Schedule a Google Meet review call with every student who completes a ClassroomIO course. The call is booked for the next day and lasts 30 minutes, and you can change both.
 
-**Step 1, trigger:** ClassroomIO › Course Completed
+**Trigger:** ClassroomIO › Course Completed
 
 - Course: leave empty.
 
-**Step 2, action:** Formatter by Zapier › Date / Time
-
-- Transform: Add/Subtract Time.
-- Input: Completed At.
-- Expression: +1d. This step's Output is the call's start.
-
-**Step 3, action:** Formatter by Zapier › Date / Time
-
-- Transform: Add/Subtract Time.
-- Input: Step 2's Output.
-- Expression: +30m. This step's Output is the call's end.
-
-**Step 4, action:** Google Meet › Schedule a Meeting
+**Action:** Google Meet › Schedule a Meeting
 
 - Calendar: leave empty.
 - Summary: Course review: Course Title – Student Name.
-- Start Date & Time: Step 2's Output.
-- End Date & Time: Step 3's Output.
+- Start Date & Time: Completed At, then type a space and +1d.
+- End Date & Time: Completed At, then type a space and +1d +30m.
+- Description: A call to review Course Title with you, now that you've completed it. Bring any questions you have.
 - Attendees: Student Email.
 
-**Note:** Change +1d to book the call later, and +30m to make it longer. The call starts at the same time of day the student finished the course.
+**Note:** Start Date & Time and End Date & Time are date fields, marked with a calendar icon, so Zapier's date modifiers add the time without a Formatter step. A modifier is a sign, a number and a unit (m for minutes, h for hours, d for days), written after the date with a space before it. Change +1d in both fields to book the call later, such as +3d, and +30m to make it longer, such as +1h. The call starts at the same time of day the student finished the course.
 
 ## Google Calendar
 
@@ -577,7 +570,7 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 `gcal_event_ended_invite` · template [255740918](https://zapier.com/webintent/create-zap?template=255740918)
 
-**Description:** Invite everyone on a Google Calendar event to the ClassroomIO course of your choice when the event ends. Students already in your organization are enrolled right away.
+**Description:** Invite everyone on a Google Calendar event to the ClassroomIO course of your choice when the event ends. Students already in your organization are enrolled right away, and your admins and tutors are skipped.
 
 **Trigger:** Google Calendar › Event Ended
 
@@ -587,6 +580,8 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 - Course: leave empty.
 - Emails: Attendee Emails.
+
+**Note:** Needs Zapier app 1.1.0: on 1.0.0 the step fails when an attendee, such as the organizer, is an admin or tutor.
 
 ### 36. Send ClassroomIO course invites to attendees of new Google Calendar events
 
@@ -1231,7 +1226,7 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 - Section: leave empty.
 - Title: the page title.
 - Content: the page body.
-- Release to Students: No.
+- Release to Students: Yes.
 
 **Note:** Needs Zapier app 1.1.0.
 
@@ -1504,8 +1499,9 @@ All 87 templates are on Zapier. The first 12 were created before this guide, so 
 
 **Step 3, action:** Google Drive › Add File Sharing Preference
 
+- Drive: leave empty.
 - File: the ID from Step 1.
-- Sharing preference: anyone with the link can view. Check the exact option name in the editor.
+- Sharing preference: Anyone on the internet who has the link can view.
 
 **Step 4, action:** ClassroomIO › Upload Video to Media Library
 

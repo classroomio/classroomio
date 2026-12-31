@@ -270,6 +270,21 @@ describe('getCourseSubmissionService', () => {
       answers: [{ questionId: 7, points: 2, answerData: { type: 'TEXTAREA', value: 'hi' } }]
     });
   });
+
+  it('returns the recorded time per answer, and null where none was recorded', async () => {
+    vi.mocked(getSubmission).mockResolvedValue({
+      ...(submissionRow() as object),
+      answers: [
+        { questionId: 7, point: 2, answerData: null, timeSpentSeconds: 48 },
+        { questionId: 8, point: 0, answerData: null, timeSpentSeconds: null },
+        { questionId: 9, point: 0, answerData: null }
+      ]
+    } as never);
+
+    const result = await getCourseSubmissionService(ORG_ID, ACTOR_ID, submissionParams);
+
+    expect(result.answers.map((answer) => answer.timeSpentSeconds)).toEqual([48, null, null]);
+  });
 });
 
 describe('gradeCourseSubmissionService', () => {
