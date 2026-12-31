@@ -42,13 +42,15 @@ const EXACT_REDIRECTS: Record<string, string> = {
   '/get-started/signup': '/help/get-started/signup',
   '/quickstart/signup': '/help/get-started/signup',
   '/quickstart/onboarding': '/help/get-started/onboarding',
-  '/build-a-course/course-types': '/help/create-and-deliver/course-types'
+  '/build-a-course/course-types': '/help/create-and-deliver/course-types',
+  '/knowledge-base': '/knowledge'
 };
 
 const PREFIX_REDIRECTS: Array<[prefix: string, target: string]> = [
   ['/developers/', '/docs/developers/'],
   ['/self-hosted/', '/docs/self-hosted/'],
-  ['/contributor-guides/', '/docs/contributing/']
+  ['/contributor-guides/', '/docs/contributing/'],
+  ['/knowledge-base/', '/knowledge/']
 ];
 
 /**

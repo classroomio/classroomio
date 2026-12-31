@@ -12,6 +12,7 @@
   import Handshake from '@lucide/svelte/icons/handshake';
   import HeartPulse from '@lucide/svelte/icons/heart-pulse';
   import History from '@lucide/svelte/icons/history';
+  import LibraryBig from '@lucide/svelte/icons/library-big';
   import Landmark from '@lucide/svelte/icons/landmark';
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
   import Map from '@lucide/svelte/icons/map';
@@ -62,6 +63,13 @@
       icon: LayoutTemplate,
       description: 'Your domain, your colours, your sign-in',
       href: '/branded-academies'
+    },
+    {
+      key: 'knowledge-base',
+      title: 'Knowledge Base',
+      icon: LibraryBig,
+      description: 'Docs and a help center that live beside your courses',
+      href: '/knowledge'
     },
     {
       key: 'analytics',
