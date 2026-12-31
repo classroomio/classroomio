@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import yauzl, { type Entry } from 'yauzl';
 import { UnrecoverableError } from 'bullmq';
 import { db } from '@cio/db/drizzle';
+import { resolveUploadLimits } from '@cio/utils/config/upload-limits';
 import {
   PackageError,
   SCORM_ZIP_LIMITS,
@@ -121,9 +122,7 @@ export function mapUnitsToRows(units: ScormPackageUnit[], packageVersionId: stri
 }
 
 export function resolveScormLimitMb(env: NodeJS.ProcessEnv = process.env): number {
-  const parsed = Number(env.UPLOAD_MAX_SCORM_MB);
-
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 500;
+  return resolveUploadLimits(env).scormMb;
 }
 
 function isMissingObjectError(error: unknown): boolean {
