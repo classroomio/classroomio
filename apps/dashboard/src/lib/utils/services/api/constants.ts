@@ -1,5 +1,6 @@
 import type { ApiClientConfig } from './types';
 import { env } from '$env/dynamic/public';
+import { rateLimitedFetch } from './rate-limit';
 
 // Default configuration
 export const DEFAULT_CONFIG: Required<ApiClientConfig> = {
@@ -7,7 +8,7 @@ export const DEFAULT_CONFIG: Required<ApiClientConfig> = {
   timeout: 30000, // 30 seconds
   retries: 1,
   retryDelay: 1000, // 1 second
-  customFetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+  customFetch: rateLimitedFetch,
   onAuthError: async () => {
     // Default: redirect to login or refresh token
     console.warn('Authentication error occurred. Consider redirecting to login.');

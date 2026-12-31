@@ -7,4 +7,5 @@ export * from './emails';
 export * from './agent-course-generation';
 export * from './notifications';
 export * from './maintenance';
+export * from './storage-cleanup';
 export * from './webhooks';

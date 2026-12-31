@@ -99,7 +99,9 @@
           {#if course.price != null && String(course.price).length > 0}
             <span class="ui:px-2">{course.price}</span>
           {:else if !displayCost}
-            <span class="ui:px-2">{labels?.freeLabel ?? 'Free'}</span>
+            {#if labels?.freeLabel !== ''}
+              <span class="ui:px-2">{labels?.freeLabel ?? 'Free'}</span>
+            {/if}
           {:else if pricingData.showDiscount}
             <span class="ui:px-2">
               {currencyFormatter.format(displayCost)}

@@ -1,11 +1,9 @@
 <script lang="ts">
   import AlertTriangleIcon from '@lucide/svelte/icons/alert-triangle';
-  import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import ZapIcon from '@lucide/svelte/icons/zap';
   import * as Alert from '@cio/ui/base/alert';
   import { Button } from '@cio/ui/base/button';
-  import * as Card from '@cio/ui/base/card';
   import * as Field from '@cio/ui/base/field';
   import { Skeleton } from '@cio/ui/base/skeleton';
   import { Empty } from '@cio/ui/custom/empty';
@@ -13,32 +11,29 @@
 
   import { zapierApi } from '$features/automation/api/zapier.svelte';
   import ZapierConnectionList from '$features/automation/components/zapier-connection-list.svelte';
-  import ZapierInviteNote from '$features/automation/components/zapier-invite-note.svelte';
-  import ZapierRecipeRow from '$features/automation/components/zapier-recipe-row.svelte';
+  import ZapierListingCard from '$features/automation/components/zapier-listing-card.svelte';
   import ZapierRemoveDialog from '$features/automation/components/zapier-remove-dialog.svelte';
+  import ZapierWorkflowEmbed from '$features/automation/components/zapier-workflow-embed.svelte';
   import ZapierZapsEmpty from '$features/automation/components/zapier-zaps-empty.svelte';
   import type { ZapierConnection } from '$features/automation/utils/types';
   import {
-    dismissZapierInviteNote,
+    getZapierEmbedClientId,
     getZapierFailingTriggers,
-    getZapierFeaturedRecipes,
-    hasAcceptedZapierInvite,
-    hasDismissedZapierInviteNote,
-    isZapierInviteRequired
+    getZapierSignUp
   } from '$features/automation/utils/zapier-utils';
+  import { listenForOAuthConsentGranted } from '$features/oauth/utils/consent-channel';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
+  import { currentOrg, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { profile } from '$lib/utils/store/user';
 
   const T = 'automation.zapier';
   const isSelfHosted = PUBLIC_IS_SELFHOSTED === 'true';
-  const featuredRecipes = getZapierFeaturedRecipes();
+  const embedClientId = getZapierEmbedClientId();
 
   let loadedScope = '';
   let disconnectingConnection = $state<ZapierConnection | null>(null);
   let isResending = $state(false);
-  let isInviteNoteDismissed = $state(false);
 
   const overview = $derived(zapierApi.overview);
   const connections = $derived(overview?.connections ?? []);
@@ -48,9 +43,7 @@
   const failingTriggers = $derived(getZapierFailingTriggers(connections));
   const resendableTriggers = $derived(failingTriggers.filter((trigger) => trigger.isActive));
   const disabledFailingTriggers = $derived(failingTriggers.filter((trigger) => !trigger.isActive));
-  const showInviteNote = $derived(
-    isZapierInviteRequired() && !isInviteNoteDismissed && !hasAcceptedZapierInvite(connections, $profile.id)
-  );
+  const zapierSignUp = $derived(getZapierSignUp($profile));
 
   $effect(() => {
     const organizationId = $currentOrg.id;
@@ -63,7 +56,6 @@
 
     if (loadedScope) resetOrganizationView();
     loadedScope = scope;
-    isInviteNoteDismissed = hasDismissedZapierInviteNote(organizationId);
 
     if (!isAdmin) return;
 
@@ -78,20 +70,21 @@
     const refreshOnVisible = () => {
       if (document.visibilityState === 'visible') void zapierApi.loadOnce();
     };
+    const stopListeningForConsent = listenForOAuthConsentGranted((grantedOrganizationId) => {
+      if (grantedOrganizationId === organizationId) void zapierApi.load();
+    });
 
     document.addEventListener('visibilitychange', refreshOnVisible);
 
-    return () => document.removeEventListener('visibilitychange', refreshOnVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshOnVisible);
+      stopListeningForConsent();
+    };
   });
 
   function resetOrganizationView() {
     disconnectingConnection = null;
     zapierApi.resetOrganizationState();
-  }
-
-  function dismissInviteNote() {
-    dismissZapierInviteNote($currentOrg.id);
-    isInviteNoteDismissed = true;
   }
 
   async function confirmDisconnect(connection: ZapierConnection) {
@@ -109,27 +102,11 @@
   }
 </script>
 
-{#snippet popularZaps(linkLabelKey: string)}
-  <Field.Set class="gap-3">
-    <div class="flex items-center justify-between gap-2">
-      <Field.Legend class="mb-0">{$t(`${T}.popular_zaps`)}</Field.Legend>
-      <Button
-        variant="link"
-        size="sm"
-        href={`${$currentOrgPath}/automation/zapier/apps`}
-        class="px-0"
-        testId="zapier-explore-apps-link"
-      >
-        {$t(`${T}.${linkLabelKey}`)}
-        <ArrowRightIcon size={14} />
-      </Button>
-    </div>
-    <Card.Root class="ui:divide-border gap-0 divide-y px-4 py-0">
-      {#each featuredRecipes as featured (featured.recipe.id)}
-        <ZapierRecipeRow app={featured.app} recipe={featured.recipe} />
-      {/each}
-    </Card.Root>
-  </Field.Set>
+{#snippet zapierFallback()}
+  {#if !isConnected}
+    <ZapierZapsEmpty />
+  {/if}
+  <ZapierListingCard />
 {/snippet}
 
 <Field.Group class="w-full gap-8">
@@ -172,16 +149,7 @@
     <Empty title={$t(`${T}.upgrade.title`)} description={$t(`${T}.upgrade.description`)} icon={ZapIcon} variant="page">
       <Button onclick={openUpgradeModal} testId="zapier-upgrade">{$t(`${T}.upgrade.cta`)}</Button>
     </Empty>
-  {:else if !isConnected}
-    {#if showInviteNote}
-      <ZapierInviteNote onDismiss={dismissInviteNote} />
-    {/if}
-    <ZapierZapsEmpty />
-    {@render popularZaps('view_all')}
   {:else}
-    {#if showInviteNote}
-      <ZapierInviteNote onDismiss={dismissInviteNote} />
-    {/if}
     {#if isPausedByPlan}
       <Alert.Callout variant="warning" title={$t(`${T}.paused.title`)} description={$t(`${T}.paused.description`)} />
     {:else if failingTriggers.length > 0}
@@ -215,12 +183,18 @@
       {/if}
     {/if}
 
-    <Field.Set class="gap-3">
-      <Field.Legend class="mb-0">{$t(`${T}.connection.title`)}</Field.Legend>
-      <ZapierConnectionList {connections} onDisconnect={(connection) => (disconnectingConnection = connection)} />
-    </Field.Set>
+    {#if isConnected}
+      <Field.Set class="gap-3">
+        <Field.Legend class="mb-0">{$t(`${T}.connection.title`)}</Field.Legend>
+        <ZapierConnectionList {connections} onDisconnect={(connection) => (disconnectingConnection = connection)} />
+      </Field.Set>
+    {/if}
 
-    {@render popularZaps('explore_apps')}
+    {#if embedClientId}
+      <ZapierWorkflowEmbed clientId={embedClientId} signUp={zapierSignUp} fallback={zapierFallback} />
+    {:else}
+      {@render zapierFallback()}
+    {/if}
   {/if}
 </Field.Group>
 

@@ -3,6 +3,7 @@ import { SendMailClient } from 'zeptomail';
 import type { TEmailData } from '@cio/utils/validation/mail';
 import { env } from '../../config/env';
 import { extractNameAndEmail } from '../functions/email-helpers';
+import { describeProviderError } from '../functions/provider-error';
 
 export const zohoClient = new SendMailClient({
   url: 'api.zeptomail.eu/',
@@ -56,10 +57,9 @@ export async function sendWithZoho(emailData: TEmailData): Promise<EmailResponse
     };
   } catch (error) {
     console.error('Error sending email with Zoho:', error);
-    console.log(error.error.details?.[0]);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error occurred',
+      error: describeProviderError(error),
       details: error
     };
   }

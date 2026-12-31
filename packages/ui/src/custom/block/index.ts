@@ -1,3 +1,4 @@
+import Accordion from './block-accordion.svelte';
 import ChangeButton from './block-change-button.svelte';
 import Chart from './block-chart.svelte';
 import Document from './block-document.svelte';
@@ -18,6 +19,7 @@ import Tabs from './block-tabs.svelte';
 import Video from './block-video.svelte';
 
 export {
+  Accordion,
   ChangeButton,
   Chart,
   Document,
@@ -37,6 +39,7 @@ export {
   Tabs,
   Video,
   //
+  Accordion as AccordionBlock,
   ChangeButton as BlockChangeButton,
   Chart as ChartBlock,
   Document as DocumentBlock,
@@ -59,6 +62,8 @@ export {
 export { BRAND_COVER_IMAGES, DEFAULT_IMAGE_BLOCK_IMAGE } from './image-defaults';
 
 export type {
+  AccordionBlockItem,
+  AccordionBlockLabels,
   BlockDocumentLabels,
   BlockLoaderBlock,
   BlockLoaderTone,

@@ -1,6 +1,6 @@
 import {
-  DEFAULT_MAX_REQUESTS,
   DEFAULT_WINDOW_MS,
+  PUBLIC_API_CEILING_MAX_REQUESTS,
   PUBLIC_API_FAILED_AUTH_MAX_REQUESTS
 } from '@api/constants/rate-limiter';
 import { Hono } from '@api/utils/hono';
@@ -8,7 +8,7 @@ import { automationKeyOrOAuthMiddleware } from '@api/middlewares/automation-key-
 import { createAuthenticationFailureRateLimiter, createRateLimiter } from '@api/middlewares/rate-limiter';
 import { publicApiCors } from '@api/middlewares/cors';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
-import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
+import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { publicApiFailedAuthKeyGenerator, publicApiKeyGenerator } from '@api/utils/redis/key-generators';
 import { v1AnalyticsRouter } from './analytics';
 import { v1AudienceRouter } from './audience';
@@ -42,12 +42,12 @@ export const v1Router = new Hono()
   .use(
     '*',
     createRateLimiter({
-      maxRequests: DEFAULT_MAX_REQUESTS,
+      maxRequests: PUBLIC_API_CEILING_MAX_REQUESTS,
       windowMs: DEFAULT_WINDOW_MS,
       keyGenerator: publicApiKeyGenerator
     })
   )
-  .use('*', v1McpUsageMiddleware)
+  .use('*', v1AutomationUsageMiddleware)
   .route('/analytics', v1AnalyticsRouter)
   .route('/audience', v1AudienceRouter)
   .route('/team', v1TeamRouter)

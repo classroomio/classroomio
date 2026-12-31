@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { Editor } from '@tiptap/core';
   import * as Dialog from '$src/base/dialog';
   import * as UnderlineTabs from '../../../underline-tabs';
@@ -19,6 +20,9 @@
     cropAspect?: number;
     /** Crop after upload when an aspect ratio is required. Off by default (editor images have no size rule). */
     enableCrop?: boolean;
+    /** Content of an extra tab for picking an image the host already stores, such as a media library. */
+    library?: Snippet<[{ select: (url: string) => void }]>;
+    libraryLabel?: string;
   }
 
   let {
@@ -28,11 +32,14 @@
     onSearchUnsplash,
     onImageSelect,
     cropAspect,
-    enableCrop = !!cropAspect
+    enableCrop = !!cropAspect,
+    library,
+    libraryLabel = 'Library'
   }: Props = $props();
 
   const tabs = $derived([
     ...(onImageUpload ? [{ label: 'Upload', value: 'upload' }] : []),
+    ...(library ? [{ label: libraryLabel, value: 'library' }] : []),
     ...(onSearchUnsplash ? [{ label: 'Unsplash', value: 'unsplash' }] : []),
     { label: 'Link', value: 'link' }
   ]);
@@ -151,6 +158,14 @@
                   </ImageCropper.Dialog>
                 {/if}
               </ImageCropper.Root>
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
+
+        {#if library}
+          <UnderlineTabs.Content value="library">
+            <div class="ui:p-1">
+              {@render library({ select: handleImageSelect })}
             </div>
           </UnderlineTabs.Content>
         {/if}

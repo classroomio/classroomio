@@ -19,6 +19,7 @@ import {
 import { formatLessonMarkdownDocument } from '@api/utils/html-to-markdown';
 import { getExerciseWithRelationsOptimized } from '@cio/db/queries/exercise';
 import { getExerciseSectionsByExerciseId } from '@cio/db/queries/exercise/exercise-section';
+import { resolveVideoThumbnailUrl } from '@cio/utils/functions';
 import { listBlockMedia, withBlockMedia } from '@cio/utils/validation/block';
 import { withHtmlContentUrl } from '@cio/core/services/block/block-view';
 
@@ -131,25 +132,19 @@ async function resolvePublicVideo(
   courseOrganizationId: string | null | undefined
 ): Promise<PublicLessonVideoPayload> {
   let video = source;
+  const assets = video?.assetId ? await getAssetsByIds([video.assetId], courseOrganizationId ?? undefined) : [];
+  const asset = assets[0];
+
+  if (video) {
+    const thumbnailUrl = resolveVideoThumbnailUrl(video, asset?.thumbnailUrl);
+    if (thumbnailUrl) {
+      video = { ...video, metadata: { ...(video.metadata ?? {}), thumbnailUrl } };
+    }
+  }
 
   if (video?.type === 'upload') {
-    let storageKey: string | undefined;
-    let hlsManifestKey: string | null = null;
-
-    if (video.assetId) {
-      const assets = await getAssetsByIds([video.assetId], courseOrganizationId ?? undefined);
-      storageKey = assets[0]?.storageKey ?? undefined;
-      hlsManifestKey = assets[0]?.hlsManifestKey ?? null;
-
-      const assetThumbnail = assets[0]?.thumbnailUrl;
-      if (assetThumbnail && !video.metadata?.thumbnailUrl) {
-        video = { ...video, metadata: { ...(video.metadata ?? {}), thumbnailUrl: assetThumbnail } };
-      }
-    }
-
-    if (!storageKey && video.key) {
-      storageKey = video.key;
-    }
+    const storageKey: string | undefined = asset?.storageKey ?? video.key ?? undefined;
+    const hlsManifestKey: string | null = asset?.hlsManifestKey ?? null;
 
     // HLS assets: serve the manifest URL via the api route (auth'd by
     // the cio_hls cookie that the public-cookie endpoint mints when the
@@ -212,14 +207,24 @@ export async function getPublicCourseItemService(
     if (baseItem.kind === 'lesson') {
       const { courseOrganizationId, ...lesson } = baseItem;
       const video = await resolvePublicVideo(lesson.video, courseOrganizationId);
+      const blockMedia = lesson.blocks.map((block) => listBlockMedia(block.type, block.data));
+      const htmlAssetIds = blockMedia
+        .flat()
+        .filter((item) => item.media === 'html')
+        .map((item) => item.data.assetId)
+        .filter((assetId): assetId is string => typeof assetId === 'string');
+      const htmlAssets =
+        courseOrganizationId && htmlAssetIds.length > 0 ? await getAssetsByIds(htmlAssetIds, courseOrganizationId) : [];
+      const htmlTitles = new Map(htmlAssets.map((asset) => [asset.id, asset.title]));
       const blocks = await Promise.all(
-        lesson.blocks.map(async (block) => {
-          const media = listBlockMedia(block.type, block.data);
+        lesson.blocks.map(async (block, index) => {
+          const media = blockMedia[index];
           if (!media.some((item) => item.media === 'video' || item.media === 'html')) return block;
 
           const resolved = await Promise.all(
             media.map(async (item) => {
-              if (item.media === 'html') return withHtmlContentUrl(item.data);
+              if (item.media === 'html')
+                return withHtmlContentUrl(item.data, htmlTitles.get(String(item.data.assetId)));
               if (item.media !== 'video') return item.data;
 
               const video = await resolvePublicVideo(item.data as PublicLessonVideoPayload, courseOrganizationId);

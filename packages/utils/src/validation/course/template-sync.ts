@@ -28,6 +28,8 @@ export const SYNCABLE_SETTING_KEYS = [
 
 export type SyncableSettingKey = (typeof SYNCABLE_SETTING_KEYS)[number];
 
+export const PUSH_EXCLUDED_SETTING_KEYS: SyncableSettingKey[] = ['pricing', 'selfEnrollment'];
+
 export const ZPullTemplateUpdates = z.object({
   unitIds: z.array(z.string().uuid()).default([]),
   settingKeys: z.array(z.enum(SYNCABLE_SETTING_KEYS)).default([])
@@ -121,6 +123,7 @@ export type SettingCarrier = {
   cost: number | null;
   currency: string;
   updatedAt: string | null;
+  isPrivate?: boolean;
   metadata: SettingMetadata | null;
   certificate: SettingCertificate | null;
 };
@@ -527,16 +530,16 @@ export function readSettingValue(course: SettingCarrier, key: SyncableSettingKey
 export function detectSettingChanges(input: {
   template: SettingCarrier;
   course: SettingCarrier;
-  courseCreatedAt: string | null;
-  syncedAtByKey: Partial<Record<SyncableSettingKey, string>>;
+  syncedValueByKey: Partial<Record<SyncableSettingKey, unknown>>;
 }): DetectedSettingChange[] {
   const changes: DetectedSettingChange[] = [];
 
   for (const key of SYNCABLE_SETTING_KEYS) {
-    const syncedAt = input.syncedAtByKey[key] ?? input.courseCreatedAt;
-    if (!later(input.template.updatedAt, syncedAt)) continue;
+    if (!(key in input.syncedValueByKey)) continue;
 
     const templateValue = readSettingValue(input.template, key);
+    if (same(templateValue, input.syncedValueByKey[key])) continue;
+
     const courseValue = readSettingValue(input.course, key);
     if (same(templateValue, courseValue)) continue;
 
@@ -589,7 +592,7 @@ export function applySettingChanges(
         metadataChanged = true;
         break;
       case 'selfEnrollment':
-        nextMetadata.allowSelfEnrollment = isSelfEnrollmentAllowed(templateMetadata);
+        nextMetadata.allowSelfEnrollment = course.isPrivate ? false : isSelfEnrollmentAllowed(templateMetadata);
         metadataChanged = true;
         break;
       case 'markdownExport':
@@ -720,4 +723,25 @@ export function insertionOrder(
   if (placedCopies.length === 0) return 0;
 
   return Math.max(...placedCopies.map((copy) => copy.order)) + 1;
+}
+
+/**
+ * The changes a template owner can push into one linked copy: every unit the
+ * copy can still take, plus the settings, with the locked units named so the
+ * dashboard can say what it left alone.
+ */
+export function selectTemplatePushUnits(updates: {
+  units: DetectedTemplateUnit[];
+  settings: DetectedSettingChange[];
+}): { unitIds: string[]; settingKeys: SyncableSettingKey[]; skippedTitles: string[] } {
+  const pushable = updates.units.filter((unit) => !unit.locked);
+  const locked = updates.units.filter((unit) => unit.locked);
+
+  return {
+    unitIds: pushable.map((unit) => unit.id),
+    settingKeys: updates.settings
+      .map((setting) => setting.key)
+      .filter((key) => !PUSH_EXCLUDED_SETTING_KEYS.includes(key)),
+    skippedTitles: locked.map((unit) => unit.title)
+  };
 }

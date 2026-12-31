@@ -6,3 +6,8 @@ export const page = {
   params: {},
   state: {}
 };
+
+export const updated = {
+  current: false,
+  check: async () => false
+};

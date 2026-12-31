@@ -1,6 +1,6 @@
 import type { TOrganizationApiKeyScope } from '@cio/utils/validation/organization';
 import { getPublicApiRouteScope } from '@api/middlewares/public-api-scopes';
-import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-mcp-usage';
+import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-automation-usage';
 
 type TToolRoute = readonly [method: string, path: string];
 

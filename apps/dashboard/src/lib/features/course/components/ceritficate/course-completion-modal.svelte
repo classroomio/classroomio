@@ -10,7 +10,7 @@
   import { courseCompletionModal, closeCourseCompletionModal } from '$features/course/store/course-completion-modal';
   import { getNavItemRoute } from '$features/course/utils/functions';
   import { formatBlockerMessage } from '$features/course/utils/certificate-utils';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
   import { t } from '$lib/utils/functions/translations';
   import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
 
@@ -90,14 +90,16 @@
       <Dialog.Header>
         <Dialog.Title>{$t('course.completion.modal.title')}</Dialog.Title>
         <Dialog.Description>
-          {$isFreePlan ? $t('course.completion.modal.subtitle_no_certificate') : $t('course.completion.modal.subtitle')}
+          {!$canUseCertificates
+            ? $t('course.completion.modal.subtitle_no_certificate')
+            : $t('course.completion.modal.subtitle')}
         </Dialog.Description>
       </Dialog.Header>
       <Dialog.Footer class="gap-2">
         <Button variant="outline" onclick={() => onOpenChange(false)}>{$t('course.completion.modal.later')}</Button>
         {#if pathNext}
           <Button onclick={goToNextCourse}>{$t('learningPath.ribbon.go_to_next_course')}</Button>
-        {:else if !$isFreePlan}
+        {:else if $canUseCertificates}
           <Button onclick={goToCertificate}>{$t('course.completion.modal.view_certificate')}</Button>
         {/if}
       </Dialog.Footer>

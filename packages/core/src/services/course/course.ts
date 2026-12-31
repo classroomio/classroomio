@@ -19,7 +19,7 @@ import {
   getGroupMemberIdByGroupAndProfile,
   insertGroupMembersOnConflictDoNothing
 } from '@cio/db/queries/group';
-import { grantCourseAccess } from '@cio/db/queries/learning-path';
+import { grantCourseAccess, isCourseGrantedOnlyByUnpublishedPaths } from '@cio/db/queries/learning-path';
 import {
   getLastLogin,
   getLastSeenForUserIds,
@@ -53,12 +53,14 @@ import { skipRemovedOffsetReminderDeliveries } from '@cio/db/queries/course/live
 import { updateExercise } from '@cio/db/queries/exercise/exercise';
 import { getProfileById } from '@cio/db/queries/auth';
 import {
-  countActiveStudents,
-  getActiveOrganizationPlan,
   getOrganizationMemberIdByOrgAndProfile,
   insertOrganizationMembersOnConflictDoNothing
 } from '@cio/db/queries/organization';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+import { isPaymentBlocked } from '@cio/utils/plans';
+import { assertCourseCapacityOrThrow } from './course-limit';
+import { countAccountStudents, countNewAccountStudents } from '@cio/db/queries/limits';
+import { getEffectiveOrgLimits } from '../organization/effective-limits';
+import type { StudentSeatCandidate } from '../organization/student-capacity';
 import { createActivities } from '@cio/db/queries/activity';
 import { ACTIVITY_PROVIDERS } from '../activity/providers';
 import { resolveItemSlug } from './slug';
@@ -67,6 +69,8 @@ import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-
 import { invalidateOrgStats } from '../../utils/redis/org-stats-cache';
 import { captureCourseEvent, captureServerEvent, type TEventSource } from '../posthog';
 import { annotateCourseContentWithProgression } from './progression';
+import { getCoursePathLockForStudent } from '../learning-path/course-lock';
+import { scheduleCoursePathsProgressSync } from '../learning-path/progress-sync-jobs';
 import { buildCourseContent, calcPercentageWithRounding, DEFAULT_CONTENT_GROUPING, type CourseContent } from './utils';
 import { assertNoActivitiesForPublicConversion, getPublicConversionOffenders } from './public-course-guard';
 
@@ -89,22 +93,35 @@ export interface UpdateCourseResult {
   groupingChanged: boolean;
 }
 
+export interface TUpdateCourseOptions {
+  deferPathSync?: boolean;
+}
+
 /**
- * Whether a *new* student would be turned away from this org right now
- * (mirrors the check in `apps/api/src/services/organization/student-limit.ts`,
- * duplicated here since packages/core can't depend on the api app).
+ * Whether `candidate` would be turned away from this org right now: a person who already holds a learner seat in the
+ * account always gets in, anyone else needs a free seat. Without a candidate it answers for someone new. Mirrors the
+ * check in `apps/api/src/services/organization/student-limit.ts`, duplicated here since packages/core can't depend on
+ * the api app.
  */
-async function isStudentLimitReached(orgId: string): Promise<boolean> {
+async function isStudentLimitReached(orgId: string, candidate?: StudentSeatCandidate): Promise<boolean> {
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return false;
 
-  const activePlan = await getActiveOrganizationPlan(orgId);
-  if (isPaymentBlocked(activePlan)) return true;
+  const effective = await getEffectiveOrgLimits(orgId);
+  const limit = effective.limits.students.limit;
+  let used: number | undefined;
 
-  const limit = getStudentLimit(activePlan?.planName);
+  if (candidate) {
+    const seats = await countNewAccountStudents(effective.accountOrgIds, [candidate]);
+    if (seats.newStudents <= 0) return false;
+    used = seats.currentCount;
+  }
+
+  if (isPaymentBlocked(effective.plan)) return true;
   if (!Number.isFinite(limit)) return false;
 
-  const currentCount = await countActiveStudents(orgId);
-  return currentCount + 1 > limit;
+  used ??= await countAccountStudents(effective.accountOrgIds);
+
+  return used + 1 > limit;
 }
 
 export async function ensureProgramCourseAccess(courseId: string, profileId: string) {
@@ -122,7 +139,7 @@ export async function ensureProgramCourseAccess(courseId: string, profileId: str
 
   if (access.roleId === ROLE.STUDENT) {
     const existingMemberId = await getOrganizationMemberIdByOrgAndProfile(organizationId, profileId);
-    if (!existingMemberId && (await isStudentLimitReached(organizationId))) {
+    if (!existingMemberId && (await isStudentLimitReached(organizationId, { profileId, email: normalizedEmail }))) {
       throw new AppError(
         'This organization has reached its student limit on the Free plan',
         ErrorCodes.UPGRADE_REQUIRED,
@@ -177,6 +194,22 @@ export async function ensureProgramCourseAccess(courseId: string, profileId: str
   }
 
   return true;
+}
+
+/**
+ * Whether the course stays closed to the profile because they hold it only through unpublished learning paths.
+ * False for an active admin of the course's org and for a member of an active program that includes the course.
+ */
+export async function isCourseClosedByUnpublishedPaths(courseId: string, profileId: string): Promise<boolean> {
+  const isGrantedOnlyByUnpublishedPaths = await isCourseGrantedOnlyByUnpublishedPaths(courseId, profileId);
+  if (!isGrantedOnlyByUnpublishedPaths) return false;
+
+  const orgAdminAccess = await getCourseOrgAdminAccess(courseId, profileId);
+  if (orgAdminAccess) return false;
+
+  const programAccess = await getCourseProgramAccess(courseId, profileId);
+
+  return !programAccess?.organizationId;
 }
 
 /**
@@ -315,6 +348,15 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
 
+    const isHiddenByUnpublishedPaths =
+      profileId && roleId === ROLE.STUDENT ? await isCourseClosedByUnpublishedPaths(course.id, profileId) : false;
+    if (isHiddenByUnpublishedPaths) {
+      throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+    }
+
+    const pathLock =
+      profileId && roleId === ROLE.STUDENT ? await getCoursePathLockForStudent(course.id, profileId) : null;
+
     const content = profileId
       ? await annotateCourseContentWithProgression({
           courseId: course.id,
@@ -322,7 +364,8 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
           roleId,
           progressionMode,
           contentRows: course.contentItems,
-          isContentGroupingEnabled
+          isContentGroupingEnabled,
+          isPathLocked: pathLock !== null
         })
       : buildCourseContent(course.contentItems, isContentGroupingEnabled);
 
@@ -330,11 +373,13 @@ export async function getCourse(courseId?: string, slug?: string, profileId?: st
 
     const { contentItems, org: courseOrg, ...rest } = course;
 
-    const studentLimitReached = courseOrg ? await isStudentLimitReached(courseOrg.id) : false;
+    const viewer = profileId ? { profileId } : undefined;
+    const studentLimitReached = courseOrg ? await isStudentLimitReached(courseOrg.id, viewer) : false;
 
     const base = {
       ...rest,
       content,
+      pathLock,
       studentLimitReached,
       metadata: {
         ...course.metadata,
@@ -388,6 +433,8 @@ export async function createCourse(
     }
 
     const result = await db.transaction(async (tx) => {
+      await assertCourseCapacityOrThrow(data.organizationId, 1, tx);
+
       const [newGroup] = await createGroup(
         {
           name: data.title,
@@ -508,12 +555,17 @@ export async function createCourse(
  * Updates a course
  * @param courseId Course ID
  * @param data Course update data
+ * @param dbClient An outer transaction to write in. A caller that passes one and changes
+ * `isPublished` schedules `scheduleCoursePathsProgressSync` itself once it commits; without one,
+ * a publish change schedules it here.
+ * @param options.deferPathSync Skip that schedule: the caller schedules it once after a batch of updates.
  * @returns Updated course
  */
 export async function updateCourse(
   courseId: string,
   data: Partial<TCourse>,
-  dbClient: DbOrTxClient = db
+  dbClient: DbOrTxClient = db,
+  { deferPathSync = false }: TUpdateCourseOptions = {}
 ): Promise<UpdateCourseResult> {
   try {
     const [existingCourse] = await getCourseById(courseId, dbClient);
@@ -663,6 +715,10 @@ export async function updateCourse(
     }
 
     const publishChange = resolvePublishChange(currentCourse.isPublished, updated.isPublished);
+
+    if (publishChange && dbClient === db && !deferPathSync) {
+      scheduleCoursePathsProgressSync(courseId);
+    }
 
     return {
       course: updated,

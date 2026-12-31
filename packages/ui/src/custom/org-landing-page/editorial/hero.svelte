@@ -4,6 +4,7 @@
   import SecondaryActionButton from '../secondary-action-button.svelte';
   import CoursePrimaryAction from '../course-primary-action.svelte';
   import EditableLandingSection from '../editable-section.svelte';
+  import LandingHeroVideo from '../landing-hero-video.svelte';
   import { getCourseTypeLandingMeta } from '../landing-page-utils';
 
   interface Props {
@@ -28,7 +29,8 @@
     children
   }: Props = $props();
 
-  const featured = $derived(showFeaturedCourse ? courses[0] : undefined);
+  const featured = $derived(showFeaturedCourse && !hero.video ? courses[0] : undefined);
+  const hasAside = $derived(Boolean(hero.video || featured));
   const featuredTypeMeta = $derived(featured ? getCourseTypeLandingMeta(featured) : undefined);
   const syllabusItems = $derived(
     featured
@@ -55,13 +57,13 @@
       ? 'ui:pt-8 ui:md:pt-10 ui:pb-6'
       : 'ui:pt-16 ui:md:pt-20 ui:pb-12'} ui:bg-[var(--landing-bg)]"
   >
-    <div class="ui:max-w-[1240px] ui:mx-auto">
+    <div class="ui:max-w-[1320px] ui:mx-auto">
       <div
-        class="ui:grid ui:grid-cols-1 ui:gap-12 ui:lg:gap-14 ui:items-start {featured
-          ? 'ui:lg:grid-cols-[1fr_1.05fr]'
-          : ''}"
+        class="ui:grid ui:grid-cols-1 ui:gap-12 ui:lg:gap-14 {hero.video
+          ? 'ui:items-center'
+          : 'ui:items-start'} {hasAside ? 'ui:lg:grid-cols-[1fr_1.05fr]' : ''}"
       >
-        <div class={featured ? '' : 'ui:text-center'}>
+        <div class={hasAside ? '' : 'ui:text-center'}>
           {#if hero.stats && hero.stats.length > 0}
             <p class="ui:text-[13px] ui:mb-5 ui:text-[var(--landing-fg-muted)]">
               {hero.stats[0].label}
@@ -80,7 +82,7 @@
           </h1>
 
           <p
-            class="ui:text-lg ui:md:text-xl ui:leading-[1.35] ui:max-w-xl ui:m-0 ui:mb-9 ui:text-[var(--landing-fg-muted)] {featured
+            class="ui:text-lg ui:md:text-xl ui:leading-[1.35] ui:max-w-xl ui:m-0 ui:mb-9 ui:text-[var(--landing-fg-muted)] {hasAside
               ? ''
               : 'ui:mx-auto'}"
             style="letter-spacing: -0.012em;"
@@ -89,10 +91,10 @@
           </p>
 
           {#if children}
-            <div class="ui:mt-6 {featured ? '' : 'ui:flex ui:justify-center'}">{@render children()}</div>
+            <div class="ui:mt-6 {hasAside ? '' : 'ui:flex ui:justify-center'}">{@render children()}</div>
           {/if}
           {#if showActions}
-            <div class="ui:flex ui:flex-wrap ui:items-center ui:gap-2.5 {featured ? '' : 'ui:justify-center'}">
+            <div class="ui:flex ui:flex-wrap ui:items-center ui:gap-2.5 {hasAside ? '' : 'ui:justify-center'}">
               <CoursePrimaryAction
                 action={hero.primaryAction}
                 size="lg"
@@ -109,7 +111,9 @@
           {/if}
         </div>
 
-        {#if featured}
+        {#if hero.video}
+          <LandingHeroVideo video={hero.video} class="ui:rounded-xl" />
+        {:else if featured}
           {@const cost = featured.cost ?? 0}
           {@const seats = featured.totalStudents ?? 0}
           <div

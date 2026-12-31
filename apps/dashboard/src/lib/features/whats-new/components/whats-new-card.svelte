@@ -33,7 +33,7 @@
     {#if entry}
       <button
         type="button"
-        class="ui:bg-background ui:border-border relative block w-full cursor-pointer overflow-hidden rounded-md border text-left shadow-sm transition-shadow hover:shadow-md"
+        class="ui:bg-background ui:border-border relative block w-full cursor-pointer overflow-hidden rounded-md border text-left"
         onclick={() => whatsNewApi.open()}
       >
         <div class="relative aspect-[16/7] w-full overflow-hidden">

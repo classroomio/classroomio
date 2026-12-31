@@ -24,6 +24,16 @@ vi.mock('@cio/db/drizzle', () => ({
 }));
 
 vi.mock('@cio/db/queries/course/people', () => ({
+  addCourseMember: vi.fn(async (_courseId: string, member: Record<string, unknown>) => {
+    const existingId = await mocks.getGroupMemberIdByGroupAndProfile();
+    if (existingId) {
+      return { member: await mocks.getCourseMember(), created: false };
+    }
+
+    const [row] = await mocks.addCourseMembers([member]);
+
+    return { member: { ...member, ...row }, created: true };
+  }),
   addCourseMembers: mocks.addCourseMembers,
   deleteCourseMember: vi.fn(),
   getCourseGroupId: mocks.getCourseGroupId,

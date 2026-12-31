@@ -2,7 +2,13 @@ import { env } from '@cio/core/config/env';
 import { attemptWebhookDelivery, createWebhookRecordId } from '@cio/core/services/webhook/deliver';
 import { buildWebhookEnvelope } from '@cio/core/services/webhook/emit';
 import { getWebhookUrlPolicy } from '@cio/core/services/webhook/policy';
-import { encryptWebhookSecret, generateWebhookSecret } from '@cio/core/services/webhook/secret';
+import {
+  redactSensitiveHeaders,
+  redactSensitiveText,
+  redactSigningSecret,
+  truncateText
+} from '@cio/core/services/webhook/redact';
+import { decryptWebhookSecret, encryptWebhookSecret, generateWebhookSecret } from '@cio/core/services/webhook/secret';
 import { refreshOrgHasWebhookEndpoints } from '@cio/core/services/webhook/endpoint-cache';
 import { hasWebhookEntitlement } from '@cio/core/services/webhook/entitlement';
 import { assertWebhookUrlShape, resolveWebhookTarget, WebhookUrlError } from '@cio/core/services/webhook/url-guard';
@@ -29,6 +35,7 @@ import {
   WEBHOOK_DEGRADED_FAILURE_THRESHOLD,
   WEBHOOK_EVENT_TYPES,
   WEBHOOK_MAX_ENDPOINTS_PER_ORG,
+  WEBHOOK_RESPONSE_BODY_LIMIT,
   type TWebhookEndpointHealth
 } from '@cio/utils/constants/webhook';
 import type { TCreateWebhook, TUpdateWebhook, TWebhookDeliveryListQuery } from '@cio/utils/validation/webhook';
@@ -73,11 +80,12 @@ export function toWebhookView(
   };
 }
 
-function toDeliverySummary(record: TWebhookDeliveryRecord) {
+export function toDeliverySummary(record: TWebhookDeliveryRecord) {
   const { delivery, event } = record;
 
   return {
     id: delivery.id,
+    webhookId: delivery.webhookId,
     eventId: event.id,
     eventType: event.eventType,
     status: delivery.status,
@@ -92,11 +100,35 @@ function toDeliverySummary(record: TWebhookDeliveryRecord) {
   };
 }
 
-function toDeliveryDetail(record: TWebhookDeliveryRecord) {
+function readSigningSecret(endpoint: Pick<TWebhookEndpoint, 'secretCiphertext'>): string | null {
+  if (!endpoint.secretCiphertext) return null;
+
+  try {
+    return decryptWebhookSecret(endpoint.secretCiphertext);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The stored response body with sensitive values and the endpoint's signing secret masked, within the stored size limit.
+ */
+export function redactDeliveryResponseBody(
+  responseBody: string | null,
+  endpoint: Pick<TWebhookEndpoint, 'secretCiphertext'>
+): string | null {
+  if (!responseBody) return null;
+
+  const withoutSecret = redactSigningSecret(responseBody, readSigningSecret(endpoint));
+
+  return truncateText(redactSensitiveText(withoutSecret), WEBHOOK_RESPONSE_BODY_LIMIT);
+}
+
+export function toDeliveryDetail(record: TWebhookDeliveryRecord, endpoint: Pick<TWebhookEndpoint, 'secretCiphertext'>) {
   return {
     ...toDeliverySummary(record),
-    requestHeaders: record.delivery.requestHeaders ?? {},
-    responseBody: record.delivery.responseBody,
+    requestHeaders: redactSensitiveHeaders(record.delivery.requestHeaders ?? {}),
+    responseBody: redactDeliveryResponseBody(record.delivery.responseBody, endpoint),
     payload: record.event.payload
   };
 }
@@ -333,7 +365,7 @@ export async function sendTestWebhookService(organizationId: string, webhookId: 
     throw new AppError('Failed to load test delivery', ErrorCodes.INTERNAL_ERROR, 500);
   }
 
-  return toDeliveryDetail(record);
+  return toDeliveryDetail(record, endpoint);
 }
 
 export async function listWebhookDeliveriesService(
@@ -354,7 +386,7 @@ export async function listWebhookDeliveriesService(
 
 export async function getWebhookDeliveryService(organizationId: string, webhookId: string, deliveryId: string) {
   await assertWebhooksAllowed(organizationId);
-  await loadWebhookOrThrow(organizationId, webhookId);
+  const endpoint = await loadWebhookOrThrow(organizationId, webhookId);
 
   const record = await getWebhookDeliveryRecord(webhookId, deliveryId);
 
@@ -362,7 +394,7 @@ export async function getWebhookDeliveryService(organizationId: string, webhookI
     throw new AppError('Delivery not found', ErrorCodes.WEBHOOK_DELIVERY_NOT_FOUND, 404);
   }
 
-  return toDeliveryDetail(record);
+  return toDeliveryDetail(record, endpoint);
 }
 
 /**

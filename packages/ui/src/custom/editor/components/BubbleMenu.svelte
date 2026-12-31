@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { BubbleMenuPlugin, type BubbleMenuPluginProps } from '@tiptap/extension-bubble-menu';
+  import type { BubbleMenuPluginProps } from '@tiptap/extension-bubble-menu';
   import type { Editor } from '@tiptap/core';
+  import { createGuardedBubbleMenuPlugin } from './guarded-bubble-menu-plugin';
 
   type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
@@ -33,7 +34,7 @@
   onMount(() => {
     if (!element) return;
 
-    element.style.position = 'absolute';
+    element.style.position = options?.strategy ?? 'absolute';
     element.style.visibility = 'hidden';
 
     if (!editor || editor.isDestroyed) {
@@ -41,7 +42,7 @@
       return;
     }
 
-    const plugin = BubbleMenuPlugin({
+    const plugin = createGuardedBubbleMenuPlugin({
       pluginKey,
       editor,
       element,

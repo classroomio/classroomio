@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import BottomNav from './bottom-nav.svelte';
-  import FooterNav from './footer-nav.svelte';
+  import { setPublicCourseFooterNavContext, type PublicCourseFooterNavContext } from './footer-nav-context';
   import MobileSheet from './mobile-sheet.svelte';
   import Sidebar from './sidebar.svelte';
   import { Button } from '../../base/button';
@@ -121,6 +121,29 @@
 
   const orgInitial = $derived((org?.name?.trim()?.charAt(0) ?? 'C').toUpperCase());
 
+  const footerNavContext: PublicCourseFooterNavContext = {
+    get prev() {
+      return prevItem;
+    },
+    get next() {
+      return nextItem;
+    },
+    get hrefFor() {
+      return hrefFor;
+    },
+    get onNavigate() {
+      return hrefFor ? undefined : (item) => onItemClick?.(item);
+    },
+    get prevLabel() {
+      return footerPrevLabel;
+    },
+    get nextLabel() {
+      return footerNextLabel;
+    }
+  };
+
+  setPublicCourseFooterNavContext(footerNavContext);
+
   /** Left/right arrow keys navigate between items when focus is not in an editable element. */
   function onKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
@@ -224,19 +247,6 @@
 
     <main class="ui:flex ui:min-w-0 ui:flex-1 ui:flex-col ui:pb-24 ui:lg:pb-12">
       {@render children()}
-
-      {#if prevItem || nextItem}
-        <div class="ui:mx-auto ui:w-full ui:max-w-3xl ui:px-4 ui:pb-10 ui:sm:px-6">
-          <FooterNav
-            prev={prevItem}
-            next={nextItem}
-            {hrefFor}
-            onNavigate={hrefFor ? undefined : (item) => onItemClick?.(item)}
-            prevLabel={footerPrevLabel}
-            nextLabel={footerNextLabel}
-          />
-        </div>
-      {/if}
     </main>
   </div>
 

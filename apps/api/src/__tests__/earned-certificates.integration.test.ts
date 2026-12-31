@@ -7,6 +7,7 @@
  *   DATABASE_URL="$(grep ^DATABASE_URL= apps/api/.env | cut -d= -f2- | tr -d '"')" \
  *     pnpm --filter @cio/api vitest run src/__tests__/earned-certificates.integration.test.ts
  */
+import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -25,9 +26,11 @@ import {
   insertOrganization,
   insertPath,
   insertProfile,
+  issueCourseCertificate,
   issuePathCertificate,
   joinPath,
   recordCourseCompletion,
+  setCourseCertificateRevokedAt,
   withRollback
 } from './fixtures/learner-db';
 
@@ -40,6 +43,8 @@ type CourseOptions = {
   courseStatus?: string;
   downloadable?: boolean;
   completedAt?: string | null;
+  /** Whether the learner still has every lesson done; defaults to true once the course is completed. */
+  lessonsDone?: boolean;
   grantRevokedAt?: string;
 };
 
@@ -47,6 +52,7 @@ type PathOptions = {
   org?: string;
   profileId?: string;
   pathStatus?: string;
+  isPublished?: boolean;
   downloadable?: boolean;
   memberStatus?: string;
   memberRemovedAt?: string;
@@ -83,6 +89,10 @@ async function seedOrg(tx: DbOrTxClient) {
       await recordCourseCompletion(tx, groupMemberId, completedAt);
     }
 
+    if (completedAt && options.lessonsDone !== false) {
+      await completeLessons(tx, course.lessonIds, profileId, completedAt);
+    }
+
     return { ...course, groupMemberId };
   };
 
@@ -90,6 +100,7 @@ async function seedOrg(tx: DbOrTxClient) {
     const profileId = options.profileId ?? ada;
     const path = await insertPath(tx, options.org ?? orgId, name, {
       status: options.pathStatus,
+      isPublished: options.isPublished,
       certificateDownloadable: options.downloadable ?? true
     });
     await addPathCourses(tx, path.pathId, options.courseIds ?? []);
@@ -245,6 +256,59 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
     });
   }, 30000);
 
+  it('stops offering a course certificate while it is revoked and offers it again once reinstated', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z' });
+      const issueId = await issueCourseCertificate(tx, course.courseId, ada);
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+
+      await setCourseCertificateRevokedAt(tx, issueId, '2026-09-10T00:00:00Z');
+      const revoked = await readCertificates(tx, { orgId, profileId: ada });
+      expect(toTitles(revoked)).toEqual(['course:Excel']);
+      expect(toAvailability(revoked)).toEqual([false]);
+
+      await setCourseCertificateRevokedAt(tx, issueId, null);
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+    });
+  }, 30000);
+
+  it('offers a completed course certificate only when it was earned or the learner meets the course now', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z', lessonsDone: false });
+      const unmet = await readCertificates(tx, { orgId, profileId: ada });
+      expect(toTitles(unmet)).toEqual(['course:Excel']);
+      expect(toAvailability(unmet)).toEqual([false]);
+
+      await earnCourseCertificate(tx, course.groupMemberId, '2026-09-05T00:00:00Z');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+    });
+  }, 30000);
+
+  it('applies a course certificate deadline only until the certificate is earned, and ignores one that is not a date', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, takeCourse } = await seedOrg(tx);
+
+      const course = await takeCourse('Excel', { completedAt: '2026-09-05T00:00:00Z' });
+      const setDeadline = async (deadline: string) => {
+        const certificate = JSON.stringify({ isDownloadable: true, deadline });
+        await tx.execute(sql`UPDATE course SET certificate = ${certificate}::jsonb WHERE id = ${course.courseId}`);
+      };
+
+      await setDeadline('2026-13-01');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+
+      await setDeadline('2020-01-01');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([false]);
+
+      await earnCourseCertificate(tx, course.groupMemberId, '2019-12-01T00:00:00Z');
+      expect(toAvailability(await readCertificates(tx, { orgId, profileId: ada }))).toEqual([true]);
+    });
+  }, 30000);
+
   it('lists every earned compliance certificate, marking a lapsed one expired, plus a current waiver', async () => {
     await withRollback(async (tx) => {
       const { ada, orgId, takeCourse } = await seedOrg(tx);
@@ -323,6 +387,18 @@ describe.skipIf(!hasDatabase)('getEarnedCertificates (database)', () => {
         [true, true],
         [false, false]
       ]);
+    });
+  }, 30000);
+
+  it('keeps the certificate of a path that was unpublished after the student finished it', async () => {
+    await withRollback(async (tx) => {
+      const { ada, orgId, completePath } = await seedOrg(tx);
+
+      await completePath('Retired path', { isPublished: false, completedAt: '2026-09-03T00:00:00Z' });
+      const page = await readCertificates(tx, { orgId, profileId: ada });
+
+      expect(toTitles(page)).toEqual(['path:Retired path']);
+      expect(toAvailability(page)).toEqual([true]);
     });
   }, 30000);
 

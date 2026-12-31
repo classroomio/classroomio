@@ -164,8 +164,11 @@
   const INTERACTIVE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
   function handleKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented) return;
+
     const target = event.target as HTMLElement;
     if (INTERACTIVE_TAGS.has(target.tagName) || target.isContentEditable) return;
+    if (target.closest('[role="dialog"], [role="alertdialog"]')) return;
 
     if (event.key === 'ArrowLeft' && !isPrevDisabled) {
       event.preventDefault();

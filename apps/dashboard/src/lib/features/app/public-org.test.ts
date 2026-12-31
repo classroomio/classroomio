@@ -72,6 +72,22 @@ describe('toPublicOrg', () => {
     });
   });
 
+  it('passes the free price setting only when it is on', () => {
+    const base = { id: 'org-1', settings: {}, plans: [] };
+
+    const hidden = toPublicOrg({
+      ...base,
+      customization: { catalog: { hideFreePrice: true } }
+    } as unknown as AccountOrg);
+    const shown = toPublicOrg({
+      ...base,
+      customization: { catalog: { hideFreePrice: false } }
+    } as unknown as AccountOrg);
+
+    expect(hidden.customization).toEqual({ catalog: { hideFreePrice: true } });
+    expect(shown.customization).toEqual({});
+  });
+
   it('marks orgs with a stored destination as having a student home', () => {
     const accountOrg = {
       id: 'org-1',

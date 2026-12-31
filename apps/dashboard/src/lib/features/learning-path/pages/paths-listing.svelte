@@ -17,7 +17,8 @@
   import { browser } from '$app/environment';
   import { page } from '$app/state';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrg, isOrgAdmin } from '$lib/utils/store/org';
+  import { canUseLearningPaths, currentOrg, isOrgAdmin } from '$lib/utils/store/org';
+  import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { PathRow, PathFilterPopover, CreatePathModal, PathCardDropdown } from '../components';
   import { LearningPathCard, type LearningPathCardLabels } from '@cio/ui';
   import CoursePublishBadge from '$features/course/components/course-publish-badge.svelte';
@@ -89,9 +90,15 @@
   // Query parameter support (?create=true)
   $effect(() => {
     const isCreateRequested = page.url.searchParams.get('create') === 'true';
-    if (isCreateRequested && $isOrgAdmin) {
+    if (!isCreateRequested || !$isOrgAdmin) return;
+
+    if ($canUseLearningPaths) {
       showCreateDialog = true;
+      return;
     }
+
+    handleCloseCreateDialog();
+    openUpgradeModal();
   });
 
   onMount(() => {
@@ -274,7 +281,7 @@
       </Button>
     </Empty>
   {:else if viewMode === 'grid'}
-    <Item.Group class="grid! w-full grid-cols-1 justify-items-center gap-4 p-2 md:grid-cols-2 md:px-16 xl:grid-cols-3">
+    <Item.Group class="grid-cols-cards grid! w-full gap-4 p-2">
       {#each learningPathApi.paths as path (path.id)}
         <LearningPathCard
           isAdmin

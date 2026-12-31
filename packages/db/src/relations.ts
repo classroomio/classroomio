@@ -147,7 +147,7 @@ export const organizationRelations = relations(organization, ({ one, many }) => 
     references: [organization.id],
     relationName: 'organizationAccount'
   }),
-  childWorkspaces: many(organization, { relationName: 'organizationAccount' })
+  childOrganizations: many(organization, { relationName: 'organizationAccount' })
 }));
 
 export const tagGroupRelations = relations(tagGroup, ({ one, many }) => ({

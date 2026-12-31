@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getPublicApiRouteScope } from '@api/middlewares/public-api-scopes';
-import { MCP_V1_ROUTE_TOOL_MAP, resolveMcpToolNameForRequest } from '@api/middlewares/v1-mcp-usage';
+import { MCP_V1_ROUTE_TOOL_MAP, resolveMcpToolNameForRequest } from '@api/middlewares/v1-automation-usage';
 import { isMcpToolAllowedForScopes, MCP_TOOL_SCOPES } from '@api/services/mcp/tool-scopes';
 import { getMcpAutomationCategory, MCP_TOOL_CREDIT_COST } from '@cio/utils/plans';
 

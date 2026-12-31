@@ -1,6 +1,7 @@
 import type { QuestionnaireState } from '$features/course/components/exercise/store';
 import { questionnaire } from '$features/course/components/exercise/store';
 import { get } from 'svelte/store';
+import { snapshotState } from '$lib/utils/functions/snapshot.svelte';
 import { mergeExerciseStates } from './exercise-state-merge';
 
 const EXERCISE_DRAFT_STORAGE_PREFIX = 'classroomio:exercise-draft';
@@ -120,8 +121,8 @@ export function applyExerciseDraft(
   questionnaire.set(restoredState.state);
 
   return {
-    baseState: structuredClone(draft.baseQuestionnaire),
+    baseState: snapshotState(draft.baseQuestionnaire),
     conflictCount: restoredState.conflictCount,
-    remoteState: structuredClone(remoteState)
+    remoteState: snapshotState(remoteState)
   } satisfies RestoredExerciseDraft;
 }

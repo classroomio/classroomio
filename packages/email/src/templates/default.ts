@@ -7,8 +7,10 @@ const DEFAULT_FOOTER_COPY: StudentEmailLocaleCopy['footer'] = {
   rightsReserved: 'All rights reserved.',
   website: 'Website',
   terms: 'Terms',
-  privacy: 'Privacy'
+  privacy: 'Privacy',
+  poweredBy: 'Powered by ClassroomIO'
 };
+const FOOTER_LINK_STYLE = 'color:#94a3b8;text-decoration:none;';
 
 function escapeHtmlAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -32,6 +34,37 @@ function buildMasthead(branding: EmailBranding): string {
   return `<a href="https://classroomio.com" target="_blank">
         <img src="${CLASSROOMIO_LOGO}" alt="ClassroomIO" width="130" style="width:130px;height:auto;display:block;" />
       </a>`;
+}
+
+function buildLegalLinks(footerCopy: StudentEmailLocaleCopy['footer']): string {
+  return `<a href="https://classroomio.com/tos" style="${FOOTER_LINK_STYLE}">${footerCopy.terms}</a>
+      &nbsp;&middot;&nbsp;
+      <a href="https://classroomio.com/privacy" style="${FOOTER_LINK_STYLE}">${footerCopy.privacy}</a>`;
+}
+
+function buildFooter(branding: EmailBranding, footerCopy: StudentEmailLocaleCopy['footer']): string {
+  const year = new Date().getFullYear();
+
+  if (!branding) {
+    return `ClassroomIO ${year}. ${footerCopy.rightsReserved}
+      <br />
+      <a href="https://classroomio.com" style="${FOOTER_LINK_STYLE}">${footerCopy.website}</a>
+      &nbsp;&middot;&nbsp;
+      ${buildLegalLinks(footerCopy)}`;
+  }
+
+  const orgName = branding.orgName ? `${escapeHtmlAttr(branding.orgName)} ` : '';
+  const rightsLine = `${orgName}${year}. ${footerCopy.rightsReserved}`;
+
+  if (branding.canRemoveBranding === true) {
+    return rightsLine;
+  }
+
+  return `${rightsLine}
+      <br />
+      <a href="https://classroomio.com?utm_source=email" style="${FOOTER_LINK_STYLE}">${footerCopy.poweredBy}</a>
+      &nbsp;&middot;&nbsp;
+      ${buildLegalLinks(footerCopy)}`;
 }
 
 export const getDefaultTemplate = (
@@ -160,13 +193,7 @@ export const getDefaultTemplate = (
       color:#94a3b8;
       padding:24px 30px;
       border-top:1px solid #f0f0f0;">
-      ClassroomIO ${new Date().getFullYear()}. ${footerCopy.rightsReserved}
-      <br />
-      <a href="https://classroomio.com" style="color:#94a3b8;text-decoration:none;">${footerCopy.website}</a>
-      &nbsp;&middot;&nbsp;
-      <a href="https://classroomio.com/tos" style="color:#94a3b8;text-decoration:none;">${footerCopy.terms}</a>
-      &nbsp;&middot;&nbsp;
-      <a href="https://classroomio.com/privacy" style="color:#94a3b8;text-decoration:none;">${footerCopy.privacy}</a>
+      ${buildFooter(branding, footerCopy)}
     </div>
   </div>
 </body>

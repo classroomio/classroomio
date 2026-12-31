@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
     listCourseTemplatesService: vi.fn(),
     getCourseTemplateService: vi.fn(),
     createCourseFromTemplateService: vi.fn(),
-    saveCourseAsTemplateService: vi.fn()
+    saveCourseAsTemplateService: vi.fn(),
+    setCourseTemplateSharingService: vi.fn(),
+    pushCourseTemplateUpdatesService: vi.fn()
   }
 }));
 
@@ -77,7 +79,9 @@ const routes: Array<[string, string, unknown, string, number, number]> = [
     1,
     201
   ],
-  ['POST', `/courses/${COURSE_ID}/template`, { title: 'Onboarding template' }, 'save_course_as_template', 1, 201]
+  ['POST', `/courses/${COURSE_ID}/template`, { title: 'Onboarding template' }, 'save_course_as_template', 1, 201],
+  ['PUT', `/course-templates/${TEMPLATE_ID}/sharing`, { scope: 'ACCOUNT' }, 'set_course_template_sharing', 1, 200],
+  ['POST', `/course-templates/${TEMPLATE_ID}/push-updates`, undefined, 'push_course_template_updates', 1, 200]
 ];
 
 describe('course template routes through the v1 router', () => {
@@ -89,6 +93,8 @@ describe('course template routes through the v1 router', () => {
     mocks.templates.getCourseTemplateService.mockResolvedValue(card);
     mocks.templates.createCourseFromTemplateService.mockResolvedValue({ id: COURSE_ID });
     mocks.templates.saveCourseAsTemplateService.mockResolvedValue({ id: TEMPLATE_ID });
+    mocks.templates.setCourseTemplateSharingService.mockResolvedValue({ id: TEMPLATE_ID, shareScope: 'ACCOUNT' });
+    mocks.templates.pushCourseTemplateUpdatesService.mockResolvedValue({ updated: [], skipped: [], failed: 0 });
     useKey('mcp', ['course:read', 'course:write']);
   });
 
@@ -159,6 +165,19 @@ describe('course template routes through the v1 router', () => {
       { courseId: COURSE_ID },
       { title: 'Onboarding template' }
     );
+
+    await request('PUT', `/course-templates/${TEMPLATE_ID}/sharing`, { scope: 'ACCOUNT' });
+    expect(mocks.templates.setCourseTemplateSharingService).toHaveBeenCalledWith(
+      'org-id',
+      'actor-id',
+      { templateId: TEMPLATE_ID },
+      { scope: 'ACCOUNT' }
+    );
+
+    await request('POST', `/course-templates/${TEMPLATE_ID}/push-updates`);
+    expect(mocks.templates.pushCourseTemplateUpdatesService).toHaveBeenCalledWith('org-id', 'actor-id', {
+      templateId: TEMPLATE_ID
+    });
   });
 
   it('defaults the list to every source', async () => {

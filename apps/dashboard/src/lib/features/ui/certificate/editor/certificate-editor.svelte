@@ -14,7 +14,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { currentOrg } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import { CERTIFICATE_PREVIEW_SEQ, formatCertificateId } from '@cio/utils/functions';
+  import { CERTIFICATE_PREVIEW_SEQ, CERTIFICATE_SEQ_TAIL_LENGTH, formatCertificateId } from '@cio/utils/functions';
   import { UnsavedChanges } from '$features/ui';
   import { snackbar } from '$features/ui/snackbar/store';
 
@@ -35,13 +35,15 @@
     backHref: string;
     initialDesign: CertificateDesign;
     onSave: (design: CertificateDesign) => Promise<boolean>;
-    isFreePlan: boolean;
+    locked: boolean;
     sampleData?: Partial<CertificateRenderData>;
     onDownloadPdf?: () => Promise<void>;
     onDownloadPng?: () => Promise<void>;
     onPrint?: (printWindow: Window | null) => Promise<void>;
     /** Course certificates carry a verification code and QR; shows the sample code, QR position and status preview. */
     verifiable?: boolean;
+    /** Number of characters `{seq}` renders to on the issued certificate. */
+    idSeqLength?: number;
   }
 
   let {
@@ -50,12 +52,13 @@
     backHref,
     initialDesign,
     onSave,
-    isFreePlan,
+    locked,
     sampleData,
     onDownloadPdf,
     onDownloadPng,
     onPrint,
-    verifiable = false
+    verifiable = false,
+    idSeqLength = CERTIFICATE_SEQ_TAIL_LENGTH
   }: Props = $props();
 
   const store = new ParameterizedCertificateEditorStore();
@@ -132,7 +135,12 @@
     orgName: $currentOrg.name || $t('certificate.editor.sample_org'),
     orgLogoUrl: $currentOrg.avatarUrl || undefined,
     date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' }),
-    certificateId: formatCertificateId(store.draft.idFormat || undefined, CERTIFICATE_PREVIEW_SEQ, new Date()),
+    certificateId: formatCertificateId(
+      store.draft.idFormat || undefined,
+      CERTIFICATE_PREVIEW_SEQ,
+      new Date(),
+      idSeqLength
+    ),
     ...sampleVerification,
     ...sampleData
   });
@@ -207,7 +215,7 @@
     isDirty={store.isDirty}
     isSaving={store.isSaving}
     isSignatureUploading={store.isSignatureUploading}
-    {isFreePlan}
+    {locked}
     onSave={() => store.save()}
     onDiscard={() => store.reset()}
   />
@@ -292,20 +300,16 @@
         {#if store.activePanel === 'templates'}
           <TemplatesPanel
             value={store.draft.templateId}
-            disabled={isFreePlan}
+            disabled={locked}
             onSelect={(id: CertificateTemplateId) => store.setTemplate(id)}
           />
         {:else if store.activePanel === 'content'}
-          <ContentPanel {store} disabled={isFreePlan} {verifiable} />
+          <ContentPanel {store} disabled={locked} {verifiable} {idSeqLength} />
         {:else if store.activePanel === 'colors'}
-          <ColorsPanel
-            value={store.draft.accentColor}
-            disabled={isFreePlan}
-            onSelect={(color) => store.setAccent(color)}
-          />
+          <ColorsPanel value={store.draft.accentColor} disabled={locked} onSelect={(color) => store.setAccent(color)} />
         {:else if store.activePanel === 'export'}
           <ExportPanel
-            disabled={isFreePlan}
+            disabled={locked}
             onDownloadPdf={handleDownloadPdfExport}
             onDownloadPng={handleDownloadPngExport}
             onPrint={handlePrintExport}

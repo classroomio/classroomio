@@ -1,4 +1,5 @@
 const STYLES = '/home/styles.css';
+const CHRISTMAS = '/home/christmas.css';
 const SECTIONS = '/home/sections.css';
 const INDUSTRY = '/home/industry.css';
 const KIT = '/home/kit.css';
@@ -12,6 +13,7 @@ const RESOURCES = '/home/resources.css';
 /** Every page stylesheet in cascade order: a page that uses two of them gets them in this order. */
 export const PAGE_STYLESHEETS = [
   STYLES,
+  CHRISTMAS,
   SECTIONS,
   INDUSTRY,
   KIT,
@@ -28,7 +30,7 @@ const CUSTOMER_PAGE = [STYLES, CUSTOMERS];
 const RESOURCES_PAGE = [STYLES, SECTIONS, RESOURCES];
 
 const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
-  '/': [STYLES],
+  '/': [STYLES, CHRISTMAS],
   '/about': [STYLES, SECTIONS, ABOUT],
   '/ai-agents': [STYLES, SECTIONS, AI_AGENTS],
   '/analytics': KIT_PAGE,

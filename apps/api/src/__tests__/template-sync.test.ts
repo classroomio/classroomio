@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySettingChanges,
   detectSettingChanges,
   detectTemplateContentChanges,
   insertionOrder,
@@ -298,27 +299,71 @@ describe('detectSettingChanges', () => {
         description: 'About',
         metadata: { progressionMode: 'free' }
       }),
-      courseCreatedAt,
-      syncedAtByKey: { description: editedAt }
+      syncedValueByKey: { description: 'New about', progression: 'free' }
     });
 
     expect(changes.map((change) => change.key)).toEqual(['progression']);
   });
 
+  it('ignores a setting the template never touched even when its updatedAt is newer', () => {
+    const changes = detectSettingChanges({
+      template: carrier({ updatedAt: editedAt, cost: 100, currency: 'USD' }),
+      course: carrier({ cost: 500, currency: 'NGN' }),
+      syncedValueByKey: {
+        pricing: {
+          cost: 100,
+          currency: 'USD',
+          showDiscount: false,
+          discount: 0,
+          paymentEnabled: false,
+          paymentLink: ''
+        }
+      }
+    });
+
+    expect(changes).toEqual([]);
+  });
+
+  it('detects a setting the template changed since the last sync', () => {
+    const changes = detectSettingChanges({
+      template: carrier({ description: 'New about' }),
+      course: carrier({ description: 'About' }),
+      syncedValueByKey: { description: 'About' }
+    });
+
+    expect(changes.map((change) => change.key)).toEqual(['description']);
+  });
+
+  it('detects nothing for a copy with no recorded baseline', () => {
+    const changes = detectSettingChanges({
+      template: carrier({ description: 'New about' }),
+      course: carrier({ description: 'About' }),
+      syncedValueByKey: {}
+    });
+
+    expect(changes).toEqual([]);
+  });
+
   it('reads a missing self-enrollment setting as open, including the legacy key', () => {
     const changes = detectSettingChanges({
-      template: carrier({
-        updatedAt: editedAt,
-        metadata: { allowNewStudent: true }
-      }),
-      course: carrier({
-        metadata: { allowSelfEnrollment: false }
-      }),
-      courseCreatedAt,
-      syncedAtByKey: {}
+      template: carrier({ metadata: { allowNewStudent: true } }),
+      course: carrier({ metadata: { allowSelfEnrollment: false } }),
+      syncedValueByKey: { selfEnrollment: false }
     });
 
     expect(changes.map((change) => change.key)).toContain('selfEnrollment');
+  });
+});
+
+describe('applySettingChanges', () => {
+  it('keeps a private course closed to self-enrollment', () => {
+    const patch = applySettingChanges(
+      carrier({ isPrivate: true, metadata: { allowSelfEnrollment: false } }),
+      carrier({ metadata: { allowSelfEnrollment: true } }),
+      ['selfEnrollment']
+    );
+
+    expect(patch.metadata?.allowSelfEnrollment).toBe(false);
   });
 });
 

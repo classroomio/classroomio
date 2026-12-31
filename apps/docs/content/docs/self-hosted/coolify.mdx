@@ -17,7 +17,7 @@ Prefer to follow along? This video walks through the whole Coolify deployment en
 - A running **Coolify instance** with a connected server.
 - A **domain** with a DNS **A record pointing at your Coolify server's IP**. Coolify's built-in proxy terminates HTTPS and issues the certificate for you.
 - An **SMTP provider** (or Zoho/ZeptoMail) for signup verification, password reset, and invite emails. See [Nodemailer SMTP docs](https://nodemailer.com/smtp/).
-- *Optional:* an **OpenAI API key** (transcription + AI course generation) and Google OAuth / Unsplash keys.
+- *Optional:* an **AssemblyAI API key** (uploaded-video transcription), an **OpenAI API key** (AI course generation), and Google OAuth / Unsplash keys.
 
 :::note[Two secrets to generate first]
 You'll reuse `BETTER_AUTH_SECRET` and `PRIVATE_SERVER_KEY` across services. Coolify does **not**
@@ -168,7 +168,8 @@ SMTP_SENDER=ClassroomIO <you@yourdomain.com>
 CIO_VERSION=                # pin a release, e.g. 1.0.0; blank = latest (rolling main build)
 GOOGLE_CLIENT_ID=           # Google OAuth sign-in
 GOOGLE_CLIENT_SECRET=
-OPENAI_API_KEY=             # transcription + AI course generation
+OPENAI_API_KEY=             # AI course generation
+ASSEMBLYAI_API_KEY=         # uploaded-video transcription
 UNSPLASH_API_KEY=           # Unsplash image search
 LICENSE_KEY=                # enterprise features (SSO, token auth, no-tracking, SCORM)
 CIO_DEPLOYMENT_METHOD=coolify  # reported in the anonymous usage ping
@@ -176,7 +177,7 @@ CIO_TELEMETRY_DISABLED=     # true turns off the anonymous usage ping
 SCORM_CONTENT_ORIGIN=       # SCORM content hostname, e.g. https://content.yourdomain.com (needs one DNS record)
 ACTIVITY_SIGNING_SECRET=    # HMAC secret for SCORM launch/content tokens (generate with openssl rand -hex 32)
 OBJECT_STORAGE_BUCKET_SCORM= # private bucket for SCORM package files (default scorm)
-UPLOAD_MAX_SCORM_MB=        # SCORM package uploads (default 500; set same on api and dashboard)
+UPLOAD_MAX_SCORM_MB=        # SCORM package uploads (default 500; set same on api, dashboard and jobs)
 ALLOWED_EXTERNAL_DOMAINS=   # overrides all CSP_*_DOMAINS below
 CSP_SCRIPT_SRC_DOMAINS=
 CSP_STYLE_SRC_DOMAINS=
@@ -225,13 +226,15 @@ won't work correctly without them. Set them all.
 |----------|---------|
 | `CIO_VERSION` | Image tag to pull. Blank = `latest` (rolling main); pin an exact release such as `1.0.0` (see the tag step). |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth sign-in. |
-| `OPENAI_API_KEY` | Uploaded-video transcription (API and jobs worker) + AI course generation. |
+| `OPENAI_API_KEY` | AI course generation. |
+| `ASSEMBLYAI_API_KEY` | Uploaded-video transcription (API and jobs worker). |
+| `ASSEMBLYAI_SPEECH_MODELS` / `ASSEMBLYAI_BASE_URL` | Optional AssemblyAI tuning for the jobs worker: speech-model fallback order and API origin (EU: `https://api.eu.assemblyai.com`). Blank uses the defaults. |
 | `UNSPLASH_API_KEY` | Unsplash image search. |
 | `LICENSE_KEY` | Enterprise features — SSO, token auth, no-tracking, and SCORM require a license ([book a call](http://cal.com/classroomio/enterprise)). |
 | `SCORM_CONTENT_ORIGIN` | SCORM content hostname, e.g. `https://content.yourdomain.com`. Needs one DNS record routed to the `api` service. Without it, SCORM stays off. See [SCORM packages](/self-hosted/scorm). |
 | `ACTIVITY_SIGNING_SECRET` | HMAC secret signing SCORM launch and content tokens. Generate with `openssl rand -hex 32`. |
 | `OBJECT_STORAGE_BUCKET_SCORM` | Private bucket for SCORM package files. Default `scorm`. |
-| `UPLOAD_MAX_SCORM_MB` | SCORM package upload cap in MB. Default 500. Set the same value on `api` and `dashboard`. |
+| `UPLOAD_MAX_SCORM_MB` | SCORM package upload cap in MB. Default 500. Set the same value on `api`, `dashboard` and `jobs`. |
 | `ALLOWED_EXTERNAL_DOMAINS` | Overrides all `CSP_*_DOMAINS` vars with one comma-separated allowlist. |
 | `CSP_SCRIPT_SRC_DOMAINS`, `CSP_STYLE_SRC_DOMAINS`, `CSP_CONNECT_SRC_DOMAINS`, `CSP_FRAME_SRC_DOMAINS`, `CSP_FONT_SRC_DOMAINS` | Per-directive CSP allowlists for extra CDN/font/frame domains. |
 | `HTML_CONTENT_ORIGIN` | **Required for HTML lesson blocks.** Public URL of the api service (ideally a separate registrable domain) that serves their pages; see [step 5](#5-set-the-dashboard-domain). Unset, pages load from `PUBLIC_SERVER_URL`, the dashboard domain, which doesn't proxy them, so HTML blocks don't load. |
@@ -272,7 +275,8 @@ the `storage` profile off. See [Configuration → Object storage & uploads](/sel
 
 Set `UPLOAD_MAX_*_MB` in Coolify's env for both the `api` and `dashboard` services (same values in
 each), e.g. `UPLOAD_MAX_DOCUMENT_MB=50` or `UPLOAD_MAX_SCORM_MB=500`. See
-[Configuration → Upload file size limits](/self-hosted/configuration/storage#upload-file-size-limits).
+[Configuration → Upload file size limits](/self-hosted/configuration/storage#upload-file-size-limits). Set `UPLOAD_MAX_SCORM_MB` and
+`UPLOAD_MAX_VIDEO_MB` on `jobs` too: the worker checks SCORM packages and videos imported from a link.
 
 ### SCORM content hostname (optional)
 

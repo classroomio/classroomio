@@ -1850,7 +1850,8 @@ function progressKpi(
 }
 
 /**
- * Swaps cohort wording for path wording on a path dashboard, which reuses the cohort widgets.
+ * Swaps cohort wording for path wording on a path dashboard, which reuses the cohort widgets: `x_cohort` becomes
+ * `x_path`, and a key without the suffix gets `_path` added.
  */
 function audienceKey(cohortKey: string, scopeType: AnalyticsScopeType): string {
   if (scopeType !== 'path') return cohortKey;
@@ -1895,7 +1896,7 @@ const KPI_FORMATTERS: Record<string, KpiFormatter> = {
     if (context.rangeDays !== null) return progressKpi(row, translate, context.rangeDays);
 
     const value = formatPercent(row?.['overall_progress_pct__avg']);
-    const description = translate('analytics.kpi.avg_progress_hint');
+    const description = translate(audienceKey('analytics.kpi.avg_progress_hint', context.scopeType));
 
     return { value, description, trend: 'flat' };
   },

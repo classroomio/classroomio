@@ -5,6 +5,7 @@ import {
   ZPublicApiCourseParam,
   ZPublicApiDownloadCourseCertificateQuery,
   ZPublicApiListCourseCertificatesQuery,
+  ZPublicApiPaginationQuery,
   ZPublicApiRevokeCertificate,
   ZPublicApiUpdateCourseCertificate
 } from '@cio/utils/validation/public-api';
@@ -12,6 +13,7 @@ import {
   downloadPublicApiCourseCertificateService,
   getPublicApiCertificateDetailsService,
   getPublicApiCourseCertificateService,
+  listPublicApiCourseCertificateRequestsService,
   listPublicApiCourseCertificatesService,
   reinstatePublicApiCertificateService,
   revokePublicApiCertificateService,
@@ -31,6 +33,7 @@ import {
   CertificateActionResponse,
   CertificateDetailResponse,
   CertificateFileResponse,
+  CertificateRequestsResponse,
   CertificateSettingsResponse,
   IssuedCertificatesResponse,
   courseForbiddenResponses,
@@ -312,3 +315,34 @@ export const v1CourseCertificatesRouter = new Hono()
       }
     }
   );
+
+export const v1CourseCertificateRequestsRouter = new Hono().get(
+  '/',
+  describeRoute({
+    description: `List the students who asked for a course's certificate while it was unavailable, newest first; ${COURSE_TEAM_RULE}.`,
+    tags: [TAG],
+    responses: {
+      200: jsonResponse('Certificate requests returned', CertificateRequestsResponse),
+      400: errorResponses.badRequest,
+      401: errorResponses.unauthorized,
+      403: courseForbiddenResponses.team,
+      404: { description: 'Course not found' },
+      429: mcpRateLimitResponse
+    }
+  }),
+  validator('param', ZPublicApiCourseParam),
+  validator('query', ZPublicApiPaginationQuery),
+  async (c) => {
+    try {
+      const orgId = c.get('orgId')!;
+      const actorId = c.get('actorId');
+      const params = c.req.valid('param');
+      const query = c.req.valid('query');
+      const result = await listPublicApiCourseCertificateRequestsService(orgId, actorId, params, query);
+
+      return c.json({ success: true, data: result.items, pagination: result.pagination }, 200);
+    } catch (error) {
+      return handlePublicApiError(c, error, 'Failed to list course certificate requests');
+    }
+  }
+);

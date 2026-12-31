@@ -13,6 +13,8 @@ Apply this skill when designing, implementing, or reviewing a public API, automa
 ## Start with the product contract
 
 - Identify the equivalent dashboard workflow and its supported roles, states, defaults, and business rules.
+- Before adding any route or MCP tool, work through **delete, reuse, extend, add**: consider deletion or simplification, search for a generic existing surface, extend it where possible, and add a surface only with a documented reason.
+- Does a generic route for this resource already exist in the dashboard API? If so, expose that, do not mint a per-kind variant.
 - List the domain operations external clients need. Check the full resource lifecycle, state-changing actions, bulk operations, exports/files, search/filtering, reporting/history, notifications/webhooks, and administrative/audit operations as applicable.
 - Treat each dashboard capability as one of these categories and decide whether it belongs in the API, is intentionally UI-only, or is out of scope.
 - Treat previewing and interactive rendering as UI concerns unless the API must produce an artifact. Expose the data, export/download, reporting, or history operation clients need instead.
@@ -123,6 +125,7 @@ The docs site (`apps/docs`) renders the public API reference sidebar from the Op
 
 ## PR checklist
 
+- [ ] The PR lists every existing endpoint and MCP tool checked for reuse, explains why each was insufficient, and rejects same-operation variants that differ only by filter or kind.
 - [ ] Dashboard reference workflow and parity boundary are documented.
 - [ ] Actor identity and authorization matrix are documented.
 - [ ] Self-actions are actor-derived; no payload can impersonate another member.

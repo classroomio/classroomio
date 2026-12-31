@@ -27,7 +27,7 @@ import { getWebhookUrlPolicy } from './policy';
 import { refreshOrgHasWebhookEndpoints } from './endpoint-cache';
 import { hasWebhookEntitlement } from './entitlement';
 import { notifyWebhookHealthChange } from './health';
-import { redactSensitiveText, truncateText } from './redact';
+import { redactSensitiveText, redactSigningSecret, truncateText } from './redact';
 import { decryptWebhookSecret } from './secret';
 import { sendWebhookRequest } from './send';
 import { signStandardWebhookPayload, signWebhookPayload } from './signature';
@@ -117,8 +117,12 @@ export async function attemptWebhookDelivery(
   const errorMessage =
     sendResult.errorMessage ?? (success ? null : `Endpoint responded with HTTP ${sendResult.responseStatus}`);
 
+  const signingSecret = endpoint.secretCiphertext ? decryptWebhookSecret(endpoint.secretCiphertext) : null;
   const responseBody = sendResult.responseBody
-    ? truncateText(redactSensitiveText(sendResult.responseBody), WEBHOOK_RESPONSE_BODY_LIMIT)
+    ? truncateText(
+        redactSensitiveText(redactSigningSecret(sendResult.responseBody, signingSecret)),
+        WEBHOOK_RESPONSE_BODY_LIMIT
+      )
     : null;
   const nextAttemptAt = !success && canRetry ? new Date(Date.now() + retryDelayMs) : null;
 

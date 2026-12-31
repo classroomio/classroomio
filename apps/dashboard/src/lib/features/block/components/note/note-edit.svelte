@@ -23,6 +23,7 @@
     <TextEditor
       {content}
       class="ui:z-0 z-0 min-h-[250px]"
+      editorClass="lesson-note"
       onChange={(nextContent: unknown) => onContentChange(`${nextContent}`)}
       onReady={(nextEditor) => (editorInstance = nextEditor)}
       placeholder={$t('course.navItem.lessons.materials.tabs.note.placeholder')}

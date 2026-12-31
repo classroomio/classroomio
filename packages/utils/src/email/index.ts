@@ -71,6 +71,7 @@ export interface StudentEmailLocaleCopy {
     website: string;
     terms: string;
     privacy: string;
+    poweredBy: string;
   };
   templates: Record<StudentEmailId, StudentEmailTemplateCopy>;
 }

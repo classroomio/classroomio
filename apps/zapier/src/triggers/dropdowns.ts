@@ -1,6 +1,6 @@
 import { defineTrigger, type Bundle, type ZObject } from 'zapier-platform-core';
 
-import { apiUrl } from '../lib/config';
+import { apiRoute } from '../lib/api';
 
 const PAGE_SIZE = 100;
 
@@ -14,7 +14,7 @@ export const courseListTrigger = defineTrigger({
     canPaginate: true,
     perform: async (z, bundle) => {
       const response = await z.request({
-        url: apiUrl('/courses'),
+        ...apiRoute('listCourses'),
         params: { page: String(bundle.meta.page + 1), limit: String(PAGE_SIZE) }
       });
 
@@ -31,7 +31,7 @@ export const cohortListTrigger = defineTrigger({
     canPaginate: true,
     perform: async (z, bundle) => {
       const response = await z.request({
-        url: apiUrl('/cohorts'),
+        ...apiRoute('listCohorts'),
         params: { page: String(bundle.meta.page + 1), limit: String(PAGE_SIZE) }
       });
 
@@ -50,11 +50,33 @@ export const lessonListTrigger = defineTrigger({
       if (!bundle.inputData.courseId) return [];
 
       const response = await z.request({
-        url: apiUrl(`/courses/${bundle.inputData.courseId}/lessons`),
+        ...apiRoute('listLessons', { courseId: String(bundle.inputData.courseId) }),
         params: { page: String(bundle.meta.page + 1), limit: String(PAGE_SIZE) }
       });
 
       return (response.data.data as Array<{ id: string; title: string }>).map(({ id, title }) => ({ id, title }));
+    }
+  }
+});
+
+export const sectionListTrigger = defineTrigger({
+  key: 'section_list',
+  noun: 'Section',
+  display: { label: 'List Sections', description: 'Lists the sections of the selected course.', hidden: true },
+  operation: {
+    canPaginate: true,
+    perform: async (z, bundle: Bundle<Record<string, any>>) => {
+      if (!bundle.inputData.courseId) return [];
+
+      const response = await z.request({
+        ...apiRoute('listSections', { courseId: String(bundle.inputData.courseId) }),
+        params: { page: String(bundle.meta.page + 1), limit: String(PAGE_SIZE) }
+      });
+
+      return (response.data.data as Array<{ id: string; title: string | null }>).map(({ id, title }) => ({
+        id,
+        title: title?.trim() || 'Untitled section'
+      }));
     }
   }
 });
@@ -68,7 +90,7 @@ async function listAllCourseInvites(z: ZObject, courseId: string) {
 
   while (true) {
     const response = await z.request({
-      url: apiUrl(`/courses/${courseId}/invites`),
+      ...apiRoute('listCourseInvites', { courseId }),
       params: { page: String(page), limit: String(PAGE_SIZE) }
     });
     const body = response.data as PaginatedResponse<CourseInvite>;
@@ -103,4 +125,10 @@ export const courseInviteListTrigger = defineTrigger({
   }
 });
 
-export const dropdownTriggers = [courseListTrigger, cohortListTrigger, lessonListTrigger, courseInviteListTrigger];
+export const dropdownTriggers = [
+  courseListTrigger,
+  cohortListTrigger,
+  lessonListTrigger,
+  sectionListTrigger,
+  courseInviteListTrigger
+];

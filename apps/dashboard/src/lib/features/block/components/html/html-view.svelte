@@ -12,5 +12,6 @@
   name={block.data.name}
   width={block.data.width}
   height={block.data.height}
+  immediateInteraction={block.data.immediateInteraction}
   labels={getHtmlBlockLabels()}
 />

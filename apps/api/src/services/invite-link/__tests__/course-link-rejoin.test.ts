@@ -59,7 +59,8 @@ describe('course share link re-join', () => {
       tx as never,
       context(ROLE.STUDENT),
       'p-1',
-      'a@test.dev'
+      'a@test.dev',
+      true
     );
 
     expect(result).toEqual({ isFreshJoin: false });
@@ -74,7 +75,13 @@ describe('course share link re-join', () => {
   it('writes no grant for an existing tutor', async () => {
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-2', roleId: ROLE.TUTOR });
 
-    await getInviteLinkHandler('COURSE').enrollMembership(tx as never, context(ROLE.STUDENT), 'p-2', 't@test.dev');
+    await getInviteLinkHandler('COURSE').enrollMembership(
+      tx as never,
+      context(ROLE.STUDENT),
+      'p-2',
+      't@test.dev',
+      true
+    );
 
     expect(mocks.recordDirectCourseGrant).not.toHaveBeenCalled();
   });
@@ -82,7 +89,7 @@ describe('course share link re-join', () => {
   it('writes no grant when an existing student opens a tutor link', async () => {
     mocks.getGroupMemberByGroupAndProfile.mockResolvedValue({ id: 'gm-3', roleId: ROLE.STUDENT });
 
-    await getInviteLinkHandler('COURSE').enrollMembership(tx as never, context(ROLE.TUTOR), 'p-3', 's@test.dev');
+    await getInviteLinkHandler('COURSE').enrollMembership(tx as never, context(ROLE.TUTOR), 'p-3', 's@test.dev', true);
 
     expect(mocks.recordDirectCourseGrant).not.toHaveBeenCalled();
   });

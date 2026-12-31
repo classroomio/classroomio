@@ -40,9 +40,9 @@ vi.mock('$lib/utils/functions/translations', () => ({
 }));
 
 vi.mock('$lib/utils/store/org', () => ({
-  isFreePlan: {
+  canUseAdvancedAnalytics: {
     subscribe(run: (value: boolean) => void) {
-      run(false);
+      run(true);
 
       return () => {};
     }

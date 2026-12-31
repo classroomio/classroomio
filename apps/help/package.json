@@ -8,7 +8,7 @@
     "deploy": "pnpm run build && wrangler deploy",
     "validate": "blume validate",
     "check-stale": "node scripts/check-stale-docs.mjs",
-    "register-sidebar-pages": "node scripts/register-sidebar-pages.mjs",
+    "lint-prose": "node scripts/lint-prose.mjs",
     "frame-screenshot": "node scripts/frame-screenshot.mjs"
   },
   "dependencies": {
@@ -23,7 +23,6 @@
   },
   "devDependencies": {
     "sharp": "^0.34.5",
-    "ts-morph": "28.0.0",
     "wrangler": "4.86.0"
   },
   "engines": {

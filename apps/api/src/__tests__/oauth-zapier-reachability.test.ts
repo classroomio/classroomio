@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Context, Next } from 'hono';
 import { describe, expect, it } from 'vitest';
 
-import { ZAPIER_OAUTH_SCOPES } from '@cio/utils/constants/zapier';
+import { ZAPIER_OAUTH_SCOPES, ZAPIER_PUBLIC_API_ROUTES } from '@cio/utils/constants/zapier';
 
 import {
   getPublicApiRouteScope,
@@ -18,86 +18,20 @@ const ZAPIER_SCOPES = new Set<string>(ZAPIER_OAUTH_SCOPES);
 const ZAPIER_SRC_DIR = fileURLToPath(new URL('../../../zapier/src', import.meta.url));
 const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000001';
 
-type ZapierAppRequest = {
-  method: string;
-  path: string;
-  sourceFile: string;
-};
+const ROUTE_BUILDER_FILES = new Set(['lib/api.ts', 'lib/config.ts', 'lib/paths.ts']);
+const ZAPIER_ROUTES = Object.entries(ZAPIER_PUBLIC_API_ROUTES);
+
+function readZapierSources(): Array<{ file: string; content: string }> {
+  const entries = readdirSync(ZAPIER_SRC_DIR, { recursive: true }) as string[];
+
+  return entries
+    .filter((entry) => entry.endsWith('.ts'))
+    .sort()
+    .map((file) => ({ file, content: readFileSync(join(ZAPIER_SRC_DIR, file), 'utf8') }));
+}
 
 function toConcretePath(routePath: string): string {
-  return `/public-api/v1${routePath.replace(/:[A-Za-z]+/g, 'id')}`;
-}
-
-function findEnclosingObjectSlice(source: string, index: number): string {
-  let openIndex = index;
-  let depth = 0;
-
-  while (openIndex >= 0) {
-    const char = source[openIndex];
-    if (char === '}') depth += 1;
-    if (char === '{') {
-      if (depth === 0) break;
-
-      depth -= 1;
-    }
-    openIndex -= 1;
-  }
-
-  let closeIndex = openIndex;
-  depth = 0;
-
-  while (closeIndex < source.length) {
-    const char = source[closeIndex];
-    if (char === '{') depth += 1;
-    if (char === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(openIndex, closeIndex + 1);
-    }
-    closeIndex += 1;
-  }
-
-  return '';
-}
-
-function collectZapierAppRequests(): ZapierAppRequest[] {
-  const entries = readdirSync(ZAPIER_SRC_DIR, { recursive: true }) as string[];
-  const tsFiles = entries.filter((entry) => entry.endsWith('.ts') && !entry.endsWith('config.ts')).sort();
-  const requests: ZapierAppRequest[] = [];
-
-  for (const relativeFile of tsFiles) {
-    const content = readFileSync(join(ZAPIER_SRC_DIR, relativeFile), 'utf8');
-    const withoutImports = content.replace(/^import\s.+$/gm, '');
-    const totalApiUrlCalls = [...withoutImports.matchAll(/\bapiUrl\s*\(/g)].length;
-    const parsedApiUrls = [...withoutImports.matchAll(/\burl:\s*apiUrl\((['"`])([^'"`]+)\1\)/g)];
-
-    expect(parsedApiUrls).toHaveLength(totalApiUrlCalls);
-
-    for (const match of parsedApiUrls) {
-      const objectSlice = findEnclosingObjectSlice(withoutImports, match.index ?? 0);
-      const methodMatch = /\bmethod:\s*['"]([A-Z]+)['"]/.exec(objectSlice);
-      const normalizedSuffix = match[2].replace(/\$\{[^}]+\}/g, PLACEHOLDER_ID);
-
-      requests.push({
-        method: methodMatch?.[1] ?? 'GET',
-        path: `/public-api/v1${normalizedSuffix}`,
-        sourceFile: relativeFile
-      });
-    }
-
-    const templateUrls = [
-      ...withoutImports.matchAll(/\burl:\s*['"`]\{\{process\.env\.CIO_API_ORIGIN\}\}(\/public-api\/v1\/[^'"`]+)['"`]/g)
-    ];
-
-    for (const match of templateUrls) {
-      requests.push({
-        method: 'GET',
-        path: match[1],
-        sourceFile: relativeFile
-      });
-    }
-  }
-
-  return requests;
+  return `/public-api/v1${routePath.replace(/:[A-Za-z]+/g, PLACEHOLDER_ID)}`;
 }
 
 function buildZapierScopedV1App() {
@@ -144,16 +78,44 @@ describe('Zapier OAuth scope reachability', () => {
     expect(reachable).toMatchSnapshot();
   });
 
-  it('allows every URL called by the Zapier app with ZAPIER_OAUTH_SCOPES', async () => {
-    const requests = collectZapierAppRequests();
+  it('lets ZAPIER_OAUTH_SCOPES reach every route in ZAPIER_PUBLIC_API_ROUTES', async () => {
     const app = buildZapierScopedV1App();
 
-    expect(requests.length).toBeGreaterThan(0);
+    for (const [key, route] of ZAPIER_ROUTES) {
+      const response = await app.request(toConcretePath(route.path), { method: route.method });
 
-    for (const request of requests) {
-      const response = await app.request(request.path, { method: request.method });
-
-      expect(response.status, `${request.method} ${request.path} (${request.sourceFile})`).toBe(200);
+      expect(response.status, `${key}: ${route.method} ${route.path}`).toBe(200);
     }
+  });
+
+  it('names only real public API routes in ZAPIER_PUBLIC_API_ROUTES', () => {
+    const registered = new Set(
+      v1Router.routes.map((route) => `${route.method} ${route.path.replace(/:[A-Za-z]+/g, ':param')}`)
+    );
+    const missing = ZAPIER_ROUTES.filter(
+      ([, route]) => !registered.has(`${route.method} ${route.path.replace(/:[A-Za-z]+/g, ':param')}`)
+    ).map(([key]) => key);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('builds every public API URL in the Zapier app through apiRoute', () => {
+    const bypasses = readZapierSources()
+      .filter(({ file }) => !ROUTE_BUILDER_FILES.has(file))
+      .filter(({ content }) => /\bapiUrl\b|\bpublicApiResource\(\)\s*\+|['"`]\/public-api\/v1/.test(content))
+      .map(({ file }) => file);
+
+    expect(bypasses).toEqual([]);
+  });
+
+  it('uses every route in ZAPIER_PUBLIC_API_ROUTES somewhere in the Zapier app', () => {
+    const source = readZapierSources()
+      .map(({ content }) => content)
+      .join('\n');
+    const unused = ZAPIER_ROUTES.map(([key]) => key).filter(
+      (key) => !source.includes(`apiRoute('${key}'`) && !source.includes(`ZAPIER_PUBLIC_API_ROUTES.${key}`)
+    );
+
+    expect(unused).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentType } from '@cio/utils/constants/content';
 
+vi.mock('@cio/core/services/course/course-limit', () => ({ assertCourseCapacityOrThrow: vi.fn() }));
 vi.mock('@cio/db/drizzle', () => ({
   db: { transaction: async (run: (tx: unknown) => unknown) => run({ __tx: true }) }
 }));

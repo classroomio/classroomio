@@ -159,6 +159,28 @@ describe('authenticateOAuthAccessTokenService', () => {
     expect(mocks.getOrCreateOAuthGrantKey).toHaveBeenCalled();
   });
 
+  it('accepts a token carrying the learning path scopes once the grant was widened to hold them', async () => {
+    const learningPathScopes = ['course:read', 'learning_path:read', 'learning_path:write'];
+    mocks.verifyOAuthAccessToken.mockResolvedValue({ ...claims, scopes: learningPathScopes });
+    mocks.findActiveOAuthConsent.mockResolvedValue({ ...CONSENT, scopes: learningPathScopes });
+
+    const { key } = await authenticateOAuthAccessTokenService('token', 'any');
+
+    expect(key.scopes).toEqual(learningPathScopes);
+    expect(mocks.revokeStaleOAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token carrying the learning path scopes when the grant does not hold them', async () => {
+    mocks.verifyOAuthAccessToken.mockResolvedValue({
+      ...claims,
+      scopes: ['course:read', 'learning_path:read', 'learning_path:write']
+    });
+
+    await expect(authenticateOAuthAccessTokenService('token', 'any')).rejects.toMatchObject({ statusCode: 401 });
+    expect(mocks.revokeStaleOAuthTokens).toHaveBeenCalledWith(USER_ID, 'client-1', ORG_ID, ['course:read']);
+    expect(mocks.getOrCreateOAuthGrantKey).not.toHaveBeenCalled();
+  });
+
   it('requires the public API plan for tokens issued for the public API', async () => {
     mocks.verifyOAuthAccessToken.mockResolvedValue({ ...claims, kind: 'api' });
     mocks.assertPublicApiAllowed.mockRejectedValue(

@@ -1,20 +1,23 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { browser } from '$app/environment';
+  import { afterNavigate, goto } from '$app/navigation';
   import * as Sidebar from '@cio/ui/base/sidebar';
   import * as Block from '@cio/ui/custom/block';
   import { Empty } from '@cio/ui/custom/empty';
   import { CourseSidebar } from '$features/course/components/sidebar';
   import { CourseHeader } from '$features/course/components';
-  import { learnerPathStore } from '$features/learning-path/api/learning-path.svelte';
   import type { Course } from '$features/course/types';
   import { Button } from '@cio/ui/base/button';
   import { Confetti, NotPermittedModal } from '$features/ui';
   import { courseApi } from '$features/course/api';
+  import { rateLimitedUntil } from '$lib/utils/services/api/rate-limit';
+  import { courseOriginStore } from '$features/course/store/course-origin.svelte';
   import { switchToOwnerOrg } from '$features/org/utils/owner-org';
   import ContentCreateModal from '$features/course/components/content/content-create-modal.svelte';
   import CourseCompletionModal from '$features/course/components/ceritficate/course-completion-modal.svelte';
   import CopyCourseModal from '$features/course/components/copy-course-modal.svelte';
+  import StudentContentLockedNotice from '$features/course/components/student-content-locked-notice.svelte';
   import { aiAssistantPanelDefinition, ContentAskAiBar, AI_ASSISTANT_PANEL_ID } from '$features/ai-assistant';
   import {
     getContentAskAiBarWidthClass,
@@ -69,17 +72,24 @@
   let hasLoadedSidebarOpen = $state(false);
   let sidebarProviderElement = $state<HTMLDivElement | null>(null);
 
+  let appliedServerCourse: Course | undefined;
+
   $effect(() => {
     const profileId = $profile.id;
+    const serverCourse = data.course;
     if (!courseId || !profileId) return;
-    if (loadedCourseId === courseId) return;
 
-    if (data.course) {
-      courseApi.setCourse(data.course, profileId);
+    if (serverCourse?.id === courseId && serverCourse !== appliedServerCourse) {
+      appliedServerCourse = serverCourse;
+      untrack(() => courseApi.setCourse(serverCourse, profileId));
       return;
     }
 
-    void courseApi.ensureCourse(courseId, profileId);
+    if (loadedCourseId === courseId) return;
+
+    untrack(() => {
+      void courseApi.ensureCourse(courseId, profileId);
+    });
   });
 
   $effect(() => {
@@ -90,10 +100,12 @@
 
   const isCourseReady = $derived(loadedCourseId === courseId && !!courseApi.group.id);
 
-  onMount(() => {
-    if ($profile.id && $currentOrg.id) {
-      learnerPathStore.ensureLoadedFor($currentOrg.id, $profile.id);
-    }
+  afterNavigate(({ from }) => {
+    courseOriginStore.record(courseId, from?.url ?? null);
+  });
+
+  onDestroy(() => {
+    if (browser) courseOriginStore.clear();
   });
 
   const user: CourseMember | undefined = $derived(
@@ -124,6 +136,10 @@
     return siteName ? `/org/${siteName}` : '/org/*';
   });
 
+  function handleRetryCourse() {
+    void courseApi.refreshCourse(courseId, $profile.id);
+  }
+
   function handleForbiddenGo() {
     goto(forbiddenHref);
   }
@@ -147,6 +163,9 @@
   );
 
   const isEditingLesson = $derived(currentPath.includes('/lessons/') && isEditMode);
+  const isCoursePagePathLocked = $derived(
+    $isCourseLearnerView && !isContentPage && Boolean(courseApi.course?.pathLock)
+  );
 
   const showContentAskAiBar = $derived(
     isCourseReady &&
@@ -290,6 +309,20 @@
           </div>
         </Empty>
       </div>
+    {:else if courseApi.loadError && !isCourseReady}
+      <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center p-6">
+        <Empty
+          title={$t('course.load_failed.header')}
+          description={$rateLimitedUntil ? $t('course.load_failed.rate_limited_body') : $t('course.load_failed.body')}
+          variant="page"
+        >
+          <div class="mt-4 flex justify-center">
+            <Button onclick={handleRetryCourse} variant="outline" disabled={!!$rateLimitedUntil}>
+              {$t('course.load_failed.retry')}
+            </Button>
+          </div>
+        </Empty>
+      </div>
     {:else if !isCourseReady}
       <div class="mx-auto flex h-[calc(100vh-56px)] w-full items-center justify-center">
         <Block.Loader
@@ -297,6 +330,10 @@
           title={$t('common.loading_states.opening_course.title')}
           caption={$t('common.loading_states.opening_course.caption')}
         />
+      </div>
+    {:else if isCoursePagePathLocked}
+      <div class="mx-auto w-full max-w-3xl px-4 py-10">
+        <StudentContentLockedNotice reason="path_locked" />
       </div>
     {:else}
       {#if isExercisePage}

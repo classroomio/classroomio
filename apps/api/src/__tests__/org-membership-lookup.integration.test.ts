@@ -1,7 +1,7 @@
 /**
  * The shared org-membership and course-org lookups stay status-agnostic so
  * enrollment flows find deactivated/archived learners (and never insert a
- * duplicate org row), while the redirect uses the ACTIVE-only variants.
+ * duplicate org row), while access checks use the ACTIVE-only variant.
  *
  * Skipped when no database URL is available.
  */
@@ -9,7 +9,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import type { DbOrTxClient } from '@cio/db/drizzle';
-import { getCourseOrgAndStatus, getOrgIdByCourseId } from '@cio/db/queries/course/course';
+import { getOrgIdByCourseId } from '@cio/db/queries/course/course';
 import {
   getActiveOrganizationMemberIdByOrgAndProfile,
   getOrganizationMemberIdByOrgAndProfile
@@ -63,16 +63,14 @@ describeDb('org membership lookups', () => {
     });
   });
 
-  it('a non-active course still resolves its org (stats invalidation) and reports its status', async () => {
+  it('a non-active course still resolves its org for stats invalidation', async () => {
     await withRollback(async (tx) => {
       const orgId = await insertOrganization(tx, 'lookup-course');
       const { courseId } = await insertCourse(tx, orgId, 'Archived course', { lessons: 0, status: 'DELETED' });
 
       const statsOrgId = await getOrgIdByCourseId(courseId, tx);
-      const course = await getCourseOrgAndStatus(courseId, tx);
 
       expect(statsOrgId).toBe(orgId);
-      expect(course).toEqual({ organizationId: orgId, status: 'DELETED' });
     });
   });
 });

@@ -5,6 +5,7 @@ import type { TCreatedVia } from '@cio/utils/constants/created-via';
 import type { TBlockChangeSource } from '@cio/utils/constants/lesson-version';
 import type { TLessonCreate, TLessonUpdate } from '@cio/utils/validation/lesson';
 import { ContentType } from '@cio/utils/constants';
+import { getLiveSessionEndsAt, getLiveSessionStartsAt, getSessionDurationMinutes } from '@cio/utils/functions';
 import { assertCourseAcceptsContent } from '../course/content';
 import {
   createLessonComment,
@@ -46,7 +47,7 @@ import {
 } from '../block/legacy-content';
 import { resolveWatchEnforcedAssetIds } from '../../utils/lesson-watch-enforcement';
 import { resolveItemSlug } from '../course/slug';
-import { claimItemOrder } from '../course/root-order';
+import { claimItemOrder, claimLastItemOrder } from '../course/root-order';
 import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
 import { emitCourseWebhookEvent } from '../webhook/emit';
 import { captureCourseEvent } from '../posthog';
@@ -56,13 +57,13 @@ export { getLessonHistoryService, getLessonTextHistoryService, type LessonStruct
 /**
  * Creates a new lesson
  * @param courseId Course ID
- * @param data Lesson creation data
+ * @param data Lesson creation data. Without an `order`, the lesson goes last in its section or the course.
  * @param options.createdVia Channel the lesson was created through
  * @returns Created lesson
  */
 export async function createLesson(
   courseId: string,
-  data: TLessonCreate,
+  data: Omit<TLessonCreate, 'order'> & { order?: number },
   options: {
     actorProfileId?: string | null;
     source?: TBlockChangeSource;
@@ -96,7 +97,10 @@ export async function createLesson(
     };
 
     const createdLesson = await db.transaction(async (tx) => {
-      const order = await claimItemOrder(courseId, { sectionId: data.sectionId }, data.order, null, tx);
+      const order =
+        data.order === undefined
+          ? await claimLastItemOrder(courseId, data.sectionId ?? null, tx)
+          : await claimItemOrder(courseId, { sectionId: data.sectionId }, data.order, null, tx);
       const [inserted] = await createLessons([{ ...lessonData, order }], tx);
       if (inserted) {
         await applyLegacyLessonContent(
@@ -122,9 +126,11 @@ export async function createLesson(
     void invalidateAnalyticsCourseStructure(courseId);
 
     if (data.lessonAt) {
+      const timing = describeSessionTiming(lesson);
+
       await emitCourseWebhookEvent(courseId, 'lesson.session.scheduled', {
         lessonId: lesson.id,
-        startsAt: lesson.lessonAt,
+        ...timing,
         previousStartsAt: null,
         callUrl: lesson.callUrl,
         actorProfileId: options.actorProfileId ?? null
@@ -171,6 +177,27 @@ export async function getLesson(lessonId: string): Promise<LessonById & { blocks
   }
 }
 
+/** The start, length and end a `lesson.session.scheduled` event reports for a lesson. */
+function describeSessionTiming(lesson: Pick<TLesson, 'lessonAt' | 'sessionDurationMinutes'>) {
+  const durationMinutes = getSessionDurationMinutes(lesson.sessionDurationMinutes);
+  const startsAt = getLiveSessionStartsAt(lesson.lessonAt);
+  const endsAt = getLiveSessionEndsAt(lesson.lessonAt, durationMinutes);
+
+  return { startsAt, durationMinutes, endsAt };
+}
+
+/** True when a scheduled session's length changed; a lesson without a start has no session to report. */
+function hasSessionLengthChanged(
+  before: Pick<TLesson, 'sessionDurationMinutes'>,
+  after: Pick<TLesson, 'lessonAt' | 'sessionDurationMinutes'>
+): boolean {
+  if (!after.lessonAt) return false;
+
+  return (
+    getSessionDurationMinutes(before.sessionDurationMinutes) !== getSessionDurationMinutes(after.sessionDurationMinutes)
+  );
+}
+
 function hasSessionMoved(
   before: Pick<TLesson, 'lessonAt' | 'callUrl'>,
   after: Pick<TLesson, 'lessonAt' | 'callUrl'>
@@ -195,7 +222,8 @@ export async function updateLessonService(
   try {
     const { patch: contentPatch, rest } = splitLegacyContent(data);
     const payload = { ...rest };
-    const touchesSession = payload.lessonAt !== undefined || payload.callUrl !== undefined;
+    const touchesSession =
+      payload.lessonAt !== undefined || payload.callUrl !== undefined || payload.sessionDurationMinutes !== undefined;
     const needsExisting = payload.slug !== undefined || payload.order !== undefined || touchesSession;
     const existing = needsExisting ? await getLessonById(lessonId) : null;
 
@@ -254,14 +282,22 @@ export async function updateLessonService(
       }
     }
 
-    if (existing && hasSessionMoved(existing, updated)) {
-      await skipActiveReminderDeliveriesForLesson(lessonId, 'lesson_rescheduled');
+    const sessionMoved = existing ? hasSessionMoved(existing, updated) : false;
+    const sessionLengthChanged = existing ? hasSessionLengthChanged(existing, updated) : false;
 
+    if (sessionMoved) {
+      await skipActiveReminderDeliveriesForLesson(lessonId, 'lesson_rescheduled');
+    }
+
+    if (existing && (sessionMoved || sessionLengthChanged)) {
       if (updated.courseId) {
+        const timing = describeSessionTiming(updated);
+        const previousStartsAt = getLiveSessionStartsAt(existing.lessonAt);
+
         await emitCourseWebhookEvent(updated.courseId, 'lesson.session.scheduled', {
           lessonId,
-          startsAt: updated.lessonAt,
-          previousStartsAt: existing.lessonAt,
+          ...timing,
+          previousStartsAt,
           callUrl: updated.callUrl,
           actorProfileId: options.actorProfileId ?? null
         });

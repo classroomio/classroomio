@@ -31,6 +31,10 @@ export function collectLockedContentItems(course: Course | null): LockedContentI
 }
 
 export function getStudentContentLockTitleKey(reason: StudentContentLockReason): string {
+  if (reason === 'path_locked') {
+    return 'course.navItem.lessons.content_path_locked_title';
+  }
+
   if (reason === 'progression_locked') {
     return 'course.navItem.lessons.content_progression_locked_title';
   }
@@ -38,12 +42,19 @@ export function getStudentContentLockTitleKey(reason: StudentContentLockReason):
   return 'course.navItem.lessons.content_locked_title';
 }
 
-/** Label for an outline lock icon: held back by the teacher, or otherwise waiting on progression. */
-export function getContentLockIndicatorLabelKey(isTeacherHeld: boolean): string {
+/** Label for an outline lock icon: held back by a learning path, by the teacher, or otherwise waiting on progression. */
+export function getContentLockIndicatorLabelKey(
+  isTeacherHeld: boolean,
+  lockReason?: CourseContentItem['lockReason']
+): string {
+  if (lockReason === 'path_locked') return getStudentContentLockTitleKey('path_locked');
+
   return getStudentContentLockTitleKey(isTeacherHeld ? 'teacher_locked' : 'progression_locked');
 }
 
-export type StudentContentLockMessage = { key: string; values?: { title: string } };
+export type StudentContentLockMessage = { key: string; values?: Record<string, string> };
+
+export type StudentPathLock = { pathName: string; blockingCourseTitle: string | null };
 
 /**
  * Returns the earliest required, incomplete item before the given item in course order: the one a learner must
@@ -79,7 +90,7 @@ export function getProgressionBlockingItemTitle(
 }
 
 function getProgressionLockTypeKey(
-  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity
+  contentType?: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity
 ): 'lesson' | 'exercise' | 'activity' {
   switch (contentType) {
     case ContentType.Exercise:
@@ -91,11 +102,30 @@ function getProgressionLockTypeKey(
   }
 }
 
+/**
+ * Message for a locked item, or for a whole course a learning path still locks. A path lock names the course to
+ * finish and its path when `pathLock` is known, and needs no `contentType`.
+ */
 export function getStudentContentLockDescription(
   reason: StudentContentLockReason,
-  contentType: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity,
-  blockingItemTitle?: string | null
+  contentType?: typeof ContentType.Lesson | typeof ContentType.Exercise | typeof ContentType.Activity,
+  blockingItemTitle?: string | null,
+  pathLock?: StudentPathLock | null
 ): StudentContentLockMessage {
+  if (reason === 'path_locked') {
+    if (pathLock?.blockingCourseTitle) {
+      return {
+        key: 'course.navItem.lessons.content_path_locked_description_named',
+        values: { title: pathLock.blockingCourseTitle, path: pathLock.pathName }
+      };
+    }
+
+    return {
+      key: 'course.navItem.lessons.content_path_locked_description',
+      values: { path: pathLock?.pathName ?? '' }
+    };
+  }
+
   if (reason === 'teacher_locked') {
     return { key: 'course.navItem.lessons.content_locked_description' };
   }

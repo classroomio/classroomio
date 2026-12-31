@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { db, type DbOrTxClient } from '@db/drizzle';
 
 import { ROLE } from '@cio/utils/constants';
@@ -84,6 +84,7 @@ export async function listOrgTemplateCards(orgId: string) {
         type: schema.course.type,
         bannerImage: schema.course.bannerImage,
         createdAt: schema.course.createdAt,
+        templateShareScope: schema.course.templateShareScope,
         lastUsedAt
       })
       .from(schema.course)
@@ -118,6 +119,7 @@ export async function listGlobalTemplateCards(platformOrgId: string) {
         type: schema.course.type,
         bannerImage: schema.course.bannerImage,
         createdAt: schema.course.createdAt,
+        templateShareScope: schema.course.templateShareScope,
         lastUsedAt: sql<string | null>`NULL`.as('last_used_at')
       })
       .from(schema.course)
@@ -249,4 +251,148 @@ export async function stampCopiedTemplateUnits(
       `Failed to stamp copied template units: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   }
+}
+
+function familyScopeCondition(familyRootId: string) {
+  return or(eq(schema.organization.id, familyRootId), eq(schema.organization.parentOrganizationId, familyRootId));
+}
+
+/** Templates other organizations in the same account published to the shared library. */
+export async function listAccountTemplateCards(familyRootId: string, requesterOrgId: string) {
+  try {
+    return await db
+      .select({
+        id: schema.course.id,
+        title: schema.course.title,
+        description: schema.course.description,
+        type: schema.course.type,
+        bannerImage: schema.course.bannerImage,
+        createdAt: schema.course.createdAt,
+        templateShareScope: schema.course.templateShareScope,
+        lastUsedAt: sql<string | null>`NULL`.as('last_used_at'),
+        sourceOrganizationId: schema.organization.id,
+        sourceOrganizationName: schema.organization.name,
+        sourceOrganizationAvatarUrl: schema.organization.avatarUrl
+      })
+      .from(schema.course)
+      .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+      .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
+      .where(
+        and(
+          eq(schema.course.isTemplate, true),
+          eq(schema.course.status, 'ACTIVE'),
+          eq(schema.course.templateShareScope, 'ACCOUNT'),
+          ne(schema.organization.id, requesterOrgId),
+          familyScopeCondition(familyRootId)
+        )
+      )
+      .orderBy(sql`${schema.course.updatedAt} DESC NULLS LAST`);
+  } catch (error) {
+    console.error('listAccountTemplateCards error:', error);
+    throw new Error(`Failed to list account templates: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+type UsableTemplatePageQuery = {
+  familyRootId: string;
+  requesterOrgId: string;
+  platformOrgId: string | undefined;
+  search?: string;
+  page: number;
+  limit: number;
+};
+
+/** One page of every template the organization can use: its own, account-shared, then the curated global ones. */
+export async function listUsableTemplateCards({
+  familyRootId,
+  requesterOrgId,
+  platformOrgId,
+  search,
+  page,
+  limit
+}: UsableTemplatePageQuery) {
+  try {
+    const isCurated = platformOrgId
+      ? and(eq(schema.organization.id, platformOrgId), eq(schema.course.publicForAll, true))
+      : undefined;
+    const isOwnOrAccountShared = or(
+      eq(schema.organization.id, requesterOrgId),
+      and(eq(schema.course.templateShareScope, 'ACCOUNT'), familyScopeCondition(familyRootId))
+    );
+    const searchTerm = search?.trim();
+    const where = and(
+      eq(schema.course.isTemplate, true),
+      eq(schema.course.status, 'ACTIVE'),
+      or(isOwnOrAccountShared, isCurated),
+      searchTerm ? ilike(schema.course.title, `%${searchTerm}%`) : undefined
+    );
+    const sourceRank = sql`case
+      when ${schema.organization.id} = ${requesterOrgId} then 0
+      when ${schema.course.templateShareScope} = 'ACCOUNT' then 1
+      else 2 end`;
+
+    const [rows, [totals]] = await Promise.all([
+      db
+        .select({
+          id: schema.course.id,
+          title: schema.course.title,
+          description: schema.course.description,
+          type: schema.course.type
+        })
+        .from(schema.course)
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
+        .where(where)
+        .orderBy(sql`${sourceRank} asc`, sql`${schema.course.updatedAt} DESC NULLS LAST`)
+        .limit(limit)
+        .offset((page - 1) * limit),
+      db
+        .select({ count: count() })
+        .from(schema.course)
+        .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+        .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
+        .where(where)
+    ]);
+
+    return { items: rows, total: Number(totals?.count ?? 0) };
+  } catch (error) {
+    console.error('listUsableTemplateCards error:', error);
+    throw new Error(`Failed to list usable templates: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+export async function setCourseTemplateShareScope(
+  courseId: string,
+  scope: 'ORGANIZATION' | 'ACCOUNT',
+  dbClient: DbOrTxClient = db
+) {
+  const [updated] = await dbClient
+    .update(schema.course)
+    .set({ templateShareScope: scope })
+    .where(eq(schema.course.id, courseId))
+    .returning({ id: schema.course.id, templateShareScope: schema.course.templateShareScope });
+
+  return updated ?? null;
+}
+
+/** Every course created from a template inside the template owner's account, with the organization that owns the copy. */
+export async function listTemplateLinkedCopies(templateId: string, familyRootId: string, dbClient: DbOrTxClient = db) {
+  return await dbClient
+    .select({
+      courseId: schema.course.id,
+      courseTitle: schema.course.title,
+      organizationId: schema.organization.id,
+      organizationName: schema.organization.name
+    })
+    .from(schema.course)
+    .innerJoin(schema.group, eq(schema.course.groupId, schema.group.id))
+    .innerJoin(schema.organization, eq(schema.group.organizationId, schema.organization.id))
+    .where(
+      and(
+        eq(schema.course.templateId, templateId),
+        eq(schema.course.isTemplate, false),
+        ne(schema.course.status, 'DELETED'),
+        familyScopeCondition(familyRootId)
+      )
+    );
 }

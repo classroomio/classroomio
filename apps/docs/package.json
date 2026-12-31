@@ -5,8 +5,8 @@
     "prebuild": "node scripts/fetch-openapi.mjs",
     "dev": "node scripts/fetch-openapi.mjs && blume dev",
     "build": "blume build && node scripts/package-assets.mjs",
-    "preview": "pnpm run build && wrangler dev --port 4173",
-    "deploy": "pnpm run build && wrangler deploy",
+    "preview": "pnpm --filter \"@cio/docs^...\" build && pnpm run build && wrangler dev --port 4173",
+    "deploy": "pnpm --filter \"@cio/docs^...\" build && pnpm run build && wrangler deploy",
     "prevalidate": "node scripts/fetch-openapi.mjs",
     "validate": "blume validate",
     "check-stale": "node scripts/check-stale-docs.mjs"

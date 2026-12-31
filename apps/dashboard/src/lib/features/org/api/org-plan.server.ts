@@ -77,7 +77,7 @@ export class OrgPlanApiServer {
   /**
    * Updates an organization plan (server-side)
    * @param params Update parameters (subscriptionId, payload)
-   * @returns Response data or null on error
+   * @returns Response data, `not_found` when no plan has the subscription, or null on error
    */
   static async updateOrgPlan(params: TUpdateOrgPlan) {
     const result = await safeServerApi<UpdateOrgPlanSuccess>(() =>
@@ -88,6 +88,10 @@ export class OrgPlanApiServer {
         getApiKeyHeaders()
       )
     );
+
+    if (!result.ok && result.status === 404) {
+      return 'not_found' as const;
+    }
 
     if (!result.ok) {
       console.error('Error updating org plan (server):', result);
@@ -128,7 +132,7 @@ export class OrgPlanApiServer {
   /**
    * Cancels an organization plan (server-side)
    * @param params Cancel parameters (subscriptionId, payload)
-   * @returns Response data or null on error
+   * @returns Response data, `not_found` when no plan has the subscription, or null on error
    */
   static async cancelOrgPlan(params: TCancelOrgPlan) {
     const result = await safeServerApi<CancelOrgPlanSuccess>(() =>
@@ -139,6 +143,10 @@ export class OrgPlanApiServer {
         getApiKeyHeaders()
       )
     );
+
+    if (!result.ok && result.status === 404) {
+      return 'not_found' as const;
+    }
 
     if (!result.ok) {
       console.error('Error canceling org plan (server):', result);

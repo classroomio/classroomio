@@ -4,7 +4,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
 
   import { profile } from '$lib/utils/store/user';
-  import { currentOrg, isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates, currentOrg } from '$lib/utils/store/org';
   import { Button } from '@cio/ui/base/button';
   import { Empty } from '@cio/ui/custom/empty';
   import { REQUIRED_COURSE_COMPLETION_PERCENT } from '@cio/utils/functions/course-progression';
@@ -25,7 +25,7 @@
 
   let courseId = $derived(courseApi.course?.id ?? '');
   let certificateStatus = $derived(evaluation?.certificateStatus ?? null);
-  let canDownload = $derived(canDownloadCertificate && !$isFreePlan && certificateStatus !== 'revoked');
+  let canDownload = $derived(canDownloadCertificate && $canUseCertificates && certificateStatus !== 'revoked');
 
   function buildBody() {
     return {
@@ -112,7 +112,7 @@
 
   let title = $derived.by(() => {
     if (!isCourseComplete) return 'course.navItem.certificates.complete_to_download_title';
-    if ($isFreePlan) return 'course.completion.modal.title';
+    if (!$canUseCertificates) return 'course.completion.modal.title';
     if (certificateStatus === 'revoked') return 'course.navItem.certificates.revoked_title';
 
     return 'course.navItem.certificates.unlocked_certificate';
@@ -149,7 +149,7 @@
         </p>
       {:else if certificateStatus === 'expired'}
         <p class="text-amber-600">{$t('course.navItem.certificates.expired_message')}</p>
-      {:else if isCourseComplete && $isFreePlan}
+      {:else if isCourseComplete && !$canUseCertificates}
         <p>{$t('course.completion.modal.subtitle_no_certificate')}</p>
       {:else if isCourseComplete}
         <p>{$t('course.navItem.certificates.unlocked_certificate_subtitle')}</p>
@@ -159,7 +159,7 @@
         {/each}
       {/if}
     </div>
-    {#if !$isFreePlan}
+    {#if $canUseCertificates}
       <div class="flex flex-wrap items-center justify-center gap-2">
         <Button onclick={downLoadCertificate} disabled={!canDownload} loading={isLoading}>
           <DownloadIcon size={16} />

@@ -4,8 +4,8 @@
   import { Button } from '@cio/ui/base/button';
   import { MultiSelectList } from '@cio/ui/custom/multi-select-list';
   import { t } from '$lib/utils/functions/translations';
-  import { CoursePickerApi } from '../api/course-picker.svelte';
-  import type { AddableCourses, CoursePickerSource } from '../utils/types';
+  import { CoursePickerApi, type PickerItem } from '../api/course-picker.svelte';
+  import type { CoursePickerSource } from '../utils/types';
 
   interface Props {
     source: CoursePickerSource;
@@ -20,6 +20,8 @@
     errorMessage: string;
     retryLabel: string;
     disabledCourseTooltip?: string;
+    /** Called with the row behind a toggle so callers can keep ids and titles together. */
+    onToggleItem?: (item: PickerItem, selected: boolean) => void;
   }
 
   const PAGE_SIZE = 20;
@@ -36,12 +38,13 @@
     paginationStatus,
     errorMessage,
     retryLabel,
-    disabledCourseTooltip = ''
+    disabledCourseTooltip = '',
+    onToggleItem
   }: Props = $props();
 
   const pickerApi = new CoursePickerApi();
 
-  let courses = $state<AddableCourses>([]);
+  let courses = $state<PickerItem[]>([]);
   let currentPage = $state(1);
   let totalPages = $state(1);
   let searchValue = $state('');
@@ -119,12 +122,15 @@
   }
 
   function toggleCourse(courseId: string) {
+    const item = courses.find((course) => course.id === courseId);
     if (selectedCourseIds.has(courseId)) {
       selectedCourseIds.delete(courseId);
+      if (item) onToggleItem?.(item, false);
       return;
     }
 
     selectedCourseIds.add(courseId);
+    if (item) onToggleItem?.(item, true);
   }
 
   onMount(() => {

@@ -21,6 +21,7 @@ export const load = async ({ params, cookies }) => {
 
   if (!result.ok) {
     if (result.status === 403 || result.status === 404) {
+      console.warn('Course layout load refused:', { courseId, status: result.status, message: result.message });
       throw error(404, 'Course not found');
     }
 

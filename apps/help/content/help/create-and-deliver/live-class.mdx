@@ -36,6 +36,9 @@ Pick the **Date and time** of the session.
 Set the **Timezone** for the session. Reminders and the calendar invite display the time in this timezone, so students
 always see when the session starts in the zone you intend, regardless of where you or they are located.
 
+Set **Expected session length (minutes)** to how long the meeting runs (one hour by default). The lesson card uses it to
+decide when the session has ended.
+
 ### 5. Save the session
 
 Click **Save session** at the end of the **Live session** section. The rest of **Lesson settings** saves automatically, but
@@ -49,10 +52,14 @@ Once a session is scheduled, enrolled students automatically receive:
   for the next session, so students can add it to their calendar right away.
 - **Reminder emails.** One about 24 hours before and one about 1 hour before the session, each with the join link. The
   24-hour reminder also includes the calendar invite. Once added, the calendar reminds the student on its own.
-- **A Join session button.** On their **LMS Home**, students see a **Join session** button on the course while a session
-  is upcoming, which opens the join link directly.
-
-![LMS Home Live Sessions card with a Join session button](/help/live-class-lms-card.webp)
+- **A live session card on the lesson.** The session's lesson shows a **Live Session** card. Before the session it
+  counts down (**Starts in**) and offers **Add to calendar** and **Copy link**. While the session runs it shows a
+  **Join now** button that opens the join link. After it ends it shows **Session ended**, with **Watch recording** once
+  you add a recording. The card uses the start time plus **Expected session length (minutes)** (one hour by default) to
+  decide when the session ends. If you run past that length, students no longer see **Join now** on the card, so set a
+  length that covers the whole meeting.
+- **A locked lesson hides the card.** Students who can't open the lesson yet, because the course locks content in order
+  or the lesson isn't released, don't see the card. They can still join from the link in their reminder emails.
 
 In the course content sidebar, a live-session lesson shows a red live (broadcast) icon, so you and your students can spot
 it at a glance.

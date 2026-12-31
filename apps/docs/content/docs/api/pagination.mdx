@@ -1,7 +1,7 @@
 ---
 title: Pagination
 description: Page through list endpoints with page and limit, and read the pagination block in the response.
-last_reviewed: '2026-10-23'
+last_reviewed: '2026-12-13'
 ---
 
 List endpoints, such as `GET /courses` and `GET /audience`, return results one page at a time.
@@ -32,6 +32,10 @@ curl "https://api.classroomio.com/public-api/v1/courses?page=2&limit=50" \
 - `data` holds the results for this page.
 - `pagination` describes the full result set: `total` items across `totalPages` pages.
 - `query` echoes the parameters the API used, including defaults and any filters such as `search` or `tags`. It is returned by `GET /courses` and `GET /audience`; other list endpoints return `data` and `pagination`, plus an endpoint-specific total where noted, such as `enrolledTotal` on `GET /learning-paths/{pathId}/members`.
+
+## Cursor-paged lists
+
+A few lists, such as `GET /webhooks/deliveries`, page with a cursor instead. They accept `limit` and `cursor` and return `data.items` plus `data.nextCursor`. Pass `nextCursor` back as `cursor` for the next page, and stop when it is `null`.
 
 ## Fetch every page
 

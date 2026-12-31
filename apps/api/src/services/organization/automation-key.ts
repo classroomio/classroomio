@@ -17,6 +17,7 @@ import {
   rotateOrganizationApiKeyIfActive,
   updateOrganizationApiKey
 } from '@cio/db/queries/organization';
+import { AUTOMATION_TYPE } from '@cio/utils/plans';
 import { assertOrganizationAutomationKeyCreationAllowed, assertPublicApiAllowed } from './automation-usage';
 
 /**
@@ -212,6 +213,10 @@ export async function rotateOrganizationApiKeyService(organizationId: string, ke
   };
 }
 
+/**
+ * Resolves a raw key secret to its active key. Throws 401 when the key is unknown or expired, and 403 when an API key
+ * belongs to an organization whose current plan no longer includes the public API (for example after a downgrade).
+ */
 export async function authenticateOrganizationApiKeyService(rawSecret: string): Promise<TOrganizationApiKey> {
   const key = await getActiveOrganizationApiKeyByHash(hashSecret(rawSecret));
 
@@ -228,7 +233,7 @@ export async function authenticateOrganizationApiKeyService(rawSecret: string): 
     throw new AppError('Organization API key owner is no longer an admin', ErrorCodes.UNAUTHORIZED, 401);
   }
 
-  if (key.type === 'api') {
+  if (key.type === AUTOMATION_TYPE.API) {
     await assertPublicApiAllowed(key.organizationId);
   }
 

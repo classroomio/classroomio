@@ -1,0 +1,432 @@
+html.xmas {
+  --xm-unit: min(100vw / 1440, 100vh / 900);
+  --xm-red: #e2182f;
+}
+
+html.xmas .hs {
+  height: 420vh;
+  margin-top: -65px;
+}
+
+html.xmas .hs .hs-stick {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 0;
+  background: #0542cc;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html.xmas.xmas-ready .hs .hs-stick {
+  background: radial-gradient(60vw 60vh at 50% 60%, #ffd98a, #e2182f 62%, #8d0b1f);
+}
+
+html.xmas .hs .db-wrap,
+html.xmas .hs .ask {
+  visibility: hidden;
+}
+
+/* app.js fades the standard copy with inline styles while the page scrolls. */
+html.xmas .hs .hs-copy {
+  position: absolute;
+  inset: 0;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  pointer-events: none !important;
+}
+
+html.xmas .hs .h1 {
+  position: absolute;
+  left: 50%;
+  bottom: calc(652 * var(--xm-unit));
+  width: calc(1000 * var(--xm-unit));
+  max-width: none;
+  margin: 0;
+  color: #fff;
+  font-size: calc(78 * var(--xm-unit));
+  line-height: 0.936;
+  text-wrap: balance;
+  transform: translateX(-50%);
+}
+
+html.xmas .hs .h1 .tone {
+  display: inline;
+  color: inherit;
+}
+
+html.xmas .hs .h1 .w,
+html.xmas .hs .hs-lead [data-in] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: none;
+}
+
+html.xmas.xmas-ready .hs .h1 {
+  opacity: 0;
+}
+
+html.xmas .hs .hs-lead {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: max-content;
+  padding: 18px 22px 18px 50px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 16px 34px rgb(0 0 0 / 0.4);
+  transform: translateX(-50%) rotate(-1.2deg);
+  cursor: auto;
+  pointer-events: auto;
+}
+
+html.xmas .hs .hs-lead::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5);
+}
+
+html.xmas .hs .lede {
+  width: 390px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+html.xmas .hs .ctas {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+}
+
+html.xmas .hs .btn-blue {
+  background: var(--xm-red);
+}
+
+html.xmas .hs .btn-blue:hover {
+  background: #c01226;
+}
+
+.xm-world {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1440px;
+  height: 900px;
+  margin-left: -720px;
+  transform-origin: 50% 100%;
+  visibility: hidden;
+}
+
+html.xmas-ready .xm-world {
+  visibility: visible;
+}
+
+.xm-world canvas,
+.xm-dash,
+.xm-person {
+  position: absolute;
+}
+
+.xm-world canvas {
+  max-width: none;
+  pointer-events: none;
+}
+
+.xm-back {
+  z-index: 30;
+  filter: drop-shadow(0 7px 9px rgb(0 0 0 / 0.5));
+}
+
+.xm-front {
+  z-index: 31;
+}
+
+.xm-half {
+  z-index: 32;
+  display: none;
+  transform-origin: 20% 100%;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.5));
+}
+
+.xm-half + .xm-half {
+  transform-origin: 80% 100%;
+}
+
+.xm-split .xm-half {
+  display: block;
+}
+
+.xm-split .xm-back,
+.xm-split .xm-front {
+  display: none;
+}
+
+.xm-scraps {
+  z-index: 55;
+}
+
+.xm-person {
+  z-index: 20;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.45));
+  will-change: transform;
+}
+
+.xm-person img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.xm-person svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.xm-dash {
+  --shell: 1;
+  left: 0;
+  top: 0;
+  width: 1180px;
+  height: 760px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.xm-dash * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.xm-dash .tcur,
+.xm-dash .pc-badge,
+.xm-dash .hover-line,
+.xm-dash .tip {
+  display: none !important;
+}
+
+.xm-dash .ln {
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
+}
+
+.xm-dash .lines {
+  clip-path: none !important;
+}
+
+.xm-dash .bars i {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+.xm-shell {
+  z-index: 10;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.4);
+}
+
+html.xmas .xm-shell .kpi,
+html.xmas .xm-shell .chart {
+  opacity: 1;
+  background: #edf2ff;
+  border: 1.5px dashed #9db8ff;
+}
+
+.xm-shell .kpi > *,
+.xm-shell .chart > * {
+  visibility: hidden;
+}
+
+.xm-fly {
+  z-index: 50;
+}
+
+.xm-fly .db,
+.xm-fly .db * {
+  overflow: visible;
+  visibility: hidden;
+}
+
+html.xmas-ready .xm-fly .kpi,
+html.xmas-ready .xm-fly .kpi *,
+html.xmas-ready .xm-fly .chart,
+html.xmas-ready .xm-fly .chart * {
+  visibility: visible;
+}
+
+.xm-fly .kpi,
+.xm-fly .chart {
+  transform-origin: 0 0;
+  box-shadow: 0 16px 36px rgb(0 0 0 / var(--lift, 0.3));
+  will-change: transform;
+}
+
+html.xmas:not(.xmas-past) .nav-header:not([data-menu-open='true']) {
+  background-color: transparent;
+  border-bottom-color: transparent;
+  backdrop-filter: none;
+}
+
+html.xmas:not(.xmas-past) .nav-header:not([data-menu-open='true']) > div > a,
+html.xmas:not(.xmas-past) .nav-header nav > a,
+html.xmas:not(.xmas-past) .nav-header .nav-dd > button {
+  color: #fff;
+}
+
+html.xmas:not(.xmas-past) .nav-header:not([data-menu-open='true']) > div > a img {
+  filter: brightness(0) invert(1);
+}
+
+html.xmas:not(.xmas-past) .nav-header nav > a:hover,
+html.xmas:not(.xmas-past) .nav-header .nav-dd > button:hover,
+html.xmas:not(.xmas-past) .nav-header .nav-dd > button[aria-expanded='true'] {
+  background: rgb(255 255 255 / 0.16);
+}
+
+html.xmas:not(.xmas-past) .nav-header .nav-desktop > a[href$='/signup'] {
+  background: #e2182f;
+}
+
+html.xmas:not(.xmas-past) .nav-header .nav-desktop > a[href$='/signup']:hover {
+  background: #c01226;
+}
+
+html.xmas-mobile {
+  --xmm-width: min(100vw, 620px);
+  --xmm-height: calc(var(--xmm-width) * 0.57);
+}
+
+/* app.js pins and fades the hero on wide windows, which includes large upright tablets and phones on their side. */
+html.xmas-mobile .hs.hs-pin {
+  height: auto;
+  margin-top: 0;
+}
+
+html.xmas-mobile .hs.hs-pin .hs-stick {
+  position: relative;
+  height: auto;
+  padding-top: 84px;
+}
+
+html.xmas-mobile .hs .hs-copy {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  pointer-events: auto !important;
+}
+
+html.xmas-mobile .hs#hs .hs-stick {
+  padding-bottom: calc(var(--xmm-height) + 56px);
+  background: #0542cc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104' viewBox='0 0 150 130'%3E%3Cg fill='%232f66e8' stroke='%232f66e8' stroke-width='0'%3E%3Cpath transform='rotate(-14 34 30) translate(14 14) scale(1.35)' d='M20.06 6.49a6.09 6.09 0 1 0 12.18 0a6.09 6.09 0 1 0-12.18 0M32.3 14.98v8.83H18.93V20.6c0-3.08 2.47-5.62 5.62-5.62zM16.72.4v23.41H11.7c-3.2 0-6.15-1.34-8.29-3.41C1.27 18.26 0 15.32 0 12.1 0 5.62 5.22.4 11.7.4z'/%3E%3Cpath transform='rotate(-14 112 85) translate(100 66)' d='M12 0l13 20h-7l11 18H-5L6 20H-1z'/%3E%3Ccircle cx='36' cy='94' r='9'/%3E%3Cpath stroke-width='3' stroke-linecap='round' d='M112 15v26M100.7 21.5l22.6 13M100.7 34.5l22.6-13'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html.xmas-mobile .hs .h1,
+html.xmas-mobile .hs .h1 .tone,
+html.xmas-mobile .hs .lede {
+  color: #fff;
+}
+
+html.xmas-mobile .hs .btn-blue {
+  background: #e2182f;
+}
+
+html.xmas-mobile .hs .btn-blue:hover {
+  background: #c01226;
+}
+
+/* Kept at its real width while hidden, so app.js still measures it for the standard hero. */
+html.xmas-mobile .hs .db-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+}
+
+html.xmas-mobile .hs .ask {
+  visibility: hidden;
+}
+
+.xmm {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--xmm-height);
+  pointer-events: none;
+}
+
+.xmm-inside {
+  position: absolute;
+  inset: 28% 0 0;
+  background:
+    linear-gradient(#8d0b1f, transparent 30%),
+    radial-gradient(70% 70% at 50% 60%, #ffd98a, #e2182f 65%, #8d0b1f);
+}
+
+.xmm-edge {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 100%;
+  height: 28px;
+  filter: drop-shadow(0 -3px 4px rgb(0 0 0 / 0.3));
+}
+
+.xmm-team {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: var(--xmm-width);
+  transform: translateX(-50%);
+}
+
+.xmm-person {
+  position: absolute;
+  filter: drop-shadow(0 6px 7px rgb(0 0 0 / 0.4));
+  animation: xmm-pop 0.8s var(--ease) both;
+  animation-delay: calc(var(--i) * 70ms + 200ms);
+}
+
+.xmm-person img {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+
+.xmm-person svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes xmm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}

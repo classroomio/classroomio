@@ -9,7 +9,18 @@ description: >-
 
 # Writing Code
 
-Read this before writing or editing code. The comment policy is the part agents get wrong most often, so it comes first and it is not optional.
+Read this before writing or editing code. Reuse existing surfaces before creating new ones, then follow the mandatory comment policy.
+
+## Reuse before you add
+
+Before adding a route, MCP tool, store, query, helper or component, work through these options in order: **delete, reuse, extend, add**.
+
+1. Ask whether deleting or simplifying existing code can satisfy the requirement.
+2. Search for an existing generic surface that already covers the resource or behavior, and use it.
+3. Extend that surface with a field, filter, kind or small capability instead of adding a sibling.
+4. Add a new surface only when none of those options fits, and explain why in the PR.
+
+A PR that adds an API route or MCP tool must list the existing endpoints and tools it checked and why each was not enough. Do not add a route or tool that repeats an existing operation with only a different filter; extend the generic operation instead.
 
 ## The comment policy
 
@@ -81,7 +92,7 @@ export const prerender = false;
 
 ## Fact-check before you commit
 
-Before every commit, spin up a sub agent to fact-check the code in that commit against our docs. "The code" means the changes in that commit (`git diff --cached`), not the whole repo. The sub agent verifies every documentation statement about the behavior you changed (what a page shows, limits, flows, endpoints, error codes, commands) against the code and lists stale screenshots. Fix what it finds in the same commit. The full procedure, including what to hand the sub agent, is step 4 of `skills/stage-and-commit/SKILL.md`.
+Before every commit, spin up a sub agent to fact-check the code in that commit against our docs. "The code" means the changes in that commit (`git diff --cached`), not the whole repo. PRDs (`prd/`) and prototypes (`prototypes/`) are not fact-checked. The sub agent verifies every documentation statement about the behavior you changed (what a page shows, limits, flows, endpoints, error codes, commands) against the code and lists stale screenshots. Fix what it finds in the same commit. The full procedure, including what to hand the sub agent, is step 4 of `skills/stage-and-commit/SKILL.md`.
 
 ## Before you commit
 

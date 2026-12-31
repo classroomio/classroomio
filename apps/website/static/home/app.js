@@ -1029,7 +1029,7 @@
     {
       name: 'English',
       segments: [
-        'Welcome to the workspace tour.',
+        'Welcome to the dashboard tour.',
         'First, open Settings from the sidebar.',
         'Invite your team by email.',
         'Then give each person a role.'

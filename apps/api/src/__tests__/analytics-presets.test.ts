@@ -14,6 +14,7 @@ import { ANALYTICS_PRESETS } from '@api/services/analytics/presets';
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const COHORT_ID = '22222222-2222-4222-8222-222222222222';
 const COURSE_ID = '33333333-3333-4333-8333-333333333333';
+const PATH_ID = '66666666-6666-4666-8666-666666666666';
 const STUDENT_ID = '44444444-4444-4444-8444-444444444444';
 const EXERCISE_ID = '55555555-5555-4555-8555-555555555555';
 const GRID_COLUMNS = 12;
@@ -117,7 +118,7 @@ const ORG_COHORTS_WIDGETS = [
   'courses_by_completion'
 ];
 
-const RANGE_WIDGETS: Record<'cohort' | 'course' | 'org', string[]> = {
+const RANGE_WIDGETS: Record<'cohort' | 'course' | 'org' | 'path', string[]> = {
   cohort: [
     'kpi_logged_in_today',
     'kpi_avg_progress',
@@ -149,6 +150,18 @@ const RANGE_WIDGETS: Record<'cohort' | 'course' | 'org', string[]> = {
     'kpi_certificates',
     'hiring_ramp',
     'logins_per_day'
+  ],
+  path: [
+    'kpi_logged_in_today',
+    'kpi_avg_progress',
+    'kpi_avg_score',
+    'kpi_completed',
+    'scores_by_exercise',
+    'score_distribution_course',
+    'hardest_questions',
+    'logins_per_day',
+    'score_distribution',
+    'logins_per_day_course'
   ]
 };
 
@@ -202,9 +215,9 @@ describe('analytics presets', () => {
 
   describe('catalog descriptions', () => {
     it('gives every preset widget a non-empty description', () => {
-      for (const widgetId of [...ANALYTICS_PRESETS.cohort, ...ANALYTICS_PRESETS.course, ...ANALYTICS_PRESETS.org].map(
-        (widget) => widget.id
-      )) {
+      for (const widgetId of Object.values(ANALYTICS_PRESETS)
+        .flat()
+        .map((widget) => widget.id)) {
         const description = ANALYTICS_WIDGET_DESCRIPTIONS[widgetId];
 
         expect(description, widgetId).toBeDefined();
@@ -309,6 +322,16 @@ describe('analytics presets', () => {
       }
     });
 
+    it('lists the path widgets in the cohort order, with path titles for the course and overdue cards', () => {
+      const path = ANALYTICS_PRESETS.path;
+      const titleOf = (id: string) => path.find((widget) => widget.id === id)?.titleKey;
+
+      expect(visibleWidgets(path, 'all').map((widget) => widget.id)).toEqual(COHORT_ALL_WIDGETS);
+      expect(visibleWidgets(path, 'single').map((widget) => widget.id)).toEqual(COHORT_SINGLE_WIDGETS);
+      expect(titleOf('courses_summary')).toBe('analytics.widgets.courses_in_path.title');
+      expect(titleOf('overdue')).toBe('analytics.widgets.overdue_path.title');
+    });
+
     it('lists the org widgets in prototype order for each breakdown', () => {
       const org = ANALYTICS_PRESETS.org;
 
@@ -323,6 +346,7 @@ describe('analytics presets', () => {
     it('tiles every panel in both picker modes and breakdowns', () => {
       const cases = [
         { scopeType: 'cohort' as const, breakdown: null },
+        { scopeType: 'path' as const, breakdown: null },
         { scopeType: 'course' as const, breakdown: 'courses' as const },
         { scopeType: 'course' as const, breakdown: 'cohorts' as const },
         { scopeType: 'org' as const, breakdown: 'courses' as const },
@@ -352,7 +376,7 @@ describe('analytics presets', () => {
 
   describe('range tags', () => {
     it('tags exactly the cards that follow the range', () => {
-      for (const scopeType of ['cohort', 'course', 'org'] as const) {
+      for (const scopeType of ['cohort', 'course', 'org', 'path'] as const) {
         const tagged = ANALYTICS_PRESETS[scopeType].filter((widget) => widget.usesRange).map((widget) => widget.id);
 
         expect(tagged, scopeType).toEqual(RANGE_WIDGETS[scopeType]);
@@ -532,10 +556,19 @@ describe('analytics presets', () => {
     });
   });
 
-  describe('cohort and course scopes', () => {
+  describe('cohort, path and course scopes', () => {
     it('compiles every cohort widget with its placeholders replaced', () => {
       const scope = { orgId: ORG_ID, type: 'cohort' as const, id: COHORT_ID };
       const widgets = ANALYTICS_PRESETS.cohort.map((widget) => replacePlaceholders(widget, COURSE_ID, STUDENT_ID));
+
+      for (const widget of widgets) {
+        expect(() => compileAnalyticsQuery(widget.spec, { scope, orderedItems: [] }), widget.id).not.toThrow();
+      }
+    });
+
+    it('compiles every path widget with its placeholders replaced', () => {
+      const scope = { orgId: ORG_ID, type: 'path' as const, id: PATH_ID };
+      const widgets = ANALYTICS_PRESETS.path.map((widget) => replacePlaceholders(widget, COURSE_ID, STUDENT_ID));
 
       for (const widget of widgets) {
         expect(() => compileAnalyticsQuery(widget.spec, { scope, orderedItems: [] }), widget.id).not.toThrow();

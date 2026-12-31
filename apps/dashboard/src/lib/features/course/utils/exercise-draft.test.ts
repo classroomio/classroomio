@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 
 import { questionnaire, type QuestionnaireState } from '$features/course/components/exercise/store';
+import type { Question } from '$features/course/types';
 import { applyExerciseDraft, clearExerciseDraft, peekExerciseDraft, saveExerciseDraft } from './exercise-draft';
 
 function createMemoryStorage(): Storage {
@@ -115,5 +116,18 @@ describe('exercise drafts', () => {
     expect(applyExerciseDraft('course-1', 'exercise-1', 'profile-a')).not.toBeNull();
     expect(get(questionnaire).title).toBe('Draft title');
     expect(get(questionnaire).description).toBe('Assistant description');
+  });
+
+  it('restores a draft over live editor state that holds reactive values', () => {
+    const baseState = makeState('Server title');
+    saveExerciseDraft('course-1', 'exercise-1', 'profile-a', makeState('Unsaved title'), baseState);
+    const reactiveQuestion = new Proxy({ id: 'question-1', title: 'Pick one', options: [] }, {}) as unknown as Question;
+    questionnaire.set({ ...makeState('Server title'), questions: [reactiveQuestion] });
+
+    const restoredDraft = applyExerciseDraft('course-1', 'exercise-1', 'profile-a');
+
+    expect(restoredDraft?.remoteState.questions[0]).toMatchObject({ id: 'question-1', title: 'Pick one' });
+    expect(() => structuredClone(restoredDraft)).not.toThrow();
+    expect(get(questionnaire).title).toBe('Unsaved title');
   });
 });

@@ -5,8 +5,16 @@
   import AIGenerateButton from '$features/agent/components/ai-generate-button.svelte';
   import { handleOpenWidget } from '../../store';
   import { t } from '$lib/utils/functions/translations';
+  import { getCourseHeroVideo, type THeroVideo } from '@cio/utils/validation/media';
+  import HeroVideoField from '$features/ui/hero-video/hero-video-field.svelte';
 
   let { course = $bindable(), markDirty } = $props();
+
+  function setHeroVideo(video: THeroVideo | null) {
+    course.metadata.heroVideo = video;
+    course.metadata.videoUrl = '';
+    markDirty?.();
+  }
 
   function widgetControl() {
     $handleOpenWidget.open = !$handleOpenWidget.open;
@@ -52,16 +60,7 @@
   {/snippet}
 </TextareaField>
 
-<InputField
-  className="mt-5"
-  labelClassName="font-bold"
-  label={$t('course.navItem.landing_page.editor.header_form.short_video')}
-  placeholder="www.youtube.com/watch?v=uYRq60G5XTk"
-  helperMessage={$t('course.navItem.landing_page.editor.header_form.helper')}
-  type="text"
-  bind:value={course.metadata.videoUrl}
-  onInput={markDirty}
-/>
+<HeroVideoField class="mt-7" video={getCourseHeroVideo(course.metadata)} onChange={setHeroVideo} />
 <div class="mt-7">
   <p class="mb-3 font-bold">{$t('course.navItem.landing_page.editor.header_form.replace_cover')}</p>
 

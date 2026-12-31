@@ -6,6 +6,7 @@
   import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 
   import { t } from '$lib/utils/functions/translations';
+  import { resolveFreeLabel } from '$features/org/utils/free-price';
   import { user, profile } from '$lib/utils/store/user';
 
   import { PoweredBy } from '$features/ui';
@@ -114,6 +115,9 @@
   const NavComponent = $derived(data.theme.Nav);
   const HeroComponent = $derived(data.theme.Hero);
   const CourseCardComponent = $derived(data.theme.CourseCard);
+
+  const freeLabel = $derived(resolveFreeLabel(data.org, $t('course.navItem.landing_page.pricing_section.free')));
+  const cardLabels = $derived({ freeLabel });
   const courseGridClass = $derived(data.theme.coursesGridClass);
 
   const heroProps = $derived({
@@ -503,7 +507,7 @@
           {:else}
             <div class={courseGridClass}>
               {#each data.courses as course, index (course.id)}
-                <CourseCardComponent {course} {index} />
+                <CourseCardComponent {course} {index} labels={cardLabels} />
               {/each}
             </div>
 

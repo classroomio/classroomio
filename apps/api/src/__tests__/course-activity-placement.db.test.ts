@@ -85,7 +85,7 @@ describe.skipIf(!hasDatabase)('course activity placement', () => {
     const { db } = await import('@db/drizzle');
     const schema = await import('@db/schema');
     const { createActivity } = await import('@cio/core/services/activity/activity');
-    const { claimActivityOrder, claimItemOrder } = await import('@cio/core/services/course/root-order');
+    const { claimLastItemOrder, claimItemOrder } = await import('@cio/core/services/course/root-order');
     const { getLastCourseRootOrder } = await import('@db/queries/course');
 
     const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
@@ -113,7 +113,7 @@ describe.skipIf(!hasDatabase)('course activity placement', () => {
       const lastRootOrder = await getLastCourseRootOrder(fixture.courseId, db, 'outline');
       expect(lastRootOrder).toBe(3);
 
-      const nextOrder = await db.transaction((tx) => claimActivityOrder(fixture.courseId, null, tx));
+      const nextOrder = await db.transaction((tx) => claimLastItemOrder(fixture.courseId, null, tx));
       expect(nextOrder).toBe(4);
     } finally {
       await cleanupPlacementFixture(fixture);
@@ -157,6 +157,48 @@ describe.skipIf(!hasDatabase)('course activity placement', () => {
       );
       expect(activity.order).toBe(3);
     } finally {
+      await cleanupPlacementFixture(fixture);
+    }
+  }, 30000);
+
+  it('puts a lesson created without an order after a gap and after an exercise', async () => {
+    const { db } = await import('@db/drizzle');
+    const schema = await import('@db/schema');
+    const { createLesson } = await import('@cio/core/services/lesson/lesson');
+
+    const suffix = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
+    const fixture = await createPlacementFixture(suffix, true);
+
+    try {
+      await db.insert(schema.lesson).values({
+        courseId: fixture.courseId,
+        sectionId: fixture.sectionId,
+        title: 'Lesson after a deleted one',
+        order: 4,
+        slug: `activity-placement-gap-${suffix}`
+      });
+      await db.insert(schema.exercise).values({
+        courseId: fixture.courseId,
+        sectionId: fixture.sectionId,
+        title: 'Closing quiz',
+        order: 7,
+        slug: `activity-placement-quiz-${suffix}`
+      });
+
+      const sectionLesson = await createLesson(fixture.courseId, {
+        courseId: fixture.courseId,
+        title: 'Appended in the section',
+        sectionId: fixture.sectionId
+      });
+      expect(sectionLesson.order).toBe(8);
+
+      const topLevelLesson = await createLesson(fixture.courseId, {
+        courseId: fixture.courseId,
+        title: 'Appended to the course'
+      });
+      expect(topLevelLesson.order).toBe(2);
+    } finally {
+      await db.delete(schema.exercise).where(eq(schema.exercise.courseId, fixture.courseId));
       await cleanupPlacementFixture(fixture);
     }
   }, 30000);

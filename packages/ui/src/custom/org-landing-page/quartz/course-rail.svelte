@@ -89,11 +89,13 @@
 
     <div class="ui:mt-3.5 ui:flex ui:items-baseline ui:gap-3">
       {#if isFree}
-        <span
-          class="ui:text-[40px] ui:leading-none ui:text-[var(--landing-fg)] ui:[font-weight:var(--landing-heading-weight)] ui:[letter-spacing:var(--landing-heading-tracking)]"
-        >
-          {labels?.freeLabel ?? 'Free'}
-        </span>
+        {#if labels?.freeLabel !== ''}
+          <span
+            class="ui:text-[40px] ui:leading-none ui:text-[var(--landing-fg)] ui:[font-weight:var(--landing-heading-weight)] ui:[letter-spacing:var(--landing-heading-tracking)]"
+          >
+            {labels?.freeLabel ?? 'Free'}
+          </span>
+        {/if}
       {:else}
         <span
           class="ui:text-[40px] ui:leading-none ui:text-[var(--landing-fg)] ui:[font-weight:var(--landing-heading-weight)] ui:[letter-spacing:var(--landing-heading-tracking)]"

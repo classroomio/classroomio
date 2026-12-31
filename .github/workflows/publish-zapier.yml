@@ -41,6 +41,13 @@ jobs:
           ZAPIER_INTEGRATION_ID_PRODUCTION: ${{ vars.ZAPIER_INTEGRATION_ID_PRODUCTION }}
         run: pnpm use:${{ inputs.environment }}
 
+      - name: Refuse to overwrite the live version
+        if: inputs.environment == 'production'
+        working-directory: apps/zapier
+        env:
+          ZAPIER_DEPLOY_KEY: ${{ secrets.ZAPIER_DEPLOY_KEY }}
+        run: node scripts/check-version.mjs
+
       - name: Push
         working-directory: apps/zapier
         env:

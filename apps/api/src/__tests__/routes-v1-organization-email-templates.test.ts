@@ -223,7 +223,7 @@ describe('organization email template routes through the v1 router', () => {
 
   it('returns 403 UPGRADE_REQUIRED from the plan gate', async () => {
     mocks.emailTemplates.saveEmailTemplateService.mockRejectedValue(
-      new AppError('Student email customization requires a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403)
+      new AppError('Student email customization requires the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
     );
 
     const response = await request('PUT', TEMPLATE_PATH, { content: '<p>x</p>' });

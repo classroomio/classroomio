@@ -12,7 +12,7 @@
     isDirty: boolean;
     isSaving: boolean;
     isSignatureUploading?: boolean;
-    isFreePlan: boolean;
+    locked: boolean;
     onSave: () => void;
     onDiscard: () => void;
   }
@@ -24,7 +24,7 @@
     isDirty,
     isSaving,
     isSignatureUploading = false,
-    isFreePlan,
+    locked,
     onSave,
     onDiscard
   }: Props = $props();
@@ -58,7 +58,7 @@
             {$t('certificate.editor.unsaved')}
           </Badge>
         {/if}
-        {#if isFreePlan}
+        {#if locked}
           <Badge variant="outline" class="text-[10px]">
             {$t('certificate.editor.free_plan')}
           </Badge>

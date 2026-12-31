@@ -1,0 +1,354 @@
+/*
+ * frame.css — the dashboard frame the knowledge base sits in.
+ * Mirrors the shipped org shell: collapsed icon rail (48px, sidebar background),
+ * the 48px app header with breadcrumb, progress ring, Your Academy, Search and
+ * notifications, and the Add content row from features/block/block-add-row.svelte.
+ */
+
+.frame {
+  display: flex;
+  height: calc(100vh - var(--bar-h));
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 48px;
+  flex-shrink: 0;
+  padding: 8px 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+}
+
+.rail-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+}
+
+.rail a {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--foreground);
+  opacity: 0.8;
+}
+
+.rail a:hover {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.rail a.active {
+  background: var(--accent);
+  color: var(--primary);
+  opacity: 1;
+}
+
+.rail .rail-gap {
+  height: 8px;
+}
+
+.rail .rail-foot {
+  margin-top: auto;
+}
+
+.rail .me {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--foreground);
+  color: var(--background);
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.frame-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 0 12px 0 10px;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.app-head .vsep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+}
+
+.org-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+.org-chip:hover {
+  background: var(--accent);
+}
+
+.org-chip .initials {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.app-head > * {
+  flex-shrink: 0;
+}
+
+.app-head > .head-crumbs {
+  flex-shrink: 1;
+}
+
+.head-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.head-crumbs .ic {
+  color: var(--muted-foreground);
+}
+
+.head-crumbs a {
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.head-crumbs a:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.head-crumbs .here {
+  padding: 3px 6px;
+  color: var(--foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-head .spacer {
+  flex: 1;
+}
+
+.ring {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.head-btn:hover {
+  background: var(--accent);
+}
+
+.head-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 224px;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted-foreground);
+}
+
+.head-search kbd {
+  margin-left: auto;
+}
+
+.head-search kbd + kbd {
+  margin-left: 2px;
+}
+
+.head-bell {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.frame .kb-app {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.frame .side {
+  background: var(--background);
+  border-right-color: var(--border);
+}
+
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 0 0 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.side-title span {
+  flex: 1;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 0 12px;
+}
+
+.page-actions .meta {
+  margin-right: 6px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.frame .doc {
+  padding-top: 24px;
+}
+
+/* Add content row — mirrors @cio/ui/custom/add-block */
+
+.add-row-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.add-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--background) 95%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px -6px oklch(0 0 0 / 0.12);
+  pointer-events: auto;
+}
+
+.add-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.add-row button:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.add-row .ai:hover {
+  color: var(--primary);
+}
+
+.add-row .sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border);
+}
+
+.add-row .label {
+  margin-right: 4px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.frame .content {
+  position: relative;
+}
+
+.frame .save-bar {
+  left: calc(48px + var(--side-w) + (100vw - 48px - var(--side-w)) / 2);
+}
+
+@media (max-width: 1100px) {
+  .ring,
+  .head-search span,
+  .head-search kbd {
+    display: none;
+  }
+
+  .head-search {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}

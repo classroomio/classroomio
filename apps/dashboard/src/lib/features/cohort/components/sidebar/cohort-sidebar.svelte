@@ -5,7 +5,6 @@
   import { profile } from '$lib/utils/store/user';
   import { orgs } from '$lib/utils/store/org';
 
-  import OrgLogo from '$features/ui/sidebar/org-sidebar/org-logo.svelte';
   import Navigation from './cohort-sidebar-navigation.svelte';
   import SidebarSkeleton from '$features/ui/sidebar/sidebar-skeleton.svelte';
   import PoweredBy from '$features/ui/powered-by.svelte';
@@ -30,10 +29,6 @@
   <SidebarSkeleton />
 {:else}
   <Sidebar.Root collapsible="icon" class="ui:z-app-bar-elevated">
-    <Sidebar.Header>
-      <OrgLogo />
-    </Sidebar.Header>
-
     <Sidebar.Content>
       {#if isCohortReady}
         <Navigation path={currentPath} {id} />

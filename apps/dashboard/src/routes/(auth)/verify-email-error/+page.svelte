@@ -7,6 +7,7 @@
   import OctagonAlertIcon from '@lucide/svelte/icons/octagon-alert';
   import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
+  const brandName = $derived($page.data.org?.name || 'ClassroomIO');
   let type = $derived($page.url.searchParams.get('error') || 'unknown');
 
   let { message, title } = $derived.by(() => {
@@ -47,7 +48,7 @@
 </script>
 
 <svelte:head>
-  <title>Email Verification Error - ClassroomIO</title>
+  <title>Email Verification Error - {brandName}</title>
   <meta name="description" content="There was an issue verifying your email address." />
 </svelte:head>
 

@@ -14,6 +14,27 @@ import {
 import { ROLE } from '@cio/utils/constants';
 import type { TLearningPathMember } from '@cio/db/types';
 import { env } from '../../config/env';
+import type { StudentSeatRequest } from '../organization/student-capacity';
+
+/** Seat check run before a student joins the org; people already holding a learner seat in the account take none. */
+export type AssertStudentCapacity = (
+  organizationId: string,
+  request: StudentSeatRequest,
+  tx: DbOrTxClient
+) => Promise<unknown>;
+
+/**
+ * True on a self-hosted install when the profile is an admin or tutor of some organization. Single-org
+ * self-hosted installs never give a team member a student membership; cloud tenancy allows both (admin of one
+ * org, student of another), so this is always false in the cloud.
+ */
+export async function isSelfHostedTeamMemberElsewhere(profileId: string, tx: DbOrTxClient): Promise<boolean> {
+  if (env.PUBLIC_IS_SELFHOSTED !== 'true') return false;
+
+  const orgRoles = await getUserOrgRolesMap(profileId, tx);
+
+  return Object.values(orgRoles).some((roleId) => roleId === ROLE.ADMIN || roleId === ROLE.TUTOR);
+}
 
 export interface EnrollCorePath {
   id: string;
@@ -42,20 +63,20 @@ export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>
+  assertCapacity: AssertStudentCapacity
 ): Promise<TLearningPathMember>;
 export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>,
+  assertCapacity: AssertStudentCapacity,
   options: { enqueuedAt: string }
 ): Promise<TLearningPathMember | null>;
 export async function enrollProfileCore(
   path: EnrollCorePath,
   input: EnrollCoreInput,
   tx: DbOrTxClient,
-  assertCapacity: (organizationId: string, additionalStudents: number, tx: DbOrTxClient) => Promise<unknown>,
+  assertCapacity: AssertStudentCapacity,
   options?: { enqueuedAt?: string }
 ): Promise<TLearningPathMember | null> {
   const member = options?.enqueuedAt
@@ -90,21 +111,11 @@ export async function enrollProfileCore(
     const orgMemberId = await getOrganizationMemberIdByOrgAndProfile(path.organizationId, input.profileId, tx);
 
     if (!orgMemberId) {
-      // Single-org self-hosted installs never enroll an org team member as a
-      // student; cloud tenancy allows both (admin of one org, student of
-      // another), so the team check only applies when self-hosted.
-      const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
-      let isTeamMemberElsewhere = false;
-
-      if (isSelfHosted) {
-        const orgRoles = await getUserOrgRolesMap(input.profileId, tx);
-        isTeamMemberElsewhere = Object.values(orgRoles).some(
-          (roleId) => roleId === ROLE.ADMIN || roleId === ROLE.TUTOR
-        );
-      }
+      const isTeamMemberElsewhere = await isSelfHostedTeamMemberElsewhere(input.profileId, tx);
 
       if (!isTeamMemberElsewhere) {
-        await assertCapacity(path.organizationId, 1, tx);
+        const seatCandidates = [{ profileId: input.profileId }];
+        await assertCapacity(path.organizationId, seatCandidates, tx);
         await createOrganizationMember(
           {
             organizationId: path.organizationId,
@@ -118,7 +129,7 @@ export async function enrollProfileCore(
     }
   }
 
-  const courses = await listLearningPathCourses(path.id, tx);
+  const courses = await listLearningPathCourses(path.id, tx, { includeHidden: true });
 
   await initializeMemberCourseProgress(
     member.id,

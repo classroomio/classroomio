@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROLE } from '@cio/utils/constants';
+import { AppError, ErrorCodes } from '@api/utils/errors';
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -52,6 +53,10 @@ vi.mock('@cio/db/queries/group', () => ({
 vi.mock('../progress-sync-jobs', () => ({
   scheduleLearningPathProgressSync: mocks.scheduleLearningPathProgressSync
 }));
+
+const planGate = vi.hoisted(() => ({ assertLearningPathsEnabled: vi.fn() }));
+
+vi.mock('../plan', () => planGate);
 
 import { addCoursesToPathService, listAddablePathCoursesService } from '../course-management';
 
@@ -166,6 +171,27 @@ describe('addCoursesToPathService always grants', () => {
 
     expect(mocks.listActivePathMemberIds).toHaveBeenCalledTimes(1);
     expect(mocks.grantCourseAccess).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('addCoursesToPathService plan lock', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.resolveLearningPath.mockResolvedValue({ id: 'path-1', organizationId: 'org-1', sequentialUnlock: false });
+    mocks.assertCanManageLearningPath.mockResolvedValue(undefined);
+  });
+
+  it('refuses to add courses when the plan does not include learning paths', async () => {
+    planGate.assertLearningPathsEnabled.mockRejectedValueOnce(
+      new AppError('Learning paths require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403)
+    );
+
+    await expect(
+      addCoursesToPathService('path-1', { courseIds: ['c-1'] }, 'admin-1', { 'org-1': ROLE.ADMIN })
+    ).rejects.toMatchObject({ code: ErrorCodes.UPGRADE_REQUIRED, statusCode: 403 });
+
+    expect(planGate.assertLearningPathsEnabled).toHaveBeenCalledWith('org-1');
+    expect(mocks.addCourseToPath).not.toHaveBeenCalled();
   });
 });
 

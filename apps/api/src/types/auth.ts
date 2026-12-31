@@ -15,6 +15,7 @@ export type AuthSession = {
     orgRoles: Record<string, number>;
     /** Asset an encoder job token authorizes, set by `encoderJobMiddleware`. */
     encoderAssetId: string | undefined;
+    encoderAttempt: number | undefined;
     /** Launch a SCORM run-time token authorizes, set by `verifyRuntimeLaunchToken`. */
     runtimeClaims: ActivityLaunchClaims | undefined;
     session: typeof auth.$Infer.Session.session | null;

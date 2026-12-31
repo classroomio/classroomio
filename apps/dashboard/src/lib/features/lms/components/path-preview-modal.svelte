@@ -12,6 +12,8 @@
   import { getPublicPathPageUrl } from '$features/learning-path/utils/path-preview';
   import getCurrencyFormatter from '$lib/utils/functions/getCurrencyFormatter';
   import { isPathPaid } from '@cio/utils/validation/learning-path';
+  import { hasErrorCode } from '$lib/utils/services/api/errors';
+  import { ErrorCodes } from '@cio/utils/constants';
   import pluralize from 'pluralize';
 
   export interface PathPreviewItem {
@@ -62,9 +64,14 @@
     if (enrolled) {
       open = false;
       goto(path.href);
-    } else {
-      snackbar.error('course.navItem.certificates.unexpected_error');
+      return;
     }
+
+    const lastError = learnerPathStore.lastError;
+    const needsVerification = lastError !== null && hasErrorCode(lastError, ErrorCodes.EMAIL_NOT_VERIFIED);
+    snackbar.error(
+      needsVerification ? 'invite.invitations.verify_to_accept' : 'course.navItem.certificates.unexpected_error'
+    );
   }
 </script>
 

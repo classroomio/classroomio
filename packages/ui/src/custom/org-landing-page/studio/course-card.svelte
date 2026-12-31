@@ -23,6 +23,8 @@
     if (!cost) return labels?.freeLabel ?? 'Free';
     return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cost);
   }
+
+  const priceText = $derived(course.price || formatCurrency(course.cost, course.currency));
 </script>
 
 <a
@@ -54,9 +56,11 @@
   </div>
   <div class="ui:p-5 ui:flex ui:items-end ui:justify-between ui:gap-3 ui:flex-1">
     <div class="ui:flex-1 ui:min-w-0">
-      <p class="ui:text-[13px] ui:text-[var(--landing-fg-muted)] ui:mb-1.5 ui:m-0">
-        {course.price || formatCurrency(course.cost, course.currency)}
-      </p>
+      {#if priceText}
+        <p class="ui:text-[13px] ui:text-[var(--landing-fg-muted)] ui:mb-1.5 ui:m-0">
+          {priceText}
+        </p>
+      {/if}
       <h3 class="ui:text-base ui:font-medium ui:tracking-tight ui:leading-snug ui:m-0">
         {course.title}
       </h3>

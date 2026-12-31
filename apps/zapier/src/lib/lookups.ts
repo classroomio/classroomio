@@ -1,6 +1,6 @@
 import type { ZObject } from 'zapier-platform-core';
 
-import { apiUrl } from './config';
+import { apiRoute } from './api';
 
 export type AudienceMember = { id: number; profileId: string | null; name: string; email: string };
 
@@ -19,7 +19,7 @@ export const STUDENT_OUTPUT_FIELDS: Array<{ key: string; label: string; type?: '
 ];
 
 export async function findStudentByEmail(z: ZObject, email: string): Promise<AudienceMember | null> {
-  const response = await z.request({ url: apiUrl('/audience'), params: { email: email.trim() } });
+  const response = await z.request({ ...apiRoute('findStudents'), params: { email: email.trim() } });
   const members = response.data.data as AudienceMember[];
 
   return members[0] ?? null;
@@ -37,12 +37,38 @@ export async function requireStudentByEmail(z: ZObject, email: string): Promise<
 
 export const STUDENT_ROLE_ID = 3;
 
+export type CoursePersonInvitation = {
+  kind: 'org_invite' | 'course_invite' | 'email_only_member';
+  groupMemberId: string | null;
+  orgInviteId: string | null;
+  courseInviteId: string | null;
+  courseIds: string[];
+};
+
+export type CoursePerson = {
+  id: string;
+  roleId: number | null;
+  membership?: 'joined' | 'invited';
+  invitation?: CoursePersonInvitation | null;
+};
+
+/** The course's joined member with this email, else their pending invite, else null. */
+export async function findCoursePerson(z: ZObject, courseId: string, email: string): Promise<CoursePerson | null> {
+  const response = await z.request({ ...apiRoute('findCourseMembers', { courseId }), params: { email } });
+  const [person] = response.data.data as CoursePerson[];
+
+  return person ?? null;
+}
+
 export async function requireCourseMemberId(z: ZObject, courseId: string, email: string): Promise<string> {
-  const response = await z.request({ url: apiUrl(`/courses/${courseId}/members`), params: { email } });
-  const [member] = response.data.data as Array<{ id: string; roleId: number }>;
+  const member = await findCoursePerson(z, courseId, email);
 
   if (!member) {
     throw new z.errors.Error(`${email} is not enrolled in this course`, 'NotFound', 404);
+  }
+
+  if (member.membership === 'invited') {
+    throw new z.errors.Error(`${email} was invited to this course but hasn't joined it yet`, 'InvalidInput', 400);
   }
 
   if (member.roleId !== STUDENT_ROLE_ID) {

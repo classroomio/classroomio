@@ -37,7 +37,7 @@ export type TOAuthGrant = {
 };
 
 /**
- * Admin workspaces the user can pick for an OAuth flow. For the public API resource, a workspace whose plan
+ * Admin organizations the user can pick for an OAuth flow. For the public API resource, an organization whose plan
  * excludes the public API is returned with `eligible: false` and `reason: 'plan'`.
  */
 export async function listOAuthOrganizationsService(userId: string, resource?: string) {

@@ -8,8 +8,18 @@ const nullableTimestamp = z.string().nullable();
 
 const source = z
   .enum(COURSE_TEMPLATE_SOURCES)
+  .describe('org = own template, account = shared by another organization in the account, global = curated');
+
+const ZTemplateSourceOrganization = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  avatarUrl: z.string().nullable().describe('Logo of the organization that published the template')
+});
+
+const shareScope = z
+  .enum(['ORGANIZATION', 'ACCOUNT'])
   .describe(
-    "org = one of the organization's own templates, global = a curated template shared with every organization"
+    'ORGANIZATION when only its own organization can use it, ACCOUNT when every organization in the account can'
   );
 
 export const ZPublicApiCourseTemplateListItemResponse = z.object({
@@ -19,6 +29,10 @@ export const ZPublicApiCourseTemplateListItemResponse = z.object({
   type: z.enum(COURSE_TYPE_VALUES).nullable(),
   bannerImage: z.string().nullable(),
   source,
+  shareScope,
+  sourceOrg: ZTemplateSourceOrganization.nullable().describe(
+    'Present only for templates shared by another organization'
+  ),
   createdAt: nullableTimestamp,
   lastUsedAt: nullableTimestamp.describe(
     'When the organization last created a course from this template; always null for global templates'
@@ -40,6 +54,7 @@ export const ZPublicApiCourseTemplateResponse = z.object({
   type: z.enum(COURSE_TYPE_VALUES).nullable(),
   bannerImage: z.string().nullable(),
   source,
+  shareScope,
   curated: z.boolean().describe('true for curated templates from the platform library'),
   counts: z.object({ sections: z.number(), lessons: z.number(), exercises: z.number() }),
   highlights: z
@@ -68,4 +83,36 @@ export const ZPublicApiCourseTemplateResponse = z.object({
       })
     )
     .describe('Sections in course order, with their lessons and exercises')
+});
+
+export const ZPublicApiSetCourseTemplateSharing = z.object({
+  scope: z
+    .enum(['ORGANIZATION', 'ACCOUNT'])
+    .describe('ACCOUNT publishes the template to every organization in the account, ORGANIZATION withdraws it')
+});
+export type TPublicApiSetCourseTemplateSharing = z.infer<typeof ZPublicApiSetCourseTemplateSharing>;
+
+export const ZPublicApiPushCourseTemplateUpdatesResponse = z.object({
+  updated: z.array(
+    z.object({
+      courseId: z.string().uuid(),
+      courseTitle: z.string(),
+      organizationId: z.string().uuid(),
+      organizationName: z.string(),
+      unitCount: z.number(),
+      settingCount: z.number()
+    })
+  ),
+  skipped: z.array(
+    z.object({
+      courseId: z.string().uuid(),
+      courseTitle: z.string(),
+      organizationId: z.string().uuid(),
+      organizationName: z.string(),
+      unitCount: z.number(),
+      settingCount: z.number(),
+      skippedTitles: z.array(z.string()).describe('Units left alone because a copy already has submissions')
+    })
+  ),
+  failed: z.number()
 });

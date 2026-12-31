@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { PageRestricted } from '$features/ui';
-  import { currentOrg } from '$lib/utils/store/org';
+  import { PageRestricted, PageStudentLocked } from '$features/ui';
+  import { currentOrg, isOrgTeamMember } from '$lib/utils/store/org';
+  import { isStudentLockActive } from '$features/org/utils/student-lock-utils';
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { tracking } from '@cio/tracking/client';
@@ -17,6 +18,10 @@
   }
 
   let { children, data }: Props = $props();
+
+  const isStudentLocked = $derived(
+    (isStudentLockActive(data.org) || isStudentLockActive($currentOrg)) && $isOrgTeamMember !== true
+  );
 
   onMount(() => {
     const apiBaseUrl = getRequestBaseUrl();
@@ -42,6 +47,8 @@
 
 {#if data.org?.isRestricted || $currentOrg.isRestricted}
   <PageRestricted />
+{:else if isStudentLocked}
+  <PageStudentLocked />
 {:else}
   {@render children?.()}
 {/if}

@@ -2,14 +2,15 @@ import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib
 
 import type {
   Course,
-  CourseRedirectTarget,
+  CourseFetchError,
+  CourseLoadFailure,
   CreateCourseRequest,
   CreatePaymentRequestRequest,
   DeleteCourseRequest,
   EnrollCourseRequest,
   GetCertificationEvaluationRequest,
   GetCourseProgressRequest,
-  GetCourseRedirectRequest,
+  GetCourseOptions,
   GetCourseRequest,
   UpdateCourseData,
   UpdateCourseRequest
@@ -19,7 +20,8 @@ import type { TCourseFormat } from '@cio/utils/constants/course-format';
 import { ZCourseCreate, ZCourseUpdate, type TCourseUpdate } from '@cio/utils/validation/course/course';
 import { DEFAULT_COMPLIANCE_SETTINGS } from '../utils/compliance-utils';
 import { syncProgressionAccessToCourse } from '../utils/progression-utils';
-import { currentOrg } from '$lib/utils/store/org';
+import { adjustOrgLimitUsage, currentOrg } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
@@ -45,6 +47,9 @@ type GroupStore = {
 };
 
 type CourseContentItem = NonNullable<Course['content']>['items'][number];
+
+const MAX_COURSE_LOAD_ATTEMPTS = 3;
+
 interface UpdateCourseOptions {
   showSuccessToast?: boolean;
 }
@@ -84,6 +89,24 @@ export class CourseApi extends BaseApiWithErrors {
   private inFlightCourseId = $state<string | null>(null);
   private courseFetchSeq = 0;
   private latestFetchSeqByCourseId = new Map<string, number>();
+  private courseLoadFailures = new Map<string, CourseLoadFailure>();
+  private courseLoadGeneration = 0;
+  private latestLoadedGenerationByCourseId = new Map<string, number>();
+  private selectedCourseId: string | null = null;
+
+  /** A rate-limited load is not retried automatically: the user retries once the limit lifts. */
+  private recordCourseLoadFailure(courseId: string, fetchError: CourseFetchError | null) {
+    const previousAttempts = this.courseLoadFailures.get(courseId)?.attempts ?? 0;
+    const attempts = fetchError?.status === 429 ? MAX_COURSE_LOAD_ATTEMPTS : previousAttempts + 1;
+    const message = fetchError?.message ?? t.get('snackbar.course_fetch_failed');
+
+    this.courseLoadFailures.set(courseId, { attempts, message });
+  }
+
+  /** A load that selects a course the user has since navigated away from must not touch the store. */
+  private isAbandonedSelection(courseId: string, options: GetCourseOptions) {
+    return !!options.selectsCourse && this.selectedCourseId !== null && this.selectedCourseId !== courseId;
+  }
 
   private isStaleFetch(courseId: string, fetchSeq: number) {
     return this.latestFetchSeqByCourseId.get(courseId) !== fetchSeq;
@@ -98,8 +121,15 @@ export class CourseApi extends BaseApiWithErrors {
     );
   }
 
-  private selectionMatchesRequest(courseId: string, courseAtRequest: Course | null) {
-    return this.course?.id === courseId || (courseAtRequest === null && this.course === null);
+  /**
+   * Whether a fetched course may replace the store: it already holds this course, or it still holds what it held
+   * when the request started. A background refresh only replaces an empty store; selecting a course also replaces
+   * the course the user is switching away from.
+   */
+  private selectionMatchesRequest(courseId: string, courseAtRequest: Course | null, selectsCourse: boolean) {
+    if (this.course?.id === courseId) return true;
+
+    return this.course === courseAtRequest && (selectsCourse || courseAtRequest === null);
   }
 
   private async refreshStoredCourseAfterUpdate(courseId: string, changedDuringRequest: boolean) {
@@ -247,9 +277,11 @@ export class CourseApi extends BaseApiWithErrors {
   /**
    * Gets a course by ID
    * @param courseId Course ID
+   * @param options.selectsCourse Replace the course in the store with this one, as when the user opens it.
+   *   Without it the result only refreshes the store while it holds this course.
    * @returns The course data or null on error
    */
-  async get(courseId: string) {
+  async get(courseId: string, options: GetCourseOptions = {}) {
     const courseAtRequest = this.course;
     const snapshotAtRequest = courseAtRequest ? JSON.stringify(courseAtRequest) : null;
     const fetchSeq = ++this.courseFetchSeq;
@@ -270,11 +302,11 @@ export class CourseApi extends BaseApiWithErrors {
         if (!response.data) return;
 
         fetchedCourse = response.data;
-        if (this.courseFetchSeq !== fetchSeq) return;
+        if (this.courseFetchSeq !== fetchSeq || this.isAbandonedSelection(courseId, options)) return;
 
         const supersededFetch = this.isStaleFetch(courseId, fetchSeq);
         const editedDuringFetch = this.wasEditedSinceFetch(courseId, courseAtRequest, snapshotAtRequest);
-        const selectionMatches = this.selectionMatchesRequest(courseId, courseAtRequest);
+        const selectionMatches = this.selectionMatchesRequest(courseId, courseAtRequest, !!options.selectsCourse);
 
         if (!supersededFetch && !editedDuringFetch && selectionMatches) {
           this.course = response.data;
@@ -286,7 +318,11 @@ export class CourseApi extends BaseApiWithErrors {
         this.loadError = null;
       },
       onError: (error) => {
-        if (this.courseFetchSeq !== fetchSeq) return;
+        options.onFetchError?.({
+          status: error.status,
+          message: error.message || t.get('snackbar.course_fetch_failed')
+        });
+        if (this.courseFetchSeq !== fetchSeq || this.isAbandonedSelection(courseId, options)) return;
 
         this.course = null;
 
@@ -300,14 +336,16 @@ export class CourseApi extends BaseApiWithErrors {
           return;
         }
 
-        this.loadError = error.message || 'Failed to fetch course';
-        snackbar.error('Failed to fetch course');
+        this.loadError = error.message || t.get('snackbar.course_fetch_failed');
+        if (error.status !== 429) {
+          snackbar.error('snackbar.course_fetch_failed');
+        }
       }
     });
 
     if (this.courseFetchSeq !== fetchSeq) return fetchedCourse;
 
-    return this.course;
+    return this.course?.id === courseId ? this.course : null;
   }
 
   /**
@@ -318,6 +356,18 @@ export class CourseApi extends BaseApiWithErrors {
    */
   async ensureCourse(courseId: string, profileId: string) {
     if (!courseId || !profileId) return null;
+
+    this.selectedCourseId = courseId;
+
+    const loadFailure = this.courseLoadFailures.get(courseId);
+    if (loadFailure && loadFailure.attempts >= MAX_COURSE_LOAD_ATTEMPTS) {
+      this.courseFetchSeq++;
+      this.isNotFound = false;
+      this.isForbidden = false;
+      this.loadError = loadFailure.message;
+
+      return null;
+    }
 
     // Already loaded and not marked stale
     if (!this.isCourseDirty && this.loadedCourseId === courseId && this.course?.id === courseId) {
@@ -330,12 +380,31 @@ export class CourseApi extends BaseApiWithErrors {
     }
 
     const request = (async () => {
-      const course = await this.get(courseId);
-      if (course) {
-        this.setCourse(course, profileId);
-        this.loadedCourseId = courseId;
-        this.isCourseDirty = false;
+      const requestGeneration = ++this.courseLoadGeneration;
+      let fetchError = null as CourseFetchError | null;
+      const course = await this.get(courseId, {
+        selectsCourse: true,
+        onFetchError: (requestError) => {
+          fetchError = requestError;
+        }
+      });
+      if (course?.id !== courseId) {
+        const abandonedWithoutError = this.selectedCourseId !== courseId && fetchError === null;
+        const supersededBySuccess = (this.latestLoadedGenerationByCourseId.get(courseId) ?? 0) > requestGeneration;
+        if (!abandonedWithoutError && !supersededBySuccess) this.recordCourseLoadFailure(courseId, fetchError);
+
+        return null;
       }
+
+      const latestLoadedGeneration = this.latestLoadedGenerationByCourseId.get(courseId) ?? 0;
+      this.latestLoadedGenerationByCourseId.set(courseId, Math.max(latestLoadedGeneration, requestGeneration));
+      this.courseLoadFailures.delete(courseId);
+      if (this.selectedCourseId !== courseId) return null;
+
+      this.setCourse(course, profileId);
+      this.loadedCourseId = courseId;
+      this.isCourseDirty = false;
+
       return this.course;
     })();
 
@@ -356,6 +425,12 @@ export class CourseApi extends BaseApiWithErrors {
    * Next call to `ensureCourse(courseId, profileId)` will refetch.
    */
   invalidateCourse(courseId?: string) {
+    if (courseId) {
+      this.courseLoadFailures.delete(courseId);
+    } else {
+      this.courseLoadFailures.clear();
+    }
+
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;
@@ -368,9 +443,16 @@ export class CourseApi extends BaseApiWithErrors {
   }
 
   /**
-   * Forces a refetch of the course into the store (used after mutations).
+   * Forces a refetch of the course into the store (used after mutations and by retry).
+   * A refresh for a course the user has left only clears its failure record, so it cannot replace the open course.
    */
   async refreshCourse(courseId: string, profileId: string) {
+    if (this.selectedCourseId !== null && this.selectedCourseId !== courseId) {
+      this.courseLoadFailures.delete(courseId);
+
+      return null;
+    }
+
     this.invalidateCourse(courseId);
     return this.ensureCourse(courseId, profileId);
   }
@@ -411,6 +493,11 @@ export class CourseApi extends BaseApiWithErrors {
           snackbar.error(message);
         } else if (hasErrorCode(result, ErrorCodes.INVITE_RESTRICTED)) {
           this.inviteRestricted = true;
+        } else if (hasErrorCode(result, ErrorCodes.EMAIL_NOT_VERIFIED)) {
+          const message = t.get('invite.invitations.verify_to_accept');
+
+          this.errors = { ...this.errors, general: message };
+          snackbar.error(message);
         } else {
           snackbar.error(result.message);
         }
@@ -461,6 +548,7 @@ export class CourseApi extends BaseApiWithErrors {
               : null;
 
           orgNavCountsApi.adjustCount('courses', 1);
+          adjustOrgLimitUsage('courses', 1);
 
           if (onCreated) {
             onCreated(newCourse.id, activityId);
@@ -475,6 +563,8 @@ export class CourseApi extends BaseApiWithErrors {
         }
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
           snackbar.error(result.message);
@@ -584,7 +674,7 @@ export class CourseApi extends BaseApiWithErrors {
    * @param courseId Course ID
    * @returns The deleted course data or null on error
    */
-  async delete(courseId: string) {
+  async delete(courseId: string, options: { isTemplate?: boolean } = {}) {
     await this.execute<DeleteCourseRequest>({
       requestFn: () =>
         classroomio.course[':courseId'].$delete({
@@ -594,6 +684,7 @@ export class CourseApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         coursesApi.removeCourseFromLists(courseId);
         orgNavCountsApi.adjustCount('courses', -1);
+        if (!options.isTemplate) adjustOrgLimitUsage('courses', -1);
         if (response.data) {
           snackbar.success('Course deleted successfully');
           this.success = true;
@@ -659,6 +750,7 @@ export class CourseApi extends BaseApiWithErrors {
   setCourse(data: Course, profileId: string) {
     if (!data || !(Object.values(data) && Object.values(data).length)) return;
 
+    this.selectedCourseId = data.id;
     this.isNotFound = false;
     this.isForbidden = false;
     this.loadError = null;
@@ -741,26 +833,6 @@ export class CourseApi extends BaseApiWithErrors {
 
     // Set the course data
     this.course = data;
-  }
-
-  /**
-   * Resolves where a learner should open a course (course vs path vs hub).
-   * Data-only; the LMS caller owns navigation. No UI calls this yet.
-   * @param courseId Course id to resolve.
-   * @returns Redirect target, or null when the lookup fails.
-   */
-  async resolveLearnerRedirect(courseId: string): Promise<CourseRedirectTarget | null> {
-    let target: CourseRedirectTarget | null = null;
-
-    await this.execute<GetCourseRedirectRequest>({
-      requestFn: () => classroomio.course[':courseId']['redirect'].$get({ param: { courseId } }),
-      logContext: 'resolving course redirect',
-      onSuccess: (response) => {
-        target = response.data;
-      }
-    });
-
-    return target;
   }
 
   /**

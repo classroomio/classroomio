@@ -18,7 +18,7 @@ import { get } from 'svelte/store';
 import { snackbar } from '$features/ui/snackbar/store';
 import { t } from '$lib/utils/functions/translations';
 import { BaseApi, classroomio } from '$lib/utils/services/api';
-import { isFreePlan } from '$lib/utils/store/org';
+import { canUseAdvancedAnalytics } from '$lib/utils/store/org';
 
 import {
   clampRangeToDays,
@@ -49,7 +49,7 @@ const IDLE_WIDGET: AnalyticsWidgetState = { result: null, loading: false, failed
 
 /** History the current org's plan allows in days; null means every range. Read at load and select time, not reactively. */
 function maxRangeDays(): number | null {
-  return get(isFreePlan) ? FREE_PLAN_ANALYTICS_DAYS : null;
+  return !get(canUseAdvancedAnalytics) ? FREE_PLAN_ANALYTICS_DAYS : null;
 }
 
 class AnalyticsApi extends BaseApi {

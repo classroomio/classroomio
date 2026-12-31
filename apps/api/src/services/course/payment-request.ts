@@ -2,13 +2,14 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 
 import { getCourseTeachers } from '@cio/db/queries/course/people';
 import { getCourseWithOrgData } from '@cio/db/queries/course';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { getAppBaseUrl } from '@cio/core/config/dashboard-url';
 import { emitCourseWebhookEvent } from '@cio/core/services/webhook/emit';
 import { getProfileByEmail } from '@cio/db/queries/auth';
 import { getOrganizationMemberIdByOrgAndProfile } from '@cio/db/queries/organization';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 
 export interface PaymentRequestData {
   courseId: string;
@@ -56,7 +57,8 @@ export async function createPaymentRequest(data: PaymentRequestData) {
 
     const courseName = course.courseTitle || '';
     const orgName = course.orgName || 'ClassroomIO';
-    const branding = buildEmailBranding({
+    const branding = await buildOrgEmailBranding({
+      id: course.orgId,
       name: course.orgName,
       avatarUrl: course.orgAvatarUrl,
       theme: course.orgTheme

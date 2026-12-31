@@ -37,6 +37,19 @@ exports[`public API organization customization contract > ZPublicApiOrganization
       ],
       "type": "object",
     },
+    "catalog": {
+      "additionalProperties": false,
+      "properties": {
+        "hideFreePrice": {
+          "description": "true when free courses and learning paths show no price on the academy site",
+          "type": "boolean",
+        },
+      },
+      "required": [
+        "hideFreePrice",
+      ],
+      "type": "object",
+    },
     "course": {
       "additionalProperties": false,
       "properties": {
@@ -91,6 +104,7 @@ exports[`public API organization customization contract > ZPublicApiOrganization
     "course",
     "apps",
     "auth",
+    "catalog",
   ],
   "type": "object",
 }
@@ -122,6 +136,15 @@ exports[`public API organization customization contract > ZPublicApiUpdateOrgani
             },
           ],
           "description": "Public http(s) URL of the login and signup page background; null restores the default. Setting one needs a paid plan or a self-hosted install.",
+        },
+      },
+      "type": "object",
+    },
+    "catalog": {
+      "properties": {
+        "hideFreePrice": {
+          "description": "Hide the price of free courses and learning paths on the academy site, including the enrol box on the course page. Paid items still show their price.",
+          "type": "boolean",
         },
       },
       "type": "object",

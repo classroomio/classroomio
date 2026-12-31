@@ -41,7 +41,7 @@ const ORDER_DESCRIPTION =
 export const ZCreateLessonToolInput = z.object({
   courseId: z.string().min(1),
   title: z.string().min(1).max(255),
-  order: z.number().int().min(1).describe(ORDER_DESCRIPTION),
+  order: z.number().int().min(1).optional().describe(`${ORDER_DESCRIPTION} Omit it to add the lesson at the end.`),
   sectionId: z.string().uuid().optional(),
   isUnlocked: z.boolean().optional().describe(RELEASE_DESCRIPTION),
   public: z.boolean().optional(),
@@ -69,7 +69,7 @@ export const ZUpdateLessonToolInput = z.object({
     .enum(LESSON_COMPLETION_POLICIES)
     .optional()
     .describe(
-      'What completes the lesson. manual (default): the student marks it complete. video_watch: completes on its own once the student has watched videoWatchThreshold percent of its uploaded videos; YouTube and other links are not tracked, so only use it on a lesson with an uploaded video. none: never required, never blocks a sequential course, and does not count toward completion or certificates.'
+      'What completes the lesson. manual (default): the student marks it complete. video_watch: completes on its own once the student has watched videoWatchThreshold percent of its uploaded videos; YouTube and other links, and videos that are only inside a tab or accordion item, are not tracked, so only use it on a lesson with an uploaded video in a video block. none: never required, never blocks a sequential course, and does not count toward completion or certificates.'
     ),
   videoWatchThreshold: z
     .number()
@@ -88,7 +88,7 @@ const updateLessonShape = ZUpdateLessonToolInput.shape as unknown as ZodRawShape
 export function registerLessonTools(server: McpServer, apiClient: ClassroomIoApiClient) {
   server.tool(
     'create_lesson',
-    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding, plus transcription when configured.',
+    'Create a lesson directly in the selected course; videos become video blocks, and add notes and slides with add_lesson_block. Attaching an uploaded video starts thumbnailing and adaptive-bitrate encoding; transcribe it with transcribe_video.',
     createLessonShape,
     CREATE,
     async (args) => {

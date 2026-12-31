@@ -101,7 +101,10 @@
     if (!editorDom || disabled) return;
 
     const blurHandler = () => {
-      if (!editor.isDestroyed) updateAnswer(editor.getHTML());
+      if (editor.isDestroyed) return;
+
+      const answerHtml = editor.getHTML();
+      queueMicrotask(() => updateAnswer(answerHtml));
     };
 
     const beforeInputHandler = (event: Event) => {

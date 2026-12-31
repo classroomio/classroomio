@@ -24,7 +24,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'minimal') {
     return {
       root: 'ui:border-t ui:border-[var(--landing-border)]/50 ui:py-12 ui:px-4 ui:sm:px-6 ui:md:px-8 ui:md:py-16',
-      container: 'ui:max-w-[1200px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[var(--landing-fg-muted)]',
       bottomRow:
@@ -79,7 +79,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'studio') {
     return {
       root: 'ui:bg-[var(--landing-bg)] ui:text-[var(--landing-fg)] ui:border-t ui:border-[var(--landing-border)] ui:py-16 ui:px-4 ui:sm:px-6 ui:md:py-20',
-      container: 'ui:max-w-[1080px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[var(--landing-fg-muted)]',
       bottomRow:
@@ -107,7 +107,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'terminal') {
     return {
       root: 'ui:relative ui:overflow-hidden ui:pt-16 ui:pb-0 ui:px-4 ui:sm:px-6 ui:md:pt-20 ui:bg-[#06070a]',
-      container: 'ui:max-w-[1120px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[#9da1ab]',
       bottomRow:
@@ -134,7 +134,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'corporate') {
     return {
       root: 'ui:bg-[var(--landing-bg)] ui:border-t ui:border-[var(--landing-border)] ui:py-12 ui:px-4 ui:sm:px-6 ui:md:py-16',
-      container: 'ui:max-w-[1120px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[var(--landing-fg-muted)]',
       bottomRow:
@@ -162,7 +162,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'saas') {
     return {
       root: 'ui:bg-[var(--landing-bg)] ui:border-t ui:border-[var(--landing-border)] ui:py-14 ui:px-4 ui:sm:px-6 ui:md:py-16',
-      container: 'ui:max-w-[1180px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[var(--landing-fg-muted)]',
       bottomRow:
@@ -218,7 +218,7 @@ export function getFooterTokens(variant: OrgLandingPageTheme): FooterRegionToken
   if (variant === 'editorial') {
     return {
       root: 'ui:bg-[#ebeae3] ui:text-[#1a1a1a] ui:py-14 ui:px-4 ui:sm:px-6 ui:md:py-16',
-      container: 'ui:max-w-[1240px] ui:mx-auto',
+      container: 'ui:max-w-[1320px] ui:mx-auto',
       compactRow:
         'ui:flex ui:flex-col ui:gap-3 ui:items-start ui:md:flex-row ui:md:items-center ui:md:justify-between ui:text-sm ui:text-[#76746c]',
       bottomRow:

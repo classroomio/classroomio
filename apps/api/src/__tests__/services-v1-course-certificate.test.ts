@@ -35,7 +35,8 @@ vi.mock('@api/services/course/certificate', () => ({
 }));
 
 vi.mock('@api/services/course/certificate-plan', () => ({
-  assertCertificatesEnabled: vi.fn()
+  assertCertificatesEnabled: vi.fn(),
+  assertCertificateExpiryChangeAllowed: vi.fn()
 }));
 
 vi.mock('@cio/db/queries/certificate/certificate', () => ({

@@ -8,7 +8,7 @@
   import { getPathHubRoute } from '$features/learning-path/utils/routes';
   import { isOrgStudent, isPathLearnerView, isStudentExperience } from '$lib/utils/store/app';
   import { currentOrgPath } from '$lib/utils/store/org';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUseCertificates } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import {
     CertificateEditorModal,
@@ -16,7 +16,7 @@
     printCertificateFile,
     showCertificatePreviewError
   } from '$features/ui/certificate';
-  import { slugifyForFilename } from '@cio/utils/functions';
+  import { CERTIFICATE_ISSUED_SEQ_LENGTH, slugifyForFilename } from '@cio/utils/functions';
   import { classroomio } from '$lib/utils/services/api';
   import { resolveCertificateDesign, type CertificateDesign } from '@cio/certificates';
 
@@ -141,7 +141,8 @@
       backHref={`/paths/${publicId}/certificates`}
       {initialDesign}
       onSave={handleSave}
-      isFreePlan={$isFreePlan}
+      locked={!$canUseCertificates}
+      idSeqLength={CERTIFICATE_ISSUED_SEQ_LENGTH}
       onDownloadPdf={handleDownloadPdf}
       onDownloadPng={handleDownloadPng}
       onPrint={handlePrint}

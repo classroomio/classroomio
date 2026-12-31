@@ -22,7 +22,7 @@ function buildApp() {
       await next();
     })
     .post('/organization/:orgId/sso', (c) => c.json({ success: false, code: 'UPGRADE_REQUIRED' }, 403))
-    .post('/organization/workspaces', (c) => c.json({ success: false, code: 'PLAN_UPGRADE_REQUIRED' }, 402))
+    .post('/organization/organizations', (c) => c.json({ success: false, code: 'PLAN_UPGRADE_REQUIRED' }, 402))
     .get('/forbidden', (c) => c.json({ success: false, code: 'FORBIDDEN' }, 403))
     .get('/ok', (c) => c.json({ success: true }));
 }
@@ -52,7 +52,7 @@ describe('upgrade_required', () => {
   });
 
   it('fires for PLAN_UPGRADE_REQUIRED', async () => {
-    await buildApp().request('/organization/workspaces', { method: 'POST' });
+    await buildApp().request('/organization/organizations', { method: 'POST' });
 
     expect(mocks.captureServerEvent).toHaveBeenCalledWith(
       expect.objectContaining({

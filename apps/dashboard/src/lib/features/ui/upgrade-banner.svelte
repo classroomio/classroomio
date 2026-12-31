@@ -3,7 +3,7 @@
   import { isFreePlan } from '$lib/utils/store/org';
   import * as Item from '@cio/ui/base/item';
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-  import { PremiumIcon, HoverableItem } from '@cio/ui/custom/moving-icons';
+  import { ZapIcon, HoverableItem } from '@cio/ui/custom/moving-icons';
 
   interface Props {
     className?: string;
@@ -32,7 +32,7 @@
             }}
           >
             <Item.Media variant="icon">
-              <PremiumIcon {isHovered} size={20} class="text-blue-700 dark:text-white" />
+              <ZapIcon {isHovered} size={16} class="text-blue-700 dark:text-white" />
             </Item.Media>
             <Item.Content>
               <Item.Title class="text-blue-700! dark:text-white!">

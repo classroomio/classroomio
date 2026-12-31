@@ -17,7 +17,7 @@ export default defineApp({
   authentication,
   beforeRequest: [addRequestHeaders],
   afterResponse: [handleApiErrors],
-  flags: { cleanInputData: false },
+  flags: { cleanInputData: false, throwForThrottlingEarly: false },
   hydrators,
   triggers: byKey([...eventTriggers, ...dropdownTriggers]),
   creates: byKey(creates)

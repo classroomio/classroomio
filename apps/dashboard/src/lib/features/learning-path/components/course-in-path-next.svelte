@@ -57,10 +57,16 @@
             </span>
             <h4 class="truncate text-sm font-semibold">{next.title}</h4>
             <p class="ui:text-muted-foreground mt-0.5 text-xs">
-              {$t('learningPath.ribbon.unlocks_after_finish', {
-                lessons: String(next.remainingLessons),
-                exercises: String(next.remainingExercises)
-              })}
+              {#if next.unlocksAfterCurrent && next.remainingLessons + next.remainingExercises === 0}
+                {$t('learningPath.ribbon.unlocks_after_finish_no_count')}
+              {:else if next.unlocksAfterCurrent}
+                {$t('learningPath.ribbon.unlocks_after_finish', {
+                  lessons: String(next.remainingLessons),
+                  exercises: String(next.remainingExercises)
+                })}
+              {:else}
+                {$t('learningPath.ribbon.unlocks_after_earlier')}
+              {/if}
             </p>
           </div>
           <Button disabled variant="outline" size="sm" class="shrink-0">

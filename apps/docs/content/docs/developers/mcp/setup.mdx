@@ -3,9 +3,9 @@ title: Connect an MCP client
 description: Connect Claude Code, Codex, Cursor, OpenCode, VS Code, Gemini CLI, Amp, Kiro, Grok, or another MCP client to ClassroomIO by signing in with your ClassroomIO account.
 ---
 
-Connect to the hosted ClassroomIO MCP server at `https://mcp.classroomio.com`. Your client opens a ClassroomIO sign-in page, you choose the workspace and approve the permissions, and the client receives access. You do not create or paste a key, and you do not install anything.
+Connect to the hosted ClassroomIO MCP server at `https://mcp.classroomio.com`. Your client opens a ClassroomIO sign-in page, you choose the organization and approve the permissions, and the client receives access. You do not create or paste a key, and you do not install anything.
 
-You must be an admin of the workspace you connect. To connect Claude or ChatGPT, see [Connect from Claude or ChatGPT](/developers/mcp/remote).
+You must be an admin of the organization you connect. To connect Claude or ChatGPT, see [Connect from Claude or ChatGPT](/developers/mcp/remote).
 
 :::note[MCP keys]
 New MCP keys can no longer be created. Keys you already have keep working until you revoke them or their creator stops being an organization admin, and you can rotate or revoke them in **Automation → MCP**. To connect a client, sign in using the steps on this page.
@@ -284,6 +284,6 @@ Any client that supports remote MCP servers over Streamable HTTP with OAuth can 
 
 ## Check the connection
 
-Restart the client, check that ClassroomIO tools appear, and ask it to list the courses in your workspace. If the tools are missing, check that the client loaded the config. If the client says it is unauthorized, sign in again, and confirm that you are still an admin of the workspace. You can see and remove connected apps in **Automation → MCP → Connected apps**.
+Restart the client, check that ClassroomIO tools appear, and ask it to list the courses in your organization. If the tools are missing, check that the client loaded the config. If the client says it is unauthorized, sign in again, and confirm that you are still an admin of the organization. You can see and remove connected apps in **Automation → MCP → Connected apps**.
 
 Client config formats can change. If an example no longer matches your installed client, check its documentation, such as [Claude Code](https://code.claude.com/docs/en/mcp), [Codex](https://developers.openai.com/codex/mcp), [Cursor](https://cursor.com/docs/mcp), or [OpenCode](https://opencode.ai/docs/mcp-servers) documentation.

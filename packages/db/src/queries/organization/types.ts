@@ -1,8 +1,9 @@
 import { TOrganization, TOrganizationPlan } from '@db/types';
-import type { OrgUsageLimits } from '@cio/utils/plans';
+import type { BillingInterval, OrgUsageLimits } from '@cio/utils/plans';
 
 export type OrganizationPlan = Pick<TOrganizationPlan, 'planName' | 'isActive' | 'provider' | 'subscriptionId'> & {
   customerId: string | null;
+  billingInterval?: BillingInterval | null;
 };
 
 export type OrganizationWithMemberAndPlans = TOrganization & {

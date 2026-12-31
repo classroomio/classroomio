@@ -32,7 +32,7 @@ import type {
 import { assertCourseAllowsActivities } from '../course/public-course-guard';
 import { ContentType } from '@cio/utils/constants';
 import { assertActivityDeletionAllowed, assertCourseAcceptsContent } from '../course/content';
-import { claimActivityOrder } from '../course/root-order';
+import { claimLastItemOrder } from '../course/root-order';
 import { resolveItemSlug } from '../course/slug';
 
 /**
@@ -55,7 +55,7 @@ export async function createActivity(
   const title = input.title ?? '';
 
   return db.transaction(async (tx) => {
-    const order = await claimActivityOrder(courseId, input.sectionId ?? null, tx);
+    const order = await claimLastItemOrder(courseId, input.sectionId ?? null, tx);
     await assertCourseAcceptsContent(courseId, ContentType.Activity, tx);
     const slug = await resolveItemSlug({ courseId, title, dbClient: tx });
     const [activity] = await createActivities(

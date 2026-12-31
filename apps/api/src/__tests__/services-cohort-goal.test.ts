@@ -26,6 +26,10 @@ vi.mock('@api/services/jobs', () => ({
   enqueueTransactionalEmail: vi.fn()
 }));
 
+vi.mock('@cio/db/queries/organization/branding', () => ({
+  createOrganizationCanRemoveBrandingResolver: () => async () => true
+}));
+
 import {
   createCohortGoal,
   getCohortById,
@@ -307,7 +311,8 @@ describe('cohort goal reminders', () => {
     expect(listOverdueAssignmentReminderContexts).toHaveBeenCalledWith(COHORT_ID, { courseId: COURSE_ID }, undefined);
     expect(enqueueTransactionalEmail).toHaveBeenCalledTimes(1);
     expect(vi.mocked(enqueueTransactionalEmail).mock.calls[0]?.[1]).toMatchObject({
-      idempotencyKey: `cohort-goal-reminder-manual:${ASSIGNMENT_ID}:2026-01-10`
+      idempotencyKey: `cohort-goal-reminder-manual:${ASSIGNMENT_ID}:2026-01-10`,
+      fields: { branding: { canRemoveBranding: true } }
     });
   });
 

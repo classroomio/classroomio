@@ -9,6 +9,7 @@ import type {
   TGetEarnedCertificates,
   TGetEnrolled,
   TGetOrganizationCoursesQuery,
+  TGetRecommendedLearningPaths,
   TOrganizationCourseSort,
   TStudentHomeDestination
 } from '@cio/utils/validation/organization';
@@ -17,6 +18,7 @@ import type { TNewOrganizationPlan, TOrganization, TOrganizationPlan } from '@db
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import {
   activateOrganizationPlan,
+  deactivateSupersededOrganizationPlans,
   cancelOrganizationPlan,
   checkSiteNameExists,
   countOrgAudience,
@@ -61,14 +63,18 @@ import {
 import { countCohortsByOrgForProfile } from '@cio/db/queries/cohort';
 import { countAssetsByOrg } from '@cio/db/queries/assets';
 import { countTagsByOrg, getCourseIdsByTagSlugs, getCourseTagsByCourseIdsForOrganization } from '@cio/db/queries/tag';
-import { countLearningPathsByOrg, listPublicLearningPaths } from '@cio/db/queries/learning-path';
+import {
+  countLearningPathsByOrg,
+  countPublicLearningPaths,
+  listPublicLearningPaths
+} from '@cio/db/queries/learning-path';
 import { getEnrolled } from '@cio/db/queries/enrolled';
 import { getEarnedCertificates } from '@cio/db/queries/certificates';
 import { getAccountPrimary } from '@cio/db/queries/account';
 import { getLastLogin, getProfileCourseProgress, getUserExercisesStats } from '@cio/db/queries/student-progress';
 
 import type { OrganizationWithPlans } from '@cio/db/queries/organization/types';
-import { canUseBasicAuthSettings, PLAN } from '@cio/utils/plans';
+import { canUseBasicAuthSettings, hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
 import { env } from '@cio/core/config/env';
 import { isFreeLandingPageTheme, ROLE } from '@cio/utils/constants';
 import { createOrganizationWithOwner } from '@api/services/onboarding';
@@ -79,6 +85,9 @@ import { inviteTeamMembers as inviteTeamMembersSecure, recordOrganizationInviteA
 import { assertStudentHomeDestination } from './organization/student-home';
 import { trustCustomDomainHostname, untrustCustomDomainHostname } from '@cio/db/utils';
 import { orgHasCertificatesEnabled } from '@api/utils/plan-features';
+import { resolvePublicHeroVideo } from '@api/services/assets/hero-video';
+import { ZHeroVideo, type TPublicHeroVideo } from '@cio/utils/validation/media';
+import { getLandingHeroVideo } from '@cio/utils/validation/organization';
 
 export { updateTeamMemberRole } from './organization/team-role';
 
@@ -406,12 +415,58 @@ export async function getPublicCourses(
 }
 
 /**
+ * Gets one page of the organization's published learning paths that the
+ * user has not joined, newest first (used in lms Explore and Home). Paths the
+ * user finished are left out too; a path they were removed from comes back.
+ * @param orgId - The organization ID
+ * @param userId - The learner's profile ID
+ * @param query - Page, limit and name or description search
+ * @returns The page of paths, its pagination and `catalogTotal`, every published
+ * path including the joined ones, so Explore can tell "nothing published" from
+ * "joined them all"
+ */
+export async function getRecommendedLearningPaths(orgId: string, userId: string, query: TGetRecommendedLearningPaths) {
+  try {
+    const [page, catalogTotal] = await Promise.all([
+      listPublicLearningPaths(orgId, { ...query, excludeMemberProfileId: userId }),
+      countPublicLearningPaths(orgId)
+    ]);
+
+    return { ...page, catalogTotal };
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error instanceof Error ? error.message : 'Failed to fetch recommended learning paths',
+      ErrorCodes.COURSES_FETCH_FAILED,
+      500
+    );
+  }
+}
+
+/**
  * Gets public learning paths for an organization (landing page)
  * @param siteName - The organization siteName
  * @param search - Optional text search on name/description
  * @param pagination - Optional page/limit; omitted means the landing-page slice
  * @returns Published learning paths with course counts
  */
+/**
+ * The org landing page's hero video, ready for an anonymous visitor to play.
+ * @returns null when the landing page has no playable hero video.
+ * @throws AppError 404 when no organization has this site name.
+ */
+export async function getPublicLandingHeroVideo(siteName: string): Promise<TPublicHeroVideo | null> {
+  const organization = await getOrganizationBySiteName(siteName);
+  if (!organization) {
+    throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+  }
+
+  const parsed = ZHeroVideo.safeParse(getLandingHeroVideo(organization.landingpage));
+  if (!parsed.success) return null;
+
+  return resolvePublicHeroVideo(parsed.data, organization.id);
+}
+
 export async function getPublicLearningPaths(
   siteName: string,
   search?: string,
@@ -653,13 +708,14 @@ export async function getUserEnrolledCourses(orgId: string, userId: string, opti
 }
 
 /**
- * Gets one page of the user's courses and learning paths in an organization,
- * most recently active first. Courses inside a path the user is in are
- * summed into that path's row instead of listed on their own.
+ * Gets one page of the user's unfinished courses and learning paths in an
+ * organization, most recently active first unless the query sorts otherwise.
+ * Courses inside a path the user is in are summed into that path's row
+ * instead of listed on their own.
  *
  * @param orgId - The organization ID
  * @param userId - Student's profile ID
- * @param query - Page, limit, status, kind and title search
+ * @param query - Page, limit, status, kind, title search, sort and order
  * @returns Page of `{ kind, data }` rows, the filtered total and counts
  */
 export async function getUserEnrolled(orgId: string, userId: string, query: TGetEnrolled) {
@@ -847,7 +903,7 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       return existingPlan;
     }
 
-    // Subscriptions always attach to the primary workspace, even if a
+    // Subscriptions always attach to the primary organization, even if a
     // secondary org id was supplied at checkout.
     const primary = await getAccountPrimary(data.orgId);
     const targetOrgId = primary?.id ?? data.orgId;
@@ -858,14 +914,23 @@ export async function createOrgPlan(data: TNewOrganizationPlan) {
       payload: data.payload as Record<string, unknown> | null | undefined
     });
 
-    const plan = await createOrganizationPlan({
-      orgId: targetOrgId,
-      planName: data.planName,
-      subscriptionId: data.subscriptionId,
-      triggeredBy,
-      payload: data.payload,
-      isActive: true,
-      provider: 'polar'
+    const subscriptionId = data.subscriptionId;
+    const plan = await db.transaction(async (tx) => {
+      const createdPlan = await createOrganizationPlan(
+        {
+          orgId: targetOrgId,
+          planName: data.planName,
+          subscriptionId,
+          triggeredBy,
+          payload: data.payload,
+          isActive: true,
+          provider: 'polar'
+        },
+        tx
+      );
+      await deactivateSupersededOrganizationPlans(targetOrgId, subscriptionId, tx);
+
+      return createdPlan;
     });
     void invalidateAnalyticsPlan(targetOrgId);
     return plan;
@@ -917,17 +982,36 @@ function hasBasicAuthChange(existing: TOrganization, data: Partial<TOrganization
 
   const current = (existing.settings ?? {}) as OrgAuthSettings;
 
-  const inviteOnlyChanged =
-    incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
-  const internalEnrollmentChanged =
-    incoming.internalEnrollmentOnly !== undefined &&
-    Boolean(incoming.internalEnrollmentOnly) !== Boolean(current.internalEnrollmentOnly);
+  return incoming.signup !== undefined && Boolean(incoming.signup?.inviteOnly) !== Boolean(current.signup?.inviteOnly);
+}
 
-  return inviteOnlyChanged || internalEnrollmentChanged;
+function hasInternalEnrollmentEnabled(existing: TOrganization, data: Partial<TOrganization>) {
+  const incoming = data.settings as OrgAuthSettings | null | undefined;
+  if (!incoming?.internalEnrollmentOnly) return false;
+
+  const current = (existing.settings ?? {}) as OrgAuthSettings;
+
+  return !current.internalEnrollmentOnly;
+}
+
+function toBackgroundImage(customization: unknown): string {
+  const auth = (customization as { auth?: { backgroundImage?: unknown } } | null | undefined)?.auth;
+
+  return typeof auth?.backgroundImage === 'string' ? auth.backgroundImage : '';
+}
+
+function hasCustomBrandingChange(existing: TOrganization, data: Partial<TOrganization>) {
+  const nextFavicon = data.favicon ?? '';
+  const faviconChanged = nextFavicon !== '' && nextFavicon !== (existing.favicon ?? '');
+
+  const nextBackground = toBackgroundImage(data.customization);
+  const backgroundChanged = nextBackground !== '' && nextBackground !== toBackgroundImage(existing.customization);
+
+  return faviconChanged || backgroundChanged;
 }
 
 /**
- * Plan gate for the Settings > Authentication > General controls. The dashboard
+ * Plan gate for the Settings > Authentication > General controls, organization-level enrollment and custom branding (favicon, login background). The dashboard
  * disables the switches an org cannot use, but the same fields are writable
  * through `PUT /organization`, so the entitlement is enforced here too.
  *
@@ -941,18 +1025,39 @@ async function assertAuthSettingsEntitlement(orgId: string, data: Partial<TOrgan
   const enterpriseChanged = hasEnterpriseAuthChange(existing, data);
   const basicChanged = hasBasicAuthChange(existing, data);
 
-  if (!enterpriseChanged && !basicChanged) return;
+  const internalEnrollmentEnabled = hasInternalEnrollmentEnabled(existing, data);
+  const brandingChanged = hasCustomBrandingChange(existing, data);
+
+  if (!enterpriseChanged && !basicChanged && !internalEnrollmentEnabled && !brandingChanged) return;
 
   const isSelfHosted = env.PUBLIC_IS_SELFHOSTED === 'true';
   const activePlan = await getActiveOrganizationPlan(orgId);
   const planName = activePlan?.planName ?? PLAN.BASIC;
 
-  if (enterpriseChanged && !isSelfHosted && planName !== PLAN.ENTERPRISE) {
+  if (enterpriseChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.SSO)) {
     throw new AppError('These authentication settings require an Enterprise plan', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 
   if (basicChanged && !canUseBasicAuthSettings(planName, isSelfHosted)) {
     throw new AppError('These authentication settings require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+  }
+
+  if (internalEnrollmentEnabled && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.ORG_ENROLLMENT)) {
+    throw new AppError(
+      'Organization-level enrollment requires the Growth plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.ORG_ENROLLMENT
+    );
+  }
+
+  if (brandingChanged && !isSelfHosted && !hasPlanFeature(planName, PLAN_FEATURE.CUSTOM_BRANDING)) {
+    throw new AppError(
+      'Custom branding requires the Starter plan or higher',
+      ErrorCodes.UPGRADE_REQUIRED,
+      403,
+      PLAN_FEATURE.CUSTOM_BRANDING
+    );
   }
 }
 
@@ -978,7 +1083,7 @@ export async function updateOrg(
         const activePlan = await getActiveOrganizationPlan(orgId);
         const planName = activePlan?.planName ?? PLAN.BASIC;
 
-        if (planName === PLAN.BASIC) {
+        if (!hasPlanFeature(planName, PLAN_FEATURE.PAID_LANDING_THEMES)) {
           throw new AppError('Landing page themes require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
         }
       }
@@ -1098,7 +1203,16 @@ export async function activateOrgPlan(data: TNewOrganizationPlan) {
       throw new AppError('Missing organization plan fields', ErrorCodes.ORG_PLAN_CREATE_FAILED, 400);
     }
 
-    const activatedPlan = await activateOrganizationPlan(data.subscriptionId, data.payload);
+    const subscriptionId = data.subscriptionId;
+    const activatedPlan = await db.transaction(async (tx) => {
+      const plan = await activateOrganizationPlan(subscriptionId, data.payload, data.planName, tx);
+
+      if (plan?.isActive && plan.orgId) {
+        await deactivateSupersededOrganizationPlans(plan.orgId, subscriptionId, tx);
+      }
+
+      return plan;
+    });
 
     if (activatedPlan) {
       if (activatedPlan.orgId) {
@@ -1280,7 +1394,7 @@ export async function getUserAnalytics(userId: string, orgId: string) {
     const lastSeen = await getLastLogin(orgId, userId);
 
     // Get courses for this org where user is enrolled
-    const courses = await getEnrolledCourses({ orgId, profileId: userId });
+    const courses = await getEnrolledCourses({ orgId, profileId: userId, includeUnopenable: true });
 
     // Build analytics data for each course
     const coursesWithStats = await Promise.all(

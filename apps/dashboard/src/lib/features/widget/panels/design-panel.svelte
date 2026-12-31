@@ -94,7 +94,7 @@
         errorMessage={errFor('config.typography.fontSizeScale')}
       />
       <Field.Field orientation="horizontal">
-        <Switch bind:checked={draftConfig.branding.showPoweredBy} />
+        <Switch bind:checked={draftConfig.branding.showPoweredBy} disabled={!planGatedFields.canToggleBranding} />
         <Field.Label>{$t('widgets.form.show_powered_by')}</Field.Label>
       </Field.Field>
       <TextareaField

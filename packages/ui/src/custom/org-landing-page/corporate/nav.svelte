@@ -20,7 +20,7 @@
   <header
     class="ui:sticky ui:top-0 ui:z-50 ui:bg-[var(--landing-bg)]/95 ui:backdrop-blur-md ui:border-b ui:border-[var(--landing-border)]"
   >
-    <div class="ui:max-w-[1120px] ui:mx-auto ui:px-6">
+    <div class="ui:max-w-[1320px] ui:mx-auto ui:px-6">
       <div class="ui:flex ui:items-center ui:justify-between ui:h-14">
         <a
           href="/"

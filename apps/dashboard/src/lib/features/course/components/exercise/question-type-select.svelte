@@ -1,9 +1,9 @@
 <script lang="ts">
   import * as Select from '@cio/ui/base/select';
   import { PREMIUM_QUESTION_TYPE_KEYS, QUESTION_TYPES } from '$features/ui/question/constants';
-  import { PremiumIcon } from '@cio/ui/custom/moving-icons';
+  import { ZapIcon } from '@cio/ui/custom/moving-icons';
   import { getExerciseEditorQuestionTypeLabel } from './question-type-utils';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUsePremiumQuestionTypes } from '$lib/utils/store/org';
   import { openUpgradeModal } from '$lib/utils/store/upgrade-modal';
   import { t } from '$lib/utils/functions/translations';
   import { onDestroy } from 'svelte';
@@ -65,7 +65,7 @@
     title={$t('course.navItem.lessons.exercises.all_exercises.edit_mode.premium_question_type')}
   >
     <span>{getExerciseEditorQuestionTypeLabel(typeEntry)}</span>
-    <PremiumIcon size={16} class="ml-auto shrink-0 text-blue-700 dark:text-white" />
+    <ZapIcon size={16} class="ml-auto shrink-0 text-blue-700 dark:text-white" />
   </button>
 {/snippet}
 
@@ -81,7 +81,7 @@
       })}
 
       {#each autoGradableTypes as typeEntry (typeEntry.key)}
-        {#if $isFreePlan && PREMIUM_QUESTION_TYPE_KEYS.has(typeEntry.key)}
+        {#if !$canUsePremiumQuestionTypes && PREMIUM_QUESTION_TYPE_KEYS.has(typeEntry.key)}
           {@render upgradeButton({ typeEntry })}
         {:else}
           <Select.Item value={typeEntry.id.toString()} label={getExerciseEditorQuestionTypeLabel(typeEntry)}>
@@ -102,7 +102,7 @@
         })}
 
         {#each manuallyGradedTypes as typeEntry (typeEntry.key)}
-          {#if $isFreePlan && PREMIUM_QUESTION_TYPE_KEYS.has(typeEntry.key)}
+          {#if !$canUsePremiumQuestionTypes && PREMIUM_QUESTION_TYPE_KEYS.has(typeEntry.key)}
             {@render upgradeButton({ typeEntry })}
           {:else}
             <Select.Item value={typeEntry.id.toString()} label={getExerciseEditorQuestionTypeLabel(typeEntry)}>

@@ -1,13 +1,19 @@
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
 import {
-  countActiveStudents,
-  getActiveOrganizationPlan,
-  lockOrganizationForStudentCapacity
-} from '@cio/db/queries/organization';
-import { getStudentLimit, isPaymentBlocked } from '@cio/utils/plans';
+  type StudentSeatCandidate,
+  countAccountStudents,
+  countNewAccountStudents,
+  getStudentSeatCandidateStatuses,
+  listAccountOrgIdsFor,
+  lockAccountRoot
+} from '@cio/db/queries/limits';
+import { isPaymentBlocked } from '@cio/utils/plans';
 
 import { env } from '../../config/env';
 import { capturePlanLimitReached } from '../posthog';
+import { getEffectiveOrgLimits } from './effective-limits';
+
+export type { StudentSeatCandidate };
 
 export class StudentCapacityError extends Error {
   readonly code = 'UPGRADE_REQUIRED';
@@ -26,31 +32,60 @@ export type StudentCapacityCheck = {
 };
 
 /**
- * Locks the org row and throws `StudentCapacityError` when the plan's payment is blocked or `additionalStudents`
- * would go over its student limit. Returns null when there is no limit to check.
+ * The seats an addition asks for: the people being added, or a plain count for a caller that cannot name them. People
+ * who already hold a learner seat anywhere in the account take no new seat, and two candidates who are the same person
+ * take one.
+ */
+export type StudentSeatRequest = number | StudentSeatCandidate[];
+
+export function isEmptyStudentSeatRequest(request: StudentSeatRequest): boolean {
+  return typeof request === 'number' ? request <= 0 : request.length === 0;
+}
+
+/** The account's current learner count and how many people in `request` are new to it. */
+export async function countStudentSeatRequest(
+  accountOrgIds: string[],
+  request: StudentSeatRequest,
+  dbClient: DbOrTxClient
+): Promise<{ currentCount: number; newStudents: number }> {
+  if (typeof request !== 'number') return countNewAccountStudents(accountOrgIds, request, dbClient);
+
+  const currentCount = await countAccountStudents(accountOrgIds, dbClient);
+
+  return { currentCount, newStudents: request };
+}
+
+/**
+ * Locks the account root and throws `StudentCapacityError` when the plan's payment is blocked or the people in
+ * `request` who are new to the account would go over its student limit. Returns null when there is no limit to check
+ * or nobody new to count.
  */
 export async function checkStudentCapacity(
   orgId: string,
-  additionalStudents: number,
+  request: StudentSeatRequest,
   dbClient: DbOrTxClient = db
 ): Promise<StudentCapacityCheck | null> {
-  if (additionalStudents <= 0) return null;
+  if (isEmptyStudentSeatRequest(request)) return null;
   if (env.PUBLIC_IS_SELFHOSTED === 'true') return null;
 
-  await lockOrganizationForStudentCapacity(orgId, dbClient);
+  await lockAccountRoot(orgId, dbClient);
 
-  const activePlan = await getActiveOrganizationPlan(orgId, dbClient);
+  const effective = await getEffectiveOrgLimits(orgId, dbClient);
+  const activePlan = effective.plan;
+  const paymentBlocked = isPaymentBlocked(activePlan);
+  const limit = effective.limits.students.limit;
 
-  if (isPaymentBlocked(activePlan)) {
+  if (!paymentBlocked && !Number.isFinite(limit)) return null;
+
+  const { currentCount, newStudents } = await countStudentSeatRequest(effective.accountOrgIds, request, dbClient);
+
+  if (newStudents <= 0) return null;
+
+  if (paymentBlocked) {
     throw new StudentCapacityError('This organization is not accepting new students right now');
   }
 
-  const limit = getStudentLimit(activePlan?.planName);
-
-  if (!Number.isFinite(limit)) return null;
-
-  const currentCount = await countActiveStudents(orgId, dbClient);
-  const newCount = currentCount + additionalStudents;
+  const newCount = currentCount + newStudents;
 
   if (newCount > limit) {
     capturePlanLimitReached({
@@ -66,4 +101,21 @@ export async function checkStudentCapacity(
   }
 
   return { planName: activePlan?.planName, limit, currentCount, newCount };
+}
+
+/**
+ * Which candidates already hold a learner seat somewhere in the account, in candidate order. Lets a partial import
+ * spend its remaining seats only on people who are new to the account.
+ */
+export async function findCountedStudentCandidates(
+  orgId: string,
+  candidates: StudentSeatCandidate[],
+  dbClient: DbOrTxClient = db
+): Promise<boolean[]> {
+  if (candidates.length === 0) return [];
+
+  const accountOrgIds = await listAccountOrgIdsFor(orgId, dbClient);
+  const { statuses } = await getStudentSeatCandidateStatuses(accountOrgIds, candidates, dbClient);
+
+  return statuses.map((status) => status.counted);
 }

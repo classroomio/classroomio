@@ -7,7 +7,7 @@ import { getAddableOrgCourses, getCourseOrgInfo } from '@cio/db/queries/course/c
 import {
   addCourseToPath,
   backfillMemberCourseProgressForAddedCourse,
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   grantCourseAccess,
   listActivePathMemberIds,
   removeCourseFromPath,
@@ -16,6 +16,7 @@ import {
 } from '@cio/db/queries/learning-path';
 import { getGroupMemberByGroupAndProfile, insertGroupMembersOnConflictDoNothing } from '@cio/db/queries/group';
 import type { TLearningPathCourse } from '@cio/db/types';
+import { assertLearningPathsEnabled } from './plan';
 
 import { resolveLearningPath, assertCanManageLearningPath } from './learning-path';
 import { scheduleLearningPathProgressSync } from './progress-sync-jobs';
@@ -62,6 +63,7 @@ export async function addCoursesToPathService(
   try {
     const path = await resolveLearningPath(pathId);
     await assertCanManageLearningPath(path, userId, orgRoles);
+    await assertLearningPathsEnabled(path.organizationId);
 
     const courseIds = payload.courseIds ?? (payload.courseId ? [payload.courseId] : []);
     if (courseIds.length === 0) {
@@ -144,7 +146,7 @@ export async function addCoursesToPathService(
       return addedCourses;
     });
 
-    // Members may already have done the new courses, and a finished path is now unfinished.
+    // Members may already have done the new courses.
     if (addedCourses.length > 0) {
       scheduleLearningPathProgressSync({ pathId: path.id });
     }
@@ -207,8 +209,9 @@ export async function reorderPathCoursesService(
     const reorderedPathId = await db.transaction(async (tx) => {
       const path = await resolveLearningPath(pathId, tx);
       await assertCanManageLearningPath(path, userId, orgRoles, tx);
+      await assertLearningPathsEnabled(path.organizationId);
 
-      const existingCourseIds = await getCourseIdsInPath(path.id, tx);
+      const existingCourseIds = await getLinkedCourseIdsInPath(path.id, tx);
       const existingSet = new Set(existingCourseIds);
       const submittedSet = new Set(courseIds);
 

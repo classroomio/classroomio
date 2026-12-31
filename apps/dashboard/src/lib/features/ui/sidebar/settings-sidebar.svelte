@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as Sidebar from '@cio/ui/base/sidebar';
-  import { currentOrgPath } from '$lib/utils/store/org';
+  import { canUploadLessonMedia, currentOrgPath } from '$lib/utils/store/org';
   import { page } from '$app/state';
   import { t } from '$lib/utils/functions/translations';
   import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
@@ -8,7 +8,7 @@
   import Search from '$features/ui/search.svelte';
   import { isActive } from '$lib/utils/functions/app';
 
-  const groups = [
+  const groups = $derived([
     {
       label: 'settings.sidebar.personal',
       items: [
@@ -17,14 +17,16 @@
       ]
     },
     {
-      label: 'settings.sidebar.workspace',
+      label: 'settings.sidebar.organization',
       items: [
         { key: 'settings.sidebar.branding', path: '/settings/org' },
         { key: 'settings.tabs.domains_tab', path: '/settings/domains' },
         { key: 'settings.tabs.teams_tab', path: '/settings/teams' },
         { key: 'settings.tabs.customize_lms_tab', path: '/settings/customize-lms', isNew: true },
         { key: 'settings.tabs.emails_tab', path: '/settings/emails' },
-        { key: 'settings.tabs.billing_tab', path: '/settings/billing' }
+        ...($canUploadLessonMedia ? [{ key: 'settings.tabs.video_tab', path: '/settings/video' }] : []),
+        { key: 'settings.tabs.billing_tab', path: '/settings/billing' },
+        { key: 'account.organizations.page_title', path: '/settings/organizations' }
       ]
     },
     {
@@ -39,7 +41,7 @@
         { key: 'settings.tabs.auth_tab', path: '/settings/auth' }
       ]
     }
-  ];
+  ]);
 
   const currentPath = $derived($currentOrgPath);
 </script>

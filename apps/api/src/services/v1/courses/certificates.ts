@@ -5,6 +5,7 @@ import type {
   TPublicApiCourseParam,
   TPublicApiDownloadCourseCertificateQuery,
   TPublicApiListCourseCertificatesQuery,
+  TPublicApiPaginationQuery,
   TPublicApiRevokeCertificate,
   TPublicApiUpdateCourseCertificate
 } from '@cio/utils/validation/public-api';
@@ -16,7 +17,8 @@ import { getCourseById, getCourseByIdForUpdate } from '@cio/db/queries/course/co
 import { getCourseMember, getPaginatedCourseMembers } from '@cio/db/queries/course/people';
 import { assembleCertificateRender } from '@api/services/course/certificate';
 import { toEffectiveCertificateSettings } from '@api/services/course/certificate-settings';
-import { assertCertificatesEnabled } from '@api/services/course/certificate-plan';
+import { assertCertificateExpiryChangeAllowed, assertCertificatesEnabled } from '@api/services/course/certificate-plan';
+import { listCertificateRequests } from '@api/services/course/certificate-request';
 import { generateCertificatePdf, generateCertificatePng } from '@api/utils/certificate';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import {
@@ -87,6 +89,13 @@ export async function updatePublicApiCourseCertificateService(
     if (!existingCourse || existingCourse.status !== 'ACTIVE') {
       throw new AppError('Course not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
+
+    await assertCertificateExpiryChangeAllowed(
+      orgId,
+      existingCourse.certificate?.expiresAfterMonths,
+      payload.expiresAfterMonths,
+      tx
+    );
 
     const theme = payload.theme ?? payload.design?.templateId;
     const certificate = {
@@ -321,4 +330,16 @@ export async function updatePublicApiCertificateMetadataService(
   const updated = await updateCourseCertificateMetadata(params.courseId, params.certificateId, payload.metadata);
 
   return toCertificateActionResult(updated);
+}
+
+export async function listPublicApiCourseCertificateRequestsService(
+  orgId: string,
+  actorId: string | null,
+  params: TPublicApiCourseParam,
+  query: TPublicApiPaginationQuery
+) {
+  await assertCourseBelongsToOrganization(orgId, params.courseId);
+  await assertCourseTeamMemberOrOrgAdmin(params.courseId, actorId);
+
+  return listCertificateRequests(params.courseId, query);
 }

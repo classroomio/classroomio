@@ -1,0 +1,243 @@
+.proto-highlight [data-proto-new] {
+  outline: 2px dashed #f59e0b !important;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.proto-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2147483000;
+  width: 340px;
+  background: #111;
+  color: #f5f5f5;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  font-family: var(--font-sans, system-ui), sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.proto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 0;
+}
+.proto-step {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a3a3a3;
+}
+.proto-collapse {
+  background: none;
+  border: none;
+  color: #a3a3a3;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.proto-body {
+  padding: 4px 14px 12px;
+}
+.proto-collapsed .proto-body {
+  display: none;
+}
+.proto-collapsed .proto-head {
+  padding-bottom: 10px;
+}
+.proto-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.proto-note {
+  margin: 0 0 10px;
+  color: #d4d4d4;
+}
+.proto-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proto-spacer {
+  flex: 1;
+}
+.proto-btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #404040;
+  border-radius: 7px;
+  padding: 4px 10px;
+  color: #f5f5f5;
+  text-decoration: none;
+  font-size: 12.5px;
+}
+.proto-btn:hover {
+  background: #262626;
+}
+.proto-primary {
+  background: #f5f5f5;
+  color: #111;
+  border-color: #f5f5f5;
+}
+.proto-primary:hover {
+  background: #e5e5e5;
+}
+.proto-check {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #d4d4d4;
+  cursor: pointer;
+}
+
+/* booking picker pieces added by the prototype; use the app's own tokens */
+.pt-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.pt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.pt-day,
+.pt-slot {
+  width: 100%;
+  flex-direction: column;
+  height: auto !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  gap: 0 !important;
+}
+.pt-day .pt-dw {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.pt-day .pt-dn {
+  font-size: 15px;
+}
+.pt-day[disabled] {
+  opacity: 0.4;
+}
+.proto-picked {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 1px var(--primary) !important;
+  color: var(--primary) !important;
+}
+.proto-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.pt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pt-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pt-stack {
+  display: grid;
+  gap: 6px;
+}
+.pt-muted {
+  color: var(--muted-foreground);
+}
+.pt-sm {
+  font-size: 13px;
+}
+.pt-xs {
+  font-size: 12px;
+}
+.pt-strong {
+  font-weight: 500;
+}
+.pt-sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+.pt-box {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  padding: 12px 14px;
+}
+.pt-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pt-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.pt-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+.pt-week-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 16px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pt-week-row:last-child {
+  border-bottom: none;
+}
+.pt-ranges {
+  display: grid;
+  gap: 8px;
+}
+.pt-badge-success {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0 !important;
+}
+.pt-badge-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca !important;
+}
+.pt-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-top: 6px;
+}
+.pt-meta svg {
+  flex: none;
+}
+.pt-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.pt-detail svg {
+  color: var(--muted-foreground);
+  flex: none;
+}

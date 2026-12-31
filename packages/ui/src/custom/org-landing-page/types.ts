@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import type { HlsCookieGrant } from '../media-player/types';
 import type {
   LearningPathCertificateInfo,
   LearningPathFaqItem,
@@ -209,7 +210,7 @@ export interface OrgLandingPageLabels {
   browseCoursesLabel?: string;
   /** Per-card CTA on a course card. Default: "Enroll" (Bold defaults to "Details"). */
   enrollLabel?: string;
-  /** Displayed in place of the price when cost is 0. Default: "Free". */
+  /** Displayed in place of the price when cost is 0. Default: "Free". An empty string hides the price of free items. */
   freeLabel?: string;
   /** Tag/badge prefix for a featured course (editorial hero, vibrant featured panel). Default: "Featured". */
   featuredLabel?: string;
@@ -321,12 +322,30 @@ export type LandingPrimaryAction = {
 /** Fallback kicker for the Tech template when `hero.eyebrow` is unset. */
 export const DEFAULT_TECH_HERO_EYEBROW = '// engineering academy';
 
+/** A hero video, already resolved to something the visitor's browser can play. */
+export type LandingHeroVideo = {
+  type: 'youtube' | 'vimeo' | 'generic' | 'upload' | 'google_drive';
+  url: string;
+  /** `url` is an HLS master playlist. */
+  hls?: boolean;
+  thumbnailUrl?: string | null;
+  title?: string | null;
+  /** Accessible name of the play button. Default: "Play video". */
+  playLabel?: string;
+  /** Prepares HLS playback (for example by minting a playback cookie) before the player loads. */
+  onBeforeHlsLoad?: () => Promise<HlsCookieGrant | void>;
+  /** Fetches a fresh playback link when the visitor presses play, for links that expire. Falls back to `url`. */
+  resolveUrl?: () => Promise<string | null>;
+};
+
 export type LandingPageHero = {
   heading: string;
   subheading: string;
   primaryAction: LandingPrimaryAction;
   secondaryAction?: { label: string; href: string };
   image?: string;
+  /** Shown in place of `image` when set. */
+  video?: LandingHeroVideo;
   stats?: Array<{ label: string; value: string }>;
   /** Small kicker above the heading. Used by templates that render one (e.g. Tech). */
   eyebrow?: string;
@@ -406,6 +425,7 @@ export interface CourseLandingPageLabels {
   reviewsHeading?: string;
   reviewsAverageLabel?: (count: number) => string;
   pricingEyebrow?: string;
+  /** Shown as the amount for a free course. An empty string leaves the amount out of the enrol box. */
   freeLabel?: string;
   pricingRewardLabel?: string;
   chipsSkillsEyebrow?: string;
@@ -502,6 +522,7 @@ export type LearningPathHero = {
   hasCertificate?: boolean;
   features?: string[];
   instructors?: LearningPathInstructorItem[];
+  video?: LandingHeroVideo;
 };
 
 export interface LearningPathLandingPageLabels {
@@ -532,6 +553,7 @@ export interface LearningPathLandingPageLabels {
   ratingLabel?: (rating: number) => string;
   courseCountLabel?: (count: number) => string;
   enrolledLabel?: (count: number) => string;
+  /** Shown as the amount for a free path. An empty string leaves the amount out and the enrol button without a price. */
   enrollFreeLabel?: string;
   enrollLabel?: (cost: number, currency: string) => string;
   viewAllLabel?: string;
@@ -585,8 +607,12 @@ export interface LearningPathLandingPageLabels {
   enrollWithCostLabel?: (cost: string) => string;
   /** Series heading with count. Default: "{count} courses in this path". */
   seriesHeadingCount?: (count: number) => string;
-  /** Per-course kicker. Default: "Course {index}". */
-  seriesCourseLabel?: (index: number) => string;
+  /** Per-course kicker. Default: "Course {index} of {total}". */
+  seriesCourseOfLabel?: (index: number, total: number) => string;
+  /** Pill on the first course. Default: "Start here". */
+  seriesStartHereLabel?: string;
+  /** Lock line on later courses of a sequential path. Default: "Unlocks after Course {index}". */
+  seriesUnlocksAfterLabel?: (index: number) => string;
   /** Per-course lesson count. Default: "{count} lessons". */
   seriesLessonsCount?: (count: number) => string;
   /** Per-course outcomes heading. Default: "What you'll learn". */
@@ -612,6 +638,8 @@ export interface LearningPathLandingPageProps {
     skills?: string[];
   };
   series: LearningPathSeriesCourse[];
+  /** True when each course unlocks after the one before it. */
+  sequentialUnlock?: boolean;
   certificate?: LearningPathCertificateInfo | null;
   hasCertificate: boolean;
   instructors: LearningPathInstructorItem[];

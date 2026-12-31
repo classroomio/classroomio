@@ -34,7 +34,7 @@
     onOpenChange = () => {}
   }: Props = $props();
 
-  const isInUse = $derived((usageData?.usageCount ?? 0) > 0);
+  const isInUse = $derived((usageData?.usages ?? []).some((usage) => usage.slotType !== 'lesson_image'));
 
   function handleOpenChange(isOpen: boolean) {
     open = isOpen;

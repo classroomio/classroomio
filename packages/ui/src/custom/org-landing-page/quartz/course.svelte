@@ -39,7 +39,7 @@
 <LandingThemeScope theme="quartz" class="ui:font-sans">
   <QuartzNav {orgName} {logoUrl} {navItems} {authAction} {learnerAccount} />
 
-  <main class="ui:@container ui:max-w-[1200px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)]">
+  <main class="ui:@container ui:max-w-[1320px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)]">
     <QuartzHero hero={heroForCourse} imageFit="natural" compact />
 
     <QuartzCourseByline {instructor} {logoUrl} {socialProof} {curriculum} {labels} />

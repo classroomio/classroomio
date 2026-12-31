@@ -1,10 +1,11 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { UseCase } from '$lib/data/use-cases';
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
   import CompaniesStrip from '$lib/components/homepage/companies-strip.svelte';
 
-  let { useCase }: { useCase: UseCase } = $props();
+  let { useCase, afterFeatures }: { useCase: UseCase; afterFeatures?: Snippet } = $props();
 </script>
 
 <section class="fh" data-hero aria-labelledby="hero-title">
@@ -53,6 +54,8 @@
     {/each}
   </div>
 </section>
+
+{@render afterFeatures?.()}
 
 <section class="fc-sec" id="more" aria-label={useCase.tab}>
   {#each useCase.fcCards as card, i}

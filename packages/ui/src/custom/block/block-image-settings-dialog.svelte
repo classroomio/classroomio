@@ -15,6 +15,7 @@
     fitLabel?: string;
     fitCoverLabel?: string;
     fitContainLabel?: string;
+    fitNaturalLabel?: string;
     cancelLabel?: string;
     saveLabel?: string;
     onSave: (settings: ImageBlockSettings) => void;
@@ -30,6 +31,7 @@
     fitLabel = 'Fit',
     fitCoverLabel = 'Cover',
     fitContainLabel = 'Contain',
+    fitNaturalLabel = 'Original size',
     cancelLabel = 'Cancel',
     saveLabel = 'Save changes',
     onSave
@@ -72,6 +74,7 @@
         >
           <ToggleGroup.Item value="cover">{fitCoverLabel}</ToggleGroup.Item>
           <ToggleGroup.Item value="contain">{fitContainLabel}</ToggleGroup.Item>
+          <ToggleGroup.Item value="natural">{fitNaturalLabel}</ToggleGroup.Item>
         </ToggleGroup.Root>
       </div>
     </div>

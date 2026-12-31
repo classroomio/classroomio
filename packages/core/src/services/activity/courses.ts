@@ -1,3 +1,4 @@
+import { assertCourseCapacityOrThrow } from '../course/course-limit';
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
 import { createAssetUsage, getAssetById } from '@cio/db/queries/assets';
 import { getCurrentPackageVersion } from '@cio/db/queries/activity/package-version';
@@ -72,6 +73,8 @@ export async function createCoursesFromPackages(
   }
 
   const created = await db.transaction(async (tx) => {
+    await assertCourseCapacityOrThrow(organizationId, packages.length, tx);
+
     const rows: CreatedPackageCourse[] = [];
     for (const [index, ready] of packages.entries()) {
       rows.push(

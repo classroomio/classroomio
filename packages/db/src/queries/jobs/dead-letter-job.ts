@@ -1,12 +1,12 @@
 import * as schema from '@db/schema';
 
-import { and, desc, eq, lt } from '@db/drizzle';
+import { and, desc, eq, isNull, lt, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TDeadLetterJob, TNewDeadLetterJob } from '@db/types';
 
 /**
  * Dead-letter ledger. Populated on attempt exhaustion or explicit failure;
- * consumed by the admin UI for replay/triage and by maintenance retention.
+ * consumed by the internal replay route and by maintenance retention.
  */
 
 export async function recordDeadLetterJob(
@@ -27,7 +27,7 @@ export async function recordDeadLetterJob(
 }
 
 export async function listDeadLetterJobs(
-  options: { domain?: string; organizationId?: string; limit?: number } = {}
+  options: { domain?: string; organizationId?: string; limit?: number; unreplayedOnly?: boolean } = {}
 ): Promise<TDeadLetterJob[]> {
   try {
     const limit = options.limit ?? 100;
@@ -37,6 +37,9 @@ export async function listDeadLetterJobs(
     }
     if (options.organizationId) {
       conditions.push(eq(schema.deadLetterJob.organizationId, options.organizationId));
+    }
+    if (options.unreplayedOnly) {
+      conditions.push(isNull(schema.deadLetterJob.replayedAt));
     }
 
     return await db
@@ -51,15 +54,65 @@ export async function listDeadLetterJobs(
   }
 }
 
-export async function markDeadLetterReplayed(deadLetterId: string, dbClient: DbOrTxClient = db): Promise<void> {
+export async function getDeadLetterJobById(deadLetterId: string): Promise<TDeadLetterJob | null> {
   try {
-    await dbClient
+    const [row] = await db
+      .select()
+      .from(schema.deadLetterJob)
+      .where(eq(schema.deadLetterJob.id, deadLetterId))
+      .limit(1);
+
+    return row ?? null;
+  } catch (error) {
+    console.error('getDeadLetterJobById error:', error);
+    throw new Error('Failed to get dead-letter job');
+  }
+}
+
+/**
+ * Records that a dead-letter row was replayed. Conditional on the row not being
+ * replayed yet, so a concurrent replay keeps the first timestamp.
+ */
+export async function markDeadLetterReplayed(deadLetterId: string, dbClient: DbOrTxClient = db): Promise<boolean> {
+  try {
+    const marked = await dbClient
       .update(schema.deadLetterJob)
       .set({ replayedAt: new Date().toISOString() })
-      .where(eq(schema.deadLetterJob.id, deadLetterId));
+      .where(and(eq(schema.deadLetterJob.id, deadLetterId), isNull(schema.deadLetterJob.replayedAt)))
+      .returning({ id: schema.deadLetterJob.id });
+
+    return marked.length > 0;
   } catch (error) {
     console.error('markDeadLetterReplayed error:', error);
     throw new Error('Failed to mark dead-letter job replayed');
+  }
+}
+
+export interface StaleDeadLetterGroup {
+  queueName: string;
+  jobName: string;
+  count: number;
+}
+
+export async function countUnreplayedDeadLetterJobsOlderThan(
+  isoCutoff: string,
+  dbClient: DbOrTxClient = db
+): Promise<StaleDeadLetterGroup[]> {
+  try {
+    const rows = await dbClient
+      .select({
+        queueName: schema.deadLetterJob.queueName,
+        jobName: schema.deadLetterJob.jobName,
+        count: sql<number>`count(*)::int`
+      })
+      .from(schema.deadLetterJob)
+      .where(and(isNull(schema.deadLetterJob.replayedAt), lt(schema.deadLetterJob.createdAt, isoCutoff)))
+      .groupBy(schema.deadLetterJob.queueName, schema.deadLetterJob.jobName);
+
+    return rows;
+  } catch (error) {
+    console.error('countUnreplayedDeadLetterJobsOlderThan error:', error);
+    throw new Error('Failed to count unreplayed dead-letter jobs');
   }
 }
 

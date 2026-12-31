@@ -175,7 +175,10 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
   const hasCioCookie = getHasCioCookies(event.cookies);
 
   if (isPublicRoute(pathname)) {
-    return resolve(event, createHeadPreloadOptions());
+    return resolve(
+      event,
+      createHeadPreloadOptions(() => event.locals.orgTheme)
+    );
   }
 
   if (!event?.locals?.user && !hasCioCookie) {
@@ -189,7 +192,10 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
     return redirect(303, redirectPath);
   }
 
-  return resolve(event, createHeadPreloadOptions());
+  return resolve(
+    event,
+    createHeadPreloadOptions(() => event.locals.orgTheme)
+  );
 };
 
 const handleAPIRoutes: Handle = async ({ event, resolve }) => {

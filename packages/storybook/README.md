@@ -499,6 +499,7 @@ When creating a new story, ensure:
 - **Styling**: Use standard Tailwind utilities for story wrappers, and `ui:` prefix for UI theme tokens
 - **Accessibility**: Include proper ARIA labels and semantic HTML
 - **Documentation**: Story names should be descriptive and reflect the use case
+- **Static story names**: Give every `<Story>` a literal `name="..."` and write each story out on its own. The Svelte CSF indexer reads names from the source without running it, so a `<Story>` inside `{#each}` or with a computed `name={...}` breaks `storybook build`. A name must also start with a letter (`"One card"`, not `"1 card"`). To share markup between similar stories, put it in a `{#snippet}` and `{@render}` it from each story's `template` (see `molecules/landing-card-grid`).
 
 ### Resources
 

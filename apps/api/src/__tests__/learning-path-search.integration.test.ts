@@ -1,6 +1,6 @@
 /**
- * Path search excludes deleted paths (both searches) and tutor memberships
- * (LMS search).
+ * Path search excludes deleted paths (both searches), and tutor memberships
+ * and unpublished paths (LMS search).
  *
  * Skipped when no database URL is available.
  */
@@ -57,6 +57,25 @@ describeDb('learning path search', () => {
 
       const orgResults = await searchOrgLearningPaths(orgId, 'searchable', 10, tx);
       expect(orgResults.map((row) => row.id)).toEqual([pathId]);
+    });
+  });
+
+  it('leaves an unpublished path out of the LMS search but keeps it in the org search', async () => {
+    await withRollback(async (tx) => {
+      const orgId = await insertOrganization(tx, 'search-org');
+      const studentId = await insertProfile(tx, 'student');
+
+      const { pathId: livePathId } = await insertPath(tx, orgId, 'Live searchable path');
+      await joinPath(tx, livePathId, studentId, AT);
+
+      const { pathId: draftPathId } = await insertPath(tx, orgId, 'Draft searchable path', { isPublished: false });
+      await joinPath(tx, draftPathId, studentId, AT);
+
+      const lmsResults = await searchLmsLearningPaths(orgId, studentId, 'searchable', 10, tx);
+      expect(lmsResults.map((row) => row.id)).toEqual([livePathId]);
+
+      const orgResults = await searchOrgLearningPaths(orgId, 'searchable', 10, tx);
+      expect(orgResults.map((row) => row.id).sort()).toEqual([livePathId, draftPathId].sort());
     });
   });
 

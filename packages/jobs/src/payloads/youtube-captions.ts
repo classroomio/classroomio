@@ -7,8 +7,8 @@ import * as z from 'zod';
  * write to `youtube_caption`, and write-through to `media_transcript`.
  *
  * `triggeredByProfileId` and `courseId` are the billing attribution for the
- * provider call. `courseId` is nullable because the prefetch fires while the
- * asset is being created, before it has been attached to any lesson.
+ * provider call. `courseId` is nullable because the request can come from
+ * an asset that has not been attached to any lesson.
  */
 export const ZFetchYoutubeCaptionsPayload = z.object({
   mediaJobId: z.string().uuid(),

@@ -5,6 +5,7 @@
   import { t } from '$lib/utils/functions/translations';
   import type { TLandingPage } from '@cio/utils/validation/learning-path';
   import type { LearningPathDetail } from '$features/learning-path/utils/types';
+  import HeroVideoField from '$features/ui/hero-video/hero-video-field.svelte';
 
   interface Props {
     landingPage: TLandingPage;
@@ -58,6 +59,10 @@
           placeholder={path.description || $t('learningPath.landing.header.description_placeholder')}
           rows={5}
         />
+      </Field.Field>
+
+      <Field.Field>
+        <HeroVideoField video={landingPage.heroVideo} onChange={(heroVideo) => onChange({ heroVideo })} />
       </Field.Field>
     </Field.Group>
   </Field.Set>

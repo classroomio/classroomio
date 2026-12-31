@@ -45,7 +45,7 @@ vi.mock('@api/services/v1/shared', () => ({
 import { Hono } from '@api/utils/hono';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
-import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
+import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { v1CoursesRouter } from '@api/routes/v1/courses';
 
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
@@ -62,7 +62,7 @@ function buildApp(automationKey: { type: string; scopes: string[] }) {
       await next();
     })
     .use('*', publicApiScopesMiddleware)
-    .use('*', v1McpUsageMiddleware)
+    .use('*', v1AutomationUsageMiddleware)
     .route(
       '/audience',
       new Hono().get('/', (c) => c.json({ success: true }))
@@ -175,12 +175,12 @@ describe('MCP usage on course member routes', () => {
     expect(mocks.complete).not.toHaveBeenCalled();
   });
 
-  it('does not meter non-MCP keys', async () => {
+  it('meters a public API key as a read without credits', async () => {
     const app = buildApp({ type: 'api', scopes: ['public_api:*'] });
 
     await app.request(`${base}/members`);
 
-    expect(mocks.reserve).not.toHaveBeenCalled();
-    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ type: 'api' }), 'read', 'pending GET');
+    expect(mocks.complete).toHaveBeenCalledWith('reservation-id', 'GET /public-api/v1/courses/:courseId/members', 0);
   });
 });

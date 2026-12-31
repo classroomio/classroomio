@@ -1,7 +1,9 @@
 import * as z from 'zod';
 
+import { ZNumericId, ZUuid } from '../shared/id';
+
 export const ZNewsfeedCreate = z.object({
-  courseId: z.string().min(1),
+  courseId: ZUuid,
   content: z.string().min(1),
   isPinned: z.boolean().optional()
 });
@@ -19,7 +21,7 @@ export const ZNewsfeedReactionUpdate = z.object({
 export type TNewsfeedReactionUpdate = z.infer<typeof ZNewsfeedReactionUpdate>;
 
 export const ZNewsfeedGetParam = z.object({
-  feedId: z.string().min(1)
+  feedId: ZUuid
 });
 export type TNewsfeedGetParam = z.infer<typeof ZNewsfeedGetParam>;
 
@@ -31,14 +33,14 @@ export type TNewsfeedListQuery = z.infer<typeof ZNewsfeedListQuery>;
 
 // Newsfeed Comment Schemas
 export const ZNewsfeedCommentCreate = z.object({
-  courseNewsfeedId: z.string().min(1),
+  courseNewsfeedId: ZUuid,
   content: z.string().min(1),
   parentId: z.number().int().positive().optional()
 });
 export type TNewsfeedCommentCreate = z.infer<typeof ZNewsfeedCommentCreate>;
 
 export const ZNewsfeedCommentGetParam = z.object({
-  commentId: z.string().min(1)
+  commentId: ZNumericId
 });
 export type TNewsfeedCommentGetParam = z.infer<typeof ZNewsfeedCommentGetParam>;
 

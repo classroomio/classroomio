@@ -1,7 +1,7 @@
 import type { Context, Next } from 'hono';
 
 import type { AuthSession } from '@api/types/auth';
-import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-mcp-usage';
+import { MCP_V1_ROUTE_TOOL_MAP } from '@api/middlewares/v1-automation-usage';
 import { recordAutomationChange } from '@api/services/organization/automation-change';
 import { getMcpAutomationCategory } from '@cio/utils/plans';
 

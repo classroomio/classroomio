@@ -1,6 +1,8 @@
 import { Context, Next } from 'hono';
 
 import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { env } from '@cio/core/config/env';
 import { secretsMatch } from '@api/utils/secret-compare';
 import { isUserOrgAdmin } from '@cio/db/queries/organization';
@@ -19,6 +21,8 @@ export const orgAdminOrApiKeyMiddleware = async (c: Context, next: Next): Promis
         400
       );
     }
+
+    if (!isValidUuid(orgId)) return invalidIdResponse(c, 'organization');
 
     const user = c.get('user');
     const authHeader = c.req.header('Authorization');

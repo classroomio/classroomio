@@ -46,8 +46,10 @@ import {
   upsertActivityScorm,
   upsertTemplateSettingSync,
   canReadLinkedTemplate,
+  listTemplateLinkedCopies,
   lockCourseForUpdate
 } from '@db/queries';
+import { getOrganizationFamilyRootId } from '@cio/db/queries/account';
 import { env } from '@cio/core/config/env';
 import { pullLessonBlocksFromSource } from '@cio/core/services/block/copy';
 import { ACTIVITY_PROVIDERS } from '@cio/core/services/activity/providers';
@@ -63,9 +65,12 @@ import {
   detectSettingChanges,
   detectTemplateContentChanges,
   insertionOrder,
+  readSettingValue,
+  SYNCABLE_SETTING_KEYS,
   preparePullSelection,
   type DetectedSettingChange,
   type DetectedTemplateUnit,
+  selectTemplatePushUnits,
   type SettingCarrier,
   type SettingCertificate,
   type SettingMetadata,
@@ -79,6 +84,7 @@ import {
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import { invalidateAnalyticsCourseStructure } from '@cio/core/utils/redis/analytics-cache';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { notifyTemplateShared } from '@api/services/course/template-sharing-notify';
 import { listLessonAssetRefs, syncLessonAssetUsages, remapContentAssets } from '@api/services/course/clone';
 import { runSettingsCompletionSideEffects } from '@api/services/activity/activity-settings';
 
@@ -112,6 +118,7 @@ function toCarrier(course: TCourse): SettingCarrier {
     cost: course.cost,
     currency: course.currency,
     updatedAt: course.updatedAt,
+    isPrivate: course.isPrivate,
     metadata: (course.metadata ?? null) as SettingMetadata | null,
     certificate: (course.certificate ?? null) as SettingCertificate | null
   };
@@ -357,6 +364,24 @@ function snapshotExercises(graph: SyncGraph): SyncExercise[] {
   });
 }
 
+async function requireOwnedTemplate(templateId: string, orgId: string) {
+  const [template] = await getCourseById(templateId);
+  if (!template || template.status === 'DELETED') {
+    throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  const templateOrgId = await getCourseOrganizationId(templateId);
+  if (templateOrgId !== orgId) {
+    throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
+  }
+
+  if (!template.isTemplate) {
+    throw new AppError('Course is not a template', ErrorCodes.VALIDATION_ERROR, 400);
+  }
+
+  return template;
+}
+
 async function requireLinkedCourse(courseId: string, orgId: string, client: DbOrTxClient = db) {
   const [course] = await getCourseById(courseId, client);
   if (!course || course.status === 'DELETED' || !course.templateId) {
@@ -371,7 +396,14 @@ async function requireLinkedCourse(courseId: string, orgId: string, client: DbOr
   const [template] = await getCourseById(course.templateId, client);
   const templateOrgId = template ? await getCourseOrganizationId(template.id, client) : null;
   if (template && templateOrgId) {
-    const allowed = canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID);
+    const [courseFamilyRootId, requesterFamilyRootId] = await Promise.all([
+      getOrganizationFamilyRootId(templateOrgId, client),
+      getOrganizationFamilyRootId(orgId, client)
+    ]);
+    const allowed = canReadLinkedTemplate(template, templateOrgId, orgId, env.PLATFORM_TEMPLATES_ORG_ID, {
+      courseFamilyRootId,
+      requesterFamilyRootId
+    });
     if (!allowed) {
       throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
     }
@@ -394,20 +426,40 @@ function detectFromGraphs(course: TCourse, templateGraph: SyncGraph, courseGraph
   });
 }
 
-function settingChangesFor(
-  template: TCourse,
-  course: TCourse,
-  syncedAtByKey: Partial<Record<SyncableSettingKey, string>>
-) {
+type SettingSyncRow = Awaited<ReturnType<typeof listTemplateSettingSync>>[number];
+
+function settingChangesFor(template: TCourse, course: TCourse, syncRows: SettingSyncRow[]) {
+  const syncedValueByKey: Partial<Record<SyncableSettingKey, unknown>> = {};
+  for (const row of syncRows) {
+    if (row.syncedValue) syncedValueByKey[row.settingKey as SyncableSettingKey] = row.syncedValue.value;
+  }
+
   return detectSettingChanges({
     template: toCarrier(template),
     course: toCarrier(course),
-    courseCreatedAt: course.createdAt,
-    syncedAtByKey
+    syncedValueByKey
   });
 }
 
-export async function getCourseTemplateUpdates(courseId: string, orgId: string) {
+function templateSettingValues(template: TCourse, keys: readonly SyncableSettingKey[]) {
+  const carrier = toCarrier(template);
+
+  return keys.map((key) => ({ settingKey: key, value: readSettingValue(carrier, key) ?? null }));
+}
+
+/** Records the template's current settings as the baseline a new copy is compared against. */
+export async function seedTemplateSettingBaseline(courseId: string, templateId: string) {
+  const [template] = await getCourseById(templateId);
+  if (!template) return;
+
+  await upsertTemplateSettingSync(
+    courseId,
+    templateSettingValues(template, SYNCABLE_SETTING_KEYS),
+    new Date().toISOString()
+  );
+}
+
+export async function getCourseTemplateUpdates(courseId: string, orgId: string, preloadedTemplateGraph?: SyncGraph) {
   const { course, template, templateOrgId } = await requireLinkedCourse(courseId, orgId);
   const global = Boolean(templateOrgId && templateOrgId !== orgId);
   if (!template || template.status === 'DELETED') {
@@ -428,15 +480,12 @@ export async function getCourseTemplateUpdates(courseId: string, orgId: string) 
   }
 
   const [templateGraph, courseGraph, syncRows] = await Promise.all([
-    loadGraph(template.id, db),
+    preloadedTemplateGraph ?? loadGraph(template.id, db),
     loadGraph(course.id, db),
     listTemplateSettingSync(course.id)
   ]);
-  const syncedAtByKey = Object.fromEntries(syncRows.map((row) => [row.settingKey, row.syncedAt])) as Partial<
-    Record<SyncableSettingKey, string>
-  >;
   const units = detectFromGraphs(course, templateGraph, courseGraph);
-  const settings = settingChangesFor(template, course, syncedAtByKey);
+  const settings = settingChangesFor(template, course, syncRows);
   const lastPulledAt = latestIso([
     course.createdAt,
     ...courseGraph.sections.map((section) => section.sourceSyncedAt),
@@ -686,7 +735,8 @@ export async function pullCourseTemplateUpdates(
   orgId: string,
   userId: string,
   requestedUnitIds: string[],
-  requestedSettingKeys: SyncableSettingKey[]
+  requestedSettingKeys: SyncableSettingKey[],
+  preloadedTemplateGraph?: SyncGraph
 ) {
   const completedProfilesByActivity = new Map<string, string[]>();
   const pulled = await withAssetStorageRollback(() =>
@@ -698,14 +748,11 @@ export async function pullCourseTemplateUpdates(
         throw new AppError('Template not found', ErrorCodes.COURSE_NOT_FOUND, 404);
       }
 
-      const templateGraph = await loadGraph(template.id, tx);
+      const templateGraph = preloadedTemplateGraph ?? (await loadGraph(template.id, tx));
       const courseGraph = await loadGraph(course.id, tx);
       const syncRows = await listTemplateSettingSync(course.id, tx);
-      const syncedAtByKey = Object.fromEntries(syncRows.map((row) => [row.settingKey, row.syncedAt])) as Partial<
-        Record<SyncableSettingKey, string>
-      >;
       const units = detectFromGraphs(course, templateGraph, courseGraph);
-      const settings = settingChangesFor(template, course, syncedAtByKey);
+      const settings = settingChangesFor(template, course, syncRows);
       const selection = preparePullSelection(units, settings, requestedUnitIds, requestedSettingKeys);
       if (!selection.ok) {
         const message =
@@ -1030,7 +1077,12 @@ export async function pullCourseTemplateUpdates(
         const beforeGrouping = course.metadata?.isContentGroupingEnabled ?? false;
         const afterGrouping = updateResult?.metadata?.isContentGroupingEnabled ?? false;
         groupingChanged = beforeGrouping !== afterGrouping;
-        await upsertTemplateSettingSync(course.id, selection.settingKeys, syncedAt, tx);
+        await upsertTemplateSettingSync(
+          course.id,
+          templateSettingValues(template, selection.settingKeys),
+          syncedAt,
+          tx
+        );
       }
 
       await stampCopiedTemplateUnits({ ...stamped, syncedAt }, tx);
@@ -1053,4 +1105,115 @@ export async function pullCourseTemplateUpdates(
     await runSettingsCompletionSideEffects(activityId, profileIds);
   }
   return pulled;
+}
+
+export type TemplatePushPlanning = {
+  copies: Array<{
+    courseId: string;
+    courseTitle: string;
+    organizationId: string;
+    organizationName: string;
+    unitCount: number;
+    settingCount: number;
+    skippedTitles: string[];
+  }>;
+};
+
+async function planTemplatePush(templateId: string, orgId: string) {
+  const template = await requireOwnedTemplate(templateId, orgId);
+  if (env.PLATFORM_TEMPLATES_ORG_ID && orgId === env.PLATFORM_TEMPLATES_ORG_ID) {
+    throw new AppError('Platform templates cannot be pushed to copies', ErrorCodes.FORBIDDEN, 403);
+  }
+
+  const familyRootId = await getOrganizationFamilyRootId(orgId);
+  const copies = await listTemplateLinkedCopies(templateId, familyRootId);
+  const templateGraph = await loadGraph(templateId, db);
+  const planned: Array<{
+    copy: TemplatePushPlanning['copies'][number];
+    unitIds: string[];
+    settingKeys: SyncableSettingKey[];
+  }> = [];
+
+  for (const copy of copies) {
+    const updates = await getCourseTemplateUpdates(copy.courseId, copy.organizationId, templateGraph);
+    const selection = selectTemplatePushUnits(updates);
+
+    planned.push({
+      copy: {
+        courseId: copy.courseId,
+        courseTitle: copy.courseTitle,
+        organizationId: copy.organizationId,
+        organizationName: copy.organizationName,
+        unitCount: selection.unitIds.length,
+        settingCount: selection.settingKeys.length,
+        skippedTitles: selection.skippedTitles
+      },
+      unitIds: selection.unitIds,
+      settingKeys: selection.settingKeys
+    });
+  }
+
+  return { template, templateGraph, planned };
+}
+
+/** What a push would change in every linked copy, for the confirmation dialog before it runs. */
+export async function previewTemplatePush(templateId: string, orgId: string): Promise<TemplatePushPlanning> {
+  const { planned } = await planTemplatePush(templateId, orgId);
+
+  return { copies: planned.map(({ copy }) => copy) };
+}
+
+/**
+ * Applies a template's changes to every linked copy in the owner's account. Locked
+ * units (those with submissions) are skipped and reported rather than failing the
+ * whole push: a copy that took some changes counts as updated and still names what
+ * it left alone, and `skipped` holds copies with nothing it could take.
+ */
+export async function pushTemplateUpdates(templateId: string, orgId: string, actor: { userId: string; name: string }) {
+  const { template, templateGraph, planned } = await planTemplatePush(templateId, orgId);
+  const updated: TemplatePushPlanning['copies'] = [];
+  const skipped: TemplatePushPlanning['copies'] = [];
+  let failed = 0;
+
+  for (const { copy, unitIds, settingKeys } of planned) {
+    if (unitIds.length === 0 && settingKeys.length === 0) {
+      if (copy.skippedTitles.length > 0) skipped.push(copy);
+
+      continue;
+    }
+
+    try {
+      await pullCourseTemplateUpdates(
+        copy.courseId,
+        copy.organizationId,
+        actor.userId,
+        unitIds,
+        settingKeys,
+        templateGraph
+      );
+      updated.push(copy);
+    } catch (error) {
+      failed += 1;
+      skipped.push(copy);
+      console.error('pushTemplateUpdates failed for copy:', { templateId, courseId: copy.courseId, error });
+    }
+  }
+
+  const updatedOrganizationIds = [...new Set(updated.map((copy) => copy.organizationId))].filter(
+    (organizationId) => organizationId !== orgId
+  );
+  if (updatedOrganizationIds.length > 0) {
+    await notifyTemplateShared({
+      templateId,
+      templateTitle: template.title,
+      templateUpdatedAt: template.updatedAt,
+      sourceOrgId: orgId,
+      actorUserId: actor.userId,
+      actorName: actor.name,
+      action: 'updated',
+      recipientOrganizationIds: updatedOrganizationIds
+    });
+  }
+
+  return { updated, skipped, failed };
 }

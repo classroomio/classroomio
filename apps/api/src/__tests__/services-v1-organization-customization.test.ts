@@ -35,14 +35,16 @@ const DEFAULTS = {
   dashboard: { community: true, exercise: true, bannerImage: null, bannerText: '' },
   course: { newsfeed: true, grading: true },
   apps: { comments: true },
-  auth: { backgroundImage: null }
+  auth: { backgroundImage: null },
+  catalog: { hideFreePrice: false }
 };
 
 const storedCustomization = {
   apps: { comments: false },
   course: { grading: false, newsfeed: true },
   dashboard: { exercise: false, community: true, bannerText: 'Welcome', bannerImage: 'https://cdn.example.com/b.png' },
-  auth: { backgroundImage: IMAGE }
+  auth: { backgroundImage: IMAGE },
+  catalog: { hideFreePrice: false }
 };
 
 const mockStored = (customization: unknown) =>
@@ -170,11 +172,30 @@ describe('updatePublicApiOrganizationCustomizationService', () => {
           apps: { comments: true },
           course: { grading: false, newsfeed: true },
           dashboard: { exercise: true, community: true, bannerText: '', bannerImage: '' },
-          auth: { backgroundImage: '' }
+          auth: { backgroundImage: '' },
+          catalog: { hideFreePrice: false }
         }
       },
       mocks.tx
     );
+  });
+
+  it('saves the free price setting and keeps the other sections', async () => {
+    const result = await updatePublicApiOrganizationCustomizationService(ORG_ID, ACTOR_ID, {
+      catalog: { hideFreePrice: true }
+    });
+
+    expect(updateOrg).toHaveBeenCalledWith(
+      ORG_ID,
+      expect.objectContaining({
+        customization: expect.objectContaining({
+          catalog: { hideFreePrice: true },
+          course: { grading: false, newsfeed: true }
+        })
+      }),
+      mocks.tx
+    );
+    expect(result.catalog).toEqual({ hideFreePrice: true });
   });
 
   it('stores a null image as an empty string, the way the dashboard clears it', async () => {

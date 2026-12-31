@@ -19,6 +19,14 @@ vi.mock('@cio/db/queries/learning-path', () => ({
   getMemberByPathAndProfile: mocks.getMemberByPathAndProfile
 }));
 
+vi.mock('@cio/db/queries/account', () => ({
+  getStudentLockTargetById: vi.fn(async () => null),
+  getStudentLockTargetByCohortId: vi.fn(),
+  getStudentLockTargetByCourseId: vi.fn(),
+  getStudentLockTargetByCourseSlug: vi.fn(),
+  getStudentLockTargetBySiteName: vi.fn()
+}));
+
 const PATH_UUID = '11111111-1111-1111-1111-111111111111';
 const USER_ID = '22222222-2222-2222-2222-222222222222';
 const ORG_ID = '33333333-3333-3333-3333-333333333333';

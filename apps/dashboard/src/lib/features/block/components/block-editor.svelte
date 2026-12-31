@@ -15,6 +15,7 @@
   import type { BlockListApi } from '../api/block-list.svelte';
   import { setBlockEditHost } from '../utils/block-host';
   import { getCatalogBlockChoices, getDockBlockChoices } from '../utils/block-choices';
+  import { lockedBlockTypes, openUpgradeForLockedBlock } from '../utils/block-locks';
   import { blockTypeLabelKey } from '../utils/block-labels';
   import { getBlockContent, getBlockHeadline, toBlockViewModel } from '../utils/block-list-utils';
   import { getBlockEditor } from '../utils/block-edit-registry';
@@ -118,6 +119,7 @@
 
   function handleAdd(type: string, index: number) {
     if (!isBlockType(type)) return;
+    if (openUpgradeForLockedBlock(type, $lockedBlockTypes)) return;
 
     add(type, index);
   }
@@ -181,8 +183,8 @@
   items={api.blocks}
   editable
   {spacingClass}
-  addChoices={getDockBlockChoices()}
-  addMoreChoices={getCatalogBlockChoices()}
+  addChoices={getDockBlockChoices($lockedBlockTypes)}
+  addMoreChoices={getCatalogBlockChoices($lockedBlockTypes)}
   addMoreLabel={t.get('course.navItem.lessons.materials.blocks.all_blocks')}
   addSearchLabel={t.get('course.navItem.lessons.materials.blocks.search_blocks')}
   addNoResultsLabel={t.get('course.navItem.lessons.materials.blocks.no_blocks_found')}
@@ -229,6 +231,7 @@
         {locale}
         content={getBlockContent(block, locale)}
         onDataChange={(data: Record<string, unknown>) => api.setData(block.id, data)}
+        onDataCommit={(data: Record<string, unknown>) => api.commitData(block.id, data)}
         onContentChange={(content: string) => api.setContent(block.id, locale, content)}
         onRequestSource={editor.picker ? () => requestSource(block) : undefined}
         onRequestImage={requestImage}
@@ -244,7 +247,7 @@
     in:fade={{ duration: 150 }}
     out:fade={{ duration: 100 }}
   >
-    <div class="pointer-events-auto rounded-xl">
+    <div class="w-full min-w-0">
       <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} />
     </div>
   </div>

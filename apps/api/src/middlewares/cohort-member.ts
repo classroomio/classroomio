@@ -1,6 +1,7 @@
 import { Context, Next } from 'hono';
 
-import { type ApiErrorResponse, ErrorCodes } from '@api/utils/errors';
+import { type ApiErrorResponse, AppError, ErrorCodes, handleError } from '@api/utils/errors';
+import { assertCohortOpenToViewer } from '@api/services/account/student-lock';
 import { invalidIdResponse } from '@api/utils/id-validation';
 import { isValidUuid } from '@cio/utils/validation';
 import { isOrgAdminByCohortId, isCohortMember } from '@cio/db/queries/cohort';
@@ -45,6 +46,8 @@ export const cohortMemberMiddleware = async (c: Context, next: Next): Promise<vo
     ]);
 
     if (member || isOrgAdmin) {
+      await assertCohortOpenToViewer(cohortId, c.get('orgRoles') as Record<string, number> | undefined);
+
       return next();
     }
 
@@ -57,6 +60,10 @@ export const cohortMemberMiddleware = async (c: Context, next: Next): Promise<vo
       403
     );
   } catch (error) {
+    if (error instanceof AppError) {
+      return handleError(c, error, 'Failed to verify cohort membership');
+    }
+
     console.error('Error in cohortMemberMiddleware:', error);
     return c.json(
       {

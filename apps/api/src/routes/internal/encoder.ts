@@ -23,7 +23,8 @@ export const internalEncoderRouter = new Hono()
     try {
       const assetId = c.get('encoderAssetId')!;
       const orgId = c.get('orgId')!;
-      const urls = await presignEncoderOutputsService(assetId, orgId, c.req.valid('json'));
+      const attempt = c.get('encoderAttempt')!;
+      const urls = await presignEncoderOutputsService(assetId, orgId, attempt, c.req.valid('json'));
 
       return c.json({ success: true, data: { urls } });
     } catch (error) {
@@ -34,7 +35,8 @@ export const internalEncoderRouter = new Hono()
     try {
       const assetId = c.get('encoderAssetId')!;
       const orgId = c.get('orgId')!;
-      await recordEncoderProgressService(assetId, orgId, c.req.valid('json'));
+      const attempt = c.get('encoderAttempt')!;
+      await recordEncoderProgressService(assetId, orgId, attempt, c.req.valid('json'));
 
       return c.json({ success: true });
     } catch (error) {
@@ -45,7 +47,8 @@ export const internalEncoderRouter = new Hono()
     try {
       const assetId = c.get('encoderAssetId')!;
       const orgId = c.get('orgId')!;
-      await finalizeEncoderOutputService(assetId, orgId, c.req.valid('json'));
+      const attempt = c.get('encoderAttempt')!;
+      await finalizeEncoderOutputService(assetId, orgId, attempt, c.req.valid('json'));
 
       return c.json({ success: true });
     } catch (error) {
@@ -56,7 +59,8 @@ export const internalEncoderRouter = new Hono()
     try {
       const assetId = c.get('encoderAssetId')!;
       const orgId = c.get('orgId')!;
-      await failEncoderJobService(assetId, orgId, c.req.valid('json'));
+      const attempt = c.get('encoderAttempt')!;
+      await failEncoderJobService(assetId, orgId, attempt, c.req.valid('json'));
 
       return c.json({ success: true });
     } catch (error) {

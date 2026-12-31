@@ -423,6 +423,23 @@ describe('normalizeWidgetConfig', () => {
     expect(config.branding.showPoweredBy).toBe(false);
   });
 
+  it('should enforce branding on Starter, which can customize but not remove branding', () => {
+    const config = normalizeWidgetConfig({ branding: { showPoweredBy: false } }, PLAN.STARTER);
+    const fields = resolveWidgetPlanGatedFields(PLAN.STARTER);
+
+    expect(config.branding.showPoweredBy).toBe(true);
+    expect(fields.canUseCustomColors).toBe(true);
+    expect(fields.canToggleBranding).toBe(false);
+    expect(fields.isBrandingForced).toBe(true);
+  });
+
+  it('should allow removing branding on Growth', () => {
+    const config = normalizeWidgetConfig({ branding: { showPoweredBy: false } }, PLAN.GROWTH);
+
+    expect(config.branding.showPoweredBy).toBe(false);
+    expect(resolveWidgetPlanGatedFields(PLAN.GROWTH).canToggleBranding).toBe(true);
+  });
+
   it('should strip custom CSS for free plan', () => {
     const config = normalizeWidgetConfig({ advanced: { customCss: '.foo { color: red; }' } }, PLAN.BASIC);
     expect(config.advanced.customCss).toBe('');

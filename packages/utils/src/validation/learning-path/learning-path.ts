@@ -146,6 +146,36 @@ export const ZPublicLearningPathsQuery = z.object({
 });
 export type TPublicLearningPathsQuery = z.infer<typeof ZPublicLearningPathsQuery>;
 
+/** Most learning paths an organization landing page shows, and so the most that can be featured. */
+export const FEATURED_LEARNING_PATH_LIMIT = 4;
+
+export const ZLearningPathReorder = z.object({
+  learningPaths: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        order: z.number().int().min(0)
+      })
+    )
+    .max(FEATURED_LEARNING_PATH_LIMIT)
+    .superRefine((learningPaths, ctx) => {
+      const uniqueIds = new Set(learningPaths.map((path) => path.id));
+      if (uniqueIds.size !== learningPaths.length) {
+        ctx.addIssue({ code: 'custom', path: ['learningPaths'], message: 'Learning path ids must be unique' });
+      }
+
+      const actualOrders = learningPaths.map((path) => path.order).sort((a, b) => a - b);
+      if (actualOrders.some((order, index) => order !== index)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['learningPaths'],
+          message: 'Orders must form a contiguous sequence starting at 0'
+        });
+      }
+    })
+});
+export type TLearningPathReorder = z.infer<typeof ZLearningPathReorder>;
+
 export const ZVerifyLearningPathCertificateParam = z.object({
   certificateId: z.string().min(1)
 });

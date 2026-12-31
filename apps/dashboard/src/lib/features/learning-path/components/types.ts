@@ -41,6 +41,12 @@ export interface CourseInPathNextInfo {
   courseId: string;
   isUnlocked: boolean;
   href: string;
+  /**
+   * True when no unfinished course other than the current one comes before this one. Read only while
+   * `isUnlocked` is false, as a hint that finishing the current course unlocks this one.
+   */
+  unlocksAfterCurrent: boolean;
+  /** Lessons and exercises left in the current course. */
   remainingLessons: number;
   remainingExercises: number;
 }
@@ -52,5 +58,6 @@ export interface CourseInPathContext {
   nodes: CourseInPathNode[];
   currentPosition: number;
   next: CourseInPathNextInfo | null;
+  /** Every course in the path is done. A member who finished the path but has an unfinished course stays complete but sees no "path complete" card. */
   isPathComplete: boolean;
 }

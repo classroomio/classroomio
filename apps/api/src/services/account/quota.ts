@@ -1,45 +1,37 @@
 import * as schema from '@db/schema';
 
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, gte, inArray, sql } from 'drizzle-orm';
 
-import { ROLE } from '@cio/utils/constants';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
 import { db } from '@cio/db/drizzle';
-import { listAccountOrgIds } from '@cio/db/queries/account';
+import { listOrganizationActivity } from '@cio/db/queries/account';
+import { countStudentsByOrganization, listAccountOrgIdsFor } from '@cio/db/queries/limits';
+import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
 
 export type AccountUsage = {
-  workspaceCount: number;
+  organizationCount: number;
   learnerCount: number;
+  learnerLimit: number | null;
   tokensUsedThisMonth: number;
-  perWorkspace: Array<{
+  perOrganization: Array<{
     orgId: string;
     learnerCount: number;
+    courseCount: number;
+    lastActiveAt: string | null;
     tokensUsedThisMonth: number;
   }>;
 };
 
 export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsage> {
-  const orgIds = await listAccountOrgIds(primaryOrgId);
+  const orgIds = await listAccountOrgIdsFor(primaryOrgId);
   if (orgIds.length === 0) {
-    return { workspaceCount: 0, learnerCount: 0, tokensUsedThisMonth: 0, perWorkspace: [] };
+    return { organizationCount: 0, learnerCount: 0, learnerLimit: null, tokensUsedThisMonth: 0, perOrganization: [] };
   }
 
   const since = startOfCurrentMonth().toISOString();
 
-  const [learnerRows, tokenRows] = await Promise.all([
-    db
-      .select({
-        organizationId: schema.organizationmember.organizationId,
-        c: count()
-      })
-      .from(schema.organizationmember)
-      .where(
-        and(
-          inArray(schema.organizationmember.organizationId, orgIds),
-          eq(schema.organizationmember.roleId, ROLE.STUDENT)
-        )
-      )
-      .groupBy(schema.organizationmember.organizationId),
+  const [learnerByOrg, tokenRows, activityRows, seats] = await Promise.all([
+    countStudentsByOrganization(orgIds),
     db
       .select({
         orgId: schema.aiTokenUsage.orgId,
@@ -47,32 +39,33 @@ export async function getAccountUsage(primaryOrgId: string): Promise<AccountUsag
       })
       .from(schema.aiTokenUsage)
       .where(and(inArray(schema.aiTokenUsage.orgId, orgIds), gte(schema.aiTokenUsage.createdAt, since)))
-      .groupBy(schema.aiTokenUsage.orgId)
+      .groupBy(schema.aiTokenUsage.orgId),
+    listOrganizationActivity(orgIds),
+    getStudentSeatState(primaryOrgId)
   ]);
 
-  const learnerByOrg = new Map<string, number>();
-  for (const row of learnerRows) {
-    learnerByOrg.set(row.organizationId, row.c);
-  }
+  const activityByOrg = new Map(activityRows.map((row) => [row.organizationId, row]));
 
   const tokensByOrg = new Map<string, number>();
   for (const row of tokenRows) {
     if (row.orgId) tokensByOrg.set(row.orgId, Number(row.tokens) || 0);
   }
 
-  const perWorkspace = orgIds.map((orgId) => ({
+  const perOrganization = orgIds.map((orgId) => ({
     orgId,
     learnerCount: learnerByOrg.get(orgId) ?? 0,
+    courseCount: activityByOrg.get(orgId)?.courseCount ?? 0,
+    lastActiveAt: activityByOrg.get(orgId)?.lastActiveAt ?? null,
     tokensUsedThisMonth: tokensByOrg.get(orgId) ?? 0
   }));
 
-  const learnerCount = perWorkspace.reduce((sum, row) => sum + row.learnerCount, 0);
-  const tokensUsedThisMonth = perWorkspace.reduce((sum, row) => sum + row.tokensUsedThisMonth, 0);
+  const tokensUsedThisMonth = perOrganization.reduce((sum, row) => sum + row.tokensUsedThisMonth, 0);
 
   return {
-    workspaceCount: orgIds.length,
-    learnerCount,
+    organizationCount: orgIds.length,
+    learnerCount: seats.used,
+    learnerLimit: Number.isFinite(seats.limit) ? seats.limit : null,
     tokensUsedThisMonth,
-    perWorkspace
+    perOrganization
   };
 }

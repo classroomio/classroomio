@@ -102,8 +102,8 @@
   {:else if isContentLocked || isLockedForStudent}
     <span
       class="shrink-0"
-      title={$t(getContentLockIndicatorLabelKey(isContentLocked))}
-      aria-label={$t(getContentLockIndicatorLabelKey(isContentLocked))}
+      title={$t(getContentLockIndicatorLabelKey(isContentLocked, contentItem.lockReason))}
+      aria-label={$t(getContentLockIndicatorLabelKey(isContentLocked, contentItem.lockReason))}
     >
       <LockIcon size={12} />
     </span>

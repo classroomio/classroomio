@@ -6,6 +6,8 @@ import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { b64EnvelopeRewrite } from '@api/middlewares/b64-envelope';
 import { agentCreditsPurchaseRouter } from '@api/routes/agent/credits-purchase';
 import { handleError, AppError } from '@api/utils/errors';
+import { invalidIdResponse } from '@api/utils/id-validation';
+import { isValidUuid } from '@cio/utils/validation';
 import { MAX_AGENT_DOCUMENT_SIZE } from '@api/constants/upload';
 import { zValidator } from '@hono/zod-validator';
 import { streamText, stepCountIs, convertToModelMessages } from 'ai';
@@ -79,7 +81,7 @@ import { getActivityCourseBinding } from '@cio/db/queries/agent/chat-resource';
 import { buildAgentTools, filterToolsForChatMode } from '@cio/core/services/agent/chat-tools';
 import { buildModelContextMessages } from '@cio/core/services/agent/model-context';
 import { summarizeConversation } from '@cio/core/services/agent/summarize';
-import { assertEnrolledStudentContentAccess } from '@api/services/course/access';
+import { assertEnrolledStudentContentAccess, assertProfileCanOpenCourse } from '@api/services/course/access';
 import { ContentType } from '@cio/utils/constants';
 import { agentHistoryRouter } from './history';
 import { agentRunsRouter } from './runs';
@@ -139,6 +141,10 @@ const agentCoreRouter = new Hono()
       if (!conversationId) {
         throw new AppError('Conversation ID is required', 'CONVERSATION_ID_REQUIRED', 400);
       }
+
+      if (!isValidUuid(courseId)) return invalidIdResponse(c, 'course');
+
+      if (!isValidUuid(conversationId)) return invalidIdResponse(c, 'conversation');
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
       if (!isTeamMember) {
@@ -373,6 +379,9 @@ const agentCoreRouter = new Hono()
 
       const isTeamMember = await isCourseTeamMemberOrOrgAdmin(courseId, user.id);
       const role = isTeamMember ? AgentRole.TEACHER : AgentRole.STUDENT;
+      if (role === AgentRole.STUDENT) {
+        await assertProfileCanOpenCourse({ courseId, profileId: user.id });
+      }
 
       // Students always use the platform default; admins can pick. Forcing the
       // default avoids exposing premium models to learners and keeps per-message
@@ -422,7 +431,7 @@ const agentCoreRouter = new Hono()
         throw new AppError('Upgrade required to use this AI model', 'UPGRADE_REQUIRED', 403);
       }
 
-      // Students go through tutor policy (workspace toggle, pool, per-learner cap).
+      // Students go through tutor policy (organization toggle, pool, per-learner cap).
       // Teachers continue to use the existing pool-only check.
       const studentPolicy =
         role === AgentRole.STUDENT ? await enforceStudentTutorPolicy(orgId, courseId, user.id) : null;
@@ -444,6 +453,14 @@ const agentCoreRouter = new Hono()
       if (context?.lessonId) {
         try {
           await verifyLessonBelongsToCourse(context.lessonId, courseId);
+          if (role === AgentRole.STUDENT) {
+            await assertEnrolledStudentContentAccess({
+              courseId,
+              profileId: user.id,
+              contentId: context.lessonId,
+              type: ContentType.Lesson
+            });
+          }
           const lesson = await getLesson(context.lessonId);
           lessonTitle = lesson.title;
           const lessonContext =
@@ -460,6 +477,14 @@ const agentCoreRouter = new Hono()
       if (context?.exerciseId) {
         try {
           await verifyExerciseBelongsToCourse(context.exerciseId, courseId);
+          if (role === AgentRole.STUDENT) {
+            await assertEnrolledStudentContentAccess({
+              courseId,
+              profileId: user.id,
+              contentId: context.exerciseId,
+              type: ContentType.Exercise
+            });
+          }
           const exercise = await getExercise(context.exerciseId);
           exerciseTitle = exercise.title;
         } catch {

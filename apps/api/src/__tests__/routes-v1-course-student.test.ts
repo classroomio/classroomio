@@ -21,6 +21,12 @@ vi.mock('@api/services/organization/automation-key', () => ({
   touchOrganizationApiKeyLastUsedService: vi.fn()
 }));
 
+vi.mock('@api/services/organization/automation-usage', () => ({
+  reserveMcpAutomationUsage: vi.fn(),
+  completeMcpAutomationUsage: vi.fn(),
+  releaseMcpAutomationUsage: vi.fn()
+}));
+
 vi.mock('@api/services/v1/courses/student', () => ({
   setStudentLessonCompletionService: vi.fn(),
   createStudentSubmissionService: vi.fn()
@@ -38,6 +44,11 @@ vi.mock('@api/services/v1/courses/members', () => ({
 import * as student from '@api/services/v1/courses/student';
 import * as members from '@api/services/v1/courses/members';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import {
+  completeMcpAutomationUsage,
+  releaseMcpAutomationUsage,
+  reserveMcpAutomationUsage
+} from '@api/services/organization/automation-usage';
 import { v1Router } from '@api/routes/v1';
 
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
@@ -69,6 +80,9 @@ const send = (method: string, payload: unknown): RequestInit => ({ method, body:
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(reserveMcpAutomationUsage).mockResolvedValue('usage-1');
+  vi.mocked(completeMcpAutomationUsage).mockResolvedValue(undefined);
+  vi.mocked(releaseMcpAutomationUsage).mockResolvedValue(undefined);
 });
 
 describe('v1 student activity routes', () => {

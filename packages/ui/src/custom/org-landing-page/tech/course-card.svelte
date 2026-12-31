@@ -28,7 +28,7 @@
 
 <a
   {href}
-  class="ui:flex ui:flex-col ui:h-full ui:border-r ui:border-b ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:transition-colors ui:no-underline {disableCourseLinks
+  class="ui:flex ui:flex-col ui:h-full ui:border ui:border-[var(--landing-border)] ui:bg-[var(--landing-bg)] ui:transition-colors ui:no-underline {disableCourseLinks
     ? 'ui:cursor-default'
     : 'ui:cursor-pointer ui:hover:bg-[var(--landing-card-soft)]/40'}"
   aria-disabled={disableCourseLinks}

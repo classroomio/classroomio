@@ -28,13 +28,19 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Email Templates', label: 'Email Templates' },
       { tag: 'Organization Landing Page', label: 'Landing Page' },
       { tag: 'Tags' },
+      { tag: 'Organization Academies', label: 'Academies' },
       { tag: 'Organization Domain', label: 'Domain' },
-      { tag: 'Organization Customization', label: 'Customization' }
+      { tag: 'Organization Customization', label: 'Customization' },
+      { tag: 'Organization Transcription', label: 'Transcription' }
     ]
   },
   {
     label: 'Automation',
-    tags: [{ tag: 'Connection', flat: true }, { tag: 'Webhook Subscriptions', label: 'Webhook Subscriptions' }]
+    tags: [
+      { tag: 'Connection', flat: true },
+      { tag: 'Webhook Subscriptions', label: 'Webhook Subscriptions' },
+      { tag: 'Webhook Deliveries', label: 'Webhook Deliveries' }
+    ]
   },
   {
     label: 'Courses',
@@ -293,7 +299,8 @@ export default defineConfig({
               '/self-hosted/digitalocean',
               '/self-hosted/railway',
               '/self-hosted/coolify',
-              '/self-hosted/dokploy'
+              '/self-hosted/dokploy',
+              '/self-hosted/alchemy'
             ]
           },
           {

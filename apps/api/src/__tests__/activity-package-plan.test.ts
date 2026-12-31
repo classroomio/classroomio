@@ -53,6 +53,27 @@ describe('assertActivityKindAllowed', () => {
     expect(mockedLicensed).not.toHaveBeenCalled();
   });
 
+  it.each(['GROWTH', 'SCALE', 'ENTERPRISE', 'EARLY_ADOPTER'])('allows %s', async (planName) => {
+    mockedPlan.mockResolvedValue({ planName } as never);
+    await assertActivityKindAllowed('org-1', 'scorm');
+  });
+
+  it.each(['BASIC', 'STARTER'])('refuses %s naming Growth with field scorm', async (planName) => {
+    mockedPlan.mockResolvedValue({ planName } as never);
+
+    await assertActivityKindAllowed('org-1', 'scorm').then(
+      () => {
+        throw new Error('Expected rejection');
+      },
+      (error: AppError) => {
+        expect(error.code).toBe(ErrorCodes.UPGRADE_REQUIRED);
+        expect(error.statusCode).toBe(403);
+        expect(error.field).toBe('scorm');
+        expect(error.message).toContain('Growth');
+      }
+    );
+  });
+
   it('refuses the Basic cloud plan with UPGRADE_REQUIRED', async () => {
     mockedPlan.mockResolvedValue({ planName: 'BASIC' } as never);
     await expectRejection(assertActivityKindAllowed('org-1', 'scorm'), ErrorCodes.UPGRADE_REQUIRED, 403);

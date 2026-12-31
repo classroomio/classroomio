@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, eq, gte, inArray } from '@db/drizzle';
+import { and, eq, gte, inArray, sql } from '@db/drizzle';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import type { TMediaTranscript, TNewMediaTranscript } from '@db/types';
 
@@ -143,13 +143,14 @@ export const MEDIA_JOB_STALE_AFTER_MINUTES = 30;
  * has been touched within `staleAfterMinutes` (default 30). Stale rows are
  * treated as dead: they shouldn't block new runs because the worker that
  * owned them is gone (server restart, Redis flush, lost BullMQ job, etc.).
+ * With `transcribingOnly`, only a transcription run or a pipeline that includes the transcribe step counts.
  */
 export async function hasActiveMediaJobForAsset(
   assetId: string,
   organizationId: string,
-  options: { staleAfterMinutes?: number; dbClient?: DbOrTxClient } = {}
+  options: { staleAfterMinutes?: number; transcribingOnly?: boolean; dbClient?: DbOrTxClient } = {}
 ): Promise<boolean> {
-  const { staleAfterMinutes = MEDIA_JOB_STALE_AFTER_MINUTES, dbClient = db } = options;
+  const { staleAfterMinutes = MEDIA_JOB_STALE_AFTER_MINUTES, transcribingOnly = false, dbClient = db } = options;
 
   try {
     const freshSinceIso = new Date(Date.now() - staleAfterMinutes * 60 * 1_000).toISOString();
@@ -161,7 +162,10 @@ export async function hasActiveMediaJobForAsset(
           eq(schema.mediaJob.assetId, assetId),
           eq(schema.mediaJob.organizationId, organizationId),
           inArray(schema.mediaJob.status, ['queued', 'running']),
-          gte(schema.mediaJob.updatedAt, freshSinceIso)
+          gte(schema.mediaJob.updatedAt, freshSinceIso),
+          transcribingOnly
+            ? sql`(${schema.mediaJob.kind} = 'transcription' OR jsonb_exists(${schema.mediaJob.jobIds}, 'transcribe-audio'))`
+            : undefined
         )
       )
       .limit(1);

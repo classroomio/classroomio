@@ -3,7 +3,7 @@ import { AppError, ErrorCodes } from '@api/utils/errors';
 import { env } from '@cio/core/config/env';
 import { getActiveOrganizationPlan, getOrganizationById, getOrganizations } from '@cio/db/queries/organization';
 import { isFirstPartyOrgSiteHost } from '@cio/utils/functions';
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { updateOrg } from '@api/services/organization';
 import { parse } from 'tldts';
 
@@ -270,7 +270,7 @@ export async function orgCanUseCustomDomain(orgId: string): Promise<boolean> {
 
   const activePlan = await getActiveOrganizationPlan(orgId);
 
-  return Boolean(activePlan && activePlan.planName !== PLAN.BASIC);
+  return hasPlanFeature(activePlan?.planName, PLAN_FEATURE.CUSTOM_DOMAIN);
 }
 
 async function getStoredCustomDomain(orgId: string): Promise<string | null> {
@@ -300,7 +300,7 @@ export async function connectOrgDomain(orgId: string, domain: string): Promise<D
   assertSupportedCustomDomain(hostname);
 
   if (!(await orgCanUseCustomDomain(orgId))) {
-    throw new AppError('Custom domains require a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
+    throw new AppError('Custom domains require the Growth plan or higher', ErrorCodes.UPGRADE_REQUIRED, 403);
   }
 
   const current = await getStoredCustomDomain(orgId);

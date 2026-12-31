@@ -29,8 +29,13 @@ import {
   updatePublicApiTagGroupService,
   updatePublicApiTagService
 } from '@api/services/v1/tags';
+import {
+  completeMcpAutomationUsage,
+  releaseMcpAutomationUsage,
+  reserveMcpAutomationUsage
+} from '@api/services/organization/automation-usage';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
-import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
+import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { v1TagsRouter } from '@api/routes/v1/tags';
 
 const GROUP_ID = '11111111-1111-4111-8111-111111111111';
@@ -52,7 +57,7 @@ const v1 = new Hono()
     await next();
   })
   .use('*', publicApiScopesMiddleware)
-  .use('*', v1McpUsageMiddleware)
+  .use('*', v1AutomationUsageMiddleware)
   .route('/tags', v1TagsRouter);
 const app = new Hono().route('/public-api/v1', v1);
 
@@ -66,6 +71,9 @@ const send = (method: string, path: string, body?: unknown) =>
 describe('v1 tag routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(reserveMcpAutomationUsage).mockResolvedValue('usage-1');
+    vi.mocked(completeMcpAutomationUsage).mockResolvedValue(undefined);
+    vi.mocked(releaseMcpAutomationUsage).mockResolvedValue(undefined);
   });
 
   it('lists tag groups with pagination and passes courseId through', async () => {

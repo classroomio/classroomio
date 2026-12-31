@@ -3,7 +3,7 @@
 ## Supported Features
 
 1. Certificate download for students.
-2. Uploading videos to cloudflare (for storage) and Muse.ai (for transcription)
+2. Uploading videos to cloudflare (for storage) and AssemblyAI (for transcription)
 
 ## Running locally with video upload + playback
 
@@ -33,8 +33,8 @@ CLOUDFLARE_ACCESS_KEY=…
 CLOUDFLARE_SECRET_ACCESS_KEY=…
 # (or OBJECT_STORAGE_ENDPOINT / OBJECT_STORAGE_ACCESS_KEY_ID / OBJECT_STORAGE_SECRET_ACCESS_KEY)
 
-# Optional — only needed if you want extract-audio → Whisper transcripts
-OPENAI_API_KEY=…
+# Optional — only needed if you want extract-audio → AssemblyAI transcripts
+ASSEMBLYAI_API_KEY=…
 
 # Optional — Redis enables the BullMQ media job pipeline. Without it the
 # asset row is still created, but no transcription/thumbnail jobs run.

@@ -38,7 +38,7 @@ import {
   reserveMcpAutomationUsage
 } from '@api/services/organization/automation-usage';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
-import { v1McpUsageMiddleware } from '@api/middlewares/v1-mcp-usage';
+import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { v1CourseCertificateRouter, v1CourseCertificatesRouter } from '@api/routes/v1/courses/certificates';
 
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
@@ -63,7 +63,7 @@ const buildApp = (automationKey: TOrganizationApiKey | null = apiKey) => {
       await next();
     })
     .use('*', publicApiScopesMiddleware)
-    .use('*', v1McpUsageMiddleware)
+    .use('*', v1AutomationUsageMiddleware)
     .route('/courses/:courseId/certificate', v1CourseCertificateRouter)
     .route('/courses/:courseId/certificates', v1CourseCertificatesRouter);
 
@@ -385,13 +385,22 @@ describe('v1 course certificate routes', () => {
       expect(response.status).toBe(403);
     });
 
-    it('does not meter non-MCP keys', async () => {
+    it('meters a public API key as a read with no credits', async () => {
       vi.mocked(getPublicApiCourseCertificateService).mockResolvedValue({} as never);
 
       const response = await buildApp(apiKey).request(CERTIFICATE_PATH);
 
       expect(response.status).toBe(200);
-      expect(reserveMcpAutomationUsage).not.toHaveBeenCalled();
+      expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'api' }),
+        'read',
+        'pending GET'
+      );
+      expect(completeMcpAutomationUsage).toHaveBeenCalledWith(
+        'usage-1',
+        'GET /public-api/v1/courses/:courseId/certificate',
+        0
+      );
     });
   });
 });

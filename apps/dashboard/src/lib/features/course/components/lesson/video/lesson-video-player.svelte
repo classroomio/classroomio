@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { MediaPlayer, type HlsCookieGrant } from '@cio/ui/custom/media-player';
+  import { MediaPlayer } from '@cio/ui/custom/media-player';
   import { presignApi } from '$features/course/api/presign.svelte';
   import { mediaApi } from '$features/media/api';
   import { jobsApi, JobPoller, type MediaJobEnvelope } from '$features/jobs';
   import { t } from '$lib/utils/functions/translations';
   import { sidePanel } from '$features/side-panel';
-  import { classroomio, isAuthError } from '$lib/utils/services/api';
+  import { classroomio } from '$lib/utils/services/api';
+  import { mintHlsCookie, resolveHlsUrl } from './hls-playback';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { lessonApi } from '$features/course/api';
@@ -25,39 +26,6 @@
    */
   function isHlsVideo(v: LessonVideo): boolean {
     return Boolean((v.metadata as { hls?: boolean } | undefined)?.hls);
-  }
-
-  /**
-   * Build a fully-qualified URL for an HLS manifest or segment from the
-   * relative `/hls/{assetId}/{rest}` form stored in `lesson.videos[].link`.
-   * Uses the typed Hono client so the URL goes through the same base every
-   * other API call uses (PUBLIC_SERVER_URL locally, `${origin}/proxy/...`
-   * in Cloud production — the tenant-router Worker intercepts the latter
-   * and streams directly from R2).
-   */
-  function resolveHlsUrl(rawUrl: string): string {
-    if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
-    const match = rawUrl.match(/^\/?hls\/([^/]+)\/(.+)$/);
-    if (!match) return rawUrl;
-
-    const [, assetId, rest] = match;
-    const built = classroomio.hls[':assetId']['*'].$url({ param: { assetId } });
-    return built.toString().replace(/\/\*$/, '') + '/' + rest;
-  }
-
-  async function mintHlsCookie(assetId: string): Promise<HlsCookieGrant | void> {
-    try {
-      const response = await classroomio.organization.assets[':assetId'].hls.cookie.$post({
-        param: { assetId }
-      });
-      const body = await response.json();
-
-      return { expiresInSeconds: body.data.expiresInSeconds };
-    } catch (error) {
-      if (isAuthError(error)) return { authExpired: true };
-
-      throw error;
-    }
   }
 
   /**

@@ -14,11 +14,12 @@ ENV PATH="$PNPM_HOME:$PATH"
 
 RUN corepack enable && corepack prepare pnpm@10.19.0 --activate
 
-# Fetch deps from the lockfile first (cached unless pnpm-lock.yaml changes); the
+# Fetch deps from the lockfile first (cached unless pnpm-lock.yaml or patches/ change); the
 # store is baked into this layer and reused by the offline install below. `pnpm
 # fetch` populates the store for the whole lockfile, so no hand-maintained package
 # list. Mirrors the api/dashboard images.
 COPY pnpm-lock.yaml ./
+COPY patches ./patches
 RUN pnpm fetch --store-dir /pnpm/store
 
 COPY . .

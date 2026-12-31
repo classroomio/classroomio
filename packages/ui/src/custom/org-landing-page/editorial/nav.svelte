@@ -21,7 +21,7 @@
     class="ui:sticky ui:top-0 ui:z-50 ui:backdrop-blur-md"
     style="background: color-mix(in srgb, var(--landing-bg) 85%, transparent); border-bottom: 1px solid var(--landing-border-soft);"
   >
-    <div class="ui:max-w-[1240px] ui:mx-auto ui:px-6 ui:md:px-8">
+    <div class="ui:max-w-[1320px] ui:mx-auto ui:px-6 ui:md:px-8">
       <div class="ui:flex ui:items-center ui:justify-between ui:h-16">
         <a
           href="/"

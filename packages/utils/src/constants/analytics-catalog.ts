@@ -6,9 +6,9 @@ import type { TAnalyticsDimension, TAnalyticsFilterField, TAnalyticsMetric, TAna
  */
 export const ANALYTICS_SOURCE_DESCRIPTIONS: Record<TAnalyticsSource, string> = {
   student:
-    'One row per learner in the scope, with their progress, average score, course totals, activity, status and overdue flags.',
+    'One row per learner in the scope, with their progress, average score, course totals, activity, status and overdue flags. In a learning path scope, courses, progress, completion and certificates follow the path.',
   student_course:
-    'One row per learner and course enrollment in the scope, with that course progress, score, completion and overdue state.',
+    'One row per learner and course enrollment in the scope, with that course progress, score, completion and overdue state. In a learning path scope, completion follows the path journey.',
   assessment_result: 'One row per learner and exercise, with attempt, grading and pass state from their submissions.',
   section_activity:
     'One row per learner and course section, with the section score, video watching and attendance results.',
@@ -34,9 +34,9 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   avatar_url: 'The learner avatar image URL.',
   title: 'The title of the item the row describes, such as the course or the overdue item.',
   overall_progress_pct:
-    'Share of the required lessons and exercises (completion rule other than none) the learner completed across their enrollments in the scope.',
+    'Share of the required lessons and exercises (completion rule other than none) the learner completed across their enrollments in the scope. In a learning path scope, the share of the in-scope published path courses the learner has done, and 100 once they finished the path.',
   progress_pct:
-    'Share of the required lessons and exercises (completion rule other than none) of one course the learner completed in that enrollment.',
+    'Share of the required lessons and exercises (completion rule other than none) of one course the learner completed in that enrollment. In a learning path scope SCORM activities count too, and a course with nothing to complete is 100 once it counts as done.',
   progress_pct_at_period_start: 'The enrollment progress as of the start of the period used for comparisons.',
   avg_score_pct: 'Average graded score percentage for the rows in the group.',
   best_score_pct: 'The percentage of an exercise max points earned by the best graded submission.',
@@ -51,13 +51,17 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   is_attempted: 'Whether the learner made any submission for the exercise.',
   is_awaiting_grade: 'Whether the learner submitted the exercise but nothing is graded yet.',
   is_complete: 'Whether the learner met the exercise completion policy, whatever it is.',
-  is_completed: 'Whether the learner completed every required item of the enrolled course.',
-  is_completed_all: 'Whether the learner completed every course of the scope they are enrolled in.',
+  is_completed:
+    'Whether the learner completed every required item of the enrolled course. In a learning path scope, whether the course counts as done on the path: its completion was recorded, or it has nothing to complete and the learner reached it.',
+  is_completed_all:
+    'Whether the learner completed every course of the scope they are enrolled in. In a learning path scope, whether they finished the path, which stays true when courses are added later.',
   is_certified: 'Whether a valid certificate exists for the course enrollment.',
   certificates:
-    'The number of the courses in the scope the learner holds a valid certificate for, or the path certificates issued to a learning path students.',
-  courses_total: 'Number of courses the learner is enrolled in within the scope.',
-  courses_completed: 'Number of those course enrollments the learner has completed.',
+    'The number of the courses in the scope the learner holds a valid certificate for; in a learning path scope, 1 when they hold a valid path certificate. On path_summary, the valid path certificates issued to the path students.',
+  courses_total:
+    'Number of courses the learner is enrolled in within the scope. In a learning path scope, the published path courses in scope.',
+  courses_completed:
+    'Number of those course enrollments the learner has completed. In a learning path scope, how many of those courses count as done on the path.',
   days_to_finish: 'Days between enrollment and completion, set only after the enrollment completes.',
   enrolled_at: 'When the learner enrolled in the course.',
   now_at_item_id:
@@ -116,7 +120,8 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
     'How many cohort students completed every course they are enrolled in, or how many learning path students completed the path.',
   cohort_created_at: 'When the cohort was created.',
   course_created_at: 'When the course was created.',
-  completed_all_in_period: 'Whether the learner completed all their scope courses inside the selected range.',
+  completed_all_in_period:
+    'Whether the learner completed all their scope courses inside the selected range; in a learning path scope, whether they finished the path inside it.',
   completed_in_window: 'Whether the learner completed this course inside the selected range.',
   certified_in_period: 'Whether the learner earned a certificate for this course inside the selected range.',
   path_public_id: 'The short public id of the learning path, used in its dashboard URL.',
@@ -125,7 +130,7 @@ export const ANALYTICS_METRIC_DESCRIPTIONS: Record<TAnalyticsMetric, string> = {
   in_progress_students: 'How many learning path students have started but not completed the path.',
   not_started_students: 'How many learning path students have not started the path yet.',
   active_students:
-    'How many learning path students completed a lesson or submitted an exercise in a path course in the last 14 days.',
+    'How many learning path students completed a lesson, submitted an exercise or worked in a SCORM activity in a published path course in the last 14 days.',
   completion_pct: 'Share of the learning path students who completed the path.'
 };
 
@@ -144,7 +149,8 @@ export const ANALYTICS_DIMENSION_DESCRIPTIONS: Record<TAnalyticsDimension, strin
   period: 'Groups rows by period bucket: daily inside a 31-day range and weekly otherwise.',
   status: 'Groups rows by the derived learner status.',
   overdue_kind: 'Groups overdue rows by item kind: goal, compliance or exercise.',
-  progress_bucket_25: 'Groups rows into four progress buckets: below 25, 25 to 49, 50 to 74, and 75 percent or more.',
+  progress_bucket_25:
+    'Groups rows into five progress buckets: below 25, 25 to 49, 50 to 74, 75 to 99, and done at 100 percent.',
   score_bucket_10: 'Groups rows into ten score buckets by average score percentage.'
 };
 
@@ -163,8 +169,9 @@ export const ANALYTICS_FILTER_DESCRIPTIONS: Record<TAnalyticsFilterField, string
   logged_in_today: 'Only learners who logged in today.',
   is_inactive: 'Only learners who have not logged in for two or more days.',
   is_overdue: 'Only rows with an overdue item.',
-  is_completed_all: 'Only learners who completed every scope course.',
-  has_certificate: 'Only learners who earned a certificate.',
+  is_completed_all:
+    'Only learners who completed every scope course, or who finished the path in a learning path scope.',
+  has_certificate: 'Only learners who earned a certificate; in a learning path scope, a valid path certificate.',
   is_attempted: 'Only rows for attempted exercises.',
   is_graded: 'Only rows for graded attempts.',
   is_low_score: 'Only learners whose average score is under 50 percent.',
@@ -183,7 +190,7 @@ export const ANALYTICS_WIDGET_DESCRIPTIONS: Record<string, string> = {
   kpi_avg_grade: 'Shows the average graded score percentage of the selected course learners.',
   kpi_overdue: 'Shows students with any overdue item and with an overdue goal, against the total students.',
   kpi_completed:
-    'Shows students who completed every scope course, the same count for the period, and certificates earned.',
+    'Shows students who completed every scope course (who finished the path, on a learning path), the same count for the period, and certificates earned.',
   kpi_enrolled: 'Shows the number of enrollments in scope and how many of those enrolled in the period.',
   kpi_completion_rate: 'Shows the course completion rate on top of the completion rate as of the period start.',
   kpi_first_try_pass:
@@ -204,7 +211,7 @@ export const ANALYTICS_WIDGET_DESCRIPTIONS: Record<string, string> = {
   scores_by_exercise:
     'Charts the average best score with the middle half range per exercise, plus graded and attempted counts, for the selected course.',
   progress_distribution:
-    'Counts learners in four progress buckets (below 25, 25 to 49, 50 to 74, 75 and up) for the selected course.',
+    'Counts learners in five progress buckets (below 25, 25 to 49, 50 to 74, 75 to 99, and done at 100) for the selected course.',
   students_by_status_course:
     'Breaks the selected course learners down by status: completed, on_track, lagging and at_risk.',
   section_scores:

@@ -19,7 +19,9 @@ import {
 } from '@api/services/learning-path/learning-path';
 
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import type { TLearningPath } from '@cio/db/types';
+import type { TPathCoursePublishOptions } from '@api/services/learning-path/publish-courses';
 
 /** Rejects key-less callers; every v1 call acts as the key creator. */
 export function requireV1Actor(actorId: string | null): string {
@@ -159,17 +161,50 @@ export async function deletePublicApiLearningPathService(
   return deleteLearningPathService(path.id, orgRoles);
 }
 
-/** Updates an org path (certificate changes need a certificates plan); path tutors and org admins only. */
+/**
+ * Updates an org path (certificate changes need a certificates plan); path tutors and org admins only.
+ * Publishing an unpublished path also publishes the courses in it that the caller teaches or administers,
+ * unless `publishOptions.publishCourses` is false.
+ */
 export async function updatePublicApiLearningPathService(
   orgId: string,
   actorId: string | null,
   params: TPublicApiLearningPathParam,
-  payload: TPublicApiUpdateLearningPath
+  payload: TPublicApiUpdateLearningPath,
+  publishOptions: TPathCoursePublishOptions = { eventSource: 'public_api', publishCourses: true }
 ) {
   const resolvedActorId = requireV1Actor(actorId);
   const orgRoles = await resolveV1OrgRoles(orgId, resolvedActorId);
   const path = await assertLearningPathBelongsToOrganization(orgId, params.pathId);
   await assertCanManageLearningPath(path, resolvedActorId, orgRoles);
 
-  return updateLearningPathService(path.id, resolvedActorId, payload, orgRoles);
+  const update = await withLandingPageHeroVideo(orgId, path, payload);
+
+  return updateLearningPathService(path.id, resolvedActorId, update, orgRoles, publishOptions);
+}
+
+/**
+ * Turns the public `heroVideo` field into the stored `landingPage.heroVideo`. A `landingPage` sent without
+ * `heroVideo` keeps the path's current hero video, so callers that do not know the field cannot drop it.
+ */
+async function withLandingPageHeroVideo(
+  orgId: string,
+  path: TLearningPath,
+  payload: TPublicApiUpdateLearningPath
+): Promise<Omit<TPublicApiUpdateLearningPath, 'heroVideo'>> {
+  const { heroVideo: heroVideoInput, ...update } = payload;
+  if (heroVideoInput === undefined && !update.landingPage) return update;
+
+  const currentLandingPage = path.landingPage ?? {};
+  const landingPage = update.landingPage ?? currentLandingPage;
+
+  if (heroVideoInput === undefined) {
+    const heroVideo = landingPage.heroVideo === undefined ? currentLandingPage.heroVideo : landingPage.heroVideo;
+
+    return { ...update, landingPage: { ...landingPage, heroVideo } };
+  }
+
+  const heroVideo = await buildHeroVideoFromInput(heroVideoInput, orgId);
+
+  return { ...update, landingPage: { ...landingPage, heroVideo } };
 }

@@ -20,7 +20,7 @@ import {
 } from '@api/services/learning-path';
 import { ensureCohortCourseGrants } from '@api/services/cohort/cohort';
 import {
-  getCourseIdsInPath,
+  getLinkedCourseIdsInPath,
   getLearningPathById,
   getLearningPathOrgId,
   getMemberByPathAndProfile,
@@ -35,7 +35,8 @@ import {
 } from '@api/services/course/path-gate';
 import { trackServerEvent, SERVER_EVENTS } from '@cio/tracking';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
-import { buildEmailBranding, buildEmailFromName } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { getOrganizationCanRemoveBranding, buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { getDashboardBaseUrl } from '@cio/core/config/dashboard-url';
 import { invalidateOrgStats } from '@cio/core/utils/redis/org-stats-cache';
 import type { DbOrTxClient } from '@cio/db/drizzle';
@@ -79,12 +80,15 @@ type InviteLinkHandler = {
    * Runs inside the accept transaction, after org membership is written. Re-locks and
    * re-validates the resource so a concurrent close/archive can't slip past this
    * accept, then performs the durable membership write. Throws if no longer open.
+   * `identityProven` is the accepter's verified-email status and decides whether
+   * email-only rows may be claimed.
    */
   enrollMembership(
     tx: DbOrTxClient,
     context: TInviteLinkWithContext,
     profileId: string,
-    email: string
+    email: string,
+    identityProven: boolean
   ): Promise<InviteLinkEnrollResult>;
   /** Runs after the transaction commits. Best-effort: compliance backfill, cache invalidation, email. */
   afterCommit(
@@ -130,7 +134,7 @@ async function sendCohortWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, cohortId, cohortName, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const branding = buildEmailBranding(organization);
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCohortWelcome', {
@@ -158,7 +162,7 @@ async function sendCourseWelcomeEmail(input: {
 }): Promise<void> {
   const { organization, course, profileId, email } = input;
   const loginUrl = getDashboardBaseUrl(organization);
-  const branding = buildEmailBranding(organization);
+  const branding = await buildOrgEmailBranding(organization);
 
   try {
     await enqueueTransactionalEmail('studentCourseWelcome', {
@@ -209,7 +213,7 @@ const courseHandler: InviteLinkHandler = {
     };
   },
 
-  async enrollMembership(tx, context, profileId, email) {
+  async enrollMembership(tx, context, profileId, email, identityProven) {
     const course = requireCourse(context);
     const locked = await lockCourseStatusForAccept(tx, course.id);
 
@@ -249,7 +253,8 @@ const courseHandler: InviteLinkHandler = {
         profileId,
         email
       },
-      tx
+      tx,
+      { claimEmailOnlyRows: identityProven }
     );
     const [createdMember] = enrolledMembers;
 
@@ -333,7 +338,7 @@ const cohortHandler: InviteLinkHandler = {
     };
   },
 
-  async enrollMembership(tx, context, profileId, email) {
+  async enrollMembership(tx, context, profileId, email, identityProven) {
     const cohort = requireCohort(context);
     const locked = await lockCohortStatusForAccept(tx, cohort.id);
 
@@ -345,7 +350,9 @@ const cohortHandler: InviteLinkHandler = {
 
     // Not `assignAudienceToCourses`: it filters to org-role STUDENT, silently skipping
     // org admins/tutors. Cohort role is independent of org role.
-    const createdMember = await insertCohortMemberIfAbsent({ cohortId: cohort.id, roleId, profileId, email }, tx);
+    const createdMember = await insertCohortMemberIfAbsent({ cohortId: cohort.id, roleId, profileId, email }, tx, {
+      claimEmailOnlyRows: identityProven
+    });
     const isFreshJoin = createdMember !== null;
 
     // Runs for existing members too, so re-opening the link repairs a partial join.
@@ -357,7 +364,9 @@ const cohortHandler: InviteLinkHandler = {
 
     const courseGroups = await getCourseGroupIds(cohortCourseIds, tx);
     const groupIds = courseGroups.map((mapping) => mapping.groupId).filter(Boolean) as string[];
-    const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx);
+    const enrolledMembers = await enrollUsersInCourseGroups(groupIds, [{ profileId, email }], roleId, tx, {
+      claimEmailOnlyRows: identityProven
+    });
     await ensureCohortCourseGrants(cohort.id, profileId, profileId, tx, cohortCourseIds);
 
     return { isFreshJoin, enrolledMembers, cohortMember: createdMember };
@@ -461,7 +470,7 @@ const learningPathHandler: InviteLinkHandler = {
 
   async afterCommit(context, profileId, email, { isFreshJoin }) {
     const learningPath = requireLearningPath(context);
-    const pathCourseIds = await getCourseIdsInPath(learningPath.id);
+    const pathCourseIds = await getLinkedCourseIdsInPath(learningPath.id);
 
     if (pathCourseIds.length > 0) {
       await ensureComplianceEnrollmentRecordsForProfiles(pathCourseIds, [profileId]);
@@ -477,12 +486,15 @@ const learningPathHandler: InviteLinkHandler = {
         props: { path: 'learning-path', learningPathId: learningPath.id, source: 'invite-link' }
       });
 
+      const canRemoveBranding = await getOrganizationCanRemoveBranding(context.organization.id);
+
       await sendLearningPathWelcomeEmail({
         organization: context.organization,
         learningPath,
         profileId,
         email,
-        idempotencyKey: `invite-link-learning-path-welcome:${learningPath.id}:${profileId}`
+        idempotencyKey: `invite-link-learning-path-welcome:${learningPath.id}:${profileId}`,
+        canRemoveBranding
       });
     }
 
@@ -496,7 +508,11 @@ const learningPathHandler: InviteLinkHandler = {
     const learningPath = requireLearningPath(context);
     const pathKey = learningPath.publicId ?? learningPath.id;
 
-    return context.invite.roleId === ROLE.STUDENT ? `/lms/paths/${pathKey}` : `/paths/${pathKey}`;
+    if (context.invite.roleId !== ROLE.STUDENT) {
+      return `/paths/${pathKey}`;
+    }
+
+    return learningPath.isPublished ? `/lms/paths/${pathKey}` : '/lms';
   }
 };
 

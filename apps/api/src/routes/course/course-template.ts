@@ -1,8 +1,10 @@
 import {
+  ZAddableCoursesQuery,
   ZCourseTemplateParam,
   ZCreateCourseFromTemplate,
   ZPullTemplateUpdates,
   ZSaveCourseTemplate,
+  ZSetCourseTemplateSharing,
   ZTemplateListQuery,
   ZTemplatePreviewParam,
   ZTemplatePreviewQuery
@@ -11,7 +13,7 @@ import { ROLE } from '@cio/utils/constants';
 
 import { Hono } from '@api/utils/hono';
 import { AppError, ErrorCodes, handleError } from '@api/utils/errors';
-import { invalidCourseIdHook } from '@api/utils/id-validation';
+import { invalidCourseIdHook, invalidIdParamHook } from '@api/utils/id-validation';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgAdminMiddleware } from '@api/middlewares/org-admin';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
@@ -20,10 +22,17 @@ import {
   createCourseFromTemplate,
   duplicateCourseTemplate,
   getCourseTemplatePreview,
+  listAvailableTemplates,
   listCourseTemplates,
-  saveCourseAsTemplate
+  saveCourseAsTemplate,
+  setTemplateSharing
 } from '@api/services/course/course-template';
-import { getCourseTemplateUpdates, pullCourseTemplateUpdates } from '@api/services/course/template-sync';
+import {
+  getCourseTemplateUpdates,
+  previewTemplatePush,
+  pullCourseTemplateUpdates,
+  pushTemplateUpdates
+} from '@api/services/course/template-sync';
 import { zValidator } from '@hono/zod-validator';
 
 function orgIdFromHeader(header: string | undefined) {
@@ -32,6 +41,10 @@ function orgIdFromHeader(header: string | undefined) {
   }
 
   return header;
+}
+
+function actorName(user: { email?: string | null; name?: string | null }) {
+  return user.name?.trim() || user.email || 'An administrator';
 }
 
 function assertTeacher(orgRoles: Record<string, number> | undefined, orgId: string) {
@@ -57,11 +70,80 @@ export const courseTemplateRouter = new Hono()
       return handleError(c, error, 'Failed to list templates');
     }
   })
+  .get('/available', authMiddleware, orgMemberMiddleware, zValidator('query', ZAddableCoursesQuery), async (c) => {
+    try {
+      const orgId = orgIdFromHeader(c.req.header('cio-org-id'));
+      assertTeacher(c.get('orgRoles') as Record<string, number> | undefined, orgId);
+      const result = await listAvailableTemplates(orgId, c.req.valid('query'));
+
+      return c.json({ success: true, data: result.items, pagination: result.pagination });
+    } catch (error) {
+      return handleError(c, error, 'Failed to list available templates');
+    }
+  })
+  .put(
+    '/:courseId/sharing',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZCourseTemplateParam, invalidCourseIdHook),
+    zValidator('json', ZSetCourseTemplateSharing),
+    async (c) => {
+      try {
+        const orgId = orgIdFromHeader(c.req.header('cio-org-id'));
+        const user = c.get('user')!;
+        const { courseId } = c.req.valid('param');
+        const { scope } = c.req.valid('json');
+        const data = await setTemplateSharing(courseId, orgId, scope, {
+          userId: user.id,
+          name: actorName(user)
+        });
+
+        return c.json({ success: true, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to update template sharing');
+      }
+    }
+  )
+  .get(
+    '/:templateId/push-preview',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const orgId = orgIdFromHeader(c.req.header('cio-org-id'));
+        const { templateId } = c.req.valid('param');
+        const data = await previewTemplatePush(templateId, orgId);
+
+        return c.json({ success: true, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to preview template updates');
+      }
+    }
+  )
+  .post(
+    '/:templateId/push-updates',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
+    async (c) => {
+      try {
+        const orgId = orgIdFromHeader(c.req.header('cio-org-id'));
+        const user = c.get('user')!;
+        const { templateId } = c.req.valid('param');
+        const data = await pushTemplateUpdates(templateId, orgId, { userId: user.id, name: actorName(user) });
+
+        return c.json({ success: true, data });
+      } catch (error) {
+        return handleError(c, error, 'Failed to push template updates');
+      }
+    }
+  )
   .get(
     '/:templateId/preview',
     authMiddleware,
     orgMemberMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     zValidator('query', ZTemplatePreviewQuery),
     async (c) => {
       try {
@@ -84,7 +166,7 @@ export const courseTemplateRouter = new Hono()
     '/:templateId/course',
     authMiddleware,
     orgAdminMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     zValidator('json', ZCreateCourseFromTemplate),
     async (c) => {
       try {
@@ -107,7 +189,7 @@ export const courseTemplateRouter = new Hono()
     '/:templateId/duplicate',
     authMiddleware,
     orgAdminMiddleware,
-    zValidator('param', ZTemplatePreviewParam),
+    zValidator('param', ZTemplatePreviewParam, invalidIdParamHook),
     async (c) => {
       try {
         const orgId = orgIdFromHeader(c.req.header('cio-org-id'));

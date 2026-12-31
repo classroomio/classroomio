@@ -7,6 +7,7 @@ import { writable } from 'svelte/store';
 /** Params used by entry points outside the app: billing emails and the post-checkout return URL. */
 export const UPGRADE_PARAM = 'upgrade';
 export const UPGRADE_CONFIRMATION_PARAM = 'confirmation';
+export const UPGRADE_PLAN_PARAM = 'upgrade_plan';
 
 /**
  * The modal lives in app state rather than in the URL. Opening it must never navigate:
@@ -65,10 +66,23 @@ export function closeUpgradeModal() {
   isUpgradeModalOpen.set(false);
 }
 
+export type UpgradeEntry = { isConfirming: boolean; requestedPlan: string | null };
+
+/**
+ * What an `?upgrade=true` URL asks for: a confirmation view for the plan the customer just bought, or a plain open.
+ * Read before the params are stripped, because the modal only sees the URL once.
+ */
+export function readUpgradeEntry(searchParams: URLSearchParams): UpgradeEntry {
+  return {
+    isConfirming: searchParams.get(UPGRADE_CONFIRMATION_PARAM) === 'true',
+    requestedPlan: searchParams.get(UPGRADE_PLAN_PARAM) || null
+  };
+}
+
 /**
  * Strips the upgrade params from the address bar with shallow routing, so a refresh doesn't
- * reopen the modal. This leaves `page.url` untouched — SvelteKit only updates it on a real
- * navigation — so callers must track for themselves that the params were already handled.
+ * reopen the modal. It runs during a cold load too, where SvelteKit's router is not ready yet, so the URL is rewritten
+ * with `history.replaceState` and SvelteKit's own `replaceState` is used only once the router exists.
  */
 export function clearUpgradeSearchParams() {
   const url = new URL(page.url);
@@ -78,6 +92,17 @@ export function clearUpgradeSearchParams() {
 
   url.searchParams.delete(UPGRADE_PARAM);
   url.searchParams.delete(UPGRADE_CONFIRMATION_PARAM);
+  url.searchParams.delete(UPGRADE_PLAN_PARAM);
 
-  replaceState(resolve(`${url.pathname}${url.search}`, {}), page.state);
+  if (typeof window === 'undefined') return;
+
+  const nextPath = `${url.pathname}${url.search}`;
+
+  try {
+    replaceState(resolve(nextPath, {}), page.state);
+
+    return;
+  } catch {
+    window.history.replaceState(window.history.state, '', nextPath);
+  }
 }

@@ -27,10 +27,6 @@ export interface AttachYoutubeVideoToLessonResult {
 /**
  * Attach a YouTube video the way the dashboard embed form does: the asset, its usage
  * record and a video block in the lesson.
- *
- * Caption prefetch is suppressed — otherwise attaching a playlist would spend one
- * provider credit per video up front. Captions are fetched when someone asks for
- * the lesson transcript instead.
  */
 export async function attachYoutubeVideoToLesson(input: {
   orgId: string;
@@ -66,22 +62,17 @@ export async function attachYoutubeVideoToLesson(input: {
     duration: metadata.durationSeconds ?? undefined
   };
 
-  const asset = await createAssetFromUploadService(
-    orgId,
-    userId,
-    {
-      kind: 'video',
-      provider: 'youtube',
-      storageProvider: 'external',
-      sourceUrl: metadata.sourceUrl,
-      isExternal: true,
-      title: metadata.title,
-      thumbnailUrl: metadata.thumbnailUrl ?? undefined,
-      durationSeconds: metadata.durationSeconds ?? undefined,
-      metadata: videoMetadata
-    },
-    { skipYoutubeCaptionPrefetch: true }
-  );
+  const asset = await createAssetFromUploadService(orgId, userId, {
+    kind: 'video',
+    provider: 'youtube',
+    storageProvider: 'external',
+    sourceUrl: metadata.sourceUrl,
+    isExternal: true,
+    title: metadata.title,
+    thumbnailUrl: metadata.thumbnailUrl ?? undefined,
+    durationSeconds: metadata.durationSeconds ?? undefined,
+    metadata: videoMetadata
+  });
 
   const position = existingVideos.length;
 

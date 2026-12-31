@@ -73,12 +73,12 @@ export async function claimItemOrder<TOrder extends number | null | undefined>(
 }
 
 /**
- * Returns the order an activity should take, and frees that position. Activities are items, so one outside a section
- * in a grouped course, or any activity with grouping off, takes the next position in the course's shared list. One in
- * a section keeps the section's own numbering, so it goes after the section's last entry. Locks the course row, so
- * pass the transaction that writes the activity.
+ * Returns the order that puts a new activity or lesson last. An item outside a section in a grouped course, or any item
+ * with grouping off, takes the next position in the course's shared list. One in a section keeps the section's own
+ * numbering, so it goes after the section's last entry. Locks the course row, so pass the transaction that writes
+ * the item.
  */
-export async function claimActivityOrder(
+export async function claimLastItemOrder(
   courseId: string,
   sectionId: string | null,
   dbClient: DbOrTxClient = db

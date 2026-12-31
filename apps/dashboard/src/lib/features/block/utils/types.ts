@@ -14,6 +14,8 @@ type BlocksRoute = (typeof classroomio.course)[':courseId']['lesson'][':lessonId
 
 export type CreateHtmlPageRequest = BlocksRoute['html-pages']['$post'];
 export type GenerateHtmlPageRequest = BlocksRoute['html-pages']['generate']['$post'];
+export type GetHtmlPageRequest = BlocksRoute['html-pages'][':assetId']['$get'];
+export type RenameHtmlPageRequest = BlocksRoute['html-pages'][':assetId']['$put'];
 export type HtmlPage = Extract<InferResponseType<CreateHtmlPageRequest>, { success: true }>['data'];
 
 export type BlockRecord = Extract<InferResponseType<BlocksRoute['$get']>, { success: true }>['data'][number];
@@ -42,6 +44,8 @@ export interface BlockEditProps<K extends TBlockType> {
   content: string;
   locale: TLocale;
   onDataChange: (data: TBlockDataByType[K]) => void;
+  /** Saves the data now. Resolves with whether the server kept it. */
+  onDataCommit: (data: TBlockDataByType[K]) => Promise<boolean>;
   onContentChange: (content: string) => void;
   /** Opens the type's source picker; undefined when the type has none. */
   onRequestSource?: () => void;

@@ -9,9 +9,11 @@ import {
   getBlockAssetId,
   listBlockMedia,
   parseBlockData,
+  stripStoredVideoThumbnails,
   toPublicBlockData,
   withBlockMedia
 } from '../src/validation/block';
+import { tabsBlock } from '../src/validation/block/definitions/tabs';
 
 const ASSET_ID = '7f3c6c2e-3a7b-4d5e-9f10-1a2b3c4d5e6f';
 
@@ -43,6 +45,10 @@ describe('block registry', () => {
       tabs: {
         type: 'tabs',
         data: { align: 'center', tabs: [{ id: 'a', name: 'Overview', note: '' }] }
+      },
+      accordion: {
+        type: 'accordion',
+        data: { items: [{ id: 'a', title: 'What is HTTP?', body: 'A protocol for the web.' }] }
       },
       multiple_choice: {
         type: 'multiple_choice',
@@ -84,6 +90,16 @@ describe('block registry', () => {
     expect(parseBlockData('html', { ...page, html: '<script></script>' })).toEqual(page);
     expect(listBlockMedia('html', page)).toEqual([{ media: 'html', data: page }]);
     expect(getBlockAssetId('html', page)).toBe(ASSET_ID);
+  });
+
+  it('accepts the cover, contain and natural image fits only', () => {
+    const image = (fit: string) => ({ type: 'image', data: { url: 'https://example.com/a.png', fit } });
+
+    for (const fit of ['cover', 'contain', 'natural']) {
+      expect(ZBlockCreate.safeParse(image(fit)).success).toBe(true);
+    }
+    expect(ZBlockCreate.safeParse(image('stretch')).success).toBe(false);
+    expect(ZBlockCreate.safeParse({ type: 'image', data: { url: 'https://example.com/a.png' } }).success).toBe(true);
   });
 
   it('requires at least one flashcard with a unique id', () => {
@@ -190,6 +206,71 @@ describe('block registry', () => {
     expect(publicData.tabs[1].media?.data).toMatchObject({ metadata: { thumbnailUrl: 'https://example.com/t.png' } });
   });
 
+  it('keeps accordion items between 1 and 20 with unique ids and at most one image or video each', () => {
+    const item = { id: 'a', title: 'What is it?', body: '' };
+    const accordion = (items: unknown[]) => ({ type: 'accordion', data: { items } });
+    const twentyItems = Array.from({ length: 20 }, (_, index) => ({ ...item, id: `i${index}` }));
+    const image = { kind: 'image', data: { url: 'https://example.com/a.png' } };
+    const unsafeVideo = { kind: 'video', data: { type: 'youtube', link: 'javascript:alert(1)' } };
+
+    expect(ZBlockCreate.safeParse(accordion(twentyItems)).success).toBe(true);
+    expect(ZBlockCreate.safeParse(accordion([])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([...twentyItems, item])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([item, item])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([{ ...item, title: 'x'.repeat(201) }])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([{ ...item, body: 'x'.repeat(2001) }])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([{ ...item, media: image }])).success).toBe(true);
+    expect(ZBlockCreate.safeParse(accordion([{ ...item, media: [image] }])).success).toBe(false);
+    expect(ZBlockCreate.safeParse(accordion([{ ...item, media: unsafeVideo }])).success).toBe(false);
+  });
+
+  it('lists, signs and publicly projects the videos inside accordion items', () => {
+    const first = { type: 'upload', link: '', assetId: ASSET_ID, metadata: { secret: 'x' } };
+    const second = { type: 'youtube', link: 'https://youtu.be/x' };
+    const data = {
+      items: [
+        { id: 'a', title: 'One', body: '', media: { kind: 'video', data: first } },
+        { id: 'b', title: 'Two', body: '' },
+        { id: 'c', title: 'Three', body: '', media: { kind: 'video', data: second } }
+      ]
+    };
+
+    expect(listBlockMedia('accordion', data).map((media) => media.data)).toEqual([first, second]);
+
+    const signedFirst = { ...first, link: 'https://signed.example.com/v.mp4' };
+    const signed = withBlockMedia('accordion', data, [signedFirst, second]) as typeof data;
+    expect(signed.items[0].media?.data).toEqual(signedFirst);
+    expect(signed.items[1]).toEqual(data.items[1]);
+    expect(signed.items[2].media?.data).toEqual(second);
+
+    const publicData = toPublicBlockData('accordion', data) as typeof data;
+    expect(publicData.items[0].media?.data).not.toHaveProperty('metadata.secret');
+    expect(publicData.items[1]).toEqual(data.items[1]);
+  });
+
+  it('keeps an accordion video and unreadable image through an edit by the assistant', () => {
+    const authoring = getBlockAgentAuthoring('accordion');
+    const video = { kind: 'video', data: { type: 'youtube', link: 'https://youtu.be/abc' } };
+    const image = { kind: 'image', data: { url: 'http://x.test/b.png' } };
+    const previous = {
+      items: [
+        { id: 'a', title: 'One', body: '', media: video },
+        { id: 'b', title: 'Two', body: '', media: image }
+      ]
+    };
+
+    const read = authoring?.toInput(previous);
+    expect(read).toEqual({
+      items: [
+        { id: 'a', title: 'One', body: '', hasVideo: true },
+        { id: 'b', title: 'Two', body: '', keepImage: true }
+      ]
+    });
+
+    const input = authoring?.inputSchema.parse(read);
+    expect(input ? authoring?.fromInput(input, previous) : null).toEqual(previous);
+  });
+
   it('reads asset ids only from media types', () => {
     expect(getBlockAssetId('video', { assetId: ASSET_ID })).toBe(ASSET_ID);
     expect(getBlockAssetId('document', { assetId: ASSET_ID })).toBe(ASSET_ID);
@@ -213,8 +294,15 @@ describe('block registry', () => {
     });
   });
 
-  it('lets the assistant author the five interactive blocks and nothing that points at uploaded media', () => {
-    expect(AGENT_AUTHORED_BLOCK_TYPES).toEqual(['chart', 'flashcards', 'tabs', 'multiple_choice', 'process']);
+  it('lets the assistant author the six interactive blocks and nothing that points at uploaded media', () => {
+    expect(AGENT_AUTHORED_BLOCK_TYPES).toEqual([
+      'chart',
+      'flashcards',
+      'tabs',
+      'accordion',
+      'multiple_choice',
+      'process'
+    ]);
     expect(getBlockAgentAuthoring('video')).toBeNull();
     expect(getBlockAgentAuthoring('unknown')).toBeNull();
   });
@@ -224,6 +312,7 @@ describe('block registry', () => {
       chart: { title: 'Sales', type: 'bar', points: [{ id: 'a', label: 'Q1', value: 3 }] },
       flashcards: { cards: [{ id: 'a', question: 'Q', answer: 'A' }] },
       tabs: { align: 'center', tabs: [{ id: 'a', name: 'One', note: 'Hi' }] },
+      accordion: { items: [{ id: 'a', title: 'One', body: 'Hi' }] },
       multiple_choice: {
         question: 'Q',
         options: [
@@ -244,7 +333,7 @@ describe('block registry', () => {
     }
   });
 
-  it('keeps a tab video and image fit the assistant cannot write, and drops an image it leaves out', () => {
+  it('keeps a tab video and the image fit it leaves out, and drops an image it leaves out', () => {
     const authoring = getBlockAgentAuthoring('tabs');
     const video = { type: 'youtube', link: 'https://youtu.be/abc' };
     const previous = {
@@ -266,7 +355,7 @@ describe('block registry', () => {
       align: 'center',
       tabs: [
         { id: 'a', name: 'One', note: '', hasVideo: true },
-        { id: 'b', name: 'Two', note: '', image: { url: 'https://x.test/b.png' } },
+        { id: 'b', name: 'Two', note: '', image: { url: 'https://x.test/b.png', fit: 'contain' } },
         { id: 'c', name: 'Three', note: '', image: { url: 'https://x.test/c.png' } }
       ]
     });
@@ -383,5 +472,64 @@ describe('block registry', () => {
         { id: 'b', heading: 'Next', body: '', imageUrl: 'https://x.test/b.png' }
       ]
     });
+  });
+});
+
+describe('tabs block image fit', () => {
+  const url = 'https://media.example.com/org/diagram.png';
+  const previous = {
+    align: 'center' as const,
+    tabs: [{ id: 'a', name: 'A', note: '', media: { kind: 'image' as const, data: { url, fit: 'contain' as const } } }]
+  };
+
+  it('applies a fit the caller sends', () => {
+    const input = {
+      align: 'center' as const,
+      tabs: [{ id: 'a', name: 'A', note: '', image: { url, fit: 'natural' as const } }]
+    };
+
+    expect(tabsBlock.agent!.fromInput(input, previous).tabs[0].media).toEqual({
+      kind: 'image',
+      data: { url, fit: 'natural' }
+    });
+  });
+
+  it('keeps the previous fit when the caller leaves it out', () => {
+    const input = { align: 'center' as const, tabs: [{ id: 'a', name: 'A', note: '', image: { url } }] };
+
+    expect(tabsBlock.agent!.fromInput(input, previous).tabs[0].media).toEqual({
+      kind: 'image',
+      data: { url, fit: 'contain' }
+    });
+  });
+
+  it('reads the stored fit back', () => {
+    expect((tabsBlock.agent!.toInput(previous) as { tabs: unknown[] }).tabs[0]).toMatchObject({
+      image: { url, fit: 'contain' }
+    });
+  });
+});
+
+describe('stripStoredVideoThumbnails', () => {
+  it('drops the stored thumbnail from a video block and keeps the rest', () => {
+    const data = {
+      type: 'upload',
+      link: '/hls/a/master.m3u8',
+      assetId: 'a',
+      metadata: { thumbnailUrl: 'https://cdn/x.jpg', title: 'Intro', hls: true }
+    };
+
+    expect(stripStoredVideoThumbnails('video', data)).toEqual({
+      type: 'upload',
+      link: '/hls/a/master.m3u8',
+      assetId: 'a',
+      metadata: { title: 'Intro', hls: true }
+    });
+  });
+
+  it('returns blocks without media unchanged', () => {
+    const data = { content: '<p>hi</p>' };
+
+    expect(stripStoredVideoThumbnails('note', data)).toBe(data);
   });
 });

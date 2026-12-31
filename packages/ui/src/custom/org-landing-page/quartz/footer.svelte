@@ -30,7 +30,7 @@
   <footer class="ui:bg-[var(--landing-card)] ui:border-t ui:border-[var(--landing-border)]">
     <!-- The frame's side rules continue through the footer. -->
     <div
-      class="ui:max-w-[1200px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)] ui:px-5 ui:md:px-8 ui:pt-14 ui:pb-9"
+      class="ui:max-w-[1320px] ui:mx-auto ui:border-x ui:border-[var(--landing-border)] ui:px-5 ui:md:px-8 ui:pt-14 ui:pb-9"
     >
       <!--
         Brand keeps a fixed track and the columns wrap beside it, so any number of columns lays out

@@ -11,6 +11,8 @@
   import type { OrgLandingPageJson } from '$lib/utils/types/org';
   import type { LandingSectionKey } from '@cio/ui/custom/org-landing-page';
   import { landingPageEditorSelection } from '$features/settings/utils/store';
+  import type { FeaturedPathsDraft } from '$features/settings/utils/types';
+  import { orgApi } from '$features/org/api/org.svelte';
   import {
     ContentIcon,
     CourseIcon,
@@ -18,6 +20,7 @@
     ExternalLinkIcon,
     GoalIcon,
     HeaderIcon,
+    PathIcon,
     SettingsIcon
   } from '@cio/ui/custom/moving-icons';
 
@@ -28,6 +31,7 @@
   import EmbedSection from './landingpage-editor/embed-section.svelte';
   import FooterSection from './landingpage-editor/footer-section.svelte';
   import CoursesSection from './landingpage-editor/courses-section.svelte';
+  import LearningPathsSection from './landingpage-editor/learning-paths-section.svelte';
   import { StudentHomeNotice } from '$features/settings/components';
 
   interface Props {
@@ -54,6 +58,7 @@
   type SaveHandler = () => Promise<boolean> | void;
 
   let sectionSaveHandler = $state<SaveHandler | null>(null);
+  let featuredPathsDraft = $state<FeaturedPathsDraft | null>(null);
 
   const sections: SectionDefinition[] = [
     {
@@ -73,6 +78,12 @@
       title: t.get('settings.landing_page.editor.sections.courses'),
       icon: CourseIcon,
       component: CoursesSection
+    },
+    {
+      key: 'learningPaths',
+      title: t.get('settings.landing_page.editor.sections.learning_paths'),
+      icon: PathIcon,
+      component: LearningPathsSection
     },
     {
       key: 'links',
@@ -117,6 +128,20 @@
     onClose();
   }
 
+  async function saveFeaturedPathsDraft(): Promise<boolean> {
+    const draft = featuredPathsDraft;
+    if (!draft) return true;
+
+    const orders = draft.paths.map((path, order) => ({ id: path.id, order }));
+    const result = await orgApi.reorderPublishedLearningPaths(orders);
+    if (!result) return false;
+
+    featuredPathsDraft = null;
+    void orgApi.refreshPublicLearningPaths(draft.siteName);
+
+    return true;
+  }
+
   async function handleSaveClick() {
     isSaving = true;
 
@@ -127,6 +152,10 @@
           return;
         }
       }
+
+      const featuredPathsSaved = await saveFeaturedPathsDraft();
+      if (!featuredPathsSaved) return;
+
       await onSave();
       hasUnsavedChanges = false;
     } finally {
@@ -210,6 +239,8 @@
         {markDirty}
         onSave={handleSaveClick}
         registerSaveHandler={(fn) => (sectionSaveHandler = fn)}
+        {featuredPathsDraft}
+        onFeaturedPathsDraftChange={(draft: FeaturedPathsDraft) => (featuredPathsDraft = draft)}
       />
     </div>
   {/if}

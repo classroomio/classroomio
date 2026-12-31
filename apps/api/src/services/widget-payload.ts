@@ -2,9 +2,9 @@ import { getOrgCourses } from '@cio/db/queries/course';
 import { getActiveOrganizationPlan, getOrganizationById } from '@cio/db/queries/organization';
 import { getCourseTagsByCourseIdsForOrganization, getTagGroupsWithTags } from '@cio/db/queries/tag';
 import { listWidgetCourses } from '@cio/db/queries/widget';
-import { PLAN } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { isCoursePaid } from '@cio/utils/validation/course';
-import { EMBED_PUBLIC_BASE_URL, getEmbedBaseUrl, getEmbedPublicUrl, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
+import { getEmbedPublicUrl, TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
 import {
   buildWidgetPayload as buildWidgetPayloadShared,
   normalizeWidgetConfig,
@@ -14,12 +14,10 @@ import {
 } from '@cio/utils/validation/widget';
 import type { TWidget } from '@db/types';
 import * as csstree from 'css-tree';
-import { env } from '@cio/core/config/env';
+import { resolveEmbedBaseUrl } from '@api/utils/widget-embed';
 import { resolveCourseBannerImage } from '@cio/utils/functions';
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-const DEFAULT_EMBED_CDN_BASE_URL = EMBED_PUBLIC_BASE_URL;
-const DEFAULT_LOCAL_EMBED_BASE_URL = 'http://localhost:5180';
 const DEFAULT_WIDGET_APP_BASE_URL = 'https://classroomio.com';
 
 const ALLOWED_CUSTOM_CSS_PROPERTIES = new Set([
@@ -107,7 +105,7 @@ export function generateWidgetPublicKey(): string {
 }
 
 export function sanitizeCustomCssValue(customCss: string, planName?: string | null): string {
-  if (!customCss.trim() || !planName || planName === PLAN.BASIC) {
+  if (!customCss.trim() || !hasPlanFeature(planName, PLAN_FEATURE.WIDGET_CUSTOMIZATION)) {
     return '';
   }
 
@@ -151,13 +149,6 @@ export function getCourseBaseUrl(siteName: string, customDomain?: string | null)
   }
 
   return siteName ? `https://${siteName}.${TENANT_ROOT_DOMAIN}` : DEFAULT_WIDGET_APP_BASE_URL;
-}
-
-function resolveEmbedBaseUrl(): string {
-  return getEmbedBaseUrl(
-    env.PUBLIC_EMBED_BASE_URL ||
-      (env.NODE_ENV === 'development' ? DEFAULT_LOCAL_EMBED_BASE_URL : DEFAULT_EMBED_CDN_BASE_URL)
-  );
 }
 
 export function getCourseWidgetScriptUrl(): string {

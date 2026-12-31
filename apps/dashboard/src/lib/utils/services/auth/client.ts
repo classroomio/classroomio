@@ -2,6 +2,7 @@ import { createAuthClient } from 'better-auth/svelte';
 import { env } from '$env/dynamic/public';
 import { ssoClient } from '@better-auth/sso/client';
 import { dev } from '$app/environment';
+import { rateLimitedFetch } from '$lib/utils/services/api/rate-limit';
 
 // Browser baseURL depends on deployment shape:
 //
@@ -48,7 +49,8 @@ const baseURL = resolveBaseURL();
 export const authClient = createAuthClient({
   baseURL,
   fetchOptions: {
-    credentials: 'include' // Include cookies in requests
+    credentials: 'include', // Include cookies in requests
+    customFetchImpl: rateLimitedFetch
   },
   plugins: [
     ssoClient({
@@ -66,7 +68,8 @@ export const authClient = createAuthClient({
 export const nonNavigatingAuthClient = createAuthClient({
   baseURL,
   fetchOptions: {
-    credentials: 'include'
+    credentials: 'include',
+    customFetchImpl: rateLimitedFetch
   },
   // better-auth's default redirectPlugin sets window.location.href on every `{ redirect: true, url }` response.
   disableDefaultFetchPlugins: true

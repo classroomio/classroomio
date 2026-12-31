@@ -20,6 +20,7 @@ import {
   ZGetOrganizationCoursesQuery,
   ZGetOrganizations,
   ZGetLearningPathsBySiteName,
+  ZGetRecommendedLearningPaths,
   ZGetUserAnalytics,
   ZImportAudienceMembers,
   ZMarkOrgPlanPastDue,
@@ -30,8 +31,12 @@ import {
   ZToggleLinkInvite,
   ZUndoBulkAudienceAction,
   ZUpdateOrgPlan,
-  ZUpdateOrganization
+  ZUpdateOrganization,
+  ZGetLandingHeroVideoBySiteName,
+  getLandingHeroVideo
 } from '@cio/utils/validation/organization';
+import type { THeroVideo } from '@cio/utils/validation/media';
+import { assertHeroVideoInOrg } from '@api/services/assets/hero-video';
 import { assertMcpAutomationUsageAllowed, recordMcpAutomationUsage } from '@api/services/organization/automation-usage';
 import {
   assignAudienceToCourses,
@@ -60,11 +65,13 @@ import {
   getOrganizationsWithFilters,
   getPublicCourses,
   getPublicLearningPaths,
+  getPublicLandingHeroVideo,
   getRecommendedCourses,
   getUserAnalytics,
   getUserEarnedCertificates,
   getUserEnrolledCourses,
   getUserEnrolled,
+  getRecommendedLearningPaths,
   removeAudienceMember,
   removeTeamMember,
   reorderOrgCourses,
@@ -80,6 +87,7 @@ import { assetsRouter } from '@api/routes/organization/assets';
 import { joinOrganization } from '@api/services/organization/join';
 import { markOrgPlanPastDue } from '@api/services/organization/payment-status';
 import { organizationAiTutorRouter } from '@api/routes/organization/ai-tutor';
+import { organizationTranscriptionRouter } from '@api/routes/organization/transcription';
 import { organizationMemberEmailNotificationsRouter } from '@api/routes/organization/member-email-notifications';
 import { organizationStudentHomeRouter } from '@api/routes/organization/student-home';
 import { authMiddleware } from '@api/middlewares/auth';
@@ -108,6 +116,8 @@ import { searchRouter } from '@api/routes/organization/search';
 import { tagsRouter } from '@api/routes/organization/tags';
 import { widgetsRouter } from '@api/routes/organization/widgets';
 import { zValidator } from '@hono/zod-validator';
+import { ZLearningPathReorder } from '@cio/utils/validation/learning-path';
+import { reorderOrgLearningPaths } from '@api/services/learning-path';
 import { ZGetRecommendedCourses } from '@cio/utils/validation/course';
 import { studentEmailTemplatesRouter } from '@api/routes/organization/email-templates';
 
@@ -599,6 +609,42 @@ export const organizationRouter = new Hono()
     }
   })
   /**
+   * GET /organization/landing-page/hero-video/public
+   * The org landing page's hero video, signed for anonymous visitors (public route, no authentication)
+   */
+  .get('/landing-page/hero-video/public', zValidator('query', ZGetLandingHeroVideoBySiteName), async (c) => {
+    try {
+      const { siteName } = c.req.valid('query');
+      const heroVideo = await getPublicLandingHeroVideo(siteName);
+
+      return c.json({ success: true, data: { heroVideo } }, 200);
+    } catch (error) {
+      return handleError(c, error, 'Failed to fetch the landing page hero video');
+    }
+  })
+  /**
+   * POST /organization/learning-paths/reorder
+   * Sets which published learning paths the landing page and public catalog show first, in order
+   * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-learning-paths
+   */
+  .post(
+    '/learning-paths/reorder',
+    authMiddleware,
+    orgAdminMiddleware,
+    zValidator('json', ZLearningPathReorder),
+    async (c) => {
+      try {
+        const { learningPaths } = c.req.valid('json');
+        const orgId = c.req.header('cio-org-id')!;
+        const result = await reorderOrgLearningPaths(orgId, learningPaths);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handleError(c, error, 'Failed to reorder learning paths');
+      }
+    }
+  )
+  /**
    * POST /organization/courses/reorder
    * Persists the manual display order of organization courses (landing page + public catalog)
    * Requires authentication and organization administrator privileges. Automation keys use PUT /public-api/v1/organization/landing-page/featured-courses
@@ -647,9 +693,10 @@ export const organizationRouter = new Hono()
   )
   /**
    * GET /organization/enrolled
-   * Gets one page of the caller's courses and learning paths in an organization, most recently
-   * active first (used in lms). Each item is `{ kind: 'course' | 'learning_path', data }`.
-   * `status` and `kind` filter the rows; `counts` carries the faceted totals.
+   * Gets one page of the caller's unfinished courses and learning paths in an organization
+   * (used in lms). Each item is `{ kind: 'course' | 'learning_path', data }`. `status`, `kind`
+   * and `search` filter the rows, `sort` and `order` order them (most recently active first by
+   * default), and `counts` carries the faceted totals.
    * Requires authentication and organization membership
    */
   .get('/enrolled', authMiddleware, orgMemberMiddleware, zValidator('query', ZGetEnrolled), async (c) => {
@@ -732,6 +779,40 @@ export const organizationRouter = new Hono()
         );
       } catch (error) {
         return handleError(c, error, 'Failed to fetch recommended courses');
+      }
+    }
+  )
+  /**
+   * GET /organization/learning-paths/recommended
+   * Gets published learning paths the caller has not joined (finished paths count as joined and are left out), newest first
+   * (used in lms Explore and Home). `catalogTotal` counts every published path, joined or not.
+   * Query params: search, page, limit
+   * Requires authentication and organization membership
+   */
+  .get(
+    '/learning-paths/recommended',
+    authMiddleware,
+    orgMemberMiddleware,
+    zValidator('query', ZGetRecommendedLearningPaths),
+    async (c) => {
+      try {
+        const user = c.get('user')!;
+        const orgId = c.req.header('cio-org-id')!;
+        const query = c.req.valid('query');
+
+        const { data, pagination, catalogTotal } = await getRecommendedLearningPaths(orgId, user.id, query);
+
+        return c.json(
+          {
+            success: true,
+            data,
+            pagination,
+            catalogTotal
+          },
+          200
+        );
+      } catch (error) {
+        return handleError(c, error, 'Failed to fetch recommended learning paths');
       }
     }
   )
@@ -1031,6 +1112,8 @@ export const organizationRouter = new Hono()
       const orgId = c.req.header('cio-org-id')!;
 
       const data = c.req.valid('json') as Partial<TOrganization>;
+      const heroVideo = getLandingHeroVideo(data.landingpage) as THeroVideo | null | undefined;
+      await assertHeroVideoInOrg(heroVideo, orgId);
 
       const organization = await updateOrg(orgId, data);
 
@@ -1150,5 +1233,6 @@ export const organizationRouter = new Hono()
   .route('/widgets', widgetsRouter)
   .route('/assets', assetsRouter)
   .route('/ai-tutor', organizationAiTutorRouter)
+  .route('/transcription', organizationTranscriptionRouter)
   .route('/student-home', organizationStudentHomeRouter)
   .route('/member/email-notifications', organizationMemberEmailNotificationsRouter);

@@ -7,7 +7,7 @@
   import GoogleDriveVideo from './google-drive-video.svelte';
   import * as CONSTANTS from './constants';
   import { t } from '$lib/utils/functions/translations';
-  import { isFreePlan } from '$lib/utils/store/org';
+  import { canUploadLessonMedia } from '$lib/utils/store/org';
   import ZapIcon from '@lucide/svelte/icons/zap';
   import * as Dialog from '@cio/ui/base/dialog';
   import * as UnderlineTabs from '@cio/ui/custom/underline-tabs';
@@ -16,13 +16,16 @@
   interface Props {
     lessonId?: string;
     single?: boolean;
+    /** The videos go to a picker that captured them (see `captureLessonVideoPicks`), not to a lesson. */
+    picking?: boolean;
     onClose?: () => void;
   }
 
-  let { lessonId = '', single = false, onClose = () => {} }: Props = $props();
+  let { lessonId = '', single = false, picking = false, onClose = () => {} }: Props = $props();
 
+  const hasTarget = $derived(Boolean(lessonId) || picking);
   const tabs = $derived(
-    lessonId ? CONSTANTS.videoTabs : CONSTANTS.videoTabs.filter((tab) => !CONSTANTS.lessonOnlyVideoTabs.has(tab.value))
+    hasTarget ? CONSTANTS.videoTabs : CONSTANTS.videoTabs.filter((tab) => !CONSTANTS.lessonOnlyVideoTabs.has(tab.value))
   );
   let currentTab = $state(String(CONSTANTS.videoTabs[0].value));
 
@@ -31,7 +34,7 @@
     $lessonVideoUpload.isModalOpen = false;
   }
 
-  const onLinkAdded = $derived(lessonId ? undefined : handleLinkAdded);
+  const onLinkAdded = $derived(hasTarget ? undefined : handleLinkAdded);
 </script>
 
 <Dialog.Root
@@ -70,7 +73,7 @@
             disabled={$lessonVideoUpload.isUploading && currentTab !== String(item.value)}
             class="flex items-center gap-2"
           >
-            {#if $isFreePlan && item.value === 'upload'}
+            {#if !$canUploadLessonMedia && item.value === 'upload'}
               <ZapIcon size={16} class="filled" />
             {:else}
               <item.icon />
@@ -91,7 +94,7 @@
       <UnderlineTabs.Content value="upload" class="mt-3">
         <UploadVideo {lessonId} />
       </UnderlineTabs.Content>
-      {#if lessonId}
+      {#if hasTarget}
         <UnderlineTabs.Content value="library" class="mt-3">
           <LibraryVideo {lessonId} />
         </UnderlineTabs.Content>

@@ -65,4 +65,10 @@ describe('createPublicApiLessonService section ownership', () => {
 
     expect(mocks.assertSectionInCourse).not.toHaveBeenCalled();
   });
+
+  it('leaves the order out so the lesson is added last', async () => {
+    await createPublicApiLessonService('org-1', 'actor-1', params, { title: 'x' } as never);
+
+    expect(mocks.createLesson.mock.calls[0][1].order).toBeUndefined();
+  });
 });

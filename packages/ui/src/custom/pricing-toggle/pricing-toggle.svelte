@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Badge } from '../../base/badge';
-  import { HoverableItem, PremiumIcon } from '../moving-icons';
+  import { PremiumIcon } from '../moving-icons';
 
   interface Props {
     isYearly?: boolean;
@@ -18,6 +18,8 @@
     onToggle
   }: Props = $props();
 
+  let isYearlyHovered = $state(false);
+
   function handleToggle(value: boolean) {
     isYearly = value;
     onToggle?.(value);
@@ -27,12 +29,27 @@
 {#snippet period_button(isActive: boolean, isMonth: boolean)}
   <button
     type="button"
-    class="ui:cursor-pointer ui:rounded-full ui:px-3 ui:py-1 ui:text-sm ui:font-medium ui:transition-all ui:duration-500 ui:ease-in-out {isActive
+    aria-pressed={isActive}
+    class="ui:inline-flex ui:cursor-pointer ui:items-center ui:gap-2 ui:rounded-full ui:py-1 ui:text-sm ui:font-medium ui:transition-all ui:duration-500 ui:ease-in-out {isMonth ||
+    !saveLabel
+      ? 'ui:px-3'
+      : 'ui:pl-3 ui:pr-1'} {isActive
       ? 'ui:bg-gray-200 ui:text-gray-900'
       : 'ui:text-muted-foreground ui:hover:text-accent-foreground'}"
     onclick={() => handleToggle(isMonth ? false : true)}
+    onmouseenter={() => (isYearlyHovered = !isMonth)}
+    onmouseleave={() => (isYearlyHovered = false)}
   >
     {isMonth ? monthlyLabel : yearlyLabel}
+    {#if !isMonth && saveLabel}
+      <Badge
+        variant="default"
+        class="ui:bg-linear-to-r ui:from-pink-500 ui:to-orange-500 ui:rounded-full ui:border-0 ui:px-2 ui:py-0.5"
+      >
+        <PremiumIcon size={8} isHovered={isYearlyHovered} class="ui:text-white! ui:mr-1" />
+        <span class="ui:text-[10px] ui:font-bold ui:text-white ui:whitespace-nowrap">{saveLabel}</span>
+      </Badge>
+    {/if}
   </button>
 {/snippet}
 
@@ -42,18 +59,4 @@
   {@render period_button(!isYearly, true)}
 
   {@render period_button(isYearly, false)}
-
-  {#if saveLabel}
-    <HoverableItem>
-      {#snippet children(isHovered)}
-        <Badge
-          variant="default"
-          class="ui:absolute ui:-top-3 ui:right-0 ui:rotate-5 ui:shadow-2xl ui:bg-linear-to-r ui:from-pink-500 ui:to-orange-500 ui:px-2 ui:py-0.5 ui:sm:-right-4"
-        >
-          <PremiumIcon size={8} {isHovered} class="ui:text-white! ui:mr-1" />
-          <span class="ui:text-[10px] ui:font-bold ui:text-white">{saveLabel}</span>
-        </Badge>
-      {/snippet}
-    </HoverableItem>
-  {/if}
 </div>

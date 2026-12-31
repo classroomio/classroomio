@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ZapIcon from '@lucide/svelte/icons/zap';
   import { cn } from '../../tools';
   import type { AddBlockChoice } from './types';
 
@@ -6,14 +7,24 @@
     choice: AddBlockChoice;
     compact?: boolean;
     hideLabelOnMobile?: boolean;
+    hideLabel?: boolean;
     newLabel?: string;
     testId?: string;
     onSelect: (type: string) => void;
   }
 
-  let { choice, compact = false, hideLabelOnMobile = false, newLabel, testId, onSelect }: Props = $props();
+  let {
+    choice,
+    compact = false,
+    hideLabelOnMobile = false,
+    hideLabel = false,
+    newLabel,
+    testId,
+    onSelect
+  }: Props = $props();
 
   const ChoiceIcon = $derived(choice.icon);
+  const accessibleLabel = $derived(choice.upgradeLabel ? `${choice.label}, ${choice.upgradeLabel}` : choice.label);
 </script>
 
 <button
@@ -25,12 +36,15 @@
       : 'ui:mx-1 ui:cursor-pointer ui:rounded-md ui:px-2.5 ui:py-1.5 ui:text-[12px]'
   )}
   onclick={() => onSelect(choice.type)}
-  title={choice.label}
-  aria-label={choice.label}
+  title={accessibleLabel}
+  aria-label={accessibleLabel}
   data-testid={testId}
 >
   <ChoiceIcon size={14} class="custom" />
-  <span class={cn(hideLabelOnMobile && 'ui:hidden ui:sm:inline')}>{choice.label}</span>
+  {#if choice.upgradeLabel}
+    <ZapIcon size={12} class="custom ui:text-primary ui:absolute ui:top-1.5 ui:right-1" />
+  {/if}
+  <span class={cn(hideLabel ? 'ui:hidden' : hideLabelOnMobile && 'ui:hidden ui:sm:inline')}>{choice.label}</span>
   {#if choice.isNew && newLabel}
     <span
       class="ui:bg-primary ui:text-primary-foreground ui:absolute ui:-top-1.5 ui:left-1/2 ui:-translate-x-1/2 ui:rounded-full ui:px-1 ui:text-[8px] ui:leading-[12px] ui:font-semibold"

@@ -12,9 +12,8 @@ import type { TFetchYoutubeCaptionsPayload } from '../payloads/youtube-captions'
  * dedup — a duplicate that does slip through hits the cache and spends nothing.
  *
  * Note: with `removeOnComplete: { age }`, a re-enqueue for the same asset and
- * language is silently dropped while the completed job is still retained. That
- * is what we want for a prefetch; a future "refresh captions" action would need
- * `mediaJobId` appended to this key.
+ * language is silently dropped while the completed job is still retained. A future
+ * "refresh captions" action would need `mediaJobId` appended to this key.
  */
 export async function enqueueYoutubeCaptionsFetch(input: TFetchYoutubeCaptionsPayload): Promise<void> {
   const language = normalizeJobIdLanguage(input.preferredLanguages?.[0]);

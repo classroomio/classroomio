@@ -213,6 +213,8 @@ const inputs: Record<TWebhookEventType, Record<string, unknown>> = {
     lessonId: ids.lesson,
     startsAt: '2026-11-01T10:00:00.000Z',
     previousStartsAt: '2026-10-25T10:00:00.000Z',
+    durationMinutes: 60,
+    endsAt: '2026-11-01T11:00:00.000Z',
     callUrl: 'https://meet.example.com/abc',
     actorProfileId: ids.actor
   },

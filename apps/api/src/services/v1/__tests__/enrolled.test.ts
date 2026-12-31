@@ -37,7 +37,8 @@ describe('v1 enrolled service', () => {
       page: 1,
       limit: 20,
       status: 'all',
-      kind: 'all'
+      kind: 'all',
+      sort: 'recent'
     });
 
     expect(mocks.getOrganizationMemberRoleId).toHaveBeenCalledWith(ORG_ID, ACTOR_ID);
@@ -45,7 +46,8 @@ describe('v1 enrolled service', () => {
       page: 1,
       limit: 20,
       status: 'all',
-      kind: 'all'
+      kind: 'all',
+      sort: 'recent'
     });
     expect(result).toEqual({
       data: [{ kind: 'course', data: { id: 'course-1' } }],
@@ -57,13 +59,15 @@ describe('v1 enrolled service', () => {
     });
   });
 
-  it('passes status, kind and trimmed search through to the feed', async () => {
+  it('passes status, kind, search, sort and order through to the feed', async () => {
     await listEnrolledService(ORG_ID, ACTOR_ID, {
       page: 3,
       limit: 10,
       status: 'in_progress',
       kind: 'course',
-      search: 'excel'
+      search: 'excel',
+      sort: 'name',
+      order: 'desc'
     });
 
     expect(mocks.getUserEnrolled).toHaveBeenCalledWith(ORG_ID, ACTOR_ID, {
@@ -71,13 +75,15 @@ describe('v1 enrolled service', () => {
       limit: 10,
       status: 'in_progress',
       kind: 'course',
-      search: 'excel'
+      search: 'excel',
+      sort: 'name',
+      order: 'desc'
     });
   });
 
   it('requires an automation actor', async () => {
     await expect(
-      listEnrolledService(ORG_ID, null, { page: 1, limit: 20, status: 'all', kind: 'all' })
+      listEnrolledService(ORG_ID, null, { page: 1, limit: 20, status: 'all', kind: 'all', sort: 'recent' })
     ).rejects.toMatchObject({
       statusCode: 401
     });
@@ -88,7 +94,7 @@ describe('v1 enrolled service', () => {
     mocks.getOrganizationMemberRoleId.mockResolvedValue(null);
 
     await expect(
-      listEnrolledService(ORG_ID, ACTOR_ID, { page: 1, limit: 20, status: 'all', kind: 'all' })
+      listEnrolledService(ORG_ID, ACTOR_ID, { page: 1, limit: 20, status: 'all', kind: 'all', sort: 'recent' })
     ).rejects.toMatchObject({
       statusCode: 403
     });

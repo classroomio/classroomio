@@ -6,6 +6,7 @@
   import { PageOutline } from '../page-outline';
   import { injectHeadingIds, withPageTitle } from '../page-outline/heading-utils';
   import Callout from './callout.svelte';
+  import ContentFooterNav from './content-footer-nav.svelte';
   import type { PublicCourseCalloutAnimation, PublicCourseCalloutData, PublicLessonViewData } from './types';
 
   interface Props {
@@ -180,6 +181,8 @@
         <Callout variant="inline" {callout} animation={resolvedCalloutAnimation} />
       {/if}
     </div>
+
+    <ContentFooterNav />
   </div>
 
   {#if lesson.isUnlocked && (outlineItems.length > 0 || outlineActions)}

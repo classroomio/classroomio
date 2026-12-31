@@ -2,7 +2,11 @@ import { Hono } from '@api/utils/hono';
 import { v1CourseSaveTemplateRouter } from '../course-templates/template';
 import { v1CourseActivitiesRouter, v1CourseConvertRouter } from './activities';
 import { v1CourseAnalyticsRouter } from './analytics';
-import { v1CourseCertificateRouter, v1CourseCertificatesRouter } from './certificates';
+import {
+  v1CourseCertificateRequestsRouter,
+  v1CourseCertificateRouter,
+  v1CourseCertificatesRouter
+} from './certificates';
 import { v1CourseContentRouter } from './content';
 import { v1CourseRouter } from './course';
 import { v1CourseExerciseQuestionsRouter } from './exercise-questions';
@@ -30,6 +34,7 @@ export const v1CoursesRouter = new Hono()
   .route('/:courseId/invites', v1CourseInvitesRouter)
   .route('/:courseId/certificate', v1CourseCertificateRouter)
   .route('/:courseId/certificates', v1CourseCertificatesRouter)
+  .route('/:courseId/certificate-requests', v1CourseCertificateRequestsRouter)
   .route('/:courseId/sections', v1CourseSectionsRouter)
   .route('/:courseId/settings', v1CourseSettingsRouter)
   .route('/:courseId/lessons/:lessonId/blocks', v1CourseLessonBlocksRouter)

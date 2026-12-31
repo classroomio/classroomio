@@ -19,7 +19,7 @@ export function setTheme(theme: string = '') {
 const _lighten = (hex: string, no: number) => tc(() => lighten(hex, no), hex);
 const _darken = (hex: string, no: number) => tc(() => darken(hex, no), hex);
 
-export function injectCustomTheme(hex: string) {
+export function buildCustomThemeCss(hex: string) {
   // Generate shades using color2k's lighten/darken functions
   // Following the same pattern as predefined themes (e.g., purple)
   const shades = {
@@ -35,7 +35,7 @@ export function injectCustomTheme(hex: string) {
     900: _darken(hex, 0.2)
   };
 
-  const styleContent = `
+  return `
     body[data-theme="${hex}"] {
       --primary: ${shades[700]};
       --primary-foreground: ${shades[50]};
@@ -64,8 +64,10 @@ export function injectCustomTheme(hex: string) {
       --sidebar-ring: ${shades[900]};
     }
   `;
+}
 
+export function injectCustomTheme(hex: string) {
   const styleElement = document.createElement('style');
-  styleElement.innerHTML = styleContent;
+  styleElement.innerHTML = buildCustomThemeCss(hex);
   document.head.appendChild(styleElement);
 }

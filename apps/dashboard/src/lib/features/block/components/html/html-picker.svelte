@@ -2,9 +2,12 @@
   import * as Block from '@cio/ui/custom/block';
   import { HTML_BLOCK_NAME_MAX_LENGTH, HTML_PAGE_MAX_BYTES } from '@cio/utils/validation/block';
   import { snackbar } from '$features/ui/snackbar/store';
+  import { isLimitReachedError } from '$features/ui/utils/limit-reached-utils';
   import { HtmlPageApi } from '../../api/html-page.svelte';
   import { getBlockEditHost } from '../../utils/block-host';
+  import type { OrganizationAsset } from '$features/media/utils';
   import type { BlockPickerProps, HtmlPage } from '../../utils/types';
+  import HtmlLibraryList from './html-library-list.svelte';
   import { getHtmlSourceDialogLabels } from './html-labels';
   import { getHtmlTemplates } from './html-utils';
 
@@ -15,7 +18,13 @@
   let dismissed = false;
 
   function pick(page: HtmlPage | null) {
-    if (!page || dismissed) return;
+    if (dismissed) return;
+
+    if (!page) {
+      if (htmlPageApi.lastError && isLimitReachedError(htmlPageApi.lastError)) onClose();
+
+      return;
+    }
 
     onPick([page]);
     onClose();
@@ -40,6 +49,10 @@
     await store(file.name.slice(0, HTML_BLOCK_NAME_MAX_LENGTH), html);
   }
 
+  async function handleLibrarySelect(asset: OrganizationAsset) {
+    pick(await htmlPageApi.get(host, asset.id));
+  }
+
   async function handleGenerate(prompt: string) {
     pick(await htmlPageApi.generate(host, { prompt }));
   }
@@ -52,11 +65,16 @@
   }
 </script>
 
+{#snippet library()}
+  <HtmlLibraryList onSelect={(asset) => void handleLibrarySelect(asset)} />
+{/snippet}
+
 <Block.HtmlSourceDialog
   bind:open={() => open, handleOpenChange}
   templates={getHtmlTemplates()}
   labels={getHtmlSourceDialogLabels()}
   generating={htmlPageApi.isLoading}
+  {library}
   onFile={(file) => void handleFile(file)}
   onGenerate={(prompt) => void handleGenerate(prompt)}
   onCode={(html) => void store('page.html', html)}

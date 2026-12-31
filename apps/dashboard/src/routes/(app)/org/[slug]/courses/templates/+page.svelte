@@ -12,6 +12,7 @@
   import { DeleteModal } from '$features/ui';
   import { courseTemplateApi } from '$features/course/api';
   import TemplatePreviewDialog from '$features/course/components/template-preview-dialog.svelte';
+  import PushTemplateUpdatesDialog from '$features/course/components/push-template-updates-dialog.svelte';
   import { formatTemplateUsedDate, templateTypeBadge } from '$features/course/utils/template-display';
   import { t } from '$lib/utils/functions/translations';
   import { isOrgAdmin, currentOrg, currentOrgPath } from '$lib/utils/store/org';
@@ -20,6 +21,8 @@
 
   let searchValue = $state(page.url.searchParams.get('q') ?? '');
   let deleteId = $state('');
+  let pushTemplateId = $state('');
+  let pushOpen = $state(false);
   let deleteOpen = $state(false);
 
   const scope = $derived(page.url.searchParams.get('scope') ?? 'all');
@@ -28,13 +31,21 @@
 
   const orgTemplates = $derived(courseTemplateApi.cards?.org ?? []);
   const globalTemplates = $derived(courseTemplateApi.cards?.global ?? []);
+  const accountTemplates = $derived(courseTemplateApi.cards?.account ?? []);
 
   const visible = $derived.by(() => {
-    const owned = scope === 'global' ? [] : orgTemplates;
-    const shared = scope === 'org' ? [] : globalTemplates;
+    const owned = scope === 'global' || scope === 'account' ? [] : orgTemplates;
+    const account = scope === 'org' || scope === 'global' ? [] : accountTemplates;
+    const curated = scope === 'org' || scope === 'account' ? [] : globalTemplates;
     const cards = [
-      ...owned.map((template) => ({ ...template, owned: true })),
-      ...shared.map((template) => ({ ...template, owned: false }))
+      ...owned.map((template) => ({ ...template, owned: true, shared: false, publisher: '' })),
+      ...account.map((template) => ({
+        ...template,
+        owned: false,
+        shared: true,
+        publisher: template.sourceOrg?.name ?? ''
+      })),
+      ...curated.map((template) => ({ ...template, owned: false, shared: false, publisher: '' }))
     ];
 
     if (!query) return cards;
@@ -48,14 +59,25 @@
     !courseTemplateApi.listing && visible.length === 0 && (query.length > 0 || scope === 'global')
   );
 
-  function subtitle(template: { lastUsedAt: string | null }, owned: boolean) {
-    if (!owned) return $t('course_templates.card.curated');
-    if (!template.lastUsedAt) return $t('course_templates.card.yours');
+  function subtitle(
+    template: { lastUsedAt: string | null; templateShareScope?: string },
+    owned: boolean,
+    publisher = ''
+  ) {
+    if (!owned) {
+      return publisher
+        ? $t('course_templates.card.shared_by', { org: publisher })
+        : $t('course_templates.card.curated');
+    }
+
+    const sharedSuffix = template.templateShareScope === 'ACCOUNT' ? $t('course_templates.card.shared_suffix') : '';
+    const yours = `${$t('course_templates.card.yours')}${sharedSuffix}`;
+    if (!template.lastUsedAt) return yours;
 
     const date = formatTemplateUsedDate(template.lastUsedAt);
-    if (!date) return $t('course_templates.card.yours');
+    if (!date) return yours;
 
-    return $t('course_templates.card.used', { date });
+    return `${$t('course_templates.card.used', { date })}${sharedSuffix}`;
   }
 
   function setScope(value: string) {
@@ -152,16 +174,19 @@
     {#snippet child()}
       <Page.BodyHeader align="right">
         <Select.Root type="single" value={scope} onValueChange={setScope}>
-          <Select.Trigger class="w-44" aria-label={$t('course_templates.gallery.scope_all')}>
+          <Select.Trigger class="w-52" aria-label={$t('course_templates.gallery.scope_all')}>
             {scope === 'org'
               ? $t('course_templates.gallery.scope_org')
-              : scope === 'global'
-                ? $t('course_templates.gallery.scope_global')
-                : $t('course_templates.gallery.scope_all')}
+              : scope === 'account'
+                ? $t('course_templates.gallery.scope_account')
+                : scope === 'global'
+                  ? $t('course_templates.gallery.scope_global')
+                  : $t('course_templates.gallery.scope_all')}
           </Select.Trigger>
           <Select.Content>
             <Select.Item value="all">{$t('course_templates.gallery.scope_all')}</Select.Item>
             <Select.Item value="org">{$t('course_templates.gallery.scope_org')}</Select.Item>
+            <Select.Item value="account">{$t('course_templates.gallery.scope_account')}</Select.Item>
             <Select.Item value="global">{$t('course_templates.gallery.scope_global')}</Select.Item>
           </Select.Content>
         </Select.Root>
@@ -190,7 +215,7 @@
             {#each visible as template (template.id)}
               <TemplateCard
                 title={template.title}
-                subtitle={subtitle(template, template.owned)}
+                subtitle={subtitle(template, template.owned, template.publisher)}
                 imageUrl={template.bannerImage || template.logo || DEFAULT_COURSE_BANNER_IMAGE}
                 imageAlt={template.title}
                 typeBadge={templateTypeBadge(template.type, $t)}
@@ -223,6 +248,25 @@
                         {#if $isOrgAdmin}
                           <DropdownMenu.Item onclick={() => duplicate(template.id)}>
                             {$t('course_templates.menu.duplicate')}
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item
+                            onclick={() =>
+                              courseTemplateApi.setSharing(
+                                template.id,
+                                template.templateShareScope === 'ACCOUNT' ? 'ORGANIZATION' : 'ACCOUNT'
+                              )}
+                          >
+                            {template.templateShareScope === 'ACCOUNT'
+                              ? $t('course_templates.menu.unshare')
+                              : $t('course_templates.menu.share')}
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item
+                            onclick={() => {
+                              pushTemplateId = template.id;
+                              pushOpen = true;
+                            }}
+                          >
+                            {$t('course_templates.menu.push_updates')}
                           </DropdownMenu.Item>
                           <DropdownMenu.Separator />
                           <DropdownMenu.Item
@@ -260,3 +304,5 @@
 <TemplatePreviewDialog templateId={previewId} onClose={() => setPreview(null)} />
 
 <DeleteModal bind:open={deleteOpen} isLoading={courseTemplateApi.deleting} onDelete={confirmDelete} />
+
+<PushTemplateUpdatesDialog bind:open={pushOpen} templateId={pushTemplateId} />

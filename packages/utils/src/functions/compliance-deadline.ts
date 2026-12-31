@@ -36,3 +36,17 @@ export function resolveCourseCertificateDeadline(
 
   return certificatePatch.deadline ?? null;
 }
+
+/**
+ * Whether `now` is on or before a course certificate deadline. No deadline, or one that does not parse
+ * as a date, never blocks: the course certificate download guard reads it the same way.
+ */
+export function isWithinCertificateDeadline(deadline: string | null | undefined, now: Date = new Date()): boolean {
+  if (!deadline) return true;
+
+  const deadlineDate = new Date(deadline);
+
+  if (Number.isNaN(deadlineDate.getTime())) return true;
+
+  return now.getTime() <= deadlineDate.getTime();
+}

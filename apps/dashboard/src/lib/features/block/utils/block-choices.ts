@@ -11,13 +11,22 @@ import { blockTypeLabelKey } from './block-labels';
 
 const BLOCKS_KEY = 'course.navItem.lessons.materials.blocks';
 
-const NEW_BLOCK_TYPES: readonly TBlockType[] = ['chart', 'flashcards', 'tabs', 'multiple_choice', 'process', 'html'];
+const NEW_BLOCK_TYPES: readonly TBlockType[] = [
+  'chart',
+  'flashcards',
+  'tabs',
+  'accordion',
+  'multiple_choice',
+  'process',
+  'html'
+];
 
 const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
 const BLOCK_GROUPS: Record<TBlockType, string> = {
   note: 'text',
   tabs: 'text',
+  accordion: 'text',
   process: 'text',
   video: 'media',
   slides: 'media',
@@ -38,25 +47,33 @@ const UPCOMING_BLOCKS = [
 ] as const;
 
 /**
- * Every block type in registry order, with its catalog group and description, and recently added types marked new.
+ * Every block type in registry order, with its catalog group and description, recently added types marked new, and
+ * `lockedTypes` marked with an upgrade icon.
  */
-export function getAddBlockChoices(): AddBlockChoice[] {
-  return BLOCK_TYPES.map((type) => ({
-    type,
-    label: t.get(blockTypeLabelKey(type)),
-    description: t.get(`${BLOCKS_KEY}.descriptions.${type}`),
-    caption: t.get(`${BLOCKS_KEY}.captions.${type}`),
-    group: t.get(`${BLOCKS_KEY}.groups.${BLOCK_GROUPS[type]}`),
-    icon: BLOCK_EDITORS[type].icon,
-    isNew: NEW_BLOCK_TYPES.includes(type)
-  }));
+export function getAddBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
+  const upgradeRequiredLabel = t.get('upgrade.required');
+
+  return BLOCK_TYPES.map((type) => {
+    const upgradeLabel = lockedTypes.includes(type) ? upgradeRequiredLabel : undefined;
+
+    return {
+      type,
+      label: t.get(blockTypeLabelKey(type)),
+      description: t.get(`${BLOCKS_KEY}.descriptions.${type}`),
+      caption: t.get(`${BLOCKS_KEY}.captions.${type}`),
+      group: t.get(`${BLOCKS_KEY}.groups.${BLOCK_GROUPS[type]}`),
+      icon: BLOCK_EDITORS[type].icon,
+      isNew: NEW_BLOCK_TYPES.includes(type),
+      upgradeLabel
+    };
+  });
 }
 
 /**
  * The few choices pinned to the add bar and the empty lesson: the common types, then the newest ones.
  */
-export function getDockBlockChoices(): AddBlockChoice[] {
-  const choices = getAddBlockChoices();
+export function getDockBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
+  const choices = getAddBlockChoices(lockedTypes);
 
   return DOCK_BLOCK_TYPES.flatMap((type) => choices.filter((choice) => choice.type === type));
 }
@@ -64,7 +81,7 @@ export function getDockBlockChoices(): AddBlockChoice[] {
 /**
  * Every block type for the All blocks catalog, followed by planned types shown as disabled Coming soon tiles.
  */
-export function getCatalogBlockChoices(): AddBlockChoice[] {
+export function getCatalogBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
   const upcoming = UPCOMING_BLOCKS.map(({ type, group, icon }) => ({
     type: `upcoming_${type}`,
     label: t.get(`${BLOCKS_KEY}.upcoming.${type}`),
@@ -76,5 +93,5 @@ export function getCatalogBlockChoices(): AddBlockChoice[] {
     comingSoon: true
   }));
 
-  return [...getAddBlockChoices(), ...upcoming];
+  return [...getAddBlockChoices(lockedTypes), ...upcoming];
 }

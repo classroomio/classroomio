@@ -4,7 +4,7 @@
 
   import { Snackbar } from '$features/ui';
   import { appInitApi } from '$features/app/init.svelte';
-  import PendingInviteModal from '$features/invite/components/pending-invite-modal.svelte';
+  import PendingInvitationsModal from '$features/invite/components/pending-invitations-modal.svelte';
   import { resolveAppOrgParams } from '$features/app/resolve-app-org-params';
   import { setupCloudAnalytics } from '$lib/utils/functions/appSetup';
   import { globalStore } from '$lib/utils/store/app';
@@ -18,6 +18,7 @@
   import { MetaTags } from 'svelte-meta-tags';
   import AppModeWatcher from '$features/app/app-mode-watcher.svelte';
   import AppVersionNotifier from '$features/app/app-version-notifier.svelte';
+  import RateLimitNotice from '$features/app/rate-limit-notice.svelte';
   import OrgSiteFavicon from '$features/app/org-site-favicon.svelte';
 
   import '../app.css';
@@ -137,14 +138,13 @@
 
   <Snackbar />
   <AppVersionNotifier />
+  <RateLimitNotice />
 
-  {#if appInitApi.pendingOrgInvite}
-    <PendingInviteModal
-      bind:open={appInitApi.showPendingInviteModal}
-      invite={appInitApi.pendingOrgInvite}
-      onAccepted={(redirectTo) => appInitApi.handlePendingInviteAccepted(redirectTo)}
-    />
-  {/if}
+  <PendingInvitationsModal
+    onJoinedOrg={async () => {
+      await appInitApi.refreshAfterJoin(appOrgParams);
+    }}
+  />
 
   {@render children?.()}
 </div>

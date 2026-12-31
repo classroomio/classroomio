@@ -196,11 +196,20 @@ describe('MCP metering on SCORM routes through the real v1 router', () => {
     expect(activities.resetPublicApiCourseActivityLearnerService).not.toHaveBeenCalled();
   });
 
-  it('lets a public_api:* key through without MCP metering', async () => {
+  it('lets a public_api:* key through and meters it against the plan without credits', async () => {
     const response = await requestAs('api', ['public_api:*'], `${course}/convert-to-standard`, { method: 'POST' });
 
     expect(response.status).toBe(200);
-    expect(reserveMcpAutomationUsage).not.toHaveBeenCalled();
+    expect(reserveMcpAutomationUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'api' }),
+      'write',
+      'pending POST'
+    );
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith(
+      'usage-1',
+      'POST /public-api/v1/courses/:courseId/convert-to-standard',
+      0
+    );
   });
 });
 

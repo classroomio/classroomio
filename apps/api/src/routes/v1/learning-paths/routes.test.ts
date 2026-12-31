@@ -73,11 +73,12 @@ function json(method: string, body: unknown) {
   return { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-function createTestApp() {
+function createTestApp(keyScopes: string[] = []) {
   return new Hono()
     .use('*', async (c, next) => {
       c.set('orgId', 'org-1');
       c.set('actorId', 'actor-1');
+      c.set('automationKey', { id: 'key-1', scopes: keyScopes } as never);
       await next();
     })
     .route('/', v1LearningPathsRouter);
@@ -102,7 +103,30 @@ describe('v1 learning-paths routes', () => {
       'org-1',
       'actor-1',
       { pathId: PATH_ID },
-      { name: 'Renamed' }
+      { name: 'Renamed' },
+      expect.objectContaining({ eventSource: expect.any(String) })
+    );
+  });
+
+  it.each([
+    { keyScopes: ['learning_path:write'], publishCourses: false },
+    { keyScopes: ['learning_path:write', 'course:write'], publishCourses: true },
+    { keyScopes: ['public_api:*'], publishCourses: true }
+  ])('PATCH publishes the path courses only for a key that may publish courses: $keyScopes', async (scenario) => {
+    mocks.updatePublicApiLearningPathService.mockResolvedValue({ id: PATH_ID, isPublished: true });
+
+    const response = await createTestApp(scenario.keyScopes).request(
+      `/${PATH_ID}`,
+      json('PATCH', { isPublished: true })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.updatePublicApiLearningPathService).toHaveBeenCalledWith(
+      'org-1',
+      'actor-1',
+      { pathId: PATH_ID },
+      { isPublished: true },
+      expect.objectContaining({ publishCourses: scenario.publishCourses })
     );
   });
 
@@ -186,6 +210,19 @@ describe('v1 learning-paths routes', () => {
       expect(mocks.getLearningPathService).toHaveBeenCalledWith('org-1', 'actor-1', { pathId: SHORT_ID });
     });
 
+    it('GET answers 404 when the path is hidden from a student member while unpublished', async () => {
+      const { AppError, ErrorCodes } = await import('@api/utils/errors');
+      mocks.getLearningPathService.mockRejectedValue(
+        new AppError('Learning path not found', ErrorCodes.LEARNING_PATH_NOT_FOUND, 404)
+      );
+
+      const response = await createTestApp().request(`/${PATH_ID}`);
+      const body = await response.json();
+
+      expect(response.status).toBe(404);
+      expect(body).toMatchObject({ success: false, code: ErrorCodes.LEARNING_PATH_NOT_FOUND });
+    });
+
     it.each(['not-a-path', 'AbC123X', 'AbC123Xy9', 'AbC-23Xy'])('rejects %s', async (pathId) => {
       const response = await createTestApp().request(`/${pathId}`);
 
@@ -240,7 +277,8 @@ describe('v1 learning-paths routes', () => {
         'org-1',
         'actor-1',
         { pathId: PATH_ID },
-        body
+        body,
+        expect.objectContaining({ eventSource: expect.any(String) })
       );
     });
 
@@ -489,6 +527,18 @@ describe('v1 learning-paths routes', () => {
         [`GET ${base}/{pathId}/certificates`]: ['Learning Path Certificates'],
         [`GET ${base}/{pathId}/certificates/{memberId}/download`]: ['Learning Path Certificates']
       });
+    });
+
+    it('documents that a student member gets 404 for an unpublished path', async () => {
+      const spec = await generateSpecs(new Hono().route('/public-api/v1/learning-paths', v1LearningPathsRouter));
+      const paths = spec.paths as Record<
+        string,
+        Record<string, { responses: Record<string, { description?: string }> }>
+      >;
+      const notFound = paths['/public-api/v1/learning-paths/{pathId}'].get.responses['404'];
+
+      expect(notFound.description).toContain('unpublished');
+      expect(notFound.description).toContain('student members');
     });
 
     it('declares both the 201 and 202 member add shapes', async () => {

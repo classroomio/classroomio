@@ -5,29 +5,19 @@ import { ROLE } from '@cio/utils/constants';
 import { ANALYTICS_THRESHOLDS } from '@cio/utils/constants/analytics';
 
 import { submissionMeetsCompletionPolicySql } from '../course/progression';
+import { pathCourseRowRules, pathStudentRules } from './path-scope';
+import { daysAgoStart, periodStartSql } from './period';
 import { inactiveOrgMemberFilter, uuidList } from './scope';
-import type { AnalyticsCompileContext } from './types';
+import type { AnalyticsCompileContext, AnalyticsCourseRowRules, AnalyticsStudentRules } from './types';
 
 const GROWTH_WEEKS_ALL_TIME = 6;
 const DAILY_GROWTH_MAX_DAYS = 31;
-
-/** Start of a window covering today and the `days - 1` days before it. */
-function daysAgoStart(days: number): SQL {
-  return sql`(CURRENT_DATE - ${days - 1}::int)::timestamptz`;
-}
 
 /**
  * Start of the selected range: today and the days before it. Null under All time.
  */
 function windowStartSql(context: AnalyticsCompileContext): SQL | null {
   return context.rangeDays === null ? null : daysAgoStart(context.rangeDays);
-}
-
-/**
- * Start of the period KPI changes compare against: the selected range, or the last 7 days under All time.
- */
-function periodStartSql(context: AnalyticsCompileContext): SQL {
-  return daysAgoStart(context.periodDays);
 }
 
 /** Keeps rows at or after the range start; everything passes on All time. */
@@ -301,10 +291,44 @@ function overdueCte(context: AnalyticsCompileContext): SQL {
     )`;
 }
 
+/**
+ * How an enrollment row counts its items and completion: the course's own rules, or the path's in a learning path
+ * scope.
+ */
+function courseRowRules(context: AnalyticsCompileContext, periodStart: SQL): AnalyticsCourseRowRules {
+  if (context.scope.type === 'path') return pathCourseRowRules(periodStart);
+
+  return {
+    ctes: sql``,
+    joins: sql``,
+    totals: sql`
+        SELECT
+          ct.lessons_total + ct.exercises_total AS items_total,
+          COALESCE(mlt.lessons_completed, 0) + COALESCE(met.exercises_completed, 0) AS items_completed,
+          COALESCE(mlt.lessons_completed_at_period_start, 0) + COALESCE(met.exercises_completed_at_period_start, 0) AS items_completed_at_period_start`,
+    completion: sql`
+        SELECT COALESCE(
+          sm.completed_at,
+          sm.certificate_earned_at,
+          CASE
+            WHEN totals.items_total > 0 AND totals.items_completed >= totals.items_total
+              THEN GREATEST(mlt.last_lesson_completed_at, met.last_exercise_completed_at)
+          END
+        ) AS completed_at`,
+    isCompleted: sql`completion.completed_at IS NOT NULL`,
+    isCompletedAtPeriodStart: sql`COALESCE(completion.completed_at < ${periodStart}, false)`,
+    progressPct: sql`CASE WHEN totals.items_total > 0
+          THEN ROUND(totals.items_completed * 100.0 / totals.items_total) ELSE 0 END`,
+    progressPctAtPeriodStart: sql`CASE WHEN totals.items_total > 0
+          THEN ROUND(totals.items_completed_at_period_start * 100.0 / totals.items_total) ELSE 0 END`
+  };
+}
+
 /** Per-member course totals, ending in the `student_course_row` CTE. Expects the CTEs before it. */
 function courseCtes(context: AnalyticsCompileContext): SQL {
   const periodStart = periodStartSql(context);
   const completedInWindow = inWindowSql(sql`completion.completed_at`, context);
+  const rules = courseRowRules(context, periodStart);
   const nowAt = context.orderedItems.length
     ? sql`
       LEFT JOIN LATERAL (
@@ -379,7 +403,7 @@ function courseCtes(context: AnalyticsCompileContext): SQL {
         COUNT(*) FILTER (WHERE is_present)::int AS attendance_present
       FROM member_attendance
       GROUP BY group_member_id
-    ),
+    ),${rules.ctes}
     student_course_row AS (
       SELECT
         se.cohort_id,
@@ -396,11 +420,9 @@ function courseCtes(context: AnalyticsCompileContext): SQL {
         totals.items_total,
         totals.items_completed,
         totals.items_completed_at_period_start,
-        CASE WHEN totals.items_total > 0
-          THEN ROUND(totals.items_completed * 100.0 / totals.items_total) ELSE 0 END AS progress_pct,
-        CASE WHEN totals.items_total > 0
-          THEN ROUND(totals.items_completed_at_period_start * 100.0 / totals.items_total) ELSE 0 END AS progress_pct_at_period_start,
-        completion.completed_at IS NOT NULL AS is_completed,
+        ${rules.progressPct} AS progress_pct,
+        ${rules.progressPctAtPeriodStart} AS progress_pct_at_period_start,
+        ${rules.isCompleted} AS is_completed,
         completion.completed_at,
         (completion.completed_at IS NOT NULL AND ${completedInWindow}) AS completed_in_window,
         certificate.issued_at IS NOT NULL AS is_certified,
@@ -408,7 +430,7 @@ function courseCtes(context: AnalyticsCompileContext): SQL {
         COALESCE(sm.enrolled_at >= ${periodStart}, false) AS enrolled_in_period,
         COALESCE(sm.enrolled_at < ${periodStart}, false) AS enrolled_at_period_start,
         COALESCE(completion.completed_at >= ${periodStart}, false) AS completed_in_period,
-        COALESCE(completion.completed_at < ${periodStart}, false) AS completed_at_period_start,
+        ${rules.isCompletedAtPeriodStart} AS completed_at_period_start,
         COALESCE(met.graded_points, 0) AS graded_points,
         COALESCE(met.graded_max_points, 0) AS graded_max_points,
         CASE WHEN met.graded_max_points > 0
@@ -447,35 +469,51 @@ function courseCtes(context: AnalyticsCompileContext): SQL {
       LEFT JOIN member_attendance_totals mat ON mat.group_member_id = sm.group_member_id
       LEFT JOIN overdue_student_course olc
         ON olc.profile_id = sm.profile_id AND olc.course_id = sm.course_id
+      ${rules.joins}
       CROSS JOIN LATERAL (
         SELECT COALESCE(sm.certificate_earned_at, MIN(issue.issued_at)) AS issued_at
         FROM course_certificate_issue issue
         WHERE issue.course_id = sm.course_id AND issue.profile_id = sm.profile_id AND issue.status = 'valid'
       ) certificate
-      CROSS JOIN LATERAL (
-        SELECT
-          ct.lessons_total + ct.exercises_total AS items_total,
-          COALESCE(mlt.lessons_completed, 0) + COALESCE(met.exercises_completed, 0) AS items_completed,
-          COALESCE(mlt.lessons_completed_at_period_start, 0) + COALESCE(met.exercises_completed_at_period_start, 0) AS items_completed_at_period_start
+      CROSS JOIN LATERAL (${rules.totals}
       ) totals
-      CROSS JOIN LATERAL (
-        SELECT COALESCE(
-          sm.completed_at,
-          sm.certificate_earned_at,
-          CASE
-            WHEN totals.items_total > 0 AND totals.items_completed >= totals.items_total
-              THEN GREATEST(mlt.last_lesson_completed_at, met.last_exercise_completed_at)
-          END
-        ) AS completed_at
+      CROSS JOIN LATERAL (${rules.completion}
       ) completion
       ${nowAt}
     )`;
+}
+
+/**
+ * How a learner row counts courses, progress, completion and certificates: from their enrollments, or from the path
+ * in a learning path scope.
+ */
+function studentRules(context: AnalyticsCompileContext, periodStart: SQL): AnalyticsStudentRules {
+  if (context.scope.type === 'path') return pathStudentRules(periodStart);
+
+  return {
+    ctes: sql``,
+    coreJoin: sql``,
+    coursesTotal: sql`COUNT(lcr.course_id)::int`,
+    coursesCompleted: sql`COUNT(lcr.course_id) FILTER (WHERE lcr.is_completed)::int`,
+    certificates: sql`COUNT(lcr.course_id) FILTER (WHERE lcr.is_certified)::int`,
+    firstEnrolledAt: sql`MIN(lcr.enrolled_at)`,
+    completedAllAt: sql`CASE WHEN COUNT(lcr.course_id) > 0 AND bool_and(lcr.is_completed) THEN MAX(lcr.completed_at) END`,
+    extraCoreColumns: sql``,
+    overallProgress: sql`CASE WHEN core.items_total > 0
+          THEN ROUND(core.items_completed * 100.0 / core.items_total) ELSE 0 END`,
+    overallProgressExisting: sql`CASE WHEN core.items_total > 0 AND core.first_enrolled_at < ${periodStart}
+          THEN ROUND(core.items_completed * 100.0 / core.items_total) END`,
+    overallProgressAtPeriodStart: sql`CASE WHEN core.items_total > 0 AND core.first_enrolled_at < ${periodStart}
+          THEN ROUND(core.items_completed_at_period_start * 100.0 / core.items_total) END`,
+    isCompletedAll: sql`(core.courses_total > 0 AND core.courses_completed = core.courses_total)`
+  };
 }
 
 /** Per-student aggregates, flags and status, ending in the `student_row` CTE. Expects the CTEs before it. */
 function studentCtes(context: AnalyticsCompileContext): SQL {
   const { inactiveDays, lowScorePct, laggingScorePct, lowVideoPct } = ANALYTICS_THRESHOLDS;
   const periodStart = periodStartSql(context);
+  const rules = studentRules(context, periodStart);
   const perCohort = context.byCohort;
   const overdueJoin = perCohort ? sql`` : sql`LEFT JOIN overdue_student ola ON ola.profile_id = core.profile_id`;
   const isOverdue = perCohort
@@ -487,19 +525,19 @@ function studentCtes(context: AnalyticsCompileContext): SQL {
         COALESCE(bool_or(lcr.has_overdue_goal), false) AS has_overdue_goal_cohort,`
     : sql``;
 
-  return sql`
+  return sql`${rules.ctes}
     student_core AS (
       SELECT
         sl.profile_id,
         sl.cohort_id,
-        COUNT(lcr.course_id)::int AS courses_total,
-        COUNT(lcr.course_id) FILTER (WHERE lcr.is_completed)::int AS courses_completed,
-        COUNT(lcr.course_id) FILTER (WHERE lcr.is_certified)::int AS certificates,
+        ${rules.coursesTotal} AS courses_total,
+        ${rules.coursesCompleted} AS courses_completed,
+        ${rules.certificates} AS certificates,
         COALESCE(SUM(lcr.items_total), 0) AS items_total,
         COALESCE(SUM(lcr.items_completed), 0) AS items_completed,
         COALESCE(SUM(lcr.items_completed_at_period_start), 0) AS items_completed_at_period_start,
-        MIN(lcr.enrolled_at) AS first_enrolled_at,
-        CASE WHEN COUNT(lcr.course_id) > 0 AND bool_and(lcr.is_completed) THEN MAX(lcr.completed_at) END AS completed_all_at,
+        ${rules.firstEnrolledAt} AS first_enrolled_at,
+        ${rules.completedAllAt} AS completed_all_at,
         COALESCE(SUM(lcr.graded_points), 0) AS graded_points,
         COALESCE(SUM(lcr.graded_max_points), 0) AS graded_max_points,
         COALESCE(SUM(lcr.video_lessons), 0) AS video_lessons,
@@ -507,10 +545,12 @@ function studentCtes(context: AnalyticsCompileContext): SQL {
         COALESCE(SUM(lcr.attendance_lessons), 0) AS attendance_lessons,
         COALESCE(SUM(lcr.attendance_present), 0) AS attendance_present,
         ${cohortOverdueColumns}
+        ${rules.extraCoreColumns}
         CASE WHEN COUNT(lcr.course_id) = 1 THEN MIN(lcr.now_at_title) END AS now_at_title
       FROM scope_student sl
       LEFT JOIN student_course_row lcr
         ON lcr.profile_id = sl.profile_id AND lcr.cohort_id IS NOT DISTINCT FROM sl.cohort_id
+      ${rules.coreJoin}
       GROUP BY sl.profile_id, sl.cohort_id
     ),
     student_activity AS (
@@ -520,19 +560,16 @@ function studentCtes(context: AnalyticsCompileContext): SQL {
         profile.email,
         profile.avatar_url,
         cohort.name AS cohort_name,
-        CASE WHEN core.items_total > 0
-          THEN ROUND(core.items_completed * 100.0 / core.items_total) ELSE 0 END AS overall_progress_pct,
-        CASE WHEN core.items_total > 0 AND core.first_enrolled_at < ${periodStart}
-          THEN ROUND(core.items_completed * 100.0 / core.items_total) END AS overall_progress_pct_existing,
-        CASE WHEN core.items_total > 0 AND core.first_enrolled_at < ${periodStart}
-          THEN ROUND(core.items_completed_at_period_start * 100.0 / core.items_total) END AS overall_progress_pct_at_period_start,
+        ${rules.overallProgress} AS overall_progress_pct,
+        ${rules.overallProgressExisting} AS overall_progress_pct_existing,
+        ${rules.overallProgressAtPeriodStart} AS overall_progress_pct_at_period_start,
         CASE WHEN core.graded_max_points > 0
           THEN ROUND(core.graded_points * 100.0 / core.graded_max_points) END AS avg_score_pct,
         CASE WHEN core.video_lessons > 0
           THEN ROUND(core.video_watched * 100.0 / core.video_lessons) END AS video_pct,
         CASE WHEN core.attendance_lessons > 0
           THEN ROUND(core.attendance_present * 100.0 / core.attendance_lessons) END AS attendance_pct,
-        (core.courses_total > 0 AND core.courses_completed = core.courses_total) AS is_completed_all,
+        ${rules.isCompletedAll} AS is_completed_all,
         COALESCE(core.completed_all_at >= ${periodStart}, false) AS completed_all_in_period,
         core.certificates > 0 AS has_certificate,
         login.last_login_at,

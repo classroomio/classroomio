@@ -7,7 +7,7 @@ import { tokenize, type CourseLandingTokens } from '../course-tokens-base';
 export const courseTokens: CourseLandingTokens = tokenize({
   sectionShell:
     'ui:py-11 ui:md:py-14 ui:px-5 ui:md:px-8 ui:bg-[var(--landing-card)] ui:border-t ui:border-[var(--landing-border)]',
-  sectionInner: 'ui:max-w-[1200px] ui:mx-auto',
+  sectionInner: 'ui:max-w-[1320px] ui:mx-auto',
   heading:
     'ui:text-2xl ui:md:text-[28px] ui:text-[var(--landing-fg)]' +
     ' ui:[font-weight:var(--landing-heading-weight)]' +

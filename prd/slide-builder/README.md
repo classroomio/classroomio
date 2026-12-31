@@ -72,7 +72,7 @@ Give teachers a **native slide deck** they author, theme, and present inside Cla
 | PPTX parsing | `extractPptxText` (`packages/core/src/services/agent/document.ts:227-256`) — JSZip, tag-stripped text per slide | Text only. JSZip is already loaded, so `ppt/media/*` extraction is incremental. |
 | Public course content | `PublicLessonContent` carries `body` + `video` only (`packages/db/src/queries/course/public-course.ts:284-311`) | Net-new plumbing: query select, type, and mapper (`public-course-mappers.ts:66-77`). |
 | Lesson HTML sanitizer | `FORBID_TAGS` includes `iframe`, `object`, `embed` (`packages/utils/src/functions/sanitize.ts:1-15`) | Hard constraint: decks must not travel as HTML through `lesson_language.content`. |
-| Editor image upload | Insert is a bare `prompt()` (`editor/ui/components/ImagePlaceholder.svelte:9-14`); paste handler's `onload` is commented out (`editor/utils.ts:37-41`) | The upload pipeline exists (`utils/services/upload.ts` → `POST /media/image`) but the editor is not wired to it. |
+| Editor image upload | Insert is a bare `prompt()` (`editor/ui/components/ImagePlaceholder.svelte:9-14`); paste handler's `onload` is commented out (`editor/utils.ts`, in `getHandlePaste`) | The upload pipeline exists (`utils/services/upload.ts` → `POST /media/image`) but the editor is not wired to it. |
 | Background jobs | `QUEUE_NAMES`/`JOB_NAMES` in `packages/jobs/src/queues/names.ts`, enqueue in `packages/jobs/src/enqueue/`, workers in `apps/jobs/src/workers/` | A `slide-exports` queue drops straight in. |
 | Client-side export deps | `html-to-image` and `jspdf` already in `apps/dashboard/package.json` | Available as a fallback path; server path is preferred for fidelity. |
 

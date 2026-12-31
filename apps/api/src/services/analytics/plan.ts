@@ -2,7 +2,7 @@ import { env } from '@cio/core/config/env';
 import { ANALYTICS_TTL_SECONDS, analyticsPlanKey } from '@cio/core/utils/redis/analytics-cache';
 import { getActiveOrganizationPlan } from '@cio/db/queries/organization';
 import { FREE_PLAN_ANALYTICS_DAYS, ANALYTICS_RANGE_DAYS, type TAnalyticsRange } from '@cio/utils/constants/analytics';
-import { isOrgOnFreePlan } from '@cio/utils/plans';
+import { PLAN_FEATURE, hasPlanFeature } from '@cio/utils/plans';
 import { cachedRead } from '@api/utils/redis/cached-read';
 
 /**
@@ -27,8 +27,7 @@ export async function resolveAnalyticsRange(orgId: string, range: TAnalyticsRang
     getActiveOrganizationPlan(orgId)
   );
   const activePlan = entry.data;
-  const plans = activePlan ? [{ planName: activePlan.planName, isActive: activePlan.isActive }] : [];
-  const isFreePlan = isOrgOnFreePlan({ plans, isSelfHosted, orgId });
+  const hasAdvancedAnalytics = hasPlanFeature(activePlan?.planName, PLAN_FEATURE.ADVANCED_ANALYTICS);
 
-  return isFreePlan ? FREE_PLAN_ANALYTICS_RANGE : range;
+  return hasAdvancedAnalytics ? range : FREE_PLAN_ANALYTICS_RANGE;
 }

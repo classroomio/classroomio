@@ -6,13 +6,18 @@ import {
   ZPublicApiCourseTemplateResponse,
   ZPublicApiCourseTemplatesQuery,
   ZPublicApiCreateCourseFromTemplate,
-  ZPublicApiSaveCourseTemplate
+  ZPublicApiSaveCourseTemplate,
+  ZPublicApiPushCourseTemplateUpdatesResponse,
+  ZPublicApiSetCourseTemplateSharing
 } from '@cio/utils/validation/public-api';
+import * as z from 'zod';
 import {
   createCourseFromTemplateService,
   getCourseTemplateService,
   listCourseTemplatesService,
-  saveCourseAsTemplateService
+  pushCourseTemplateUpdatesService,
+  saveCourseAsTemplateService,
+  setCourseTemplateSharingService
 } from '@api/services/v1/courses/templates';
 
 import { Hono } from '@api/utils/hono';
@@ -108,6 +113,69 @@ export const v1CourseTemplateRouter = new Hono()
         return c.json({ success: true, data: course }, 201);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to create course from template');
+      }
+    }
+  );
+
+export const v1CourseTemplateSharingRouter = new Hono()
+  .put(
+    '/:templateId/sharing',
+    describeRoute({
+      description: `Publish a template to every organization in the same account, or withdraw it back to its own; ${ORG_ADMIN_RULE}.`,
+      tags: [TAG],
+      responses: {
+        200: jsonResponse(
+          'Sharing updated',
+          itemResponse(z.object({ id: z.string().uuid(), shareScope: z.enum(['ORGANIZATION', 'ACCOUNT']) }))
+        ),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: forbiddenResponses.save,
+        404: templateNotFound,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiCourseTemplateParam),
+    validator('json', ZPublicApiSetCourseTemplateSharing),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const result = await setCourseTemplateSharingService(orgId, actorId, c.req.valid('param'), c.req.valid('json'));
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to update template sharing');
+      }
+    }
+  )
+  .post(
+    '/:templateId/push-updates',
+    describeRoute({
+      description: `Push a template's changes to its courses, except exercises with submissions, price, payment link and self-enrollment; ${ORG_ADMIN_RULE}.`,
+      tags: [TAG],
+      responses: {
+        200: jsonResponse(
+          'Push finished; copies with exercises left untouched are listed with their titles',
+          itemResponse(ZPublicApiPushCourseTemplateUpdatesResponse)
+        ),
+        400: errorResponses.badRequest,
+        401: errorResponses.unauthorized,
+        403: forbiddenResponses.save,
+        404: templateNotFound,
+        429: mcpRateLimitResponse
+      }
+    }),
+    validator('param', ZPublicApiCourseTemplateParam),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const result = await pushCourseTemplateUpdatesService(orgId, actorId, c.req.valid('param'));
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to push template updates');
       }
     }
   );

@@ -2,6 +2,8 @@ import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { handleError } from '@api/utils/errors';
 import { orgMemberMiddleware } from '@api/middlewares/org-member';
+import { orgTeacherMiddleware } from '@api/middlewares/org-teacher';
+import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { zValidator } from '@hono/zod-validator';
 import { ZAssetJobsParam, ZJobBatchQuery, ZJobIdParam } from '@cio/utils/validation/jobs';
 import {
@@ -25,7 +27,7 @@ import type { JobEnvelope } from '@cio/jobs/status';
  *   POST /jobs/media/:jobId/cancel     -> request cancellation
  *   GET  /jobs/media/:jobId/steps      -> ledger entries (admin / debug)
  *
- *   POST /jobs/media/asset/:assetId/transcribe -> enqueue extract + whisper only (202)
+ *   POST /jobs/media/asset/:assetId/transcribe -> enqueue extract + transcribe only (202)
  *
  * Domain-specific surfaces (e.g. /media/jobs) can re-export the same handlers
  * once additional domains adopt the envelope. Returning a single shape per
@@ -91,7 +93,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/asset/:assetId/transcribe',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeamMemberMiddleware,
     zValidator('param', ZAssetJobsParam),
     async (c) => {
       try {
@@ -112,7 +114,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/asset/:assetId/regenerate-thumbnail',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeacherMiddleware,
     zValidator('param', ZAssetJobsParam),
     async (c) => {
       try {
@@ -133,7 +135,7 @@ export const jobsRouter = new Hono()
   .post(
     '/media/:jobId/cancel',
     authMiddleware,
-    orgMemberMiddleware,
+    orgTeacherMiddleware,
     zValidator('param', ZJobIdParam.pick({ jobId: true })),
     async (c) => {
       try {

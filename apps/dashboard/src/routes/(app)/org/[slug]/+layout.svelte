@@ -8,7 +8,7 @@
   import { currentOrg, isOrgPaymentPastDue } from '$lib/utils/store/org';
   import { isOrgStudent } from '$lib/utils/store/app';
   import { appInitApi } from '$features/app/init.svelte';
-  import { AppHeader, PaymentFailedBanner } from '$features/ui';
+  import { AppHeader, PaymentFailedBanner, LimitBanner } from '$features/ui';
   import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
   import { isOrgChooserAvailable, ORG_CHOOSER_PATH } from '$features/app/utils/post-auth-destination';
 
@@ -81,6 +81,7 @@
   {/if}
 
   <Sidebar.Inset>
+    <LimitBanner />
     {#if isSettingsRoute}
       <div class="flex h-10 items-center px-3 md:hidden">
         <Sidebar.Trigger testId="settings-sidebar-trigger-mobile" />
@@ -90,7 +91,9 @@
     {/if}
 
     <div
-      class={isCoursesList ? 'flex w-full flex-1 flex-col' : 'mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4'}
+      class={isCoursesList
+        ? 'flex w-full flex-1 flex-col'
+        : `mx-auto flex w-full ${isSettingsRoute ? 'max-w-[1600px]' : 'max-w-6xl'} flex-1 flex-col gap-4 px-4`}
     >
       {#if data.orgName === '*'}
         <div class="grid auto-rows-min gap-4 md:grid-cols-3">

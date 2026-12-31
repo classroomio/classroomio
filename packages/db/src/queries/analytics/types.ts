@@ -43,6 +43,34 @@ export type AnalyticsCompileContext = {
   periodDays: number;
 };
 
+/** The SQL a scope uses for an enrollment row's items and completion in `student_course_row`. */
+export type AnalyticsCourseRowRules = {
+  ctes: SQL;
+  joins: SQL;
+  totals: SQL;
+  completion: SQL;
+  isCompleted: SQL;
+  isCompletedAtPeriodStart: SQL;
+  progressPct: SQL;
+  progressPctAtPeriodStart: SQL;
+};
+
+/** The SQL a scope uses for a learner's course totals, progress and completion in `student_core` and `student_activity`. */
+export type AnalyticsStudentRules = {
+  ctes: SQL;
+  coreJoin: SQL;
+  coursesTotal: SQL;
+  coursesCompleted: SQL;
+  certificates: SQL;
+  firstEnrolledAt: SQL;
+  completedAllAt: SQL;
+  extraCoreColumns: SQL;
+  overallProgress: SQL;
+  overallProgressExisting: SQL;
+  overallProgressAtPeriodStart: SQL;
+  isCompletedAll: SQL;
+};
+
 export type AnalyticsDimensionDefinition = {
   valueType: AnalyticsValueType;
   key: SQL;

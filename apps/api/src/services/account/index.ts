@@ -1,5 +1,5 @@
 export * from './profile';
-export * from './workspaces';
+export * from './organizations';
 export * from './quota';
 export * from './grace';
 export * from './login-link-handoff';

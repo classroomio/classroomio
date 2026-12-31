@@ -1,2 +1,2 @@
-export { default as WorkspacesPage } from './pages/workspaces.svelte';
+export { default as OrganizationsPage } from './pages/organizations.svelte';
 export { accountApi } from './api/account.svelte';

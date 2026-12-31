@@ -1,14 +1,10 @@
 import type { TPublicApiUpdateOrganizationCustomization } from '@cio/utils/validation/public-api';
 
 import { db, type DbOrTxClient } from '@cio/db/drizzle';
-import {
-  getActiveOrganizationPlan,
-  getOrganizationById,
-  lockOrganizationForUpdate
-} from '@cio/db/queries/organization';
+import { getOrganizationById, lockOrganizationForUpdate } from '@cio/db/queries/organization';
 import { DEFAULT_ORG_CUSTOMIZATION } from '@cio/utils/constants';
-import { canUseBasicAuthSettings } from '@cio/utils/plans';
-import { env } from '@cio/core/config/env';
+import { PLAN_FEATURE } from '@cio/utils/plans';
+import { assertOrgPlanFeature } from '@cio/core/services/organization/plan-features';
 import { updateOrg } from '@api/services/organization';
 import { AppError, ErrorCodes } from '@api/utils/errors';
 import { assertOrgAdmin } from '../shared';
@@ -24,11 +20,12 @@ function withDefaults(stored: unknown): TCustomization {
     dashboard: { ...DEFAULT_ORG_CUSTOMIZATION.dashboard, ...saved.dashboard },
     course: { ...DEFAULT_ORG_CUSTOMIZATION.course, ...saved.course },
     apps: { ...DEFAULT_ORG_CUSTOMIZATION.apps, ...saved.apps },
-    auth: { ...DEFAULT_ORG_CUSTOMIZATION.auth, ...saved.auth }
+    auth: { ...DEFAULT_ORG_CUSTOMIZATION.auth, ...saved.auth },
+    catalog: { ...DEFAULT_ORG_CUSTOMIZATION.catalog, ...saved.catalog }
   };
 }
 
-function toPublicCustomization({ dashboard, course, apps, auth }: TCustomization) {
+function toPublicCustomization({ dashboard, course, apps, auth, catalog }: TCustomization) {
   return {
     dashboard: {
       community: dashboard.community,
@@ -38,7 +35,8 @@ function toPublicCustomization({ dashboard, course, apps, auth }: TCustomization
     },
     course: { newsfeed: course.newsfeed, grading: course.grading },
     apps: { comments: apps.comments },
-    auth: { backgroundImage: auth.backgroundImage || null }
+    auth: { backgroundImage: auth.backgroundImage || null },
+    catalog: { hideFreePrice: catalog.hideFreePrice }
   };
 }
 
@@ -51,13 +49,12 @@ async function getStoredCustomization(orgId: string, dbClient: DbOrTxClient = db
   return withDefaults(organization.customization);
 }
 
-/** The dashboard locks the login background on the free plan; this is the server-side twin. */
 async function assertLoginBackgroundEntitlement(orgId: string) {
-  const activePlan = await getActiveOrganizationPlan(orgId);
-
-  if (!canUseBasicAuthSettings(activePlan?.planName, env.PUBLIC_IS_SELFHOSTED === 'true')) {
-    throw new AppError('A login background image requires a paid plan', ErrorCodes.UPGRADE_REQUIRED, 403);
-  }
+  await assertOrgPlanFeature(
+    orgId,
+    PLAN_FEATURE.CUSTOM_BRANDING,
+    'A login background image requires the Starter plan or higher'
+  );
 }
 
 export async function getPublicApiOrganizationCustomizationService(orgId: string, actorId: string | null) {
@@ -97,6 +94,7 @@ export async function updatePublicApiOrganizationCustomizationService(
       },
       course: { ...current.course, ...payload.course },
       apps: { ...current.apps, ...payload.apps },
+      catalog: { ...current.catalog, ...payload.catalog },
       auth: backgroundImage === undefined ? current.auth : { ...current.auth, backgroundImage: backgroundImage ?? '' }
     };
 

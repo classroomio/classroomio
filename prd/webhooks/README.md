@@ -78,7 +78,7 @@ Today, ClassroomIO has no outbound webhook product:
 - Add an org nav item: `Automation` (`/org/[slug]/automation`) for org admins.
 - Page tabs:
   - `API`
-  - `Zapier` (coming soon)
+  - `Zapier` ([public listing](https://zapier.com/apps/classroomio/integrations))
   - `Webhooks`
 - Keep existing `/settings/integrations` (Telegram) unchanged in v1.
 

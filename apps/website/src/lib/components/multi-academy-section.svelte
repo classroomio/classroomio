@@ -77,7 +77,7 @@
 
       <BlurFade delay={0.1} once>
         <p class="text-lead mt-[18px] max-w-[480px] text-pretty text-gray-500">
-          Three workspaces, three brands, three domains. One login. One bill.
+          Three academies, three brands, three domains. One login. One bill.
         </p>
       </BlurFade>
     </div>

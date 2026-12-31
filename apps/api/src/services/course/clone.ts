@@ -1,3 +1,4 @@
+import { assertCourseCapacityOrThrow } from '@cio/core/services/course/course-limit';
 import { db, type DbOrTxClient } from '@db/drizzle';
 import { TAsset, TCourse, TCourseActivity, TCourseSection } from '@db/types';
 import {
@@ -341,6 +342,10 @@ async function cloneCourseWithClient(
       : new Map<string, string>();
 
   const courseCopy = replaceAssetIds(course, assetIds);
+  if (!options.isTemplate && targetOrgId) {
+    await assertCourseCapacityOrThrow(targetOrgId, 1, tx);
+  }
+
   const [newGroup] = await createGroup(
     {
       name: options.title,

@@ -2,6 +2,7 @@
   import type { ShouldShowProps } from '../../types';
   import BubbleMenu from '../../components/BubbleMenu.svelte';
   import type { Editor } from '@tiptap/core';
+  import { onEditorEventDeferred } from '../../utils';
   import { Button } from '$src/base/button';
   import Copy from '@lucide/svelte/icons/copy';
   import Trash from '@lucide/svelte/icons/trash';
@@ -20,12 +21,13 @@
     };
 
     syncHref();
-    editor.on('selectionUpdate', syncHref);
-    editor.on('transaction', syncHref);
+
+    const stopSelectionSync = onEditorEventDeferred(editor, 'selectionUpdate', syncHref);
+    const stopTransactionSync = onEditorEventDeferred(editor, 'transaction', syncHref);
 
     return () => {
-      editor.off('selectionUpdate', syncHref);
-      editor.off('transaction', syncHref);
+      stopSelectionSync();
+      stopTransactionSync();
     };
   });
 

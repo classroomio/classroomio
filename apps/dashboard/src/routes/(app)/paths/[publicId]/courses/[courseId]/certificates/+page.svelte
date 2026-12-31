@@ -8,7 +8,7 @@
   import { courseApi } from '$features/course/api';
   import type { Course } from '$features/course/utils/types';
   import { parseCertificateThemeId } from '$features/course/utils/certificate-utils';
-  import { isFreePlan, isOrgAdmin } from '$lib/utils/store/org';
+  import { canUseCertificates, isOrgAdmin } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import { ZCourseUpdate } from '@cio/utils/validation/course/course';
@@ -86,7 +86,7 @@
   async function saveCertificate() {
     if (!courseApi.course) return;
 
-    if ($isFreePlan) {
+    if (!$canUseCertificates) {
       errors = {};
       openUpgradeModal();
       return;

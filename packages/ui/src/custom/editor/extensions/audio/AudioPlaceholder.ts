@@ -44,7 +44,6 @@ export const AudioPlaceholder = (component: Component<NodeViewProps>): Node<Audi
     group: 'block',
     draggable: true,
     atom: true,
-    content: 'inline*',
     isolating: true,
 
     addNodeView() {

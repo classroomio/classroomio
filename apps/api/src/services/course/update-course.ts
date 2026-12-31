@@ -1,4 +1,5 @@
 import { updateCourse } from '@cio/core/services/course/course';
+import { scheduleCoursePathsProgressSync } from '@cio/core/services/learning-path/progress-sync-jobs';
 import { invalidateAnalyticsCourseStructure } from '@cio/core/utils/redis/analytics-cache';
 import { db } from '@cio/db/drizzle';
 import { getCourseByIdForUpdate } from '@cio/db/queries/course';
@@ -56,6 +57,10 @@ export async function updateCourseWithTags(
 
   if (result.groupingChanged) {
     void invalidateAnalyticsCourseStructure(params.courseId);
+  }
+
+  if (result.publishChange) {
+    scheduleCoursePathsProgressSync(params.courseId);
   }
 
   return result;

@@ -1,4 +1,5 @@
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { parseCellSpan } from './cell-span';
 import { getCellsInRow, isColumnSelected, selectColumn } from './utils';
 
 import { Plugin } from '@tiptap/pm/state';
@@ -8,10 +9,12 @@ export const TableHeader = TiptapTableHeader.extend({
   addAttributes() {
     return {
       colspan: {
-        default: 1
+        default: 1,
+        parseHTML: (element) => parseCellSpan(element, 'colspan')
       },
       rowspan: {
-        default: 1
+        default: 1,
+        parseHTML: (element) => parseCellSpan(element, 'rowspan')
       },
       colwidth: {
         default: null,

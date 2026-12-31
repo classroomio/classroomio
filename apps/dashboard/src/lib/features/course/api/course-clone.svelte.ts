@@ -4,7 +4,8 @@ import { copyCourseModal, copyCourseModalInitialState } from '../utils/store';
 import type { CloneCourseRequest } from '../utils/types';
 import type { TCourseClone } from '@cio/utils/validation/course';
 import { ZCourseClone } from '@cio/utils/validation/course';
-import { currentOrg } from '$lib/utils/store/org';
+import { adjustOrgLimitUsage, currentOrg } from '$lib/utils/store/org';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { generateSlug } from '@cio/utils/functions';
 import { get } from 'svelte/store';
@@ -57,6 +58,7 @@ export class CourseCloneApi extends BaseApiWithErrors {
         copyCourseModal.set({ ...copyCourseModalInitialState, open: false });
 
         orgNavCountsApi.adjustCount('courses', 1);
+        adjustOrgLimitUsage('courses', 1);
 
         // Navigate to the new course
         goto(resolve(`/courses/${response.course.id}`, {}));
@@ -64,6 +66,8 @@ export class CourseCloneApi extends BaseApiWithErrors {
         snackbar.success(t.get('courses.copy_course.success.course_cloned'));
       },
       onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         if (result.field) {
           this.errors[result.field] = result.message;
         } else {

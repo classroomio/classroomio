@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { ZAPIER_LISTING_URL } from '@cio/utils/constants/zapier';
   import PrototypeHead from '$lib/components/homepage/prototype-head.svelte';
   import StoryCarousel from '$lib/components/homepage/story-carousel.svelte';
   import CtaSection from '$lib/components/homepage/cta-section.svelte';
@@ -179,7 +180,7 @@
           <div class="g-head"><b>Zap: course finished</b><span>On</span></div>
           <div class="g-list" data-tick>
             <div class="g-li done">
-              <i class="tick"></i><span>Catch the ClassroomIO webhook</span><em class="blue">Trigger</em>
+              <i class="tick"></i><span>Course completed in ClassroomIO</span><em class="blue">Trigger</em>
             </div>
             <div class="g-li">
               <i class="tick"></i><span>Add a row in Google Sheets</span><em class="blue">Action</em>
@@ -192,20 +193,26 @@
         <span class="fc-pill">Zapier</span>
         <h3 class="fc-h">Automate the rest of your work with Zapier.</h3>
         <p class="fc-p">
-          Create a Zap that starts with a webhook, then paste its URL into ClassroomIO and pick the events you want.
-          When someone enrols or finishes a course, Zapier can add them to a sheet, update your CRM or post in Slack,
-          with no code. Webhooks are on paid plans.
+          Add ClassroomIO to a Zap and sign in with your admin account. When someone enrols, finishes a course or earns
+          a certificate, Zapier can add them to a sheet, update your CRM or post in Slack, and Zaps can enrol, invite or
+          update your students, with no code. Zapier is on Growth and above.
         </p>
         <div class="fc-feat">
           <span class="fc-feat-l">Features:</span>
           <ul>
-            <li>Zapier webhooks</li>
+            <li>Native Zapier app</li>
+            <li>Instant triggers</li>
             <li>Enrollments</li>
             <li>Course completions</li>
             <li>Certificates</li>
             <li>No code</li>
           </ul>
         </div>
+        <a class="fc-btn" href={ZAPIER_LISTING_URL} target="_blank" rel="noopener noreferrer"
+          ><span>See ClassroomIO on Zapier</span><svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="M5 12h14M13 6l6 6-6 6" /></svg
+          ></a
+        >
       </div>
     </article>
     <article class="fc fc-rev" data-rv>

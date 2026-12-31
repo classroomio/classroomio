@@ -161,6 +161,15 @@ export function buildCourseListSearchParams(
   return params;
 }
 
+/** Identifies which rows a course list holds: `''` when no filter narrows it, so sorting alone keeps it reusable. */
+export function courseListScopeQuery(filters: CourseListFilters): string {
+  return buildCourseListSearchParams({
+    ...filters,
+    sortKey: DEFAULT_COURSE_SORT,
+    order: DEFAULT_SORT_ORDER
+  }).toString();
+}
+
 export function mergeCourseListSearchParams(
   current: URLSearchParams,
   filters: CourseListFilters,

@@ -190,7 +190,7 @@ A walkthrough in steps. The learner sees one step at a time, with a progress ste
 ### In Edit
 
 * **Step heading and body.** Click the heading or body text of the current step and type.
-* **Stepper.** A row of numbered circles joined by lines, one per step, each labelled with the step's heading. Clicking a step shows it. Steps before the current one show a tick. The label updates as the admin types the heading. An empty heading shows "Untitled step".
+* **Stepper.** A row of numbered circles joined by lines, one per step, each labelled with the step's heading. The open step's label shows in full and the others up to two lines; in a block narrower than 560px the labels are replaced by "Step N of M". Clicking a step shows it. Steps before the current one show a tick. The label updates as the admin types the heading. An empty heading shows "Untitled step".
 * **Image (optional).** The media button in the toolbar adds one image to the **current step**. The image shows beside the text. A small X on the image removes it.
 * **Delete this step.** A trash button in the toolbar deletes the current step.
 * **Add step.** An "Add step" button under the block adds a step ("New step", "Describe this step.") and shows it.

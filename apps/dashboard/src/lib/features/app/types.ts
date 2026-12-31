@@ -37,6 +37,9 @@ export type PublicOrg = Pick<
     auth?: {
       backgroundImage?: string;
     };
+    catalog?: {
+      hideFreePrice?: boolean;
+    };
   };
   plans: Array<Pick<AccountOrg['plans'][number], 'planName' | 'isActive'>>;
   hasStudentHome: boolean;

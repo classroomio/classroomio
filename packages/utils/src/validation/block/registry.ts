@@ -2,6 +2,7 @@ import type * as z from 'zod';
 
 import type { BlockAgentAuthoring, TBlockMediaItem, TBlockMediaKind } from './definition';
 
+import { accordionBlock } from './definitions/accordion';
 import { chartBlock } from './definitions/chart';
 import { documentBlock } from './definitions/document';
 import { flashcardsBlock } from './definitions/flashcards';
@@ -23,6 +24,7 @@ export const BLOCK_DEFINITIONS = {
   chart: chartBlock,
   flashcards: flashcardsBlock,
   tabs: tabsBlock,
+  accordion: accordionBlock,
   multiple_choice: multipleChoiceBlock,
   process: processBlock,
   html: htmlBlock
@@ -97,6 +99,13 @@ export function listBlockMedia(type: string, data: Record<string, unknown>): TBl
   }
 }
 
+/** The data field that lists a block's items with their own image or video, or null for a type without them. */
+export function getBlockItemsKey(type: TBlockType): string | null {
+  const definition = BLOCK_DEFINITIONS[type] as { embeddedMedia?: { itemsKey: string } };
+
+  return definition.embeddedMedia?.itemsKey ?? null;
+}
+
 /**
  * Puts media items back into a block's data, in the order {@link listBlockMedia} listed them, e.g. after
  * signing their URLs.
@@ -120,6 +129,27 @@ export function withBlockMedia(
   } catch {
     return data;
   }
+}
+
+/**
+ * Removes the thumbnail copy from every video in a block's data, so the asset stays its only source.
+ */
+export function stripStoredVideoThumbnails(type: string, data: Record<string, unknown>): Record<string, unknown> {
+  const items = listBlockMedia(type, data);
+  const videos = items.filter((item) => item.media === 'video');
+  if (videos.length === 0) return data;
+
+  const stripped = items.map((item) => {
+    if (item.media !== 'video') return item.data;
+
+    const metadata = item.data.metadata;
+    if (typeof metadata !== 'object' || metadata === null || !('thumbnailUrl' in metadata)) return item.data;
+
+    const { thumbnailUrl: _thumbnailUrl, ...rest } = metadata as Record<string, unknown>;
+    return { ...item.data, metadata: rest };
+  });
+
+  return withBlockMedia(type, data, stripped);
 }
 
 /**

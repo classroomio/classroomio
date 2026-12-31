@@ -151,7 +151,7 @@ describe('assertCertificateChangeAllowed', () => {
     await expect(assertCertificateChangeAllowed(COURSE_ID, { ...storedCertificate, ...change })).rejects.toMatchObject(
       upgradeRequired
     );
-    expect(getActiveOrganizationPlan).toHaveBeenCalledWith(ORG_ID);
+    expect(getActiveOrganizationPlan).toHaveBeenCalledWith(ORG_ID, expect.anything());
   });
 
   it('lets a paid org change the settings', async () => {

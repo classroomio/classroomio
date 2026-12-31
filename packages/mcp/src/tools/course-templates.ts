@@ -3,7 +3,8 @@ import {
   ZPublicApiCourseTemplateParam,
   ZPublicApiCourseTemplatesQuery,
   ZPublicApiCreateCourseFromTemplate,
-  ZPublicApiSaveCourseTemplate
+  ZPublicApiSaveCourseTemplate,
+  ZPublicApiSetCourseTemplateSharing
 } from '@cio/utils/validation/public-api';
 
 import type { ClassroomIoApiClient } from '../api-client';
@@ -16,6 +17,7 @@ const ORG_ADMIN_RULE = 'the API key creator must be an org admin';
 
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false };
 const CREATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false };
+const UPDATE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true };
 
 export const ZListCourseTemplatesToolInput = ZPublicApiCourseTemplatesQuery;
 
@@ -28,6 +30,12 @@ export const ZCreateCourseFromTemplateToolInput = ZPublicApiCreateCourseFromTemp
 export const ZSaveCourseAsTemplateToolInput = ZPublicApiSaveCourseTemplate.safeExtend({
   courseId: ZPublicApiCourseParam.shape.courseId
 });
+
+export const ZSetCourseTemplateSharingToolInput = ZPublicApiSetCourseTemplateSharing.safeExtend({
+  templateId: ZPublicApiCourseTemplateParam.shape.templateId
+});
+
+export const ZPushCourseTemplateUpdatesToolInput = ZPublicApiCourseTemplateParam;
 
 const shape = (schema: { shape: unknown }) => schema.shape as unknown as ZodRawShapeCompat;
 
@@ -73,6 +81,28 @@ export function registerCourseTemplateTools(server: McpServer, apiClient: Classr
     async (args) => {
       const { courseId, ...payload } = ZSaveCourseAsTemplateToolInput.parse(args);
       return jsonContent(await apiClient.saveCourseAsTemplate(courseId, payload));
+    }
+  );
+
+  server.tool(
+    'set_course_template_sharing',
+    `Share a template with every organization in the same account, or withdraw it back to its own organization; ${ORG_ADMIN_RULE}. Copies already made keep working after a withdrawal.`,
+    shape(ZSetCourseTemplateSharingToolInput),
+    UPDATE,
+    async (args) => {
+      const { templateId, ...payload } = ZSetCourseTemplateSharingToolInput.parse(args);
+      return jsonContent(await apiClient.setCourseTemplateSharing(templateId, payload));
+    }
+  );
+
+  server.tool(
+    'push_course_template_updates',
+    `Apply a template's latest changes to every course created from it, leaving untouched only the exercises that already have submissions; settings such as price, payment link and self-enrollment are never pushed; ${ORG_ADMIN_RULE}. Returns the copies updated and the ones skipped.`,
+    shape(ZPushCourseTemplateUpdatesToolInput),
+    UPDATE,
+    async (args) => {
+      const { templateId } = ZPushCourseTemplateUpdatesToolInput.parse(args);
+      return jsonContent(await apiClient.pushCourseTemplateUpdates(templateId));
     }
   );
 }

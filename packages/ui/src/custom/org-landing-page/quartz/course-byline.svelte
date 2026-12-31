@@ -77,7 +77,7 @@
 
 <div class="ui:bg-[var(--landing-card)] ui:border-y ui:border-[var(--landing-border)]">
   <div
-    class="ui:max-w-[1200px] ui:mx-auto ui:px-5 ui:md:px-8 ui:py-4 ui:flex ui:flex-wrap ui:items-center ui:justify-between ui:gap-x-6 ui:gap-y-2"
+    class="ui:max-w-[1320px] ui:mx-auto ui:px-5 ui:md:px-8 ui:py-4 ui:flex ui:flex-wrap ui:items-center ui:justify-between ui:gap-x-6 ui:gap-y-2"
   >
     <span class="ui:flex ui:items-center ui:gap-2.5 ui:min-w-0">
       <UserAvatar

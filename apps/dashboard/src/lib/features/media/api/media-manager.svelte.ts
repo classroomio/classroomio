@@ -1,3 +1,4 @@
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
 import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
@@ -54,7 +55,7 @@ import {
   mapAssetToLessonVideo
 } from '../utils/media-manager-utils';
 
-import type { AttachAssetRequest } from '../utils/types';
+import type { AttachAssetRequest, RegenerateThumbnailsResult } from '../utils/types';
 import type { DetachAssetRequest } from '../utils/types';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
@@ -89,7 +90,7 @@ export class MediaApi extends BaseApiWithErrors {
     const parsed = ZAssetListQuery.partial().safeParse(query);
     if (!parsed.success) {
       this.errors = mapZodErrorsToTranslations(parsed.error);
-      return;
+      return false;
     }
 
     const { page, limit, kind, status, search, includeExternal } = parsed.data;
@@ -110,6 +111,8 @@ export class MediaApi extends BaseApiWithErrors {
       requestSignal = requestController.signal;
     }
 
+    let succeeded = false;
+
     await this.execute<ListAssetsRequest>({
       requestFn: () => classroomio.organization.assets.$get({ query: rpcQuery }, { init: { signal: requestSignal } }),
       logContext: 'listing organization assets',
@@ -124,11 +127,14 @@ export class MediaApi extends BaseApiWithErrors {
         }
 
         this.pagination = response.pagination;
+        succeeded = true;
       },
       onError: () => {
         snackbar.error('snackbar.media_manager.list_failed');
       }
     });
+
+    return succeeded;
   }
 
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
@@ -224,7 +230,9 @@ export class MediaApi extends BaseApiWithErrors {
         asset = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });
@@ -261,7 +269,9 @@ export class MediaApi extends BaseApiWithErrors {
         createdData = response.data;
         orgNavCountsApi.adjustCount('media', 1);
       },
-      onError: () => {
+      onError: (result) => {
+        if (showLimitReachedPromptForError(result)) return;
+
         snackbar.error('snackbar.media_manager.create_failed');
       }
     });
@@ -640,9 +650,9 @@ export class MediaApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Enqueue a fresh generate-thumbnail job and return the media_job id. */
-  async regenerateThumbnails(assetId: string): Promise<string | null> {
-    let jobId: string | null = null;
+  /** Enqueue a fresh generate-thumbnail job. A conflict means a media job is already running for the asset. */
+  async regenerateThumbnails(assetId: string): Promise<RegenerateThumbnailsResult> {
+    let result: RegenerateThumbnailsResult = null;
     await this.execute<RegenerateAssetThumbnailRequest>({
       requestFn: () =>
         classroomio.jobs.media.asset[':assetId']['regenerate-thumbnail'].$post({
@@ -650,15 +660,21 @@ export class MediaApi extends BaseApiWithErrors {
         }),
       logContext: 'regenerating asset thumbnail',
       onSuccess: (response) => {
-        jobId = response.data.id;
+        result = { jobId: response.data.id };
         snackbar.success('snackbar.media_manager.thumbnail_regen_started');
       },
-      onError: () => {
+      onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.CONFLICT)) {
+          result = { conflict: true };
+          snackbar.info('snackbar.media_manager.thumbnail_regen_already_running');
+          return;
+        }
+
         snackbar.error('snackbar.media_manager.thumbnail_regen_failed');
       }
     });
 
-    return jobId;
+    return result;
   }
 
   async refreshAsset(assetId: string): Promise<OrganizationAsset | null> {
@@ -678,7 +694,7 @@ export class MediaApi extends BaseApiWithErrors {
     return updated;
   }
 
-  /** Enqueue extract-audio + Whisper for an existing upload. */
+  /** Enqueue extract-audio + transcription for an existing upload. */
   async generateTranscript(assetId: string): Promise<boolean> {
     let ok = false;
     await this.execute<StartAssetTranscriptionRequest>({
@@ -689,6 +705,16 @@ export class MediaApi extends BaseApiWithErrors {
         snackbar.success('snackbar.media_manager.transcription_started');
       },
       onError: (error) => {
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_DISABLED)) {
+          snackbar.error('snackbar.media_manager.transcription_disabled');
+          return;
+        }
+
+        if (hasErrorCode(error, ErrorCodes.TRANSCRIPTION_MINUTES_EXHAUSTED)) {
+          snackbar.error('snackbar.media_manager.transcription_minutes_exhausted');
+          return;
+        }
+
         snackbar.error(
           hasErrorCode(error, ErrorCodes.CONFLICT)
             ? 'snackbar.media_manager.transcription_already_running'

@@ -1,0 +1,84 @@
+---
+title: Publish a learning path
+description: Make a learning path available to students, see which of its courses go live with it, and handle courses that stay unpublished.
+last_reviewed: '2026-12-11'
+---
+
+Turn on **Publish Path** in the learning path's **Settings** and select **Save changes**. The path becomes available to students, and ClassroomIO also publishes the unpublished courses in it that you teach or administer.
+
+![Learning path Settings with the Publish Path switch and its description](./images/publish-a-learning-path/overview.webp)
+
+## Before you publish
+
+- [Add the path's courses](/learning-paths/add-and-reorder-courses-in-a-learning-path) and check their order.
+- [Set the price and landing page](/learning-paths/set-up-a-learning-path-landing-page-and-pricing) if visitors will find the path on your academy.
+- Decide whether the path should be private and whether students can enroll themselves. See [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment).
+
+## Publish the path
+
+### 1. Open the publish setting
+
+Open the learning path and select **Settings** in its sidebar, then scroll to **Publish Path**. You can also select **Publish** on the **Set up your path** checklist, or **Publish Path** in the path's **⋮** menu. Both open **Settings** with the switch highlighted.
+
+### 2. Turn it on
+
+Set the **Publish Path** switch to **Published**.
+
+### 3. Save
+
+Select **Save changes** in the bar at the bottom of the page. If the path had no link yet, ClassroomIO creates one from its name.
+
+The path's status changes to published, and **View Path site** and **Copy Path URL** appear in the path's **⋮** menu unless the path is private.
+
+:::tip[Publish from the path header]
+If you select **View Path site** while the path is unpublished, ClassroomIO asks you to publish it first. Select **Publish Path** in that dialog to publish and open the public page in one step.
+:::
+
+## Which courses go live with the path
+
+When you publish a path, ClassroomIO publishes each unpublished course in it that you teach or administer. Organization administrators can publish every course. A tutor publishes only the courses they are a team member of.
+
+A course stays unpublished when its own rules don't allow publishing:
+
+- course templates;
+- compliance courses without a **Course Completion Deadline**;
+- paid courses without a payment link.
+
+Unpublishing the path later does not unpublish its courses.
+
+## Handle courses that stay unpublished
+
+Students are enrolled in every course in the path, but an unpublished course stays hidden from them until it is published. Their path page leaves it out, it doesn't keep later courses locked, and they can finish the path without it as long as the path has at least one published course. A path with no published courses can't be completed. When a published path has unpublished courses, its **Courses** page shows **Some courses are not published**.
+
+1. Fix whatever blocks the course, such as setting the compliance deadline or the course's payment link.
+2. On the path's **Courses** page, select **Publish all courses**, or open a course's **⋮** menu and select **Publish course**.
+
+If a course still won't publish, the error shown is the course's own publishing error. See [Publish a course and allow self-enrollment](/build-courses/publish-a-course-and-allow-self-enrollment).
+
+Once a course is published, it appears in the path for every student and counts toward the progress of students who haven't finished the path yet. Students who already finished the path stay finished.
+
+## What students see after you publish
+
+- A published path that isn't private appears in **Explore** in the LMS, on your academy's `/learning-paths` catalog and on its own public page.
+- Whether visitors can join on their own depends on the path's price and enrollment settings.
+- Students in the path who haven't finished it see it in **My Learning** and can open it and its courses; students who already finished it find it under **Certificates**. Work they did in its courses before you published it counts, and anyone who has finished every course completes the path and gets its completion email, and its certificate if the path offers one.
+
+## Unpublish a path
+
+Set the **Publish Path** switch to **Unpublished** and select **Save changes**. The path leaves **Explore**, the catalog and its public page, and students can no longer enroll themselves.
+
+Like an unpublished course, the path is also hidden from the students in it until you publish it again:
+
+- It leaves their **Home** and **My Learning**, and its page shows **Path not found**.
+- Courses they reach only through this path don't open. A course they also joined on their own, or that another published path they are in has unlocked, still opens and appears as usual.
+- The path doesn't keep courses locked or track progress, so nobody completes it, earns its certificate or gets its completion email while it is unpublished.
+
+Administrators and the path's tutors still see and manage it. You can still add students from **People**, invite them by email and share the invite link, and the welcome email still goes out. A student who joins with the invite link lands on their **Dashboard** instead of the path. Students who already finished the path stay finished, and the certificates they earned stay listed under **Certificates**.
+
+When you publish the path again, ClassroomIO recalculates it for every student: work they did in its courses in the meantime counts, and anyone who has finished every course completes the path then.
+
+## Related guides
+
+- [Set learning path visibility and enrollment](/learning-paths/set-learning-path-visibility-and-enrollment) — keep a published path off your academy
+- [Invite, add, and remove students in a learning path](/learning-paths/invite-add-and-remove-learning-path-students) — enroll students once the path is ready
+- [Troubleshoot course publishing and visibility](/troubleshooting-and-reference/troubleshoot-course-publishing-and-visibility) — when a course won't publish or appear

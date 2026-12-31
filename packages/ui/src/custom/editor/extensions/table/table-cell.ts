@@ -1,5 +1,6 @@
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { Node, mergeAttributes } from '@tiptap/core';
+import { parseCellSpan } from './cell-span';
 import { getCellsInColumn, isRowSelected, selectRow } from './utils';
 
 import { Plugin } from '@tiptap/pm/state';
@@ -34,21 +35,11 @@ export const TableCell = Node.create<TableCellOptions>({
     return {
       colspan: {
         default: 1,
-        parseHTML: (element) => {
-          const colspan = element.getAttribute('colspan');
-          const value = colspan ? parseInt(colspan, 10) : 1;
-
-          return value;
-        }
+        parseHTML: (element) => parseCellSpan(element, 'colspan')
       },
       rowspan: {
         default: 1,
-        parseHTML: (element) => {
-          const rowspan = element.getAttribute('rowspan');
-          const value = rowspan ? parseInt(rowspan, 10) : 1;
-
-          return value;
-        }
+        parseHTML: (element) => parseCellSpan(element, 'rowspan')
       },
       colwidth: {
         default: null,

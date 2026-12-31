@@ -4,13 +4,13 @@ export const ZPublicApiEnrollCourseStudent = z.object({
   email: z
     .email()
     .describe(
-      'The student to enroll. Someone new gets an invite and is enrolled when they accept, or at once with activate: true'
+      'The student to enroll. If not joined, the course goes on their organization invite (a new email takes a seat as a pending member)'
     ),
   sendEmail: z
     .boolean()
     .default(true)
     .describe(
-      'Send the course invitation, or the welcome email when the student is already in your organization or activated. Default: true.'
+      'Send the invite email when the invite is new, changed or never emailed, or the welcome email when joined or activated. Default: true.'
     ),
   activate: z
     .boolean()
@@ -44,11 +44,20 @@ export const ZPublicApiEnrollCourseStudentResponse = z.object({
     'enrolled, activated and invited describe what this call did; already_enrolled and already_invited mean the student already was'
   ),
   memberId: z.uuid().nullable().describe('Course member id when the student is enrolled'),
-  inviteId: z.uuid().nullable().describe('Pending course invite id when the student was invited'),
+  inviteId: z
+    .uuid()
+    .nullable()
+    .describe('Organization invite id when the student was invited; the invite carries this course'),
+  inviteKind: z
+    .enum(['organization'])
+    .nullable()
+    .describe(
+      'Always organization when inviteId is set: course email invites are organization invites that list courses'
+    ),
   inviteLink: z
     .string()
     .nullable()
-    .describe('Enrollment URL for a newly created invite; null when reusing an existing member or invite'),
+    .describe('Accept URL for an invite this call issued; null when reusing an existing member or invite'),
   email: z.string()
 });
 export type TPublicApiEnrollCourseStudentResponse = z.infer<typeof ZPublicApiEnrollCourseStudentResponse>;

@@ -47,6 +47,7 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
   let attackerOrgId = '';
   let victimOrgId = '';
   let victimUserId = '';
+  let adminUserId = '';
   const victimEmail = `victim-${suffix}@tokenauth.test`;
 
   beforeAll(async () => {
@@ -69,6 +70,7 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
     await db
       .insert(schema.profile)
       .values({ id: adminUser.id, fullname: 'admin', username: `admin-${suffix}`, email: adminEmail });
+    adminUserId = adminUser.id;
 
     await createTokenAuth({
       organizationId: attackerOrgId,
@@ -107,9 +109,8 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
       await db
         .delete(schema.organizationTokenAuthIdentity)
         .where(inArray(schema.organizationTokenAuthIdentity.organizationId, orgIds));
-      await db
-        .delete(schema.organizationTokenAuth)
-        .where(inArray(schema.organizationTokenAuth.organizationId, orgIds));
+      await db.delete(schema.organizationTokenAuth).where(inArray(schema.organizationTokenAuth.organizationId, orgIds));
+      await db.delete(schema.organizationInvite).where(inArray(schema.organizationInvite.organizationId, orgIds));
       await db.delete(schema.organizationmember).where(inArray(schema.organizationmember.organizationId, orgIds));
       await db.delete(schema.organization).where(inArray(schema.organization.id, orgIds));
     } catch (error) {
@@ -120,8 +121,9 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
   it('refuses to sign in an account that belongs to another organization', async () => {
     const { exchangeToken } = await import('@db/auth/token-exchange');
     const token = await signToken(ATTACKER_SECRET, { sub: 'ext-victim', email: victimEmail });
+    const signUpEmail = await makeSignUpStub();
 
-    await expect(exchangeToken(token, { signUpEmail: await makeSignUpStub() })).rejects.toMatchObject({
+    await expect(exchangeToken(token, { signUpEmail })).rejects.toMatchObject({
       code: 'TOKEN_EXCHANGE_EMAIL_CONFLICT'
     });
   });
@@ -130,25 +132,49 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
     const { exchangeToken } = await import('@db/auth/token-exchange');
     const { getTokenAuthIdentityUserId } = await import('@db/queries/organization/token-auth');
     const newEmail = `fresh-${suffix}@tokenauth.test`;
+    const signUpEmail = await makeSignUpStub();
 
-    const first = await exchangeToken(await signToken(ATTACKER_SECRET, { sub: 'ext-fresh', email: newEmail }), {
-      signUpEmail: await makeSignUpStub()
-    });
+    const firstToken = await signToken(ATTACKER_SECRET, { sub: 'ext-fresh', email: newEmail });
+    const first = await exchangeToken(firstToken, { signUpEmail });
     expect(first.orgId).toBe(attackerOrgId);
     expect(first.user.email).toBe(newEmail);
     expect(await getTokenAuthIdentityUserId(attackerOrgId, 'ext-fresh')).toBe(first.user.id);
 
     // Same sub, different email in the token → the bound user, not a new lookup by email.
-    const second = await exchangeToken(
-      await signToken(ATTACKER_SECRET, { sub: 'ext-fresh', email: `changed-${suffix}@tokenauth.test` }),
-      { signUpEmail: await makeSignUpStub() }
-    );
+    const secondToken = await signToken(ATTACKER_SECRET, {
+      sub: 'ext-fresh',
+      email: `changed-${suffix}@tokenauth.test`
+    });
+    const second = await exchangeToken(secondToken, { signUpEmail });
     expect(second.user.id).toBe(first.user.id);
   });
 
-  it('signs in an existing account once it is a member of the organization', async () => {
+  it('refuses an existing account the organization only invited', async () => {
     const { db } = await import('@db/drizzle');
     const { exchangeToken } = await import('@db/auth/token-exchange');
+    const schema = await import('@db/schema');
+
+    await db.insert(schema.organizationInvite).values({
+      organizationId: attackerOrgId,
+      roleId: ROLE.STUDENT,
+      email: victimEmail,
+      tokenHash: `invite-${suffix}`,
+      createdByProfileId: adminUserId,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    });
+
+    const token = await signToken(ATTACKER_SECRET, { sub: 'ext-victim-invite', email: victimEmail });
+    const signUpEmail = await makeSignUpStub();
+
+    await expect(exchangeToken(token, { signUpEmail })).rejects.toMatchObject({
+      code: 'TOKEN_EXCHANGE_EMAIL_CONFLICT'
+    });
+  });
+
+  it('refuses an existing account the organization added as a member', async () => {
+    const { db } = await import('@db/drizzle');
+    const { exchangeToken } = await import('@db/auth/token-exchange');
+    const { getTokenAuthIdentityUserId } = await import('@db/queries/organization/token-auth');
     const schema = await import('@db/schema');
 
     await db.insert(schema.organizationmember).values({
@@ -159,9 +185,12 @@ describe.skipIf(!hasDatabase)('token exchange identity binding', () => {
       status: 'ACTIVE'
     });
 
-    const result = await exchangeToken(await signToken(ATTACKER_SECRET, { sub: 'ext-victim-2', email: victimEmail }), {
-      signUpEmail: await makeSignUpStub()
+    const token = await signToken(ATTACKER_SECRET, { sub: 'ext-victim-member', email: victimEmail });
+    const signUpEmail = await makeSignUpStub();
+
+    await expect(exchangeToken(token, { signUpEmail })).rejects.toMatchObject({
+      code: 'TOKEN_EXCHANGE_EMAIL_CONFLICT'
     });
-    expect(result.user.id).toBe(victimUserId);
+    expect(await getTokenAuthIdentityUserId(attackerOrgId, 'ext-victim-member')).toBeNull();
   });
 });

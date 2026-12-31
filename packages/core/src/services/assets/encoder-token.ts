@@ -19,6 +19,8 @@ export interface EncoderJobTokenPayload {
   assetId: string;
   /** Organization the asset belongs to, so the API needn't trust a query param. */
   organizationId: string;
+  /** `asset.hlsAttempt` the token was minted for; a re-queued asset invalidates earlier attempts. */
+  attempt: number;
   expSeconds: number;
 }
 
@@ -37,13 +39,14 @@ function sign(secret: string, message: string): string {
 export function mintEncoderJobToken(input: {
   assetId: string;
   organizationId: string;
+  attempt: number;
 }): { token: string; expiresAt: string } | null {
   const secret = getSecret();
   if (!secret) return null;
 
   const expSeconds = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
   const payload = base64UrlEncode(
-    Buffer.from(JSON.stringify({ aid: input.assetId, oid: input.organizationId, exp: expSeconds }))
+    Buffer.from(JSON.stringify({ aid: input.assetId, oid: input.organizationId, att: input.attempt, exp: expSeconds }))
   );
 
   return {
@@ -71,16 +74,22 @@ export function verifyEncoderJobToken(token: string): EncoderJobTokenPayload | n
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       aid?: unknown;
       oid?: unknown;
+      att?: unknown;
       exp?: unknown;
     };
 
-    if (typeof decoded.aid !== 'string' || typeof decoded.oid !== 'string' || typeof decoded.exp !== 'number') {
+    if (
+      typeof decoded.aid !== 'string' ||
+      typeof decoded.oid !== 'string' ||
+      typeof decoded.att !== 'number' ||
+      typeof decoded.exp !== 'number'
+    ) {
       return null;
     }
 
     if (decoded.exp <= Math.floor(Date.now() / 1000)) return null;
 
-    return { assetId: decoded.aid, organizationId: decoded.oid, expSeconds: decoded.exp };
+    return { assetId: decoded.aid, organizationId: decoded.oid, attempt: decoded.att, expSeconds: decoded.exp };
   } catch {
     return null;
   }

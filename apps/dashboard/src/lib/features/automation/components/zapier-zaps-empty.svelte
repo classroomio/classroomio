@@ -4,10 +4,8 @@
   import * as EmptyBase from '@cio/ui/base/empty';
   import { MachineZapierNoZaps } from '@cio/ui/custom/animation';
 
-  import ZapierOpenButton from '$features/automation/components/zapier-open-button.svelte';
   import { ZAPIER_URLS } from '$features/automation/utils/zapier-utils';
   import { t } from '$lib/utils/functions/translations';
-  import { currentOrgPath } from '$lib/utils/store/org';
 
   const T = 'automation.zapier.zaps_empty';
 </script>
@@ -20,14 +18,9 @@
     <EmptyBase.Title>{$t(`${T}.title`)}</EmptyBase.Title>
   </EmptyBase.Header>
   <EmptyBase.Content>
-    <div class="flex flex-wrap justify-center gap-2">
-      <ZapierOpenButton href={ZAPIER_URLS.editor} testId="zapier-empty-create-zap">
-        {$t('automation.zapier.create_zap')}
-        <ArrowUpRightIcon size={16} />
-      </ZapierOpenButton>
-      <Button variant="outline" href={`${$currentOrgPath}/automation/zapier/apps`} testId="zapier-explore-apps">
-        {$t('automation.zapier.explore_apps')}
-      </Button>
-    </div>
+    <Button href={ZAPIER_URLS.editor} target="_blank" rel="noopener noreferrer" testId="zapier-empty-create-zap">
+      {$t('automation.zapier.create_zap')}
+      <ArrowUpRightIcon size={16} />
+    </Button>
   </EmptyBase.Content>
 </EmptyBase.Root>

@@ -2,7 +2,7 @@ import type { Bundle, ZObject } from 'zapier-platform-core';
 
 import { WEBHOOK_EXAMPLE_ID_PREFIX } from '@cio/utils/validation/webhook';
 
-import { apiUrl } from './lib/config';
+import { apiRoute } from './lib/api';
 import { readString, type EventRecord } from './lib/records';
 
 type CertificateFileInput = { courseId: string; memberId: string };
@@ -11,7 +11,7 @@ export const hydrators = {
   certificateFile: async (z: ZObject, bundle: Bundle<Record<string, any>>) => {
     const input = bundle.inputData as CertificateFileInput;
     const download = z.request({
-      url: apiUrl(`/courses/${input.courseId}/certificates/${input.memberId}/download`),
+      ...apiRoute('downloadCertificate', { courseId: input.courseId, memberId: input.memberId }),
       params: { format: 'pdf' },
       raw: true
     });

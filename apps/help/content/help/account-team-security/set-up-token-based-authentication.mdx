@@ -11,7 +11,7 @@ Token Auth signs a user in from another application by exchanging a short-lived 
 1. Open **Settings → Authentication → Token Auth** and select **Generate secret**.
 2. Copy the secret when it is shown. Store it in your backend's secret manager; do not put it in browser code or a client-side configuration file.
 3. Have your backend sign an **HS256** JWT with `sub`, `email`, `iat`, and `exp` claims. Use a short expiry.
-4. Enable Token Auth in the same settings tab and test the handoff with a non-admin user.
+4. Enable Token Auth in the same settings tab and test the handoff with a test user whose email does not have a ClassroomIO account yet. Token Auth refuses emails that already belong to an account.
 
 The cloud exchange endpoint is `https://api.classroomio.com/api/auth/token-exchange`. Send the signed token as the `token` query parameter; an optional `redirect` must be a ClassroomIO path beginning with a single `/`, such as `/courses/my-course`; anything else sends the user to `/`. ClassroomIO verifies the token and signs the user in to the organization tied to the secret.
 

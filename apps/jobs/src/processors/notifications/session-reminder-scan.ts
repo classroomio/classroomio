@@ -12,6 +12,7 @@ import {
   type UpcomingSessionReminderRow
 } from '@cio/db/queries/course';
 import { EmailPreferenceLookupCache } from '@cio/db/queries/notifications';
+import { createOrganizationCanRemoveBrandingResolver } from '@cio/db/queries/organization/branding';
 import { buildEmailBranding, buildEmailFromName, buildSessionIcs } from '@cio/email';
 import { enqueueEmailSend, toEmailJobId } from '@cio/jobs';
 import {
@@ -166,6 +167,7 @@ export async function processSessionReminderScan(): Promise<ScanResult> {
 
   const preferenceCache = new EmailPreferenceLookupCache();
   const deliveryLocales = new Map<string, EmailLocale>();
+  const resolveCanRemoveBranding = createOrganizationCanRemoveBrandingResolver();
 
   for (const delivery of dueDeliveries) {
     const dueDelivery = resolveDueDelivery({
@@ -201,7 +203,8 @@ export async function processSessionReminderScan(): Promise<ScanResult> {
         deliveryLocales.set(recipient.organizationId, locale);
       }
 
-      const enqueued = await enqueueReminder({ ...dueDelivery, locale, now });
+      const canRemoveBranding = await resolveCanRemoveBranding(recipient.organizationId);
+      const enqueued = await enqueueReminder({ ...dueDelivery, locale, canRemoveBranding, now });
       if (enqueued) remindersEnqueued += 1;
     } catch (error) {
       log.error('session-reminder-enqueue-failed', {
@@ -231,8 +234,10 @@ export async function processSessionReminderScan(): Promise<ScanResult> {
 /**
  * Claims the delivery row, then enqueues its email. Returns false when another scan already claimed the row.
  */
-async function enqueueReminder(params: SendableDelivery & { locale: EmailLocale; now: number }): Promise<boolean> {
-  const { delivery, recipient, offsets, locale, now } = params;
+async function enqueueReminder(
+  params: SendableDelivery & { locale: EmailLocale; canRemoveBranding: boolean; now: number }
+): Promise<boolean> {
+  const { delivery, recipient, offsets, locale, canRemoveBranding, now } = params;
   const idempotencyKey = `session-reminder:${delivery.id}:${now}`;
   const bullmqJobId = toEmailJobId(idempotencyKey);
 
@@ -242,7 +247,8 @@ async function enqueueReminder(params: SendableDelivery & { locale: EmailLocale;
   const branding = buildEmailBranding({
     name: recipient.organizationName,
     avatarUrl: recipient.organizationAvatarUrl,
-    theme: recipient.organizationTheme
+    theme: recipient.organizationTheme,
+    canRemoveBranding
   });
   const sessionTimeLabel = formatSessionTime(recipient.lessonAt, recipient.sessionTimezone, locale);
   const whenLabel = formatWhenLabel(delivery.offsetMinutes, locale);

@@ -12,6 +12,7 @@ import {
   getNewsfeedByCourseId,
   getNewsfeedByCourseIdPaginated,
   getNewsfeedById,
+  getNewsfeedCommentAuthorAndCourse,
   getNewsfeedCommentById,
   getNewsfeedCommentDepth,
   getNewsfeedCommentThread,
@@ -21,8 +22,10 @@ import {
 } from '@cio/db/queries/newsfeed';
 
 import { env } from '@cio/core/config/env';
-import { buildEmailFromName, buildEmailBranding } from '@cio/email';
+import { buildEmailFromName } from '@cio/email';
+import { buildOrgEmailBranding } from '@cio/db/queries/organization/branding';
 import { enqueueTransactionalEmail } from '@api/services/jobs';
+import { assertEnrolledStudentCourseAccess } from '@api/services/course/access';
 
 /**
  * Bounds pathological chains. Far beyond any real conversation — nesting is not
@@ -352,6 +355,16 @@ export async function createNewsfeedCommentService(
 }
 
 /**
+ * Throws 404 to a STUDENT-role member of the comment's course while that course does not open to them.
+ */
+export async function assertStudentSeesNewsfeedCommentCourse(commentId: number, profileId: string): Promise<void> {
+  const commentInfo = await getNewsfeedCommentAuthorAndCourse(commentId);
+  if (!commentInfo?.courseId) return;
+
+  await assertEnrolledStudentCourseAccess({ courseId: commentInfo.courseId, profileId });
+}
+
+/**
  * Updates a newsfeed comment
  * @param commentId Comment ID
  * @param content Updated comment content
@@ -424,10 +437,11 @@ async function sendNewsfeedPostEmail(feedId: string, authorId: string) {
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 
@@ -479,10 +493,11 @@ async function sendNewsfeedCommentEmail(feedId: string, commentContent: string, 
 
     const orgName = feedData.organization?.name || 'ClassroomIO';
     const orgSiteName = feedData.organization?.siteName || 'app';
-    const branding = buildEmailBranding({
-      name: feedData.organization?.name,
-      avatarUrl: feedData.organization?.avatarUrl,
-      theme: feedData.organization?.theme
+    const branding = await buildOrgEmailBranding({
+      id: feedData.organization.id,
+      name: feedData.organization.name,
+      avatarUrl: feedData.organization.avatarUrl,
+      theme: feedData.organization.theme
     });
     const postLink = `https://${orgSiteName}.${TENANT_ROOT_DOMAIN}/courses/${feedData.courseId}?feedId=${feedData.feedId}`;
 

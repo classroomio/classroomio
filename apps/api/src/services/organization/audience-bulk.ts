@@ -235,7 +235,12 @@ export async function applyBulkAudienceAction(
       data.action !== 'delete' &&
       (data.target.mode !== 'filter' || data.target.filter.status === 'ARCHIVED');
     const queuedMilestone = takesSeatsBack
-      ? await assertStudentCapacityOrThrow(orgId, memberIds.length, db, { deferNotification: true })
+      ? await assertStudentCapacityOrThrow(
+          orgId,
+          memberIds.map((memberId) => ({ memberId })),
+          db,
+          { deferNotification: true }
+        )
       : null;
 
     // Ids, not the filter: the target was verified against the admin's preview
@@ -260,8 +265,11 @@ export async function applyBulkAudienceAction(
   }
 
   let milestone: StudentMilestoneNotification | null = null;
-  const assertSeats = async (tx: Parameters<typeof assertStudentCapacityOrThrow>[2], seats: number) => {
-    milestone = await assertStudentCapacityOrThrow(orgId, seats, tx, { deferNotification: true });
+  const assertSeats = async (
+    tx: Parameters<typeof assertStudentCapacityOrThrow>[2],
+    candidates: Parameters<typeof assertStudentCapacityOrThrow>[1]
+  ) => {
+    milestone = await assertStudentCapacityOrThrow(orgId, candidates, tx, { deferNotification: true });
   };
 
   try {
@@ -312,7 +320,8 @@ export async function undoBulkAudienceAction(
       const revertableIds = stillApplied.map((member) => member.id);
 
       if (record.appliedStatus === 'ARCHIVED' && record.status === 'ACTIVE') {
-        milestone = await assertStudentCapacityOrThrow(orgId, revertableIds.length, tx, { deferNotification: true });
+        const seatCandidates = stillApplied.map((member) => ({ profileId: member.profileId, email: member.email }));
+        milestone = await assertStudentCapacityOrThrow(orgId, seatCandidates, tx, { deferNotification: true });
       }
 
       const changedIds = await bulkUpdateOrganizationMemberStatus(

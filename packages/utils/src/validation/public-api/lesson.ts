@@ -31,12 +31,15 @@ export type TPublicApiLessonParam = z.infer<typeof ZPublicApiLessonParam>;
 const LESSON_ORDER_DESCRIPTION =
   'Position in the section, from 1; without a section, the top-level position. Entries from there on move down one.';
 
+const CREATE_LESSON_ORDER_DESCRIPTION =
+  'Position in the section, or top-level position without one, from 1; later entries move down. Omit to add the lesson last.';
+
 const LESSON_AT_DESCRIPTION = 'Live-session start, ISO 8601 with a UTC offset; null clears it. New lessons have none.';
 
 export const ZPublicApiCreateLesson = z.object({
   title: z.string().min(1).max(255),
   sectionId: z.string().uuid().optional(),
-  order: z.number().int().min(1).describe(LESSON_ORDER_DESCRIPTION),
+  order: z.number().int().min(1).optional().describe(CREATE_LESSON_ORDER_DESCRIPTION),
   isUnlocked: z.boolean().optional().describe('false holds the lesson back from every student until it is released.'),
   public: z.boolean().optional(),
   videos: z.array(ZPublicApiLessonVideo).max(20).optional().describe(VIDEOS_DESCRIPTION)

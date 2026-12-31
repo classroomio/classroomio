@@ -175,9 +175,9 @@
   const mobileRows: MobileRow[] = [
     { key: 'product', kind: 'accordion', label: 'Product', columns: [{ items: productItems }] },
     { key: 'solutions', kind: 'accordion', label: 'Solutions', columns: solutionsColumns },
-    { key: 'resources', kind: 'accordion', label: 'Resources', columns: [{ items: resourceItems }] },
     { key: 'pricing', kind: 'link', label: 'Pricing', href: '/pricing' },
-    { key: 'about', kind: 'link', label: 'About', href: '/about' }
+    { key: 'about', kind: 'link', label: 'About', href: '/about' },
+    { key: 'resources', kind: 'accordion', label: 'Resources', columns: [{ items: resourceItems }] }
   ];
 
   let scrolled = $state(false);
@@ -511,6 +511,19 @@
         {/if}
       </div>
 
+      <a
+        class="rounded-full px-3 py-2 text-[14.5px] font-medium text-gray-700 transition-colors hover:bg-[var(--panel)]"
+        class:bg-[var(--panel)]={isCurrent('/pricing')}
+        href="/pricing"
+        aria-current={isCurrent('/pricing') ? 'page' : undefined}>Pricing</a
+      >
+      <a
+        class="rounded-full px-3 py-2 text-[14.5px] font-medium text-gray-700 transition-colors hover:bg-[var(--panel)]"
+        class:bg-[var(--panel)]={isCurrent('/about')}
+        href="/about"
+        aria-current={isCurrent('/about') ? 'page' : undefined}>About</a
+      >
+
       <div
         class="nav-dd relative"
         onmouseenter={() => handleDropdownEnter('resources')}
@@ -528,19 +541,6 @@
           </div>
         {/if}
       </div>
-
-      <a
-        class="rounded-full px-3 py-2 text-[14.5px] font-medium text-gray-700 transition-colors hover:bg-[var(--panel)]"
-        class:bg-[var(--panel)]={isCurrent('/pricing')}
-        href="/pricing"
-        aria-current={isCurrent('/pricing') ? 'page' : undefined}>Pricing</a
-      >
-      <a
-        class="rounded-full px-3 py-2 text-[14.5px] font-medium text-gray-700 transition-colors hover:bg-[var(--panel)]"
-        class:bg-[var(--panel)]={isCurrent('/about')}
-        href="/about"
-        aria-current={isCurrent('/about') ? 'page' : undefined}>About</a
-      >
     </nav>
 
     <div class="nav-desktop items-center gap-2" style="margin-left: auto;">

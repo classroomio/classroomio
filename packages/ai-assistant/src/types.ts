@@ -144,6 +144,7 @@ export const ToolName = {
   WRITE_LESSON_CHART_BLOCK: 'write_lesson_chart_block',
   WRITE_LESSON_FLASHCARDS_BLOCK: 'write_lesson_flashcards_block',
   WRITE_LESSON_TABS_BLOCK: 'write_lesson_tabs_block',
+  WRITE_LESSON_ACCORDION_BLOCK: 'write_lesson_accordion_block',
   WRITE_LESSON_MULTIPLE_CHOICE_BLOCK: 'write_lesson_multiple_choice_block',
   WRITE_LESSON_PROCESS_BLOCK: 'write_lesson_process_block',
   UPDATE_LESSON_BLOCK_SETTINGS: 'update_lesson_block_settings',
@@ -195,7 +196,7 @@ export interface TokenBalance {
 // ─── Agent Status (returned by GET /agent/status) ────────────────────────────
 
 export interface AgentTutorStatus {
-  /** Whether AI tutor is enabled for this workspace. */
+  /** Whether AI tutor is enabled for this organization. */
   enabled: boolean;
   /** Remaining tutor messages for the current learner this calendar month (only set for students). */
   capRemaining: number | null;

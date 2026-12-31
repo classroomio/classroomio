@@ -46,6 +46,8 @@ if (result.success) {
 
 ## Custom Fetch
 
+The default `customFetch` is `rateLimitedFetch` (`rate-limit.ts`). When the API's app-wide limiter answers 429 (`X-RateLimit-Scope: global`), it holds every browser request until the server's `Retry-After` has passed, except `/api/auth/get-session` and `/api/auth/sign-out`. A 429 from a single route's limiter (`X-RateLimit-Scope: route`) only fails that request. A custom `customFetch` skips that hold unless it calls `rateLimitedFetch` itself.
+
 ```typescript
 import { createApiClient } from '$lib/utils/services/api';
 

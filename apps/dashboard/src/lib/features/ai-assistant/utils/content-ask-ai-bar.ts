@@ -13,7 +13,7 @@ function findContentItem(
   return items.find((item) => item.id === contentId && item.type === contentType);
 }
 
-export type StudentContentLockReason = 'teacher_locked' | 'progression_locked';
+export type StudentContentLockReason = 'teacher_locked' | 'progression_locked' | 'path_locked';
 
 export function getStudentContentLockReason(
   course: Course | null,
@@ -28,6 +28,10 @@ export function getStudentContentLockReason(
 
   if (!item) {
     return null;
+  }
+
+  if (item.lockReason === 'path_locked') {
+    return 'path_locked';
   }
 
   if ((item.isUnlocked ?? true) === false) {

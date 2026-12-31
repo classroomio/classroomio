@@ -4,11 +4,17 @@ export async function seedOrganization({
   testOrgId,
   enterpriseOrgId,
   earlyAdopterOrgId,
+  starterOrgId,
+  growthOrgId,
+  scaleOrgId,
   selectedOrganizationId
 }: {
   testOrgId: string;
   enterpriseOrgId: string;
   earlyAdopterOrgId: string;
+  starterOrgId: string;
+  growthOrgId: string;
+  scaleOrgId: string;
   selectedOrganizationId?: string;
 }) {
   const existingOrgs = await db.select().from(organization);
@@ -45,6 +51,45 @@ export async function seedOrganization({
       id: earlyAdopterOrgId,
       name: 'Skillshare Test',
       siteName: 'skillshare-test',
+      settings: {},
+      landingpage: {},
+      theme: '',
+      customization: {
+        apps: { comments: true },
+        course: { grading: true, newsfeed: true },
+        dashboard: { exercise: true, community: true, bannerText: '', bannerImage: '' }
+      }
+    },
+    {
+      id: starterOrgId,
+      name: 'Starter Test',
+      siteName: 'starter-test',
+      settings: {},
+      landingpage: {},
+      theme: '',
+      customization: {
+        apps: { comments: true },
+        course: { grading: true, newsfeed: true },
+        dashboard: { exercise: true, community: true, bannerText: '', bannerImage: '' }
+      }
+    },
+    {
+      id: growthOrgId,
+      name: 'Growth Test',
+      siteName: 'growth-test',
+      settings: {},
+      landingpage: {},
+      theme: '',
+      customization: {
+        apps: { comments: true },
+        course: { grading: true, newsfeed: true },
+        dashboard: { exercise: true, community: true, bannerText: '', bannerImage: '' }
+      }
+    },
+    {
+      id: scaleOrgId,
+      name: 'Scale Test',
+      siteName: 'scale-test',
       settings: {},
       landingpage: {},
       theme: '',
