@@ -113,7 +113,7 @@ jobs:
       - name: Preserve helper scripts
         # Copied outside the git-managed workspace so they survive "Checkout target branch"
         # overwriting everything below with inputs.repo/inputs.branch's own tree.
-        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh .github/scripts/railway-preview-detach.mjs "$RUNNER_TEMP/"
+        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh .github/scripts/railway-preview-detach.mjs .github/scripts/railway-preview-db.mjs "$RUNNER_TEMP/"
 
       - name: Checkout target branch
         uses: actions/checkout@v4
@@ -293,11 +293,21 @@ jobs:
 
       - name: Stop the preview from following the base branch
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
-        # Duplication copies staging's "deploy on push to main" triggers, so without this the
-        # next merge to main replaces the previewed branch with main.
+        # Duplication copies staging's "deploy on push" triggers, so without this the next push
+        # to the branch staging follows replaces the previewed branch with that one.
         env:
           ENV_NAME: ${{ steps.env.outputs.name }}
         run: node "$RUNNER_TEMP/railway-preview-detach.mjs"
+
+      - name: Give the preview's Postgres a public address
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' }}
+        # The seed runs on this GitHub runner, which can't reach railway.internal. Runs before the
+        # app deploys because adding the proxy can restart Postgres. A failure doesn't stop the
+        # preview; the last step fails the run instead.
+        continue-on-error: true
+        env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
+        run: node "$RUNNER_TEMP/railway-preview-db.mjs" ensure
 
       # ------------------------------------------------------ frontend / frontend_backend
       - name: Create dashboard-only preview service
@@ -683,10 +693,10 @@ jobs:
         # frontend/frontend_backend modes never seed — they share staging's own Postgres,
         # which already has its own data; seeding it here would mutate the shared dataset.
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' }}
-        # cio-api only carries the private DATABASE_URL; `railway run` executes on this
-        # GitHub runner, so seeding needs Postgres's own DATABASE_PUBLIC_URL instead
-        # (railway.internal isn't reachable from here).
+        # cio-api only carries the private DATABASE_URL, which isn't reachable from here, so the
+        # seed uses the address of the preview's own Postgres proxy.
         env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
           SEED_ORGANIZATION: ${{ inputs.seed_organization }}
         run: |
           run_seed() {
@@ -697,24 +707,11 @@ jobs:
             fi
           }
 
-          PG_VARS=$(railway variables --service Postgres --kv)
-          PUBLIC_DB_URL=$(echo "$PG_VARS" | grep '^DATABASE_PUBLIC_URL=' | cut -d= -f2-)
-          PROXY_HOST=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_DOMAIN=' | cut -d= -f2-)
-          PROXY_PORT=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_PORT=' | cut -d= -f2-)
-          if [ -z "$PUBLIC_DB_URL" ]; then
-            echo "::warning::Postgres has no DATABASE_PUBLIC_URL in this environment — skipping $SEED_ORGANIZATION seed; only essential seed ran on api boot."
-            echo "status=skipped" >> "$GITHUB_OUTPUT"
-          elif [ -z "$PROXY_PORT" ] || [[ "$PUBLIC_DB_URL" != *"@${PROXY_HOST}:${PROXY_PORT}/"* ]]; then
-            # A literal URL copied from staging would seed staging's database instead.
-            echo "::error::DATABASE_PUBLIC_URL does not point at this environment's own Postgres proxy — skipping $SEED_ORGANIZATION seed. Set it on staging as a reference to RAILWAY_TCP_PROXY_DOMAIN/PORT (see PREVIEW_ENV.md)."
-            echo "status=failed" >> "$GITHUB_OUTPUT"
+          if PUBLIC_DB_URL=$(node "$RUNNER_TEMP/railway-preview-db.mjs" url) && echo "::add-mask::$PUBLIC_DB_URL" && run_seed; then
+            echo "status=seeded" >> "$GITHUB_OUTPUT"
           else
-            if run_seed; then
-              echo "status=seeded" >> "$GITHUB_OUTPUT"
-            else
-              echo "$SEED_ORGANIZATION seed failed (likely DB not reachable from runner) — migrations + essential seed still ran on api boot."
-              echo "status=failed" >> "$GITHUB_OUTPUT"
-            fi
+            echo "::error::The $SEED_ORGANIZATION demo data was not added, so its test accounts can't sign in."
+            echo "status=failed" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Report the preview URL
@@ -744,6 +741,12 @@ jobs:
             echo ""
             echo "Tear down with this workflow using **action = destroy** and the same branch."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail the run when the demo data is missing
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' && steps.seed.outputs.status != 'seeded' }}
+        run: |
+          echo "::error::The preview is up, but its demo data was not added. Check the seed step, then run this workflow again."
+          exit 1
 
       - name: Report the dashboard-only preview URL
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'frontend' }}

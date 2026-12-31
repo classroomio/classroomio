@@ -162,13 +162,15 @@ Tear down with `action = destroy`, `mode = frontend_backend`, and the same branc
 Checked on real previews (December 2026):
 
 1. **`railway environment new --duplicate <env>` copies service config and variables.** It also
-   copies the triggers that deploy `main`, so the workflow removes them from the preview. Without
-   that, a merge to `main` replaces your branch. To update a preview, run the workflow again.
+   copies the triggers that deploy the branch staging follows, so the workflow removes them from
+   the preview. Without that, a push to that branch replaces yours. To update a preview, run the
+   workflow again.
 2. **A duplicated env's Postgres starts with a copy of staging's data**, not empty (see
    [Database behavior](#database-behavior)).
-3. **The demo seed needs staging's Postgres to have a public TCP proxy.** `railway run` runs on
-   the GitHub runner, so it needs `DATABASE_PUBLIC_URL`, not the private `railway.internal`
-   address. Without it the run skips the seed with a warning, and only the essential seed runs.
+3. **The demo seed needs a public address for the preview's Postgres.** The seed runs on the
+   GitHub runner, which can't reach `railway.internal`. The workflow adds a TCP proxy to the
+   preview's own Postgres when it has none, so staging's Postgres can stay private. If the demo
+   data can't be added, the preview still comes up but the run fails.
 
 ## Rebuild staging
 
@@ -178,7 +180,7 @@ names (the workflow looks them up by name):
 
 | Service | Source | Notes |
 |---|---|---|
-| `Postgres` | Railway PostgreSQL plugin | Add a **TCP proxy** on port 5432 and the `DATABASE_PUBLIC_URL` below, or demo seeding is skipped |
+| `Postgres` | Railway PostgreSQL plugin | Needs no TCP proxy; the workflow adds one to each preview that is seeded |
 | `Redis` | Railway Redis plugin | |
 | `cio-storage` | Image `chrislusf/seaweedfs:4.48` | Settings in [Storage](#storage-seaweedfs); Volume at `/data`; public domain on port 9000 |
 | `cio-api` | Repo `classroomio/classroomio`, branch `main` | `RAILWAY_DOCKERFILE_PATH=docker/Dockerfile.api`, `PORT=3081`, storage references below; other variables as in the [Railway self-host guide](apps/docs/content/docs/self-hosted/railway.mdx) |
@@ -188,9 +190,6 @@ names (the workflow looks them up by name):
 Use Railway references, never copied values, so each preview points at its own copies:
 
 ```
-# Postgres: a literal URL would make previews seed staging's database (the workflow refuses to)
-DATABASE_PUBLIC_URL=postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_TCP_PROXY_DOMAIN}}:${{RAILWAY_TCP_PROXY_PORT}}/${{PGDATABASE}}
-
 # cio-api and cio-jobs
 OBJECT_STORAGE_ENDPOINT=http://${{cio-storage.RAILWAY_PRIVATE_DOMAIN}}:9000
 OBJECT_STORAGE_PUBLIC_ENDPOINT=https://${{cio-storage.RAILWAY_PUBLIC_DOMAIN}}
