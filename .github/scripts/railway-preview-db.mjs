@@ -74,9 +74,10 @@ export async function ensureProxy(input, { cli = railwayCli, probe = canConnect,
       '--environment',
       input.envName,
       '--project',
-      input.projectId
+      input.projectId,
+      '--json'
     ]);
-    if (/staged tcp proxy/i.test(output)) {
+    if (JSON.parse(output).staged) {
       throw new Error(`"${input.envName}" has unapplied changes in Railway. Apply or discard them, then run this again.`);
     }
   }

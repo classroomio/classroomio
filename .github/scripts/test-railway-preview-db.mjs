@@ -17,7 +17,8 @@ function fakeRailway({ proxied = false, proxyWorks = true, staged = false } = {}
     if (args[0] === 'tcp-proxy') {
       created.push(args);
       hasProxy = proxyWorks && !staged;
-      return `${staged ? 'Staged' : 'Configured'} TCP proxy for service Postgres`;
+      assert.ok(args.includes('--json'));
+      return JSON.stringify({ staged });
     }
 
     const lines = [
