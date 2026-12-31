@@ -46,6 +46,14 @@
     allChoices.filter((choice) => choice.type === type)
   );
 
+  const longLabelChoices: AddBlock.AddBlockChoice[] = [
+    { type: 'note', label: 'Nota', icon: BookOpenIcon },
+    { type: 'document', label: 'Documento', icon: FileTextIcon },
+    { type: 'video', label: 'Vídeo', icon: VideoIcon },
+    { type: 'image', label: 'Imagen', icon: ImageIcon },
+    { type: 'slide', label: 'Presentación de diapositivas', icon: PresentationIcon }
+  ];
+
   const macShortcut: AddBlock.AddBlockShortcut = { modifier: '⌘', key: 'J' };
 
   const { Story } = defineMeta({
@@ -172,6 +180,42 @@
 >
   {#snippet template(args)}
     <div class="mx-auto flex min-h-[460px] w-full max-w-2xl items-end justify-center">
+      <AddBlock.Row {...args} onSelect={(type) => console.log('add', type)} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story
+  name="LongLabelsFit"
+  args={{
+    choices: longLabelChoices,
+    addLabel: 'Añadir contenido',
+    aiLabel: 'Preguntar a la IA',
+    moreLabel: 'Todos los bloques',
+    moreChoices: [...allChoices, ...upcomingChoices],
+    aiShortcut: macShortcut
+  }}
+>
+  {#snippet template(args)}
+    <div class="mx-auto w-[1100px] max-w-full">
+      <AddBlock.Row {...args} onSelect={(type) => console.log('add', type)} />
+    </div>
+  {/snippet}
+</Story>
+
+<Story
+  name="LongLabelsCollapseToIcons"
+  args={{
+    choices: longLabelChoices,
+    addLabel: 'Añadir contenido',
+    aiLabel: 'Preguntar a la IA',
+    moreLabel: 'Todos los bloques',
+    moreChoices: [...allChoices, ...upcomingChoices],
+    aiShortcut: macShortcut
+  }}
+>
+  {#snippet template(args)}
+    <div class="mx-auto w-[560px] max-w-full">
       <AddBlock.Row {...args} onSelect={(type) => console.log('add', type)} />
     </div>
   {/snippet}

@@ -1821,7 +1821,8 @@
       "status_options": {
         "all": "すべてのステータス",
         "active": "アクティブ",
-        "archived": "アーカイブ済み"
+        "archived": "アーカイブ済み",
+        "failed": "失敗"
       }
     },
     "kind": {
@@ -1845,6 +1846,7 @@
       "active": "アクティブ",
       "archived": "アーカイブ済み",
       "processing": "処理中",
+      "failed": "失敗",
       "upload_not_finished": "アップロードが完了していません"
     },
     "table": {

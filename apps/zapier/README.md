@@ -12,6 +12,7 @@ Run commands from `apps/zapier` with Node 24 (the repository's `.nvmrc`) after `
 - `pnpm test` — the vitest suite, against a mocked API.
 - `pnpm typecheck` — typechecks the sources.
 - `pnpm validate` — builds the bundle and runs `zapier-platform validate`.
+- `pnpm zapier:lock` — updates `push-package-lock.json`. The build and push scripts install the uploaded package with `npm ci` from it, so run this after changing the `zapier-platform-core` version.
 
 The app reads its configuration from Zapier's per-version environment, not from a local file. `.env.example` lists the variables: `CLIENT_ID` and `CLIENT_SECRET` (the OAuth client from `pnpm --filter @cio/db oauth:register-client`), `CIO_APP_ORIGIN`, `CIO_API_ORIGIN`, and optionally `CIO_OAUTH_TOKEN_ORIGIN`. Zapier copies them forward when a new version is created; `npx zapier-platform env:set <version> KEY=VALUE` changes them for one version. A missing origin fails the request with an error naming the variable.
 
