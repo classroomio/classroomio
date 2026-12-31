@@ -2,6 +2,7 @@ import type { THtmlPageCreate, THtmlPageGenerate, THtmlPageRename } from '@cio/u
 import { BaseApiWithErrors, classroomio } from '$lib/utils/services/api';
 import type { RequestConfig } from '$lib/utils/services/api/types';
 import { snackbar } from '$features/ui/snackbar/store';
+import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import type {
   BlockEditHost,
   CreateHtmlPageRequest,
@@ -17,14 +18,16 @@ const GENERATE_REQUEST: RequestConfig = { timeout: 240_000, retries: 0 };
 export class HtmlPageApi extends BaseApiWithErrors {
   /**
    * Stores an uploaded or pasted page on the lesson or kb page the editor writes to.
-   * @returns the stored page, or null after showing an error.
+   * @returns the stored page, or null after showing an error or the limit prompt.
    */
   async create(host: BlockEditHost, input: THtmlPageCreate): Promise<HtmlPage | null> {
     let page: HtmlPage | null = null;
     const onSuccess = (response: { data: HtmlPage }) => {
       page = response.data;
     };
-    const onError = () => {
+    const onError = (error: Parameters<typeof showLimitReachedPromptForError>[0]) => {
+      if (showLimitReachedPromptForError(error)) return;
+
       snackbar.error('course.navItem.lessons.materials.blocks.html.save_error');
     };
 
@@ -56,7 +59,7 @@ export class HtmlPageApi extends BaseApiWithErrors {
 
   /**
    * Generates a page with AI, or rewrites the page `input.assetId` points at. Lessons only: AI use is charged to a course.
-   * @returns the new page, or null after showing an error.
+   * @returns the new page, or null after showing an error or the limit prompt.
    */
   async generate(host: { courseId: string; lessonId: string }, input: THtmlPageGenerate): Promise<HtmlPage | null> {
     let page: HtmlPage | null = null;
@@ -74,7 +77,9 @@ export class HtmlPageApi extends BaseApiWithErrors {
       onSuccess: (response) => {
         page = response.data;
       },
-      onError: () => {
+      onError: (error) => {
+        if (showLimitReachedPromptForError(error)) return;
+
         snackbar.error('course.navItem.lessons.materials.blocks.html.generate_error');
       }
     });

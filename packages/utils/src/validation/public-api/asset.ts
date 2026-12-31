@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 import { ALLOWED_CONTENT_TYPES } from '../constants';
-import { AssetKind, AssetStatus } from '../assets/assets';
+import { AssetArchiveStatus, AssetKind, AssetStatus } from '../assets/assets';
 import { ZPublicApiPaginationQuery } from './pagination';
 
 /**
@@ -58,7 +58,9 @@ export const ZPublicApiCompleteAssetUploadResponse = z.object({
   assetId: z.string().uuid(),
   status: z
     .string()
-    .describe('processing until the adaptive-bitrate encode finishes, then active. The video plays in the meantime.'),
+    .describe(
+      'processing until the adaptive-bitrate encode finishes, then active, or failed if it could not finish. The video plays in the meantime either way.'
+    ),
   hlsStatus: z.string().describe('Where the encode is: pending, converting, ready, failed or skipped.')
 });
 export type TPublicApiCompleteAssetUploadResponse = z.infer<typeof ZPublicApiCompleteAssetUploadResponse>;
@@ -91,7 +93,9 @@ export const ZPublicApiImportVideoResponse = z.object({
   title: z.string(),
   status: z
     .string()
-    .describe('processing while the video downloads and encodes, then active. A failed download removes the asset.'),
+    .describe(
+      'processing while the video downloads and encodes, then active, or failed if the encode could not finish. A failed download removes the asset instead.'
+    ),
   hlsStatus: z
     .string()
     .describe('none until the download finishes, then pending, converting, ready, failed or skipped.')
@@ -122,7 +126,9 @@ export type TPublicApiRegenerateThumbnailsResponse = z.infer<typeof ZPublicApiRe
 
 export const ZPublicApiAssetsQuery = ZPublicApiPaginationQuery.extend({
   kind: AssetKind.optional().describe('Only assets of this kind, such as image, html, video or document.'),
-  status: AssetStatus.optional().describe('Only active or only archived assets. Default: both.'),
+  status: AssetStatus.optional().describe(
+    'Only assets with this status (active, archived, processing or failed). Default: all.'
+  ),
   search: z.string().trim().max(200).optional().describe('Matches the asset title or description.')
 });
 export type TPublicApiAssetsQuery = z.infer<typeof ZPublicApiAssetsQuery>;
@@ -134,7 +140,7 @@ export const ZPublicApiUpdateAsset = z
   .object({
     title: z.string().trim().min(1).max(255).optional().describe('New title. For an HTML page this is its name.'),
     description: z.string().max(2000).optional().describe('New description.'),
-    status: AssetStatus.optional().describe('Archive or restore the asset.')
+    status: AssetArchiveStatus.optional().describe('Archive or restore the asset.')
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     message: 'Send at least one of title, description or status'
@@ -147,7 +153,9 @@ export const ZPublicApiAsset = z.object({
   provider: z.string().describe('Where the media comes from, such as upload, youtube or vimeo.'),
   title: z.string().nullable(),
   description: z.string().nullable(),
-  status: AssetStatus,
+  status: AssetStatus.describe(
+    'processing until pipeline work finishes, active once ready, failed if it could not finish, or archived.'
+  ),
   mimeType: z.string().nullable(),
   byteSize: z.number().nullable().describe('Size in bytes; null for linked media.'),
   url: z.string().nullable().describe('Public address of an image, or the link of a linked video; null otherwise.'),

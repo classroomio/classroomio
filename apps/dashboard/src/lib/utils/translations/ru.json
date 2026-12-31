@@ -4797,6 +4797,7 @@
       "active": "Активный",
       "archived": "В архиве",
       "processing": "Обработка",
+      "failed": "Ошибка",
       "upload_not_finished": "Загрузка не завершена"
     },
     "provider": {
@@ -4821,7 +4822,8 @@
       "status_options": {
         "all": "Все статусы",
         "active": "Активный",
-        "archived": "В архиве"
+        "archived": "В архиве",
+        "failed": "Ошибка"
       },
       "kind_options": {
         "all": "Все типы",

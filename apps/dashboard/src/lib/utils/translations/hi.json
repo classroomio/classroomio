@@ -4797,6 +4797,7 @@
       "active": "सक्रिय",
       "archived": "संग्रहीत",
       "processing": "प्रोसेस हो रहा है",
+      "failed": "विफल",
       "upload_not_finished": "अपलोड पूरा नहीं हुआ"
     },
     "provider": {
@@ -4821,7 +4822,8 @@
       "status_options": {
         "all": "सभी स्थितियाँ",
         "active": "सक्रिय",
-        "archived": "संग्रहीत"
+        "archived": "संग्रहीत",
+        "failed": "विफल"
       },
       "kind_options": {
         "all": "सभी प्रकार के",

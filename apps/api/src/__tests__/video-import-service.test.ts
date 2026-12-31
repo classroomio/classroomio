@@ -777,6 +777,13 @@ describe('reapStaleVideoImports', () => {
       await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [], resumed: [ASSET_ID] });
     });
 
+    it('queues the rest of a video whose encode failed', async () => {
+      storedAsset = pendingAsset({ storageKey: `${ASSET_ID}/source.mp4`, status: 'failed' });
+
+      await expect(reapStaleVideoImports(now)).resolves.toEqual({ removed: [], resumed: [ASSET_ID] });
+      expect(mocks.completeVideoUpload).toHaveBeenCalledWith(ORG_ID, 'profile-1', ASSET_ID, 'queued');
+    });
+
     it('queues its processing when the profile that requested it is gone', async () => {
       storedAsset = pendingAsset({ storageKey: `${ASSET_ID}/source.mp4`, createdByProfileId: null });
 

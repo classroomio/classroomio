@@ -4797,6 +4797,7 @@
       "active": "Aktiv",
       "archived": "Archiviert",
       "processing": "Wird verarbeitet",
+      "failed": "Fehlgeschlagen",
       "upload_not_finished": "Upload nicht abgeschlossen"
     },
     "provider": {
@@ -4821,7 +4822,8 @@
       "status_options": {
         "all": "Alle Status",
         "active": "Aktiv",
-        "archived": "Archiviert"
+        "archived": "Archiviert",
+        "failed": "Fehlgeschlagen"
       },
       "kind_options": {
         "all": "Alle Arten",
