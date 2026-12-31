@@ -33,7 +33,17 @@ const languageFiles = {
   da: path.resolve(__dirname, '../src/lib/utils/translations/da.json'),
   tr: path.resolve(__dirname, '../src/lib/utils/translations/tr.json'),
   it: path.resolve(__dirname, '../src/lib/utils/translations/it.json'),
-  ja: path.resolve(__dirname, '../src/lib/utils/translations/ja.json')
+  ja: path.resolve(__dirname, '../src/lib/utils/translations/ja.json'),
+  ar: path.resolve(__dirname, '../src/lib/utils/translations/ar.json'),
+  bn: path.resolve(__dirname, '../src/lib/utils/translations/bn.json'),
+  fa: path.resolve(__dirname, '../src/lib/utils/translations/fa.json'),
+  id: path.resolve(__dirname, '../src/lib/utils/translations/id.json'),
+  ko: path.resolve(__dirname, '../src/lib/utils/translations/ko.json'),
+  nl: path.resolve(__dirname, '../src/lib/utils/translations/nl.json'),
+  sk: path.resolve(__dirname, '../src/lib/utils/translations/sk.json'),
+  th: path.resolve(__dirname, '../src/lib/utils/translations/th.json'),
+  uk: path.resolve(__dirname, '../src/lib/utils/translations/uk.json'),
+  zh: path.resolve(__dirname, '../src/lib/utils/translations/zh.json')
 };
 
 const selectedLanguageFiles = requestedLanguages.length

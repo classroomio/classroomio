@@ -2,8 +2,9 @@ import * as z from 'zod';
 
 import { ZLessonVersionIntent } from '../lesson/language';
 import { BLOCK_DEFINITIONS, BLOCK_TYPES, type TBlockType } from './registry';
+import { EMAIL_LOCALES } from '../../email';
 
-export const BLOCK_LOCALES = ['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja'] as const;
+export const BLOCK_LOCALES = EMAIL_LOCALES;
 export const ZBlockLocale = z.enum(BLOCK_LOCALES);
 export type TBlockLocaleCode = z.infer<typeof ZBlockLocale>;
 

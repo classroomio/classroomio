@@ -1,9 +1,10 @@
 import * as z from 'zod';
+import { EMAIL_LOCALES } from '../../email';
 
 export const ZUpdateProfile = z.object({
   fullname: z.string().min(3).optional(),
   username: z.string().min(3).optional(),
-  locale: z.enum(['en', 'hi', 'fr', 'pt', 'de', 'vi', 'ru', 'es', 'pl', 'da', 'tr', 'it', 'ja']).optional(),
+  locale: z.enum(EMAIL_LOCALES).optional(),
   avatarUrl: z.url().optional()
 });
 

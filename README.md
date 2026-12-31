@@ -31,7 +31,7 @@ ClassroomIO is an AI-native customer education platform that helps SaaS companie
 - **Cohorts:** Group learners into organized learning groups and track their progress through training programs.
 - **Certifications:** Issue branded certificates to recognize learners who complete courses or meet training requirements.
 - **Team Collaboration:** Add team members to your academy and work together to manage learners, assign courses, and coordinate training.
-- **Multiple Languages:** Deliver learning experiences in 10+ languages for learners globally.
+- **Multiple Languages:** Deliver learning experiences in 23 languages for learners globally.
 
 ### 2. Distribute
 

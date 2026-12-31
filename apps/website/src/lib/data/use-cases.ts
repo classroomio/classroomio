@@ -55,9 +55,9 @@ export const USE_CASES: UseCase[] = [
         ill: `<div class="kg-ill" aria-hidden="true"><div class="il-bars"><b>Landing views<span>Last 90 days</span></b><div><i style="--h:30;--i:0" class=""></i><i style="--h:38;--i:1" class=""></i><i style="--h:34;--i:2" class=""></i><i style="--h:50;--i:3" class=""></i><i style="--h:46;--i:4" class=""></i><i style="--h:58;--i:5" class=""></i><i style="--h:54;--i:6" class=""></i><i style="--h:82;--i:7" class="hi"></i></div></div></div>`
       },
       {
-        title: 'Learning in 12 languages',
+        title: 'Learning in 23 languages',
         desc: 'Translate lessons so every customer can follow along.',
-        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-lang" data-cycle="900"><span class="on">English</span><span class="">Français</span><span class="">Español</span><span class="">Português</span><span class="">Deutsch</span><span class="">Italiano</span><span class="">हिन्दी</span><span class="">Türkçe</span><span class="">Polski</span><span class="">Dansk</span><span class="">Tiếng Việt</span><span class="">Русский</span></div></div>`
+        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-lang" data-cycle="900"><span class="on">English</span><span class="">Français</span><span class="">Español</span><span class="">Português</span><span class="">Deutsch</span><span class="">Italiano</span><span class="">हिन्दी</span><span class="">Türkçe</span><span class="">Polski</span><span class="">Dansk</span><span class="">Tiếng Việt</span><span class="">Русский</span><span class="">日本語</span><span class="">العربية</span><span class="">বাংলা</span><span class="">فارسی</span><span class="">Bahasa Indonesia</span><span class="">한국어</span><span class="">Nederlands</span><span class="">Slovenčina</span><span class="">ไทย</span><span class="">Українська</span><span class="">中文</span></div></div>`
       }
     ],
     fcCards: [
@@ -175,7 +175,7 @@ export const USE_CASES: UseCase[] = [
       {
         title: 'Re-run cohorts',
         desc: 'Duplicate a cohort with new dates and enroll the next group.',
-        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-lang" data-cycle="900"><span class="on">English</span><span class="">Français</span><span class="">Español</span><span class="">Português</span><span class="">Deutsch</span><span class="">Italiano</span><span class="">हिन्दी</span><span class="">Türkçe</span><span class="">Polski</span><span class="">Dansk</span><span class="">Tiếng Việt</span><span class="">Русский</span></div></div>`
+        ill: `<div class="kg-ill" aria-hidden="true"><div class="il-lang" data-cycle="900"><span class="on">English</span><span class="">Français</span><span class="">Español</span><span class="">Português</span><span class="">Deutsch</span><span class="">Italiano</span><span class="">हिन्दी</span><span class="">Türkçe</span><span class="">Polski</span><span class="">Dansk</span><span class="">Tiếng Việt</span><span class="">Русский</span><span class="">日本語</span><span class="">العربية</span><span class="">বাংলা</span><span class="">فارسی</span><span class="">Bahasa Indonesia</span><span class="">한국어</span><span class="">Nederlands</span><span class="">Slovenčina</span><span class="">ไทย</span><span class="">Українська</span><span class="">中文</span></div></div>`
       }
     ],
     fcCards: [

@@ -143,6 +143,46 @@ const DUE_STATUS: Record<EmailLocale, { overdue: string; due: (relativeTime: str
   ja: {
     overdue: 'この目標は期限を過ぎています。',
     due: (relativeTime) => `この目標の期限は${relativeTime}です。`
+  },
+  ar: {
+    overdue: 'انقضى موعد استحقاق هذا الهدف.',
+    due: (relativeTime) => `موعد استحقاق هذا الهدف ${relativeTime}.`
+  },
+  bn: {
+    overdue: 'এই লক্ষ্যের মেয়াদ শেষ হয়ে গেছে।',
+    due: (relativeTime) => `এই লক্ষ্যের মেয়াদ ${relativeTime} শেষ হবে।`
+  },
+  fa: {
+    overdue: 'مهلت این هدف گذشته است.',
+    due: (relativeTime) => `مهلت این هدف ${relativeTime} است.`
+  },
+  id: {
+    overdue: 'Target ini sudah melewati batas waktu.',
+    due: (relativeTime) => `Target ini jatuh tempo ${relativeTime}.`
+  },
+  ko: {
+    overdue: '이 목표는 기한이 지났습니다.',
+    due: (relativeTime) => `이 목표의 기한은 ${relativeTime}입니다.`
+  },
+  nl: {
+    overdue: 'Dit doel is verlopen.',
+    due: (relativeTime) => `Dit doel moet ${relativeTime} af zijn.`
+  },
+  sk: {
+    overdue: 'Termín tohto cieľa už uplynul.',
+    due: (relativeTime) => `Termín tohto cieľa je ${relativeTime}.`
+  },
+  th: {
+    overdue: 'เป้าหมายนี้เลยกำหนดแล้ว',
+    due: (relativeTime) => `เป้าหมายนี้ครบกำหนด ${relativeTime}`
+  },
+  uk: {
+    overdue: 'Термін виконання цієї цілі минув.',
+    due: (relativeTime) => `Термін виконання цієї цілі: ${relativeTime}.`
+  },
+  zh: {
+    overdue: '此目标已逾期。',
+    due: (relativeTime) => `此目标将于${relativeTime}截止。`
   }
 };
 
