@@ -1,4 +1,5 @@
-export const HLS_SEGMENT_SECONDS = 4;
+/** Apple's HLS authoring spec, rule 7.5: "Target durations SHOULD be 6 seconds." */
+export const HLS_SEGMENT_SECONDS = 6;
 /** Above 30fps the bitrate needed for the same perceived quality roughly doubles, and lecture content does not benefit. */
 export const MAX_OUTPUT_FPS = 30;
 
@@ -88,9 +89,12 @@ export function outputFps(source: SourceInfo): number {
   return source.fps > 0 ? Math.min(source.fps, MAX_OUTPUT_FPS) : MAX_OUTPUT_FPS;
 }
 
-/** Keyframe interval must line up with segment length or segments cannot start on one. */
+/**
+ * Keyframe interval must line up with segment length or segments cannot start on one. Rounded up: ffmpeg cuts at the
+ * first keyframe at or after each segment boundary, so an interval even a frame short of it doubles the segment.
+ */
 export function gopSize(source: SourceInfo): number {
-  return Math.max(1, Math.round(outputFps(source) * HLS_SEGMENT_SECONDS));
+  return Math.max(1, Math.ceil(outputFps(source) * HLS_SEGMENT_SECONDS));
 }
 
 /**

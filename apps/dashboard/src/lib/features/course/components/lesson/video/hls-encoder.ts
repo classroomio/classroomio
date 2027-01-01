@@ -122,7 +122,8 @@ export function selectRungsForSource(
 }
 
 const AUDIO_BITRATE = 128_000;
-const HLS_TARGET_SEGMENT_SECONDS = 4;
+/** Apple's HLS authoring spec, rule 7.5: "Target durations SHOULD be 6 seconds." Matches `apps/encoder`. */
+const HLS_TARGET_SEGMENT_SECONDS = 6;
 /** Server validation allows up to 2000 paths per presign request. */
 const PRESIGN_BATCH_SIZE = 1500;
 /** Must match `HLS_CONTENT_TYPES` in `@cio/core` presign signing. */
@@ -494,11 +495,14 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
       throw new HlsEncoderError('encode_failed', 'Source video does not support 1080p');
     }
 
+    const existingMaster = await fetchExistingHlsFile(opts.assetId, 'master.m3u8', opts.signal);
+    const segmentSeconds = await resolveExistingSegmentSeconds(opts.assetId, existingMaster, opts.signal);
+
     const rungs = [P1080_RUNG];
     emit({ stage: 'encoding', percent: 1, rung: 'p1080' });
 
-    const expectedPaths = predictHlsPaths(rungs, duration, false);
-    diagnostics.progress.expectedUploadBytes = estimateHlsUploadBytes(rungs, duration, false);
+    const expectedPaths = predictHlsPaths(rungs, duration, false, segmentSeconds);
+    diagnostics.progress.expectedUploadBytes = estimateHlsUploadBytes(rungs, duration, false, segmentSeconds);
     const presignedUrls = await batchPresign1080Paths(opts.assetId, expectedPaths);
 
     const capturedFiles = new Map<string, Uint8Array>();
@@ -525,7 +529,7 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
     const hlsOutput = new Output({
       format: new HlsOutputFormat({
         segmentFormat: new MpegTsOutputFormat(),
-        targetDuration: HLS_TARGET_SEGMENT_SECONDS,
+        targetDuration: segmentSeconds,
         getPlaylistPath: () => 'p1080/playlist.m3u8',
         getSegmentPath: ({ n }) => `seg-${pad(n, 5)}.ts`
       }),
@@ -541,7 +545,7 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
           height: P1080_RUNG.height,
           fit: 'contain',
           bitrate: P1080_RUNG.videoBitrate,
-          keyFrameInterval: HLS_TARGET_SEGMENT_SECONDS,
+          keyFrameInterval: segmentSeconds,
           hardwareAcceleration: 'prefer-hardware'
         }
       ],
@@ -569,7 +573,6 @@ export async function encodeAndUploadHls1080(opts: EncodeAndUpload1080Options): 
       throw new HlsEncoderError('encode_failed', 'Encoder did not produce a master manifest');
     }
 
-    const existingMaster = await fetchExistingMasterManifest(opts.assetId, opts.signal);
     const mergedMaster = mergeP1080IntoMaster(existingMaster, new TextDecoder().decode(generatedMaster));
     const mergedBytes = new TextEncoder().encode(mergedMaster);
     const uploadedBytesBeforeMaster = progress.uploadedBytes;
@@ -629,9 +632,14 @@ function captureHlsUploadFailure(error: unknown, context: HlsUploadDiagnosticCon
  * master playlist groups them via `#EXT-X-MEDIA`). We presign those too;
  * the jobs worker demuxes that playlist for Whisper transcription.
  */
-function predictHlsPaths(rungs: HlsRungConfig[], duration: number, hasAudio: boolean): string[] {
+function predictHlsPaths(
+  rungs: HlsRungConfig[],
+  duration: number,
+  hasAudio: boolean,
+  segmentSeconds = HLS_TARGET_SEGMENT_SECONDS
+): string[] {
   const paths: string[] = ['master.m3u8'];
-  const segmentCount = Math.max(1, Math.ceil(duration / HLS_TARGET_SEGMENT_SECONDS)) + 5;
+  const segmentCount = Math.max(1, Math.ceil(duration / segmentSeconds)) + 5;
 
   for (const rung of rungs) {
     paths.push(`${rung.name}/playlist.m3u8`);
@@ -976,8 +984,13 @@ function resolveTranscriptionAudioKey(
 }
 
 /** Rough byte budget for progress UI — actual HLS output varies with content complexity. */
-function estimateHlsUploadBytes(rungs: HlsRungConfig[], durationSeconds: number, hasAudio: boolean): number {
-  const segmentCount = Math.max(1, Math.ceil(durationSeconds / HLS_TARGET_SEGMENT_SECONDS)) + 5;
+function estimateHlsUploadBytes(
+  rungs: HlsRungConfig[],
+  durationSeconds: number,
+  hasAudio: boolean,
+  segmentSeconds = HLS_TARGET_SEGMENT_SECONDS
+): number {
+  const segmentCount = Math.max(1, Math.ceil(durationSeconds / segmentSeconds)) + 5;
   const playlistOverhead = 32 * 1024 * (rungs.length + (hasAudio ? 2 : 1));
   const videoBytes =
     rungs.reduce((sum, rung) => sum + rung.videoBitrate * durationSeconds, 0) / 8 + segmentCount * rungs.length * 4096;
@@ -986,14 +999,68 @@ function estimateHlsUploadBytes(rungs: HlsRungConfig[], durationSeconds: number,
   return Math.max(1, Math.round(playlistOverhead + videoBytes + audioBytes));
 }
 
-async function fetchExistingMasterManifest(assetId: string, signal?: AbortSignal): Promise<string> {
+async function fetchExistingHlsFile(assetId: string, path: string, signal?: AbortSignal): Promise<string> {
   await classroomio.organization.assets[':assetId'].hls.cookie.$post({ param: { assetId } });
-  const response = await fetch(`/hls/${assetId}/master.m3u8`, { credentials: 'include', signal });
+  const response = await fetch(`/hls/${assetId}/${path}`, { credentials: 'include', signal });
   if (!response.ok) {
-    throw new HlsEncoderError('upload_failed', `Failed to fetch master manifest (${response.status})`);
+    throw new HlsEncoderError('upload_failed', `Failed to fetch ${path} (${response.status})`);
   }
 
   return response.text();
+}
+
+/**
+ * The segment length of the ladder a 1080p rendition is being added to, so every variant in one master playlist
+ * shares a target duration. Falls back to the current default when the existing ladder does not say.
+ */
+async function resolveExistingSegmentSeconds(
+  assetId: string,
+  existingMaster: string,
+  signal?: AbortSignal
+): Promise<number> {
+  const variantPath = firstVariantPlaylistPath(existingMaster);
+  if (!variantPath) return HLS_TARGET_SEGMENT_SECONDS;
+
+  const variantPlaylist = await fetchExistingHlsFile(assetId, variantPath, signal);
+
+  return segmentSecondsOf(variantPlaylist) ?? targetDurationOf(variantPlaylist) ?? HLS_TARGET_SEGMENT_SECONDS;
+}
+
+/**
+ * The nominal segment length of a media playlist in whole seconds: the median `#EXTINF` duration, leaving out the
+ * shorter final segment. `#EXT-X-TARGETDURATION` cannot stand in for it, because muxers write the longest segment
+ * rounded up, so a 4.004-second ladder reports 5. Returns null when no full segment is listed.
+ */
+export function segmentSecondsOf(mediaPlaylist: string): number | null {
+  const durations = [...mediaPlaylist.matchAll(/^#EXTINF:([\d.]+)/gm)].map((match) => Number.parseFloat(match[1]!));
+  const fullSegments = durations.slice(0, -1).filter((duration) => duration > 0);
+  if (fullSegments.length === 0) return null;
+
+  const sorted = [...fullSegments].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 === 0 ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[middle]!;
+  const seconds = Math.round(median);
+
+  return seconds > 0 ? seconds : null;
+}
+
+/** The first variant playlist a master playlist lists, as a path relative to the master. */
+export function firstVariantPlaylistPath(masterPlaylist: string): string | null {
+  const lines = masterPlaylist.split('\n').map((line) => line.trim());
+  const streamInfIndex = lines.findIndex((line) => line.startsWith('#EXT-X-STREAM-INF'));
+  if (streamInfIndex === -1) return null;
+
+  const uri = lines.slice(streamInfIndex + 1).find((line) => line !== '' && !line.startsWith('#'));
+
+  return uri ?? null;
+}
+
+/** A media playlist's `#EXT-X-TARGETDURATION` in whole seconds, or null when it has none. */
+export function targetDurationOf(mediaPlaylist: string): number | null {
+  const match = mediaPlaylist.match(/^#EXT-X-TARGETDURATION:(\d+)\s*$/m);
+  const seconds = match ? Number.parseInt(match[1]!, 10) : Number.NaN;
+
+  return seconds > 0 ? seconds : null;
 }
 
 function extractAudioGroupId(manifest: string): string | null {
