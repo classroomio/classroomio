@@ -46,6 +46,16 @@ export const isCourseLearnerView = derived(
 );
 
 /**
+ * Staff-only course chrome: the workspace navigation and the publish state. A student on the app
+ * host is a learner here even though the host is not an org site, so this follows the learner
+ * view rather than the host, and stays off until the viewer's role is known.
+ */
+export const isCourseStaffView = derived(
+  [isCourseLearnerView, isOrgStudent],
+  ([$isLearnerView, $isOrgStudent]) => $isOrgStudent === false && !$isLearnerView
+);
+
+/**
  * Learner vs staff UI on `/paths/[publicId]`. Same rule as `isCourseLearnerView`:
  * org-site visitors and org students get the learner hub; everyone else the staff
  * workspace. Access itself is decided by the endpoint each mode calls.

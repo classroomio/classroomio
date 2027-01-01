@@ -10,7 +10,7 @@
   import { page } from '$app/state';
   import { currentOrg, currentOrgDomain } from '$lib/utils/store/org';
   import { profile } from '$lib/utils/store/user';
-  import { isStudentExperience, isCourseLearnerView } from '$lib/utils/store/app';
+  import { isCourseLearnerView, isCourseStaffView } from '$lib/utils/store/app';
   import { isMobileStore } from '@cio/ui/hooks/is-mobile.svelte';
   import { getCourseProgress } from '$features/course/utils/content';
   import { isCourseMobileBottomNavVisible } from '$features/course/utils/mobile-bottom-nav';
@@ -46,7 +46,7 @@
   import ViewCourseSiteUnpublishedModal from './view-course-site-unpublished-modal.svelte';
 
   const siteName = $derived($currentOrg.siteName);
-  const showCoursePublishBadge = $derived(!$isStudentExperience);
+  const showCoursePublishBadge = $derived($isCourseStaffView);
   const compactHeader = new MediaQuery('(max-width: 1023px)');
   const isPublicCourse = $derived(courseApi.course?.type === 'PUBLIC');
   const singleActivityKind = $derived.by(() => {
@@ -271,7 +271,7 @@
       </div>
     {/if}
 
-    {#if !$isStudentExperience}
+    {#if $isCourseStaffView}
       <ButtonGroup.Root>
         {#if !courseApi.course?.isTemplate}
           <Button
