@@ -77,6 +77,7 @@ import { Hono } from '@api/utils/hono';
 import { authMiddleware } from '@api/middlewares/auth';
 import { orgTeamMemberMiddleware } from '@api/middlewares/org-team-member';
 import { cohortMemberMiddleware } from '@api/middlewares/cohort-member';
+import { cohortAdminMiddleware } from '@api/middlewares/cohort-admin';
 import { cohortTeamMemberMiddleware } from '@api/middlewares/cohort-team-member';
 import { cohortNewsfeedCommentAuthorOrTeamMiddleware } from '@api/middlewares/cohort-newsfeed-comment-author-or-team';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
@@ -181,7 +182,7 @@ export const cohortRouter = new Hono()
   .put(
     '/:cohortId',
     authMiddleware,
-    cohortTeamMemberMiddleware,
+    cohortAdminMiddleware,
     zValidator('param', ZCohortParam),
     zValidator('json', ZUpdateCohort),
     async (c) => {
@@ -200,7 +201,7 @@ export const cohortRouter = new Hono()
    * DELETE /cohort/:cohortId
    * Delete a cohort
    */
-  .delete('/:cohortId', authMiddleware, cohortTeamMemberMiddleware, zValidator('param', ZCohortParam), async (c) => {
+  .delete('/:cohortId', authMiddleware, cohortAdminMiddleware, zValidator('param', ZCohortParam), async (c) => {
     try {
       const { cohortId } = c.req.valid('param');
       const cohort = await deleteCohort(cohortId);

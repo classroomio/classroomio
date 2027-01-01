@@ -6,6 +6,7 @@ import { Hono } from '@api/utils/hono';
 
 import { cohortMemberMiddleware } from './cohort-member';
 import { cohortNewsfeedCommentAuthorOrTeamMiddleware } from './cohort-newsfeed-comment-author-or-team';
+import { cohortAdminMiddleware } from './cohort-admin';
 import { cohortTeamMemberMiddleware } from './cohort-team-member';
 import { courseGraderMiddleware, courseMemberOrGraderMiddleware } from './course-grader';
 import { courseMemberMiddleware } from './course-member';
@@ -170,6 +171,15 @@ const cases: Case[] = [
     name: 'cohortTeamMemberMiddleware',
     route: '/cohort/:cohortId/x',
     middleware: cohortTeamMemberMiddleware,
+    validPath: `/cohort/${COHORT_ID}/x`,
+    broken: [{ path: `/cohort/${BAD}/x`, label: 'cohort' }],
+    queries: ['getCohortMemberRole', 'isOrgAdminByCohortId'],
+    allowValid: () => mocks.isOrgAdminByCohortId.mockResolvedValue(true)
+  },
+  {
+    name: 'cohortAdminMiddleware',
+    route: '/cohort/:cohortId/x',
+    middleware: cohortAdminMiddleware,
     validPath: `/cohort/${COHORT_ID}/x`,
     broken: [{ path: `/cohort/${BAD}/x`, label: 'cohort' }],
     queries: ['getCohortMemberRole', 'isOrgAdminByCohortId'],
