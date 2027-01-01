@@ -87,6 +87,10 @@ env:
   RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
   RAILWAY_WORKSPACE: ${{ vars.RAILWAY_WORKSPACE || 'cio projects' }}
   BASE_ENV: ${{ vars.RAILWAY_BASE_ENV || 'staging' }}
+  # Hosts the demo data and templates load images and videos from. The self-hosted dashboard
+  # blocks external hosts unless they are listed.
+  PREVIEW_MEDIA_HOSTS: assets.cdn.clsrio.com,images.unsplash.com,i.ytimg.com,api.dicebear.com,cdn.userjot.com
+  PREVIEW_FRAME_HOSTS: www.youtube.com,www.youtube-nocookie.com
   # The three app services that build from source. Postgres/Redis/cio-storage come along
   # via environment duplication and need no `railway up`.
   APP_SERVICES: "cio-api cio-dashboard cio-jobs"
@@ -109,7 +113,7 @@ jobs:
       - name: Preserve helper scripts
         # Copied outside the git-managed workspace so they survive "Checkout target branch"
         # overwriting everything below with inputs.repo/inputs.branch's own tree.
-        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh "$RUNNER_TEMP/"
+        run: cp .github/scripts/railway-preview-name.sh .github/scripts/railway-preview-deploy.sh .github/scripts/railway-preview-detach.mjs .github/scripts/railway-preview-db.mjs "$RUNNER_TEMP/"
 
       - name: Checkout target branch
         uses: actions/checkout@v4
@@ -286,6 +290,24 @@ jobs:
             echo "Environment not ready yet (attempt $attempt/10) — retrying in 5s..."
             sleep 5
           done
+
+      - name: Stop the preview from following the base branch
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
+        # Duplication copies staging's "deploy on push" triggers, so without this the next push
+        # to the branch staging follows replaces the previewed branch with that one.
+        env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
+        run: node "$RUNNER_TEMP/railway-preview-detach.mjs"
+
+      - name: Give the preview's Postgres a public address
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' }}
+        # The seed runs on this GitHub runner, which can't reach railway.internal. Runs before the
+        # app deploys because adding the proxy can restart Postgres. A failure doesn't stop the
+        # preview; the last step fails the run instead.
+        continue-on-error: true
+        env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
+        run: node "$RUNNER_TEMP/railway-preview-db.mjs" ensure
 
       # ------------------------------------------------------ frontend / frontend_backend
       - name: Create dashboard-only preview service
@@ -532,6 +554,15 @@ jobs:
             done
           }
 
+          # Appends the hosts in $2 that are missing from the list in $1 (both comma-separated).
+          merge_hosts() {
+            local merged="$1" host
+            for host in ${2//,/ }; do
+              [[ ",$merged," == *",$host,"* ]] || merged="${merged:+$merged,}$host"
+            done
+            echo "$merged"
+          }
+
           if [ "$MODE" = "frontend_backend" ]; then
             API_REF="$BACKEND_SERVICE_NAME"
           else
@@ -545,8 +576,21 @@ jobs:
           set_var "PRIVATE_APP_SUBDOMAINS=app"
           set_var "PRIVATE_SERVER_URL=http://$(ref "${API_REF}.RAILWAY_PRIVATE_DOMAIN"):$(ref "${API_REF}.PORT")"
           set_var "PRIVATE_SERVER_KEY=$(ref "${API_REF}.PRIVATE_SERVER_KEY")"
-          set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+          set_var "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
+          # A reused service may already allow other frame hosts; keep them.
+          if ! vars=$(railway variables --service "$SERVICE_NAME" --kv); then
+            echo "::error::Could not read $SERVICE_NAME variables to check the CSP lists."
+            exit 1
+          fi
+          frames=$(echo "$vars" | grep '^CSP_FRAME_SRC_DOMAINS=' | cut -d= -f2- || true)
+          set_var "CSP_FRAME_SRC_DOMAINS=$(merge_hosts "$frames" "$PREVIEW_FRAME_HOSTS")"
           set_var "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+          # When set, ALLOWED_EXTERNAL_DOMAINS replaces the CSP_* lists above.
+          allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
+          if [ -n "$allowed" ]; then
+            storage_host=$(railway variables --service cio-storage --kv | grep '^RAILWAY_PUBLIC_DOMAIN=' | cut -d= -f2-)
+            set_var "ALLOWED_EXTERNAL_DOMAINS=$(merge_hosts "$allowed" "https://$storage_host,$PREVIEW_MEDIA_HOSTS,$PREVIEW_FRAME_HOSTS")"
+          fi
 
       - name: Pin the Dockerfile per service
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' }}
@@ -567,18 +611,29 @@ jobs:
           D='$'
           ref() { printf '%s{{%s}}' "$D" "$1"; }
 
+          # Appends the hosts in $2 that are missing from the list in $1 (both comma-separated).
+          merge_hosts() {
+            local merged="$1" host
+            for host in ${2//,/ }; do
+              [[ ",$merged," == *",$host,"* ]] || merged="${merged:+$merged,}$host"
+            done
+            echo "$merged"
+          }
+
           allow_storage_in_csp() {
             local origin="https://$1"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
-            railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
-            local vars allowed
+            local vars frames allowed
             if ! vars=$(railway variables --service cio-dashboard --kv); then
-              echo "::error::Could not read cio-dashboard variables to check ALLOWED_EXTERNAL_DOMAINS."
+              echo "::error::Could not read cio-dashboard variables to check the CSP lists."
               return 1
             fi
+            frames=$(echo "$vars" | grep '^CSP_FRAME_SRC_DOMAINS=' | cut -d= -f2- || true)
             allowed=$(echo "$vars" | grep '^ALLOWED_EXTERNAL_DOMAINS=' | cut -d= -f2- || true)
-            if [ -n "$allowed" ] && [[ ",$allowed," != *",$origin,"* ]]; then
-              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=${allowed},${origin}"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_MEDIA_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN),${PREVIEW_MEDIA_HOSTS}"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_FRAME_SRC_DOMAINS=$(merge_hosts "$frames" "$PREVIEW_FRAME_HOSTS")"
+            railway variables --service cio-dashboard --skip-deploys --set "CSP_CONNECT_SRC_DOMAINS=https://$(ref cio-storage.RAILWAY_PUBLIC_DOMAIN)"
+            if [ -n "$allowed" ]; then
+              railway variables --service cio-dashboard --skip-deploys --set "ALLOWED_EXTERNAL_DOMAINS=$(merge_hosts "$allowed" "$origin,$PREVIEW_MEDIA_HOSTS,$PREVIEW_FRAME_HOSTS")"
             fi
           }
 
@@ -644,10 +699,10 @@ jobs:
         # frontend/frontend_backend modes never seed — they share staging's own Postgres,
         # which already has its own data; seeding it here would mutate the shared dataset.
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' }}
-        # cio-api only carries the private DATABASE_URL; `railway run` executes on this
-        # GitHub runner, so seeding needs Postgres's own DATABASE_PUBLIC_URL instead
-        # (railway.internal isn't reachable from here).
+        # cio-api only carries the private DATABASE_URL, which isn't reachable from here, so the
+        # seed uses the address of the preview's own Postgres proxy.
         env:
+          ENV_NAME: ${{ steps.env.outputs.name }}
           SEED_ORGANIZATION: ${{ inputs.seed_organization }}
         run: |
           run_seed() {
@@ -658,24 +713,11 @@ jobs:
             fi
           }
 
-          PG_VARS=$(railway variables --service Postgres --kv)
-          PUBLIC_DB_URL=$(echo "$PG_VARS" | grep '^DATABASE_PUBLIC_URL=' | cut -d= -f2-)
-          PROXY_HOST=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_DOMAIN=' | cut -d= -f2-)
-          PROXY_PORT=$(echo "$PG_VARS" | grep '^RAILWAY_TCP_PROXY_PORT=' | cut -d= -f2-)
-          if [ -z "$PUBLIC_DB_URL" ]; then
-            echo "::warning::Postgres has no DATABASE_PUBLIC_URL in this environment — skipping $SEED_ORGANIZATION seed; only essential seed ran on api boot."
-            echo "status=skipped" >> "$GITHUB_OUTPUT"
-          elif [ -z "$PROXY_PORT" ] || [[ "$PUBLIC_DB_URL" != *"@${PROXY_HOST}:${PROXY_PORT}/"* ]]; then
-            # A literal URL copied from staging would seed staging's database instead.
-            echo "::error::DATABASE_PUBLIC_URL does not point at this environment's own Postgres proxy — skipping $SEED_ORGANIZATION seed. Set it on staging as a reference to RAILWAY_TCP_PROXY_DOMAIN/PORT (see PREVIEW_ENV.md)."
-            echo "status=failed" >> "$GITHUB_OUTPUT"
+          if PUBLIC_DB_URL=$(node "$RUNNER_TEMP/railway-preview-db.mjs" url) && echo "::add-mask::$PUBLIC_DB_URL" && run_seed; then
+            echo "status=seeded" >> "$GITHUB_OUTPUT"
           else
-            if run_seed; then
-              echo "status=seeded" >> "$GITHUB_OUTPUT"
-            else
-              echo "$SEED_ORGANIZATION seed failed (likely DB not reachable from runner) — migrations + essential seed still ran on api boot."
-              echo "status=failed" >> "$GITHUB_OUTPUT"
-            fi
+            echo "::error::The $SEED_ORGANIZATION demo data was not added, so its test accounts can't sign in."
+            echo "status=failed" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Report the preview URL
@@ -705,6 +747,12 @@ jobs:
             echo ""
             echo "Tear down with this workflow using **action = destroy** and the same branch."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail the run when the demo data is missing
+        if: ${{ inputs.action == 'deploy' && inputs.mode == 'full_deploy' && inputs.seed_organization != 'none' && steps.seed.outputs.status != 'seeded' }}
+        run: |
+          echo "::error::The preview is up, but its demo data was not added. Check the seed step, then run this workflow again."
+          exit 1
 
       - name: Report the dashboard-only preview URL
         if: ${{ inputs.action == 'deploy' && inputs.mode == 'frontend' }}
