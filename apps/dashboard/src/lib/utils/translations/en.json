@@ -10664,6 +10664,7 @@
         "heading": "On the site",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Readers can ask a question. Answers use only pages that reader can see, and link to each one.",
+        "ask_ai_guest_unavailable": "Temporarily off for visitors who aren't signed in. Signed-in members can still ask.",
         "related_courses": "Related courses",
         "related_courses_description": "When a lesson cites a page, the page links to that course.",
         "show_updated": "Show when a page was last updated",

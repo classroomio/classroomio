@@ -10525,6 +10525,7 @@
         "heading": "Trên trang",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Người đọc có thể đặt câu hỏi. Câu trả lời chỉ dùng các trang người đọc đó xem được và liên kết đến từng trang.",
+        "ask_ai_guest_unavailable": "Tạm thời tắt đối với khách truy cập chưa đăng nhập. Thành viên đã đăng nhập vẫn có thể hỏi.",
         "related_courses": "Khóa học liên quan",
         "related_courses_description": "Khi một bài học trích dẫn một trang, trang đó liên kết đến khóa học ấy.",
         "show_updated": "Hiển thị thời điểm trang được cập nhật lần cuối",

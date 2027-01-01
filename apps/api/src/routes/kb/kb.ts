@@ -31,6 +31,7 @@ import {
 } from '@cio/utils/validation/kb';
 import { askKbService } from '@api/services/kb/ask';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
+import { isKbAskAiEnabled } from '@api/utils/kb-ask-ai';
 import { endpointKeyGenerator } from '@api/utils/redis/key-generators';
 import {
   createKbSpaceService,
@@ -112,6 +113,9 @@ const kbAskRateLimiter = createRateLimiter({
 
 export const kbRouter = new Hono()
   .route('/sources', kbSourceRouter)
+  .get('/ask', authMiddleware, orgMemberMiddleware, (c) =>
+    c.json({ success: true as const, data: { anonymousEnabled: isKbAskAiEnabled() } })
+  )
   .post('/ask', authMiddleware, orgMemberMiddleware, kbAskRateLimiter, zValidator('json', ZKbAsk), async (c) => {
     try {
       const user = c.get('user')!;

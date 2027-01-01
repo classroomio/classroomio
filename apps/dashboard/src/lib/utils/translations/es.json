@@ -10525,6 +10525,7 @@
         "heading": "En el sitio",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Los lectores pueden hacer una pregunta. Las respuestas usan solo páginas que ese lector puede ver y enlazan a cada una.",
+        "ask_ai_guest_unavailable": "Desactivado temporalmente para los visitantes que no han iniciado sesión. Los miembros con sesión iniciada pueden seguir preguntando.",
         "related_courses": "Cursos relacionados",
         "related_courses_description": "Cuando una lección cita una página, la página enlaza a ese curso.",
         "show_updated": "Mostrar cuándo se actualizó una página por última vez",

@@ -9,8 +9,11 @@ const mocks = vi.hoisted(() => ({
   enforceTokenBalance: vi.fn(),
   recordTokenUsage: vi.fn(),
   getOrganizationIdBySiteName: vi.fn(),
-  getOrganizationById: vi.fn()
+  getOrganizationById: vi.fn(),
+  isKbAskAiEnabled: vi.fn()
 }));
+
+vi.mock('@api/utils/kb-ask-ai', () => ({ isKbAskAiEnabled: mocks.isKbAskAiEnabled }));
 
 vi.mock('@cio/db/queries/kb', async (importOriginal) => {
   const original = await importOriginal<typeof import('@cio/db/queries/kb')>();
@@ -192,6 +195,7 @@ describe('askKbSiteService (help site)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getOrganizationIdBySiteName.mockResolvedValue(ORG_ID);
+    mocks.isKbAskAiEnabled.mockReturnValue(true);
   });
 
   it('searches an anonymous visitor as anonymous, so only published Anyone pages can be cited', async () => {
@@ -276,5 +280,50 @@ describe('askKbSiteService (help site)', () => {
       code: 'TOKEN_LIMIT_REACHED'
     });
     expect(mocks.generateKbAskAnswer).not.toHaveBeenCalled();
+  });
+});
+
+describe('askKbSiteService with the KB_ASK_AI_ENABLED switch off', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getOrganizationIdBySiteName.mockResolvedValue(ORG_ID);
+    mocks.getOrganizationById.mockResolvedValue(siteWith({ askAi: true }));
+    mocks.isKbAskAiEnabled.mockReturnValue(false);
+  });
+
+  it('refuses an anonymous visitor before the budget check or any model call', async () => {
+    await expect(askKbSiteService('acme', 'can I get a refund?', {}, null)).rejects.toMatchObject({
+      code: 'KB_ASK_AI_UNAVAILABLE',
+      statusCode: 403
+    });
+    expect(mocks.enforceTokenBalance).not.toHaveBeenCalled();
+    expect(mocks.searchKbPagesForAsk).not.toHaveBeenCalled();
+    expect(mocks.generateKbAskAnswer).not.toHaveBeenCalled();
+    expect(mocks.insertKbUnansweredQuestion).not.toHaveBeenCalled();
+  });
+
+  it('refuses a signed-in user of another organization', async () => {
+    await expect(
+      askKbSiteService('acme', 'where are the docs?', { 'other-org': ROLE.ADMIN }, USER_ID)
+    ).rejects.toMatchObject({ code: 'KB_ASK_AI_UNAVAILABLE' });
+    expect(mocks.generateKbAskAnswer).not.toHaveBeenCalled();
+  });
+
+  it('still answers a signed-in student of the organization', async () => {
+    mocks.searchKbPagesForAsk.mockResolvedValue([candidate('members')]);
+    mocks.generateKbAskAnswer.mockResolvedValue(modelAnswer('Yes [1].', [1]));
+
+    const result = await askKbSiteService('acme', 'when are office hours?', { [ORG_ID]: ROLE.STUDENT }, USER_ID);
+
+    expect(result.answered).toBe(true);
+  });
+
+  it('leaves the Knowledge Base app Ask AI on', async () => {
+    mocks.searchKbPagesForAsk.mockResolvedValue([candidate('a')]);
+    mocks.generateKbAskAnswer.mockResolvedValue(modelAnswer('Yes [1].', [1]));
+
+    const result = await askKbService(ORG_ID, USER_ID, ROLE.ADMIN, 'how do refunds work?');
+
+    expect(result.answered).toBe(true);
   });
 });
