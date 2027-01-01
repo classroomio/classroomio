@@ -1,0 +1,10 @@
+[0:v]fps=FPS:start_time=0,split[s1][s2];
+[1:v]format=gray,tmix=frames=3,lut=y='clip((val-90)*255/110\,0\,255)',gblur=sigma=1.5,vflip,hflip,split[pm1][pm2];
+[pm1]geq=lum='max(p(X\,Y)\,255*clip((HEAD_GUARD-Y/H)/0.10\,0\,1))',scale=3840:2160:flags=bicubic[k4];
+[s2]scale=1920:1080:in_color_matrix=bt2020:in_range=tv,format=gbrpf32le[small];
+[pm2]negate,format=gbrpf32le,split[inv1][inv2];
+[small][inv1]blend=all_mode=multiply,gblur=sigma=SIGMA[wb];
+[inv2]gblur=sigma=SIGMA[ib];
+[wb][ib]blend=all_expr='A/max(B\,0.001)',scale=3840:2160:out_color_matrix=bt2020:out_range=tv,format=yuv420p10le[bg];
+[s1][k4]alphamerge[fg];
+[bg][fg]overlay=format=yuv420p10:alpha=straight,format=yuv420p10le[v]

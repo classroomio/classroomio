@@ -8,6 +8,8 @@ user-invocable: true
 
 Turn a finished recording into a film with graphics that feel designed, not templated. The graphics are web pages rendered one frame at a time, so anything a browser can draw (3D transforms, canvas particles, SVG light trails, real photos, real logos) can be animated with exact, repeatable timing. A command-line tool, `scripts/mg`, runs the whole pipeline.
 
+When the founder hands over a recording of himself and wants the full production (cut, background blur, graphics on his footage driven by his hand gestures, A/B options, real sound effects), use the `produce-recorded-video` skill. It uses this skill's `mg` engine and replaces the style guidance here.
+
 This skill mainly adds graphics and sound. When the user hands over raw footage and asks for the edit as well (cuts, grade, punch-ins, original music, removing a logo), see `references/raw-footage.md`.
 
 ## What the user cares about
