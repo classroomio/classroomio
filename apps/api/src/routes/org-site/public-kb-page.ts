@@ -10,6 +10,7 @@ import {
   kbSiteAskIpRateLimiter,
   kbSiteAskSiteRateLimiter
 } from '@api/middlewares/rate-limiter';
+import { kbSiteAskAiGuestMiddleware } from '@api/middlewares/kb-ask-ai';
 import { askKbSiteService } from '@api/services/kb/ask';
 import { getPublicKbPageService, recordPublicKbPageFeedbackService } from '@api/services/kb/public-kb-page';
 import { getPublicKbSiteService, searchPublicKbSiteService } from '@api/services/kb/site';
@@ -20,6 +21,7 @@ import { zValidator } from '@hono/zod-validator';
 export const publicKbPageRouter = new Hono()
   .post(
     '/ask',
+    kbSiteAskAiGuestMiddleware,
     zValidator('query', ZPublicKbPageQuery),
     kbSiteAskIpRateLimiter,
     kbSiteAskSiteRateLimiter,

@@ -10285,6 +10285,7 @@
         "heading": "サイトの機能",
         "ask_ai": "Ask AI",
         "ask_ai_description": "読者は質問できます。回答にはその読者が閲覧できるページだけを使い、各ページへのリンクを示します。",
+        "ask_ai_guest_unavailable": "サインインしていない訪問者には一時的にオフになっています。サインインしているメンバーは引き続き質問できます。",
         "related_courses": "関連コース",
         "related_courses_description": "レッスンがページを引用すると、そのページからコースにリンクします。",
         "show_updated": "ページの最終更新日時を表示",

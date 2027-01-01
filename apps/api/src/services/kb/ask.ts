@@ -10,6 +10,7 @@ import {
 import { getOrganizationById } from '@cio/db/queries/organization';
 import { normalizeKbSiteSettings } from '@cio/utils/validation/kb';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { isKbAskAiEnabled } from '@api/utils/kb-ask-ai';
 import { resolveKbReaderScope } from './access';
 import { resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 
@@ -147,7 +148,8 @@ export async function askKbService(organizationId: string, userId: string, roleI
 
 /**
  * Answers a help-site visitor from the published pages they may read. Throws KB_ASK_DISABLED when the site has
- * Ask AI off and ORG_NOT_FOUND for an unknown site.
+ * Ask AI off, KB_ASK_AI_UNAVAILABLE for a reader outside the organization while the server switch is off, and
+ * ORG_NOT_FOUND for an unknown site.
  */
 export async function askKbSiteService(
   siteName: string,
@@ -165,6 +167,14 @@ export async function askKbSiteService(
 
   if (!siteSettings.features.askAi) {
     throw new AppError('Ask AI is off for this help center', ErrorCodes.KB_ASK_DISABLED, 403);
+  }
+
+  if (reader.scope === 'anonymous' && !isKbAskAiEnabled()) {
+    throw new AppError(
+      'Ask AI is temporarily unavailable to visitors who are not signed in',
+      ErrorCodes.KB_ASK_AI_UNAVAILABLE,
+      403
+    );
   }
 
   await enforceTokenBalance(reader.organizationId);
