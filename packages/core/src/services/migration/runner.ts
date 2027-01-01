@@ -4,6 +4,7 @@ import { db } from '@cio/db/drizzle';
 import { getMigrationJobState } from '@cio/jobs';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
 import {
+  ACTIVE_MIGRATION_RUN_STATUSES,
   getMigrationRun,
   listMigrationRunUploads,
   listStaleMigrationRuns,
@@ -438,16 +439,25 @@ export async function finishExhaustedMigrationRun(organizationId: string, runId:
 
 const FINISHED_JOB_STATES = new Set(['completed', 'failed', 'unknown']);
 
+/** Whether a job can no longer move its run on; `state` is null when the job is gone. */
+export const isMigrationJobOver = (state: string | null) => !state || FINISHED_JOB_STATES.has(state);
+
 /**
- * Ends runs left QUEUED or ANALYZING since before `staleBeforeIso` whose job is gone or finished, which frees their
- * source: FAILED, or CANCELLED when a cancel was accepted. A run whose job is still queued, delayed or running is left alone.
+ * Ends runs left unfinished since before `staleBeforeIso` whose job is gone or finished, which frees their source. A
+ * RUNNING run ends as one out of retries, keeping what it imported; any other is FAILED, or CANCELLED when a cancel was
+ * accepted. A run whose job is still queued, delayed or running is left alone.
  */
 export async function reapStalledMigrationRuns(staleBeforeIso: string): Promise<TMigrationRun[]> {
   const reaped: TMigrationRun[] = [];
-  for (const run of await listStaleMigrationRuns(staleBeforeIso)) {
-    const status = run.status as 'QUEUED' | 'ANALYZING';
-    const state = await getMigrationJobState(run.id, status);
-    if (state && !FINISHED_JOB_STATES.has(state)) continue;
+  for (const run of await listStaleMigrationRuns(staleBeforeIso, { from: ACTIVE_MIGRATION_RUN_STATUSES })) {
+    const status = run.status as 'QUEUED' | 'RUNNING' | 'ANALYZING';
+    if (!isMigrationJobOver(await getMigrationJobState(run.id, status))) continue;
+
+    if (status === 'RUNNING') {
+      const finished = await finishExhaustedMigrationRun(run.organizationId, run.id);
+      if (finished) reaped.push(finished);
+      continue;
+    }
 
     const finishedAt = new Date().toISOString();
     const ended =

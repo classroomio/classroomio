@@ -186,11 +186,12 @@ export async function updateMigrationRun(
 }
 
 /**
- * Runs of every organization left QUEUED or ANALYZING since before `staleBeforeIso`, oldest first; for the maintenance
- * sweep. Unbounded: the active-run index allows one such run per organization and source.
+ * Runs of every organization left in one of these run or launch statuses since before `staleBeforeIso`, oldest first;
+ * for the maintenance sweep.
  */
 export async function listStaleMigrationRuns(
   staleBeforeIso: string,
+  statuses: { from: TMigrationRunStatus[] } | { fromLaunch: TMigrationLaunchStatus[] },
   dbClient: DbOrTxClient = db
 ): Promise<TMigrationRun[]> {
   try {
@@ -199,7 +200,9 @@ export async function listStaleMigrationRuns(
       .from(schema.migrationRun)
       .where(
         and(
-          inArray(schema.migrationRun.status, ['QUEUED', 'ANALYZING']),
+          'from' in statuses
+            ? inArray(schema.migrationRun.status, statuses.from)
+            : inArray(schema.migrationRun.launchStatus, statuses.fromLaunch),
           lt(schema.migrationRun.updatedAt, staleBeforeIso)
         )
       )

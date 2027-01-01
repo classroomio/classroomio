@@ -28,6 +28,7 @@ import {
   type TMigrationFileFormat
 } from './archive';
 import { convertMigrationExport, MigrationConversionError, type TExportFiles } from './converters';
+import { addArchiveMediaChecksums } from './media';
 import { migrationUploadKey, pinMigrationUpload, storeMigrationPackage } from './package-storage';
 import { planMigration } from './plan';
 
@@ -126,6 +127,7 @@ async function convertArchive(filePath: string, format: 'zip' | 'tar_gz'): Promi
         issues: formatMigrationPackageIssues(parsed.error).slice(0, 50)
       });
     }
+    await addArchiveMediaChecksums(parsed.data, archive);
 
     return parsed.data;
   } catch (error) {

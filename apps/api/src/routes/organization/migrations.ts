@@ -28,11 +28,14 @@ import { createRateLimiter } from '@api/middlewares/rate-limiter';
 import { handleError } from '@api/utils/errors';
 import { Hono } from '@api/utils/hono';
 
+const isStatusRead = (c: Context) => c.req.method === 'GET';
+
 const migrationRateLimit = createRateLimiter({
   windowMs: 60 * 1000,
-  maxRequests: 30,
+  maxRequests: (c) => (isStatusRead(c) ? 120 : 30),
   message: 'Too many migration requests. Please try again shortly.',
-  keyGenerator: (c) => `migration:${c.req.header('cio-org-id') ?? 'unknown'}:${c.get('user')?.id ?? 'unknown'}`,
+  keyGenerator: (c) =>
+    `migration:${isStatusRead(c) ? 'read' : 'write'}:${c.req.header('cio-org-id') ?? 'unknown'}:${c.get('user')?.id ?? 'unknown'}`,
   failClosed: true
 });
 

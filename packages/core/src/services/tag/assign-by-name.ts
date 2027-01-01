@@ -40,17 +40,11 @@ async function ensureTagGroup(orgId: string, groupName: string, client: DbOrTxCl
     return existing;
   }
 
-  return withErrorCode(ErrorCodes.TAG_CREATE_FAILED, 'Failed to create tag group', async () =>
-    createTagGroup(
-      {
-        organizationId: orgId,
-        name: groupName.trim(),
-        slug: await generateUniqueTagGroupSlug(orgId, groupName, client),
-        order: 0
-      },
-      client
-    )
-  );
+  return withErrorCode(ErrorCodes.TAG_CREATE_FAILED, 'Failed to create tag group', async () => {
+    const slug = await generateUniqueTagGroupSlug(orgId, groupName, client);
+
+    return createTagGroup({ organizationId: orgId, name: groupName.trim(), slug, order: 0 }, client);
+  });
 }
 
 async function ensureTags(orgId: string, tagNames: string[], groupName: string, client: DbOrTxClient) {
@@ -64,18 +58,12 @@ async function ensureTags(orgId: string, tagNames: string[], groupName: string, 
       continue;
     }
 
-    const created = await withErrorCode(ErrorCodes.TAG_CREATE_FAILED, 'Failed to create tag', async () =>
-      createTag(
-        {
-          organizationId: orgId,
-          groupId: group.id,
-          name,
-          slug: await generateUniqueTagSlug(orgId, name, client),
-          color: pickTagColor(name)
-        },
-        client
-      )
-    );
+    const created = await withErrorCode(ErrorCodes.TAG_CREATE_FAILED, 'Failed to create tag', async () => {
+      const slug = await generateUniqueTagSlug(orgId, name, client);
+      const color = pickTagColor(name);
+
+      return createTag({ organizationId: orgId, groupId: group.id, name, slug, color }, client);
+    });
     tags.push(created);
   }
 

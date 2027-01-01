@@ -18,6 +18,7 @@ type TLaunchJob = { organizationId: string; runId: string; launchId: string };
 const state = vi.hoisted(() => ({
   auth: { orgId: '', actorId: '', scopes: ['public_api:*'] as string[], type: 'api' as string },
   launches: [] as TLaunchJob[],
+  launchJobStates: {} as Record<string, string>,
   onEvents: null as null | ((events: any[]) => Promise<void>)
 }));
 
@@ -69,6 +70,7 @@ vi.mock('@cio/core/utils/s3', async (importOriginal) => ({
 vi.mock('@cio/jobs', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   enqueueMigrationRun: async (input: { runId: string }) => ({ jobId: `migration-run-${input.runId}` }),
+  getMigrationLaunchJobState: async (launchId: string) => state.launchJobStates[launchId] ?? null,
   enqueueMigrationLaunch: async (input: TLaunchJob) => {
     state.launches.push(input);
     return { jobId: `migration-launch-${input.launchId}` };
@@ -102,7 +104,9 @@ vi.mock('@cio/core/services/organization/student-milestone', async (importOrigin
 const { v1Router } = await import('@api/routes/v1');
 const { Hono } = await import('@api/utils/hono');
 const { MIGRATION_JOB_DOMAIN, runMigration, sourceIdDigest } = await import('@cio/core/services/migration/runner');
-const { finishExhaustedMigrationLaunch, runMigrationLaunch } = await import('@cio/core/services/migration/launch');
+const { finishExhaustedMigrationLaunch, reapStalledMigrationLaunches, runMigrationLaunch } = await import(
+  '@cio/core/services/migration/launch'
+);
 const { acceptOrganizationInvite } = await import('@api/services/organization/invite');
 
 if (!process.env.TEST_DATABASE_URL) {
@@ -447,6 +451,70 @@ describe('migration launch (database)', () => {
     const [row] = await db.select().from(schema.course).where(eq(schema.course.id, courseIds.c1!));
     expect(row!.isPublished).toBe(false);
     expect(mocks.publishWebhook).not.toHaveBeenCalled();
+  });
+
+  it('refuses to publish a course with nothing in it, and a launch after adding content publishes it with a link', async () => {
+    const { orgId, adminId } = await createOrg('empty');
+    const migration = pkg('moodle', ['c1'], [['u1', email('empty-1'), ['c1']]]);
+    const [emptyCourse] = migration.courses;
+    emptyCourse!.lessons = [];
+    const runId = await importRun(orgId, adminId, migration);
+    const courseIds = await courseIdsOf(orgId, runId);
+
+    await post(`/migrations/${runId}/launch`, {});
+    const refused = (await runLatestLaunch())!;
+    expect(refused.launchStatus).toBe('FAILED');
+    expect((refused.report as { launch: any }).launch).toMatchObject({
+      courses: [{ published: false, error: { code: 'COURSE_CONTENT_MISSING' } }],
+      failedStudents: [{ email: email('empty-1'), reason: 'COURSE_NOT_PUBLISHED' }]
+    });
+    expect(await membersByEmail(orgId, [email('empty-1')])).toEqual([]);
+
+    await db
+      .insert(schema.lesson)
+      .values({ title: 'Welcome', slug: `welcome-${suffix}`, courseId: courseIds.c1!, order: 1 });
+    await post(`/migrations/${runId}/launch`, {});
+    expect((await runLatestLaunch())?.launchStatus).toBe('SUCCEEDED');
+    const [row] = await db.select().from(schema.course).where(eq(schema.course.id, courseIds.c1!));
+    expect(row).toMatchObject({ isPublished: true, slug: expect.stringMatching(/^course-c1/) });
+  });
+
+  it('keeps the imported name on a new invite', async () => {
+    const { orgId, adminId } = await createOrg('named');
+    const migration = pkg('moodle', ['c1'], [['u1', email('named-1'), ['c1']]]);
+    const students = migration.students.map((student) => ({ ...student, name: 'Ada Lovelace' }));
+    const runId = await importRun(orgId, adminId, { ...migration, students });
+
+    await post(`/migrations/${runId}/launch`, {});
+    await runLatestLaunch();
+
+    expect((await liveInvite(orgId, email('named-1')))?.metadata).toMatchObject({ fullname: 'Ada Lovelace' });
+  });
+
+  it('ends a launch whose job died without saving its result, so it can be launched again', async () => {
+    const { orgId, adminId } = await createOrg('stranded');
+    const strand = async (system: string) => {
+      const runId = await importRun(orgId, adminId, pkg(system, ['c1'], []));
+      await post(`/migrations/${runId}/launch`, {});
+      const hourAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+      await db
+        .update(schema.migrationRun)
+        .set({ launchStatus: 'RUNNING', updatedAt: hourAgo })
+        .where(eq(schema.migrationRun.id, runId));
+
+      return { runId, launchId: state.launches.at(-1)!.launchId };
+    };
+    const dead = await strand('moodle');
+    const alive = await strand('canvas');
+    state.launchJobStates = { [dead.launchId]: 'failed', [alive.launchId]: 'active' };
+
+    const reaped = await reapStalledMigrationLaunches(new Date(Date.now() - 30 * 60_000).toISOString());
+
+    const reapedIds = reaped.map((run) => run.id);
+    expect(reapedIds).toContain(dead.runId);
+    expect(reapedIds).not.toContain(alive.runId);
+    expect((await post(`/migrations/${dead.runId}/launch`, {})).status).toBe(202);
+    expect((await runLatestLaunch())?.launchStatus).toBe('SUCCEEDED');
   });
 
   it('turns students over the seat limit into failed rows, and a launch after adding seats enrolls only them', async () => {

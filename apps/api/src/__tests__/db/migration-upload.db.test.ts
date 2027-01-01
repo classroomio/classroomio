@@ -781,6 +781,62 @@ describe('migration uploads (database)', () => {
     expect([...new Set((await released()).lessons)]).toEqual([true]);
   });
 
+  it('copies a changed file again when its path in the export stays the same', async () => {
+    await db.insert(schema.organizationPlan).values({ orgId, planName: 'ENTERPRISE', isActive: true });
+    const png = (tail: string) =>
+      Buffer.concat([
+        Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex'),
+        Buffer.from(tail)
+      ]);
+    const importWith = async (image: Buffer) => {
+      const bytes = zip([
+        {
+          name: 'imsmanifest.xml',
+          data: Buffer.from(
+            '<?xml version="1.0"?><manifest identifier="files" xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1">' +
+              '<metadata><schema>IMS Common Cartridge</schema><schemaversion>1.3.0</schemaversion></metadata>' +
+              '<organizations><organization><item identifier="root"><item identifier="m1"><title>Module 1</title>' +
+              '<item identifier="i1" identifierref="r-page"><title>Page</title></item></item></item></organization></organizations>' +
+              '<resources><resource identifier="r-page" type="webcontent" href="wiki/page.html"><file href="wiki/page.html"/></resource>' +
+              '<resource identifier="r-img" type="webcontent" href="web_resources/photo.png"><file href="web_resources/photo.png"/></resource>' +
+              '</resources></manifest>'
+          )
+        },
+        {
+          name: 'wiki/page.html',
+          data: Buffer.from('<html><body><p>Hi</p><img src="../web_resources/photo.png"></body></html>')
+        },
+        { name: 'web_resources/photo.png', data: image },
+        { name: 'course_settings/canvas_export.txt', data: Buffer.from('canvas') }
+      ]);
+      const runId = await createRun(await upload(bytes, 'photos.imscc'));
+      const analyzed = await analyze(runId);
+      await post(`/migrations/${runId}/start`, {});
+      await runMigration({
+        organizationId: orgId,
+        runId,
+        loadPackage: async (run) =>
+          JSON.parse(state.objects.get(`private-documents/${run.packageStorageKey}`)!.toString('utf8')),
+        openArchive: (pinned) => openMigrationUpload(pinned, download)
+      });
+      const images = [...state.objects].filter(([key]) => key.startsWith('public-media/') && key.includes('photo'));
+
+      return { counts: (analyzed!.plan as any).courses[0].counts, images: images.map(([, data]) => data) };
+    };
+
+    const first = await importWith(png('first'));
+    expect(first.images).toEqual([png('first')]);
+
+    const unchanged = await importWith(png('first'));
+    expect(unchanged.counts).toMatchObject({ created: 0, updated: 0 });
+    expect(unchanged.images).toHaveLength(1);
+
+    const changed = await importWith(png('second'));
+    expect(changed.counts.updated).toBeGreaterThan(0);
+    expect(changed.images).toEqual([png('first'), png('second')]);
+    await db.delete(schema.organizationPlan).where(eq(schema.organizationPlan.orgId, orgId));
+  });
+
   it('imports a quiz without the questions its plan does not allow, listing each as a failed item', async () => {
     const fileName = 'canvas-file-upload.imscc';
     const bytes = zip([

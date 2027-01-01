@@ -17,16 +17,23 @@ export type MigrationPlanCourse = {
   action: 'create' | 'update' | 'unchanged';
   counts: { created: number; updated: number; unchanged: number };
   warnings: string[];
+  failedItems: MigrationIssue[];
 };
+export type MigrationIssue = { label: string; reason: string };
 export type MigrationPlanStudents = {
   staged: number;
   newSeats: number;
   seatsAvailable: number | null;
+  invalid: MigrationIssue[];
 };
-export type MigrationPlan = Omit<NonNullable<MigrationDetail['plan']>, 'courses' | 'students' | 'warnings'> & {
+export type MigrationPlan = Omit<
+  NonNullable<MigrationDetail['plan']>,
+  'courses' | 'students' | 'warnings' | 'skipped'
+> & {
   courses: MigrationPlanCourse[];
   students: MigrationPlanStudents;
   warnings: string[];
+  skipped: MigrationIssue[];
 };
 export type MigrationStudentInput = Parameters<AddMigrationStudentsRequest>[0]['json']['students'][number];
 export type MigrationCourseTarget = Pick<MigrationPlan['courses'][number], 'sourceId' | 'title'>;

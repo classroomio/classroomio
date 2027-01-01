@@ -1,22 +1,27 @@
 import * as z from 'zod';
 
 import { getCourseById, getOrgCourseGroups } from '@cio/db/queries/course';
+import { getCourseContentItems } from '@cio/db/queries/course/content';
 import { getJobStep, listJobStepsByRun, upsertJobStep } from '@cio/db/queries/jobs';
 import {
   getMigrationMemberIdsByEmails,
   getMigrationRun,
+  listStaleMigrationRuns,
   updateMigrationRun,
   upsertMigrationSourceMap
 } from '@cio/db/queries/migration';
 import type { TMigrationLaunchStatus, TMigrationRun } from '@cio/db/types';
 
+import { getMigrationLaunchJobState } from '@cio/jobs';
+import { ContentType } from '@cio/utils/constants';
 import { AppError } from '@cio/utils/errors';
 import { type TJoinTransaction, afterCommit } from '../../utils/join-transaction';
 import { CourseBulkEnrollError, runCourseBulkEnroll, type TCourseBulkEnrollResult } from '../course/bulk-enroll';
 import { captureCoursePublished, updateCourse } from '../course/course';
+import { ensureCourseSlug } from '../course/landing-page';
 import { captureServerEvents } from '../posthog';
 import { emitCoursePublishWebhookEvent } from '../webhook/emit';
-import { MIGRATION_JOB_DOMAIN, sourceIdDigest, type TMigrationRunReport } from './runner';
+import { isMigrationJobOver, MIGRATION_JOB_DOMAIN, sourceIdDigest, type TMigrationRunReport } from './runner';
 
 export const MIGRATION_LAUNCH_CHUNK_SIZE = 100;
 
@@ -131,11 +136,27 @@ function knownError(error: unknown) {
   throw error;
 }
 
+const LEARNING_CONTENT_TYPES: string[] = [ContentType.Lesson, ContentType.Exercise, ContentType.Activity];
+
+/** Refuses a course with nothing to learn from, and gives one without a public link its slug. */
+async function prepareCourseForPublish(course: { courseId: string; title: string | null }) {
+  const contentItems = await getCourseContentItems(course.courseId);
+  if (!contentItems.some((item) => LEARNING_CONTENT_TYPES.includes(item.type))) {
+    throw new AppError(
+      'The course has no lessons or exercises, so it was not published; add content and launch it again',
+      'COURSE_CONTENT_MISSING',
+      400
+    );
+  }
+
+  await ensureCourseSlug(course.courseId, course.title);
+}
+
 /** Publishes once per launch; a course unpublished since this launch published it is refused, never published again. */
 async function publishStep(
   run: TMigrationRun,
   options: TMigrationLaunchOptions,
-  course: { courseId: string; sourceId: string; isPublished: boolean }
+  course: { courseId: string; sourceId: string; title: string | null; isPublished: boolean }
 ): Promise<{ published: boolean; error?: { code: string; message: string } }> {
   const { courseId } = course;
   const key = publishKey(options.launchId, course.sourceId);
@@ -153,9 +174,10 @@ async function publishStep(
 
   let outcome: { published: boolean; error?: { code: string; message: string } };
   try {
-    const { course, publishChange } = await updateCourse(courseId, { isPublished: true });
+    if (!course.isPublished) await prepareCourseForPublish(course);
+    const { course: publishedCourse, publishChange } = await updateCourse(courseId, { isPublished: true });
     if (publishChange === 'published') {
-      captureCoursePublished(course, options.launchedByProfileId, 'import');
+      captureCoursePublished(publishedCourse, options.launchedByProfileId, 'import');
       if (options.sendWebhooks) {
         await emitCoursePublishWebhookEvent(courseId, publishChange, options.launchedByProfileId).catch((error) =>
           console.error('Migration launch publish webhook failed', { courseId, name: (error as Error)?.name })
@@ -268,6 +290,7 @@ async function enrollStep(
 
   const chosen = stagedFor(report, course.sourceId);
   const sourceIdByEmail = new Map(chosen.map((student) => [student.email, student.sourceId]));
+  const fullnamesByEmail = new Map(chosen.flatMap(({ email, name }) => (name ? [[email, name] as const] : [])));
   const saved = new Map(
     savedChunkResults(await listJobStepsByRun(MIGRATION_JOB_DOMAIN, run.id), options.launchId, course.sourceId).map(
       (result) => [result.email, result]
@@ -282,6 +305,7 @@ async function enrollStep(
         actorProfileId: options.launchedByProfileId,
         courseId: course.courseId,
         emails: chosen.map((student) => student.email),
+        fullnamesByEmail,
         chunkSize: MIGRATION_LAUNCH_CHUNK_SIZE,
         sendEmail: options.sendEmail,
         sendWebhooks: options.sendWebhooks,
@@ -408,6 +432,7 @@ export async function runMigrationLaunch(input: { organizationId: string; runId:
       ? await publishStep(run, options, {
           courseId: course.courseId,
           sourceId: course.sourceId,
+          title: row.title,
           isPublished: Boolean(row.isPublished)
         })
       : { published: Boolean(row.isPublished) };
@@ -481,4 +506,24 @@ export async function finishExhaustedMigrationLaunch(organizationId: string, run
     { launchStatus: landed ? 'PARTIAL' : 'FAILED', launchedAt: new Date().toISOString(), report: runReport },
     { fromLaunch: ['QUEUED', 'RUNNING'] }
   );
+}
+
+/**
+ * Ends launches left QUEUED or RUNNING since before `staleBeforeIso` whose job is gone or finished, reported from their
+ * checkpoints, so they can be launched again. A launch whose job is still queued, delayed or running is left alone.
+ */
+export async function reapStalledMigrationLaunches(staleBeforeIso: string): Promise<TMigrationRun[]> {
+  const reaped: TMigrationRun[] = [];
+  for (const run of await listStaleMigrationRuns(staleBeforeIso, { fromLaunch: ['QUEUED', 'RUNNING'] })) {
+    const options = ZMigrationLaunchOptions.safeParse(run.launchOptions);
+    if (!options.success) continue;
+
+    const { launchId } = options.data;
+    if (!isMigrationJobOver(await getMigrationLaunchJobState(launchId))) continue;
+
+    const finished = await finishExhaustedMigrationLaunch(run.organizationId, run.id, launchId);
+    if (finished) reaped.push(finished);
+  }
+
+  return reaped;
 }

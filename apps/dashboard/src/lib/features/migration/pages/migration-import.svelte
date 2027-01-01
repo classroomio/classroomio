@@ -16,8 +16,15 @@
   import { t } from '$lib/utils/functions/translations';
   import { currentOrgPath, hasPublicApiAccess, isOrgAdmin } from '$lib/utils/store/org';
   import { migrationApi } from '../api/migration.svelte';
+  import MigrationIssueList from '../components/migration-issue-list.svelte';
   import type { MigrationDetail, MigrationPlanCourse, StudentCsvErrorCode } from '../utils/types';
-  import { isCourseAlreadyImported, parseMigrationPlan } from '../utils/migration-data';
+  import {
+    getLaunchCourseErrors,
+    getPlanLosses,
+    isCourseAlreadyImported,
+    parseMigrationPlan
+  } from '../utils/migration-data';
+  import { pollMigration } from '../utils/poll-migration';
   import { parseMigrationStudentsCsv } from '../utils/student-csv';
 
   type Step = 'source' | 'analyzing' | 'plan' | 'running' | 'report' | 'launch' | 'launch-report';
@@ -79,7 +86,14 @@
   );
   const courseResults = $derived(getCourseResults(migration));
   const committedCourses = $derived(courseResults.filter((course) => course.status === 'committed'));
-  const launchFailures = $derived(getLaunchFailures(migration));
+  const planLosses = $derived(plan ? getPlanLosses(plan) : []);
+  const invalidStudents = $derived(
+    (plan?.students.invalid ?? []).map(({ label, reason }) => ({ label, reason: invalidStudentReason(reason) }))
+  );
+  const launchFailures = $derived(getLaunchFailures(migration).map(({ email, reason }) => ({ label: email, reason })));
+  const courseTitles = $derived(new Map(courseResults.map((course) => [course.sourceId, course.title])));
+  const launchCourseErrors = $derived(getLaunchCourseErrors(migration?.launch, courseTitles));
+  const canRetryLaunch = $derived(migration?.launchStatus === 'FAILED' || migration?.launchStatus === 'PARTIAL');
   const activeStep = $derived(
     step === 'source' || step === 'analyzing'
       ? 0
@@ -131,6 +145,13 @@
 
       return [{ email: failure.email, courseSourceId: failure.courseSourceId, reason: failure.reason }];
     });
+  }
+
+  function invalidStudentReason(reason: string) {
+    if (reason === 'STAFF_EMAIL') return $t('migration.plan.student_is_staff');
+    if (reason === 'ARCHIVED_MEMBER') return $t('migration.plan.student_is_archived');
+
+    return reason;
   }
 
   function planActionLabel(course: MigrationPlanCourse) {
@@ -193,15 +214,12 @@
   }
 
   async function pollUntilFinished(migrationId: string, signal: AbortSignal) {
-    let detail = await migrationApi.getMigration(migrationId, signal);
-
-    while (detail && ['ANALYZING', 'QUEUED', 'RUNNING'].includes(detail.status)) {
-      migration = detail;
-      await wait(1500, signal);
-      detail = await migrationApi.getMigration(migrationId, signal);
-    }
-
-    return detail ?? null;
+    return pollMigration({
+      read: () => migrationApi.getMigration(migrationId, signal),
+      isUnfinished: (detail) => ['ANALYZING', 'QUEUED', 'RUNNING'].includes(detail.status),
+      onProgress: (detail) => (migration = detail),
+      wait: (milliseconds) => wait(milliseconds, signal)
+    });
   }
 
   async function handleSourceUpload(files: File[]) {
@@ -448,15 +466,12 @@
   }
 
   async function pollUntilLaunchFinished(migrationId: string, signal: AbortSignal) {
-    let detail = await migrationApi.getMigration(migrationId, signal);
-
-    while (detail && ['QUEUED', 'RUNNING'].includes(detail.launchStatus)) {
-      migration = detail;
-      await wait(1500, signal);
-      detail = await migrationApi.getMigration(migrationId, signal);
-    }
-
-    return detail ?? null;
+    return pollMigration({
+      read: () => migrationApi.getMigration(migrationId, signal),
+      isUnfinished: (detail) => ['QUEUED', 'RUNNING'].includes(detail.launchStatus),
+      onProgress: (detail) => (migration = detail),
+      wait: (milliseconds) => wait(milliseconds, signal)
+    });
   }
 
   function downloadCsvTemplate() {
@@ -646,6 +661,9 @@
                     {$t('migration.plan.items_updated')}
                   {/if}
                 </p>
+                {#if course.warnings.length > 0}
+                  <p class="ui:text-muted-foreground text-xs">{course.warnings.join(' ')}</p>
+                {/if}
               </div>
               <Badge variant={isCourseAlreadyImported(course) ? 'secondary' : 'outline'}
                 >{$t(planActionLabel(course))}</Badge
@@ -661,6 +679,11 @@
           description={plan.warnings.join(' ')}
         />
       {/if}
+      <MigrationIssueList
+        title={$t('migration.plan.losses_title', { count: planLosses.length })}
+        description={$t('migration.plan.losses_description')}
+        issues={planLosses}
+      />
 
       <Field.Field>
         <Field.Label>{$t('migration.csv.heading')}</Field.Label>
@@ -704,6 +727,12 @@
           {/if}
         </div>
       </Field.Field>
+
+      <MigrationIssueList
+        title={$t('migration.plan.invalid_students_title', { count: invalidStudents.length })}
+        description={$t('migration.plan.invalid_students_description')}
+        issues={invalidStudents}
+      />
 
       {#if plan.students.newSeats > 0}
         <Alert.Callout
@@ -862,27 +891,22 @@
       <p class="ui:text-muted-foreground text-sm">
         {$t(`migration.launch.status.${migration?.launchStatus?.toLowerCase() ?? 'failed'}`)}
       </p>
-      {#if launchFailures.length > 0}
-        <Alert.Callout
-          variant="warning"
-          title={$t('migration.launch.failures_title', { count: launchFailures.length })}
-          description={$t('migration.launch.failures_description')}
-        />
-        <div class="max-h-64 space-y-2 overflow-auto rounded-md border p-3">
-          {#each launchFailures as failure, index (`${failure.email}-${failure.courseSourceId}-${index}`)}
-            <div class="text-sm">
-              <span class="font-medium">{failure.email}</span>
-              <span class="ui:text-muted-foreground"> — {failure.reason}</span>
-            </div>
-          {/each}
-        </div>
-      {/if}
+      <MigrationIssueList
+        title={$t('migration.launch.course_errors_title', { count: launchCourseErrors.length })}
+        description={$t('migration.launch.course_errors_description')}
+        issues={launchCourseErrors}
+      />
+      <MigrationIssueList
+        title={$t('migration.launch.failures_title', { count: launchFailures.length })}
+        description={$t('migration.launch.failures_description')}
+        issues={launchFailures}
+      />
       {#if errorMessage}
         <Alert.Callout variant="destructive" title={$t('migration.errors.heading')} description={errorMessage} />
       {/if}
       <div class="flex flex-wrap justify-between gap-3">
         <Button variant="outline" onclick={startOver}>{$t('migration.common.start_over')}</Button>
-        {#if launchFailures.length > 0}
+        {#if canRetryLaunch}
           <Button onclick={openLaunchStep}>{$t('migration.launch.retry')}</Button>
         {/if}
       </div>

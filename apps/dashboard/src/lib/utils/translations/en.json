@@ -93,7 +93,13 @@
       },
       "seats_warning_title": "Additional seats may be needed",
       "seats_warning_description": "{count} students need a new seat. Check your free seats before launch, and upgrade if you need more.",
-      "start_import": "Start import"
+      "start_import": "Start import",
+      "losses_title": "Not imported: {count}",
+      "losses_description": "These items are in the file but will be left out. Add them to the course by hand if you need them.",
+      "invalid_students_title": "Students not added: {count}",
+      "invalid_students_description": "These students cannot be enrolled. The others are not affected.",
+      "student_is_staff": "This email belongs to a team member.",
+      "student_is_archived": "This student is archived."
     },
     "csv": {
       "heading": "Add students with a CSV (optional)",
@@ -151,7 +157,9 @@
       },
       "failures_title": "{count} student enrollments need attention",
       "failures_description": "Review the failed enrollments below. After fixing the cause, you can retry the launch.",
-      "retry": "Retry launch"
+      "retry": "Retry launch",
+      "course_errors_title": "Courses not launched: {count}",
+      "course_errors_description": "Fix the problem below, then retry the launch."
     },
     "common": {
       "start_over": "Start over",

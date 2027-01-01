@@ -34,11 +34,11 @@ Organization administrators can import a Moodle backup (`.mbz`) or a Common Cart
 
 1. Open **Courses** and select **Import courses**.
 2. Choose the **Source format**, upload the file, and select **Analyze package**.
-3. Review the plan. You can also add students and their course enrollments from a CSV.
+3. Review the plan. It lists any activities, questions, and students that will be left out, with the reason. You can also add students and their course enrollments from a CSV.
 4. Select **Start import**. The courses are created unpublished, and no student is enrolled yet.
 5. When the import finishes, check the report and select **Review launch options**.
 6. Choose the courses to launch, whether to publish them, and whether to email students and send webhooks.
-7. Select **Launch courses** to enroll the students.
+7. Select **Launch courses** to enroll the students. A course with no lessons or exercises is not published. If a course or student fails, fix the reason shown in the report and select **Retry launch**.
 
 ### Rebuild a course by hand
 

@@ -7403,7 +7403,13 @@
       },
       "seats_warning_title": "Có thể cần thêm chỗ",
       "seats_warning_description": "{count} học viên cần chỗ mới. Hãy kiểm tra số chỗ còn trống trước khi khởi chạy và nâng cấp nếu cần thêm.",
-      "start_import": "Bắt đầu nhập khẩu"
+      "start_import": "Bắt đầu nhập khẩu",
+      "losses_title": "Không được nhập: {count}",
+      "losses_description": "Các mục này có trong tệp nhưng sẽ bị bỏ qua. Hãy tự thêm vào khóa học nếu bạn cần.",
+      "invalid_students_title": "Học viên không được thêm: {count}",
+      "invalid_students_description": "Không thể ghi danh các học viên này. Những học viên khác không bị ảnh hưởng.",
+      "student_is_staff": "Email này thuộc về một thành viên trong nhóm.",
+      "student_is_archived": "Học viên này đã được lưu trữ."
     },
     "csv": {
       "heading": "Thêm học viên bằng CSV (không bắt buộc)",
@@ -7461,7 +7467,9 @@
       },
       "failures_title": "{count} lượt đăng ký học viên cần xử lý",
       "failures_description": "Xem lại các lượt đăng ký thất bại bên dưới. Sau khi sửa nguyên nhân, bạn có thể thử khởi chạy lại.",
-      "retry": "Thử khởi chạy lại"
+      "retry": "Thử khởi chạy lại",
+      "course_errors_title": "Khóa học chưa được ra mắt: {count}",
+      "course_errors_description": "Khắc phục vấn đề bên dưới rồi thử lại."
     },
     "common": {
       "start_over": "Bắt đầu lại",

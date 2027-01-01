@@ -18,7 +18,7 @@ export const ZMigrationLaunchPayload = z.object({
 });
 export type TMigrationLaunchPayload = z.infer<typeof ZMigrationLaunchPayload>;
 
-/** Ends migration runs left QUEUED or ANALYZING this long with no live job. */
+/** Ends migration runs and launches left unfinished this long with no live job. */
 export const ZMigrationRunReapPayload = z.object({
   staleAfterMinutes: z.number().int().positive().default(30)
 });

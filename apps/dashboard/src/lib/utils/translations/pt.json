@@ -7403,7 +7403,13 @@
       },
       "seats_warning_title": "Pode ser necessário adquirir vagas adicionais",
       "seats_warning_description": "{count} alunos precisam de uma nova vaga. Verifique suas vagas livres antes do lançamento e faça upgrade se precisar de mais.",
-      "start_import": "Iniciar importação"
+      "start_import": "Iniciar importação",
+      "losses_title": "Não serão importados: {count}",
+      "losses_description": "Estes itens estão no arquivo, mas ficarão de fora. Adicione-os ao curso manualmente se precisar deles.",
+      "invalid_students_title": "Alunos não adicionados: {count}",
+      "invalid_students_description": "Estes alunos não podem ser matriculados. Os outros não são afetados.",
+      "student_is_staff": "Este e-mail pertence a um membro da equipe.",
+      "student_is_archived": "Este aluno está arquivado."
     },
     "csv": {
       "heading": "Adicionar alunos com CSV (opcional)",
@@ -7461,7 +7467,9 @@
       },
       "failures_title": "{count} inscrições de alunos precisam de atenção",
       "failures_description": "Revise as inscrições com falha abaixo. Após corrigir a causa, você poderá tentar o lançamento novamente.",
-      "retry": "Tentar lançamento novamente"
+      "retry": "Tentar lançamento novamente",
+      "course_errors_title": "Cursos não lançados: {count}",
+      "course_errors_description": "Resolva o problema abaixo e tente lançar novamente."
     },
     "common": {
       "start_over": "Começar de novo",

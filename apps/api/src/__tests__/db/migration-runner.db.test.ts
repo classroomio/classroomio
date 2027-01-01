@@ -737,6 +737,32 @@ describe('migration runner (database)', () => {
     await expect(startRun(sourceSystem('reap-lost'), buildPackage(sourceSystem('reap-lost')))).resolves.toBeDefined();
   });
 
+  it('ends a RUNNING run whose job died without saving its result, keeping the courses it imported', async () => {
+    const stalledOrg = await createOrg('runner-stalled');
+    const system = sourceSystem('reap-running');
+    const aliveSystem = sourceSystem('reap-alive');
+    const dead = await startRun(system, buildPackage(system, [course('r1', 'R One')]), stalledOrg);
+    const alive = await startRun(aliveSystem, buildPackage(aliveSystem), stalledOrg);
+    spies.crashStudentsOnce = true;
+    await expect(dead.execute()).rejects.toThrow('worker crashed');
+    const hourAgo = new Date(Date.now() - 60 * 60_000).toISOString();
+    await db
+      .update(schema.migrationRun)
+      .set({ status: 'RUNNING', updatedAt: hourAgo })
+      .where(inArray(schema.migrationRun.id, [dead.run.id, alive.run.id]));
+    spies.jobStates = { [dead.run.id]: 'failed', [alive.run.id]: 'active' };
+
+    await reapStalledMigrationRuns(new Date(Date.now() - 30 * 60_000).toISOString());
+
+    expect(await getMigrationRun(stalledOrg, dead.run.id)).toMatchObject({
+      status: 'PARTIAL',
+      error: { code: 'RETRIES_EXHAUSTED' },
+      report: { courses: [{ sourceId: 'r1', status: 'committed' }] }
+    });
+    expect((await getMigrationRun(stalledOrg, alive.run.id))?.status).toBe('RUNNING');
+    await expect(startRun(system, buildPackage(system), stalledOrg)).resolves.toBeDefined();
+  });
+
   it('does nothing for a run of another organization', async () => {
     const system = sourceSystem('isolation');
     const { run } = await startRun(system, buildPackage(system, [course('i1', 'Isolated')]));

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   assertPublicApiAllowed: vi.fn(),
-  createMigrationUploadService: vi.fn()
+  createMigrationUploadService: vi.fn(),
+  rateLimits: [] as Array<{ maxRequests: (c: unknown) => number; keyGenerator: (c: unknown) => string }>
 }));
 
 vi.mock('@api/services/organization/automation-usage', () => ({
@@ -20,7 +21,10 @@ vi.mock('@api/services/v1/migrations', () => ({
   startMigrationService: vi.fn()
 }));
 vi.mock('@api/middlewares/rate-limiter', () => ({
-  createRateLimiter: () => async (_context: unknown, next: () => Promise<void>) => next()
+  createRateLimiter: (options: (typeof mocks.rateLimits)[number]) => {
+    mocks.rateLimits.push(options);
+    return async (_context: unknown, next: () => Promise<void>) => next();
+  }
 }));
 
 import { ROLE } from '@cio/utils/constants';
@@ -91,5 +95,14 @@ describe('organization migration session boundary', () => {
 
     expect(response.status).toBe(403);
     expect(mocks.createMigrationUploadService).not.toHaveBeenCalled();
+  });
+
+  it('gives status reads their own, larger limit, so following an import never uses up the limit on changes', () => {
+    const [limit] = mocks.rateLimits;
+    const request = (method: string) => ({ req: { method, header: () => ORG_ID }, get: () => ({ id: ACTOR_ID }) });
+
+    expect(limit!.maxRequests(request('GET'))).toBe(120);
+    expect(limit!.maxRequests(request('POST'))).toBe(30);
+    expect(limit!.keyGenerator(request('GET'))).not.toBe(limit!.keyGenerator(request('POST')));
   });
 });

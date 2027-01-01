@@ -32,6 +32,7 @@ import { buildEarlyAdopterClaimUrl, deriveEarlyAdopterClaimToken } from '@cio/co
 import { capAutoBlockVersionsPerLocale, pruneAutoBlockVersions } from '@cio/db/queries/block/version';
 import { purgeExpiredDeletedBlocks, pruneLessonRevisions } from '@cio/db/queries/block';
 import { runScormRetention } from '@cio/core/services/activity/retention';
+import { reapStalledMigrationLaunches } from '@cio/core/services/migration/launch';
 import { reapStalledMigrationRuns } from '@cio/core/services/migration/runner';
 import {
   ADMIT_MEDIA_JOB_CAPACITY_RETRY_DELAY_MS,
@@ -273,12 +274,18 @@ const worker = new Worker(
       const data = ZMigrationRunReapPayload.parse(job.data ?? {});
       const cutoffIso = new Date(Date.now() - data.staleAfterMinutes * 60 * 1_000).toISOString();
       const reaped = await reapStalledMigrationRuns(cutoffIso);
+      const reapedLaunches = await reapStalledMigrationLaunches(cutoffIso);
 
-      if (reaped.length > 0) {
-        log.warn('migration-run-reap-done', { reaped: reaped.length, cutoffIso, ids: reaped.map((run) => run.id) });
+      if (reaped.length > 0 || reapedLaunches.length > 0) {
+        log.warn('migration-run-reap-done', {
+          reaped: reaped.length,
+          cutoffIso,
+          ids: reaped.map((run) => run.id),
+          launchIds: reapedLaunches.map((run) => run.id)
+        });
       }
 
-      return { reaped: reaped.length };
+      return { reaped: reaped.length, reapedLaunches: reapedLaunches.length };
     }
 
     if (job.name === JOB_NAMES.maintenance.assetStorageCleanup) {

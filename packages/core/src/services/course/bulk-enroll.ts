@@ -102,6 +102,8 @@ export type TCourseBulkEnrollInput = {
   actorProfileId: string;
   courseId: string;
   emails: string[];
+  /** Names for new invites, by normalized email. */
+  fullnamesByEmail?: Map<string, string>;
   chunkSize: number;
   sendEmail: boolean;
   sendWebhooks: boolean;
@@ -230,6 +232,7 @@ async function enrollChunk(input: TCourseBulkEnrollInput, emails: string[], chun
         emails: inviteEmails,
         courseIds: [courseId],
         invitedByProfileId: actorProfileId,
+        fullnamesByEmail: input.fullnamesByEmail,
         source: 'MIGRATION',
         migrationCourseIds: [courseId],
         reissue: input.sendEmail ? 'when-changed' : 'expand'

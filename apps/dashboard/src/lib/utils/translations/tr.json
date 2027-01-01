@@ -93,7 +93,13 @@
       },
       "seats_warning_title": "Ek kontenjan gerekebilir",
       "seats_warning_description": "{count} öğrenci için yeni kontenjan gerekli. Başlatmadan önce boş kontenjanlarınızı kontrol edin, daha fazlası gerekirse planınızı yükseltin.",
-      "start_import": "İçe aktarmayı başlat"
+      "start_import": "İçe aktarmayı başlat",
+      "losses_title": "İçe aktarılmayacak: {count}",
+      "losses_description": "Bu öğeler dosyada var ancak dışarıda bırakılacak. Gerekiyorsa bunları kursa elle ekleyin.",
+      "invalid_students_title": "Eklenmeyen öğrenciler: {count}",
+      "invalid_students_description": "Bu öğrenciler kaydedilemez. Diğerleri etkilenmez.",
+      "student_is_staff": "Bu e-posta bir ekip üyesine ait.",
+      "student_is_archived": "Bu öğrenci arşivlenmiş."
     },
     "csv": {
       "heading": "Öğrencileri CSV ile ekleyin (isteğe bağlı)",
@@ -151,7 +157,9 @@
       },
       "failures_title": "{count} öğrenci kaydı ilgilenmenizi bekliyor",
       "failures_description": "Aşağıdaki başarısız kayıtları inceleyin. Nedeni düzelttikten sonra başlatmayı yeniden deneyebilirsiniz.",
-      "retry": "Başlatmayı yeniden dene"
+      "retry": "Başlatmayı yeniden dene",
+      "course_errors_title": "Yayına alınmayan kurslar: {count}",
+      "course_errors_description": "Aşağıdaki sorunu giderin, ardından yeniden deneyin."
     },
     "common": {
       "start_over": "Baştan başla",

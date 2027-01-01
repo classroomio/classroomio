@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { open } from 'node:fs/promises';
-import { pipeline } from 'node:stream/promises';
 
 import { normalizeZipPath, PackageError } from '@cio/activity-packages';
 import { getMigrationAssetByStorageKey } from '@cio/db/queries/migration';
@@ -21,6 +20,7 @@ import {
 } from '../assets/remote-media';
 import { MEDIA_SNIFF_BYTES, sniffMediaType } from '../assets/media-sniff';
 import type { TMigrationArchive } from './archive';
+import { fileSha256 } from './package-storage';
 
 type TPackageCourse = TMigrationConvertedPackage['courses'][number];
 type TMediaKind = 'video' | 'document' | 'image';
@@ -61,6 +61,32 @@ export function migrationMediaKey(media: { url?: string; archivePath?: string; k
   const location = media.url ?? (media.archivePath ? `archive:${media.archivePath}` : null);
 
   return location ? `${media.kind}|${location}|${media.sha256 ?? ''}` : null;
+}
+
+/**
+ * Records the sha256 of every file the package takes from the upload, so a different file at the same path is copied
+ * and counted as a change. A file that is missing or over its limit gets none; the run reports it.
+ */
+export async function addArchiveMediaChecksums(pkg: TMigrationConvertedPackage, archive: TMigrationArchive) {
+  const checksums = new Map<string, string | undefined>();
+  for (const media of pkg.courses.flatMap(copyableMedia)) {
+    if (!media.archivePath || media.sha256) continue;
+
+    const key = migrationMediaKey(media)!;
+    if (!checksums.has(key)) checksums.set(key, await archiveChecksum(archive, media));
+    media.sha256 = checksums.get(key);
+  }
+}
+
+async function archiveChecksum(archive: TMigrationArchive, media: TMediaRef) {
+  try {
+    const file = await archive.extract(normalizeZipPath(media.archivePath!), maxBytesFor(media.kind));
+
+    return await fileSha256(file.filePath).finally(file.dispose);
+  } catch (error) {
+    if (error instanceof PackageError) return undefined;
+    throw error;
+  }
 }
 
 /** Media the run copies: https files, except YouTube and Vimeo videos, which stay links, and files from the upload. */
@@ -140,9 +166,7 @@ async function readArchiveMedia(archive: TMigrationArchive, media: TMediaRef): P
     const mimeType = sniffMediaType(head.subarray(0, bytesRead), media.kind, { fileName });
     if (!mimeType) throw new RemoteMediaError('WRONG_TYPE', `the file is not a supported ${media.kind}`);
 
-    const hash = createHash('sha256');
-    await pipeline(createReadStream(file.filePath), hash);
-    const sha256 = hash.digest('hex');
+    const sha256 = await fileSha256(file.filePath);
     if (media.sha256 && media.sha256 !== sha256) {
       throw new RemoteMediaError('CHECKSUM_MISMATCH', 'the file does not match its sha256');
     }

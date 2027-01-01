@@ -7403,7 +7403,13 @@
       },
       "seats_warning_title": "Der kan være brug for flere pladser",
       "seats_warning_description": "{count} elever har brug for en ny plads. Tjek dine ledige pladser før igangsætning, og opgrader, hvis du har brug for flere.",
-      "start_import": "Start import"
+      "start_import": "Start import",
+      "losses_title": "Importeres ikke: {count}",
+      "losses_description": "Disse elementer findes i filen, men bliver udeladt. Tilføj dem manuelt til kurset, hvis du har brug for dem.",
+      "invalid_students_title": "Studerende, der ikke tilføjes: {count}",
+      "invalid_students_description": "Disse studerende kan ikke tilmeldes. De andre påvirkes ikke.",
+      "student_is_staff": "Denne e-mail tilhører et teammedlem.",
+      "student_is_archived": "Denne studerende er arkiveret."
     },
     "csv": {
       "heading": "Tilføj elever med en CSV-fil (valgfrit)",
@@ -7461,7 +7467,9 @@
       },
       "failures_title": "{count} elevtilmeldinger skal håndteres",
       "failures_description": "Gennemgå de mislykkede tilmeldinger nedenfor. Når årsagen er rettet, kan du prøve at igangsætte igen.",
-      "retry": "Prøv igen"
+      "retry": "Prøv igen",
+      "course_errors_title": "Kurser, der ikke blev lanceret: {count}",
+      "course_errors_description": "Løs problemet nedenfor, og prøv at lancere igen."
     },
     "common": {
       "start_over": "Start forfra",

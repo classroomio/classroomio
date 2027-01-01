@@ -44,7 +44,7 @@
       "heading": "Scegli un pacchetto di corsi",
       "description": "Seleziona il formato di esportazione, quindi carica un pacchetto da analizzare prima di creare corsi.",
       "format_label": "Formato di origine",
-      "moodle": "Moodle backup (.mbz)",
+      "moodle": "Backup di Moodle (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "Il formato selezionato deve corrispondere al file del pacchetto.",
       "drop_file": "Trascina un pacchetto qui oppure sfoglia",
@@ -93,7 +93,13 @@
       },
       "seats_warning_title": "Potrebbero essere necessari posti aggiuntivi",
       "seats_warning_description": "{count} studenti necessitano di un nuovo posto. Controlla i posti liberi prima dell’avvio e passa a un piano superiore se te ne servono altri.",
-      "start_import": "Avvia importazione"
+      "start_import": "Avvia importazione",
+      "losses_title": "Non importati: {count}",
+      "losses_description": "Questi elementi sono nel file ma verranno esclusi. Se ti servono, aggiungili al corso a mano.",
+      "invalid_students_title": "Studenti non aggiunti: {count}",
+      "invalid_students_description": "Questi studenti non possono essere iscritti. Gli altri non sono interessati.",
+      "student_is_staff": "Questa email appartiene a un membro del team.",
+      "student_is_archived": "Questo studente è archiviato."
     },
     "csv": {
       "heading": "Aggiungi studenti da CSV (facoltativo)",
@@ -151,7 +157,9 @@
       },
       "failures_title": "{count} iscrizioni degli studenti richiedono attenzione",
       "failures_description": "Controlla le iscrizioni non riuscite qui sotto. Dopo aver corretto la causa, puoi ripetere l’avvio.",
-      "retry": "Riprova l’avvio"
+      "retry": "Riprova l’avvio",
+      "course_errors_title": "Corsi non lanciati: {count}",
+      "course_errors_description": "Risolvi il problema qui sotto, poi riprova il lancio."
     },
     "common": {
       "start_over": "Ricomincia",

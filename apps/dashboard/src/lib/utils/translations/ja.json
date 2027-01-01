@@ -44,7 +44,7 @@
       "heading": "コースパッケージを選択",
       "description": "エクスポート形式を選択し、コースを書き込む前に解析するパッケージをアップロードします。",
       "format_label": "ソース形式",
-      "moodle": "Moodle backup (.mbz)",
+      "moodle": "Moodle バックアップ (.mbz)",
       "common_cartridge": "Common Cartridge (.imscc)",
       "format_hint": "選択した形式とパッケージファイルが一致している必要があります。",
       "drop_file": "ここにパッケージをドロップするか参照",
@@ -93,7 +93,13 @@
       },
       "seats_warning_title": "追加の席が必要になる場合があります",
       "seats_warning_description": "{count} 人の学生に新しい席が必要です。公開前に空席を確認し、足りない場合はアップグレードしてください。",
-      "start_import": "インポートを開始"
+      "start_import": "インポートを開始",
+      "losses_title": "インポートされない項目: {count}",
+      "losses_description": "これらの項目はファイルに含まれていますが、インポートされません。必要な場合は手動でコースに追加してください。",
+      "invalid_students_title": "追加されない受講者: {count}",
+      "invalid_students_description": "これらの受講者は登録できません。他の受講者には影響しません。",
+      "student_is_staff": "このメールアドレスはチームメンバーのものです。",
+      "student_is_archived": "この受講者はアーカイブされています。"
     },
     "csv": {
       "heading": "CSVで学生を追加（任意）",
@@ -151,7 +157,9 @@
       },
       "failures_title": "対応が必要な学生登録が {count} 件あります",
       "failures_description": "失敗した登録を以下で確認してください。原因を修正したら公開を再試行できます。",
-      "retry": "公開を再試行"
+      "retry": "公開を再試行",
+      "course_errors_title": "公開できなかったコース: {count}",
+      "course_errors_description": "以下の問題を解決してから、もう一度お試しください。"
     },
     "common": {
       "start_over": "最初からやり直す",
