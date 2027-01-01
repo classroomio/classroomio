@@ -18,15 +18,14 @@ function fakeRailway({ deleteWorks = true, misfiled = false } = {}) {
       return { deploymentTriggerDelete: true };
     }
     if (query.includes('deploymentTriggers')) {
-      return {
-        deploymentTriggers: edges(
-          triggers.filter(
-            (trigger) =>
-              trigger.serviceId === variables.serviceId &&
-              (misfiled || trigger.environmentId === variables.environmentId)
-          )
-        )
-      };
+      const serviceTriggers = triggers.filter(
+        (trigger) =>
+          trigger.serviceId === variables.serviceId &&
+          (misfiled || trigger.environmentId === variables.environmentId)
+      );
+      const deploymentTriggers = edges(serviceTriggers);
+
+      return { deploymentTriggers };
     }
 
     return {
