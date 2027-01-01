@@ -80,6 +80,7 @@ import { prettyJSON } from 'hono/pretty-json';
 import { cohortRouter } from '@api/routes/cohort';
 import { learningPathRouter } from '@api/routes/learning-path';
 import { analyticsRouter } from '@api/routes/analytics';
+import { dataQueryRouter } from '@api/routes/data-query';
 import { publicCourseRouter, orgSiteOgRouter, verifyRouter } from '@api/routes/org-site';
 import { publicWidgetsRouter } from '@api/routes/widgets';
 import { reportRouter } from '@api/routes/report';
@@ -93,6 +94,9 @@ import { upgradeRequiredEvent } from '@api/middlewares/upgrade-required-event';
 import { automationChangeLogMiddleware } from '@api/middlewares/automation-change-log';
 import { unsplashRouter } from '@api/routes/unsplash/unsplash';
 import { v1Router } from '@api/routes/v1';
+import { dataExportDownloadRouter } from '@api/routes/data-exports/download';
+import { DATA_EXPORT_DOWNLOAD_PATH } from '@api/services/data-query/export-link';
+import { redactSecretPaths } from '@api/utils/log-redaction';
 import { setInviteBindingHandler } from '@cio/db/auth';
 import { bindProfileInOrg, runBindingSideEffects } from '@api/services/organization/invite-binding';
 
@@ -112,16 +116,6 @@ setInviteBindingHandler(async (tx, params) => {
   };
 });
 
-const ACTIVITY_TOKEN_PATH_REGEX = /\/activity\/(?:player|scorm\/runtime|content)\/[A-Za-z0-9_.-]+/g;
-
-function redactTokenInLog(message: string): string {
-  return message.replace(ACTIVITY_TOKEN_PATH_REGEX, (match) => {
-    const segments = match.split('/');
-    segments[segments.length - 1] = '[REDACTED]';
-    return segments.join('/');
-  });
-}
-
 // Create Hono app with chaining for RPC support
 export const app = new Hono()
   // Middleware
@@ -132,7 +126,7 @@ export const app = new Hono()
   })
   .use(
     '*',
-    logger((message, ...rest) => console.log(redactTokenInLog(message), ...rest))
+    logger((message, ...rest) => console.log(redactSecretPaths(message), ...rest))
   )
   .use('*', prettyJSON())
   .use('*', activityContentHostGate)
@@ -361,6 +355,7 @@ export const app = new Hono()
   .route('/cohort', cohortRouter)
   .route('/learning-path', learningPathRouter)
   .route('/analytics', analyticsRouter)
+  .route('/data-query', dataQueryRouter)
   .route('/unsplash', unsplashRouter)
   .route('/widgets', publicWidgetsRouter)
   .route('/report', reportRouter)
@@ -384,6 +379,8 @@ export const app = new Hono()
 // typed RPC chain so its routes stay out of the client type, which tsc can no longer serialize
 // once they are included (TS7056).
 app.route('/public-api/v1', v1Router);
+// Outside the v1 router: an export link is its own credential, so it carries no API key.
+app.route(DATA_EXPORT_DOWNLOAD_PATH, dataExportDownloadRouter);
 app.route('/mcp', mcpRouter);
 app.route('/.well-known', wellKnownRouter);
 

@@ -6,6 +6,15 @@
  */
 import * as Sentry from '@sentry/node';
 
+import { redactSecretPaths } from './utils/log-redaction';
+
+/** Removes credentials carried in a path from what an event says about its request. */
+function scrubEvent<T extends { request?: { url?: string }; transaction?: string }>(event: T): T {
+  if (event.request?.url) event.request.url = redactSecretPaths(event.request.url);
+  if (event.transaction) event.transaction = redactSecretPaths(event.transaction);
+  return event;
+}
+
 const dsn = process.env.SENTRY_DSN?.trim();
 const isProd = process.env.NODE_ENV === 'production';
 const isSelfHosted = process.env.PUBLIC_IS_SELFHOSTED === 'true';
@@ -16,6 +25,8 @@ if (dsn && isProd && !isSelfHosted) {
     environment: process.env.SENTRY_ENVIRONMENT?.trim() || 'production',
     tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? 0),
     sendDefaultPii: false,
+    beforeSend: scrubEvent,
+    beforeSendTransaction: scrubEvent,
     // process-error-guards.ts registers handlers with transient Redis filtering.
     integrations(integrations) {
       return integrations.filter(

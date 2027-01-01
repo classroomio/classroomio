@@ -51,7 +51,9 @@ const RETIRED_SCOPES = Object.freeze([
 const EXEMPT: Record<string, string> = {
   'organization:domain:write': 'Shipped before existing OAuth grants were widened; reconnect to grant it.',
   'webhook:subscription:read': 'Shipped before existing OAuth grants were widened; reconnect to grant it.',
-  'webhook:subscription:write': 'Shipped before existing OAuth grants were widened; reconnect to grant it.'
+  'webhook:subscription:write': 'Shipped before existing OAuth grants were widened; reconnect to grant it.',
+  'data:read': "Reads every member's records, so an admin must approve it; reconnect to grant it.",
+  'data:read:pii': "Reads every member's names and emails, so an admin must approve it; reconnect to grant it."
 };
 
 // In migration order. A new widening goes at the end.
@@ -60,6 +62,13 @@ const OAUTH_SCOPE_WIDENINGS = [
     tag: '0065_learning_path_scope_access',
     added: ['learning_path:read', 'learning_path:write']
   }
+];
+
+// In migration order. Each raises dynamically registered clients to the scope list of its day; `later` lists the
+// scopes that arrived after it. A new OAuth scope needs a new raise at the end.
+const OAUTH_CLIENT_RAISES = [
+  { tag: '0065_learning_path_scope_access', later: ['data:read', 'data:read:pii'] },
+  { tag: '0070_data_query', later: [] as string[] }
 ];
 
 const OAUTH_FULL_BASELINE = OAUTH_LAUNCH_SCOPES.filter((scope) => !RETIRED_SCOPES.includes(scope));
@@ -76,12 +85,6 @@ describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added }) => {
   it('has one client statement, two consent statements and two refresh token statements', () => {
     expect(findStatements(statements, 'UPDATE "oauth_consent"')).toHaveLength(2);
     expect(findStatements(statements, 'UPDATE "oauth_refresh_token"')).toHaveLength(2);
-  });
-
-  it('raises dynamically registered clients to the full current scope catalogue', () => {
-    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(OAUTH_SCOPES);
-    expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
-    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(OAUTH_SCOPES);
   });
 
   it('gives full-access consents every new scope, only where the client allows them', () => {
@@ -136,6 +139,26 @@ describe.each(OAUTH_SCOPE_WIDENINGS)('$tag', ({ tag, added }) => {
       expect(statement).not.toMatch(/created_at|updated_at/);
       expect(statement).not.toContain('oauth_access_token');
     }
+  });
+});
+
+describe.each(OAUTH_CLIENT_RAISES)('$tag client raise', ({ tag, later }) => {
+  it('raises dynamically registered clients to the scope list of its day', () => {
+    const clientStatement = findStatement(readMigrationStatements(tag), 'UPDATE "oauth_client"');
+    const scopesOfItsDay = OAUTH_SCOPES.filter((scope) => !later.includes(scope));
+
+    expect(textArrayScopesAfter(clientStatement, 'unnest(')).toEqual(scopesOfItsDay);
+    expect(textArrayScopesAfter(clientStatement, 'WHERE "scopes" @>')).toEqual(OAUTH_FULL_BASELINE);
+    expect(textArrayScopesAfter(clientStatement, 'AND NOT "scopes" @>')).toEqual(scopesOfItsDay);
+  });
+});
+
+describe('0070_data_query', () => {
+  it('leaves existing consents and refresh tokens without the data query scopes', () => {
+    const statements = readMigrationStatements('0070_data_query');
+
+    expect(findStatements(statements, 'UPDATE "oauth_consent"')).toHaveLength(0);
+    expect(findStatements(statements, 'UPDATE "oauth_refresh_token"')).toHaveLength(0);
   });
 });
 

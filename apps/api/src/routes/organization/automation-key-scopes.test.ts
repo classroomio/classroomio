@@ -27,6 +27,16 @@ describe('ZCreateOrganizationApiKey scopes', () => {
     expect(ZCreateOrganizationApiKey.safeParse({ type: 'api', scopes: ['public_api:*'] }).success).toBe(true);
   });
 
+  it('allows a data-only API key', () => {
+    expect(ZCreateOrganizationApiKey.safeParse({ type: 'api', scopes: ['data:read', 'data:read:pii'] }).success).toBe(
+      true
+    );
+  });
+
+  it('rejects a key with no scopes', () => {
+    expect(ZCreateOrganizationApiKey.safeParse({ type: 'api', scopes: [] }).success).toBe(false);
+  });
+
   it('rejects creating a zapier key directly', () => {
     expect(ZCreateOrganizationApiKey.safeParse({ type: 'zapier', scopes: ['public_api:*'] }).success).toBe(false);
   });

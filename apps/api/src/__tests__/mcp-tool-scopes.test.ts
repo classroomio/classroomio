@@ -37,6 +37,7 @@ function remoteToolNames(isToolAllowed?: (toolName: string) => boolean): string[
 }
 
 const allRemoteTools = remoteToolNames();
+const DATA_TOOLS: readonly string[] = ['get_data_schema', 'query_data', 'export_data'];
 const readOnlyScopes = getReadOnlyOAuthScopes([...OAUTH_API_SCOPES]);
 
 describe('MCP tool scopes', () => {
@@ -52,10 +53,24 @@ describe('MCP tool scopes', () => {
     }
   });
 
-  it('serves every tool to a key with public_api:*, a full OAuth grant and a default MCP key', () => {
-    for (const scopes of [['public_api:*'], [...OAUTH_API_SCOPES], DEFAULT_SCOPES.mcp]) {
-      expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, scopes))).toEqual(allRemoteTools);
+  it('serves every tool to a full OAuth grant, and every tool but the data query tools to public_api:* and a default MCP key', () => {
+    const withoutDataTools = allRemoteTools.filter((name) => !DATA_TOOLS.includes(name));
+
+    expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, [...OAUTH_API_SCOPES]))).toEqual(allRemoteTools);
+    for (const scopes of [['public_api:*'], DEFAULT_SCOPES.mcp]) {
+      expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, scopes))).toEqual(withoutDataTools);
     }
+  });
+
+  it('serves the data query tools only to a grant with data:read', () => {
+    for (const name of DATA_TOOLS) {
+      expect([...MCP_TOOL_SCOPES.get(name)!], name).toEqual(['data:read']);
+      expect(isMcpToolAllowedForScopes(name, ['data:read']), name).toBe(true);
+      expect(isMcpToolAllowedForScopes(name, ['public_api:*', 'data:read']), name).toBe(true);
+      expect(isMcpToolAllowedForScopes(name, ['public_api:*']), name).toBe(false);
+      expect(isMcpToolAllowedForScopes(name, ['data:read:pii']), name).toBe(false);
+    }
+    expect(remoteToolNames((name) => isMcpToolAllowedForScopes(name, ['data:read']))).toEqual([...DATA_TOOLS].sort());
   });
 
   it('serves only read tools to a read-only grant', () => {
