@@ -8,16 +8,11 @@
   import OnboardingLead from '$lib/components/homepage/onboarding-lead.svelte';
   import TrainingInTheTicket from '$lib/components/homepage/training-in-the-ticket.svelte';
   import Academies from '$lib/components/homepage/academies.svelte';
-  import ChristmasHero from '$lib/components/homepage/christmas-hero.svelte';
-  import ChristmasHeroMobile from '$lib/components/homepage/christmas-hero-mobile.svelte';
-  import { CHRISTMAS_HERO_HEAD_SCRIPT, watchChristmasLayout } from '$lib/components/homepage/christmas-season';
 
   const HERO_SCRIPT = '/home/app.js';
   const HERO_FALLBACK_MS = 4000;
   const DASHBOARD_WIDTH = 1180;
   const DASHBOARD_HEIGHT = 760;
-
-  let christmasLayout = '';
 
   /** Starts downloading the script without running it. Resolves to whether the download succeeded. */
   function preloadScript(src) {
@@ -87,10 +82,6 @@
       fitDashboard(dashboardHero, dashboardWrap, dashboardTilt, dashboardScale);
     };
 
-    const stopChristmasLayout = watchChristmasLayout((layout) => {
-      christmasLayout = layout ?? '';
-    });
-
     document.documentElement.classList.add('js');
 
     const scripts = [
@@ -119,7 +110,6 @@
     return () => {
       mounted = false;
       window.clearTimeout(heroFallback);
-      stopChristmasLayout();
       preloads.forEach(({ link }) => link.remove());
       document.documentElement.classList.remove('js');
 
@@ -141,7 +131,6 @@
 </script>
 
 <svelte:head>
-  {@html CHRISTMAS_HERO_HEAD_SCRIPT}
   <link rel="preconnect" href="https://images.unsplash.com" />
   <style>
     .nav-header .block {
@@ -180,15 +169,13 @@
     <div class="hs-stick" id="hs-stick">
       <div class="hs-copy" id="hs-copy">
         <h1 class="h1" data-split>Help customers <span class="tone">get more value from your&nbsp;product.</span></h1>
-        <div class="hs-lead">
-          <p class="lede" data-in>
-            ClassroomIO is a customer education platform that helps companies create, manage and deliver the courses
-            that teach customers how to use their product.
-          </p>
-          <div class="ctas" data-in>
-            <a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a>
-            <a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a>
-          </div>
+        <p class="lede" data-in>
+          ClassroomIO is a customer education platform that helps companies create, manage and deliver the courses that
+          teach customers how to use their product.
+        </p>
+        <div class="ctas" data-in>
+          <a class="btn btn-line btn-lg" href="https://cal.com/classroomio/demo">Book a demo</a>
+          <a class="btn btn-blue btn-lg" href="https://classroomio.com/signup">Start for free</a>
         </div>
       </div>
 
@@ -471,11 +458,6 @@
         <span class="ask-go">↑</span>
       </div>
       <div class="hs-fade" aria-hidden="true"></div>
-      {#if christmasLayout === 'scene'}
-        <ChristmasHero />
-      {:else if christmasLayout === 'mobile'}
-        <ChristmasHeroMobile />
-      {/if}
     </div>
   </section>
 
