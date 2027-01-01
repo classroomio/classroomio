@@ -223,7 +223,8 @@ export const ANALYTICS_LIMITS = {
   maxRangeDays: 90,
   coursePickerSearchFrom: 9,
   maxPage: 4000,
-  maxOffset: 100_000
+  maxOffset: 100_000,
+  statementTimeoutMs: 30_000
 } as const;
 
 export const ANALYTICS_RANGES = ['all', '7d', '30d', '90d'] as const;
