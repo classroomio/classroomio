@@ -378,7 +378,8 @@ export const v1CourseRouter = new Hono()
         400: { description: 'Invalid request body' },
         401: { description: 'Unauthorized' },
         403: { description: 'Forbidden' },
-        404: { description: 'Course not found' }
+        404: { description: 'Course not found' },
+        409: { description: 'Idempotency key already used with a different request' }
       }
     }),
     validator('param', ZPublicApiCourseParam),

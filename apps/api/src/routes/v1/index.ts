@@ -18,6 +18,7 @@ import { v1CoursesRouter } from './courses';
 import { v1EnrolledRouter } from './enrolled';
 import { v1LearningPathsRouter } from './learning-paths';
 import { v1MediaRouter } from './media';
+import { v1MigrationsRouter } from './migrations';
 import { v1ExerciseTemplatesRouter } from './exercise-templates';
 import { v1MeRouter } from './me';
 import { v1OrganizationRouter } from './organization';
@@ -61,6 +62,7 @@ export const v1Router = new Hono()
   .route('/tags', v1TagsRouter)
   .route('/enrolled', v1EnrolledRouter)
   .route('/learning-paths', v1LearningPathsRouter)
+  .route('/migrations', v1MigrationsRouter)
   .route('/me', v1MeRouter)
   .route('/webhooks', v1WebhooksRouter)
   .route('/certificates', v1CertificatesRouter);

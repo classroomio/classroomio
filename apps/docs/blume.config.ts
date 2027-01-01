@@ -31,7 +31,8 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Academies', label: 'Academies' },
       { tag: 'Organization Domain', label: 'Domain' },
       { tag: 'Organization Customization', label: 'Customization' },
-      { tag: 'Organization Transcription', label: 'Transcription' }
+      { tag: 'Organization Transcription', label: 'Transcription' },
+      { tag: 'Migrations' }
     ]
   },
   {

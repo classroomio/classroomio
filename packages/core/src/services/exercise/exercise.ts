@@ -4,6 +4,7 @@ import { sanitizeHtml, sanitizeOptionalHtml, sanitizeUnknownStrings } from '../.
 import type { TExercise, TExerciseTemplate, TNewOption, TNewQuestion } from '@cio/db/types';
 import type { TExerciseCreate, TExerciseUpdate } from '@cio/utils/validation/exercise';
 import { invalidateAnalyticsCourseStructure } from '../../utils/redis/analytics-cache';
+import { afterCommit, joinClient, type TJoinTransaction } from '../../utils/join-transaction';
 import {
   createExercises,
   syncOptionIdSequence,
@@ -208,7 +209,7 @@ function validateSectionQuestionAssignments(data: TExerciseUpdate) {
   }
 }
 
-export async function resolveExerciseCourseId(exercise: TExercise): Promise<string | null> {
+export async function resolveExerciseCourseId(exercise: TExercise, dbClient?: DbOrTxClient): Promise<string | null> {
   if (exercise.courseId) {
     return exercise.courseId;
   }
@@ -217,21 +218,27 @@ export async function resolveExerciseCourseId(exercise: TExercise): Promise<stri
     return null;
   }
 
-  const section = await getCourseSectionById(exercise.sectionId);
+  const section = await getCourseSectionById(exercise.sectionId, dbClient);
 
   return section?.courseId ?? null;
 }
 
-async function prepareExerciseRow(sanitizedData: TExerciseCreate, createdVia: TCreatedVia) {
+async function prepareExerciseRow(
+  sanitizedData: TExerciseCreate,
+  createdVia: TCreatedVia,
+  dbClient: DbOrTxClient = db
+) {
   await guardNonAutoGradableQuestionsForCourseType({
     courseId: sanitizedData.courseId,
-    questionTypeIds: (sanitizedData.questions ?? []).map((question) => question.questionTypeId)
+    questionTypeIds: (sanitizedData.questions ?? []).map((question) => question.questionTypeId),
+    dbClient
   });
 
   const slug = await resolveItemSlug({
     courseId: sanitizedData.courseId,
     title: sanitizedData.title,
-    requestedSlug: sanitizedData.slug
+    requestedSlug: sanitizedData.slug,
+    dbClient
   });
 
   return {
@@ -278,16 +285,22 @@ async function insertExerciseRow(exerciseData: Awaited<ReturnType<typeof prepare
  * Creates a new exercise with optional questions and options
  * @param data Exercise creation data
  * @param createdVia Channel the exercise was created through
+ * @param join A caller's transaction to write in; side effects are queued on it
  * @returns Created exercise
  */
-export async function createExercise(data: TExerciseCreate, createdVia: TCreatedVia = 'dashboard'): Promise<TExercise> {
+export async function createExercise(
+  data: TExerciseCreate,
+  createdVia: TCreatedVia = 'dashboard',
+  join?: TJoinTransaction
+): Promise<TExercise> {
   try {
+    const client = joinClient(join);
     const sanitizedData = sanitizeExercisePayload(data);
-    const exerciseData = await prepareExerciseRow(sanitizedData, createdVia);
+    const exerciseData = await prepareExerciseRow(sanitizedData, createdVia, client);
 
-    await assertCourseAcceptsContent(sanitizedData.courseId, ContentType.Exercise);
+    await assertCourseAcceptsContent(sanitizedData.courseId, ContentType.Exercise, client);
 
-    const exercise = await db.transaction(async (tx) => {
+    const exercise = await client.transaction(async (tx) => {
       const txClient = tx as DbOrTxClient;
       const exercise = await insertExerciseRow(exerciseData, txClient);
 
@@ -328,11 +341,13 @@ export async function createExercise(data: TExerciseCreate, createdVia: TCreated
     });
 
     // Fetch the complete exercise with questions and options
-    const result = await getExercise(exercise.id);
+    const result = await getExercise(exercise.id, client);
 
     if (sanitizedData.courseId) {
-      await touchCourseUpdatedAt(sanitizedData.courseId);
-      void invalidateAnalyticsCourseStructure(sanitizedData.courseId);
+      await afterCommit(join, async () => {
+        await touchCourseUpdatedAt(sanitizedData.courseId);
+        void invalidateAnalyticsCourseStructure(sanitizedData.courseId);
+      });
     }
 
     return result;
@@ -799,14 +814,20 @@ export async function deleteExerciseSectionService(exerciseId: string, exerciseS
 /**
  * Replaces an exercise's questions and options with the provided payload.
  * Existing questions are deleted and recreated from the replacement payload.
+ * @param join A caller's transaction to write in; side effects are queued on it
  */
-export async function replaceExerciseService(exerciseId: string, data: TExerciseUpdate): Promise<TExercise> {
+export async function replaceExerciseService(
+  exerciseId: string,
+  data: TExerciseUpdate,
+  join?: TJoinTransaction
+): Promise<TExercise> {
   try {
+    const client = joinClient(join);
     const sanitizedData = sanitizeExercisePayload(data);
 
-    const existing = await getExerciseById(exerciseId);
+    const existing = await getExerciseById(exerciseId, client);
 
-    const result = await db.transaction(async (tx) => {
+    const result = await client.transaction(async (tx) => {
       const txClient = tx as DbOrTxClient;
       sanitizedData.order = await claimUpdatedExerciseOrder(existing, sanitizedData, txClient);
 
@@ -843,10 +864,12 @@ export async function replaceExerciseService(exerciseId: string, data: TExercise
       return await getExercise(exerciseId, txClient);
     });
 
-    const courseId = await resolveExerciseCourseId(result);
+    const courseId = await resolveExerciseCourseId(result, client);
     if (courseId) {
-      await touchCourseUpdatedAt(courseId);
-      void invalidateAnalyticsCourseStructure(courseId);
+      await afterCommit(join, async () => {
+        await touchCourseUpdatedAt(courseId);
+        void invalidateAnalyticsCourseStructure(courseId);
+      });
     }
 
     return result;

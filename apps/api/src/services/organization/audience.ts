@@ -8,6 +8,7 @@ import { parseFullnameFromInviteMetadata } from '@api/utils/org';
 import {
   parseCohortIdsFromInviteMetadata,
   parseCourseIdsFromInviteMetadata,
+  parseMigrationCourseIdsFromInviteMetadata,
   parsePathIdsFromInviteMetadata,
   mergeInviteIdLists
 } from '@cio/utils/functions/invite-metadata';
@@ -627,6 +628,7 @@ type StudentOrgInviteInput = {
   fullnamesByEmail?: Map<string, string>;
   reissue?: 'always' | 'when-changed';
   source?: string;
+  migrationCourseIds?: string[];
 };
 
 async function createStudentOrgInvitesAndSendEmails(
@@ -660,6 +662,7 @@ async function createStudentOrgInvites(
     | 'fullnamesByEmail'
     | 'reissue'
     | 'source'
+    | 'migrationCourseIds'
   >,
   dbClient: DbOrTxClient
 ): Promise<TStudentOrgInvites | null> {
@@ -674,6 +677,7 @@ async function createStudentOrgInvites(
     invitedByProfileId: input.invitedByProfileId,
     fullnamesByEmail: input.fullnamesByEmail,
     source: input.source ?? 'AUDIENCE_IMPORT',
+    migrationCourseIds: input.migrationCourseIds,
     reissue: input.reissue ?? 'always'
   });
 }
@@ -2029,6 +2033,9 @@ export async function updatePendingAudienceMemberEmail(
       inviteInput.courseIds = mergeInviteIdLists(...carriedMetadata.map(parseCourseIdsFromInviteMetadata));
       inviteInput.cohortIds = mergeInviteIdLists(...carriedMetadata.map(parseCohortIdsFromInviteMetadata));
       inviteInput.pathIds = mergeInviteIdLists(...carriedMetadata.map(parsePathIdsFromInviteMetadata));
+      inviteInput.migrationCourseIds = mergeInviteIdLists(
+        ...carriedMetadata.map(parseMigrationCourseIdsFromInviteMetadata)
+      );
 
       const updated = await updateOrganizationAudienceMember(
         orgId,

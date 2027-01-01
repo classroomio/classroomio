@@ -4,40 +4,19 @@ import {
   notifyStudentMilestone,
   type StudentMilestoneNotification
 } from '@cio/core/services/organization/student-milestone';
-import { isPaymentBlocked } from '@cio/utils/plans';
-import { getStudentSeatState } from '@cio/core/services/organization/effective-limits';
-import { env } from '@cio/core/config/env';
 import { capturePlanLimitReached } from '@cio/core/services/posthog';
 import {
   type StudentCapacityCheck,
   StudentCapacityError,
   type StudentSeatRequest,
   checkStudentCapacity,
-  findCountedStudentCandidates
+  findCountedStudentCandidates,
+  getRemainingStudentSeats
 } from '@cio/core/services/organization/student-capacity';
 import { type DbOrTxClient, db } from '@cio/db/drizzle';
 
-export { findCountedStudentCandidates, notifyStudentMilestone };
+export { findCountedStudentCandidates, getRemainingStudentSeats, notifyStudentMilestone };
 export type { StudentMilestoneNotification, StudentSeatRequest };
-
-/**
- * How many more students the org can take, or `Infinity` when unlimited.
- *
- * The counterpart to `assertStudentCapacityOrThrow` for callers that must
- * partially succeed: an import of 900 learners with 300 seats left should add
- * 300 and report the rest, not reject the file.
- */
-export async function getRemainingStudentSeats(orgId: string, dbClient: DbOrTxClient = db): Promise<number> {
-  if (env.PUBLIC_IS_SELFHOSTED === 'true') return Number.POSITIVE_INFINITY;
-
-  const { plan, limit, used } = await getStudentSeatState(orgId, dbClient);
-
-  if (isPaymentBlocked(plan)) return 0;
-
-  if (!Number.isFinite(limit)) return Number.POSITIVE_INFINITY;
-
-  return Math.max(0, limit - used);
-}
 
 /**
  * Throws `UPGRADE_REQUIRED` when the people in `request` who are new to the

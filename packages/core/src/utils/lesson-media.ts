@@ -4,6 +4,7 @@ import { enrichObjectsWithUrls, extractKeysFromObjects } from './presigned-urls'
 import { generateDocumentDownloadPresignedUrls, generateVideoDownloadPresignedUrls } from './s3';
 
 import { getAssetsByIds } from '@cio/db/queries/assets';
+import type { DbOrTxClient } from '@cio/db/drizzle';
 import type { LessonById } from '@cio/db/queries/lesson';
 import type { TLesson } from '@cio/db/types';
 import { queueVimeoBackfill } from '../services/assets/assets';
@@ -136,13 +137,16 @@ export interface LessonMedia {
  * Applies canonical asset metadata and presigned URLs to videos and documents.
  * @returns new arrays in the same order and length as the inputs.
  */
-export async function enrichLessonMedia({ videos, documents }: LessonMedia): Promise<LessonMedia> {
+export async function enrichLessonMedia(
+  { videos, documents }: LessonMedia,
+  dbClient?: DbOrTxClient
+): Promise<LessonMedia> {
   const videoAssetIds = videos.map((video) => video.assetId).filter((assetId): assetId is string => Boolean(assetId));
   const documentAssetIds = documents
     .map((document) => document.assetId)
     .filter((assetId): assetId is string => Boolean(assetId));
   const assetIds = dedupe([...videoAssetIds, ...documentAssetIds]);
-  const canonicalAssets = assetIds.length ? await getAssetsByIds(assetIds) : [];
+  const canonicalAssets = assetIds.length ? await getAssetsByIds(assetIds, undefined, dbClient) : [];
   for (const asset of canonicalAssets) {
     queueVimeoBackfill(asset);
   }

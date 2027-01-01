@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 
 import { getAssetOrganizationIdsByAssetIds, getAssetOrganizationIdsByStorageKeys } from '@cio/db/queries/assets';
+import { isMigrationStorageKey } from '@cio/core/services/migration/package-storage';
 import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '@cio/core/utils/upload';
 
 /**
@@ -41,7 +42,7 @@ export function resolveUploadOrganizationId(c: Context): string | undefined {
  *
  * An unprefixed key registered by more than one organization is only allowed
  * when the caller belongs to all of them — the object behind it is shared, so
- * a partial match is not enough.
+ * a partial match is not enough. Migration packages are never signed.
  */
 export async function findUnauthorizedDownloadKeys(c: Context, keys: string[]): Promise<string[]> {
   const allowedOrgIds = callerOrganizationIds(c);
@@ -51,6 +52,7 @@ export async function findUnauthorizedDownloadKeys(c: Context, keys: string[]): 
   const claimingOwners = await getAssetOrganizationIdsByStorageKeys(unprefixedKeys);
 
   return keys.filter((key) => {
+    if (isMigrationStorageKey(key)) return true;
     const prefix = readOrganizationIdFromFileKey(key);
     const ownerOrgIds = resolveFileKeyOwnerOrganizationIds(key, {
       prefixAssetOrganizationId: prefix ? prefixAssetOwners.get(prefix) : undefined,

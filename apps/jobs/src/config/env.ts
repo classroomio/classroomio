@@ -28,6 +28,7 @@ const envSchema = z.object({
   /** Concurrency tuning per worker process. */
   MEDIA_WORKER_CONCURRENCY: z.string().optional(),
   ACTIVITY_PACKAGE_WORKER_CONCURRENCY: z.string().optional(),
+  COURSE_IMPORTS_WORKER_CONCURRENCY: z.string().optional(),
   TRANSCRIBE_WORKER_CONCURRENCY: z.string().optional(),
   EMAIL_WORKER_CONCURRENCY: z.string().optional(),
   WEBHOOK_WORKER_CONCURRENCY: z.string().optional(),

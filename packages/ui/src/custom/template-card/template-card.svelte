@@ -15,6 +15,8 @@
     imageUrl?: string;
     imageAlt?: string;
     blank?: boolean;
+    /** Icon for the blank card. Defaults to a plus. */
+    blankIcon?: Component;
     loading?: boolean;
     typeBadge?: {
       label: string;
@@ -31,6 +33,7 @@
     imageUrl,
     imageAlt = '',
     blank = false,
+    blankIcon: BlankIcon = PlusIcon,
     loading = false,
     typeBadge,
     class: className = '',
@@ -122,7 +125,7 @@
               isBlankActive ? 'ui:text-white' : 'ui:text-primary'
             )}
           >
-            <PlusIcon class="ui:size-6 custom" />
+            <BlankIcon class="ui:size-6 custom" />
           </span>
         {:else if imageUrl}
           <img
