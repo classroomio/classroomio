@@ -12,7 +12,7 @@ interface ProvisionedPackage {
   fileCount: number;
 }
 
-function resolveStorageEndpoint(): {
+export function resolveStorageEndpoint(): {
   endpoint: string;
   region: string;
   accessKeyId: string;

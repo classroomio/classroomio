@@ -57,7 +57,7 @@ vi.mock('@cio/db/queries', () => ({
 }));
 
 vi.mock('../../utils/storage', () => ({
-  mediaBucket: () => 'media',
+  videosBucket: () => 'videos',
   downloadObjectToTempFile: async () => {
     const { writeFile } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');
@@ -73,11 +73,11 @@ vi.mock('../../utils/storage', () => ({
     const { rm } = await import('node:fs/promises');
     if (filePath) await rm(filePath, { force: true });
   },
-  uploadBufferToBucket: async (_bucket: string, key: string) => {
+  uploadBufferToBucket: async (bucket: string, key: string) => {
     if (state.failUpload) throw new Error('storage down');
 
     state.events.push('vtt');
-    state.uploads.push(key);
+    state.uploads.push(`${bucket}/${key}`);
   }
 }));
 
@@ -160,7 +160,7 @@ beforeEach(() => {
   state.env.ASSEMBLYAI_API_KEY = 'aai-key';
   state.steps.set('extract-audio', {
     status: 'completed',
-    result: { bucket: 'media', key: 'audio/asset/job.mp3', fileSizeBytes: 60 * 1024 * 1024 }
+    result: { bucket: 'videos', key: 'audio/asset/job.mp3', fileSizeBytes: 60 * 1024 * 1024 }
   });
   vi.unstubAllGlobals();
 });
@@ -289,9 +289,10 @@ describe('processTranscribeAudio with AssemblyAI', () => {
       model: 'assemblyai-stt-3-7',
       language: 'en',
       durationSeconds: 7_200,
-      costCents: 42
+      costCents: 42,
+      vttBucket: 'videos'
     });
-    expect(state.uploads).toEqual([`transcripts/${payload.assetId}/${payload.mediaJobId}.vtt`]);
+    expect(state.uploads).toEqual([`videos/transcripts/${payload.assetId}/${payload.mediaJobId}.vtt`]);
     expect(state.steps.get('assemblyai-submit')).toMatchObject({
       status: 'completed',
       result: { transcriptId: 'tr-1' }

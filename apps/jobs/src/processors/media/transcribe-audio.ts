@@ -29,10 +29,10 @@ import { segmentsToWebVtt } from '../../services/transcription/vtt';
 import { ffprobeJson } from '../../utils/ffmpeg';
 import {
   downloadObjectToTempFile,
-  mediaBucket,
   presignObjectUrl,
   safeUnlink,
-  uploadBufferToBucket
+  uploadBufferToBucket,
+  videosBucket
 } from '../../utils/storage';
 import { errorMessage, throwIfCancelRequested } from '../../utils/cancel';
 import { withHeartbeat } from '../../utils/heartbeat';
@@ -368,7 +368,7 @@ export async function processTranscribeAudio(rawData: unknown): Promise<Transcri
     const transcript = await transcribeWithAssemblyAi(mediaJobId, apiKey, audio);
 
     const vttKey = `transcripts/${assetId}/${mediaJobId}.vtt`;
-    const bucket = mediaBucket();
+    const bucket = videosBucket();
     const vttBody = segmentsToWebVtt(transcript.segments);
 
     await uploadBufferToBucket(

@@ -7,7 +7,7 @@ import type { YoutubeCaptionFetchResult } from './types';
  * so the existing transcript panel, AI agent tools, and VTT caption track
  * all work for YouTube videos without any special-casing.
  *
- * Also generates and stores a VTT file in the media bucket so the transcript
+ * Also generates and stores a VTT file in the private videos bucket so the transcript
  * panel can serve it via the existing `/transcripts/:assetId/track.vtt` endpoint.
  */
 export async function writeYoutubeCaptionToMediaTranscript(input: {
@@ -21,14 +21,14 @@ export async function writeYoutubeCaptionToMediaTranscript(input: {
     contentType: string,
     cacheControl?: string
   ) => Promise<void>;
-  mediaBucket: () => string;
+  transcriptBucket: () => string;
 }): Promise<void> {
-  const { assetId, organizationId, captionResult, uploadBufferToBucket, mediaBucket } = input;
+  const { assetId, organizationId, captionResult, uploadBufferToBucket, transcriptBucket } = input;
   const { language, text, segments, youtubeVideoId } = captionResult;
 
   const vttBody = segmentsToWebVtt(segments);
   const vttKey = `transcripts/${assetId}/youtube-${youtubeVideoId}.vtt`;
-  const bucket = mediaBucket();
+  const bucket = transcriptBucket();
 
   await uploadBufferToBucket(
     bucket,
