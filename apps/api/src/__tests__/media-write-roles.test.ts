@@ -7,6 +7,7 @@ import type { Context, Next } from 'hono';
 import { ROLE } from '@cio/utils/constants';
 
 const service = vi.hoisted(() => vi.fn());
+const withVideoMakerDetails = vi.hoisted(() => vi.fn());
 const teaching = vi.hoisted(() => ({
   isCourseTeacherInOrg: vi.fn(),
   isCourseTeamMemberOrOrgAdmin: vi.fn(),
@@ -42,6 +43,11 @@ vi.mock('@cio/db/queries/assets', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getCourseIdOfAssetTarget: teaching.getCourseIdOfAssetTarget,
   listAssetUsagesByAsset: teaching.listAssetUsagesByAsset
+}));
+
+vi.mock('@api/services/lesson-video/library', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  withVideoMakerDetails
 }));
 
 import { jobsRouter } from '@api/routes/jobs/jobs';
@@ -90,6 +96,7 @@ describe('who may change media', () => {
   beforeEach(() => {
     service.mockReset();
     service.mockResolvedValue({});
+    withVideoMakerDetails.mockReset().mockImplementation(async (_orgId: string, assets: unknown[]) => assets);
     teaching.isCourseTeacherInOrg.mockReset().mockResolvedValue(false);
     teaching.isCourseTeamMemberOrOrgAdmin.mockReset().mockResolvedValue(false);
     teaching.getCourseIdOfAssetTarget.mockReset().mockResolvedValue('course-1');
@@ -150,6 +157,16 @@ describe('who may change media', () => {
     expect(service).toHaveBeenCalledTimes(3);
     expect(teaching.getCourseIdOfAssetTarget).not.toHaveBeenCalled();
   });
+
+  it.each([ROLE.ADMIN, ROLE.TUTOR, ROLE.STUDENT])(
+    'gives role %i the teaching view of a file they edited',
+    async (roleId) => {
+      teaching.isCourseTeacherInOrg.mockResolvedValue(true);
+
+      expect((await send('PUT /assets/:assetId', roleId, { title: 'Renamed' })).status).toBe(200);
+      expect(withVideoMakerDetails).toHaveBeenCalledWith('org-1', [{}], 'team');
+    }
+  );
 
   describe('someone who only teaches courses', () => {
     const attachments = [

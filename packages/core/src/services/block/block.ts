@@ -55,11 +55,13 @@ import {
   createAssetUsage,
   getActiveAssetBySourceUrl,
   deleteAssetUsagesByTargetSlots,
-  getAssetById,
+  getAssetsByIds,
   getAssetOrganizationIdsByAssetIds,
-  getAssetOrganizationIdsByStorageKeys
+  getAssetOrganizationIdsByStorageKeys,
+  lockAssetForUsage
 } from '@cio/db/queries/assets';
 import { touchCourseUpdatedAt } from '@cio/db/queries/course';
+import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
 import { sanitizeOptionalHtml } from '../../utils/sanitize-html';
 import { readOrganizationIdFromFileKey, resolveFileKeyOwnerOrganizationIds } from '../../utils/upload';
 import { recordBlockLocaleVersion } from './block-version';
@@ -71,7 +73,8 @@ import { positionForAnchor } from './positions';
 const LESSON_MEDIA_SLOTS = {
   video: 'lesson_video',
   document: 'lesson_document',
-  html: 'lesson_html'
+  html: 'lesson_html',
+  video_maker: 'lesson_video_maker'
 } as const satisfies Record<TBlockMediaKind, string>;
 const LESSON_IMAGE_SLOT = 'lesson_image';
 const DEFAULT_LOCALE: TLocale = 'en';
@@ -154,9 +157,14 @@ async function assertAssetsBelongToOrganization(
   for (const item of listBlockMedia(type, data)) {
     const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
     if (assetId) {
-      const asset = await getAssetById(assetId, organizationId, dbClient);
+      const asset = await lockAssetForUsage(assetId, organizationId, dbClient);
       if (!asset) {
         throw new AppError('Asset not found', ErrorCodes.BLOCK_INVALID_DATA, 400);
+      }
+
+      const isVideoMakerAsset = asset.provider === VIDEO_MAKER_ASSET_PROVIDER;
+      if (isVideoMakerAsset !== (item.media === 'video_maker')) {
+        throw new AppError('This block cannot show that asset', ErrorCodes.BLOCK_INVALID_DATA, 400);
       }
     }
 
@@ -170,6 +178,7 @@ async function assertAssetsBelongToOrganization(
 /**
  * Rewrites the lesson's media usage rows from the videos and documents its blocks play, including
  * videos kept inside a block such as a tab, so the media library reflects what each lesson plays.
+ * Media that is deleted or belongs to another organization is skipped.
  */
 export async function syncLessonAssetUsages(
   lessonId: string,
@@ -188,9 +197,14 @@ export async function syncLessonAssetUsages(
 
   const seen = new Set<string>();
   const mediaItems = rows.flatMap((row) => listBlockMedia(row.block.type, row.block.data));
+  const assetIds = mediaItems.flatMap(({ data }) =>
+    typeof data.assetId === 'string' && data.assetId ? data.assetId : []
+  );
+  const ownedAssets = await getAssetsByIds([...new Set(assetIds)], organizationId, dbClient);
+  const ownedIds = new Set(ownedAssets.map(({ id }) => id));
   for (const [position, item] of mediaItems.entries()) {
     const assetId = typeof item.data.assetId === 'string' ? item.data.assetId : '';
-    if (!assetId) continue;
+    if (!ownedIds.has(assetId)) continue;
 
     const slotType = LESSON_MEDIA_SLOTS[item.media];
 
@@ -337,15 +351,36 @@ export async function createLessonBlock(
   input: TBlockCreate,
   options: BlockActor = {}
 ): Promise<LessonBlock> {
+  const { block } = await createLessonBlockOnce(lessonId, input, null, options);
+
+  return block;
+}
+
+/**
+ * Creates a block unless the lesson has one of its type whose data `isSame` accepts, and then returns that one.
+ * Requests at the same moment get the same block.
+ */
+export async function createLessonBlockOnce(
+  lessonId: string,
+  input: TBlockCreate,
+  isSame: ((data: Record<string, unknown>) => boolean) | null,
+  options: BlockActor = {}
+): Promise<{ block: LessonBlock; created: boolean }> {
   const actorProfileId = options.actorProfileId ?? null;
   const data = validatedBlockData(input.type, input.data);
 
-  const created = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const scope = await requireLessonScope(lessonId, tx);
     await ensureLessonRevisionBaseline(lessonId, tx);
     await assertAssetsBelongToOrganization(input.type, data, scope.organizationId, tx);
     await registerImageBlockAsset(input.type, data, scope.organizationId, actorProfileId, tx);
     await lockLessonBlockPositions(lessonId, tx);
+
+    const rows = isSame ? await listLessonBlockRows(lessonId, tx) : [];
+    const existing = rows.find(
+      ({ block }) => block.type === input.type && isSame?.(block.data as Record<string, unknown>)
+    );
+    if (existing) return { ...existing, courseId: scope.courseId, created: false };
 
     const ordered = await getPlacementPositions(lessonId, tx);
     const position = positionForAnchor(ordered, input);
@@ -391,12 +426,13 @@ export async function createLessonBlock(
       dbClient: tx
     });
 
-    return { placement, block, courseId: scope.courseId };
+    return { placement, block, courseId: scope.courseId, created: true };
   });
 
-  await touchCourseUpdatedAt(created.courseId);
+  if (result.created) await touchCourseUpdatedAt(result.courseId);
+  const block = await hydrateSingleBlock(result.placement, result.block);
 
-  return hydrateSingleBlock(created.placement, created.block);
+  return { block, created: result.created };
 }
 
 /**

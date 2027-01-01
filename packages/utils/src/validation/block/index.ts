@@ -8,6 +8,7 @@ export * from './definitions/flashcards';
 export * from './definitions/html';
 export * from './definitions/image';
 export * from './definitions/item-media';
+export * from './definitions/lesson-video';
 export * from './definitions/multiple-choice';
 export * from './definitions/note';
 export * from './definitions/process';

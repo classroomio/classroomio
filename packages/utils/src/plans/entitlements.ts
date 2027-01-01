@@ -60,6 +60,18 @@ export type PlanEntitlements = {
   storageBytes: number;
   /** Transcription minutes included each month, shared by the account. Bought minutes come on top. */
   transcriptionMinutes: number;
+  /**
+   * New Video Maker videos in a calendar month (UTC), shared by the account. 0 leaves only the free videos of
+   * `LESSON_VIDEO_TRIAL`, and Infinity leaves AI credits as the only limit.
+   */
+  lessonVideos: number;
+  /**
+   * Dig deeper answers in a calendar month (UTC), shared by the account's students. Questions a lesson does not
+   * answer have their own limit of the same size. 0 leaves Dig deeper out of the plan.
+   */
+  lessonVideoAnswers: number;
+  /** Dig deeper follow-up videos in a calendar month (UTC), shared by the account. */
+  lessonVideoFollowUps: number;
   api: PlanApiEntitlements;
   features: Record<PlanFeature, boolean>;
 };
@@ -163,6 +175,22 @@ const SCALE_FEATURES = features({
 
 const GIGABYTE = 1024 ** 3;
 
+/** What an account can try of Video Maker on a plan without it. */
+export const LESSON_VIDEO_TRIAL = {
+  /** Videos in total, not per month, for one account and for one person. */
+  videos: 2,
+  /** How often the video service may be asked for one, failures included, for one account and for one person. */
+  tries: 6,
+  /** The longest text a trial video is made from. A longer one is refused, not trimmed. */
+  maxTextLength: 3_000,
+  /** What the narration of one video may have. */
+  maxNarrationCharacters: 800,
+  /** What all later changes to one video may have voiced, together. */
+  maxEditCharacters: 800
+} as const;
+
+export type LessonVideoTrial = typeof LESSON_VIDEO_TRIAL;
+
 export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
   [PLAN.BASIC]: {
     students: 20,
@@ -173,6 +201,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 500_000,
     storageBytes: 0,
     transcriptionMinutes: 0,
+    lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: false,
       maxActiveKeys: 1,
@@ -189,6 +220,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 3_000_000,
     storageBytes: 50 * GIGABYTE,
     transcriptionMinutes: 0,
+    lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -205,6 +239,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 3_000_000,
     storageBytes: 100 * GIGABYTE,
     transcriptionMinutes: 60,
+    lessonVideos: 0,
+    lessonVideoAnswers: 0,
+    lessonVideoFollowUps: 0,
     api: {
       enabled: false,
       maxActiveKeys: 0,
@@ -221,6 +258,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 5_000_000,
     storageBytes: 500 * GIGABYTE,
     transcriptionMinutes: 300,
+    lessonVideos: Infinity,
+    lessonVideoAnswers: 1_000,
+    lessonVideoFollowUps: 100,
     api: {
       enabled: true,
       maxActiveKeys: 5,
@@ -237,6 +277,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 10_000_000,
     storageBytes: 2048 * GIGABYTE,
     transcriptionMinutes: 1_200,
+    lessonVideos: Infinity,
+    lessonVideoAnswers: 4_000,
+    lessonVideoFollowUps: 500,
     api: {
       enabled: true,
       maxActiveKeys: 25,
@@ -253,6 +296,9 @@ export const PLAN_ENTITLEMENTS: Record<string, PlanEntitlements> = {
     aiTokens: 15_000_000,
     storageBytes: Infinity,
     transcriptionMinutes: Infinity,
+    lessonVideos: Infinity,
+    lessonVideoAnswers: 4_000,
+    lessonVideoFollowUps: 500,
     api: {
       enabled: true,
       maxActiveKeys: 25,

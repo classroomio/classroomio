@@ -125,7 +125,13 @@ describe('activity asset usage', () => {
       usage({ id: 'usage-2', targetId: 'activity-gone' })
     ] as never);
     vi.mocked(getActivityNavInfoByIds).mockResolvedValue([
-      { id: 'activity-1', courseId: 'course-1', activityTitle: 'Package item', courseTitle: 'Course' }
+      {
+        id: 'activity-1',
+        courseId: 'course-1',
+        activityTitle: 'Package item',
+        courseTitle: 'Course',
+        organizationId: 'org-1'
+      }
     ]);
 
     const graph = await getAssetUsageGraphService('org-1', 'asset-1');
@@ -143,11 +149,39 @@ describe('activity asset usage', () => {
   it('refuses to delete an asset attached to a live activity', async () => {
     vi.mocked(listAssetUsagesByAsset).mockResolvedValue([usage()] as never);
     vi.mocked(getActivityNavInfoByIds).mockResolvedValue([
-      { id: 'activity-1', courseId: 'course-1', activityTitle: 'Package item', courseTitle: 'Course' }
+      {
+        id: 'activity-1',
+        courseId: 'course-1',
+        activityTitle: 'Package item',
+        courseTitle: 'Course',
+        organizationId: 'org-1'
+      }
     ]);
 
-    await expect(deleteAssetService('org-1', 'asset-1')).rejects.toMatchObject({ statusCode: 409 });
+    await expect(deleteAssetService('org-1', 'asset-1')).rejects.toMatchObject({
+      statusCode: 409,
+      message:
+        'This file is still used in the package “Package item” of the course “Course”. Remove it there first, then delete it.'
+    });
     expect(deleteAsset).not.toHaveBeenCalled();
+  });
+
+  it('counts a place once however often it shows the asset, and names three places at most', async () => {
+    const places = [1, 2, 3, 4, 5].map((number) => ({
+      id: `activity-${number}`,
+      courseId: 'course-1',
+      activityTitle: `Item ${number}`,
+      courseTitle: 'Course',
+      organizationId: 'org-1'
+    }));
+    const usages = [...places, places[0]].map(({ id }, index) => usage({ id: `usage-${index}`, targetId: id }));
+    vi.mocked(listAssetUsagesByAsset).mockResolvedValue(usages as never);
+    vi.mocked(getActivityNavInfoByIds).mockResolvedValue(places);
+
+    await expect(deleteAssetService('org-1', 'asset-1')).rejects.toMatchObject({
+      message:
+        'This file is still used in the package “Item 1” of the course “Course”, the package “Item 2” of the course “Course”, the package “Item 3” of the course “Course” and 2 more. Remove it there first, then delete it.'
+    });
   });
 
   it('deletes an asset whose activity usage is orphaned', async () => {

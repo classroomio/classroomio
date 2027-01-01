@@ -11,6 +11,7 @@ import { preloadVerifiedCustomDomainOriginsRegistry } from '@api/utils/origins';
 import { registerProcessErrorGuards } from '@api/process-error-guards';
 import { serve } from '@hono/node-server';
 import { startActivityCompletionSideEffectSweeper } from '@api/services/activity/activity-completion';
+import { startDeletedLessonVideoSweeper } from '@api/services/lesson-video/change';
 import { showRoutes } from 'hono/dev';
 
 registerProcessErrorGuards();
@@ -48,6 +49,7 @@ async function startServer() {
 
   serve({ fetch: app.fetch, port: API_PORT });
   startActivityCompletionSideEffectSweeper();
+  startDeletedLessonVideoSweeper();
 
   if (env.NODE_ENV !== 'production') {
     showRoutes(app, { colorize: true });

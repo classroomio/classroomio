@@ -70,7 +70,7 @@ export const v1CourseLessonBlocksRouter = new Hono()
   .post(
     '/',
     describeRoute({
-      description: `Add a block of any type to a lesson, at the end unless beforePlacementId or afterPlacementId is given; ${COURSE_TEAM_RULE}.`,
+      description: `Add a block to a lesson, at the end unless beforePlacementId or afterPlacementId is given. A lesson_video block can't be added this way; ${COURSE_TEAM_RULE}.`,
       tags: [TAG],
       responses: {
         201: jsonResponse('Block created', BlockResponse),

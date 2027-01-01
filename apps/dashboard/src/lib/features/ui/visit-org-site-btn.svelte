@@ -7,7 +7,6 @@
   import { TENANT_ROOT_DOMAIN } from '@cio/utils/constants';
   import { isLocalOrPrivateHost } from '@cio/utils/functions';
   import { currentOrg, currentOrgDomain } from '$lib/utils/store/org';
-  import { isMobile } from '$lib/utils/store/useMobile';
   import { t } from '$lib/utils/functions/translations';
   import { user } from '$lib/utils/store/user';
 
@@ -55,15 +54,13 @@
   });
 </script>
 
-<Button {href} target="_blank" {variant} class={`&_span:hidden! md:&_span:block ml-2 ${className}`.trim()}>
-  {#if !$isMobile}
-    <span>
-      {#if isLMS}
-        {$t('dashboard.visit_site')}
-      {:else}
-        {$t(labelKey)}
-      {/if}
-    </span>
-  {/if}
+<Button {href} target="_blank" {variant} class={`ml-2 ${className}`.trim()}>
+  <span class="max-lg:sr-only">
+    {#if isLMS}
+      {$t('dashboard.visit_site')}
+    {:else}
+      {$t(labelKey)}
+    {/if}
+  </span>
   <Icon class="custom" />
 </Button>

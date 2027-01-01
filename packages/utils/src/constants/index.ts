@@ -7,6 +7,7 @@ export * from './course-type';
 export * from './domains';
 export * from './embeds';
 export * from './lesson-version';
+export * from './lesson-video';
 export * from './error-codes';
 export * from './b64-envelope';
 export * from './live-session-reminder';

@@ -9,9 +9,11 @@ import {
   summarizePurchases
 } from '@cio/db/queries/agent';
 import type { UsageLeaderboardRow } from '@cio/db/queries/agent';
+import type { DbOrTxClient } from '@cio/db/drizzle';
 
 import { AppError } from '@cio/utils/errors';
 import { startOfCurrentMonthUtc as startOfCurrentMonth } from '@cio/utils/functions';
+import { LESSON_VIDEO_USAGE_NAME } from '@cio/utils/validation/lesson-video';
 
 import { capturePlanLimitReached } from '../posthog';
 import { getEffectiveOrgLimits } from '../organization/effective-limits';
@@ -27,6 +29,7 @@ const MODEL_COST_MULTIPLIER: Record<string, number> = {
   'claude-sonnet-4-6': 11,
   'claude-haiku-4-5-20251001': 1.5,
   'kimi-k2.6': 1,
+  [LESSON_VIDEO_USAGE_NAME]: 1,
   // Non-LLM spend: billed as a flat charge via `recordFlatCostUnits`, so the
   // multiplier is never applied. Listed to keep this map a complete inventory.
   'supadata-youtube-captions': 1
@@ -48,8 +51,8 @@ type AccountAiPool = {
  * The AI pool an organization draws from: the account root's plan allowance plus its 'aiTokens' add-ons and
  * overrides, shared by the root and every child academy.
  */
-async function getAccountAiPool(orgId: string): Promise<AccountAiPool> {
-  const effective = await getEffectiveOrgLimits(orgId);
+async function getAccountAiPool(orgId: string, dbClient?: DbOrTxClient): Promise<AccountAiPool> {
+  const effective = await (dbClient ? getEffectiveOrgLimits(orgId, dbClient) : getEffectiveOrgLimits(orgId));
   const activePlan = effective.plan;
   const planName = activePlan?.planName ?? 'BASIC';
   const payload = activePlan?.payload as Record<string, unknown> | null | undefined;
@@ -65,8 +68,11 @@ async function getAccountAiPool(orgId: string): Promise<AccountAiPool> {
   };
 }
 
-async function getPlanAllowance(orgId: string): Promise<{ planName: string; allowance: number }> {
-  const { planName, allowance } = await getAccountAiPool(orgId);
+async function getPlanAllowance(
+  orgId: string,
+  dbClient?: DbOrTxClient
+): Promise<{ planName: string; allowance: number }> {
+  const { planName, allowance } = await getAccountAiPool(orgId, dbClient);
 
   return { planName, allowance };
 }
@@ -83,11 +89,11 @@ export async function getCreditBalance(orgId: string): Promise<number> {
   return getOrgCreditBalance(pool.accountOrgIds);
 }
 
-export async function getTokenBalance(orgId: string): Promise<TokenBalance> {
-  const pool = await getAccountAiPool(orgId);
+export async function getTokenBalance(orgId: string, dbClient?: DbOrTxClient): Promise<TokenBalance> {
+  const pool = await getAccountAiPool(orgId, dbClient);
   const [monthlyUsage, creditBalance] = await Promise.all([
-    getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth()),
-    getOrgCreditBalance(pool.accountOrgIds)
+    getMonthlyTokenUsage(pool.accountOrgIds, startOfCurrentMonth(), dbClient),
+    getOrgCreditBalance(pool.accountOrgIds, dbClient)
   ]);
 
   const remainingAllowance = Math.max(0, pool.allowance - monthlyUsage);
@@ -101,11 +107,18 @@ export async function getTokenBalance(orgId: string): Promise<TokenBalance> {
   };
 }
 
-export async function enforceTokenBalance(orgId: string): Promise<TokenBalance> {
-  const balance = await getTokenBalance(orgId);
+/**
+ * Requires `needed` units of an account's AI budget, or any at all when it is left out.
+ * @throws AppError 402 TOKEN_LIMIT_REACHED
+ */
+export async function enforceTokenBalance(
+  orgId: string,
+  { needed = 1, dbClient }: { needed?: number; dbClient?: DbOrTxClient } = {}
+): Promise<TokenBalance> {
+  const balance = await getTokenBalance(orgId, dbClient);
 
-  if (balance.remaining <= 0) {
-    const { planName } = await getPlanAllowance(orgId);
+  if (balance.remaining < needed) {
+    const { planName } = await getPlanAllowance(orgId, dbClient);
 
     capturePlanLimitReached({
       orgId,
@@ -138,24 +151,28 @@ export async function recordTokenUsage(
   userId: string,
   courseId: string,
   usage: TokenUsage,
-  model: string
+  model: string,
+  dbClient?: DbOrTxClient
 ): Promise<void> {
   const costUnits = computeCostUnits(usage.promptTokens, usage.completionTokens, model);
-  const pool = await getAccountAiPool(orgId);
+  const pool = await getAccountAiPool(orgId, dbClient);
 
-  await insertTokenUsageAndDrainCredits({
-    orgId,
-    accountOrgIds: pool.accountOrgIds,
-    creditOrgId: pool.accountRootId,
-    userId,
-    courseId,
-    promptTokens: usage.promptTokens,
-    completionTokens: usage.completionTokens,
-    costUnits,
-    model,
-    planAllowance: pool.allowance,
-    since: startOfCurrentMonth()
-  });
+  await insertTokenUsageAndDrainCredits(
+    {
+      orgId,
+      accountOrgIds: pool.accountOrgIds,
+      creditOrgId: pool.accountRootId,
+      userId,
+      courseId,
+      promptTokens: usage.promptTokens,
+      completionTokens: usage.completionTokens,
+      costUnits,
+      model,
+      planAllowance: pool.allowance,
+      since: startOfCurrentMonth()
+    },
+    dbClient
+  );
 }
 
 /**
@@ -173,27 +190,31 @@ export async function recordFlatCostUnits(
   userId: string,
   courseId: string,
   costUnits: number,
-  model: string
+  model: string,
+  dbClient?: DbOrTxClient
 ): Promise<void> {
   if (costUnits <= 0) {
     return;
   }
 
-  const pool = await getAccountAiPool(orgId);
+  const pool = await getAccountAiPool(orgId, dbClient);
 
-  await insertTokenUsageAndDrainCredits({
-    orgId,
-    accountOrgIds: pool.accountOrgIds,
-    creditOrgId: pool.accountRootId,
-    userId,
-    courseId,
-    promptTokens: 0,
-    completionTokens: 0,
-    costUnits,
-    model,
-    planAllowance: pool.allowance,
-    since: startOfCurrentMonth()
-  });
+  await insertTokenUsageAndDrainCredits(
+    {
+      orgId,
+      accountOrgIds: pool.accountOrgIds,
+      creditOrgId: pool.accountRootId,
+      userId,
+      courseId,
+      promptTokens: 0,
+      completionTokens: 0,
+      costUnits,
+      model,
+      planAllowance: pool.allowance,
+      since: startOfCurrentMonth()
+    },
+    dbClient
+  );
 }
 
 export async function getOrgPlanName(orgId: string): Promise<string> {

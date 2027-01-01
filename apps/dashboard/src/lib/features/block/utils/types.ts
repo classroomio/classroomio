@@ -1,5 +1,6 @@
 import type { Component, Snippet } from 'svelte';
 import type { TLocale } from '@cio/db/types';
+import type { UnsplashPhoto } from '@cio/ui/custom/editor';
 import type {
   TBlockCreate,
   TBlockDataByType,
@@ -8,6 +9,7 @@ import type {
   TPlacementUpdate,
   TVideoBlockData
 } from '@cio/utils/validation/block';
+import type { LessonVideoStudioControls } from '$features/lesson-video/utils/types';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 
 type BlocksRoute = (typeof classroomio.course)[':courseId']['lesson'][':lessonId']['blocks'];
@@ -53,12 +55,26 @@ export interface BlockEditProps<K extends TBlockType> {
   onRequestImage: () => Promise<string | null>;
   /** Opens the video picker. Resolves with the chosen video, or null when dismissed. */
   onRequestVideo: () => Promise<TVideoBlockData | null>;
+  /** The lesson video studio; undefined where the viewer cannot make or change lesson videos. */
+  lessonVideoStudio?: LessonVideoStudioControls;
 }
 
 export interface BlockPickerProps<K extends TBlockType> {
   open: boolean;
   onPick: (items: TBlockDataByType[K][]) => void;
+  /** Takes a Video Maker video of the media library, which becomes a block of its own type. */
+  onPickVideoMaker?: (video: TBlockDataByType['lesson_video']) => void;
   onClose: () => void;
+}
+
+/** `photo` is there for a photo from Unsplash, whose photographer has to be credited. */
+export interface ImagePickerProps extends Omit<BlockPickerProps<'image'>, 'onPick'> {
+  onPick: (items: TBlockDataByType['image'][], photo?: UnsplashPhoto) => void;
+  /** One more tab, which the picker opens on. */
+  extraTab?: { label: string; content: Snippet };
+  title?: string;
+  hasLink?: boolean;
+  hasSteadyHeight?: boolean;
 }
 
 export interface BlockInitialContent<K extends TBlockType> {
@@ -84,12 +100,15 @@ export interface BlockVideoPlayerProps {
 /** What a surface (lesson page, public page) supplies so the same views render there. */
 export interface BlockViewHost {
   videoPlayer: Snippet<[BlockVideoPlayerProps]>;
+  /** The lesson a signed-in member reads; absent where anyone can read. */
+  lesson?: { courseId: string; lessonId: string; hasComments: boolean };
 }
 
-/** What the editor's pickers need from the surface they run on. */
+/** What the editor and its pickers need from the surface they run on. */
 export interface BlockEditHost {
   courseId: string;
   lessonId: string;
+  lessonVideoStudio?: LessonVideoStudioControls;
 }
 
 /** The outcome of a data save. A conflict means another save landed first, so the caller can reload and retry. */

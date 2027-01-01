@@ -5,9 +5,11 @@
   import { InputField } from '@cio/ui/custom/input-field';
   import VideoIcon from '@lucide/svelte/icons/video';
   import { lessonApi } from '$features/course/api';
-  import { addLessonVideos, isCapturingVideoPicks } from '../media-picks';
+  import { addLessonVideos, canPickVideoMakerVideos, isCapturingVideoPicks, pickVideoMakerVideo } from '../media-picks';
   import { mediaApi } from '$features/media/api';
-  import { isUnfinishedVideoUpload, type OrganizationAsset } from '$features/media/utils';
+  import { isUnfinishedVideoUpload, isVideoMakerAsset, type OrganizationAsset } from '$features/media/utils';
+  import type { TLessonVideoBlockData } from '@cio/utils/validation/block';
+  import { formatVideoDuration } from './video-card-utils';
   import { onDestroy, onMount } from 'svelte';
   import { flip } from 'svelte/animate';
   import { fly } from 'svelte/transition';
@@ -79,6 +81,12 @@
   }
 
   async function addFromLibrary(asset: OrganizationAsset) {
+    if (asset.videoMaker) {
+      const language = asset.videoMaker.language as TLessonVideoBlockData['language'];
+      pickVideoMakerVideo({ language, assetId: asset.id });
+      return;
+    }
+
     if (!lessonApi.lesson && !isCapturingVideoPicks()) return;
 
     addingAssetId = asset.id;
@@ -145,6 +153,9 @@
     <div class="max-h-[360px] space-y-2 overflow-x-hidden transition-opacity" class:opacity-60={isLoading}>
       {#each visibleAssets as asset (asset.id)}
         {@const isUnfinished = isUnfinishedVideoUpload(asset)}
+        {@const isVideoMaker = isVideoMakerAsset(asset)}
+        {@const isBlocked = isVideoMaker && !canPickVideoMakerVideos()}
+        {@const isNotMade = asset.videoMaker?.status === 'not_made'}
         <div
           class="flex items-center justify-between gap-3 rounded-md border p-3"
           animate:flip={{ duration: 250 }}
@@ -166,6 +177,20 @@
                 <p class="ui:text-destructive text-xs">
                   {$t('course.navItem.lessons.materials.tabs.video.add_video.upload_not_finished')}
                 </p>
+              {:else if isNotMade}
+                <p class="ui:text-muted-foreground text-xs">{$t('media_manager.video_maker.not_made')}</p>
+              {:else if isBlocked}
+                <p class="ui:text-muted-foreground text-xs">{$t('media_manager.video_maker.own_block_only')}</p>
+              {:else if isVideoMaker}
+                <p class="ui:text-muted-foreground text-xs">
+                  {[
+                    $t('media_manager.provider.video_maker'),
+                    formatVideoDuration(asset.durationSeconds),
+                    asset.videoMaker?.status === 'draft' && $t('lesson_video.badge.draft')
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
               {:else}
                 <p class="ui:text-muted-foreground text-xs">{asset.provider}</p>
               {/if}
@@ -176,7 +201,7 @@
             class="shrink-0"
             onclick={() => addFromLibrary(asset)}
             loading={addingAssetId === asset.id}
-            disabled={addingAssetId !== null || isUnfinished}
+            disabled={addingAssetId !== null || isUnfinished || isNotMade || isBlocked}
           >
             {$t('course.navItem.lessons.materials.tabs.video.add_video.add_from_library')}
           </Button>

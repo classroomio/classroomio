@@ -1,16 +1,27 @@
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
-import { db } from '@db/drizzle';
+import { db, type DbOrTxClient } from '@db/drizzle';
 
 function toOrgIdList(orgIds: string | string[]): string[] {
   return Array.isArray(orgIds) ? orgIds : [orgIds];
 }
 
+/** Waits until the account's other open charges have committed, and holds back later ones until this transaction ends. */
+export async function waitForEarlierCharges(tx: Pick<DbOrTxClient, 'execute'>, accountRootId: string): Promise<void> {
+  const lockKey = `ai_credit_charge:${accountRootId}`;
+
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+}
+
 /** Cost units used since `since` by one organization, or by every organization in the list. */
-export async function getMonthlyTokenUsage(orgIds: string | string[], since: Date): Promise<number> {
+export async function getMonthlyTokenUsage(
+  orgIds: string | string[],
+  since: Date,
+  dbClient: DbOrTxClient = db
+): Promise<number> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({
         total: sql<number>`COALESCE(SUM(COALESCE(${schema.aiTokenUsage.costUnits}, ${schema.aiTokenUsage.promptTokens} + ${schema.aiTokenUsage.completionTokens})), 0)`
       })
@@ -52,9 +63,9 @@ export async function getDailyTokenUsageHistory(
 }
 
 /** Purchased credits held by one organization, or by every organization in the list. */
-export async function getOrgCreditBalance(orgIds: string | string[]): Promise<number> {
+export async function getOrgCreditBalance(orgIds: string | string[], dbClient: DbOrTxClient = db): Promise<number> {
   try {
-    const [row] = await db
+    const [row] = await dbClient
       .select({ balance: sql<number>`COALESCE(SUM(${schema.aiCreditBalance.balance}), 0)` })
       .from(schema.aiCreditBalance)
       .where(inArray(schema.aiCreditBalance.orgId, toOrgIdList(orgIds)));
@@ -80,9 +91,12 @@ export interface InsertTokenUsageParams {
   since: Date;
 }
 
-export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsageParams): Promise<void> {
+export async function insertTokenUsageAndDrainCredits(
+  params: InsertTokenUsageParams,
+  dbClient: DbOrTxClient = db
+): Promise<void> {
   try {
-    await db.transaction(async (tx) => {
+    await dbClient.transaction(async (tx) => {
       await tx.insert(schema.aiTokenUsage).values({
         orgId: params.orgId,
         userId: params.userId,
@@ -92,6 +106,8 @@ export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsagePa
         costUnits: params.costUnits,
         model: params.model
       });
+
+      await waitForEarlierCharges(tx, params.creditOrgId);
 
       const [usageRow] = await tx
         .select({

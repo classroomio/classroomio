@@ -145,6 +145,19 @@
     if (picker === request) picker = { type: request.type, index };
   }
 
+  async function handlePickVideoMaker(data: TBlockDataByType['lesson_video']) {
+    const request = picker;
+    if (!request) return;
+
+    const record = await api.insert('lesson_video', request.index, { data }, locale);
+    if (!record) return;
+
+    const isReplaced = !request.replaceBlockId || (await api.remove(request.replaceBlockId));
+    if (!isReplaced) await api.remove(record.id);
+    if (isReplaced && picker === request) picker = null;
+    await api.refresh();
+  }
+
   function requestSource(block: BlockRecord) {
     picker = {
       type: block.type,
@@ -236,6 +249,7 @@
         onRequestSource={editor.picker ? () => requestSource(block) : undefined}
         onRequestImage={requestImage}
         onRequestVideo={requestVideo}
+        lessonVideoStudio={host.lessonVideoStudio}
       />
     </Block.Shell>
   {/snippet}
@@ -254,7 +268,12 @@
 {/if}
 
 {#if picker && Picker}
-  <Picker open onPick={handlePick} onClose={() => (picker = null)} />
+  <Picker
+    open
+    onPick={handlePick}
+    onPickVideoMaker={host.lessonVideoStudio ? handlePickVideoMaker : undefined}
+    onClose={() => (picker = null)}
+  />
 {/if}
 
 {#if resolveImageRequest}

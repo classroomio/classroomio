@@ -3,13 +3,16 @@
   import { writable, get } from 'svelte/store';
 
   import { defaultAiTutorSettings, type AiTutorSettings } from '@cio/ai-assistant/tutor-config';
+  import { IS_DIG_DEEPER_ENABLED } from '@cio/utils/constants/lesson-video';
 
   import * as Page from '@cio/ui/base/page';
   import * as Field from '@cio/ui/base/field';
   import { Switch } from '@cio/ui/base/switch';
   import { Label } from '@cio/ui/base/label';
+  import { IS_AI_ENABLED } from '$lib/utils/constants/ai';
   import { t } from '$lib/utils/functions/translations';
   import { AttentionHighlight, UnsavedChanges } from '$features/ui';
+  import { CourseDigDeeper } from '$features/lesson-video';
   import { aiTutorApi } from '../api/ai-tutor.svelte';
   import TutorSettingsForm from '../components/tutor-settings-form.svelte';
 
@@ -110,6 +113,10 @@
             <AttentionHighlight id="tutor-settings">
               <TutorSettingsForm store={formStore} disabled={aiTutorApi.saving} />
             </AttentionHighlight>
+          {/if}
+
+          {#if IS_DIG_DEEPER_ENABLED && IS_AI_ENABLED}
+            <CourseDigDeeper {courseId} />
           {/if}
         </Field.Group>
       {/if}

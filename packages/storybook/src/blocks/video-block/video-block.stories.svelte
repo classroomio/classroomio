@@ -1,6 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import { Badge } from '@cio/ui/base/badge';
   import * as Block from '@cio/ui/custom/block';
   import { FIELDS } from './fields';
 
@@ -23,6 +24,7 @@
       }
     },
     argTypes: {
+      titleBadge: { control: false },
       actions: { control: false },
       status: { control: false },
       notice: { control: false },
@@ -45,6 +47,9 @@
   {#snippet template(args)}
     <div class="mx-auto w-full max-w-2xl">
       <Block.Video {...args} editable={true} onChange={() => console.log('change video')}>
+        {#snippet titleBadge()}
+          <Badge variant="outline">Example</Badge>
+        {/snippet}
         {#snippet actions()}
           <button
             type="button"

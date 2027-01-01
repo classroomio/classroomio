@@ -863,6 +863,40 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
   }
 }
 
+const MAX_NAMED_USAGES = 3;
+
+const USAGE_TARGET_NAMES: Record<string, string> = {
+  lesson: 'lesson',
+  activity: 'package',
+  exercise: 'exercise',
+  question: 'question'
+};
+
+function ownNav<T extends { organizationId: string | null }>(nav: T | undefined, orgId: string): T | undefined {
+  return nav?.organizationId === orgId ? nav : undefined;
+}
+
+function describeUsage(usage: LiveAssetUsage): string {
+  const target = USAGE_TARGET_NAMES[usage.targetType] ?? 'place';
+  if (!usage.targetTitle) return `another ${target}`;
+
+  return `the ${target} “${usage.targetTitle}” of the course “${usage.courseTitle}”`;
+}
+
+/** Says in plain words where an asset is still used, for the person who tried to delete it. */
+function assetInUseMessage(asset: TAsset, usages: LiveAssetUsage[]): string {
+  const usageByTarget = new Map(usages.map((usage) => [`${usage.targetType}:${usage.targetId}`, usage]));
+  const places = [...usageByTarget.values()].map(describeUsage);
+  const named = places.slice(0, MAX_NAMED_USAGES);
+  const unnamedCount = places.length - named.length;
+  const parts = unnamedCount > 0 ? [...named, `${unnamedCount} more`] : named;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+
+  return `This ${asset.kind === 'video' ? 'video' : 'file'} is still used in ${list}. Remove it there first, then delete it.`;
+}
+
+type LiveAssetUsage = Awaited<ReturnType<typeof resolveLiveAssetUsages>>[number];
+
 /**
  * Resolve an asset's usages to only the *live* ones. `asset_usages.target_id`
  * has no FK to its target table, so a hard-deleted lesson can leave an orphaned
@@ -870,6 +904,7 @@ export async function purgeAssetStorage(payload: TAssetStorageCleanupPayload): P
  * deletion or appear in the usage list — so lesson usages whose lesson no longer
  * exists are dropped. Surviving lesson usages are enriched with course context
  * for the "go to lesson" link; non-lesson targets carry null enrichment fields.
+ * A target in a course of another organization still counts, but comes without its course and titles.
  */
 async function resolveLiveAssetUsages(orgId: string, assetId: string) {
   const usages = await listAssetUsagesByAsset(assetId, orgId);
@@ -892,7 +927,7 @@ async function resolveLiveAssetUsages(orgId: string, assetId: string) {
     })
     .map((usage) => {
       if (usage.targetType === 'activity') {
-        const activityNav = activityNavById.get(usage.targetId);
+        const activityNav = ownNav(activityNavById.get(usage.targetId), orgId);
 
         return {
           ...usage,
@@ -902,7 +937,7 @@ async function resolveLiveAssetUsages(orgId: string, assetId: string) {
         };
       }
 
-      const lessonNav = usage.targetType === 'lesson' ? lessonNavById.get(usage.targetId) : undefined;
+      const lessonNav = usage.targetType === 'lesson' ? ownNav(lessonNavById.get(usage.targetId), orgId) : undefined;
 
       return {
         ...usage,
@@ -921,7 +956,11 @@ export async function deleteAssetService(orgId: string, assetId: string) {
     if (platformOrgId) {
       const usedByGlobalTemplate = await assetReferencedByGlobalTemplate(assetId, platformOrgId);
       if (usedByGlobalTemplate) {
-        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
+        throw new AppError(
+          'This file is still used in a course template, so it cannot be deleted.',
+          ErrorCodes.ASSET_IN_USE,
+          409
+        );
       }
     }
 
@@ -933,7 +972,7 @@ export async function deleteAssetService(orgId: string, assetId: string) {
       const liveUsages = await resolveLiveAssetUsages(orgId, assetId);
       const blockingUsages = liveUsages.filter((usage) => usage.slotType !== 'lesson_image');
       if (blockingUsages.length > 0) {
-        throw new AppError('Asset is still in use', ErrorCodes.ASSET_IN_USE, 409);
+        throw new AppError(assetInUseMessage(asset, blockingUsages), ErrorCodes.ASSET_IN_USE, 409);
       }
 
       return assertAssetExists(await deleteAsset(assetId, orgId, tx));

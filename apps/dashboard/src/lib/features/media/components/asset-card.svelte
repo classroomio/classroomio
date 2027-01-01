@@ -4,6 +4,7 @@
   import { Checkbox } from '@cio/ui/base/checkbox';
   import * as DropdownMenu from '@cio/ui/base/dropdown-menu';
   import * as Item from '@cio/ui/base/item';
+  import { Spinner } from '@cio/ui/base/spinner';
 
   import BookPlusIcon from '@lucide/svelte/icons/book-plus';
   import DownloadIcon from '@lucide/svelte/icons/download';
@@ -11,6 +12,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
   import LinkIcon from '@lucide/svelte/icons/link';
   import PencilIcon from '@lucide/svelte/icons/pencil';
+  import SquarePlayIcon from '@lucide/svelte/icons/square-play';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
 
   import { t } from '$lib/utils/functions/translations';
@@ -20,9 +22,11 @@
     getAssetDisplayName,
     getKindIcon,
     isUnfinishedVideoUpload,
+    isVideoMakerAsset,
     type OrganizationAsset
   } from '$features/media/utils';
   import { Tooltip } from '@cio/ui';
+  import { formatVideoDuration } from '$features/course/components/lesson/video/video-card-utils';
 
   interface Props {
     asset: OrganizationAsset;
@@ -33,9 +37,11 @@
     scormModuleCount?: number | null;
     scormReady?: boolean;
     onEdit?: (asset: OrganizationAsset) => void;
+    onOpenStudio?: (asset: OrganizationAsset) => void;
     onUsage?: (asset: OrganizationAsset) => void;
     onDownload?: (asset: OrganizationAsset) => void;
     onManageThumbnails?: (asset: OrganizationAsset) => void;
+    /** Left out for someone who may not delete media, which hides the action. */
     onDelete?: (asset: OrganizationAsset) => void;
     onToggleSelect?: (asset: OrganizationAsset) => void;
     onCreateCourse?: (asset: OrganizationAsset) => void;
@@ -50,26 +56,33 @@
     scormModuleCount = null,
     scormReady = false,
     onEdit = () => {},
+    onOpenStudio = () => {},
     onUsage = () => {},
     onDownload = () => {},
     onManageThumbnails = () => {},
-    onDelete = () => {},
+    onDelete,
     onToggleSelect = () => {},
     onCreateCourse = () => {}
   }: Props = $props();
 
   const isScorm = $derived(asset.kind === 'scorm');
+  const isVideoMaker = $derived(isVideoMakerAsset(asset));
+
+  function handleSelect() {
+    if (selectable && !selectDisabled) onToggleSelect(asset);
+    else if (isVideoMaker) onOpenStudio(asset);
+    else onEdit(asset);
+  }
 </script>
 
 <Item.Root
   variant="outline"
   class="group relative w-full! max-w-75 cursor-pointer p-4!"
-  onclick={() => (selectable && !selectDisabled ? onToggleSelect(asset) : onEdit(asset))}
+  onclick={handleSelect}
   onkeydown={(event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (selectable && !selectDisabled) onToggleSelect(asset);
-      else onEdit(asset);
+      handleSelect();
     }
   }}
 >
@@ -94,13 +107,21 @@
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Content align="end" onclick={(event) => event.stopPropagation()}>
+        {#if isVideoMaker}
+          <DropdownMenu.Item onclick={() => onOpenStudio(asset)}>
+            <span class="flex items-center gap-2">
+              <SquarePlayIcon size={14} />
+              {$t('media_manager.actions.open_studio')}
+            </span>
+          </DropdownMenu.Item>
+        {/if}
         <DropdownMenu.Item onclick={() => onEdit(asset)}>
           <span class="flex items-center gap-2">
             <PencilIcon size={14} />
-            {$t('media_manager.actions.edit')}
+            {$t(isVideoMaker ? 'media_manager.actions.edit_details' : 'media_manager.actions.edit')}
           </span>
         </DropdownMenu.Item>
-        {#if asset.kind === 'video'}
+        {#if asset.kind === 'video' && !isVideoMaker}
           <DropdownMenu.Item onclick={() => onManageThumbnails(asset)}>
             <span class="flex items-center gap-2">
               <ImageIcon size={14} />
@@ -122,19 +143,23 @@
             </span>
           </DropdownMenu.Item>
         {/if}
-        <DropdownMenu.Item onclick={() => onDownload(asset)} disabled={downloadingAssetId === asset.id}>
-          <span class="flex items-center gap-2">
-            <DownloadIcon size={14} />
-            {$t('media_manager.actions.download')}
-          </span>
-        </DropdownMenu.Item>
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item variant="destructive" onclick={() => onDelete(asset)}>
-          <span class="flex items-center gap-2">
-            <Trash2Icon size={14} />
-            {$t('media_manager.actions.delete')}
-          </span>
-        </DropdownMenu.Item>
+        {#if !isVideoMaker}
+          <DropdownMenu.Item onclick={() => onDownload(asset)} disabled={downloadingAssetId === asset.id}>
+            <span class="flex items-center gap-2">
+              <DownloadIcon size={14} />
+              {$t('media_manager.actions.download')}
+            </span>
+          </DropdownMenu.Item>
+        {/if}
+        {#if onDelete}
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item variant="destructive" onclick={() => onDelete(asset)}>
+            <span class="flex items-center gap-2">
+              <Trash2Icon size={14} />
+              {$t('media_manager.actions.delete')}
+            </span>
+          </DropdownMenu.Item>
+        {/if}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
 
@@ -173,9 +198,25 @@
 
     <div class="mt-3 flex flex-wrap gap-2">
       <Badge variant="outline">{$t(`media_manager.kind.${asset.kind}`)}</Badge>
-      <Badge variant="outline">{$t(`media_manager.provider.${asset.provider}`)}</Badge>
+      {#if isVideoMaker}
+        <Badge variant="outline">
+          <SquarePlayIcon class="custom ui:text-primary" />
+          {$t('media_manager.provider.video_maker')}
+        </Badge>
+      {:else}
+        <Badge variant="outline">{$t(`media_manager.provider.${asset.provider}`)}</Badge>
+      {/if}
       {#if isUnfinishedVideoUpload(asset)}
         <Badge variant="warning">{$t('media_manager.status.upload_not_finished')}</Badge>
+      {:else if asset.videoMaker?.isBeingMade}
+        <Badge variant="secondary">
+          <Spinner />
+          {$t('lesson_video.button.being_made')}
+        </Badge>
+      {:else if asset.videoMaker?.status === 'draft'}
+        <Badge variant="secondary">{$t('lesson_video.badge.draft')}</Badge>
+      {:else if asset.videoMaker?.status === 'not_made'}
+        <Badge variant="warning">{$t('media_manager.video_maker.not_made')}</Badge>
       {:else if asset.status === 'failed'}
         <Badge variant="destructive">{$t('media_manager.status.failed')}</Badge>
       {:else}
@@ -190,8 +231,13 @@
 
     <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
       <div>
-        <p class="ui:text-muted-foreground text-xs uppercase">{$t('media_manager.table.size')}</p>
-        <p class="font-medium">{formatBytes(asset.byteSize)}</p>
+        {#if isVideoMaker}
+          <p class="ui:text-muted-foreground text-xs uppercase">{$t('media_manager.table.length')}</p>
+          <p class="font-medium">{formatVideoDuration(asset.durationSeconds) ?? '–'}</p>
+        {:else}
+          <p class="ui:text-muted-foreground text-xs uppercase">{$t('media_manager.table.size')}</p>
+          <p class="font-medium">{formatBytes(asset.byteSize)}</p>
+        {/if}
       </div>
       <div>
         <p class="ui:text-muted-foreground text-xs uppercase">{$t('media_manager.table.updated_at')}</p>

@@ -1,7 +1,9 @@
+import type { LessonVideoMonth } from '$features/lesson-video/utils/types';
+import { ZLibraryVideoCreateBody, type TLibraryVideoCreateBody } from '@cio/utils/validation/lesson-video';
 import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached-utils';
 import { presignApi } from '$features/course/api/presign.svelte';
 import { packageApi } from '$features/course/api/package.svelte';
-import { BaseApiWithErrors, classroomio, hasErrorCode } from '$lib/utils/services/api';
+import { BaseApiWithErrors, classroomio, hasErrorCode, matchesError } from '$lib/utils/services/api';
 import { ErrorCodes } from '@cio/utils/constants';
 import type {
   AssetStorageSummary,
@@ -11,6 +13,8 @@ import type {
   CreateAndAttachAssetData,
   CreateAndAttachAssetRequest,
   CreateAssetRequest,
+  CreateLibraryVideoRequest,
+  GetVideosOfMonthRequest,
   DeleteAssetRequest,
   GetAssetTranscriptRequest,
   GetAssetUsageRequest,
@@ -57,6 +61,7 @@ import {
 
 import type { AttachAssetRequest, RegenerateThumbnailsResult } from '../utils/types';
 import type { DetachAssetRequest } from '../utils/types';
+import { t } from '$lib/utils/functions/translations';
 import { mapZodErrorsToTranslations } from '$lib/utils/validation';
 import { orgNavCountsApi } from '$features/ui/sidebar/org-sidebar/org-nav-counts.svelte';
 import { snackbar } from '$features/ui/snackbar/store';
@@ -135,6 +140,19 @@ export class MediaApi extends BaseApiWithErrors {
     });
 
     return succeeded;
+  }
+
+  /** Reads again which Video Maker entries of a page are being made, and leaves everything else in the list as it is. */
+  async refreshVideoMakerStates(query: Partial<TAssetListQuery>) {
+    const latest = new MediaApi();
+    const isRead = await latest.listAssets(query);
+    if (!isRead) return;
+
+    const videoMakerById = new Map(latest.assets.map(({ id, videoMaker }) => [id, videoMaker]));
+    this.assets = this.assets.map((asset) => ({
+      ...asset,
+      videoMaker: videoMakerById.get(asset.id) ?? asset.videoMaker
+    }));
   }
 
   async getStorageSummary(query: Partial<TAssetStorageQuery> = {}) {
@@ -309,6 +327,49 @@ export class MediaApi extends BaseApiWithErrors {
     });
 
     return updated;
+  }
+
+  /** Adds a library entry for a video made from the teacher's own text. The video itself is made in the studio. */
+  /** The account's Video Maker videos of this month, or undefined when they could not be read. */
+  async getVideosOfMonth(): Promise<LessonVideoMonth | undefined> {
+    let monthlyVideos: LessonVideoMonth | undefined;
+    await this.execute<GetVideosOfMonthRequest>({
+      requestFn: () => classroomio.organization['library-video'].$get(),
+      logContext: 'reading how many videos the account can make',
+      onSuccess: (response) => {
+        monthlyVideos = response.data.monthlyVideos;
+      }
+    });
+
+    return monthlyVideos;
+  }
+
+  async createVideoFromText(fields: TLibraryVideoCreateBody): Promise<OrganizationAsset | null> {
+    this.errors = {};
+    const result = ZLibraryVideoCreateBody.safeParse(fields);
+    if (!result.success) {
+      this.errors = mapZodErrorsToTranslations(result.error);
+      return null;
+    }
+
+    let created: OrganizationAsset | null = null;
+    await this.execute<CreateLibraryVideoRequest>({
+      requestFn: () => classroomio.organization['library-video'].$post({ json: result.data }),
+      logContext: 'creating a video from text',
+      onSuccess: (response) => {
+        created = response.data;
+      },
+      onError: (error) => {
+        if (matchesError(error, { code: ErrorCodes.VALIDATION_ERROR, field: 'text' })) {
+          this.errors.text = t.get('media_manager.video_maker.text_needs_words');
+          return;
+        }
+
+        snackbar.error('snackbar.media_manager.video_from_text_failed');
+      }
+    });
+
+    return created;
   }
 
   async getAssetUsage(assetId: string): Promise<AssetUsageGraph | null> {

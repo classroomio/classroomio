@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transcripción no disponible",
       "transcription_disabled": "La transcripción está desactivada para esta organización",
       "transcription_minutes_exhausted": "No quedan suficientes minutos de transcripción para este video",
-      "transcription_failed": "La transcripción falló"
+      "transcription_failed": "La transcripción falló",
+      "video_from_text_failed": "No se pudo añadir el video. Inténtalo de nuevo."
     },
     "tags": {
       "group_created": "Grupo de etiquetas creado",
@@ -521,7 +522,13 @@
       "organization_has_courses": "Elimina todos los cursos de esta organización antes de eliminarla.",
       "organization_not_found": "Organización no encontrada.",
       "not_primary_organization": "Cambia a tu organización principal para gestionar las organizaciones de tu cuenta.",
-      "siteAddressCopied": "Dirección del sitio copiada"
+      "siteAddressCopied": "Dirección del sitio copiada",
+      "workspaceCreated": "Espacio de trabajo creado",
+      "workspaceDeleted": "Espacio de trabajo eliminado",
+      "workspace_limit_reached": "Has alcanzado el límite de tu espacio de trabajo. Contáctanos para ampliar.",
+      "workspace_is_primary": "No puede eliminar el espacio de trabajo principal.",
+      "workspace_not_found": "Espacio de trabajo no encontrado.",
+      "not_primary_workspace": "Cambie a su espacio de trabajo principal para administrar los espacios de trabajo de la cuenta."
     },
     "link_invite": {
       "generated": "Invitación de enlace generada",
@@ -2014,7 +2021,8 @@
             "accordion": "acordeón",
             "multiple_choice": "pregunta de opción múltiple",
             "process": "proceso",
-            "html": "página HTML"
+            "html": "página HTML",
+            "lesson_video": "Vídeo de la lección"
           },
           "change_kind": {
             "added": "Añadido",
@@ -3049,7 +3057,8 @@
               "accordion": "Acordeón",
               "multiple_choice": "Opción múltiple",
               "process": "Proceso",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Vídeo de la lección"
             },
             "empty_learner_title": "Esta lección aún no está lista",
             "empty_learner_description": "Su instructor no ha agregado ningún contenido a esta lección. Vuelve pronto.",
@@ -3492,7 +3501,9 @@
             "completion_modules_no_package_note": "Aún no se ha adjuntado ningún paquete. Las reglas para módulos múltiples se aplican una vez que se carga un paquete.",
             "rule_auto_no_package_hint": "Utiliza la marca de aprobación del paquete, si la tiene, o marca la finalización como completada una vez terminado.",
             "rule_completed_hint": "Los estudiantes completan esta actividad simplemente terminando el contenido, independientemente de la puntuación obtenida.",
-            "rule_score_hint": "Los estudiantes completan esta actividad al finalizar el contenido y obtener una puntuación mínima de {score}%."
+            "rule_score_hint": "Los estudiantes completan esta actividad al finalizar el contenido y obtener una puntuación mínima de {score}%.",
+            "no_package_hint": "Adjunte un paquete para ver su calificación de aprobación y realizar un seguimiento de su finalización.",
+            "no_package_score_hint": "Los alumnos completarán esta actividad obteniendo al menos una puntuación de {score}%."
           },
           "instructions": {
             "label": "Instrucciones para los estudiantes",
@@ -4713,7 +4724,8 @@
     "org_analytics": "Academia",
     "learning_paths": "Rutas de aprendizaje",
     "unlimited_students": "{studentCount} estudiantes · Ilimitado",
-    "plan_usage": "Uso del plan"
+    "plan_usage": "Uso del plan",
+    "upgrade_label": "Actualizar"
   },
   "media_manager": {
     "page_title": "Administrador de medios - ClassroomIO",
@@ -4745,7 +4757,8 @@
         "lesson_document": "documento de lección",
         "lesson_html": "Página HTML de la lección",
         "unknown": "Adjunto",
-        "activity_package": "Paquete SCORM"
+        "activity_package": "Paquete SCORM",
+        "lesson_video_maker": "Creador de vídeos"
       },
       "refresh": "Actualizar uso",
       "go_to_package": "Ir al paquete"
@@ -4780,7 +4793,9 @@
       "download": "Descargar",
       "manage_thumbnails": "Administrar miniaturas",
       "delete": "Eliminar",
-      "create_course_from_package": "Crear curso a partir del paquete"
+      "create_course_from_package": "Crear curso a partir del paquete",
+      "open_studio": "Editar vídeo",
+      "edit_details": "Editar detalles"
     },
     "table": {
       "title": "Título",
@@ -4789,7 +4804,8 @@
       "status": "Estado",
       "size": "Tamaño",
       "updated_at": "Actualizado",
-      "actions": "Acciones"
+      "actions": "Acciones",
+      "length": "Duración"
     },
     "status": {
       "active": "Activo",
@@ -4804,7 +4820,8 @@
       "generic": "genérico",
       "external_url": "URL externa",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Creador de vídeos"
     },
     "kind": {
       "video": "Video",
@@ -4947,6 +4964,20 @@
       "create_course_confirm_many": "Crear {count, plural, one {# curso} other {# cursos}}",
       "track_compliance_label": "Registrar como capacitación de cumplimiento",
       "track_compliance_hint": "Agregar fechas de vencimiento, renovaciones y recordatorios"
+    },
+    "video_maker": {
+      "own_block_only": "Solo puedes añadir este video a una lección como un bloque propio.",
+      "title": "Crear un video a partir de tu texto",
+      "description": "Ponle un título y pega tu texto. En el siguiente paso eliges el aspecto y generas el video.",
+      "title_label": "Título",
+      "title_placeholder": "¿De qué trata el video?",
+      "text_label": "Texto",
+      "text_placeholder": "Pega el texto que debe explicar el video",
+      "text_count": "{count} de {max} caracteres",
+      "continue": "Continuar",
+      "not_made": "Aún no creado",
+      "ready": "Tu video está listo. Ábrelo para verlo y publicarlo.",
+      "text_needs_words": "Añade algo de texto. No se puede crear un video solo con imágenes."
     }
   },
   "settings": {
@@ -4960,7 +4991,8 @@
       "ai": "IA",
       "search": "Buscar ajustes...",
       "extensions": "Extensiones",
-      "new_badge": "Nuevo"
+      "new_badge": "Nuevo",
+      "workspace": "Espacio de trabajo"
     },
     "heading": "Configuración",
     "billing": {
@@ -5007,7 +5039,10 @@
         "add_storage": "Añadir {amount} de almacenamiento — ${price}/mes",
         "add_storage_hint": "¿Necesitas más espacio? El almacenamiento extra se comparte entre todas tus organizaciones y cada {amount} es una suscripción mensual independiente.",
         "downgrade_free": "Bajar a Free"
-      }
+      },
+      "active": "No tienes ninguna facturación activa",
+      "provider": "Usamos Polar para ayudarte a gestionar tu facturación",
+      "open_billing": "Facturación abierta"
     },
     "integrations": {
       "heading": "Telegram",
@@ -6007,7 +6042,11 @@
     "create_course": "Crear un curso",
     "crash_course_link": "Haz el curso intensivo",
     "photo_alt": "El equipo de ClassroomIO frente a la sede de ClassroomIO",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "we_at": "nosotros en",
+    "small_team": "Somos un pequeño equipo con la gran misión de capacitar a los educadores con un excelente software que les ayude a generar un impacto en la vida de las personas. La educación es el regalo más poderoso que le puedes dar a alguien y tiene mucho sentido brindarte todas las herramientas que necesitas para darle este REGALO a más personas.",
+    "thank_you": "Gracias por elegirnos",
+    "deeply_appreciate": "lo apreciamos profundamente y estamos a su servicio."
   },
   "onboarding": {
     "ai_select": "Selecciona un asistente de IA",
@@ -7322,6 +7361,28 @@
         "confirm": "Cambiar y continuar"
       },
       "new_badge": "Nuevo"
+    },
+    "workspaces": {
+      "page_title": "Espacios de trabajo",
+      "page_description": "Administre los espacios de trabajo de su cuenta. Los espacios de trabajo comparten una única suscripción y un uso conjunto.",
+      "create_cta": "Crear espacio de trabajo",
+      "create_cta_used": "{used} de {allowance} usado",
+      "create_cta_disabled_limit": "Has alcanzado el límite del espacio de trabajo de {allowance}. Contáctanos para ampliar.",
+      "create_cta_disabled_upgrade": "El espacio de trabajo múltiple es una característica empresarial.",
+      "upgrade_link": "Actualizar",
+      "primary_badge": "Primaria",
+      "delete_action": "Eliminar",
+      "delete_confirm_title": "¿Eliminar este espacio de trabajo?",
+      "delete_confirm_body": "Esto elimina permanentemente el espacio de trabajo, sus miembros y sus cursos. Esto no se puede deshacer.",
+      "name_label": "Nombre del espacio de trabajo",
+      "site_name_label": "subdominio de la academia",
+      "create_modal_title": "Crear un nuevo espacio de trabajo",
+      "create_modal_submit": "Crear espacio de trabajo",
+      "cancel": "Cancelar",
+      "read_only_badge": "Sólo lectura",
+      "usage_banner": "{students} estudiantes y {tokens} tokens de IA utilizados en {workspaces} espacios de trabajo este mes",
+      "secondary_billing_notice": "La facturación la administra su espacio de trabajo principal ({primaryName}).",
+      "go_to_primary": "Ir al espacio de trabajo principal"
     }
   },
   "aiTutor": {
@@ -7822,12 +7883,6 @@
       "gallery_options": "Opciones de la galería de plantillas",
       "hide_gallery": "Ocultar galería",
       "show_gallery": "Mostrar galería",
-      "hide_coach": {
-        "title": "🎉 ¡Novedad! Ahora puedes ocultar la galería de plantillas.",
-        "description": "¿No necesitas plantillas ahora mismo? Oculta la lista de la galería desde este menú. Puedes volver a mostrarla cuando quieras.",
-        "close": "Cerrar",
-        "hide": "Ocultar"
-      },
       "yours": "Tus cursos",
       "blank": "curso en blanco",
       "blank_subtitle": "Empezar desde cero"
@@ -8815,7 +8870,10 @@
       },
       "plan_required": "Mejora tu plan para conectar esta aplicación",
       "no_eligible_title": "No hay ninguna organización elegible",
-      "no_eligible_description": "Ninguna de tus organizaciones tiene un plan que incluya esta aplicación. Mejora el plan de una organización e inténtalo de nuevo."
+      "no_eligible_description": "Ninguna de tus organizaciones tiene un plan que incluya esta aplicación. Mejora el plan de una organización e inténtalo de nuevo.",
+      "workspace_label": "Espacio de trabajo",
+      "no_workspaces_title": "No hay espacios de trabajo disponibles",
+      "no_workspaces_description": "Solo los administradores del espacio de trabajo pueden conectar apps. Pide ayuda a un administrador o inicia sesión con una cuenta de administrador."
     },
     "error": {
       "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -8902,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Introducción de bloques de lecciones",
-      "description": "Las lecciones ahora se construyen a partir de bloques. Mira cómo funciona en 5 minutos.",
-      "coach_description": "Cree cada lección con bloques como notas, videos, gráficos, tarjetas y preguntas de opción múltiple, en cualquier orden. Seleccione Editar para probarlo.",
-      "coach_title": "🎉 ¡Nuevo! Las lecciones ahora son flexibles."
+      "description": "Las lecciones ahora se construyen a partir de bloques. Mira cómo funciona en 5 minutos."
     },
     "close": "Cerrar",
     "dismiss": "Entendido"
@@ -9878,7 +9934,8 @@
       "courses": "Límite de cursos alcanzado",
       "aiTokens": "Créditos de IA agotados",
       "storageBytes": "Has alcanzado tu límite de video",
-      "feature": "Se requiere una mejora de plan"
+      "feature": "Se requiere una mejora de plan",
+      "lessonVideos": "Límite de videos alcanzado"
     },
     "body": {
       "students": "Tu plan no tiene espacio para más estudiantes. Elimina o archiva a un estudiante para liberar un puesto, o cambia a un plan con más estudiantes.",
@@ -9888,9 +9945,188 @@
       "courses": "Tu plan incluye un número limitado de cursos y lo has alcanzado. Cambia a un plan de pago para tener cursos ilimitados.",
       "aiTokens": "Los créditos de IA de este mes se han agotado en tu plan.",
       "storageBytes": "Ya no queda espacio en el almacenamiento de video de tu plan para esta subida. Elimina archivos para liberar espacio o añade más almacenamiento.",
-      "feature": "Esto no está incluido en tu plan actual."
+      "feature": "Esto no está incluido en tu plan actual.",
+      "lessonVideos": "Ya se usaron los videos de Video Maker de este mes en tu plan."
     },
     "extra_storage_cta": "Añadir {amount} de almacenamiento",
     "extra_storage_price": "También puedes añadir almacenamiento: cada {amount} extra cuesta ${price} al mes, con facturación mensual."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Creador de vídeos",
+      "being_made": "Creando video…"
+    },
+    "coach": {
+      "title": "🎉 ¡Nuevo! Crea vídeos con el Creador de vídeos.",
+      "description": "Convierte una lección o tu propio texto en un vídeo narrado.",
+      "action": "Crear un vídeo"
+    },
+    "action": {
+      "edit": "Editar vídeo",
+      "publish": "Publicar",
+      "unpublish": "Anular publicación",
+      "generate": "Generar vídeo",
+      "retry": "Intentar de nuevo",
+      "cancel": "Cancelar",
+      "regenerate": "Regenerar vídeo",
+      "back_to_media": "Volver a los medios"
+    },
+    "state": {
+      "generating": "Dibujando y narrando…",
+      "unavailable": "El servicio de vídeo no está disponible ahora mismo. Inténtalo de nuevo en un momento.",
+      "unconfigured": "El creador de vídeos no está disponible en esta instalación.",
+      "out_of_credits": "Esta organización se ha quedado sin créditos de IA.",
+      "conflict": "Este vídeo cambió mientras se preparaba. Inténtalo de nuevo.",
+      "error": "Algo salió mal al crear el vídeo.",
+      "player_failed": "No se pudo cargar el reproductor.",
+      "adding_voice": "Añadiendo la voz del estudio…",
+      "voice_failed": "No se pudo añadir la voz del estudio. El vídeo conserva la voz del navegador. Inténtalo de nuevo en un momento.",
+      "being_made": "El video se está creando. Se abrirá aquí cuando esté listo. Puedes cerrar el estudio y volver más tarde.",
+      "unfinished": "A este video todavía le faltan las imágenes. Inténtalo de nuevo en un momento.",
+      "no_text": "Todavía no hay texto para crear un vídeo."
+    },
+    "badge": {
+      "draft": "Borrador"
+    },
+    "studio": {
+      "title": "Estudio de vídeo",
+      "voice": "Voz del estudio"
+    },
+    "snackbar": {
+      "published": "Publicado. Los estudiantes pueden ver este vídeo.",
+      "unpublished": "Sin publicar. Solo tu equipo del curso puede verlo.",
+      "saved_to_lesson": "El vídeo se añadió a esta lección.",
+      "already_in_lesson": "Este vídeo ya está en la lección.",
+      "ready": "El video de la lección está listo. Ábrelo con Video Maker.",
+      "added_to_library": "Añadido a la biblioteca de medios.",
+      "already_in_library": "Este video ya está en la biblioteca de medios.",
+      "added_to_library_draft": "Añadido a la biblioteca de medios como borrador. Publícalo allí para mostrarlo a los estudiantes."
+    },
+    "block": {
+      "made_from_lesson": "Creado a partir de esta lección",
+      "unpublished": "Este vídeo de la lección aún no está publicado.",
+      "draft": "Borrador: publica para mostrarlo a los estudiantes",
+      "from_library": "De la biblioteca de medios"
+    },
+    "regenerate": {
+      "title": "¿Crear un vídeo nuevo?",
+      "body": "Esto crea un vídeo nuevo a partir del texto actual de la lección. Empieza como borrador y descarta los cambios del actual. Los estudiantes siguen viendo el vídeo actual hasta que publiques el nuevo, y consume créditos de IA.",
+      "confirm": "Regenerar vídeo",
+      "body_own_text": "Esto crea un nuevo video a partir del texto que diste. Empieza como borrador y descarta las ediciones del actual. Los estudiantes siguen viendo el video actual hasta que publiques el nuevo, y consume créditos de IA."
+    },
+    "dig_deeper": {
+      "title": "Profundizar",
+      "end_prompt": "¿Hay alguna parte que quieras que te expliquemos más?",
+      "watch_again": "Ver de nuevo",
+      "scene": "Escena {number}: {title}",
+      "scene_number": "Escena {number}",
+      "suggested_scene": "Preguntas sobre esta escena",
+      "suggested_lesson": "Preguntas sobre esta lección",
+      "own_question": "O haz tu propia pregunta",
+      "placeholder": "¿Qué quieres que te expliquemos más?",
+      "ask": "Preguntar",
+      "empty": "Primero escribe una pregunta.",
+      "looking": "Buscando en tu lección…",
+      "quote_label": "De tu lección",
+      "ai_label": "Hecho por IA. Tu profesor no lo ha revisado.",
+      "partial": "Tu lección solo responde a una parte de esto.",
+      "explain": "Explicarlo en la pizarra",
+      "drawing": "Dibujando tu explicación…",
+      "drawing_note": "Tarda unos segundos.",
+      "ask_another": "Hacer otra pregunta",
+      "back": "Volver a la lección",
+      "back_at": "Volver a la lección en {time}",
+      "left": "Te quedan {left} de {limit} videos de pizarra este mes",
+      "no_videos_left": "Has usado los {limit} videos de pizarra de este mes. Aún puedes preguntar y leer respuestas. Tendrás más el {date}.",
+      "not_in_lesson": {
+        "title": "Tu lección no responde a esto",
+        "description": "Solo respondemos a partir de tu lección.",
+        "ask_teacher": "Puedes preguntarle a tu profesor en los comentarios de esta lección."
+      },
+      "off_topic": {
+        "title": "Eso no es sobre esta lección",
+        "description": "Pregunta algo sobre lo que explica la lección."
+      },
+      "failure": {
+        "answer": "No pudimos responder. Inténtalo de nuevo en un momento.",
+        "video": "No pudimos abrir esta explicación. Inténtalo de nuevo en un momento.",
+        "limit": "Has usado todas tus preguntas de este mes. Tendrás más el {date}. Aún puedes abrir las respuestas que tienes.",
+        "unanswered_limit": "Este mes has hecho demasiadas preguntas que tu lección no responde. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",
+        "organization_limit": "Esas fueron todas las preguntas de Profundizar de este mes. Podrás volver a preguntar el {date}. Aún puedes abrir las respuestas que tienes.",
+        "off": "Profundizar no está disponible en este momento. Aún puedes ver el video de la lección.",
+        "organization_video_limit": "Este mes no se pueden crear más videos de explicación. Aún puedes preguntar y leer respuestas. Habrá más a partir del {date}."
+      },
+      "follow_up": "Explicación adicional",
+      "checked": "Revisado por tu profesor",
+      "added_title": "Más sobre esta lección",
+      "own_title": "Tus explicaciones",
+      "own_description": "Solo tú ves esta lista. Tu profesor ve las preguntas, sin tu nombre, y puede compartir una explicación con la clase.",
+      "asked_at": "Preguntado en {time}, respondido por IA",
+      "read": "Leer",
+      "watch": "Ver",
+      "teacher": {
+        "description": "Los estudiantes pueden preguntar sobre un video de la lección, recibir una respuesta breve a partir del texto de la lección y convertirla en un video corto. El video de tu lección nunca cambia.",
+        "switch": "Permitir que los estudiantes profundicen en este curso",
+        "off_note": "Los estudiantes ya no ven el botón Profundizar, sus preguntas ni sus explicaciones. No se borra nada: actívalo de nuevo para recuperarlo todo.",
+        "asked": "Lo que preguntaron los estudiantes",
+        "asked_description": "No se muestran nombres. Se omiten las preguntas que no son sobre la lección.",
+        "none": "Aún no hay preguntas",
+        "all": "Todas ({count})",
+        "no_answer_count": "Sin respuesta en la lección ({count})",
+        "no_answer": "Sin respuesta en la lección",
+        "where": "{lesson}, escena {scene}. Estudiantes: {count}",
+        "in_lesson": "En la lección",
+        "remove": "Quitar",
+        "review": "Ver y añadir",
+        "review_title": "Revisa esta explicación",
+        "review_description": "Si la añades, todos los estudiantes la verán debajo del video de la lección, marcada como revisada por ti.",
+        "title_label": "Título que ven los estudiantes",
+        "title_hint": "Esta pregunta la escribió un estudiante. Cámbiala si dice algo sobre esa persona.",
+        "add": "Añadir a la lección",
+        "added_snackbar": "Añadida. Todos los estudiantes la ven debajo del video de la lección.",
+        "save_failed": "No se guardó. Inténtalo de nuevo.",
+        "month": {
+          "count": "Usado este mes en toda la cuenta: {answers} de {answerLimit} respuestas y {videos} de {videoLimit} videos de explicación.",
+          "answers_used_up": "Las preguntas de Profundizar de este mes se han agotado en tu cuenta. Los estudiantes podrán volver a preguntar el {date} y aún pueden abrir las respuestas que tienen.",
+          "videos_used_up": "Los videos de explicación de este mes se han agotado en tu cuenta. Los estudiantes aún pueden hacer preguntas. Se podrán crear más a partir del {date}.",
+          "not_included_title": "Mejora tu plan para usar Profundizar",
+          "not_included": "Tu plan no incluye Profundizar, así que los estudiantes no pueden hacer preguntas nuevas. Está disponible en {plan} y planes superiores. Los videos de las lecciones se siguen reproduciendo.",
+          "count_unanswered": "Preguntas que la lección no responde: {unanswered} de {limit}."
+        }
+      }
+    },
+    "limit": {
+      "count": "{used} de {limit} videos este mes",
+      "used_up_body": "Has creado los {limit} videos de Video Maker de este mes. Podrás crear más a partir del {date}. Los videos que ya tienes se siguen reproduciendo."
+    },
+    "trial": {
+      "all_left": "{count} vídeos gratis",
+      "one_left": "Queda 1 vídeo gratis",
+      "used_up_title": "Mejora tu plan para crear más vídeos",
+      "used_up_body": "Ya has usado tus {count} vídeos gratis. Video Maker está incluido en {plan} y en los planes superiores. Los vídeos que ya tienes se siguen reproduciendo.",
+      "verify_email": "Verifica primero tu correo electrónico. Después podrás crear tus vídeos gratis.",
+      "too_long": "Este texto tiene {count} caracteres. Un vídeo gratis se crea con un máximo de {limit}.",
+      "unavailable": "Ahora mismo no se pueden crear vídeos gratis. Inténtalo más tarde.",
+      "tries_used_up_body": "Ha fallado demasiadas veces la creación de un vídeo gratis. Video Maker está incluido en {plan} y en los planes superiores."
+    },
+    "free_pictures": {
+      "title": "Reemplazar imagen",
+      "tab": "Imágenes gratuitas",
+      "replaces": "Reemplaza «{name}» en la escena {scene}",
+      "placeholder": "Buscar imágenes gratuitas",
+      "search": "Buscar",
+      "none": "No se encontró ninguna imagen gratuita para «{words}»",
+      "none_tip": "Prueba con menos palabras o con el nombre de la persona, el lugar o el objeto.",
+      "failure": {
+        "busy": "La búsqueda de imágenes está ocupada en este momento.",
+        "limit": "Demasiadas búsquedas a la vez. Espera un momento.",
+        "offline": "No se pudo conectar con la búsqueda. Comprueba tu conexión."
+      }
+    },
+    "credits": {
+      "used_up": "Los créditos de IA de este mes se han agotado. Se renuevan el {date}, y un administrador de la organización puede comprar más en Configuración → Créditos de IA.",
+      "too_few": "No quedan suficientes créditos de IA para este video",
+      "too_few_body": "Los créditos de IA se renuevan el {date}. Un administrador de la organización puede comprar más en Configuración → Créditos de IA."
+    }
   }
 }

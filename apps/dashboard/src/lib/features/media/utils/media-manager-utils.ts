@@ -1,3 +1,4 @@
+import { VIDEO_MAKER_ASSET_PROVIDER } from '@cio/utils/validation/assets';
 import { getFileUploadTypeKeyForMimeType } from '@cio/utils/file-upload';
 import { t } from '$lib/utils/functions/translations';
 import type { OrganizationAsset } from './types';
@@ -74,11 +75,16 @@ export function isHlsAsset(asset: OrganizationAsset): boolean {
   return Boolean(asset.hlsManifestKey);
 }
 
+/** True for a video made with Video Maker, which plays in its own player and has no file of its own. */
+export function isVideoMakerAsset(asset: OrganizationAsset): boolean {
+  return asset.provider === VIDEO_MAKER_ASSET_PROVIDER;
+}
+
 /**
  * True for a video nothing can play yet: its upload is still pending, or it has no manifest, stored file or source link.
  */
 export function isUnfinishedVideoUpload(asset: OrganizationAsset): boolean {
-  if (asset.kind !== 'video') return false;
+  if (asset.kind !== 'video' || isVideoMakerAsset(asset)) return false;
   if (asset.status === 'pending') return true;
 
   return !isHlsAsset(asset) && !asset.storageKey && !asset.sourceUrl;
@@ -168,6 +174,7 @@ export function getSlotTypeLabel(slotType: string): string {
   const keyMap: Record<string, string> = {
     lesson_video: 'media_manager.usage.slot_type.lesson_video',
     lesson_document: 'media_manager.usage.slot_type.lesson_document',
+    lesson_video_maker: 'media_manager.usage.slot_type.lesson_video_maker',
     lesson_html: 'media_manager.usage.slot_type.lesson_html',
     activity_package: 'media_manager.usage.slot_type.activity_package'
   };

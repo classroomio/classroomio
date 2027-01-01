@@ -480,7 +480,8 @@
       "transcript_unavailable": "Không có bản ghi",
       "transcription_disabled": "Phiên âm đang tắt cho tổ chức này",
       "transcription_minutes_exhausted": "Không còn đủ phút phiên âm cho video này",
-      "transcription_failed": "Phiên âm không thành công"
+      "transcription_failed": "Phiên âm không thành công",
+      "video_from_text_failed": "Không thể thêm video. Hãy thử lại."
     },
     "tags": {
       "group_created": "Đã tạo nhóm thẻ",
@@ -521,7 +522,13 @@
       "organization_has_courses": "Hãy xóa tất cả khóa học trong tổ chức này trước khi xóa tổ chức.",
       "organization_not_found": "Không tìm thấy tổ chức.",
       "not_primary_organization": "Chuyển sang tổ chức chính để quản lý các tổ chức trong tài khoản.",
-      "siteAddressCopied": "Đã sao chép địa chỉ trang"
+      "siteAddressCopied": "Đã sao chép địa chỉ trang",
+      "workspaceCreated": "Đã tạo không gian làm việc",
+      "workspaceDeleted": "Đã xóa không gian làm việc",
+      "workspace_limit_reached": "Bạn đã đạt đến giới hạn không gian làm việc của mình. Liên hệ với chúng tôi để mở rộng.",
+      "workspace_is_primary": "Bạn không thể xóa không gian làm việc chính.",
+      "workspace_not_found": "Không tìm thấy không gian làm việc.",
+      "not_primary_workspace": "Chuyển sang không gian làm việc chính của bạn để quản lý không gian làm việc của tài khoản."
     },
     "link_invite": {
       "generated": "Đã tạo liên kết lời mời",
@@ -2014,7 +2021,8 @@
             "accordion": "accordion",
             "multiple_choice": "câu hỏi trắc nghiệm",
             "process": "quy trình",
-            "html": "trang HTML"
+            "html": "trang HTML",
+            "lesson_video": "Video bài học"
           },
           "change_kind": {
             "added": "Đã thêm",
@@ -3049,7 +3057,8 @@
               "accordion": "Accordion",
               "multiple_choice": "Trắc nghiệm",
               "process": "Quy trình",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Video bài học"
             },
             "empty_learner_title": "Bài học này chưa sẵn sàng",
             "empty_learner_description": "Người hướng dẫn của bạn chưa thêm bất kỳ nội dung nào vào bài học này. Kiểm tra lại sớm.",
@@ -3492,7 +3501,9 @@
             "completion_modules_no_package_note": "Chưa có gói nào được đính kèm. Các quy tắc đa mô-đun sẽ được áp dụng sau khi gói được tải lên.",
             "rule_auto_no_package_hint": "Sử dụng điểm đạt yêu cầu của gói phần mềm nếu có, hoặc đánh dấu là hoàn thành khi kết thúc.",
             "rule_completed_hint": "Học sinh hoàn thành hoạt động này chỉ bằng cách đọc hết nội dung, bất kể điểm số.",
-            "rule_score_hint": "Học sinh hoàn thành hoạt động này bằng cách đọc hết nội dung và đạt ít nhất {score}%."
+            "rule_score_hint": "Học sinh hoàn thành hoạt động này bằng cách đọc hết nội dung và đạt ít nhất {score}%.",
+            "no_package_hint": "Đính kèm gói hàng để xem điểm đạt và theo dõi tiến độ hoàn thành.",
+            "no_package_score_hint": "Người học sẽ hoàn thành hoạt động này bằng cách đạt được ít nhất {score}%."
           },
           "instructions": {
             "label": "Hướng dẫn dành cho người học",
@@ -4713,7 +4724,8 @@
     "org_analytics": "Học viện",
     "learning_paths": "Lộ trình học tập",
     "unlimited_students": "{studentCount} học viên · Không giới hạn",
-    "plan_usage": "Mức sử dụng gói"
+    "plan_usage": "Mức sử dụng gói",
+    "upgrade_label": "Nâng cấp"
   },
   "media_manager": {
     "page_title": "Trình quản lý phương tiện - ClassroomIO",
@@ -4745,7 +4757,8 @@
         "lesson_document": "Tài liệu bài học",
         "lesson_html": "Trang HTML của bài học",
         "unknown": "Tệp đính kèm",
-        "activity_package": "Gói SCORM"
+        "activity_package": "Gói SCORM",
+        "lesson_video_maker": "Trình tạo video"
       },
       "refresh": "Làm mới mức sử dụng",
       "go_to_package": "Đi đến gói"
@@ -4780,7 +4793,9 @@
       "download": "Tải xuống",
       "manage_thumbnails": "Quản lý hình thu nhỏ",
       "delete": "Xóa",
-      "create_course_from_package": "Tạo khóa học từ gói"
+      "create_course_from_package": "Tạo khóa học từ gói",
+      "open_studio": "Chỉnh sửa video",
+      "edit_details": "Chỉnh sửa chi tiết"
     },
     "table": {
       "title": "Tiêu đề",
@@ -4789,7 +4804,8 @@
       "status": "Trạng thái",
       "size": "Kích thước",
       "updated_at": "Đã cập nhật",
-      "actions": "Hành động"
+      "actions": "Hành động",
+      "length": "Thời lượng"
     },
     "status": {
       "active": "Đang hoạt động",
@@ -4804,7 +4820,8 @@
       "generic": "Chung",
       "external_url": "URL bên ngoài",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Trình tạo video"
     },
     "kind": {
       "video": "Video",
@@ -4947,6 +4964,20 @@
       "create_course_confirm_many": "Tạo {count, plural, one {# khóa học} other {# khóa học}}",
       "track_compliance_label": "Theo dõi như đào tạo tuân thủ",
       "track_compliance_hint": "Thêm ngày đến hạn, gia hạn và nhắc nhở"
+    },
+    "video_maker": {
+      "own_block_only": "Bạn chỉ có thể thêm video này vào bài học dưới dạng một khối riêng.",
+      "title": "Tạo video từ văn bản của bạn",
+      "description": "Đặt tiêu đề và dán văn bản của bạn. Ở bước tiếp theo, bạn chọn giao diện và tạo video.",
+      "title_label": "Tiêu đề",
+      "title_placeholder": "Video nói về điều gì?",
+      "text_label": "Văn bản",
+      "text_placeholder": "Dán văn bản mà video cần giải thích",
+      "text_count": "{count} trên {max} ký tự",
+      "continue": "Tiếp tục",
+      "not_made": "Chưa được tạo",
+      "ready": "Video của bạn đã sẵn sàng. Hãy mở để xem và xuất bản.",
+      "text_needs_words": "Hãy thêm nội dung chữ. Không thể tạo video chỉ từ hình ảnh."
     }
   },
   "settings": {
@@ -4960,7 +4991,8 @@
       "ai": "AI",
       "search": "Tìm kiếm cài đặt...",
       "extensions": "Tiện ích mở rộng",
-      "new_badge": "Mới"
+      "new_badge": "Mới",
+      "workspace": "Không gian làm việc"
     },
     "heading": "Cài đặt",
     "billing": {
@@ -5007,7 +5039,10 @@
         "add_storage": "Thêm {amount} dung lượng — ${price}/tháng",
         "add_storage_hint": "Cần thêm dung lượng? Dung lượng bổ sung được dùng chung cho tất cả tổ chức của bạn, và mỗi {amount} là một gói đăng ký hàng tháng riêng.",
         "downgrade_free": "Hạ xuống gói Free"
-      }
+      },
+      "active": "Bạn không có bất kỳ thanh toán nào đang hoạt động",
+      "provider": "Chúng tôi sử dụng Polar để giúp quản lý việc thanh toán của bạn",
+      "open_billing": "Thanh toán mở"
     },
     "integrations": {
       "heading": "Telegram",
@@ -6007,7 +6042,11 @@
     "create_course": "Tạo khóa học",
     "crash_course_link": "Tham gia khóa học cấp tốc",
     "photo_alt": "Đội ngũ ClassroomIO trước trụ sở ClassroomIO",
-    "close": "Đóng"
+    "close": "Đóng",
+    "we_at": "Chúng tôi ở",
+    "small_team": "là một nhóm nhỏ có sứ mệnh lớn là trao quyền cho các nhà giáo dục bằng phần mềm tuyệt vời để giúp họ tạo ra tác động đến cuộc sống của mọi người. Giáo dục là món quà mạnh mẽ nhất mà bạn có thể tặng cho bất kỳ ai và thật ý nghĩa khi cung cấp cho bạn tất cả các công cụ bạn cần để tặng QUÀ TẶNG này cho nhiều người hơn.",
+    "thank_you": "Cảm ơn bạn đã chọn chúng tôi",
+    "deeply_appreciate": "chúng tôi đánh giá cao điều đó và sẵn sàng phục vụ bạn."
   },
   "onboarding": {
     "ai_select": "Chọn một trợ lý AI",
@@ -7322,6 +7361,28 @@
         "confirm": "Chuyển và tiếp tục"
       },
       "new_badge": "Mới"
+    },
+    "workspaces": {
+      "page_title": "Không gian làm việc",
+      "page_description": "Quản lý không gian làm việc trong tài khoản của bạn. Không gian làm việc chia sẻ một gói đăng ký và mức sử dụng chung.",
+      "create_cta": "Tạo không gian làm việc",
+      "create_cta_used": "{used} trong số {allowance} đã sử dụng",
+      "create_cta_disabled_limit": "Bạn đã đạt đến giới hạn {allowance}-không gian làm việc. Liên hệ với chúng tôi để mở rộng.",
+      "create_cta_disabled_upgrade": "Đa không gian làm việc là một tính năng của Doanh nghiệp.",
+      "upgrade_link": "Nâng cấp",
+      "primary_badge": "Chính",
+      "delete_action": "Xóa",
+      "delete_confirm_title": "Xóa không gian làm việc này?",
+      "delete_confirm_body": "Thao tác này sẽ xóa vĩnh viễn không gian làm việc, các thành viên và khóa học của không gian làm việc đó. Điều này không thể hoàn tác được.",
+      "name_label": "Tên không gian làm việc",
+      "site_name_label": "Tên miền phụ của học viện",
+      "create_modal_title": "Tạo không gian làm việc mới",
+      "create_modal_submit": "Tạo không gian làm việc",
+      "cancel": "Hủy bỏ",
+      "read_only_badge": "Chỉ đọc",
+      "usage_banner": "{students} sinh viên và {tokens} Mã thông báo AI được sử dụng trên các không gian làm việc của {workspaces} trong tháng này",
+      "secondary_billing_notice": "Việc thanh toán được quản lý bởi không gian làm việc chính của bạn ({primaryName}).",
+      "go_to_primary": "Chuyển đến không gian làm việc chính"
     }
   },
   "aiTutor": {
@@ -7822,12 +7883,6 @@
       "gallery_options": "Tùy chọn thư viện mẫu",
       "hide_gallery": "Ẩn thư viện",
       "show_gallery": "Hiện thư viện",
-      "hide_coach": {
-        "title": "🎉 Mới! Giờ bạn có thể ẩn thư viện mẫu.",
-        "description": "Chưa cần mẫu lúc này? Ẩn danh sách thư viện bên dưới từ menu này. Bạn có thể hiện lại bất cứ lúc nào.",
-        "close": "Đóng",
-        "hide": "Ẩn"
-      },
       "yours": "Các khóa học của bạn",
       "blank": "Khóa học trống",
       "blank_subtitle": "Bắt đầu lại từ đầu"
@@ -8815,7 +8870,10 @@
       },
       "plan_required": "Cần nâng cấp để kết nối ứng dụng này",
       "no_eligible_title": "Không có tổ chức đủ điều kiện",
-      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại."
+      "no_eligible_description": "Không tổ chức nào của bạn có gói bao gồm ứng dụng này. Hãy nâng cấp một tổ chức và thử lại.",
+      "workspace_label": "Không gian làm việc",
+      "no_workspaces_title": "Không có không gian làm việc nào",
+      "no_workspaces_description": "Chỉ quản trị viên không gian làm việc mới có thể kết nối ứng dụng. Hãy nhờ quản trị viên hoặc đăng nhập bằng tài khoản quản trị."
     },
     "error": {
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -8902,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Giới thiệu khối bài học",
-      "description": "Bài học bây giờ được xây dựng từ các khối. Xem cách nó hoạt động trong 5 phút.",
-      "coach_description": "Xây dựng từng bài học từ các khối như ghi chú, video, biểu đồ, thẻ ghi nhớ và câu hỏi trắc nghiệm, theo bất kỳ thứ tự nào. Chọn Chỉnh sửa để thử.",
-      "coach_title": "🎉 Mới! Các bài học bây giờ rất linh hoạt."
+      "description": "Bài học bây giờ được xây dựng từ các khối. Xem cách nó hoạt động trong 5 phút."
     },
     "close": "Đóng",
     "dismiss": "Hiểu rồi"
@@ -9878,7 +9934,8 @@
       "courses": "Đã đạt giới hạn khóa học",
       "aiTokens": "Đã hết tín dụng AI",
       "storageBytes": "Bạn đã đạt giới hạn video",
-      "feature": "Cần nâng cấp"
+      "feature": "Cần nâng cấp",
+      "lessonVideos": "Đã đạt giới hạn video"
     },
     "body": {
       "students": "Gói của bạn không còn chỗ cho thêm học viên. Hãy xóa hoặc lưu trữ một học viên để giải phóng chỗ, hoặc chuyển sang gói có nhiều học viên hơn.",
@@ -9888,9 +9945,188 @@
       "courses": "Gói của bạn bao gồm số khóa học có giới hạn và bạn đã đạt giới hạn đó. Hãy chuyển sang gói trả phí để có khóa học không giới hạn.",
       "aiTokens": "Tín dụng AI của tháng này đã hết trong gói của bạn.",
       "storageBytes": "Dung lượng video của gói không còn chỗ cho lần tải lên này. Hãy xóa bớt tệp để giải phóng dung lượng hoặc thêm dung lượng.",
-      "feature": "Mục này không có trong gói hiện tại của bạn."
+      "feature": "Mục này không có trong gói hiện tại của bạn.",
+      "lessonVideos": "Các video Video Maker của tháng này trong gói của bạn đã dùng hết."
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",
     "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Trình tạo video",
+      "being_made": "Đang tạo video…"
+    },
+    "coach": {
+      "title": "🎉 Mới! Tạo video bằng Trình tạo video.",
+      "description": "Biến một bài học hoặc văn bản của bạn thành video có lời thuyết minh.",
+      "action": "Tạo video"
+    },
+    "action": {
+      "edit": "Chỉnh sửa video",
+      "publish": "Xuất bản",
+      "unpublish": "Hủy xuất bản",
+      "generate": "Tạo video",
+      "retry": "Thử lại",
+      "cancel": "Hủy",
+      "regenerate": "Tạo lại video",
+      "back_to_media": "Quay lại phương tiện"
+    },
+    "state": {
+      "generating": "Đang vẽ và thuyết minh…",
+      "unavailable": "Dịch vụ video hiện không khả dụng. Hãy thử lại sau giây lát.",
+      "unconfigured": "Trình tạo video không khả dụng trên bản cài này.",
+      "out_of_credits": "Tổ chức này đã hết tín dụng AI.",
+      "conflict": "Video này đã thay đổi trong khi đang được chuẩn bị. Hãy thử lại.",
+      "error": "Đã xảy ra lỗi khi tạo video.",
+      "player_failed": "Không tải được trình phát.",
+      "adding_voice": "Đang thêm giọng studio…",
+      "voice_failed": "Không thể thêm giọng studio. Video vẫn dùng giọng của trình duyệt. Hãy thử lại sau giây lát.",
+      "being_made": "Video đang được tạo. Video sẽ mở tại đây khi sẵn sàng. Bạn có thể đóng studio và quay lại sau.",
+      "unfinished": "Hình ảnh của video này chưa sẵn sàng. Hãy thử lại sau giây lát.",
+      "no_text": "Chưa có văn bản để tạo video."
+    },
+    "badge": {
+      "draft": "Bản nháp"
+    },
+    "studio": {
+      "title": "Studio video",
+      "voice": "Giọng studio"
+    },
+    "snackbar": {
+      "published": "Đã xuất bản. Học viên có thể xem video này.",
+      "unpublished": "Chưa xuất bản. Chỉ nhóm khóa học của bạn xem được.",
+      "saved_to_lesson": "Đã thêm video vào bài học này.",
+      "already_in_lesson": "Video này đã có trong bài học.",
+      "ready": "Video của bài học đã sẵn sàng. Mở bằng Video Maker.",
+      "added_to_library": "Đã thêm vào thư viện phương tiện.",
+      "already_in_library": "Video này đã có trong thư viện phương tiện.",
+      "added_to_library_draft": "Đã thêm vào thư viện phương tiện dưới dạng bản nháp. Hãy xuất bản ở đó để học viên xem được."
+    },
+    "block": {
+      "made_from_lesson": "Tạo từ bài học này",
+      "unpublished": "Video của bài học này chưa được xuất bản.",
+      "draft": "Bản nháp: xuất bản để học viên xem",
+      "from_library": "Từ thư viện phương tiện"
+    },
+    "regenerate": {
+      "title": "Tạo video mới?",
+      "body": "Thao tác này tạo video mới từ nội dung hiện tại của bài học. Video bắt đầu ở dạng bản nháp và bỏ các chỉnh sửa trên video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và việc này dùng tín dụng AI.",
+      "confirm": "Tạo lại video",
+      "body_own_text": "Thao tác này tạo một video mới từ văn bản bạn đã cung cấp. Video bắt đầu dưới dạng bản nháp và bỏ các chỉnh sửa của video hiện tại. Học viên vẫn xem video hiện tại cho đến khi bạn xuất bản video mới, và thao tác này dùng tín dụng AI."
+    },
+    "dig_deeper": {
+      "title": "Tìm hiểu sâu hơn",
+      "end_prompt": "Có phần nào bạn muốn được giải thích thêm không?",
+      "watch_again": "Xem lại",
+      "scene": "Cảnh {number}: {title}",
+      "scene_number": "Cảnh {number}",
+      "suggested_scene": "Câu hỏi về cảnh này",
+      "suggested_lesson": "Câu hỏi về bài học này",
+      "own_question": "Hoặc đặt câu hỏi của bạn",
+      "placeholder": "Bạn muốn được giải thích thêm điều gì?",
+      "ask": "Hỏi",
+      "empty": "Hãy nhập câu hỏi trước.",
+      "looking": "Đang tìm trong bài học của bạn…",
+      "quote_label": "Trích từ bài học của bạn",
+      "ai_label": "Do AI tạo. Giáo viên của bạn chưa kiểm tra.",
+      "partial": "Bài học của bạn chỉ trả lời một phần câu hỏi này.",
+      "explain": "Giải thích trên bảng",
+      "drawing": "Đang vẽ phần giải thích của bạn…",
+      "drawing_note": "Việc này mất vài giây.",
+      "ask_another": "Đặt câu hỏi khác",
+      "back": "Quay lại bài học",
+      "back_at": "Quay lại bài học tại {time}",
+      "left": "Còn {left} trên {limit} video bảng trong tháng này",
+      "no_videos_left": "Bạn đã dùng hết {limit} video bảng của tháng này. Bạn vẫn có thể hỏi và đọc câu trả lời. Bạn sẽ có thêm vào {date}.",
+      "not_in_lesson": {
+        "title": "Bài học của bạn không trả lời câu này",
+        "description": "Chúng tôi chỉ trả lời dựa trên bài học của bạn.",
+        "ask_teacher": "Bạn có thể hỏi giáo viên trong phần bình luận bên dưới bài học này."
+      },
+      "off_topic": {
+        "title": "Câu này không thuộc bài học",
+        "description": "Hãy hỏi về điều mà bài học giải thích."
+      },
+      "failure": {
+        "answer": "Chúng tôi không trả lời được. Hãy thử lại sau giây lát.",
+        "video": "Chúng tôi không mở được phần giải thích này. Hãy thử lại sau giây lát.",
+        "limit": "Bạn đã dùng hết câu hỏi của tháng này. Bạn sẽ có thêm vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "unanswered_limit": "Tháng này bạn đã hỏi quá nhiều câu mà bài học không trả lời. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "organization_limit": "Đã hết câu hỏi Tìm hiểu sâu hơn của tháng này. Bạn có thể hỏi lại vào {date}. Bạn vẫn có thể mở các câu trả lời đã có.",
+        "off": "Tìm hiểu sâu hơn hiện không khả dụng. Bạn vẫn có thể xem video bài học.",
+        "organization_video_limit": "Tháng này không thể tạo thêm video giải thích. Bạn vẫn có thể đặt câu hỏi và đọc câu trả lời. Sẽ có thêm từ {date}."
+      },
+      "follow_up": "Phần giải thích thêm",
+      "checked": "Giáo viên của bạn đã kiểm tra",
+      "added_title": "Thêm về bài học này",
+      "own_title": "Phần giải thích của bạn",
+      "own_description": "Chỉ bạn thấy danh sách này. Giáo viên thấy câu hỏi nhưng không thấy tên bạn, và có thể chia sẻ một phần giải thích với lớp.",
+      "asked_at": "Hỏi tại {time}, AI trả lời",
+      "read": "Đọc",
+      "watch": "Xem",
+      "teacher": {
+        "description": "Học viên có thể hỏi về video bài học, nhận câu trả lời ngắn từ nội dung bài học và biến nó thành một video ngắn. Video bài học của bạn không bao giờ thay đổi.",
+        "switch": "Cho phép học viên tìm hiểu sâu hơn trong khóa học này",
+        "off_note": "Học viên không còn thấy nút Tìm hiểu sâu hơn, các câu hỏi và phần giải thích của họ. Không có gì bị xóa: bật lại để khôi phục tất cả.",
+        "asked": "Học viên đã hỏi gì",
+        "asked_description": "Tên không được hiển thị. Câu hỏi không thuộc bài học được bỏ qua.",
+        "none": "Chưa có câu hỏi",
+        "all": "Tất cả ({count})",
+        "no_answer_count": "Bài học không có câu trả lời ({count})",
+        "no_answer": "Bài học không có câu trả lời",
+        "where": "{lesson}, cảnh {scene}. Học viên: {count}",
+        "in_lesson": "Trong bài học",
+        "remove": "Gỡ bỏ",
+        "review": "Xem và thêm",
+        "review_title": "Kiểm tra phần giải thích này",
+        "review_description": "Nếu bạn thêm vào, mọi học viên sẽ thấy nó dưới video bài học, được đánh dấu là bạn đã kiểm tra.",
+        "title_label": "Tiêu đề học viên thấy",
+        "title_hint": "Một học viên đã viết câu hỏi này. Hãy viết lại nếu nó tiết lộ điều gì về họ.",
+        "add": "Thêm vào bài học",
+        "added_snackbar": "Đã thêm. Mọi học viên thấy nó dưới video bài học.",
+        "save_failed": "Chưa lưu được. Hãy thử lại.",
+        "month": {
+          "count": "Đã dùng trong tháng này trên toàn tài khoản: {answers} trên {answerLimit} câu trả lời và {videos} trên {videoLimit} video giải thích.",
+          "answers_used_up": "Tài khoản của bạn đã dùng hết câu hỏi Tìm hiểu sâu hơn của tháng này. Học viên có thể hỏi lại vào {date} và vẫn có thể mở các câu trả lời đã có.",
+          "videos_used_up": "Tài khoản của bạn đã dùng hết video giải thích của tháng này. Học viên vẫn có thể đặt câu hỏi. Có thể tạo video mới từ {date}.",
+          "not_included_title": "Nâng cấp để dùng Tìm hiểu sâu hơn",
+          "not_included": "Gói của bạn không có Tìm hiểu sâu hơn nên học viên không thể đặt câu hỏi mới. Tính năng này có trong gói {plan} trở lên. Video bài học vẫn phát được.",
+          "count_unanswered": "Câu hỏi mà bài học không trả lời: {unanswered} trên {limit}."
+        }
+      }
+    },
+    "limit": {
+      "count": "{used} trên {limit} video trong tháng này",
+      "used_up_body": "Bạn đã tạo hết {limit} video Video Maker của tháng này. Bạn có thể tạo thêm từ {date}. Các video bạn đã có vẫn phát được."
+    },
+    "trial": {
+      "all_left": "{count} video miễn phí",
+      "one_left": "Còn 1 video miễn phí",
+      "used_up_title": "Nâng cấp để tạo thêm video",
+      "used_up_body": "Bạn đã dùng hết {count} video miễn phí. Video Maker có trong gói {plan} và các gói cao hơn. Các video bạn đã có vẫn phát được.",
+      "verify_email": "Hãy xác minh địa chỉ email trước. Sau đó bạn có thể tạo các video miễn phí.",
+      "too_long": "Văn bản này có {count} ký tự. Video miễn phí được tạo từ tối đa {limit} ký tự.",
+      "unavailable": "Hiện không thể tạo video miễn phí. Hãy thử lại sau.",
+      "tries_used_up_body": "Việc tạo video miễn phí đã thất bại quá nhiều lần. Video Maker có trong gói {plan} và các gói cao hơn."
+    },
+    "free_pictures": {
+      "title": "Thay thế ảnh",
+      "tab": "Ảnh miễn phí",
+      "replaces": "Thay thế “{name}” trong cảnh {scene}",
+      "placeholder": "Tìm ảnh miễn phí",
+      "search": "Tìm",
+      "none": "Không tìm thấy ảnh miễn phí nào cho “{words}”",
+      "none_tip": "Hãy thử ít từ hơn, hoặc tên của người, địa điểm hay đồ vật.",
+      "failure": {
+        "busy": "Tính năng tìm ảnh hiện đang bận.",
+        "limit": "Quá nhiều lượt tìm cùng lúc. Vui lòng đợi một chút.",
+        "offline": "Không thể kết nối tới tính năng tìm ảnh. Hãy kiểm tra kết nối của bạn."
+      }
+    },
+    "credits": {
+      "used_up": "Tín dụng AI của tháng này đã hết. Chúng được làm mới vào {date}, và quản trị viên của tổ chức có thể mua thêm trong Cài đặt → Tín dụng AI.",
+      "too_few": "Không còn đủ tín dụng AI cho video này",
+      "too_few_body": "Tín dụng AI được làm mới vào {date}. Quản trị viên của tổ chức có thể mua thêm trong Cài đặt → Tín dụng AI."
+    }
   }
 }

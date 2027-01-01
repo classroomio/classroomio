@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import Save from '@lucide/svelte/icons/save';
   import HistoryIcon from '@lucide/svelte/icons/history';
@@ -17,7 +17,7 @@
   import { getCourseProgress } from '$features/course/utils/content';
   import { isCourseMobileBottomNavVisible } from '$features/course/utils/mobile-bottom-nav';
   import { getStudentContentLockReason } from '$features/ai-assistant/utils/content-ask-ai-bar';
-  import { currentOrg } from '$lib/utils/store/org';
+  import { currentOrg, isOrgAdmin } from '$lib/utils/store/org';
   import { snackbar } from '$features/ui/snackbar/store';
   import { RefreshPageData, UnsavedChanges } from '$features/ui';
   import LessonVersionHistory from '$features/course/components/lesson/lesson-version-history.svelte';
@@ -28,16 +28,23 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
+  import { LessonVideoStudio, LibraryVideoStudio, VideoMakerButton } from '$features/lesson-video';
+  import { lessonVideoToOpen } from '$features/lesson-video/utils/in-lesson';
+  import { applyShownVideo } from '$features/block/components/lesson-video/lesson-video-utils';
+  import {
+    checkAgainForGeneration,
+    languagesBeingMade,
+    waitForLessonVideo
+  } from '$features/lesson-video/utils/being-made';
+  import { readLessonVideo } from '$features/lesson-video/utils/client';
+  import type { LessonVideoShown, LessonVideoStudioControls } from '$features/lesson-video/utils/types';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
-  import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
-  import { CoachMark } from '@cio/ui/custom/coach-mark';
-  import { VideoGuideDialog } from '@cio/ui/custom/video-guide';
-  import { LESSON_BLOCKS_COACH_MARK_KEY, VIDEO_GUIDES } from '$features/video-guide/utils/video-guide-utils';
   import { isHtmlValueEmpty } from '$lib/utils/functions/toHtml';
   import { lessonVideoBus } from '$features/course/components/lesson/video/lesson-video-bus.svelte';
   import { TRANSCRIPT_PANEL_ID } from '$features/course/components/lesson/video/transcript-panel-definition';
   import { sidePanel } from '$features/side-panel';
   import { t } from '$lib/utils/functions/translations';
+  import { ROLE } from '@cio/utils/constants';
   import { ContentType } from '@cio/utils/constants/content';
   import { resolveLessonSlides } from '@cio/utils/functions';
 
@@ -82,7 +89,97 @@
 
   let prevModeParam = $state<string | null>(null);
   let settingsOpen = $state(false);
-  let lessonBlocksVideoOpen = $state(false);
+  let lessonVideoOpen = $state(false);
+  let lessonVideoAvailable = $state(false);
+  let lessonVideoBeingMade = $state(false);
+  let lessonVideoStudio = $state<LessonVideoStudio>();
+  let libraryVideoStudio = $state<LibraryVideoStudio>();
+  let lessonVideoCheckedForLessonId = '';
+  /** Counts checks, so one for a lesson the teacher left, or from before the studio opened, ends. */
+  let latestLessonVideoCheck = 0;
+
+  const lessonVideoControls: LessonVideoStudioControls = {
+    openVideo: (language, videoId) => lessonVideoStudio?.openVideo(language, videoId),
+    askToRegenerate: (language, videoId) => lessonVideoStudio?.askToRegenerate(language, videoId),
+    changePublished: async (language, action, videoId) => lessonVideoStudio?.changePublished(language, action, videoId),
+    openLibraryVideo: (assetId, title, language) => void libraryVideoStudio?.openVideo(assetId, title, language)
+  };
+
+  /** The lesson's video blocks as the editor holds them, saved or not, so the studio's chip agrees with the page. */
+  const lessonVideoBlockLanguages = $derived(
+    lessonBlockList.blocks
+      .filter((block) => block.type === 'lesson_video' && !(block.data as { assetId?: string }).assetId)
+      .map((block) => String((block.data as { language?: string }).language ?? 'en'))
+  );
+
+  function showVideoChange(shown?: LessonVideoShown) {
+    if (shown && applyShownVideo(lessonBlockList.blocks, shown)) return;
+
+    void lessonBlockList.refresh();
+  }
+
+  const isCourseTeamMember = $derived.by(() => {
+    if ($isCourseLearnerView) return false;
+    if ($isOrgAdmin) return true;
+
+    const teamRoles: number[] = [ROLE.ADMIN, ROLE.TUTOR];
+    const member = courseApi.group.people.find((person) => person.profileId === $profile.id);
+
+    return member !== undefined && teamRoles.includes(Number(member.roleId));
+  });
+
+  $effect(() => {
+    if (!courseId || !lessonId || $isCourseLearnerView || lessonVideoCheckedForLessonId === lessonId) return;
+
+    lessonVideoCheckedForLessonId = lessonId;
+    void checkLessonVideo();
+  });
+
+  /** Finds out whether the lesson can have a video, and follows one that is being made until it is there. */
+  async function checkLessonVideo() {
+    latestLessonVideoCheck += 1;
+    const thisCheck = latestLessonVideoCheck;
+    const isStopped = () => thisCheck !== latestLessonVideoCheck;
+    lessonVideoBeingMade = false;
+
+    const checked = { courseId, lessonId };
+    const firstRead = await readLessonVideo(checked.courseId, checked.lessonId);
+    if (isStopped()) return;
+
+    lessonVideoAvailable = firstRead.state !== 'unconfigured';
+    const read = await checkAgainForGeneration({ ...checked, firstRead, isStopped });
+    if (!read) return;
+
+    const [language] = languagesBeingMade(read);
+    if (!language) return;
+
+    lessonVideoBeingMade = true;
+    const ended = await waitForLessonVideo({ ...checked, language, firstRead: read, isStopped });
+    if (!ended) return;
+
+    lessonVideoBeingMade = false;
+    if (!ended.isMade) {
+      snackbar.error('lesson_video.state.error');
+      return;
+    }
+
+    snackbar.success('lesson_video.snackbar.ready');
+    showVideoChange();
+  }
+
+  function handleLessonVideoOpenChange(isOpen: boolean) {
+    lessonVideoOpen = isOpen;
+    if (!isOpen) {
+      void checkLessonVideo();
+      return;
+    }
+
+    latestLessonVideoCheck += 1;
+    lessonVideoBeingMade = false;
+  }
+
+  onDestroy(() => (latestLessonVideoCheck += 1));
+
   let blockListLessonId = '';
   // Derived from the URL so a reload reopens the drawer. The URL is the single source of
   // truth; nothing sets this directly.
@@ -411,6 +508,14 @@
             </IconButton>
           {/if}
 
+          {#if lessonVideoAvailable}
+            <VideoMakerButton
+              variant="secondary"
+              onclick={() => lessonVideoStudio?.openVideo(lessonVideoToOpen(lessonVideoBlockLanguages))}
+              isMaking={lessonVideoBeingMade}
+            />
+          {/if}
+
           <IconButton
             testId="lesson-settings-open"
             onclick={() => (settingsOpen = true)}
@@ -441,30 +546,6 @@
         <RoleBasedSecurity allowedRoles={[1, 2]}>
           <div class="relative order-first md:order-none">
             <LessonModeToggle {mode} disabled={lessonApi.isSaving} onToggle={toggleMode} />
-            {#if mode === MODES.view}
-              <CoachMark
-                title={$t('video_guide.lesson_blocks.coach_title')}
-                description={$t('video_guide.lesson_blocks.coach_description')}
-                dismissLabel={$t('video_guide.dismiss')}
-                actionLabel={$t('video_guide.watch_video')}
-                storageKey={LESSON_BLOCKS_COACH_MARK_KEY}
-                class="max-md:right-auto max-md:left-0"
-                arrowClass="max-md:right-auto max-md:left-28"
-                testId="lesson-blocks-coach-mark"
-                onAction={() => (lessonBlocksVideoOpen = true)}
-              >
-                {#snippet actionIcon()}
-                  <CirclePlayIcon class="size-4" />
-                {/snippet}
-              </CoachMark>
-            {/if}
-            <VideoGuideDialog
-              bind:open={lessonBlocksVideoOpen}
-              videoId={VIDEO_GUIDES.lessonBlocks.videoId}
-              title={$t(VIDEO_GUIDES.lessonBlocks.titleKey)}
-              closeLabel={$t('video_guide.close')}
-              testId="lesson-blocks-video-dialog"
-            />
           </div>
         </RoleBasedSecurity>
       </div>
@@ -500,7 +581,15 @@
         />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
-          <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
+          <LessonBlocks
+            {mode}
+            {courseId}
+            {lessonId}
+            learnerView={$isCourseLearnerView}
+            lessonVideoStudio={lessonVideoAvailable && isCourseTeamMember ? lessonVideoControls : undefined}
+            hasComments={showLessonComments}
+            onEdit={toggleMode}
+          />
 
           <!-- {#if mode === MODES.view}
             <LessonMaterialActions
@@ -544,6 +633,19 @@
 />
 
 <UnsavedChanges bind:hasUnsavedChanges />
+
+<LessonVideoStudio
+  bind:this={lessonVideoStudio}
+  {courseId}
+  {lessonId}
+  {lessonTitle}
+  bind:open={lessonVideoOpen}
+  onOpenChange={handleLessonVideoOpenChange}
+  onVideoChange={showVideoChange}
+  videoBlockLanguages={lessonVideoBlockLanguages}
+/>
+
+<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={showVideoChange} />
 
 <LessonSettingsSheet
   bind:open={settingsOpen}

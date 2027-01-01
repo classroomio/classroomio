@@ -9,6 +9,7 @@
   import UploadCloudIcon from '@lucide/svelte/icons/upload-cloud';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import SearchIcon from '@lucide/svelte/icons/search';
+  import { cn } from '$src/tools';
   import type { UnsplashPhoto } from '../../types';
 
   interface Props {
@@ -16,13 +17,21 @@
     open?: boolean;
     onImageUpload?: (file: File) => Promise<string>;
     onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
-    onImageSelect?: (url: string) => void;
+    /** `photo` is there for an Unsplash photo, whose photographer has to be credited. */
+    onImageSelect?: (url: string, photo?: UnsplashPhoto) => void;
     cropAspect?: number;
     /** Crop after upload when an aspect ratio is required. Off by default (editor images have no size rule). */
     enableCrop?: boolean;
     /** Content of an extra tab for picking an image the host already stores, such as a media library. */
     library?: Snippet<[{ select: (url: string) => void }]>;
     libraryLabel?: string;
+    /** One more tab with content of the host, which the dialog opens on. */
+    extraTab?: { label: string; content: Snippet };
+    title?: string;
+    /** Offers a tab for the address of an image on another website. */
+    hasLink?: boolean;
+    /** Keeps one height for every tab; a longer tab scrolls. */
+    hasSteadyHeight?: boolean;
   }
 
   let {
@@ -34,17 +43,22 @@
     cropAspect,
     enableCrop = !!cropAspect,
     library,
-    libraryLabel = 'Library'
+    libraryLabel = 'Library',
+    extraTab,
+    title = 'Insert image',
+    hasLink = true,
+    hasSteadyHeight = false
   }: Props = $props();
 
   const tabs = $derived([
     ...(onImageUpload ? [{ label: 'Upload', value: 'upload' }] : []),
     ...(library ? [{ label: libraryLabel, value: 'library' }] : []),
+    ...(extraTab ? [{ label: extraTab.label, value: 'extra' }] : []),
     ...(onSearchUnsplash ? [{ label: 'Unsplash', value: 'unsplash' }] : []),
-    { label: 'Link', value: 'link' }
+    ...(hasLink ? [{ label: 'Link', value: 'link' }] : [])
   ]);
 
-  let currentTab = $state(tabs[0].value);
+  let currentTab = $state(extraTab ? 'extra' : tabs[0].value);
   let cropperSrc = $state('');
   let isUploading = $state(false);
 
@@ -55,10 +69,10 @@
   let unsplashImages: UnsplashPhoto[] = $state([]);
   let searchError = $state('');
 
-  function handleImageSelect(src: string) {
+  function handleImageSelect(src: string, photo?: UnsplashPhoto) {
     if (!src) return;
     if (onImageSelect) {
-      onImageSelect(src);
+      onImageSelect(src, photo);
     } else if (editor && !editor.isDestroyed) {
       editor.chain().focus().setImage({ src }).run();
     }
@@ -109,11 +123,16 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="ui:z-[300]! ui:w-[95%] ui:max-w-2xl!">
+  <Dialog.Content
+    class={cn(
+      'ui:z-[300]! ui:w-[95%] ui:max-w-2xl!',
+      hasSteadyHeight && 'ui:h-[clamp(22.75rem,calc(100dvh-2.25rem),40.25rem)] ui:grid-rows-[auto_minmax(0,1fr)]'
+    )}
+  >
     <Dialog.Header>
-      <Dialog.Title>Insert image</Dialog.Title>
+      <Dialog.Title>{title}</Dialog.Title>
     </Dialog.Header>
-    <div class="ui:w-full ui:p-2">
+    <div class={cn('ui:w-full ui:min-w-0 ui:p-2', hasSteadyHeight && 'ui:min-h-0 ui:overflow-y-auto')}>
       <UnderlineTabs.Root bind:value={currentTab}>
         <UnderlineTabs.List>
           {#each tabs as tab}
@@ -170,6 +189,14 @@
           </UnderlineTabs.Content>
         {/if}
 
+        {#if extraTab}
+          <UnderlineTabs.Content value="extra">
+            <div class="ui:p-1">
+              {@render extraTab.content()}
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
+
         {#if onSearchUnsplash}
           <UnderlineTabs.Content value="unsplash">
             <div class="ui:h-full ui:overflow-y-auto">
@@ -195,7 +222,7 @@
                     <div>
                       <button
                         type="button"
-                        onclick={() => handleImageSelect(photo.urls.regular)}
+                        onclick={() => handleImageSelect(photo.urls.regular, photo)}
                         class="ui:group ui:relative ui:aspect-[3/2] ui:overflow-hidden ui:rounded-md"
                       >
                         <img
@@ -225,12 +252,14 @@
           </UnderlineTabs.Content>
         {/if}
 
-        <UnderlineTabs.Content value="link">
-          <div class="ui:flex ui:flex-col ui:gap-3 ui:p-1">
-            <InputField bind:value={imageUrl} placeholder="https://example.com/image.png" />
-            <Button type="button" onclick={handleUrlInsert} class="ui:self-start">Insert</Button>
-          </div>
-        </UnderlineTabs.Content>
+        {#if hasLink}
+          <UnderlineTabs.Content value="link">
+            <div class="ui:flex ui:flex-col ui:gap-3 ui:p-1">
+              <InputField bind:value={imageUrl} placeholder="https://example.com/image.png" />
+              <Button type="button" onclick={handleUrlInsert} class="ui:self-start">Insert</Button>
+            </div>
+          </UnderlineTabs.Content>
+        {/if}
       </UnderlineTabs.Root>
     </div>
   </Dialog.Content>

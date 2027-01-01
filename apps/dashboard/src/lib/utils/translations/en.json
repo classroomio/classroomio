@@ -177,6 +177,28 @@
       "actions_label": "Actions for {name}",
       "open_organization": "Open organization",
       "copy_site_address": "Copy site address"
+    },
+    "workspaces": {
+      "page_title": "Workspaces",
+      "page_description": "Manage the workspaces under your account. Workspaces share a single subscription and pooled usage.",
+      "create_cta": "Create workspace",
+      "create_cta_used": "{used} of {allowance} used",
+      "create_cta_disabled_limit": "You've reached the {allowance}-workspace limit. Contact us to expand.",
+      "create_cta_disabled_upgrade": "Multi-workspace is an Enterprise feature.",
+      "upgrade_link": "Upgrade",
+      "primary_badge": "Primary",
+      "delete_action": "Delete",
+      "delete_confirm_title": "Delete this workspace?",
+      "delete_confirm_body": "This permanently removes the workspace, its members, and its courses. This cannot be undone.",
+      "name_label": "Workspace name",
+      "site_name_label": "Academy subdomain",
+      "create_modal_title": "Create a new workspace",
+      "create_modal_submit": "Create workspace",
+      "cancel": "Cancel",
+      "read_only_badge": "Read-only",
+      "usage_banner": "{students} students and {tokens} AI tokens used across {workspaces} workspaces this month",
+      "secondary_billing_notice": "Billing is managed by your primary workspace ({primaryName}).",
+      "go_to_primary": "Go to primary workspace"
     }
   },
   "verify_email_modal": {
@@ -442,7 +464,11 @@
     "create_course": "Create a course",
     "crash_course_link": "Get the crash course",
     "photo_alt": "The ClassroomIO team outside ClassroomIO HQ",
-    "close": "Close"
+    "close": "Close",
+    "we_at": "We at",
+    "small_team": "are a small team with a large mission to empower educators with great software to help them make an impact in people's lives. Education is the most powerful gift you can give anyone, and it makes perfect sense to provide you with all the tools you need to give this GIFT to more people.",
+    "thank_you": "Thank you for choosing us",
+    "deeply_appreciate": "we deeply appreciate it and are at your service."
   },
   "app": {
     "cancel": "Cancel",
@@ -759,7 +785,8 @@
       "branding": "Branding",
       "ai": "AI",
       "search": "Search settings...",
-      "new_badge": "New"
+      "new_badge": "New",
+      "workspace": "Workspace"
     },
     "subheadings": {
       "view_site": "Your Academy"
@@ -1617,7 +1644,10 @@
         "add_storage": "Add {amount} storage — ${price}/month",
         "add_storage_hint": "Need more room? Extra storage is shared by all your organizations, and each {amount} is its own monthly subscription.",
         "downgrade_free": "Downgrade to Free"
-      }
+      },
+      "active": "You don't have any active billing",
+      "provider": "We use Polar to help manage your billing",
+      "open_billing": "Open billing"
     },
     "ai_credits": {
       "sub_title": "AI credits",
@@ -1828,7 +1858,8 @@
       "vimeo": "Vimeo",
       "generic": "Generic",
       "external_url": "External URL",
-      "google_drive": "Google Drive"
+      "google_drive": "Google Drive",
+      "video_maker": "Video Maker"
     },
     "status": {
       "active": "Active",
@@ -1844,7 +1875,8 @@
       "status": "Status",
       "size": "Size",
       "updated_at": "Updated",
-      "actions": "Actions"
+      "actions": "Actions",
+      "length": "Length"
     },
     "actions": {
       "edit": "Edit",
@@ -1852,7 +1884,9 @@
       "download": "Download",
       "manage_thumbnails": "Manage thumbnails",
       "delete": "Delete",
-      "create_course_from_package": "Create course from package"
+      "create_course_from_package": "Create course from package",
+      "open_studio": "Edit video",
+      "edit_details": "Edit details"
     },
     "delete": {
       "title": "Delete video",
@@ -1932,7 +1966,8 @@
         "lesson_document": "Lesson document",
         "lesson_html": "Lesson HTML page",
         "unknown": "Attachment",
-        "activity_package": "SCORM package"
+        "activity_package": "SCORM package",
+        "lesson_video_maker": "Video Maker"
       },
       "table": {
         "target_type": "Target Type",
@@ -1961,6 +1996,20 @@
       "create_course_confirm_many": "Create {count, plural, one {# course} other {# courses}}",
       "track_compliance_label": "Track as compliance training",
       "track_compliance_hint": "Add due dates, renewals and reminders"
+    },
+    "video_maker": {
+      "own_block_only": "You can only add this to a lesson as its own block.",
+      "title": "Make a video from your text",
+      "description": "Give it a title and paste your text. You choose the look and generate the video in the next step.",
+      "title_label": "Title",
+      "title_placeholder": "What is the video about?",
+      "text_label": "Text",
+      "text_placeholder": "Paste the text the video should explain",
+      "text_count": "{count} of {max} characters",
+      "continue": "Continue",
+      "not_made": "Not made yet",
+      "ready": "Your video is ready. Open it to watch and publish it.",
+      "text_needs_words": "Add some words. A video cannot be made from pictures alone."
     }
   },
   "tags_admin": {
@@ -2154,7 +2203,8 @@
     "learning_paths": "Learning Paths",
     "org_analytics": "Academy",
     "unlimited_students": "{studentCount} learners · Unlimited",
-    "plan_usage": "Plan usage"
+    "plan_usage": "Plan usage",
+    "upgrade_label": "Upgrade"
   },
   "pricing": {
     "plan_names": {
@@ -3731,7 +3781,8 @@
               "accordion": "Accordion",
               "multiple_choice": "Multiple Choice",
               "process": "Process",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Lesson video"
             },
             "ai": {
               "title": "Ask AI to add to this lesson",
@@ -4748,7 +4799,8 @@
             "accordion": "accordion",
             "multiple_choice": "multiple choice question",
             "process": "process",
-            "html": "HTML page"
+            "html": "HTML page",
+            "lesson_video": "Lesson video"
           }
         },
         "no_section": "No section",
@@ -6851,7 +6903,13 @@
       "organization_has_courses": "Delete every course in this organization before deleting it.",
       "organization_not_found": "Organization not found.",
       "not_primary_organization": "Switch to your primary organization to manage your account's organizations.",
-      "siteAddressCopied": "Site address copied"
+      "siteAddressCopied": "Site address copied",
+      "workspaceCreated": "Workspace created",
+      "workspaceDeleted": "Workspace deleted",
+      "workspace_limit_reached": "You've reached your workspace limit. Contact us to expand.",
+      "workspace_is_primary": "You can't delete the primary workspace.",
+      "workspace_not_found": "Workspace not found.",
+      "not_primary_workspace": "Switch to your primary workspace to manage account workspaces."
     },
     "report": {
       "success": "Thanks. We’ll review this report.",
@@ -6905,7 +6963,8 @@
       "transcript_unavailable": "Transcript unavailable",
       "transcription_disabled": "Transcription is turned off for this organization",
       "transcription_minutes_exhausted": "Not enough transcription minutes left for this video",
-      "transcription_failed": "Transcription failed"
+      "transcription_failed": "Transcription failed",
+      "video_from_text_failed": "The video could not be added. Try again."
     },
     "lesson_video": {
       "generate_1080_completed": "1080p rendition added",
@@ -8780,12 +8839,6 @@
       "gallery_options": "Template gallery options",
       "hide_gallery": "Hide gallery",
       "show_gallery": "Show gallery",
-      "hide_coach": {
-        "title": "🎉 New! You can now hide the template gallery.",
-        "description": "Don't need templates right now? Hide the gallery list below from this menu. You can show it again anytime.",
-        "close": "Close",
-        "hide": "Hide"
-      },
       "yours": "Your courses",
       "blank": "Blank course",
       "blank_subtitle": "Start from scratch"
@@ -9000,8 +9053,6 @@
     "close": "Close",
     "dismiss": "Got it",
     "lesson_blocks": {
-      "coach_title": "🎉 New! Lessons are now flexible.",
-      "coach_description": "Build each lesson from blocks such as notes, videos, charts, flashcards and multiple-choice questions, in any order. Select Edit to try it.",
       "title": "Introducing lesson blocks",
       "description": "Lessons are now built from blocks. See how it works in 5 minutes."
     },
@@ -9724,7 +9775,10 @@
       },
       "plan_required": "Upgrade to connect this app",
       "no_eligible_title": "No eligible organization",
-      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again."
+      "no_eligible_description": "None of your organizations has a plan that includes this app. Upgrade an organization and try again.",
+      "workspace_label": "Workspace",
+      "no_workspaces_title": "No workspace available",
+      "no_workspaces_description": "Only workspace admins can connect apps. Ask an admin or sign in with an admin account."
     },
     "error": {
       "generic": "Something went wrong. Please try again.",
@@ -9878,7 +9932,8 @@
       "courses": "Course limit reached",
       "aiTokens": "AI credits used up",
       "storageBytes": "You've reached your video limit",
-      "feature": "Upgrade required"
+      "feature": "Upgrade required",
+      "lessonVideos": "Video limit reached"
     },
     "body": {
       "students": "Your plan has no room for more learners. Remove or archive a learner to free a seat, or move to a plan with more learners.",
@@ -9888,9 +9943,188 @@
       "courses": "Your plan includes a limited number of courses and you have reached it. Move to a paid plan for unlimited courses.",
       "aiTokens": "This month's AI credits are used up on your plan.",
       "storageBytes": "There's no room left in your plan's video storage for this upload. Delete media to free up space, or add more storage.",
-      "feature": "This is not included in your current plan."
+      "feature": "This is not included in your current plan.",
+      "lessonVideos": "This month's Video Maker videos are used up on your plan."
     },
     "extra_storage_cta": "Add {amount} storage",
     "extra_storage_price": "You can also add storage: each extra {amount} is ${price} a month, billed monthly."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Video Maker",
+      "being_made": "Making video…"
+    },
+    "coach": {
+      "title": "🎉 New! Make videos with Video Maker.",
+      "description": "Turn a lesson or your own text into a narrated video.",
+      "action": "Make a video"
+    },
+    "action": {
+      "edit": "Edit video",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "generate": "Generate video",
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "regenerate": "Regenerate video",
+      "back_to_media": "Back to media"
+    },
+    "state": {
+      "generating": "Drawing and narrating…",
+      "unavailable": "The video service is unavailable right now. Try again in a moment.",
+      "unconfigured": "Video Maker is not available on this instance.",
+      "out_of_credits": "This organization is out of AI credits.",
+      "conflict": "This video changed while it was being prepared. Try again.",
+      "error": "Something went wrong while making the video.",
+      "player_failed": "The video player could not load.",
+      "adding_voice": "Adding the studio voice…",
+      "voice_failed": "The studio voice could not be added. The video keeps the browser's voice. Try again in a moment.",
+      "being_made": "This video is being made. It opens here when it is ready. You can close the studio and come back later.",
+      "unfinished": "This video is still getting its pictures. Try again in a moment.",
+      "no_text": "There is no text to make a video from yet."
+    },
+    "badge": {
+      "draft": "Draft"
+    },
+    "studio": {
+      "title": "Video studio",
+      "voice": "Studio voice"
+    },
+    "snackbar": {
+      "published": "Published. Students can watch this video.",
+      "unpublished": "Unpublished. Only your course team can watch it.",
+      "saved_to_lesson": "Added the video to this lesson.",
+      "already_in_lesson": "This video is already in the lesson.",
+      "ready": "The lesson's video is ready. Open it with Video Maker.",
+      "added_to_library": "Added to the media library.",
+      "already_in_library": "This video is already in the media library.",
+      "added_to_library_draft": "Added to the media library as a draft. Publish it there to show it to students."
+    },
+    "block": {
+      "made_from_lesson": "Made from this lesson",
+      "unpublished": "This lesson video is not published yet.",
+      "draft": "Draft: publish to show students",
+      "from_library": "From the media library"
+    },
+    "regenerate": {
+      "title": "Make a new video?",
+      "body": "This makes a new video from the lesson's current text. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits.",
+      "confirm": "Regenerate video",
+      "body_own_text": "This makes a new video from the text you gave. It starts as a draft and drops the edits on the current one. Students keep watching the current video until you publish the new one, and it uses AI credits."
+    },
+    "dig_deeper": {
+      "title": "Dig deeper",
+      "end_prompt": "Is there a part you want explained more?",
+      "watch_again": "Watch again",
+      "scene": "Scene {number}: {title}",
+      "scene_number": "Scene {number}",
+      "suggested_scene": "Questions about this scene",
+      "suggested_lesson": "Questions about this lesson",
+      "own_question": "Or ask your own",
+      "placeholder": "What do you want explained more?",
+      "ask": "Ask",
+      "empty": "Type a question first.",
+      "looking": "Looking in your lesson…",
+      "quote_label": "From your lesson",
+      "ai_label": "Made by AI. Your teacher has not checked it.",
+      "partial": "Your lesson answers only a part of this.",
+      "explain": "Explain it on the board",
+      "drawing": "Drawing your follow-up…",
+      "drawing_note": "This takes a few seconds.",
+      "ask_another": "Ask another question",
+      "back": "Back to the lesson",
+      "back_at": "Back to the lesson at {time}",
+      "left": "{left} of {limit} board videos left this month",
+      "no_videos_left": "You have used all {limit} board videos for this month. You can still ask and read answers. You get more on {date}.",
+      "not_in_lesson": {
+        "title": "Your lesson does not answer this",
+        "description": "We only answer from your lesson.",
+        "ask_teacher": "You can ask your teacher in the comments under this lesson."
+      },
+      "off_topic": {
+        "title": "That is not about this lesson",
+        "description": "Ask something about what the lesson explains."
+      },
+      "failure": {
+        "answer": "We could not answer this. Try again in a moment.",
+        "video": "We could not open this follow-up. Try again in a moment.",
+        "limit": "You have used all your questions for this month. You get more on {date}. You can still open the answers you have.",
+        "unanswered_limit": "You have asked too many questions this month that your lesson does not answer. You can ask again on {date}. You can still open the answers you have.",
+        "organization_limit": "That's all the Dig deeper questions for this month. You can ask again on {date}. You can still open the answers you have.",
+        "off": "Dig deeper is not available right now. You can still watch your lesson video.",
+        "organization_video_limit": "No more follow-up videos can be made this month. You can still ask and read answers. New ones start on {date}."
+      },
+      "follow_up": "Follow-up",
+      "checked": "Checked by your teacher",
+      "added_title": "More about this lesson",
+      "own_title": "Your follow-ups",
+      "own_description": "Only you see this list. Your teacher sees the questions, without your name, and can share a follow-up with the class.",
+      "asked_at": "Asked at {time}, answered by AI",
+      "read": "Read",
+      "watch": "Watch",
+      "teacher": {
+        "description": "Students can ask about a lesson video, get a short answer from the lesson text and turn it into a short follow-up video. Your lesson video never changes.",
+        "switch": "Let students dig deeper in this course",
+        "off_note": "Students no longer see the Dig deeper button, their questions or their follow-ups. Nothing is deleted: turn it on again to bring everything back.",
+        "asked": "What students asked",
+        "asked_description": "Names are not shown. Questions that are not about the lesson are left out.",
+        "none": "No questions yet",
+        "all": "All ({count})",
+        "no_answer_count": "No answer in the lesson ({count})",
+        "no_answer": "No answer in the lesson",
+        "where": "{lesson}, scene {scene}. Students: {count}",
+        "in_lesson": "In the lesson",
+        "remove": "Remove",
+        "review": "Watch and add",
+        "review_title": "Check this follow-up",
+        "review_description": "If you add it, every student sees it under the lesson video, marked as checked by you.",
+        "title_label": "Title students see",
+        "title_hint": "A student wrote this question. Reword it if it says something about them.",
+        "add": "Add to lesson",
+        "added_snackbar": "Added. Every student sees it under the lesson video.",
+        "save_failed": "That was not saved. Try again.",
+        "month": {
+          "count": "Used this month across your account: {answers} of {answerLimit} answers and {videos} of {videoLimit} follow-up videos.",
+          "answers_used_up": "This month's Dig deeper questions are used up for your account. Students can ask again on {date}, and can still open the answers they have.",
+          "videos_used_up": "This month's follow-up videos are used up for your account. Students can still ask questions. New videos can be made from {date}.",
+          "not_included_title": "Upgrade to use Dig deeper",
+          "not_included": "Your plan does not include Dig deeper, so students cannot ask new questions. It comes with {plan} and higher plans. Lesson videos keep playing.",
+          "count_unanswered": "Questions the lesson does not answer: {unanswered} of {limit}."
+        }
+      }
+    },
+    "limit": {
+      "count": "{used} of {limit} videos this month",
+      "used_up_body": "You have made all {limit} Video Maker videos of this month. You can make more from {date}. Videos you already have keep playing."
+    },
+    "trial": {
+      "all_left": "{count} free videos",
+      "one_left": "1 free video left",
+      "used_up_title": "Upgrade to make more videos",
+      "used_up_body": "Your {count} free videos are used up. Video Maker comes with {plan} and higher plans. Videos you already have keep playing.",
+      "verify_email": "Verify your email address first. Then you can make your free videos.",
+      "too_long": "This text has {count} characters. A free video is made from at most {limit}.",
+      "unavailable": "Free videos cannot be made right now. Try again later.",
+      "tries_used_up_body": "Your free videos failed too many times, so you can't start another one. Video Maker comes with {plan} and higher plans."
+    },
+    "free_pictures": {
+      "title": "Replace picture",
+      "tab": "Free pictures",
+      "replaces": "Replaces “{name}” in scene {scene}",
+      "placeholder": "Search free pictures",
+      "search": "Search",
+      "none": "No free picture found for “{words}”",
+      "none_tip": "Try fewer words, or the name of the person, place or thing.",
+      "failure": {
+        "busy": "The picture search is busy right now.",
+        "limit": "Too many searches at once. Wait a moment.",
+        "offline": "The search could not be reached. Check your connection."
+      }
+    },
+    "credits": {
+      "used_up": "This month's AI credits are used up. They renew on {date}, and an organization admin can buy more under Settings → AI Credits.",
+      "too_few": "Not enough AI credits left for this video",
+      "too_few_body": "AI credits renew on {date}. An organization admin can buy more under Settings → AI Credits."
+    }
   }
 }

@@ -480,7 +480,8 @@
       "transcript_unavailable": "Transskription utilgængelig",
       "transcription_disabled": "Transskription er slået fra for denne organisation",
       "transcription_minutes_exhausted": "Ikke nok transskriptionsminutter tilbage til denne video",
-      "transcription_failed": "Transskription mislykkedes"
+      "transcription_failed": "Transskription mislykkedes",
+      "video_from_text_failed": "Videoen kunne ikke tilføjes. Prøv igen."
     },
     "tags": {
       "group_created": "Taggruppe oprettet",
@@ -521,7 +522,13 @@
       "organization_has_courses": "Slet alle kurser i denne organisation, før du sletter den.",
       "organization_not_found": "Organisationen blev ikke fundet.",
       "not_primary_organization": "Skift til din primære organisation for at administrere kontoens organisationer.",
-      "siteAddressCopied": "Webstedsadresse kopieret"
+      "siteAddressCopied": "Webstedsadresse kopieret",
+      "workspaceCreated": "Arbejdsrum oprettet",
+      "workspaceDeleted": "Arbejdsområdet er slettet",
+      "workspace_limit_reached": "Du har nået grænsen for dit arbejdsområde. Kontakt os for at udvide.",
+      "workspace_is_primary": "Du kan ikke slette det primære arbejdsområde.",
+      "workspace_not_found": "Arbejdsområdet blev ikke fundet.",
+      "not_primary_workspace": "Skift til dit primære arbejdsområde for at administrere kontoarbejdsområder."
     },
     "link_invite": {
       "generated": "Linkinvitation genereret",
@@ -2014,7 +2021,8 @@
             "accordion": "harmonika",
             "multiple_choice": "multiple choice-spørgsmål",
             "process": "proces",
-            "html": "HTML-side"
+            "html": "HTML-side",
+            "lesson_video": "Lektionsvideo"
           },
           "change_kind": {
             "added": "Tilføjet",
@@ -3049,7 +3057,8 @@
               "accordion": "Harmonika",
               "multiple_choice": "Multiple choice",
               "process": "Proces",
-              "html": "HTML"
+              "html": "HTML",
+              "lesson_video": "Lektionsvideo"
             },
             "empty_learner_title": "Denne lektion er ikke klar endnu",
             "empty_learner_description": "Din instruktør har ikke tilføjet noget indhold til denne lektion. Kom snart tilbage.",
@@ -3492,7 +3501,9 @@
             "completion_modules_no_package_note": "Der er endnu ikke tilknyttet nogen pakke. Regler for flere moduler gælder, når en pakke er uploadet.",
             "rule_auto_no_package_hint": "Bruger pakkens beståelsesmærke, hvis den har et, eller markerer som fuldført, når det er færdigt.",
             "rule_completed_hint": "Eleverne gennemfører denne aktivitet ved blot at færdiggøre indholdet, uanset resultatet.",
-            "rule_score_hint": "Eleverne gennemfører denne aktivitet ved at færdiggøre indholdet og opnå mindst {score}%."
+            "rule_score_hint": "Eleverne gennemfører denne aktivitet ved at færdiggøre indholdet og opnå mindst {score}%.",
+            "no_package_hint": "Vedhæft en pakke for at se dens beståelseskrav og spore færdiggørelse.",
+            "no_package_score_hint": "Eleverne vil gennemføre denne aktivitet ved at opnå mindst {score}%."
           },
           "instructions": {
             "label": "Instruktioner til elever",
@@ -4713,7 +4724,8 @@
     "org_analytics": "Akademi",
     "learning_paths": "Læringsforløb",
     "unlimited_students": "{studentCount} kursister · Ubegrænset",
-    "plan_usage": "Abonnementsforbrug"
+    "plan_usage": "Abonnementsforbrug",
+    "upgrade_label": "Opgrader"
   },
   "media_manager": {
     "page_title": "Medieadministrator - ClassroomIO",
@@ -4745,7 +4757,8 @@
         "lesson_document": "Lektionsdokument",
         "lesson_html": "HTML-side i lektion",
         "unknown": "Vedhæftet fil",
-        "activity_package": "SCORM-pakke"
+        "activity_package": "SCORM-pakke",
+        "lesson_video_maker": "Videoskaber"
       },
       "refresh": "Opdater brugen",
       "go_to_package": "Gå til pakke"
@@ -4780,7 +4793,9 @@
       "download": "Download",
       "manage_thumbnails": "Administrer thumbnails",
       "delete": "Slet",
-      "create_course_from_package": "Opret kursus fra pakke"
+      "create_course_from_package": "Opret kursus fra pakke",
+      "open_studio": "Rediger video",
+      "edit_details": "Rediger detaljer"
     },
     "table": {
       "title": "Titel",
@@ -4789,7 +4804,8 @@
       "status": "Status",
       "size": "Størrelse",
       "updated_at": "Opdateret",
-      "actions": "Handlinger"
+      "actions": "Handlinger",
+      "length": "Længde"
     },
     "status": {
       "active": "Aktiv",
@@ -4804,7 +4820,8 @@
       "generic": "Generisk",
       "external_url": "Ekstern URL",
       "google_drive": "Google Drive",
-      "vimeo": "Vimeo"
+      "vimeo": "Vimeo",
+      "video_maker": "Videoskaber"
     },
     "kind": {
       "video": "Video",
@@ -4947,6 +4964,20 @@
       "create_course_confirm_many": "Opret {count, plural, one {# kursus} other {# kurser}}",
       "track_compliance_label": "Spor som compliance-træning",
       "track_compliance_hint": "Tilføj forfaldsdatoer, fornyelser og påmindelser"
+    },
+    "video_maker": {
+      "own_block_only": "Du kan kun føje denne til en lektion som sin egen blok.",
+      "title": "Lav en video ud fra din tekst",
+      "description": "Giv den en titel, og indsæt din tekst. I næste trin vælger du udseendet og genererer videoen.",
+      "title_label": "Titel",
+      "title_placeholder": "Hvad handler videoen om?",
+      "text_label": "Tekst",
+      "text_placeholder": "Indsæt den tekst, videoen skal forklare",
+      "text_count": "{count} af {max} tegn",
+      "continue": "Fortsæt",
+      "not_made": "Ikke lavet endnu",
+      "ready": "Din video er klar. Åbn den for at se og udgive den.",
+      "text_needs_words": "Tilføj noget tekst. En video kan ikke laves ud fra billeder alene."
     }
   },
   "settings": {
@@ -4960,7 +4991,8 @@
       "ai": "AI",
       "search": "Søg i indstillinger...",
       "extensions": "Udvidelser",
-      "new_badge": "Ny"
+      "new_badge": "Ny",
+      "workspace": "Arbejdsområde"
     },
     "heading": "Indstillinger",
     "billing": {
@@ -5007,7 +5039,10 @@
         "add_storage": "Tilføj {amount} lagerplads — ${price}/måned",
         "add_storage_hint": "Brug for mere plads? Ekstra lagerplads deles af alle dine organisationer, og hver {amount} er sit eget månedlige abonnement.",
         "downgrade_free": "Nedgrader til Free"
-      }
+      },
+      "active": "Du har ingen aktiv fakturering",
+      "provider": "Vi bruger Polar til at hjælpe med at administrere din fakturering",
+      "open_billing": "Åben fakturering"
     },
     "integrations": {
       "heading": "Telegram",
@@ -6007,7 +6042,11 @@
     "create_course": "Opret et kursus",
     "crash_course_link": "Tag lynkurset",
     "photo_alt": "ClassroomIO-teamet foran ClassroomIO's hovedkontor",
-    "close": "Luk"
+    "close": "Luk",
+    "we_at": "Vi kl",
+    "small_team": "er et lille team med en stor mission om at styrke undervisere med fantastisk software til at hjælpe dem med at få indflydelse i folks liv. Uddannelse er den mest kraftfulde gave, du kan give nogen, og det giver perfekt mening at give dig alle de værktøjer, du har brug for, for at give denne GAVE til flere mennesker.",
+    "thank_you": "Tak fordi du valgte os",
+    "deeply_appreciate": "vi sætter stor pris på det og står til din tjeneste."
   },
   "onboarding": {
     "ai_select": "Vælg en AI-assistent",
@@ -7322,6 +7361,28 @@
         "confirm": "Skift og fortsæt"
       },
       "new_badge": "Ny"
+    },
+    "workspaces": {
+      "page_title": "Arbejdsrum",
+      "page_description": "Administrer arbejdsområderne under din konto. Arbejdsområder deler et enkelt abonnement og samlet brug.",
+      "create_cta": "Skab arbejdsrum",
+      "create_cta_used": "{used} af {allowance} brugt",
+      "create_cta_disabled_limit": "Du har nået grænsen for {allowance}-arbejdspladser. Kontakt os for at udvide.",
+      "create_cta_disabled_upgrade": "Multi-arbejdsområde er en Enterprise-funktion.",
+      "upgrade_link": "Opgrader",
+      "primary_badge": "Primær",
+      "delete_action": "Slet",
+      "delete_confirm_title": "Vil du slette dette arbejdsområde?",
+      "delete_confirm_body": "Dette fjerner permanent arbejdsområdet, dets medlemmer og dets kurser. Dette kan ikke fortrydes.",
+      "name_label": "Arbejdsområdets navn",
+      "site_name_label": "Akademiets underdomæne",
+      "create_modal_title": "Opret et nyt arbejdsområde",
+      "create_modal_submit": "Skab arbejdsrum",
+      "cancel": "Annuller",
+      "read_only_badge": "Skrivebeskyttet",
+      "usage_banner": "{students} studerende og {tokens} AI-tokens brugt på tværs af {workspaces}-arbejdsområder denne måned",
+      "secondary_billing_notice": "Fakturering administreres af dit primære arbejdsområde ({primaryName}).",
+      "go_to_primary": "Gå til det primære arbejdsområde"
     }
   },
   "aiTutor": {
@@ -7822,12 +7883,6 @@
       "gallery_options": "Indstillinger for skabelongalleri",
       "hide_gallery": "Skjul galleri",
       "show_gallery": "Vis galleri",
-      "hide_coach": {
-        "title": "🎉 Nyt! Du kan nu skjule skabelongalleriet.",
-        "description": "Har du ikke brug for skabeloner lige nu? Skjul gallerilisten nedenfor fra denne menu. Du kan vise den igen når som helst.",
-        "close": "Luk",
-        "hide": "Skjul"
-      },
       "yours": "Dine kurser",
       "blank": "Blank bane",
       "blank_subtitle": "Start fra bunden"
@@ -8815,7 +8870,10 @@
       },
       "plan_required": "Opgradering påkrævet for at forbinde denne app",
       "no_eligible_title": "Ingen kvalificeret organisation",
-      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen."
+      "no_eligible_description": "Ingen af dine organisationer har en plan, der omfatter denne app. Opgrader en organisation, og prøv igen.",
+      "workspace_label": "Arbejdsområde",
+      "no_workspaces_title": "Intet arbejdsområde tilgængeligt",
+      "no_workspaces_description": "Kun administratorer af arbejdsområdet kan forbinde apps. Spørg en administrator, eller log ind med en administratorkonto."
     },
     "error": {
       "generic": "Noget gik galt. Prøv igen.",
@@ -8902,9 +8960,7 @@
     },
     "lesson_blocks": {
       "title": "Introduktion til lektionsblokke",
-      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter.",
-      "coach_description": "Byg hver lektion af blokke som noter, videoer, diagrammer, flashcards og multiple choice-spørgsmål i vilkårlig rækkefølge. Vælg Rediger for at prøve det.",
-      "coach_title": "🎉 Nyt! Lektionerne er nu fleksible."
+      "description": "Lektioner er nu bygget af blokke. Se hvordan det virker på 5 minutter."
     },
     "close": "Luk",
     "dismiss": "Forstået"
@@ -9878,7 +9934,8 @@
       "courses": "Grænsen for kurser er nået",
       "aiTokens": "AI-kreditter opbrugt",
       "storageBytes": "Du har nået din videogrænse",
-      "feature": "Opgradering påkrævet"
+      "feature": "Opgradering påkrævet",
+      "lessonVideos": "Videogrænsen er nået"
     },
     "body": {
       "students": "Dit abonnement har ikke plads til flere kursister. Fjern eller arkivér en kursist for at frigøre en plads, eller skift til et abonnement med flere kursister.",
@@ -9888,9 +9945,188 @@
       "courses": "Dit abonnement indeholder et begrænset antal kurser, og du har nået det. Skift til et betalt abonnement for ubegrænsede kurser.",
       "aiTokens": "Denne måneds AI-kreditter er opbrugt i dit abonnement.",
       "storageBytes": "Der er ikke mere plads i din plans videolager til denne upload. Slet medier for at frigøre plads, eller tilføj mere lager.",
-      "feature": "Dette er ikke inkluderet i dit nuværende abonnement."
+      "feature": "Dette er ikke inkluderet i dit nuværende abonnement.",
+      "lessonVideos": "Månedens Video Maker-videoer er brugt op på dit abonnement."
     },
     "extra_storage_cta": "Tilføj {amount} lagerplads",
     "extra_storage_price": "Du kan også tilføje lagerplads: hver ekstra {amount} koster ${price} om måneden, faktureret månedligt."
+  },
+  "lesson_video": {
+    "button": {
+      "label": "Videoskaber",
+      "being_made": "Laver video…"
+    },
+    "coach": {
+      "title": "🎉 Nyt! Lav videoer med Videoskaber.",
+      "description": "Gør en lektion eller din egen tekst til en video med fortællerstemme.",
+      "action": "Lav en video"
+    },
+    "action": {
+      "edit": "Rediger video",
+      "publish": "Udgiv",
+      "unpublish": "Fjern udgivelse",
+      "generate": "Generer video",
+      "retry": "Prøv igen",
+      "cancel": "Annuller",
+      "regenerate": "Generér video igen",
+      "back_to_media": "Tilbage til medier"
+    },
+    "state": {
+      "generating": "Tegner og fortæller…",
+      "unavailable": "Videotjenesten er ikke tilgængelig lige nu. Prøv igen om et øjeblik.",
+      "unconfigured": "Videoskaber er ikke tilgængelig på denne installation.",
+      "out_of_credits": "Denne organisation har ikke flere AI-kreditter.",
+      "conflict": "Denne video ændrede sig, mens den blev forberedt. Prøv igen.",
+      "error": "Noget gik galt, da videoen skulle laves.",
+      "player_failed": "Afspilleren kunne ikke indlæses.",
+      "adding_voice": "Tilføjer studiestemmen…",
+      "voice_failed": "Studiestemmen kunne ikke tilføjes. Videoen beholder browserens stemme. Prøv igen om lidt.",
+      "being_made": "Videoen er ved at blive lavet. Den åbner her, når den er klar. Du kan lukke studiet og komme tilbage senere.",
+      "unfinished": "Denne video mangler stadig sine billeder. Prøv igen om lidt.",
+      "no_text": "Der er endnu ingen tekst at lave en video af."
+    },
+    "badge": {
+      "draft": "Kladde"
+    },
+    "studio": {
+      "title": "Videostudie",
+      "voice": "Studiestemme"
+    },
+    "snackbar": {
+      "published": "Udgivet. Eleverne kan se denne video.",
+      "unpublished": "Ikke udgivet. Kun dit kursusteam kan se den.",
+      "saved_to_lesson": "Videoen blev føjet til denne lektion.",
+      "already_in_lesson": "Videoen er allerede i lektionen.",
+      "ready": "Lektionens video er klar. Åbn den med Video Maker.",
+      "added_to_library": "Føjet til mediebiblioteket.",
+      "already_in_library": "Denne video er allerede i mediebiblioteket.",
+      "added_to_library_draft": "Føjet til mediebiblioteket som kladde. Udgiv den der for at vise den til kursisterne."
+    },
+    "block": {
+      "made_from_lesson": "Lavet ud fra denne lektion",
+      "unpublished": "Denne lektionsvideo er ikke udgivet endnu.",
+      "draft": "Kladde: udgiv for at vise eleverne",
+      "from_library": "Fra mediebiblioteket"
+    },
+    "regenerate": {
+      "title": "Lav en ny video?",
+      "body": "Dette laver en ny video ud fra lektionens nuværende tekst. Den starter som kladde og erstatter redigeringerne på den nuværende. Eleverne ser den nuværende video, indtil du udgiver den nye, og det bruger AI-kreditter.",
+      "confirm": "Generér video igen",
+      "body_own_text": "Dette laver en ny video ud fra den tekst, du gav. Den starter som en kladde og fjerner redigeringerne i den nuværende. Kursisterne ser fortsat den nuværende video, indtil du udgiver den nye, og den bruger AI-kreditter."
+    },
+    "dig_deeper": {
+      "title": "Gå dybere",
+      "end_prompt": "Er der en del, du vil have forklaret nærmere?",
+      "watch_again": "Se igen",
+      "scene": "Scene {number}: {title}",
+      "scene_number": "Scene {number}",
+      "suggested_scene": "Spørgsmål om denne scene",
+      "suggested_lesson": "Spørgsmål om denne lektion",
+      "own_question": "Eller stil dit eget spørgsmål",
+      "placeholder": "Hvad vil du have forklaret nærmere?",
+      "ask": "Spørg",
+      "empty": "Skriv et spørgsmål først.",
+      "looking": "Vi leder i din lektion…",
+      "quote_label": "Fra din lektion",
+      "ai_label": "Lavet af AI. Din lærer har ikke tjekket det.",
+      "partial": "Din lektion besvarer kun en del af dette.",
+      "explain": "Forklar det på tavlen",
+      "drawing": "Vi tegner din uddybning…",
+      "drawing_note": "Det tager et par sekunder.",
+      "ask_another": "Stil et andet spørgsmål",
+      "back": "Tilbage til lektionen",
+      "back_at": "Tilbage til lektionen ved {time}",
+      "left": "{left} af {limit} tavlevideoer tilbage denne måned",
+      "no_videos_left": "Du har brugt alle {limit} tavlevideoer for denne måned. Du kan stadig spørge og læse svar. Du får flere den {date}.",
+      "not_in_lesson": {
+        "title": "Din lektion besvarer ikke dette",
+        "description": "Vi svarer kun ud fra din lektion.",
+        "ask_teacher": "Du kan spørge din lærer i kommentarerne under lektionen."
+      },
+      "off_topic": {
+        "title": "Det handler ikke om denne lektion",
+        "description": "Spørg om noget, som lektionen forklarer."
+      },
+      "failure": {
+        "answer": "Vi kunne ikke svare på dette. Prøv igen om lidt.",
+        "video": "Vi kunne ikke åbne denne uddybning. Prøv igen om lidt.",
+        "limit": "Du har brugt alle dine spørgsmål for denne måned. Du får flere den {date}. Du kan stadig åbne de svar, du har.",
+        "unanswered_limit": "Du har stillet for mange spørgsmål i denne måned, som din lektion ikke svarer på. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",
+        "organization_limit": "Det var alle spørgsmål til Gå dybere for denne måned. Du kan spørge igen den {date}. Du kan stadig åbne de svar, du har.",
+        "off": "Gå dybere er ikke tilgængelig lige nu. Du kan stadig se din lektionsvideo.",
+        "organization_video_limit": "Der kan ikke laves flere uddybende videoer denne måned. Du kan stadig stille spørgsmål og læse svar. Der kommer nye den {date}."
+      },
+      "follow_up": "Uddybning",
+      "checked": "Tjekket af din lærer",
+      "added_title": "Mere om denne lektion",
+      "own_title": "Dine uddybninger",
+      "own_description": "Kun du ser denne liste. Din lærer ser spørgsmålene uden dit navn og kan dele en uddybning med klassen.",
+      "asked_at": "Spurgt ved {time}, besvaret af AI",
+      "read": "Læs",
+      "watch": "Se",
+      "teacher": {
+        "description": "Elever kan spørge om en lektionsvideo, få et kort svar ud fra lektionens tekst og gøre det til en kort video. Din lektionsvideo ændrer sig aldrig.",
+        "switch": "Lad elever gå dybere i dette kursus",
+        "off_note": "Elever ser ikke længere knappen Gå dybere, deres spørgsmål eller deres uddybninger. Intet er slettet: slå det til igen for at få alt tilbage.",
+        "asked": "Hvad eleverne spurgte om",
+        "asked_description": "Navne vises ikke. Spørgsmål, der ikke handler om lektionen, er udeladt.",
+        "none": "Ingen spørgsmål endnu",
+        "all": "Alle ({count})",
+        "no_answer_count": "Intet svar i lektionen ({count})",
+        "no_answer": "Intet svar i lektionen",
+        "where": "{lesson}, scene {scene}. Elever: {count}",
+        "in_lesson": "I lektionen",
+        "remove": "Fjern",
+        "review": "Se og tilføj",
+        "review_title": "Tjek denne uddybning",
+        "review_description": "Hvis du tilføjer den, ser alle elever den under lektionsvideoen, markeret som tjekket af dig.",
+        "title_label": "Titel, som elever ser",
+        "title_hint": "En elev har skrevet dette spørgsmål. Omformulér det, hvis det siger noget om eleven.",
+        "add": "Tilføj til lektionen",
+        "added_snackbar": "Tilføjet. Alle elever ser den under lektionsvideoen.",
+        "save_failed": "Det blev ikke gemt. Prøv igen.",
+        "month": {
+          "count": "Brugt denne måned på hele kontoen: {answers} af {answerLimit} svar og {videos} af {videoLimit} uddybende videoer.",
+          "answers_used_up": "Månedens spørgsmål til Gå dybere er brugt op på din konto. Elever kan spørge igen den {date} og kan stadig åbne de svar, de har.",
+          "videos_used_up": "Månedens uddybende videoer er brugt op på din konto. Elever kan stadig stille spørgsmål. Nye videoer kan laves fra den {date}.",
+          "not_included_title": "Opgrader for at bruge Gå dybere",
+          "not_included": "Dit abonnement omfatter ikke Gå dybere, så elever kan ikke stille nye spørgsmål. Det følger med {plan} og højere abonnementer. Lektionsvideoer kan stadig afspilles.",
+          "count_unanswered": "Spørgsmål, som lektionen ikke besvarer: {unanswered} af {limit}."
+        }
+      }
+    },
+    "limit": {
+      "count": "{used} af {limit} videoer denne måned",
+      "used_up_body": "Du har lavet alle {limit} Video Maker-videoer for denne måned. Du kan lave flere fra den {date}. Videoer, du allerede har, kan stadig afspilles."
+    },
+    "trial": {
+      "all_left": "{count} gratis videoer",
+      "one_left": "1 gratis video tilbage",
+      "used_up_title": "Opgrader for at lave flere videoer",
+      "used_up_body": "Dine {count} gratis videoer er brugt. Video Maker følger med {plan} og højere abonnementer. Videoer, du allerede har, kan stadig afspilles.",
+      "verify_email": "Bekræft først din e-mailadresse. Derefter kan du lave dine gratis videoer.",
+      "too_long": "Denne tekst har {count} tegn. En gratis video laves af højst {limit}.",
+      "unavailable": "Der kan ikke laves gratis videoer lige nu. Prøv igen senere.",
+      "tries_used_up_body": "Det er mislykkedes for mange gange at lave en gratis video. Video Maker følger med {plan} og højere abonnementer."
+    },
+    "free_pictures": {
+      "title": "Erstat billede",
+      "tab": "Gratis billeder",
+      "replaces": "Erstatter “{name}” i scene {scene}",
+      "placeholder": "Søg efter gratis billeder",
+      "search": "Søg",
+      "none": "Intet gratis billede fundet for “{words}”",
+      "none_tip": "Prøv færre ord eller navnet på personen, stedet eller tingen.",
+      "failure": {
+        "busy": "Billedsøgningen er optaget lige nu.",
+        "limit": "For mange søgninger på én gang. Vent et øjeblik.",
+        "offline": "Søgningen kunne ikke nås. Tjek din forbindelse."
+      }
+    },
+    "credits": {
+      "used_up": "Denne måneds AI-kreditter er opbrugt. De fornyes den {date}, og en administrator i organisationen kan købe flere under Indstillinger → AI-credits.",
+      "too_few": "Der er ikke nok AI-kreditter tilbage til denne video",
+      "too_few_body": "AI-kreditterne fornyes den {date}. En administrator i organisationen kan købe flere under Indstillinger → AI-credits."
+    }
   }
 }

@@ -21,7 +21,15 @@
   } from '$features/media/components';
   import { appInitApi } from '$features/app/init.svelte';
   import { mediaApi } from '$features/media/api';
-  import type { AssetKindFilter, AssetStatusFilter, AssetUsageGraph, OrganizationAsset } from '$features/media/utils';
+  import { LibraryVideoStudio } from '$features/lesson-video';
+  import { CHECK_AGAIN_MS, waitForLessonVideo } from '$features/lesson-video/utils/being-made';
+  import {
+    getAssetDisplayName,
+    type AssetKindFilter,
+    type AssetStatusFilter,
+    type AssetUsageGraph,
+    type OrganizationAsset
+  } from '$features/media/utils';
   import {
     DEFAULT_MEDIA_LIST_NEXT,
     MEDIA_PAGE_SIZE,
@@ -34,6 +42,7 @@
   } from '$features/course/components/activity/courses-from-packages-dialog.svelte';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
+  import { isOrgAdmin } from '$lib/utils/store/org';
   import { DebouncedSearch } from '$lib/utils/functions/debounced-search.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -42,6 +51,7 @@
 
   let isRefreshing = $state(false);
   let isLoadingMore = $state(false);
+  let libraryVideoStudio = $state<LibraryVideoStudio>();
   let editOpen = $state(false);
   let usageOpen = $state(false);
   let manageThumbsOpen = $state(false);
@@ -127,9 +137,52 @@
     if (mediaApi.assets.length > 0) {
       void loadScormMeta(assetsRequestId, mediaApi.assets);
     }
+
+    checkAgainForGenerations();
   });
 
+  /** The videos this page waits for. Emptied when the studio opens, which shows what comes of its own video. */
+  let videosAwaited: Record<string, boolean> = {};
+
+  $effect(() => {
+    for (const { id, videoMaker } of assets) {
+      if (videoMaker?.isBeingMade) void waitUntilMade(id, videoMaker.language);
+    }
+  });
+
+  let checkAgainTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Asks once more which videos are being made, because a request sent just before may not have been registered yet. */
+  function checkAgainForGenerations() {
+    clearTimeout(checkAgainTimer);
+    checkAgainTimer = setTimeout(() => {
+      if (assets.some(({ videoMaker }) => videoMaker)) void mediaApi.refreshVideoMakerStates(buildAssetsQuery(1));
+    }, CHECK_AGAIN_MS);
+  }
+
+  async function handleVideoChange() {
+    await refreshMediaData();
+    checkAgainForGenerations();
+  }
+
+  async function waitUntilMade(assetId: string, language: string) {
+    const awaited = videosAwaited;
+    if (awaited[assetId]) return;
+
+    awaited[assetId] = true;
+    const isStopped = () => awaited !== videosAwaited;
+    const ended = await waitForLessonVideo({ courseId: null, lessonId: assetId, language, isStopped });
+    if (!ended) return;
+
+    delete awaited[assetId];
+    if (ended.isMade) snackbar.success('media_manager.video_maker.ready');
+    else snackbar.error('lesson_video.state.error');
+    await refreshMediaData();
+  }
+
   onDestroy(() => {
+    videosAwaited = {};
+    clearTimeout(checkAgainTimer);
     searchBox.destroy();
   });
 
@@ -234,6 +287,14 @@
     editOpen = true;
   }
 
+  export function openVideoStudio(asset: OrganizationAsset) {
+    if (!asset.videoMaker) return;
+
+    videosAwaited = {};
+
+    void libraryVideoStudio?.openVideo(asset.id, getAssetDisplayName(asset), asset.videoMaker.language);
+  }
+
   function openManageThumbnails(asset: OrganizationAsset) {
     selectedAsset = asset;
     manageThumbsOpen = true;
@@ -297,7 +358,10 @@
     isDeleting = true;
     try {
       const deleted = await mediaApi.deleteAsset(selectedAsset.id);
-      if (!deleted) return;
+      if (!deleted) {
+        await refreshUsage();
+        return;
+      }
 
       deleteOpen = false;
       void appInitApi.refreshAccountDataInBackground();
@@ -428,10 +492,11 @@
         {asset}
         {downloadingAssetId}
         onEdit={openEditAsset}
+        onOpenStudio={openVideoStudio}
         onUsage={openUsage}
         onDownload={downloadAsset}
         onManageThumbnails={openManageThumbnails}
-        onDelete={openDelete}
+        onDelete={$isOrgAdmin ? openDelete : undefined}
         selectable={selecting}
         selected={selectedIds.has(asset.id)}
         selectDisabled={selecting && !isPackageSelectable(asset)}
@@ -451,6 +516,8 @@
     </Button>
   </div>
 {/if}
+
+<LibraryVideoStudio bind:this={libraryVideoStudio} onVideoChange={() => void handleVideoChange()} />
 
 <EditAssetDialog bind:open={editOpen} asset={selectedAsset} isSaving={isSavingAsset} onSave={saveAsset} />
 

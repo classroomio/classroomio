@@ -14,6 +14,7 @@ export default defineConfig({
       { find: '$features', replacement: path.resolve(currentDir, 'src/lib/features') },
       { find: '$mail', replacement: path.resolve(currentDir, 'src/mail') },
       { find: '$app/state', replacement: path.resolve(currentDir, 'src/test/app-state.ts') },
+      { find: '$app/paths', replacement: path.resolve(currentDir, 'src/test/app-paths.ts') },
       { find: /^@cio\/ui$/, replacement: path.resolve(currentDir, '../../packages/ui/src') },
       {
         find: /^@cio\/ui\/(.*)$/,
@@ -29,6 +30,10 @@ export default defineConfig({
       },
       { find: /^@cio\/utils$/, replacement: path.resolve(currentDir, '../../packages/utils/src/index.ts') },
       { find: /^@cio\/utils\/(.*)$/, replacement: `${path.resolve(currentDir, '../../packages/utils/src')}/$1` },
+      {
+        find: /^@cio\/ai-assistant\/(.*)$/,
+        replacement: `${path.resolve(currentDir, '../../packages/ai-assistant/src')}/$1`
+      },
       {
         find: /^@cio\/certificates$/,
         replacement: path.resolve(currentDir, '../../packages/certificates/src/index.ts')

@@ -1959,6 +1959,425 @@ export const lessonVideoProgress = pgTable(
   ]
 );
 
+/**
+ * A pointer to a lesson explainer video held by the ClassroomIO lesson-video service.
+ * The video itself belongs to the service; this row only records which service video
+ * answers the lesson's current content and its status. A video belongs to a lesson or to a media library entry,
+ * and `ownerId` is the id of whichever it is, under which the service files it.
+ */
+export const lessonVideoRef = pgTable(
+  'lesson_video_ref',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id'),
+    lessonId: uuid('lesson_id'),
+    assetId: uuid('asset_id'),
+    ownerId: uuid('owner_id')
+      .generatedAlwaysAs(sql`COALESCE(lesson_id, asset_id)`)
+      .notNull(),
+    copiedFromVideoId: text('copied_from_video_id'),
+    copiedFromVersion: text('copied_from_version'),
+    serviceVideoId: text('service_video_id').notNull(),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    status: varchar('status', { length: 16 }).default('draft').notNull(),
+    theme: varchar('theme', { length: 16 }).default('chalkboard').notNull(),
+    voiceEnabled: boolean('voice_enabled').default(true).notNull(),
+    regenerationKey: varchar('regeneration_key', { length: 64 }),
+    deletingAt: timestamp('deleting_at', { withTimezone: true, mode: 'string' }),
+    generatedAt: timestamp('generated_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_ref_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'lesson_video_ref_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_ref_lesson_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_ref_asset_id_fkey'
+    }).onDelete('cascade'),
+    check(
+      'lesson_video_ref_owner_check',
+      sql`(${table.assetId} IS NULL AND ${table.lessonId} IS NOT NULL AND ${table.courseId} IS NOT NULL) OR (${table.assetId} IS NOT NULL AND ${table.lessonId} IS NULL AND ${table.courseId} IS NULL)`
+    ),
+    uniqueIndex('lesson_video_ref_copy_unique').on(
+      table.organizationId,
+      table.copiedFromVideoId,
+      table.copiedFromVersion
+    ),
+    index('idx_lesson_video_ref_owner').on(table.ownerId, table.status),
+    uniqueIndex('lesson_video_ref_organization_video_unique').on(table.organizationId, table.serviceVideoId),
+    index('idx_lesson_video_ref_lesson').on(table.lessonId, table.status)
+  ]
+);
+
+/**
+ * What one generation of a lesson video used and how much of it was charged. It names the course, the
+ * lesson and the user without foreign keys, so an unpaid row outlives them.
+ */
+export const lessonVideoCharge = pgTable(
+  'lesson_video_charge',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id'),
+    lessonId: uuid('lesson_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    serviceVideoId: text('service_video_id').notNull(),
+    generatedAt: timestamp('generated_at', { withTimezone: true, mode: 'string' }).notNull(),
+    promptTokens: integer('prompt_tokens').notNull(),
+    completionTokens: integer('completion_tokens').notNull(),
+    voiceCharacters: integer('voice_characters').notNull(),
+    chargedVoiceCharacters: integer('charged_voice_characters').default(0).notNull(),
+    chargedAt: timestamp('charged_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_charge_organization_id_fkey'
+    }).onDelete('cascade'),
+    uniqueIndex('lesson_video_charge_generation_unique').on(
+      table.organizationId,
+      table.serviceVideoId,
+      table.promptTokens,
+      table.completionTokens
+    ),
+    index('idx_lesson_video_charge_owed')
+      .on(table.organizationId, table.createdAt)
+      .where(sql`charged_at IS NULL OR voice_characters > charged_voice_characters`)
+  ]
+);
+
+/** A request that is adding the studio voice to a lesson video. The video is not deleted meanwhile. */
+export const lessonVideoVoiceClaim = pgTable(
+  'lesson_video_voice_claim',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    lessonVideoRefId: uuid('lesson_video_ref_id').notNull(),
+    expectedUnits: integer('expected_units').default(0).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.lessonVideoRefId],
+      foreignColumns: [lessonVideoRef.id],
+      name: 'lesson_video_voice_claim_lesson_video_ref_id_fkey'
+    }).onDelete('cascade'),
+    index('idx_lesson_video_voice_claim_ref').on(table.lessonVideoRefId)
+  ]
+);
+
+/** A request that is changing which video of a lesson, or of a library entry, is public. `lessonId` is the id of either. */
+export const lessonVideoChangeClaim = pgTable(
+  'lesson_video_change_claim',
+  {
+    lessonId: uuid('lesson_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    claimId: uuid('claim_id')
+      .default(sql`gen_random_uuid()`)
+      .notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [primaryKey({ columns: [table.lessonId, table.language], name: 'lesson_video_change_claim_pkey' })]
+);
+
+/** The text a teacher pasted for a media library video. The entry is there before its video, so a failed generation keeps it. */
+export const libraryVideoText = pgTable(
+  'library_video_text',
+  {
+    assetId: uuid('asset_id').primaryKey().notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'library_video_text_asset_id_fkey'
+    }).onDelete('cascade')
+  ]
+);
+
+/**
+ * Lessons and library entries whose videos the lesson video service stores. The ids have no foreign key on purpose: a
+ * row outlives its lesson until the service has removed the videos.
+ */
+export const lessonVideoStoredLesson = pgTable(
+  'lesson_video_stored_lesson',
+  {
+    organizationId: uuid('organization_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    triedAt: timestamp('tried_at', { withTimezone: true, mode: 'string' }),
+    voicedAt: timestamp('voiced_at', { withTimezone: true, mode: 'string' }),
+    missingSince: timestamp('missing_since', { withTimezone: true, mode: 'string' }),
+    lastChange: bigint('last_change', { mode: 'number' })
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.lessonId], name: 'lesson_video_stored_lesson_pkey' })]
+);
+
+/**
+ * The new videos of an account, counted against its monthly limit. A row is held while its video is being made, which
+ * also keeps the lesson or media library entry in `lesson_id` from getting a second one in that language meanwhile. The
+ * request that makes the video renews
+ * `seen_at`, so a row that is no longer renewed belongs to a request that died. `made_at` is set once the video is
+ * saved. `organization_id` has no foreign key, so the videos of a deleted child organization still count.
+ */
+export const lessonVideoUse = pgTable(
+  'lesson_video_use',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    accountOrgId: uuid('account_org_id'),
+    organizationId: uuid('organization_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    isTrial: boolean('is_trial').default(false).notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true, mode: 'string' }),
+    failedAt: timestamp('failed_at', { withTimezone: true, mode: 'string' }),
+    lessonId: uuid('lesson_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    expectedUnits: integer('expected_units').default(0).notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+    madeAt: timestamp('made_at', { withTimezone: true, mode: 'string' })
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.accountOrgId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_use_account_org_id_fkey'
+    }).onDelete('set null'),
+    index('idx_lesson_video_use_account').on(table.accountOrgId, table.startedAt),
+    index('idx_lesson_video_use_organization').on(table.organizationId, table.startedAt),
+    index('idx_lesson_video_use_user').on(table.userId)
+  ]
+);
+
+export const lessonVideoQuestionSetting = pgTable(
+  'lesson_video_question_setting',
+  {
+    courseId: uuid('course_id').primaryKey().notNull(),
+    enabled: boolean('enabled').default(false).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'lesson_video_question_setting_course_id_fkey'
+    }).onDelete('cascade')
+  ]
+);
+
+/** A short video that answers a student's question. `assetId` is set when it was asked about a media library video. */
+export const lessonVideoFollowUp = pgTable(
+  'lesson_video_follow_up',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    assetId: uuid('asset_id'),
+    serviceVideoId: text('service_video_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    title: text('title'),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'string' }),
+    addedByProfileId: uuid('added_by_profile_id'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_follow_up_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'lesson_video_follow_up_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_follow_up_lesson_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_follow_up_asset_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.addedByProfileId],
+      foreignColumns: [profile.id],
+      name: 'lesson_video_follow_up_added_by_profile_id_fkey'
+    }).onDelete('set null'),
+    uniqueIndex('lesson_video_follow_up_lesson_video_unique').on(table.lessonId, table.serviceVideoId)
+  ]
+);
+
+export const lessonVideoQuestion = pgTable(
+  'lesson_video_question',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    courseId: uuid('course_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    assetId: uuid('asset_id'),
+    profileId: uuid('profile_id').notNull(),
+    serviceVideoId: text('service_video_id').notNull(),
+    language: varchar('language', { length: 16 }).notNull(),
+    question: text('question').notNull(),
+    questionKey: text('question_key').notNull(),
+    outcome: varchar('outcome', { length: 16 }).$type<'answered' | 'not_in_lesson' | 'off_topic'>().notNull(),
+    answerId: text('answer_id').notNull(),
+    answer: text('answer'),
+    isPartial: boolean('is_partial').default(false).notNull(),
+    canExplain: boolean('can_explain').default(false).notNull(),
+    quote: text('quote'),
+    sceneIndex: integer('scene_index').notNull(),
+    positionMs: integer('position_ms').notNull(),
+    followUpId: uuid('follow_up_id'),
+    followUpStartedAt: timestamp('follow_up_started_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow().notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_question_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.courseId],
+      foreignColumns: [course.id],
+      name: 'lesson_video_question_course_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_question_lesson_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.assetId],
+      foreignColumns: [asset.id],
+      name: 'lesson_video_question_asset_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'lesson_video_question_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.followUpId],
+      foreignColumns: [lessonVideoFollowUp.id],
+      name: 'lesson_video_question_follow_up_id_fkey'
+    }).onDelete('set null'),
+    uniqueIndex('lesson_video_question_profile_video_key_unique').on(
+      table.profileId,
+      table.lessonId,
+      table.serviceVideoId,
+      table.questionKey
+    ),
+    index('idx_lesson_video_question_course').on(table.courseId, table.outcome)
+  ]
+);
+
+/** Monthly use of lesson video questions. The row without a profile is the organization's total. */
+export const lessonVideoQuestionUsage = pgTable(
+  'lesson_video_question_usage',
+  {
+    id: uuid('id')
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    organizationId: uuid('organization_id').notNull(),
+    profileId: uuid('profile_id'),
+    periodStart: date('period_start').notNull(),
+    answers: integer('answers').default(0).notNull(),
+    unanswered: integer('unanswered').default(0).notNull(),
+    videos: integer('videos').default(0).notNull()
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.organizationId],
+      foreignColumns: [organization.id],
+      name: 'lesson_video_question_usage_organization_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'lesson_video_question_usage_profile_id_fkey'
+    }).onDelete('cascade'),
+    uniqueIndex('lesson_video_question_usage_student_unique')
+      .on(table.organizationId, table.profileId, table.periodStart)
+      .where(sql`${table.profileId} IS NOT NULL`),
+    uniqueIndex('lesson_video_question_usage_organization_unique')
+      .on(table.organizationId, table.periodStart)
+      .where(sql`${table.profileId} IS NULL`)
+  ]
+);
+
+/** A student's question that is being answered right now, so repeats of it wait instead of asking again. */
+export const lessonVideoQuestionClaim = pgTable(
+  'lesson_video_question_claim',
+  {
+    profileId: uuid('profile_id').notNull(),
+    lessonId: uuid('lesson_id').notNull(),
+    serviceVideoId: text('service_video_id').notNull(),
+    questionKey: text('question_key').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' }).notNull()
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.profileId, table.lessonId, table.serviceVideoId, table.questionKey],
+      name: 'lesson_video_question_claim_pkey'
+    }),
+    foreignKey({
+      columns: [table.profileId],
+      foreignColumns: [profile.id],
+      name: 'lesson_video_question_claim_profile_id_fkey'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.lessonId],
+      foreignColumns: [lesson.id],
+      name: 'lesson_video_question_claim_lesson_id_fkey'
+    }).onDelete('cascade')
+  ]
+);
+
 export const lessonCompletion = pgTable(
   'lesson_completion',
   {

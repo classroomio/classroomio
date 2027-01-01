@@ -519,6 +519,34 @@
       "when": 1797537301309,
       "tag": "0073_plan_model_starter_growth_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798423889361,
+      "tag": "0074_lesson_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798600840451,
+      "tag": "0075_library_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798617001649,
+      "tag": "0076_lesson_video_use",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798660879216,
+      "tag": "0077_lesson_video_use_expected_units",
+      "breakpoints": true
     }
   ]
 }

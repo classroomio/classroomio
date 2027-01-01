@@ -145,6 +145,7 @@ export const CLOUD_PRICING_PLANS: CloudPricingPlan[] = [
       { text: 'Zapier integration' },
       { text: `Up to ${formatCount(GROWTH.academies)} organizations`, note: EXTRA_ORGANIZATION_NOTE },
       { text: 'SCORM 1.2 and 2004 import' },
+      { text: 'Video Maker for lessons', note: 'uses AI credits' },
       { text: 'Video thumbnail regeneration' },
       { text: 'Certificate expiry dates' },
       { text: 'Customisable student email templates' },
@@ -313,6 +314,7 @@ export const PRICING_COMPARE_TABLE: PricingCompareSection[] = [
         })
       },
       { feature: 'Student AI assistant', values: [true, true, true, true, true] },
+      { feature: 'Video Maker', values: ['2 trial videos', '2 trial videos', true, true, true] },
       { feature: 'Multi-language', values: [true, true, true, true, true] },
       { feature: 'MCP server', values: [true, true, true, true, true] },
       compareFeatureRow('SCORM 1.2 and 2004 import', PLAN_FEATURE.SCORM),

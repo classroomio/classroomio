@@ -1386,6 +1386,29 @@ export async function lockAssetForDelete(
   }
 }
 
+/**
+ * Reads an asset and keeps it from being deleted until the transaction ends, so what is placed still exists when its
+ * usage is saved.
+ */
+export async function lockAssetForUsage(
+  assetId: string,
+  orgId: string,
+  dbClient: DbOrTxClient
+): Promise<TAsset | null> {
+  try {
+    const [asset] = await dbClient
+      .select()
+      .from(schema.asset)
+      .where(and(eq(schema.asset.id, assetId), eq(schema.asset.organizationId, orgId)))
+      .for('key share');
+
+    return asset ?? null;
+  } catch (error) {
+    console.error('lockAssetForUsage error:', error);
+    throw new Error(`Failed to lock asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
 export async function createAssetUsage(values: TNewAssetUsage, dbClient: DbOrTxClient = db): Promise<TAssetUsage> {
   try {
     const slotType = values.slotType ?? 'lesson_video';

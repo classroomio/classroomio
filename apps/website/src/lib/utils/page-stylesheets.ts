@@ -8,6 +8,7 @@ const BRANDED_ACADEMIES = '/home/branded-academies.css';
 const CUSTOMERS = '/home/customers.css';
 const PRICING = '/home/pricing.css';
 const RESOURCES = '/home/resources.css';
+const VIDEO = '/home/video.css';
 
 /** Every page stylesheet in cascade order: a page that uses two of them gets them in this order. */
 export const PAGE_STYLESHEETS = [
@@ -20,7 +21,8 @@ export const PAGE_STYLESHEETS = [
   BRANDED_ACADEMIES,
   CUSTOMERS,
   PRICING,
-  RESOURCES
+  RESOURCES,
+  VIDEO
 ];
 
 const KIT_PAGE = [STYLES, SECTIONS, KIT];
@@ -45,6 +47,7 @@ const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
   '/integrations': KIT_PAGE,
   '/plugins': KIT_PAGE,
   '/pricing': [STYLES, SECTIONS, PRICING],
+  '/video': [...KIT_PAGE, VIDEO],
   '/(marketing)/alternatives/[slug]': KIT_PAGE,
   '/(marketing)/certification-programs': KIT_PAGE,
   '/(marketing)/cohort-training': KIT_PAGE,

@@ -134,6 +134,7 @@ export async function enrichBlocksMedia(blocks: LessonBlock[]): Promise<LessonBl
 
     const signed = items.map((item) => {
       if (item.media === 'html') return withHtmlContentUrl(item.data, htmlTitles.get(String(item.data.assetId)));
+      if (item.media === 'video_maker') return item.data;
 
       return item.media === 'video' ? enriched.videos[nextVideo++] : enriched.documents[nextDocument++];
     }) as Record<string, unknown>[];

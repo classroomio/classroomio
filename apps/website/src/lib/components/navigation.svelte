@@ -20,9 +20,11 @@
   import Quote from '@lucide/svelte/icons/quote';
   import Server from '@lucide/svelte/icons/server';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import SquarePlay from '@lucide/svelte/icons/square-play';
   import Store from '@lucide/svelte/icons/store';
   import UsersRound from '@lucide/svelte/icons/users-round';
   import { page } from '$app/state';
+  import { TRY_IT_OUT, VIDEO_LOGIN_HREF } from '$lib/features/video-maker/links';
   import { onMount } from 'svelte';
   import type { Component } from 'svelte';
   import { cubicOut } from 'svelte/easing';
@@ -55,6 +57,13 @@
       icon: Sparkles,
       description: 'Connect Claude, Cursor or any MCP client',
       href: '/ai-agents'
+    },
+    {
+      key: 'video',
+      title: 'Video Maker',
+      icon: SquarePlay,
+      description: 'Turn a lesson into a video that draws and speaks',
+      href: '/video'
     },
     {
       key: 'academy',
@@ -189,6 +198,11 @@
   let hoverCloseTimeout: ReturnType<typeof setTimeout> | null = null;
 
   const isHomepage = $derived(page.url.pathname === '/');
+  const isVideoPage = $derived(page.url.pathname === '/video');
+  const signup = $derived(
+    isVideoPage ? TRY_IT_OUT : { label: 'Start for free', href: 'https://app.classroomio.com/signup' }
+  );
+  const loginHref = $derived(isVideoPage ? VIDEO_LOGIN_HREF : 'https://app.classroomio.com/login');
 
   function linkHref(item: { href: string; hash?: string }) {
     if (isHomepage && item.hash) return item.hash;
@@ -459,7 +473,8 @@
         {#if openDropdown === 'product'}
           <div
             id="product-menu"
-            class="absolute top-[calc(100%+10px)] -left-3 z-[60] w-[340px] rounded-[10px] border border-[var(--line)] bg-white p-2 text-left shadow-lg"
+            data-lenis-prevent
+            class="absolute top-[calc(100%+10px)] -left-3 z-[60] max-h-[calc(100dvh-5rem)] w-[340px] overflow-y-auto rounded-[10px] border border-[var(--line)] bg-white p-2 text-left shadow-lg"
           >
             {#each productItems as item (item.key)}
               {@render desktopRowItem(item)}
@@ -546,11 +561,11 @@
     <div class="nav-desktop items-center gap-2" style="margin-left: auto;">
       <a
         class="inline-flex h-10 items-center justify-center rounded-[10px] border border-[var(--line-2)] bg-white px-[18px] text-[14.5px] font-medium transition-colors hover:bg-[var(--soft)] active:scale-[0.97]"
-        href="https://app.classroomio.com/login">Log in</a
+        href={loginHref}>Log in</a
       >
       <a
         class="inline-flex h-10 items-center justify-center rounded-[10px] bg-[var(--blue)] px-[18px] text-[14.5px] font-medium text-white transition-colors hover:bg-[var(--blue-h)] active:scale-[0.97]"
-        href="https://app.classroomio.com/signup">Start for free</a
+        href={signup.href}>{signup.label}</a
       >
     </div>
 
@@ -649,23 +664,11 @@
         class="shrink-0 border-t border-[var(--line)] bg-white px-4 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))]"
       >
         <div class="grid grid-cols-2 gap-2">
-          <Button
-            href="https://app.classroomio.com/login"
-            variant="outline"
-            size="lg"
-            class="w-full text-[15px]"
-            onclick={closeSheet}
-          >
+          <Button href={loginHref} variant="outline" size="lg" class="w-full text-[15px]" onclick={closeSheet}>
             Log in
           </Button>
-          <Button
-            href="https://app.classroomio.com/signup"
-            variant="default"
-            size="lg"
-            class="w-full text-[15px]"
-            onclick={closeSheet}
-          >
-            Start for free
+          <Button href={signup.href} variant="default" size="lg" class="w-full text-[15px]" onclick={closeSheet}>
+            {signup.label}
           </Button>
         </div>
         <a

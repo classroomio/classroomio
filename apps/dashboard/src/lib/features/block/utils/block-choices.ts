@@ -11,6 +11,11 @@ import { blockTypeLabelKey } from './block-labels';
 
 const BLOCKS_KEY = 'course.navItem.lessons.materials.blocks';
 
+/** A lesson video is added from its own studio, which makes it first. */
+type AddableBlockType = Exclude<TBlockType, 'lesson_video'>;
+
+const ADDABLE_BLOCK_TYPES = BLOCK_TYPES.filter((type): type is AddableBlockType => type !== 'lesson_video');
+
 const NEW_BLOCK_TYPES: readonly TBlockType[] = [
   'chart',
   'flashcards',
@@ -23,7 +28,7 @@ const NEW_BLOCK_TYPES: readonly TBlockType[] = [
 
 const DOCK_BLOCK_TYPES: readonly TBlockType[] = ['note', 'document', 'video', 'image', 'html'];
 
-const BLOCK_GROUPS: Record<TBlockType, string> = {
+const BLOCK_GROUPS: Record<AddableBlockType, string> = {
   note: 'text',
   tabs: 'text',
   accordion: 'text',
@@ -47,13 +52,13 @@ const UPCOMING_BLOCKS = [
 ] as const;
 
 /**
- * Every block type in registry order, with its catalog group and description, recently added types marked new, and
- * `lockedTypes` marked with an upgrade icon.
+ * Every block type a teacher adds from the catalog, in registry order, with its catalog group and description,
+ * recently added types marked new, and `lockedTypes` marked with an upgrade icon.
  */
 export function getAddBlockChoices(lockedTypes: readonly TBlockType[] = []): AddBlockChoice[] {
   const upgradeRequiredLabel = t.get('upgrade.required');
 
-  return BLOCK_TYPES.map((type) => {
+  return ADDABLE_BLOCK_TYPES.map((type) => {
     const upgradeLabel = lockedTypes.includes(type) ? upgradeRequiredLabel : undefined;
 
     return {

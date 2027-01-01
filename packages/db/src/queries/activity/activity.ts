@@ -53,6 +53,7 @@ export interface ActivityNavInfo {
   courseId: string;
   activityTitle: string;
   courseTitle: string;
+  organizationId: string | null;
 }
 
 export async function getActivityNavInfoByIds(
@@ -66,10 +67,12 @@ export async function getActivityNavInfoByIds(
         id: schema.courseActivity.id,
         courseId: schema.courseActivity.courseId,
         activityTitle: schema.courseActivity.title,
-        courseTitle: schema.course.title
+        courseTitle: schema.course.title,
+        organizationId: schema.group.organizationId
       })
       .from(schema.courseActivity)
       .innerJoin(schema.course, eq(schema.course.id, schema.courseActivity.courseId))
+      .leftJoin(schema.group, eq(schema.group.id, schema.course.groupId))
       .where(and(inArray(schema.courseActivity.id, activityIds), ne(schema.course.status, 'DELETED')));
   } catch (error) {
     console.error('getActivityNavInfoByIds error:', error);

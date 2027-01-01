@@ -1,10 +1,10 @@
 ---
 title: 'Understand usage and plan limits'
 description: 'See how ClassroomIO counts students, AI credits, and organizations and what happens when your account reaches a limit.'
-last_reviewed: '2026-11-09'
+last_reviewed: '2026-12-30'
 ---
 
-ClassroomIO limits learners, team members, organizations, courses, storage, included monthly AI credits, and included monthly transcription minutes. Allowances other than AI credits and transcription minutes do not reset; those two reset on the first day of each calendar month.
+ClassroomIO limits learners, team members, organizations, courses, storage, included monthly AI credits, and included monthly transcription minutes. AI credits and transcription minutes reset on the first day of each calendar month (UTC). The other allowances do not reset.
 
 ![AI credits settings with the included and purchased usage cards and the monthly usage panel](./images/understand-usage-and-plan-limits/ai-credits.webp)
 
@@ -21,6 +21,8 @@ ClassroomIO limits learners, team members, organizations, courses, storage, incl
 | Included video transcription each month                             |         None |       1 h |       5 h |       20 h |  Unlimited |
 
 Unused transcription minutes don't roll over. Minutes bought on **Settings → Video** come after the included ones and never expire, and the whole account shares one balance. See [Turn on video transcription and buy minutes](/build-courses/turn-on-video-transcription-and-buy-minutes).
+
+Where Video Maker is available, the Growth, Scale, and Enterprise plans include it. The other plans have 2 free videos to try it. See [Which plans include Video Maker](#which-plans-include-video-maker).
 
 Starter, Growth, and Scale can add storage with the **extra storage** add-on: each one adds 1 TB for $50 a month, billed monthly, to the storage the whole account shares. Early Adopter subscriptions keep their existing allowances, including 50 GB of storage. Billing shows a storage meter when the plan includes upload storage or the account still holds media; a Free account with no upload storage and nothing stored has none.
 
@@ -55,6 +57,24 @@ Administrators receive a one-time notification when an addition crosses half of 
 When the learner limit is reached, organization admins also see an orange banner at the top of the dashboard saying no new learners can join. Its **Fix learners** link opens the limit-reached prompt. Only one banner shows at a time: the learner banner comes first, and the video storage banner appears once the learner limit is cleared. A plan that has none of a resource never shows a banner for it.
 
 On the Free plan, the **Upgrade** control in the organization sidebar shows the current student count and the 20-student limit. The count can change after you add, archive, or unarchive a student, or when a pending invitation is revoked or expires.
+
+## Which plans include Video Maker
+
+Where Video Maker is available, the Growth, Scale, and Enterprise plans include it. There is no limit on the number of videos: each new video uses AI credits, and so does each one made with **Regenerate**. Your AI credits must cover a new video, or a studio voice you add later, together with everything that is being made at that moment. When too few are left, ClassroomIO says so. When none are left, the studio tells you before you start, with the day they renew. An organization admin can buy more under **Settings → AI Credits**.
+
+On the Free, Early Adopter, and Starter plans you can try Video Maker with 2 free videos:
+
+- The 2 videos are a total, not a number for each month. The account shares them with its additional organizations. They are also counted for each person, so a new organization does not give you 2 more.
+- A video made with **Regenerate** counts. A video that could not be made does not count, but you can try at most 6 times in total. Deleting a video does not give it back.
+- The text can have up to 3,000 characters. The narration is shorter than on the other plans, and you can change a part of it afterwards.
+- Your email address must be verified.
+- The videos use the AI credits of your plan.
+
+The studio and the **Media** page show how many free videos you have left, or that your AI credits are used up. When you have made both free videos, the **Video Maker** button offers an upgrade. Your free videos keep playing, and you can still publish, unpublish, and download them. After an upgrade, a new video has none of these limits. To replace a free video, use **Regenerate**.
+
+If you move to one of these plans from Growth or higher, the videos you already have keep playing, and they count towards the 2 free videos.
+
+Closing the studio does not stop a video that is being made. Until it is ready, the lesson's button or the video's card on the **Media** page says **Making video…**, and an open studio shows the video as soon as it is there. Nobody can start the same video a second time meanwhile, so it uses credits once. A video that is not ready after five minutes is stopped. It uses no credits, and you can start it again at once.
 
 ## How AI credits work
 

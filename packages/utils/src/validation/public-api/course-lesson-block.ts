@@ -324,6 +324,11 @@ export const lessonBlockResponseData = {
   process: ZProcessBlockData,
   html: ZHtmlBlockData.safeExtend({
     url: z.string().optional().describe('Signed URL of the page source.')
+  }),
+  // Lesson video is a paid third-party capability, so it is never returned over the public API.
+  lesson_video: z.object({
+    language: z.string().describe('The language of the lesson video, for completeness.'),
+    assetId: z.uuid().optional().describe("The media library video the block shows, when it is not the lesson's own.")
   })
 } satisfies Record<TBlockType, z.ZodType>;
 
