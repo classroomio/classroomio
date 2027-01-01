@@ -25,14 +25,20 @@ function slotStore() {
           });
           return chain;
         },
-        zAdd(key: string, entry: { score: number; value: string }, options?: { XX?: boolean }) {
+        zAdd(key: string, entry: { score: number; value: string }, options?: { XX?: boolean; CH?: boolean }) {
           ops.push(() => {
             const set = sets.get(key) ?? new Map();
-            if (options?.XX && !set.has(entry.value)) return 0;
+            const previous = set.get(entry.value);
+            if (options?.XX && previous === undefined) return 0;
             set.set(entry.value, entry.score);
             sets.set(key, set);
-            return 1;
+            if (options?.CH) return previous === entry.score ? 0 : 1;
+            return previous === undefined ? 1 : 0;
           });
+          return chain;
+        },
+        zScore(key: string, member: string) {
+          ops.push(() => sets.get(key)?.get(member) ?? null);
           return chain;
         },
         zCard(key: string) {
@@ -116,6 +122,18 @@ describe('data query slots', () => {
       await acquireDataQuerySlot('org', 5_000, store);
       const refused = await acquireDataQuerySlot('org', 5_000, store).catch((error) => error);
       expect(refused.code).toBe('QUERY_BUSY');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('renews a slot in the same millisecond it was taken', async () => {
+    const { store } = slotStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const slot = await acquireDataQuerySlot('org', 5_000, store);
+
+      await expect(slot.renew()).resolves.toBeUndefined();
     } finally {
       vi.useRealTimers();
     }

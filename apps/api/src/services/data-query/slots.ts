@@ -18,7 +18,8 @@ const busy = () =>
     'QUERY_BUSY',
     `This organization already has ${DATA_QUERY_LIMITS.maxConcurrentQueriesPerOrg} queries running. Try again in a moment.`
   );
-const unavailable = () => new DataQueryError('QUERY_UNAVAILABLE', 'Data queries are unavailable right now. Try again later.');
+const unavailable = () =>
+  new DataQueryError('QUERY_UNAVAILABLE', 'Data queries are unavailable right now. Try again later.');
 
 /**
  * Takes one of the organization's concurrent query slots, or throws QUERY_BUSY. Each slot is a sorted-set member whose
@@ -60,7 +61,9 @@ export async function acquireDataQuerySlot(
   }
 
   const release = async () => {
-    await store.zRem(key, slot).catch((error) => logRedisUnavailableOnce('Redis data query slot release failed', error));
+    await store
+      .zRem(key, slot)
+      .catch((error) => logRedisUnavailableOnce('Redis data query slot release failed', error));
   };
 
   if (running > DATA_QUERY_LIMITS.maxConcurrentQueriesPerOrg) {
@@ -69,20 +72,22 @@ export async function acquireDataQuerySlot(
   }
 
   const renew = async () => {
-    let renewed: number;
+    let isHeld: boolean;
     try {
       const results = await store
         .multi()
-        .zAdd(key, { score: Date.now() + statementTimeoutMs + SLOT_MARGIN_MS, value: slot }, { XX: true, CH: true })
+        .zAdd(key, { score: Date.now() + statementTimeoutMs + SLOT_MARGIN_MS, value: slot }, { XX: true })
+        .zScore(key, slot)
         .pExpire(key, SLOT_KEY_TTL_MS)
         .exec();
-      renewed = Number(results?.[0]);
+      if (!results) throw new Error('Data query slot renewal missing');
+      isHeld = results[1] !== null;
     } catch (error) {
       logRedisUnavailableOnce('Redis data query slot renewal failed', error);
       if (env.NODE_ENV === 'production') throw unavailable();
       return;
     }
-    if (renewed !== 1) throw busy();
+    if (!isHeld) throw busy();
   };
 
   return { renew, release };
