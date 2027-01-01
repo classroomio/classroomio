@@ -29,6 +29,11 @@
     isPathSettingsDirty,
     toPathSettingsFields
   } from '../../utils/path-settings-utils';
+  import {
+    getSelfEnrollmentState,
+    hasPrivateCourseInPath,
+    resolvePathSettingsErrorMessage
+  } from '../../utils/path-settings';
   import type { LearningPathDetail, PathSettingsFields } from '../../utils/types';
 
   interface Props {
@@ -92,11 +97,21 @@
     return { before, after };
   });
 
+  const hasPrivateCourse = $derived(hasPrivateCourseInPath(path.courses));
+  const selfEnrollmentState = $derived(
+    getSelfEnrollmentState({
+      isPrivate: form.isPrivate,
+      hasPrivateCourse,
+      selfEnrollment: form.selfEnrollment
+    })
+  );
+
   function handlePrivateToggle(checked: boolean) {
     form.isPrivate = checked;
     if (checked) {
       form.selfEnrollment = false;
     }
+    learningPathApi.clearError('selfEnrollment');
     hasUnsavedChanges = true;
   }
 
@@ -113,8 +128,8 @@
         form.slug = response.slug ?? generatedSlug;
         snapshot.slug = form.slug;
         snackbar.success('learningPath.snackbar.link_generated');
-      } else if (learningPathApi.errors.slug) {
-        snackbar.error(learningPathApi.errors.slug);
+      } else {
+        snackbar.error(resolvePathSettingsErrorMessage(learningPathApi.errors, learningPathApi.error));
       }
     } catch (error) {
       console.error(error);
@@ -154,9 +169,7 @@
     const payload = buildPathSettingsPayload(form, snapshot);
     const updated = await learningPathApi.update(pathPublicId, payload, { showSuccessToast: false });
     if (!updated) {
-      if (learningPathApi.errors.slug) {
-        snackbar.error(learningPathApi.errors.slug);
-      }
+      snackbar.error(resolvePathSettingsErrorMessage(learningPathApi.errors, learningPathApi.error));
 
       return;
     }
@@ -172,6 +185,7 @@
   export function handleDiscard() {
     Object.assign(form, snapshot);
     errors = {};
+    learningPathApi.resetErrors();
     hasUnsavedChanges = false;
   }
 
@@ -377,9 +391,10 @@
       <Switch
         id="self-enrollment-switch"
         checked={form.selfEnrollment}
-        disabled={form.isPrivate}
+        disabled={selfEnrollmentState.disabled}
         onCheckedChange={(checked) => {
           form.selfEnrollment = checked;
+          learningPathApi.clearError('selfEnrollment');
           hasUnsavedChanges = true;
         }}
       />
@@ -389,8 +404,11 @@
           : $t('learningPath.settings.self_enrollment.disabled')}
       </Label>
     </Field.Field>
-    {#if form.isPrivate}
-      <Field.Description>{$t('learningPath.settings.self_enrollment.private_blocked')}</Field.Description>
+    {#if selfEnrollmentState.blockedReasonKey}
+      <Field.Description>{$t(selfEnrollmentState.blockedReasonKey)}</Field.Description>
+    {/if}
+    {#if learningPathApi.errors.selfEnrollment}
+      <Field.Error>{$t(learningPathApi.errors.selfEnrollment)}</Field.Error>
     {/if}
   </Field.Set>
 

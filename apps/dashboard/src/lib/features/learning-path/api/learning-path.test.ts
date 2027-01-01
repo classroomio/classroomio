@@ -1,17 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const pathGet = vi.hoisted(() => vi.fn());
+const respond = (data: unknown) => ({ json: async () => ({ success: true, data }) });
+
 vi.mock('$lib/utils/services/api', () => {
   class BaseApiWithErrors {
     isLoading = false;
     error: string | null = null;
     errors: Record<string, string> = {};
+
+    handleValidationError(result: { message: string; field?: string }) {
+      if (result.field) {
+        this.errors = { ...this.errors, [result.field]: result.message };
+      } else {
+        this.errors = { ...this.errors, general: result.message };
+      }
+    }
   }
 
   class ApiError extends Error {
     status = 500;
   }
 
-  return { BaseApiWithErrors, ApiError, classroomio: {} };
+  return { BaseApiWithErrors, ApiError, classroomio: { 'learning-path': { ':pathId': { $get: pathGet } } } };
 });
 
 vi.mock('$features/ui/snackbar/store', () => ({ snackbar: { success: vi.fn(), error: vi.fn() } }));
@@ -45,6 +56,65 @@ function deferred<T>() {
 }
 
 describe('LearningPathApi.ensurePath', () => {
+  it('reloads cached course privacy after a settings change', async () => {
+    const api = new LearningPathApi();
+    const detail = (isPrivate: boolean) => {
+      const path = pathDetail(true);
+      return { ...path, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
+    };
+    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true));
+    pathGet.mockReset().mockResolvedValueOnce(respond(detail(false)));
+
+    await api.ensurePath('PathB001');
+    api.markCoursePrivacyChanged();
+
+    await vi.waitFor(() => expect(api.currentPath?.courses[0]?.isPrivate).toBe(false));
+    expect(pathGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps unsaved edits on the open path when refreshing course privacy', async () => {
+    const api = new LearningPathApi();
+    const detail = (isPrivate: boolean, description: string) => {
+      const path = pathDetail(true);
+      return { ...path, description, courses: path.courses.map((course) => ({ ...course, isPrivate })) };
+    };
+    vi.spyOn(api, 'get').mockResolvedValueOnce(detail(true, 'saved'));
+    pathGet.mockReset().mockResolvedValueOnce(respond(detail(false, 'saved')));
+
+    await api.ensurePath('PathB001');
+    api.currentPath!.description = 'draft';
+    api.markCoursePrivacyChanged();
+
+    await vi.waitFor(() => expect(api.currentPath?.courses[0]?.isPrivate).toBe(false));
+    expect(api.currentPath?.description).toBe('draft');
+  });
+
+  it('keeps the open path when the refresh after a privacy change fails', async () => {
+    const api = new LearningPathApi();
+    vi.spyOn(api, 'get').mockResolvedValueOnce(pathDetail(true)).mockResolvedValueOnce(pathDetail(false));
+    pathGet.mockReset().mockRejectedValueOnce(new Error('offline'));
+
+    await api.ensurePath('PathB001');
+    api.markCoursePrivacyChanged();
+    await vi.waitFor(() => expect(pathGet).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+
+    expect(api.currentPath?.courses[0]?.isPublished).toBe(true);
+    expect(api.loadError).toBeNull();
+
+    await api.ensurePath('PathB001');
+    expect(api.currentPath?.courses[0]?.isPublished).toBe(false);
+  });
+
+  it('loads nothing on a privacy change when no path was opened', () => {
+    const api = new LearningPathApi();
+    pathGet.mockReset();
+
+    api.markCoursePrivacyChanged();
+
+    expect(pathGet).not.toHaveBeenCalled();
+  });
+
   it('refetches a reused request that started before a course change', async () => {
     const api = new LearningPathApi();
     const staleRequest = deferred<LearningPathDetail | null>();
@@ -141,5 +211,67 @@ describe('LearningPathApi.update', () => {
 
     expect(get.mock.calls.map(([pathId]) => pathId)).toEqual(['PathB001', 'PathC001', 'PathC001']);
     expect(api.currentPath?.publicId).toBe('PathC001');
+  });
+
+  function stubExecuteError(
+    api: LearningPathApi,
+    error: { message: string; code?: string; field?: string; status?: number; raw: unknown }
+  ) {
+    Object.assign(api, {
+      execute: async ({ onError }: { onError?: (err: typeof error) => Promise<void> | void }) => {
+        api.error = error.message;
+        await onError?.(error);
+
+        return undefined;
+      }
+    });
+  }
+
+  it('maps LEARNING_PATH_SLUG_TAKEN to the slug translation key', async () => {
+    const api = new LearningPathApi();
+    stubExecuteError(api, {
+      message: 'Slug already taken',
+      code: 'LEARNING_PATH_SLUG_TAKEN',
+      status: 409,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { slug: 'taken-slug' }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ slug: 'learningPath.settings.general.slug_taken' });
+  });
+
+  it('populates field validation errors such as selfEnrollment on update failure', async () => {
+    const api = new LearningPathApi();
+    const message = 'Self-enrollment cannot be enabled while the path includes private courses';
+    stubExecuteError(api, {
+      message,
+      code: 'VALIDATION_ERROR',
+      field: 'selfEnrollment',
+      status: 400,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { selfEnrollment: true }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ selfEnrollment: 'learningPath.settings.self_enrollment.private_course_blocked' });
+    expect(api.error).toBe(message);
+  });
+
+  it('populates general errors when the API returns a non-field error', async () => {
+    const api = new LearningPathApi();
+    stubExecuteError(api, {
+      message: 'Failed to update learning path',
+      code: 'INTERNAL_ERROR',
+      status: 500,
+      raw: {}
+    });
+
+    const result = await api.update('PathA001', { name: 'Updated' }, { showSuccessToast: false });
+
+    expect(result).toBeNull();
+    expect(api.errors).toEqual({ general: 'Failed to update learning path' });
   });
 });

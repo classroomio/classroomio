@@ -170,6 +170,42 @@ export class LearningPathApi extends BaseApiWithErrors {
     this.courseChangeSeq += 1;
   }
 
+  markCoursePrivacyChanged() {
+    this.markCourseChanged();
+    this.invalidatePath();
+
+    // A path page that is already open does not ask again by itself. A path still loading is
+    // fetched again by ensurePath, because the course change count moved.
+    if (this.currentPath && this.loadedPathId && this.loadedPathId === this.latestRequestedPathId) {
+      void this.refreshCoursePrivacy(this.loadedPathId);
+    }
+  }
+
+  /**
+   * Copies only each course's privacy onto the open path. Pages keep unsaved edits on
+   * `currentPath`, so it is not replaced. The path stays dirty and reloads on the next visit.
+   */
+  private async refreshCoursePrivacy(pathId: string) {
+    const changeSeq = this.courseChangeSeq;
+
+    try {
+      // Not `get`: going through `execute` would clear the errors a settings form is showing.
+      const response = await classroomio['learning-path'][':pathId'].$get({ param: { pathId } });
+      const result = await response.json();
+      if (!('data' in result)) return;
+
+      const detail = result.data;
+      if (this.courseChangeSeq !== changeSeq || this.currentPath?.id !== detail.id) return;
+
+      const privacy = new Map(detail.courses.map((course) => [course.courseId, course.isPrivate]));
+      this.currentPath.courses = this.currentPath.courses.map((course) =>
+        privacy.has(course.courseId) ? { ...course, isPrivate: privacy.get(course.courseId)! } : course
+      );
+    } catch {
+      // The next visit loads the path again and reports the error.
+    }
+  }
+
   async refreshPath(pathId: string) {
     this.invalidatePath(pathId);
     return this.ensurePath(pathId);
@@ -377,11 +413,23 @@ export class LearningPathApi extends BaseApiWithErrors {
         }
       },
       onError: (err) => {
-        const code = err && typeof err === 'object' && 'code' in err ? err.code : undefined;
-
-        if (code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
+        if (err.code === ErrorCodes.LEARNING_PATH_SLUG_TAKEN) {
           this.errors = { slug: 'learningPath.settings.general.slug_taken' };
+          return;
         }
+
+        if (err.field === 'selfEnrollment') {
+          if (err.message === 'Self-enrollment cannot be enabled while the path includes private courses') {
+            this.errors = { selfEnrollment: 'learningPath.settings.self_enrollment.private_course_blocked' };
+            return;
+          }
+          if (err.message === 'Self-enrollment cannot be enabled while the path is private') {
+            this.errors = { selfEnrollment: 'learningPath.settings.self_enrollment.private_blocked' };
+            return;
+          }
+        }
+
+        this.handleValidationError(err);
       }
     });
 
