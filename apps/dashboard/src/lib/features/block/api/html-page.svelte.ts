@@ -6,6 +6,7 @@ import { showLimitReachedPromptForError } from '$features/ui/utils/limit-reached
 import type {
   BlockEditHost,
   CreateHtmlPageRequest,
+  CreateKbPageHtmlPageRequest,
   GenerateHtmlPageRequest,
   GetHtmlPageRequest,
   HtmlPage,
@@ -16,11 +17,31 @@ const GENERATE_REQUEST: RequestConfig = { timeout: 240_000, retries: 0 };
 
 export class HtmlPageApi extends BaseApiWithErrors {
   /**
-   * Stores an uploaded or pasted page.
+   * Stores an uploaded or pasted page on the lesson or kb page the editor writes to.
    * @returns the stored page, or null after showing an error or the limit prompt.
    */
   async create(host: BlockEditHost, input: THtmlPageCreate): Promise<HtmlPage | null> {
     let page: HtmlPage | null = null;
+    const onSuccess = (response: { data: HtmlPage }) => {
+      page = response.data;
+    };
+    const onError = (error: Parameters<typeof showLimitReachedPromptForError>[0]) => {
+      if (showLimitReachedPromptForError(error)) return;
+
+      snackbar.error('course.navItem.lessons.materials.blocks.html.save_error');
+    };
+
+    if ('kbPageId' in host) {
+      await this.execute<CreateKbPageHtmlPageRequest>({
+        requestFn: () =>
+          classroomio.kb[':kbPageId'].blocks['html-pages'].$post({ param: { kbPageId: host.kbPageId }, json: input }),
+        logContext: 'storing kb page html page',
+        onSuccess,
+        onError
+      });
+
+      return page;
+    }
 
     await this.execute<CreateHtmlPageRequest>({
       requestFn: () =>
@@ -29,24 +50,18 @@ export class HtmlPageApi extends BaseApiWithErrors {
           json: input
         }),
       logContext: 'storing html page',
-      onSuccess: (response) => {
-        page = response.data;
-      },
-      onError: (error) => {
-        if (showLimitReachedPromptForError(error)) return;
-
-        snackbar.error('course.navItem.lessons.materials.blocks.html.save_error');
-      }
+      onSuccess,
+      onError
     });
 
     return page;
   }
 
   /**
-   * Generates a page with AI, or rewrites the page `input.assetId` points at.
+   * Generates a page with AI, or rewrites the page `input.assetId` points at. Lessons only: AI use is charged to a course.
    * @returns the new page, or null after showing an error or the limit prompt.
    */
-  async generate(host: BlockEditHost, input: THtmlPageGenerate): Promise<HtmlPage | null> {
+  async generate(host: { courseId: string; lessonId: string }, input: THtmlPageGenerate): Promise<HtmlPage | null> {
     let page: HtmlPage | null = null;
 
     await this.execute<GenerateHtmlPageRequest>({

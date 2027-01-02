@@ -48,6 +48,14 @@ const envSchema = z.object({
   ZOHO_TOKEN: z.string().optional(),
   TRUSTED_ORIGINS: z.string().optional(),
   PRIVATE_SERVER_KEY: z.string().optional(),
+  /** Notion public integration used by knowledge base sources. */
+  NOTION_OAUTH_CLIENT_ID: z.string().optional(),
+  NOTION_OAUTH_CLIENT_SECRET: z.string().optional(),
+  /** Atlassian OAuth 2.0 (3LO) app used by knowledge base Confluence sources. */
+  ATLASSIAN_OAUTH_CLIENT_ID: z.string().optional(),
+  ATLASSIAN_OAUTH_CLIENT_SECRET: z.string().optional(),
+  /** Redirect URI registered with Notion and Atlassian. Defaults to the dashboard's /oauth/kb-source page. */
+  KB_SOURCES_OAUTH_REDIRECT_URL: z.string().optional(),
   PROJECT_ID_VERCEL: z.string().optional(),
   TEAM_ID_VERCEL: z.string().optional(),
   UNSPLASH_API_KEY: z.string().optional(),
@@ -135,7 +143,9 @@ const envSchema = z.object({
   /** YouTube caption provider identifier (default 'supadata'). */
   YOUTUBE_CAPTION_PROVIDER: z.string().optional(),
   /** OAuth client ID assigned to the official Zapier integration. Identifies Zapier grants for the dashboard tab, /me, and webhook subscriptions. */
-  ZAPIER_OAUTH_CLIENT_ID: z.string().optional()
+  ZAPIER_OAUTH_CLIENT_ID: z.string().optional(),
+  /** Set to 'true' to turn on Knowledge Base AI features (Ask AI and AI page review) for everyone. Off otherwise. */
+  KB_AI_ENABLED: z.string().optional()
 });
 
 export const env = envSchema.parse(process.env);

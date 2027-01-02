@@ -426,6 +426,20 @@ export const getOrganizationByCustomDomain = async (customDomain: string): Promi
  * @param id Organization ID
  * @returns Organization or null if not found
  */
+/**
+ * Reads an organization and locks its row until the transaction ends, so a settings merge cannot race another one.
+ */
+export const getOrganizationByIdForUpdate = async (id: string, tx: DbOrTxClient): Promise<TOrganization | null> => {
+  const [organization] = await tx
+    .select()
+    .from(schema.organization)
+    .where(eq(schema.organization.id, id))
+    .limit(1)
+    .for('update');
+
+  return organization ?? null;
+};
+
 export const getOrganizationById = async (id: string, dbClient: DbOrTxClient = db): Promise<TOrganization | null> => {
   const [organization] = await dbClient
     .select()
@@ -1811,43 +1825,39 @@ export const cancelOrganizationPlan = async (
  * @param data Partial organization data to update. When `settings` is provided, it is deep-merged with existing settings.
  * @returns Updated organization record
  */
+/**
+ * Merges `settings` into the stored column in one SQL expression: each top-level object is shallow-merged into the
+ * stored object of the same key, anything else replaces it. Merging in the database keeps keys another writer saved
+ * between our read and write.
+ */
+function mergeOrganizationSettingsSql(settings: TOrganization['settings']) {
+  const column = schema.organization.settings;
+  const entries = Object.entries((settings ?? {}) as Record<string, unknown>).filter(
+    ([, value]) => value !== undefined
+  );
+
+  return entries.reduce(
+    (merged, [key, value]) => {
+      const json = JSON.stringify(value);
+      const isObject = Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+      const nextValue = isObject
+        ? sql`CASE WHEN jsonb_typeof(${column} -> ${key}::text) = 'object' THEN (${column} -> ${key}::text) || ${json}::jsonb ELSE ${json}::jsonb END`
+        : sql`${json}::jsonb`;
+
+      return sql`${merged} || jsonb_build_object(${key}::text, ${nextValue})`;
+    },
+    sql`coalesce(${column}, '{}'::jsonb)`
+  );
+}
+
 export const updateOrganization = async (
   id: string,
   data: Partial<TOrganization>,
   dbClient: DbOrTxClient = db
 ): Promise<TOrganization> => {
-  let setData = { ...data };
-
-  if (data.settings !== undefined) {
-    const [existing] = await dbClient
-      .select({ settings: schema.organization.settings })
-      .from(schema.organization)
-      .where(eq(schema.organization.id, id))
-      .limit(1);
-
-    const existingSettings = (existing?.settings as Record<string, unknown>) ?? {};
-    const newSettings = data.settings as Record<string, unknown>;
-    const mergedSettings: Record<string, unknown> = { ...existingSettings };
-    for (const key of Object.keys(newSettings ?? {})) {
-      const existingVal = existingSettings[key];
-      const newVal = newSettings[key];
-      if (newVal !== undefined) {
-        if (
-          existingVal &&
-          typeof existingVal === 'object' &&
-          !Array.isArray(existingVal) &&
-          newVal &&
-          typeof newVal === 'object' &&
-          !Array.isArray(newVal)
-        ) {
-          mergedSettings[key] = { ...(existingVal as Record<string, unknown>), ...(newVal as Record<string, unknown>) };
-        } else {
-          mergedSettings[key] = newVal;
-        }
-      }
-    }
-    setData = { ...setData, settings: mergedSettings as TOrganization['settings'] };
-  }
+  const { settings, ...fields } = data;
+  const mergedSettings = settings === undefined ? undefined : mergeOrganizationSettingsSql(settings);
+  const setData = mergedSettings ? { ...fields, settings: mergedSettings } : fields;
 
   const [organization] = await dbClient
     .update(schema.organization)
@@ -2048,6 +2058,30 @@ export async function getOrganizationMembersByProfileIds(
  * Sets `landingpage.hero.video` in one statement, keeping every other landing page field. `null` removes it.
  * @returns the stored video, or undefined when the organization does not exist.
  */
+/** Sets the landing page's help site link in one statement, leaving the rest of the landing page untouched. */
+export async function setOrganizationLandingHelpSiteLink(
+  orgId: string,
+  helpSiteLink: { enabled: boolean; label: string },
+  dbClient: DbOrTxClient = db
+) {
+  try {
+    const landingpage = sql`coalesce(${schema.organization.landingpage}, '{}'::jsonb)`;
+    const helpSiteLinkJson = JSON.stringify(helpSiteLink);
+    const nextLandingpage = sql`jsonb_set(${landingpage}, '{helpSiteLink}', ${helpSiteLinkJson}::jsonb)`;
+
+    const [updated] = await dbClient
+      .update(schema.organization)
+      .set({ landingpage: nextLandingpage })
+      .where(eq(schema.organization.id, orgId))
+      .returning({ landingpage: schema.organization.landingpage });
+
+    return updated;
+  } catch (error) {
+    console.error('setOrganizationLandingHelpSiteLink error:', error);
+    throw new Error('Failed to set the landing page help site link');
+  }
+}
+
 export async function setOrganizationLandingHeroVideo(
   orgId: string,
   video: Record<string, unknown> | null,

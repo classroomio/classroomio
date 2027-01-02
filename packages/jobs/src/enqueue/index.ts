@@ -9,3 +9,4 @@ export * from './notifications';
 export * from './maintenance';
 export * from './storage-cleanup';
 export * from './webhooks';
+export * from './kb-sources';

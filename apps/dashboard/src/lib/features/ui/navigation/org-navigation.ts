@@ -2,6 +2,7 @@ import {
   ChartColumnIcon,
   AttachmentIcon,
   CommunityIcon,
+  ContentIcon,
   CourseIcon,
   DashboardIcon,
   GoalIcon,
@@ -162,6 +163,13 @@ export const baseNavConfig: NavItemConfig[] = [
     countKey: 'learningPaths',
     isNew: true,
     matchPattern: '^/org/[^/]+/paths(/.*)?$'
+  },
+  {
+    group: 'content',
+    titleKey: 'org_navigation.kb',
+    path: '/kb',
+    icon: ContentIcon,
+    matchPattern: '^/org/[^/]+/kb(/.*)?$'
   },
   {
     group: 'content',

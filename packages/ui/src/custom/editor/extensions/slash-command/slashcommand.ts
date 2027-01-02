@@ -3,7 +3,7 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { PluginKey } from '@tiptap/pm/state';
 import { computePosition, flip, offset, autoUpdate, type Placement } from '@floating-ui/dom';
 
-import { GROUPS } from './groups';
+import { GROUPS, type Group } from './groups';
 import SvelteRenderer from '../../svelte-renderer';
 
 import type { Component } from 'svelte';
@@ -75,7 +75,7 @@ export default (menuList: Component<any, any, ''>): Extension =>
             props.onClick(editor);
             view.focus();
           },
-          items: ({ query }: { query: string }) => {
+          items: ({ query, editor }: { query: string; editor: Editor }) => {
             const queryNormalized = query.toLowerCase().trim();
             const withFilteredCommands = GROUPS.map((group) => ({
               ...group,
@@ -101,7 +101,19 @@ export default (menuList: Component<any, any, ''>): Extension =>
               }))
             }));
 
-            return withEnabledSettings;
+            const extensionGroups = editor.extensionManager.extensions.flatMap((extension) => {
+              const storage = editor.storage[extension.name as keyof typeof editor.storage] as
+                | { slashGroups?: (query: string) => Group[] }
+                | undefined;
+
+              return storage?.slashGroups?.(query) ?? [];
+            });
+            const extensionCommandGroups = extensionGroups.map((group) => ({
+              ...group,
+              commands: group.actions.map((command) => ({ ...command, isEnabled: true }))
+            }));
+
+            return [...withEnabledSettings, ...extensionCommandGroups];
           },
           render: () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

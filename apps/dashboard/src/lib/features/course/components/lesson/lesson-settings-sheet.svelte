@@ -5,7 +5,8 @@
   import { t } from '$lib/utils/functions/translations';
   import LessonSettingsTab from './lesson-settings-tab.svelte';
   import LanguageSelector from './language-selector.svelte';
-  import { lessonApi } from '$features/course/api';
+  import LessonKbSources from '$features/kb/components/lesson-kb-sources.svelte';
+  import { courseApi, lessonApi } from '$features/course/api';
   import { lessonBlockList } from '$features/course/store/lesson-blocks.svelte';
   import type { LessonVideo } from './video/video-card-utils';
   import {
@@ -54,6 +55,14 @@
       {videos}
       onVideoWatchEnforcedChange={handleVideoWatchEnforcedChange}
     />
+
+    {#if courseApi.course?.id && lessonApi.lesson?.id}
+      <div class="border-b p-4">
+        <Field.Group class="w-full">
+          <LessonKbSources courseId={courseApi.course.id} lessonId={lessonApi.lesson.id} />
+        </Field.Group>
+      </div>
+    {/if}
 
     <div class="border-b p-4">
       <Field.Group class="w-full">

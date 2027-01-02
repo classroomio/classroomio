@@ -1,4 +1,14 @@
 import type { AccountOrg, PublicOrg } from './types';
+import type { OrganizationRecord } from '$features/org/utils/types';
+
+/** An organization as the server lookup returns it: the account shape plus its help site summary. */
+export type PublicOrgSource = AccountOrg & { helpSite?: OrganizationRecord['helpSite'] };
+
+function toHelpSiteLink(helpSite: PublicOrgSource['helpSite']): PublicOrg['helpSite'] {
+  if (!helpSite?.hasPublicPages) return null;
+
+  return { name: helpSite.name, href: `/${helpSite.path}` };
+}
 
 type OrganizationCustomization = AccountOrg['customization'] & {
   auth?: {
@@ -14,7 +24,7 @@ type OrganizationCustomization = AccountOrg['customization'] & {
  * Account-only configuration, billing identifiers, and internal timestamps must not
  * cross the server-to-browser boundary for an organization site.
  */
-export function toPublicOrg(org: AccountOrg): PublicOrg {
+export function toPublicOrg(org: PublicOrgSource): PublicOrg {
   const customization = org.customization as OrganizationCustomization;
   const signupSettings = org.settings?.signup;
   const languageSettings = org.settings?.language;
@@ -49,6 +59,7 @@ export function toPublicOrg(org: AccountOrg): PublicOrg {
       planName: plan.planName,
       isActive: plan.isActive
     })),
-    hasStudentHome: !!(org.studentHomePath || org.studentHomeCourseId)
+    hasStudentHome: !!(org.studentHomePath || org.studentHomeCourseId),
+    helpSite: toHelpSiteLink(org.helpSite)
   };
 }

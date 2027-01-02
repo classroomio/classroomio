@@ -1,5 +1,6 @@
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import type { TLocale } from '@cio/db/types';
+import type { KbSiteLandingLink } from '$features/kb/utils/types';
 
 export type AccountResponse = InferResponseType<typeof classroomio.account.$get> | null;
 
@@ -43,4 +44,6 @@ export type PublicOrg = Pick<
   };
   plans: Array<Pick<AccountOrg['plans'][number], 'planName' | 'isActive'>>;
   hasStudentHome: boolean;
+  /** The help site the academy header and footer link to, when anyone can read a page on it. */
+  helpSite: KbSiteLandingLink | null;
 };

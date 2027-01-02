@@ -1,13 +1,15 @@
 import type {
+  TPublicApiLandingHelpSiteLinkResponse,
   TPublicApiLandingHeroVideoResponse,
   TPublicApiSetFeaturedCourses,
   TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHelpSiteLink,
   TPublicApiSetLandingHeroVideo
 } from '@cio/utils/validation/public-api';
 import { toPublicApiHeroVideo } from '@cio/utils/validation/media';
 
 import { getCourseById } from '@cio/db/queries/course';
-import { setOrganizationLandingHeroVideo } from '@cio/db/queries/organization';
+import { setOrganizationLandingHelpSiteLink, setOrganizationLandingHeroVideo } from '@cio/db/queries/organization';
 import { buildHeroVideoFromInput } from '@api/services/assets/hero-video';
 import { reorderOrgCourses } from '@api/services/organization';
 import { reorderOrgLearningPaths } from '@api/services/learning-path';
@@ -80,4 +82,23 @@ export async function setPublicApiLandingHeroVideoService(
   }
 
   return { video: toPublicApiHeroVideo(video) };
+}
+
+/**
+ * Mirrors the help site link control in the dashboard landing page editor (`PUT /organization`, `orgAdminMiddleware`):
+ * the actor must be an org admin.
+ */
+export async function setPublicApiLandingHelpSiteLinkService(
+  orgId: string,
+  actorId: string | null,
+  payload: TPublicApiSetLandingHelpSiteLink
+): Promise<TPublicApiLandingHelpSiteLinkResponse> {
+  await assertOrgAdmin(orgId, actorId);
+
+  const updated = await setOrganizationLandingHelpSiteLink(orgId, payload);
+  if (!updated) {
+    throw new AppError('Organization not found', ErrorCodes.ORG_NOT_FOUND, 404);
+  }
+
+  return { helpSiteLink: payload };
 }

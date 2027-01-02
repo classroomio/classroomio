@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends { id: string }">
-  import { onMount, tick, type Component, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
   import type { TransitionConfig } from 'svelte/transition';
   import { dragHandleZone } from 'svelte-dnd-action';
@@ -95,7 +95,7 @@
   const TOOLTIP_TEXT_FADE_MS = 120;
   const TOOLTIP_TEXT_START_OPACITY = 0.4;
 
-  let orderedItems = $state<T[]>([]);
+  let orderedItems = $state<T[]>(untrack(() => items));
   let dragging = $state(false);
   let activeItemId = $state('');
   let highlightedId = $state('');
@@ -110,7 +110,7 @@
   let suppressAutoActiveUntil = 0;
   let scrollFrame: number | undefined;
 
-  const showRail = $derived(railEnabled && orderedItems.length > 0);
+  const showRail = $derived(railEnabled && orderedItems.length > 1);
   const hasTooltipTrigger = $derived(
     orderedItems.some((item) => item.id === hoveredItemId || item.id === focusedItemId)
   );

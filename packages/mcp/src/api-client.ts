@@ -78,6 +78,7 @@ import type {
   TPublicApiRemindOverdueCohortGoals,
   TPublicApiSetFeaturedCourses,
   TPublicApiSetFeaturedLearningPaths,
+  TPublicApiSetLandingHelpSiteLink,
   TPublicApiSetLandingHeroVideo,
   TPublicApiUpdateDomain,
   TPublicApiCreateAcademy,
@@ -143,6 +144,7 @@ import type {
   TPublicApiUpdateLesson,
   TPublicApiUpdateOrganization,
   TPublicApiUpdateOrganizationCustomization,
+  TPublicApiUpdateEmailNotifications,
   TPublicApiUpdateTeamMember,
   TPublicApiAddLearningPathCourses,
   TPublicApiAddLearningPathMembers,
@@ -154,7 +156,21 @@ import type {
   TPublicApiReorderPathCourses,
   TPublicApiSetLearningPathInviteLinkRevoked,
   TPublicApiUpdateLearningPath,
-  TPublicApiUpdateLearningPathMemberRole
+  TPublicApiUpdateLearningPathMemberRole,
+  TPublicApiCreateKbPage,
+  TPublicApiCreateKbSpace,
+  TPublicApiKbPagesQuery,
+  TPublicApiKbSearchQuery,
+  TPublicApiReorderKbSpaces,
+  TPublicApiUpdateKbPage,
+  TPublicApiUpdateKbPageOwner,
+  TPublicApiUpdateKbSiteSettings,
+  TPublicApiCreateLessonFromKbPage,
+  TPublicApiCiteKbPage,
+  TPublicApiUpdateKbPageCitation,
+  TPublicApiKbAsk,
+  TPublicApiUpdateKbSpace,
+  TPublicApiVerifyKbPage
 } from '@cio/utils/validation/public-api';
 
 type ApiSuccess<T> = {
@@ -216,6 +232,10 @@ const toQuerySuffix = (query: Record<string, string | number | boolean | undefin
 };
 
 const learningPathPath = (pathId: string) => `/public-api/v1/learning-paths/${encodeURIComponent(pathId)}`;
+const kbSpacePath = (spaceId: string) => `/public-api/v1/kb/spaces/${encodeURIComponent(spaceId)}`;
+const kbPagePath = (pageId: string) => `/public-api/v1/kb/pages/${encodeURIComponent(pageId)}`;
+const lessonKbCitationsPath = (courseId: string, lessonId: string) =>
+  `/public-api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/kb-citations`;
 
 const toAnalyticsQuerySuffix = (query: { include?: string[]; days?: number; limit?: number }) => {
   const searchParams = new URLSearchParams();
@@ -931,6 +951,10 @@ export class ClassroomIoApiClient {
     return this.request('/public-api/v1/organization/landing-page/hero-video', { method: 'PUT', body: payload });
   }
 
+  async setLandingHelpSiteLink(payload: TPublicApiSetLandingHelpSiteLink) {
+    return this.request('/public-api/v1/organization/landing-page/help-site-link', { method: 'PUT', body: payload });
+  }
+
   async listAcademies() {
     return this.request('/public-api/v1/organization/academies', { method: 'GET' });
   }
@@ -1081,6 +1105,14 @@ export class ClassroomIoApiClient {
 
   async updateOrganizationCustomization(payload: TPublicApiUpdateOrganizationCustomization) {
     return this.request('/public-api/v1/organization/customization', { method: 'PATCH', body: payload });
+  }
+
+  async getEmailNotifications() {
+    return this.request('/public-api/v1/organization/email-notifications', { method: 'GET' });
+  }
+
+  async updateEmailNotifications(payload: TPublicApiUpdateEmailNotifications) {
+    return this.request('/public-api/v1/organization/email-notifications', { method: 'PATCH', body: payload });
   }
 
   // ─── Organization email templates (public API) ──────────────────────────
@@ -1940,6 +1972,150 @@ export class ClassroomIoApiClient {
     if (!response.ok) {
       throw new ClassroomIoApiError(`Upload to storage failed with status ${response.status}`, response.status);
     }
+  }
+
+  async listKbSpaces() {
+    return this.request('/public-api/v1/kb/spaces', { method: 'GET' });
+  }
+
+  async getKbSpace(spaceId: string) {
+    return this.request(kbSpacePath(spaceId), { method: 'GET' });
+  }
+
+  async createKbSpace(payload: TPublicApiCreateKbSpace) {
+    return this.request('/public-api/v1/kb/spaces', { method: 'POST', body: payload });
+  }
+
+  async updateKbSpace(spaceId: string, payload: TPublicApiUpdateKbSpace) {
+    return this.request(kbSpacePath(spaceId), { method: 'PATCH', body: payload });
+  }
+
+  async reorderKbSpaces(payload: TPublicApiReorderKbSpaces) {
+    return this.request('/public-api/v1/kb/spaces/order', { method: 'PUT', body: payload });
+  }
+
+  async listKbPages(query: Partial<TPublicApiKbPagesQuery> = {}) {
+    return this.requestPaginated(`/public-api/v1/kb/pages${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async getKbPage(pageId: string) {
+    return this.request(kbPagePath(pageId), { method: 'GET' });
+  }
+
+  async createKbPage(payload: TPublicApiCreateKbPage) {
+    return this.request('/public-api/v1/kb/pages', { method: 'POST', body: payload });
+  }
+
+  async updateKbPage(pageId: string, payload: TPublicApiUpdateKbPage) {
+    return this.request(kbPagePath(pageId), { method: 'PATCH', body: payload });
+  }
+
+  async deleteKbPage(pageId: string) {
+    return this.request(kbPagePath(pageId), { method: 'DELETE' });
+  }
+
+  async restoreKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/restore`, { method: 'POST' });
+  }
+
+  async publishKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/publish`, { method: 'POST' });
+  }
+
+  async unpublishKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/unpublish`, { method: 'POST' });
+  }
+
+  async verifyKbPage(pageId: string, payload: TPublicApiVerifyKbPage) {
+    return this.request(`${kbPagePath(pageId)}/verification`, { method: 'PUT', body: payload });
+  }
+
+  async removeKbPageVerification(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/verification`, { method: 'DELETE' });
+  }
+
+  async setKbPageOwner(pageId: string, payload: TPublicApiUpdateKbPageOwner) {
+    return this.request(`${kbPagePath(pageId)}/owner`, { method: 'PUT', body: payload });
+  }
+
+  async searchKnowledge(query: TPublicApiKbSearchQuery) {
+    return this.request(`/public-api/v1/kb/search${toQuerySuffix(query)}`, { method: 'GET' });
+  }
+
+  async askKnowledge(payload: TPublicApiKbAsk) {
+    return this.request('/public-api/v1/kb/ask', { method: 'POST', body: payload });
+  }
+
+  async getKbSiteSettings() {
+    return this.request('/public-api/v1/kb/site-settings', { method: 'GET' });
+  }
+
+  async updateKbSiteSettings(payload: TPublicApiUpdateKbSiteSettings) {
+    return this.request('/public-api/v1/kb/site-settings', { method: 'PATCH', body: payload });
+  }
+
+  async detachKbPage(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/source`, { method: 'DELETE' });
+  }
+
+  async listKbSources() {
+    return this.request('/public-api/v1/kb/sources', { method: 'GET' });
+  }
+
+  async getKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}`, { method: 'GET' });
+  }
+
+  async syncKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}/sync`, { method: 'POST' });
+  }
+
+  async listKbPageLessons(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/lessons`, { method: 'GET' });
+  }
+
+  async createLessonFromKbPage(pageId: string, payload: TPublicApiCreateLessonFromKbPage) {
+    return this.request(`${kbPagePath(pageId)}/lessons`, { method: 'POST', body: payload });
+  }
+
+  async confirmKbPageLessons(pageId: string) {
+    return this.request(`${kbPagePath(pageId)}/lessons/confirm`, { method: 'POST' });
+  }
+
+  async listLessonKbCitations(courseId: string, lessonId: string) {
+    return this.request(lessonKbCitationsPath(courseId, lessonId), { method: 'GET' });
+  }
+
+  async citeKbPageInLesson(courseId: string, lessonId: string, payload: TPublicApiCiteKbPage) {
+    return this.request(lessonKbCitationsPath(courseId, lessonId), { method: 'POST', body: payload });
+  }
+
+  async updateLessonKbCitation(
+    courseId: string,
+    lessonId: string,
+    citationId: string,
+    payload: TPublicApiUpdateKbPageCitation
+  ) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  async unciteKbPageInLesson(courseId: string, lessonId: string, citationId: string) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async markLessonKbCitationReviewed(courseId: string, lessonId: string, citationId: string) {
+    return this.request(`${lessonKbCitationsPath(courseId, lessonId)}/${encodeURIComponent(citationId)}/reviewed`, {
+      method: 'POST'
+    });
+  }
+
+  async disconnectKbSource(sourceId: string) {
+    return this.request(`/public-api/v1/kb/sources/${encodeURIComponent(sourceId)}`, { method: 'DELETE' });
   }
 
   private async request<TResponse>(path: string, options: RequestOptions): Promise<TResponse> {

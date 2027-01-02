@@ -31,6 +31,7 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Organization Academies', label: 'Academies' },
       { tag: 'Organization Domain', label: 'Domain' },
       { tag: 'Organization Customization', label: 'Customization' },
+      { tag: 'Organization Email Notifications', label: 'Email Notifications' },
       { tag: 'Organization Transcription', label: 'Transcription' }
     ]
   },
@@ -87,6 +88,17 @@ const API_SECTIONS: Array<{ label: string; tags: TagPlacement[] }> = [
       { tag: 'Learning Path Members', label: 'Members' },
       { tag: 'Learning Path Invites', label: 'Invites' },
       { tag: 'Learning Path Certificates', label: 'Certificates' }
+    ]
+  },
+  {
+    label: 'Knowledge Base',
+    tags: [
+      { tag: 'Knowledge Base Pages', label: 'Pages' },
+      { tag: 'Knowledge Base Spaces', label: 'Spaces' },
+      { tag: 'Knowledge Base Search', label: 'Search' },
+      { tag: 'Knowledge Base Help Center', label: 'Help Center' },
+      { tag: 'Knowledge Base Sources', label: 'Sources' },
+      { tag: 'Knowledge Base Citations', label: 'Citations' }
     ]
   },
   {

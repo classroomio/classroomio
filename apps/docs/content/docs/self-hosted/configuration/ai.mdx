@@ -40,6 +40,16 @@ When `PUBLIC_IS_AI_ENABLED` is set to `false`:
 This flag controls the **UI only**. Backend API routes that power AI features still exist but are unreachable from the dashboard when AI is hidden.
 :::
 
+## Knowledge Base AI
+
+Every AI feature of the Knowledge Base is off by default, for everyone: Ask AI on the help site, Ask in the Knowledge Base search palette, `POST /public-api/v1/kb/ask` and the MCP `ask_knowledge` tool, and AI review comments on a page. The dashboard hides them, the hosted MCP server doesn't list `ask_knowledge`, and the API refuses every AI request with `403 KB_AI_DISABLED` before any rate limit, credit check or model call. Keyword search, pages, spaces, the help site and every other Knowledge Base feature work as usual.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `KB_AI_ENABLED` | off | Set to `true` on the API server to turn Knowledge Base AI back on for everyone. Any other value keeps it off |
+
+Each help site's own **Ask AI** setting is kept while the variable is off and applies again once it is on. Restart the API server after changing it. `KB_ASK_AI_ENABLED`, which earlier builds read for help-site visitors only, is no longer read.
+
 ## Related
 
 - To connect an AssemblyAI API key for transcription and an OpenAI API key for course generation, see [Integrations](/self-hosted/configuration/integrations).

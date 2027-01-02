@@ -35,9 +35,14 @@
     locale: TLocale;
     host: BlockEditHost;
     spacingClass?: string;
+    /** Off on surfaces without the course AI assistant, which hides every Ask AI entry point. */
+    askAi?: boolean;
+    /** Block types pinned to the Add content row; the lesson set when omitted. */
+    dockTypes?: readonly TBlockType[];
+    showRail?: boolean;
   }
 
-  let { api, locale, host, spacingClass }: Props = $props();
+  let { api, locale, host, spacingClass, askAi = true, dockTypes, showRail = true }: Props = $props();
 
   setBlockEditHost(() => host);
 
@@ -46,7 +51,7 @@
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (!isAiPromptShortcut(event)) return;
+    if (!askAi || !isAiPromptShortcut(event)) return;
 
     event.preventDefault();
     requestAiPrompt();
@@ -183,7 +188,7 @@
   items={api.blocks}
   editable
   {spacingClass}
-  addChoices={getDockBlockChoices($lockedBlockTypes)}
+  addChoices={getDockBlockChoices(dockTypes, $lockedBlockTypes)}
   addMoreChoices={getCatalogBlockChoices($lockedBlockTypes)}
   addMoreLabel={t.get('course.navItem.lessons.materials.blocks.all_blocks')}
   addSearchLabel={t.get('course.navItem.lessons.materials.blocks.search_blocks')}
@@ -206,11 +211,12 @@
   storageKey={DRAG_HINT_KEY}
   highlightId={api.lastInsertedId}
   onAdd={handleAdd}
-  onAddAi={requestAiPrompt}
+  onAddAi={askAi ? requestAiPrompt : undefined}
   onReorder={(blocks) => void api.reorder(blocks)}
+  {showRail}
 >
   {#snippet emptyAction()}
-    <BlockEmptyAdd onSelect={(type) => add(type, 0)} />
+    <BlockEmptyAdd onSelect={(type) => add(type, 0)} showAi={askAi} />
   {/snippet}
 
   {#snippet renderItem({ item: block, index, total, highlighted })}
@@ -243,12 +249,12 @@
 
 {#if api.blocks.length > 0}
   <div
-    class="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--side-panel-width,0px)] md:left-[var(--sidebar-width,0px)]"
+    class="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center md:right-[var(--block-dock-right,var(--side-panel-width,0px))] md:left-[var(--block-dock-left,var(--sidebar-width,0px))]"
     in:fade={{ duration: 150 }}
     out:fade={{ duration: 100 }}
   >
     <div class="w-full min-w-0">
-      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} />
+      <BlockAddRow onSelect={(type) => add(type, api.blocks.length)} showAi={askAi} {dockTypes} />
     </div>
   </div>
 {/if}

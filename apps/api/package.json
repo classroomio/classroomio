@@ -23,6 +23,10 @@
     "format": "prettier --write .",
     "upload:openapi": "tsx scripts/upload-openapi-spec.ts",
     "claim:email-only-memberships": "tsx scripts/claim-email-only-memberships.ts",
+    "seed:kb-demo": "tsx scripts/seed-kb-demo.ts",
+    "backfill:kb-heading-ids": "tsx scripts/backfill-kb-heading-ids.ts",
+    "refresh:kb-welcome-page": "tsx scripts/refresh-kb-welcome-page.ts",
+    "seed:kb-help-center": "tsx scripts/seed-kb-help-center.ts",
     "test:db": "vitest run --config vitest.db.config.ts"
   },
   "repository": {
@@ -73,6 +77,7 @@
     "isomorphic-dompurify": "^3.7.1",
     "katex": "^0.16.10",
     "marked": "^7.0.3",
+    "mammoth": "^1.9.0",
     "nanoid": "^5.1.5",
     "tldts": "^6.1.86",
     "turndown": "^7.2.4",

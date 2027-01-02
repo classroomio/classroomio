@@ -8,6 +8,7 @@ import { automationKeyOrOAuthMiddleware } from '@api/middlewares/automation-key-
 import { createAuthenticationFailureRateLimiter, createRateLimiter } from '@api/middlewares/rate-limiter';
 import { publicApiCors } from '@api/middlewares/cors';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
+import { kbAiEnabledMiddleware } from '@api/middlewares/kb-ai';
 import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { publicApiFailedAuthKeyGenerator, publicApiKeyGenerator } from '@api/utils/redis/key-generators';
 import { v1AnalyticsRouter } from './analytics';
@@ -26,6 +27,7 @@ import { v1TeamRouter } from './team';
 import { v1TagsRouter } from './tags';
 import { v1WebhooksRouter } from './webhooks';
 import { v1CertificatesRouter } from './certificates';
+import { v1KbRouter } from './kb';
 
 export const v1Router = new Hono()
   .use('*', publicApiCors)
@@ -39,6 +41,7 @@ export const v1Router = new Hono()
   )
   .use('*', automationKeyOrOAuthMiddleware)
   .use('*', publicApiScopesMiddleware)
+  .use('/kb/ask/*', kbAiEnabledMiddleware)
   .use(
     '*',
     createRateLimiter({
@@ -63,4 +66,5 @@ export const v1Router = new Hono()
   .route('/learning-paths', v1LearningPathsRouter)
   .route('/me', v1MeRouter)
   .route('/webhooks', v1WebhooksRouter)
-  .route('/certificates', v1CertificatesRouter);
+  .route('/certificates', v1CertificatesRouter)
+  .route('/kb', v1KbRouter);

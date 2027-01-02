@@ -664,14 +664,7 @@ export class LessonApi extends BaseApiWithErrors {
         if (!data || !this.lesson || this.lesson.id !== lessonId) return;
 
         if (data.didJustComplete) {
-          toggleConfetti();
-          setTimeout(() => toggleConfetti(), 3000);
-          // Watch progress just completed the lesson: path unlocks must refetch.
-          learnerPathStore.invalidateJourneyCache();
-        }
-
-        if (courseApi.course?.content && data.didJustComplete) {
-          courseApi.course = updateLessonCompletionInCourseContent(courseApi.course, lessonId, true);
+          this.applyServerCompletion(lessonId);
         }
 
         this.lesson = {
@@ -688,10 +681,24 @@ export class LessonApi extends BaseApiWithErrors {
             videosRequired: data.videosRequired,
             assets: data.assets
           },
-          isComplete: data.isComplete ? true : this.lesson.isComplete
+          isComplete: data.didJustComplete ? true : this.lesson.isComplete
         };
       }
     });
+  }
+
+  /** Reflects a lesson the server just completed on its own (video watched, required reading done). */
+  applyServerCompletion(lessonId: string) {
+    if (this.lesson?.id !== lessonId || this.lesson.isComplete) return;
+
+    toggleConfetti();
+    setTimeout(() => toggleConfetti(), 3000);
+    // The server just completed the lesson: path unlocks must refetch.
+    learnerPathStore.invalidateJourneyCache();
+    if (courseApi.course?.content) {
+      courseApi.course = updateLessonCompletionInCourseContent(courseApi.course, lessonId, true);
+    }
+    this.lesson = { ...this.lesson, isComplete: true };
   }
 
   async updateCompletion(courseId: string, lessonId: string, isComplete: boolean) {

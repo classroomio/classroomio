@@ -43,6 +43,7 @@ const STYLESHEETS_BY_ROUTE: Record<string, string[]> = {
   '/customers/sensorhubb': CUSTOMER_PAGE,
   '/industries/[slug]': [STYLES, SECTIONS, INDUSTRY, KIT],
   '/integrations': KIT_PAGE,
+  '/knowledge': [STYLES, SECTIONS],
   '/plugins': KIT_PAGE,
   '/pricing': [STYLES, SECTIONS, PRICING],
   '/(marketing)/alternatives/[slug]': KIT_PAGE,

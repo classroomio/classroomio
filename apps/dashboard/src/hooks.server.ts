@@ -4,7 +4,7 @@ import { applyCspExtensions } from '$lib/utils/csp';
 import { proxyRequestToApi, shouldForwardToApi } from '$lib/utils/proxy-api-request';
 import { proxyRequestToPosthog, shouldForwardToPosthog } from '$lib/utils/proxy-posthog-request';
 import { type Handle, type HandleServerError, isRedirect, redirect } from '@sveltejs/kit';
-import { isPublicApiRoute, isPublicRoute } from '$lib/utils/functions/routes/isPublicRoute';
+import { isPublicApiRoute, isPublicRoute, isPublicRouteId } from '$lib/utils/functions/routes/isPublicRoute';
 import { ROUTE } from '$lib/utils/constants/routes';
 import { createHeadPreloadOptions } from '$lib/utils/head-preloads';
 
@@ -174,10 +174,13 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
   const { pathname } = event.url;
   const hasCioCookie = getHasCioCookies(event.cookies);
 
-  if (isPublicRoute(pathname)) {
+  if (isPublicRoute(pathname) || isPublicRouteId(event.route.id)) {
     return resolve(
       event,
-      createHeadPreloadOptions(() => event.locals.orgTheme)
+      createHeadPreloadOptions(
+        () => event.locals.orgTheme,
+        () => event.locals.htmlLang
+      )
     );
   }
 
@@ -194,7 +197,10 @@ const handlePagesRoutes: Handle = async ({ event, resolve }) => {
 
   return resolve(
     event,
-    createHeadPreloadOptions(() => event.locals.orgTheme)
+    createHeadPreloadOptions(
+      () => event.locals.orgTheme,
+      () => event.locals.htmlLang
+    )
   );
 };
 

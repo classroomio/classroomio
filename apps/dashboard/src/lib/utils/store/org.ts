@@ -82,6 +82,12 @@ export const currentOrg: Writable<AccountOrg> = writable({
   theme: ''
 });
 
+/**
+ * The current organization's id. Unlike `currentOrg`, it only notifies when the id changes, so work keyed on the
+ * organization does not re-run when an account refresh sets the same organization again.
+ */
+export const currentOrgId = derived(currentOrg, ($currentOrg) => $currentOrg.id);
+
 export const isSecondaryOrganization = derived(currentOrg, ($currentOrg) => Boolean($currentOrg.parentOrganizationId));
 
 export const isPrimaryOrganization = derived(
@@ -160,7 +166,22 @@ export function getOrgPublicUrl(org: OrgPublicOrigin, pathname = '/'): string {
     return pathname;
   }
 
-  const origin = getOrgPublicOrigin(org);
+  return buildOrgUrl(org, getOrgPublicOrigin(org), pathname);
+}
+
+/**
+ * Absolute URL on the host that carries a signed-in learner's session: the tenant host rather than a
+ * verified custom domain, whose host-only cookies the learner never received. Client-only.
+ */
+export function getOrgSessionUrl(org: OrgPublicOrigin, pathname = '/'): string {
+  if (!browser) {
+    return pathname;
+  }
+
+  return buildOrgUrl(org, getOrgHandoffOrigin(org) || window.location.origin, pathname);
+}
+
+function buildOrgUrl(org: OrgPublicOrigin, origin: string, pathname: string): string {
   if (!origin) {
     return pathname;
   }

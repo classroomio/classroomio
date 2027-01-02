@@ -14,6 +14,8 @@ export * from './profile-updated';
 export * from './invite-teacher';
 export * from './team-role-changed';
 export * from './newsfeed';
+export * from './kb-page-comments';
+export * from './kb-page-citations';
 export * from './student-course-welcome';
 export * from './student-course-completion';
 export * from './student-course-invite';
@@ -43,6 +45,8 @@ export * from './webhook-failing';
 export * from './webhook-disabled';
 export * from './academy-student-lock';
 
+import type { kbPageCommentMentionEmail, kbPageCommentNewEmail, kbPageCommentReplyEmail } from './kb-page-comments';
+import type { kbPageLessonsConfirmedEmail } from './kb-page-citations';
 import type { newsfeedCommentEmail, newsfeedPostEmail } from './newsfeed';
 
 // Import types for schema mapping (must be after exports to avoid circular dependency)
@@ -98,6 +102,10 @@ export type EmailSchemas = {
   teamRoleChanged: typeof teamRoleChangedEmail.template.schema;
   newsfeedPost: typeof newsfeedPostEmail.template.schema;
   newsfeedComment: typeof newsfeedCommentEmail.template.schema;
+  kbPageCommentMention: typeof kbPageCommentMentionEmail.template.schema;
+  kbPageCommentReply: typeof kbPageCommentReplyEmail.template.schema;
+  kbPageCommentNew: typeof kbPageCommentNewEmail.template.schema;
+  kbPageLessonsConfirmed: typeof kbPageLessonsConfirmedEmail.template.schema;
   studentCourseWelcome: typeof studentCourseWelcomeEmail.template.schema;
   studentCourseCompletion: typeof studentCourseCompletionEmail.template.schema;
   studentCourseInvite: typeof studentCourseInviteEmail.template.schema;

@@ -13,13 +13,16 @@
     onSelect: (type: TBlockType) => void;
     /** Replaces opening the inline Ask AI panel, for a row that hands Ask AI off elsewhere. */
     onAi?: () => void;
+    showAi?: boolean;
+    /** Block types pinned to the row; the lesson set when omitted. */
+    dockTypes?: readonly TBlockType[];
   }
 
-  let { onSelect, onAi }: Props = $props();
+  let { onSelect, onAi, showAi = true, dockTypes }: Props = $props();
 
   const isMac = $derived(browser && /Mac|iPhone|iPad|iPod/.test(navigator.platform));
 
-  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices($lockedBlockTypes));
+  const choices = $derived<AddBlockChoice[]>(getDockBlockChoices(dockTypes, $lockedBlockTypes));
   const moreChoices = $derived<AddBlockChoice[]>(getCatalogBlockChoices($lockedBlockTypes));
 
   let aiPanelOpen = $state(false);
@@ -54,6 +57,7 @@
   noResultsLabel={$t('course.navItem.lessons.materials.blocks.no_blocks_found')}
   newLabel={$t('course.navItem.lessons.materials.blocks.new_badge')}
   comingSoonLabel={$t('course.navItem.lessons.materials.blocks.coming_soon')}
+  {showAi}
   aiLabel={$t('ai_assistant.ask_ai')}
   aiPanelLabel={$t('course.navItem.lessons.materials.blocks.ai.title')}
   aiShortcut={getAiShortcut(isMac)}

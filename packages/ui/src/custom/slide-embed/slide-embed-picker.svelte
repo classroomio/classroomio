@@ -8,11 +8,9 @@
   } from '@cio/utils/functions';
   import CheckIcon from '@lucide/svelte/icons/check';
   import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-  import SearchIcon from '@lucide/svelte/icons/search';
   import { Button } from '../../base/button';
-  import { Input } from '../../base/input';
   import { TextareaField } from '../textarea-field';
-  import { cn } from '../../tools';
+  import * as SplitPicker from '../split-picker';
   import { DEFAULT_SLIDE_EMBED_PICKER_LABELS } from './default-labels';
   import SlideEmbedFrame from './slide-embed-frame.svelte';
   import SlidePlatformIcon from './slide-platform-icon.svelte';
@@ -93,49 +91,24 @@
   }
 </script>
 
-<div
-  class={cn(
-    'ui:flex ui:h-full ui:min-h-[360px] ui:w-full ui:min-w-0 ui:flex-col ui:overflow-hidden ui:rounded-xl ui:border ui:border-dashed ui:bg-background ui:md:flex-row',
-    className
-  )}
->
-  <div
-    class="ui:flex ui:min-h-0 ui:w-full ui:shrink-0 ui:flex-col ui:gap-2 ui:border-b ui:border-border ui:p-3 ui:md:w-56 ui:md:border-r ui:md:border-b-0"
-  >
-    <div class="ui:flex ui:items-center ui:gap-2 ui:rounded-md ui:border ui:border-input ui:bg-background ui:px-2">
-      <SearchIcon class="ui:text-muted-foreground ui:size-4 ui:shrink-0" aria-hidden="true" />
-      <Input
-        type="search"
-        class="ui:h-8 ui:border-0 ui:bg-transparent ui:px-0 ui:shadow-none ui:focus-visible:ring-0"
-        placeholder={labels.searchPlaceholder}
-        aria-label={labels.searchPlaceholder}
-        autocomplete="off"
-        bind:value={query}
-      />
-    </div>
+<SplitPicker.Root class={className}>
+  {#snippet sidebar()}
+    <SplitPicker.Search placeholder={labels.searchPlaceholder} bind:value={query} />
 
-    <nav
-      class="ui:flex ui:max-h-72 ui:min-h-0 ui:flex-col ui:gap-0.5 ui:overflow-auto ui:md:max-h-none ui:md:flex-1"
-      aria-label="Slide platforms"
-    >
+    <SplitPicker.Nav label="Slide platforms">
       {#each filteredPlatforms as platform (platform.id)}
-        {@const isActive = platform.id === selectedId}
-
-        <button
-          type="button"
-          class={cn(
-            'ui:flex ui:w-full ui:cursor-pointer ui:items-center ui:gap-2.5 ui:rounded-md ui:px-2 ui:py-1.5 ui:text-left ui:text-sm',
-            isActive ? 'ui:bg-secondary ui:text-secondary-foreground' : 'ui:text-foreground ui:hover:bg-muted/60'
-          )}
-          aria-pressed={isActive}
+        <SplitPicker.NavItem
+          active={platform.id === selectedId}
+          label={platform.name}
           onclick={() => selectPlatform(platform.id)}
         >
-          <SlidePlatformIcon platform={platform.id} class="ui:size-7" />
-          <span class="ui:leading-tight">{platform.name}</span>
-        </button>
+          {#snippet icon()}
+            <SlidePlatformIcon platform={platform.id} class="ui:size-7" />
+          {/snippet}
+        </SplitPicker.NavItem>
       {/each}
-    </nav>
-  </div>
+    </SplitPicker.Nav>
+  {/snippet}
 
   <div class="ui:flex ui:min-h-0 ui:min-w-0 ui:flex-1 ui:flex-col ui:gap-4 ui:overflow-auto ui:p-4 ui:sm:p-6">
     {#if !selectedPlatform}
@@ -229,4 +202,4 @@
       </div>
     {/if}
   </div>
-</div>
+</SplitPicker.Root>

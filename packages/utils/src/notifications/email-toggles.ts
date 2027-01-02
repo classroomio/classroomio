@@ -8,7 +8,8 @@ export const EMAIL_NOTIFICATION_TOGGLE_KEYS = [
   'session',
   'enrollmentWelcome',
   'courseCompletion',
-  'templateShared'
+  'templateShared',
+  'kbComments'
 ] as const;
 
 export type EmailNotificationToggleKey = (typeof EMAIL_NOTIFICATION_TOGGLE_KEYS)[number];
@@ -23,13 +24,14 @@ export const PERSONAL_EMAIL_NOTIFICATION_TOGGLE_KEYS = EMAIL_NOTIFICATION_TOGGLE
 export const TUTOR_ONLY_PERSONAL_EMAIL_NOTIFICATION_TOGGLE_KEYS = [
   'newStudent',
   'newSubmission',
-  'templateShared'
+  'templateShared',
+  'kbComments'
 ] as const;
 
 export type TutorOnlyPersonalEmailNotificationToggleKey =
   (typeof TUTOR_ONLY_PERSONAL_EMAIL_NOTIFICATION_TOGGLE_KEYS)[number];
 
-export type EmailNotificationSectionId = 'course' | 'cohort' | 'enrollment';
+export type EmailNotificationSectionId = 'course' | 'cohort' | 'knowledgeBase' | 'enrollment';
 
 export type EmailNotificationSection<TKey extends string = EmailNotificationToggleKey> = {
   id: EmailNotificationSectionId;
@@ -53,6 +55,10 @@ export const PERSONAL_EMAIL_NOTIFICATION_SECTIONS: EmailNotificationSection<Pers
   {
     id: 'cohort',
     keys: ['cohortReminder']
+  },
+  {
+    id: 'knowledgeBase',
+    keys: ['kbComments']
   }
 ];
 
@@ -73,6 +79,10 @@ export const ORG_EMAIL_NOTIFICATION_SECTIONS: EmailNotificationSection[] = [
   {
     id: 'cohort',
     keys: ['cohortReminder']
+  },
+  {
+    id: 'knowledgeBase',
+    keys: ['kbComments']
   },
   {
     id: 'enrollment',
@@ -100,7 +110,10 @@ export const EMAIL_TOGGLE_MAP = {
   teacherCourseWelcome: 'enrollmentWelcome',
   studentCourseCompletion: 'courseCompletion',
   studentLearningPathCompletion: 'courseCompletion',
-  templateShared: 'templateShared'
+  templateShared: 'templateShared',
+  kbPageCommentNew: 'kbComments',
+  kbPageCommentReply: 'kbComments',
+  kbPageCommentMention: 'kbComments'
 } as const satisfies Record<string, EmailNotificationToggleKey>;
 
 export type ToggleableEmailId = keyof typeof EMAIL_TOGGLE_MAP;

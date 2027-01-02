@@ -62,6 +62,10 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
     PATCH: 'update_transcription_settings'
   },
   '/public-api/v1/organization/transcription/history': { GET: 'get_transcription_history' },
+  '/public-api/v1/organization/email-notifications': {
+    GET: 'get_email_notifications',
+    PATCH: 'update_email_notifications'
+  },
   '/public-api/v1/organization/customization': {
     GET: 'get_organization_customization',
     PATCH: 'update_organization_customization'
@@ -69,6 +73,7 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/organization/landing-page/featured-courses': { PUT: 'set_featured_courses' },
   '/public-api/v1/organization/landing-page/featured-learning-paths': { PUT: 'set_featured_learning_paths' },
   '/public-api/v1/organization/landing-page/hero-video': { PUT: 'set_landing_page_hero_video' },
+  '/public-api/v1/organization/landing-page/help-site-link': { PUT: 'set_landing_page_help_site_link' },
   '/public-api/v1/organization/academies': { GET: 'list_academies', POST: 'create_academy' },
   '/public-api/v1/organization/academies/:academyId': { DELETE: 'delete_academy' },
   '/public-api/v1/organization/domain': { GET: 'get_domain', PATCH: 'update_domain' },
@@ -93,6 +98,36 @@ export const MCP_V1_ROUTE_TOOL_MAP: Record<string, Partial<Record<TRouteMethod, 
   '/public-api/v1/webhooks/deliveries': { GET: 'list_webhook_deliveries' },
   '/public-api/v1/webhooks/deliveries/:deliveryId': { GET: 'get_webhook_delivery' },
   '/public-api/v1/webhooks/deliveries/:deliveryId/redeliver': { POST: 'redeliver_webhook_delivery' },
+  '/public-api/v1/kb/spaces': { GET: 'list_kb_spaces', POST: 'create_kb_space' },
+  '/public-api/v1/kb/spaces/order': { PUT: 'reorder_kb_spaces' },
+  '/public-api/v1/kb/spaces/:spaceId': { GET: 'get_kb_space', PATCH: 'update_kb_space' },
+  '/public-api/v1/kb/pages': { GET: 'list_kb_pages', POST: 'create_kb_page' },
+  '/public-api/v1/kb/pages/:pageId': { GET: 'get_kb_page', PATCH: 'update_kb_page', DELETE: 'delete_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/restore': { POST: 'restore_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/publish': { POST: 'publish_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/unpublish': { POST: 'unpublish_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/verification': { PUT: 'verify_kb_page', DELETE: 'remove_kb_page_verification' },
+  '/public-api/v1/kb/pages/:pageId/owner': { PUT: 'set_kb_page_owner' },
+  '/public-api/v1/kb/pages/:pageId/source': { DELETE: 'detach_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/lessons': { GET: 'list_kb_page_lessons', POST: 'create_lesson_from_kb_page' },
+  '/public-api/v1/kb/pages/:pageId/lessons/confirm': { POST: 'confirm_kb_page_lessons' },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations': {
+    GET: 'list_lesson_kb_citations',
+    POST: 'cite_kb_page_in_lesson'
+  },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId': {
+    PATCH: 'update_lesson_kb_citation',
+    DELETE: 'uncite_kb_page_in_lesson'
+  },
+  '/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations/:citationId/reviewed': {
+    POST: 'mark_lesson_kb_citation_reviewed'
+  },
+  '/public-api/v1/kb/search': { GET: 'search_knowledge' },
+  '/public-api/v1/kb/ask': { POST: 'ask_knowledge' },
+  '/public-api/v1/kb/site-settings': { GET: 'get_kb_site_settings', PATCH: 'update_kb_site_settings' },
+  '/public-api/v1/kb/sources': { GET: 'list_kb_sources' },
+  '/public-api/v1/kb/sources/:sourceId': { GET: 'get_kb_source', DELETE: 'disconnect_kb_source' },
+  '/public-api/v1/kb/sources/:sourceId/sync': { POST: 'sync_kb_source' },
   '/public-api/v1/tags': { GET: 'list_tags', POST: 'create_tag' },
   '/public-api/v1/tags/:tagId': { PUT: 'update_tag' },
   '/public-api/v1/tags/groups': { POST: 'create_tag_group' },

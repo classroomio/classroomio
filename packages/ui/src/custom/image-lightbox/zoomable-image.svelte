@@ -14,6 +14,14 @@
   }
 
   let { src, alt, enlargeLabel, onclick, class: className = '', imageClass = '', onload, onerror }: Props = $props();
+
+  /**
+   * Reports an image that finished loading before hydration. Its load event fired before Svelte attached `onload`,
+   * and the server-rendered replay handler is an inline script that the Content Security Policy blocks.
+   */
+  function reportEarlyLoad(image: HTMLImageElement) {
+    if (image.complete && image.naturalWidth > 0) onload?.();
+  }
 </script>
 
 <button
@@ -25,7 +33,14 @@
   aria-label={alt ? `${alt}. ${enlargeLabel}` : enlargeLabel}
   {onclick}
 >
-  <img {src} {alt} class={cn('ui:block ui:h-full ui:w-full ui:object-contain', imageClass)} {onload} {onerror} />
+  <img
+    {src}
+    {alt}
+    class={cn('ui:block ui:h-full ui:w-full ui:object-contain', imageClass)}
+    {onload}
+    {onerror}
+    {@attach reportEarlyLoad}
+  />
   <span
     class="ui:pointer-events-none ui:absolute ui:bottom-2 ui:right-2 ui:inline-flex ui:translate-y-0.5 ui:items-center ui:gap-1.5 ui:rounded-md ui:bg-black/70 ui:px-2 ui:py-1 ui:text-xs ui:text-white ui:opacity-0 ui:transition ui:duration-150 ui:group-hover:translate-y-0 ui:group-hover:opacity-100 ui:group-focus-visible:translate-y-0 ui:group-focus-visible:opacity-100"
   >

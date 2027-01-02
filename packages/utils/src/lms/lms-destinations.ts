@@ -3,6 +3,7 @@ import { isOrgOnFreePlan, type OrgPlanLike } from '../plans/org-plan';
 export const LMS_DESTINATION_KEYS = [
   'home',
   'mylearning',
+  'my_notes',
   'certificates',
   'explore',
   'cohorts',
@@ -36,6 +37,13 @@ export const LMS_DESTINATIONS: readonly LmsDestination[] = [
     key: 'mylearning',
     path: '/lms/mylearning',
     titleKey: 'lms_navigation.my_learning',
+    isConditional: false,
+    unavailableReason: () => null
+  },
+  {
+    key: 'my_notes',
+    path: '/lms/notes',
+    titleKey: 'lms_navigation.my_notes',
     isConditional: false,
     unavailableReason: () => null
   },

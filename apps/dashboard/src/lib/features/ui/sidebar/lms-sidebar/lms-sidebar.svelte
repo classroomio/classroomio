@@ -7,6 +7,7 @@
   import OrgLogo from '../org-sidebar/org-logo.svelte';
   import { SidebarFooterMenu } from '../footer';
   import SidebarSkeleton from '../sidebar-skeleton.svelte';
+  import KbHelpSiteLink from '$features/kb/components/kb-help-site-link.svelte';
 
   const isOrgLoaded = $derived($orgs.length > 0 && $profile.id);
 </script>
@@ -24,6 +25,7 @@
     </Sidebar.Content>
 
     <Sidebar.Footer class="gap-4!">
+      <KbHelpSiteLink variant="sidebar" />
       <SidebarFooterMenu />
     </Sidebar.Footer>
 

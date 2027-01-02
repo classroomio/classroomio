@@ -1,14 +1,17 @@
 import {
   ZPublicApiFeaturedCoursesResponse,
   ZPublicApiFeaturedLearningPathsResponse,
+  ZPublicApiLandingHelpSiteLinkResponse,
   ZPublicApiLandingHeroVideoResponse,
   ZPublicApiSetFeaturedCourses,
   ZPublicApiSetFeaturedLearningPaths,
+  ZPublicApiSetLandingHelpSiteLink,
   ZPublicApiSetLandingHeroVideo
 } from '@cio/utils/validation/public-api';
 import {
   setPublicApiFeaturedCoursesService,
   setPublicApiFeaturedLearningPathsService,
+  setPublicApiLandingHelpSiteLinkService,
   setPublicApiLandingHeroVideoService
 } from '@api/services/v1/organization/landing-page';
 
@@ -100,6 +103,33 @@ export const v1LandingPageRouter = new Hono()
         return c.json({ success: true, data: result }, 200);
       } catch (error) {
         return handlePublicApiError(c, error, 'Failed to set the landing page hero video');
+      }
+    }
+  )
+  .put(
+    '/help-site-link',
+    describeRoute({
+      description: `Show, hide or rename the help site link in the organization landing page header and footer; ${ORG_ADMIN_RULE}.`,
+      tags: [LANDING_PAGE_TAG],
+      responses: {
+        200: jsonResponse('Help site link set successfully', itemResponse(ZPublicApiLandingHelpSiteLinkResponse)),
+        400: { description: 'Invalid request body' },
+        401: errorResponses.unauthorized,
+        403: organizationForbiddenResponse('organization:write'),
+        404: { description: 'Organization not found' }
+      }
+    }),
+    validator('json', ZPublicApiSetLandingHelpSiteLink),
+    async (c) => {
+      try {
+        const orgId = c.get('orgId')!;
+        const actorId = c.get('actorId');
+        const payload = c.req.valid('json');
+        const result = await setPublicApiLandingHelpSiteLinkService(orgId, actorId, payload);
+
+        return c.json({ success: true, data: result }, 200);
+      } catch (error) {
+        return handlePublicApiError(c, error, 'Failed to set the landing page help site link');
       }
     }
   );

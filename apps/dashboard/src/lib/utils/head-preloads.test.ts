@@ -46,4 +46,18 @@ describe('createHeadPreloadOptions', () => {
     );
     expect(html[1]).toBe('<p></head> as text</p></body></html>');
   });
+
+  it("sets the page language from the academy's enforced locale", () => {
+    const options = createHeadPreloadOptions(undefined, () => 'fr');
+    const html = options.transformPageChunk!({ html: '<html lang="en"><head></head><body></body></html>', done: true });
+
+    expect(html).toContain('<html lang="fr">');
+  });
+
+  it('ignores a language that is not a locale code', () => {
+    const options = createHeadPreloadOptions(undefined, () => 'fr" onload="x');
+    const html = options.transformPageChunk!({ html: '<html lang="en"><head></head><body></body></html>', done: true });
+
+    expect(html).toContain('<html lang="en">');
+  });
 });

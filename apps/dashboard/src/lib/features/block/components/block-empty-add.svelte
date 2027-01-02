@@ -8,12 +8,13 @@
   interface Props {
     onSelect: (type: TBlockType) => void;
     onAi?: () => void;
+    showAi?: boolean;
   }
 
-  let { onSelect, onAi }: Props = $props();
+  let { onSelect, onAi, showAi = true }: Props = $props();
 </script>
 
-<BlockAddRow {onSelect} {onAi} />
+<BlockAddRow {onSelect} {onAi} {showAi} />
 <div class="mt-6 w-full">
   <VideoGuideCard
     videoId={VIDEO_GUIDES.lessonBlocks.videoId}

@@ -1,7 +1,7 @@
 import { getFirstOrg, getOrgBySiteName, getOrgsByCustomDomain } from '$features/org/api/org.server';
 
-import type { AccountOrg, PublicOrg } from '$features/app/types';
-import { toPublicOrg } from '$features/app/public-org';
+import type { PublicOrg } from '$features/app/types';
+import { toPublicOrg, type PublicOrgSource } from '$features/app/public-org';
 import type { Cookies } from '@sveltejs/kit';
 import { PUBLIC_IS_SELFHOSTED } from '$env/static/public';
 import { blockedSubdomain } from '$lib/utils/constants/app';
@@ -30,7 +30,7 @@ export async function getOrgSiteInfo(url: URL, cookies: Cookies): Promise<OrgSit
     const apiKeyHeaders = getApiKeyHeaders();
     const firstOrg = await getFirstOrg(apiKeyHeaders);
     if (firstOrg) {
-      response.org = toPublicOrg(firstOrg as AccountOrg);
+      response.org = toPublicOrg(firstOrg as PublicOrgSource);
       response.isOrgSite = true;
       response.orgSiteName = firstOrg.siteName || '';
       response.subdomain = '';
@@ -64,7 +64,7 @@ export async function getOrgSiteInfo(url: URL, cookies: Cookies): Promise<OrgSit
     }
 
     const org = orgs[0];
-    response.org = toPublicOrg(org as AccountOrg);
+    response.org = toPublicOrg(org as PublicOrgSource);
     response.isOrgSite = true;
     response.orgSiteName = response.org?.siteName || '';
     response.subdomain = subdomain;
@@ -86,7 +86,7 @@ export async function getOrgSiteInfo(url: URL, cookies: Cookies): Promise<OrgSit
     if (response.orgSiteName) {
       const apiKeyHeaders = getApiKeyHeaders();
       const org = await getOrgBySiteName(response.orgSiteName, apiKeyHeaders);
-      response.org = org ? toPublicOrg(org as AccountOrg) : null;
+      response.org = org ? toPublicOrg(org as PublicOrgSource) : null;
     }
 
     const shouldDeleteCookie = !response.org && _orgSiteName;

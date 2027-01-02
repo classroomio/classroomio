@@ -1,6 +1,6 @@
 import * as schema from '@db/schema';
 
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@db/drizzle';
 
@@ -81,6 +81,7 @@ export async function selectOrgDailyRange(orgId: string, fromDate: string, toDat
         landingViews: schema.analyticsOrgDaily.landingViews,
         uniqueVisitors: schema.analyticsOrgDaily.uniqueVisitors,
         coursePageViews: schema.analyticsOrgDaily.coursePageViews,
+        kbPageViews: schema.analyticsOrgDaily.kbPageViews,
         enrollments: schema.analyticsOrgDaily.enrollments,
         completions: schema.analyticsOrgDaily.completions
       })
@@ -154,5 +155,35 @@ export async function selectCountryBreakdown(orgId: string, fromDate: string, to
   } catch (error) {
     console.error('selectCountryBreakdown error:', error);
     throw new Error('Failed to select country breakdown');
+  }
+}
+
+/**
+ * All-time public page page views (raw events) for one or more pages in an org.
+ */
+export async function selectKbPageViewTotals(orgId: string, kbPageIds: string[]) {
+  if (kbPageIds.length === 0) {
+    return [];
+  }
+
+  try {
+    return await db
+      .select({
+        kbPageId: schema.analyticsPageEvent.kbPageId,
+        views: sql<number>`COUNT(*)::int`.as('views')
+      })
+      .from(schema.analyticsPageEvent)
+      .where(
+        and(
+          eq(schema.analyticsPageEvent.orgId, orgId),
+          eq(schema.analyticsPageEvent.eventType, 'kb_page_view'),
+          inArray(schema.analyticsPageEvent.kbPageId, kbPageIds),
+          sql`${schema.analyticsPageEvent.kbPageId} IS NOT NULL`
+        )
+      )
+      .groupBy(schema.analyticsPageEvent.kbPageId);
+  } catch (error) {
+    console.error('selectKbPageViewTotals error:', error);
+    throw new Error('Failed to select page view totals');
   }
 }

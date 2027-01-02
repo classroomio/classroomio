@@ -19,7 +19,8 @@
           'ui:text-primary ui:[a&]:hover:bg-accent ui:[a&]:hover:text-primary ui:dark:[a&]:hover:bg-accent/50',
         'ghost-outline':
           'ui:bg-background ui:[a&]:hover:bg-accent ui:[a&]:hover:text-accent-foreground ui:dark:hover:border-input ui:dark:bg-input/30 ui:dark:hover:bg-input/50 ui:hover:border ui:hover:shadow-2xs',
-        link: 'ui:text-primary ui:underline-offset-4 ui:[a&]:hover:underline'
+        link: 'ui:text-primary ui:underline-offset-4 ui:[a&]:hover:underline',
+        overlay: 'ui:bg-background ui:text-foreground ui:hover:bg-background/90 ui:shadow-sm'
       },
       size: {
         default: 'ui:h-9 ui:px-4 ui:py-2 ui:has-[>svg]:px-3',

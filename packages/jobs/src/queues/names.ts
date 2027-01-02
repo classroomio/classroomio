@@ -17,7 +17,8 @@ export const QUEUE_NAMES = {
   onboardingBootstrap: 'onboarding-bootstrap',
   audience: 'audience',
   activityPackage: 'activity-package',
-  maintenance: 'maintenance'
+  maintenance: 'maintenance',
+  kbSources: 'kb-sources'
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
@@ -68,6 +69,10 @@ export const JOB_NAMES = {
   },
   activityPackage: {
     processPackage: 'process-package'
+  },
+  kbSources: {
+    syncSource: 'sync-source',
+    dueScan: 'due-scan'
   },
   maintenance: {
     retentionCompact: 'retention-compact',

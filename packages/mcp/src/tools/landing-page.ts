@@ -1,6 +1,7 @@
 import {
   ZPublicApiSetFeaturedCourses,
   ZPublicApiSetFeaturedLearningPaths,
+  ZPublicApiSetLandingHelpSiteLink,
   ZPublicApiSetLandingHeroVideo
 } from '@cio/utils/validation/public-api';
 
@@ -50,6 +51,20 @@ export function registerLandingPageTools(server: McpServer, apiClient: Classroom
     async (args) => {
       const payload = ZPublicApiSetLandingHeroVideo.parse(args);
       const result = await apiClient.setLandingHeroVideo(payload);
+      const text = JSON.stringify(result);
+
+      return { content: [{ type: 'text' as const, text }] };
+    }
+  );
+
+  server.tool(
+    'set_landing_page_help_site_link',
+    `Show, hide or rename the help site link in the organization landing page header and footer; ${ORG_ADMIN_RULE}. Pass { "enabled": true|false, "label": "..." }; an empty label uses the help site's own name. The link appears only while the help site has a published page in a space anyone can read.`,
+    ZPublicApiSetLandingHelpSiteLink.shape as unknown as ZodRawShapeCompat,
+    UPDATE,
+    async (args) => {
+      const payload = ZPublicApiSetLandingHelpSiteLink.parse(args);
+      const result = await apiClient.setLandingHelpSiteLink(payload);
       const text = JSON.stringify(result);
 
       return { content: [{ type: 'text' as const, text }] };

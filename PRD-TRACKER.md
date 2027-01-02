@@ -23,6 +23,8 @@ Use this file to keep a single prioritized view of all PRDs.
 | - | 10 | `prd/pricing-improvements` | todo |
 | - | - | `prd/customer-course-documentation` | todo |
 | - | - | `prd/walkthrough-widget` | draft |
+| - | - | `prd/docs-content-layer` | draft (Docs as CE content primitive; has implementation-plan + strategy-review) |
+| - | - | `prd/docs-kb` | draft (Zoho KB later) |
 | - | - | `prd/copy-page-as-markdown` | todo |
 | - | 15 | `prd/webhooks` | todo |
 | - | - | `prd/zapier` | Public beta on Zapier (2026-12-03) |
@@ -51,6 +53,8 @@ Use this file to keep a single prioritized view of all PRDs.
 | `prd/lesson-edit [DONE]` | done |
 | `prd/lessons-list [DONE]` | done |
 | `prd/media-manager [DONE]` | done |
+| `prd/docs-comments [DONE]` | done |
+| `prd/docs-sidebar [DONE]` | done (on #699; not on main yet) |
 | `prd/mcp-course-authoring [DONE]` | done |
 | `prd/org-landing-page-theme-picker [DONE]` | done |
 | `prd/programs [DONE]` | done |

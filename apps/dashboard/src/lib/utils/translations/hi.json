@@ -713,7 +713,8 @@
     "settings": "सेटिंग्स",
     "cohorts": "कोहोर्ट",
     "learning_paths": "लर्निंग पाथ",
-    "my_courses": "मेरे कोर्स"
+    "my_courses": "मेरे कोर्स",
+    "my_notes": "My Notes"
   },
   "upgrade": {
     "certificate": "प्रमाणपत्र बनाने की अपनी योजना को अपग्रेड करें",
@@ -4713,7 +4714,8 @@
     "org_analytics": "अकादमी",
     "learning_paths": "लर्निंग पाथ",
     "unlimited_students": "{studentCount} शिक्षार्थी · असीमित",
-    "plan_usage": "प्लान उपयोग"
+    "plan_usage": "प्लान उपयोग",
+    "kb": "दस्तावेज़"
   },
   "media_manager": {
     "page_title": "मीडिया मैनेजर - क्लासरूमआईओ",
@@ -5202,7 +5204,11 @@
           "default_label": "नया लिंक",
           "link_label": "लिंक लेबल",
           "link_href": "लिंक यूआरएल",
-          "remove": "नेविगेशन लिंक हटाएँ"
+          "remove": "नेविगेशन लिंक हटाएँ",
+          "help_site": {
+            "toggle": "सहायता केंद्र का लिंक",
+            "description": "जब आपके सहायता केंद्र में ऐसे स्पेस में कोई प्रकाशित पेज हो जिसे कोई भी पढ़ सकता है, तब हेडर और फ़ुटर में उसका लिंक दिखाता है। सहायता केंद्र का नाम इस्तेमाल करने के लिए लेबल खाली छोड़ें।"
+          }
         },
         "hero": {
           "eyebrow": "शीर्ष लेबल",
@@ -5422,7 +5428,19 @@
           "add_theme": "थीम जोड़ें"
         }
       },
-      "page_subtitle": "इस संगठन के लिए छात्रों को दिखने वाला नाम, लोगो और थीम सेट करें।"
+      "page_subtitle": "इस संगठन के लिए छात्रों को दिखने वाला नाम, लोगो और थीम सेट करें।",
+      "kb": {
+        "heading": "दस्तावेज़"
+      },
+      "notes": {
+        "heading": "Notes",
+        "description": "Control how new workspace notes are shared with your team.",
+        "share_by_default": {
+          "label": "Share new notes with the team",
+          "description": "When enabled, new workspace notes are visible to all admins and tutors. You can still make individual notes private."
+        },
+        "save": "Save notes settings"
+      }
     },
     "profile": {
       "heading": "प्रोफाइल",
@@ -5730,6 +5748,10 @@
         "templateShared": {
           "label": "साझा टेम्पलेट",
           "description": "आपके खाते का कोई संगठन टेम्पलेट साझा, वापस ले या अपडेट करे तो एडमिन को ईमेल भेजें।"
+        },
+        "kbComments": {
+          "label": "नॉलेज बेस टिप्पणियाँ",
+          "description": "टीम सदस्यों को उनके अपने या उनके द्वारा टिप्पणी किए गए नॉलेज बेस पेजों पर नई टिप्पणियों, जवाबों और @उल्लेखों के बारे में ईमेल भेजें।"
         }
       },
       "org": {
@@ -5753,6 +5775,10 @@
         "cohort": {
           "heading": "समूह",
           "description": "समूह सीखने के लक्ष्यों और समय सीमा के बारे में अनुस्मारक।"
+        },
+        "knowledgeBase": {
+          "heading": "नॉलेज बेस",
+          "description": "नॉलेज बेस पेजों पर टिप्पणियाँ और @उल्लेख।"
         },
         "course": {
           "heading": "पाठ्यक्रम",
@@ -6051,9 +6077,9 @@
       "label": "आज आपके ग्राहक आपके उत्पाद को कैसे सीखते हैं?",
       "self_serve": "वे इसे स्वयं ही समझ लेते हैं",
       "live_onboarding": "लाइव ऑनबोर्डिंग सत्र या कॉल",
-      "help_docs": "सहायता दस्तावेज़ और समर्थन",
       "no_training": "हमारे पास अभी तक प्रशिक्षण नहीं है",
-      "subtitle": "वह चुनें जो इस समय काम करने के तरीके के सबसे करीब हो।"
+      "subtitle": "वह चुनें जो इस समय काम करने के तरीके के सबसे करीब हो।",
+      "help_pages": "सहायता दस्तावेज़ और समर्थन"
     },
     "use_cases": {
       "label": "आप ClassroomIO का उपयोग किस लिए करना चाहते हैं?",
@@ -6384,7 +6410,6 @@
   "automation": {
     "title": "स्वचालन",
     "coming_soon": "जल्द आ रहा है",
-    "read_docs": "दस्तावेज़ पढ़ें",
     "mcp": {
       "keys": {
         "title": "एमसीपी कुंजी",
@@ -6530,7 +6555,6 @@
       "empty_description": "आमंत्रण, नामांकन, पूर्णताएँ और सबमिशन को अपने अन्य टूल्स तक भेजने के लिए एक Webhook बनाएँ।",
       "reveal_title": "आपका नया हस्ताक्षर सीक्रेट",
       "reveal_description": "इस हस्ताक्षर सीक्रेट को अभी कॉपी करें। यह दोबारा नहीं दिखाया जाएगा, और अनुरोधों को सत्यापित करने के लिए आपको इसकी आवश्यकता होगी।",
-      "reveal_docs": "अनुरोधों को कैसे सत्यापित करें",
       "delete_confirm": "Webhook \"{name}\" हटाएँ? इसका डिलीवरी इतिहास भी हटा दिया जाएगा।",
       "regenerate_confirm": "हस्ताक्षर सीक्रेट दोबारा जनरेट करें? वर्तमान सीक्रेट तुरंत काम करना बंद कर देगा।",
       "events_all": "सभी इवेंट",
@@ -6655,8 +6679,10 @@
           "response_body": "प्रतिक्रिया",
           "no_response": "कोई प्रतिक्रिया प्राप्त नहीं हुई।"
         }
-      }
-    }
+      },
+      "reveal_pages": "अनुरोधों को कैसे सत्यापित करें"
+    },
+    "read_pages": "दस्तावेज़ पढ़ें"
   },
   "ai_assistant": {
     "empty_state": "मुझसे अपने पाठ्यक्रम की सामग्री में मदद करने के लिए कहें - पाठों का मसौदा तैयार करें, प्रश्न तैयार करें, या किसी दस्तावेज़ से पाठ्यक्रम की योजना बनाएं।",
@@ -7163,7 +7189,9 @@
     "resize_panel_aria_label": "पैनल का आकार बदलें",
     "titles": {
       "ai_assistant": "AI सहायक",
-      "transcript": "ट्रांसक्रिप्ट"
+      "transcript": "ट्रांसक्रिप्ट",
+      "page_comments": "Comments",
+      "lesson_note": "पाठ नोट"
     },
     "floating": {
       "resize_aria": "सहायक विंडो का आकार बदलें",
@@ -7731,7 +7759,12 @@
     "learning_path_description": "इस लिंक वाला कोई भी व्यक्ति इस लर्निंग पाथ और इसके हर कोर्स में शामिल हो सकता है। एक-एक करके ईमेल दर्ज करने के बजाय इसे साझा करें।"
   },
   "lms": {
-    "view_landing_page": "मुखपृष्ठ"
+    "view_landing_page": "मुखपृष्ठ",
+    "help_site": {
+      "spaces_label": "अनुभाग",
+      "page_count": "{count, plural, one {# पेज} other {# पेज}}",
+      "open_site": "सहायता केंद्र खोलें"
+    }
   },
   "notifications": {
     "title": "सूचनाएं",
@@ -8866,6 +8899,10 @@
         "read": "अपने संगठन की हाल की घटनाएँ देखें",
         "write": "अपने संगठन में घटनाएँ होते ही प्राप्त करें"
       },
+      "knowledge_base": {
+        "read": "नॉलेज बेस पेज और हेल्प सेंटर सेटिंग्स देखें",
+        "write": "नॉलेज बेस पेज और स्पेस बनाएँ, संपादित करें और प्रकाशित करें"
+      },
       "learning_paths": {
         "read": "लर्निंग पाथ और उनके सदस्यों को देखें",
         "write": "लर्निंग पाथ और उनके सदस्यों को बनाएं और प्रबंधित करें"
@@ -9892,5 +9929,862 @@
     },
     "extra_storage_cta": "{amount} स्टोरेज जोड़ें",
     "extra_storage_price": "आप स्टोरेज भी जोड़ सकते हैं: हर अतिरिक्त {amount} ${price} प्रति माह है, मासिक बिलिंग।"
+  },
+  "notes": {
+    "page_title": "My Notes",
+    "heading": "My Notes",
+    "description": "Notes you take while learning appear here.",
+    "list": {
+      "search": "Search notes",
+      "tabs": {
+        "all": "All",
+        "from_lessons": "From lessons",
+        "mine": "Mine",
+        "shared_with_me": "Shared"
+      },
+      "empty_title": "No notes yet",
+      "empty_description": "Take notes while watching a lesson and they will show up here.",
+      "no_content": "No content yet",
+      "badge_private": "Private",
+      "badge_shared_by_me": "Shared",
+      "badge_public": "Public",
+      "by_author": "By {name}"
+    },
+    "workspace": {
+      "empty_title": "No note selected",
+      "empty_description": "Create a new note or pick one from the list.",
+      "create_note": "Create note",
+      "no_notes": "No notes",
+      "note_count": "{count, plural, =1 {1 note} other {# notes}}",
+      "sections": {
+        "pinned": "Pinned",
+        "previous_7_days": "Previous 7 Days",
+        "previous_30_days": "Previous 30 Days"
+      },
+      "empty_mine": "You have no notes yet",
+      "empty_shared": "No notes have been shared with you",
+      "empty_shared_title": "Nothing shared yet",
+      "empty_shared_description": "When a teammate shares a note with the team, it will show up here.",
+      "empty_filtered": "No notes match your filters"
+    },
+    "convert_course": {
+      "button": "Convert to course",
+      "title": "Convert note to course",
+      "description": "Review the course structure before creating. No AI is used for this conversion.",
+      "course_title": "Course title",
+      "use_sections": "Use sections",
+      "use_sections_hint": "Group lessons under H1 headings from your note.",
+      "use_toc": "Use table of contents for lesson titles",
+      "use_toc_hint": "When a table of contents block is present, use its entries as lesson titles.",
+      "summary": "{sections} sections, {lessons} lessons",
+      "create": "Create course",
+      "success": "Course created from note",
+      "error": "Could not create course from note.",
+      "copy_success": "Course created. Your note is unchanged.",
+      "empty_error": "Add at least one lesson before creating a course.",
+      "already_converted_description": "This note is already linked to a course.",
+      "already_converted_body": "Open the existing course, or keep editing this note. Creating another course from the same note is blocked.",
+      "open_course": "Open course"
+    },
+    "templates": {
+      "heading": "Templates",
+      "empty": "Save a note as a template to reuse it here.",
+      "convert_success": "Note saved as template",
+      "convert_error": "Could not save note as template.",
+      "create_success": "Note created from template",
+      "create_error": "Could not create note from template.",
+      "use_template": "Use template",
+      "convert_copy_success": "Template saved. Your note is unchanged.",
+      "edit_template": "Edit template",
+      "remove_template": "Remove as template",
+      "remove_success": "Template removed",
+      "remove_error": "Could not remove template"
+    },
+    "share": {
+      "public_label": "Anyone with the link",
+      "public_description": "Anyone with the link can view this note. It will appear on your public academy site.",
+      "public_slug_label": "Public link slug",
+      "public_slug_hint": "Used in the public URL for this note.",
+      "copy_success": "Link copied"
+    },
+    "editor": {
+      "pin": "Pin note",
+      "unpin": "Unpin note",
+      "pin_success": "Note pinned",
+      "unpin_success": "Note unpinned",
+      "pin_error": "Could not update pin"
+    },
+    "comments": {
+      "ai_author": "ClassroomIO Assistant",
+      "ai_badge": "AI"
+    },
+    "ai_panel": {
+      "empty_title": "Get AI feedback on this note",
+      "empty_description": "Review the note to add anchored AI comments you can resolve like teammate feedback.",
+      "review_note": "Review note",
+      "review_selection": "Review selection",
+      "review_hint": "AI comments appear in the comments sidebar with yellow highlights in the note.",
+      "review_success": "AI comments added to your note",
+      "review_empty": "No new AI comments were added",
+      "review_error": "Could not generate AI comments",
+      "empty_note_error": "Add some content before asking AI to review",
+      "selection_required": "Select text in the note first",
+      "last_result": "{count, plural, =0 {No comments added} =1 {1 comment added} other {# comments added}}"
+    }
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "एआई से पूछें"
+    },
+    "comments": {
+      "add": "टिप्पणी जोड़ें",
+      "add_inline": "टिप्पणी करें",
+      "ai_badge": "ऐ",
+      "delete": "हटाएँ",
+      "edit": "संपादित करें",
+      "heading": "टिप्पणियाँ",
+      "open_heading": "खुला",
+      "post": "पोस्ट",
+      "reply": "उत्तर",
+      "reply_label": "उत्तर",
+      "save": "सहेजें"
+    },
+    "convert_course": {
+      "course_title": "पाठ्यक्रम का शीर्षक",
+      "overview_lesson": "अवलोकन",
+      "tree_description": "हर उप-पेज एक पाठ बनता है, और जिन उप-पेजों के अपने उप-पेज हैं वे सेक्शन बनते हैं। जिन पेजों को छोड़ना है उनका निशान हटाएँ। इस रूपांतरण में AI का उपयोग नहीं होता।",
+      "empty_page": "कोई सामग्री नहीं, इसलिए छोड़ा गया",
+      "lesson_count": "{count, plural, one {# पाठ} other {# पाठ}}",
+      "copies_page_blocks": "{blocks} कॉपी करता है",
+      "outline_error": "इस पेज के उप-पेज लोड नहीं हो सके।",
+      "retry": "फिर से कोशिश करें"
+    },
+    "editor": {
+      "convert_to_template": "टेम्पलेट में कनवर्ट करें",
+      "delete": "हटाएँ",
+      "title_placeholder": "शीर्षकहीन",
+      "version_history": {
+        "current": "वर्तमान संस्करण",
+        "load_more": "और अधिक लोड करें",
+        "open": "संस्करण इतिहास",
+        "preview": "पूर्वावलोकन",
+        "title": "संस्करण इतिहास"
+      },
+      "note_placeholder": "कुछ लिखें, या कमांड के लिए / टाइप करें",
+      "placeholder": "लिखना शुरू करें…"
+    },
+    "empty_page": {
+      "templates": "टेम्पलेट्स"
+    },
+    "list": {
+      "badge_public": "सार्वजनिक",
+      "shared_with_team": "संगठन",
+      "tabs": {
+        "all": "सब"
+      }
+    },
+    "org": {
+      "new_page_title": "शीर्षकहीन"
+    },
+    "share": {
+      "cancel": "रद्द करें",
+      "copy_success": "लिंक कॉपी किया गया",
+      "open": "साझा करें",
+      "save": "सहेजें",
+      "space_label": "किसी स्पेस में",
+      "space_description": "स्पेस तय करता है कि पेज कौन पढ़ सकता है।",
+      "space_picker": "स्पेस",
+      "space_picker_empty": "स्पेस चुनें",
+      "space_hint": "निजी से स्पेस में ले जाया गया पेज ड्राफ़्ट के रूप में शुरू होता है।",
+      "private_label": "निजी",
+      "private_description": "केवल आप और आपके द्वारा जोड़े गए लोग ही यह पेज खोल सकते हैं।",
+      "people_heading": "एक्सेस वाले लोग",
+      "add_people": "लोग जोड़ें"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "टेम्पलेट्स"
+      },
+      "search_placeholder": "खोजें",
+      "sections": {
+        "organization": "संगठन",
+        "workspace": "संगठन"
+      },
+      "all_pages": "सभी पेज",
+      "needs_review": "समीक्षा बाकी",
+      "help_site": "सहायता साइट",
+      "spaces": "स्पेस",
+      "collapse": "संक्षिप्त करें",
+      "expand": "विस्तृत करें",
+      "add_inside": "उप-पेज जोड़ें",
+      "private_empty": "केवल आपको दिखने वाले पेज"
+    },
+    "tags": {
+      "add": "टैग जोड़ें",
+      "heading": "टैग"
+    },
+    "templates": {
+      "browse": "टेम्प्लेट ब्राउज़ करें",
+      "heading": "टेम्पलेट्स",
+      "use_template": "टेम्प्लेट का उपयोग करें",
+      "apply_title": "इस पेज पर टेम्पलेट इस्तेमाल करें",
+      "apply_description": "टेम्पलेट इस खाली पेज को अपनी सामग्री और उप-पेजों से भर देता है। बिना शीर्षक वाला पेज टेम्पलेट का शीर्षक भी ले लेता है।",
+      "apply_success": "टेम्पलेट इस पेज पर लागू हो गया",
+      "apply_error": "टेम्पलेट लागू नहीं हो सका। टेम्पलेट केवल खाली पेज को भर सकते हैं।",
+      "page_title": "टेम्पलेट",
+      "page_subtitle": "असली उदाहरण सामग्री वाले तैयार लेआउट से पेज शुरू करें। सब कुछ संपादन योग्य रहता है।",
+      "search": "टेम्पलेट खोजें",
+      "categories_label": "टेम्पलेट श्रेणियाँ",
+      "categories": {
+        "all": "सभी टेम्पलेट",
+        "classroomio": "ClassroomIO",
+        "product_docs": "प्रोडक्ट दस्तावेज़",
+        "help_center": "सहायता केंद्र",
+        "team": "टीम और आंतरिक",
+        "training": "प्रशिक्षण और कोर्स",
+        "saved": "सहेजे गए टेम्पलेट"
+      },
+      "category_descriptions": {
+        "all": "प्रोडक्ट दस्तावेज़ों से लेकर कोर्स की रूपरेखा तक, सभी टेम्पलेट।",
+        "classroomio": "यहाँ से शुरू करें: नॉलेज बेस आपकी अकादमी के लिए क्या कर सकता है।",
+        "product_docs": "आपके प्रोडक्ट के लिए गाइड, फ़ीचर पेज, रिलीज़ नोट्स और डेवलपर दस्तावेज़।",
+        "help_center": "आपकी सहायता साइट पर ग्राहकों के लिए उत्तर, कैसे-करें गाइड और नीतियाँ।",
+        "team": "आपकी टीम के काम करने के तरीके के लिए हैंडबुक, प्रक्रियाएँ, रनबुक और नोट्स।",
+        "training": "मॉड्यूल और पाठों वाली कोर्स रूपरेखा, जिसे कोर्स में बदला जा सकता है।",
+        "saved": "वे पेज जिन्हें आपने इस संगठन के लिए टेम्पलेट के रूप में सहेजा है।"
+      },
+      "sub_pages": "{count, plural, =0 {एक पेज} one {# सब-पेज} other {# सब-पेज}}",
+      "saved_label": "सहेजा गया टेम्पलेट",
+      "includes": "शामिल है",
+      "preview": "पूर्वावलोकन",
+      "no_match": "“{query}” से मेल खाता कोई टेम्पलेट नहीं",
+      "create_success": "टेम्पलेट से पेज बनाया गया",
+      "create_error": "टेम्पलेट से पेज नहीं बनाया जा सका।",
+      "your_templates_empty": "किसी पेज को यहाँ दोबारा इस्तेमाल करने के लिए उसे टेम्पलेट के रूप में सहेजें।",
+      "destination": {
+        "label": "इसमें बनाएँ",
+        "private": "निजी",
+        "private_hint": "केवल आप",
+        "public_draft_note": "ड्राफ़्ट के रूप में बनाया जाएगा। प्रकाशित करने तक यह आपकी सहायता साइट पर नहीं दिखेगा।"
+      }
+    },
+    "trash": {
+      "restore": "पुनर्स्थापित करें"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "पिन किया गया"
+      }
+    },
+    "workspace_page_title": "दस्तावेज़",
+    "spaces": {
+      "new": "नया स्पेस",
+      "options": "स्पेस विकल्प",
+      "who_can_read": "कौन पढ़ सकता है",
+      "rename": "नाम बदलें",
+      "empty": "अभी कोई पेज नहीं",
+      "create_title": "नया स्पेस",
+      "edit_title": "स्पेस सेटिंग्स",
+      "dialog_description": "स्पेस के पेज पढ़ने की अनुमति स्पेस से लेते हैं।",
+      "name_label": "नाम",
+      "name_placeholder": "जैसे सहायता केंद्र",
+      "icon_label": "स्पेस आइकन",
+      "readers_label": "कौन पढ़ सकता है",
+      "create": "स्पेस बनाएं",
+      "save_error": "स्पेस सहेजा नहीं जा सका",
+      "create_success": "स्पेस बनाया गया",
+      "update_success": "स्पेस अपडेट किया गया",
+      "readers": {
+        "team": {
+          "label": "केवल टीम",
+          "hint": "एडमिन और ट्यूटर"
+        },
+        "members": {
+          "label": "सदस्य",
+          "hint": "आपकी अकादमी में खाते वाला कोई भी"
+        },
+        "anyone": {
+          "label": "कोई भी",
+          "hint": "आपकी सहायता साइट पर प्रकाशित"
+        }
+      },
+      "reorder_error": "स्पेस का क्रम नहीं बदला जा सका।"
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "सभी पेज",
+        "review": "समीक्षा बाकी",
+        "drafts": "ड्राफ़्ट"
+      },
+      "empty": {
+        "review_title": "समीक्षा के लिए कुछ नहीं",
+        "review_body": "सत्यापन समाप्त होने पर पेज यहाँ दिखते हैं।",
+        "drafts_title": "कोई ड्राफ़्ट नहीं",
+        "drafts_body": "नए पेज ड्राफ़्ट के रूप में शुरू होते हैं। प्रकाशित करने तक केवल आपकी टीम उन्हें देख सकती है।",
+        "all_title": "अभी कोई पेज नहीं",
+        "all_body": "शुरू करने के लिए किसी स्पेस में पेज बनाएं।"
+      },
+      "private_readers": "केवल आप"
+    },
+    "review": {
+      "reason_expired": "सत्यापन समाप्त {time}",
+      "reason_lessons_outdated": "बदला गया · {count, plural, one {# पाठ} other {# पाठों}} में उपयोग",
+      "reason_lessons_outdated_source": "{source} में बदला गया · {count, plural, one {# पाठ} other {# पाठों}} में उपयोग"
+    },
+    "properties": {
+      "draft": "ड्राफ़्ट",
+      "on_help_site": "सहायता साइट पर",
+      "members_can_read": "सदस्य पढ़ सकते हैं",
+      "team_only": "केवल टीम",
+      "owner": "स्वामी",
+      "owner_fallback": "स्वामी",
+      "owner_note": "सत्यापन समाप्त होने पर स्वामी से दोबारा सत्यापित करने को कहा जाता है।",
+      "owner_error": "स्वामी बदला नहीं जा सका",
+      "verified_until": "{date} तक सत्यापित",
+      "verification_expired": "सत्यापन समाप्त {time}",
+      "verify": "सत्यापित करें",
+      "verify_for": "इस पेज को सत्यापित करें",
+      "verify_30d": "30 दिन",
+      "verify_90d": "90 दिन",
+      "verify_180d": "6 महीने",
+      "verify_remove": "सत्यापन हटाएं",
+      "verify_note": "सत्यापित बताता है कि पेज अद्यतन है। समाप्त होने पर पेज समीक्षा बाकी में जाता है और {name} से जाँचने को कहा जाता है।",
+      "verify_error": "सत्यापन अपडेट नहीं हो सका"
+    },
+    "publish": {
+      "button": "प्रकाशित करें",
+      "toast_site": "आपकी सहायता साइट पर प्रकाशित",
+      "toast_members": "प्रकाशित। सदस्य इसे पढ़ सकते हैं।",
+      "toast_team": "आपकी टीम के लिए प्रकाशित",
+      "error": "पेज प्रकाशित नहीं हो सका",
+      "move_to_draft": "ड्राफ़्ट में वापस ले जाएं",
+      "unpublish_success": "ड्राफ़्ट में वापस। केवल आपकी टीम इसे देख सकती है।",
+      "unpublish_error": "पेज को ड्राफ़्ट में वापस नहीं ले जाया जा सका"
+    },
+    "page_actions": {
+      "edited_by": "{time} {name} ने संपादित किया",
+      "edited": "{time} संपादित",
+      "copy_link": "लिंक कॉपी करें",
+      "link_copied": "लिंक कॉपी हो गया",
+      "link_copy_error": "लिंक कॉपी नहीं किया जा सका।",
+      "details": "विवरण",
+      "share": "साझा करें",
+      "comments": "टिप्पणियाँ",
+      "edit": "संपादित करें",
+      "done": "हो गया"
+    },
+    "details": {
+      "heading": "विवरण",
+      "page": "पेज",
+      "space": "स्पेस",
+      "who_can_read": "कौन पढ़ सकता है",
+      "from_space": "स्पेस से",
+      "owner": "स्वामी",
+      "updated": "अपडेट किया गया",
+      "audience_private": "केवल आप",
+      "audience_shared": "जिनके साथ साझा किया गया",
+      "used_in_lessons": "पाठों में उपयोग",
+      "no_lessons": "अभी तक कोई पाठ इस पेज का हवाला नहीं देता।",
+      "linked_from": "यहाँ से लिंक",
+      "no_backlinks": "कोई अन्य पेज यहाँ लिंक नहीं करता।",
+      "activity": "गतिविधि",
+      "edited_activity": "{name} ने संपादित किया · {time}",
+      "created_activity": "{name} ने बनाया · {time}",
+      "verified_activity": "{name} ने सत्यापित किया · {time}",
+      "view_history": "इतिहास देखें",
+      "someone": "कोई",
+      "help_site_readers": "सहायता साइट के पाठक"
+    },
+    "page_menu": {
+      "move_to": "यहाँ ले जाएँ…",
+      "duplicate": "पेज की प्रतिलिपि बनाएँ",
+      "duplicate_title": "{title} की प्रति",
+      "duplicate_success": "पेज की प्रतिलिपि बनी",
+      "duplicate_error": "इस पेज की प्रतिलिपि नहीं बन सकी।",
+      "copy_markdown": "Markdown के रूप में कॉपी करें",
+      "markdown_copied": "Markdown के रूप में कॉपी हुआ",
+      "markdown_error": "इस पेज को Markdown के रूप में कॉपी नहीं किया जा सका।",
+      "unsaved_error": "कुछ बदलाव अभी सहेजे नहीं गए हैं। उनके सहेजे जाने तक प्रतीक्षा करें, फिर दोबारा कोशिश करें।",
+      "view_history": "इतिहास देखें",
+      "add_favorite": "पसंदीदा में जोड़ें",
+      "remove_favorite": "पसंदीदा से हटाएँ"
+    },
+    "move": {
+      "title": "पेज ले जाएँ",
+      "search": "किसी पेज में ले जाएँ…",
+      "top_level": "सबसे ऊपरी स्तर",
+      "pages": "पेज",
+      "empty": "ले जाने के लिए कोई पेज नहीं",
+      "success": "पेज ले जाया गया",
+      "error": "इस पेज को नहीं ले जाया जा सका।",
+      "spaces": "स्पेस"
+    },
+    "palette": {
+      "title": "Knowledge Base में खोजें",
+      "placeholder": "पेज खोजें, कमांड चलाएँ या सवाल पूछें…",
+      "placeholder_search": "पेज खोजें या कोई कमांड चलाएँ…",
+      "recent": "हाल के",
+      "pages": "पेज",
+      "actions": "कार्रवाइयाँ",
+      "ask_section": "पूछें",
+      "ask": "“{query}” के बारे में पूछें",
+      "new_page": "नया पेज",
+      "help_site_settings": "सहायता साइट सेटिंग्स",
+      "move": "चलें",
+      "open": "खोलें",
+      "close": "बंद करें",
+      "empty": "कोई पेज या कमांड मेल नहीं खाता।",
+      "ask_prefix": "पूछें:",
+      "ask_hint": "आपके पेजों से जवाब",
+      "ask_footer": "प्रश्नचिह्न के साथ कुछ भी पूछें",
+      "thinking": "जवाब खोजा जा रहा है",
+      "sources": "स्रोत",
+      "closest_pages": "सबसे मिलते-जुलते पेज",
+      "draft": "ड्राफ़्ट",
+      "no_answer": "आपका कोई भी पेज इसका जवाब नहीं देता। सबसे मिलते-जुलते पेज नीचे हैं। अगर लोग बार-बार पूछते हैं, तो इस पर एक पेज बनाना उपयोगी हो सकता है।",
+      "no_answer_empty": "आपका कोई भी पेज इसका जवाब नहीं देता। अगर लोग बार-बार पूछते हैं, तो इस पर एक पेज बनाना उपयोगी हो सकता है।",
+      "ask_error": "अभी जवाब नहीं मिल सका। थोड़ी देर में फिर कोशिश करें।",
+      "edit_page": "पेज संपादित करें",
+      "done_editing": "संपादन पूरा करें"
+    },
+    "slash": {
+      "link_to_page": "पेज से लिंक करें",
+      "link_to_section": "अनुभाग से लिंक करें"
+    },
+    "site": {
+      "help_center": "सहायता केंद्र",
+      "hero_title": "हम कैसे मदद कर सकते हैं?",
+      "search_placeholder": "लेख खोजें",
+      "search_count": "{count, plural, one {# लेख खोजें} other {# लेख खोजें}}",
+      "no_results": "कोई मेल खाता लेख नहीं",
+      "article_count": "{count, plural, one {# लेख} other {# लेख}}",
+      "articles": "लेख",
+      "articles_in_section": "इस अनुभाग के लेख",
+      "browse": "लेख देखें",
+      "back_to": "{title} पर वापस जाएं",
+      "show_path": "पूरा पथ दिखाएं",
+      "previous": "पिछला",
+      "next": "अगला",
+      "empty_title": "अभी कोई सार्वजनिक लेख नहीं",
+      "empty_description": "नॉलेज बेस से सार्वजनिक रूप से साझा किए गए पेज यहां दिखते हैं।",
+      "space_empty": "इस स्पेस में अभी कोई लेख नहीं है।",
+      "academy_link": "अकादमी पर जाएं",
+      "searching": "खोज रहे हैं…",
+      "did_you_mean": "क्या आपका मतलब था",
+      "hero_greeting": "नमस्ते {name}, हम कैसे मदद कर सकते हैं?",
+      "hero_subtitle": "{count, plural, one {# लेख खोजें या नीचे कोई विषय देखें।} other {# लेख खोजें या नीचे कोई विषय देखें।}}",
+      "popular": "लोकप्रिय:",
+      "support_title": "अब भी मदद चाहिए?",
+      "support_description": "जो ढूंढ रहे हैं वह नहीं मिला? हमारी टीम मदद के लिए तैयार है।",
+      "support_action": "सहायता से संपर्क करें",
+      "on_this_page": "इस पेज पर",
+      "verified_by": "{name} द्वारा सत्यापित",
+      "palette": {
+        "placeholder": "सहायता पेज खोजें…",
+        "popular": "लोकप्रिय",
+        "pages": "पेज",
+        "open": "खोलें",
+        "close": "बंद करें"
+      },
+      "feedback": {
+        "question": "क्या इससे आपके सवाल का जवाब मिला?",
+        "yes": "हां",
+        "no": "नहीं",
+        "thanks": "धन्यवाद। आपका जवाब पेज के मालिक को भेजा जाता है।"
+      },
+      "learn": {
+        "title": "इसे एक कोर्स में सीखें",
+        "course": "{title} · {count, plural, one {# पाठ} other {# पाठ}}",
+        "start": "कोर्स शुरू करें"
+      },
+      "members": {
+        "locked": "{name} के सदस्यों के लिए {count, plural, one {# और पेज} other {# और पेज}} देखने के लिए साइन इन करें।",
+        "sign_in": "साइन इन करें",
+        "badge": "सदस्य",
+        "members_only": "केवल सदस्य"
+      },
+      "ask": {
+        "prefix": "पूछें:",
+        "footer": "जवाब केवल इन सहायता पेजों से आते हैं",
+        "thinking": "जवाब खोजा जा रहा है",
+        "sources": "स्रोत",
+        "no_answer": "मुझे यह {name} के सहायता पेजों में नहीं मिला।",
+        "contact_support": "सपोर्ट से संपर्क करें",
+        "contact_support_hint": "कोई व्यक्ति जवाब देगा।",
+        "error": "अभी जवाब नहीं मिल सका। थोड़ी देर में फिर कोशिश करें।"
+      },
+      "browse_by_topic": "विषय के अनुसार ब्राउज़ करें",
+      "view_all_articles": "{count, plural, one {# लेख देखें} other {सभी # लेख देखें}}",
+      "paths": {
+        "ask_title": "AI से पूछें",
+        "ask_description": "हमारे लेखों से तुरंत जवाब",
+        "support_description": "{name} टीम से बात करें"
+      }
+    },
+    "appearance": {
+      "page_title": "सहायता केंद्र का रूप - ClassroomIO",
+      "heading": "सहायता केंद्र का रूप",
+      "description": "चुनें कि आपकी अकादमी साइट पर सार्वजनिक नॉलेज बेस पेज कैसे दिखें।",
+      "open_site": "सहायता केंद्र खोलें",
+      "save": "सहेजें",
+      "saved": "सहायता केंद्र का रूप सहेजा गया",
+      "save_invalid": "सहायता केंद्र की सेटिंग जांचें और फिर से कोशिश करें",
+      "unsaved": "बिना सहेजे बदलाव",
+      "layout": {
+        "heading": "लेआउट",
+        "hub": {
+          "title": "सहायता केंद्र",
+          "description": "विषय कार्ड के साथ खोज-केंद्रित होम पेज। ज़्यादातर अकादमियों के लिए सबसे अच्छा।"
+        },
+        "docs": {
+          "title": "दस्तावेज़",
+          "description": "हर लेख के साथ एक साइडबार, विस्तृत संदर्भ सामग्री के लिए।"
+        },
+        "section": {
+          "title": "अनुभाग फ़ोकस",
+          "description": "पेज के बगल में सिर्फ़ मौजूदा अनुभाग के लेख दिखाता है।"
+        },
+        "page": {
+          "title": "पेज",
+          "description": "कवर के साथ एक पढ़ने में आसान पेज, बिना साइड नेविगेशन के।"
+        }
+      },
+      "theme": {
+        "heading": "थीम",
+        "match_academy": "अकादमी साइट जैसा",
+        "match_academy_description": "अपने लैंडिंग पेज वाली थीम इस्तेमाल करें।",
+        "custom_accent": "कस्टम एक्सेंट रंग",
+        "accent": "एक्सेंट रंग"
+      },
+      "breadcrumbs": {
+        "heading": "ब्रेडक्रंब",
+        "auto": {
+          "title": "ऑटो",
+          "description": "चौड़ी स्क्रीन पर पूरा पथ, गहराई ज़्यादा होने पर छोटा, फ़ोन पर वापस जाने का लिंक।"
+        },
+        "full": {
+          "title": "पूरा पथ",
+          "description": "हमेशा हर पैरेंट पेज दिखाएं।"
+        },
+        "collapsed": {
+          "title": "संक्षिप्त",
+          "description": "सहायता केंद्र और पैरेंट पेज दिखाएं, बीच का हिस्सा छिपा रहे।"
+        },
+        "back": {
+          "title": "वापस जाने का लिंक",
+          "description": "सिर्फ़ पैरेंट पेज का लिंक दिखाएं।"
+        }
+      },
+      "device": {
+        "desktop": "डेस्कटॉप प्रीव्यू",
+        "tablet": "टैबलेट प्रीव्यू",
+        "phone": "फ़ोन प्रीव्यू"
+      },
+      "home": {
+        "heading": "होम पेज",
+        "hero": "हीरो शैली",
+        "hero_silk": "सिल्क",
+        "hero_aurora": "ऑरोरा",
+        "hero_dots": "जीवंत बिंदु",
+        "hero_image": "फ़ोटो",
+        "hero_image_pick": "कवर चुनें",
+        "silk_preset": "ग्रेडिएंट",
+        "silk_accent": "एक्सेंट",
+        "silk_ocean": "समुद्र",
+        "silk_sunset": "सूर्यास्त",
+        "silk_violet": "बैंगनी",
+        "silk_forest": "जंगल",
+        "silk_midnight": "आधी रात",
+        "colorful_topics": "हर विषय को रंग दें",
+        "colorful_topics_description": "हर विषय कार्ड को अपना रंग दें ताकि पाठक उसे तुरंत पहचान सकें।",
+        "greeting": "साइन-इन किए शिक्षार्थियों का नाम से स्वागत करें",
+        "popular_searches": "लोकप्रिय खोजें",
+        "popular_searches_description": "अल्पविराम से अलग किए गए 6 शब्द तक। ये खोज बॉक्स के नीचे शॉर्टकट के रूप में दिखते हैं।",
+        "support_url": "सहायता लिंक",
+        "support_url_description": "\"सपोर्ट से संपर्क करें\" के लिए https:// या mailto: लिंक। छिपाने के लिए खाली छोड़ें।",
+        "support_url_invalid": "https:// या mailto: से शुरू होने वाला लिंक इस्तेमाल करें",
+        "popular_searches_placeholder": "रिफ़ंड, प्रमाणपत्र, पासवर्ड रीसेट",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "सहायता साइट",
+      "heading": "सहायता साइट",
+      "description": "अपने नॉलेज बेस को ऐसी साइट के रूप में प्रकाशित करें जिसे आपके ग्राहक और शिक्षार्थी खोज और पढ़ सकें।",
+      "view_site": "साइट देखें",
+      "saved": "सहायता साइट की सेटिंग सहेजी गईं",
+      "address": {
+        "heading": "पता",
+        "path": "पथ",
+        "url": "आपकी सहायता साइट:",
+        "path_invalid": "1 से 40 छोटे अक्षर, अंक या हाइफ़न इस्तेमाल करें, और ऐसा पथ नहीं जो आपकी अकादमी पहले से इस्तेमाल करती हो, जैसे courses या login।",
+        "name": "साइट का नाम",
+        "name_description": "साइट हेडर में आपकी अकादमी के नाम के बगल में दिखता है।",
+        "custom_domain": "सहायता साइट आपकी अकादमी के पते पर रहती है। कस्टम डोमेन बाद में आएंगे।"
+      },
+      "features": {
+        "heading": "साइट पर",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "पाठक सवाल पूछ सकते हैं। जवाब सिर्फ़ वे पेज इस्तेमाल करते हैं जो उस पाठक को दिखते हैं, और हर पेज का लिंक देते हैं।",
+        "related_courses": "संबंधित कोर्स",
+        "related_courses_description": "जब कोई पाठ किसी पेज का हवाला देता है, तो वह पेज उस कोर्स से लिंक होता है।",
+        "show_updated": "दिखाएं कि पेज आखिरी बार कब अपडेट हुआ",
+        "show_updated_description": "सत्यापित पेज यह भी दिखाते हैं कि उन्हें किसने सत्यापित किया।",
+        "search_indexing": "सर्च इंजन को इस हेल्प साइट को इंडेक्स करने दें",
+        "search_indexing_description": "सार्वजनिक पेज साइटमैप में शामिल होते हैं ताकि Google और अन्य उन्हें खोज में दिखा सकें। केवल सदस्यों वाले पेज कभी इंडेक्स नहीं होते।"
+      },
+      "appearance": {
+        "heading": "रूप",
+        "title": "थीम, लेआउट और होम पेज",
+        "description": "अपनी सहायता साइट की थीम, लेआउट, हीरो और सहायता लिंक चुनें।",
+        "edit": "रूप संपादित करें"
+      },
+      "readers": {
+        "heading": "हर स्पेस को कौन पढ़ सकता है",
+        "description": "हर स्पेस तय करता है कि उसके पेज कौन पढ़ सकता है। \"कोई भी\" पर सेट स्पेस आपकी सहायता साइट पर प्रकाशित होते हैं।",
+        "pages": "{count, plural, one {# पेज} other {# पेज}}",
+        "empty": "अभी कोई स्पेस नहीं है।",
+        "open_kb": "नॉलेज बेस में एक बनाएँ",
+        "saved": "पाठक अपडेट किए गए"
+      }
+    },
+    "public": {
+      "outline": "पेज",
+      "subpages": "इस अनुभाग में",
+      "updated": "{time} अपडेट किया गया",
+      "by": "{name} द्वारा",
+      "empty_title": "यहां अभी कुछ नहीं है",
+      "empty_description": "इस पेज पर अभी कोई प्रकाशित सामग्री नहीं है।"
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# पाठक} other {# पाठकों}} को यह उपयोगी लगा · {notHelpful} को नहीं",
+      "add_cover": "कवर जोड़ें",
+      "change_cover": "कवर बदलें",
+      "remove_cover": "कवर हटाएँ",
+      "cover_upload_success": "कवर अपडेट हुआ",
+      "cover_upload_error": "कवर इमेज अपलोड नहीं हो सकी।",
+      "cover_remove_success": "कवर हटाया गया",
+      "cover_remove_error": "कवर हटाया नहीं जा सका।",
+      "cover_picker": {
+        "title": "पेज कवर",
+        "gallery": "गैलरी",
+        "credit": "Unsplash की तस्वीरें, मुफ़्त उपयोग के लिए।",
+        "categories": {
+          "all": "सभी",
+          "nature": "प्रकृति",
+          "mountains": "पहाड़",
+          "sky": "आकाश और अंतरिक्ष",
+          "coast": "तट"
+        }
+      }
+    },
+    "sources": {
+      "title": "स्रोत",
+      "lede": "उन टूल से पेज लाएँ जिनमें आपकी टीम पहले से लिखती है। सिंक किए गए पेज यहाँ केवल पढ़ने के लिए हैं, ताकि हर पेज एक ही जगह संपादित हो।",
+      "pages_count": "{count} पेज",
+      "list": {
+        "summary": "{account} · {count} पेज {into} में"
+      },
+      "empty": {
+        "title": "अभी कोई स्रोत नहीं",
+        "description": "पेज आयात करने और उन्हें सिंक रखने के लिए Notion या Confluence जोड़ें।"
+      },
+      "status": {
+        "importing": "{total} में से {done} आयात हो रहे हैं",
+        "preparing": "आयात की तैयारी हो रही है…",
+        "checking": "बदलावों की जाँच हो रही है…",
+        "failed": "सिंक विफल रहा",
+        "connected": "जुड़ा हुआ, अभी कुछ आयात नहीं हुआ",
+        "synced": "{time} सिंक हुआ"
+      },
+      "add": {
+        "button": "स्रोत जोड़ें",
+        "title": "एक स्रोत जोड़ें",
+        "description": "चुनें कि आपकी टीम आज कहाँ लिखती है। इसके बाद आप चुनेंगे कि क्या आयात करना है।",
+        "hint_notion": "ClassroomIO के साथ साझा किए गए पेज",
+        "hint_confluence": "आपकी Atlassian साइट के स्पेस",
+        "not_set_up": "इस सर्वर पर सेट नहीं है",
+        "coming_soon": "जल्द आ रहा है",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "वेबसाइट",
+        "coming_upload": "फ़ाइलें अपलोड करें",
+        "cancel": "रद्द करें",
+        "connecting": "{provider} से जुड़ रहे हैं…",
+        "approve": "खुली हुई विंडो में पहुँच की अनुमति दें।",
+        "pick_title": "चुनें कि {provider} से क्या आयात करना है",
+        "pick_description": "आप इसे बाद में स्रोत की सेटिंग में बदल सकते हैं।",
+        "nothing_shared": "अभी तक ClassroomIO के साथ कुछ साझा नहीं किया गया।",
+        "import_into": "इसमें आयात करें",
+        "new_space": "नया स्पेस: {provider}",
+        "import": "{count} पेज आयात करें"
+      },
+      "settings": {
+        "more": "और",
+        "open": "{provider} खोलें",
+        "disconnect": "डिस्कनेक्ट करें",
+        "disconnect_note": "डिस्कनेक्ट करने पर पेज रहते हैं और अलग हो जाते हैं, ताकि आप उन्हें यहाँ संपादित कर सकें।",
+        "disconnected": "{provider} डिस्कनेक्ट हुआ। {count} पेज रखे गए और अलग किए गए।",
+        "sync_now": "अभी सिंक करें",
+        "lede": "{time} सिंक हुआ। बदलावों की जाँच {schedule} होती है।",
+        "lede_hourly": "हर घंटे",
+        "lede_daily": "हर दिन",
+        "lede_manual": "सिर्फ़ जब आप सिंक करें",
+        "what_syncs": "क्या सिंक होता है",
+        "what_syncs_description": "हर {provider} स्पेस नॉलेज बेस के एक स्पेस में आता है। पाठक उसे उस स्पेस की सेटिंग के अनुसार देखते हैं।",
+        "into": "में",
+        "not_synced": "सिंक नहीं होता",
+        "how_changes_flow": "बदलाव कैसे आते हैं",
+        "how_changes_flow_description": "{provider} ही सही स्रोत है। यहाँ किसी सिंक किए गए पेज को बदलने के लिए उसे अलग करें; फिर वह सिंक होना बंद कर देता है।",
+        "check_for_changes": "बदलावों की जाँच करें",
+        "schedule_hourly": "हर घंटे",
+        "schedule_daily": "हर दिन",
+        "schedule_manual": "सिर्फ़ जब मैं सिंक करूँ",
+        "skip_restricted": "प्रतिबंधित पेज छोड़ें",
+        "skip_restricted_description": "{provider} में प्रतिबंधित पेज आयात नहीं होते।",
+        "notion_sharing": "केवल वही पेज आयात होते हैं जिन्हें आपने Notion में ClassroomIO के साथ साझा किया है।",
+        "activity": "गतिविधि",
+        "saved": "सिंक सेटिंग सहेजी गईं"
+      },
+      "activity": {
+        "running": "सिंक हो रहा है…",
+        "failed": "विफल: {error}",
+        "imported": "{count} पेज आयात हुए",
+        "created": "{count} पेज जोड़े गए",
+        "updated": "{count} बदले",
+        "removed": "{count} हटाए गए",
+        "skipped": "{count} छोड़े गए",
+        "failed_pages": "{count} विफल",
+        "no_changes": "कोई बदलाव नहीं",
+        "empty": "अभी तक कुछ सिंक नहीं हुआ।",
+        "action_created": "जोड़ा गया",
+        "action_updated": "बदला गया",
+        "action_moved": "स्थानांतरित",
+        "action_removed": "हटाया गया",
+        "action_skipped": "छोड़ा गया",
+        "action_failed": "विफल"
+      },
+      "synced": {
+        "chip": "{provider} से सिंक किया गया",
+        "nudge": "यह पेज {provider} से सिंक होता है। इसे वहीं संपादित करें, या यहाँ संपादित करने के लिए अलग करें।",
+        "detach": "अलग करें",
+        "detached": "पेज अलग किया गया। यह अब सिंक नहीं होता और आप इसे यहाँ संपादित कर सकते हैं।",
+        "edit_in": "{provider} में संपादित करें"
+      },
+      "oauth": {
+        "title": "जुड़ रहे हैं",
+        "returning": "ClassroomIO पर लौट रहे हैं…",
+        "no_opener": "आप यह विंडो बंद करके ClassroomIO पर लौट सकते हैं।"
+      }
+    },
+    "lessons": {
+      "used_in": "{count, plural, one {# पाठ} other {# पाठों}} में उपयोग",
+      "outdated_dot": "पिछले संस्करण से लिखा गया",
+      "hidden_count": "{count, plural, one {ऐसे कोर्स में # और पाठ जिसे आप नहीं खोल सकते} other {ऐसे कोर्स में # और पाठ जिन्हें आप नहीं खोल सकते}}",
+      "create_from_page": "इस पेज से पाठ बनाएँ",
+      "notice_changed": "पाठों द्वारा {time} उद्धृत किए जाने के बाद से {count, plural, =0 {यह पेज बदल गया है} one {# ब्लॉक बदला है} other {# ब्लॉक बदले हैं}}।",
+      "notice_lessons": "{course} के {count, plural, one {# पाठ} other {# पाठ}} पिछले संस्करण से लिखे गए थे।",
+      "notice_lessons_other_courses": "ऐसे कोर्स के {count, plural, one {# पाठ} other {# पाठ}} पिछले संस्करण से लिखे गए थे जिन्हें आप नहीं खोल सकते।",
+      "notice_highlighted": "बदलाव नीचे हाइलाइट किया गया है।",
+      "review_lessons": "पाठों की समीक्षा करें",
+      "still_right": "पाठ अब भी सही हैं",
+      "confirm_success": "अब भी सही के रूप में चिह्नित। कोर्स टीम को सूचित किया गया।",
+      "confirm_error": "पाठों को अब भी सही के रूप में चिह्नित नहीं किया जा सका",
+      "create_title": "इस पेज से पाठ बनाएँ",
+      "create_description": "इस पेज के ब्लॉकों की कॉपी से पाठ का ड्राफ़्ट बनाएँ। पाठ पेज से जुड़ा रहता है, इसलिए पेज बदलने पर समीक्षा में जाता है।",
+      "course": "कोर्स",
+      "pick_course": "कोर्स चुनें",
+      "loading_courses": "कोर्स लोड हो रहे हैं…",
+      "no_courses": "कोई ऐसा कोर्स नहीं जिसे आप संपादित कर सकें",
+      "section": "सेक्शन",
+      "last_section": "कोर्स का अंत",
+      "lesson_title": "पाठ का शीर्षक",
+      "create_hint": "पाठ बनने के बाद आप उसे संपादित कर सकते हैं।",
+      "create_button": "पाठ बनाएँ",
+      "create_success": "पेज से पाठ बनाया गया",
+      "create_error": "पाठ नहीं बनाया जा सका",
+      "sources_title": "नॉलेज बेस पेज",
+      "sources_description": "वे पेज जिन पर यह पाठ आधारित है। शिक्षार्थी इन्हें पाठ के बगल में \"और जानें\" में देखते हैं, और किसी पेज के बदलने पर पाठ समीक्षा के लिए चिह्नित होता है।",
+      "page_changed": "पेज बदला",
+      "remove_source": "स्रोत हटाएँ",
+      "no_sources": "यह पाठ अभी किसी पेज को उद्धृत नहीं करता।",
+      "hidden_sources": "{count, plural, one {# और पेज जिसे आप नहीं खोल सकते} other {# और पेज जिन्हें आप नहीं खोल सकते}}",
+      "cite_page": "पेज उद्धृत करें",
+      "search_pages": "पेज खोजें",
+      "no_pages_found": "कोई पेज नहीं मिला",
+      "cite_error": "पेज उद्धृत नहीं किया जा सका",
+      "lesson_notice": "“{title}” इस पाठ के लिखे जाने के बाद बदल गया ({count, plural, =0 {पेज संपादित} one {# ब्लॉक बदला} other {# ब्लॉक बदले}})। पाठ जाँचें, फिर उसे समीक्षित चिह्नित करें।",
+      "open_page": "पेज खोलें",
+      "mark_reviewed": "समीक्षित चिह्नित करें",
+      "notice_changed_in_source": "{source} में {time} बदला गया।",
+      "review_lessons_heading": "{count, plural, one {# पाठ पुराने संस्करण का हवाला देता है} other {# पाठ पुराने संस्करण का हवाला देते हैं}}",
+      "whole_lesson": "पूरा पाठ",
+      "missing_section": "शीर्षक हटा दिया गया (पूरा पाठ)",
+      "why_read": "क्यों पढ़ें",
+      "why_read_placeholder": "शिक्षार्थियों के लिए वैकल्पिक नोट",
+      "required_reading": "अनिवार्य",
+      "required_reading_hint": "शिक्षार्थी पाठ पूरा करने से पहले इसे अंत तक पढ़ते हैं",
+      "hidden_from_learners": "जब तक यह पेज किसी साझा स्पेस में प्रकाशित नहीं होता, शिक्षार्थी इसे नहीं देख सकते।",
+      "team_only_shared": "केवल टीम के लिए पेज। इस पाठ के शिक्षार्थी इसे यहाँ पढ़ सकते हैं।",
+      "update_error": "पेज अपडेट नहीं हो सका"
+    },
+    "reading": {
+      "go_deeper": "और जानें",
+      "required": "अनिवार्य",
+      "updated_after_lesson": "पाठ के बाद अपडेट किया गया",
+      "minutes": "{count} मिनट",
+      "minutes_read": "{count} मिनट पढ़ाई",
+      "verified": "सत्यापित",
+      "read": "पढ़ा गया",
+      "percent_read": "{percent}% पढ़ा",
+      "not_opened": "नहीं खोला",
+      "read_action": "पढ़ें",
+      "read_again": "फिर से पढ़ें",
+      "read_now": "अभी पढ़ें",
+      "reading_now": "{title} पढ़ रहे हैं · {percent}%",
+      "read_count": "{total} में से {read} पढ़े",
+      "required_count": "{count} अनिवार्य",
+      "page_count": "{count, plural, one {# पेज} other {# पेज}}",
+      "start_with": "{title} से शुरू करें",
+      "next_page": "अगला: {title}",
+      "knowledge_base": "नॉलेज बेस",
+      "required_for_lesson": "इस पाठ के लिए अनिवार्य",
+      "open_in_kb": "नॉलेज बेस में खोलें",
+      "close": "बंद करें",
+      "updated": "{time} अपडेट किया गया",
+      "why_read": "क्यों पढ़ें:",
+      "updated_after_lesson_title": "यह पाठ लिखे जाने के बाद अपडेट किया गया।",
+      "updated_after_lesson_body": "जहाँ दोनों अलग हों, यह पेज सही है।",
+      "reach_end": "{percent}% · पढ़ा हुआ गिने जाने के लिए अंत तक जाएँ",
+      "next": "अगला",
+      "back_to_lesson": "पाठ पर वापस जाएँ",
+      "gate_one": "इस पाठ को पूरा करने के लिए {title} पढ़ें",
+      "gate_many": "{count, plural, one {इस पाठ को पूरा करने के लिए # अनिवार्य पेज पढ़ें} other {इस पाठ को पूरा करने के लिए # अनिवार्य पेज पढ़ें}}",
+      "load_error": "यह पेज लोड नहीं हो सका।",
+      "retry": "फिर से कोशिश करें"
+    },
+    "heading_link": {
+      "copy": "अनुभाग का लिंक कॉपी करें",
+      "copied": "लिंक कॉपी हो गया",
+      "copy_failed": "लिंक कॉपी नहीं हो सका"
+    },
+    "section_picker": {
+      "placeholder": "अनुभाग खोजें…",
+      "empty": "कोई मेल खाता अनुभाग नहीं",
+      "whole_page": "पूरा पेज: {title}",
+      "sections": "अनुभाग"
+    },
+    "take_note": {
+      "open": "नोट लें",
+      "close": "नोट बंद करें"
+    },
+    "lesson_panel": {
+      "loading": "नोट लोड हो रहा है…",
+      "load_error": "यह नोट लोड नहीं हो सका।",
+      "view_lesson": "पाठ देखें",
+      "insert_timestamp": "टाइमस्टैम्प जोड़ें",
+      "timestamp_hint": "टाइमस्टैम्प जोड़ने के लिए पाठ का वीडियो चलाएँ।",
+      "placeholder": "इस पाठ के बारे में नोट लिखें…"
+    }
   }
 }

@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   authenticateKey: vi.fn(),
-  authenticateOAuth: vi.fn()
+  authenticateOAuth: vi.fn(),
+  isKbAiEnabled: vi.fn(() => true)
+}));
+
+vi.mock('@api/utils/kb-ai', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@api/utils/kb-ai')>()),
+  isKbAiEnabled: mocks.isKbAiEnabled
 }));
 
 vi.mock('@api/services/organization/automation-key', async (importOriginal) => {
@@ -146,6 +152,7 @@ describe('POST /mcp tools/list', () => {
   beforeEach(() => {
     mocks.authenticateKey.mockReset();
     mocks.authenticateOAuth.mockReset();
+    mocks.isKbAiEnabled.mockReturnValue(true);
   });
 
   it('lists only the tools a read-only OAuth grant can call', async () => {
@@ -184,5 +191,21 @@ describe('POST /mcp tools/list', () => {
     expect(names).toContain('list_org_courses');
     expect(names).not.toContain('list_team_members');
     expect(names).not.toContain('create_course');
+  });
+
+  it('leaves out Knowledge Base AI tools while KB_AI_ENABLED is off, and keeps plain search', async () => {
+    mocks.isKbAiEnabled.mockReturnValue(false);
+    mocks.authenticateOAuth.mockResolvedValue({
+      key: { id: 'key-1', type: 'mcp', organizationId: 'org-1', scopes: [...OAUTH_API_SCOPES] },
+      clientId: 'client-1',
+      planName: null
+    });
+
+    const names = await listedNames('Bearer eyJhbGciOi');
+
+    expect(names).not.toContain('ask_knowledge');
+    expect(names).toContain('search_knowledge');
+    expect(names).toContain('create_kb_page');
+    expect(names.sort()).toEqual(allRemoteTools.filter((name) => name !== 'ask_knowledge'));
   });
 });

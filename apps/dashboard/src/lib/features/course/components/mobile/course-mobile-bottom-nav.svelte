@@ -27,6 +27,10 @@
   import { snackbar } from '$features/ui/snackbar/store';
   import type { CourseContentItem } from '$features/course/utils/types';
   import CourseMobileOutlineSheet from './course-mobile-outline-sheet.svelte';
+  import LockIcon from '@lucide/svelte/icons/lock';
+  import { kbCitationsApi, kbLessonReading } from '$features/kb/api';
+  import { getKbRequiredReading } from '$features/kb/utils/kb-lesson-reading-utils';
+  import LessonNoteToggle from '$features/kb/components/lesson-note-toggle.svelte';
 
   interface Props {
     courseId: string;
@@ -64,8 +68,22 @@
     })
   );
   const showCompleteToggle = $derived(completionState.canToggleCompletion);
+  const noteLessonId = $derived(
+    $isCourseLearnerView && activeItem?.type === ContentType.Lesson && !contentLockReason ? activeItem.id : null
+  );
   const isLessonComplete = $derived(completionState.isLessonComplete);
   const completeToggleLabel = $derived(getLessonCompletionToggleLabel(isLessonComplete));
+  const kbUnreadRequired = $derived(
+    activeItem?.type === ContentType.Lesson && kbCitationsApi.lessonCitationsLessonId === activeItem.id
+      ? getKbRequiredReading(kbCitationsApi.lessonCitations?.citations ?? []).unread
+      : []
+  );
+  const isKbReadingBlocking = $derived(
+    (showCompleteToggle ||
+      ($isCourseLearnerView && completionState.isVideoWatchLesson && !completionState.isLessonLocked)) &&
+      !isLessonComplete &&
+      kbUnreadRequired.length > 0
+  );
 
   function getNavigableLockReason(target: CourseContentItem | null) {
     if (!target) {
@@ -130,7 +148,21 @@
   progressPercent={courseProgress.percent}
 >
   {#snippet completeToggle()}
-    {#if showCompleteToggle}
+    {#if noteLessonId}
+      <LessonNoteToggle {courseId} lessonId={noteLessonId} variant="icon" />
+    {/if}
+    {#if isKbReadingBlocking}
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon-sm"
+        aria-label={$t('kb.reading.gate_many', { count: kbUnreadRequired.length })}
+        data-testid="lesson-kb-reading-gate-mobile"
+        onclick={() => kbLessonReading.open(kbUnreadRequired[0].id)}
+      >
+        <LockIcon size={16} />
+      </Button>
+    {:else if showCompleteToggle}
       <Button
         type="button"
         variant="secondary"

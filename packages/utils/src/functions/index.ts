@@ -1,4 +1,5 @@
 export * from './array';
+export * from './kb-page-comment-marks';
 export * from './certificate-id';
 export * from './membership';
 export * from './assert-never';
@@ -27,3 +28,5 @@ export * from './invite-metadata';
 export * from './video-thumbnail';
 export * from './google-drive-link';
 export * from './video-file-type';
+export * from './kb-page-comment-mentions';
+export * from './kb-heading-anchors';

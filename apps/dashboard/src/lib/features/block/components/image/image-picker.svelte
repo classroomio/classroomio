@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ImageUploadModal } from '@cio/ui/custom/editor';
   import { uploadImage } from '$lib/utils/services/upload';
-  import { queryUnsplash } from '$features/ui/upload-widget/utils';
+  import { queryUnsplash, trackUnsplashDownload } from '$features/ui/upload-widget/utils';
   import { snackbar } from '$features/ui/snackbar/store';
   import { t } from '$lib/utils/functions/translations';
   import type { BlockPickerProps } from '../../utils/types';
@@ -38,5 +38,6 @@
   libraryLabel={$t('course.navItem.lessons.materials.blocks.image.library_tab')}
   onImageUpload={handleUpload}
   onSearchUnsplash={queryUnsplash}
+  onUnsplashSelect={trackUnsplashDownload}
   onImageSelect={handleSelect}
 />

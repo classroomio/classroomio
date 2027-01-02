@@ -3,7 +3,7 @@
   import { Textarea } from '../../base/textarea';
   import { MentionPopover } from '../mention-popover';
   import type { MentionItem } from '../mention-popover/types';
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
 
   interface Props {
     /** Two-way bound text value (includes raw mention syntax like `@[Title](type:id)`). */
@@ -12,6 +12,8 @@
     ref?: HTMLTextAreaElement | null;
     /** Items available for @ mention. */
     mentionItems?: MentionItem[];
+    /** Bound to true while the mention picker is open with at least one matching item. */
+    mentionOpen?: boolean;
     /** Fires when Enter is pressed (without Shift). */
     onSubmit?: () => void;
     /** Custom icon snippet for mention popover items. */
@@ -33,6 +35,7 @@
     value = $bindable(''),
     ref = $bindable(null),
     mentionItems = [],
+    mentionOpen = $bindable(false),
     onSubmit,
     icon,
     typeLabel,
@@ -54,6 +57,10 @@
       ? mentionItems.filter((item) => item.label.toLowerCase().includes(mentionQuery.toLowerCase()))
       : mentionItems
   );
+
+  $effect(() => {
+    mentionOpen = showPopover && filteredItems.length > 0;
+  });
 
   function detectMention() {
     if (!ref) return;
@@ -87,7 +94,7 @@
     value = before + mention + afterCursor;
     showPopover = false;
 
-    requestAnimationFrame(() => {
+    void tick().then(() => {
       if (ref) {
         ref.focus();
         const newPos = before.length + mention.length;

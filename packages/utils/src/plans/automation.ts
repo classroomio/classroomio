@@ -30,6 +30,7 @@ export const MCP_TOOL_CREDIT_COST = {
   set_featured_courses: 1,
   set_featured_learning_paths: 1,
   set_landing_page_hero_video: 1,
+  set_landing_page_help_site_link: 1,
   update_course_landing_page: 1,
   tag_courses: 1,
   create_course_exercise: 1,
@@ -235,6 +236,8 @@ export const MCP_TOOL_CREDIT_COST = {
   remove_custom_domain: 1,
   get_organization_customization: 0,
   update_organization_customization: 1,
+  get_email_notifications: 0,
+  update_email_notifications: 1,
   get_course_activity: 0,
   list_course_activity_results: 0,
   export_course_activity_results: 0,
@@ -254,7 +257,40 @@ export const MCP_TOOL_CREDIT_COST = {
   create_courses_from_scorm_packages: 1,
   create_scorm_package_version: 1,
   process_scorm_package_version: 1,
-  set_scorm_package_current_version: 1
+  set_scorm_package_current_version: 1,
+  list_kb_spaces: 0,
+  get_kb_space: 0,
+  create_kb_space: 1,
+  update_kb_space: 1,
+  reorder_kb_spaces: 1,
+  list_kb_pages: 0,
+  get_kb_page: 0,
+  create_kb_page: 1,
+  update_kb_page: 1,
+  delete_kb_page: 1,
+  restore_kb_page: 1,
+  publish_kb_page: 1,
+  unpublish_kb_page: 1,
+  verify_kb_page: 1,
+  remove_kb_page_verification: 1,
+  set_kb_page_owner: 1,
+  search_knowledge: 0,
+  get_kb_site_settings: 0,
+  update_kb_site_settings: 1,
+  detach_kb_page: 1,
+  list_kb_sources: 0,
+  get_kb_source: 0,
+  sync_kb_source: 1,
+  disconnect_kb_source: 1,
+  list_kb_page_lessons: 0,
+  ask_knowledge: 1,
+  create_lesson_from_kb_page: 1,
+  confirm_kb_page_lessons: 1,
+  list_lesson_kb_citations: 0,
+  cite_kb_page_in_lesson: 1,
+  update_lesson_kb_citation: 1,
+  uncite_kb_page_in_lesson: 1,
+  mark_lesson_kb_citation_reviewed: 1
 } as const;
 
 export type TMcpToolName = keyof typeof MCP_TOOL_CREDIT_COST;
@@ -357,6 +393,7 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'list_academies' ||
     toolName === 'get_domain' ||
     toolName === 'get_organization_customization' ||
+    toolName === 'get_email_notifications' ||
     toolName === 'get_transcription_settings' ||
     toolName === 'get_transcription_history' ||
     toolName === 'list_org_learning_paths' ||
@@ -368,7 +405,17 @@ export function getMcpAutomationCategory(toolName: TMcpToolName): TAutomationUsa
     toolName === 'get_learning_path_invite_link' ||
     toolName === 'get_learning_path_analytics' ||
     toolName === 'list_learning_path_certificates' ||
-    toolName === 'download_learning_path_certificate'
+    toolName === 'download_learning_path_certificate' ||
+    toolName === 'list_kb_spaces' ||
+    toolName === 'get_kb_space' ||
+    toolName === 'list_kb_pages' ||
+    toolName === 'get_kb_page' ||
+    toolName === 'search_knowledge' ||
+    toolName === 'get_kb_site_settings' ||
+    toolName === 'list_kb_sources' ||
+    toolName === 'get_kb_source' ||
+    toolName === 'list_kb_page_lessons' ||
+    toolName === 'list_lesson_kb_citations'
   ) {
     return AUTOMATION_USAGE_CATEGORY.READ;
   }

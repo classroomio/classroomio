@@ -106,6 +106,18 @@
     lastLessonId = lessonId;
   });
 
+  let lastKbPageId: string | undefined = undefined;
+
+  $effect(() => {
+    const kbPageId = page.params?.kbPageId as string | undefined;
+
+    if (lastKbPageId !== undefined && kbPageId !== lastKbPageId) {
+      sidePanel.closeIfScope('kb');
+    }
+
+    lastKbPageId = kbPageId;
+  });
+
   function handleResizePointerDown(event: PointerEvent) {
     if (!activeDefinition || effectiveIsFloating) return;
 

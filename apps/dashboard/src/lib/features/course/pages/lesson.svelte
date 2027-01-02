@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
+  import { goto, replaceState } from '$app/navigation';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import { untrack } from 'svelte';
@@ -28,6 +28,14 @@
   import { createLessonBlockOwner } from '$features/course/utils/lesson-block-owner';
   import LessonBlocks from '$features/course/components/lesson/lesson-blocks.svelte';
   import LessonSettingsSheet from '$features/course/components/lesson/lesson-settings-sheet.svelte';
+  import LessonKbReviewNotice from '$features/kb/components/lesson-kb-review-notice.svelte';
+  import LessonKbReadingLayout from '$features/kb/components/lesson-reading/lesson-kb-reading-layout.svelte';
+  import LessonNoteToggle from '$features/kb/components/lesson-note-toggle.svelte';
+  import {
+    LESSON_NOTE_PANEL_ID,
+    LESSON_NOTE_QUERY_PARAM,
+    isLessonNoteRequested
+  } from '$features/kb/utils/open-lesson-note';
   import LessonModeToggle from '$features/course/components/lesson/lesson-mode-toggle.svelte';
   import CirclePlayIcon from '@lucide/svelte/icons/circle-play';
   import { CoachMark } from '@cio/ui/custom/coach-mark';
@@ -235,6 +243,30 @@
       lessonBlockList.isReady &&
       !($isCourseLearnerView && (!isStudentLessonStateReady || contentLockReason))
   );
+  const showKbReading = $derived(
+    mode === MODES.view &&
+      !!lessonApi.lesson &&
+      lessonBlockList.isReady &&
+      !($isCourseLearnerView && (!isStudentLessonStateReady || contentLockReason))
+  );
+  const canTakeLessonNote = $derived(
+    mode === MODES.view && $isCourseLearnerView && isStudentLessonStateReady && !contentLockReason
+  );
+
+  $effect(() => {
+    if (!canTakeLessonNote || !isLessonNoteRequested($page.url.searchParams)) return;
+
+    untrack(() => {
+      sidePanel.open(LESSON_NOTE_PANEL_ID, { courseId, lessonId });
+
+      const params = new SvelteURLSearchParams($page.url.searchParams);
+      params.delete(LESSON_NOTE_QUERY_PARAM);
+
+      const query = params.toString();
+      replaceState(resolve(query ? `${$page.url.pathname}?${query}` : $page.url.pathname, {}), $page.state);
+    });
+  });
+
   const hasTranscript = $derived.by(() => {
     lessonVideoBus.transcriptSources;
     return lessonVideoBus.hasTranscriptAvailable();
@@ -386,6 +418,10 @@
     </Page.HeaderContent>
     <Page.Action class="min-w-0">
       <div class="flex flex-wrap items-center gap-2 md:justify-end">
+        {#if canTakeLessonNote && !showMobileBottomNav}
+          <LessonNoteToggle {courseId} {lessonId} />
+        {/if}
+
         {#if mode === MODES.view && $isCourseLearnerView}
           <ContentNavigationActions {lessonId} {courseId} showPrevNext={!showMobileBottomNav} />
         {/if}
@@ -474,7 +510,7 @@
 
 <Page.Body class="w-full gap-0 pb-0!">
   {#snippet child()}
-    <div class="mx-auto w-full overflow-x-hidden md:max-w-[min(48rem,calc(100%-3rem))]">
+    <LessonKbReadingLayout {courseId} {lessonId} enabled={showKbReading} canOpenInKb={!$isCourseLearnerView}>
       {#if isLiveSessionLesson && mode === MODES.view && !($isCourseLearnerView && contentLockReason)}
         <div class="mb-4">
           <LiveSessionCard
@@ -500,6 +536,11 @@
         />
       {:else if lessonApi.lesson && lessonBlockList.isReady}
         <div class={['pt-5', showBlockViewComments ? 'pb-12' : 'min-h-screen pb-20']} in:fade={{ delay: 300 }} out:fade>
+          {#if !$isCourseLearnerView}
+            <RoleBasedSecurity allowedRoles={[1, 2]}>
+              <LessonKbReviewNotice {courseId} {lessonId} />
+            </RoleBasedSecurity>
+          {/if}
           <LessonBlocks {mode} {courseId} {lessonId} learnerView={$isCourseLearnerView} onEdit={toggleMode} />
 
           <!-- {#if mode === MODES.view}
@@ -525,7 +566,7 @@
           isPathComplete={learnerPathStore.pathContext.isPathComplete}
         />
       {/if}
-    </div>
+    </LessonKbReadingLayout>
 
     {#if showBlockViewComments}
       <div class="ui:border-border border-t">

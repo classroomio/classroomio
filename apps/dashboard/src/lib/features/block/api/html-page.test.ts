@@ -17,9 +17,8 @@ vi.mock('$lib/utils/services/api', async () => {
 
 import { closeLimitReachedPrompt, limitReachedPrompt } from '$lib/utils/store/limit-reached';
 import { HtmlPageApi } from './html-page.svelte';
-import type { BlockEditHost } from '../utils/types';
 
-const host = { courseId: 'course-1', lessonId: 'lesson-1' } as BlockEditHost;
+const host = { courseId: 'course-1', lessonId: 'lesson-1' };
 
 function failWith(code: string, status: number) {
   const body = { success: false, error: 'Refused', code };

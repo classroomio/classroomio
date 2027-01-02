@@ -2,6 +2,7 @@ import { emitOrganizationMemberWebhookEvent } from '@cio/core/services/webhook/e
 import { invalidateAnalyticsPlan } from '@cio/core/utils/redis/analytics-cache';
 import { refreshOrgHasWebhookEndpoints } from '@cio/core/services/webhook/endpoint-cache';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { getOrgHelpSiteSummary, type OrgHelpSiteSummary } from '@api/services/kb/site';
 import type { OrgAudienceMember, OrgAudiencePagination, OrgAudienceQuery } from '@api/types/org';
 import type {
   TCourseReorder,
@@ -142,6 +143,15 @@ export async function createOrg(profileId: string, data: { name: string; siteNam
   }
 }
 
+type OrganizationWithHelpSite = OrganizationWithPlans & { helpSite: OrgHelpSiteSummary };
+
+/** Adds the help site summary the academy site's header and footer link reads. */
+async function withHelpSiteSummary(organization: OrganizationWithPlans): Promise<OrganizationWithHelpSite> {
+  const helpSite = await getOrgHelpSiteSummary(organization);
+
+  return { ...organization, helpSite };
+}
+
 /**
  * Gets organizations with optional filters
  * @param filters - Filter options (siteName, customDomain, isCustomDomainVerified)
@@ -151,10 +161,11 @@ export async function getOrganizationsWithFilters(filters?: {
   siteName?: string;
   customDomain?: string;
   isCustomDomainVerified?: boolean;
-}): Promise<OrganizationWithPlans[]> {
+}): Promise<OrganizationWithHelpSite[]> {
   try {
     const organizations = await getOrganizations(filters);
-    return organizations;
+
+    return await Promise.all(organizations.map(withHelpSiteSummary));
   } catch (error) {
     throw new AppError(
       error instanceof Error ? error.message : 'Failed to fetch organizations',
@@ -168,9 +179,11 @@ export async function getOrganizationsWithFilters(filters?: {
  * Gets the first organization with plans - for self-hosted single-org mode
  * @returns First organization or null
  */
-export async function getFirstOrgForSelfHosted(): Promise<OrganizationWithPlans | null> {
+export async function getFirstOrgForSelfHosted(): Promise<OrganizationWithHelpSite | null> {
   try {
-    return await getFirstOrganizationWithPlans();
+    const organization = await getFirstOrganizationWithPlans();
+
+    return organization ? await withHelpSiteSummary(organization) : null;
   } catch (error) {
     console.error('getFirstOrgForSelfHosted error:', error);
     return null;

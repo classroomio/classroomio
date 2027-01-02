@@ -380,8 +380,8 @@
       "subtitle": "Scegli quello più vicino a come funziona in questo momento.",
       "self_serve": "Lo capiscono da soli",
       "live_onboarding": "Sessioni o chiamate di onboarding dal vivo",
-      "help_docs": "Documenti di aiuto e supporto",
-      "no_training": "Non abbiamo ancora la formazione"
+      "no_training": "Non abbiamo ancora la formazione",
+      "help_pages": "Documenti di aiuto e supporto"
     },
     "company_sizes": {
       "label": "Quanto è grande la tua azienda?",
@@ -853,6 +853,10 @@
           "heading": "Coorte",
           "description": "Promemoria sugli obiettivi e sulle scadenze di apprendimento del gruppo."
         },
+        "knowledgeBase": {
+          "heading": "Knowledge base",
+          "description": "Commenti e @menzioni nelle pagine della knowledge base."
+        },
         "enrollment": {
           "heading": "Iscrizione",
           "description": "E-mail di benvenuto inviate quando il personale aggiunge membri a corsi o gruppi."
@@ -898,6 +902,10 @@
         "templateShared": {
           "label": "Modelli condivisi",
           "description": "Avvisa gli amministratori quando un’organizzazione del tuo account condivide, ritira o aggiorna un modello."
+        },
+        "kbComments": {
+          "label": "Commenti della knowledge base",
+          "description": "Avvisa via email i membri del team di nuovi commenti, risposte e @menzioni nelle pagine della knowledge base di cui sono proprietari o che hanno commentato."
         }
       }
     },
@@ -932,6 +940,9 @@
           "body": "Aggiungi compagni di squadra alla tua organizzazione in modo da poter collaborare entrambi ai progetti.",
           "button": "Gestisci squadra"
         }
+      },
+      "kb": {
+        "heading": "Documenti"
       }
     },
     "token_auth": {
@@ -1252,7 +1263,11 @@
           "default_label": "Nuovo collegamento",
           "link_label": "Etichetta di collegamento",
           "link_href": "URL di collegamento",
-          "remove": "Rimuovi il collegamento di navigazione"
+          "remove": "Rimuovi il collegamento di navigazione",
+          "help_site": {
+            "toggle": "Link al centro assistenza",
+            "description": "Mostra un link al tuo centro assistenza nell'intestazione e nel piè di pagina non appena contiene una pagina pubblicata in uno spazio leggibile da chiunque. Lascia vuota l'etichetta per usare il nome del centro assistenza."
+          }
         },
         "callout": {
           "toggle": "Mostra la sezione callout",
@@ -2006,7 +2021,8 @@
     "org_analytics": "Accademia",
     "learning_paths": "Learning Path",
     "unlimited_students": "{studentCount} studenti · Illimitato",
-    "plan_usage": "Utilizzo del piano"
+    "plan_usage": "Utilizzo del piano",
+    "kb": "Documenti"
   },
   "pricing": {
     "plan_names": {
@@ -6229,7 +6245,6 @@
   "automation": {
     "title": "Automazione",
     "coming_soon": "Prossimamente",
-    "read_docs": "Leggi la documentazione",
     "permissions": {
       "disabled_title": "Accesso in sola lettura",
       "disabled_description": "Solo gli amministratori dell'organizzazione possono gestire l'automazione, incluse le app connesse e le chiavi."
@@ -6375,7 +6390,6 @@
       "empty_description": "Crea un webhook per inviare inviti, iscrizioni, completamenti e consegne ai tuoi altri strumenti.",
       "reveal_title": "Il tuo nuovo segreto di firma",
       "reveal_description": "Copia questo segreto di firma ora. Non verrà mostrato di nuovo e ti servirà per verificare le richieste.",
-      "reveal_docs": "Come verificare le richieste",
       "delete_confirm": "Eliminare il webhook \"{name}\"? Verrà rimossa anche la sua cronologia delle consegne.",
       "regenerate_confirm": "Rigenerare il segreto di firma? Il segreto attuale smetterà di funzionare immediatamente.",
       "events_all": "Tutti gli eventi",
@@ -6500,8 +6514,10 @@
           "response_body": "Risposta",
           "no_response": "Non è stata ricevuta alcuna risposta."
         }
-      }
-    }
+      },
+      "reveal_pages": "Come verificare le richieste"
+    },
+    "read_pages": "Leggi la documentazione"
   },
   "lms_navigation": {
     "home": "Pannello di controllo",
@@ -6517,7 +6533,12 @@
     "my_courses": "I miei corsi"
   },
   "lms": {
-    "view_landing_page": "Home"
+    "view_landing_page": "Home",
+    "help_site": {
+      "spaces_label": "Sezioni",
+      "page_count": "{count, plural, one {# pagina} other {# pagine}}",
+      "open_site": "Apri il centro assistenza"
+    }
   },
   "my_learning": {
     "heading": "Il mio apprendimento",
@@ -7470,7 +7491,9 @@
     "resize_panel_aria_label": "Ridimensiona il pannello",
     "titles": {
       "ai_assistant": "Assistente AI",
-      "transcript": "Trascrizione"
+      "transcript": "Trascrizione",
+      "page_comments": "Commenti",
+      "lesson_note": "Nota della lezione"
     },
     "floating": {
       "resize_aria": "Ridimensiona la finestra dell'assistente",
@@ -8866,6 +8889,10 @@
         "read": "Visualizza gli eventi recenti nella tua organizzazione",
         "write": "Ricevi gli eventi della tua organizzazione non appena si verificano"
       },
+      "knowledge_base": {
+        "read": "Visualizzare le pagine della knowledge base e le impostazioni del centro assistenza",
+        "write": "Creare, modificare e pubblicare pagine e spazi della knowledge base"
+      },
       "learning_paths": {
         "read": "Visualizzare i percorsi di apprendimento e i relativi membri",
         "write": "Creare e gestire percorsi di apprendimento e i relativi membri"
@@ -9892,5 +9919,759 @@
     },
     "extra_storage_cta": "Aggiungi {amount} di spazio",
     "extra_storage_price": "Puoi anche aggiungere spazio: ogni {amount} in più costa ${price} al mese, con fatturazione mensile."
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "Chiedi all'AI"
+    },
+    "comments": {
+      "add": "Aggiungi commento",
+      "add_inline": "Commento",
+      "delete": "Eliminare",
+      "edit": "Modificare",
+      "heading": "Commenti",
+      "open_heading": "Aprire",
+      "post": "Inviare",
+      "reply": "Rispondere",
+      "reply_label": "Rispondere",
+      "save": "Salva"
+    },
+    "convert_course": {
+      "course_title": "Titolo del corso",
+      "overview_lesson": "Panoramica",
+      "tree_description": "Ogni sottopagina diventa una lezione e le sottopagine con proprie sottopagine diventano sezioni. Deseleziona le pagine da escludere. Questa conversione non usa l'IA.",
+      "empty_page": "Nessun contenuto, quindi viene saltata",
+      "lesson_count": "{count, plural, one {# lezione} other {# lezioni}}",
+      "copies_page_blocks": "Copia {blocks}",
+      "outline_error": "Impossibile caricare le sottopagine di questa pagina.",
+      "retry": "Riprova"
+    },
+    "editor": {
+      "convert_to_template": "Converti in modello",
+      "delete": "Eliminare",
+      "title_placeholder": "Senza titolo",
+      "version_history": {
+        "current": "Versione attuale",
+        "load_more": "Carica di più",
+        "open": "Cronologia delle versioni",
+        "preview": "Anteprima",
+        "title": "Cronologia delle versioni"
+      },
+      "note_placeholder": "Scrivi qualcosa o digita / per i comandi",
+      "placeholder": "Inizia a scrivere…"
+    },
+    "empty_page": {
+      "templates": "Modelli"
+    },
+    "list": {
+      "badge_public": "Pubblico",
+      "shared_with_team": "Organizzazione",
+      "tabs": {
+        "all": "Tutto"
+      }
+    },
+    "org": {
+      "new_page_title": "Senza titolo"
+    },
+    "share": {
+      "cancel": "Annulla",
+      "copy_success": "Collegamento copiato",
+      "open": "Condividere",
+      "save": "Salva",
+      "space_label": "In uno spazio",
+      "space_description": "Lo spazio decide chi può leggere la pagina.",
+      "space_picker": "Spazio",
+      "space_picker_empty": "Scegli uno spazio",
+      "space_hint": "Una pagina spostata da Privato a uno spazio inizia come bozza.",
+      "private_label": "Privato",
+      "private_description": "Solo tu e le persone che aggiungi potete aprire questa pagina.",
+      "people_heading": "Persone con accesso",
+      "add_people": "Aggiungi persone"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Modelli"
+      },
+      "search_placeholder": "Ricerca",
+      "sections": {
+        "organization": "Organizzazione",
+        "workspace": "Organizzazione"
+      },
+      "all_pages": "Tutte le pagine",
+      "needs_review": "Da rivedere",
+      "help_site": "Sito di assistenza",
+      "spaces": "Spazi",
+      "collapse": "Comprimi",
+      "expand": "Espandi",
+      "add_inside": "Aggiungi una sottopagina",
+      "private_empty": "Pagine visibili solo a te"
+    },
+    "tags": {
+      "add": "Aggiungi etichetta",
+      "heading": "Tag"
+    },
+    "templates": {
+      "browse": "Sfoglia i modelli",
+      "heading": "Modelli",
+      "use_template": "Usa il modello",
+      "apply_title": "Usa un modello in questa pagina",
+      "apply_description": "Il modello riempie questa pagina vuota con il suo contenuto e le sottopagine. Una pagina senza titolo prende anche il titolo del modello.",
+      "apply_success": "Modello applicato a questa pagina",
+      "apply_error": "Impossibile applicare il modello. I modelli possono riempire solo una pagina vuota.",
+      "page_title": "Modelli",
+      "page_subtitle": "Crea una pagina da un layout pronto con contenuti di esempio reali. Tutto resta modificabile.",
+      "search": "Cerca modelli",
+      "categories_label": "Categorie di modelli",
+      "categories": {
+        "all": "Tutti i modelli",
+        "classroomio": "ClassroomIO",
+        "product_docs": "Documentazione prodotto",
+        "help_center": "Centro assistenza",
+        "team": "Team e interno",
+        "training": "Formazione e corsi",
+        "saved": "Modelli salvati"
+      },
+      "category_descriptions": {
+        "all": "Tutti i modelli, dalla documentazione di prodotto alle scalette dei corsi.",
+        "classroomio": "Inizia da qui: cosa può fare la knowledge base per la tua accademia.",
+        "product_docs": "Guide, pagine delle funzionalità, note di rilascio e documentazione per sviluppatori del tuo prodotto.",
+        "help_center": "Risposte, guide pratiche e policy per i clienti del tuo sito di assistenza.",
+        "team": "Manuali, processi, runbook e note su come lavora il tuo team.",
+        "training": "Scalette di corsi con moduli e lezioni pronte da trasformare in un corso.",
+        "saved": "Pagine che hai salvato come modelli per questa organizzazione."
+      },
+      "sub_pages": "{count, plural, =0 {Pagina singola} one {# sottopagina} other {# sottopagine}}",
+      "saved_label": "Modello salvato",
+      "includes": "Include",
+      "preview": "Anteprima",
+      "no_match": "Nessun modello corrisponde a “{query}”",
+      "create_success": "Pagina creata dal modello",
+      "create_error": "Impossibile creare la pagina dal modello.",
+      "your_templates_empty": "Salva una pagina come modello per riutilizzarla qui.",
+      "destination": {
+        "label": "Crea in",
+        "private": "Privato",
+        "private_hint": "Solo tu",
+        "public_draft_note": "Creata come bozza. Non apparirà nel tuo centro assistenza finché non la pubblichi."
+      }
+    },
+    "trash": {
+      "restore": "Ripristinare"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "Appuntato"
+      }
+    },
+    "workspace_page_title": "Documenti",
+    "spaces": {
+      "new": "Nuovo spazio",
+      "options": "Opzioni spazio",
+      "who_can_read": "Chi può leggere",
+      "rename": "Rinomina",
+      "empty": "Ancora nessuna pagina",
+      "create_title": "Nuovo spazio",
+      "edit_title": "Impostazioni spazio",
+      "dialog_description": "Le pagine di uno spazio ereditano dallo spazio chi può leggerle.",
+      "name_label": "Nome",
+      "name_placeholder": "es. Centro assistenza",
+      "icon_label": "Icona spazio",
+      "readers_label": "Chi può leggere",
+      "create": "Crea spazio",
+      "save_error": "Impossibile salvare lo spazio",
+      "create_success": "Spazio creato",
+      "update_success": "Spazio aggiornato",
+      "readers": {
+        "team": {
+          "label": "Solo team",
+          "hint": "Admin e tutor"
+        },
+        "members": {
+          "label": "Membri",
+          "hint": "Chiunque abbia un account nella tua accademia"
+        },
+        "anyone": {
+          "label": "Chiunque",
+          "hint": "Pubblicato sul tuo sito di assistenza"
+        }
+      },
+      "reorder_error": "Impossibile riordinare gli spazi."
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tutte le pagine",
+        "review": "Da rivedere",
+        "drafts": "Bozze"
+      },
+      "empty": {
+        "review_title": "Niente da rivedere",
+        "review_body": "Le pagine compaiono qui quando la verifica scade.",
+        "drafts_title": "Nessuna bozza",
+        "drafts_body": "Le nuove pagine iniziano come bozze. Solo il tuo team le vede finché non pubblichi.",
+        "all_title": "Ancora nessuna pagina",
+        "all_body": "Crea una pagina in uno spazio per iniziare."
+      },
+      "private_readers": "Solo tu"
+    },
+    "review": {
+      "reason_expired": "Verifica scaduta {time}",
+      "reason_lessons_outdated": "Modificata · usata in {count, plural, one {# lezione} other {# lezioni}}",
+      "reason_lessons_outdated_source": "Modificata in {source} · usata in {count, plural, one {# lezione} other {# lezioni}}"
+    },
+    "properties": {
+      "draft": "Bozza",
+      "on_help_site": "Sul sito di assistenza",
+      "members_can_read": "I membri possono leggere",
+      "team_only": "Solo team",
+      "owner": "Responsabile",
+      "owner_fallback": "il responsabile",
+      "owner_note": "Al responsabile viene chiesto di riverificare quando la verifica scade.",
+      "owner_error": "Impossibile cambiare il responsabile",
+      "verified_until": "Verificata fino al {date}",
+      "verification_expired": "Verifica scaduta {time}",
+      "verify": "Verifica",
+      "verify_for": "Verifica questa pagina per",
+      "verify_30d": "30 giorni",
+      "verify_90d": "90 giorni",
+      "verify_180d": "6 mesi",
+      "verify_remove": "Rimuovi verifica",
+      "verify_note": "Verificata indica ai lettori che la pagina è aggiornata. Alla scadenza passa in Da rivedere e a {name} viene chiesto di controllarla.",
+      "verify_error": "Impossibile aggiornare la verifica"
+    },
+    "publish": {
+      "button": "Pubblica",
+      "toast_site": "Pubblicata sul tuo sito di assistenza",
+      "toast_members": "Pubblicata. I membri possono leggerla.",
+      "toast_team": "Pubblicata per il tuo team",
+      "error": "Impossibile pubblicare la pagina",
+      "move_to_draft": "Riporta in bozza",
+      "unpublish_success": "Riportata in bozza. Solo il tuo team può vederla.",
+      "unpublish_error": "Impossibile riportare la pagina in bozza"
+    },
+    "page_actions": {
+      "edited_by": "Modificata {time} da {name}",
+      "edited": "Modificata {time}",
+      "copy_link": "Copia link",
+      "link_copied": "Link copiato",
+      "link_copy_error": "Impossibile copiare il link.",
+      "details": "Dettagli",
+      "share": "Condividi",
+      "comments": "Commenti",
+      "edit": "Modifica",
+      "done": "Fatto"
+    },
+    "details": {
+      "heading": "Dettagli",
+      "page": "Pagina",
+      "space": "Spazio",
+      "who_can_read": "Chi può leggere",
+      "from_space": "dallo spazio",
+      "owner": "Responsabile",
+      "updated": "Aggiornata",
+      "audience_private": "Solo tu",
+      "audience_shared": "Persone con cui è condivisa",
+      "used_in_lessons": "Usata nelle lezioni",
+      "no_lessons": "Nessuna lezione cita ancora questa pagina.",
+      "linked_from": "Collegata da",
+      "no_backlinks": "Nessun’altra pagina rimanda qui.",
+      "activity": "Attività",
+      "edited_activity": "{name} ha modificato · {time}",
+      "created_activity": "{name} ha creato · {time}",
+      "verified_activity": "{name} ha verificato · {time}",
+      "view_history": "Vedi cronologia",
+      "someone": "Qualcuno",
+      "help_site_readers": "Lettori del sito di assistenza"
+    },
+    "page_menu": {
+      "move_to": "Sposta in…",
+      "duplicate": "Duplica pagina",
+      "duplicate_title": "Copia di {title}",
+      "duplicate_success": "Pagina duplicata",
+      "duplicate_error": "Impossibile duplicare questa pagina.",
+      "copy_markdown": "Copia come Markdown",
+      "markdown_copied": "Copiata come Markdown",
+      "markdown_error": "Impossibile copiare questa pagina come Markdown.",
+      "unsaved_error": "Alcune modifiche non sono ancora salvate. Attendi il salvataggio e riprova.",
+      "view_history": "Vedi cronologia",
+      "add_favorite": "Aggiungi ai preferiti",
+      "remove_favorite": "Rimuovi dai preferiti"
+    },
+    "move": {
+      "title": "Sposta pagina",
+      "search": "Sposta in una pagina…",
+      "top_level": "Livello principale",
+      "pages": "Pagine",
+      "empty": "Nessuna pagina di destinazione",
+      "success": "Pagina spostata",
+      "error": "Impossibile spostare questa pagina.",
+      "spaces": "Spazi"
+    },
+    "palette": {
+      "title": "Cerca nella Knowledge Base",
+      "placeholder": "Cerca pagine, esegui un comando o fai una domanda…",
+      "placeholder_search": "Cerca pagine o esegui un comando…",
+      "recent": "Recenti",
+      "pages": "Pagine",
+      "actions": "Azioni",
+      "ask_section": "Chiedi",
+      "ask": "Chiedi di “{query}”",
+      "new_page": "Nuova pagina",
+      "help_site_settings": "Impostazioni del sito di assistenza",
+      "move": "Sposta",
+      "open": "Apri",
+      "close": "Chiudi",
+      "empty": "Nessuna pagina o comando corrisponde.",
+      "ask_prefix": "Chiedi:",
+      "ask_hint": "Risposte dalle tue pagine",
+      "ask_footer": "Chiedi qualsiasi cosa con un punto interrogativo",
+      "thinking": "Ricerca di una risposta",
+      "sources": "Fonti",
+      "closest_pages": "Pagine più vicine",
+      "draft": "Bozza",
+      "no_answer": "Nessuna delle tue pagine risponde a questo. Le più vicine sono qui sotto. Se le persone continuano a chiederlo, potrebbe valere una pagina.",
+      "no_answer_empty": "Nessuna delle tue pagine risponde a questo. Se le persone continuano a chiederlo, potrebbe valere una pagina.",
+      "ask_error": "Impossibile ottenere una risposta ora. Riprova tra un momento.",
+      "edit_page": "Modifica pagina",
+      "done_editing": "Termina modifica"
+    },
+    "slash": {
+      "link_to_page": "Collega a pagina",
+      "link_to_section": "Link a sezione"
+    },
+    "site": {
+      "help_center": "Centro assistenza",
+      "hero_title": "Come possiamo aiutarti?",
+      "search_placeholder": "Cerca articoli",
+      "search_count": "{count, plural, one {Cerca tra # articolo} other {Cerca tra # articoli}}",
+      "no_results": "Nessun articolo corrispondente",
+      "article_count": "{count, plural, one {# articolo} other {# articoli}}",
+      "articles": "Articoli",
+      "articles_in_section": "Articoli in questa sezione",
+      "browse": "Sfoglia gli articoli",
+      "back_to": "Torna a {title}",
+      "show_path": "Mostra percorso completo",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "empty_title": "Ancora nessun articolo pubblico",
+      "empty_description": "Qui compaiono le pagine condivise pubblicamente dalla knowledge base.",
+      "space_empty": "Non ci sono ancora articoli in questo spazio.",
+      "academy_link": "Vai all'accademia",
+      "searching": "Ricerca in corso…",
+      "did_you_mean": "Forse cercavi",
+      "hero_greeting": "Ciao {name}, come possiamo aiutarti?",
+      "hero_subtitle": "{count, plural, one {Cerca tra # articolo o sfoglia un argomento qui sotto.} other {Cerca tra # articoli o sfoglia un argomento qui sotto.}}",
+      "popular": "Popolari:",
+      "support_title": "Serve ancora aiuto?",
+      "support_description": "Non trovi quello che cerchi? Il nostro team è felice di aiutarti.",
+      "support_action": "Contatta l'assistenza",
+      "on_this_page": "In questa pagina",
+      "verified_by": "Verificato da {name}",
+      "palette": {
+        "placeholder": "Cerca nelle pagine di aiuto…",
+        "popular": "Popolari",
+        "pages": "Pagine",
+        "open": "Apri",
+        "close": "Chiudi"
+      },
+      "feedback": {
+        "question": "Questo ha risposto alla tua domanda?",
+        "yes": "Sì",
+        "no": "No",
+        "thanks": "Grazie. La tua risposta arriva al responsabile della pagina."
+      },
+      "learn": {
+        "title": "Impara con un corso",
+        "course": "{title} · {count, plural, one {# lezione} other {# lezioni}}",
+        "start": "Inizia il corso"
+      },
+      "members": {
+        "locked": "Accedi per vedere {count, plural, one {# altra pagina} other {# altre pagine}} per i membri di {name}.",
+        "sign_in": "Accedi",
+        "badge": "Membri",
+        "members_only": "Solo membri"
+      },
+      "ask": {
+        "prefix": "Chiedi:",
+        "footer": "Le risposte provengono solo da queste pagine di aiuto",
+        "thinking": "Ricerca di una risposta",
+        "sources": "Fonti",
+        "no_answer": "Non ho trovato questo nelle pagine di aiuto di {name}.",
+        "contact_support": "Contatta il supporto",
+        "contact_support_hint": "Una persona ti risponderà.",
+        "error": "Impossibile ottenere una risposta ora. Riprova tra un momento."
+      },
+      "browse_by_topic": "Sfoglia per argomento",
+      "view_all_articles": "{count, plural, one {Vedi # articolo} other {Vedi tutti i # articoli}}",
+      "paths": {
+        "ask_title": "Chiedi all'IA",
+        "ask_description": "Risposte immediate dai nostri articoli",
+        "support_description": "Parla con il team di {name}"
+      }
+    },
+    "appearance": {
+      "page_title": "Aspetto del centro assistenza - ClassroomIO",
+      "heading": "Aspetto del centro assistenza",
+      "description": "Scegli l'aspetto delle pagine pubbliche della knowledge base sul sito della tua accademia.",
+      "open_site": "Apri centro assistenza",
+      "save": "Salva",
+      "saved": "Aspetto del centro assistenza salvato",
+      "save_invalid": "Controlla le impostazioni del centro assistenza e riprova",
+      "unsaved": "Modifiche non salvate",
+      "layout": {
+        "heading": "Layout",
+        "hub": {
+          "title": "Centro assistenza",
+          "description": "Una home incentrata sulla ricerca con schede per argomento. Ideale per la maggior parte delle accademie."
+        },
+        "docs": {
+          "title": "Documentazione",
+          "description": "Una barra laterale con tutti gli articoli, per materiale di riferimento approfondito."
+        },
+        "section": {
+          "title": "Focus sulla sezione",
+          "description": "Mostra accanto alla pagina solo gli articoli della sezione corrente."
+        },
+        "page": {
+          "title": "Pagina",
+          "description": "Una singola pagina leggibile con copertina e senza navigazione laterale."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Come il sito dell'accademia",
+        "match_academy_description": "Usa lo stesso tema della tua landing page.",
+        "custom_accent": "Colore di accento personalizzato",
+        "accent": "Colore di accento"
+      },
+      "breadcrumbs": {
+        "heading": "Breadcrumb",
+        "auto": {
+          "title": "Automatico",
+          "description": "Percorso completo su schermi ampi, abbreviato se profondo, un link indietro sui telefoni."
+        },
+        "full": {
+          "title": "Percorso completo",
+          "description": "Mostra sempre tutte le pagine superiori."
+        },
+        "collapsed": {
+          "title": "Compresso",
+          "description": "Mostra il centro assistenza e la pagina superiore, con la parte centrale compressa."
+        },
+        "back": {
+          "title": "Link indietro",
+          "description": "Mostra solo un link alla pagina superiore."
+        }
+      },
+      "device": {
+        "desktop": "Anteprima desktop",
+        "tablet": "Anteprima tablet",
+        "phone": "Anteprima telefono"
+      },
+      "home": {
+        "heading": "Home page",
+        "hero": "Stile dell'intestazione",
+        "hero_silk": "Seta",
+        "hero_aurora": "Aurora",
+        "hero_dots": "Punti vivaci",
+        "hero_image": "Foto",
+        "hero_image_pick": "Scegli una copertina",
+        "silk_preset": "Sfumatura",
+        "silk_accent": "Accento",
+        "silk_ocean": "Oceano",
+        "silk_sunset": "Tramonto",
+        "silk_violet": "Viola",
+        "silk_forest": "Foresta",
+        "silk_midnight": "Mezzanotte",
+        "colorful_topics": "Colora ogni argomento",
+        "colorful_topics_description": "Dai a ogni scheda argomento un colore proprio, così i lettori la riconoscono a colpo d'occhio.",
+        "greeting": "Saluta per nome gli studenti che hanno effettuato l'accesso",
+        "popular_searches": "Ricerche popolari",
+        "popular_searches_description": "Fino a 6 termini, separati da virgole. Compaiono come scorciatoie sotto la casella di ricerca.",
+        "support_url": "Link di assistenza",
+        "support_url_description": "Un link https:// o mailto: per \"Contatta il supporto\". Lascia vuoto per nasconderlo.",
+        "support_url_invalid": "Usa un link che inizia con https:// o mailto:",
+        "popular_searches_placeholder": "Rimborsi, Certificati, Reimposta password",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Sito di assistenza",
+      "heading": "Sito di assistenza",
+      "description": "Pubblica la tua knowledge base come sito che clienti e studenti possono cercare e leggere.",
+      "view_site": "Visualizza sito",
+      "saved": "Impostazioni del sito di assistenza salvate",
+      "address": {
+        "heading": "Indirizzo",
+        "path": "Percorso",
+        "url": "Il tuo sito di assistenza:",
+        "path_invalid": "Usa da 1 a 40 lettere minuscole, numeri o trattini, e non un percorso già usato dalla tua accademia, come courses o login.",
+        "name": "Nome del sito",
+        "name_description": "Mostrato nell'intestazione del sito accanto al nome della tua accademia.",
+        "custom_domain": "Il sito di assistenza si trova all'indirizzo della tua accademia. I domini personalizzati arriveranno più avanti."
+      },
+      "features": {
+        "heading": "Sul sito",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "I lettori possono fare una domanda. Le risposte usano solo le pagine visibili a quel lettore e rimandano a ciascuna.",
+        "related_courses": "Corsi correlati",
+        "related_courses_description": "Quando una lezione cita una pagina, la pagina rimanda a quel corso.",
+        "show_updated": "Mostra quando una pagina è stata aggiornata l'ultima volta",
+        "show_updated_description": "Le pagine verificate mostrano anche chi le ha verificate.",
+        "search_indexing": "Consenti ai motori di ricerca di indicizzare questo centro assistenza",
+        "search_indexing_description": "Le pagine pubbliche sono incluse nella sitemap, così Google e gli altri possono mostrarle nei risultati. Le pagine riservate ai membri non vengono mai indicizzate."
+      },
+      "appearance": {
+        "heading": "Aspetto",
+        "title": "Tema, layout e home page",
+        "description": "Scegli tema, layout, intestazione e link di assistenza del tuo sito di assistenza.",
+        "edit": "Modifica aspetto"
+      },
+      "readers": {
+        "heading": "Chi può leggere ogni spazio",
+        "description": "Ogni spazio decide chi può leggere le sue pagine. Gli spazi impostati su Chiunque sono pubblicati sul tuo sito di assistenza.",
+        "pages": "{count, plural, one {# pagina} other {# pagine}}",
+        "empty": "Ancora nessuno spazio.",
+        "open_kb": "Creane uno nella knowledge base",
+        "saved": "Lettori aggiornati"
+      }
+    },
+    "public": {
+      "outline": "Pagine",
+      "subpages": "In questa sezione",
+      "updated": "Aggiornato {time}",
+      "by": "di {name}",
+      "empty_title": "Ancora niente qui",
+      "empty_description": "Questa pagina non ha ancora contenuti pubblicati."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# lettore l'ha trovato} other {# lettori l'hanno trovato}} utile · {notHelpful} no",
+      "add_cover": "Aggiungi copertina",
+      "change_cover": "Cambia copertina",
+      "remove_cover": "Rimuovi copertina",
+      "cover_upload_success": "Copertina aggiornata",
+      "cover_upload_error": "Impossibile caricare l'immagine di copertina.",
+      "cover_remove_success": "Copertina rimossa",
+      "cover_remove_error": "Impossibile rimuovere la copertina.",
+      "cover_picker": {
+        "title": "Copertina della pagina",
+        "gallery": "Galleria",
+        "credit": "Foto da Unsplash, gratuite.",
+        "categories": {
+          "all": "Tutte",
+          "nature": "Natura",
+          "mountains": "Montagne",
+          "sky": "Cielo e spazio",
+          "coast": "Costa"
+        }
+      }
+    },
+    "sources": {
+      "title": "Fonti",
+      "lede": "Porta qui le pagine dagli strumenti in cui il tuo team scrive già. Le pagine sincronizzate sono di sola lettura qui, così ogni pagina si modifica in un solo posto.",
+      "pages_count": "{count} pagine",
+      "list": {
+        "summary": "{account} · {count} pagine in {into}"
+      },
+      "empty": {
+        "title": "Ancora nessuna fonte",
+        "description": "Collega Notion o Confluence per importare le pagine e mantenerle sincronizzate."
+      },
+      "status": {
+        "importing": "Importazione {done} di {total}",
+        "preparing": "Preparazione dell'importazione…",
+        "checking": "Ricerca di modifiche…",
+        "failed": "Sincronizzazione non riuscita",
+        "connected": "Collegata, ancora nulla importato",
+        "synced": "Sincronizzata {time}"
+      },
+      "add": {
+        "button": "Aggiungi fonte",
+        "title": "Aggiungi una fonte",
+        "description": "Scegli dove scrive oggi il tuo team. Poi scegli cosa importare.",
+        "hint_notion": "Pagine che condividi con ClassroomIO",
+        "hint_confluence": "Spazi del tuo sito Atlassian",
+        "not_set_up": "Non configurato su questo server",
+        "coming_soon": "Prossimamente",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Sito web",
+        "coming_upload": "Carica file",
+        "cancel": "Annulla",
+        "connecting": "Connessione a {provider}…",
+        "approve": "Approva l'accesso nella finestra che si è aperta.",
+        "pick_title": "Scegli cosa importare da {provider}",
+        "pick_description": "Puoi cambiarlo più tardi nelle impostazioni della fonte.",
+        "nothing_shared": "Non è stato ancora condiviso nulla con ClassroomIO.",
+        "import_into": "Importa in",
+        "new_space": "Nuovo spazio: {provider}",
+        "import": "Importa {count} pagine"
+      },
+      "settings": {
+        "more": "Altro",
+        "open": "Apri {provider}",
+        "disconnect": "Disconnetti",
+        "disconnect_note": "Disconnettendo, le pagine restano e vengono scollegate, così puoi modificarle qui.",
+        "disconnected": "{provider} disconnesso. {count} pagine mantenute e scollegate.",
+        "sync_now": "Sincronizza ora",
+        "lede": "Sincronizzata {time}. Controlla le modifiche {schedule}.",
+        "lede_hourly": "ogni ora",
+        "lede_daily": "ogni giorno",
+        "lede_manual": "solo quando sincronizzi",
+        "what_syncs": "Cosa si sincronizza",
+        "what_syncs_description": "Ogni spazio di {provider} finisce in uno spazio della knowledge base. I lettori lo vedono secondo le impostazioni di quello spazio.",
+        "into": "in",
+        "not_synced": "Non sincronizzato",
+        "how_changes_flow": "Come scorrono le modifiche",
+        "how_changes_flow_description": "{provider} è la fonte di riferimento. Per modificare qui una pagina sincronizzata, scollegala; smetterà di sincronizzarsi.",
+        "check_for_changes": "Controlla le modifiche",
+        "schedule_hourly": "Ogni ora",
+        "schedule_daily": "Ogni giorno",
+        "schedule_manual": "Solo quando sincronizzo",
+        "skip_restricted": "Salta le pagine con restrizioni",
+        "skip_restricted_description": "Le pagine con restrizioni in {provider} non vengono importate.",
+        "notion_sharing": "Vengono importate solo le pagine che hai condiviso con ClassroomIO in Notion.",
+        "activity": "Attività",
+        "saved": "Impostazioni di sincronizzazione salvate"
+      },
+      "activity": {
+        "running": "Sincronizzazione…",
+        "failed": "Non riuscita: {error}",
+        "imported": "{count} pagine importate",
+        "created": "{count} pagine aggiunte",
+        "updated": "{count} modificate",
+        "removed": "{count} rimosse",
+        "skipped": "{count} saltate",
+        "failed_pages": "{count} non riuscite",
+        "no_changes": "Nessuna modifica",
+        "empty": "Non è stato ancora sincronizzato nulla.",
+        "action_created": "aggiunta",
+        "action_updated": "modificata",
+        "action_moved": "spostata",
+        "action_removed": "rimossa",
+        "action_skipped": "saltata",
+        "action_failed": "non riuscita"
+      },
+      "synced": {
+        "chip": "Sincronizzata da {provider}",
+        "nudge": "Questa pagina si sincronizza da {provider}. Modificala lì, oppure scollegala per modificarla qui.",
+        "detach": "Scollega",
+        "detached": "Pagina scollegata. Non si sincronizza più e puoi modificarla qui.",
+        "edit_in": "Modifica in {provider}"
+      },
+      "oauth": {
+        "title": "Connessione",
+        "returning": "Ritorno a ClassroomIO…",
+        "no_opener": "Puoi chiudere questa finestra e tornare a ClassroomIO."
+      }
+    },
+    "lessons": {
+      "used_in": "Usata in {count, plural, one {# lezione} other {# lezioni}}",
+      "outdated_dot": "Scritta da una versione precedente",
+      "hidden_count": "{count, plural, one {Altra # lezione in un corso che non puoi aprire} other {Altre # lezioni in corsi che non puoi aprire}}",
+      "create_from_page": "Crea una lezione da questa pagina",
+      "notice_changed": "{count, plural, =0 {Questa pagina è cambiata} one {# blocco è cambiato} other {# blocchi sono cambiati}} da quando le lezioni l'hanno citata {time}.",
+      "notice_lessons": "{count, plural, one {# lezione di {course} è stata scritta} other {# lezioni di {course} sono state scritte}} dalla versione precedente.",
+      "notice_lessons_other_courses": "{count, plural, one {# lezione di un corso che non puoi aprire è stata scritta} other {# lezioni di corsi che non puoi aprire sono state scritte}} dalla versione precedente.",
+      "notice_highlighted": "La modifica è evidenziata qui sotto.",
+      "review_lessons": "Rivedi le lezioni",
+      "still_right": "Le lezioni sono ancora corrette",
+      "confirm_success": "Segnate come ancora corrette. Il team del corso è stato avvisato.",
+      "confirm_error": "Impossibile segnare le lezioni come ancora corrette",
+      "create_title": "Crea una lezione da questa pagina",
+      "create_description": "Crea una bozza di lezione da una copia dei blocchi di questa pagina. La lezione resta collegata alla pagina e va in revisione quando la pagina cambia.",
+      "course": "Corso",
+      "pick_course": "Scegli un corso",
+      "loading_courses": "Caricamento dei corsi…",
+      "no_courses": "Nessun corso che puoi modificare",
+      "section": "Sezione",
+      "last_section": "Fine del corso",
+      "lesson_title": "Titolo della lezione",
+      "create_hint": "Puoi modificare la lezione dopo averla creata.",
+      "create_button": "Crea lezione",
+      "create_success": "Lezione creata dalla pagina",
+      "create_error": "Impossibile creare la lezione",
+      "sources_title": "Pagine della knowledge base",
+      "sources_description": "Pagine su cui si basa questa lezione. Gli studenti le vedono accanto alla lezione in Approfondisci e la lezione viene segnalata per la revisione quando una cambia.",
+      "page_changed": "Pagina modificata",
+      "remove_source": "Rimuovi fonte",
+      "no_sources": "Questa lezione non cita ancora nessuna pagina.",
+      "hidden_sources": "{count, plural, one {Altra # pagina che non puoi aprire} other {Altre # pagine che non puoi aprire}}",
+      "cite_page": "Cita una pagina",
+      "search_pages": "Cerca pagine",
+      "no_pages_found": "Nessuna pagina trovata",
+      "cite_error": "Impossibile citare la pagina",
+      "lesson_notice": "“{title}” è cambiata dopo che questa lezione è stata scritta ({count, plural, =0 {pagina modificata} one {# blocco modificato} other {# blocchi modificati}}). Controlla la lezione, poi segnala come rivista.",
+      "open_page": "Apri pagina",
+      "mark_reviewed": "Segna come rivista",
+      "notice_changed_in_source": "Modificata in {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# lezione cita una versione precedente} other {# lezioni citano una versione precedente}}",
+      "whole_lesson": "Tutta la lezione",
+      "missing_section": "Titolo rimosso (tutta la lezione)",
+      "why_read": "Perché leggerla",
+      "why_read_placeholder": "Nota facoltativa per gli studenti",
+      "required_reading": "Obbligatoria",
+      "required_reading_hint": "Gli studenti la leggono fino in fondo prima di completare la lezione",
+      "hidden_from_learners": "Gli studenti non vedono questa pagina finché non viene pubblicata in uno spazio condiviso.",
+      "team_only_shared": "Pagina riservata al team. Gli studenti di questa lezione possono leggerla qui.",
+      "update_error": "Impossibile aggiornare la pagina"
+    },
+    "reading": {
+      "go_deeper": "Approfondisci",
+      "required": "Obbligatoria",
+      "updated_after_lesson": "Aggiornata dopo la lezione",
+      "minutes": "{count} min",
+      "minutes_read": "{count} min di lettura",
+      "verified": "Verificata",
+      "read": "Letta",
+      "percent_read": "{percent}% letto",
+      "not_opened": "Non aperta",
+      "read_action": "Leggi",
+      "read_again": "Rileggi",
+      "read_now": "Leggi ora",
+      "reading_now": "Stai leggendo {title} · {percent}%",
+      "read_count": "{read} di {total} lette",
+      "required_count": "{count} obbligatoria/e",
+      "page_count": "{count, plural, one {# pagina} other {# pagine}}",
+      "start_with": "Inizia da {title}",
+      "next_page": "Successiva: {title}",
+      "knowledge_base": "Knowledge base",
+      "required_for_lesson": "Obbligatoria per questa lezione",
+      "open_in_kb": "Apri nella knowledge base",
+      "close": "Chiudi",
+      "updated": "Aggiornata {time}",
+      "why_read": "Perché leggerla:",
+      "updated_after_lesson_title": "Aggiornata dopo la stesura di questa lezione.",
+      "updated_after_lesson_body": "Dove differiscono, vale questa pagina.",
+      "reach_end": "{percent}% · arriva in fondo perché conti come letta",
+      "next": "Successiva",
+      "back_to_lesson": "Torna alla lezione",
+      "gate_one": "Leggi {title} per completare questa lezione",
+      "gate_many": "{count, plural, one {Leggi # pagina obbligatoria per completare questa lezione} other {Leggi # pagine obbligatorie per completare questa lezione}}",
+      "load_error": "Impossibile caricare questa pagina.",
+      "retry": "Riprova"
+    },
+    "heading_link": {
+      "copy": "Copia link alla sezione",
+      "copied": "Link copiato",
+      "copy_failed": "Impossibile copiare il link"
+    },
+    "section_picker": {
+      "placeholder": "Cerca sezioni…",
+      "empty": "Nessuna sezione corrispondente",
+      "whole_page": "Pagina intera: {title}",
+      "sections": "Sezioni"
+    },
+    "take_note": {
+      "open": "Prendi appunti",
+      "close": "Chiudi nota"
+    },
+    "lesson_panel": {
+      "loading": "Caricamento della nota…",
+      "load_error": "Impossibile caricare questa nota.",
+      "view_lesson": "Vedi lezione",
+      "insert_timestamp": "Inserisci timestamp",
+      "timestamp_hint": "Riproduci il video della lezione per aggiungere timestamp.",
+      "placeholder": "Scrivi appunti su questa lezione…"
+    }
   }
 }

@@ -713,7 +713,8 @@
     "settings": "Настройки",
     "cohorts": "Когорты",
     "learning_paths": "Учебные треки",
-    "my_courses": "Мои курсы"
+    "my_courses": "Мои курсы",
+    "my_notes": "My Notes"
   },
   "upgrade": {
     "certificate": "Обновите свой план для создания сертификатов",
@@ -4713,7 +4714,8 @@
     "org_analytics": "Академия",
     "learning_paths": "Учебные треки",
     "unlimited_students": "{studentCount} учащихся · Без ограничений",
-    "plan_usage": "Использование тарифа"
+    "plan_usage": "Использование тарифа",
+    "kb": "Документы"
   },
   "media_manager": {
     "page_title": "Медиаменеджер — ClassroomIO",
@@ -5202,7 +5204,11 @@
           "default_label": "Новая ссылка",
           "link_label": "Метка ссылки",
           "link_href": "URL ссылки",
-          "remove": "Удалить навигационную ссылку"
+          "remove": "Удалить навигационную ссылку",
+          "help_site": {
+            "toggle": "Ссылка на центр помощи",
+            "description": "Показывает ссылку на ваш центр помощи в шапке и подвале, как только в нём появится опубликованная страница в пространстве, доступном всем. Оставьте метку пустой, чтобы использовать название центра помощи."
+          }
         },
         "hero": {
           "eyebrow": "Надзаголовок",
@@ -5422,7 +5428,19 @@
           "add_theme": "Добавить тему"
         }
       },
-      "page_subtitle": "Установите название, логотип и тему этой организации, которую будут видеть учащиеся."
+      "page_subtitle": "Установите название, логотип и тему этой организации, которую будут видеть учащиеся.",
+      "kb": {
+        "heading": "Документы"
+      },
+      "notes": {
+        "heading": "Notes",
+        "description": "Control how new workspace notes are shared with your team.",
+        "share_by_default": {
+          "label": "Share new notes with the team",
+          "description": "When enabled, new workspace notes are visible to all admins and tutors. You can still make individual notes private."
+        },
+        "save": "Save notes settings"
+      }
     },
     "profile": {
       "heading": "Профиль",
@@ -5730,6 +5748,10 @@
         "templateShared": {
           "label": "Общие шаблоны",
           "description": "Сообщать администраторам, когда организация в вашем аккаунте делится шаблоном, отзывает его или обновляет."
+        },
+        "kbComments": {
+          "label": "Комментарии в базе знаний",
+          "description": "Сообщать участникам команды по почте о новых комментариях, ответах и @упоминаниях на страницах базы знаний, которыми они владеют или которые комментировали."
         }
       },
       "org": {
@@ -5753,6 +5775,10 @@
         "cohort": {
           "heading": "Когорта",
           "description": "Напоминания о целях обучения когорты и сроках."
+        },
+        "knowledgeBase": {
+          "heading": "База знаний",
+          "description": "Комментарии и @упоминания на страницах базы знаний."
         },
         "course": {
           "heading": "Курс",
@@ -6040,9 +6066,9 @@
       "label": "Как ваши клиенты изучают ваш продукт сегодня?",
       "self_serve": "Они разбираются сами",
       "live_onboarding": "Живые онбординг-сессии или звонки",
-      "help_docs": "Справочные материалы и поддержка",
       "no_training": "У нас пока нет обучения",
-      "subtitle": "Выберите наиболее близкий вариант."
+      "subtitle": "Выберите наиболее близкий вариант.",
+      "help_pages": "Справочные материалы и поддержка"
     },
     "job_roles": {
       "label": "Какова ваша роль?",
@@ -6384,7 +6410,6 @@
   "automation": {
     "title": "Автоматизация",
     "coming_soon": "Скоро",
-    "read_docs": "Читать документацию",
     "mcp": {
       "keys": {
         "title": "Ключи MCP",
@@ -6530,7 +6555,6 @@
       "empty_description": "Создайте вебхук, чтобы передавать приглашения, зачисления, завершения и отправленные работы в другие ваши инструменты.",
       "reveal_title": "Ваш новый секрет подписи",
       "reveal_description": "Скопируйте этот секрет подписи сейчас. Он больше не будет показан, а понадобится для проверки запросов.",
-      "reveal_docs": "Как проверять запросы",
       "delete_confirm": "Удалить вебхук \"{name}\"? История его доставок также будет удалена.",
       "regenerate_confirm": "Создать секрет подписи заново? Текущий секрет перестанет работать немедленно.",
       "events_all": "Все события",
@@ -6655,8 +6679,10 @@
           "response_body": "Ответ",
           "no_response": "Ответ не получен."
         }
-      }
-    }
+      },
+      "reveal_pages": "Как проверять запросы"
+    },
+    "read_pages": "Читать документацию"
   },
   "ai_assistant": {
     "empty_state": "Попросите меня помочь с содержанием вашего курса: набросайте уроки, сформулируйте вопросы или спланируйте курс на основе документа.",
@@ -7163,7 +7189,9 @@
     "resize_panel_aria_label": "Изменить размер панели",
     "titles": {
       "ai_assistant": "ИИ-помощник",
-      "transcript": "Транскрипция"
+      "transcript": "Транскрипция",
+      "page_comments": "Comments",
+      "lesson_note": "Заметка к уроку"
     },
     "floating": {
       "resize_aria": "Изменение размера окна помощника",
@@ -7731,7 +7759,12 @@
     "learning_path_description": "Любой, у кого есть эта ссылка, может присоединиться к этому учебному треку и ко всем его курсам. Поделитесь ею вместо того, чтобы вводить адреса по одному."
   },
   "lms": {
-    "view_landing_page": "Главная"
+    "view_landing_page": "Главная",
+    "help_site": {
+      "spaces_label": "Разделы",
+      "page_count": "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}",
+      "open_site": "Открыть справочный центр"
+    }
   },
   "notifications": {
     "title": "Уведомления",
@@ -8115,6 +8148,10 @@
       "webhooks": {
         "read": "Просмотр последних событий в вашей организации",
         "write": "Получение событий в вашей организации по мере их появления"
+      },
+      "knowledge_base": {
+        "read": "Просмотр страниц базы знаний и настроек справочного центра",
+        "write": "Создание, редактирование и публикация страниц и разделов базы знаний"
       },
       "learning_paths": {
         "read": "Просматривать учебные треки и их участников",
@@ -9892,5 +9929,862 @@
     },
     "extra_storage_cta": "Добавить {amount} хранилища",
     "extra_storage_price": "Можно также добавить хранилище: каждый дополнительный {amount} стоит ${price} в месяц с ежемесячной оплатой."
+  },
+  "notes": {
+    "page_title": "My Notes",
+    "heading": "My Notes",
+    "description": "Notes you take while learning appear here.",
+    "list": {
+      "search": "Search notes",
+      "tabs": {
+        "all": "All",
+        "from_lessons": "From lessons",
+        "mine": "Mine",
+        "shared_with_me": "Shared"
+      },
+      "empty_title": "No notes yet",
+      "empty_description": "Take notes while watching a lesson and they will show up here.",
+      "no_content": "No content yet",
+      "badge_private": "Private",
+      "badge_shared_by_me": "Shared",
+      "badge_public": "Public",
+      "by_author": "By {name}"
+    },
+    "workspace": {
+      "empty_title": "No note selected",
+      "empty_description": "Create a new note or pick one from the list.",
+      "create_note": "Create note",
+      "no_notes": "No notes",
+      "note_count": "{count, plural, =1 {1 note} other {# notes}}",
+      "sections": {
+        "pinned": "Pinned",
+        "previous_7_days": "Previous 7 Days",
+        "previous_30_days": "Previous 30 Days"
+      },
+      "empty_mine": "You have no notes yet",
+      "empty_shared": "No notes have been shared with you",
+      "empty_shared_title": "Nothing shared yet",
+      "empty_shared_description": "When a teammate shares a note with the team, it will show up here.",
+      "empty_filtered": "No notes match your filters"
+    },
+    "convert_course": {
+      "button": "Convert to course",
+      "title": "Convert note to course",
+      "description": "Review the course structure before creating. No AI is used for this conversion.",
+      "course_title": "Course title",
+      "use_sections": "Use sections",
+      "use_sections_hint": "Group lessons under H1 headings from your note.",
+      "use_toc": "Use table of contents for lesson titles",
+      "use_toc_hint": "When a table of contents block is present, use its entries as lesson titles.",
+      "summary": "{sections} sections, {lessons} lessons",
+      "create": "Create course",
+      "success": "Course created from note",
+      "error": "Could not create course from note.",
+      "copy_success": "Course created. Your note is unchanged.",
+      "empty_error": "Add at least one lesson before creating a course.",
+      "already_converted_description": "This note is already linked to a course.",
+      "already_converted_body": "Open the existing course, or keep editing this note. Creating another course from the same note is blocked.",
+      "open_course": "Open course"
+    },
+    "templates": {
+      "heading": "Templates",
+      "empty": "Save a note as a template to reuse it here.",
+      "convert_success": "Note saved as template",
+      "convert_error": "Could not save note as template.",
+      "create_success": "Note created from template",
+      "create_error": "Could not create note from template.",
+      "use_template": "Use template",
+      "convert_copy_success": "Template saved. Your note is unchanged.",
+      "edit_template": "Edit template",
+      "remove_template": "Remove as template",
+      "remove_success": "Template removed",
+      "remove_error": "Could not remove template"
+    },
+    "share": {
+      "public_label": "Anyone with the link",
+      "public_description": "Anyone with the link can view this note. It will appear on your public academy site.",
+      "public_slug_label": "Public link slug",
+      "public_slug_hint": "Used in the public URL for this note.",
+      "copy_success": "Link copied"
+    },
+    "editor": {
+      "pin": "Pin note",
+      "unpin": "Unpin note",
+      "pin_success": "Note pinned",
+      "unpin_success": "Note unpinned",
+      "pin_error": "Could not update pin"
+    },
+    "comments": {
+      "ai_author": "ClassroomIO Assistant",
+      "ai_badge": "AI"
+    },
+    "ai_panel": {
+      "empty_title": "Get AI feedback on this note",
+      "empty_description": "Review the note to add anchored AI comments you can resolve like teammate feedback.",
+      "review_note": "Review note",
+      "review_selection": "Review selection",
+      "review_hint": "AI comments appear in the comments sidebar with yellow highlights in the note.",
+      "review_success": "AI comments added to your note",
+      "review_empty": "No new AI comments were added",
+      "review_error": "Could not generate AI comments",
+      "empty_note_error": "Add some content before asking AI to review",
+      "selection_required": "Select text in the note first",
+      "last_result": "{count, plural, =0 {No comments added} =1 {1 comment added} other {# comments added}}"
+    }
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "Спросите ИИ"
+    },
+    "comments": {
+      "add": "Добавить комментарий",
+      "add_inline": "Комментарий",
+      "ai_badge": "ИИ",
+      "delete": "Удалить",
+      "edit": "Редактировать",
+      "heading": "Комментарии",
+      "open_heading": "Открыть",
+      "post": "Сообщение",
+      "reply": "Ответить",
+      "reply_label": "Ответить",
+      "save": "Сохранить"
+    },
+    "convert_course": {
+      "course_title": "Название курса",
+      "overview_lesson": "Обзор",
+      "tree_description": "Каждая подстраница становится уроком, а подстраницы со своими подстраницами становятся разделами. Снимите отметку со страниц, которые нужно пропустить. ИИ в этом преобразовании не используется.",
+      "empty_page": "Нет содержимого, поэтому пропускается",
+      "lesson_count": "{count, plural, one {# урок} few {# урока} many {# уроков} other {# урока}}",
+      "copies_page_blocks": "Копирует {blocks}",
+      "outline_error": "Не удалось загрузить подстраницы этой страницы.",
+      "retry": "Повторить"
+    },
+    "editor": {
+      "convert_to_template": "Преобразовать в шаблон",
+      "delete": "Удалить",
+      "title_placeholder": "Без названия",
+      "version_history": {
+        "current": "Текущая версия",
+        "load_more": "Загрузить больше",
+        "open": "История версий",
+        "preview": "Предварительный просмотр",
+        "title": "История версий"
+      },
+      "note_placeholder": "Начните писать или введите / для команд",
+      "placeholder": "Начните писать…"
+    },
+    "empty_page": {
+      "templates": "Шаблоны"
+    },
+    "list": {
+      "badge_public": "Общественный",
+      "shared_with_team": "Организация",
+      "tabs": {
+        "all": "Все"
+      }
+    },
+    "org": {
+      "new_page_title": "Без названия"
+    },
+    "share": {
+      "cancel": "Отмена",
+      "copy_success": "Ссылка скопирована",
+      "open": "Поделиться",
+      "save": "Сохранить",
+      "space_label": "В пространстве",
+      "space_description": "Пространство определяет, кто может читать страницу.",
+      "space_picker": "Пространство",
+      "space_picker_empty": "Выберите пространство",
+      "space_hint": "Страница, перенесённая из «Личного» в пространство, становится черновиком.",
+      "private_label": "Личное",
+      "private_description": "Открыть эту страницу можете только вы и добавленные вами люди.",
+      "people_heading": "Люди с доступом",
+      "add_people": "Добавить людей"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Шаблоны"
+      },
+      "search_placeholder": "Поиск",
+      "sections": {
+        "organization": "Организация",
+        "workspace": "Организация"
+      },
+      "all_pages": "Все страницы",
+      "needs_review": "На проверку",
+      "help_site": "Справочный сайт",
+      "spaces": "Пространства",
+      "collapse": "Свернуть",
+      "expand": "Развернуть",
+      "add_inside": "Добавить подстраницу",
+      "private_empty": "Страницы, видимые только вам"
+    },
+    "tags": {
+      "add": "Добавить тег",
+      "heading": "Теги"
+    },
+    "templates": {
+      "browse": "Смотреть шаблоны",
+      "heading": "Шаблоны",
+      "use_template": "Использовать шаблон",
+      "apply_title": "Использовать шаблон на этой странице",
+      "apply_description": "Шаблон заполняет эту пустую страницу своим содержимым и подстраницами. Страница без названия также получает название шаблона.",
+      "apply_success": "Шаблон применён к этой странице",
+      "apply_error": "Не удалось применить шаблон. Шаблон можно применить только к пустой странице.",
+      "page_title": "Шаблоны",
+      "page_subtitle": "Создайте страницу из готового макета с реальным примером содержимого. Всё можно отредактировать.",
+      "search": "Поиск шаблонов",
+      "categories_label": "Категории шаблонов",
+      "categories": {
+        "all": "Все шаблоны",
+        "classroomio": "ClassroomIO",
+        "product_docs": "Документация продукта",
+        "help_center": "Справочный центр",
+        "team": "Команда и внутреннее",
+        "training": "Обучение и курсы",
+        "saved": "Сохранённые шаблоны"
+      },
+      "category_descriptions": {
+        "all": "Все шаблоны: от документации продукта до планов курсов.",
+        "classroomio": "Начните здесь: что база знаний может дать вашей академии.",
+        "product_docs": "Руководства, описания функций, заметки о выпусках и документация для разработчиков вашего продукта.",
+        "help_center": "Ответы, инструкции и правила для клиентов на вашем справочном сайте.",
+        "team": "Справочники, процессы, регламенты и заметки о том, как работает ваша команда.",
+        "training": "Планы курсов с модулями и уроками, готовые к превращению в курс.",
+        "saved": "Страницы, сохранённые как шаблоны для этой организации."
+      },
+      "sub_pages": "{count, plural, =0 {Одна страница} one {# подстраница} few {# подстраницы} many {# подстраниц} other {# подстраницы}}",
+      "saved_label": "Сохранённый шаблон",
+      "includes": "Включает",
+      "preview": "Предпросмотр",
+      "no_match": "Нет шаблонов по запросу «{query}»",
+      "create_success": "Страница создана из шаблона",
+      "create_error": "Не удалось создать страницу из шаблона.",
+      "your_templates_empty": "Сохраните страницу как шаблон, чтобы использовать её здесь.",
+      "destination": {
+        "label": "Создать в",
+        "private": "Личное",
+        "private_hint": "Только вы",
+        "public_draft_note": "Создаётся как черновик. Страница не появится в справочном центре, пока вы её не опубликуете."
+      }
+    },
+    "trash": {
+      "restore": "Восстановить"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "Закреплено"
+      }
+    },
+    "workspace_page_title": "Документы",
+    "spaces": {
+      "new": "Новое пространство",
+      "options": "Параметры пространства",
+      "who_can_read": "Кто может читать",
+      "rename": "Переименовать",
+      "empty": "Страниц пока нет",
+      "create_title": "Новое пространство",
+      "edit_title": "Настройки пространства",
+      "dialog_description": "Страницы наследуют права чтения от своего пространства.",
+      "name_label": "Название",
+      "name_placeholder": "напр. Справочный центр",
+      "icon_label": "Значок пространства",
+      "readers_label": "Кто может читать",
+      "create": "Создать пространство",
+      "save_error": "Не удалось сохранить пространство",
+      "create_success": "Пространство создано",
+      "update_success": "Пространство обновлено",
+      "readers": {
+        "team": {
+          "label": "Только команда",
+          "hint": "Администраторы и преподаватели"
+        },
+        "members": {
+          "label": "Участники",
+          "hint": "Все, у кого есть аккаунт в вашей академии"
+        },
+        "anyone": {
+          "label": "Все",
+          "hint": "Опубликовано на справочном сайте"
+        }
+      },
+      "reorder_error": "Не удалось изменить порядок пространств."
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Все страницы",
+        "review": "На проверку",
+        "drafts": "Черновики"
+      },
+      "empty": {
+        "review_title": "Нечего проверять",
+        "review_body": "Страницы появляются здесь, когда истекает их проверка.",
+        "drafts_title": "Нет черновиков",
+        "drafts_body": "Новые страницы создаются как черновики. До публикации их видит только ваша команда.",
+        "all_title": "Страниц пока нет",
+        "all_body": "Создайте страницу в пространстве, чтобы начать."
+      },
+      "private_readers": "Только вы"
+    },
+    "review": {
+      "reason_expired": "Проверка истекла {time}",
+      "reason_lessons_outdated": "Изменена · используется в {count, plural, one {# уроке} other {# уроках}}",
+      "reason_lessons_outdated_source": "Изменена в {source} · используется в {count, plural, one {# уроке} other {# уроках}}"
+    },
+    "properties": {
+      "draft": "Черновик",
+      "on_help_site": "На справочном сайте",
+      "members_can_read": "Участники могут читать",
+      "team_only": "Только команда",
+      "owner": "Владелец",
+      "owner_fallback": "владелец",
+      "owner_note": "Когда проверка истекает, владельца просят проверить страницу снова.",
+      "owner_error": "Не удалось сменить владельца",
+      "verified_until": "Проверено до {date}",
+      "verification_expired": "Проверка истекла {time}",
+      "verify": "Проверить",
+      "verify_for": "Подтвердить страницу на",
+      "verify_30d": "30 дней",
+      "verify_90d": "90 дней",
+      "verify_180d": "6 месяцев",
+      "verify_remove": "Снять проверку",
+      "verify_note": "Отметка «Проверено» сообщает читателям, что страница актуальна. Когда она истекает, страница попадает в «На проверку», а {name} просят её проверить.",
+      "verify_error": "Не удалось обновить проверку"
+    },
+    "publish": {
+      "button": "Опубликовать",
+      "toast_site": "Опубликовано на справочном сайте",
+      "toast_members": "Опубликовано. Участники могут читать.",
+      "toast_team": "Опубликовано для команды",
+      "error": "Не удалось опубликовать страницу",
+      "move_to_draft": "Вернуть в черновик",
+      "unpublish_success": "Возвращено в черновик. Видит только ваша команда.",
+      "unpublish_error": "Не удалось вернуть страницу в черновик"
+    },
+    "page_actions": {
+      "edited_by": "Изменено {time}, {name}",
+      "edited": "Изменено {time}",
+      "copy_link": "Копировать ссылку",
+      "link_copied": "Ссылка скопирована",
+      "link_copy_error": "Не удалось скопировать ссылку.",
+      "details": "Сведения",
+      "share": "Поделиться",
+      "comments": "Комментарии",
+      "edit": "Редактировать",
+      "done": "Готово"
+    },
+    "details": {
+      "heading": "Сведения",
+      "page": "Страница",
+      "space": "Раздел",
+      "who_can_read": "Кто может читать",
+      "from_space": "из раздела",
+      "owner": "Владелец",
+      "updated": "Обновлено",
+      "audience_private": "Только вы",
+      "audience_shared": "Те, с кем поделились",
+      "used_in_lessons": "Используется в уроках",
+      "no_lessons": "Пока ни один урок не ссылается на эту страницу.",
+      "linked_from": "Ссылаются сюда",
+      "no_backlinks": "Другие страницы сюда не ссылаются.",
+      "activity": "Активность",
+      "edited_activity": "{name} изменил(а) · {time}",
+      "created_activity": "{name} создал(а) · {time}",
+      "verified_activity": "{name} проверил(а) · {time}",
+      "view_history": "История изменений",
+      "someone": "Кто-то",
+      "help_site_readers": "Читатели справочного сайта"
+    },
+    "page_menu": {
+      "move_to": "Переместить в…",
+      "duplicate": "Дублировать страницу",
+      "duplicate_title": "Копия: {title}",
+      "duplicate_success": "Страница продублирована",
+      "duplicate_error": "Не удалось дублировать страницу.",
+      "copy_markdown": "Копировать как Markdown",
+      "markdown_copied": "Скопировано как Markdown",
+      "markdown_error": "Не удалось скопировать страницу как Markdown.",
+      "unsaved_error": "Некоторые изменения ещё не сохранены. Дождитесь сохранения и попробуйте снова.",
+      "view_history": "История изменений",
+      "add_favorite": "Добавить в избранное",
+      "remove_favorite": "Убрать из избранного"
+    },
+    "move": {
+      "title": "Переместить страницу",
+      "search": "Переместить на страницу…",
+      "top_level": "Верхний уровень",
+      "pages": "Страницы",
+      "empty": "Некуда переместить",
+      "success": "Страница перемещена",
+      "error": "Не удалось переместить страницу.",
+      "spaces": "Пространства"
+    },
+    "palette": {
+      "title": "Поиск по Knowledge Base",
+      "placeholder": "Ищите страницы, выполняйте команды или задайте вопрос…",
+      "placeholder_search": "Искать страницы или выполнить команду…",
+      "recent": "Недавние",
+      "pages": "Страницы",
+      "actions": "Действия",
+      "ask_section": "Спросить",
+      "ask": "Спросить о «{query}»",
+      "new_page": "Новая страница",
+      "help_site_settings": "Настройки справочного сайта",
+      "move": "Перейти",
+      "open": "Открыть",
+      "close": "Закрыть",
+      "empty": "Нет подходящих страниц или команд.",
+      "ask_prefix": "Спросить:",
+      "ask_hint": "Ответы из ваших страниц",
+      "ask_footer": "Задайте любой вопрос со знаком вопроса",
+      "thinking": "Ищем ответ",
+      "sources": "Источники",
+      "closest_pages": "Ближайшие страницы",
+      "draft": "Черновик",
+      "no_answer": "Ни одна из ваших страниц не отвечает на это. Ближайшие — ниже. Если об этом продолжают спрашивать, возможно, стоит написать страницу.",
+      "no_answer_empty": "Ни одна из ваших страниц не отвечает на это. Если об этом продолжают спрашивать, возможно, стоит написать страницу.",
+      "ask_error": "Сейчас не удалось получить ответ. Попробуйте ещё раз чуть позже.",
+      "edit_page": "Редактировать страницу",
+      "done_editing": "Завершить редактирование"
+    },
+    "slash": {
+      "link_to_page": "Ссылка на страницу",
+      "link_to_section": "Ссылка на раздел"
+    },
+    "site": {
+      "help_center": "Центр помощи",
+      "hero_title": "Чем мы можем помочь?",
+      "search_placeholder": "Поиск статей",
+      "search_count": "{count, plural, one {Поиск по # статье} other {Поиск по # статьям}}",
+      "no_results": "Подходящих статей нет",
+      "article_count": "{count, plural, one {# статья} few {# статьи} many {# статей} other {# статьи}}",
+      "articles": "Статьи",
+      "articles_in_section": "Статьи в этом разделе",
+      "browse": "Просмотреть статьи",
+      "back_to": "Назад к {title}",
+      "show_path": "Показать полный путь",
+      "previous": "Назад",
+      "next": "Далее",
+      "empty_title": "Публичных статей пока нет",
+      "empty_description": "Здесь появятся страницы, опубликованные из базы знаний.",
+      "space_empty": "В этом разделе пока нет статей.",
+      "academy_link": "Перейти в академию",
+      "searching": "Поиск…",
+      "did_you_mean": "Возможно, вы имели в виду",
+      "hero_greeting": "Здравствуйте, {name}! Чем мы можем помочь?",
+      "hero_subtitle": "{count, plural, one {Ищите по # статье или выберите тему ниже.} other {Ищите по # статьям или выберите тему ниже.}}",
+      "popular": "Популярное:",
+      "support_title": "Нужна помощь?",
+      "support_description": "Не нашли то, что искали? Наша команда с радостью поможет.",
+      "support_action": "Связаться с поддержкой",
+      "on_this_page": "На этой странице",
+      "verified_by": "Проверено: {name}",
+      "palette": {
+        "placeholder": "Поиск по справке…",
+        "popular": "Популярное",
+        "pages": "Страницы",
+        "open": "Открыть",
+        "close": "Закрыть"
+      },
+      "feedback": {
+        "question": "Это ответило на ваш вопрос?",
+        "yes": "Да",
+        "no": "Нет",
+        "thanks": "Спасибо. Ваш ответ получит владелец страницы."
+      },
+      "learn": {
+        "title": "Изучите это на курсе",
+        "course": "{title} · {count, plural, one {# урок} few {# урока} many {# уроков} other {# урока}}",
+        "start": "Начать курс"
+      },
+      "members": {
+        "locked": "Войдите, чтобы увидеть ещё {count, plural, one {# страницу} few {# страницы} many {# страниц} other {# страницы}} для участников {name}.",
+        "sign_in": "Войти",
+        "badge": "Участники",
+        "members_only": "Только для участников"
+      },
+      "ask": {
+        "prefix": "Спросить:",
+        "footer": "Ответы берутся только из этих страниц справки",
+        "thinking": "Ищем ответ",
+        "sources": "Источники",
+        "no_answer": "Я не нашёл этого на страницах справки {name}.",
+        "contact_support": "Связаться с поддержкой",
+        "contact_support_hint": "Вам ответит человек.",
+        "error": "Сейчас не удалось получить ответ. Попробуйте ещё раз чуть позже."
+      },
+      "browse_by_topic": "Темы",
+      "view_all_articles": "{count, plural, one {Все # статья} few {Все # статьи} many {Все # статей} other {Все # статьи}}",
+      "paths": {
+        "ask_title": "Спросить ИИ",
+        "ask_description": "Мгновенные ответы из наших статей",
+        "support_description": "Напишите команде {name}"
+      }
+    },
+    "appearance": {
+      "page_title": "Оформление центра помощи - ClassroomIO",
+      "heading": "Оформление центра помощи",
+      "description": "Выберите, как публичные страницы базы знаний выглядят на сайте вашей академии.",
+      "open_site": "Открыть центр помощи",
+      "save": "Сохранить",
+      "saved": "Оформление центра помощи сохранено",
+      "save_invalid": "Проверьте настройки центра помощи и повторите попытку",
+      "unsaved": "Несохранённые изменения",
+      "layout": {
+        "heading": "Макет",
+        "hub": {
+          "title": "Центр помощи",
+          "description": "Главная страница с поиском и карточками тем. Подходит большинству академий."
+        },
+        "docs": {
+          "title": "Документация",
+          "description": "Боковая панель со всеми статьями для объёмных справочных материалов."
+        },
+        "section": {
+          "title": "Фокус на разделе",
+          "description": "Показывает рядом со страницей только статьи текущего раздела."
+        },
+        "page": {
+          "title": "Страница",
+          "description": "Одна удобная для чтения страница с обложкой и без боковой навигации."
+        }
+      },
+      "theme": {
+        "heading": "Тема",
+        "match_academy": "Как на сайте академии",
+        "match_academy_description": "Использовать ту же тему, что и на главной странице.",
+        "custom_accent": "Свой акцентный цвет",
+        "accent": "Акцентный цвет"
+      },
+      "breadcrumbs": {
+        "heading": "Навигационная цепочка",
+        "auto": {
+          "title": "Авто",
+          "description": "Полный путь на широких экранах, сокращённый при глубокой вложенности, ссылка «назад» на телефонах."
+        },
+        "full": {
+          "title": "Полный путь",
+          "description": "Всегда показывать все родительские страницы."
+        },
+        "collapsed": {
+          "title": "Свёрнутая",
+          "description": "Показывать центр помощи и родительскую страницу, середина свёрнута."
+        },
+        "back": {
+          "title": "Ссылка «назад»",
+          "description": "Показывать только ссылку на родительскую страницу."
+        }
+      },
+      "device": {
+        "desktop": "Просмотр на компьютере",
+        "tablet": "Просмотр на планшете",
+        "phone": "Просмотр на телефоне"
+      },
+      "home": {
+        "heading": "Главная страница",
+        "hero": "Стиль шапки",
+        "hero_silk": "Шёлк",
+        "hero_aurora": "Сияние",
+        "hero_dots": "Живые точки",
+        "hero_image": "Фото",
+        "hero_image_pick": "Выбрать обложку",
+        "silk_preset": "Градиент",
+        "silk_accent": "Акцент",
+        "silk_ocean": "Океан",
+        "silk_sunset": "Закат",
+        "silk_violet": "Фиолетовый",
+        "silk_forest": "Лес",
+        "silk_midnight": "Полночь",
+        "colorful_topics": "Окрашивать каждую тему",
+        "colorful_topics_description": "Задайте каждой карточке темы свой цвет, чтобы читатели сразу её замечали.",
+        "greeting": "Приветствовать вошедших учащихся по имени",
+        "popular_searches": "Популярные запросы",
+        "popular_searches_description": "До 6 слов через запятую. Они показываются как быстрые ссылки под полем поиска.",
+        "support_url": "Ссылка на поддержку",
+        "support_url_description": "Ссылка https:// или mailto: для «Связаться с поддержкой». Оставьте пустым, чтобы скрыть.",
+        "support_url_invalid": "Используйте ссылку, начинающуюся с https:// или mailto:",
+        "popular_searches_placeholder": "Возвраты, Сертификаты, Сброс пароля",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Сайт справки",
+      "heading": "Сайт справки",
+      "description": "Опубликуйте базу знаний как сайт, по которому клиенты и учащиеся могут искать и читать.",
+      "view_site": "Открыть сайт",
+      "saved": "Настройки сайта справки сохранены",
+      "address": {
+        "heading": "Адрес",
+        "path": "Путь",
+        "url": "Ваш сайт справки:",
+        "path_invalid": "Используйте от 1 до 40 строчных букв, цифр или дефисов, но не путь, который уже занят академией, например courses или login.",
+        "name": "Название сайта",
+        "name_description": "Показывается в шапке сайта рядом с названием академии.",
+        "custom_domain": "Сайт справки находится по адресу вашей академии. Собственные домены появятся позже."
+      },
+      "features": {
+        "heading": "На сайте",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Читатели могут задать вопрос. Ответы используют только страницы, доступные этому читателю, и ссылаются на каждую из них.",
+        "related_courses": "Связанные курсы",
+        "related_courses_description": "Если урок ссылается на страницу, страница ссылается на этот курс.",
+        "show_updated": "Показывать дату последнего обновления страницы",
+        "show_updated_description": "На проверенных страницах также видно, кто их проверил.",
+        "search_indexing": "Разрешить поисковым системам индексировать этот справочный центр",
+        "search_indexing_description": "Публичные страницы попадают в карту сайта, чтобы Google и другие поисковики могли показывать их в результатах. Страницы только для участников никогда не индексируются."
+      },
+      "appearance": {
+        "heading": "Оформление",
+        "title": "Тема, макет и главная страница",
+        "description": "Выберите тему, макет, шапку и ссылку на поддержку для сайта справки.",
+        "edit": "Изменить оформление"
+      },
+      "readers": {
+        "heading": "Кто может читать каждое пространство",
+        "description": "Каждое пространство определяет, кто может читать его страницы. Пространства с доступом «Все» публикуются в справочном центре.",
+        "pages": "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}",
+        "empty": "Пространств пока нет.",
+        "open_kb": "Создайте его в базе знаний",
+        "saved": "Читатели обновлены"
+      }
+    },
+    "public": {
+      "outline": "Страницы",
+      "subpages": "В этом разделе",
+      "updated": "Обновлено {time}",
+      "by": "автор: {name}",
+      "empty_title": "Здесь пока пусто",
+      "empty_description": "На этой странице ещё нет опубликованного содержимого."
+    },
+    "page": {
+      "reader_feedback": "Полезно для {helpful, plural, one {# читателя} few {# читателей} many {# читателей} other {# читателя}} · бесполезно: {notHelpful}",
+      "add_cover": "Добавить обложку",
+      "change_cover": "Изменить обложку",
+      "remove_cover": "Удалить обложку",
+      "cover_upload_success": "Обложка обновлена",
+      "cover_upload_error": "Не удалось загрузить обложку.",
+      "cover_remove_success": "Обложка удалена",
+      "cover_remove_error": "Не удалось удалить обложку.",
+      "cover_picker": {
+        "title": "Обложка страницы",
+        "gallery": "Галерея",
+        "credit": "Фото с Unsplash, бесплатно.",
+        "categories": {
+          "all": "Все",
+          "nature": "Природа",
+          "mountains": "Горы",
+          "sky": "Небо и космос",
+          "coast": "Побережье"
+        }
+      }
+    },
+    "sources": {
+      "title": "Источники",
+      "lede": "Перенесите страницы из инструментов, в которых уже пишет ваша команда. Синхронизированные страницы здесь доступны только для чтения, поэтому каждая страница редактируется в одном месте.",
+      "pages_count": "Страниц: {count}",
+      "list": {
+        "summary": "{account} · страниц: {count} в {into}"
+      },
+      "empty": {
+        "title": "Источников пока нет",
+        "description": "Подключите Notion или Confluence, чтобы импортировать страницы и синхронизировать их."
+      },
+      "status": {
+        "importing": "Импорт {done} из {total}",
+        "preparing": "Подготовка импорта…",
+        "checking": "Проверка изменений…",
+        "failed": "Ошибка синхронизации",
+        "connected": "Подключено, пока ничего не импортировано",
+        "synced": "Синхронизировано {time}"
+      },
+      "add": {
+        "button": "Добавить источник",
+        "title": "Добавить источник",
+        "description": "Выберите, где ваша команда пишет сейчас. Затем вы выберете, что импортировать.",
+        "hint_notion": "Страницы, которыми вы делитесь с ClassroomIO",
+        "hint_confluence": "Пространства вашего сайта Atlassian",
+        "not_set_up": "Не настроено на этом сервере",
+        "coming_soon": "Скоро",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Сайт",
+        "coming_upload": "Загрузить файлы",
+        "cancel": "Отмена",
+        "connecting": "Подключение к {provider}…",
+        "approve": "Подтвердите доступ в открывшемся окне.",
+        "pick_title": "Выберите, что импортировать из {provider}",
+        "pick_description": "Это можно изменить позже в настройках источника.",
+        "nothing_shared": "С ClassroomIO пока ничем не поделились.",
+        "import_into": "Импортировать в",
+        "new_space": "Новое пространство: {provider}",
+        "import": "Импортировать страниц: {count}"
+      },
+      "settings": {
+        "more": "Ещё",
+        "open": "Открыть {provider}",
+        "disconnect": "Отключить",
+        "disconnect_note": "При отключении страницы сохраняются и отсоединяются, и вы сможете редактировать их здесь.",
+        "disconnected": "{provider} отключён. Сохранено и отсоединено страниц: {count}.",
+        "sync_now": "Синхронизировать",
+        "lede": "Синхронизировано {time}. Проверяет изменения {schedule}.",
+        "lede_hourly": "каждый час",
+        "lede_daily": "каждый день",
+        "lede_manual": "только когда вы синхронизируете",
+        "what_syncs": "Что синхронизируется",
+        "what_syncs_description": "Каждое пространство {provider} попадает в пространство базы знаний. Читатели видят его согласно настройкам этого пространства.",
+        "into": "в",
+        "not_synced": "Не синхронизируется",
+        "how_changes_flow": "Как передаются изменения",
+        "how_changes_flow_description": "{provider} — основной источник. Чтобы изменить синхронизированную страницу здесь, отсоедините её; после этого она перестанет синхронизироваться.",
+        "check_for_changes": "Проверять изменения",
+        "schedule_hourly": "Каждый час",
+        "schedule_daily": "Каждый день",
+        "schedule_manual": "Только когда я синхронизирую",
+        "skip_restricted": "Пропускать страницы с ограничениями",
+        "skip_restricted_description": "Страницы с ограничениями в {provider} не импортируются.",
+        "notion_sharing": "Импортируются только страницы, которыми вы поделились с ClassroomIO в Notion.",
+        "activity": "Активность",
+        "saved": "Настройки синхронизации сохранены"
+      },
+      "activity": {
+        "running": "Синхронизация…",
+        "failed": "Ошибка: {error}",
+        "imported": "Импортировано страниц: {count}",
+        "created": "Добавлено страниц: {count}",
+        "updated": "Изменено: {count}",
+        "removed": "Удалено: {count}",
+        "skipped": "Пропущено: {count}",
+        "failed_pages": "С ошибкой: {count}",
+        "no_changes": "Без изменений",
+        "empty": "Пока ничего не синхронизировано.",
+        "action_created": "добавлена",
+        "action_updated": "изменена",
+        "action_moved": "перемещена",
+        "action_removed": "удалена",
+        "action_skipped": "пропущена",
+        "action_failed": "ошибка"
+      },
+      "synced": {
+        "chip": "Синхронизировано из {provider}",
+        "nudge": "Эта страница синхронизируется из {provider}. Редактируйте её там или отсоедините, чтобы редактировать здесь.",
+        "detach": "Отсоединить",
+        "detached": "Страница отсоединена. Она больше не синхронизируется, и её можно редактировать здесь.",
+        "edit_in": "Редактировать в {provider}"
+      },
+      "oauth": {
+        "title": "Подключение",
+        "returning": "Возврат в ClassroomIO…",
+        "no_opener": "Можно закрыть это окно и вернуться в ClassroomIO."
+      }
+    },
+    "lessons": {
+      "used_in": "Используется в {count, plural, one {# уроке} other {# уроках}}",
+      "outdated_dot": "Написан по более ранней версии",
+      "hidden_count": "{count, plural, one {Ещё # урок в курсе, который вам недоступен} other {Ещё # уроков в курсах, которые вам недоступны}}",
+      "create_from_page": "Создать урок из этой страницы",
+      "notice_changed": "{count, plural, =0 {Страница изменилась} one {Изменился # блок} other {Изменилось блоков: #}} с тех пор, как уроки сослались на неё {time}.",
+      "notice_lessons": "{count, plural, one {# урок в курсе {course} написан} other {Уроков в курсе {course}: #, они написаны}} по предыдущей версии.",
+      "notice_lessons_other_courses": "{count, plural, one {# урок в недоступном вам курсе написан} other {Уроков в недоступных вам курсах: #, они написаны}} по предыдущей версии.",
+      "notice_highlighted": "Изменения выделены ниже.",
+      "review_lessons": "Проверить уроки",
+      "still_right": "Уроки по-прежнему верны",
+      "confirm_success": "Отмечено как верное. Команда курса получила уведомление.",
+      "confirm_error": "Не удалось отметить уроки как верные",
+      "create_title": "Создать урок из этой страницы",
+      "create_description": "Создайте черновик урока из копии блоков этой страницы. Урок останется связан со страницей и попадёт на проверку, когда страница изменится.",
+      "course": "Курс",
+      "pick_course": "Выберите курс",
+      "loading_courses": "Загрузка курсов…",
+      "no_courses": "Нет курсов, которые вы можете редактировать",
+      "section": "Раздел",
+      "last_section": "Конец курса",
+      "lesson_title": "Название урока",
+      "create_hint": "Урок можно отредактировать после создания.",
+      "create_button": "Создать урок",
+      "create_success": "Урок создан из страницы",
+      "create_error": "Не удалось создать урок",
+      "sources_title": "Страницы базы знаний",
+      "sources_description": "Страницы, на которых основан этот урок. Учащиеся видят их рядом с уроком в разделе «Подробнее», а урок отмечается для проверки, когда одна из них меняется.",
+      "page_changed": "Страница изменена",
+      "remove_source": "Удалить источник",
+      "no_sources": "Этот урок пока не ссылается ни на одну страницу.",
+      "hidden_sources": "{count, plural, one {Ещё # страница, которая вам недоступна} other {Ещё страниц, которые вам недоступны: #}}",
+      "cite_page": "Сослаться на страницу",
+      "search_pages": "Поиск страниц",
+      "no_pages_found": "Страницы не найдены",
+      "cite_error": "Не удалось сослаться на страницу",
+      "lesson_notice": "«{title}» изменилась после того, как по ней был написан этот урок ({count, plural, =0 {страница отредактирована} one {изменён # блок} other {изменено блоков: #}}). Проверьте урок и отметьте его как проверенный.",
+      "open_page": "Открыть страницу",
+      "mark_reviewed": "Отметить как проверенный",
+      "notice_changed_in_source": "Изменена в {source} {time}.",
+      "review_lessons_heading": "{count, plural, one {# урок ссылается на старую версию} few {# урока ссылаются на старую версию} many {# уроков ссылаются на старую версию} other {# урока ссылаются на старую версию}}",
+      "whole_lesson": "Весь урок",
+      "missing_section": "Заголовок удалён (весь урок)",
+      "why_read": "Зачем читать",
+      "why_read_placeholder": "Необязательная заметка для учащихся",
+      "required_reading": "Обязательно",
+      "required_reading_hint": "Учащиеся дочитывают её до конца, прежде чем завершить урок",
+      "hidden_from_learners": "Учащиеся не видят эту страницу, пока она не опубликована в общем пространстве.",
+      "team_only_shared": "Страница только для команды. Учащиеся этого урока могут прочитать её здесь.",
+      "update_error": "Не удалось обновить страницу"
+    },
+    "reading": {
+      "go_deeper": "Подробнее",
+      "required": "Обязательно",
+      "updated_after_lesson": "Обновлено после урока",
+      "minutes": "{count} мин",
+      "minutes_read": "{count} мин чтения",
+      "verified": "Проверено",
+      "read": "Прочитано",
+      "percent_read": "Прочитано {percent}%",
+      "not_opened": "Не открыто",
+      "read_action": "Читать",
+      "read_again": "Прочитать снова",
+      "read_now": "Читать сейчас",
+      "reading_now": "Читаете {title} · {percent}%",
+      "read_count": "Прочитано {read} из {total}",
+      "required_count": "Обязательных: {count}",
+      "page_count": "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}",
+      "start_with": "Начать с «{title}»",
+      "next_page": "Далее: {title}",
+      "knowledge_base": "База знаний",
+      "required_for_lesson": "Обязательно для этого урока",
+      "open_in_kb": "Открыть в базе знаний",
+      "close": "Закрыть",
+      "updated": "Обновлено {time}",
+      "why_read": "Зачем читать:",
+      "updated_after_lesson_title": "Обновлено после того, как урок был написан.",
+      "updated_after_lesson_body": "Где они расходятся, верна эта страница.",
+      "reach_end": "{percent}% · дочитайте до конца, чтобы страница засчиталась",
+      "next": "Далее",
+      "back_to_lesson": "Назад к уроку",
+      "gate_one": "Прочитайте «{title}», чтобы завершить урок",
+      "gate_many": "{count, plural, one {Прочитайте # обязательную страницу, чтобы завершить урок} few {Прочитайте # обязательные страницы, чтобы завершить урок} many {Прочитайте # обязательных страниц, чтобы завершить урок} other {Прочитайте # обязательные страницы, чтобы завершить урок}}",
+      "load_error": "Не удалось загрузить страницу.",
+      "retry": "Повторить"
+    },
+    "heading_link": {
+      "copy": "Копировать ссылку на раздел",
+      "copied": "Ссылка скопирована",
+      "copy_failed": "Не удалось скопировать ссылку"
+    },
+    "section_picker": {
+      "placeholder": "Поиск разделов…",
+      "empty": "Нет подходящих разделов",
+      "whole_page": "Вся страница: {title}",
+      "sections": "Разделы"
+    },
+    "take_note": {
+      "open": "Сделать заметку",
+      "close": "Закрыть заметку"
+    },
+    "lesson_panel": {
+      "loading": "Загрузка заметки…",
+      "load_error": "Не удалось загрузить эту заметку.",
+      "view_lesson": "Открыть урок",
+      "insert_timestamp": "Вставить метку времени",
+      "timestamp_hint": "Запустите видео урока, чтобы добавлять метки времени.",
+      "placeholder": "Запишите заметки к этому уроку…"
+    }
   }
 }

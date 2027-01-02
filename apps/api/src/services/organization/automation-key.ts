@@ -52,7 +52,9 @@ export const DEFAULT_SCOPES: Record<TOrganizationApiKeyType, TOrganizationApiKey
     'organization:write',
     'organization:domain:write',
     'learning_path:read',
-    'learning_path:write'
+    'learning_path:write',
+    'kb:read',
+    'kb:write'
   ],
   api: ['public_api:*'],
   zapier: ['public_api:*']

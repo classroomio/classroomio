@@ -23,6 +23,7 @@ vi.mock('@api/services/organization/automation-key', () => ({
 vi.mock('@api/services/v1/organization/landing-page', () => ({
   setPublicApiFeaturedCoursesService: vi.fn(),
   setPublicApiFeaturedLearningPathsService: vi.fn(),
+  setPublicApiLandingHelpSiteLinkService: vi.fn(),
   setPublicApiLandingHeroVideoService: vi.fn()
 }));
 
@@ -35,6 +36,7 @@ vi.mock('@api/services/organization/automation-usage', () => ({
 import {
   setPublicApiFeaturedCoursesService,
   setPublicApiFeaturedLearningPathsService,
+  setPublicApiLandingHelpSiteLinkService,
   setPublicApiLandingHeroVideoService
 } from '@api/services/v1/organization/landing-page';
 import {
@@ -47,6 +49,7 @@ import { v1Router } from '@api/routes/v1';
 const PATH = '/organization/landing-page/featured-courses';
 const LEARNING_PATHS_PATH = '/organization/landing-page/featured-learning-paths';
 const HERO_VIDEO_PATH = '/organization/landing-page/hero-video';
+const HELP_SITE_LINK_PATH = '/organization/landing-page/help-site-link';
 const ASSET_ID = '55555555-5555-4555-8555-555555555555';
 const COURSE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_COURSE_ID = '22222222-2222-4222-8222-222222222222';
@@ -79,6 +82,9 @@ beforeEach(() => {
   vi.mocked(setPublicApiFeaturedCoursesService).mockImplementation(async (_orgId, _actorId, payload) => payload);
   vi.mocked(setPublicApiFeaturedLearningPathsService).mockImplementation(async (_orgId, _actorId, payload) => payload);
   vi.mocked(setPublicApiLandingHeroVideoService).mockResolvedValue({ video: null });
+  vi.mocked(setPublicApiLandingHelpSiteLinkService).mockImplementation(async (_orgId, _actorId, payload) => ({
+    helpSiteLink: payload
+  }));
 });
 
 describe('PUT /public-api/v1/organization/landing-page/featured-courses', () => {
@@ -231,5 +237,51 @@ describe('PUT /public-api/v1/organization/landing-page/hero-video', () => {
 
     expect(response.status).toBe(403);
     expect(setPublicApiLandingHeroVideoService).not.toHaveBeenCalled();
+  });
+});
+
+describe('PUT /public-api/v1/organization/landing-page/help-site-link', () => {
+  it.each([
+    ['hides the link', { enabled: false, label: '' }],
+    ['renames the link', { enabled: true, label: 'Support' }]
+  ])('%s as the key creator', async (_label, payload) => {
+    const response = await requestAs('api', ['public_api:*'], payload, HELP_SITE_LINK_PATH);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, data: { helpSiteLink: payload } });
+    expect(setPublicApiLandingHelpSiteLinkService).toHaveBeenCalledWith('org-1', 'actor-1', payload);
+  });
+
+  it.each([
+    ['a missing enabled flag', { label: 'Support' }],
+    ['a missing label', { enabled: true }],
+    ['a label over 60 characters', { enabled: true, label: 'x'.repeat(61) }]
+  ])('returns 400 for %s', async (_label, payload) => {
+    const response = await requestAs('api', ['public_api:*'], payload, HELP_SITE_LINK_PATH);
+
+    expect(response.status).toBe(400);
+    expect(setPublicApiLandingHelpSiteLinkService).not.toHaveBeenCalled();
+  });
+
+  it('meters set_landing_page_help_site_link at 1 credit for an MCP key with organization:write', async () => {
+    const response = await requestAs(
+      'mcp',
+      ['organization:read', 'organization:write'],
+      { enabled: true, label: '' },
+      HELP_SITE_LINK_PATH
+    );
+
+    expect(response.status).toBe(200);
+    expect(completeMcpAutomationUsage).toHaveBeenCalledWith('usage-1', 'set_landing_page_help_site_link', 1);
+  });
+
+  it.each([
+    ['organization:read', ['organization:read']],
+    ['course:write', ['course:read', 'course:write']]
+  ])('refuses a key with only %s before the handler runs', async (_label, scopes) => {
+    const response = await requestAs('mcp', scopes, { enabled: false, label: '' }, HELP_SITE_LINK_PATH);
+
+    expect(response.status).toBe(403);
+    expect(setPublicApiLandingHelpSiteLinkService).not.toHaveBeenCalled();
   });
 });

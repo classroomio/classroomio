@@ -66,12 +66,15 @@ export async function getOrgCreditBalance(orgIds: string | string[]): Promise<nu
   }
 }
 
+export type AiUsageSource = (typeof schema.aiUsageSource.enumValues)[number];
+
 export interface InsertTokenUsageParams {
   orgId: string;
   accountOrgIds: string[];
   creditOrgId: string;
-  userId: string;
-  courseId: string;
+  userId: string | null;
+  courseId: string | null;
+  source: AiUsageSource;
   promptTokens: number;
   completionTokens: number;
   costUnits: number;
@@ -87,6 +90,7 @@ export async function insertTokenUsageAndDrainCredits(params: InsertTokenUsagePa
         orgId: params.orgId,
         userId: params.userId,
         courseId: params.courseId,
+        source: params.source,
         promptTokens: params.promptTokens,
         completionTokens: params.completionTokens,
         costUnits: params.costUnits,

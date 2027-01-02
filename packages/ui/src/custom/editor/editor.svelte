@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { HTMLContent, Editor } from '@tiptap/core';
+  import type { HTMLContent, Editor, Extensions } from '@tiptap/core';
   import type { Transaction } from '@tiptap/pm/state';
   import type { UnsplashPhoto } from './types';
   import type { Snippet } from 'svelte';
@@ -35,12 +35,15 @@
     onEditorDestroy?: () => void;
     onImageUpload?: (file: File) => Promise<string>;
     onSearchUnsplash?: (query: string) => Promise<UnsplashPhoto[]>;
+    onUnsplashSelect?: (photo: UnsplashPhoto) => void;
     showDragHandle?: boolean;
     /** Enables a large editor sheet, opened by setting `expanded`; both editors stay in sync. */
     expandable?: boolean;
     expanded?: boolean;
     expandedTitle?: string;
     expandedDescription?: string;
+    frameless?: boolean;
+    extraExtensions?: Extensions;
   }
 
   let {
@@ -54,16 +57,19 @@
     editableStorageKey = 'edra-editable',
     class: className = '',
     editorClass = '',
+    frameless = false,
     placeholder,
     onContentChange,
     onEditorReady,
     onImageUpload,
     onSearchUnsplash,
+    onUnsplashSelect,
     showDragHandle = true,
     expandable = false,
     expanded = $bindable(false),
     expandedTitle = '',
-    expandedDescription = ''
+    expandedDescription = '',
+    extraExtensions = []
   }: Props = $props();
 
   const editors = $state<{ inline?: Editor; expanded?: Editor }>({});
@@ -160,8 +166,9 @@
   {@const editor = editors[surface]}
   <div
     class={cn(
-      'ui:relative ui:bg-background ui:flex ui:size-full ui:w-full ui:flex-col ui:rounded-md ui:border ui:border-dashed',
+      'ui:relative ui:bg-background ui:flex ui:size-full ui:w-full ui:flex-col',
       surface === 'expanded' ? 'ui:z-50' : 'ui:z-0',
+      !frameless && 'ui:rounded-md ui:border ui:border-dashed',
       wrapperClass
     )}
   >
@@ -198,6 +205,8 @@
         {placeholder}
         {onImageUpload}
         {onSearchUnsplash}
+        {onUnsplashSelect}
+        {extraExtensions}
       />
     </div>
   </div>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, sql, ilike, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, lte, sql, ilike, or } from 'drizzle-orm';
 
 import * as schema from '@db/schema';
 import { db } from '@db/drizzle';
@@ -179,6 +179,7 @@ export async function getLearnerLeaderboard(
       .where(
         and(
           eq(schema.aiTokenUsage.orgId, orgId),
+          isNotNull(schema.aiTokenUsage.courseId),
           gte(schema.aiTokenUsage.createdAt, options.periodStart.toISOString()),
           options.periodEnd ? lte(schema.aiTokenUsage.createdAt, options.periodEnd.toISOString()) : undefined
         )
@@ -303,6 +304,7 @@ export async function getLearnerDailyUsage(orgId: string, userId: string, since:
         and(
           eq(schema.aiTokenUsage.orgId, orgId),
           eq(schema.aiTokenUsage.userId, userId),
+          isNotNull(schema.aiTokenUsage.courseId),
           gte(schema.aiTokenUsage.createdAt, since.toISOString())
         )
       )
@@ -346,6 +348,7 @@ export async function getLearnerCourseBreakdown(
         and(
           eq(schema.aiTokenUsage.orgId, orgId),
           eq(schema.aiTokenUsage.userId, userId),
+          isNotNull(schema.aiTokenUsage.courseId),
           gte(schema.aiTokenUsage.createdAt, since.toISOString())
         )
       )
@@ -356,12 +359,18 @@ export async function getLearnerCourseBreakdown(
         )
       );
 
-    return rows.map((row) => ({
-      courseId: row.courseId,
-      courseTitle: row.courseTitle,
-      tokens: Number(row.tokens),
-      messages: Number(row.messages)
-    }));
+    return rows.flatMap((row) =>
+      row.courseId
+        ? [
+            {
+              courseId: row.courseId,
+              courseTitle: row.courseTitle,
+              tokens: Number(row.tokens),
+              messages: Number(row.messages)
+            }
+          ]
+        : []
+    );
   } catch (error) {
     console.error('getLearnerCourseBreakdown error:', error);
     throw new Error('Failed to fetch learner course breakdown');

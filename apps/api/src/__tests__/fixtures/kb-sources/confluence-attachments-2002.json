@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "id": "att1",
+      "title": "isolation.png",
+      "mediaType": "image/png",
+      "fileSize": 4,
+      "downloadLink": "/download/attachments/2002/isolation.png?version=1"
+    },
+    {
+      "id": "att2",
+      "title": "checklist.pdf",
+      "mediaType": "application/pdf",
+      "fileSize": 4,
+      "downloadLink": "/download/attachments/2002/checklist.pdf?version=1"
+    }
+  ],
+  "_links": {}
+}

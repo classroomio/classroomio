@@ -28,6 +28,7 @@ export * from './widget';
 export * from './jobs';
 export * from './invite-link';
 export * from './webhook';
+export * from './kb';
 export * from './analytics';
 export * from './learning-path';
 export * from './automation';

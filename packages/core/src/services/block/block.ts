@@ -74,7 +74,7 @@ const LESSON_MEDIA_SLOTS = {
   html: 'lesson_html'
 } as const satisfies Record<TBlockMediaKind, string>;
 const LESSON_IMAGE_SLOT = 'lesson_image';
-const DEFAULT_LOCALE: TLocale = 'en';
+export const DEFAULT_BLOCK_LOCALE: TLocale = 'en';
 
 export interface BlockActor {
   actorProfileId?: string | null;
@@ -121,7 +121,7 @@ async function requirePlacementInLesson(
   return row;
 }
 
-function validatedBlockData(type: TBlockType, data: unknown): Record<string, unknown> {
+export function validatedBlockData(type: TBlockType, data: unknown): Record<string, unknown> {
   const parsed = parseBlockData(type, data);
   if (!parsed) {
     throw new AppError(`Invalid data for a ${type} block`, ErrorCodes.BLOCK_INVALID_DATA, 400);
@@ -145,7 +145,7 @@ async function isStorageKeyOwnedBy(key: string, organizationId: string, dbClient
   return ownerOrganizationIds.every((ownerOrganizationId) => ownerOrganizationId === organizationId);
 }
 
-async function assertAssetsBelongToOrganization(
+export async function assertAssetsBelongToOrganization(
   type: TBlockType,
   data: Record<string, unknown>,
   organizationId: string,
@@ -266,7 +266,7 @@ async function syncUsagesForBlockLessons(
   }
 }
 
-async function hydrateSingleBlock(placement: TBlockPlacement, block: TBlock): Promise<LessonBlock> {
+export async function hydrateSingleBlock(placement: TBlockPlacement, block: TBlock): Promise<LessonBlock> {
   const [locales, counts] = await Promise.all([listBlockLocales([block.id]), getPlacementCountsByBlockIds([block.id])]);
   const contents: LessonBlock['contents'] = {};
   for (const locale of locales) {
@@ -278,7 +278,7 @@ async function hydrateSingleBlock(placement: TBlockPlacement, block: TBlock): Pr
   return enriched;
 }
 
-interface LocalizedContentOptions {
+export interface LocalizedContentOptions {
   authorId: string | null;
   intent?: TLessonVersionIntent;
   label?: string | null;
@@ -287,7 +287,7 @@ interface LocalizedContentOptions {
   changeSetId?: string | null;
 }
 
-async function saveLocalizedContent(
+export async function saveLocalizedContent(
   blockId: string,
   locale: TLocale,
   content: string | null,
@@ -358,7 +358,7 @@ export async function createLessonBlock(
       const content = sanitizeOptionalHtml(input.content) ?? '';
       await saveLocalizedContent(
         block.id,
-        input.locale ?? DEFAULT_LOCALE,
+        input.locale ?? DEFAULT_BLOCK_LOCALE,
         content,
         {
           authorId: actorProfileId,

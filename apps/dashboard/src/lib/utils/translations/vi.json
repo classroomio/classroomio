@@ -713,7 +713,8 @@
     "settings": "Cài đặt",
     "cohorts": "Nhóm học tập",
     "learning_paths": "Lộ trình học tập",
-    "my_courses": "Khóa học của tôi"
+    "my_courses": "Khóa học của tôi",
+    "my_notes": "My Notes"
   },
   "upgrade": {
     "certificate": "Nâng cấp gói của bạn để tạo chứng chỉ",
@@ -4713,7 +4714,8 @@
     "org_analytics": "Học viện",
     "learning_paths": "Lộ trình học tập",
     "unlimited_students": "{studentCount} học viên · Không giới hạn",
-    "plan_usage": "Mức sử dụng gói"
+    "plan_usage": "Mức sử dụng gói",
+    "kb": "Tài liệu"
   },
   "media_manager": {
     "page_title": "Trình quản lý phương tiện - ClassroomIO",
@@ -5202,7 +5204,11 @@
           "default_label": "Liên kết mới",
           "link_label": "Nhãn liên kết",
           "link_href": "URL liên kết",
-          "remove": "Xóa liên kết điều hướng"
+          "remove": "Xóa liên kết điều hướng",
+          "help_site": {
+            "toggle": "Liên kết đến trung tâm trợ giúp",
+            "description": "Hiển thị liên kết đến trung tâm trợ giúp ở đầu trang và chân trang khi trung tâm có một trang đã xuất bản trong không gian mà ai cũng đọc được. Để trống nhãn để dùng tên của trung tâm trợ giúp."
+          }
         },
         "hero": {
           "eyebrow": "Nhãn phụ",
@@ -5422,7 +5428,19 @@
           "add_theme": "Thêm chủ đề"
         }
       },
-      "page_subtitle": "Đặt tên, logo và chủ đề mà học sinh thấy cho tổ chức này."
+      "page_subtitle": "Đặt tên, logo và chủ đề mà học sinh thấy cho tổ chức này.",
+      "kb": {
+        "heading": "Tài liệu"
+      },
+      "notes": {
+        "heading": "Notes",
+        "description": "Control how new workspace notes are shared with your team.",
+        "share_by_default": {
+          "label": "Share new notes with the team",
+          "description": "When enabled, new workspace notes are visible to all admins and tutors. You can still make individual notes private."
+        },
+        "save": "Save notes settings"
+      }
     },
     "profile": {
       "heading": "Hồ sơ",
@@ -5730,6 +5748,10 @@
         "templateShared": {
           "label": "Mẫu được chia sẻ",
           "description": "Gửi email cho quản trị viên khi một tổ chức trong tài khoản của bạn chia sẻ, thu hồi hoặc cập nhật mẫu."
+        },
+        "kbComments": {
+          "label": "Bình luận trong cơ sở kiến thức",
+          "description": "Gửi email cho thành viên nhóm về bình luận mới, phản hồi và @nhắc đến trên các trang cơ sở kiến thức họ sở hữu hoặc đã bình luận."
         }
       },
       "org": {
@@ -5753,6 +5775,10 @@
         "cohort": {
           "heading": "Nhóm học",
           "description": "Nhắc nhở về mục tiêu học tập và hạn chót của nhóm học."
+        },
+        "knowledgeBase": {
+          "heading": "Cơ sở kiến thức",
+          "description": "Bình luận và @nhắc đến trên các trang cơ sở kiến thức."
         },
         "course": {
           "heading": "Khóa học",
@@ -6051,9 +6077,9 @@
       "label": "Làm thế nào để khách hàng tìm hiểu sản phẩm của bạn ngày hôm nay?",
       "self_serve": "Họ tự mình tìm ra nó",
       "live_onboarding": "Các phiên hoặc cuộc gọi giới thiệu trực tiếp",
-      "help_docs": "Tài liệu trợ giúp và hỗ trợ",
       "no_training": "Chúng tôi chưa được đào tạo",
-      "subtitle": "Chọn một cái gần nhất với cách nó hoạt động ngay bây giờ."
+      "subtitle": "Chọn một cái gần nhất với cách nó hoạt động ngay bây giờ.",
+      "help_pages": "Tài liệu trợ giúp và hỗ trợ"
     },
     "use_cases": {
       "label": "Bạn muốn sử dụng ClassroomIO để làm gì?",
@@ -6384,7 +6410,6 @@
   "automation": {
     "title": "Tự động hóa",
     "coming_soon": "Sắp có",
-    "read_docs": "Đọc tài liệu",
     "mcp": {
       "keys": {
         "title": "Khóa MCP",
@@ -6530,7 +6555,6 @@
       "empty_description": "Tạo webhook để đẩy lời mời, lượt ghi danh, lượt hoàn thành và bài nộp đến các công cụ khác của bạn.",
       "reveal_title": "Khóa bí mật ký mới của bạn",
       "reveal_description": "Hãy sao chép khóa bí mật ký này ngay bây giờ. Nó sẽ không hiển thị lại và bạn cần nó để xác minh các yêu cầu.",
-      "reveal_docs": "Cách xác minh yêu cầu",
       "delete_confirm": "Xóa webhook \"{name}\"? Lịch sử gửi của nó cũng sẽ bị xóa.",
       "regenerate_confirm": "Tạo lại khóa bí mật ký? Khóa hiện tại sẽ ngừng hoạt động ngay lập tức.",
       "events_all": "Tất cả sự kiện",
@@ -6655,8 +6679,10 @@
           "response_body": "Phản hồi",
           "no_response": "Không nhận được phản hồi nào."
         }
-      }
-    }
+      },
+      "reveal_pages": "Cách xác minh yêu cầu"
+    },
+    "read_pages": "Đọc tài liệu"
   },
   "ai_assistant": {
     "empty_state": "Hãy yêu cầu tôi trợ giúp về nội dung khóa học của bạn — soạn thảo bài học, tạo câu hỏi hoặc lên kế hoạch cho khóa học từ một tài liệu.",
@@ -7163,7 +7189,9 @@
     "resize_panel_aria_label": "Thay đổi kích thước bảng",
     "titles": {
       "ai_assistant": "Trợ lý AI",
-      "transcript": "Bản ghi"
+      "transcript": "Bản ghi",
+      "page_comments": "Comments",
+      "lesson_note": "Ghi chú bài học"
     },
     "floating": {
       "resize_aria": "Thay đổi kích thước cửa sổ trợ lý",
@@ -7731,7 +7759,12 @@
     "learning_path_description": "Bất kỳ ai có liên kết này đều có thể tham gia lộ trình học tập này và mọi khóa học trong đó. Hãy chia sẻ liên kết thay vì nhập từng email."
   },
   "lms": {
-    "view_landing_page": "Trang chủ"
+    "view_landing_page": "Trang chủ",
+    "help_site": {
+      "spaces_label": "Mục",
+      "page_count": "{count, plural, other {# trang}}",
+      "open_site": "Mở trung tâm trợ giúp"
+    }
   },
   "notifications": {
     "title": "Thông báo",
@@ -8866,6 +8899,10 @@
         "read": "Xem các sự kiện gần đây trong tổ chức của bạn",
         "write": "Nhận sự kiện ngay khi chúng xảy ra trong tổ chức của bạn"
       },
+      "knowledge_base": {
+        "read": "Xem các trang cơ sở kiến thức và cài đặt trung tâm trợ giúp",
+        "write": "Tạo, chỉnh sửa và xuất bản các trang và không gian cơ sở kiến thức"
+      },
       "learning_paths": {
         "read": "Xem lộ trình học tập và các thành viên của họ",
         "write": "Tạo và quản lý lộ trình học tập cũng như các thành viên của họ"
@@ -9892,5 +9929,862 @@
     },
     "extra_storage_cta": "Thêm {amount} dung lượng",
     "extra_storage_price": "Bạn cũng có thể thêm dung lượng: mỗi {amount} bổ sung có giá ${price} mỗi tháng, thanh toán hàng tháng."
+  },
+  "notes": {
+    "page_title": "My Notes",
+    "heading": "My Notes",
+    "description": "Notes you take while learning appear here.",
+    "list": {
+      "search": "Search notes",
+      "tabs": {
+        "all": "All",
+        "from_lessons": "From lessons",
+        "mine": "Mine",
+        "shared_with_me": "Shared"
+      },
+      "empty_title": "No notes yet",
+      "empty_description": "Take notes while watching a lesson and they will show up here.",
+      "no_content": "No content yet",
+      "badge_private": "Private",
+      "badge_shared_by_me": "Shared",
+      "badge_public": "Public",
+      "by_author": "By {name}"
+    },
+    "workspace": {
+      "empty_title": "No note selected",
+      "empty_description": "Create a new note or pick one from the list.",
+      "create_note": "Create note",
+      "no_notes": "No notes",
+      "note_count": "{count, plural, =1 {1 note} other {# notes}}",
+      "sections": {
+        "pinned": "Pinned",
+        "previous_7_days": "Previous 7 Days",
+        "previous_30_days": "Previous 30 Days"
+      },
+      "empty_mine": "You have no notes yet",
+      "empty_shared": "No notes have been shared with you",
+      "empty_shared_title": "Nothing shared yet",
+      "empty_shared_description": "When a teammate shares a note with the team, it will show up here.",
+      "empty_filtered": "No notes match your filters"
+    },
+    "convert_course": {
+      "button": "Convert to course",
+      "title": "Convert note to course",
+      "description": "Review the course structure before creating. No AI is used for this conversion.",
+      "course_title": "Course title",
+      "use_sections": "Use sections",
+      "use_sections_hint": "Group lessons under H1 headings from your note.",
+      "use_toc": "Use table of contents for lesson titles",
+      "use_toc_hint": "When a table of contents block is present, use its entries as lesson titles.",
+      "summary": "{sections} sections, {lessons} lessons",
+      "create": "Create course",
+      "success": "Course created from note",
+      "error": "Could not create course from note.",
+      "copy_success": "Course created. Your note is unchanged.",
+      "empty_error": "Add at least one lesson before creating a course.",
+      "already_converted_description": "This note is already linked to a course.",
+      "already_converted_body": "Open the existing course, or keep editing this note. Creating another course from the same note is blocked.",
+      "open_course": "Open course"
+    },
+    "templates": {
+      "heading": "Templates",
+      "empty": "Save a note as a template to reuse it here.",
+      "convert_success": "Note saved as template",
+      "convert_error": "Could not save note as template.",
+      "create_success": "Note created from template",
+      "create_error": "Could not create note from template.",
+      "use_template": "Use template",
+      "convert_copy_success": "Template saved. Your note is unchanged.",
+      "edit_template": "Edit template",
+      "remove_template": "Remove as template",
+      "remove_success": "Template removed",
+      "remove_error": "Could not remove template"
+    },
+    "share": {
+      "public_label": "Anyone with the link",
+      "public_description": "Anyone with the link can view this note. It will appear on your public academy site.",
+      "public_slug_label": "Public link slug",
+      "public_slug_hint": "Used in the public URL for this note.",
+      "copy_success": "Link copied"
+    },
+    "editor": {
+      "pin": "Pin note",
+      "unpin": "Unpin note",
+      "pin_success": "Note pinned",
+      "unpin_success": "Note unpinned",
+      "pin_error": "Could not update pin"
+    },
+    "comments": {
+      "ai_author": "ClassroomIO Assistant",
+      "ai_badge": "AI"
+    },
+    "ai_panel": {
+      "empty_title": "Get AI feedback on this note",
+      "empty_description": "Review the note to add anchored AI comments you can resolve like teammate feedback.",
+      "review_note": "Review note",
+      "review_selection": "Review selection",
+      "review_hint": "AI comments appear in the comments sidebar with yellow highlights in the note.",
+      "review_success": "AI comments added to your note",
+      "review_empty": "No new AI comments were added",
+      "review_error": "Could not generate AI comments",
+      "empty_note_error": "Add some content before asking AI to review",
+      "selection_required": "Select text in the note first",
+      "last_result": "{count, plural, =0 {No comments added} =1 {1 comment added} other {# comments added}}"
+    }
+  },
+  "kb": {
+    "ai_panel": {
+      "open": "Hỏi AI"
+    },
+    "comments": {
+      "add": "Thêm nhận xét",
+      "add_inline": "Bình luận",
+      "ai_badge": "trí tuệ nhân tạo",
+      "delete": "Xóa",
+      "edit": "Chỉnh sửa",
+      "heading": "Bình luận",
+      "open_heading": "Mở",
+      "post": "bài đăng",
+      "reply": "trả lời",
+      "reply_label": "trả lời",
+      "save": "Lưu"
+    },
+    "convert_course": {
+      "course_title": "Tên khóa học",
+      "overview_lesson": "Tổng quan",
+      "tree_description": "Mỗi trang con trở thành một bài học, và các trang con có trang con riêng trở thành các phần. Bỏ chọn những trang bạn muốn loại ra. Lần chuyển đổi này không dùng AI.",
+      "empty_page": "Không có nội dung nên sẽ bị bỏ qua",
+      "lesson_count": "{count, plural, other {# bài học}}",
+      "copies_page_blocks": "Sao chép {blocks}",
+      "outline_error": "Không thể tải các trang con của trang này.",
+      "retry": "Thử lại"
+    },
+    "editor": {
+      "convert_to_template": "Chuyển đổi sang mẫu",
+      "delete": "Xóa",
+      "title_placeholder": "Không có tiêu đề",
+      "version_history": {
+        "current": "Phiên bản hiện tại",
+        "load_more": "Tải thêm",
+        "open": "Lịch sử phiên bản",
+        "preview": "Xem trước",
+        "title": "Lịch sử phiên bản"
+      },
+      "note_placeholder": "Viết gì đó, hoặc gõ / để xem lệnh",
+      "placeholder": "Bắt đầu viết…"
+    },
+    "empty_page": {
+      "templates": "Mẫu"
+    },
+    "list": {
+      "badge_public": "công cộng",
+      "shared_with_team": "Tổ chức",
+      "tabs": {
+        "all": "Tất cả"
+      }
+    },
+    "org": {
+      "new_page_title": "Không có tiêu đề"
+    },
+    "share": {
+      "cancel": "Hủy bỏ",
+      "copy_success": "Đã sao chép liên kết",
+      "open": "Chia sẻ",
+      "save": "Lưu",
+      "space_label": "Trong không gian",
+      "space_description": "Không gian quyết định ai có thể đọc trang.",
+      "space_picker": "Không gian",
+      "space_picker_empty": "Chọn không gian",
+      "space_hint": "Trang chuyển từ Riêng tư vào không gian sẽ bắt đầu là bản nháp.",
+      "private_label": "Riêng tư",
+      "private_description": "Chỉ bạn và những người bạn thêm mới có thể mở trang này.",
+      "people_heading": "Những người có quyền truy cập",
+      "add_people": "Thêm người"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Mẫu"
+      },
+      "search_placeholder": "Tìm kiếm",
+      "sections": {
+        "organization": "Tổ chức",
+        "workspace": "Tổ chức"
+      },
+      "all_pages": "Tất cả trang",
+      "needs_review": "Cần xem lại",
+      "help_site": "Trang trợ giúp",
+      "spaces": "Không gian",
+      "collapse": "Thu gọn",
+      "expand": "Mở rộng",
+      "add_inside": "Thêm trang con",
+      "private_empty": "Trang chỉ bạn thấy"
+    },
+    "tags": {
+      "add": "Thêm thẻ",
+      "heading": "Thẻ"
+    },
+    "templates": {
+      "browse": "Duyệt mẫu",
+      "heading": "Mẫu",
+      "use_template": "Sử dụng mẫu",
+      "apply_title": "Dùng mẫu cho trang này",
+      "apply_description": "Mẫu sẽ điền nội dung và các trang con vào trang trống này. Trang chưa có tiêu đề cũng sẽ lấy tiêu đề của mẫu.",
+      "apply_success": "Đã áp dụng mẫu cho trang này",
+      "apply_error": "Không thể áp dụng mẫu. Mẫu chỉ có thể điền vào một trang trống.",
+      "page_title": "Mẫu",
+      "page_subtitle": "Bắt đầu một trang từ bố cục có sẵn với nội dung mẫu thực tế. Mọi thứ vẫn có thể chỉnh sửa.",
+      "search": "Tìm mẫu",
+      "categories_label": "Danh mục mẫu",
+      "categories": {
+        "all": "Tất cả mẫu",
+        "classroomio": "ClassroomIO",
+        "product_docs": "Tài liệu sản phẩm",
+        "help_center": "Trung tâm trợ giúp",
+        "team": "Nhóm và nội bộ",
+        "training": "Đào tạo và khóa học",
+        "saved": "Mẫu đã lưu"
+      },
+      "category_descriptions": {
+        "all": "Tất cả mẫu, từ tài liệu sản phẩm đến đề cương khóa học.",
+        "classroomio": "Bắt đầu tại đây: cơ sở kiến thức có thể làm gì cho học viện của bạn.",
+        "product_docs": "Hướng dẫn, trang tính năng, ghi chú phát hành và tài liệu cho nhà phát triển về sản phẩm của bạn.",
+        "help_center": "Câu trả lời, hướng dẫn và chính sách dành cho khách hàng trên trang trợ giúp của bạn.",
+        "team": "Sổ tay, quy trình, runbook và ghi chú về cách nhóm của bạn làm việc.",
+        "training": "Đề cương khóa học với các mô-đun và bài học sẵn sàng chuyển thành khóa học.",
+        "saved": "Các trang bạn đã lưu làm mẫu cho tổ chức này."
+      },
+      "sub_pages": "{count, plural, =0 {Một trang} other {# trang con}}",
+      "saved_label": "Mẫu đã lưu",
+      "includes": "Bao gồm",
+      "preview": "Xem trước",
+      "no_match": "Không có mẫu nào khớp với “{query}”",
+      "create_success": "Đã tạo trang từ mẫu",
+      "create_error": "Không thể tạo trang từ mẫu.",
+      "your_templates_empty": "Lưu một trang làm mẫu để dùng lại tại đây.",
+      "destination": {
+        "label": "Tạo trong",
+        "private": "Riêng tư",
+        "private_hint": "Chỉ bạn",
+        "public_draft_note": "Được tạo dưới dạng bản nháp. Trang sẽ không xuất hiện trên trang trợ giúp cho đến khi bạn xuất bản."
+      }
+    },
+    "trash": {
+      "restore": "Khôi phục"
+    },
+    "workspace": {
+      "sections": {
+        "pinned": "Đã ghim"
+      }
+    },
+    "workspace_page_title": "Tài liệu",
+    "spaces": {
+      "new": "Không gian mới",
+      "options": "Tùy chọn không gian",
+      "who_can_read": "Ai có thể đọc",
+      "rename": "Đổi tên",
+      "empty": "Chưa có trang nào",
+      "create_title": "Không gian mới",
+      "edit_title": "Cài đặt không gian",
+      "dialog_description": "Trang trong không gian kế thừa quyền đọc từ không gian.",
+      "name_label": "Tên",
+      "name_placeholder": "vd: Trung tâm trợ giúp",
+      "icon_label": "Biểu tượng không gian",
+      "readers_label": "Ai có thể đọc",
+      "create": "Tạo không gian",
+      "save_error": "Không thể lưu không gian",
+      "create_success": "Đã tạo không gian",
+      "update_success": "Đã cập nhật không gian",
+      "readers": {
+        "team": {
+          "label": "Chỉ nhóm",
+          "hint": "Quản trị viên và trợ giảng"
+        },
+        "members": {
+          "label": "Thành viên",
+          "hint": "Bất kỳ ai có tài khoản trong học viện"
+        },
+        "anyone": {
+          "label": "Bất kỳ ai",
+          "hint": "Xuất bản trên trang trợ giúp"
+        }
+      },
+      "reorder_error": "Không thể sắp xếp lại các không gian."
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tất cả trang",
+        "review": "Cần xem lại",
+        "drafts": "Bản nháp"
+      },
+      "empty": {
+        "review_title": "Không có gì cần xem lại",
+        "review_body": "Trang xuất hiện ở đây khi hết hạn xác minh.",
+        "drafts_title": "Không có bản nháp",
+        "drafts_body": "Trang mới bắt đầu là bản nháp. Chỉ nhóm của bạn thấy cho đến khi xuất bản.",
+        "all_title": "Chưa có trang nào",
+        "all_body": "Tạo một trang trong không gian để bắt đầu."
+      },
+      "private_readers": "Chỉ bạn"
+    },
+    "review": {
+      "reason_expired": "Hết hạn xác minh {time}",
+      "reason_lessons_outdated": "Đã thay đổi · dùng trong {count, plural, one {# bài học} other {# bài học}}",
+      "reason_lessons_outdated_source": "Đã thay đổi trong {source} · dùng trong {count, plural, one {# bài học} other {# bài học}}"
+    },
+    "properties": {
+      "draft": "Bản nháp",
+      "on_help_site": "Trên trang trợ giúp",
+      "members_can_read": "Thành viên có thể đọc",
+      "team_only": "Chỉ nhóm",
+      "owner": "Người phụ trách",
+      "owner_fallback": "người phụ trách",
+      "owner_note": "Người phụ trách sẽ được yêu cầu xác minh lại khi hết hạn.",
+      "owner_error": "Không thể đổi người phụ trách",
+      "verified_until": "Đã xác minh đến {date}",
+      "verification_expired": "Hết hạn xác minh {time}",
+      "verify": "Xác minh",
+      "verify_for": "Xác minh trang này trong",
+      "verify_30d": "30 ngày",
+      "verify_90d": "90 ngày",
+      "verify_180d": "6 tháng",
+      "verify_remove": "Gỡ xác minh",
+      "verify_note": "Đã xác minh cho người đọc biết trang còn cập nhật. Khi hết hạn, trang chuyển sang Cần xem lại và {name} sẽ được yêu cầu kiểm tra.",
+      "verify_error": "Không thể cập nhật xác minh"
+    },
+    "publish": {
+      "button": "Xuất bản",
+      "toast_site": "Đã xuất bản lên trang trợ giúp",
+      "toast_members": "Đã xuất bản. Thành viên có thể đọc.",
+      "toast_team": "Đã xuất bản cho nhóm",
+      "error": "Không thể xuất bản trang",
+      "move_to_draft": "Chuyển về bản nháp",
+      "unpublish_success": "Đã chuyển về bản nháp. Chỉ nhóm của bạn thấy.",
+      "unpublish_error": "Không thể chuyển trang về bản nháp"
+    },
+    "page_actions": {
+      "edited_by": "{name} đã sửa {time}",
+      "edited": "Đã sửa {time}",
+      "copy_link": "Sao chép liên kết",
+      "link_copied": "Đã sao chép liên kết",
+      "link_copy_error": "Không thể sao chép liên kết.",
+      "details": "Chi tiết",
+      "share": "Chia sẻ",
+      "comments": "Bình luận",
+      "edit": "Chỉnh sửa",
+      "done": "Xong"
+    },
+    "details": {
+      "heading": "Chi tiết",
+      "page": "Trang",
+      "space": "Không gian",
+      "who_can_read": "Ai có thể đọc",
+      "from_space": "từ không gian",
+      "owner": "Chủ sở hữu",
+      "updated": "Cập nhật",
+      "audience_private": "Chỉ bạn",
+      "audience_shared": "Những người được chia sẻ",
+      "used_in_lessons": "Dùng trong bài học",
+      "no_lessons": "Chưa có bài học nào trích dẫn trang này.",
+      "linked_from": "Được liên kết từ",
+      "no_backlinks": "Không có trang nào khác liên kết tới đây.",
+      "activity": "Hoạt động",
+      "edited_activity": "{name} đã sửa · {time}",
+      "created_activity": "{name} đã tạo · {time}",
+      "verified_activity": "{name} đã xác minh · {time}",
+      "view_history": "Xem lịch sử",
+      "someone": "Ai đó",
+      "help_site_readers": "Người đọc trang trợ giúp"
+    },
+    "page_menu": {
+      "move_to": "Chuyển đến…",
+      "duplicate": "Nhân bản trang",
+      "duplicate_title": "Bản sao của {title}",
+      "duplicate_success": "Đã nhân bản trang",
+      "duplicate_error": "Không thể nhân bản trang này.",
+      "copy_markdown": "Sao chép dạng Markdown",
+      "markdown_copied": "Đã sao chép dạng Markdown",
+      "markdown_error": "Không thể sao chép trang này dạng Markdown.",
+      "unsaved_error": "Một số thay đổi chưa được lưu. Hãy đợi lưu xong rồi thử lại.",
+      "view_history": "Xem lịch sử",
+      "add_favorite": "Thêm vào mục yêu thích",
+      "remove_favorite": "Bỏ khỏi mục yêu thích"
+    },
+    "move": {
+      "title": "Chuyển trang",
+      "search": "Chuyển vào một trang…",
+      "top_level": "Cấp cao nhất",
+      "pages": "Trang",
+      "empty": "Không có trang để chuyển vào",
+      "success": "Đã chuyển trang",
+      "error": "Không thể chuyển trang này.",
+      "spaces": "Không gian"
+    },
+    "palette": {
+      "title": "Tìm trong Knowledge Base",
+      "placeholder": "Tìm trang, chạy lệnh hoặc đặt câu hỏi…",
+      "placeholder_search": "Tìm trang hoặc chạy lệnh…",
+      "recent": "Gần đây",
+      "pages": "Trang",
+      "actions": "Thao tác",
+      "ask_section": "Hỏi",
+      "ask": "Hỏi về “{query}”",
+      "new_page": "Trang mới",
+      "help_site_settings": "Cài đặt trang trợ giúp",
+      "move": "Di chuyển",
+      "open": "Mở",
+      "close": "Đóng",
+      "empty": "Không có trang hoặc lệnh nào khớp.",
+      "ask_prefix": "Hỏi:",
+      "ask_hint": "Câu trả lời từ các trang của bạn",
+      "ask_footer": "Hỏi bất cứ điều gì với dấu chấm hỏi",
+      "thinking": "Đang tìm câu trả lời",
+      "sources": "Nguồn",
+      "closest_pages": "Các trang gần nhất",
+      "draft": "Bản nháp",
+      "no_answer": "Không trang nào của bạn trả lời được câu này. Các trang gần nhất ở bên dưới. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
+      "no_answer_empty": "Không trang nào của bạn trả lời được câu này. Nếu mọi người cứ hỏi, có lẽ nên viết một trang.",
+      "ask_error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát.",
+      "edit_page": "Chỉnh sửa trang",
+      "done_editing": "Hoàn tất chỉnh sửa"
+    },
+    "slash": {
+      "link_to_page": "Liên kết tới trang",
+      "link_to_section": "Liên kết đến mục"
+    },
+    "site": {
+      "help_center": "Trung tâm trợ giúp",
+      "hero_title": "Chúng tôi có thể giúp gì?",
+      "search_placeholder": "Tìm bài viết",
+      "search_count": "{count, plural, other {Tìm trong # bài viết}}",
+      "no_results": "Không có bài viết phù hợp",
+      "article_count": "{count, plural, other {# bài viết}}",
+      "articles": "Bài viết",
+      "articles_in_section": "Bài viết trong mục này",
+      "browse": "Duyệt bài viết",
+      "back_to": "Quay lại {title}",
+      "show_path": "Hiện đường dẫn đầy đủ",
+      "previous": "Trước",
+      "next": "Tiếp",
+      "empty_title": "Chưa có bài viết công khai",
+      "empty_description": "Các trang được chia sẻ công khai từ cơ sở kiến thức sẽ hiển thị ở đây.",
+      "space_empty": "Chưa có bài viết nào trong không gian này.",
+      "academy_link": "Đến học viện",
+      "searching": "Đang tìm…",
+      "did_you_mean": "Có phải bạn muốn tìm",
+      "hero_greeting": "Chào {name}, chúng tôi có thể giúp gì?",
+      "hero_subtitle": "{count, plural, other {Tìm trong # bài viết hoặc duyệt một chủ đề bên dưới.}}",
+      "popular": "Phổ biến:",
+      "support_title": "Vẫn cần trợ giúp?",
+      "support_description": "Không tìm thấy điều bạn cần? Đội ngũ của chúng tôi sẵn lòng hỗ trợ.",
+      "support_action": "Liên hệ hỗ trợ",
+      "on_this_page": "Trên trang này",
+      "verified_by": "Đã xác minh bởi {name}",
+      "palette": {
+        "placeholder": "Tìm trang trợ giúp…",
+        "popular": "Phổ biến",
+        "pages": "Trang",
+        "open": "Mở",
+        "close": "Đóng"
+      },
+      "feedback": {
+        "question": "Bài viết này có trả lời câu hỏi của bạn không?",
+        "yes": "Có",
+        "no": "Không",
+        "thanks": "Cảm ơn. Câu trả lời của bạn được gửi đến chủ sở hữu trang."
+      },
+      "learn": {
+        "title": "Học nội dung này trong một khóa học",
+        "course": "{title} · {count, plural, one {# bài học} other {# bài học}}",
+        "start": "Bắt đầu khóa học"
+      },
+      "members": {
+        "locked": "Đăng nhập để xem thêm {count, plural, one {# trang} other {# trang}} dành cho thành viên của {name}.",
+        "sign_in": "Đăng nhập",
+        "badge": "Thành viên",
+        "members_only": "Chỉ thành viên"
+      },
+      "ask": {
+        "prefix": "Hỏi:",
+        "footer": "Câu trả lời chỉ lấy từ các trang trợ giúp này",
+        "thinking": "Đang tìm câu trả lời",
+        "sources": "Nguồn",
+        "no_answer": "Tôi không tìm thấy điều này trong các trang trợ giúp của {name}.",
+        "contact_support": "Liên hệ hỗ trợ",
+        "contact_support_hint": "Một người sẽ trả lời bạn.",
+        "error": "Hiện chưa lấy được câu trả lời. Hãy thử lại sau giây lát."
+      },
+      "browse_by_topic": "Duyệt theo chủ đề",
+      "view_all_articles": "{count, plural, other {Xem tất cả # bài viết}}",
+      "paths": {
+        "ask_title": "Hỏi AI",
+        "ask_description": "Câu trả lời tức thì từ các bài viết của chúng tôi",
+        "support_description": "Trò chuyện với đội ngũ {name}"
+      }
+    },
+    "appearance": {
+      "page_title": "Giao diện trung tâm trợ giúp - ClassroomIO",
+      "heading": "Giao diện trung tâm trợ giúp",
+      "description": "Chọn cách các trang cơ sở kiến thức công khai hiển thị trên trang web học viện của bạn.",
+      "open_site": "Mở trung tâm trợ giúp",
+      "save": "Lưu",
+      "saved": "Đã lưu giao diện trung tâm trợ giúp",
+      "save_invalid": "Kiểm tra cài đặt trung tâm trợ giúp và thử lại",
+      "unsaved": "Thay đổi chưa lưu",
+      "layout": {
+        "heading": "Bố cục",
+        "hub": {
+          "title": "Trung tâm trợ giúp",
+          "description": "Trang chủ ưu tiên tìm kiếm với các thẻ chủ đề. Phù hợp nhất với đa số học viện."
+        },
+        "docs": {
+          "title": "Tài liệu",
+          "description": "Thanh bên liệt kê mọi bài viết, dành cho tài liệu tham khảo chuyên sâu."
+        },
+        "section": {
+          "title": "Tập trung theo mục",
+          "description": "Chỉ hiển thị các bài viết trong mục hiện tại bên cạnh trang."
+        },
+        "page": {
+          "title": "Trang",
+          "description": "Một trang dễ đọc có ảnh bìa và không có điều hướng bên."
+        }
+      },
+      "theme": {
+        "heading": "Chủ đề",
+        "match_academy": "Giống trang web học viện",
+        "match_academy_description": "Dùng cùng chủ đề với trang đích của bạn.",
+        "custom_accent": "Màu nhấn tùy chỉnh",
+        "accent": "Màu nhấn"
+      },
+      "breadcrumbs": {
+        "heading": "Đường dẫn điều hướng",
+        "auto": {
+          "title": "Tự động",
+          "description": "Đường dẫn đầy đủ trên màn hình rộng, rút gọn khi sâu, liên kết quay lại trên điện thoại."
+        },
+        "full": {
+          "title": "Đường dẫn đầy đủ",
+          "description": "Luôn hiển thị mọi trang cha."
+        },
+        "collapsed": {
+          "title": "Thu gọn",
+          "description": "Hiển thị trung tâm trợ giúp và trang cha, thu gọn phần giữa."
+        },
+        "back": {
+          "title": "Liên kết quay lại",
+          "description": "Chỉ hiển thị liên kết đến trang cha."
+        }
+      },
+      "device": {
+        "desktop": "Xem trước trên máy tính",
+        "tablet": "Xem trước trên máy tính bảng",
+        "phone": "Xem trước trên điện thoại"
+      },
+      "home": {
+        "heading": "Trang chủ",
+        "hero": "Kiểu phần đầu trang",
+        "hero_silk": "Lụa",
+        "hero_aurora": "Cực quang",
+        "hero_dots": "Chấm sống động",
+        "hero_image": "Ảnh",
+        "hero_image_pick": "Chọn ảnh bìa",
+        "silk_preset": "Chuyển màu",
+        "silk_accent": "Màu nhấn",
+        "silk_ocean": "Đại dương",
+        "silk_sunset": "Hoàng hôn",
+        "silk_violet": "Tím",
+        "silk_forest": "Rừng",
+        "silk_midnight": "Nửa đêm",
+        "colorful_topics": "Tô màu từng chủ đề",
+        "colorful_topics_description": "Gán cho mỗi thẻ chủ đề một màu riêng để người đọc nhận ra ngay.",
+        "greeting": "Chào học viên đã đăng nhập bằng tên",
+        "popular_searches": "Tìm kiếm phổ biến",
+        "popular_searches_description": "Tối đa 6 từ khóa, phân tách bằng dấu phẩy. Chúng hiển thị dưới dạng lối tắt bên dưới ô tìm kiếm.",
+        "support_url": "Liên kết hỗ trợ",
+        "support_url_description": "Liên kết https:// hoặc mailto: cho \"Liên hệ hỗ trợ\". Để trống để ẩn.",
+        "support_url_invalid": "Dùng liên kết bắt đầu bằng https:// hoặc mailto:",
+        "popular_searches_placeholder": "Hoàn tiền, Chứng chỉ, Đặt lại mật khẩu",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Trang trợ giúp",
+      "heading": "Trang trợ giúp",
+      "description": "Xuất bản cơ sở kiến thức thành một trang web mà khách hàng và học viên có thể tìm kiếm và đọc.",
+      "view_site": "Xem trang",
+      "saved": "Đã lưu cài đặt trang trợ giúp",
+      "address": {
+        "heading": "Địa chỉ",
+        "path": "Đường dẫn",
+        "url": "Trang trợ giúp của bạn:",
+        "path_invalid": "Dùng từ 1 đến 40 chữ thường, số hoặc dấu gạch ngang, và không trùng đường dẫn học viện đã dùng, như courses hoặc login.",
+        "name": "Tên trang",
+        "name_description": "Hiển thị ở đầu trang cạnh tên học viện của bạn.",
+        "custom_domain": "Trang trợ giúp nằm trên địa chỉ học viện của bạn. Tên miền tùy chỉnh sẽ có sau."
+      },
+      "features": {
+        "heading": "Trên trang",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Người đọc có thể đặt câu hỏi. Câu trả lời chỉ dùng các trang người đọc đó xem được và liên kết đến từng trang.",
+        "related_courses": "Khóa học liên quan",
+        "related_courses_description": "Khi một bài học trích dẫn một trang, trang đó liên kết đến khóa học ấy.",
+        "show_updated": "Hiển thị thời điểm trang được cập nhật lần cuối",
+        "show_updated_description": "Các trang đã xác minh cũng hiển thị người xác minh.",
+        "search_indexing": "Cho phép công cụ tìm kiếm lập chỉ mục trang trợ giúp này",
+        "search_indexing_description": "Đưa các trang công khai vào sitemap để Google và các công cụ khác hiển thị chúng trong kết quả tìm kiếm. Trang chỉ dành cho thành viên không bao giờ được lập chỉ mục."
+      },
+      "appearance": {
+        "heading": "Giao diện",
+        "title": "Chủ đề, bố cục và trang chủ",
+        "description": "Chọn chủ đề, bố cục, phần đầu trang và liên kết hỗ trợ cho trang trợ giúp của bạn.",
+        "edit": "Chỉnh sửa giao diện"
+      },
+      "readers": {
+        "heading": "Ai có thể đọc từng không gian",
+        "description": "Mỗi không gian quyết định ai có thể đọc các trang của nó. Không gian đặt là Bất kỳ ai sẽ được đăng trên trang trợ giúp của bạn.",
+        "pages": "{count, plural, one {# trang} other {# trang}}",
+        "empty": "Chưa có không gian nào.",
+        "open_kb": "Tạo một không gian trong Cơ sở kiến thức",
+        "saved": "Đã cập nhật người đọc"
+      }
+    },
+    "public": {
+      "outline": "Trang",
+      "subpages": "Trong mục này",
+      "updated": "Cập nhật {time}",
+      "by": "bởi {name}",
+      "empty_title": "Chưa có gì ở đây",
+      "empty_description": "Trang này chưa có nội dung được xuất bản."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# người đọc} other {# người đọc}} thấy hữu ích · {notHelpful} người thì không",
+      "add_cover": "Thêm ảnh bìa",
+      "change_cover": "Đổi ảnh bìa",
+      "remove_cover": "Gỡ ảnh bìa",
+      "cover_upload_success": "Đã cập nhật ảnh bìa",
+      "cover_upload_error": "Không thể tải ảnh bìa lên.",
+      "cover_remove_success": "Đã gỡ ảnh bìa",
+      "cover_remove_error": "Không thể gỡ ảnh bìa.",
+      "cover_picker": {
+        "title": "Ảnh bìa trang",
+        "gallery": "Thư viện",
+        "credit": "Ảnh từ Unsplash, miễn phí sử dụng.",
+        "categories": {
+          "all": "Tất cả",
+          "nature": "Thiên nhiên",
+          "mountains": "Núi",
+          "sky": "Bầu trời và vũ trụ",
+          "coast": "Bờ biển"
+        }
+      }
+    },
+    "sources": {
+      "title": "Nguồn",
+      "lede": "Đưa trang từ các công cụ nhóm bạn đang viết vào đây. Trang được đồng bộ chỉ đọc ở đây, để mỗi trang chỉ được sửa ở một nơi.",
+      "pages_count": "{count} trang",
+      "list": {
+        "summary": "{account} · {count} trang vào {into}"
+      },
+      "empty": {
+        "title": "Chưa có nguồn nào",
+        "description": "Kết nối Notion hoặc Confluence để nhập trang và giữ chúng đồng bộ."
+      },
+      "status": {
+        "importing": "Đang nhập {done} trên {total}",
+        "preparing": "Đang chuẩn bị nhập…",
+        "checking": "Đang kiểm tra thay đổi…",
+        "failed": "Đồng bộ thất bại",
+        "connected": "Đã kết nối, chưa nhập gì",
+        "synced": "Đã đồng bộ {time}"
+      },
+      "add": {
+        "button": "Thêm nguồn",
+        "title": "Thêm một nguồn",
+        "description": "Chọn nơi nhóm bạn đang viết. Sau đó bạn chọn nội dung cần nhập.",
+        "hint_notion": "Trang bạn chia sẻ với ClassroomIO",
+        "hint_confluence": "Không gian trên trang Atlassian của bạn",
+        "not_set_up": "Chưa được thiết lập trên máy chủ này",
+        "coming_soon": "Sắp ra mắt",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Trang web",
+        "coming_upload": "Tải tệp lên",
+        "cancel": "Hủy",
+        "connecting": "Đang kết nối với {provider}…",
+        "approve": "Hãy cho phép truy cập trong cửa sổ vừa mở.",
+        "pick_title": "Chọn nội dung cần nhập từ {provider}",
+        "pick_description": "Bạn có thể đổi điều này sau trong cài đặt của nguồn.",
+        "nothing_shared": "Chưa có gì được chia sẻ với ClassroomIO.",
+        "import_into": "Nhập vào",
+        "new_space": "Không gian mới: {provider}",
+        "import": "Nhập {count} trang"
+      },
+      "settings": {
+        "more": "Thêm",
+        "open": "Mở {provider}",
+        "disconnect": "Ngắt kết nối",
+        "disconnect_note": "Ngắt kết nối vẫn giữ các trang và tách chúng ra, để bạn có thể sửa chúng ở đây.",
+        "disconnected": "Đã ngắt kết nối {provider}. Đã giữ và tách {count} trang.",
+        "sync_now": "Đồng bộ ngay",
+        "lede": "Đã đồng bộ {time}. Kiểm tra thay đổi {schedule}.",
+        "lede_hourly": "mỗi giờ",
+        "lede_daily": "mỗi ngày",
+        "lede_manual": "chỉ khi bạn đồng bộ",
+        "what_syncs": "Nội dung được đồng bộ",
+        "what_syncs_description": "Mỗi không gian {provider} được đưa vào một không gian của cơ sở kiến thức. Người đọc thấy nó theo cài đặt của không gian đó.",
+        "into": "vào",
+        "not_synced": "Không đồng bộ",
+        "how_changes_flow": "Cách thay đổi được truyền",
+        "how_changes_flow_description": "{provider} là nguồn chuẩn. Để sửa một trang đã đồng bộ ở đây, hãy tách nó; sau đó nó ngừng đồng bộ.",
+        "check_for_changes": "Kiểm tra thay đổi",
+        "schedule_hourly": "Mỗi giờ",
+        "schedule_daily": "Mỗi ngày",
+        "schedule_manual": "Chỉ khi tôi đồng bộ",
+        "skip_restricted": "Bỏ qua trang bị hạn chế",
+        "skip_restricted_description": "Trang bị hạn chế trong {provider} sẽ không được nhập.",
+        "notion_sharing": "Chỉ những trang bạn đã chia sẻ với ClassroomIO trong Notion mới được nhập.",
+        "activity": "Hoạt động",
+        "saved": "Đã lưu cài đặt đồng bộ"
+      },
+      "activity": {
+        "running": "Đang đồng bộ…",
+        "failed": "Thất bại: {error}",
+        "imported": "Đã nhập {count} trang",
+        "created": "Đã thêm {count} trang",
+        "updated": "{count} đã thay đổi",
+        "removed": "{count} đã xóa",
+        "skipped": "{count} đã bỏ qua",
+        "failed_pages": "{count} thất bại",
+        "no_changes": "Không có thay đổi",
+        "empty": "Chưa có gì được đồng bộ.",
+        "action_created": "đã thêm",
+        "action_updated": "đã thay đổi",
+        "action_moved": "đã di chuyển",
+        "action_removed": "đã xóa",
+        "action_skipped": "đã bỏ qua",
+        "action_failed": "thất bại"
+      },
+      "synced": {
+        "chip": "Đồng bộ từ {provider}",
+        "nudge": "Trang này được đồng bộ từ {provider}. Hãy sửa ở đó, hoặc tách nó ra để sửa ở đây.",
+        "detach": "Tách",
+        "detached": "Đã tách trang. Trang không còn đồng bộ và bạn có thể sửa ở đây.",
+        "edit_in": "Sửa trong {provider}"
+      },
+      "oauth": {
+        "title": "Đang kết nối",
+        "returning": "Đang quay lại ClassroomIO…",
+        "no_opener": "Bạn có thể đóng cửa sổ này và quay lại ClassroomIO."
+      }
+    },
+    "lessons": {
+      "used_in": "Dùng trong {count, plural, one {# bài học} other {# bài học}}",
+      "outdated_dot": "Được viết từ phiên bản trước",
+      "hidden_count": "{count, plural, one {Thêm # bài học trong khóa học bạn không mở được} other {Thêm # bài học trong các khóa học bạn không mở được}}",
+      "create_from_page": "Tạo bài học từ trang này",
+      "notice_changed": "{count, plural, =0 {Trang này đã thay đổi} one {# khối đã thay đổi} other {# khối đã thay đổi}} kể từ khi các bài học trích dẫn nó {time}.",
+      "notice_lessons": "{count, plural, one {# bài học trong {course}} other {# bài học trong {course}}} được viết từ phiên bản trước.",
+      "notice_lessons_other_courses": "{count, plural, one {# bài học trong khóa học bạn không mở được} other {# bài học trong các khóa học bạn không mở được}} được viết từ phiên bản trước.",
+      "notice_highlighted": "Thay đổi được tô sáng bên dưới.",
+      "review_lessons": "Xem lại bài học",
+      "still_right": "Bài học vẫn đúng",
+      "confirm_success": "Đã đánh dấu là vẫn đúng. Nhóm khóa học đã được thông báo.",
+      "confirm_error": "Không thể đánh dấu bài học là vẫn đúng",
+      "create_title": "Tạo bài học từ trang này",
+      "create_description": "Tạo bản nháp bài học từ bản sao các khối của trang này. Bài học vẫn liên kết với trang nên sẽ được đưa vào xem lại khi trang thay đổi.",
+      "course": "Khóa học",
+      "pick_course": "Chọn khóa học",
+      "loading_courses": "Đang tải khóa học…",
+      "no_courses": "Không có khóa học nào bạn có thể chỉnh sửa",
+      "section": "Phần",
+      "last_section": "Cuối khóa học",
+      "lesson_title": "Tiêu đề bài học",
+      "create_hint": "Bạn có thể chỉnh sửa bài học sau khi tạo.",
+      "create_button": "Tạo bài học",
+      "create_success": "Đã tạo bài học từ trang",
+      "create_error": "Không thể tạo bài học",
+      "sources_title": "Trang cơ sở kiến thức",
+      "sources_description": "Các trang mà bài học này dựa vào. Học viên thấy chúng bên cạnh bài học trong mục Tìm hiểu thêm, và bài học được đánh dấu cần xem lại khi một trang thay đổi.",
+      "page_changed": "Trang đã thay đổi",
+      "remove_source": "Xóa nguồn",
+      "no_sources": "Bài học này chưa trích dẫn trang nào.",
+      "hidden_sources": "{count, plural, one {Thêm # trang bạn không mở được} other {Thêm # trang bạn không mở được}}",
+      "cite_page": "Trích dẫn trang",
+      "search_pages": "Tìm trang",
+      "no_pages_found": "Không tìm thấy trang",
+      "cite_error": "Không thể trích dẫn trang",
+      "lesson_notice": "“{title}” đã thay đổi sau khi bài học này được viết từ nó ({count, plural, =0 {trang đã chỉnh sửa} one {# khối đã thay đổi} other {# khối đã thay đổi}}). Hãy kiểm tra bài học rồi đánh dấu đã xem lại.",
+      "open_page": "Mở trang",
+      "mark_reviewed": "Đánh dấu đã xem lại",
+      "notice_changed_in_source": "Đã thay đổi trong {source} {time}.",
+      "review_lessons_heading": "{count, plural, other {# bài học trích dẫn phiên bản cũ}}",
+      "whole_lesson": "Cả bài học",
+      "missing_section": "Tiêu đề đã bị xóa (cả bài học)",
+      "why_read": "Lý do đọc",
+      "why_read_placeholder": "Ghi chú tùy chọn cho học viên",
+      "required_reading": "Bắt buộc",
+      "required_reading_hint": "Học viên đọc hết trang trước khi hoàn thành bài học",
+      "hidden_from_learners": "Học viên không thấy trang này cho đến khi trang được xuất bản trong một không gian chung.",
+      "team_only_shared": "Trang chỉ dành cho nhóm. Học viên của bài học này có thể đọc tại đây.",
+      "update_error": "Không thể cập nhật trang"
+    },
+    "reading": {
+      "go_deeper": "Tìm hiểu thêm",
+      "required": "Bắt buộc",
+      "updated_after_lesson": "Cập nhật sau bài học",
+      "minutes": "{count} phút",
+      "minutes_read": "{count} phút đọc",
+      "verified": "Đã xác minh",
+      "read": "Đã đọc",
+      "percent_read": "Đã đọc {percent}%",
+      "not_opened": "Chưa mở",
+      "read_action": "Đọc",
+      "read_again": "Đọc lại",
+      "read_now": "Đọc ngay",
+      "reading_now": "Đang đọc {title} · {percent}%",
+      "read_count": "Đã đọc {read}/{total}",
+      "required_count": "{count} bắt buộc",
+      "page_count": "{count, plural, other {# trang}}",
+      "start_with": "Bắt đầu với {title}",
+      "next_page": "Tiếp theo: {title}",
+      "knowledge_base": "Cơ sở kiến thức",
+      "required_for_lesson": "Bắt buộc cho bài học này",
+      "open_in_kb": "Mở trong cơ sở kiến thức",
+      "close": "Đóng",
+      "updated": "Cập nhật {time}",
+      "why_read": "Lý do nên đọc:",
+      "updated_after_lesson_title": "Đã cập nhật sau khi bài học này được viết.",
+      "updated_after_lesson_body": "Nếu có khác biệt, trang này là bản mới nhất.",
+      "reach_end": "{percent}% · đọc đến cuối để được tính là đã đọc",
+      "next": "Tiếp theo",
+      "back_to_lesson": "Quay lại bài học",
+      "gate_one": "Đọc {title} để hoàn thành bài học này",
+      "gate_many": "{count, plural, other {Đọc # trang bắt buộc để hoàn thành bài học này}}",
+      "load_error": "Không thể tải trang này.",
+      "retry": "Thử lại"
+    },
+    "heading_link": {
+      "copy": "Sao chép liên kết đến mục",
+      "copied": "Đã sao chép liên kết",
+      "copy_failed": "Không thể sao chép liên kết"
+    },
+    "section_picker": {
+      "placeholder": "Tìm mục…",
+      "empty": "Không có mục phù hợp",
+      "whole_page": "Toàn bộ trang: {title}",
+      "sections": "Các mục"
+    },
+    "take_note": {
+      "open": "Ghi chú",
+      "close": "Đóng ghi chú"
+    },
+    "lesson_panel": {
+      "loading": "Đang tải ghi chú…",
+      "load_error": "Không thể tải ghi chú này.",
+      "view_lesson": "Xem bài học",
+      "insert_timestamp": "Chèn mốc thời gian",
+      "timestamp_hint": "Phát video bài học để thêm mốc thời gian.",
+      "placeholder": "Viết ghi chú về bài học này…"
+    }
   }
 }

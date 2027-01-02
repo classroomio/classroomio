@@ -62,7 +62,8 @@ describe('landing page tools', () => {
     expect(Object.fromEntries([...tools].map(([name, tool]) => [name, tool.annotations]))).toEqual({
       set_featured_courses: WRITE_IDEMPOTENT,
       set_featured_learning_paths: WRITE_IDEMPOTENT,
-      set_landing_page_hero_video: WRITE_IDEMPOTENT
+      set_landing_page_hero_video: WRITE_IDEMPOTENT,
+      set_landing_page_help_site_link: WRITE_IDEMPOTENT
     });
     for (const [name, tool] of tools) {
       expect(tool.description, name).toMatch(/API key creator must be an org admin/);
@@ -74,7 +75,8 @@ describe('landing page tools', () => {
     ['set_featured_learning_paths', { learningPathIds: [OTHER_PATH_ID, PATH_ID] }, 'featured-learning-paths'],
     ['set_landing_page_hero_video', { video: { url: 'https://vimeo.com/76979871' } }, 'hero-video'],
     ['set_landing_page_hero_video', { video: { assetId: PATH_ID } }, 'hero-video'],
-    ['set_landing_page_hero_video', { video: null }, 'hero-video']
+    ['set_landing_page_hero_video', { video: null }, 'hero-video'],
+    ['set_landing_page_help_site_link', { enabled: false, label: 'Support' }, 'help-site-link']
   ])('%s sends PUT /organization/landing-page/%s with its arguments', async (tool, args, segment) => {
     const tools = registerTools();
 
@@ -109,6 +111,16 @@ describe('landing page tools', () => {
     const tools = registerTools();
 
     await expect(tools.get('set_landing_page_hero_video')!.handler(args)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a missing enabled flag', { label: 'Support' }],
+    ['a label over 60 characters', { enabled: true, label: 'x'.repeat(61) }]
+  ])('set_landing_page_help_site_link rejects %s before any request', async (_label, args) => {
+    const tools = registerTools();
+
+    await expect(tools.get('set_landing_page_help_site_link')!.handler(args)).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

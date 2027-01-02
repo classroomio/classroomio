@@ -75,6 +75,7 @@ Current tools:
 - `set_featured_courses`
 - `set_featured_learning_paths`
 - `set_landing_page_hero_video`
+- `set_landing_page_help_site_link`
 - `list_tags`
 - `create_tag`
 - `update_tag`
@@ -170,6 +171,8 @@ Current tools:
 - `update_organization`
 - `get_organization_customization`
 - `update_organization_customization`
+- `get_email_notifications`
+- `update_email_notifications`
 - `get_transcription_settings`
 - `get_transcription_history`
 - `update_transcription_settings`
@@ -289,6 +292,7 @@ Course copy, related courses and landing page tools:
 - `set_featured_courses` calls `PUT /public-api/v1/organization/landing-page/featured-courses` with the `organization:write` scope. The key creator must be an org admin. It sets the published courses (at most 4) shown first, in the order given, on the landing page and public course list. Other published courses still show after them, newest first. It replaces the current list; an empty list clears it.
 - `set_featured_learning_paths` calls `PUT /public-api/v1/organization/landing-page/featured-learning-paths` with the `organization:write` scope. The key creator must be an org admin. It sets the published, non-private learning paths (at most 4) shown first, in the order given, on the landing page and public learning path list. Other published paths still show after them, newest first. It replaces the current list; an empty list clears it.
 - `set_landing_page_hero_video` calls `PUT /public-api/v1/organization/landing-page/hero-video` with the `organization:write` scope. The key creator must be an org admin. It sets the video in the landing page hero from `{ "url": "..." }` (a YouTube, Vimeo or other video link) or `{ "assetId": "..." }` (a video already in the organization's media library), and `null` removes it. A library video from another organization is refused. Every landing page theme shows it.
+- `set_landing_page_help_site_link` calls `PUT /public-api/v1/organization/landing-page/help-site-link` with the `organization:write` scope. The key creator must be an org admin. It shows or hides the help site link in the landing page header and footer (`enabled`) and sets its text (`label`; an empty label uses the help site's own name). The link appears only while the help site has a published page in a space anyone can read.
 
 MCP keys have both scopes by default.
 
@@ -438,6 +442,91 @@ Keys never escalate past their creator's org role.
 
 Not covered, on purpose: certificate previews (UI-only), and a learner's own actions such as self-enrolling or downloading their own certificate. A key acts as its creator, an admin or tutor.
 
+Knowledge Base tools:
+
+- `search_knowledge`
+- `list_kb_spaces`
+- `get_kb_space`
+- `create_kb_space`
+- `update_kb_space`
+- `reorder_kb_spaces`
+- `list_kb_pages`
+- `get_kb_page`
+- `create_kb_page`
+- `update_kb_page`
+- `delete_kb_page`
+- `restore_kb_page`
+- `publish_kb_page`
+- `unpublish_kb_page`
+- `verify_kb_page`
+- `remove_kb_page_verification`
+- `set_kb_page_owner`
+- `get_kb_site_settings`
+- `update_kb_site_settings`
+- `detach_kb_page`
+- `list_kb_sources`
+- `get_kb_source`
+- `sync_kb_source`
+- `disconnect_kb_source`
+- `ask_knowledge`
+- `list_kb_page_lessons`
+- `confirm_kb_page_lessons`
+- `create_lesson_from_kb_page`
+- `list_lesson_kb_citations`
+- `cite_kb_page_in_lesson`
+- `update_lesson_kb_citation`
+- `uncite_kb_page_in_lesson`
+- `mark_lesson_kb_citation_reviewed`
+
+They call `/public-api/v1/kb/...`. Reads need `kb:read` and are free; writes need `kb:write` and cost one credit each. `ask_knowledge` needs only `kb:read` but costs one credit, because it calls a paid model. It is off unless the API server sets `KB_AI_ENABLED=true`: until then the hosted MCP server does not list it, and a local server gets 403 `KB_AI_DISABLED` with no credit used. MCP keys have both by default.
+
+| Tool | Access | Notes |
+| --- | --- | --- |
+| `search_knowledge` | read | full-text search over titles and page text, best match first, with a `<mark>`-highlighted `snippet`; `q`, optional `spaceId`, `limit` up to 50 |
+| `ask_knowledge` | read | `question` (2–300 characters) answered only from pages the key creator can read, as `answer` with `[n]` markers and the cited `sources`; when nothing answers it, `answered` is false and admins and tutors get `closestPages`. Each question costs 1 MCP credit like a write, uses the organization's AI credits (recorded as AI usage source `kb_ask_team`, attributed to the key creator), fails with 402 `TOKEN_LIMIT_REACHED` when they run out, and is limited to 20 a minute per key and 120 per organization. Unanswered questions are logged for the organization's content gaps. Off, with 403 `KB_AI_DISABLED`, unless the server sets `KB_AI_ENABLED=true` |
+| `list_kb_spaces` | read | spaces in sidebar order with `visibility` (`team`, `members` or `anyone`) and `slug`, the space's help center address `/<site path>/s/<slug>`, which stays the same when the space is renamed |
+| `get_kb_space` | read | one space; 404 for a space the key creator cannot see |
+| `create_kb_space` | write | `name`, `icon`, `visibility` (default `team`) |
+| `update_kb_space` | write, idempotent | name, icon or `visibility`; only the fields you send change |
+| `reorder_kb_spaces` | write, idempotent | space ids in their new order |
+| `list_kb_pages` | read | paged, newest change first, without page content; filters `spaceId`, `status` (`draft` or `published`), `needsReview` (team only) and `inTrash` (the key creator's own trashed pages) |
+| `get_kb_page` | read | the page with `blocks` in reading order (each with `type`, `data` and the HTML `content` of text blocks), `headings` in reading order (each with a readable `anchor` for linking to the section as `<help center page URL>#<anchor>`, a stable `id` that survives a rename, `title` and `level`), `plainText`, readable subpages, `publicPageViews` and `readerFeedback` (`helpful` and `notHelpful` answers from help center readers), and `syncedFrom` (`sourceId`, `provider`, `accountName`, `externalUrl`, `externalPath`, `lastSyncedAt`) for a page synced from Notion or Confluence, null otherwise |
+| `create_kb_page` | write | a draft with `title`, optional HTML `content`, `icon`, and `spaceId` or `parentId`; without either, an admin or tutor's page goes to the first space when the organization's default page visibility is team, otherwise it stays private |
+| `update_kb_page` | write, idempotent | `title`, `icon`, HTML `content`, `spaceId` (null makes it private) or `parentId`, and `sortOrder` (position among its siblings, 0 first); `content` replaces the body of a text-only page and returns 409 `KB_PAGE_HAS_RICH_BLOCKS` for a page with image, video or other blocks; a synced page returns 409 `KB_PAGE_SYNCED` for title and content changes until it is detached |
+| `delete_kb_page` | destructive | moves the page to the trash |
+| `restore_kb_page` | write, idempotent | brings a page back from the trash; only its owner can |
+| `publish_kb_page` / `unpublish_kb_page` | write, idempotent | only pages in a space; publishing shows the page to the space readers, and on the help center when its space is open to members or anyone |
+| `verify_kb_page` / `remove_kb_page_verification` | write, idempotent | verified for `30d`, `90d` or `180d` as the key creator; an expired verification puts the page in `needsReview` |
+| `set_kb_page_owner` | write, idempotent | hands a page in a space to another admin or tutor |
+| `get_kb_site_settings` | read | help center `address` (`path` and `name`), layout, theme, accent, breadcrumbs, home page and `features` (`askAi`, `relatedCourses`, `showUpdated`, `searchIndexing`) |
+| `update_kb_site_settings` | write, idempotent | only the fields you send change, `home`, `address` and `features` field by field; `address.path` is lowercased, and a reserved path or one that is not a 1–40 character slug of lowercase letters, digits and hyphens returns 400, and a paid theme on a free plan returns 403 `UPGRADE_REQUIRED`. Who reads each space on the help site is the space `visibility`, set with `update_kb_space` |
+| `detach_kb_page` | write, idempotent | stops syncing a page from its source so it can be edited here; 400 `KB_PAGE_NOT_SYNCED` for a page that does not sync, including a repeat call |
+| `list_kb_sources` | read | Notion and Confluence connections with `status`, `schedule`, `pageCount`, synced container names and any `activeRun`; admins and tutors only. Credentials are never returned |
+| `get_kb_source` | read | one source with its `containers` (Notion pages or Confluence spaces, whether each syncs and its target space) and the 20 most recent `runs` with the pages each created, updated, moved, removed, skipped or failed |
+| `sync_kb_source` | write | queues a sync now and returns the source with its `activeRun`; 409 `KB_SOURCE_RUN_ACTIVE` while a run is going; org admins only |
+| `disconnect_kb_source` | destructive | removes the connection and its stored credential and returns `detachedPages`; synced pages stay and become editable; org admins only |
+| `list_kb_page_lessons` | read | lessons written from a page: `lessons` (with `isOutdated`) in courses the key creator teaches, an org admin sees all; `lessonCount`, `hiddenLessonCount`, `outdatedLessonCount`, `changedBlockIds` and `changedInSource`; admins and tutors only |
+| `confirm_kb_page_lessons` | write, idempotent | "lessons are still right": clears drift for the outdated lessons in courses the key creator teaches (all for an org admin) and emails the other teachers of those courses |
+| `create_lesson_from_kb_page` | write | drafts a lesson from a copy of the page's blocks in `courseId` (optional `sectionId`) with `title`, and cites the page; the key creator must teach the course, and the key needs `course:write` as well as `kb:write` |
+| `list_lesson_kb_citations` | read | pages a lesson cites that the key creator can read, with page card details (`kbPageExcerpt`, `kbPageReadingMinutes`, cover, space), `isRequired`, `anchorBlockId`, `sortOrder`, `note`, `isOutdated`, `changedBlockCount`, `isVisibleToLearners` (false for drafts and private pages), `isTeamOnly` and the key creator's own `read` progress; `hiddenCount` counts the rest |
+| `cite_kb_page_in_lesson` | write, idempotent | records that a lesson builds on a page, which learners then see beside the lesson under Go deeper; optional `isRequired`, `anchorBlockId` (the lesson heading's id, or its text in lower case with spaces as dashes), `sortOrder` and `note`; citing a page the lesson already cites resets it to the page's current version |
+| `update_lesson_kb_citation` | write, idempotent | changes `isRequired` (learners must read the page to the end before they can complete the lesson), `anchorBlockId` (null for the whole lesson), `sortOrder` or `note`; only the fields you send change |
+| `uncite_kb_page_in_lesson` | write | removes a citation, leaving the lesson content unchanged; a repeat call returns 404 |
+| `mark_lesson_kb_citation_reviewed` | write, idempotent | marks one lesson as checked against its changed page |
+
+Who the key acts as, with the dashboard's rules checked against the key creator's current role on every call:
+
+- Admins and tutors read every space and every page in a space, drafts included. Students read published pages in member and public spaces. Everyone reads their own private pages; private pages of other people never appear in lists or search, and `get_kb_page` returns one only when its owner shared it with the key creator.
+- Creating, updating, reordering spaces, publishing, verifying, changing owners and moving pages between spaces need an admin or tutor. Students can create and edit their own private pages.
+- Help center settings: any member can read them; only an org admin can change them.
+- Citations: the page-side tools need an admin or tutor and act only on courses the key creator teaches (every course for an org admin). The lesson-side tools call `/public-api/v1/courses/:courseId/lessons/:lessonId/kb-citations`, need `course:read` (`list_lesson_kb_citations`) or `course:write` (cite, uncite, mark reviewed), always with `kb:read`, and a course tutor/admin or org admin.
+- Sources: admins and tutors can read them; only an org admin can sync or disconnect one. Connecting an account, choosing what to import and changing the schedule stay in the dashboard.
+- Pages a student cannot read, and pages in another organization, return 404.
+
+Existing MCP keys that hold the default scope set were given `kb:read` and `kb:write`; a key created with a narrower scope list is left unchanged. Connections made by signing in (OAuth) that were approved with changes allowed were given both, read-only connections were given `kb:read`.
+
+Not covered yet: page blocks one by one (add, move, edit a media block), cover images, pinning, page order within a space, comments, tags, favourites, sharing a private page, templates, version history, import, convert to course and permanent delete.
+
 ## Auth Model
 
 The package expects an existing org-scoped ClassroomIO automation key. New MCP keys can no longer be created, so use the hosted server at `https://mcp.classroomio.com` unless you already have a key. The hosted server uses the permissions you approve when you sign in and your role in the organization instead of key scopes.
@@ -457,7 +546,7 @@ Course member and invite tools call the public API (`/public-api/v1/courses/:id/
 
 Course member and invite tools act as the person who created the API key, with the same rule as the dashboard's People and Invites pages: the key creator must be a tutor/admin of the course or an org admin. Adding a member by `profileId` or email requires a joined organization member: a pending member fails with 409 `MEMBER_NOT_JOINED` and someone already in the course with 409 `COURSE_MEMBER_EXISTS`. Adding a member by email, or enrolling one with `enroll_course_student`, fails with 409 `ORG_MEMBER_ARCHIVED` when that email belongs to an archived organization member; restore them in the dashboard first. `enroll_course_student` takes an email instead: it adds a joined student directly; anyone else gets the course on their organization invite (a new email becomes a pending member and takes a student seat). A repeat call changes nothing when the student is already enrolled or the invite already carries the course, except that an invite whose email was never sent is reissued and emailed. If that email can't be queued, the call fails with 500 but the invite is kept, so a retry sends it. It refuses admin and tutor emails with 409. Each new invite it creates counts toward the same 60-per-hour budget as `create_course_invite`. With `activate: true`, which only an org admin may set, it sends no invite email and makes the student active at once so their progress can be recorded: it adds them to the audience, links an existing ClassroomIO account to the organization as a student, or creates an account with no password and an unverified email and accepts their organization invite for them when the email has none, and attaches course memberships added by email before they had an account. It returns `activated` when the call made them active. Pass `name` with `activate` to set the name shown on certificates for a student this call activates; it only fills in a name that is empty or still the part of the email before the @, and is ignored for a student who was already active or whose account also belongs to another organization. Without `name`, the name an admin entered for them in the dashboard's Audience import is used under the same conditions (`POST /public-api/v1/audience` and `add_audience_member` cannot set one), else a new account keeps the part of the email before the @. Sending `name` without `activate` fails with 400 `VALIDATION_ERROR`. The student can sign in later with a password reset. `sendEmail` still controls the course welcome email, sent when the call adds a new course membership. Activating someone new, or someone whose invite expired or was revoked, takes a student seat and fails with 403 `UPGRADE_REQUIRED` when the plan has none left. Activating does not count toward the invite budget. A course set to **Enroll only in Learning Path** refuses `activate` with 400 `VALIDATION_ERROR` for someone not already in it, before anyone is activated or takes a seat; enroll them in the learning path instead.
 
-Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/learning-paths/{pathId}/analytics`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Academy tools call `/public-api/v1/organization/academies/...` with `organization:read` and `organization:write`. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the key creator's own enrolled feed (`GET /public-api/v1/enrolled`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset (media library list, get, update and delete, plus uploads and thumbnails) and image upload, analytics, audience, team, organization customization, email template, landing page, academies and domain, and tag routes, the learning path routes (`/public-api/v1/learning-paths/...`, with `learning_path:read` and `learning_path:write`, also on by default), plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
+Cohort tools call the public API (`/public-api/v1/cohorts/...`) and need the key's `cohort:read` (reads) and `cohort:write` (everything else) scopes, which MCP keys have by default. Analytics tools call `/public-api/v1/analytics/...`, `/public-api/v1/courses/{courseId}/analytics/...`, `/public-api/v1/cohorts/{cohortId}/analytics/...`, `/public-api/v1/learning-paths/{pathId}/analytics`, `/public-api/v1/organization/overview` and `/public-api/v1/audience/{profileId}/analytics`, and need `analytics:read`, also on by default. Audience and team tools call `/public-api/v1/audience/...` and `/public-api/v1/team/...` and need `audience:read` / `audience:write` and `team:read` / `team:write`, also on by default. Email template tools call `/public-api/v1/organization/email-templates/...` and need `organization:read` / `organization:write`, also on by default. Academy tools call `/public-api/v1/organization/academies/...` with `organization:read` and `organization:write`. Domain tools call `/public-api/v1/organization/domain/...` and need `organization:read` (reads) and `organization:domain:write` (everything else), also on by default. MCP keys don't get `public_api:*`, so the only public API routes they can reach are the course list and course create (`GET` and `POST /public-api/v1/courses`, with `course:read` and `course:write`), a course's structure (`GET /public-api/v1/courses/:id/structure`), a single course and its related courses (`GET /public-api/v1/courses/:id` and `/related`, with `course:read`), the key creator's own enrolled feed (`GET /public-api/v1/enrolled`, with `course:read`), the identity route (`GET /public-api/v1/me`, no scope needed), publish and unpublish (`POST /public-api/v1/courses/:id/publish` and `/unpublish`, with `course:write`), the cohort, course member and invite, course certificate, course settings (`GET` and `PATCH /public-api/v1/courses/:id/settings`, with `course:read` and `course:write`), course section, lesson and content, course clone, course template, course exercise and exercise template, course submission and marks, student activity, asset (media library list, get, update and delete, plus uploads and thumbnails) and image upload, analytics, audience, team, organization customization, email template, landing page, academies and domain, and tag routes, the learning path routes (`/public-api/v1/learning-paths/...`, with `learning_path:read` and `learning_path:write`, also on by default), the Knowledge Base routes (`/public-api/v1/kb/...`, with `kb:read` and `kb:write`, also on by default), plus a course update that sends only `tagIds` or `addTagIds`, or only `isPrivate` (`set_course_private`, which needs `course:write` and `course:tag:write`). `update_course_landing_page` calls an internal endpoint and uses its own scopes.
 
 Cohort tools act as the person who created the API key and follow the same rules as the dashboard:
 
@@ -498,6 +587,11 @@ LMS customization tools call `GET` and `PATCH /public-api/v1/organization/custom
 
 - `get_organization_customization` returns `dashboard` (`community`, `exercise`, `bannerImage`, `bannerText`), `course` (`newsfeed`, `grading`), `apps` (`comments`), `auth` (`backgroundImage`) and `catalog` (`hideFreePrice`), with defaults filled in. Unset images are `null`.
 - `update_organization_customization` takes any of those fields. Omitted fields keep their values. `catalog.hideFreePrice` hides the price of free courses and learning paths on the academy site. Images must be http(s) URLs, and `null` removes one. Setting `auth.backgroundImage` needs the Starter plan or higher, or a self-hosted install (403 `UPGRADE_REQUIRED`, field `customBranding`, otherwise); removing it doesn't. The language settings on that page aren't included.
+
+Email notification tools call `GET` and `PATCH /public-api/v1/organization/email-notifications` with the `organization:read` and `organization:write` scopes, matching the dashboard's Settings → Notifications page. The key creator must be a member of the organization:
+
+- `get_email_notifications` returns `personal`, the key creator's own switches in this organization, and `organization`, the defaults for everyone, which is `null` unless the key creator is an org admin. `true` means the email is sent. It costs no credits.
+- `update_email_notifications` takes any keys of `personal` and, for an org admin, `organization`. Omitted keys keep their values. `false` in `organization` stops that email for the whole organization. `kbComments` covers the new comment, reply and @mention emails on Knowledge Base pages, and `enrollmentWelcome` exists only in `organization`. A key creator who isn't an org admin and sends `organization` gets 403 and nothing is saved.
 
 Transcription tools call `GET` and `PATCH /public-api/v1/organization/transcription`, matching the dashboard's Settings → Video page:
 

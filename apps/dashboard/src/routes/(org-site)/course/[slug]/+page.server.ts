@@ -1,8 +1,7 @@
 import type { MetaTagsProps } from 'svelte-meta-tags';
 import type { CourseBySlugWithOrg, GetCourseBySlugRequest } from '$features/course/utils/types';
 import type { GetOrganizationRequest } from '$features/org/utils/types';
-import type { AccountOrg } from '$features/app/types';
-import { toPublicOrg } from '$features/app/public-org';
+import { toPublicOrg, type PublicOrgSource } from '$features/app/public-org';
 import { classroomio, type InferResponseType } from '$lib/utils/services/api';
 import { buildCoverOpenGraphImages } from '$lib/utils/functions/og-image';
 import { getApiKeyHeaders, safeServerApi } from '$lib/utils/services/api/server';
@@ -62,7 +61,7 @@ export const load = async ({ params = { slug: '' }, parent, url }) => {
 
     if (organizationResult.ok) {
       const organization = organizationResult.body.data[0];
-      org = organization ? toPublicOrg(organization as AccountOrg) : null;
+      org = organization ? toPublicOrg(organization as PublicOrgSource) : null;
     } else {
       console.error('Failed to fetch course organization:', organizationResult);
     }

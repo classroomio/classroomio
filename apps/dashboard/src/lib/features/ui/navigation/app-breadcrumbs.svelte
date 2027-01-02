@@ -9,11 +9,12 @@
   import { t } from '$lib/utils/functions/translations';
   import { getOrgNavigationItems } from './org-navigation';
   import { generateBreadcrumbs } from './breadcrumb';
+  import { pageBreadcrumbs } from './page-breadcrumbs.svelte';
   import OrgSwitcher from '../sidebar/org-sidebar/org-switcher.svelte';
 
   const navItems = $derived(getOrgNavigationItems($currentOrgPath, $currentOrg, $isOrgAdmin, $t, page.url.pathname));
 
-  const breadcrumbs = $derived(
+  const routeBreadcrumbs = $derived(
     generateBreadcrumbs(
       page.url.pathname,
       page.url.search,
@@ -23,11 +24,13 @@
       page.data as { breadcrumb?: string } | undefined
     )
   );
+  const breadcrumbs = $derived([...routeBreadcrumbs, ...pageBreadcrumbs.items]);
 
   let open = $state(false);
 
   const isDesktop = new MediaQuery('(min-width: 768px)');
-  const ITEMS_TO_DISPLAY = $derived(isDesktop.current ? 2 : 1); // Show last 2 items (since we have org switcher as first)
+  const desktopItemsToDisplay = $derived(pageBreadcrumbs.items.length > 0 ? 4 : 2);
+  const ITEMS_TO_DISPLAY = $derived(isDesktop.current ? desktopItemsToDisplay : 1);
 </script>
 
 <Breadcrumb.Root>
@@ -85,16 +88,16 @@
       {/if}
 
       <!-- Show last ITEMS_TO_DISPLAY items (or all if <= ITEMS_TO_DISPLAY) -->
-      {#each breadcrumbs.slice(-ITEMS_TO_DISPLAY) as breadcrumb, index (breadcrumb.label)}
+      {#each breadcrumbs.slice(-ITEMS_TO_DISPLAY) as breadcrumb, index (`${index}-${breadcrumb.href}`)}
         <Breadcrumb.Item>
           {@const isLast = index === breadcrumbs.slice(-ITEMS_TO_DISPLAY).length - 1}
           {#if !isLast}
-            <Breadcrumb.Link href={breadcrumb.href} class="max-w-20 truncate md:max-w-none">
+            <Breadcrumb.Link href={breadcrumb.href} class="max-w-20 truncate md:max-w-60">
               {breadcrumb.label}
             </Breadcrumb.Link>
             <Breadcrumb.Separator />
           {:else}
-            <Breadcrumb.Page class="max-w-20 truncate md:max-w-none">
+            <Breadcrumb.Page class="max-w-20 truncate md:max-w-60">
               {breadcrumb.label}
             </Breadcrumb.Page>
           {/if}

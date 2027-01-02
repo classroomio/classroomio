@@ -42,7 +42,11 @@ const OAUTH_API_SCOPE_DESCRIPTIONS: Record<Exclude<TOrganizationApiKeyScope, 'pu
   'organization:write': 'Update organization settings',
   'organization:domain:write': 'Manage the organization custom domain',
   'webhook:subscription:read': 'Read webhook subscriptions and sample events',
-  'webhook:subscription:write': 'Create and delete webhook subscriptions'
+  'webhook:subscription:write': 'Create and delete webhook subscriptions',
+  'kb:read':
+    'Read Knowledge Base spaces, pages, search results, help center settings, sources and citing lessons, and ask questions answered from those pages',
+  'kb:write':
+    "Create and edit Knowledge Base spaces and pages, publish and verify pages, update help center settings, sync or disconnect sources, detach synced pages, create a lesson from a page (with course:write) and mark a page's lessons as still right"
 };
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'] as const;
@@ -245,6 +249,8 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PATCH /public-api/v1/organization': 'Update the organization',
   'GET /public-api/v1/organization/customization': 'Get the LMS customization',
   'PATCH /public-api/v1/organization/customization': 'Update the LMS customization',
+  'GET /public-api/v1/organization/email-notifications': 'Get email notification preferences',
+  'PATCH /public-api/v1/organization/email-notifications': 'Update email notification preferences',
   'GET /public-api/v1/organization/transcription': 'Get transcription settings and minutes',
   'PATCH /public-api/v1/organization/transcription': 'Turn transcription on or off',
   'GET /public-api/v1/organization/email-templates': 'List student email templates',
@@ -255,6 +261,7 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'PUT /public-api/v1/organization/landing-page/featured-courses': 'Set featured courses',
   'PUT /public-api/v1/organization/landing-page/featured-learning-paths': 'Set featured learning paths',
   'PUT /public-api/v1/organization/landing-page/hero-video': 'Set landing page hero video',
+  'PUT /public-api/v1/organization/landing-page/help-site-link': 'Set landing page help site link',
   'GET /public-api/v1/organization/domain': 'Get domain settings',
   'PATCH /public-api/v1/organization/domain': 'Update subdomain or favicon',
   'PUT /public-api/v1/organization/domain/custom': 'Connect a custom domain',
@@ -458,7 +465,41 @@ export const OPERATION_SUMMARIES: Record<string, string> = {
   'GET /public-api/v1/learning-paths/{pathId}/analytics': "Get a learning path's analytics",
   'GET /public-api/v1/learning-paths/{pathId}/certificates': 'List issued learning path certificates',
   'GET /public-api/v1/learning-paths/{pathId}/certificates/{memberId}/download': "Download a member's path certificate",
-  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths"
+  'GET /public-api/v1/enrolled': "List the key creator's unfinished courses and learning paths",
+  'GET /public-api/v1/kb/spaces': 'List Knowledge Base spaces',
+  'POST /public-api/v1/kb/spaces': 'Create a space',
+  'PUT /public-api/v1/kb/spaces/order': 'Reorder spaces',
+  'GET /public-api/v1/kb/spaces/{spaceId}': 'Get a space',
+  'PATCH /public-api/v1/kb/spaces/{spaceId}': 'Update a space',
+  'GET /public-api/v1/kb/pages': 'List Knowledge Base pages',
+  'POST /public-api/v1/kb/pages': 'Create a page',
+  'GET /public-api/v1/kb/pages/{pageId}': 'Get a page with its blocks',
+  'PATCH /public-api/v1/kb/pages/{pageId}': 'Update a page',
+  'DELETE /public-api/v1/kb/pages/{pageId}': 'Move a page to the trash',
+  'POST /public-api/v1/kb/pages/{pageId}/restore': 'Restore a page from the trash',
+  'POST /public-api/v1/kb/pages/{pageId}/publish': 'Publish a page',
+  'POST /public-api/v1/kb/pages/{pageId}/unpublish': 'Move a page back to draft',
+  'PUT /public-api/v1/kb/pages/{pageId}/verification': 'Verify a page',
+  'DELETE /public-api/v1/kb/pages/{pageId}/verification': "Remove a page's verification",
+  'PUT /public-api/v1/kb/pages/{pageId}/owner': "Change a page's owner",
+  'GET /public-api/v1/kb/search': 'Search Knowledge Base pages',
+  'POST /public-api/v1/kb/ask': 'Ask the Knowledge Base',
+  'GET /public-api/v1/kb/site-settings': 'Get help center settings',
+  'PATCH /public-api/v1/kb/site-settings': 'Update help center settings',
+  'DELETE /public-api/v1/kb/pages/{pageId}/source': 'Detach a page from its source',
+  'GET /public-api/v1/kb/sources': 'List Knowledge Base sources',
+  'GET /public-api/v1/kb/sources/{sourceId}': 'Get a Knowledge Base source',
+  'POST /public-api/v1/kb/sources/{sourceId}/sync': 'Sync a source now',
+  'DELETE /public-api/v1/kb/sources/{sourceId}': 'Disconnect a source',
+  'GET /public-api/v1/kb/pages/{pageId}/lessons': 'List lessons that cite a page',
+  'POST /public-api/v1/kb/pages/{pageId}/lessons': 'Create a lesson from a page',
+  'POST /public-api/v1/kb/pages/{pageId}/lessons/confirm': 'Mark lessons as still right',
+  'GET /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations': "List a lesson's cited pages",
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations': 'Cite a page in a lesson',
+  'PATCH /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}': 'Update a citation',
+  'DELETE /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}': 'Remove a citation',
+  'POST /public-api/v1/courses/{courseId}/lessons/{lessonId}/kb-citations/{citationId}/reviewed':
+    'Mark a cited lesson as reviewed'
 };
 
 const OPERATION_TAGS = [
@@ -495,6 +536,11 @@ const OPERATION_TAGS = [
   {
     name: 'Organization Customization',
     description: 'Turn LMS features on or off for students, and set the dashboard banner and login background.'
+  },
+  {
+    name: 'Organization Email Notifications',
+    description:
+      'Turn notification emails on or off for the API key creator, and the organization defaults that apply to everyone.'
   },
   {
     name: 'Organization Transcription',
@@ -585,6 +631,31 @@ const OPERATION_TAGS = [
   {
     name: 'Learning Path Certificates',
     description: 'List the certificates a learning path issued and download them for a member.'
+  },
+  {
+    name: 'Knowledge Base Pages',
+    description:
+      'List, read, create, edit, publish, verify, hand over, trash, restore and detach Knowledge Base pages. Editing single blocks, comments, tags, sharing, templates and version history stay in the app.'
+  },
+  {
+    name: 'Knowledge Base Spaces',
+    description: 'List, create, rename and reorder Knowledge Base spaces, and choose who can read each one.'
+  },
+  {
+    name: 'Knowledge Base Search',
+    description:
+      'Full-text search over the Knowledge Base pages the caller can read, and Ask: an AI answer from those pages with citations.'
+  },
+  { name: 'Knowledge Base Help Center', description: 'Read and change how the public help center looks.' },
+  {
+    name: 'Knowledge Base Sources',
+    description:
+      'List the Notion and Confluence connections that sync pages into the Knowledge Base, sync one now or disconnect it. Connecting an account and choosing what to import stay in the app.'
+  },
+  {
+    name: 'Knowledge Base Citations',
+    description:
+      'Lessons written from Knowledge Base pages: list the lessons a page is used in, create a lesson from a page, cite or uncite a page in a lesson, and clear drift after a page changes.'
   },
   {
     name: 'Enrolled',

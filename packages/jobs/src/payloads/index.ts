@@ -9,3 +9,4 @@ export * from './storage-cleanup';
 export * from './agent-course-generation';
 export * from './notifications';
 export * from './webhooks';
+export * from './kb-sources';

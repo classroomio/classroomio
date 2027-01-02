@@ -9,7 +9,8 @@ export const ZPersonalEmailNotificationToggleFields = {
   cohortReminder: z.boolean(),
   session: z.boolean(),
   courseCompletion: z.boolean(),
-  templateShared: z.boolean()
+  templateShared: z.boolean(),
+  kbComments: z.boolean()
 };
 
 export const ZMemberEmailNotificationPreferences = z.object(ZPersonalEmailNotificationToggleFields);

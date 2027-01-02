@@ -388,8 +388,8 @@
       "subtitle": "Şu anda nasıl çalıştığına en yakın olanı seçin.",
       "self_serve": "Bunu kendi başlarına çözüyorlar",
       "live_onboarding": "Canlı katılım oturumları veya çağrılar",
-      "help_docs": "Yardım belgeleri ve destek",
-      "no_training": "Henüz eğitimimiz yok"
+      "no_training": "Henüz eğitimimiz yok",
+      "help_pages": "Yardım belgeleri ve destek"
     },
     "use_cases": {
       "label": "ClassroomIO'yu ne için kullanmak istiyorsunuz?",
@@ -758,6 +758,10 @@
           "heading": "Cohort",
           "description": "Grup öğrenme hedefleri ve son tarihleri hakkında hatırlatmalar."
         },
+        "knowledgeBase": {
+          "heading": "Bilgi Bankası",
+          "description": "Bilgi Bankası sayfalarındaki yorumlar ve @bahsetmeler."
+        },
         "enrollment": {
           "heading": "Kayıt",
           "description": "Personel kurslara veya gruplara üye eklediğinde gönderilen hoş geldiniz e-postaları."
@@ -803,6 +807,10 @@
         "templateShared": {
           "label": "Paylaşılan şablonlar",
           "description": "Hesabınızdaki bir organizasyon şablon paylaştığında, geri çektiğinde veya güncellediğinde yöneticilere e-posta gönder."
+        },
+        "kbComments": {
+          "label": "Bilgi Bankası yorumları",
+          "description": "Ekip üyelerine sahip oldukları veya yorum yaptıkları Bilgi Bankası sayfalarındaki yeni yorumlar, yanıtlar ve @bahsetmeler için e-posta gönder."
         }
       }
     },
@@ -1157,7 +1165,11 @@
           "default_label": "Yeni bağlantı",
           "link_label": "Bağlantı etiketi",
           "link_href": "Bağlantı URL",
-          "remove": "Gezinme bağlantısını kaldır"
+          "remove": "Gezinme bağlantısını kaldır",
+          "help_site": {
+            "toggle": "Yardım merkezi bağlantısı",
+            "description": "Herkesin okuyabildiği bir alanda yayımlanmış bir sayfası olduğunda, üst bilgi ve alt bilgide yardım merkezinize bir bağlantı gösterir. Yardım merkezinin adını kullanmak için etiketi boş bırakın."
+          }
         },
         "callout": {
           "toggle": "Açıklama bölümünü göster",
@@ -6229,7 +6241,6 @@
   "automation": {
     "title": "Automation",
     "coming_soon": "Çok yakında",
-    "read_docs": "Dokümanları okuyun",
     "permissions": {
       "disabled_title": "Salt okuma erişimi",
       "disabled_description": "Otomasyonu yalnızca kuruluş yöneticileri yönetebilir; buna bağlı uygulamalar ve anahtarlar da dahildir."
@@ -6375,7 +6386,6 @@
       "empty_description": "Davetleri, kayıtları, tamamlamaları ve gönderimleri diğer araçlarınıza iletmek için bir webhook oluşturun.",
       "reveal_title": "Yeni imza sırrınız",
       "reveal_description": "Bu imza sırrını şimdi kopyalayın. Bir daha gösterilmeyecek ve istekleri doğrulamak için buna ihtiyacınız olacak.",
-      "reveal_docs": "İstekler nasıl doğrulanır",
       "delete_confirm": "\"{name}\" webhook'u silinsin mi? Teslimat geçmişi de kaldırılacak.",
       "regenerate_confirm": "İmza sırrı yeniden oluşturulsun mu? Mevcut sır hemen çalışmayı durdurur.",
       "events_all": "Tüm olaylar",
@@ -6500,8 +6510,10 @@
           "response_body": "Yanıt",
           "no_response": "Yanıt alınamadı."
         }
-      }
-    }
+      },
+      "reveal_pages": "İstekler nasıl doğrulanır"
+    },
+    "read_pages": "Dokümanları okuyun"
   },
   "lms_navigation": {
     "home": "Dashboard",
@@ -6517,7 +6529,12 @@
     "my_courses": "Kurslarım"
   },
   "lms": {
-    "view_landing_page": "Ana Sayfa"
+    "view_landing_page": "Ana Sayfa",
+    "help_site": {
+      "spaces_label": "Bölümler",
+      "page_count": "{count, plural, one {# sayfa} other {# sayfa}}",
+      "open_site": "Yardım merkezini aç"
+    }
   },
   "my_learning": {
     "heading": "Öğrenimlerim",
@@ -7470,7 +7487,9 @@
     "resize_panel_aria_label": "Paneli yeniden boyutlandır",
     "titles": {
       "ai_assistant": "AI Assistant",
-      "transcript": "Transkript"
+      "transcript": "Transkript",
+      "page_comments": "Yorumlar",
+      "lesson_note": "Ders notu"
     },
     "floating": {
       "resize_aria": "Asistan penceresini yeniden boyutlandır",
@@ -8115,6 +8134,10 @@
       "webhooks": {
         "read": "Kuruluşunuzdaki son olayları görme",
         "write": "Kuruluşunuzdaki olayları gerçekleştikleri anda alma"
+      },
+      "knowledge_base": {
+        "read": "Bilgi bankası sayfalarını ve yardım merkezi ayarlarını görüntüleme",
+        "write": "Bilgi bankası sayfaları ve alanları oluşturma, düzenleme ve yayınlama"
       },
       "learning_paths": {
         "read": "Öğrenme yollarını ve üyelerini görüntüleyin",
@@ -9892,5 +9915,748 @@
     },
     "extra_storage_cta": "{amount} depolama ekle",
     "extra_storage_price": "Depolama da ekleyebilirsiniz: her ek {amount} aylık ${price}, aylık faturalandırılır."
+  },
+  "kb": {
+    "comments": {
+      "add": "Yorum ekle",
+      "add_inline": "Yorum",
+      "delete": "Sil",
+      "edit": "Düzenle",
+      "heading": "Yorumlar",
+      "post": "Gönderi",
+      "reply": "Yanıtla",
+      "reply_label": "Yanıtla",
+      "save": "Kaydet"
+    },
+    "convert_course": {
+      "course_title": "Kurs başlığı",
+      "overview_lesson": "Genel bakış",
+      "tree_description": "Her alt sayfa bir ders olur, kendi alt sayfaları olan alt sayfalar ise bölüm olur. Dışarıda bırakmak istediğiniz sayfaların işaretini kaldırın. Bu dönüştürmede yapay zeka kullanılmaz.",
+      "empty_page": "İçerik yok, bu yüzden atlanıyor",
+      "lesson_count": "{count, plural, one {# ders} other {# ders}}",
+      "copies_page_blocks": "{blocks} kopyalanır",
+      "outline_error": "Bu sayfanın alt sayfaları yüklenemedi.",
+      "retry": "Tekrar dene"
+    },
+    "editor": {
+      "convert_to_template": "Şablona dönüştürün",
+      "delete": "Sil",
+      "title_placeholder": "Başlıksız",
+      "version_history": {
+        "current": "Geçerli sürüm",
+        "load_more": "LDaha fazlasını yükle",
+        "open": "Sürüm geçmişi",
+        "preview": "Önizleme",
+        "title": "Sürüm geçmişi"
+      },
+      "note_placeholder": "Bir şey yazın veya komutlar için / yazın",
+      "placeholder": "Yazmaya başlayın…"
+    },
+    "empty_page": {
+      "templates": "Şablonlar"
+    },
+    "list": {
+      "badge_public": "Genel",
+      "shared_with_team": "Kuruluş",
+      "tabs": {
+        "all": "Tüm"
+      }
+    },
+    "org": {
+      "new_page_title": "Başlıksız"
+    },
+    "share": {
+      "cancel": "İptal",
+      "copy_success": "Bağlantı kopyalandı",
+      "save": "Kaydet",
+      "space_label": "Bir alanda",
+      "space_description": "Sayfayı kimin okuyabileceğine alan karar verir.",
+      "space_picker": "Alan",
+      "space_picker_empty": "Bir alan seç",
+      "space_hint": "Özel'den bir alana taşınan sayfa taslak olarak başlar.",
+      "private_label": "Özel",
+      "private_description": "Bu sayfayı yalnızca siz ve eklediğiniz kişiler açabilir.",
+      "people_heading": "Erişimi olan kişiler",
+      "add_people": "Kişi ekle"
+    },
+    "sidebar": {
+      "footer": {
+        "templates": "Şablonlar"
+      },
+      "search_placeholder": "Arama",
+      "sections": {
+        "organization": "Kuruluş",
+        "workspace": "Kuruluş"
+      },
+      "all_pages": "Tüm sayfalar",
+      "needs_review": "İnceleme gerekli",
+      "help_site": "Yardım sitesi",
+      "spaces": "Alanlar",
+      "collapse": "Daralt",
+      "expand": "Genişlet",
+      "add_inside": "Alt sayfa ekle",
+      "private_empty": "Yalnızca senin gördüğün sayfalar"
+    },
+    "tags": {
+      "add": "Etiket ekle",
+      "heading": "Etiketler"
+    },
+    "templates": {
+      "browse": "Göz at şablonlar",
+      "heading": "Şablonlar",
+      "use_template": "Şablonu kullan",
+      "apply_title": "Bu sayfada şablon kullan",
+      "apply_description": "Şablon bu boş sayfayı içeriği ve alt sayfalarıyla doldurur. Başlıksız bir sayfa şablonun başlığını da alır.",
+      "apply_success": "Şablon bu sayfaya uygulandı",
+      "apply_error": "Şablon uygulanamadı. Şablonlar yalnızca boş bir sayfayı doldurabilir.",
+      "page_title": "Şablonlar",
+      "page_subtitle": "Gerçek örnek içerikli hazır bir düzenle sayfa başlatın. Her şey düzenlenebilir kalır.",
+      "search": "Şablonlarda ara",
+      "categories_label": "Şablon kategorileri",
+      "categories": {
+        "all": "Tüm şablonlar",
+        "classroomio": "ClassroomIO",
+        "product_docs": "Ürün belgeleri",
+        "help_center": "Yardım merkezi",
+        "team": "Ekip ve şirket içi",
+        "training": "Eğitimler ve kurslar",
+        "saved": "Kayıtlı şablonlar"
+      },
+      "category_descriptions": {
+        "all": "Ürün belgelerinden kurs taslaklarına kadar tüm şablonlar.",
+        "classroomio": "Buradan başlayın: Bilgi bankasının akademiniz için neler yapabileceği.",
+        "product_docs": "Ürününüz için kılavuzlar, özellik sayfaları, sürüm notları ve geliştirici belgeleri.",
+        "help_center": "Yardım sitenizdeki müşteriler için yanıtlar, nasıl yapılır kılavuzları ve politikalar.",
+        "team": "Ekibinizin çalışma şekli için el kitapları, süreçler, runbook'lar ve notlar.",
+        "training": "Kursa dönüştürülmeye hazır modüller ve derslerle kurs taslakları.",
+        "saved": "Bu kuruluş için şablon olarak kaydettiğiniz sayfalar."
+      },
+      "sub_pages": "{count, plural, =0 {Tek sayfa} one {# alt sayfa} other {# alt sayfa}}",
+      "saved_label": "Kayıtlı şablon",
+      "includes": "İçerik",
+      "preview": "Önizleme",
+      "no_match": "“{query}” ile eşleşen şablon yok",
+      "create_success": "Şablondan sayfa oluşturuldu",
+      "create_error": "Şablondan sayfa oluşturulamadı.",
+      "your_templates_empty": "Burada yeniden kullanmak için bir sayfayı şablon olarak kaydedin.",
+      "destination": {
+        "label": "Oluşturulacak yer",
+        "private": "Özel",
+        "private_hint": "Yalnızca siz",
+        "public_draft_note": "Taslak olarak oluşturulur. Yayınlayana kadar yardım sitenizde görünmez."
+      }
+    },
+    "trash": {
+      "restore": "Geri Yükle"
+    },
+    "spaces": {
+      "new": "Yeni alan",
+      "options": "Alan seçenekleri",
+      "who_can_read": "Kimler okuyabilir",
+      "rename": "Yeniden adlandır",
+      "empty": "Henüz sayfa yok",
+      "create_title": "Yeni alan",
+      "edit_title": "Alan ayarları",
+      "dialog_description": "Bir alandaki sayfalar okuma iznini alandan devralır.",
+      "name_label": "Ad",
+      "name_placeholder": "ör. Yardım merkezi",
+      "icon_label": "Alan simgesi",
+      "readers_label": "Kimler okuyabilir",
+      "create": "Alan oluştur",
+      "save_error": "Alan kaydedilemedi",
+      "create_success": "Alan oluşturuldu",
+      "update_success": "Alan güncellendi",
+      "readers": {
+        "team": {
+          "label": "Yalnızca ekip",
+          "hint": "Yöneticiler ve eğitmenler"
+        },
+        "members": {
+          "label": "Üyeler",
+          "hint": "Akademinde hesabı olan herkes"
+        },
+        "anyone": {
+          "label": "Herkes",
+          "hint": "Yardım sitende yayınlanır"
+        }
+      },
+      "reorder_error": "Alanlar yeniden sıralanamadı."
+    },
+    "pages_list": {
+      "tabs": {
+        "all": "Tüm sayfalar",
+        "review": "İnceleme gerekli",
+        "drafts": "Taslaklar"
+      },
+      "empty": {
+        "review_title": "İncelenecek bir şey yok",
+        "review_body": "Doğrulaması sona eren sayfalar burada görünür.",
+        "drafts_title": "Taslak yok",
+        "drafts_body": "Yeni sayfalar taslak olarak başlar. Yayınlayana kadar yalnızca ekibin görür.",
+        "all_title": "Henüz sayfa yok",
+        "all_body": "Başlamak için bir alanda sayfa oluştur."
+      },
+      "private_readers": "Yalnızca sen"
+    },
+    "review": {
+      "reason_expired": "Doğrulama sona erdi {time}",
+      "reason_lessons_outdated": "Değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor",
+      "reason_lessons_outdated_source": "{source} içinde değişti · {count, plural, one {# derste} other {# derste}} kullanılıyor"
+    },
+    "properties": {
+      "draft": "Taslak",
+      "on_help_site": "Yardım sitesinde",
+      "members_can_read": "Üyeler okuyabilir",
+      "team_only": "Yalnızca ekip",
+      "owner": "Sahip",
+      "owner_fallback": "sahibi",
+      "owner_note": "Doğrulama sona erdiğinde sahibinden yeniden doğrulaması istenir.",
+      "owner_error": "Sahip değiştirilemedi",
+      "verified_until": "{date} tarihine kadar doğrulandı",
+      "verification_expired": "Doğrulama sona erdi {time}",
+      "verify": "Doğrula",
+      "verify_for": "Bu sayfayı doğrulama süresi",
+      "verify_30d": "30 gün",
+      "verify_90d": "90 gün",
+      "verify_180d": "6 ay",
+      "verify_remove": "Doğrulamayı kaldır",
+      "verify_note": "Doğrulandı, okuyuculara sayfanın güncel olduğunu gösterir. Süresi dolunca sayfa İnceleme gerekli'ye taşınır ve {name} kontrol etmesi istenir.",
+      "verify_error": "Doğrulama güncellenemedi"
+    },
+    "publish": {
+      "button": "Yayınla",
+      "toast_site": "Yardım sitende yayınlandı",
+      "toast_members": "Yayınlandı. Üyeler okuyabilir.",
+      "toast_team": "Ekibin için yayınlandı",
+      "error": "Sayfa yayınlanamadı",
+      "move_to_draft": "Taslağa geri al",
+      "unpublish_success": "Taslağa geri alındı. Yalnızca ekibin görebilir.",
+      "unpublish_error": "Sayfa taslağa geri alınamadı"
+    },
+    "page_actions": {
+      "edited_by": "{time} {name} tarafından düzenlendi",
+      "edited": "{time} düzenlendi",
+      "copy_link": "Bağlantıyı kopyala",
+      "link_copied": "Bağlantı kopyalandı",
+      "link_copy_error": "Bağlantı kopyalanamadı.",
+      "details": "Ayrıntılar",
+      "share": "Paylaş",
+      "comments": "Yorumlar",
+      "edit": "Düzenle",
+      "done": "Bitti"
+    },
+    "details": {
+      "heading": "Ayrıntılar",
+      "page": "Sayfa",
+      "space": "Alan",
+      "who_can_read": "Kimler okuyabilir",
+      "from_space": "alandan",
+      "owner": "Sahibi",
+      "updated": "Güncellendi",
+      "audience_private": "Yalnızca siz",
+      "audience_shared": "Paylaşılan kişiler",
+      "used_in_lessons": "Derslerde kullanılıyor",
+      "no_lessons": "Henüz hiçbir ders bu sayfaya atıf yapmıyor.",
+      "linked_from": "Bağlantı veren sayfalar",
+      "no_backlinks": "Başka hiçbir sayfa buraya bağlantı vermiyor.",
+      "activity": "Etkinlik",
+      "edited_activity": "{name} düzenledi · {time}",
+      "created_activity": "{name} oluşturdu · {time}",
+      "verified_activity": "{name} doğruladı · {time}",
+      "view_history": "Geçmişi görüntüle",
+      "someone": "Biri",
+      "help_site_readers": "Yardım sitesi okuyucuları"
+    },
+    "page_menu": {
+      "move_to": "Şuraya taşı…",
+      "duplicate": "Sayfayı çoğalt",
+      "duplicate_title": "{title} kopyası",
+      "duplicate_success": "Sayfa çoğaltıldı",
+      "duplicate_error": "Bu sayfa çoğaltılamadı.",
+      "copy_markdown": "Markdown olarak kopyala",
+      "markdown_copied": "Markdown olarak kopyalandı",
+      "markdown_error": "Bu sayfa Markdown olarak kopyalanamadı.",
+      "unsaved_error": "Bazı değişiklikler henüz kaydedilmedi. Kaydedilmelerini bekleyip tekrar deneyin.",
+      "view_history": "Geçmişi görüntüle",
+      "add_favorite": "Favorilere ekle",
+      "remove_favorite": "Favorilerden çıkar"
+    },
+    "move": {
+      "title": "Sayfayı taşı",
+      "search": "Bir sayfaya taşı…",
+      "top_level": "En üst düzey",
+      "pages": "Sayfalar",
+      "empty": "Taşınacak sayfa yok",
+      "success": "Sayfa taşındı",
+      "error": "Bu sayfa taşınamadı.",
+      "spaces": "Alanlar"
+    },
+    "palette": {
+      "title": "Knowledge Base'de ara",
+      "placeholder": "Sayfalarda ara, komut çalıştır veya soru sor…",
+      "placeholder_search": "Sayfa ara veya bir komut çalıştır…",
+      "recent": "Son kullanılanlar",
+      "pages": "Sayfalar",
+      "actions": "Eylemler",
+      "ask_section": "Sor",
+      "ask": "“{query}” hakkında sor",
+      "new_page": "Yeni sayfa",
+      "help_site_settings": "Yardım sitesi ayarları",
+      "move": "Gezin",
+      "open": "Aç",
+      "close": "Kapat",
+      "empty": "Eşleşen sayfa veya komut yok.",
+      "ask_prefix": "Sor:",
+      "ask_hint": "Sayfalarınızdan yanıtlar",
+      "ask_footer": "Soru işaretiyle her şeyi sorun",
+      "thinking": "Yanıt aranıyor",
+      "sources": "Kaynaklar",
+      "closest_pages": "En yakın sayfalar",
+      "draft": "Taslak",
+      "no_answer": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. En yakın olanlar aşağıda. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
+      "no_answer_empty": "Sayfalarınızdan hiçbiri bunu yanıtlamıyor. İnsanlar sormaya devam ederse bir sayfa yazmaya değebilir.",
+      "ask_error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin.",
+      "edit_page": "Sayfayı düzenle",
+      "done_editing": "Düzenlemeyi bitir"
+    },
+    "slash": {
+      "link_to_page": "Sayfaya bağlantı ver",
+      "link_to_section": "Bölüme bağlantı"
+    },
+    "site": {
+      "help_center": "Yardım merkezi",
+      "hero_title": "Nasıl yardımcı olabiliriz?",
+      "search_placeholder": "Makalelerde ara",
+      "search_count": "{count, plural, one {# makalede ara} other {# makalede ara}}",
+      "no_results": "Eşleşen makale yok",
+      "article_count": "{count, plural, one {# makale} other {# makale}}",
+      "articles": "Makaleler",
+      "articles_in_section": "Bu bölümdeki makaleler",
+      "browse": "Makalelere göz at",
+      "back_to": "{title} sayfasına dön",
+      "show_path": "Tam yolu göster",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "empty_title": "Henüz herkese açık makale yok",
+      "empty_description": "Bilgi bankasından herkese açık paylaşılan sayfalar burada görünür.",
+      "space_empty": "Bu alanda henüz makale yok.",
+      "academy_link": "Akademiye git",
+      "searching": "Aranıyor…",
+      "did_you_mean": "Bunu mu demek istediniz",
+      "hero_greeting": "Merhaba {name}, nasıl yardımcı olabiliriz?",
+      "hero_subtitle": "{count, plural, one {# makalede arayın veya aşağıdan bir konuya göz atın.} other {# makalede arayın veya aşağıdan bir konuya göz atın.}}",
+      "popular": "Popüler:",
+      "support_title": "Hâlâ yardıma mı ihtiyacınız var?",
+      "support_description": "Aradığınızı bulamadınız mı? Ekibimiz yardımcı olmaktan memnuniyet duyar.",
+      "support_action": "Destekle iletişime geç",
+      "on_this_page": "Bu sayfada",
+      "verified_by": "{name} tarafından doğrulandı",
+      "palette": {
+        "placeholder": "Yardım sayfalarında ara…",
+        "popular": "Popüler",
+        "pages": "Sayfalar",
+        "open": "Aç",
+        "close": "Kapat"
+      },
+      "feedback": {
+        "question": "Bu, sorunuzu yanıtladı mı?",
+        "yes": "Evet",
+        "no": "Hayır",
+        "thanks": "Teşekkürler. Yanıtınız sayfa sahibine iletilir."
+      },
+      "learn": {
+        "title": "Bunu bir kursta öğrenin",
+        "course": "{title} · {count, plural, one {# ders} other {# ders}}",
+        "start": "Kursa başla"
+      },
+      "members": {
+        "locked": "{name} üyelerine özel {count, plural, one {# sayfa daha} other {# sayfa daha}} görmek için giriş yapın.",
+        "sign_in": "Giriş yap",
+        "badge": "Üyeler",
+        "members_only": "Yalnızca üyeler"
+      },
+      "ask": {
+        "prefix": "Sor:",
+        "footer": "Yanıtlar yalnızca bu yardım sayfalarından gelir",
+        "thinking": "Yanıt aranıyor",
+        "sources": "Kaynaklar",
+        "no_answer": "Bunu {name} yardım sayfalarında bulamadım.",
+        "contact_support": "Destekle iletişime geç",
+        "contact_support_hint": "Bir kişi yanıt verecek.",
+        "error": "Şu anda yanıt alınamadı. Birazdan tekrar deneyin."
+      },
+      "browse_by_topic": "Konuya göre göz at",
+      "view_all_articles": "{count, plural, one {# makaleyi gör} other {# makalenin tümünü gör}}",
+      "paths": {
+        "ask_title": "Yapay zekaya sor",
+        "ask_description": "Makalelerimizden anında yanıtlar",
+        "support_description": "{name} ekibiyle konuşun"
+      }
+    },
+    "appearance": {
+      "page_title": "Yardım merkezi görünümü - ClassroomIO",
+      "heading": "Yardım merkezi görünümü",
+      "description": "Herkese açık bilgi bankası sayfalarının akademi sitenizde nasıl görüneceğini seçin.",
+      "open_site": "Yardım merkezini aç",
+      "save": "Kaydet",
+      "saved": "Yardım merkezi görünümü kaydedildi",
+      "save_invalid": "Yardım merkezi ayarlarını kontrol edip tekrar deneyin",
+      "unsaved": "Kaydedilmemiş değişiklikler",
+      "layout": {
+        "heading": "Düzen",
+        "hub": {
+          "title": "Yardım merkezi",
+          "description": "Konu kartlarıyla arama odaklı bir ana sayfa. Çoğu akademi için en iyisi."
+        },
+        "docs": {
+          "title": "Dokümanlar",
+          "description": "Tüm makaleleri içeren bir kenar çubuğu, kapsamlı başvuru içerikleri için."
+        },
+        "section": {
+          "title": "Bölüm odağı",
+          "description": "Sayfanın yanında yalnızca geçerli bölümün makalelerini gösterir."
+        },
+        "page": {
+          "title": "Sayfa",
+          "description": "Kapaklı, yan gezinmesi olmayan tek ve okunaklı bir sayfa."
+        }
+      },
+      "theme": {
+        "heading": "Tema",
+        "match_academy": "Akademi sitesiyle aynı",
+        "match_academy_description": "Açılış sayfanızla aynı temayı kullanın.",
+        "custom_accent": "Özel vurgu rengi",
+        "accent": "Vurgu rengi"
+      },
+      "breadcrumbs": {
+        "heading": "İçerik haritası",
+        "auto": {
+          "title": "Otomatik",
+          "description": "Geniş ekranlarda tam yol, derinleşince kısaltılmış, telefonlarda geri bağlantısı."
+        },
+        "full": {
+          "title": "Tam yol",
+          "description": "Her zaman tüm üst sayfaları göster."
+        },
+        "collapsed": {
+          "title": "Daraltılmış",
+          "description": "Yardım merkezini ve üst sayfayı göster, aradakileri daralt."
+        },
+        "back": {
+          "title": "Geri bağlantısı",
+          "description": "Yalnızca üst sayfaya bir bağlantı göster."
+        }
+      },
+      "device": {
+        "desktop": "Masaüstü önizlemesi",
+        "tablet": "Tablet önizlemesi",
+        "phone": "Telefon önizlemesi"
+      },
+      "home": {
+        "heading": "Ana sayfa",
+        "hero": "Kahraman alanı stili",
+        "hero_silk": "İpek",
+        "hero_aurora": "Kutup ışıkları",
+        "hero_dots": "Canlı noktalar",
+        "hero_image": "Fotoğraf",
+        "hero_image_pick": "Kapak seç",
+        "silk_preset": "Gradyan",
+        "silk_accent": "Vurgu",
+        "silk_ocean": "Okyanus",
+        "silk_sunset": "Gün batımı",
+        "silk_violet": "Mor",
+        "silk_forest": "Orman",
+        "silk_midnight": "Gece yarısı",
+        "colorful_topics": "Her konuyu renklendir",
+        "colorful_topics_description": "Okuyucuların bir bakışta fark etmesi için her konu kartına kendi rengini verin.",
+        "greeting": "Giriş yapmış öğrencileri adlarıyla karşıla",
+        "popular_searches": "Popüler aramalar",
+        "popular_searches_description": "Virgülle ayrılmış en fazla 6 terim. Arama kutusunun altında kısayol olarak görünürler.",
+        "support_url": "Destek bağlantısı",
+        "support_url_description": "\"Destekle iletişime geç\" için bir https:// veya mailto: bağlantısı. Gizlemek için boş bırakın.",
+        "support_url_invalid": "https:// veya mailto: ile başlayan bir bağlantı kullanın",
+        "popular_searches_placeholder": "İadeler, Sertifikalar, Şifre sıfırlama",
+        "support_url_placeholder": "mailto:support@example.com"
+      }
+    },
+    "site_settings": {
+      "page_title": "Yardım sitesi",
+      "heading": "Yardım sitesi",
+      "description": "Bilgi bankanızı, müşterilerinizin ve öğrencilerinizin arayıp okuyabileceği bir site olarak yayınlayın.",
+      "view_site": "Siteyi görüntüle",
+      "saved": "Yardım sitesi ayarları kaydedildi",
+      "address": {
+        "heading": "Adres",
+        "path": "Yol",
+        "url": "Yardım siteniz:",
+        "path_invalid": "1 ile 40 arasında küçük harf, rakam veya kısa çizgi kullanın; courses veya login gibi akademinizin zaten kullandığı bir yol olmasın.",
+        "name": "Site adı",
+        "name_description": "Site başlığında akademi adınızın yanında gösterilir.",
+        "custom_domain": "Yardım sitesi akademi adresinizde yer alır. Özel alan adları daha sonra gelecek."
+      },
+      "features": {
+        "heading": "Sitede",
+        "ask_ai": "Ask AI",
+        "ask_ai_description": "Okuyucular soru sorabilir. Yanıtlar yalnızca o okuyucunun görebildiği sayfaları kullanır ve her birine bağlantı verir.",
+        "related_courses": "İlgili kurslar",
+        "related_courses_description": "Bir ders bir sayfaya atıf yaptığında, sayfa o kursa bağlantı verir.",
+        "show_updated": "Sayfanın son güncellenme zamanını göster",
+        "show_updated_description": "Doğrulanmış sayfalar, onları kimin doğruladığını da gösterir.",
+        "search_indexing": "Arama motorlarının bu yardım sitesini dizine eklemesine izin ver",
+        "search_indexing_description": "Herkese açık sayfalar site haritasına eklenir, böylece Google ve diğerleri bunları aramada gösterebilir. Yalnızca üyelere açık sayfalar asla dizine eklenmez."
+      },
+      "appearance": {
+        "heading": "Görünüm",
+        "title": "Tema, düzen ve ana sayfa",
+        "description": "Yardım sitenizin temasını, düzenini, hero alanını ve destek bağlantısını seçin.",
+        "edit": "Görünümü düzenle"
+      },
+      "readers": {
+        "heading": "Her alanı kimler okuyabilir",
+        "description": "Her alan, sayfalarını kimin okuyabileceğine karar verir. Herkes olarak ayarlanan alanlar yardım sitenizde yayınlanır.",
+        "pages": "{count, plural, one {# sayfa} other {# sayfa}}",
+        "empty": "Henüz alan yok.",
+        "open_kb": "Bilgi bankasında bir tane oluşturun",
+        "saved": "Okuyucular güncellendi"
+      }
+    },
+    "public": {
+      "outline": "Sayfalar",
+      "subpages": "Bu bölümde",
+      "updated": "{time} güncellendi",
+      "by": "{name} tarafından",
+      "empty_title": "Burada henüz bir şey yok",
+      "empty_description": "Bu sayfanın henüz yayınlanmış içeriği yok."
+    },
+    "page": {
+      "reader_feedback": "{helpful, plural, one {# okuyucu} other {# okuyucu}} bunu faydalı buldu · {notHelpful} bulmadı",
+      "add_cover": "Kapak ekle",
+      "change_cover": "Kapağı değiştir",
+      "remove_cover": "Kapağı kaldır",
+      "cover_upload_success": "Kapak güncellendi",
+      "cover_upload_error": "Kapak görseli yüklenemedi.",
+      "cover_remove_success": "Kapak kaldırıldı",
+      "cover_remove_error": "Kapak kaldırılamadı.",
+      "cover_picker": {
+        "title": "Sayfa kapağı",
+        "gallery": "Galeri",
+        "credit": "Unsplash fotoğrafları, ücretsiz kullanım.",
+        "categories": {
+          "all": "Tümü",
+          "nature": "Doğa",
+          "mountains": "Dağlar",
+          "sky": "Gökyüzü ve uzay",
+          "coast": "Sahil"
+        }
+      }
+    },
+    "sources": {
+      "title": "Kaynaklar",
+      "lede": "Ekibinizin zaten yazdığı araçlardan sayfaları buraya getirin. Eşitlenen sayfalar burada salt okunurdur, böylece her sayfa tek bir yerde düzenlenir.",
+      "pages_count": "{count} sayfa",
+      "list": {
+        "summary": "{account} · {count} sayfa, {into} içine"
+      },
+      "empty": {
+        "title": "Henüz kaynak yok",
+        "description": "Sayfaları içe aktarmak ve eşitli tutmak için Notion veya Confluence bağlayın."
+      },
+      "status": {
+        "importing": "{total} sayfanın {done} tanesi içe aktarılıyor",
+        "preparing": "İçe aktarma hazırlanıyor…",
+        "checking": "Değişiklikler denetleniyor…",
+        "failed": "Eşitleme başarısız",
+        "connected": "Bağlandı, henüz bir şey içe aktarılmadı",
+        "synced": "{time} eşitlendi"
+      },
+      "add": {
+        "button": "Kaynak ekle",
+        "title": "Kaynak ekle",
+        "description": "Ekibinizin bugün nerede yazdığını seçin. Sonra neyi içe aktaracağınızı seçersiniz.",
+        "hint_notion": "ClassroomIO ile paylaştığınız sayfalar",
+        "hint_confluence": "Atlassian sitenizdeki alanlar",
+        "not_set_up": "Bu sunucuda ayarlanmadı",
+        "coming_soon": "Yakında",
+        "coming_google_drive": "Google Drive",
+        "coming_github": "GitHub",
+        "coming_website": "Web sitesi",
+        "coming_upload": "Dosya yükle",
+        "cancel": "İptal",
+        "connecting": "{provider} hizmetine bağlanılıyor…",
+        "approve": "Açılan pencerede erişimi onaylayın.",
+        "pick_title": "{provider} kaynağından neyi içe aktaracağınızı seçin",
+        "pick_description": "Bunu daha sonra kaynağın ayarlarından değiştirebilirsiniz.",
+        "nothing_shared": "Henüz ClassroomIO ile hiçbir şey paylaşılmadı.",
+        "import_into": "Şuraya aktar",
+        "new_space": "Yeni alan: {provider}",
+        "import": "{count} sayfayı içe aktar"
+      },
+      "settings": {
+        "more": "Daha fazla",
+        "open": "{provider} aç",
+        "disconnect": "Bağlantıyı kes",
+        "disconnect_note": "Bağlantıyı kesmek sayfaları korur ve ayırır, böylece onları burada düzenleyebilirsiniz.",
+        "disconnected": "{provider} bağlantısı kesildi. {count} sayfa korundu ve ayrıldı.",
+        "sync_now": "Şimdi eşitle",
+        "lede": "{time} eşitlendi. Değişiklikleri {schedule} denetler.",
+        "lede_hourly": "her saat",
+        "lede_daily": "her gün",
+        "lede_manual": "yalnızca siz eşitlediğinizde",
+        "what_syncs": "Neler eşitlenir",
+        "what_syncs_description": "Her {provider} alanı bilgi bankasında bir alana gelir. Okuyucular onu o alanın ayarlarına göre görür.",
+        "into": "içine",
+        "not_synced": "Eşitlenmiyor",
+        "how_changes_flow": "Değişiklikler nasıl akar",
+        "how_changes_flow_description": "Doğruluk kaynağı {provider}. Eşitlenen bir sayfayı burada değiştirmek için ayırın; ardından eşitlenmeyi bırakır.",
+        "check_for_changes": "Değişiklikleri denetle",
+        "schedule_hourly": "Her saat",
+        "schedule_daily": "Her gün",
+        "schedule_manual": "Yalnızca ben eşitlediğimde",
+        "skip_restricted": "Kısıtlı sayfaları atla",
+        "skip_restricted_description": "{provider} içinde kısıtlı olan sayfalar içe aktarılmaz.",
+        "notion_sharing": "Yalnızca Notion'da ClassroomIO ile paylaştığınız sayfalar içe aktarılır.",
+        "activity": "Etkinlik",
+        "saved": "Eşitleme ayarları kaydedildi"
+      },
+      "activity": {
+        "running": "Eşitleniyor…",
+        "failed": "Başarısız: {error}",
+        "imported": "{count} sayfa içe aktarıldı",
+        "created": "{count} sayfa eklendi",
+        "updated": "{count} değişti",
+        "removed": "{count} kaldırıldı",
+        "skipped": "{count} atlandı",
+        "failed_pages": "{count} başarısız",
+        "no_changes": "Değişiklik yok",
+        "empty": "Henüz hiçbir şey eşitlenmedi.",
+        "action_created": "eklendi",
+        "action_updated": "değişti",
+        "action_moved": "taşındı",
+        "action_removed": "kaldırıldı",
+        "action_skipped": "atlandı",
+        "action_failed": "başarısız"
+      },
+      "synced": {
+        "chip": "{provider} kaynağından eşitlendi",
+        "nudge": "Bu sayfa {provider} kaynağından eşitlenir. Orada düzenleyin ya da burada düzenlemek için ayırın.",
+        "detach": "Ayır",
+        "detached": "Sayfa ayrıldı. Artık eşitlenmiyor ve burada düzenleyebilirsiniz.",
+        "edit_in": "{provider} içinde düzenle"
+      },
+      "oauth": {
+        "title": "Bağlanılıyor",
+        "returning": "ClassroomIO'ya dönülüyor…",
+        "no_opener": "Bu pencereyi kapatıp ClassroomIO'ya dönebilirsiniz."
+      }
+    },
+    "lessons": {
+      "used_in": "{count, plural, one {# derste} other {# derste}} kullanılıyor",
+      "outdated_dot": "Önceki bir sürümden yazıldı",
+      "hidden_count": "{count, plural, one {Açamadığınız bir kursta # ders daha} other {Açamadığınız kurslarda # ders daha}}",
+      "create_from_page": "Bu sayfadan ders oluştur",
+      "notice_changed": "Dersler bu sayfaya {time} atıf yaptığından beri {count, plural, =0 {sayfa değişti} one {# blok değişti} other {# blok değişti}}.",
+      "notice_lessons": "{course} kursundaki {count, plural, one {# ders} other {# ders}} önceki sürümden yazıldı.",
+      "notice_lessons_other_courses": "Açamadığınız kurslardaki {count, plural, one {# ders} other {# ders}} önceki sürümden yazıldı.",
+      "notice_highlighted": "Değişiklik aşağıda vurgulandı.",
+      "review_lessons": "Dersleri incele",
+      "still_right": "Dersler hâlâ doğru",
+      "confirm_success": "Hâlâ doğru olarak işaretlendi. Kurs ekibine bildirildi.",
+      "confirm_error": "Dersler hâlâ doğru olarak işaretlenemedi",
+      "create_title": "Bu sayfadan ders oluştur",
+      "create_description": "Bu sayfanın bloklarının bir kopyasından taslak ders oluşturun. Ders sayfaya bağlı kalır ve sayfa değiştiğinde incelemeye düşer.",
+      "course": "Kurs",
+      "pick_course": "Bir kurs seçin",
+      "loading_courses": "Kurslar yükleniyor…",
+      "no_courses": "Düzenleyebileceğiniz kurs yok",
+      "section": "Bölüm",
+      "last_section": "Kursun sonu",
+      "lesson_title": "Ders başlığı",
+      "create_hint": "Dersi oluşturduktan sonra düzenleyebilirsiniz.",
+      "create_button": "Ders oluştur",
+      "create_success": "Ders sayfadan oluşturuldu",
+      "create_error": "Ders oluşturulamadı",
+      "sources_title": "Bilgi Bankası sayfaları",
+      "sources_description": "Bu dersin dayandığı sayfalar. Öğrenciler bunları dersin yanında Daha fazlası altında görür; biri değiştiğinde ders incelemeye işaretlenir.",
+      "page_changed": "Sayfa değişti",
+      "remove_source": "Kaynağı kaldır",
+      "no_sources": "Bu ders henüz hiçbir sayfaya atıf yapmıyor.",
+      "hidden_sources": "{count, plural, one {Açamadığınız # sayfa daha} other {Açamadığınız # sayfa daha}}",
+      "cite_page": "Sayfaya atıf yap",
+      "search_pages": "Sayfa ara",
+      "no_pages_found": "Sayfa bulunamadı",
+      "cite_error": "Sayfaya atıf yapılamadı",
+      "lesson_notice": "“{title}” bu ders ondan yazıldıktan sonra değişti ({count, plural, =0 {sayfa düzenlendi} one {# blok değişti} other {# blok değişti}}). Dersi kontrol edin, ardından incelendi olarak işaretleyin.",
+      "open_page": "Sayfayı aç",
+      "mark_reviewed": "İncelendi olarak işaretle",
+      "notice_changed_in_source": "{source} içinde {time} değişti.",
+      "review_lessons_heading": "{count, plural, one {# ders eski bir sürüme atıf yapıyor} other {# ders eski bir sürüme atıf yapıyor}}",
+      "whole_lesson": "Tüm ders",
+      "missing_section": "Başlık kaldırıldı (tüm ders)",
+      "why_read": "Neden okumalı",
+      "why_read_placeholder": "Öğrenciler için isteğe bağlı not",
+      "required_reading": "Zorunlu",
+      "required_reading_hint": "Öğrenciler dersi tamamlamadan önce sonuna kadar okur",
+      "hidden_from_learners": "Öğrenciler bu sayfayı paylaşılan bir alanda yayımlanana kadar göremez.",
+      "team_only_shared": "Yalnızca ekibe açık sayfa. Bu dersin öğrencileri burada okuyabilir.",
+      "update_error": "Sayfa güncellenemedi"
+    },
+    "reading": {
+      "go_deeper": "Daha fazlası",
+      "required": "Zorunlu",
+      "updated_after_lesson": "Dersten sonra güncellendi",
+      "minutes": "{count} dk",
+      "minutes_read": "{count} dk okuma",
+      "verified": "Doğrulandı",
+      "read": "Okundu",
+      "percent_read": "%{percent} okundu",
+      "not_opened": "Açılmadı",
+      "read_action": "Oku",
+      "read_again": "Yeniden oku",
+      "read_now": "Şimdi oku",
+      "reading_now": "{title} okunuyor · %{percent}",
+      "read_count": "{total} sayfadan {read} okundu",
+      "required_count": "{count} zorunlu",
+      "page_count": "{count, plural, one {# sayfa} other {# sayfa}}",
+      "start_with": "{title} ile başla",
+      "next_page": "Sonraki: {title}",
+      "knowledge_base": "Bilgi Bankası",
+      "required_for_lesson": "Bu ders için zorunlu",
+      "open_in_kb": "Bilgi Bankasında aç",
+      "close": "Kapat",
+      "updated": "{time} güncellendi",
+      "why_read": "Neden okumalı:",
+      "updated_after_lesson_title": "Bu ders yazıldıktan sonra güncellendi.",
+      "updated_after_lesson_body": "Farklı oldukları yerde bu sayfa geçerlidir.",
+      "reach_end": "%{percent} · okundu sayılması için sonuna kadar gidin",
+      "next": "Sonraki",
+      "back_to_lesson": "Derse dön",
+      "gate_one": "Bu dersi tamamlamak için {title} sayfasını okuyun",
+      "gate_many": "{count, plural, one {Bu dersi tamamlamak için # zorunlu sayfayı okuyun} other {Bu dersi tamamlamak için # zorunlu sayfayı okuyun}}",
+      "load_error": "Bu sayfa yüklenemedi.",
+      "retry": "Tekrar dene"
+    },
+    "heading_link": {
+      "copy": "Bölüm bağlantısını kopyala",
+      "copied": "Bağlantı kopyalandı",
+      "copy_failed": "Bağlantı kopyalanamadı"
+    },
+    "section_picker": {
+      "placeholder": "Bölümlerde ara…",
+      "empty": "Eşleşen bölüm yok",
+      "whole_page": "Sayfanın tamamı: {title}",
+      "sections": "Bölümler"
+    },
+    "take_note": {
+      "open": "Not al",
+      "close": "Notu kapat"
+    },
+    "lesson_panel": {
+      "loading": "Not yükleniyor…",
+      "load_error": "Bu not yüklenemedi.",
+      "view_lesson": "Dersi görüntüle",
+      "insert_timestamp": "Zaman damgası ekle",
+      "timestamp_hint": "Zaman damgası eklemek için ders videosunu oynatın.",
+      "placeholder": "Bu ders hakkında not yazın…"
+    }
   }
 }

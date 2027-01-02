@@ -34,3 +34,4 @@ export * from './learning-path';
 export * from './enrolled';
 export * from './certificates';
 export * from './transcription';
+export * from './kb';

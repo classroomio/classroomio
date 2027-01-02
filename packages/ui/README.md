@@ -279,6 +279,26 @@ One compact row (about 52px) for a file that is uploading or has uploaded, meant
 />
 ```
 
+### Split picker (`src/custom/split-picker/`)
+
+Two-pane picker shell: a sidebar with `SplitPicker.Search` and a `SplitPicker.Nav` of `SplitPicker.NavItem` rows (label, optional icon snippet and count) on the left, and the `children` content pane on the right. The panes stack on small screens. `SlideEmbedPicker` and the Knowledge Base template picker use it. See `Molecules/SplitPicker` in Storybook.
+
+```svelte
+<script lang="ts">
+  import * as SplitPicker from '@cio/ui/custom/split-picker';
+</script>
+
+<SplitPicker.Root>
+  {#snippet sidebar()}
+    <SplitPicker.Search bind:value={query} placeholder="Search" />
+    <SplitPicker.Nav label="Categories">
+      <SplitPicker.NavItem label="All" count={24} active onclick={() => {}} />
+    </SplitPicker.Nav>
+  {/snippet}
+  <div>Content</div>
+</SplitPicker.Root>
+```
+
 ### Slide embed (`src/custom/slide-embed/`)
 
 Guided picker, added-embed card, and 16:9 iframe for lesson slide decks. Copy is passed via `labels` so the dashboard can translate. The picker accepts a **full iframe** and offers a one-click switch when the pasted embed belongs to a different platform than the selected tab; pasted width/height are ignored and the frame always uses `aspect-video`. Platform marks use the official product logos (Google Slides, Canva, PowerPoint, Keynote, Figma, Prezi, Pitch, Gamma, SlideShare, Beautiful.ai). See `Molecules/SlideEmbed` in Storybook.
@@ -1054,3 +1074,12 @@ When adding a new component to this package, follow these steps:
 `PublicCourseSidebarSection.standalone` renders its items directly, without a section heading or collapse control. Group consecutive root lessons and exercises into one standalone entry, interleaved with section entries in course order. Standalone rows show the item type icon in the badge instead of a number, since numbers count position within a section. Standalone entries stay visible when `collapsibleSections` is enabled.
 
 `NumberBadge` renders its `children` snippet in place of `number`, for a badge that shows an icon.
+
+
+### Docs editor and public reader
+
+`Editor` accepts `frameless` to remove its border and content padding, and `extraExtensions` to register additional TipTap extensions. The table of contents block uses `<div data-type="table-of-contents"></div>` and updates from document headings. Add `KbPageCommentMark` through `extraExtensions` to render anchored comment highlights.
+
+`PublicCourse.PublicSiteHeader` renders organization branding with an optional `pageTitle` or `breadcrumbs`. Pass localized `exploreLabel` and `signInLabel`; `headerActions` adds actions before the default buttons, and `topRight` replaces those buttons.
+
+`PublicCourse.PublicSiteShell` wraps a public document with that header and a footer. It accepts the same header props, a `children` snippet, localized `poweredByLabel` and `poweredByBrand`, and `showPoweredBy` to hide the footer. Sidebar items accept `depth` to indent nested document pages.

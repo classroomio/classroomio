@@ -19,6 +19,8 @@ What separated the rejected first pass from the version the user called "much be
 
 The first version used flat cards on brand colours, icons drawn as simple shapes, illustrated avatars, simple slide-ins and one blue everywhere. Each cue was correct but forgettable. The feedback was blunt: "nothing wow, not magical", use real faces and real logos.
 
+A later launch-video pass repeated the mistake: drawn cards on flat paper and flat navy backgrounds, with only a dot grid for texture. The verdict was "so lame", and the rule that came out of it is absolute: **never use a plain background** (see `SKILL.md`). Every graphic needs material behind it: footage, a real photo or place, a real texture with light, or 3D depth.
+
 What fixed it was not more animation. It was **depth, light, real material and consequence**:
 - **Depth.** 3D space, perspective, camera moves.
 - **Light.** Glow, flashes, light trails, bloom.
@@ -31,6 +33,7 @@ What fixed it was not more animation. It was **depth, light, real material and c
 
 - **Dark cinematic panels.** Deep radial gradients (near-black with a coloured core), film grain (`grain` 0.2) and a vignette. Each cue gets its own temperature: cool blue-black for problems, warm amber for payoffs, and the brand colour only where the brand is the subject.
 - **Light is the accent colour.** Glowing text (`glow(rgb, strength)`), screen-blended light plates, SVG light trails with a bright head, flashes between scenes.
+- **Never a plain background.** No flat fills, and no flat fill rescued by a dot grid. Put the graphic over the speaker's footage, a real photo or place, a real texture with light falloff, or a 3D space.
 - **Real material.**
   - Unsplash portraits for anonymous people (attendees, learners, trainers).
   - Simple Icons for real tools (Zapier, HubSpot, Notion, GitHub…).

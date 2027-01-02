@@ -1,6 +1,7 @@
 import {
   CertificateIcon,
   CommunityIcon,
+  ContentIcon,
   ExerciseIcon,
   ExploreIcon,
   GoalIcon,
@@ -59,6 +60,7 @@ type LmsNavUiMeta = Pick<
 export const LMS_DESTINATION_ICONS: Record<LmsDestinationKey, Component> = {
   home: HomeIcon,
   mylearning: PathIcon,
+  my_notes: ContentIcon,
   certificates: CertificateIcon,
   explore: ExploreIcon,
   cohorts: GoalIcon,
@@ -75,6 +77,10 @@ const LMS_NAV_UI_META: Record<LmsDestinationKey, LmsNavUiMeta> = {
   mylearning: {
     icon: LMS_DESTINATION_ICONS.mylearning,
     matchPattern: '^/lms/(mylearning|paths)(/.*)?$'
+  },
+  my_notes: {
+    icon: LMS_DESTINATION_ICONS.my_notes,
+    matchPattern: '^/lms/notes(/.*)?$'
   },
   certificates: {
     icon: LMS_DESTINATION_ICONS.certificates,

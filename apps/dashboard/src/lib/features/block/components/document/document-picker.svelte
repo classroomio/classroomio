@@ -26,4 +26,4 @@
   }
 </script>
 
-<AddDocumentModal lessonId={host.lessonId} onClose={handleClose} />
+<AddDocumentModal lessonId={'lessonId' in host ? host.lessonId : ''} onClose={handleClose} />

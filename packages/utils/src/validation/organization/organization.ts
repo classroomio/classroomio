@@ -287,7 +287,14 @@ export const ZUpdateOrganization = z.object({
           cohortReminder: z.boolean().optional(),
           session: z.boolean().optional(),
           enrollmentWelcome: z.boolean().optional(),
-          courseCompletion: z.boolean().optional()
+          courseCompletion: z.boolean().optional(),
+          templateShared: z.boolean().optional(),
+          kbComments: z.boolean().optional()
+        })
+        .optional(),
+      kb: z
+        .object({
+          defaultVisibility: z.enum(['private', 'team']).optional()
         })
         .optional()
     })
