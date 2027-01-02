@@ -17,7 +17,7 @@ import { searchPublicKbPages } from '@cio/db/queries/kb/kb-page-search';
 import { listMostViewedKbPageIds } from '@cio/db/queries/kb/kb-page-feedback';
 import { isFreeLandingPageTheme } from '@cio/utils/constants';
 import { hasPlanFeature, PLAN, PLAN_FEATURE } from '@cio/utils/plans';
-import { isKbAskAiEnabled } from '@api/utils/kb-ask-ai';
+import { isKbAiEnabled } from '@api/utils/kb-ai';
 import { normalizeKbSiteSettings, type TKbSiteSettings } from '@cio/utils/validation/kb';
 import type { KbReaderScope } from '@cio/db/queries/kb';
 import { resolveKbSiteReaderScope } from './access';
@@ -113,7 +113,7 @@ export async function getPublicKbSiteService(siteName: string, orgRoles: KbReade
   }
 
   const savedSettings = normalizeKbSiteSettings(site.org.kbSite);
-  const askAi = savedSettings.features.askAi && (reader.scope !== 'anonymous' || isKbAskAiEnabled());
+  const askAi = savedSettings.features.askAi && isKbAiEnabled();
   const settings = { ...savedSettings, features: { ...savedSettings.features, askAi } };
   const org = {
     id: site.org.id,

@@ -5,7 +5,7 @@
   import Flag from '@lucide/svelte/icons/flag';
   import Globe from '@lucide/svelte/icons/globe';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
+  import Search from '@lucide/svelte/icons/search';
   import { KB_DEMO_URL, KB_SIGNUP_URL } from '../content';
 
   let stage: HTMLDivElement;
@@ -51,7 +51,7 @@
     onpointermove={handlePointerMove}
     onpointerleave={handlePointerLeave}
     role="img"
-    aria-label="A Knowledge Base page synced from Notion, cited as required reading in a lesson, answered by Ask AI on the help center, and flagging a lesson when it changes"
+    aria-label="A Knowledge Base page synced from Notion, cited as required reading in a lesson, found with search on the help center, and flagging a lesson when it changes"
   >
     <img class="kbh-photo" src="/home/images/team-office-laptop.jpg" alt="" fetchpriority="high" />
     <div class="kbh-shade"></div>
@@ -91,10 +91,10 @@
       <div class="kbh-read"><i></i></div>
     </div>
 
-    <div class="kbh-card kbh-ask" style="--d:3;--depth:1.5">
-      <span class="kbh-ask-q"><Sparkles size={12} />How long do I have to ask for a refund?</span>
-      <p>30 days from purchase, if less than 30% of the course is complete <sup>1</sup></p>
-      <span class="kbh-ask-src"><sup>1</sup>Refund policy</span>
+    <div class="kbh-card kbh-find" style="--d:3;--depth:1.5">
+      <span class="kbh-find-q"><Search size={12} />refund</span>
+      <p><b>Refund policy</b>Self-paced courses can be <mark>refunded</mark> within 30 days of purchase.</p>
+      <span class="kbh-find-src">💳 Billing and refunds · Help center</span>
     </div>
 
     <div class="kbh-card kbh-flag" style="--d:4;--depth:1.8">
@@ -544,38 +544,40 @@
     }
   }
 
-  .kbh-ask {
+  .kbh-find {
     left: 6%;
     bottom: 64px;
     width: 300px;
     padding: 12px 14px;
   }
 
-  .kbh-ask-q {
+  .kbh-find-q {
     display: flex;
     align-items: center;
     gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
     color: var(--muted);
     font-size: 11.5px;
   }
 
-  .kbh-ask p {
-    margin: 6px 0 8px;
+  .kbh-find p {
+    margin: 8px 0;
   }
 
-  .kbh-ask sup,
-  .kbh-ask-src sup {
-    display: inline-grid;
-    place-items: center;
-    min-width: 15px;
-    height: 15px;
-    border: 1px solid var(--line-2);
-    border-radius: 4px;
-    font-size: 9.5px;
-    vertical-align: 1px;
+  .kbh-find p b {
+    display: block;
+    margin-bottom: 2px;
   }
 
-  .kbh-ask-src {
+  .kbh-find mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: var(--blue-t);
+    color: var(--blue);
+  }
+
+  .kbh-find-src {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -622,7 +624,7 @@
       display: none;
     }
 
-    .kbh-ask {
+    .kbh-find {
       left: 24px;
     }
 
@@ -664,7 +666,7 @@
       top: 16px;
     }
 
-    .kbh-ask {
+    .kbh-find {
       left: 16px;
       right: 16px;
       bottom: 70px;

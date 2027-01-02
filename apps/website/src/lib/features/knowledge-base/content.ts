@@ -51,11 +51,11 @@ export const KB_FAQS: KbFaq[] = [
   {
     question: 'Is it a help desk like Zendesk or Intercom?',
     answer:
-      'No. There is no ticket inbox or live chat. You get a knowledge base and a help center on your own brand, with Ask AI, connected to your courses.'
+      'No. There is no ticket inbox or live chat. You get a knowledge base and a help center on your own brand, with search, connected to your courses.'
   },
   {
     question: 'Can AI agents use the knowledge base?',
     answer:
-      'Yes. The public API and the ClassroomIO MCP server let agents search and ask, write pages, cite pages in lessons and create lessons from docs.'
+      'Yes. The public API and the ClassroomIO MCP server let agents search, write pages, cite pages in lessons and create lessons from docs.'
   }
 ];

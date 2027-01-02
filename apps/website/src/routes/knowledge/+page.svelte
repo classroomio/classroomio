@@ -70,8 +70,8 @@
 
   <KbMoment
     tag="Help center"
-    sub="Publish public pages as a help center on your academy, in your colours. Ask AI answers from your pages, with sources."
-    points={['Your brand and colours', 'Ask AI with sources', 'Learn this in a course']}
+    sub="Publish public pages as a help center on your academy, in your colours. Readers search every page and see the match highlighted."
+    points={['Your brand and colours', 'Search with highlights', 'Learn this in a course']}
     photo="/home/images/team-mission.jpg"
   >
     {#snippet title()}A help center <span class="tone">that looks like you.</span>{/snippet}
@@ -81,7 +81,7 @@
   <KbMoment
     reverse
     tag="API and MCP"
-    sub="Agents can search and ask, write pages, cite them in lessons and turn docs into lessons."
+    sub="Agents can search, write pages, cite them in lessons and turn docs into lessons."
     points={['Public API', 'MCP server', 'Claude, Cursor and more']}
     photo="/home/images/team-dev.jpg"
   >

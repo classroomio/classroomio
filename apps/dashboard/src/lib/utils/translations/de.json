@@ -10322,6 +10322,7 @@
     "palette": {
       "title": "Knowledge Base durchsuchen",
       "placeholder": "Seiten suchen, Befehl ausführen oder eine Frage stellen…",
+      "placeholder_search": "Seiten suchen oder einen Befehl ausführen…",
       "recent": "Zuletzt",
       "pages": "Seiten",
       "actions": "Aktionen",
@@ -10525,7 +10526,6 @@
         "heading": "Auf der Website",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Leser können eine Frage stellen. Antworten nutzen nur Seiten, die der Leser sehen kann, und verlinken jede davon.",
-        "ask_ai_guest_unavailable": "Für nicht angemeldete Besucher vorübergehend deaktiviert. Angemeldete Mitglieder können weiterhin fragen.",
         "related_courses": "Verwandte Kurse",
         "related_courses_description": "Wenn eine Lektion eine Seite zitiert, verlinkt die Seite auf diesen Kurs.",
         "show_updated": "Anzeigen, wann eine Seite zuletzt aktualisiert wurde",

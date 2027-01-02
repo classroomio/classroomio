@@ -10,7 +10,7 @@ import {
 import { getOrganizationById } from '@cio/db/queries/organization';
 import { normalizeKbSiteSettings } from '@cio/utils/validation/kb';
 import { AppError, ErrorCodes } from '@api/utils/errors';
-import { isKbAskAiEnabled } from '@api/utils/kb-ask-ai';
+import { assertKbAiEnabled } from '@api/utils/kb-ai';
 import { resolveKbReaderScope } from './access';
 import { resolveKbSiteReader, type KbReaderOrgRoles } from './site';
 
@@ -131,8 +131,12 @@ export async function answerKbQuestion(params: {
   return { question, answered: true, answer: cited.text, sources, closestPages: [], supportUrl };
 }
 
-/** Answers a question for someone in the Knowledge Base app: the team reads drafts and team spaces, members do not. */
+/**
+ * Answers a question for someone in the Knowledge Base app: the team reads drafts and team spaces, members do not.
+ * Throws KB_AI_DISABLED while Knowledge Base AI is off.
+ */
 export async function askKbService(organizationId: string, userId: string, roleId: number, question: string) {
+  assertKbAiEnabled();
   await enforceTokenBalance(organizationId);
 
   return answerKbQuestion({
@@ -147,9 +151,8 @@ export async function askKbService(organizationId: string, userId: string, roleI
 }
 
 /**
- * Answers a help-site visitor from the published pages they may read. Throws KB_ASK_DISABLED when the site has
- * Ask AI off, KB_ASK_AI_UNAVAILABLE for a reader outside the organization while the server switch is off, and
- * ORG_NOT_FOUND for an unknown site.
+ * Answers a help-site visitor from the published pages they may read. Throws KB_AI_DISABLED while Knowledge Base AI
+ * is off, KB_ASK_DISABLED when the site has Ask AI off, and ORG_NOT_FOUND for an unknown site.
  */
 export async function askKbSiteService(
   siteName: string,
@@ -157,6 +160,8 @@ export async function askKbSiteService(
   orgRoles: KbReaderOrgRoles,
   userId: string | null
 ) {
+  assertKbAiEnabled();
+
   const reader = await resolveKbSiteReader(siteName, orgRoles);
   if (!reader) {
     throw new AppError('Help center not found', ErrorCodes.ORG_NOT_FOUND, 404);
@@ -167,14 +172,6 @@ export async function askKbSiteService(
 
   if (!siteSettings.features.askAi) {
     throw new AppError('Ask AI is off for this help center', ErrorCodes.KB_ASK_DISABLED, 403);
-  }
-
-  if (reader.scope === 'anonymous' && !isKbAskAiEnabled()) {
-    throw new AppError(
-      'Ask AI is temporarily unavailable to visitors who are not signed in',
-      ErrorCodes.KB_ASK_AI_UNAVAILABLE,
-      403
-    );
   }
 
   await enforceTokenBalance(reader.organizationId);

@@ -20,7 +20,7 @@
   import { currentOrg, currentOrgDomain, currentOrgPath } from '$lib/utils/store/org';
   import { kbApi } from '../api/kb.svelte';
   import { kbSiteApi } from '../api/kb-site.svelte';
-  import { kbAskAvailability } from '../api/kb-ask.svelte';
+  import { kbAiAvailability } from '../api/kb-ask.svelte';
   import { getKbSiteBasePath } from '../utils/kb-site-utils';
   import KbSiteSpaceReaders from '../components/site/kb-site-space-readers.svelte';
 
@@ -48,6 +48,8 @@
   ];
 
   let draft = $state<TKbSiteSettings>(structuredClone(DEFAULT_KB_SITE_SETTINGS));
+
+  const visibleFeatures = $derived(FEATURES.filter((feature) => feature.key !== 'askAi' || kbAiAvailability.enabled));
   let hasUnsavedChanges = $state(false);
   let isReady = $state(false);
   let loadedOrgId = '';
@@ -74,7 +76,7 @@
   async function load(organizationId: string) {
     if (!kbApi.isSidebarLoaded) void kbApi.listSidebar();
     if (kbApi.spaces.length === 0) void kbApi.listSpaces();
-    void kbAskAvailability.ensureLoaded();
+    void kbAiAvailability.ensureLoaded();
 
     const loaded = await kbSiteApi.loadSettings();
     if (!loaded || organizationId !== $currentOrg.id) return;
@@ -188,16 +190,12 @@
             <Field.Set>
               <Field.Legend>{$t('kb.site_settings.features.heading')}</Field.Legend>
               <Field.Group>
-                {#each FEATURES as feature (feature.key)}
+                {#each visibleFeatures as feature (feature.key)}
                   <Field.Field orientation="horizontal">
                     <Switch id={`kb-site-${feature.key}`} bind:checked={draft.features[feature.key]} />
                     <Field.Content>
                       <Field.Label for={`kb-site-${feature.key}`}>{$t(feature.title)}</Field.Label>
                       <Field.Description>{$t(feature.description)}</Field.Description>
-                      {#if feature.key === 'askAi' && kbAskAvailability.loaded && !kbAskAvailability.anonymousEnabled}
-                        <Field.Description>{$t('kb.site_settings.features.ask_ai_guest_unavailable')}</Field.Description
-                        >
-                      {/if}
                     </Field.Content>
                   </Field.Field>
                 {/each}

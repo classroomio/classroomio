@@ -1,6 +1,6 @@
 <script lang="ts">
+  import FileText from '@lucide/svelte/icons/file-text';
   import Search from '@lucide/svelte/icons/search';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
   import { loopWhileVisible } from '../in-view';
 
   let { shown }: { shown: boolean } = $props();
@@ -12,15 +12,34 @@
     { name: 'Lumio', color: '#7c3aed', initial: 'L' }
   ];
 
-  const QUESTION = 'How do I get a refund?';
-  const ANSWER_WORDS =
-    'Ask within 30 days of buying a course, if you have completed less than 30% of it. Open Account, then Purchases, and choose Request refund.'.split(
-      ' '
-    );
+  const QUERY = 'refund';
+  const RESULTS = [
+    {
+      title: 'Refund policy',
+      topic: 'Billing and refunds',
+      before: 'Self-paced courses can be ',
+      match: 'refunded',
+      after: ' within 30 days.'
+    },
+    {
+      title: 'Request a refund',
+      topic: 'Billing and refunds',
+      before: 'Open Purchases and choose Request ',
+      match: 'refund',
+      after: '.'
+    },
+    {
+      title: 'Cancel a subscription',
+      topic: 'Account',
+      before: 'Cancelling stops renewal. No ',
+      match: 'refund',
+      after: ' for the current month.'
+    }
+  ];
 
   let brandIndex = $state(0);
   let typed = $state(0);
-  let words = $state(0);
+  let shownResults = $state(0);
   let holdTicks = 0;
   let brand = $derived(BRANDS[brandIndex]);
 
@@ -29,27 +48,27 @@
   }
 
   function settle() {
-    typed = QUESTION.length;
-    words = ANSWER_WORDS.length;
+    typed = QUERY.length;
+    shownResults = RESULTS.length;
   }
 
   function tick() {
-    if (typed < QUESTION.length) {
-      typed = Math.min(QUESTION.length, typed + 2);
-      return;
-    }
-
-    if (words < ANSWER_WORDS.length) {
-      words = Math.min(ANSWER_WORDS.length, words + 2);
+    if (typed < QUERY.length) {
+      typed += 1;
       return;
     }
 
     holdTicks += 1;
-    if (holdTicks < 30) return;
+    if (shownResults < RESULTS.length) {
+      if (holdTicks % 4 === 0) shownResults += 1;
+      return;
+    }
+
+    if (holdTicks < 40) return;
 
     holdTicks = 0;
     typed = 0;
-    words = 0;
+    shownResults = 0;
     brandIndex = (brandIndex + 1) % BRANDS.length;
   }
 </script>
@@ -64,12 +83,18 @@
       <b>How can we help?</b>
       <div class="kbhc-search">
         <Search size={14} />
-        <span>{QUESTION.slice(0, typed)}<i class="kbhc-caret"></i></span>
+        <span>{QUERY.slice(0, typed)}<i class="kbhc-caret"></i></span>
       </div>
-      <div class="kbhc-answer" class:on={words > 0}>
-        <span class="kbhc-q"><Sparkles size={12} />Ask AI</span>
-        <p>{ANSWER_WORDS.slice(0, words).join(' ')}</p>
-        <span class="kbhc-src" class:on={words === ANSWER_WORDS.length}><sup>1</sup>Refund policy</span>
+      <div class="kbhc-results" class:on={shownResults > 0}>
+        {#each RESULTS as result, index (result.title)}
+          <div class="kbhc-hit" class:on={index < shownResults}>
+            <FileText size={13} />
+            <p>
+              <b>{result.title}<small>{result.topic}</small></b>
+              <span>{result.before}<mark>{result.match}</mark>{result.after}</span>
+            </p>
+          </div>
+        {/each}
       </div>
     </div>
     <div class="kbhc-cats">
@@ -208,12 +233,12 @@
     }
   }
 
-  .kbhc-answer {
+  .kbhc-results {
     position: absolute;
     left: 50%;
     top: 112px;
     width: min(380px, calc(100% - 36px));
-    padding: 12px 14px;
+    padding: 6px;
     border: 1px solid var(--line-2);
     border-radius: 12px;
     background: #fff;
@@ -226,50 +251,74 @@
       transform 0.3s var(--ease);
   }
 
-  .kbhc-answer.on {
+  .kbhc-results.on {
     opacity: 1;
     transform: translate(-50%, 0);
   }
 
-  .kbhc-q {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--brand);
-    font-size: 11.5px;
-    font-weight: 500;
-  }
-
-  .kbhc-answer p {
-    min-height: 54px;
-    margin: 6px 0 8px;
-  }
-
-  .kbhc-src {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: 7px;
-    background: var(--panel);
-    font-size: 11.5px;
+  .kbhc-hit {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    color: var(--muted);
     opacity: 0;
-    transition: opacity 0.3s;
+    transform: translateY(4px);
+    transition:
+      opacity 0.3s,
+      transform 0.3s var(--ease);
   }
 
-  .kbhc-src.on {
+  .kbhc-hit.on {
     opacity: 1;
+    transform: none;
   }
 
-  .kbhc-src sup {
-    display: inline-grid;
-    place-items: center;
-    min-width: 15px;
-    height: 15px;
-    border: 1px solid var(--line-2);
-    border-radius: 4px;
-    background: #fff;
-    font-size: 9.5px;
+  .kbhc-hit:first-child {
+    background: color-mix(in srgb, var(--brand) 7%, white);
+  }
+
+  .kbhc-hit :global(svg) {
+    flex: none;
+    margin-top: 2px;
+    color: var(--brand);
+  }
+
+  .kbhc-hit p {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .kbhc-hit b {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .kbhc-hit small {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 400;
+  }
+
+  .kbhc-hit span {
+    overflow: hidden;
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .kbhc-hit mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--brand) 18%, white);
+    color: var(--ink);
   }
 
   .kbhc-cats {

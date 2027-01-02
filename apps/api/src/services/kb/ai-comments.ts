@@ -6,6 +6,7 @@ import { blockHasLocalizedContent } from '@cio/utils/validation/block';
 import { generateKbPageAiCommentSuggestions } from '@cio/core/services/agent/kb-page-comment-review';
 import { publishKbPageCommentEvent } from '@cio/core/utils/redis/kb-page-comments-pubsub';
 import { AppError, ErrorCodes } from '@api/utils/errors';
+import { assertKbAiEnabled } from '@api/utils/kb-ai';
 import type { TAiKbPageCommentReview, TKbPageCommentAnchor } from '@cio/utils/validation/kb';
 import { assertKbPageCommentAccess } from './access';
 
@@ -65,7 +66,7 @@ function buildAnchor(threadId: string, quotedText: string, plainText: string): T
 
 /**
  * Asks the AI to review the page's written text and opens a comment thread on each passage it quotes,
- * marking the passage in the Note block that holds it.
+ * marking the passage in the Note block that holds it. Throws KB_AI_DISABLED while Knowledge Base AI is off.
  */
 export async function createAiKbPageCommentReviewService(
   organizationId: string,
@@ -74,6 +75,8 @@ export async function createAiKbPageCommentReviewService(
   kbPageId: string,
   data: TAiKbPageCommentReview
 ) {
+  assertKbAiEnabled();
+
   const kbPage = await getKbPageById(kbPageId);
 
   if (!kbPage) {

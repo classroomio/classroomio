@@ -10209,6 +10209,7 @@
     "palette": {
       "title": "Cerca nella Knowledge Base",
       "placeholder": "Cerca pagine, esegui un comando o fai una domanda…",
+      "placeholder_search": "Cerca pagine o esegui un comando…",
       "recent": "Recenti",
       "pages": "Pagine",
       "actions": "Azioni",
@@ -10412,7 +10413,6 @@
         "heading": "Sul sito",
         "ask_ai": "Ask AI",
         "ask_ai_description": "I lettori possono fare una domanda. Le risposte usano solo le pagine visibili a quel lettore e rimandano a ciascuna.",
-        "ask_ai_guest_unavailable": "Temporaneamente disattivato per i visitatori che non hanno effettuato l'accesso. I membri che hanno effettuato l'accesso possono ancora chiedere.",
         "related_courses": "Corsi correlati",
         "related_courses_description": "Quando una lezione cita una pagina, la pagina rimanda a quel corso.",
         "show_updated": "Mostra quando una pagina è stata aggiornata l'ultima volta",

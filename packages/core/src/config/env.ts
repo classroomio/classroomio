@@ -144,8 +144,8 @@ const envSchema = z.object({
   YOUTUBE_CAPTION_PROVIDER: z.string().optional(),
   /** OAuth client ID assigned to the official Zapier integration. Identifies Zapier grants for the dashboard tab, /me, and webhook subscriptions. */
   ZAPIER_OAUTH_CLIENT_ID: z.string().optional(),
-  /** Set to 'true' to let help-site visitors who are not signed-in members use Knowledge Base Ask AI. Off otherwise. */
-  KB_ASK_AI_ENABLED: z.string().optional()
+  /** Set to 'true' to turn on Knowledge Base AI features (Ask AI and AI page review) for everyone. Off otherwise. */
+  KB_AI_ENABLED: z.string().optional()
 });
 
 export const env = envSchema.parse(process.env);
