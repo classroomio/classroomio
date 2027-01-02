@@ -85,7 +85,7 @@ export function registerKbTools(server: McpServer, apiClient: ClassroomIoApiClie
 
   server.tool(
     'ask_knowledge',
-    `Ask the organization's Knowledge Base a question and get an answer written only from pages the key creator can read, with [n] markers pointing at the cited sources. When nothing answers it, answered is false and admins and tutors get the closest pages. Each question uses the organization's AI credits, costs 1 MCP credit, and is limited to 20 a minute per key and 120 per organization. ${MEMBER_RULE}`,
+    `Ask the organization's Knowledge Base a question and get an answer written only from pages the key creator can read, with [n] markers pointing at the cited sources. When nothing answers it, answered is false and admins and tutors get the closest pages. Each question uses the organization's AI credits, costs 1 MCP credit, and is limited to 20 a minute per key and 120 per organization. Returns 403 KB_AI_DISABLED, with no credit used, while the server has Knowledge Base AI turned off. ${MEMBER_RULE}`,
     shape(ZAskKnowledgeToolInput),
     READ_ONLY,
     async (args) => jsonContent(await apiClient.askKnowledge(ZAskKnowledgeToolInput.parse(args)))

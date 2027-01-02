@@ -8,7 +8,7 @@
 
   const IMAGES = '/home/images/knowledge';
 
-  const AGENT_TOOLS = ['search_knowledge', 'ask_knowledge', 'create_lesson_from_kb_page'];
+  const AGENT_TOOLS = ['search_knowledge', 'create_lesson_from_kb_page', 'cite_kb_page_in_lesson'];
 </script>
 
 <main id="top" class="kv">

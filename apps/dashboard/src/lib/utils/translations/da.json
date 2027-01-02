@@ -10321,6 +10321,7 @@
     "palette": {
       "title": "Søg i Knowledge Base",
       "placeholder": "Søg i sider, kør en kommando eller stil et spørgsmål…",
+      "placeholder_search": "Søg efter sider eller kør en kommando…",
       "recent": "Seneste",
       "pages": "Sider",
       "actions": "Handlinger",
@@ -10524,7 +10525,6 @@
         "heading": "På sitet",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Læsere kan stille et spørgsmål. Svarene bruger kun sider, som læseren kan se, og linker til hver af dem.",
-        "ask_ai_guest_unavailable": "Midlertidigt slået fra for besøgende, der ikke er logget ind. Medlemmer, der er logget ind, kan stadig spørge.",
         "related_courses": "Relaterede kurser",
         "related_courses_description": "Når en lektion henviser til en side, linker siden til det kursus.",
         "show_updated": "Vis, hvornår en side sidst blev opdateret",

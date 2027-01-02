@@ -8,6 +8,7 @@ import { automationKeyOrOAuthMiddleware } from '@api/middlewares/automation-key-
 import { createAuthenticationFailureRateLimiter, createRateLimiter } from '@api/middlewares/rate-limiter';
 import { publicApiCors } from '@api/middlewares/cors';
 import { publicApiScopesMiddleware } from '@api/middlewares/public-api-scopes';
+import { kbAiEnabledMiddleware } from '@api/middlewares/kb-ai';
 import { v1AutomationUsageMiddleware } from '@api/middlewares/v1-automation-usage';
 import { publicApiFailedAuthKeyGenerator, publicApiKeyGenerator } from '@api/utils/redis/key-generators';
 import { v1AnalyticsRouter } from './analytics';
@@ -40,6 +41,7 @@ export const v1Router = new Hono()
   )
   .use('*', automationKeyOrOAuthMiddleware)
   .use('*', publicApiScopesMiddleware)
+  .use('/kb/ask/*', kbAiEnabledMiddleware)
   .use(
     '*',
     createRateLimiter({

@@ -6,6 +6,7 @@ import { handlePublicApiError } from '@api/utils/errors';
 import { describeRoute, validator } from 'hono-openapi';
 import { errorResponses, jsonResponse } from '@api/utils/openapi/responses';
 import { createRateLimiter } from '@api/middlewares/rate-limiter';
+import { kbAiEnabledMiddleware } from '@api/middlewares/kb-ai';
 import { publicApiKeyGenerator } from '@api/utils/redis/key-generators';
 import { KB_MEMBER_RULE, KB_SEARCH_TAG, KbAskResponse, kbForbiddenResponses } from './docs';
 
@@ -33,11 +34,12 @@ export const v1KbAskRouter = new Hono().post(
       400: errorResponses.badRequest,
       401: errorResponses.unauthorized,
       402: { description: 'The organization has no AI credits left' },
-      403: kbForbiddenResponses.read,
+      403: kbForbiddenResponses.ask,
       503: { description: 'Rate limiting is unavailable; try again' },
       429: { description: 'Too many questions (20 a minute per key, 120 per organization), or an MCP rate limit' }
     }
   }),
+  kbAiEnabledMiddleware,
   askKeyRateLimiter,
   askOrgRateLimiter,
   validator('json', ZPublicApiKbAsk),

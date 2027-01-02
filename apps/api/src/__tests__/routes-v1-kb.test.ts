@@ -5,6 +5,11 @@ vi.mock('@api/middlewares/rate-limiter', async (importOriginal) => ({
   createRateLimiter: () => async (_c: unknown, next: () => Promise<void>) => next()
 }));
 
+vi.mock('@api/utils/kb-ai', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@api/utils/kb-ai')>()),
+  isKbAiEnabled: () => true
+}));
+
 vi.mock('@api/services/v1/kb', () => ({
   askPublicApiKbService: vi.fn(),
   createPublicApiKbPageService: vi.fn(),

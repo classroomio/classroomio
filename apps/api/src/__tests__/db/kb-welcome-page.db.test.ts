@@ -263,7 +263,7 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
       const { orgId, kbPageId } = await createWelcomeWithBody('refresh-old', OLD_HTML);
       const before = await readBody(kbPageId);
       const bestFitId = /<h2 id="([^"]+)"[^>]*>When it is the best fit<\/h2>/.exec(before)?.[1];
-      expect(before).toContain('Coming soon');
+      expect(before).toContain('Ask AI that respects who is asking');
       expect(bestFitId).toBeTruthy();
 
       const found = await listKbWelcomePages(null, 10_000);
@@ -274,7 +274,7 @@ describe.skipIf(!shouldRun)('Knowledge Base welcome page (database)', () => {
 
       expect(await refreshKbWelcomePage(kbPageId, true)).toBe('refreshed');
       const after = await readBody(kbPageId);
-      expect(after).not.toContain('Coming soon');
+      expect(after).not.toContain('Ask AI');
       expect(after).toContain('Go deeper and required reading');
       expect(after).toContain(`id="${bestFitId}" data-toc-id="${bestFitId}">When it is the best fit</h2>`);
 

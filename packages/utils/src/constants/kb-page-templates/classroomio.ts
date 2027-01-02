@@ -59,7 +59,6 @@ export const CLASSROOMIO_TEMPLATES: KbBuiltInTemplateDefinition<ClassroomioTempl
             'Lessons that cite the page are flagged for review'
           ],
           ['Audiences', 'One tool per audience', 'Team, members and public spaces in one tree'],
-          ['AI answers', 'Often answer from everything', 'Answer only from pages the reader may see, with sources'],
           ['Editor', 'Docs and lessons use different editors', 'The same block editor as lessons'],
           ['Brand', 'A different domain and theme', 'Your academy site, theme and sign-in'],
           ['Agents', 'Read-only search, if any', 'Public API and MCP can search, write, cite and create lessons']
@@ -104,42 +103,36 @@ export const CLASSROOMIO_TEMPLATES: KbBuiltInTemplateDefinition<ClassroomioTempl
       ),
       differentiator(
         7,
-        'Ask AI that respects who is asking',
-        'Ask AI answers only from the pages the reader is allowed to see, and shows its sources. It uses the same AI credits as the course AI tutor.',
-        'A visitor on your help center gets an answer from public articles only, never from your internal runbooks.'
-      ),
-      differentiator(
-        8,
         'The same editor as lessons',
         'Pages use the lesson block editor, with video, embeds, callouts, tables and more. Content moves between the Knowledge Base and your courses without reformatting.',
         'Paste a product video and a step-by-step table into a page, then reuse both in a lesson.'
       ),
       differentiator(
-        9,
+        8,
         'One brand, one domain',
         'Your help center sits under your academy site and theme, with hero styles, topic cards and search. Learners never bounce between a docs tool and an LMS.',
         'yourschool.classroomio.com/help shows your logo, colours and courses.'
       ),
       differentiator(
-        10,
+        9,
         'Built for agents',
-        `The ${link(API_DOCS_URL, 'public API')} and the ${link(MCP_DOCS_URL, 'MCP server')} let AI agents search and ask the Knowledge Base, write pages, cite pages in lessons and create lessons from docs.`,
+        `The ${link(API_DOCS_URL, 'public API')} and the ${link(MCP_DOCS_URL, 'MCP server')} let AI agents search the Knowledge Base, write pages, cite pages in lessons and create lessons from docs.`,
         'An agent drafts release notes as a page and cites it in the "What is new" lesson.'
       ),
       differentiator(
-        11,
+        10,
         'Trust signals',
         'Pages have owners and can be verified for a set period. Expired verifications, and pages that changed since lessons cited them, land in Needs review. Version history keeps every edit, and help-center readers can say whether an article was helpful.',
         'Your security policy shows "Verified" until its 90-day review is due.'
       ),
       differentiator(
-        12,
+        11,
         'Bring your existing docs',
         'Connect Notion or Confluence under Sources. Synced pages stay read-only here and keep updating, so writers stay in the tools they know while your academy and help center stay current.',
         'Your field team keeps writing SOPs in Confluence, and the course that teaches them stays in step.'
       ),
       differentiator(
-        13,
+        12,
         'Go deeper and required reading',
         'Learners see the pages a lesson cites beside it, under Go deeper, and read them without leaving the lesson. Mark a cited page as Required in the lesson settings, under Sources, and learners must read it to the end before they can complete the lesson. Lessons that complete when their videos are watched wait for it too.',
         'Learners open your "Refund policy" page from the refund lesson and read it to the end before the lesson counts as complete.'
@@ -148,7 +141,7 @@ export const CLASSROOMIO_TEMPLATES: KbBuiltInTemplateDefinition<ClassroomioTempl
       paragraph('We would rather you know up front. The ClassroomIO Knowledge Base does not include:'),
       bulletList([
         'A support inbox, ticketing or live chat.',
-        'A chatbot widget to embed on other websites. Ask AI lives in your help center and in the API and MCP.',
+        'AI answers or a chatbot. Readers find pages with search, and your team writes every answer.',
         'Automatic writing or updating of docs. Drift alerts tell you what changed, and people make the fix.',
         'A custom domain for the help center yet. It uses your academy address with a path, such as /help.'
       ]),

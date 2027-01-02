@@ -12,7 +12,7 @@
   import { t } from '$lib/utils/functions/translations';
   import { tagApi } from '$features/tag/api';
   import { kbApi } from '../api';
-  import { KbAskApi } from '../api/kb-ask.svelte';
+  import { KbAskApi, kbAiAvailability } from '../api/kb-ask.svelte';
   import type { KbAskAnswerPage, KbPaletteAction, SidebarKbPageItem } from '../utils/types';
   import { canAskKb, isKbAskQuestion } from '../utils/kb-ask-utils';
   import KbAskAnswerText from './kb-ask-answer-text.svelte';
@@ -43,7 +43,8 @@
   let recentIds = $state<string[]>([]);
 
   const trimmedQuery = $derived(query.trim());
-  const isQuestion = $derived(isKbAskQuestion(trimmedQuery));
+  const canAsk = $derived(kbAiAvailability.enabled && canAskKb(trimmedQuery));
+  const isQuestion = $derived(kbAiAvailability.enabled && isKbAskQuestion(trimmedQuery));
   const askedQuestion = $derived(askApi.question !== null && askApi.question === trimmedQuery ? askApi.question : null);
   const askAnswer = $derived(askedQuestion ? askApi.answer : null);
   const askFailed = $derived(Boolean(askedQuestion && askApi.error));
@@ -116,6 +117,7 @@
     }
 
     recentIds = $currentOrg.id ? readRecentKbPageIds($currentOrg.id) : [];
+    void kbAiAvailability.ensureLoaded();
     void tagApi.getTagGroups();
     void kbApi.listSidebar();
   });
@@ -128,7 +130,10 @@
   title={$t('kb.palette.title')}
   description={$t('kb.palette.title')}
 >
-  <Command.Input bind:value={query} placeholder={$t('kb.palette.placeholder')} />
+  <Command.Input
+    bind:value={query}
+    placeholder={kbAiAvailability.enabled ? $t('kb.palette.placeholder') : $t('kb.palette.placeholder_search')}
+  />
 
   {#if tagOptions.length > 1}
     <div class="flex flex-wrap gap-1.5 border-b px-3 py-2">
@@ -202,7 +207,7 @@
       <div class="ui:text-muted-foreground ui:px-3 ui:py-8 ui:text-center ui:text-sm">
         {$t('kb.editor.loading')}
       </div>
-    {:else if pageResults.length === 0 && actionResults.length === 0 && !canAskKb(trimmedQuery)}
+    {:else if pageResults.length === 0 && actionResults.length === 0 && !canAsk}
       <Command.Empty>{$t('kb.palette.empty')}</Command.Empty>
     {:else}
       {#if isQuestion}
@@ -250,7 +255,7 @@
         </Command.Group>
       {/if}
 
-      {#if canAskKb(trimmedQuery) && !isQuestion}
+      {#if canAsk && !isQuestion}
         <Command.Group heading={$t('kb.palette.ask_section')}>
           <Command.Item value="ask" onSelect={handleAsk}>
             <SparklesIcon class="ui:size-4 ui:text-muted-foreground" />
@@ -267,6 +272,8 @@
       ><Kbd><CornerDownLeftIcon class="size-3" /></Kbd>{$t('kb.palette.open')}</span
     >
     <span class="flex items-center gap-1.5"><Kbd>esc</Kbd>{$t('kb.palette.close')}</span>
-    <span class="ml-auto truncate">{$t('kb.palette.ask_footer')}</span>
+    {#if kbAiAvailability.enabled}
+      <span class="ml-auto truncate">{$t('kb.palette.ask_footer')}</span>
+    {/if}
   </div>
 </Command.Dialog>

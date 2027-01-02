@@ -10194,6 +10194,7 @@
     "palette": {
       "title": "Knowledge Base'de ara",
       "placeholder": "Sayfalarda ara, komut çalıştır veya soru sor…",
+      "placeholder_search": "Sayfa ara veya bir komut çalıştır…",
       "recent": "Son kullanılanlar",
       "pages": "Sayfalar",
       "actions": "Eylemler",
@@ -10397,7 +10398,6 @@
         "heading": "Sitede",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Okuyucular soru sorabilir. Yanıtlar yalnızca o okuyucunun görebildiği sayfaları kullanır ve her birine bağlantı verir.",
-        "ask_ai_guest_unavailable": "Oturum açmamış ziyaretçiler için geçici olarak kapalı. Oturum açmış üyeler soru sormaya devam edebilir.",
         "related_courses": "İlgili kurslar",
         "related_courses_description": "Bir ders bir sayfaya atıf yaptığında, sayfa o kursa bağlantı verir.",
         "show_updated": "Sayfanın son güncellenme zamanını göster",

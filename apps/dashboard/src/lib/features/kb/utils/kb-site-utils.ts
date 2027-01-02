@@ -382,3 +382,10 @@ export function getKbSiteMemberAccess(site: {
 
   return { memberSpaceIds, lockedPageCount: 0 };
 }
+
+/** The settings a help site renders: Ask AI shows only while the server has Knowledge Base AI on. */
+export function withKbAiAvailability(settings: TKbSiteSettings, kbAiEnabled: boolean): TKbSiteSettings {
+  const askAi = settings.features.askAi && kbAiEnabled;
+
+  return { ...settings, features: { ...settings.features, askAi } };
+}

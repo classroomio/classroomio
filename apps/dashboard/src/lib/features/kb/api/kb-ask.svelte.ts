@@ -1,20 +1,20 @@
 import { BaseApi, classroomio } from '$lib/utils/services/api';
-import type { AskKbRequest, AskKbSiteRequest, GetKbAskAvailabilityRequest, KbAskAnswer } from '../utils/types';
+import type { AskKbRequest, AskKbSiteRequest, GetKbAiAvailabilityRequest, KbAskAnswer } from '../utils/types';
 
-/** Whether the server lets help-site visitors outside the organization use Ask AI. Read once per session. */
-class KbAskAvailabilityApi extends BaseApi {
-  anonymousEnabled = $state(false);
+/** Whether the server has Knowledge Base AI features on. Read once per session; off until the server says otherwise. */
+class KbAiAvailabilityApi extends BaseApi {
+  enabled = $state(false);
   loaded = $state(false);
   #pending: Promise<unknown> | null = null;
 
   async ensureLoaded() {
     if (this.loaded) return;
 
-    this.#pending ??= this.execute<GetKbAskAvailabilityRequest>({
+    this.#pending ??= this.execute<GetKbAiAvailabilityRequest>({
       requestFn: () => classroomio.kb.ask.$get(),
-      logContext: 'checking Ask AI availability',
+      logContext: 'checking Knowledge Base AI availability',
       onSuccess: (result) => {
-        this.anonymousEnabled = result.data.anonymousEnabled;
+        this.enabled = result.data.enabled;
         this.loaded = true;
       }
     }).finally(() => {
@@ -25,7 +25,7 @@ class KbAskAvailabilityApi extends BaseApi {
   }
 }
 
-export const kbAskAvailability = new KbAskAvailabilityApi();
+export const kbAiAvailability = new KbAiAvailabilityApi();
 
 /** One Ask AI conversation turn; each palette owns an instance so a new question drops the previous answer. */
 export class KbAskApi extends BaseApi {

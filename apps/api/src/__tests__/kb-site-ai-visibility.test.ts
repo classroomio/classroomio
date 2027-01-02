@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ isKbAskAiEnabled: vi.fn() }));
+const mocks = vi.hoisted(() => ({ isKbAiEnabled: vi.fn() }));
 
-vi.mock('@api/utils/kb-ask-ai', () => ({ isKbAskAiEnabled: mocks.isKbAskAiEnabled }));
+vi.mock('@api/utils/kb-ai', () => ({ isKbAiEnabled: mocks.isKbAiEnabled }));
 
 vi.mock('@cio/db/queries/organization', () => ({
   getActiveOrganizationPlan: vi.fn(),
@@ -46,27 +46,29 @@ describe('getPublicKbSiteService Ask AI visibility', () => {
     });
   });
 
-  it('hides Ask AI from a visitor outside the organization while the switch is off', async () => {
-    mocks.isKbAskAiEnabled.mockReturnValue(false);
+  it('hides Ask AI from a visitor outside the organization while KB AI is off', async () => {
+    mocks.isKbAiEnabled.mockReturnValue(false);
 
     const site = await getPublicKbSiteService('acme', {});
 
     expect(site?.settings.features.askAi).toBe(false);
   });
 
-  it('keeps Ask AI for a signed-in member while the switch is off', async () => {
-    mocks.isKbAskAiEnabled.mockReturnValue(false);
+  it('hides Ask AI from a signed-in member while KB AI is off', async () => {
+    mocks.isKbAiEnabled.mockReturnValue(false);
 
     const site = await getPublicKbSiteService('acme', { [ORG_ID]: 3 });
 
-    expect(site?.settings.features.askAi).toBe(true);
+    expect(site?.settings.features.askAi).toBe(false);
   });
 
-  it('shows the saved setting to every visitor once the switch is on', async () => {
-    mocks.isKbAskAiEnabled.mockReturnValue(true);
+  it('shows the saved setting to every visitor once KB AI is on', async () => {
+    mocks.isKbAiEnabled.mockReturnValue(true);
 
-    const site = await getPublicKbSiteService('acme', {});
+    const anonymousSite = await getPublicKbSiteService('acme', {});
+    const memberSite = await getPublicKbSiteService('acme', { [ORG_ID]: 3 });
 
-    expect(site?.settings.features.askAi).toBe(true);
+    expect(anonymousSite?.settings.features.askAi).toBe(true);
+    expect(memberSite?.settings.features.askAi).toBe(true);
   });
 });

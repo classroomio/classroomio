@@ -36,6 +36,10 @@ const forbidden = (scope: string, actorRule: string) => ({
 
 export const kbForbiddenResponses = {
   read: forbidden('kb:read', 'the key creator is not an org member'),
+  ask: forbidden(
+    'kb:read',
+    'the key creator is not an org member, or Knowledge Base AI is turned off on the server (KB_AI_DISABLED)'
+  ),
   list: forbidden('kb:read', 'the key creator is not an org member, or needsReview is asked by a student'),
   teamWrite: forbidden('kb:write', 'the key creator is not an org admin or tutor'),
   pageWrite: forbidden('kb:write', 'the key creator is not an org member, or a student adds a page to a space'),

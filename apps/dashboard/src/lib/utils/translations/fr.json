@@ -10322,6 +10322,7 @@
     "palette": {
       "title": "Rechercher dans la Knowledge Base",
       "placeholder": "Rechercher des pages, lancer une commande ou poser une question…",
+      "placeholder_search": "Rechercher des pages ou lancer une commande…",
       "recent": "Récents",
       "pages": "Pages",
       "actions": "Actions",
@@ -10525,7 +10526,6 @@
         "heading": "Sur le site",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Les lecteurs peuvent poser une question. Les réponses n'utilisent que les pages visibles par ce lecteur et renvoient vers chacune d'elles.",
-        "ask_ai_guest_unavailable": "Temporairement désactivé pour les visiteurs non connectés. Les membres connectés peuvent toujours poser des questions.",
         "related_courses": "Cours associés",
         "related_courses_description": "Quand une leçon cite une page, la page renvoie vers ce cours.",
         "show_updated": "Afficher la date de dernière mise à jour d'une page",

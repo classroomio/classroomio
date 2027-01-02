@@ -9,6 +9,11 @@ import { generateKbAskAnswer } from '@cio/core/services/agent/kb-ask-answer';
 import { recordTokenUsage } from '@cio/core/services/agent/usage';
 import { askPublicApiKbService } from '@api/services/v1/kb';
 
+vi.mock('@api/utils/kb-ai', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@api/utils/kb-ai')>()),
+  isKbAiEnabled: () => true,
+  assertKbAiEnabled: () => undefined
+}));
 vi.mock('@cio/core/services/agent/kb-ask-answer', () => ({ generateKbAskAnswer: vi.fn() }));
 vi.mock('@cio/core/services/agent/usage', () => ({
   enforceTokenBalance: vi.fn(async () => ({ remaining: 1000 })),

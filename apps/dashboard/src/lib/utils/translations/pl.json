@@ -10322,6 +10322,7 @@
     "palette": {
       "title": "Szukaj w Knowledge Base",
       "placeholder": "Szukaj stron, uruchom polecenie lub zadaj pytanie…",
+      "placeholder_search": "Szukaj stron lub uruchom polecenie…",
       "recent": "Ostatnie",
       "pages": "Strony",
       "actions": "Akcje",
@@ -10525,7 +10526,6 @@
         "heading": "W witrynie",
         "ask_ai": "Ask AI",
         "ask_ai_description": "Czytelnicy mogą zadać pytanie. Odpowiedzi korzystają tylko ze stron, które ten czytelnik widzi, i linkują do każdej z nich.",
-        "ask_ai_guest_unavailable": "Tymczasowo wyłączone dla niezalogowanych odwiedzających. Zalogowani członkowie nadal mogą zadawać pytania.",
         "related_courses": "Powiązane kursy",
         "related_courses_description": "Gdy lekcja cytuje stronę, strona linkuje do tego kursu.",
         "show_updated": "Pokazuj, kiedy strona była ostatnio aktualizowana",

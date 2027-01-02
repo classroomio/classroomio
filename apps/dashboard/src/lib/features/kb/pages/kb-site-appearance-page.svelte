@@ -47,8 +47,10 @@
     buildKbSiteThemeStyle,
     getKbSiteBasePath,
     prepareKbSiteArticle,
-    resolveKbSiteTheme
+    resolveKbSiteTheme,
+    withKbAiAvailability
   } from '../utils/kb-site-utils';
+  import { kbAiAvailability } from '../api/kb-ask.svelte';
 
   type PreviewDevice = 'desktop' | 'tablet' | 'phone';
 
@@ -75,6 +77,7 @@
   const matchesAcademy = $derived(draft.theme === null);
   const previewThemeStyle = $derived(buildKbSiteThemeStyle(draft, landingTheme));
   const isDirty = $derived(JSON.stringify(draft) !== JSON.stringify(kbSiteApi.settings));
+  const previewSettings = $derived(withKbAiAvailability(draft, kbAiAvailability.enabled));
   const previewPage = $derived(previewSlug ? kbSiteApi.previewPages.get(previewSlug) : undefined);
   const previewCoverUrl = $derived(
     previewPage ? (previewPage.coverImageUrl ?? kbPageCoverUrl(pickDefaultKbPageCover(previewPage.id).id)) : null
@@ -141,6 +144,7 @@
   });
 
   async function loadEditor(organizationId: string) {
+    void kbAiAvailability.ensureLoaded();
     await kbSiteApi.loadSettings();
     if (organizationId !== $currentOrg.id) return;
 
@@ -505,7 +509,7 @@
                 kbPage={previewPage}
                 blocks={previewArticle?.blocks ?? []}
                 siteName={siteName ?? ''}
-                features={draft.features}
+                features={previewSettings.features}
                 preview
               />
             {/if}
@@ -514,7 +518,7 @@
             orgName={$currentOrg.name}
             siteName={siteName ?? ''}
             logoUrl={$currentOrg.avatarUrl}
-            settings={draft}
+            settings={previewSettings}
             {landingTheme}
             pages={kbSiteApi.pages}
             spaces={kbSiteApi.spaces}

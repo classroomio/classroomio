@@ -22,7 +22,7 @@ export const KB_FAQS: KbFaq[] = [
   {
     question: 'Who can see which pages?',
     answer:
-      'Each space is team-only, members-only (anyone signed in to your academy) or public. Ask AI answers only from the pages the person asking is allowed to see, and shows its sources.'
+      'Each space is team-only, members-only (anyone signed in to your academy) or public. Search only finds the pages the person searching is allowed to see.'
   },
   {
     question: 'Can the help center use its own domain?',
@@ -32,11 +32,11 @@ export const KB_FAQS: KbFaq[] = [
   {
     question: 'Is it a help desk like Zendesk or Intercom?',
     answer:
-      'No. There is no ticket inbox, live chat or chatbot widget for other sites. You get a knowledge base and a help center on your academy, with Ask AI, connected to your courses.'
+      'No. There is no ticket inbox, live chat or chatbot widget for other sites. You get a knowledge base and a help center on your academy, with search, connected to your courses.'
   },
   {
     question: 'Can AI agents use the knowledge base?',
     answer:
-      'Yes. The public API and the ClassroomIO MCP server let agents search and ask, write pages, cite pages in lessons and create lessons from docs.'
+      'Yes. The public API and the ClassroomIO MCP server let agents search, write pages, cite pages in lessons and create lessons from docs.'
   }
 ];
